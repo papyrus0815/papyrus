@@ -1791,4 +1791,83 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     expect(setTitle).toHaveBeenCalledWith('제2차 세계대전 동부전선')
     expect(setSubtitle).toHaveBeenCalledWith('독소전쟁')
   })
+
+  it('분야 선택에 따라 사건명·부제 예시 문구와 성격별 개요 서사 구성 칩·키워드 스파크 칩이 맞춤 전환되고 원클릭으로 삽입된다', () => {
+    const setDescription = jest.fn()
+    const setKeywords = jest.fn()
+
+    renderWithTheme(
+      <BasicInfoSection
+        {...makeDefaultProps({
+          category: 'MILITARY',
+          description: '',
+          setDescription,
+          keywords: [],
+          setKeywords,
+        })}
+      />,
+    )
+
+    expect(
+      screen.getByPlaceholderText('예: 노르망디 상륙 작전 · 한산도 대첩 · 제2차 세계 대전'),
+    ).toBeInTheDocument()
+
+    const cueButton = screen.getByRole('button', { name: '+ 발단·개전 배경' })
+    fireEvent.click(cueButton)
+    expect(setDescription).toHaveBeenCalledWith('【발단·개전 배경】 ')
+
+    const sparkButton = screen.getByRole('button', { name: '#전투' })
+    fireEvent.click(sparkButton)
+    expect(setKeywords).toHaveBeenCalledWith(['전투'])
+  })
+
+  it('참여국 선택 보드에 국기 카드 그리드와 시대 필터·전체 국가 선택 버튼이 표시되어 검색어 입력 없이도 카드를 눌러 바로 참여국을 고를 수 있다', () => {
+    const setRelatedCountries = jest.fn()
+    const onOpenCountryModal = jest.fn()
+
+    renderWithTheme(
+      <BasicInfoSection
+        {...makeDefaultProps({
+          setRelatedCountries,
+          onOpenCountryModal,
+          availableHistoricalCountries: [
+            {
+              id: 'h-joseon',
+              name: '조선',
+              startEra: 'AD',
+              startYear: 1392,
+              endEra: 'AD',
+              endYear: 1897,
+            } as never,
+          ],
+        })}
+      />,
+    )
+
+    // 비주얼 국가 카드 보드가 즉시 노출되어 클릭 한 번으로 선택된다
+    const deck = screen.getByRole('group', { name: '참여국 카드 바로 선택' })
+    expect(deck).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: '프랑스 참여국으로 선택' }),
+    )
+    expect(setRelatedCountries).toHaveBeenCalledWith([
+      { countryId: 'c1', role: 'PARTICIPANT' },
+    ])
+
+    // 시대 필터를 '역사 국가'로 바꾸면 역사 국가 카드만 표시된다
+    fireEvent.click(screen.getByRole('button', { name: '역사 국가' }))
+    expect(
+      screen.getByRole('button', { name: '조선 참여국으로 선택' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: '프랑스 참여국으로 선택' }),
+    ).not.toBeInTheDocument()
+
+    // 전체 국가 목록 선택 창 트리거 버튼 동작
+    fireEvent.click(
+      screen.getByRole('button', { name: '전체 국가 목록에서 선택' }),
+    )
+    expect(onOpenCountryModal).toHaveBeenCalledTimes(1)
+  })
 })

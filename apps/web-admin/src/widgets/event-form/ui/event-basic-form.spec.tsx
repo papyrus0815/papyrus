@@ -256,8 +256,14 @@ jest.mock('@/widgets/event-form/ui/basic-info-section', () => ({
       ) => void
       onOpenPicker: () => void
     }
+    onOpenDomainIntro?: () => void
   }) => (
     <div>
+      {props.onOpenDomainIntro && (
+        <button type="button" onClick={props.onOpenDomainIntro}>
+          _reopenDomainIntro
+        </button>
+      )}
       <input
         aria-label="사건명"
         value={props.title}
@@ -1343,5 +1349,82 @@ describe('EventBasicForm — 분야 · 세부 분야 상호작용', () => {
         locationNote: '거울의 방',
       }),
     )
+  })
+
+  it('enableDomainIntro가 켜진 신규 빈 등록은 1차 분야 선택 → 2차 세부 분야 선택 2단계를 거쳐 본문으로 진입하며, 내용 유지 재선택·프리필 자동 스킵을 지원한다', async () => {
+    const client = makeClient()
+
+    const first = render(<EventBasicForm enableDomainIntro />, {
+      wrapper: wrap(client),
+    })
+
+    // 1. 1차 화면: 분야 선택 헤딩과 9개 카드 노출, 본문 입력칸은 숨김
+    expect(
+      screen.getByRole('heading', {
+        name: '등록하려는 사건의 분야를 선택해 주십시오',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText('사건명')).not.toBeInTheDocument()
+
+    // 2. 1차 '군사' 카드 클릭 → 2차 '군사' 세부 분야 선택 화면으로 전환
+    fireEvent.click(screen.getByTestId('domain-stage-card-MILITARY'))
+    expect(
+      await screen.findByRole('heading', {
+        name: '‘군사’의 세부 분야를 선택해 주십시오',
+      }),
+    ).toBeInTheDocument()
+
+    // 3. 2차 '전투·작전' 카드 클릭 → MILITARY + BATTLE 채운 채 본문 진입
+    fireEvent.click(screen.getByTestId('subtype-stage-card-BATTLE'))
+
+    expect(await screen.findByTestId('category')).toHaveTextContent('MILITARY')
+    expect(screen.getByTestId('core-records-group')).toHaveTextContent(
+      'MILITARY:BATTLE',
+    )
+
+    // 4. 사건명을 입력한 뒤 '분야 변경'으로 다시 열면 현재 분야의 2차 화면이 열리고, '1차 분야 다시 선택'으로 외교 › 조약으로 바꿔도 입력값이 보존된다
+    fireEvent.change(screen.getByLabelText('사건명'), {
+      target: { value: '베스트팔렌 조약 체결' },
+    })
+    fireEvent.click(screen.getByText('_reopenDomainIntro'))
+    expect(
+      await screen.findByRole('heading', {
+        name: '‘군사’의 세부 분야를 선택해 주십시오',
+      }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '1차 분야 다시 선택' }))
+    expect(
+      await screen.findByRole('heading', {
+        name: '등록하려는 사건의 분야를 선택해 주십시오',
+      }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('domain-stage-card-DIPLOMACY'))
+    expect(
+      await screen.findByRole('heading', {
+        name: '‘외교’의 세부 분야를 선택해 주십시오',
+      }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('subtype-stage-card-TREATY'))
+    expect(await screen.findByTestId('category')).toHaveTextContent('DIPLOMACY')
+    expect(screen.getByTestId('core-records-group')).toHaveTextContent(
+      'DIPLOMACY:TREATY',
+    )
+    expect(screen.getByLabelText('사건명')).toHaveValue('베스트팔렌 조약 체결')
+
+    first.unmount()
+
+    // 5. initialDomain 등 프리필이 있으면 분야 카드 화면을 건너뛰고 바로 본문으로 진입한다
+    render(<EventBasicForm enableDomainIntro initialDomain="SCIENCE" />, {
+      wrapper: wrap(client),
+    })
+    expect(
+      screen.queryByRole('heading', {
+        name: '등록하려는 사건의 분야를 선택해 주십시오',
+      }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByTestId('category')).toHaveTextContent('SCIENCE')
   })
 })

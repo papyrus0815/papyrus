@@ -22,7 +22,7 @@ import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react
 import { useQueryClient } from '@tanstack/react-query'
 import { FiColumns } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
-import styled from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 import { eventKeys } from '@/shared/api/event-query-keys'
 import { pathKeys } from '@/shared/router'
@@ -42,6 +42,14 @@ import type {
   EventDomainKey,
   EventTypeKey,
 } from '@/entities/event/model'
+import {
+  EVENT_DOMAINS,
+  isEventDomainKey,
+} from '@/entities/event/model/event-domain'
+import {
+  EVENT_TYPES,
+  isEventTypeKey,
+} from '@/entities/event/model/event-type-registry'
 import type { EventRelatedDraft } from '@/features/event-facets/model/register-facets'
 import type {
   EventBasicFormHandle,
@@ -53,11 +61,32 @@ import type {
 export type { EventParentPreset } from '@/widgets/event-form/ui/event-basic-form'
 export type { EventRelatedDraft } from '@/features/event-facets/model/register-facets'
 
-const LazyEventBasicForm = React.lazy(() =>
+const loadEventBasicForm = () =>
   import('@/widgets/event-form/ui/event-basic-form').then((module) => ({
     default: module.EventBasicForm,
-  })),
-)
+  }))
+
+const LazyEventBasicForm = React.lazy(loadEventBasicForm)
+
+function shouldStartWithDomainIntro(params: {
+  eventId?: string
+  initialDomain?: EventDomainKey | string | null
+  initialEventType?: EventTypeKey | string | null
+  initialParent?: EventParentPreset
+  initialSeriesPrefill?: EventBasicFormProps['initialSeriesPrefill']
+  initialRelatedEvents?: EventRelatedDraft[]
+  initialCountries?: EventCountryParticipant[]
+}): boolean {
+  return Boolean(
+    !params.eventId &&
+      !isEventDomainKey(params.initialDomain) &&
+      !isEventTypeKey(params.initialEventType) &&
+      !params.initialParent &&
+      !params.initialSeriesPrefill &&
+      !(params.initialRelatedEvents && params.initialRelatedEvents.length > 0) &&
+      !(params.initialCountries && params.initialCountries.length > 0),
+  )
+}
 
 const CREATE_LEAVE_MESSAGE =
   '작성 중인 내용은 임시 저장되어 다음에 이어 쓸 수 있습니다. 창을 닫으시겠습니까?'
@@ -134,12 +163,65 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
   const queryClient = useQueryClient()
   const formRef = useRef<EventBasicFormHandle | null>(null)
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
-  const [formState, setFormState] = useState<EventBasicFormState>({
-    isEditMode: Boolean(eventId),
-    isLoading: false,
-    isSubmitting: false,
-    isValid: false,
+
+  /**
+   * 모달을 여는 첫 프레임(0ms)부터 내용 등록 모달이 아닌 카테고리 선택 모달 외형으로 열리도록,
+   * 그리고 닫았다가 다시 열 때도 직전 세션의 formState가 1프레임 비치지 않도록 열림 사이클별로 분리한다.
+   */
+  const openCycleRef = useRef(0)
+  const wasOpenRef = useRef(false)
+  if (isOpen && !wasOpenRef.current) {
+    openCycleRef.current += 1
+  }
+  wasOpenRef.current = isOpen
+
+  const defaultDomainIntro = shouldStartWithDomainIntro({
+    eventId,
+    initialDomain,
+    initialEventType,
+    initialParent,
+    initialSeriesPrefill,
+    initialRelatedEvents,
+    initialCountries,
   })
+
+  const [reportedFormState, setReportedFormState] = useState<{
+    cycle: number
+    state: EventBasicFormState
+  } | null>(null)
+
+  const handleFormStateChange = useCallback((nextState: EventBasicFormState) => {
+    setReportedFormState({
+      cycle: openCycleRef.current,
+      state: nextState,
+    })
+  }, [])
+
+  const formState: EventBasicFormState =
+    reportedFormState && reportedFormState.cycle === openCycleRef.current
+      ? reportedFormState.state
+      : {
+          isEditMode: Boolean(eventId),
+          isLoading: false,
+          isSubmitting: false,
+          isValid: false,
+          isDomainIntroActive: defaultDomainIntro,
+        }
+
+  /** 호스트 페이지 마운트 후 유휴 시점에 폼 청크를 미리 데워 첫 클릭 로딩 깜빡임을 없앤다 */
+  useEffect(() => {
+    if (
+      typeof navigator !== 'undefined' &&
+      /jsdom/i.test(navigator.userAgent)
+    ) {
+      return
+    }
+    const timer = window.setTimeout(() => {
+      void loadEventBasicForm().catch(() => undefined)
+    }, 120)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   const [isDirty, setIsDirty] = useState(false)
   const isDirtyRef = useRef(false)
   isDirtyRef.current = isDirty
@@ -180,7 +262,18 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     relatedEventsCount,
     participantsSectionCount,
     contextSectionCount,
+    isDomainIntroActive,
+    selectedDomain,
+    selectedEventType,
   } = formState
+  const isStageIntro = Boolean(!isEditMode && isDomainIntroActive)
+  const activeDomainDef = isEventDomainKey(selectedDomain)
+    ? EVENT_DOMAINS[selectedDomain]
+    : null
+  const activeSubtypeLabel = isEventTypeKey(selectedEventType)
+    ? EVENT_TYPES[selectedEventType].label
+    : null
+  const ActiveDomainHeaderIcon = activeDomainDef?.Icon ?? null
   const busy = isLoading || isSubmitting
   const [activeSectionId, setActiveSectionId] = useState<string>(
     FORM_SECTION_LINKS[0].id,
@@ -452,7 +545,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
 
   return (
     <>
-      <RegisterModal
+      <StyledRegisterModal
         isOpen={isOpen}
         onClose={() => {
           void requestClose()
@@ -482,64 +575,94 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 <span>연관 {activeRelatedCount}건</span>
               </HeaderContextBadge>
             )}
-            <SectionJumpNav aria-label="폼 섹션 이동">
-              {FORM_SECTION_LINKS.map((item) => {
-                const isActive = activeSectionId === item.id
-                const badgeText =
-                  item.id === 'event-form-group-basic'
-                    ? isValid && !isLoading
-                      ? '✓'
-                      : null
-                    : item.id === 'event-form-group-participants'
-                      ? (participantsSectionCount ?? 0) > 0
-                        ? String(participantsSectionCount)
+            {!isStageIntro && !isEditMode && activeDomainDef && (
+              <HeaderDomainSwitchBtn
+                type="button"
+                style={{
+                  '--dom-rgb': activeDomainDef.soft.rgb,
+                  '--dom-text': activeDomainDef.soft.text,
+                  '--dom-text-dark': activeDomainDef.soft.textDark,
+                }}
+                aria-label={`현재 선택 분야: ${activeDomainDef.label}${activeSubtypeLabel ? ` › ${activeSubtypeLabel}` : ''} (클릭하여 분야 변경)`}
+                title="작성 중인 내용은 그대로 두고 1·2차 분야 카드 선택 화면을 다시 엽니다"
+                onClick={() => {
+                  formRef.current?.openDomainIntro?.()
+                }}
+              >
+                {ActiveDomainHeaderIcon && (
+                  <ActiveDomainHeaderIcon size={12} aria-hidden="true" />
+                )}
+                <span>
+                  {activeDomainDef.label}
+                  {activeSubtypeLabel ? ` › ${activeSubtypeLabel}` : ''} · 변경
+                </span>
+              </HeaderDomainSwitchBtn>
+            )}
+            {!isStageIntro && (
+              <SectionJumpNav aria-label="폼 섹션 이동">
+                {FORM_SECTION_LINKS.map((item, stepIdx) => {
+                  const isActive = activeSectionId === item.id
+                  const badgeText =
+                    item.id === 'event-form-group-basic'
+                      ? isValid && !isLoading
+                        ? '✓'
                         : null
-                      : (contextSectionCount ?? 0) > 0
-                        ? String(contextSectionCount)
-                        : null
-                return (
-                  <SectionJumpBtn
-                    key={item.id}
-                    type="button"
-                    $active={isActive}
-                    aria-label={item.label}
-                    aria-current={isActive ? 'location' : undefined}
-                    onClick={() => scrollToSection(item.id)}
-                  >
-                    <span>{item.label}</span>
-                    {badgeText && (
-                      <SectionJumpBadge
-                        $done={badgeText === '✓'}
-                        aria-hidden="true"
-                        data-section-badge={item.id}
-                      >
-                        {badgeText}
-                      </SectionJumpBadge>
-                    )}
-                  </SectionJumpBtn>
-                )
-              })}
-            </SectionJumpNav>
-            <LayoutModeToggleBtn
-              type="button"
-              $active={layoutMode === 'split'}
-              aria-pressed={layoutMode === 'split'}
-              aria-label={
-                layoutMode === 'split'
-                  ? '1단 세로 보기로 전환'
-                  : '2단 좌우 분할 보기로 전환'
-              }
-              title={
-                layoutMode === 'split'
-                  ? '좌우 2단 분할 보기 중 (클릭 시 1단 세로 보기로 전환)'
-                  : '1단 세로 보기 중 (클릭 시 좌우 2단 분할 보기로 전환)'
-              }
-              onClick={toggleLayoutMode}
-            >
-              <FiColumns size={13} />
-              <span>{layoutMode === 'split' ? '2단 분할' : '1단 보기'}</span>
-            </LayoutModeToggleBtn>
-            {!isEditMode && isDirty && !busy && (
+                      : item.id === 'event-form-group-participants'
+                        ? (participantsSectionCount ?? 0) > 0
+                          ? String(participantsSectionCount)
+                          : null
+                        : (contextSectionCount ?? 0) > 0
+                          ? String(contextSectionCount)
+                          : null
+                  return (
+                    <SectionJumpBtn
+                      key={item.id}
+                      type="button"
+                      $active={isActive}
+                      aria-label={item.label}
+                      aria-current={isActive ? 'location' : undefined}
+                      onClick={() => scrollToSection(item.id)}
+                    >
+                      <SectionJumpStepNum $active={isActive} aria-hidden="true">
+                        {stepIdx + 1}
+                      </SectionJumpStepNum>
+                      <span>{item.label}</span>
+                      {badgeText && (
+                        <SectionJumpBadge
+                          $done={badgeText === '✓'}
+                          aria-hidden="true"
+                          data-section-badge={item.id}
+                        >
+                          {badgeText}
+                        </SectionJumpBadge>
+                      )}
+                    </SectionJumpBtn>
+                  )
+                })}
+              </SectionJumpNav>
+            )}
+            {!isStageIntro && (
+              <LayoutModeToggleBtn
+                type="button"
+                $active={layoutMode === 'split'}
+                aria-pressed={layoutMode === 'split'}
+                aria-label={
+                  layoutMode === 'split'
+                    ? '1단 세로 보기로 전환'
+                    : '2단 좌우 분할 보기로 전환'
+                }
+                title={
+                  layoutMode === 'split'
+                    ? '좌우 2단 분할 보기 중 (클릭 시 1단 세로 보기로 전환)'
+                    : '1단 세로 보기 중 (클릭 시 좌우 2단 분할 보기로 전환)'
+                }
+                onClick={toggleLayoutMode}
+              >
+                <FiColumns size={13} />
+                <span>{layoutMode === 'split' ? '2단 분할' : '1단 보기'}</span>
+              </LayoutModeToggleBtn>
+            )}
+            {!isStageIntro && !isEditMode && isDirty && !busy && (
               <HeaderResetBtn
                 type="button"
                 aria-label="작성 내용 초기화"
@@ -553,11 +676,9 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
             )}
           </HeaderActionsBar>
         }
-        maxWidth={
-          layoutMode === 'split' ? 'min(1440px, 96vw)' : 'min(1040px, 96vw)'
-        }
+        maxWidth="min(1560px, 96vw)"
         minHeight="90vh"
-        height={layoutMode === 'split' ? '90vh' : undefined}
+        height="90vh"
         fullBleedOnMobile
         // 저장 중에는 Esc·오버레이로 닫히지 않게 — 요청이 날아간 뒤 UI만 사라지는 상태 방지
         closeOnEsc={!isSubmitting}
@@ -565,7 +686,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
       >
         <EventModalFormScroll
           ref={scrollContainerRef}
-          $layoutMode={layoutMode}
+          $layoutMode={!isStageIntro && layoutMode === 'split' ? 'split' : 'single'}
           onScroll={handleFormScroll}
           onScrollCapture={handleFormScroll}
         >
@@ -577,9 +698,12 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
           {/* 수정 모드에서 사건을 불러오는 동안 — 빈 폼 위의 안내 띠 대신 도는 로딩.
               폼은 마운트해 둔 채(불러오기·하이드레이션이 돌아야 한다) 가려 둔다. */}
           {isLoading && <EventFormLoading label="사건 정보를 불러오는 중" />}
-          <Suspense fallback={<EventFormLoading />}>
+          <Suspense fallback={isStageIntro ? null : <EventFormLoading />}>
             {isOpen && (
-              <FormReveal hidden={isLoading}>
+              <FormReveal
+                hidden={isLoading}
+                $narrow={!isStageIntro && layoutMode === 'single'}
+              >
                 <LazyEventBasicForm
                   eventId={eventId}
                   initialParent={initialParent}
@@ -589,9 +713,10 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                   initialRelatedEvents={initialRelatedEvents}
                   initialSeriesPrefill={initialSeriesPrefill}
                   layoutMode={layoutMode}
+                  enableDomainIntro
                   formRef={formRef}
                   onDirtyChange={markDirty}
-                  onStateChange={setFormState}
+                  onStateChange={handleFormStateChange}
                   onSaved={handleSaved}
                   // 모달은 열 때마다 마운트라 로드 토스트가 매번 뜬다 — 제목으로 대체
                   notifyOnLoad={false}
@@ -602,7 +727,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
         </EventModalFormScroll>
 
         <PersonRegisterModalStickyFooter>
-          <FooterHint $warning={!isValid && Boolean(firstError)}>
+          <FooterHint $warning={!isStageIntro && !isValid && Boolean(firstError)}>
             {!isEditMode && Boolean(draftSavedAt) && (
               <DraftSavedBadge
                 role="status"
@@ -613,12 +738,24 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 자동 저장됨
               </DraftSavedBadge>
             )}
-            {!isValid && firstError ? (
+            {isStageIntro ? (
+              <span>원하는 분야 카드를 클릭하면 성격에 맞춘 사건 작성 화면이 바로 열립니다</span>
+            ) : !isValid && firstError ? (
               <FooterJumpButton
                 type="button"
                 onClick={focusFirstMissingField}
                 title="클릭하면 해당 필수 입력 칸으로 이동합니다"
               >
+                {typeof missingCount === 'number' && (
+                  <FooterStepDots aria-hidden="true">
+                    {[0, 1, 2].map((dotIdx) => (
+                      <FooterStepDot
+                        key={dotIdx}
+                        $filled={dotIdx < Math.max(0, 3 - missingCount)}
+                      />
+                    ))}
+                  </FooterStepDots>
+                )}
                 <span>필수 입력: {firstError}</span>
                 {typeof missingCount === 'number' && missingCount > 1 && (
                   <FooterMissingCount>외 {missingCount - 1}건</FooterMissingCount>
@@ -635,7 +772,10 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
               </FooterReadyGroup>
             ) : (
               <FooterReadyGroup>
-                <FooterReadyBadge>등록 준비 완료</FooterReadyBadge>
+                <FooterReadyBadge>
+                  <FooterReadyCheck aria-hidden="true">✓</FooterReadyCheck>
+                  등록 준비 완료
+                </FooterReadyBadge>
                 <FooterShortcutItem>
                   <FooterKbd>⌘↵</FooterKbd>
                   <span>저장</span>
@@ -657,7 +797,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
             >
               취소
             </PersonRegisterModalCancelBtn>
-            {!isEditMode && (
+            {!isStageIntro && !isEditMode && (
               <PersonRegisterModalCancelBtn
                 type="button"
                 disabled={!isValid || busy}
@@ -670,34 +810,45 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 등록 후 계속
               </PersonRegisterModalCancelBtn>
             )}
-            <PersonRegisterModalPrimaryBtn
-              type="button"
-              onClick={() => {
-                continueAfterSaveRef.current = false
-                void formRef.current?.submit()
-              }}
-              disabled={!isValid || busy}
-              title={
-                isLoading
-                  ? '사건 정보를 불러오는 중'
-                  : isSubmitting
-                    ? '저장 중...'
-                    : !isValid
-                      ? (firstError ?? '기본 정보를 입력해야 저장할 수 있습니다')
-                      : '단축키: ⌘/Ctrl + Enter'
-              }
-            >
-              {isSubmitting
-                ? isEditMode
-                  ? '수정 중...'
-                  : '등록 중...'
-                : isEditMode
-                  ? '수정 완료'
-                  : '사건 등록'}
-            </PersonRegisterModalPrimaryBtn>
+            {!isStageIntro && (
+              <ProgressPrimaryBtn
+                type="button"
+                onClick={() => {
+                  continueAfterSaveRef.current = false
+                  void formRef.current?.submit()
+                }}
+                disabled={!isValid || busy}
+                $progress={
+                  isEditMode || typeof missingCount !== 'number'
+                    ? 1
+                    : Math.max(0, Math.min(1, (3 - missingCount) / 3))
+                }
+                $ready={isValid && !busy && !isEditMode}
+                title={
+                  isLoading
+                    ? '사건 정보를 불러오는 중'
+                    : isSubmitting
+                      ? '저장 중...'
+                      : !isValid
+                        ? (firstError ?? '기본 정보를 입력해야 저장할 수 있습니다')
+                        : '단축키: ⌘/Ctrl + Enter'
+                }
+              >
+                {isSubmitting
+                  ? isEditMode
+                    ? '수정 중...'
+                    : '등록 중...'
+                  : isEditMode
+                    ? '수정 완료'
+                    : '사건 등록'}
+                {!isEditMode && !isValid && typeof missingCount === 'number' && (
+                  <ProgressCount aria-hidden>{3 - missingCount}/3</ProgressCount>
+                )}
+              </ProgressPrimaryBtn>
+            )}
           </FooterActions>
         </PersonRegisterModalStickyFooter>
-      </RegisterModal>
+      </StyledRegisterModal>
 
       {/*
        * 등록 완료 3지 분기. 초기 포커스는 ConfirmDialog 규약대로 '닫기' —
@@ -722,9 +873,12 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
   )
 }
 
+const StyledRegisterModal = styled(RegisterModal)``
+
 const HeaderActionsBar = styled.div`
   display: inline-flex;
   align-items: center;
+  min-height: 34px;
   gap: 8px;
   margin-left: auto;
   margin-right: 4px;
@@ -770,42 +924,81 @@ const HeaderContextBadgeText = styled.span`
   white-space: nowrap;
 `
 
+const HeaderDomainSwitchBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) =>
+    `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.2 : 0.1})`};
+  color: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? `var(--dom-text-dark, ${theme.colors.primary})`
+      : `var(--dom-text, ${theme.colors.primary})`};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.16s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    background: ${({ theme }) =>
+      `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.3 : 0.17})`};
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline-offset: 2px;
+  }
+`
+
 const SectionJumpNav = styled.nav`
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
+  gap: 3px;
+  padding: 4px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.04)'};
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.045)'};
+  border: none;
 `
 
 const SectionJumpBtn = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
-  padding: 0 10px;
+  height: 26px;
+  padding: 0 11px 0 8px;
   border: none;
   border-radius: 999px;
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
+        ? 'rgba(255, 255, 255, 0.14)'
         : '#ffffff'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
   box-shadow: ${({ $active, theme }) =>
     $active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+      ? '0 1px 3px rgba(15, 23, 42, 0.1)'
       : 'none'};
   font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? 700 : 600)};
   cursor: pointer;
-  transition: color 0.14s ease, background-color 0.14s ease;
+  transition: color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 
   &:hover,
   &:focus-visible {
@@ -814,6 +1007,27 @@ const SectionJumpBtn = styled.button<{ $active?: boolean }>`
       theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#ffffff'};
     outline: none;
   }
+`
+
+const SectionJumpStepNum = styled.span<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.colors.primary
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(15, 23, 42, 0.06)'};
+  color: ${({ $active, theme }) =>
+    $active ? '#ffffff' : theme.colors.text.tertiary};
+  transition: background-color 0.15s ease, color 0.15s ease;
 `
 
 const SectionJumpBadge = styled.span<{ $done?: boolean }>`
@@ -917,16 +1131,23 @@ const EventModalFormScroll = styled(PersonRegisterModalFormScroll)<{
   $layoutMode: 'split' | 'single'
 }>`
   overflow-x: hidden;
+  scrollbar-gutter: stable;
+  background: transparent;
+  padding: 26px 40px;
 
   ${({ $layoutMode }) =>
     $layoutMode === 'split'
       ? `
     @media (min-width: 1180px) {
       overflow-y: hidden;
-      padding: 22px 28px;
+      padding: 26px 40px;
     }
   `
       : ''}
+
+  @media (max-width: 768px) {
+    padding: 18px 18px 24px;
+  }
 `
 
 const BusyBar = styled.div`
@@ -940,8 +1161,16 @@ const BusyBar = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
-/** 로딩이 걷히고 폼이 들어설 때 짧게 페이드인 */
-const FormReveal = styled.div`
+/** 로딩이 걷히고 폼이 들어설 때 짧게 페이드인. 1단 보기는 모달 외곽 폭은 그대로 고정한 채 안쪽 본문 폭만 잡아 모달 크기가 줄었다 늘었다 하지 않게 한다 */
+const FormReveal = styled.div<{ $narrow?: boolean }>`
+  width: 100%;
+  ${({ $narrow }) =>
+    $narrow
+      ? `
+    max-width: 1000px;
+    margin: 0 auto;
+  `
+      : ''}
   @media (prefers-reduced-motion: no-preference) {
     animation: eventFormReveal 0.2s ease;
   }
@@ -1026,9 +1255,35 @@ const FooterJumpButton = styled.button`
   }
 `
 
+const FooterStepDots = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 2px;
+`
+
+const FooterStepDot = styled.span<{ $filled: boolean }>`
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: ${({ $filled, theme }) =>
+    $filled
+      ? theme.colors.primary
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.22)'
+        : 'rgba(99, 102, 241, 0.25)'};
+  transition: background-color 0.2s ease, transform 0.2s ease;
+  transform: ${({ $filled }) => ($filled ? 'scale(1.1)' : 'scale(1)')};
+`
+
 const FooterJumpArrow = styled.span`
   font-size: 11.5px;
   opacity: 0.85;
+  transition: transform 0.15s ease;
+
+  ${FooterJumpButton}:hover & {
+    transform: translateX(2px);
+  }
 `
 
 const FooterMissingCount = styled.span`
@@ -1049,9 +1304,28 @@ const FooterReadyGroup = styled.span`
 `
 
 const FooterReadyBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  font-weight: 700;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(16, 185, 129, 0.16)'
+      : 'rgba(16, 185, 129, 0.11)'};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(16, 185, 129, 0.3)'
+        : 'rgba(16, 185, 129, 0.24)'};
+`
+
+const FooterReadyCheck = styled.span`
+  font-size: 11.5px;
+  font-weight: 800;
 `
 
 const FooterShortcutItem = styled.span`
@@ -1082,9 +1356,84 @@ const FooterKbd = styled.kbd`
 
 const FooterActions = styled.div`
   display: flex;
+  align-items: center;
+  min-height: 38px;
   gap: 8px;
   flex-shrink: 0;
   margin-left: auto;
 `
 
 export default EventRegisterModal
+
+/*
+ * 등록 버튼 = 진행 막대. 필수(사건명·기간·분야)를 채울 때마다 버튼 안이 남색으로 차오르고,
+ * 다 차면 진한 남색 버튼 위로 빛이 한 번씩 지나간다 — '흐린 버튼이 언제 켜지나'를 기다리는 대신 보인다.
+ */
+const shineSweep = keyframes`
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(220%);
+  }
+`
+
+const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{
+  $progress: number
+  $ready: boolean
+}>`
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  gap: 8px;
+  min-width: 118px;
+
+  &:disabled {
+    opacity: 1;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.12)' : '#eef2ff')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.3)' : '#c7d2fe')};
+  }
+
+  &:disabled::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    width: ${({ $progress }) => `${Math.round($progress * 100)}%`};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.35)' : 'rgba(99, 102, 241, 0.24)')};
+    transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  ${({ $ready }) =>
+    $ready &&
+    css`
+      box-shadow:
+        0 1px 2px rgba(79, 70, 229, 0.25),
+        0 6px 18px -6px rgba(99, 102, 241, 0.6);
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 45%;
+        background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
+        pointer-events: none;
+
+        @media (prefers-reduced-motion: no-preference) {
+          animation: ${shineSweep} 3.2s ease-in-out 0.3s infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          display: none;
+        }
+      }
+    `}
+`
+
+const ProgressCount = styled.span`
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+`

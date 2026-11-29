@@ -1,11 +1,12 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   FiArrowDown,
   FiArrowUp,
   FiClock,
   FiFlag,
+  FiGlobe,
   FiLayers,
   FiLink2,
   FiMapPin,
@@ -110,11 +111,11 @@ const chipPop = keyframes`
 const groupEnter = keyframes`
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: translate3d(0, 0, 0);
   }
 `
 
@@ -456,6 +457,116 @@ interface BasicInfoSectionProps {
    * 우측(참여 주체 · 핵심 기록) 2단 워크스페이스로 분할 렌더한다.
    */
   layoutMode?: 'single' | 'split'
+  /** 모달의 첫 단계 '분야 카드 보드'를 다시 열어 작성 내용을 유지한 채 분야를 전환 */
+  onOpenDomainIntro?: () => void
+  /** 현재 선택된 2차 세부 분야 라벨 (표지 알약·접힌 분류 바 표시용) */
+  selectedTypeLabel?: string
+  /** 첫 단계 카드 위저드에서 이미 1·2차를 고르고 들어온 경우 분류 행을 처음부터 한 줄로 접어 둔다 */
+  defaultClassificationCollapsed?: boolean
+}
+
+interface DomainPlaySpec {
+  moodGlyph: string
+  moodTitle: string
+  moodHint: string
+  titlePlaceholder: string
+  subtitlePlaceholder: string
+  storyCues: readonly string[]
+  keywordSparks: readonly string[]
+}
+
+const DEFAULT_PLAY_SPEC: DomainPlaySpec = {
+  moodGlyph: '✦',
+  moodTitle: '역사 장면 기록',
+  moodHint: '아래에서 분야를 고르면 성격에 맞는 서사 가이드와 맞춤 기록판이 열려요',
+  titlePlaceholder: '예: 제2차 세계 대전',
+  subtitlePlaceholder: '예: 바르바로사 작전 — 나치 독일의 소련 침공 지시',
+  storyCues: ['발단과 배경', '주요 전개 과정', '역사적 결과와 영향'],
+  keywordSparks: [],
+}
+
+const DOMAIN_PLAYBOOK: Record<EventDomainKey, DomainPlaySpec> = {
+  POLITICS: {
+    moodGlyph: '🏛',
+    moodTitle: '권력 · 헌정 전환 모드',
+    moodHint: '주도 세력, 정권·제도 변화, 핵심 인물의 역할을 생생하게 기록해 보세요',
+    titlePlaceholder: '예: 프랑스 대혁명 · 명예혁명 · 제헌헌법 제정',
+    subtitlePlaceholder: '예: 구체제의 붕괴와 국민주권 원칙의 확립',
+    storyCues: ['정치적 갈등 배경', '주도 세력과 경과', '제도적 변화와 의의'],
+    keywordSparks: ['개혁', '헌정', '정권교체', '정변'],
+  },
+  DIPLOMACY: {
+    moodGlyph: '🌐',
+    moodTitle: '외교 · 조약 협상 모드',
+    moodHint: '당사국 간 협상과 체결 조약, 국경·동맹 질서의 재편을 담아 보세요',
+    titlePlaceholder: '예: 베스트팔렌 조약 체결 · 얄타 회담 · 포츠담 선언',
+    subtitlePlaceholder: '예: 30년 전쟁 종결과 근대 주권국가 체제의 성립',
+    storyCues: ['회담·협상 배경', '핵심 합의 조항', '국제 질서 변화'],
+    keywordSparks: ['조약', '정상회담', '동맹', '외교교섭'],
+  },
+  MILITARY: {
+    moodGlyph: '⚔',
+    moodTitle: '전장 · 작전 대결 모드',
+    moodHint: '우측 진영 VS 대결 보드에서 교전 진영·승패·지휘관을 바로 배치할 수 있어요',
+    titlePlaceholder: '예: 노르망디 상륙 작전 · 한산도 대첩 · 제2차 세계 대전',
+    subtitlePlaceholder: '예: 오버로드 작전 — 서부전선 반격의 결정적 분수령',
+    storyCues: ['발단·개전 배경', '병력 및 전개 양상', '승패 요인과 전후 여파'],
+    keywordSparks: ['전투', '전환점', '공방전', '군사작전'],
+  },
+  ECONOMY: {
+    moodGlyph: '📈',
+    moodTitle: '시장 · 산업 파동 모드',
+    moodHint: '경제 위기·산업 도약의 원인과 파급 지표, 정책 대응을 기록해 보세요',
+    titlePlaceholder: '예: 1929년 세계 대공황 · 브레턴우즈 체제 출범',
+    subtitlePlaceholder: '예: 뉴욕 증시 폭락으로 촉발된 세계 금융·실물 위기',
+    storyCues: ['구조적 발생 원인', '시장 파급과 주요 지표', '정책 대응과 여파'],
+    keywordSparks: ['금융위기', '산업혁명', '통상', '통화체제'],
+  },
+  SOCIETY: {
+    moodGlyph: '🔥',
+    moodTitle: '시민 · 사회 변동 모드',
+    moodHint: '시민 운동·재해·인구 이동과 시대의 일상 변화를 담아 보세요',
+    titlePlaceholder: '예: 몽고메리 버스 보이콧 · 리스본 대지진',
+    subtitlePlaceholder: '예: 시민 불복종 운동의 확산과 인권 의식의 전환',
+    storyCues: ['사회적 배경', '참여 양상과 전개', '사회 변화와 유산'],
+    keywordSparks: ['시민운동', '사회개혁', '인권', '민중봉기'],
+  },
+  CULTURE: {
+    moodGlyph: '🎨',
+    moodTitle: '예술 · 문화 유산 모드',
+    moodHint: '새로운 사조의 탄생과 시대를 대표하는 문화적 성취를 남겨 보세요',
+    titlePlaceholder: '예: 피렌체 르네상스 개화 · 직지심체요절 간행',
+    subtitlePlaceholder: '예: 인문주의 부흥과 예술사의 새로운 지평',
+    storyCues: ['시대·창작 배경', '핵심 양식과 특징', '후대 문화사적 영향'],
+    keywordSparks: ['예술사조', '문화유산', '출판', '건축'],
+  },
+  RELIGION: {
+    moodGlyph: '🕯',
+    moodTitle: '신앙 · 교리 분기 모드',
+    moodHint: '공의회·종교개혁·경전 편찬 등 신앙사적 분수령을 기록해 보세요',
+    titlePlaceholder: '예: 비텐베르크 95개조 반박문 · 니케아 공의회',
+    subtitlePlaceholder: '예: 면벌부 비판으로 시작된 서유럽 종교개혁의 도화선',
+    storyCues: ['교리·시대 배경', '핵심 논쟁과 결의', '교단 및 사회 파급'],
+    keywordSparks: ['종교개혁', '공의회', '교리논쟁', '성지'],
+  },
+  SCIENCE: {
+    moodGlyph: '🔬',
+    moodTitle: '발견 · 기술 혁신 모드',
+    moodHint: '과학적 돌파구와 발명, 인류 문명을 바꾼 기술 도약을 담아 보세요',
+    titlePlaceholder: '예: 아폴로 11호 달 착륙 · 일반 상대성 이론 발표',
+    subtitlePlaceholder: '예: 인류 최초의 달 표면 착륙과 우주 탐사 시대의 개막',
+    storyCues: ['연구·탐구 배경', '핵심 원리와 성취', '과학·산업적 파급'],
+    keywordSparks: ['발명', '과학혁명', '우주탐사', '패러다임'],
+  },
+  OTHER: {
+    moodGlyph: '✦',
+    moodTitle: '자유 역사 기록 모드',
+    moodHint: '분류 경계를 넘어 시대를 바꾼 장면을 자유롭게 기록해 보세요',
+    titlePlaceholder: '예: 제2차 세계 대전',
+    subtitlePlaceholder: '예: 핵심 통칭·이칭·한 줄 요약 부제',
+    storyCues: ['배경과 발단', '전개 과정', '의의와 영향'],
+    keywordSparks: [],
+  },
 }
 
 export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
@@ -513,6 +624,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   onDateInputErrorChange,
   endDateError,
   layoutMode = 'single',
+  onOpenDomainIntro,
+  selectedTypeLabel,
+  defaultClassificationCollapsed = false,
 }) => {
   const theme = useTheme()
   const isDark = theme.mode === 'dark'
@@ -616,6 +730,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   }
 
   const [countryQuickQuery, setCountryQuickQuery] = useState('')
+  const [countryDeckScope, setCountryDeckScope] = useState<
+    'all' | 'modern' | 'historical'
+  >('all')
   const [activeCountryResultIndex, setActiveCountryResultIndex] = useState(0)
   const [isCountryQuickDismissed, setIsCountryQuickDismissed] = useState(false)
   const [activeParentResultIndex, setActiveParentResultIndex] = useState(0)
@@ -629,7 +746,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   const [activeLocationResultIndex, setActiveLocationResultIndex] = useState(0)
   const [isLocationQuickDismissed, setIsLocationQuickDismissed] = useState(true)
   const [isClassificationCollapsed, setIsClassificationCollapsed] =
-    useState(false)
+    useState(defaultClassificationCollapsed)
   const [focusedRoleDescKey, setFocusedRoleDescKey] = useState<string | null>(
     null,
   )
@@ -1114,6 +1231,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
         historicalCountryId: undefined as string | undefined,
         rawName: country.name,
         label: country.name,
+        flagEmoji: country.flagEmoji ?? null,
+        historical: false,
         meta: country.isoCode ?? '',
         eraMatched: false,
         exact: country.name.toLowerCase() === lower,
@@ -1132,6 +1251,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           historicalCountryId: country.id,
           rawName: country.name,
           label: country.name,
+          flagEmoji: null as string | null,
+          historical: true,
           meta: formatCountryPeriod(country) ?? '',
           eraMatched,
           exact: country.name.toLowerCase() === lower,
@@ -1152,6 +1273,78 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     availableHistoricalCountries,
     existingParticipantKeys,
     hintYearRange,
+  ])
+
+  /** 비주얼 국가 선택 보드 카드 후보 — 단순 입력창 대신 국기·시대 카드를 눈으로 보며 톡톡 고를 수 있게 한다 */
+  const countryDeckCandidates = useMemo(() => {
+    const query = countryQuickQuery.trim()
+    const refYear = hintYearRange?.endYear ?? hintYearRange?.startYear ?? null
+    const preferHistorical = refYear != null && refYear < 1945
+
+    const modernPool =
+      countryDeckScope === 'historical'
+        ? []
+        : (query
+            ? filterCountriesByQuery(availableCountries, query)
+            : availableCountries
+          )
+            .filter((country) => !existingParticipantKeys.has(`m:${country.id}`))
+            .map((country) => ({
+              key: `m:${country.id}`,
+              countryId: country.id,
+              historicalCountryId: undefined as string | undefined,
+              label: country.name,
+              flagEmoji: country.flagEmoji ?? null,
+              historical: false,
+              meta: '현대 국가',
+              eraMatched: !preferHistorical && refYear != null,
+            }))
+
+    const historicalPool =
+      countryDeckScope === 'modern'
+        ? []
+        : (query
+            ? filterCountriesByQuery(availableHistoricalCountries, query)
+            : availableHistoricalCountries
+          )
+            .filter((country) => !existingParticipantKeys.has(`h:${country.id}`))
+            .map((country) => {
+              const eraMatched = matchesHintYearRange(country, hintYearRange)
+              return {
+                key: `h:${country.id}`,
+                countryId: undefined as string | undefined,
+                historicalCountryId: country.id,
+                label: country.name,
+                flagEmoji: null as string | null,
+                historical: true,
+                meta: formatCountryPeriod(country) ?? '역사 국가',
+                eraMatched,
+              }
+            })
+
+    const combined = preferHistorical
+      ? [
+          ...historicalPool.filter((c) => c.eraMatched),
+          ...modernPool,
+          ...historicalPool.filter((c) => !c.eraMatched),
+        ]
+      : [
+          ...historicalPool.filter((c) => c.eraMatched),
+          ...modernPool,
+          ...historicalPool.filter((c) => !c.eraMatched),
+        ]
+
+    return {
+      items: combined.slice(0, 8),
+      totalUnselected: modernPool.length + historicalPool.length,
+    }
+  }, [
+    countryDeckScope,
+    countryQuickQuery,
+    hintYearRange,
+    availableCountries,
+    availableHistoricalCountries,
+    existingParticipantKeys,
   ])
 
   const addQuickParticipant = (
@@ -1417,16 +1610,87 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   const heroLocation = locationSlot?.location.trim() ?? ''
   const heroParentTitle = parentEventSlot?.parent?.title ?? ''
   const HeroDomainIcon = activeDomainTone?.Icon ?? null
+  const activePlaybook =
+    category && category in DOMAIN_PLAYBOOK
+      ? DOMAIN_PLAYBOOK[category as EventDomainKey]
+      : DEFAULT_PLAY_SPEC
+  const overviewTextareaRef = useRef<HTMLTextAreaElement>(null)
+
+  const toggleStoryCue = (cue: string) => {
+    playClickSound()
+    const tag = `【${cue}】`
+    if (description.includes(tag)) {
+      const cleaned = description
+        .split('\n')
+        .filter((line) => line.trim() !== tag)
+        .map((line) => line.replace(`${tag} `, '').replace(tag, ''))
+        .join('\n')
+        .trim()
+      setDescription(cleaned)
+      return
+    }
+    const prefix = description.trim() ? `${description.replace(/\s+$/, '')}\n${tag} ` : `${tag} `
+    setDescription(prefix)
+    requestAnimationFrame(() => {
+      const el = overviewTextareaRef.current
+      if (el) {
+        el.focus()
+        el.setSelectionRange(prefix.length, prefix.length)
+      }
+    })
+  }
+
+  const domainKeywordCandidates = useMemo(() => {
+    if (!activePlaybook.keywordSparks.length) return []
+    const existingLower = new Set(keywords.map((k) => k.trim().toLowerCase()))
+    const suggestedLower = new Set(
+      suggestedKeywords.map((k) => k.trim().toLowerCase()),
+    )
+    return activePlaybook.keywordSparks.filter(
+      (kw) =>
+        !existingLower.has(kw.toLowerCase()) &&
+        !suggestedLower.has(kw.toLowerCase()),
+    )
+  }, [activePlaybook.keywordSparks, keywords, suggestedKeywords])
+  const effectiveSubtypeLabel = selectedTypeLabel || participantsCoreOf
   const heroTopLeft = (
     <>
-      <HeroPill key={category || 'none'}>
-        {HeroDomainIcon ? (
-          <HeroDomainIcon size={12} aria-hidden />
-        ) : (
-          <span aria-hidden>✦</span>
-        )}
-        {activeDomainTone ? activeDomainTone.label : '새 사건'}
-      </HeroPill>
+      {onOpenDomainIntro ? (
+        <HeroPill
+          as="button"
+          type="button"
+          $clickable
+          key={`${category || 'none'}-${effectiveSubtypeLabel || ''}`}
+          aria-label={
+            activeDomainTone
+              ? `현재 분야: ${activeDomainTone.label}${effectiveSubtypeLabel ? ` › ${effectiveSubtypeLabel}` : ''} (클릭하여 분야 카드 다시 선택)`
+              : '분야 카드로 선택하기'
+          }
+          title="작성 중인 내용은 그대로 두고 1·2차 분야 카드 선택 화면을 다시 엽니다"
+          onClick={() => {
+            playClickSound()
+            onOpenDomainIntro()
+          }}
+        >
+          {HeroDomainIcon ? (
+            <HeroDomainIcon size={12} aria-hidden />
+          ) : (
+            <span aria-hidden>✦</span>
+          )}
+          {activeDomainTone
+            ? `${activeDomainTone.label}${effectiveSubtypeLabel ? ` › ${effectiveSubtypeLabel}` : ''} · 변경`
+            : '분야 카드 선택'}
+        </HeroPill>
+      ) : (
+        <HeroPill key={category || 'none'}>
+          {HeroDomainIcon ? (
+            <HeroDomainIcon size={12} aria-hidden />
+          ) : (
+            <span aria-hidden>✦</span>
+          )}
+          {activeDomainTone ? activeDomainTone.label : '새 사건'}
+        </HeroPill>
+      )}
       <HeroProgress
         $done={requiredDoneCount === 3}
         role="status"
@@ -1484,8 +1748,13 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       <FormGroup
         id="event-form-group-basic"
         aria-labelledby="event-form-group-basic-title"
+        $done={requiredDoneCount === 3}
       >
-        <FormGroupTitle id="event-form-group-basic-title">
+        <FormGroupTitle
+          id="event-form-group-basic-title"
+          $step={1}
+          $done={requiredDoneCount === 3}
+        >
           기본 정보
         </FormGroupTitle>
         {/*
@@ -1524,24 +1793,31 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           topLeft={heroTopLeft}
           footer={heroPills}
         >
-          <HeroTitleBlock>
+          <HeroTitleBlock $filled={Boolean(title.trim())}>
             <TitleEyebrow htmlFor="event-form-title">
               사건명 <S.Required>*</S.Required>
             </TitleEyebrow>
-            <TitleInput
-              ref={titleInputRef}
-              id="event-form-title"
-              type="text"
-              /* 모달이 열리면 닫기(✕)가 아니라 여기로 — 등록의 첫 동작은 이름 쓰기다 */
-              data-autofocus=""
-              placeholder="예: 제2차 세계 대전"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              aria-invalid={Boolean(titleError)}
-              aria-describedby={
-                titleError ? 'event-form-title-error' : undefined
-              }
-            />
+            <TitleInputStage>
+              <TitleInput
+                ref={titleInputRef}
+                id="event-form-title"
+                type="text"
+                /* 모달이 열리면 닫기(✕)가 아니라 여기로 — 등록의 첫 동작은 이름 쓰기다 */
+                data-autofocus=""
+                placeholder={activePlaybook.titlePlaceholder}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                aria-invalid={Boolean(titleError)}
+                aria-describedby={
+                  titleError ? 'event-form-title-error' : undefined
+                }
+              />
+              <TitleInkLine
+                $active={Boolean(title.trim())}
+                $error={Boolean(titleError)}
+                aria-hidden="true"
+              />
+            </TitleInputStage>
             {titleError && (
               <S.ErrorMessage id="event-form-title-error" role="alert">
                 {titleError}
@@ -1573,7 +1849,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                     id="event-form-subtitle"
                     type="text"
                     maxLength={150}
-                    placeholder="예: 바르바로사 작전 — 나치 독일의 소련 침공 지시"
+                    placeholder={activePlaybook.subtitlePlaceholder}
                     aria-label="부제 · 이칭·작전명"
                     value={subtitle}
                     onChange={(changeEvent) => setSubtitle(changeEvent.target.value)}
@@ -1614,6 +1890,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             titleLocationSuggestion ||
             (onOpenCountryModal && titleSuggestedCountries.length > 0)) && (
             <TitleSuggestionRow aria-label="사건명 자동 감지 추천">
+              <SmartSuggestBadge aria-hidden="true">
+                ✨ 자동 감지
+              </SmartSuggestBadge>
               {titleYearSuggestion && (
                 <TitleSuggestionButton
                   type="button"
@@ -2046,10 +2325,10 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   <CollapsedClassificationBadge>
                     {EVENT_DOMAINS[category as EventDomainKey]?.label ?? category}
                   </CollapsedClassificationBadge>
-                  {participantsCoreOf && (
+                  {effectiveSubtypeLabel && (
                     <CollapsedClassificationSub>
                       {' › '}
-                      {participantsCoreOf}
+                      {effectiveSubtypeLabel}
                     </CollapsedClassificationSub>
                   )}
                   {kindSlot && (
@@ -2118,6 +2397,23 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 })}
               </S.CategoryGrid>
             )}
+            <AnimatePresence mode="wait" initial={false}>
+              {category && !isClassificationCollapsed && (
+                <DomainPersonaRibbon
+                  as={motion.div}
+                  key={category}
+                  initial={{ opacity: 0, y: -5, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                  aria-hidden="true"
+                >
+                  <span className="glyph">{activePlaybook.moodGlyph}</span>
+                  <strong>{activePlaybook.moodTitle}</strong>
+                  <span className="hint">{activePlaybook.moodHint}</span>
+                </DomainPersonaRibbon>
+              )}
+            </AnimatePresence>
             {categoryError && (
               <S.ErrorMessage id="event-form-category-error" role="alert">
                 {categoryError}
@@ -2149,20 +2445,43 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                       { value: 'COLLECTION', label: '묶음 사건 (하위 사건 포함)' },
                     ]}
                   />
+                  {kindSlot.value === 'COLLECTION' && (
+                    <CollectionKindBadge aria-hidden="true">
+                      하위 국면·전투를 품는 상위 사건
+                    </CollectionKindBadge>
+                  )}
                 </KindInlineRow>
               )}
             </S.FormField>
           </S.FormRow>
         )}
 
-        {/* 개요 설명 — 기본 정보의 마무리로 사건 요약을 바로 적는다 */}
+        {/* 개요 설명 — 분야 성격에 맞는 원클릭 서사 뼈대 스파크 + 테 없는 공책 */}
         <S.FormRow>
           <S.FormLabel>
             개요 설명<OptionalTag>(선택)</OptionalTag>
           </S.FormLabel>
           <S.FormField>
+            <DomainStoryCueBar aria-label="성격별 개요 작성 도우미">
+              {activePlaybook.storyCues.map((cue) => {
+                const cueSelected = description.includes(`【${cue}】`)
+                return (
+                  <StoryCueChip
+                    as={motion.button}
+                    whileTap={{ scale: 0.93 }}
+                    key={cue}
+                    type="button"
+                    $active={cueSelected}
+                    onClick={() => toggleStoryCue(cue)}
+                  >
+                    {cueSelected ? `✓ ${cue}` : `+ ${cue}`}
+                  </StoryCueChip>
+                )
+              })}
+            </DomainStoryCueBar>
             <OverviewSheet>
               <OverviewTextarea
+                ref={overviewTextareaRef}
                 placeholder="사건의 개요 설명을 입력하세요."
                 value={description}
                 onChange={(changeEvent) =>
@@ -2219,8 +2538,13 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
         <FormGroup
           id="event-form-group-participants"
           aria-labelledby="event-form-group-participants-title"
+          $done={Boolean(participantsSummaryText)}
         >
-          <FormGroupTitle id="event-form-group-participants-title">
+          <FormGroupTitle
+            id="event-form-group-participants-title"
+            $step={2}
+            $done={Boolean(participantsSummaryText)}
+          >
             <span>
               {recordsSlot?.title ? `참여 주체 · ${recordsSlot.title}` : '참여 주체'}
             </span>
@@ -2708,7 +3032,99 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                     })}
                   </ParticipantList>
                 )}
-                <CountryQuickSearchRow>
+                <CountrySelectorDeck>
+                  <CountryDeckHeader>
+                    {(availableCountries.length > 0 ||
+                      availableHistoricalCountries.length > 0) && (
+                      <CountryDeckScopeTabs
+                        role="group"
+                        aria-label="참여국 시대 필터"
+                      >
+                        {(
+                          [
+                            { key: 'all', label: '추천 · 전체' },
+                            ...(availableCountries.length > 0
+                              ? [{ key: 'modern' as const, label: '현대 국가' }]
+                              : []),
+                            ...(availableHistoricalCountries.length > 0
+                              ? [
+                                  {
+                                    key: 'historical' as const,
+                                    label: '역사 국가',
+                                  },
+                                ]
+                              : []),
+                          ] as const
+                        ).map((tab) => (
+                          <CountryDeckScopeBtn
+                            key={tab.key}
+                            type="button"
+                            $active={countryDeckScope === tab.key}
+                            aria-pressed={countryDeckScope === tab.key}
+                            onClick={() => {
+                              playClickSound()
+                              setCountryDeckScope(tab.key)
+                            }}
+                          >
+                            {tab.label}
+                          </CountryDeckScopeBtn>
+                        ))}
+                      </CountryDeckScopeTabs>
+                    )}
+
+                    <CountryDeckHeaderActions>
+                      {relatedCountries.length === 2 && (
+                        <S.AddButton
+                          type="button"
+                          title="두 참여국의 순서·역할(주도↔대상)·진영(1편↔2편)을 한 번에 맞바꿉니다"
+                          onClick={handleSwapTwoParticipants}
+                        >
+                          역할·순서 맞바꾸기
+                        </S.AddButton>
+                      )}
+                      {canSortByRolePriority && (
+                        <S.AddButton
+                          type="button"
+                          aria-label="참여국 역할순 정렬"
+                          title="주도국 → 대상국 → 성립·소멸 → 중재 → 참여 순으로 정렬합니다"
+                          onClick={() => {
+                            playClickSound()
+                            setRelatedCountries(
+                              sortParticipantsByRolePriority(relatedCountries),
+                            )
+                          }}
+                        >
+                          역할순 정렬
+                        </S.AddButton>
+                      )}
+                      {parentCountriesSlot && (
+                        <S.AddButton
+                          type="button"
+                          title={`'${parentCountriesSlot.parentTitle}'의 참여국 중 아직 없는 나라를 넣습니다(역할은 비워 둠)`}
+                          onClick={() => {
+                            playClickSound()
+                            parentCountriesSlot.onImport()
+                          }}
+                        >
+                          <FiPlus size={15} />
+                          상위 사건 참여국 {parentCountriesSlot.count}개 불러오기
+                        </S.AddButton>
+                      )}
+                      <LinkPickButton
+                        type="button"
+                        onClick={() => {
+                          playClickSound()
+                          onOpenCountryModal()
+                        }}
+                      >
+                        <FiGlobe size={14} aria-hidden />
+                        {relatedCountries.length > 0
+                          ? '전체 국가 목록에서 더 선택'
+                          : '전체 국가 목록에서 선택'}
+                      </LinkPickButton>
+                    </CountryDeckHeaderActions>
+                  </CountryDeckHeader>
+
                   <CountryQuickSearchAnchor
                     onBlur={(blurEvent) => {
                       if (
@@ -2726,7 +3142,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                     <LinkSearchInput
                       type="search"
                       aria-label="참여국 빠른 검색"
-                      placeholder="국가 이름·약칭 빠른 검색 (예: 청일, 영프, 프랑스, 영국…)"
+                      placeholder="국가 이름으로 찾기 · 약칭 입력 시 한 번에 선택 (예: 영프, 청일)"
                       value={countryQuickQuery}
                       onFocus={() => setIsCountryQuickDismissed(false)}
                       onChange={(changeEvent) => {
@@ -2820,14 +3236,24 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                 })
                               }
                             >
-                              <CountryQuickResultName>
-                                + {match.label}
-                              </CountryQuickResultName>
+                              <CountryQuickResultIdentity>
+                                <CountryTile
+                                  flagEmoji={match.flagEmoji}
+                                  name={match.label}
+                                  historical={match.historical}
+                                />
+                                <CountryQuickResultName>
+                                  {match.label}
+                                </CountryQuickResultName>
+                              </CountryQuickResultIdentity>
                               <CountryQuickResultMeta>
                                 {match.eraMatched && (
                                   <CountryEraBadge>시대 일치</CountryEraBadge>
                                 )}
                                 {match.meta && <span>{match.meta}</span>}
+                                <CountryQuickPickTag aria-hidden="true">
+                                  + 선택
+                                </CountryQuickPickTag>
                               </CountryQuickResultMeta>
                             </CountryQuickResultButton>
                           ))
@@ -2842,56 +3268,70 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                       </CountryQuickResultBox>
                     )}
                   </CountryQuickSearchAnchor>
-                  <LinkPickButton
-                    type="button"
-                    onClick={() => {
-                      playClickSound()
-                      onOpenCountryModal()
-                    }}
-                  >
-                    <FiPlus size={15} />
-                    {relatedCountries.length > 0 ? '국가 더 추가' : '국가 추가'}
-                  </LinkPickButton>
-                  {relatedCountries.length === 2 && (
-                    <S.AddButton
-                      type="button"
-                      title="두 참여국의 순서·역할(주도↔대상)·진영(1편↔2편)을 한 번에 맞바꿉니다"
-                      onClick={handleSwapTwoParticipants}
+
+                  {countryDeckCandidates.items.length > 0 && (
+                    <CountryDeckGrid
+                      role="group"
+                      aria-label="참여국 카드 바로 선택"
                     >
-                      역할·순서 맞바꾸기
-                    </S.AddButton>
+                      {countryDeckCandidates.items.map((candidate) => (
+                        <CountryDeckCard
+                          key={candidate.key}
+                          type="button"
+                          aria-label={`${candidate.label} 참여국으로 선택`}
+                          onClick={() =>
+                            addQuickParticipant({
+                              countryId: candidate.countryId,
+                              historicalCountryId:
+                                candidate.historicalCountryId,
+                            })
+                          }
+                        >
+                          <CountryTile
+                            flagEmoji={candidate.flagEmoji}
+                            name={candidate.label}
+                            historical={candidate.historical}
+                          />
+                          <CountryDeckCardBody>
+                            <CountryDeckCardName>
+                              {candidate.label}
+                            </CountryDeckCardName>
+                            <CountryDeckCardMeta $era={candidate.eraMatched}>
+                              {candidate.eraMatched
+                                ? `시대 일치 · ${candidate.meta}`
+                                : candidate.meta}
+                            </CountryDeckCardMeta>
+                          </CountryDeckCardBody>
+                          <CountryDeckPlusBadge aria-hidden="true">
+                            +
+                          </CountryDeckPlusBadge>
+                        </CountryDeckCard>
+                      ))}
+                      {countryDeckCandidates.totalUnselected >
+                        countryDeckCandidates.items.length && (
+                        <CountryDeckOpenAllCard
+                          type="button"
+                          aria-label="전체 국가 선택 창 열기"
+                          onClick={() => {
+                            playClickSound()
+                            onOpenCountryModal()
+                          }}
+                        >
+                          <span>
+                            외{' '}
+                            {countryDeckCandidates.totalUnselected -
+                              countryDeckCandidates.items.length}
+                            개국 전체 보기
+                          </span>
+                          <span aria-hidden="true">→</span>
+                        </CountryDeckOpenAllCard>
+                      )}
+                    </CountryDeckGrid>
                   )}
-                  {canSortByRolePriority && (
-                    <S.AddButton
-                      type="button"
-                      aria-label="참여국 역할순 정렬"
-                      title="주도국 → 대상국 → 성립·소멸 → 중재 → 참여 순으로 정렬합니다"
-                      onClick={() => {
-                        playClickSound()
-                        setRelatedCountries(
-                          sortParticipantsByRolePriority(relatedCountries),
-                        )
-                      }}
-                    >
-                      역할순 정렬
-                    </S.AddButton>
-                  )}
-                  {parentCountriesSlot && (
-                    <S.AddButton
-                      type="button"
-                      title={`'${parentCountriesSlot.parentTitle}'의 참여국 중 아직 없는 나라를 넣습니다(역할은 비워 둠)`}
-                      onClick={() => {
-                        playClickSound()
-                        parentCountriesSlot.onImport()
-                      }}
-                    >
-                      <FiPlus size={15} />
-                      상위 사건 참여국 {parentCountriesSlot.count}개 불러오기
-                    </S.AddButton>
-                  )}
+
                   {titleSuggestedCountries.length > 0 ? (
                     <RecentParticipantBar aria-label="사건명 추천 참여국">
-                      <RecentParticipantLabel>추천</RecentParticipantLabel>
+                      <RecentParticipantLabel>사건명 감지</RecentParticipantLabel>
                       {titleSuggestedCountries.map((candidate) => (
                         <RecentParticipantChip
                           key={candidate.key}
@@ -2921,7 +3361,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                     </RecentParticipantBar>
                   ) : recentParticipantSuggestions.length > 0 ? (
                     <RecentParticipantBar aria-label="최근 사용한 참여국">
-                      <RecentParticipantLabel>최근</RecentParticipantLabel>
+                      <RecentParticipantLabel>최근 선택</RecentParticipantLabel>
                       {recentParticipantSuggestions.map((entry) => (
                         <RecentParticipantChip
                           key={entry.key}
@@ -2959,7 +3399,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                       </RecentParticipantBar>
                     )
                   )}
-                </CountryQuickSearchRow>
+                </CountrySelectorDeck>
                 {historicalLifespanWarnings.map((item) => (
                   <AlertBox
                     key={item.id}
@@ -2997,6 +3437,20 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
               role="note"
               aria-label="세부 분야 맞춤 기록 안내"
             >
+              {!recordsSlot && quickRecordTypesSlot && (
+                <SplitRecordsPreviewHeader aria-hidden="true">
+                  <div className="preview-title">
+                    세부 성격을 고르면 맞춤 기록 스튜디오가 바로 열려요
+                  </div>
+                  <div className="preview-tags">
+                    <span>⚔ 교전 진영 VS 보드</span>
+                    <span>👑 핵심 인물·배역</span>
+                    <span>📜 체결 조약</span>
+                    <span>🏛 기관·정당</span>
+                    <span>📊 피해·규모 수치</span>
+                  </div>
+                </SplitRecordsPreviewHeader>
+              )}
               {quickRecordTypesSlot?.parentRecordsSlot && (
                 <SplitQuickTypeRow
                   role="group"
@@ -3066,8 +3520,13 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       <FormGroup
         id="event-form-group-context"
         aria-labelledby="event-form-group-context-title"
+        $done={Boolean(contextSummaryText)}
       >
-        <FormGroupTitle id="event-form-group-context-title">
+        <FormGroupTitle
+          id="event-form-group-context-title"
+          $step={3}
+          $done={Boolean(contextSummaryText)}
+        >
           <span>맥락 · 부가 정보</span>
           {contextSummaryText && (
             <FormGroupSummaryBadge aria-label="맥락 및 부가 정보 요약">
@@ -4788,6 +5247,26 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   )}
                 </RecentParticipantBar>
               )}
+            {domainKeywordCandidates.length > 0 &&
+              keywords.length < KEYWORD_MAX_COUNT && (
+                <DomainKeywordSparkRow aria-label="분야 성격 키워드 스파크">
+                  {domainKeywordCandidates.map((kw) => (
+                    <DomainKeywordSparkChip
+                      as={motion.button}
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.93 }}
+                      key={kw}
+                      type="button"
+                      onClick={() => {
+                        playClickSound()
+                        addKeywordsFromInput(kw)
+                      }}
+                    >
+                      #{kw}
+                    </DomainKeywordSparkChip>
+                  ))}
+                </DomainKeywordSparkRow>
+              )}
           </S.FormField>
         </S.FormRow>
 
@@ -4796,10 +5275,6 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
 
   return (
     <S.FormSection
-      as={motion.div}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
       data-layout-mode={layoutMode}
       /*
        * 분야 색은 **세부 칩·안내 글씨(--chip-*)에만** 흘린다. 예전엔 --active-domain-*까지 폼 전체에
@@ -5405,24 +5880,35 @@ const RecentParticipantLabel = styled.span`
 const RecentParticipantChip = styled.button`
   display: inline-flex;
   align-items: center;
-  height: 24px;
-  max-width: 240px;
-  padding: 0 8px;
+  height: 28px;
+  max-width: 260px;
+  padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.07)'
+      : 'rgba(15, 23, 42, 0.05)'};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.16s ease;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.border.default};
+    transform: translate3d(0, -1px, 0);
+    color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.2)'
+        : 'rgba(99, 102, 241, 0.1)'};
   }
 
   &:focus-visible {
@@ -5491,6 +5977,210 @@ const LifespanReplaceBtn = styled.button`
   }
 `
 
+const CountrySelectorDeck = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.035)'
+      : 'rgba(15, 23, 42, 0.03)'};
+`
+
+const CountryDeckHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+`
+
+const CountryDeckScopeTabs = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.06)'
+      : 'rgba(15, 23, 42, 0.055)'};
+`
+
+const CountryDeckScopeBtn = styled.button<{ $active: boolean }>`
+  height: 27px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.primary : theme.colors.text.secondary};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? theme.colors.activeLight
+        : '#ffffff'
+      : 'transparent'};
+  box-shadow: ${({ $active, theme }) =>
+    $active && theme.mode !== 'dark'
+      ? '0 1px 3px rgba(15, 23, 42, 0.08)'
+      : 'none'};
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const CountryDeckHeaderActions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+`
+
+const CountryDeckGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+`
+
+const CountryDeckPlusBadge = styled.span`
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.18)'
+      : 'rgba(99, 102, 241, 0.1)'};
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease;
+`
+
+const CountryDeckCard = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: 13px;
+  border: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.05)'
+      : '#ffffff'};
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.04)'};
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease,
+    box-shadow 0.18s ease;
+
+  &:hover {
+    transform: translate3d(0, -2px, 0);
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.16)'
+        : 'rgba(99, 102, 241, 0.06)'};
+    box-shadow: 0 6px 16px -8px rgba(99, 102, 241, 0.35);
+
+    ${CountryDeckPlusBadge} {
+      background: ${({ theme }) => theme.colors.primary};
+      color: #ffffff;
+      transform: scale(1.08);
+    }
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline-offset: 1px;
+  }
+`
+
+const CountryDeckCardBody = styled.span`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+`
+
+const CountryDeckCardName = styled.span`
+  font-size: 13.5px;
+  font-weight: 750;
+  color: ${({ theme }) => theme.colors.text.primary};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`
+
+const CountryDeckCardMeta = styled.span<{ $era?: boolean }>`
+  font-size: 11px;
+  font-weight: ${({ $era }) => ($era ? 700 : 500)};
+  color: ${({ $era, theme }) =>
+    $era ? theme.colors.primary : theme.colors.text.tertiary};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`
+
+const CountryDeckOpenAllCard = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 54px;
+  padding: 9px 13px;
+  border-radius: 13px;
+  border: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 750;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.14)'
+      : 'rgba(99, 102, 241, 0.08)'};
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease;
+
+  &:hover {
+    transform: translate3d(0, -2px, 0);
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.22)'
+        : 'rgba(99, 102, 241, 0.14)'};
+  }
+`
+
 const CountryQuickSearchRow = styled.div`
   display: flex;
   align-items: center;
@@ -5503,8 +6193,6 @@ const CountryQuickSearchAnchor = styled.div`
   flex: 1 1 280px;
   min-width: 0;
 
-  /* 좁은 화면 — 입력 칸은 전폭, 옆 버튼은 모두 다음 줄에 함께. 예전엔 버튼마다 줄바꿈이 제각각이었다
-     (국가 추가=아래 줄, 인물 고르기=같은 줄, 새 인물 등록=아래 줄) */
   @media (max-width: 768px) {
     flex-basis: 100%;
   }
@@ -5513,52 +6201,61 @@ const CountryQuickSearchAnchor = styled.div`
 const CountryQuickSearchInput = styled.input`
   width: 100%;
   min-width: 0;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  border-radius: 8px;
-  background: ${({ theme }) => S.getC(theme).background.content};
+  height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 12px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.055)'
+      : 'rgba(255, 255, 255, 0.85)'};
   box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.02)'};
+    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.03)'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13.5px;
   letter-spacing: -0.01em;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 
   &::placeholder {
     color: ${({ theme }) => S.getC(theme).text.muted};
   }
 
   &:hover:not(:focus) {
-    border-color: ${({ theme }) => S.getC(theme).border.hover};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : '#ffffff'};
   }
 
   &:focus {
     outline: none;
-    border-color: ${({ theme }) => S.getC(theme).border.focus};
-    box-shadow: 0 0 0 3px ${({ theme }) => S.getC(theme).border.focusHalo};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.09)'
+        : '#ffffff'};
+    box-shadow: 0 0 0 2px ${({ theme }) => S.getC(theme).border.focusHalo};
   }
 `
 
 const CountryQuickResultBox = styled.div`
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   z-index: 30;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 100%;
   width: 100%;
-  max-width: min(440px, 100%);
-  max-height: 200px;
+  max-width: min(460px, 100%);
+  max-height: 240px;
   overflow-y: auto;
   padding: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 10px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1e1e24' : '#ffffff')};
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  border: none;
+  border-radius: 14px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1e1e26' : '#ffffff')};
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
 `
 
 const CountryQuickBatchButton = styled.button`
@@ -5566,14 +6263,14 @@ const CountryQuickBatchButton = styled.button`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 10px;
-  border: 1px solid rgba(var(--active-domain-rgb, 99, 102, 241), 0.45);
-  border-radius: 7px;
-  background: rgba(var(--active-domain-rgb, 99, 102, 241), 0.1);
+  padding: 8px 11px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(var(--active-domain-rgb, 99, 102, 241), 0.12);
   color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
   font: inherit;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 750;
   text-align: left;
   cursor: pointer;
 `
@@ -5585,9 +6282,9 @@ const CountryQuickResultButton = styled.button<{ $active?: boolean }>`
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 5px 8px;
+  padding: 6px 10px;
   border: none;
-  border-radius: 7px;
+  border-radius: 10px;
   background: ${({ $active, theme }) =>
     $active ? S.getC(theme).background.hover : 'transparent'};
   color: ${({ theme }) => theme.colors.text.primary};
@@ -5601,9 +6298,28 @@ const CountryQuickResultButton = styled.button<{ $active?: boolean }>`
   }
 `
 
+const CountryQuickResultIdentity = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+`
+
+const CountryQuickPickTag = styled.span`
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  color: ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.18)'
+      : 'rgba(99, 102, 241, 0.1)'};
+`
+
 const CountryQuickResultName = styled.span`
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
 `
 
 const CountryQuickResultMeta = styled.span`
@@ -5935,71 +6651,88 @@ const OverviewCharCount = styled.span`
  * 행마다 그어 두던 구분선(8개)을 걷고, 성격이 같은 행끼리 묶어 섹션 헤더 바로 구획을 나눈다.
  * 기본 정보(필수 둘 + 카테고리) → 연결(참여국·상위) → 소개(글·키워드·이미지) 순 —
  * 위에서부터 채울수록 '등록할 만한 사건'이 되는 순서다. */
-const FormGroup = styled.section`
+const FormGroup = styled.section<{ $done?: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 0 0 8px;
+  gap: 8px;
+  padding: 6px 0 16px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 
   @media (prefers-reduced-motion: no-preference) {
-    animation: ${groupEnter} 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-
-    &#event-form-group-participants {
-      animation-delay: 0.07s;
-    }
-    &#event-form-group-context {
-      animation-delay: 0.14s;
-    }
+    animation: ${groupEnter} 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 
     [role='radio'][aria-checked='true'],
     button[aria-pressed='true'] {
-      animation: ${chipPop} 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+      animation: ${chipPop} 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
   }
 
   & + & {
-    margin-top: 20px;
-    padding-top: 4px;
-    border-top: none;
+    margin-top: 40px;
   }
 
   > ${S.FormRow} {
-    padding: 10px 0;
+    padding: 15px 0;
+    border-bottom: none;
+  }
+
+  > ${S.FormRow}:last-child {
+    padding-bottom: 6px;
     border-bottom: none;
   }
 `
 
 /*
- * 높이 고정(41 = 내용 28 + 아래 여백 12 + 선 1) — 2단에서 오른쪽 '참여 주체' 머리글에만 비율 토글(28)이
- * 들어가 41px로 늘고 왼쪽은 32px라, 좌우 구분선이 9px 엇갈렸다.
+ * 묶음 머리 = 테두리 없는 큼지막한 단계 표지. 번호 원(1·2·3)이 서고, 그 묶음이 채워지면 초록 ✓로 바뀌며 한 번 튄다.
  */
-const FormGroupTitle = styled.h3`
+const FormGroupTitle = styled.h3<{ $step?: number; $done?: boolean }>`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 11px;
   width: 100%;
   box-sizing: border-box;
-  min-height: 41px;
+  min-height: 40px;
   margin: 0 0 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid ${({ theme }) => S.getC(theme).border.light};
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  padding-bottom: 4px;
+  border-bottom: none;
+  font-size: 18px;
+  font-weight: 850;
+  letter-spacing: -0.025em;
   line-height: 1.35;
   color: ${({ theme }) => theme.colors.text.primary};
 
   &::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(
-      --active-domain-accent,
-      ${({ theme }) => theme.colors.primary}
-    );
-    transition: background-color 0.2s ease;
+    content: '${({ $step, $done }) => ($done ? '✓' : ($step ?? ''))}';
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    color: ${({ $done, theme }) => ($done ? '#ffffff' : theme.colors.primary)};
+    background: ${({ $done, theme }) =>
+      $done ? '#10b981' : theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.2)' : 'rgba(99, 102, 241, 0.1)'};
+    box-shadow: ${({ $done }) => ($done ? '0 3px 10px -2px rgba(16, 185, 129, 0.55)' : 'none')};
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease,
+      box-shadow 0.25s ease;
+
+    ${({ $done }) =>
+      $done &&
+      css`
+        @media (prefers-reduced-motion: no-preference) {
+          animation: ${chipPop} 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+      `}
   }
 `
 
@@ -6007,15 +6740,15 @@ const FormGroupSummaryBadge = styled.span`
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
   background: ${({ theme }) =>
-    `rgba(var(--active-domain-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.16 : 0.08})`};
-  border: 1px solid rgba(var(--active-domain-rgb, 99, 102, 241), 0.22);
+    `rgba(var(--active-domain-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.18 : 0.1})`};
+  border: none;
 `
 
 const InlineControlRow = styled.div`
@@ -6162,30 +6895,61 @@ const KeywordClearAllButton = styled.button`
 `
 
 const TitleSuggestionRow = styled.div`
+  ${enterMotion()}
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
   margin-top: 2px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.12)'
+      : 'rgba(99, 102, 241, 0.06)'};
+`
+
+const SmartSuggestBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.24)'
+      : 'rgba(255, 255, 255, 0.92)'};
 `
 
 const TitleSuggestionButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: transparent;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.09)' : '#ffffff'};
   color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.14s ease;
 
   &:hover {
-    border-color: rgba(var(--active-domain-rgb, 99, 102, 241), 0.55);
+    transform: translateY(-1.5px);
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(99, 102, 241, 0.12)'};
+  }
+
+  &:active {
+    transform: scale(0.96);
   }
 
   &:focus-visible {
@@ -6197,19 +6961,25 @@ const TitleSuggestionButton = styled.button`
 const TitleApplyAllButton = styled.button`
   display: inline-flex;
   align-items: center;
-  height: 26px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(var(--active-domain-rgb, 99, 102, 241), 0.45);
-  background: rgba(var(--active-domain-rgb, 99, 102, 241), 0.1);
-  color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
+  border: none;
+  background: ${({ theme }) => theme.colors.primary};
+  color: #ffffff;
   font: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.14s ease;
 
   &:hover {
-    background: rgba(var(--active-domain-rgb, 99, 102, 241), 0.16);
+    transform: translateY(-1.5px);
+    opacity: 0.92;
+  }
+
+  &:active {
+    transform: scale(0.96);
   }
 
   &:focus-visible {
@@ -6275,6 +7045,27 @@ const KindInlineLabel = styled.span`
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const CollectionKindBadge = styled.span`
+  ${enterMotion()}
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.16)'
+      : 'rgba(99, 102, 241, 0.08)'};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.28)'
+        : 'rgba(99, 102, 241, 0.2)'};
 `
 
 const RelatedEventDateMeta = styled.span`
@@ -6452,18 +7243,18 @@ const SplitRatioGroup = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
-  border-radius: 7px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
+  padding: 3px;
+  border-radius: 9px;
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)'};
 `
 
 const SplitRatioBtn = styled.button<{ $active: boolean }>`
   height: 22px;
-  padding: 0 7px;
+  padding: 0 8px;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
@@ -6472,7 +7263,7 @@ const SplitRatioBtn = styled.button<{ $active: boolean }>`
       : 'transparent'};
   box-shadow: ${({ $active, theme }) =>
     $active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+      ? '0 1px 3px rgba(15, 23, 42, 0.08)'
       : 'none'};
   color: ${({ $active, theme }) =>
     $active
@@ -6480,7 +7271,7 @@ const SplitRatioBtn = styled.button<{ $active: boolean }>`
       : theme.colors.text.tertiary};
   font: inherit;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
 
@@ -6495,11 +7286,11 @@ const SplitColumnsGrid = styled.div<{
   display: grid;
   grid-template-columns: ${({ $ratio }) =>
     $ratio === 'left-wide'
-      ? 'minmax(0, 1.2fr) minmax(0, 0.85fr)'
+      ? 'minmax(0, 1.18fr) minmax(0, 0.86fr)'
       : $ratio === 'right-wide'
-        ? 'minmax(0, 0.85fr) minmax(0, 1.2fr)'
+        ? 'minmax(0, 0.86fr) minmax(0, 1.18fr)'
         : 'minmax(0, 1fr) minmax(0, 1fr)'};
-  gap: 0;
+  column-gap: 52px;
   align-items: start;
   width: 100%;
   min-width: 0;
@@ -6507,8 +7298,8 @@ const SplitColumnsGrid = styled.div<{
 
   @media (min-width: 1180px) {
     ${S.FormRow} {
-      grid-template-columns: 104px minmax(0, 1fr);
-      gap: 16px;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 18px;
     }
 
     ${DateRangeGrid} {
@@ -6524,7 +7315,7 @@ const SplitColumnsGrid = styled.div<{
    */
   @media (max-width: 1179px) {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 18px;
 
     > #event-form-split-left,
     > #event-form-split-right {
@@ -6548,20 +7339,20 @@ const splitPaneScrollStyles = ({ theme }: { theme: DefaultTheme }) => `
   overflow-x: hidden;
 
   @media (min-width: 1180px) {
-    max-height: calc(90vh - 172px);
+    max-height: calc(92vh - 168px);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-bottom: 56px;
 
     &::-webkit-scrollbar {
-      width: 4px;
+      width: 5px;
     }
     &::-webkit-scrollbar-track {
       background: transparent;
     }
     &::-webkit-scrollbar-thumb {
       background: ${theme.colors.border.default};
-      border-radius: 2px;
+      border-radius: 3px;
     }
   }
 `
@@ -6570,8 +7361,7 @@ const SplitColumnLeft = styled.div`
   ${splitPaneScrollStyles}
 
   @media (min-width: 1180px) {
-    padding-left: 3px;
-    padding-right: 26px;
+    padding-right: 4px;
   }
 `
 
@@ -6579,9 +7369,8 @@ const SplitColumnRight = styled.div`
   ${splitPaneScrollStyles}
 
   @media (min-width: 1180px) {
-    padding-left: 26px;
-    padding-right: 3px;
-    border-left: 1px solid ${({ theme }) => S.getC(theme).border.light};
+    padding-left: 2px;
+    padding-right: 4px;
   }
 `
 
@@ -6639,47 +7428,96 @@ const SplitEditModeHint = styled.p`
 const SplitRecordsGuideBox = styled.div`
   display: flex;
   flex-direction: column;
+  gap: 11px;
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(var(--chip-rgb, 99, 102, 241), 0.1)'
+      : 'rgba(var(--chip-rgb, 99, 102, 241), 0.055)'};
+`
+
+const SplitRecordsPreviewHeader = styled.div`
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  margin-top: 10px;
-  padding: 10px 0 0;
-  border-top: 1px solid ${({ theme }) => S.getC(theme).border.light};
+  padding-bottom: 4px;
+  border-bottom: none;
+
+  .preview-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  .preview-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+
+    span {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: ${({ theme }) => theme.colors.text.secondary};
+      background: ${({ theme }) =>
+        theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.08)'
+          : 'rgba(255, 255, 255, 0.85)'};
+      border: none;
+    }
+  }
 `
 
 const SplitQuickTypeRow = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 `
 
 const SplitQuickTypeLabel = styled.span`
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   margin-right: 2px;
 `
 
 const SplitQuickTypeChip = styled.button`
   display: inline-flex;
   align-items: center;
-  height: 26px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 13px;
   border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) => S.getC(theme).background.content};
-  color: ${({ theme }) => theme.colors.text.secondary};
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 650;
   cursor: pointer;
-  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 
   &:hover,
   &:focus-visible {
-    color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
-    border-color: rgba(var(--active-domain-rgb, 99, 102, 241), 0.5);
-    background: rgba(var(--active-domain-rgb, 99, 102, 241), 0.08);
+    transform: translateY(-2px);
+    color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? `var(--chip-text-dark, ${theme.colors.primary})`
+        : `var(--chip-text, ${theme.colors.primary})`};
+    background: rgba(var(--chip-rgb, 99, 102, 241), 0.16);
     outline: none;
+  }
+
+  &:active {
+    transform: scale(0.95);
   }
 `
 
@@ -6689,11 +7527,11 @@ const CollapsedClassificationBar = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(var(--active-domain-rgb, 99, 102, 241), 0.3);
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: none;
   background: ${({ theme }) =>
-    `rgba(var(--active-domain-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.12 : 0.05})`};
+    `rgba(var(--chip-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.14 : 0.07})`};
 `
 
 const CollapsedClassificationSummary = styled.div`
@@ -6955,36 +7793,53 @@ const LinkEmptyButton = styled.button<{ $tone: LinkTone }>`
 /** 검색 칸 앞 종류 아이콘 — 상위(층)·연관(고리)이 같은 모양의 빈 칸으로 보이지 않게 */
 const LinkSearchIcon = styled.span`
   position: absolute;
-  left: 12px;
-  top: 18px;
+  left: 13px;
+  top: 20px;
   transform: translateY(-50%);
   display: inline-flex;
-  color: ${({ theme }) => S.getC(theme).text.muted};
+  color: ${({ theme }) => theme.colors.primary};
+  opacity: 0.75;
   pointer-events: none;
 `
 
 const LinkSearchInput = styled(CountryQuickSearchInput)`
-  padding-left: 34px;
+  padding-left: 36px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.05)'
+      : 'rgba(15, 23, 42, 0.038)'};
 `
 
-/** 검색 칸 옆 '목록에서 고르기' — 테 없는 보조 버튼(칸 하나 + 버튼 하나였던 상자 두 개를 하나로) */
+/** '목록에서 선택하기' 주 선택 트리거 — 희미한 텍스트 대신 명확히 '고르는 창을 여는 버튼' 느낌을 준다 */
 const LinkPickButton = styled(RowAddButton)`
+  height: 40px;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.2)'
+      : 'rgba(99, 102, 241, 0.1)'};
+  box-shadow: none;
+  color: ${({ theme }) => theme.colors.primary};
+  font-weight: 750;
   transition:
-    background 0.14s ease,
-    color 0.14s ease,
-    transform 0.1s ease;
+    background-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:hover {
+    transform: translate3d(0, -1px, 0);
+    color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.28)'
+        : 'rgba(99, 102, 241, 0.16)'};
+    border-color: transparent;
+  }
 
   &:active {
     transform: scale(0.97);
-  }
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: ${({ theme }) => theme.colors.text.secondary};
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-    border-color: transparent;
   }
 `
 
@@ -7128,21 +7983,23 @@ const TitleEyebrow = styled.label`
   color: ${({ theme }) => S.getC(theme).text.secondary};
 `
 
-/** 위치 — 지도 위의 한 점: [작은 지도 | 장소 이름 · 좌표 · 메모 · 동작] 카드 하나 */
+/** 위치 — 지도 위의 한 점: 테두리 없는 부드러운 면 위 [작은 지도 | 장소 이름 · 좌표 · 메모 · 동작] */
 const PlaceCard = styled.div`
   display: grid;
   grid-template-columns: 152px minmax(0, 1fr);
   min-width: 0;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  border-radius: 14px;
-  background: ${({ theme }) => S.getC(theme).background.content};
+  border: none;
+  border-radius: 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.035)'};
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
 
   &:focus-within {
-    border-color: ${({ theme }) => S.getC(theme).border.focus};
-    box-shadow: 0 0 0 3px ${({ theme }) => S.getC(theme).border.focusHalo};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(99, 102, 241, 0.045)'};
+    box-shadow: 0 0 0 2px ${({ theme }) => S.getC(theme).border.focusHalo};
   }
 
   @media (max-width: 560px) {
@@ -7155,10 +8012,10 @@ const PlaceMapButton = styled.button`
   min-height: 136px;
   padding: 0;
   border: none;
-  border-right: 1px solid ${({ theme }) => S.getC(theme).border.light};
-  border-radius: 13px 0 0 13px;
+  border-radius: 16px 0 0 16px;
   overflow: hidden;
-  background: ${({ theme }) => S.getC(theme).background.section};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.04)'};
   cursor: pointer;
 
   &::after {
@@ -7178,9 +8035,7 @@ const PlaceMapButton = styled.button`
 
   @media (max-width: 560px) {
     min-height: 112px;
-    border-right: none;
-    border-bottom: 1px solid ${({ theme }) => S.getC(theme).border.light};
-    border-radius: 13px 13px 0 0;
+    border-radius: 16px 16px 0 0;
   }
 `
 
@@ -7277,29 +8132,32 @@ const PlaceActionButton = styled(S.AddButton)`
   font-size: 12.5px;
 `
 
-/** 키워드 — 태그 편집기: 칩과 입력이 한 상자 */
+/** 키워드 — 테두리 없는 부드러운 태그 면 */
 const KeywordTokenBox = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 8px;
+  gap: 7px;
+  min-height: 48px;
+  padding: 8px 12px;
   box-sizing: border-box;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  border-radius: 10px;
-  background: ${({ theme }) => S.getC(theme).background.content};
+  border: none;
+  border-radius: 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.045)' : 'rgba(15, 23, 42, 0.038)'};
   cursor: text;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
 
   &:hover:not(:focus-within) {
-    border-color: ${({ theme }) => S.getC(theme).border.hover};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.065)' : 'rgba(15, 23, 42, 0.055)'};
   }
   &:focus-within {
-    border-color: ${({ theme }) => S.getC(theme).border.focus};
-    box-shadow: 0 0 0 3px ${({ theme }) => S.getC(theme).border.focusHalo};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(99, 102, 241, 0.05)'};
+    box-shadow: 0 0 0 2px ${({ theme }) => S.getC(theme).border.focusHalo};
   }
 
   && ${KeywordInput} {
@@ -7347,43 +8205,46 @@ const KeywordHash = styled.span`
 
 /* ─── 개요 설명 · 사건 연결 계보 ───────────────────────────────────────────── */
 
-/** 개요 — 서류 칸이 아니라 글을 쓰는 면: 테 하나 안에 줄 공책 · 아래 글자 수 */
+/** 개요 — 테두리 없는 줄 공책 면 */
 const OverviewSheet = styled.div`
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  border-radius: 12px;
-  background: ${({ theme }) => S.getC(theme).background.content};
+  border: none;
+  border-radius: 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.032)'};
   overflow: hidden;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
 
   &:hover:not(:focus-within) {
-    border-color: ${({ theme }) => S.getC(theme).border.hover};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.055)' : 'rgba(15, 23, 42, 0.045)'};
   }
   &:focus-within {
-    border-color: ${({ theme }) => S.getC(theme).border.focus};
-    box-shadow: 0 0 0 3px ${({ theme }) => S.getC(theme).border.focusHalo};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.065)' : 'rgba(99, 102, 241, 0.04)'};
+    box-shadow: 0 0 0 2px ${({ theme }) => S.getC(theme).border.focusHalo};
   }
 
   && ${OverviewTextarea} {
-    min-height: 104px;
-    padding: 8px 16px;
+    min-height: 124px;
+    padding: 12px 18px;
     border: none;
     border-radius: 0;
     box-shadow: none;
     resize: none;
-    font-size: 14px;
-    line-height: 26px;
+    font-size: 15px;
+    line-height: 28px;
     color: ${({ theme }) => theme.colors.text.primary};
     background-color: transparent;
     background-image: linear-gradient(
       transparent calc(100% - 1px),
-      ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.06)')} 1px
+      ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.045)' : 'rgba(15, 23, 42, 0.05)')} 1px
     );
-    background-size: 100% 26px;
+    background-size: 100% 28px;
     background-origin: content-box;
     background-clip: content-box;
     background-attachment: local;
@@ -7391,9 +8252,9 @@ const OverviewSheet = styled.div`
 
   ${OverviewFooterRow} {
     margin: 0;
-    padding: 6px 10px 6px 16px;
-    border-top: 1px solid ${({ theme }) => S.getC(theme).border.light};
-    background: ${({ theme }) => S.getC(theme).background.section};
+    padding: 6px 12px 8px 16px;
+    border-top: none;
+    background: transparent;
   }
 `
 
@@ -7483,137 +8344,337 @@ const SelfNode = styled.div<{ $empty: boolean }>`
 `
 
 /*
- * 포스터 위 제목 묶음 — 흰 글씨. 제목은 포스터의 헤드라인(28px/800), 부제는 그 아래 한 줄.
- * 칸은 테 없이 흐린 흰 밑줄만, 쓰기 시작하면 밑줄이 또렷해진다.
+ * 열린 표지 제목 묶음 — 어두운 상자·테두리 없이 모달 바닥에 바로 큰 활자로 쓴다.
+ * 포커스하거나 글자를 채우면 분야 색 잉크 선(TitleInkLine)이 왼쪽에서 오른쪽으로 탄성 있게 뻗는다.
  */
-const HeroTitleBlock = styled(TitleBlock)`
+const TitleInputStage = styled.div`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+`
+
+const TitleInkLine = styled.span<{ $active?: boolean; $error?: boolean }>`
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'};
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: ${({ $error, theme }) =>
+      $error
+        ? theme.colors.error
+        : 'rgb(var(--hero-rgb, 99, 102, 241))'};
+    transform: scaleX(${({ $active, $error }) => ($active || $error ? 1 : 0.14)});
+    opacity: ${({ $active, $error }) => ($active || $error ? 1 : 0.45)};
+    transform-origin: left center;
+    transition:
+      transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.25s ease,
+      background-color 0.25s ease;
+  }
+
+  ${TitleInputStage}:focus-within &::after {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+`
+
+const HeroTitleBlock = styled(TitleBlock)<{ $filled?: boolean }>`
   && {
-    gap: 4px;
+    gap: 6px;
     padding: 0;
   }
 
   && ${TitleEyebrow} {
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 11.5px;
-    letter-spacing: 0.04em;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
   }
 
   && ${TitleInput} {
-    height: 54px;
+    height: 60px;
     padding: 0;
-    border-bottom: 2px solid rgba(255, 255, 255, 0.28);
-    color: #fff;
-    caret-color: #fff;
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    text-shadow: 0 2px 18px rgba(2, 6, 23, 0.35);
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    color: ${({ theme }) => theme.colors.text.primary};
+    caret-color: rgb(var(--hero-rgb, 99, 102, 241));
+    font-size: 34px;
+    font-weight: 850;
+    letter-spacing: -0.032em;
+    text-shadow: none;
 
     &::placeholder {
-      color: rgba(255, 255, 255, 0.5);
+      color: ${({ theme }) =>
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.26)' : 'rgba(15, 23, 42, 0.25)'};
       font-weight: 750;
     }
-    &:hover:not(:focus) {
-      border-bottom-color: rgba(255, 255, 255, 0.45);
-    }
-    &:focus {
-      border-bottom-color: #fff;
-      box-shadow: 0 1px 0 0 #fff;
-    }
+    &:hover:not(:focus),
+    &:focus,
     &[aria-invalid='true'] {
-      border-bottom-color: #fca5a5;
+      border: none;
+      box-shadow: none;
     }
 
     @media (max-width: 560px) {
-      font-size: 23px;
-      height: 46px;
+      font-size: 25px;
+      height: 48px;
     }
   }
 
   && ${SubtitleFieldGroup} {
-    margin-top: 8px;
+    margin-top: 10px;
   }
 
   && ${SubtitleFieldLabel} {
-    color: rgba(255, 255, 255, 0.66);
+    color: ${({ theme }) => theme.colors.text.secondary};
+    font-size: 12.5px;
 
     span {
-      color: rgba(255, 255, 255, 0.5);
+      color: ${({ theme }) => theme.colors.text.tertiary};
     }
   }
 
   && ${SubtitleInput} {
+    height: 40px;
     padding-left: 0;
-    border-bottom-color: rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.92);
-    caret-color: #fff;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    font-size: 16.5px;
+    color: ${({ theme }) => theme.colors.text.secondary};
+    caret-color: rgb(var(--hero-rgb, 99, 102, 241));
 
     &::placeholder {
-      color: rgba(255, 255, 255, 0.45);
+      color: ${({ theme }) =>
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(15, 23, 42, 0.32)'};
     }
-    &:hover:not(:focus) {
-      border-bottom-color: rgba(255, 255, 255, 0.4);
-    }
+    &:hover:not(:focus),
     &:focus {
-      border-bottom-color: #fff;
+      border: none;
+      box-shadow: none;
     }
   }
 
   && ${SubtitleSplitBtn}, && ${SubtitleClearBtn} {
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.3);
-    background: rgba(255, 255, 255, 0.14);
+    border: none;
+    color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.18)' : 'rgba(99, 102, 241, 0.1)'};
   }
 
   && ${S.ErrorMessage} {
-    color: #fecaca;
+    color: ${({ theme }) => theme.colors.error};
   }
 `
 
-/** 포스터 아래 — 제목 자동 추천·비슷한 사건(포스터를 어지럽히지 않게 밖으로) */
+/** 표지 아래 — 제목 자동 추천·비슷한 사건 */
 const HeroBelow = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: -2px 0 8px;
+  margin: 0 0 8px;
 
   &:empty {
     display: none;
   }
 `
 
-/** 필수 진행 고리 — 제목·기간·분야 셋을 채우면 초록 '등록 준비 완료' */
+/** 필수 진행 고리 — 테두리 없는 소프트 알약, 셋 다 채우면 에메랄드로 전환 */
 const HeroProgress = styled.span<{ $done: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 10px 0 6px;
+  height: 27px;
+  padding: 0 11px 0 7px;
   border-radius: 999px;
-  background: ${({ $done }) => ($done ? 'rgba(16, 185, 129, 0.9)' : 'rgba(255, 255, 255, 0.14)')};
-  border: 1px solid ${({ $done }) => ($done ? 'rgba(167, 243, 208, 0.6)' : 'rgba(255, 255, 255, 0.18)')};
-  backdrop-filter: blur(8px);
-  color: #fff;
+  border: none;
+  background: ${({ $done, theme }) =>
+    $done
+      ? '#10b981'
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(15, 23, 42, 0.055)'};
+  color: ${({ $done, theme }) => ($done ? '#ffffff' : theme.colors.text.secondary)};
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition:
     background 0.3s ease,
-    border-color 0.3s ease;
+    color 0.3s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 
   svg {
     transform: rotate(-90deg);
   }
   .track {
     fill: none;
-    stroke: rgba(255, 255, 255, 0.25);
+    stroke: ${({ $done, theme }) =>
+      $done
+        ? 'rgba(255, 255, 255, 0.3)'
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.18)'
+          : 'rgba(15, 23, 42, 0.14)'};
     stroke-width: 3;
   }
   .bar {
     fill: none;
-    stroke: #fff;
+    stroke: ${({ $done, theme }) => ($done ? '#ffffff' : theme.colors.primary)};
     stroke-width: 3;
     stroke-linecap: round;
     transition: stroke-dasharray 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+`
+
+/* ─── 성격별 플레이북 인터랙티브 배너 & 스파크 칩 ───────────────────────────── */
+
+const glyphBob = keyframes`
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-6deg);
+  }
+`
+
+const DomainPersonaRibbon = styled.div`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 9px 15px;
+  border-radius: 14px;
+  border: none;
+  background: ${({ theme }) =>
+    `rgba(var(--chip-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.16 : 0.08})`};
+  font-size: 13px;
+  line-height: 1.45;
+
+  .glyph {
+    font-size: 16px;
+    line-height: 1;
+    display: inline-flex;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${glyphBob} 2.8s ease-in-out infinite;
+    }
+  }
+
+  strong {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? `var(--chip-text-dark, ${theme.colors.primary})`
+        : `var(--chip-text, ${theme.colors.primary})`};
+  }
+
+  .hint {
+    color: ${({ theme }) => theme.colors.text.secondary};
+    font-weight: 500;
+  }
+`
+
+const DomainStoryCueBar = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 4px;
+`
+
+const StoryCueChip = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  color: ${({ $active, theme }) =>
+    $active
+      ? '#ffffff'
+      : theme.mode === 'dark'
+        ? `var(--chip-text-dark, ${theme.colors.primary})`
+        : `var(--chip-text, ${theme.colors.primary})`};
+  background: ${({ $active, theme }) =>
+    $active
+      ? 'rgb(var(--chip-rgb, 99, 102, 241))'
+      : `rgba(var(--chip-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.16 : 0.09})`};
+  box-shadow: ${({ $active }) =>
+    $active ? '0 4px 12px -3px rgba(var(--chip-rgb, 99, 102, 241), 0.5)' : 'none'};
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &:hover {
+    transform: translateY(-1.5px);
+    background: ${({ $active, theme }) =>
+      $active
+        ? 'rgb(var(--chip-rgb, 99, 102, 241))'
+        : `rgba(var(--chip-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.24 : 0.15})`};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline-offset: 2px;
+  }
+`
+
+const DomainKeywordSparkRow = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 4px;
+`
+
+const DomainKeywordSparkChip = styled.button`
+  display: inline-flex;
+  align-items: center;
+  height: 29px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  color: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? `var(--chip-text-dark, ${theme.colors.primary})`
+      : `var(--chip-text, ${theme.colors.primary})`};
+  background: ${({ theme }) =>
+    `rgba(var(--chip-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.15 : 0.085})`};
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+
+  &:hover {
+    background: ${({ theme }) =>
+      `rgba(var(--chip-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.24 : 0.15})`};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline-offset: 2px;
   }
 `

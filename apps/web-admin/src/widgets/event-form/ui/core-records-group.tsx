@@ -5236,31 +5236,44 @@ const QuickSearchAnchor = styled.div`
 const QuickSearchInput = styled.input`
   width: 100%;
   min-width: 0;
-  height: 36px;
-  padding: 0 11px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) => S.getC(theme).background.content};
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 12px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.05)'
+      : 'rgba(15, 23, 42, 0.038)'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 13.5px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 
   &::placeholder {
     color: ${({ theme }) => S.getC(theme).text.muted};
   }
 
+  &:hover:not(:focus) {
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.075)'
+        : 'rgba(15, 23, 42, 0.055)'};
+  }
+
   &:focus,
   &:focus-visible {
     outline: none;
-    border-color: ${({ theme }) => S.getC(theme).border.focus};
-    box-shadow: 0 0 0 3px ${({ theme }) => S.getC(theme).border.focusHalo};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.09)'
+        : '#ffffff'};
+    box-shadow: 0 0 0 2px ${({ theme }) => S.getC(theme).border.focusHalo};
   }
 `
 
 const QuickResultBox = styled.div`
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   right: 0;
   z-index: 30;
@@ -5268,11 +5281,11 @@ const QuickResultBox = styled.div`
   flex-direction: column;
   max-height: 260px;
   overflow-y: auto;
-  padding: 4px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) => S.getC(theme).background.content};
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  padding: 6px;
+  border-radius: 14px;
+  border: none;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1e1e26' : '#ffffff')};
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
 `
 
 const QuickResultButton = styled.button<{ $active: boolean }>`
@@ -6120,34 +6133,42 @@ const AddButtonExample = styled.span`
 /* 검색 칸 앞 종류 아이콘 — 참여 인물 칸이 다른 검색 칸과 같은 빈 상자로 보이지 않게 */
 const SearchLeadIcon = styled.span`
   position: absolute;
-  left: 11px;
-  top: 18px;
+  left: 13px;
+  top: 20px;
   transform: translateY(-50%);
   display: inline-flex;
-  color: ${({ theme }) => S.getC(theme).text.muted};
+  color: ${({ theme }) => theme.colors.primary};
+  opacity: 0.75;
   pointer-events: none;
   z-index: 1;
 `
 
 const IconQuickSearchInput = styled(QuickSearchInput)`
-  padding-left: 32px;
+  padding-left: 35px;
 `
 
-/*
- * 검색 칸 옆 보조 버튼 — 테 없는 고스트. 같은 무게의 테 두른 버튼이 줄마다 2~3개씩 늘어서
- * '어느 게 주 동작이냐'가 안 보였다. 주 동작은 검색 칸(Enter)이고, 이 버튼들은 목록 창·새로 등록 같은 곁길.
- */
 const GhostAddButton = styled(KitAddButton)`
   && {
-    border-color: transparent;
-    background: transparent;
+    height: 40px;
+    padding: 0 15px;
+    border-radius: 12px;
+    border: none;
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.2)'
+        : 'rgba(99, 102, 241, 0.1)'};
     box-shadow: none;
-    color: ${({ theme }) => theme.colors.text.secondary};
+    color: ${({ theme }) => theme.colors.primary};
+    font-weight: 750;
   }
   &&:hover:not(:disabled) {
-    border-color: transparent;
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)')};
-    color: ${({ theme }) => theme.colors.text.primary};
+    transform: translate3d(0, -1px, 0);
+    border: none;
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.28)'
+        : 'rgba(99, 102, 241, 0.16)'};
+    color: ${({ theme }) => theme.colors.primary};
   }
   &&:active:not(:disabled) {
     transform: scale(0.97);

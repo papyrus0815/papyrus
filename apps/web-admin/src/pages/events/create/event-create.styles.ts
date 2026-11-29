@@ -325,12 +325,12 @@ export const FormRow = styled.div<{ $noBorder?: boolean; $compact?: boolean }>`
  */
 export const FormLabel = styled.label`
   display: block;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.45;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: ${({ theme }) => getC(theme).text.secondary};
-  padding-top: 9px;
+  padding-top: 10px;
 
   @media (max-width: 768px) {
     padding-top: 0;
@@ -415,7 +415,7 @@ export { FormInput as Input, FormTextarea as Textarea } from '@/shared/ui/form-i
 export const CategoryGrid = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 9px;
+  gap: 9px 10px;
 `
 
 // 확장 가능한 카테고리 카드
@@ -424,36 +424,29 @@ export const CategoryCard = styled.button<{
   $selected: boolean
 }>`
   position: relative;
-  height: 38px;
-  border: 1px solid
-    ${({ $selected, theme }) =>
-      $selected
-        ? 'rgba(var(--cat-rgb), 0.68)'
-        : theme.mode === 'dark'
-          ? 'rgba(var(--cat-rgb), 0.28)'
-          : 'rgba(var(--cat-rgb), 0.24)'};
+  height: 42px;
+  border: none;
   border-radius: 999px;
-  padding: 0 14px 0 9px;
+  padding: 0 18px 0 11px;
   background: ${({ $selected, theme }) =>
     $selected
-      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.24 : 0.13})`
-      : getC(theme).background.content};
+      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.28 : 0.16})`
+      : theme.mode === 'dark'
+        ? 'rgba(var(--cat-rgb), 0.1)'
+        : 'rgba(var(--cat-rgb), 0.06)'};
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.12s ease;
+    background 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.2s ease,
+    box-shadow 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  box-shadow: ${({ $selected, theme }) =>
+  gap: 9px;
+  box-shadow: ${({ $selected }) =>
     $selected
-      ? '0 1px 3px rgba(var(--cat-rgb), 0.18), 0 0 0 1px rgba(var(--cat-rgb), 0.22)'
-      : theme.mode === 'dark'
-        ? 'none'
-        : '0 1px 2px rgba(15, 23, 42, 0.03)'};
+      ? '0 6px 16px -6px rgba(var(--cat-rgb), 0.45)'
+      : 'none'};
 
   &:focus-visible {
     outline: 2px solid var(--cat-accent, ${({ theme }) => getC(theme).border.focus});
@@ -461,12 +454,15 @@ export const CategoryCard = styled.button<{
   }
 
   &:hover {
-    border-color: ${({ $selected }) =>
-      $selected ? 'rgba(var(--cat-rgb), 0.85)' : 'rgba(var(--cat-rgb), 0.52)'};
+    transform: translateY(-2px);
     background: ${({ $selected, theme }) =>
       $selected
-        ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.28 : 0.17})`
-        : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.12 : 0.06})`};
+        ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.34 : 0.22})`
+        : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.18 : 0.12})`};
+  }
+
+  &:active {
+    transform: scale(0.95);
   }
 `
 
@@ -474,24 +470,31 @@ export const CategoryIcon = styled.span<{
   $selected?: boolean
 }>`
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 999px;
   background: ${({ $selected, theme }) =>
     $selected
       ? 'var(--cat-accent, var(--cat-text))'
-      : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.2 : 0.12})`};
+      : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.14})`};
   color: ${({ $selected }) =>
     $selected ? '#ffffff' : 'var(--cat-accent, var(--cat-text))'};
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  ${CategoryCard}:hover > & {
+    transform: scale(1.1) rotate(-6deg);
+  }
 `
 
 export const CategoryLabel = styled.span`
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 650;
   letter-spacing: -0.01em;
   color: ${({ theme }) => getC(theme).text.primary};
   white-space: nowrap;

@@ -109,6 +109,7 @@ import {
 } from '@/widgets/event-form/lib/use-event-draft'
 import { BasicInfoSection } from '@/widgets/event-form/ui/basic-info-section'
 import { CoreRecordsGroup } from '@/widgets/event-form/ui/core-records-group'
+import { DomainEntryStage } from '@/widgets/event-form/ui/domain-entry-stage'
 import { EventTypeField } from '@/widgets/event-form/ui/event-type-field'
 
 /** 편집 로드 시 서버에서 받은 이미지(보존 대상 — 캡션·출처·정렬 포함) */
@@ -140,6 +141,8 @@ export interface EventBasicFormHandle {
    * 비운 상태가 새 기준선이 되므로 곧바로 dirty가 풀린다.
    */
   reset: (options?: BasicInfoResetOptions) => void
+  /** 작성 내용을 유지한 채 첫 단계 '분야 카드 보드'를 다시 연다 */
+  openDomainIntro?: () => void
 }
 
 /** 셸이 헤더·버튼·오버레이를 그리는 데 필요한 본체 상태 */
@@ -164,6 +167,12 @@ export interface EventBasicFormState {
   participantsSectionCount?: number
   /** 맥락·부가 섹션에 입력된 항목 수 (헤더 섹션 탭 배지 표시용) */
   contextSectionCount?: number
+  /** 현재 첫 단계 '분야 카드 선택 화면'이 열려 있는지 여부 */
+  isDomainIntroActive?: boolean
+  /** 현재 선택된 사건 분야 키 */
+  selectedDomain?: EventDomainKey | ''
+  /** 현재 선택된 2차 세부 분야 키 */
+  selectedEventType?: EventTypeKey | null
 }
 
 export interface EventBasicFormProps {
@@ -209,6 +218,8 @@ export interface EventBasicFormProps {
   }
   /** 모달 셸에서 전달하는 레이아웃 모드 ('split': 좌우 2단 분할, 'single': 1단 세로) */
   layoutMode?: 'single' | 'split'
+  /** 신규 빈 등록일 때 '분야 카드 선택 화면(Step 0)'을 먼저 열지 여부 */
+  enableDomainIntro?: boolean
 }
 
 /**
@@ -286,6 +297,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   initialRelatedEvents,
   initialSeriesPrefill,
   layoutMode,
+  enableDomainIntro = false,
 }) => {
   const queryClient = useQueryClient()
   const playClickSound = useClickSound()
@@ -302,6 +314,28 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           ? (defaultDomainForType(resolvedInitialType) ?? '')
           : ''
     : ''
+
+  const [isDomainIntroOpen, setIsDomainIntroOpen] = useState<boolean>(() =>
+    Boolean(
+      enableDomainIntro &&
+        !isEditMode &&
+        !resolvedInitialDomain &&
+        !resolvedInitialType &&
+        !initialParent &&
+        !initialSeriesPrefill &&
+        !(initialRelatedEvents && initialRelatedEvents.length > 0) &&
+        !(initialCountries && initialCountries.length > 0),
+    ),
+  )
+
+  const enterFormAndFocusTitle = useCallback(() => {
+    setIsDomainIntroOpen(false)
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        document.getElementById('event-form-title')?.focus()
+      })
+    }
+  }, [])
 
   // ===== Entity: Form Entities Data =====
   // BASIC 폼은 국가·역사국가 2종만 불러온다 — 분야는 고정 목록(event-domain.ts)이라 불러올 게 없다.
@@ -1420,6 +1454,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       Array.isArray(draft.relatedEvents) ? draft.relatedEvents : [],
     )
     setFacetDrafts(draft.facetDrafts ?? emptyRegisterFacetDrafts())
+    setIsDomainIntroOpen(false)
   }, [
     consumePendingDraft,
     playClickSound,
@@ -1497,6 +1532,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       relatedEventsCount: relatedEvents.length,
       participantsSectionCount,
       contextSectionCount,
+      isDomainIntroActive: !isEditMode && isDomainIntroOpen,
+      selectedDomain: category,
+      selectedEventType: eventType,
     })
   }, [
     isEditMode,
@@ -1511,6 +1549,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     relatedEvents.length,
     participantsSectionCount,
     contextSectionCount,
+    isDomainIntroOpen,
+    category,
+    eventType,
     onStateChange,
   ])
 
@@ -1795,10 +1836,20 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     [resetFormFields, eventType, setRelatedCountries, isEditMode, discardDraft],
   )
 
+  const handleOpenDomainIntro = useCallback(() => {
+    if (!isEditMode && enableDomainIntro) {
+      setIsDomainIntroOpen(true)
+    }
+  }, [isEditMode, enableDomainIntro])
+
   useImperativeHandle(
     formRef,
-    () => ({ submit: handleSubmit, reset: handleReset }),
-    [handleSubmit, handleReset],
+    () => ({
+      submit: handleSubmit,
+      reset: handleReset,
+      openDomainIntro: handleOpenDomainIntro,
+    }),
+    [handleSubmit, handleReset, handleOpenDomainIntro],
   )
 
   return (
@@ -1833,6 +1884,30 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           </DraftBannerActions>
         </DraftBanner>
       )}
+      {!isEditMode && isDomainIntroOpen ? (
+        <DomainEntryStage
+          selectedDomain={category}
+          selectedType={eventType}
+          hasExistingContent={Boolean(category || isDirty)}
+          onSelectDomain={(pickedDomain) => {
+            playClickSound()
+            handleCategoryChange(pickedDomain)
+            enterFormAndFocusTitle()
+          }}
+          onSelectSubtype={(pickedDomain, pickedSubtype) => {
+            playClickSound()
+            handleApplySuggestion({
+              domain: pickedDomain,
+              type: pickedSubtype,
+            })
+            enterFormAndFocusTitle()
+          }}
+          onSkipToForm={() => {
+            playClickSound()
+            enterFormAndFocusTitle()
+          }}
+        />
+      ) : (
       <BasicInfoSection
         title={title}
         setTitle={setTitle}
@@ -2297,7 +2372,17 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         endDateError={validation.fields.endDate}
         onDateInputErrorChange={handleDateInputErrorChange}
         layoutMode={layoutMode}
+        selectedTypeLabel={eventType ? EVENT_TYPES[eventType].label : undefined}
+        defaultClassificationCollapsed={Boolean(
+          enableDomainIntro && category && eventType,
+        )}
+        onOpenDomainIntro={
+          enableDomainIntro && !isEditMode
+            ? () => setIsDomainIntroOpen(true)
+            : undefined
+        }
       />
+      )}
 
       {/*
        * 참여국 피커 — 두 갈래다.

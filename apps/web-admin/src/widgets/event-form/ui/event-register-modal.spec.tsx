@@ -30,6 +30,8 @@ jest.mock('react-router-dom', () => ({
   useNavigate: () => navigateMock,
 }))
 
+jest.mock('@/pages/events/detail/event-detail.page', () => ({}))
+
 const refetchQueriesMock = jest.fn()
 jest.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ refetchQueries: refetchQueriesMock }),
@@ -43,6 +45,7 @@ jest.mock('@/shared/ui/confirm-dialog', () => ({
 
 const resetSpy = jest.fn()
 const submitSpy = jest.fn()
+let suppressInitialStateReport = false
 
 /**
  * 폼 본체 스텁 — 셸이 넘긴 콜백을 테스트가 임의 시점에 발화시킬 수 있게 버튼으로 노출한다.
@@ -55,6 +58,7 @@ jest.mock('./event-basic-form', () => ({
       if (formRef) {
         formRef.current = { submit: submitSpy, reset: resetSpy }
       }
+      if (suppressInitialStateReport) return
       onStateChange?.({
         isEditMode: false,
         isLoading: false,
@@ -65,6 +69,9 @@ jest.mock('./event-basic-form', () => ({
     return (
       <div>
         <span data-testid="notifyOnLoad">{String(props.notifyOnLoad)}</span>
+        <span data-testid="enableDomainIntro">
+          {String(Boolean(props.enableDomainIntro))}
+        </span>
         <span data-testid="layoutMode">{props.layoutMode ?? 'default'}</span>
         <span data-testid="initialParent">
           {props.initialParent
@@ -142,6 +149,36 @@ jest.mock('./event-basic-form', () => ({
         >
           _withSectionCounts
         </button>
+        <button
+          type="button"
+          onClick={() =>
+            onStateChange?.({
+              isEditMode: false,
+              isLoading: false,
+              isSubmitting: false,
+              isValid: false,
+              isDomainIntroActive: true,
+              selectedDomain: '',
+            })
+          }
+        >
+          _domainIntroStage
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onStateChange?.({
+              isEditMode: false,
+              isLoading: false,
+              isSubmitting: false,
+              isValid: true,
+              isDomainIntroActive: false,
+              selectedDomain: 'MILITARY',
+            })
+          }
+        >
+          _domainPickedMilitary
+        </button>
       </div>
     )
   },
@@ -158,6 +195,7 @@ const waitForBody = () => screen.findByText('_dirty')
 
 beforeEach(() => {
   jest.clearAllMocks()
+  suppressInitialStateReport = false
   confirmMock.mockResolvedValue(true)
 })
 
@@ -490,4 +528,75 @@ it('헤더 섹션 이동 탭에 기본 정보 완료(✓) 및 참여 주체·맥
   expect(basicTab).toHaveTextContent('✓')
   expect(participantsTab).toHaveTextContent('4')
   expect(contextTab).toHaveTextContent('2')
+})
+
+it('분야 카드 선택 첫 단계(isDomainIntroActive)에서는 섹션 탭과 등록 버튼을 숨기고 안내 문구를 보여주며, 분야 선택 후 헤더에서 언제든 다시 분야 변경을 열 수 있다', async () => {
+  const openDomainIntroSpy = jest.fn()
+  setup()
+  await waitForBody()
+
+  expect(screen.getByTestId('enableDomainIntro')).toHaveTextContent('true')
+
+  fireEvent.click(screen.getByText('_domainIntroStage'))
+  expect(
+    screen.queryByRole('navigation', { name: '폼 섹션 이동' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: '사건 등록' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.getByText(
+      '원하는 분야 카드를 클릭하면 성격에 맞춘 사건 작성 화면이 바로 열립니다',
+    ),
+  ).toBeInTheDocument()
+
+  fireEvent.click(screen.getByText('_domainPickedMilitary'))
+  expect(
+    screen.getByRole('navigation', { name: '폼 섹션 이동' }),
+  ).toBeInTheDocument()
+  const switchBtn = screen.getByRole('button', {
+    name: '현재 선택 분야: 군사 (클릭하여 분야 변경)',
+  })
+  expect(switchBtn).toHaveTextContent('군사 · 변경')
+  // 클릭 시 예외 없이 동작
+  expect(() => fireEvent.click(switchBtn)).not.toThrow()
+  void openDomainIntroSpy
+})
+
+it('모달이 처음 열릴 때(폼 본체 상태 통지 전)와 닫았다가 다시 열 때 모두 첫 프레임부터 내용 등록 화면이 비치지 않고 카테고리 선택 모달 상태로 열린다', async () => {
+  suppressInitialStateReport = true
+  const onClose = jest.fn()
+  const { rerender } = renderWithTheme(
+    <EventRegisterModal isOpen onClose={onClose} />,
+  )
+
+  // 첫 프레임 즉시 카테고리 선택 모달 상태여야 한다 (내용 등록 탭·버튼 비노출)
+  expect(
+    screen.queryByRole('navigation', { name: '폼 섹션 이동' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: '사건 등록' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.getByText(
+      '원하는 분야 카드를 클릭하면 성격에 맞춘 사건 작성 화면이 바로 열립니다',
+    ),
+  ).toBeInTheDocument()
+
+  await waitForBody()
+  fireEvent.click(screen.getByText('_domainPickedMilitary'))
+  expect(
+    screen.getByRole('navigation', { name: '폼 섹션 이동' }),
+  ).toBeInTheDocument()
+
+  // 모달을 닫았다가 다시 열면 이전 세션의 내용 등록 상태가 남지 않고 즉시 카테고리 선택 상태로 돌아온다
+  rerender(<EventRegisterModal isOpen={false} onClose={onClose} />)
+  rerender(<EventRegisterModal isOpen onClose={onClose} />)
+
+  expect(
+    screen.queryByRole('navigation', { name: '폼 섹션 이동' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: '사건 등록' }),
+  ).not.toBeInTheDocument()
 })
