@@ -28,6 +28,7 @@ import {
 } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import { formatCountryYearShort } from '@/shared/lib/country-period'
 import { Modal, ModalFooter } from '@/shared/ui/modal'
 
@@ -277,11 +278,7 @@ export function StatehoodPickerModal({
             )}
           </StateNote>
         ) : isLoading && visible.length === 0 ? (
-          <SkeletonList aria-hidden>
-            {Array.from({ length: 6 }, (_, index) => (
-              <SkeletonRow key={index} />
-            ))}
-          </SkeletonList>
+          <LoadingBar label="국가 목록을 불러오는 중" />
         ) : visible.length === 0 ? (
           <StateNote role="status">{emptyText}</StateNote>
         ) : (
@@ -591,19 +588,6 @@ const InlineAction = styled.button`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.primary};
   cursor: pointer;
-`
-
-const SkeletonList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px 0;
-`
-
-const SkeletonRow = styled.div`
-  height: 44px;
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.background.secondary};
 `
 
 const FooterNote = styled.span`

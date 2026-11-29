@@ -39,6 +39,7 @@ const CHILD_PREVIEW_COUNT = 5
 /** 본문 구성(목차) 미리보기 상한 — 실측 사건당 섹션 수 1~14개. */
 const SECTION_PREVIEW_COUNT = 6
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import { eventDomainDef } from '@/entities/event/model/event-domain'
 import { formatDomainPath } from '@/entities/event/model/event-type-registry'
 import { formatDateRange } from '@/pages/events/utils/events.utils'
@@ -49,7 +50,6 @@ import type {
 } from '@/pages/events/create/events.types'
 import * as Detail from '@/pages/events/styles/detail.styles'
 import { RichTextReadView } from '@/shared/ui/rich-text-read-view'
-import * as Skeleton from '@/pages/events/styles/skeleton.styles'
 import { ICON_SIZE } from '@/pages/events/styles/theme'
 import { pathKeys } from '@/shared/router'
 import { notify } from '@/shared/ui/toast'
@@ -555,20 +555,7 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
         </Detail.DetailPanelEmpty>
       ) : isLoading ? (
         <Detail.DetailPanelContent>
-          <>
-            <Skeleton.SkeletonDetailHeroImage />
-            <Skeleton.DetailPanelSkeleton>
-              <Skeleton.SkeletonDetailTitle />
-              <Skeleton.SkeletonText $width="90%" />
-              <Skeleton.SkeletonText $width="70%" />
-              <div style={{ marginTop: '10px' }}>
-                <Skeleton.SkeletonCard />
-                <div style={{ marginTop: '10px' }}>
-                  <Skeleton.SkeletonCard />
-                </div>
-              </div>
-            </Skeleton.DetailPanelSkeleton>
-          </>
+          <LoadingBar label="사건 상세를 불러오는 중" style={{ padding: '16px 20px' }} />
         </Detail.DetailPanelContent>
       ) : selectedEvent && selectedNode ? (
         <Detail.DetailPanelContent>

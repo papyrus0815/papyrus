@@ -9,8 +9,9 @@ import React, { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FiAward, FiEdit3, FiTrendingUp, FiZap } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
-import styled, { keyframes } from 'styled-components'
+import styled from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import {
   ActivityList,
   BadgeCollection,
@@ -139,7 +140,7 @@ export default function LeaderboardPage() {
         ) : badgesError ? (
           <Muted>뱃지 정보를 불러오지 못했습니다.</Muted>
         ) : (
-          <SkeletonCard />
+          <LoadingBar label="불러오는 중" minHeight={64} />
         )}
       </Panel>
 
@@ -203,11 +204,7 @@ export default function LeaderboardPage() {
             )}
 
             {isLoading && (
-              <Table>
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <SkeletonRow key={i} />
-                ))}
-              </Table>
+<LoadingBar label="랭킹을 불러오는 중" minHeight={240} />
             )}
             {isError && <Muted>랭킹을 불러오지 못했습니다.</Muted>}
             {leaderboard && leaderboard.length === 0 && (
@@ -297,12 +294,12 @@ export default function LeaderboardPage() {
             ) : summaryError ? (
               <Muted>점수 정보를 불러오지 못했습니다.</Muted>
             ) : (
-              <SkeletonCard />
+              <LoadingBar label="불러오는 중" minHeight={64} />
             )}
           </Panel>
           <Panel>
             <PanelTitle>최근 활동</PanelTitle>
-            {activity ? <ActivityList items={activity} /> : <SkeletonCard />}
+            {activity ? <ActivityList items={activity} /> : <LoadingBar label="불러오는 중" minHeight={64} />}
           </Panel>
           <Panel>
             <PanelTitle>점수 올리는 법</PanelTitle>
@@ -735,42 +732,3 @@ const Points = styled.div`
   min-width: 64px;
 `
 
-const pulse = keyframes`
-  0% { opacity: 0.55; }
-  50% { opacity: 1; }
-  100% { opacity: 0.55; }
-`
-
-const SkeletonBlock = styled.div`
-  background: ${({ theme }) => theme.colors.background.tertiary};
-  border-radius: 8px;
-  animation: ${pulse} 1.2s ease-in-out infinite;
-`
-
-const SkeletonCard = styled(SkeletonBlock)`
-  height: 64px;
-  width: 100%;
-`
-
-function SkeletonRow() {
-  return (
-    <SkeletonRowWrap>
-      <SkeletonBlock style={{ height: 16, width: 16, borderRadius: '50%' }} />
-      <SkeletonBlock style={{ height: 32, width: 32, borderRadius: '50%' }} />
-      <SkeletonBlock style={{ height: 14, width: '45%' }} />
-      <SkeletonBlock style={{ height: 14, width: 48 }} />
-    </SkeletonRowWrap>
-  )
-}
-
-const SkeletonRowWrap = styled.div`
-  display: grid;
-  grid-template-columns: 40px 40px 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 8px;
-
-  & + & {
-    border-top: 1px solid ${({ theme }) => theme.colors.border ?? 'rgba(0,0,0,0.05)'};
-  }
-`

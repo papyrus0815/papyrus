@@ -26,6 +26,7 @@ import {
 import { Link } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import {
   DIGIT_DISPLAY,
   ledgerAccent,
@@ -427,19 +428,7 @@ export const GovernmentDetailDrawer: React.FC<GovernmentDetailDrawerProps> = ({
       <DrawerScroll>
         {isCabinetMode ? (
           cabinetQuery.isLoading ? (
-            <DrawerSkeletonStack role="status" aria-live="polite">
-              <VisuallyHiddenText>내각 상세 정보를 불러오는 중…</VisuallyHiddenText>
-              <DrawerSkeletonHero>
-                <DrawerSkeletonAvatar />
-                <DrawerSkeletonLines>
-                  <DrawerSkeletonBar $width="68%" $height="16px" />
-                  <DrawerSkeletonBar $width="44%" $height="12px" />
-                </DrawerSkeletonLines>
-              </DrawerSkeletonHero>
-              <DrawerSkeletonBar $width="100%" $height="32px" />
-              <DrawerSkeletonBar $width="100%" $height="84px" />
-              <DrawerSkeletonBar $width="100%" $height="96px" />
-            </DrawerSkeletonStack>
+            <LoadingBar label="내각 상세 정보를 불러오는 중" minHeight={240} />
           ) : !cabinetQuery.data ? (
             <DrawerLoading>내각 정보를 찾을 수 없습니다.</DrawerLoading>
           ) : (
@@ -845,19 +834,7 @@ export const GovernmentDetailDrawer: React.FC<GovernmentDetailDrawerProps> = ({
             })()
           )
         ) : deptQuery.isLoading ? (
-          <DrawerSkeletonStack role="status" aria-live="polite">
-            <VisuallyHiddenText>기관 상세 정보를 불러오는 중…</VisuallyHiddenText>
-            <DrawerSkeletonHero>
-              <DrawerSkeletonAvatar $square />
-              <DrawerSkeletonLines>
-                <DrawerSkeletonBar $width="64%" $height="16px" />
-                <DrawerSkeletonBar $width="48%" $height="12px" />
-              </DrawerSkeletonLines>
-            </DrawerSkeletonHero>
-            <DrawerSkeletonBar $width="100%" $height="32px" />
-            <DrawerSkeletonBar $width="100%" $height="112px" />
-            <DrawerSkeletonBar $width="100%" $height="84px" />
-          </DrawerSkeletonStack>
+          <LoadingBar label="기관 상세 정보를 불러오는 중" minHeight={240} />
         ) : !deptQuery.data ? (
           <DrawerLoading>기관 정보를 찾을 수 없습니다.</DrawerLoading>
         ) : (
@@ -1369,47 +1346,6 @@ const VisuallyHiddenText = styled.span`
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-`
-
-const DrawerSkeletonStack = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 4px 0;
-`
-
-const DrawerSkeletonHero = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-`
-
-const DrawerSkeletonAvatar = styled.span<{ $square?: boolean }>`
-  width: 44px;
-  height: 44px;
-  border-radius: ${({ $square }) => ($square ? RADIUS.SM : '50%')};
-  background: ${({ theme }) => ledgerChipFill(theme.mode)};
-  flex-shrink: 0;
-  animation: ${drawerPulse} 1.4s ease-in-out infinite;
-`
-
-const DrawerSkeletonLines = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  flex: 1;
-  min-width: 0;
-`
-
-const DrawerSkeletonBar = styled.span<{ $width?: string; $height?: string }>`
-  display: block;
-  width: ${({ $width }) => $width ?? '100%'};
-  height: ${({ $height }) => $height ?? '14px'};
-  border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => ledgerChipFill(theme.mode)};
-  animation: ${drawerPulse} 1.4s ease-in-out infinite;
 `
 
 const DrawerLoading = styled.div`

@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 
-import { Outlet, useLoaderData, useLocation } from 'react-router-dom'
+import { Outlet, useLoaderData } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { useSessionStore } from '@/entities/session'
@@ -17,9 +17,7 @@ import { logError } from '@/shared/ui/error-handler/error-handler.lib'
 import { ErrorHandler } from '@/shared/ui/error-handler/error.handler.ui'
 import { SmartErrorBoundary } from '@/shared/ui/error-handler/smart-error-boundary'
 import { RouteProgressBar } from '@/shared/ui/route-progress'
-import DashboardSkeleton from '@/shared/ui/skeleton/dashboard-skeleton.ui'
-import ContentSkeleton from '@/shared/ui/skeleton/content-skeleton.ui'
-import LayoutSkeleton from '@/shared/ui/skeleton/layout-skeleton.ui'
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import {
   CommandPalette,
   useCommandPaletteShortcut,
@@ -27,8 +25,6 @@ import {
 import { AccountPanel, NavRail } from '@/widgets/nav-rail'
 
 // Note: Simple layout only, wrapper removed per request
-
-import { isContentAreaPath } from '@/shared/constants/routes'
 
 import { type LayoutLoaderData } from './layout.loader'
 
@@ -47,19 +43,7 @@ export default function Layout() {
   const session = 'session' in loaderData ? loaderData.session : null
   const { token } = useSessionStore()
   const isAuthenticated = !!session || !!token
-  const location = useLocation()
-
-  const isPanelsRoute = isContentAreaPath(location.pathname)
-  const isDashboardRoute = location.pathname === '/'
-
   useCommandPaletteShortcut()
-
-  // 라우트별 적절한 스켈레톤 선택
-  const getSkeleton = () => {
-    if (isDashboardRoute) return <DashboardSkeleton />
-    if (isPanelsRoute) return <ContentSkeleton />
-    return <LayoutSkeleton showSidebar={false} />
-  }
 
   return (
     <>
@@ -78,7 +62,14 @@ export default function Layout() {
 
       <SmartErrorBoundary FallbackComponent={ErrorHandler} onError={logError}>
         {/* Suspense: Outlet의 페이지들이 lazy-loading 될 때 로딩 UI를 보여줌 */}
-        <Suspense fallback={getSkeleton()}>
+        <Suspense
+          fallback={
+            /* 화면 맨 위 로딩바 — 예전엔 라우트마다 화면 모양을 흉내 낸 스켈레톤 3종이었다 */
+            <PageLoadingBarSlot>
+              <LoadingBar bare label="화면을 불러오는 중" />
+            </PageLoadingBarSlot>
+          }
+        >
           {/* 레일이 fixed라 본문을 그 폭만큼 밀어준다. 로그인 전에는 레일이 없어 0. */}
           <ContentArea id="app-content" tabIndex={-1} $railed={isAuthenticated}>
             <Outlet />
@@ -121,6 +112,15 @@ function BgmPlaylistHost() {
   })
   return null
 }
+
+const PageLoadingBarSlot = styled.div`
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  z-index: 10000;
+  pointer-events: none;
+`
 
 const ContentArea = styled.div<{ $railed: boolean }>`
   padding-left: ${({ $railed }) => ($railed ? 'var(--nav-rail-width, 72px)' : '0')};

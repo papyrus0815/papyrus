@@ -1,5 +1,6 @@
-import styled, { keyframes } from 'styled-components'
+import styled from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import {
   getNotificationEntityTypeLabel,
   getNotificationSubResourceLabel,
@@ -41,17 +42,7 @@ export function NotificationPanelBody({
         </SmallButton>
       </DropdownHeaderRow>
       <MessageList role="list">
-        {showSkeleton &&
-          [0, 1, 2].map((i) => (
-            <SkeletonRow key={i} aria-hidden="true">
-              <SkeletonDot />
-              <SkeletonBody>
-                <SkeletonLine style={{ width: '45%' }} />
-                <SkeletonLine style={{ width: '85%' }} />
-                <SkeletonLine style={{ width: '30%' }} />
-              </SkeletonBody>
-            </SkeletonRow>
-          ))}
+        {showSkeleton && <LoadingBar label="알림을 불러오는 중" style={{ padding: '12px 16px' }} />}
 
         {!showSkeleton && isEmpty && (
           <EmptyNotice>
@@ -214,45 +205,6 @@ const MessageRow = styled.button<{ $unread: boolean }>`
 `
 
 // 로딩 스켈레톤
-const shimmer = keyframes`
-  0% { opacity: 0.55; }
-  50% { opacity: 1; }
-  100% { opacity: 0.55; }
-`
-
-const SkeletonRow = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px 14px;
-  margin-bottom: 8px;
-`
-
-const SkeletonDot = styled.span`
-  width: 10px;
-  height: 10px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: ${({ theme }) => theme.colors.background.tertiary};
-  flex-shrink: 0;
-  animation: ${shimmer} 1.3s ease-in-out infinite;
-`
-
-const SkeletonBody = styled.div`
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`
-
-const SkeletonLine = styled.span`
-  height: 12px;
-  border-radius: 6px;
-  background: ${({ theme }) => theme.colors.background.tertiary};
-  animation: ${shimmer} 1.3s ease-in-out infinite;
-`
-
 const UnreadDot = styled.span<{ $visible: boolean }>`
   width: 10px;
   height: 10px;

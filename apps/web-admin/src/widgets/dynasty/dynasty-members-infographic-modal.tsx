@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { FiUsers, FiX } from 'react-icons/fi'
 import styled from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import { dynastyApi } from '@/shared/api/dynasty'
 import { personApi, type Person } from '@/shared/api/person'
 import {
@@ -22,7 +23,6 @@ import { OVERLAY_STYLES, Z_INDEX } from '@/shared/styles/z-index'
 
 import { MembersControls, type MemberSort, type MemberView } from './ui/members-controls'
 import { MembersGridView } from './ui/members-grid-view'
-import { MembersSkeleton } from './ui/members-skeleton'
 import { MembersStatsStrip } from './ui/members-stats-strip'
 import { MembersTimelineView } from './ui/members-timeline-view'
 import { ViewBody } from './ui/members.styles'
@@ -279,7 +279,7 @@ export function DynastyMembersInfographicModal({
         )}
 
         <ViewBody>
-          {isLoading && <MembersSkeleton view={view} />}
+          {isLoading && <LoadingBar label="가문 구성원을 불러오는 중" />}
           {isError && (
             <StatusMsg $err>
               {error instanceof Error && error.message

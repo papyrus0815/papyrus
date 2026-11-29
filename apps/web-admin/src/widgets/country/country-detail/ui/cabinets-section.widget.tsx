@@ -41,6 +41,7 @@ import {
 } from 'react-icons/fi'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import type { UnifiedCountry } from '@/entities/country/model/unified-types'
 import { categorizePosition } from '@/entities/government-position/model/categorize'
 import type { PositionCategory } from '@/entities/government-position/model/types'
@@ -2302,35 +2303,7 @@ export function CabinetsSection({
   if (loadingCabinets) {
     return (
       <CabS.CabinetsSectionRoot>
-        <CabS.CabinetListSkeletonRoot
-          aria-busy="true"
-          aria-label="행정부 목록 불러오는 중"
-        >
-          <CabS.CabinetListSkeletonBar $w="40%" $h="18px" />
-          <CabS.CabinetListSkeletonBar $w="72%" $h="12px" />
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 12,
-              marginTop: 8,
-            }}
-          >
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
-              >
-                <CabS.CabinetListSkeletonBar
-                  $h="120px"
-                  style={{ borderRadius: 14 }}
-                />
-                <CabS.CabinetListSkeletonBar $w="85%" />
-                <CabS.CabinetListSkeletonBar $w="60%" $h="10px" />
-              </div>
-            ))}
-          </div>
-        </CabS.CabinetListSkeletonRoot>
+        <LoadingBar label="행정부 목록을 불러오는 중" minHeight={280} />
       </CabS.CabinetsSectionRoot>
     )
   }

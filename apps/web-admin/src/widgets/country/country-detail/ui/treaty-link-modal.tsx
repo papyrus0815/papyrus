@@ -11,6 +11,7 @@ import {
   FiSearch,
   FiTrash2,
 } from 'react-icons/fi'
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import type { UnifiedCountry } from '@/entities/country/model/unified-types'
 import { type AdministrativeDivision, cityApi } from '@/shared/api/city'
 import type { CountryResponseDto } from '@/shared/api/countries'
@@ -1419,19 +1420,7 @@ export function TreatyLinkModal({
               </div>
 
               {loading ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                    padding: '20px 0 28px',
-                  }}
-                >
-                  <CabS.TreatyListSkeletonPulse aria-hidden />
-                  <CabS.TreatyListSkeletonPulse aria-hidden />
-                  <CabS.TreatyListSkeletonPulse aria-hidden />
-                  <CabS.TreatyListSkeletonPulse aria-hidden />
-                </div>
+                <LoadingBar label="조약 목록을 불러오는 중" style={{ padding: '20px 0 28px' }} />
               ) : filtered.length === 0 ? (
                 <p
                   style={{

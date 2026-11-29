@@ -6,20 +6,9 @@
  * (각 사용처가 자체 styled를 가짐 — list.styles의 EmptyCatalogState, modal.styles의 Modal 등).
  */
 
-import styled, { css } from 'styled-components'
+import { css } from 'styled-components'
 
 import { KEYFRAMES } from './theme'
-
-/** Shimmer — skeleton 표면 슬라이드. reduced-motion에서 정지. */
-export const shimmerAnimation = css`
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-  ${KEYFRAMES.shimmer}
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`
 
 /** Pulse — opacity 펄스. reduced-motion에서 정지. */
 export const pulseAnimation = css`
@@ -50,20 +39,3 @@ export const customScrollbar = css`
   }
 `
 
-/** Skeleton 베이스 — 표면 색 + shimmer 일괄 적용 */
-export const SkeletonBase = styled.div`
-  background: linear-gradient(
-    90deg,
-    rgba(37, 99, 235, 0.1) 0%,
-    rgba(37, 99, 235, 0.15) 50%,
-    rgba(37, 99, 235, 0.1) 100%
-  );
-  ${shimmerAnimation}
-  border-radius: 6px;
-`
-
-/** Skeleton 텍스트 한 줄 — width prop으로 길이 조절 */
-export const SkeletonText = styled(SkeletonBase)<{ $width?: string }>`
-  width: ${({ $width }) => $width ?? '100%'};
-  height: 12px;
-`

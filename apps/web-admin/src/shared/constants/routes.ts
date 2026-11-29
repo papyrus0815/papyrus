@@ -51,7 +51,7 @@ export const ROUTES = {
 
 /**
  * 구 `/history/*` 자손이었던 콘텐츠 영역 top-level 프리픽스.
- * ContentSkeleton 노출·콘텐츠 영역 판별 등 공통 조건에서 사용.
+ * 콘텐츠 영역 판별 등 공통 조건에서 사용.
  * 새 top-level 콘텐츠 라우트 추가 시 여기만 갱신하면 됨.
  */
 export const CONTENT_AREA_PREFIXES = [

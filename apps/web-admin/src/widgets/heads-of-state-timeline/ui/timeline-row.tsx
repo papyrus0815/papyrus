@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react'
 
 import styled, { css } from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import {
   findPoliticalSystemAtDate,
   formatPeriod as formatPoliticalSystemPeriod,
@@ -247,7 +248,11 @@ function TimelineRowImpl({
             )}
           </OutOfRangeHint>
         )}
-        {isLoading && <LoadingSkeleton aria-label="불러오는 중" />}
+        {isLoading && (
+          <RowLoadingSlot>
+            <LoadingBar bare label="불러오는 중" />
+          </RowLoadingSlot>
+        )}
       </RowTrack>
     </RowWrapper>
   )
@@ -634,60 +639,14 @@ const EmptyTrackHint = styled.div`
 
 const LoadingTrackHint = styled(EmptyTrackHint)``
 
-/**
- * 행 로딩 시 가짜 막대 3개를 흐릿한 회색으로 그려 layout shift를 줄인다.
- */
-const LoadingSkeleton = styled.div`
+/** 행 로딩 — 행 가운데 높이에 얇은 로딩바 */
+const RowLoadingSlot = styled.div`
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   pointer-events: none;
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    border-radius: 6px;
-    background: linear-gradient(
-      90deg,
-      ${({ theme }) =>
-          theme.mode === 'dark'
-            ? 'rgba(148, 163, 184, 0.10)'
-            : 'rgba(148, 163, 184, 0.18)'}
-        0%,
-      ${({ theme }) =>
-          theme.mode === 'dark'
-            ? 'rgba(148, 163, 184, 0.18)'
-            : 'rgba(148, 163, 184, 0.32)'}
-        50%,
-      ${({ theme }) =>
-          theme.mode === 'dark'
-            ? 'rgba(148, 163, 184, 0.10)'
-            : 'rgba(148, 163, 184, 0.18)'}
-        100%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.6s ease-in-out infinite;
-  }
-  &::before {
-    top: 18px;
-    height: 26px;
-    left: 8%;
-    width: 28%;
-  }
-  &::after {
-    top: 18px;
-    height: 26px;
-    left: 42%;
-    width: 24%;
-    animation-delay: 0.4s;
-  }
-  @keyframes shimmer {
-    0% {
-      background-position: 100% 50%;
-    }
-    100% {
-      background-position: 0% 50%;
-    }
-  }
 `
 
 const OutOfRangeHint = styled(EmptyTrackHint)`

@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { FiChevronDown, FiChevronUp, FiGlobe } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import { CATEGORY_TOKENS } from '@/entities/government-position/model/category-tokens'
 import {
   getPersonContemporaries,
@@ -119,11 +120,7 @@ export function ContemporariesStrip({
       </StripHeaderRow>
 
       {contemporariesQuery.isLoading && (
-        <SkeletonRow aria-hidden>
-          <SkeletonChip />
-          <SkeletonChip />
-          <SkeletonChip />
-        </SkeletonRow>
+        <LoadingBar label="동시대 수장을 불러오는 중" />
       )}
       {contemporariesQuery.isError && (
         <MutedNote role="status">동시대 수장을 불러오지 못했습니다</MutedNote>
@@ -502,13 +499,6 @@ const ChipRow = styled.div`
   align-items: stretch;
 `
 
-const SkeletonRow = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 8px;
-  padding: 6px 0;
-`
-
 /* 무박스(no-box) 에디토리얼 미니 프로필 — 평상시 배경·테두리를 비워 컨테이너 중첩을 없애고,
    hover/focus 시에만 부드러운 워시를 띄운다(UnifiedCard·SuccessionBox와 동일 방언). */
 const chipSurfaceCss = css`
@@ -726,15 +716,6 @@ const FooterMetaRow = styled.div`
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.07)'
         : 'rgba(15, 23, 42, 0.08)'};
-`
-
-const SkeletonChip = styled.span`
-  display: inline-block;
-  width: 156px;
-  height: 42px;
-  border-radius: 10px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)'};
 `
 
 const MutedNote = styled.p`

@@ -1402,32 +1402,6 @@ export const CabinetTimelineCellBtn = styled.button.attrs({ type: 'button' })`
   }
 `
 
-export const CabinetListSkeletonRoot = styled.div`
-  padding: 24px 0 40px ${TL_LIST_PAD_LEFT}px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 280px;
-`
-
-export const CabinetListSkeletonBar = styled.div<{ $w?: string; $h?: string }>`
-  height: ${(p) => p.$h ?? '14px'};
-  width: ${(p) => p.$w ?? '100%'};
-  border-radius: 8px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#e2e8f0'};
-  animation: cabSkPulse 1.1s ease-in-out infinite;
-  @keyframes cabSkPulse {
-    0%,
-    100% {
-      opacity: 0.55;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-`
-
 /** 취임·퇴임 등 앵커 구역 공통 래퍼 */
 export const CabDetailScrollSection = styled.div`
   display: flex;
@@ -3991,23 +3965,6 @@ export const TreatyPanelFooterBar = styled.div`
       : 'rgba(248, 250, 252, 0.97)'};
   border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   box-shadow: none;
-`
-
-export const TreatyListSkeletonPulse = styled.div`
-  height: 52px;
-  border-radius: 12px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#e2e8f0'};
-  animation: treatySk 1.1s ease-in-out infinite;
-  @keyframes treatySk {
-    0%,
-    100% {
-      opacity: 0.55;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
 `
 
 /** 조약 폼: 직접 입력 ↔ DB 등 한쪽만 보일 때 모드 전환 */

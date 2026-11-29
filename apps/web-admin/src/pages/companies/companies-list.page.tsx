@@ -29,8 +29,9 @@ import {
   FiX,
 } from 'react-icons/fi'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import styled, { css, keyframes } from 'styled-components'
+import styled, { css } from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import {
   BentoCard,
   BentoCardBadge,
@@ -654,28 +655,7 @@ export const CompaniesListPage: React.FC = () => {
 
   const renderBody = () => {
     if (isLoading) {
-      return Array.from({ length: 8 }).map((_, index) => (
-        <Row key={index} as="div" aria-hidden>
-          <NameCell>
-            <Skeleton $w="32px" $h="32px" $r="9px" />
-            <SkeletonStack>
-              <Skeleton $w={`${30 + ((index * 17) % 30)}%`} $h="13px" />
-              <Skeleton $w={`${50 + ((index * 23) % 35)}%`} $h="10px" />
-            </SkeletonStack>
-          </NameCell>
-          <TrackCell>
-            <Skeleton
-              $h="6px"
-              $r="3px"
-              style={{ marginLeft: `${20 + ((index * 29) % 50)}%` }}
-              $w={`${20 + ((index * 13) % 25)}%`}
-            />
-          </TrackCell>
-          <Cell>
-            <Skeleton $w="70%" $h="11px" />
-          </Cell>
-        </Row>
-      ))
+      return <LoadingBar label="기업 목록을 불러오는 중" style={{ padding: '12px 16px' }} />
     }
     if (isError) {
       return (
@@ -2391,44 +2371,6 @@ const EmptyDesc = styled.div`
   font-size: 13px;
   color: ${metaText};
   margin-bottom: 8px;
-`
-
-const SkeletonStack = styled.span`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-`
-
-const shimmer = keyframes`
-  100% { transform: translateX(100%); }
-`
-
-const Skeleton = styled.span<{ $w?: string; $h?: string; $r?: string }>`
-  display: block;
-  width: ${({ $w }) => $w ?? '100%'};
-  height: ${({ $h }) => $h ?? '12px'};
-  border-radius: ${({ $r }) => $r ?? '4px'};
-  background: ${({ theme }) => theme.colors.background.tertiary};
-  position: relative;
-  overflow: hidden;
-  flex-shrink: 0;
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    transform: translateX(-100%);
-    background: linear-gradient(
-      90deg,
-      transparent,
-      ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.65)'},
-      transparent
-    );
-    animation: ${shimmer} 1.4s infinite;
-  }
 `
 
 const BentoMetaText = styled.span`

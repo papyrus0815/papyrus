@@ -63,6 +63,7 @@ import {
   ledgerSubtleFill,
 } from '@/entities/event/ui/ledger-tokens'
 import { usePersonsInfographic } from '@/entities/person/api'
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import { PersonRegisterViewModal } from '@/widgets/country/country-list/ui/person-register-view-modal'
 
 import {
@@ -89,7 +90,6 @@ import { SORT_OPTIONS } from '../model/sort-helpers'
 import { usePersonQueryInput } from '../model/use-person-query-input'
 import { useAdaptedPersons } from '../model/use-adapted-persons'
 
-import { PersonViewSkeleton } from './_shared/view-skeleton'
 import {
   BRAND,
   Actions,
@@ -1052,7 +1052,7 @@ export function InfographicContent({
 
           {!isError && isLoading && (
             <ViewArea>
-              <PersonViewSkeleton view={activeView} />
+              <LoadingBar label="인물 목록을 불러오는 중" />
             </ViewArea>
           )}
 

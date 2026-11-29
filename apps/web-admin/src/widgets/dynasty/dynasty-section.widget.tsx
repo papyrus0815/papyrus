@@ -10,6 +10,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { FiX } from 'react-icons/fi'
 import styled, { useTheme } from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import {
   BentoCard,
   BentoCardBadge,
@@ -59,7 +60,6 @@ import {
 import { DynastyEmptyState } from './ui/dynasty-empty-state'
 import type { DynastyFormPayload } from './ui/dynasty-form'
 import { DynastyRow, type DynastyDerived } from './ui/dynasty-row'
-import { DynastySkeleton } from './ui/dynasty-skeleton'
 import {
   EraGroupCount,
   EraGroupMarker,
@@ -675,7 +675,7 @@ export function DynastySection() {
         )}
 
         {isLoading ? (
-          <DynastySkeleton />
+          <LoadingBar label="가문 목록을 불러오는 중" />
         ) : isError ? (
           <StatusPanel>
             가문 목록을 불러오지 못했습니다.{' '}

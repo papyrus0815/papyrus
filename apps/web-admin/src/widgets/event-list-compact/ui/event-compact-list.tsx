@@ -14,8 +14,9 @@ import {
   FiX,
 } from 'react-icons/fi'
 import { FaBuilding, FaCrown, FaFlag, FaLandmark } from 'react-icons/fa'
-import styled, { css } from 'styled-components'
+import styled from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import type { ListColumnKey, SortOption } from '@/features/event-list/lib'
 import { getUploadImageUrl } from '@/shared/api/upload'
 import { useMediaQuery } from '@/shared/hooks/use-media-query.hook'
@@ -26,7 +27,6 @@ import type {
   HistoricalEvent,
 } from '../../../pages/events/create/events.types'
 import * as List from '../../../pages/events/styles/list.styles'
-import { shimmerAnimation } from '../../../pages/events/styles/shared.styles'
 import {
   BRAND,
   LIST_STEPS,
@@ -837,75 +837,7 @@ export const EventCompactList: React.FC<EventCompactListProps> = ({
             onSortDirectionToggle={onSortDirectionToggle}
             headerStats={headerStats}
           />
-          {/*
-           * 스켈레톤은 **실제 지면의 뼈대**다 — 세기 머리글 하나, 그 아래 연 머리글과 행 묶음.
-           * 예전엔 평평한 행 18개뿐이라, 데이터가 오면 머리글 두 줄이 끼어들며 첫 행이
-           * 130 → 210px로 내려앉았다. 머리글은 실제 컴포넌트를 as="div"로 그려 높이가 같다.
-           */}
-          <List.CenturySection aria-hidden="true">
-            <List.CenturyDivider as="div">
-              <List.CenturyDividerLabel>
-                {/* 화살표도 실제와 같은 크기로 — 줄 높이가 같아야 데이터 도착 때 안 밀린다 */}
-                <FiChevronDown size={14} aria-hidden="true" style={{ opacity: 0.3 }} />
-                <span>
-                  <SkeletonText>00세기</SkeletonText>
-                </span>
-              </List.CenturyDividerLabel>
-              <List.CenturyDividerCount>
-                <SkeletonText>00건</SkeletonText>
-              </List.CenturyDividerCount>
-            </List.CenturyDivider>
-            {SKELETON_YEAR_GROUPS.map((rowCount, groupIndex) => (
-              <List.YearSection key={groupIndex}>
-                <List.YearDivider as="div">
-                  <span>
-                    <FiChevronDown size={13} aria-hidden="true" style={{ opacity: 0.3 }} />
-                    <SkeletonText>0000년</SkeletonText>
-                  </span>
-                </List.YearDivider>
-                {Array.from({ length: rowCount }, (_, rowIndex) => {
-                  // 행마다 다른 길이 — 같은 리듬이 반복되면 기계적으로 보인다(소수 곱으로 흩뜨림)
-                  const index = SKELETON_YEAR_GROUPS.slice(0, groupIndex).reduce(
-                    (sum, count) => sum + count,
-                    0,
-                  ) + rowIndex
-                  const titleWidth = 180 + ((index * 53) % 220) // 180~400px
-                  const hasEnd = index % 3 === 0
-                  const keywordCount = index % 4 === 1 ? 1 : 2
-                  const flagCount = index % 5 === 2 ? 0 : index % 3 === 0 ? 2 : 1
-                  const dotPosition = 8 + ((index * 37) % 84) // 기간 축 위 8~92%
-                  return (
-                    /* $depth 0 고정 — 예전엔 index % 3으로 인위적 계단 들여쓰기를 그려,
-                       데이터가 도착하면 그 계단이 평평해지며 레이아웃이 한 번 무너졌다 잡혔다. */
-                    <SkeletonStop key={rowIndex} $depth={0} data-skeleton-row="">
-                      <SkeletonRail aria-hidden="true" />
-                      <SkeletonBody>
-                        <SkeletonYear />
-                        {hasEnd && <SkeletonEnd />}
-                        <SkeletonCategory />
-                        <SkeletonTitleGroup>
-                          <SkeletonTitleBar style={{ width: `${titleWidth}px` }} />
-                        </SkeletonTitleGroup>
-                        <SkeletonKeywords>
-                          {Array.from({ length: keywordCount }, (_, chipIndex) => (
-                            <SkeletonChip key={chipIndex} style={{ width: `${36 + ((index + chipIndex) * 17) % 30}px` }} />
-                          ))}
-                        </SkeletonKeywords>
-                        <SkeletonDuration>
-                          <SkeletonDurationDot style={{ left: `${dotPosition}%` }} />
-                        </SkeletonDuration>
-                        <SkeletonFlags>
-                          {Array.from({ length: flagCount }, (_, chipIndex) => (
-                            <SkeletonChip key={chipIndex} style={{ width: `${34 + chipIndex * 8}px` }} />
-                          ))}
-                        </SkeletonFlags>
-                      </SkeletonBody>
-                    </SkeletonStop>
-                  )
-                })}
-              </List.YearSection>
-            ))}
-          </List.CenturySection>
+          <LoadingBar label="사건 목록을 불러오는 중" style={{ padding: '12px 0 0' }} />
         </List.CompactList>
       ) : flattenedHierarchy.length === 0 && (isLoadingMore || hasMoreData) ? (
         /**
@@ -2195,24 +2127,8 @@ const FallbackTitle = styled.span`
   text-overflow: ellipsis;
 `
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Skeleton — 실제 timeline-stop 레이아웃과 동일 구조로 렌더되어,
-// 로딩 → 실제 데이터 전환 시 시각 점프 없이 자연스러운 페인트 흐름 유지.
-// ─────────────────────────────────────────────────────────────────────────────
-
 /**
- * 로딩 스켈레톤 행 수.
- *
- * 예전엔 `Math.min(pageSize, 12)`였는데 pageSize는 **로딩 행 수와 무관한 축**이다
- * (한 번에 몇 건을 fetch할지일 뿐, 화면에 몇 행이 들어가는지가 아니다). 12행 × 45px =
- * 540px라 1440 화면 목록 뷰포트(약 1,200px)의 절반 이상이 빈 채로 로딩됐다.
- * 컨테이너 높이 실측(ResizeObserver)은 별건이고, 상수 18이면 전 대역에서 화면을 덮는다.
- */
-/** 스켈레톤의 연 묶음별 행 수 — 합 18행. 실제 첫 화면(최근 연도들)과 비슷한 고르지 않은 리듬 */
-const SKELETON_YEAR_GROUPS = [5, 2, 4, 3, 4] as const
-
-/**
- * 열 헤더 한 줄 — 데이터 경로와 스켈레톤 경로가 **같은 것**을 렌더한다.
+ * 열 헤더 한 줄 — 데이터 경로와 로딩 경로가 **같은 것**을 렌더한다.
  *
  * 한쪽에만 있으면 로딩 → 데이터 전환에서 26px 세로 점프가 난다.
  * 라벨은 각자 트랙에 배치되므로 폭이 좁아 열이 꺼지면 라벨도 같이 사라진다.
@@ -2402,236 +2318,3 @@ const HeaderStatsSlot = styled.span`
   }
 `
 
-/*
- * 자리표시 막대 — 무채색. 파란 기운(primary 8~15%)이었을 땐 실제 지면의 글자(무채색)와
- * 결이 달라 '이게 곧 무엇이 될지'를 말하지 못했고, 목록이 온통 파랗게 번졌다.
- */
-const skeletonBarBg = css`
-  background: linear-gradient(
-    90deg,
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)'} 0%,
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.11)' : 'rgba(15, 23, 42, 0.11)'} 50%,
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)'} 100%
-  );
-`
-
-/**
- * 머리글 라벨 자리 — 막대가 아니라 **투명한 같은 글자**('00세기'·'0000년')를 칠한다.
- * 글꼴 크기·줄 높이를 실제 머리글이 그대로 정하므로, 고정 높이 막대(20px)일 때 세기
- * 머리글이 5px 낮아 데이터가 오면 목록이 그만큼 밀리던 어긋남이 사라진다.
- */
-const SkeletonText = styled.span`
-  color: transparent;
-  border-radius: 4px;
-  user-select: none;
-  ${skeletonBarBg}
-  ${shimmerAnimation}
-`
-
-const SkeletonStop = styled.div<{ $depth: number }>`
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  /* 실제 행 높이와 동기화 — 예전엔 33px이라 12행 기준 세로 ~144px이 점프했다.
-     이제 행 높이는 밀도 토큰이 소유하므로 같은 변수를 읽는다(조밀 32 / 기본 45 / 편안 52).
-     리터럴로 두면 밀도를 바꿀 때마다 로딩→데이터 전환에서 점프가 되살아난다. */
-  box-sizing: border-box;
-  min-height: var(--row-min-h);
-  padding: var(--row-pad-y) var(--row-pad-r) var(--row-pad-y) var(--row-pad-l);
-  margin-left: ${({ $depth }) => `calc(var(--row-indent) * ${$depth})`};
-
-  /* 모바일은 실제 행이 2줄(69px)인데 스켈레톤은 1줄이라 데이터가 도착하는 순간
-     12행 × 24px = 288px가 아래로 밀렸다. 좁은 폭에서는 2줄 높이를 예약한다. */
-  @media (max-width: 640px) {
-    min-height: 69px;
-  }
-  /* 실제 행과 **같은 토큰** — 다르면 로딩→데이터에서 선 굵기가 튄다 */
-  border-bottom: 1px solid ${rowHairline};
-`
-
-const SkeletonRail = styled.span`
-  position: absolute;
-  left: calc(-1 * var(--rail-inset, 38px));
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  ${skeletonBarBg}
-  ${shimmerAnimation}
-  box-shadow: 0 0 0 2px
-    ${({ theme }) => (theme.mode === 'dark' ? SURFACE.dark.raised : SURFACE.light.raised)};
-  z-index: 1;
-`
-
-/**
- * 스켈레톤 행 — 실제 행 `Body`와 **같은 트랙 선언**(`list.styles.ts`의 `rowGridTemplate`)을
- * 읽는다.
- *
- * 예전엔 `display:flex; max-width:880px`라, 폭 캡을 걷어낸 전폭에서 로딩(880px) →
- * 데이터(3,294px) 가로 점프가 났다. 자리표시자 폭도 밀도 토큰과 어긋나 있었다.
- * ⚠️ 여기에 두 번째 트랙 선언을 만들지 말 것 — 만드는 순간 다음 격자 변경에서 또 갈린다.
- */
-const SkeletonBody = styled.div`
-  flex: 1;
-  min-width: 0;
-  ${List.rowGridTemplate}
-  align-items: center;
-
-  /* 모바일 — 실제 행(Body)과 같은 2줄 규약: 격자를 풀고 제목이 첫 줄 전체, 날짜·분류가 둘째 줄.
-     이 규칙이 없을 땐 390px 격자에서 제목 칸이 0폭이라 제목 막대가 아예 안 보였다. */
-  @media (max-width: 640px) {
-    display: flex;
-    flex-wrap: wrap;
-    row-gap: 8px;
-    column-gap: 8px;
-
-    > :first-child,
-    > :not(:first-child) {
-      order: 1;
-    }
-  }
-`
-
-const SkeletonYear = styled.span`
-  grid-column: date;
-  /* 실제 날짜는 우측 정렬(7.27 · 12.31) — 막대도 오른쪽 끝에 짧게 */
-  justify-self: end;
-  width: 34px;
-  height: 11px;
-  border-radius: 4px;
-  ${skeletonBarBg}
-  ${shimmerAnimation}
-`
-
-/* 종료 — 실제 셀과 같은 게이트(요약 대역 이상에서만 트랙이 있다). 없는 라인 이름으로
-   grid-column을 걸면 암묵 트랙이 생겨 행이 넓어진다. */
-const SkeletonEnd = styled.span`
-  display: none;
-
-  @container eventcard (min-width: ${LIST_STEPS.summary}px) {
-    display: block;
-    grid-column: end;
-    justify-self: end;
-    width: 30px;
-    height: 11px;
-    border-radius: 4px;
-    opacity: 0.7;
-    ${skeletonBarBg}
-    ${shimmerAnimation}
-  }
-
-  @media (max-width: 640px) {
-    display: none;
-  }
-`
-
-const SkeletonCategory = styled.span`
-  grid-column: cat;
-  /* 실제 분류 글자('정치')도 좌측 정렬의 짧은 낱말 */
-  justify-self: start;
-  width: 26px;
-  height: 11px;
-  border-radius: 4px;
-  ${skeletonBarBg}
-  ${shimmerAnimation}
-  opacity: 0.7;
-`
-
-/* 제목 + 설명을 한 트랙 안에 나란히 — 실제 행이 그렇게 조판되므로(설명은 열이 아니라
-   제목 뒤를 잇는 글) 스켈레톤도 같은 구조여야 데이터 도착 시 폭이 튀지 않는다. */
-const SkeletonTitleGroup = styled.span`
-  grid-column: title;
-
-  @media (max-width: 640px) {
-    order: -1 !important;
-    flex: 1 0 100%;
-    margin-left: 0 !important;
-  }
-
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  /* 실제 제목은 디스클로저 폭만큼 안쪽에서 시작한다 */
-  margin-left: var(--row-disc-track);
-`
-
-const SkeletonTitleBar = styled.span`
-  /* 줄어들지 않되 칸 폭을 넘지 않는다 — flex-shrink로 두면 모바일(제목 칸이 내용 폭)에서
-     0으로 접혀 막대가 사라졌고, 상한 없이 두면 좁은 카드에서 옆 열을 덮는다. */
-  flex: 0 0 auto;
-  max-width: 100%;
-  height: 14px;
-  border-radius: 4px;
-  ${skeletonBarBg}
-  ${shimmerAnimation}
-`
-
-/* 키워드 — 짧은 칩 1~2개. 실제 셀과 같은 게이트 */
-const SkeletonKeywords = styled.span`
-  display: none;
-
-  @container eventcard (min-width: ${LIST_STEPS.summary}px) {
-    display: inline-flex;
-    grid-column: kw;
-    gap: 6px;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  @media (max-width: 640px) {
-    display: none;
-  }
-`
-
-const SkeletonChip = styled.span`
-  flex: 0 0 auto;
-  height: 10px;
-  border-radius: 999px;
-  opacity: 0.75;
-  ${skeletonBarBg}
-  ${shimmerAnimation}
-`
-
-/* 기간 — 연 축 위의 점 하나. 실제 기간 열이 그리는 모양(가는 축 + 점)을 그대로 흉내 낸다 */
-const SkeletonDuration = styled.span.attrs(() => ({ 'data-col': 'dur' }) as Record<string, string>)`
-  grid-column: dur;
-  position: relative;
-  align-self: center;
-  height: 1px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'};
-
-  @media (max-width: 480px) {
-    display: none;
-  }
-`
-
-const SkeletonDurationDot = styled.span`
-  position: absolute;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  ${skeletonBarBg}
-  ${shimmerAnimation}
-`
-
-/* 관련국 — 우측 정렬 칩. 실제 셀처럼 비는 행도 있다 */
-const SkeletonFlags = styled.span.attrs(() => ({ 'data-col': 'flags' }) as Record<string, string>)`
-  grid-column: flags;
-  display: inline-flex;
-  justify-content: flex-end;
-  gap: 6px;
-  min-width: 0;
-  overflow: hidden;
-
-  @media (max-width: 640px) {
-    display: none;
-  }
-`

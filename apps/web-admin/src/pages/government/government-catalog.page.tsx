@@ -30,6 +30,7 @@ import {
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import styled, { css, keyframes } from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import {
   DIGIT_DISPLAY,
   ledgerAccent,
@@ -3632,54 +3633,14 @@ export function GovernmentCatalogPage() {
               )}
 
               {isCatalogLoading ? (
-                <LedgerSkeletonList role="status" aria-live="polite">
-                  <VisuallyHiddenText>
-                    {activeTab === 'cabinets'
-                      ? '전 국가 행정부·내각 원장을 불러오는 중입니다…'
-                      : '전 국가 중앙부처·국가기관 원장을 불러오는 중입니다…'}
-                  </VisuallyHiddenText>
-                  {Array.from({ length: 8 }, (_unused, skeletonIndex) => (
-                    <LedgerSkeletonRow key={skeletonIndex} aria-hidden="true">
-                      <SkeletonBar $width="58px" $height="12px" />
-                      <SkeletonBar $width="42px" $height="12px" data-col="end" />
-                      <SkeletonBar $width="78%" $height="20px" $pill />
-                      <SkeletonIdentityCell>
-                        <SkeletonCircle $square={activeTab === 'departments'} />
-                        <SkeletonLines>
-                          <SkeletonBar
-                            $width={skeletonIndex % 2 === 0 ? '68%' : '54%'}
-                            $height="13px"
-                          />
-                          <SkeletonBar $width="42%" $height="10px" />
-                        </SkeletonLines>
-                      </SkeletonIdentityCell>
-                      <SkeletonBar
-                        $width="68px"
-                        $height="18px"
-                        data-col="regime"
-                      />
-                      <SkeletonBar
-                        $width="75%"
-                        $height="18px"
-                        $pill
-                        data-col="party"
-                      />
-                      <SkeletonBar
-                        $width="88%"
-                        $height="8px"
-                        $pill
-                        data-col="dur"
-                      />
-                      <SkeletonBar
-                        $width="64%"
-                        $height="18px"
-                        $pill
-                        data-col="members"
-                      />
-                      <SkeletonBar $width="40px" $height="20px" />
-                    </LedgerSkeletonRow>
-                  ))}
-                </LedgerSkeletonList>
+                <LoadingBar
+                  label={
+                    activeTab === 'cabinets'
+                      ? '전 국가 행정부·내각 원장을 불러오는 중'
+                      : '전 국가 중앙부처·국가기관 원장을 불러오는 중'
+                  }
+                  minHeight={240}
+                />
               ) : matchedCount === 0 ? (
                 <EmptyStateBox>
                   <EmptyIconCircle aria-hidden="true">
@@ -4186,15 +4147,6 @@ export default GovernmentCatalogPage
 const spinKeyframes = keyframes`
   to {
     transform: rotate(360deg);
-  }
-`
-
-const skeletonPulse = keyframes`
-  0%, 100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 0.92;
   }
 `
 
@@ -5924,54 +5876,6 @@ const MobileDrawerBackdrop = styled.div`
     backdrop-filter: blur(2px);
     z-index: ${Z_INDEX.DRAWER_OVERLAY};
   }
-`
-
-const LedgerSkeletonList = styled.div`
-  display: flex;
-  flex-direction: column;
-`
-
-const LedgerSkeletonRow = styled.div`
-  ${LEDGER_GRID_TEMPLATE}
-  padding: 10px 16px;
-  border-bottom: 1px solid ${({ theme }) => ROW_HAIRLINE[theme.mode]};
-`
-
-const SkeletonIdentityCell = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-`
-
-const SkeletonCircle = styled.span<{ $square?: boolean }>`
-  width: 28px;
-  height: 28px;
-  border-radius: ${({ $square }) => ($square ? RADIUS.XS : '50%')};
-  background: ${({ theme }) => ledgerChipFill(theme.mode)};
-  flex-shrink: 0;
-  animation: ${skeletonPulse} 1.4s ease-in-out infinite;
-`
-
-const SkeletonLines = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  flex: 1;
-  min-width: 0;
-`
-
-const SkeletonBar = styled.span<{
-  $width?: string
-  $height?: string
-  $pill?: boolean
-}>`
-  display: block;
-  width: ${({ $width }) => $width ?? '100%'};
-  height: ${({ $height }) => $height ?? '12px'};
-  border-radius: ${({ $pill }) => ($pill ? '999px' : RADIUS.XS)};
-  background: ${({ theme }) => ledgerChipFill(theme.mode)};
-  animation: ${skeletonPulse} 1.4s ease-in-out infinite;
 `
 
 const EmptyIconCircle = styled.span`

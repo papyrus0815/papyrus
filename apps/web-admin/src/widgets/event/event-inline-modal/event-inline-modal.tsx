@@ -16,6 +16,7 @@ import { createPortal } from 'react-dom'
 import { FiArrowRight, FiCalendar, FiChevronLeft, FiChevronRight, FiMapPin, FiUsers, FiX } from 'react-icons/fi'
 import styled from 'styled-components'
 
+import { LoadingBar } from '@/shared/ui/loading-bar'
 import { eventKeys } from '@/shared/api/event-query-keys'
 import { formatDateWithPrecision } from '@/shared/lib/iso-date'
 import { getEventById } from '@/shared/api/events'
@@ -150,7 +151,7 @@ export function EventInlineModal({
             </ModalHeader>
 
             <Body>
-              {isLoading && !event && <Skeleton aria-label="사건 정보 불러오는 중" />}
+              {isLoading && !event && <LoadingBar label="사건 정보를 불러오는 중" minHeight={160} />}
               {event && (
                 <>
                   <MetaRow>
@@ -406,18 +407,6 @@ const EmptyDescription = styled.div`
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.tertiary};
   font-style: italic;
-`
-
-const Skeleton = styled.div`
-  height: 160px;
-  border-radius: 12px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'};
-  animation: pulse 1.4s ease-in-out infinite;
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.55; }
-  }
 `
 
 /** 앞뒤 사건 줄 — 본문과 꼬리 사이. 양 끝은 사건 이름(넘치면 말줄임), 가운데 차례 */
