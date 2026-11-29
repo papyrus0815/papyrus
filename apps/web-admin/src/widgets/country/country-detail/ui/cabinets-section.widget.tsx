@@ -873,7 +873,30 @@ export function CabinetsSection({
 
   /** 행정부 리스트: 내각 고유 출범일 우선(없으면 수반 취임일) 기준 시간순(과거→현재, BC 안전) 정렬 */
   const sortedCabinets = useMemo(() => {
-    const list = [...cabinets, ...reignRowCabinets]
+    /*
+     * 군주 행은 '그때 행정을 맡은 사람'이 군주뿐이던 시기만 — 총리 내각이 서기 시작한 뒤에도 재위가 이어지는
+     * 군주(메이지·다이쇼·쇼와)는 행정부 목록에 둘 까닭이 없다. 같은 줄에 서면 천황이 총리와 나란히 '행정부'로 읽혔다.
+     * 내각 이전 군주(차르국 · 1871년 전 프로이센 왕)는 그대로 남는다. 군주 교체는 행 사이 표지가 말한다.
+     */
+    const executiveStartKeys = cabinets
+      .filter((cabinet) => !isMonarchicalHead(cabinet.headTenure))
+      .map((cabinet) =>
+        getSignedDateChronologyKey(resolveCabinetEffectiveDates(cabinet).startDate, Number.NaN),
+      )
+      .filter((key) => Number.isFinite(key))
+    const firstExecutiveKey = executiveStartKeys.length > 0 ? Math.min(...executiveStartKeys) : null
+    const preExecutiveReigns =
+      firstExecutiveKey == null
+        ? reignRowCabinets
+        : reignRowCabinets.filter((reignRow) => {
+            /* 재위 중(끝 없음)이면 내각 시대에 걸친 것 */
+            const endKey = getSignedDateChronologyKey(
+              resolveCabinetEffectiveDates(reignRow).endDate,
+              Number.POSITIVE_INFINITY,
+            )
+            return endKey <= firstExecutiveKey
+          })
+    const list = [...cabinets, ...preExecutiveReigns]
     return list.sort((left, right) => {
       const leftStart = resolveCabinetEffectiveDates(left).startDate
       const rightStart = resolveCabinetEffectiveDates(right).startDate
@@ -1449,10 +1472,28 @@ export function CabinetsSection({
    * 목록 전체가 같은 직함이면(일본 19행 모두 '내각총리대신') 요약 줄에 한 번만 쓰고 행마다 빼낸다 —
    * 같은 말 19번, 폰에선 이 직함이 이름 옆에 안 들어가 행마다 한 줄씩 늘었다. 섞여 있으면(총리·정부수반) 행마다 둔다.
    */
+  /** 군주(재위) 행 수 — 내각과 섞이면 요약을 '내각 N · 군주 M'으로 나누고, 공통 직함은 내각끼리만 본다 */
+  const monarchRowCount = useMemo(
+    () =>
+      timelineCabinetsMerged.filter((cabinetItem) =>
+        isMonarchicalHead(cabinetItem.headTenure),
+      ).length,
+    [timelineCabinetsMerged],
+  )
+  const executiveRowCount = timelineCabinetsMerged.length - monarchRowCount
+  const isMixedMonarchList = monarchRowCount > 0 && executiveRowCount > 0
+
   const uniformHeadTitle = useMemo(() => {
-    if (timelineCabinetsMerged.length < 3) return null
+    /* 내각 이전 군주 행이 섞여 있으면(차르 → 총리) 공통 직함은 내각 행끼리 본다 —
+       군주 직함 때문에 공통 직함이 사라져 '내각총리대신'이 행마다 반복됐다 */
+    const titleRows = isMixedMonarchList
+      ? timelineCabinetsMerged.filter(
+          (cabinetItem) => !isMonarchicalHead(cabinetItem.headTenure),
+        )
+      : timelineCabinetsMerged
+    if (titleRows.length < 3) return null
     const titles = new Set(
-      timelineCabinetsMerged.map((cabinetItem) => {
+      titleRows.map((cabinetItem) => {
         const head = cabinetItem.headTenure
         return head ? (head.positionDefinition?.title ?? head.title ?? '') : ''
       }),
@@ -1460,7 +1501,7 @@ export function CabinetsSection({
     if (titles.size !== 1) return null
     const onlyTitle = [...titles][0]
     return onlyTitle ? onlyTitle : null
-  }, [timelineCabinetsMerged])
+  }, [timelineCabinetsMerged, isMixedMonarchList])
 
   /** 정치체 전환 머리가 그려지면 행마다 붙던 소속 칩·꼬리는 뺀다(19행 반복 → 바뀔 때 한 번) */
   const hasPolityMarkers = useMemo(
@@ -3001,7 +3042,9 @@ export function CabinetsSection({
                               letterSpacing: '-0.02em',
                             }}
                           >
-                            {filteredCabinets.length}개 행정부
+                            {isMixedMonarchList
+                              ? `내각 ${executiveRowCount} · 군주 ${monarchRowCount}`
+                              : `${filteredCabinets.length}개 행정부`}
                           </span>
                           {uniformHeadTitle ? (
                             <span
@@ -3218,6 +3261,16 @@ export function CabinetsSection({
                               : null,
                             partyColor: rulingParty?.color ?? null,
                             startSignedYear: startParts?.signedYear ?? null,
+                            startYearFrac: startParts
+                              ? startParts.signedYear +
+                                (startParts.month - 1) / 12 +
+                                (startParts.day - 1) / 365.25
+                              : null,
+                            endYearFrac: endParts
+                              ? endParts.signedYear +
+                                (endParts.month - 1) / 12 +
+                                (endParts.day - 1) / 365.25
+                              : null,
                             startYearLabel: startParts
                               ? startParts.era === 'BC'
                                 ? `BC ${startParts.absYear}`

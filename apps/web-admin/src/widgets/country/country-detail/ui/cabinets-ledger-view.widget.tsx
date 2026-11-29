@@ -18,6 +18,7 @@ import {
   FiLink2,
   FiUsers,
 } from 'react-icons/fi'
+import { LuCrown } from 'react-icons/lu'
 import styled from 'styled-components'
 
 import {
@@ -271,8 +272,9 @@ export function CabinetsLedgerView({
           const personDisplayName =
             cabinetHeadDisplayName(headTenure) ??
             (cabinetItem.name?.trim() || '집단지도 · 과도정부')
+          const isMonarchRow = isMonarchicalHead(headTenure)
           const monarchBirthName =
-            isMonarchicalHead(headTenure) && headTenure?.person
+            isMonarchRow && headTenure?.person
               ? getPersonName(headTenure.person)
               : null
 
@@ -354,6 +356,7 @@ export function CabinetsLedgerView({
                 aria-disabled={isDeleting}
                 $striped={rowIndex % 2 === 1}
                 $disabled={isDeleting}
+                $monarch={isMonarchRow}
                 $reshuffleGrouped={Boolean(reshuffleMeta)}
                 $reshuffleContinuation={Boolean(
                   reshuffleMeta?.isContinuationFromPrev,
@@ -386,7 +389,15 @@ export function CabinetsLedgerView({
 
                 <PositionCell>
                   <PositionMainLine>
-                    {ordinalText && <OrdinalBadge>{ordinalText}</OrdinalBadge>}
+                    {isMonarchRow ? (
+                      /* 군주 대수(천황 제122대)는 총리 대수(제1대)와 다른 계열 — 왕관으로 갈라 읽게 */
+                      <OrdinalBadge $monarch title="국가원수(군주) 대수">
+                        <LuCrown aria-hidden size={10} />
+                        {ordinalText ?? '군주'}
+                      </OrdinalBadge>
+                    ) : (
+                      ordinalText && <OrdinalBadge>{ordinalText}</OrdinalBadge>
+                    )}
                     {reshuffleMeta ? (
                       <ReshuffleBadge
                         title={`동일 수반 임기 내 총 ${reshuffleMeta.total}차 개각 중 제${reshuffleMeta.order}차 내각`}
@@ -447,8 +458,19 @@ export function CabinetsLedgerView({
                         {explicitCabinetName &&
                         explicitCabinetName !== personDisplayName ? (
                           <CabinetSubName>{explicitCabinetName}</CabinetSubName>
-                        ) : monarchBirthName && monarchBirthName !== personDisplayName ? (
-                          <CabinetSubName>{monarchBirthName}</CabinetSubName>
+                        ) : isMonarchRow ? (
+                          /* 공통 직함을 요약 줄로 올려도 군주 칭호는 여기 남긴다 — '국가원수 · 천황 · 무쓰히토' */
+                          <CabinetSubName>
+                            {[
+                              '국가원수',
+                              hidePositionTitle ? positionTitle : null,
+                              monarchBirthName && monarchBirthName !== personDisplayName
+                                ? monarchBirthName
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </CabinetSubName>
                         ) : null}
                       </>
                     )}
@@ -563,7 +585,7 @@ const LedgerHeaderRow = styled.div`
   grid-template-columns: ${LEDGER_COLUMNS_WIDE};
   align-items: center;
   gap: 12px;
-  padding: 9px 16px;
+  padding: 12px 22px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -618,7 +640,7 @@ const CenturyDividerRow = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 16px 6px;
+  padding: 12px 22px 8px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
@@ -642,6 +664,8 @@ const LedgerRow = styled.div<{
   $disabled: boolean
   $reshuffleGrouped?: boolean
   $reshuffleContinuation?: boolean
+  /** 군주(국가원수) 행 — 내각 행과 섞여도 갈리게 옅은 중립 면 + 왕관 대수 */
+  $monarch?: boolean
 }>`
   position: relative;
   display: grid;
@@ -649,20 +673,22 @@ const LedgerRow = styled.div<{
   align-items: center;
   gap: 4px 12px;
   width: 100%;
-  padding: 10px 16px;
-  padding-left: ${({ $reshuffleGrouped }) => ($reshuffleGrouped ? '13px' : '16px')};
+  padding: 14px 22px;
+  padding-left: ${({ $reshuffleGrouped }) => ($reshuffleGrouped ? '19px' : '22px')};
   box-sizing: border-box;
   border-left: ${({ $reshuffleGrouped, theme }) =>
-    $reshuffleGrouped
-      ? `3px solid ${ledgerAccent(theme.mode)}`
-      : '3px solid transparent'};
+    $reshuffleGrouped ? `3px solid ${ledgerAccent(theme.mode)}` : '3px solid transparent'};
   border-top: ${({ $reshuffleContinuation, theme }) =>
     $reshuffleContinuation
       ? `1px dashed ${ledgerHairline(theme.mode)}`
       : 'none'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme, $striped }) =>
-    $striped ? ledgerRowWash(theme.mode) : 'transparent'};
+  background: ${({ theme, $striped, $monarch }) =>
+    $monarch
+      ? ledgerHoverFill(theme.mode)
+      : $striped
+        ? ledgerRowWash(theme.mode)
+        : 'transparent'};
   text-align: left;
   cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
   opacity: ${({ $disabled }) => ($disabled ? 0.5 : 1)};
@@ -693,7 +719,7 @@ const LedgerRow = styled.div<{
   @container (max-width: 640px) {
     grid-template-columns: 1fr;
     gap: 6px;
-    padding: 12px 14px;
+    padding: 14px 16px;
   }
 `
 
@@ -728,7 +754,7 @@ const MarkerDividerRow = styled.div<{ $kind: CabinetListMarker['kind'] }>`
   align-items: baseline;
   flex-wrap: wrap;
   gap: 2px 8px;
-  padding: ${({ $kind }) => ($kind === 'polity' ? '10px 16px 8px' : '7px 16px')};
+  padding: ${({ $kind }) => ($kind === 'polity' ? '14px 22px 10px' : '9px 22px')};
   border-bottom: 1px ${({ $kind }) => ($kind === 'gap' ? 'dashed' : 'solid')}
     ${({ theme }) => ledgerHairline(theme.mode)};
   background: ${({ $kind, theme }) =>
@@ -807,15 +833,23 @@ const PositionMainLine = styled.div`
   max-width: 100%;
 `
 
-const OrdinalBadge = styled.span`
+const OrdinalBadge = styled.span<{ $monarch?: boolean }>`
   ${DIGIT_DISPLAY}
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   flex-shrink: 0;
   padding: 1px 6px;
   border-radius: ${RADIUS.XS};
   font-size: 11px;
   font-weight: 700;
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
-  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  background: ${({ theme, $monarch }) =>
+    $monarch
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(15, 23, 42, 0.06)'
+      : ledgerAccentSubtle(theme.mode)};
+  color: ${({ theme, $monarch }) => ($monarch ? theme.colors.text.primary : ledgerAccent(theme.mode))};
 `
 
 const ReshuffleBadge = styled.span`

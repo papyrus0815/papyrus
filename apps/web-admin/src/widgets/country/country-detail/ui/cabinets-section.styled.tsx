@@ -806,6 +806,8 @@ export const CabTimelineSummaryOuter = styled.div`
 export const CabTimelineSummaryHeader = styled.div`
   width: 100%;
   box-sizing: border-box;
+  /* 요약 줄('19개 행정부 · 1885–1954')이 아래 원장 표 윗선에 붙어 있었다 */
+  margin-bottom: 16px;
 `
 
 /** 개수·연도·소속 범례 — 한 줄(좁으면 범례만 가로 스크롤) */
