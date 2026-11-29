@@ -3261,6 +3261,7 @@ export function CabinetsSection({
                               head?.person && effStartDate
                                 ? calcAgeAtTenure(head.person, effStartDate)
                                 : null,
+                            isReign: isReignRowId(String(item.id)),
                             achievementCount: Array.isArray(head?.achievements)
                               ? head.achievements.length
                               : 0,

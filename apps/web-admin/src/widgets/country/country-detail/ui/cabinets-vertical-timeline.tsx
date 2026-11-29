@@ -68,6 +68,8 @@ export interface CabinetVerticalTimelineRow {
   durationLabel: string | null
   durationDays: number | null
   ageAtStart: number | null
+  /** 군주 재위 행(정부 수반이 없던 시대) — 나이 앞 낱말을 '취임' 대신 '즉위'로 */
+  isReign?: boolean
   achievementCount: number
   isCurrent: boolean
   isDeleting: boolean
@@ -186,16 +188,27 @@ export function CabinetsVerticalTimeline({
     return row.regimeLabel
   })
 
-  /* 같은 사람이 몇 번째로 내각을 맡았는지(시간순) — 이토 히로부미가 네 번 나와도 처음 보는 이름처럼 읽혔다 */
+  /*
+   * 같은 사람이 몇 번째로 맡았는지(시간순) — 이토 히로부미가 네 번 나와도 처음 보는 이름처럼 읽혔다.
+   * 세는 범위는 한 정치체 안 — 스코틀랜드 제임스 6세와 잉글랜드 제임스 1세는 같은 사람이어도 다른 왕관이라
+   * '2번째'라 하면 거짓말이 된다. 정치체는 표시 순서대로 마지막 'polity' 표지를 물려받는다.
+   */
+  const polityByRowId = new Map<string, string>()
+  let carriedPolity = ''
+  rows.forEach((row) => {
+    const polityMarker = row.markers?.find((marker) => marker.kind === 'polity')
+    if (polityMarker) carriedPolity = polityMarker.label
+    polityByRowId.set(row.id, carriedPolity)
+  })
   const tenureOrdinalById = new Map<string, number>()
-  const tenureTotalByPerson = new Map<string, number>()
+  const tenureCountByKey = new Map<string, number>()
   ;[...rows]
     .filter((row) => row.personId)
     .sort((left, right) => (left.startYearFrac ?? 0) - (right.startYearFrac ?? 0))
     .forEach((row) => {
-      const personId = row.personId as string
-      const ordinal = (tenureTotalByPerson.get(personId) ?? 0) + 1
-      tenureTotalByPerson.set(personId, ordinal)
+      const countKey = `${row.personId}|${polityByRowId.get(row.id) ?? ''}`
+      const ordinal = (tenureCountByKey.get(countKey) ?? 0) + 1
+      tenureCountByKey.set(countKey, ordinal)
       tenureOrdinalById.set(row.id, ordinal)
     })
 
@@ -217,6 +230,11 @@ export function CabinetsVerticalTimeline({
         const isLast = rowIndex === rows.length - 1
 
         const isContinuation = continuesPrevious(rowIndex)
+        /* 바로 앞 행과 같은 해(1898년 세 내각)면 연도를 옅게 — 같은 숫자가 세 번 같은 무게로 서면 소음이다 */
+        const sameYearAsPrevious =
+          rowIndex > 0 &&
+          row.startYearLabel != null &&
+          row.startYearLabel === rows[rowIndex - 1].startYearLabel
         const barPct =
           row.durationDays != null ? Math.max(2, Math.round((row.durationDays / maxDays) * 100)) : 0
         const regimeChange = regimeChangeLabels[rowIndex]
@@ -286,7 +304,7 @@ export function CabinetsVerticalTimeline({
               </MarkerRow>
             ) : null}
             <TimelineRow>
-              <YearCol>
+              <YearCol $repeat={sameYearAsPrevious}>
                 <span className="year">{row.startYearLabel ?? '—'}</span>
                 {row.termLabel ? <span className="term">{row.termLabel}</span> : null}
               </YearCol>
@@ -328,7 +346,7 @@ export function CabinetsVerticalTimeline({
                       <NameLine>
                         <strong>{row.personName}</strong>
                         {repeatsPerson ? (
-                          <span className="nth" title={`이 사람의 ${tenureOrdinal}번째 행정부`}>
+                          <span className="nth" title={`이 정치체에서 이 사람의 ${tenureOrdinal}번째 ${row.isReign ? '재위' : '행정부'}`}>
                             {tenureOrdinal}번째
                           </span>
                         ) : null}
@@ -391,7 +409,11 @@ export function CabinetsVerticalTimeline({
                           {row.partyLabel}
                         </span>
                       ) : null}
-                      {row.ageAtStart != null ? <span>취임 {row.ageAtStart}세</span> : null}
+                      {row.ageAtStart != null ? (
+                        <span>
+                          {row.isReign ? '즉위' : '취임'} {row.ageAtStart}세
+                        </span>
+                      ) : null}
                       {row.achievementCount > 0 ? (
                         <span className="award">
                           <FiAward aria-hidden size={11} />
@@ -653,7 +675,7 @@ const TimelineRow = styled.li`
   }
 `
 
-const YearCol = styled.div`
+const YearCol = styled.div<{ $repeat: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -666,7 +688,8 @@ const YearCol = styled.div`
     font-weight: 650;
     line-height: 1.1;
     letter-spacing: -0.02em;
-    color: ${({ theme }) => theme.colors.text.secondary};
+    color: ${({ theme, $repeat }) => ($repeat ? theme.colors.text.tertiary : theme.colors.text.secondary)};
+    opacity: ${({ $repeat }) => ($repeat ? 0.6 : 1)};
   }
   .term {
     margin-top: 3px;
