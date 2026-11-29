@@ -94,8 +94,11 @@ export function KeywordsBlock({ keywords, onPatch }: KeywordsBlockProps) {
         </NetStyles.ParentZoneTitleGroup>
       </NetStyles.ParentZoneHead>
       <NetStyles.KeywordsRow>
-        {visibleKeywords.map((keyword) => (
-          <NetStyles.KeywordChip key={keyword}>
+        {visibleKeywords.map((keyword, chipIndex) => (
+          <NetStyles.KeywordChip
+            key={keyword}
+            style={{ animationDelay: `${Math.min(chipIndex * 18, 160)}ms` }}
+          >
             {/* 누르면 이 키워드가 든 사건 목록 — 예전엔 지우기만 되는 막다른 칩이었다(고유 2,036개 중 310개를 여러 사건이 공유) */}
             <KeywordLink to={`/events/?q=${encodeURIComponent(keyword)}`} title={`'${keyword}'가 든 사건 목록`}>
               {keyword}

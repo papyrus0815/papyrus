@@ -162,17 +162,17 @@ export function DetailNetwork({
   /** 지도·목록이 함께 가리키는 사건 — 목록 줄에 올리면 지도 마디가, 지도 마디에 올리면 목록 줄이 진해진다 */
   const [hotEventId, setHotEventId] = useState<string | null>(null)
   /**
-   * 연결 지도 펼침 — 사람마다 기억(편의 상태). 고른 적이 없으면 휴대폰(≤640)은 접은 채로:
-   * 390px에서 지도가 화면 한 장을 다 먹어 목록(편집 자리)이 두 화면 아래로 밀렸다(연맹제 탭 1,927px).
+   * 연결 지도 펼침 — 단일 사건은 아래 인과 흐름과 똑같은 내용을 빈 캔버스에 한 번 더 그려 3중 중복이 되므로
+   * 기본은 접어 두고 사용자가 '관계망 지도 보기'를 눌렀을 때만 펼친다. 묶음 사건(하위 연결 전체 조망)만 데스크톱 기본 펼침.
    */
   const [mapShown, setMapShownState] = useState(() => {
     try {
       const saved = window.localStorage.getItem('event-relation-map')
-      if (saved) return saved !== 'hidden'
+      if (saved) return saved === 'shown'
     } catch {
       /* 저장소가 막혀도 아래 기본값으로 */
     }
-    return !window.matchMedia?.('(max-width: 640px)').matches
+    return isCollection && !window.matchMedia?.('(max-width: 640px)').matches
   })
   const setMapShown = (next: boolean) => {
     setMapShownState(next)

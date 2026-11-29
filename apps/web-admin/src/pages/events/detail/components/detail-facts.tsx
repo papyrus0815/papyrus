@@ -15,12 +15,13 @@
  *
  * 문서 구성(섹션별 단락 수)은 목차가 맡는다 — 이 패널 아래에 있다.
  */
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { useQuery } from '@tanstack/react-query'
-import { FiCalendar, FiChevronDown, FiGlobe, FiImage, FiMapPin, FiPlus, FiRefreshCw, FiType } from 'react-icons/fi'
+import { FiCalendar, FiMapPin } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 
 import {
   MOTION,
@@ -32,6 +33,7 @@ import {
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
 import { type UpdateEventDto } from '@/shared/api/events'
+import { getUploadImageUrl } from '@/shared/api/upload'
 import { parseIsoDateParts } from '@/shared/lib/iso-date'
 import {
   type CityWithHistoricalNames,
@@ -41,11 +43,10 @@ import { getEventOverview } from '@/shared/api/event-overview'
 import { eventKeys } from '@/shared/api/event-query-keys'
 import { formatObservationValue } from '@/entities/evidence/lib/format-observation'
 import { pathKeys } from '@/shared/router'
-import { PopoverMenu, type PopoverMenuEntry } from '@/shared/ui/popover-menu'
 import { shouldInterceptEntityClick } from '@/widgets/country/country-inline-modal'
 
 import { type EventDetail, eventObservationsQueryOptions } from '../use-event-detail'
-import { personNameOf } from './actors/actors.lib'
+import { type EventPersonEntry, personNameOf } from './actors/actors.lib'
 import {
   durationLabel,
   groupCountriesByRole,
@@ -74,12 +75,14 @@ interface DetailFactsProps {
   onPersonClick?: (personId: string) => void
   /** 섹션으로 가기 — 페이지가 그 섹션의 탭을 먼저 열고 스크롤한다. */
   onJump?: (anchorId: string) => void
-  /** 부제·이칭이 비었을 때의 진입점 — 주면 '+ 부제 · 이칭'이 선다 */
-  onAddSubtitle?: () => void
-  /** 원어 사건명이 비었을 때의 진입점 — 주면 위치 줄 아래 '+ 원어 사건명'이 선다 */
-  onAddOriginalTitle?: () => void
-  /** 대표 이미지가 비었을 때의 진입점 */
-  onAddPrimaryImage?: () => void
+  /** 위치가 비었을 때 장소 지정 트리거를 노출할지(읽기 전용이면 false) */
+  canEditLocation?: boolean
+  /** 외부에서 위치 모달을 열기 위한 순번 신호 */
+  openLocationSeq?: number
+  /** 외부(통합 ⋯ 메뉴)에서 원 사료 날짜 입력을 열기 위한 순번 신호 */
+  openOriginalDateSeq?: number
+  /** 외부(통합 ⋯ 메뉴)에서 정기 시리즈 연결 모달을 열기 위한 순번 신호 */
+  openSeriesSeq?: number
 }
 
 /** 배역 한 줄에 세우는 나라 수 — 넘치면 '외 N'(참여 행위자 섹션으로). */
@@ -158,15 +161,37 @@ export function DetailFacts({
   onCountryClick,
   onPersonClick,
   onJump,
-  onAddSubtitle,
-  onAddOriginalTitle,
-  onAddPrimaryImage,
+  canEditLocation = true,
+  openLocationSeq = 0,
+  openOriginalDateSeq = 0,
+  openSeriesSeq = 0,
 }: DetailFactsProps) {
   const jumpTo = (anchorId: string) => (onJump ? onJump(anchorId) : scrollToAnchor(anchorId))
   const [factsOpen, setFactsOpen] = useState(false)
   const [seriesModalOpen, setSeriesModalOpen] = useState(false)
   const [originalDateOpen, setOriginalDateOpen] = useState(false)
   const [locationModalOpen, setLocationModalOpen] = useState(false)
+  const lastLocationSeqRef = useRef(0)
+  const lastOrigDateSeqRef = useRef(0)
+  const lastSeriesSeqRef = useRef(0)
+  useEffect(() => {
+    if (openLocationSeq > 0 && openLocationSeq !== lastLocationSeqRef.current) {
+      lastLocationSeqRef.current = openLocationSeq
+      setLocationModalOpen(true)
+    }
+  }, [openLocationSeq])
+  useEffect(() => {
+    if (openOriginalDateSeq > 0 && openOriginalDateSeq !== lastOrigDateSeqRef.current) {
+      lastOrigDateSeqRef.current = openOriginalDateSeq
+      setOriginalDateOpen(true)
+    }
+  }, [openOriginalDateSeq])
+  useEffect(() => {
+    if (openSeriesSeq > 0 && openSeriesSeq !== lastSeriesSeqRef.current) {
+      lastSeriesSeqRef.current = openSeriesSeq
+      setSeriesModalOpen(true)
+    }
+  }, [openSeriesSeq])
   const locationText = event.location?.trim() ?? ''
   const locationPoint: LatLng | null =
     event.locationLatitude != null && event.locationLongitude != null
@@ -242,6 +267,9 @@ export function DetailFacts({
           name: country.name,
           role: country.role,
           historical: false,
+          flagEmoji: country.flagEmoji ?? null,
+          roleDescription: country.roleDescription ?? null,
+          note: country.note ?? null,
         }),
       ),
       ...(event.relatedHistoricalCountries ?? []).map(
@@ -250,10 +278,54 @@ export function DetailFacts({
           name: country.name,
           role: country.role,
           historical: true,
+          flagEmoji: null,
+          roleDescription: country.roleDescription ?? null,
+          note: country.note ?? null,
         }),
       ),
     ],
     event.type,
+  )
+
+  const [peekState, setPeekState] = useState<EntityPeekState | null>(null)
+  const peekTimerRef = useRef<number | null>(null)
+
+  const clearPeek = useCallback(() => {
+    if (peekTimerRef.current !== null) {
+      window.clearTimeout(peekTimerRef.current)
+      peekTimerRef.current = null
+    }
+    setPeekState(null)
+  }, [])
+
+  const schedulePeek = useCallback((targetEl: HTMLElement, payload: EntityPeekPayload) => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches) return
+    if (peekTimerRef.current !== null) {
+      window.clearTimeout(peekTimerRef.current)
+    }
+    const anchorRect = targetEl.getBoundingClientRect()
+    peekTimerRef.current = window.setTimeout(() => {
+      peekTimerRef.current = null
+      setPeekState({ anchorRect, payload })
+    }, 90)
+  }, [])
+
+  useEffect(() => {
+    if (!peekState) return undefined
+    const dismiss = () => clearPeek()
+    window.addEventListener('scroll', dismiss, true)
+    window.addEventListener('resize', dismiss)
+    return () => {
+      window.removeEventListener('scroll', dismiss, true)
+      window.removeEventListener('resize', dismiss)
+    }
+  }, [peekState, clearPeek])
+
+  useEffect(
+    () => () => {
+      if (peekTimerRef.current !== null) window.clearTimeout(peekTimerRef.current)
+    },
+    [],
   )
 
   const relatedPersons = event.relatedPersons ?? []
@@ -265,62 +337,6 @@ export function DetailFacts({
   const hasOriginalDate = Boolean(
     event.startCalendar || event.startDateOriginal || event.endCalendar || event.endDateOriginal,
   )
-
-  const metaAddItems = useMemo<PopoverMenuEntry[]>(() => {
-    const items: PopoverMenuEntry[] = []
-    if (onAddSubtitle && !event.subtitle?.trim()) {
-      items.push({
-        id: 'add-subtitle',
-        label: '부제 · 이칭 추가',
-        icon: <FiType size={13} />,
-        onSelect: onAddSubtitle,
-      })
-    }
-    if (onAddOriginalTitle && !event.originalTitle?.trim()) {
-      items.push({
-        id: 'add-original-title',
-        label: '원어 사건명 추가',
-        icon: <FiGlobe size={13} />,
-        onSelect: onAddOriginalTitle,
-      })
-    }
-    if (!hasOriginalDate && !originalDateOpen) {
-      items.push({
-        id: 'add-original-date',
-        label: '원 사료 날짜 추가 (음력·구력)',
-        icon: <FiCalendar size={13} />,
-        onSelect: () => setOriginalDateOpen(true),
-      })
-    }
-    if (!event.seriesId) {
-      items.push({
-        id: 'add-series',
-        label: '정기 시리즈 · 회차 연결',
-        icon: <FiRefreshCw size={13} />,
-        onSelect: () => setSeriesModalOpen(true),
-      })
-    }
-    if (onAddPrimaryImage) {
-      items.push({
-        id: 'add-primary-image',
-        label: '대표 이미지 추가',
-        icon: <FiImage size={13} />,
-        onSelect: onAddPrimaryImage,
-      })
-    }
-    return items
-  }, [
-    locationText,
-    locationPoint,
-    onAddSubtitle,
-    event.subtitle,
-    onAddOriginalTitle,
-    event.originalTitle,
-    hasOriginalDate,
-    originalDateOpen,
-    event.seriesId,
-    onAddPrimaryImage,
-  ])
 
   return (
     <Panel aria-label="사건 개요">
@@ -401,7 +417,7 @@ export function DetailFacts({
             <FiMapPin aria-hidden /> 하위 {childPinCount}곳 · 지도 보기
           </ChildMapLink>
         </ChildMapLine>
-      ) : onAddSubtitle ? (
+      ) : canEditLocation ? (
         <EmptyLocationTrigger
           type="button"
           onClick={() => setLocationModalOpen(true)}
@@ -511,12 +527,22 @@ export function DetailFacts({
                     to={pathKeys.countryDetail(country.id)}
                     $historical={country.historical}
                     aria-haspopup="dialog"
+                    onMouseEnter={(mouseEvent) =>
+                      schedulePeek(mouseEvent.currentTarget, {
+                        kind: 'country',
+                        country,
+                        roleLabel: group.label,
+                      })
+                    }
+                    onMouseLeave={clearPeek}
                     onClick={(clickEvent) => {
+                      clearPeek()
                       if (!shouldInterceptEntityClick(clickEvent)) return
                       clickEvent.preventDefault()
                       onCountryClick(country.id)
                     }}
                   >
+                    {country.flagEmoji && <FlagGlyph aria-hidden>{country.flagEmoji}</FlagGlyph>}
                     {country.name}
                   </CountryLink>
                   {index < shown.length - 1 && <Sep>·</Sep>}
@@ -537,22 +563,59 @@ export function DetailFacts({
           return (
             <FactRow label="주요 인물" wide>
               {shownPersons.map((entry, index) => {
-                const displayName = personNameOf(entry)
-                const roleHint = entry.role?.trim()
-                const tooltip = roleHint ? `${displayName} · ${roleHint}` : displayName
+                const typedEntry = entry as EventPersonEntry
+                const displayName = personNameOf(typedEntry)
+                const rawAvatar = typedEntry.person?.profileImageUrl
+                const avatarSrc = rawAvatar ? getUploadImageUrl(rawAvatar) || rawAvatar : null
+                const initialChar = displayName.trim().slice(0, 1) || '·'
+                const personToken = (
+                  <>
+                    <MiniPersonAvatar aria-hidden>
+                      {avatarSrc ? (
+                        <img src={avatarSrc} alt="" loading="lazy" decoding="async" />
+                      ) : (
+                        <span>{initialChar}</span>
+                      )}
+                    </MiniPersonAvatar>
+                    <span>{displayName}</span>
+                  </>
+                )
                 return (
-                  <span key={entry.personId}>
+                  <span key={typedEntry.personId}>
                     {onPersonClick ? (
                       <PersonButton
                         type="button"
                         aria-haspopup="dialog"
-                        title={tooltip}
-                        onClick={() => onPersonClick(entry.personId)}
+                        onMouseEnter={(mouseEvent) =>
+                          schedulePeek(mouseEvent.currentTarget, {
+                            kind: 'person',
+                            entry: typedEntry,
+                            displayName,
+                            avatarSrc,
+                          })
+                        }
+                        onMouseLeave={clearPeek}
+                        onClick={() => {
+                          clearPeek()
+                          onPersonClick(typedEntry.personId)
+                        }}
                       >
-                        {displayName}
+                        {personToken}
                       </PersonButton>
                     ) : (
-                      <span title={tooltip}>{displayName}</span>
+                      <PersonStaticToken
+                        onMouseEnter={(mouseEvent) =>
+                          schedulePeek(mouseEvent.currentTarget, {
+                            kind: 'person',
+                            entry: typedEntry,
+                            displayName,
+                            avatarSrc,
+                          })
+                        }
+                        onMouseLeave={clearPeek}
+                      >
+                        {personToken}
+                      </PersonStaticToken>
                     )}
                     {index < shownPersons.length - 1 && <Sep>·</Sep>}
                   </span>
@@ -622,24 +685,106 @@ export function DetailFacts({
         )}
       </Rows>
 
-      {metaAddItems.length > 0 && (
-        <FactsFooterRow data-has-rows={rowCount > 0 || undefined}>
-          <PopoverMenu
-            items={metaAddItems}
-            align="left"
-            minWidth={210}
-            ariaLabel="부가 메타 정보 추가"
-            renderTrigger={({ ref, isOpen, toggle }) => (
-              <MetaAddTrigger ref={ref} type="button" $active={isOpen} onClick={toggle}>
-                <FiPlus size={12} aria-hidden />
-                <span>메타 항목 추가</span>
-                <FiChevronDown size={11} aria-hidden />
-              </MetaAddTrigger>
-            )}
-          />
-        </FactsFooterRow>
-      )}
+      {peekState && <EntityPeekPortal state={peekState} />}
     </Panel>
+  )
+}
+
+type EntityPeekPayload =
+  | {
+      kind: 'person'
+      entry: EventPersonEntry
+      displayName: string
+      avatarSrc: string | null
+    }
+  | {
+      kind: 'country'
+      country: RoleCountry
+      roleLabel: string
+    }
+
+interface EntityPeekState {
+  anchorRect: DOMRect
+  payload: EntityPeekPayload
+}
+
+function EntityPeekPortal({ state }: { state: EntityPeekState }) {
+  if (typeof document === 'undefined') return null
+  const cardWidth = 264
+  const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
+  const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
+
+  /* 우측 장부에서 뜰 때 화면 오른쪽 밖으로 잘리지 않도록 좌우 여백 14px 안에 안전 고정 */
+  const preferredLeft = state.anchorRect.left + state.anchorRect.width / 2 - cardWidth / 2
+  const clampedLeft = Math.max(14, Math.min(preferredLeft, viewportWidth - cardWidth - 14))
+  const placeAbove = state.anchorRect.bottom + 150 > viewportHeight && state.anchorRect.top > 160
+  const topPosition = placeAbove ? state.anchorRect.top - 8 : state.anchorRect.bottom + 8
+
+  const { payload } = state
+
+  if (payload.kind === 'country') {
+    const { country, roleLabel } = payload
+    const detailText = country.roleDescription?.trim() || country.note?.trim() || null
+    return createPortal(
+      <PeekCard
+        $above={placeAbove}
+        style={{ left: `${clampedLeft}px`, top: `${topPosition}px`, width: `${cardWidth}px` }}
+        aria-hidden
+      >
+        <PeekHeader>
+          {country.flagEmoji && <PeekFlag>{country.flagEmoji}</PeekFlag>}
+          <PeekHeadText>
+            <PeekTitle $italic={country.historical}>{country.name}</PeekTitle>
+            <PeekMetaRow>
+              <PeekBadge>{roleLabel}</PeekBadge>
+              {country.historical && <PeekSubMeta>역사 국가</PeekSubMeta>}
+            </PeekMetaRow>
+          </PeekHeadText>
+        </PeekHeader>
+        {detailText && <PeekProse>{detailText}</PeekProse>}
+        <PeekFootHint>클릭하여 국가 정보 열기</PeekFootHint>
+      </PeekCard>,
+      document.body,
+    )
+  }
+
+  const { entry, displayName, avatarSrc } = payload
+  const offices = entry.officesAtEvent ?? []
+  const countryName = entry.participationCountryName?.trim() || null
+  const roleText = entry.role?.trim() || null
+  const noteText = entry.note?.trim() || null
+  const initialChar = displayName.trim().slice(0, 1) || '·'
+
+  return createPortal(
+    <PeekCard
+      $above={placeAbove}
+      style={{ left: `${clampedLeft}px`, top: `${topPosition}px`, width: `${cardWidth}px` }}
+      aria-hidden
+    >
+      <PeekHeader>
+        <PeekAvatar>
+          {avatarSrc ? (
+            <img src={avatarSrc} alt="" decoding="async" />
+          ) : (
+            <span>{initialChar}</span>
+          )}
+        </PeekAvatar>
+        <PeekHeadText>
+          <PeekTitle>{displayName}</PeekTitle>
+          {(countryName || entry.deathAtEvent) && (
+            <PeekMetaRow>
+              {countryName && <PeekBadge>{countryName}</PeekBadge>}
+              {entry.deathAtEvent && <PeekSubMeta>{entry.deathAtEvent.label}</PeekSubMeta>}
+            </PeekMetaRow>
+          )}
+        </PeekHeadText>
+      </PeekHeader>
+      {offices.length > 0 && <PeekOfficeLine>당시 {offices.join(' · ')}</PeekOfficeLine>}
+      {roleText && <PeekRoleLine>{roleText}</PeekRoleLine>}
+      {noteText && <PeekProse>{noteText}</PeekProse>}
+      <PeekFootHint>클릭하여 인물 상세 열기</PeekFootHint>
+    </PeekCard>,
+    document.body,
   )
 }
 
@@ -807,9 +952,15 @@ const PinIcon = styled.span`
   display: inline-flex;
   flex-shrink: 0;
   color: ${metaText};
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease;
 
   /* 지도에 찍힌 위치 — 핀이 강조색으로 선다 */
   &[data-pinned='true'] {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
+
+  ${LocationLine}:hover > & {
+    transform: translateY(-2px) scale(1.08);
     color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 
@@ -905,6 +1056,10 @@ const MiniMapButton = styled.button`
   cursor: zoom-in;
   /* leaflet 내부 z-index(400~)가 sticky 칼럼 위로 뜨지 않게 이 상자 안에 가둔다 */
   isolation: isolate;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 
   /* 한 열 배치에선 장부가 탭 위에 끼므로 140px 지도가 본문을 첫 화면 밖으로 민다 — '지도' 버튼이 같은 모달을 연다 */
   @container eventdetail (max-width: 919px) {
@@ -914,6 +1069,12 @@ const MiniMapButton = styled.button`
   &:hover,
   &:focus-visible {
     border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    transform: translateY(-1.5px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.35 : 0.08)});
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
@@ -977,18 +1138,16 @@ const LocationExternal = styled.a`
 const Rows = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  margin-top: 12px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  row-gap: 10px;
+  margin-top: 8px;
+  padding: 13px 15px;
+  border-radius: ${RADIUS.MD};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
 
   &:empty {
     display: none;
   }
 
-  /**
-   * 한 열 배치 = **사실 띠**. 칸마다 라벨 위·값 아래로 세워 왼쪽부터 흘린다 —
-   * 예전엔 표(라벨 64px 열)를 여러 열 격자에 얹었는데, 이름 값(wide)이 줄을 통째로 끊어
-   * 짧은 사실(기간·하위 사건)까지 한 줄에 하나씩 떨어졌다(3행 × 34px, 오른쪽 2/3 공백).
-   */
   @container eventdetail (max-width: 639px) {
     &:not([data-open]) {
       display: none;
@@ -1000,28 +1159,24 @@ const Rows = styled.div`
     flex-basis: 100%;
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 32px;
-    margin-top: 8px;
-    padding: 10px 0;
-    border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+    gap: 10px 28px;
+    margin-top: 6px;
+    padding: 12px 14px;
   }
 `
 
 const Row = styled.div<{ $wide: boolean }>`
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
   align-items: baseline;
-  gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  gap: 10px;
+  padding: 0;
 
   @container eventdetail (max-width: 919px) {
     display: flex;
     flex-direction: column;
     gap: 2px;
     padding: 0;
-    border-bottom: none;
-    /* 칸은 제 폭만 — 늘리면 뒤 칸이 오른쪽 끝으로 밀려 띠가 끊겨 보인다. 긴 이름 목록은 줄어 줄바꿈. */
     flex: ${({ $wide }) => ($wide ? '0 1 auto' : '0 0 auto')};
     min-width: 0;
     max-width: 100%;
@@ -1078,6 +1233,9 @@ const NarrowOnlyFactRow = styled.div`
 
 /* 나라 이름 — 역사 국가는 기울임(히어로와 같은 규약), 누르면 국가 정보 모달. */
 const CountryLink = styled(Link)<{ $historical: boolean }>`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
   color: inherit;
   font-style: ${({ $historical }) => ($historical ? 'italic' : 'normal')};
   text-decoration: none;
@@ -1093,7 +1251,40 @@ const CountryLink = styled(Link)<{ $historical: boolean }>`
   }
 `
 
+const FlagGlyph = styled.span`
+  font-style: normal;
+  font-size: 12px;
+  line-height: 1;
+`
+
+const MiniPersonAvatar = styled.span`
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: -3px;
+  margin-right: 4px;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  font-size: 9.5px;
+  font-weight: 700;
+  color: ${metaText};
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+`
+
 const PersonButton = styled.button`
+  display: inline;
   padding: 0;
   border: none;
   background: transparent;
@@ -1104,12 +1295,171 @@ const PersonButton = styled.button`
   &:hover {
     text-decoration: underline;
     text-underline-offset: 2px;
+
+    ${MiniPersonAvatar} {
+      transform: scale(1.1);
+      border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    }
   }
 
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
     ${focusRing}
   }
+`
+
+const PersonStaticToken = styled.span`
+  display: inline;
+`
+
+const peekInBelow = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+`
+
+const peekInAbove = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(calc(-100% + 4px)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-100%) scale(1);
+  }
+`
+
+const PeekCard = styled.div<{ $above: boolean }>`
+  position: fixed;
+  z-index: 980;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  border-radius: ${RADIUS.MD};
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(22, 24, 31, 0.96)' : 'rgba(255, 255, 255, 0.97)'};
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.45 : 0.12)});
+  transform: ${({ $above }) => ($above ? 'translateY(-100%)' : 'translateY(0)')};
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${({ $above }) => ($above ? peekInAbove : peekInBelow)} 0.18s
+      cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+`
+
+const PeekHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+`
+
+const PeekAvatar = styled.div`
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  font-size: 13px;
+  font-weight: 700;
+  color: ${metaText};
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+`
+
+const PeekFlag = styled.span`
+  font-size: 20px;
+  line-height: 1;
+  flex-shrink: 0;
+`
+
+const PeekHeadText = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+`
+
+const PeekTitle = styled.div<{ $italic?: boolean }>`
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  font-style: ${({ $italic }) => ($italic ? 'italic' : 'normal')};
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const PeekMetaRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+`
+
+const PeekBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: ${RADIUS.PILL};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  font-size: 10.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const PeekSubMeta = styled.span`
+  font-size: 11px;
+  color: ${metaText};
+`
+
+const PeekOfficeLine = styled.div`
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+`
+
+const PeekRoleLine = styled.div`
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const PeekProse = styled.div`
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const PeekFootHint = styled.div`
+  padding-top: 4px;
+  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  font-size: 10.5px;
+  color: ${metaText};
 `
 
 const ParentLink = styled(Link)`
@@ -1151,58 +1501,6 @@ const JumpButton = styled.button`
     text-underline-offset: 2px;
   }
 
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-    ${focusRing}
-  }
-`
-
-const FactsFooterRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  margin-top: 8px;
-
-  &:not([data-has-rows]) {
-    margin-top: 10px;
-    padding-top: 12px;
-    border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  }
-
-  @container eventdetail (max-width: 919px) {
-    order: 11;
-    flex-basis: 100%;
-    margin-top: 2px;
-    padding-top: 0;
-    border-top: none;
-  }
-`
-
-const MetaAddTrigger = styled.button<{ $active?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid
-    ${({ theme, $active }) =>
-      $active ? ledgerAccent(theme.mode) : ledgerHairlineStrong(theme.mode)};
-  background: transparent;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme, $active }) =>
-    $active ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
-  cursor: pointer;
-  transition: color ${MOTION.fast}, border-color ${MOTION.fast};
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
-  }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
     ${focusRing}

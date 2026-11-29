@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 
-import { FiCheck, FiLoader } from 'react-icons/fi'
+import { FiLoader } from 'react-icons/fi'
 import styled, { css, keyframes } from 'styled-components'
 
-import { ledgerHairlineStrong,
+import {
+  ledgerHairlineStrong,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 
@@ -17,7 +18,7 @@ interface SaveStatusProps {
  * 페이지 우상단 sticky 저장 인디케이터.
  *
  * - 저장 중: spinner + "저장 중…"
- * - 직후 ~2.4s: ✓ + "방금 저장됨"
+ * - 직후 ~2.4s: 드로잉 ✓ + "방금 저장됨"
  * - 그 외: 숨김(idle은 시각 노이즈)
  *
  * 인라인 편집은 patch 빈도가 높아 매 patch마다 toast를 띄우면 화면이 묶임 —
@@ -29,27 +30,36 @@ export function SaveStatus({ isPending, lastSavedAt }: SaveStatusProps) {
   useEffect(() => {
     if (lastSavedAt == null) return
     setSavedFlash(true)
-    const t = window.setTimeout(() => setSavedFlash(false), 2400)
-    return () => window.clearTimeout(t)
+    const timerId = window.setTimeout(() => setSavedFlash(false), 2400)
+    return () => window.clearTimeout(timerId)
   }, [lastSavedAt])
 
   const visible = isPending || savedFlash
 
   // 라이브 리전 컨테이너는 idle에도 항상 마운트 — 노드가 콘텐츠 변경 *이전부터*
-  // 존재해야 스크린리더가 '저장 중/방금 저장됨' 갱신을 읽는다. (이전엔 visible 시점에
-  // 노드+텍스트가 동시 생성돼 다수 SR이 고지하지 못했다.) 시각적 Pill만 조건부 렌더.
+  // 존재해야 스크린리더가 '저장 중/방금 저장됨' 갱신을 읽는다. 시각적 Pill만 조건부 렌더.
   return (
     <StatusLive aria-live="polite" aria-atomic="true">
       {visible && (
         <Pill $state={isPending ? 'pending' : 'saved'}>
           {isPending ? (
             <>
-              <SpinIcon><FiLoader /></SpinIcon>
+              <SpinIcon>
+                <FiLoader />
+              </SpinIcon>
               <span>저장 중…</span>
             </>
           ) : (
             <>
-              <FiCheck />
+              <CheckSvg viewBox="0 0 16 16" fill="none" aria-hidden>
+                <path
+                  d="M3.2 8.4L6.5 11.6L12.8 4.8"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </CheckSvg>
               <span>방금 저장됨</span>
             </>
           )}
@@ -67,6 +77,17 @@ const fadeIn = keyframes`
   to { opacity: 1; transform: translateY(0); }
 `
 
+const savedPop = keyframes`
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+`
+
+const drawCheck = keyframes`
+  from { stroke-dashoffset: 18; }
+  to { stroke-dashoffset: 0; }
+`
+
 const spin = keyframes`
   to { transform: rotate(360deg); }
 `
@@ -75,8 +96,6 @@ const Pill = styled.div<{ $state: 'pending' | 'saved' }>`
   position: sticky;
   top: 12px;
   z-index: 10;
-  /* 부모(PageInner)가 block이라 inline-flex + align-self로는 우측 정렬이 안 됐다.
-     block-level flex + margin-left:auto + width:fit-content로 우상단에 고정. */
   display: flex;
   width: fit-content;
   margin-left: auto;
@@ -101,7 +120,25 @@ const Pill = styled.div<{ $state: 'pending' | 'saved' }>`
     $state === 'saved' &&
     css`
       color: ${theme.colors.success ?? theme.colors.text.primary};
+      @media (prefers-reduced-motion: no-preference) {
+        animation: ${savedPop} 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
     `}
+`
+
+const CheckSvg = styled.svg`
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+
+  path {
+    stroke-dasharray: 18;
+    stroke-dashoffset: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${drawCheck} 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
 `
 
 const SpinIcon = styled.span`

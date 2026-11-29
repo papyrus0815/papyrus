@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { FiFileText, FiImage, FiLink, FiPlus, FiStar, FiUploadCloud, FiX } from 'react-icons/fi'
-import { createPortal } from 'react-dom'
 import styled, { css } from 'styled-components'
 
 import {
@@ -13,14 +12,13 @@ import {
 } from '@/entities/event/ui/ledger-tokens'
 import { type UpdateEventDto } from '@/shared/api/events'
 import { getUploadImageUrl, toUploadStoragePath, uploadImage } from '@/shared/api/upload'
-import { useBodyScrollLock } from '@/shared/hooks/use-body-scroll-lock.hook'
-import { useFocusTrap } from '@/shared/hooks/use-focus-trap.hook'
 import { notify } from '@/shared/ui/toast'
 
 import { metaText } from '@/pages/events/styles/theme'
 import * as S from '../styles'
 import { type EventDetail } from '../use-event-detail'
 import { HeaderControlBtn, SectionHintText } from './actors/actors.styles'
+import { EventImageLightbox } from './event-image-lightbox'
 import { EventTabEmptyState } from './event-tab-empty-state'
 import { InlineText } from './inline'
 
@@ -40,9 +38,7 @@ interface DetailAppendixProps {
  * 삭제: 우상단 ✕.
  */
 export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppendixProps) {
-  const [lightbox, setLightbox] = useState<{ src: string; caption?: string } | null>(
-    null,
-  )
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState({ url: '', caption: '', source: '' })
   /** 파일 업로드 진행 상태 — UI 잠금·중복 트리거 방지. */
@@ -50,23 +46,6 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
   /** 드롭존 hover 효과(전체 그리드 영역에 작용). */
   const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
-
-  /**
-   * lightbox는 공용 모달 토대(useFocusTrap·useBodyScrollLock)로 포커스 트랩·스크롤락을
-   * 위임한다(canon: 모달 재구현 금지). useFocusTrap이 진입 포커스 이동·Tab 순환·닫힘 시
-   * 트리거 포커스 복원까지 담당하므로, 여기선 Esc 닫기만 직접 처리한다.
-   */
-  const lightboxRef = useRef<HTMLDivElement | null>(null)
-  useFocusTrap(lightboxRef, Boolean(lightbox))
-  useBodyScrollLock(Boolean(lightbox))
-  useEffect(() => {
-    if (!lightbox) return undefined
-    const onKey = (keyEvent: KeyboardEvent) => {
-      if (keyEvent.key === 'Escape') setLightbox(null)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [lightbox])
 
   /**
    * 표시 순서는 *primary 먼저, 이후 배열 index 순*.
@@ -436,17 +415,12 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
             if (files && files.length > 0) void handleFiles(files)
           }}
         >
-          {images.map((image) => (
+          {images.map((image, imageIndex) => (
             <ImageCell key={image.id}>
               <ImageButton
                 type="button"
                 aria-label={image.caption ? `${image.caption} 크게 보기` : '이미지 크게 보기'}
-                onClick={() => {
-                  setLightbox({
-                    src: getUploadImageUrl(image.imageUrl) || image.imageUrl,
-                    caption: image.caption,
-                  })
-                }}
+                onClick={() => setLightboxIndex(imageIndex)}
               >
                 <img
                   src={getUploadImageUrl(image.imageUrl) || image.imageUrl}
@@ -505,34 +479,11 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
         }}
       />
 
-      {lightbox &&
-        createPortal(
-          <Lightbox
-            ref={lightboxRef}
-            onClick={() => setLightbox(null)}
-            role="dialog"
-            aria-modal="true"
-            aria-label="이미지 미리보기"
-          >
-          <LightboxClose
-            type="button"
-            onClick={(clickEvent) => {
-              clickEvent.stopPropagation()
-              setLightbox(null)
-            }}
-            aria-label="닫기"
-          >
-            <FiX />
-          </LightboxClose>
-          <LightboxImage
-            src={lightbox.src}
-            alt={lightbox.caption ?? ''}
-            decoding="async"
-          />
-          {lightbox.caption && <LightboxCaption>{lightbox.caption}</LightboxCaption>}
-          </Lightbox>,
-          document.body,
-        )}
+      <EventImageLightbox
+        slides={images}
+        index={lightboxIndex}
+        onChangeIndex={setLightboxIndex}
+      />
     </S.Section>
   )
 }
@@ -805,67 +756,5 @@ const FormSave = styled.button`
 
   &:hover:not(:disabled) {
     filter: brightness(1.05);
-  }
-`
-
-/**
- * 전체화면 이미지 뷰어 — **body로 포털**한다.
- *
- * `position: fixed`는 조상 중 하나라도 contain/transform을 만들면 그 안에 갇힌다.
- * 지면 셸이 컨테이너 쿼리(container-type: inline-size)를 쓰기 시작하면서 실제로 갇히는
- * 조건이 됐다 — 전체화면 오버레이는 애초에 지면 트리에 매달려 있을 이유가 없다.
- */
-const Lightbox = styled.div`
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.85);
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 32px;
-  cursor: zoom-out;
-`
-
-const LightboxImage = styled.img`
-  max-width: 100%;
-  max-height: 80vh;
-  object-fit: contain;
-`
-
-const LightboxCaption = styled.div`
-  color: #ffffff;
-  font-size: 13.5px;
-  text-align: center;
-  max-width: 720px;
-`
-
-const LightboxClose = styled.button`
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  cursor: pointer;
-  transition: background 0.14s;
-
-  &:hover,
-  &:focus-visible {
-    background: rgba(255, 255, 255, 0.24);
-    outline: none;
-  }
-
-  svg {
-    width: 16px;
-    height: 16px;
   }
 `

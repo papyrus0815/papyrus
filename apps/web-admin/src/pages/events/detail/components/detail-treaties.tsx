@@ -18,11 +18,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiExternalLink, FiPlus, FiX } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 
 import {
-  ledgerHairline,
   ledgerHairlineStrong,
+  ledgerSubtleFill,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 
@@ -514,8 +514,12 @@ function TreatyCard({
       {steps.length > 0 && (
         <LifecycleBar>
           <Lifecycle aria-label="조약 수명">
-            {steps.map((step) => (
-              <LifecycleStepItem key={step.key} $tone={step.tone}>
+            {steps.map((step, stepIndex) => (
+              <LifecycleStepItem
+                key={step.key}
+                $tone={step.tone}
+                style={{ animationDelay: `${stepIndex * 85}ms` }}
+              >
                 <StepDot $tone={step.tone} aria-hidden />
                 <StepLabel>{step.label}</StepLabel>
                 <StepDate>{step.date}</StepDate>
@@ -578,22 +582,16 @@ const TreatyList = styled.ul`
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 16px;
 `
 
 const TreatyRow = styled.li`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 0;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-
-  &:first-child {
-    padding-top: 4px;
-  }
-
-  &:last-child {
-    border-bottom: none;
-  }
+  padding: 16px 18px;
+  border-radius: ${RADIUS.MD};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
 `
 
 const TreatyHead = styled.div`
@@ -649,9 +647,32 @@ const LifecycleBar = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 8px 0;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 8px 12px;
+  border-radius: ${RADIUS.SM};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.035)'
+      : 'rgba(255, 255, 255, 0.65)'};
+`
+
+const stepReveal = keyframes`
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+`
+
+const connectorDraw = keyframes`
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 `
 
 const Lifecycle = styled.ol`
@@ -674,6 +695,11 @@ const Lifecycle = styled.ol`
     height: 1px;
     margin: 0 10px;
     background: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+    transform-origin: left center;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${connectorDraw} 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+    }
   }
 `
 
@@ -687,6 +713,10 @@ const LifecycleStepItem = styled.li<{ $tone: LifecycleStep['tone'] }>`
       : $tone === 'ended'
         ? theme.colors.text.tertiary
         : theme.colors.text.primary};
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${stepReveal} 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 `
 
 const StepDot = styled.span<{ $tone: LifecycleStep['tone'] }>`
@@ -700,6 +730,8 @@ const StepDot = styled.span<{ $tone: LifecycleStep['tone'] }>`
       : $tone === 'ended'
         ? theme.colors.text.tertiary
         : theme.colors.accent};
+  box-shadow: ${({ theme, $tone }) =>
+    $tone === 'broken' ? `0 0 0 3px ${theme.colors.error}26` : 'none'};
 `
 
 const LifecycleSpanBadge = styled.span<{ $tone: LifecycleStep['tone'] }>`

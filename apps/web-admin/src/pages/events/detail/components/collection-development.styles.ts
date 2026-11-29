@@ -3,7 +3,7 @@
  * 컴포넌트가 3,300줄을 넘어 조판을 떼어 냈다(동작 변경 없음).
  */
 import { Link } from 'react-router-dom'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 
 import {
   RADIUS,
@@ -353,13 +353,28 @@ export const Node = styled.span<{ $collection: boolean; $depth: number }>`
   box-shadow: 0 0 0 3px ${({ theme }) => ledgerBackground(theme.mode)};
   user-select: none;
   transition:
-    background 0.12s,
-    border-color 0.12s;
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 
   li:hover:not(:has(li:hover)) > [data-grab] > &,
+  li:hover:not(:has(li:hover)) > div > &,
   li[data-drop='move'] > div > & {
     border-color: ${({ theme }) => ledgerAccent(theme.mode)};
     background: ${({ theme }) => ledgerAccent(theme.mode)};
+    transform: scale(1.22);
+    box-shadow:
+      0 0 0 3px ${({ theme }) => ledgerBackground(theme.mode)},
+      0 0 0 6px ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    li:hover:not(:has(li:hover)) > [data-grab] > &,
+    li:hover:not(:has(li:hover)) > div > & {
+      transform: none;
+    }
   }
 `
 
@@ -582,15 +597,43 @@ export const StepTitle = styled(Link)<{ $nested?: boolean }>`
   color: ${({ theme }) => theme.colors.text.primary};
   text-decoration: none;
   overflow-wrap: anywhere;
+  transition: color 0.16s ease;
+
+  &::after {
+    content: '→';
+    display: inline-block;
+    margin-left: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    opacity: 0;
+    transform: translateX(-4px);
+    transition:
+      opacity 0.18s ease,
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
   &:hover {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
     text-decoration: underline;
     text-underline-offset: 3px;
+
+    &::after {
+      opacity: 0.85;
+      transform: translateX(0);
+    }
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
     outline-offset: 2px;
     border-radius: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &::after {
+      transition: none;
+    }
   }
 `
 
@@ -661,6 +704,17 @@ export const FoldedRun = styled.li<{ $depth: number }>`
   margin-top: ${({ $depth }) => ($depth > 1 ? -8 : -10)}px;
 `
 
+const timelineReveal = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+`
+
 export const FoldedList = styled.ol`
   display: flex;
   flex-direction: column;
@@ -668,6 +722,12 @@ export const FoldedList = styled.ol`
   margin: 0;
   padding: 0;
   list-style: none;
+
+  &:not([hidden]) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${timelineReveal} 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
 `
 
 /** 묶음의 하위 — 본문 열 안에서 한 단 작은 타임라인 */
@@ -677,6 +737,12 @@ export const NestedSteps = styled.ol<{ $depth: number }>`
   flex-direction: column;
   gap: 8px;
   margin: 8px 0 2px;
+
+  &:not([hidden]) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${timelineReveal} 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
 
   /* 접힌 묶음(찾으면 펼쳐지는 숨김) — 높이 0 상자에 여백까지 남지 않게 */
   &[hidden] {

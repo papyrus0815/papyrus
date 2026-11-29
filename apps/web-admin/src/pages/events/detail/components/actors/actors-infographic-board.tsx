@@ -11,13 +11,12 @@ import {
   DIGIT_DISPLAY,
   ledgerAccent,
   ledgerAccentSubtle,
-  ledgerHairline,
-  ledgerHairlineStrong,
   ledgerSubtleFill,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 import { type Observation, type StructuredPoint } from '@/shared/api/evidence'
 import { type SideUnitView } from '@/shared/api/event-sides'
+import { getUploadImageUrl } from '@/shared/api/upload'
 
 import { type EventDetail } from '../../use-event-detail'
 import { toAxisSpan } from '../development-timeline.lib'
@@ -43,6 +42,7 @@ import {
   effectivePersonSide,
   type EventPersonEntry,
   formatPointShort,
+  personNameOf,
 } from './actors.lib'
 
 /*
@@ -132,6 +132,7 @@ export function ActorsInfographicBoard({
   observations,
   sideUnits = [],
   onCountryClick,
+  onPersonClick,
   onShowMetrics,
 }: ActorsInfographicBoardProps) {
   const theme = useTheme()
@@ -187,9 +188,10 @@ export function ActorsInfographicBoard({
 
     const items = coloredSides.map((side) => {
       const sideCountries = countryRows.filter((row) => row.sideId === side.id)
-      const personCount = persons.filter(
+      const sidePersonsList = persons.filter(
         (person) => effectivePersonSide(person, countrySideByKey).sideId === side.id,
-      ).length
+      )
+      const personCount = sidePersonsList.length
       const size = sideSizeOf(metricRows, memberCells, side.id, unitCells)
       const loss = sideLossOf(metricRows, memberCells, side.id, unitCells)
       const rate = lossRate(metricRows, side.id, memberCells, unitCells)
@@ -199,6 +201,7 @@ export function ActorsInfographicBoard({
         color: side.color,
         outcome: side.outcome ? SIDE_OUTCOME_LABEL[side.outcome] : null,
         countries: sideCountries,
+        topPersons: sidePersonsList.slice(0, 3),
         personCount,
         size,
         loss,
@@ -506,7 +509,7 @@ export function ActorsInfographicBoard({
                       <DuelMetaLine>
                         <span>{sideStats.primaryDuelMeta.leftPct}%</span>
                         {sideStats.primaryDuelMeta.ratioText && sideStats.primaryDuelMeta.largerSideName ? (
-                          <strong
+                          <DuelRatioBadge
                             title={`${sideStats.primaryDuelMeta.largerSideName}${subjectParticle(sideStats.primaryDuelMeta.largerSideName)} ${sideStats.primaryDuelMeta.ratioText}`}
                           >
                             {sideStats.primaryDuelMeta.direction === 'start' && (
@@ -516,7 +519,7 @@ export function ActorsInfographicBoard({
                             {sideStats.primaryDuelMeta.direction === 'end' && (
                               <em style={{ color: sideStats.primaryDuelMeta.largerColor ?? undefined }}> ▶</em>
                             )}
-                          </strong>
+                          </DuelRatioBadge>
                         ) : (
                           <span>비슷한 규모</span>
                         )}
@@ -565,22 +568,58 @@ export function ActorsInfographicBoard({
 
                 <DuelFlagsRow>
                   {sideStats.items.map((sideItem, sideIdx) => (
-                    <DuelFlagCluster key={sideItem.id} $alignRight={sideIdx === 1}>
-                      {sideItem.countries.slice(0, 5).map((country) => (
-                        <InlineCountryBtn
-                          key={countryRowKey(country)}
-                          type="button"
-                          onClick={() => onCountryClick(country.id)}
-                          title={country.name}
-                        >
-                          <span>{country.flagEmoji || country.name.charAt(0)}</span>
-                          <em>{country.name}</em>
-                        </InlineCountryBtn>
-                      ))}
-                      {sideItem.countries.length > 5 && (
-                        <MoreCountTag>+{sideItem.countries.length - 5}</MoreCountTag>
+                    <DuelSideRoster key={sideItem.id} $alignRight={sideIdx === 1}>
+                      {sideItem.countries.length > 0 && (
+                        <DuelFlagCluster $alignRight={sideIdx === 1}>
+                          {sideItem.countries.slice(0, 5).map((country) => (
+                            <InlineCountryBtn
+                              key={countryRowKey(country)}
+                              type="button"
+                              onClick={() => onCountryClick(country.id)}
+                              title={country.name}
+                            >
+                              <span>{country.flagEmoji || country.name.charAt(0)}</span>
+                              <em>{country.name}</em>
+                            </InlineCountryBtn>
+                          ))}
+                          {sideItem.countries.length > 5 && (
+                            <MoreCountTag>+{sideItem.countries.length - 5}</MoreCountTag>
+                          )}
+                        </DuelFlagCluster>
                       )}
-                    </DuelFlagCluster>
+                      {sideItem.topPersons.length > 0 && (
+                        <DuelPersonCluster $alignRight={sideIdx === 1}>
+                          {sideItem.topPersons.map((personEntry) => {
+                            const displayName = personNameOf(personEntry)
+                            const avatarSrc = getUploadImageUrl(personEntry.person?.profileImageUrl)
+                            return (
+                              <DuelPersonChip
+                                key={personEntry.personId}
+                                type="button"
+                                onClick={() => onPersonClick(personEntry.personId)}
+                                title={
+                                  personEntry.role
+                                    ? `${displayName} · ${personEntry.role}`
+                                    : displayName
+                                }
+                              >
+                                <DuelPersonAvatar $color={sideItem.color} aria-hidden>
+                                  {avatarSrc ? (
+                                    <img src={avatarSrc} alt="" loading="lazy" />
+                                  ) : (
+                                    displayName.slice(0, 1)
+                                  )}
+                                </DuelPersonAvatar>
+                                <span>{displayName}</span>
+                              </DuelPersonChip>
+                            )
+                          })}
+                          {sideItem.personCount > 3 && (
+                            <MoreCountTag>+{sideItem.personCount - 3}명</MoreCountTag>
+                          )}
+                        </DuelPersonCluster>
+                      )}
+                    </DuelSideRoster>
                   ))}
                 </DuelFlagsRow>
               </DuelWrap>
@@ -744,9 +783,9 @@ const InfographicStrip = styled.div`
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 16px 0 18px;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 18px 20px;
+  border-radius: ${RADIUS.MD};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
 `
 
 /* 당사국 역할 — 라벨 한 칸 + 막대(범례는 막대 밑). 좁으면 라벨이 위로 올라간다 */
@@ -965,10 +1004,11 @@ const DuelTugTrack = styled.div<{ $thin?: boolean }>`
   display: flex;
   gap: 3px;
   width: 100%;
-  height: ${({ $thin }) => ($thin ? '6px' : '9px')};
+  height: ${({ $thin }) => ($thin ? '8px' : '14px')};
   border-radius: ${RADIUS.PILL};
   overflow: hidden;
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)'};
 `
 
 const DuelTugBar = styled.div<{ $color: string; $muted?: boolean }>`
@@ -976,7 +1016,12 @@ const DuelTugBar = styled.div<{ $color: string; $muted?: boolean }>`
   flex: 1 1 0;
   min-width: 8px;
   background: ${({ $color }) => $color};
-  opacity: ${({ $muted }) => ($muted ? 0.68 : 0.92)};
+  opacity: ${({ $muted }) => ($muted ? 0.72 : 0.94)};
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: flex-grow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 `
 
 const DuelTugLossHatch = styled.span<{ $fromCenter?: boolean }>`
@@ -997,26 +1042,38 @@ const DuelMetaLine = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 11.5px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.tertiary};
   ${DIGIT_DISPLAY}
 
-  strong {
-    font-weight: 700;
-    color: ${({ theme }) => theme.colors.text.secondary};
-  }
   em {
     font-style: normal;
     font-size: 9px;
   }
 `
 
+const DuelRatioBadge = styled.strong`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px;
+  border-radius: ${RADIUS.PILL};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.8)'};
+  font-size: 11px;
+  font-weight: 750;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
 const SecondaryLossWrap = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-top: 6px;
-  border-top: 1px dashed ${({ theme }) => ledgerHairline(theme.mode)};
+  gap: 5px;
+  padding: 9px 12px;
+  border-radius: ${RADIUS.SM};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.6)'};
 `
 
 const SecondaryLossHeader = styled.div`
@@ -1066,7 +1123,16 @@ const EventKpiItem = styled.div`
 const DuelFlagsRow = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
+  padding-top: 2px;
+`
+
+const DuelSideRoster = styled.div<{ $alignRight?: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: ${({ $alignRight }) => ($alignRight ? 'flex-end' : 'flex-start')};
+  gap: 5px;
+  min-width: 0;
 `
 
 const DuelFlagCluster = styled.div<{ $alignRight?: boolean }>`
@@ -1074,6 +1140,72 @@ const DuelFlagCluster = styled.div<{ $alignRight?: boolean }>`
   flex-wrap: wrap;
   justify-content: ${({ $alignRight }) => ($alignRight ? 'flex-end' : 'flex-start')};
   gap: 2px 8px;
+`
+
+const DuelPersonCluster = styled.div<{ $alignRight?: boolean }>`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: ${({ $alignRight }) => ($alignRight ? 'flex-end' : 'flex-start')};
+  gap: 4px 6px;
+`
+
+const DuelPersonChip = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 3px;
+  border-radius: ${RADIUS.PILL};
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.72)'};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+  transition: transform 0.16s ease, background-color 0.14s ease;
+
+  span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 110px;
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.11)' : '#ffffff'};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
+  }
+`
+
+const DuelPersonAvatar = styled.span<{ $color: string }>`
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: ${({ $color }) => `${$color}26`};
+  color: ${({ $color }) => $color};
+  font-size: 9.5px;
+  font-weight: 800;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 `
 
 const InlineCountryBtn = styled.button`
@@ -1155,9 +1287,11 @@ const MultiSideBarFill = styled.div<{ $color: string }>`
 const TimelineMiniBox = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding-top: 8px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: ${RADIUS.SM};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.6)'};
 `
 
 const TimelineRows = styled.div`

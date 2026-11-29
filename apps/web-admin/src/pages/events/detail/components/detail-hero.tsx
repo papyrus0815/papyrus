@@ -3,22 +3,25 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import {
   FiArrowLeft,
   FiAward,
+  FiCheck,
   FiChevronDown,
   FiChevronUp,
-  FiHelpCircle,
+  FiLink2,
   FiPlus,
 } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
-import styled from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 import {
   ledgerAccent,
   ledgerHairlineStrong,
   ledgerHoverFill,
+  ledgerSubtleFill,
   withAlpha,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
+import { formatDateRange } from '@/pages/events/utils/events.utils'
 import { type UpdateEventDto } from '@/shared/api/events'
 import {
   formatYearLabel,
@@ -53,7 +56,7 @@ interface DetailHeroProps {
   withSummary?: boolean
   /** 대표 이미지를 누르면 — 자료 탭. 주면 히어로에 대표 이미지 칸이 선다(탭 지면) */
   onOpenMedia?: () => void
-  /** 종류 표지('단일 사건 ?'·'최상위 사건 ?')를 누르면 — 사건 종류 안내 창. 주면 윗줄 끝에 선다 */
+  /** 종류 표지('단일 사건'·'최상위 사건')를 누르면 — 사건 종류 안내 창. 주면 윗줄 끝에 선다 */
   onOpenKindGuide?: () => void
   /** 윗줄 맨 끝 — 사건 단위 동작 메뉴(⋯). 휴지통에 있는 사건이면 비운다 */
   menu?: ReactNode
@@ -104,6 +107,39 @@ export function DetailHero({
   onOriginalTitleClose,
 }: DetailHeroProps) {
   const prefetchEvent = usePrefetchEventDetail()
+  const [citationCopied, setCitationCopied] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    },
+    [],
+  )
+
+  const handleCopyCitation = async () => {
+    const datePart = event.startDate
+      ? formatDateRange(
+          event.startDate,
+          event.endDate ?? undefined,
+          event.startDatePrecision ?? undefined,
+          event.endDatePrecision ?? undefined,
+        )
+      : ''
+    const urlPart = typeof window !== 'undefined' ? window.location.href : ''
+    const citationText = `${event.title}${datePart ? ` (${datePart})` : ''}${urlPart ? ` — ${urlPart}` : ''}`
+    try {
+      await navigator.clipboard?.writeText(citationText)
+      setCitationCopied(true)
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null
+        setCitationCopied(false)
+      }, 1800)
+    } catch {
+      /* 클립보드가 막힌 환경에서는 무시 */
+    }
+  }
   const category = eventDomainDef(event.domain)
   /**
    * 분류 글자색 — 원색(category.color)이 아니라 **AA 대비 shade**(soft.text)를 쓴다.
@@ -166,7 +202,9 @@ export function DetailHero({
           />
         </S.CategoryChip>
 
-        {(parentChain.length > 0 || extraParents.length > 0) && (
+        {/* 단일 상위만 있을 때는 제목 바로 아래 연대기 스텝퍼(ParentFlowStrip)가 상위명을 이미 크게 보여 주므로,
+            상단 브레드크럼은 2단 이상 상위 계보(예: 1차세계대전 › 7월 위기)나 다중 상위가 있을 때만 표시해 중복을 없앤다 */}
+        {(parentChain.length > 1 || extraParents.length > 0) && (
           <S.Breadcrumb data-shrink aria-label="상위 사건">
             {parentChainTruncated && (
               <ParentEllipsis title="더 상위 사건이 있습니다">…</ParentEllipsis>
@@ -195,19 +233,32 @@ export function DetailHero({
           </S.Breadcrumb>
         )}
 
-        {/* 종류 표지 + 안내 — '최상위 사건은 어떻게 만드나'를 버튼을 찾아다니지 않고 여기서 */}
-        {onOpenKindGuide && (
-          <KindGuideButton
+        <HeroRightCluster>
+          {onOpenKindGuide && (
+            <KindGuideButton
+              type="button"
+              onClick={onOpenKindGuide}
+              aria-label={`사건 종류 안내 — 지금 ${kindLabel}`}
+              title="클릭하여 단일 사건 ↔ 묶음 사건 구조 안내 보기"
+            >
+              <KindLabel>{kindLabel}</KindLabel>
+            </KindGuideButton>
+          )}
+
+          <CitationCopyButton
             type="button"
-            onClick={onOpenKindGuide}
-            aria-label={`사건 종류 안내 — 지금 ${kindLabel}`}
-            title="단일 사건과 묶음(최상위) 사건 — 어떻게 바꾸나요?"
+            $copied={citationCopied}
+            data-copied={citationCopied ? 'true' : undefined}
+            onClick={() => void handleCopyCitation()}
+            aria-label={citationCopied ? '사건 인용 및 링크 복사됨' : '사건 인용 · 링크 복사'}
+            title="사건 제목·시기·링크를 한 줄 인용문으로 복사"
           >
-            <KindLabel>{kindLabel}</KindLabel>
-            <FiHelpCircle aria-hidden />
-          </KindGuideButton>
-        )}
-        {menu}
+            {citationCopied ? <FiCheck aria-hidden /> : <FiLink2 aria-hidden />}
+            <CitationLabel>{citationCopied ? '복사됨' : '인용 복사'}</CitationLabel>
+          </CitationCopyButton>
+
+          {menu}
+        </HeroRightCluster>
       </S.HeroTopRow>
 
       {/* 대표 이미지 — 넓으면 제목 오른쪽, 좁으면 제목 위 배너(S.Hero 격자) */}
@@ -704,43 +755,102 @@ const SummaryHost = styled.div<{ $accent: string; $accentDark?: string }>`
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
-/** 종류 표지 겸 '?' 안내 버튼 — 테두리를 뺀 조용한 메타 표지(마우스 오버 시 윤곽 표시) */
-const KindGuideButton = styled.button`
+const copyPop = keyframes`
+  0% { transform: scale(0.92); }
+  55% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+`
+
+const HeroRightCluster = styled.div`
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+`
+
+const CitationCopyButton = styled.button<{ $copied: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 3px 7px;
   border-radius: ${RADIUS.SM};
-
-  @container eventdetail (max-width: 639px) {
-    padding: 3px 5px;
-  }
   border: 1px solid transparent;
   background: transparent;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: ${metaText};
+  color: ${({ theme, $copied }) =>
+    $copied ? (theme.colors.success ?? ledgerAccent(theme.mode)) : metaText};
   cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
 
   svg {
-    width: 13.5px;
-    height: 13.5px;
-    opacity: 0.75;
+    width: 13px;
+    height: 13px;
+    opacity: ${({ $copied }) => ($copied ? 1 : 0.78)};
   }
+
+  ${({ $copied }) =>
+    $copied &&
+    css`
+      @media (prefers-reduced-motion: no-preference) {
+        animation: ${copyPop} 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+    `}
+
   &:hover {
     border-color: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
     background: ${({ theme }) => ledgerHoverFill(theme.mode)};
-    color: ${({ theme }) => theme.colors.text.primary};
+    color: ${({ theme, $copied }) =>
+      $copied ? (theme.colors.success ?? ledgerAccent(theme.mode)) : theme.colors.text.primary};
 
     svg {
       opacity: 1;
     }
   }
+
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
     outline-offset: 2px;
+  }
+
+  @container eventdetail (max-width: 639px) {
+    padding: 3px 5px;
+  }
+`
+
+const CitationLabel = styled.span`
+  @container eventdetail (max-width: 720px) {
+    display: none;
+  }
+`
+
+const KindGuideButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: ${RADIUS.PILL};
+  border: 0;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: ${metaText};
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+  }
+
+  @container eventdetail (max-width: 639px) {
+    display: none;
   }
 `
 

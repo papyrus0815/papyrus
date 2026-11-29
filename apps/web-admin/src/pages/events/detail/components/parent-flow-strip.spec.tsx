@@ -2,7 +2,7 @@ import React from 'react'
 
 import '@testing-library/jest-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 import { renderWithTheme } from '@/shared/test/render-with-theme'
@@ -187,5 +187,22 @@ describe('ParentFlowStrip 컴포넌트', () => {
     })
     expect(nextLink).toHaveTextContent('4')
     expect(nextLink).toHaveTextContent('러시아 각료회의')
+
+    /* 연대기 스텝퍼 노드에 마우스를 올리면 실시간 스크럽 프리뷰 바가 뜬다 */
+    const firstNode = within(nav).getByRole('link', {
+      name: /1\/4.*사라예보 암살 사건/,
+    })
+    fireEvent.mouseEnter(firstNode)
+    expect(
+      within(nav).getByRole('link', { name: /1번째.*사라예보 암살 사건.*이동/ }),
+    ).toHaveAttribute('href', '/events/s1/')
+
+    const seqToggle = within(nav).getByRole('button', { name: /3번째/ })
+    expect(seqToggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(seqToggle)
+    expect(seqToggle).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      within(nav).getByRole('list', { name: '1차세계대전 하위 사건 전체 목록' }),
+    ).toBeInTheDocument()
   })
 })

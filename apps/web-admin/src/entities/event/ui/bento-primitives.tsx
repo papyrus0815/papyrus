@@ -1,5 +1,5 @@
-import React from 'react'
-import styled, { useTheme } from 'styled-components'
+import React, { useState } from 'react'
+import styled, { keyframes, useTheme } from 'styled-components'
 
 import {
   domainAccent,
@@ -372,6 +372,7 @@ export function StackedSegmentBar({
   showPercent?: boolean
   showLegend?: boolean
 }) {
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null)
   const validSlices = slices.filter((sliceItem) => sliceItem.value > 0)
   const totalValue = validSlices.reduce(
     (sumAcc, sliceItem) => sumAcc + sliceItem.value,
@@ -382,23 +383,39 @@ export function StackedSegmentBar({
   return (
     <SegmentWrap>
       <SegmentTrack $height={height} aria-hidden="true">
-        {validSlices.map((sliceItem) => (
-          <SegmentPiece
-            key={sliceItem.key}
-            style={{
-              flex: `${sliceItem.value} 1 0%`,
-              background: sliceItem.gradient ?? sliceItem.color,
-            }}
-            title={`${sliceItem.label}: ${sliceItem.value.toLocaleString('ko-KR')} (${Math.round((sliceItem.value / totalValue) * 100)}%)`}
-          />
-        ))}
+        {validSlices.map((sliceItem) => {
+          const isHovered = hoveredKey === sliceItem.key
+          const isDimmed = hoveredKey !== null && !isHovered
+          return (
+            <SegmentPiece
+              key={sliceItem.key}
+              $hovered={isHovered}
+              $dimmed={isDimmed}
+              onMouseEnter={() => setHoveredKey(sliceItem.key)}
+              onMouseLeave={() => setHoveredKey(null)}
+              style={{
+                flex: `${sliceItem.value} 1 0%`,
+                background: sliceItem.gradient ?? sliceItem.color,
+              }}
+              title={`${sliceItem.label}: ${sliceItem.value.toLocaleString('ko-KR')} (${Math.round((sliceItem.value / totalValue) * 100)}%)`}
+            />
+          )
+        })}
       </SegmentTrack>
       {showLegend ? (
         <SegmentLegend>
           {validSlices.map((sliceItem) => {
             const pct = Math.round((sliceItem.value / totalValue) * 100)
+            const isHovered = hoveredKey === sliceItem.key
+            const isDimmed = hoveredKey !== null && !isHovered
             return (
-              <LegendItem key={sliceItem.key}>
+              <LegendItem
+                key={sliceItem.key}
+                $hovered={isHovered}
+                $dimmed={isDimmed}
+                onMouseEnter={() => setHoveredKey(sliceItem.key)}
+                onMouseLeave={() => setHoveredKey(null)}
+              >
                 <LegendSwatch style={{ background: sliceItem.color }} />
                 <LegendLabel>{sliceItem.label}</LegendLabel>
                 <LegendVal>
@@ -416,6 +433,17 @@ export function StackedSegmentBar({
   )
 }
 
+const segmentReveal = keyframes`
+  from {
+    transform: scaleX(0);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+`
+
 const SegmentWrap = styled.div`
   display: flex;
   flex-direction: column;
@@ -430,17 +458,28 @@ const SegmentTrack = styled.div<{ $height: number }>`
   border-radius: 999px;
   overflow: hidden;
   padding: 1.5px;
+  transform-origin: left center;
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.06)'
       : 'rgba(15, 23, 42, 0.055)'};
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${segmentReveal} 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 `
 
-const SegmentPiece = styled.div`
+const SegmentPiece = styled.div<{ $hovered?: boolean; $dimmed?: boolean }>`
   min-width: 4px;
   height: 100%;
   border-radius: 999px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  opacity: ${({ $dimmed }) => ($dimmed ? 0.36 : 1)};
+  transform: ${({ $hovered }) => ($hovered ? 'scaleY(1.18)' : 'scaleY(1)')};
+  transition:
+    flex 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 `
 
 const SegmentLegend = styled.div`
@@ -450,18 +489,24 @@ const SegmentLegend = styled.div`
   gap: 5px 10px;
 `
 
-const LegendItem = styled.span`
+const LegendItem = styled.span<{ $hovered?: boolean; $dimmed?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 2px 7px;
   border-radius: 999px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.04)'
-      : 'rgba(15, 23, 42, 0.032)'};
+  cursor: default;
+  opacity: ${({ $dimmed }) => ($dimmed ? 0.45 : 1)};
+  background: ${({ theme, $hovered }) =>
+    $hovered
+      ? ledgerHoverFill(theme.mode)
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.04)'
+        : 'rgba(15, 23, 42, 0.032)'};
   font-size: 11px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme, $hovered }) =>
+    $hovered ? theme.colors.text.primary : theme.colors.text.secondary};
+  transition: opacity 0.18s ease, background 0.16s ease, color 0.16s ease;
 `
 
 const LegendSwatch = styled.span`

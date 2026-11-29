@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import styled, { css } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 import {
   MOTION,
@@ -715,6 +715,17 @@ export const KeywordsRow = styled.div`
   align-items: center;
 `
 
+const chipPopIn = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+`
+
 export const KeywordChip = styled.span`
   display: inline-flex;
   align-items: center;
@@ -725,11 +736,32 @@ export const KeywordChip = styled.span`
   background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   border: none;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${chipPopIn} 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 
   &::before {
     content: '#';
     color: ${({ theme }) => theme.colors.text.tertiary};
     margin-right: 1px;
+    transition: color 0.16s ease;
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+
+    &::before {
+      color: ${({ theme }) => ledgerAccent(theme.mode)};
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
   }
 
   /* 항목 귀속 편집 컨트롤(제거 ✕)만 자기 스코프 hover-reveal. */

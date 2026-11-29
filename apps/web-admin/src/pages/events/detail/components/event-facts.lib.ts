@@ -82,6 +82,9 @@ export interface RoleCountry {
   role?: string | null
   /** 역사 국가 — 장부에서 기울임으로 구분(히어로와 같은 규약) */
   historical: boolean
+  flagEmoji?: string | null
+  roleDescription?: string | null
+  note?: string | null
 }
 
 export interface RoleGroup {

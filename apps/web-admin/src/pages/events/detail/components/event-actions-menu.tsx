@@ -1,12 +1,23 @@
 /**
- * 사건 상세 히어로 윗줄 끝의 ⋯ — 사건 단위 동작('상위에서 빼기' · '휴지통으로 옮기기').
+ * 사건 상세 히어로 우상단 통합 관리 메뉴(⋯).
  *
- * 삭제가 사건 목록 드로어에만 있어, 상세를 보다가 지우려면 목록으로 돌아가 그 사건을 다시 찾아야 했다.
- * 상위에서 빼기(종속 해제)는 연관 탭 소속 줄에 마우스를 올려야 보이는 '해제' 하나뿐이라 "그런 기능이 없다"로 읽혔다.
+ * 기존에 히어로 우상단 버튼들·우측 장부 '+ 메타 항목 추가'·하단 영역에 중복으로 흩어져 있던
+ * 부가 표제/메타 추가 및 사건 구조·단축키·삭제 동작을 한 곳의 정돈된 메뉴로 통합한다.
  */
 import { useEffect, useRef, useState } from 'react'
 
-import { FiCornerLeftUp, FiGlobe, FiImage, FiMoreHorizontal, FiTrash2, FiType } from 'react-icons/fi'
+import {
+  FiCalendar,
+  FiCommand,
+  FiCornerLeftUp,
+  FiGlobe,
+  FiHelpCircle,
+  FiImage,
+  FiMoreHorizontal,
+  FiRefreshCw,
+  FiTrash2,
+  FiType,
+} from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -25,24 +36,38 @@ export function EventActionsMenu({
   onDetachFromParent,
   onAddSubtitle,
   onAddOriginalTitle,
+  onAddOriginalDate,
+  onAddSeries,
   onAddPrimaryImage,
+  kindLabel,
+  onOpenKindGuide,
+  onOpenShortcuts,
 }: {
   onDelete: () => void
-  /** 상위 사건이 있으면 그 제목 — '‘폴란드 분할’에서 빼기' */
   parentTitle?: string | null
   onDetachFromParent?: () => void
-  /** 헤더 부제·이칭 추가 */
   onAddSubtitle?: () => void
-  /** 헤더 원어 사건명 추가 */
   onAddOriginalTitle?: () => void
-  /** 대표 이미지 추가 */
+  onAddOriginalDate?: () => void
+  onAddSeries?: () => void
   onAddPrimaryImage?: () => void
+  kindLabel?: string
+  onOpenKindGuide?: () => void
+  onOpenShortcuts?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const hostRef = useRef<HTMLSpanElement>(null)
-  const hasQuickAdds = Boolean(onAddSubtitle || onAddOriginalTitle || onAddPrimaryImage)
+  const hasQuickAdds = Boolean(
+    onAddSubtitle ||
+      onAddOriginalTitle ||
+      onAddOriginalDate ||
+      onAddSeries ||
+      onAddPrimaryImage,
+  )
+  const hasGuideOrStructure = Boolean(
+    onOpenKindGuide || (parentTitle && onDetachFromParent) || onOpenShortcuts,
+  )
 
-  /* 바깥 클릭·Esc로 닫기 */
   useEffect(() => {
     if (!open) return undefined
     const onPointer = (pointerEvent: MouseEvent) => {
@@ -65,14 +90,15 @@ export function EventActionsMenu({
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="사건 메뉴"
-        title="표제 항목 추가 · 사건 메뉴"
+        aria-label="사건 편집 및 관리 메뉴"
+        title="메타 항목 추가 · 사건 설정 · 삭제"
         onClick={() => setOpen((prev) => !prev)}
       >
         <FiMoreHorizontal aria-hidden />
       </Trigger>
       {open && (
         <Menu role="menu">
+          {hasQuickAdds && <SectionLabel>표제 · 부가 메타 추가</SectionLabel>}
           {onAddSubtitle && (
             <MenuItem
               type="button"
@@ -99,6 +125,32 @@ export function EventActionsMenu({
               원어 사건명 추가
             </MenuItem>
           )}
+          {onAddOriginalDate && (
+            <MenuItem
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                onAddOriginalDate()
+              }}
+            >
+              <FiCalendar aria-hidden />
+              원 사료 날짜 (음력·구력)
+            </MenuItem>
+          )}
+          {onAddSeries && (
+            <MenuItem
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                onAddSeries()
+              }}
+            >
+              <FiRefreshCw aria-hidden />
+              정기 시리즈 · 회차 연결
+            </MenuItem>
+          )}
           {onAddPrimaryImage && (
             <MenuItem
               type="button"
@@ -112,7 +164,25 @@ export function EventActionsMenu({
               대표 이미지 추가
             </MenuItem>
           )}
-          {hasQuickAdds && <MenuDivider role="separator" />}
+
+          {hasQuickAdds && hasGuideOrStructure && <MenuDivider role="separator" />}
+
+          {hasGuideOrStructure && <SectionLabel>구조 · 도구</SectionLabel>}
+          {onOpenKindGuide && (
+            <MenuItem
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                onOpenKindGuide()
+              }}
+            >
+              <FiHelpCircle aria-hidden />
+              <span>
+                사건 종류 변경 · 안내{kindLabel ? ` (${kindLabel})` : ''}
+              </span>
+            </MenuItem>
+          )}
           {parentTitle && onDetachFromParent && (
             <MenuItem
               type="button"
@@ -127,6 +197,21 @@ export function EventActionsMenu({
               <MenuText>‘{parentTitle}’에서 빼기</MenuText>
             </MenuItem>
           )}
+          {onOpenShortcuts && (
+            <MenuItem
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                onOpenShortcuts()
+              }}
+            >
+              <FiCommand aria-hidden />
+              키보드 단축키 안내 (?)
+            </MenuItem>
+          )}
+
+          <MenuDivider role="separator" />
           <MenuItem
             type="button"
             role="menuitem"
@@ -145,7 +230,14 @@ export function EventActionsMenu({
   )
 }
 
-/** 긴 상위 제목은 한 줄 말줄임(메뉴 폭 안에서) */
+const SectionLabel = styled.div`
+  padding: 5px 10px 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: ${metaText};
+`
+
 const MenuText = styled.span`
   min-width: 0;
   max-width: 240px;
@@ -163,8 +255,8 @@ const Trigger = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: ${RADIUS.SM};
   border: 1px solid transparent;
   background: transparent;
@@ -197,14 +289,14 @@ const Menu = styled.div`
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 20;
-  min-width: 168px;
-  padding: 4px;
-  border-radius: ${RADIUS.SM};
+  z-index: 25;
+  min-width: 214px;
+  padding: 5px;
+  border-radius: ${RADIUS.MD};
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerBackground(theme.mode)};
   box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? '0 8px 24px rgba(0, 0, 0, 0.5)' : '0 8px 24px rgba(15, 23, 42, 0.1)'};
+    theme.mode === 'dark' ? '0 12px 32px rgba(0, 0, 0, 0.55)' : '0 12px 32px rgba(15, 23, 42, 0.12)'};
 `
 
 const MenuItem = styled.button<{ $danger?: boolean }>`
@@ -212,12 +304,13 @@ const MenuItem = styled.button<{ $danger?: boolean }>`
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border: none;
   border-radius: ${RADIUS.XS};
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 500;
   text-align: left;
   color: ${({ theme, $danger }) => ($danger ? theme.colors.error : theme.colors.text.primary)};
   cursor: pointer;
@@ -225,6 +318,8 @@ const MenuItem = styled.button<{ $danger?: boolean }>`
   svg {
     width: 14px;
     height: 14px;
+    flex-shrink: 0;
+    opacity: 0.8;
   }
   &:hover,
   &:focus-visible {

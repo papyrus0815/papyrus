@@ -12,7 +12,7 @@
  */
 import { type DragEvent, useRef, useState } from 'react'
 
-import { FiImage, FiRefreshCw } from 'react-icons/fi'
+import { FiImage, FiMaximize2, FiRefreshCw } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import { ledgerAccent, ledgerHairlineStrong, RADIUS } from '@/entities/event/ui/ledger-tokens'
@@ -22,6 +22,7 @@ import { getUploadImageUrl, toUploadStoragePath, uploadImage } from '@/shared/ap
 import { notify } from '@/shared/ui/toast'
 
 import { type EventDetail } from '../use-event-detail'
+import { EventImageLightbox } from './event-image-lightbox'
 
 interface HeroThumbnailProps {
   event: EventDetail
@@ -34,6 +35,7 @@ export function HeroThumbnail({ event, onPatch, onOpenMedia }: HeroThumbnailProp
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [dragOver, setDragOver] = useState(false)
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
   /* 갤러리(detail-appendix)와 같은 순서 — 대표 먼저, 그다음 order */
   const images = (event.eventImages ?? []).slice().sort((left, right) => {
@@ -119,12 +121,16 @@ export function HeroThumbnail({ event, onPatch, onOpenMedia }: HeroThumbnailProp
         <Backdrop aria-hidden style={{ backgroundImage: `url("${src}")` }} />
         <ImageButton
           type="button"
-          onClick={onOpenMedia}
-          aria-label={`대표 이미지${primary.caption ? ` — ${primary.caption}` : ''} · 자료 탭에서 보기`}
+          onClick={() => setLightboxIndex(0)}
+          aria-label={`대표 이미지${primary.caption ? ` — ${primary.caption}` : ''} · 크게 보기`}
         >
           <img src={src} alt="" loading="eager" decoding="async" />
         </ImageButton>
         <FrameActions>
+          <FrameAction type="button" onClick={() => setLightboxIndex(0)} title="원본 비율로 크게 보기">
+            <FiMaximize2 aria-hidden />
+            확대
+          </FrameAction>
           <FrameAction type="button" onClick={pickFile} disabled={uploading}>
             <FiRefreshCw aria-hidden />
             {uploading ? '올리는 중…' : '바꾸기'}
@@ -145,6 +151,12 @@ export function HeroThumbnail({ event, onPatch, onOpenMedia }: HeroThumbnailProp
         </Caption>
       )}
       {fileInput}
+      <EventImageLightbox
+        slides={images}
+        index={lightboxIndex}
+        onChangeIndex={setLightboxIndex}
+        onManageInMediaTab={onOpenMedia}
+      />
     </Slot>
   )
 }
@@ -219,6 +231,20 @@ const ImageButton = styled.button`
     width: 100%;
     height: 100%;
     object-fit: contain;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &:hover img {
+    transform: scale(1.03);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    img {
+      transition: none;
+    }
+    &:hover img {
+      transform: none;
+    }
   }
 
   &:focus-visible {

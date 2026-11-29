@@ -1,15 +1,15 @@
 import { FiPlus } from 'react-icons/fi'
 import styled from 'styled-components'
 
-import { ledgerHairline, ledgerHairlineStrong } from '@/entities/event/ui/ledger-tokens'
+import {
+  RADIUS,
+  ledgerAccent,
+  ledgerAccentSubtle,
+  ledgerHoverFill,
+  ledgerSubtleFill,
+} from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
 
-import * as S from '../styles'
-import {
-  CollapsedActorChipBtn,
-  CollapsedActorInfo,
-  CollapsedActorSlot,
-} from './actors/actors.styles'
 import { type FoldableSectionId } from './section-outline.lib'
 
 interface FillInStripProps {
@@ -23,76 +23,107 @@ interface FillInStripProps {
 }
 
 /**
- * 추가로 작성할 수 있는 항목 — 내용이 비어 본문에서 접어 둔 섹션들을
- * 충분한 상단 여백 아래 항목명 + 1줄 용도 설명 + [+ 작성] 버튼 행으로 정돈해 안내한다.
+ * 비어 있어 접어 둔 섹션들을 가로줄 없는 한 덩어리 칩 바로 모아 보여 준다.
+ * 여러 곳에 흩어져 있던 '+ 작성' 목록을 이 자리 한 곳으로 단순화한다.
  */
 export function FillInStrip({ items, onReveal }: FillInStripProps) {
   if (items.length === 0) return null
   return (
-    <Strip id="fill-in" aria-labelledby="fill-in-title">
-      <StripHeader>
-        <StripTitle id="fill-in-title">추가로 작성할 수 있는 항목</StripTitle>
-        <StripSubtitle>
-          아직 비어 있어 접어 둔 섹션입니다. 필요한 항목만 선택해 열면 해당 자리에 편집기가 바로 열립니다.
-        </StripSubtitle>
-      </StripHeader>
-      <SlotList>
+    <Pod id="fill-in" aria-label="비어 있는 기록 채우기">
+      <PodLabel>비어 있는 기록 추가</PodLabel>
+      <ChipRow>
         {items.map((item) => (
-          <CollapsedActorSlot key={item.id}>
-            <CollapsedActorInfo>
-              <strong>{item.label ?? item.fillLabel}</strong>
-              {item.hint && <span>{item.hint}</span>}
-            </CollapsedActorInfo>
-            <CollapsedActorChipBtn type="button" onClick={() => onReveal(item.id)}>
-              <FiPlus size={12} aria-hidden />
-              {item.fillLabel}
-            </CollapsedActorChipBtn>
-          </CollapsedActorSlot>
+          <AddChip
+            key={item.id}
+            type="button"
+            onClick={() => onReveal(item.id)}
+            title={item.hint ?? `${item.label ?? item.fillLabel} 작성 열기`}
+          >
+            <FiPlus size={12} aria-hidden />
+            <span>{item.fillLabel}</span>
+          </AddChip>
         ))}
-      </SlotList>
-    </Strip>
+      </ChipRow>
+    </Pod>
   )
 }
 
-const Strip = styled(S.Section)`
-  gap: 18px;
-  width: 100%;
-  padding-top: 40px;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-`
-
-const StripHeader = styled.div`
+const Pod = styled.section`
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-radius: ${RADIUS.MD};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
 `
 
-const StripTitle = styled.h2`
-  margin: 0;
-  font-size: 16px;
+const PodLabel = styled.span`
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: ${({ theme }) => theme.colors.text.primary};
-`
-
-const StripSubtitle = styled.p`
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.55;
   color: ${metaText};
+  white-space: nowrap;
 `
 
-const SlotList = styled.div`
+const ChipRow = styled.div`
   display: flex;
-  flex-direction: column;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+`
 
-  @container eventdetail (min-width: 1180px) {
-    &:has(> :nth-child(2)) {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 40px;
-      align-items: stretch;
+const AddChip = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: ${RADIUS.PILL};
+  background: ${({ theme }) => theme.colors.background.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.28 : 0.05)});
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+
+  svg {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &:hover {
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    transform: translateY(-1px);
+
+    svg {
+      transform: rotate(90deg);
+    }
+  }
+
+  &:active {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    transform: translateY(0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    svg {
+      transition: none;
+    }
+    &:hover {
+      transform: none;
     }
   }
 `

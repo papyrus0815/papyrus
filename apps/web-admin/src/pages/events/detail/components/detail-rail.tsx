@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import * as S from '../styles'
 import { scrollToAnchor } from './scroll-to-anchor'
@@ -6,6 +6,8 @@ import { type OutlineItem } from './section-outline.lib'
 
 interface DetailRailProps {
   sections: OutlineItem[]
+  /** 개요 서사 예상 읽기 시간(분) — 있으면 '목차' 옆에 조용히 표기 */
+  readingMinutes?: number | null
 }
 
 /** 섹션 머리가 이 선(뷰포트 상단에서 px)을 넘어가면 '지금 읽는 중'으로 본다. */
@@ -26,7 +28,9 @@ const SUB_CAP = 8
  * '전개'는 10,800px(약 12화면)인데 목차에는 '전개' 한 줄뿐이라, 그 안에서 지금 몇 번째
  * 단락인지·다음 단락이 무엇인지 알 수 없었다.
  */
-export function DetailRail({ sections }: DetailRailProps) {
+export function DetailRail({ sections, readingMinutes = null }: DetailRailProps) {
+  const navListRef = useRef<HTMLUListElement | null>(null)
+  const [glider, setGlider] = useState<{ top: number; height: number } | null>(null)
   /* 문서 순서대로 펼친 앵커 목록 — 부모 다음에 그 단락들. */
   const flatIds = useMemo(
     () =>
@@ -90,13 +94,56 @@ export function DetailRail({ sections }: DetailRailProps) {
       return next
     })
 
+  /* 활성 목차 버튼(섹션 또는 하위 단락)의 세로 좌표를 재어 좌측 슬라이딩 인디케이터를 움직인다. */
+  useEffect(() => {
+    const listEl = navListRef.current
+    if (!listEl) return undefined
+    const measure = () => {
+      const currentBtn = listEl.querySelector<HTMLElement>('[aria-current="location"]')
+      if (!currentBtn || currentBtn.offsetHeight === 0) {
+        setGlider(null)
+        return
+      }
+      const listRect = listEl.getBoundingClientRect()
+      const btnRect = currentBtn.getBoundingClientRect()
+      setGlider({
+        top: Math.max(0, btnRect.top - listRect.top + 4),
+        height: Math.max(12, btnRect.height - 8),
+      })
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(listEl)
+    return () => observer?.disconnect()
+  }, [activeId, sections, expandedSections])
+
   if (sections.length === 0) return null
 
   return (
     <S.Rail>
       <S.RailGroup>
-        <S.RailGroupLabel>목차</S.RailGroupLabel>
-        <S.RailNavList aria-label="섹션 목차">
+        <S.RailGroupHead>
+          <S.RailGroupLabel>목차</S.RailGroupLabel>
+          {readingMinutes != null && readingMinutes > 0 && (
+            <S.RailReadingMeta title="요약·배경·전개·여파 본문 기준 예상 읽기 시간">
+              약 {readingMinutes}분 분량
+            </S.RailReadingMeta>
+          )}
+        </S.RailGroupHead>
+        <S.RailNavList
+          ref={navListRef}
+          aria-label="섹션 목차"
+          data-has-glider={glider ? 'true' : undefined}
+        >
+          {glider && (
+            <S.RailGlider
+              aria-hidden
+              style={{
+                transform: `translateY(${glider.top}px)`,
+                height: `${glider.height}px`,
+              }}
+            />
+          )}
           {sections.map((link) => {
             const children = link.children ?? []
             const childActive = children.some(

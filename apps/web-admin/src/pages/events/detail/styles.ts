@@ -235,9 +235,102 @@ export const TabsArea = styled.div`
   padding-top: 8px;
   margin-bottom: 24px;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
+  transition: box-shadow 0.22s ease, background-color 0.22s ease;
+
+  &[data-stuck='true'] {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(18, 18, 22, 0.88)' : 'rgba(255, 255, 255, 0.88)'};
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+`
+
+export const StickyEventRibbon = styled.div<{ $visible: boolean }>`
+  display: grid;
+  grid-template-rows: ${({ $visible }) => ($visible ? '1fr' : '0fr')};
+  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
+  transition:
+    grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`
+
+export const StickyEventRibbonInner = styled.div`
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 4px;
+  font-size: 12px;
+  color: ${metaText};
+
+  strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+export const StickyRibbonTitleBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover strong {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
+`
+
+export const StickyRibbonCrumb = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${metaText};
+
+  &::before {
+    content: '›';
+    opacity: 0.55;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ribbonCrumbFade 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes ribbonCrumbFade {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @container eventdetail (max-width: 639px) {
+    display: none;
+  }
 `
 
 export const TabBar = styled.div`
+  position: relative;
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -260,12 +353,34 @@ export const TabBar = styled.div`
   }
 `
 
+export const TabGlider = styled.span<{ $color?: string; $colorDark?: string }>`
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2.5px;
+  border-radius: 2px 2px 0 0;
+  background: ${({ theme, $color, $colorDark }) =>
+    $color
+      ? theme.mode === 'dark'
+        ? ($colorDark ?? $color)
+        : $color
+      : ledgerAccent(theme.mode)};
+  pointer-events: none;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`
+
 export const Tab = styled.button<{ $active: boolean }>`
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 13px 14px 12px;
+  padding: 12px 14px 11px;
   border: 0;
   background: none;
   font: inherit;
@@ -275,7 +390,11 @@ export const Tab = styled.button<{ $active: boolean }>`
   color: ${({ theme, $active }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
   cursor: pointer;
-  transition: color 0.14s;
+  transition: color 0.16s ease, transform 0.14s ease;
+
+  &:active {
+    transform: translateY(1px);
+  }
 
   &::after {
     content: '';
@@ -286,6 +405,10 @@ export const Tab = styled.button<{ $active: boolean }>`
     height: 2px;
     border-radius: 2px 2px 0 0;
     background: ${({ theme, $active }) => ($active ? ledgerAccent(theme.mode) : 'transparent')};
+  }
+
+  ${TabBar}[data-has-glider='true'] &::after {
+    display: none;
   }
 
   &:hover {
@@ -304,18 +427,74 @@ export const Tab = styled.button<{ $active: boolean }>`
   }
 `
 
-export const TabCount = styled.span`
+export const TabCount = styled.span<{ $active?: boolean }>`
   min-width: 18px;
   padding: 0 6px;
   border-radius: 999px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 18px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
+  color: ${({ $active, theme }) =>
+    $active ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(129, 140, 248, 0.18)'
+        : 'rgba(79, 70, 229, 0.11)'
+      : theme.mode === 'dark'
+        ? 'rgba(255,255,255,0.08)'
+        : 'rgba(15,23,42,0.06)'};
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: ${({ $active }) => ($active ? 'scale(1.04)' : 'scale(1)')};
+`
+
+export const TabStage = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 80px;
+  width: 100%;
+
+  @media (max-width: 768px) {
+    gap: 56px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tabStageEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+    > section:nth-child(2) {
+      animation: tabSectionStagger 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+    }
+    > section:nth-child(3) {
+      animation: tabSectionStagger 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+    }
+    > section:nth-child(4) {
+      animation: tabSectionStagger 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.11s both;
+    }
+  }
+
+  @keyframes tabStageEnter {
+    from {
+      opacity: 0;
+      transform: translateY(7px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes tabSectionStagger {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 `
 
 export const Main = styled.main`
@@ -625,9 +804,8 @@ export const Rail = styled.nav`
 
   @container eventdetail (min-width: 920px) {
     display: flex;
-    gap: 28px;
-    padding: 20px 0 0;
-    border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+    gap: 20px;
+    padding: 12px 0 0;
   }
 `
 
@@ -650,6 +828,21 @@ export const RailGroup = styled.div`
  * 트래킹이라 한글에서는 글자가 흩어진다(DefLabel과 같은 규약). 목록의 라벨 트래킹
  * (연 머리글 0.04em)에 맞추고, 크기는 FONT_SCALE의 META(10.5/600)로.
  */
+export const RailGroupHead = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+`
+
+export const RailReadingMeta = styled.span`
+  ${DIGIT_DISPLAY}
+  font-size: 10.5px;
+  font-weight: 500;
+  color: ${metaText};
+  opacity: 0.85;
+`
+
 export const RailGroupLabel = styled.div`
   font-size: 10.5px;
   font-weight: 600;
@@ -666,6 +859,7 @@ export const RailGroupLabel = styled.div`
 `
 
 export const RailNavList = styled.ul`
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -681,6 +875,29 @@ export const RailNavList = styled.ul`
     flex-wrap: nowrap;
     border-bottom: none;
     border-left: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  }
+`
+
+export const RailGlider = styled.span`
+  display: none;
+
+  @container eventdetail (min-width: 920px) {
+    display: block;
+    position: absolute;
+    left: -1.5px;
+    top: 0;
+    width: 2.5px;
+    border-radius: 2px;
+    background: ${({ theme }) => ledgerAccent(theme.mode)};
+    pointer-events: none;
+    z-index: 1;
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `
 
@@ -709,10 +926,16 @@ export const RailNavItem = styled.button<{ $active: boolean }>`
       $active ? ledgerAccent(theme.mode) : 'transparent'};
   text-align: left;
   cursor: pointer;
-  transition: color ${MOTION.normal}, border-color ${MOTION.normal};
+  transition:
+    color ${MOTION.normal},
+    border-color ${MOTION.normal},
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
+    @container eventdetail (min-width: 920px) {
+      transform: translateX(2px);
+    }
   }
 
   &:focus-visible {
@@ -731,6 +954,10 @@ export const RailNavItem = styled.button<{ $active: boolean }>`
     border-left: 2px solid
       ${({ theme, $active }) =>
         $active ? ledgerAccent(theme.mode) : 'transparent'};
+
+    ${RailNavList}[data-has-glider='true'] & {
+      border-left-color: transparent;
+    }
   }
 `
 
@@ -750,6 +977,20 @@ export const RailSubList = styled.ol`
   @container eventdetail (min-width: 920px) {
     display: flex;
     flex-direction: column;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: railSubEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+
+  @keyframes railSubEnter {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 `
 
@@ -765,6 +1006,12 @@ export const RailSubItem = styled.button<{ $active: boolean }>`
   border-left: 2px solid
     ${({ theme, $active }) =>
       $active ? ledgerAccent(theme.mode) : 'transparent'};
+
+  @container eventdetail (min-width: 920px) {
+    ${RailNavList}[data-has-glider='true'] & {
+      border-left-color: transparent;
+    }
+  }
   background: transparent;
   font: inherit;
   font-size: 12px;
@@ -774,10 +1021,16 @@ export const RailSubItem = styled.button<{ $active: boolean }>`
     $active ? theme.colors.text.primary : metaText({ theme })};
   text-align: left;
   cursor: pointer;
-  transition: color ${MOTION.normal}, border-color ${MOTION.normal};
+  transition:
+    color ${MOTION.normal},
+    border-color ${MOTION.normal},
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
+    @container eventdetail (min-width: 920px) {
+      transform: translateX(2px);
+    }
   }
 
   &:focus-visible {
@@ -856,6 +1109,35 @@ export const Section = styled.section`
   flex-direction: column;
   gap: 28px;
   scroll-margin-top: 76px;
+
+  &[data-arrival-flash='true'] h2,
+  & [data-arrival-flash='true'] {
+    border-radius: ${RADIUS.SM};
+    @media (prefers-reduced-motion: no-preference) {
+      animation: arrivalInkFlash 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  @keyframes arrivalInkFlash {
+    0% {
+      background-color: transparent;
+      box-shadow: 0 0 0 0 transparent;
+    }
+    22% {
+      background-color: ${({ theme }) =>
+        theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.16)' : 'rgba(79, 70, 229, 0.1)'};
+      box-shadow: -6px 0 0 0
+        ${({ theme }) =>
+          theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.16)' : 'rgba(79, 70, 229, 0.1)'},
+        6px 0 0 0
+        ${({ theme }) =>
+          theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.16)' : 'rgba(79, 70, 229, 0.1)'};
+    }
+    100% {
+      background-color: transparent;
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
 `
 
 /**
@@ -865,9 +1147,8 @@ export const Section = styled.section`
 export const SectionHeaderGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  gap: 6px;
+  padding-bottom: 4px;
 `
 
 /**

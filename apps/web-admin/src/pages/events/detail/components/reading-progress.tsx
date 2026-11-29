@@ -1,6 +1,15 @@
 import { type RefObject, useEffect, useState } from 'react'
 
+import { FiArrowUp } from 'react-icons/fi'
 import styled from 'styled-components'
+
+import {
+  DIGIT_DISPLAY,
+  RADIUS,
+  ledgerAccent,
+  ledgerBackground,
+  ledgerHairlineStrong,
+} from '@/entities/event/ui/ledger-tokens'
 
 interface ReadingProgressProps {
   /** 진행률을 측정할 내부 스크롤 컨테이너(=S.Page). 윈도우가 아닌 내부 스크롤. */
@@ -10,12 +19,13 @@ interface ReadingProgressProps {
 }
 
 /**
- * 읽기 진행률 바 — 상세 페이지 상단에 얇게 고정. 사건이 길어질수록(전쟁 등 모듈
- * 다수) "얼마나 읽었나" 감을 준다. Page가 내부 스크롤 컨테이너라 window가 아닌
- * 그 엘리먼트의 scrollTop/scrollHeight로 계산하고, rAF로 스크롤 핸들러를 코얼레스.
+ * 읽기 진행률 바 + 하단 우측 빠른 복귀 플로팅 칩.
+ * 사건 본문이 길어질수록(전쟁·혁명 등) 현재 읽기 위치(%)를 직관적으로 알려주고
+ * 한 번의 클릭으로 문서 맨 위로 부드럽게 복귀한다.
  */
 export function ReadingProgress({ targetRef, color }: ReadingProgressProps) {
   const [progress, setProgress] = useState(0)
+  const [showTopBtn, setShowTopBtn] = useState(false)
 
   useEffect(() => {
     const el = targetRef.current
@@ -25,7 +35,9 @@ export function ReadingProgress({ targetRef, color }: ReadingProgressProps) {
     const measure = () => {
       raf = 0
       const max = el.scrollHeight - el.clientHeight
-      setProgress(max <= 0 ? 0 : Math.min(1, Math.max(0, el.scrollTop / max)))
+      const ratio = max <= 0 ? 0 : Math.min(1, Math.max(0, el.scrollTop / max))
+      setProgress(ratio)
+      setShowTopBtn(el.scrollTop > 420 && max > 520)
     }
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(measure)
@@ -39,28 +51,126 @@ export function ReadingProgress({ targetRef, color }: ReadingProgressProps) {
     }
   }, [targetRef])
 
+  const scrollToTop = () => {
+    const el = targetRef.current
+    if (!el) return
+    if (typeof el.scrollTo === 'function') {
+      el.scrollTo({ top: 0, behavior: 'smooth' })
+    } else {
+      el.scrollTop = 0
+    }
+  }
+
+  const pct = Math.round(progress * 100)
+
   return (
-    <Track aria-hidden>
-      <Fill style={{ transform: `scaleX(${progress})`, background: color }} />
-    </Track>
+    <>
+      <Track aria-hidden>
+        <Fill
+          $active={progress > 0.01}
+          $color={color}
+          style={{ transform: `scaleX(${progress})` }}
+        />
+      </Track>
+
+      <FloatingTopButton
+        type="button"
+        $visible={showTopBtn}
+        onClick={scrollToTop}
+        aria-label={`문서 맨 위로 이동 (현재 ${pct}% 읽음)`}
+        title="맨 위로 이동"
+        tabIndex={showTopBtn ? 0 : -1}
+      >
+        <FiArrowUp size={13} aria-hidden />
+        <PctLabel>{pct}%</PctLabel>
+      </FloatingTopButton>
+    </>
   )
 }
 
 const Track = styled.div`
   position: sticky;
   top: 0;
-  z-index: 6;
+  z-index: 8;
   width: 100%;
-  height: 2.5px;
+  height: 3px;
   background: transparent;
   pointer-events: none;
 `
 
-const Fill = styled.div`
+const Fill = styled.div<{ $active: boolean; $color: string }>`
   width: 100%;
   height: 100%;
   transform-origin: left center;
   border-radius: 0 2px 2px 0;
-  /* scaleX는 인라인 style로 매 프레임 갱신 — transition은 미세한 지연만. */
-  transition: transform 0.08s linear;
+  background: ${({ $color }) => $color};
+  box-shadow: ${({ $active, $color }) =>
+    $active ? `0 0 10px ${$color}66` : 'none'};
+  transition: transform 0.08s linear, box-shadow 0.2s ease;
+`
+
+const FloatingTopButton = styled.button<{ $visible: boolean }>`
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: ${RADIUS.PILL};
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  background: ${({ theme }) => ledgerBackground(theme.mode)};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  box-shadow: 0 6px 20px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.42 : 0.1)});
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
+  pointer-events: ${({ $visible }) => ($visible ? 'auto' : 'none')};
+  transform: ${({ $visible }) =>
+    $visible ? 'translateY(0) scale(1)' : 'translateY(10px) scale(0.92)'};
+  transition:
+    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.16s ease,
+    color 0.16s ease;
+
+  &:hover {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    color: ${({ theme }) => theme.colors.text.primary};
+    transform: translateY(-2px) scale(1.02);
+
+    svg {
+      transform: translateY(-1.5px);
+    }
+  }
+
+  &:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+  }
+
+  svg {
+    transition: transform 0.16s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  @media (max-width: 768px) {
+    right: 16px;
+    bottom: 76px;
+  }
+`
+
+const PctLabel = styled.span`
+  ${DIGIT_DISPLAY}
+  font-size: 11.5px;
 `

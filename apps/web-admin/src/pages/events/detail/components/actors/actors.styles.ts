@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import styled, { css } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 import {
   DIGIT_DISPLAY,
@@ -674,6 +674,7 @@ export const QuickSideAssignBtn = styled.button`
 /* ─── Country Row (Flat Hairline Row + Indented Tree Delegation) ─── */
 
 export const CountryRow = styled.li<{ $dragOver?: boolean; $editing?: boolean; $wide?: boolean }>`
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -686,9 +687,29 @@ export const CountryRow = styled.li<{ $dragOver?: boolean; $editing?: boolean; $
   outline-offset: -2px;
   transition: background ${MOTION.fast} ease;
 
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 2px;
+    border-radius: 2px;
+    background: ${({ theme }) => ledgerAccent(theme.mode)};
+    opacity: 0;
+    transform: scaleY(0.4);
+    transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
   &:hover {
     background: ${({ theme, $editing }) =>
       $editing ? ledgerSubtleFill(theme.mode) : ledgerHoverFill(theme.mode)};
+
+    &::before {
+      opacity: 0.75;
+      transform: scaleY(1);
+    }
   }
 
   &[draggable='true'] {
@@ -741,6 +762,12 @@ export const CountryFlag = styled.span<{ $monogram?: boolean }>`
   font-style: normal;
   vertical-align: middle;
   flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease;
+
+  ${CountryRow}:hover & {
+    transform: scale(1.06);
+    border-color: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  }
   ${({ $monogram, theme }) =>
     $monogram
       ? css`
@@ -846,10 +873,25 @@ export const CountryForceTrack = styled.div`
   overflow: hidden;
 `
 
+const forceFillGrow = keyframes`
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+`
+
 export const CountryForceFill = styled.div<{ $color?: string | null }>`
   height: 100%;
   border-radius: ${RADIUS.PILL};
   background: ${({ theme, $color }) => $color || ledgerAccent(theme.mode)};
+  transform-origin: left center;
+  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${forceFillGrow} 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 `
 
 export const FigureChips = styled.div`
@@ -983,9 +1025,29 @@ export const PersonRow = styled.li<{
     cursor: grabbing;
   }
 
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: ${({ $compact }) => ($compact ? '6px' : '10px')};
+    bottom: ${({ $compact }) => ($compact ? '6px' : '10px')};
+    width: 2px;
+    border-radius: 2px;
+    background: ${({ theme }) => ledgerAccent(theme.mode)};
+    opacity: 0;
+    transform: scaleY(0.4);
+    transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
   &:hover {
     background: ${({ theme, $editing }) =>
       $editing ? ledgerSubtleFill(theme.mode) : ledgerHoverFill(theme.mode)};
+
+    &::before {
+      opacity: 0.75;
+      transform: scaleY(1);
+    }
   }
 
   ${revealRowControlsOnHover}
@@ -1036,17 +1098,35 @@ export const PersonAvatar = styled.span<{ $hasImage: boolean; $compact?: boolean
   font-size: 11px;
   font-weight: 800;
   line-height: 1;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.18s ease;
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     filter: grayscale(0.18) contrast(1.02);
-    transition: filter 0.18s;
+    transition: filter 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  ${PersonRow}:hover &,
+  ${PersonAvatarBtn}:hover & {
+    transform: scale(1.07);
+    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
+  }
+
+  ${PersonRow}:hover & img,
   ${PersonAvatarBtn}:hover & img {
     filter: grayscale(0) contrast(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    ${PersonRow}:hover &,
+    ${PersonAvatarBtn}:hover & {
+      transform: none;
+    }
   }
 `
 

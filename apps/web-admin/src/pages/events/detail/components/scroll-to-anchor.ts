@@ -26,6 +26,22 @@ export function revealAnchor(target: HTMLElement) {
   target.dispatchEvent(new CustomEvent(REVEAL_ANCHOR_EVENT, { bubbles: true }))
 }
 
+const arrivalTimers = new WeakMap<HTMLElement, number>()
+
+function flashArrivalTarget(element: HTMLElement) {
+  const prevTimer = arrivalTimers.get(element)
+  if (prevTimer !== undefined) window.clearTimeout(prevTimer)
+  element.removeAttribute('data-arrival-flash')
+  // 동일 앵커를 연속 클릭했을 때도 애니메이션이 재생되도록 리플로우 후 재부착
+  void element.offsetWidth
+  element.setAttribute('data-arrival-flash', 'true')
+  const timerId = window.setTimeout(() => {
+    element.removeAttribute('data-arrival-flash')
+    arrivalTimers.delete(element)
+  }, 1150)
+  arrivalTimers.set(element, timerId)
+}
+
 export function scrollToAnchor(
   anchorId: string,
   options: { block?: ScrollLogicalPosition; updateHash?: boolean } = {},
@@ -40,6 +56,7 @@ export function scrollToAnchor(
   if (!target || target.closest('[hidden]')) return
   revealAnchor(target)
   target.scrollIntoView({ behavior: 'smooth', block })
+  flashArrivalTarget(target)
   if (updateHash) window.history.replaceState(null, '', `#${anchorId}`)
 
   let settled = false

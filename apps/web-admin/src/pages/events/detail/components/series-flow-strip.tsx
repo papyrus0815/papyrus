@@ -6,12 +6,12 @@
  *  3) 아직 다음 회차 사건이 등록되지 않았을 때 "주기 규칙·확정 일정 기반 다음 개최 시점 안내"
  *     및 원클릭 [+ 차기 회차 등록] 진입점을 한 줄 카드로 보여 준다.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { FiCalendar, FiEdit2, FiPlus, FiRefreshCw, FiX } from 'react-icons/fi'
-import { Link } from 'react-router-dom'
-import styled from 'styled-components'
+import { Link, useNavigate } from 'react-router-dom'
+import styled, { keyframes } from 'styled-components'
 
 import {
   buildSeriesModalLaunchPayload,
@@ -35,10 +35,56 @@ interface SeriesFlowStripProps {
 
 export function SeriesFlowStrip({ event, onPatch }: SeriesFlowStripProps) {
   const ctx = event.seriesContext
+  const navigate = useNavigate()
   const prefetchEvent = usePrefetchEventDetail()
+  const trackRef = useRef<HTMLDivElement | null>(null)
   const [editLinkOpen, setEditLinkOpen] = useState(false)
   const [registerPrefill, setRegisterPrefill] =
     useState<SeriesModalLaunchPayload | null>(null)
+
+  const prevEditionId = ctx?.prevEdition?.id ?? null
+  const nextEditionId = ctx?.nextEdition?.id ?? null
+
+  /* { / } (Shift + [ / ]) 단축키로 이전·다음 정기 시리즈 회차 넘김 */
+  useEffect(() => {
+    if (!prevEditionId && !nextEditionId) return undefined
+    const onKeyDown = (keyEvent: KeyboardEvent) => {
+      if (keyEvent.defaultPrevented || keyEvent.metaKey || keyEvent.ctrlKey || keyEvent.altKey) {
+        return
+      }
+      const target = keyEvent.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      if (keyEvent.key === '{' && prevEditionId) {
+        keyEvent.preventDefault()
+        navigate(pathKeys.events.detail(prevEditionId), { viewTransition: true })
+      } else if (keyEvent.key === '}' && nextEditionId) {
+        keyEvent.preventDefault()
+        navigate(pathKeys.events.detail(nextEditionId), { viewTransition: true })
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [prevEditionId, nextEditionId, navigate])
+
+  /* 회차가 많은 시리즈에서 현재 회차 알약을 트랙 가운데로 자동 스크롤 */
+  useEffect(() => {
+    const trackEl = trackRef.current
+    if (!trackEl || trackEl.scrollWidth <= trackEl.clientWidth) return
+    const currentEl = trackEl.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!currentEl) return
+    const targetLeft =
+      currentEl.offsetLeft - trackEl.clientWidth / 2 + currentEl.offsetWidth / 2
+    trackEl.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
+  }, [event.id, ctx?.id])
 
   if (!ctx) return null
 
@@ -74,9 +120,19 @@ export function SeriesFlowStrip({ event, onPatch }: SeriesFlowStripProps) {
     )
   }
 
+  const progressRatio =
+    ctx.editionCount > 0
+      ? Math.max(0.06, Math.min(1, ctx.position / ctx.editionCount))
+      : 0
+
   return (
     <>
       <Strip aria-label={`${ctx.title} 정기 시리즈 흐름`}>
+        {ctx.editionCount > 1 && (
+          <SeriesProgressTrack aria-hidden>
+            <SeriesProgressFill style={{ width: `${Math.round(progressRatio * 100)}%` }} />
+          </SeriesProgressTrack>
+        )}
         <Head>
           <Where>
             <SeriesIconBadge aria-hidden>
@@ -108,23 +164,27 @@ export function SeriesFlowStrip({ event, onPatch }: SeriesFlowStripProps) {
             {ctx.prevEdition && (
               <StepLink
                 to={pathKeys.events.detail(ctx.prevEdition.id)}
+                viewTransition
                 onMouseEnter={() => prefetchEvent(ctx.prevEdition!.id)}
-                title={ctx.prevEdition.title}
+                title={`${ctx.prevEdition.title} (단축키 {)`}
                 aria-label={`이전 회차: ${ctx.prevEdition.title}`}
               >
                 ←{' '}
                 <span>
                   {ctx.prevEdition.editionBadge ?? ctx.prevEdition.title}
                 </span>
+                <SeriesKeyHint aria-hidden>{'{'}</SeriesKeyHint>
               </StepLink>
             )}
             {ctx.nextEdition && (
               <StepLink
                 to={pathKeys.events.detail(ctx.nextEdition.id)}
+                viewTransition
                 onMouseEnter={() => prefetchEvent(ctx.nextEdition!.id)}
-                title={ctx.nextEdition.title}
+                title={`${ctx.nextEdition.title} (단축키 })`}
                 aria-label={`다음 회차: ${ctx.nextEdition.title}`}
               >
+                <SeriesKeyHint aria-hidden>{'}'}</SeriesKeyHint>
                 <span>
                   {ctx.nextEdition.editionBadge ?? ctx.nextEdition.title}
                 </span>{' '}
@@ -135,7 +195,7 @@ export function SeriesFlowStrip({ event, onPatch }: SeriesFlowStripProps) {
         </Head>
 
         {timelinePoints.length > 1 && (
-          <TimelineTrack role="list" aria-label={`${ctx.title} 역대 회차 트랙`}>
+          <TimelineTrack ref={trackRef} role="list" aria-label={`${ctx.title} 역대 회차 트랙`}>
             {timelinePoints.map((pt) => {
               const isCurrent = pt.id === event.id
               const label = pt.editionBadge ?? pt.startDate?.slice(0, 4) ?? '회차'
@@ -506,23 +566,49 @@ export function EventSeriesLinkModal({
 
 /* ── styles ── */
 
+const seriesProgressGrow = keyframes`
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+`
+
 const Strip = styled.nav`
+  position: relative;
   margin: 12px 0 4px;
-  padding: 10px 0;
-  border-top: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(20, 19, 34, 0.12)'};
-  border-bottom: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(20, 19, 34, 0.12)'};
-  background: transparent;
+  padding: 12px 15px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.035)'
+      : 'rgba(15, 23, 42, 0.032)'};
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
+`
+
+const SeriesProgressTrack = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  pointer-events: none;
+`
+
+const SeriesProgressFill = styled.div`
+  height: 100%;
+  border-radius: 2px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#4f46e5')};
+  transform-origin: left center;
+  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${seriesProgressGrow} 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 `
 
 const Head = styled.div`
@@ -610,15 +696,38 @@ const Steps = styled.div`
   min-width: 0;
 `
 
+const SeriesKeyHint = styled.kbd`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 3px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  opacity: 0;
+  transition: opacity 0.16s ease;
+
+  @media (hover: none) {
+    display: none;
+  }
+`
+
 const StepLink = styled(Link)`
   display: inline-flex;
+  align-items: center;
   gap: 4px;
-  max-width: 22ch;
+  max-width: 24ch;
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   text-decoration: none;
   white-space: nowrap;
+  transition: color 0.16s ease;
 
   span {
     overflow: hidden;
@@ -627,6 +736,10 @@ const StepLink = styled(Link)`
 
   &:hover {
     color: ${({ theme }) => theme.colors.primary};
+
+    ${SeriesKeyHint} {
+      opacity: 0.85;
+    }
   }
 `
 
@@ -676,13 +789,10 @@ const ForecastRow = styled.div<{
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 8px 0 2px;
-  border-top: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(20, 19, 34, 0.08)'};
-  background: transparent;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: ${({ theme, $tone }) =>
+    toneColors($tone, theme.mode === 'dark').bg};
 `
 
 const ForecastLeft = styled.div`
@@ -791,10 +901,21 @@ const TimelineDotLink = styled(Link)<{ $current: boolean; $future: boolean }>`
       : $future
         ? 'rgba(16,185,129,0.08)'
         : theme.colors.background.primary};
-  transition: border-color 0.14s ease, background-color 0.14s ease;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
+    transform: translateY(-1px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
   }
 `
 
@@ -826,9 +947,12 @@ const MissingGapBar = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 0 2px;
-  border-top: 1px dashed rgba(245, 158, 11, 0.42);
-  background: transparent;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(245, 158, 11, 0.1)'
+      : 'rgba(245, 158, 11, 0.08)'};
   font-size: 11.5px;
   font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#b45309')};

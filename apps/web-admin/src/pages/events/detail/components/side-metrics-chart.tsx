@@ -20,7 +20,7 @@
 import { type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { FiPlus } from 'react-icons/fi'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 
 import { ESTIMATE_ROLE_LABEL } from '@/entities/evidence/lib/evidence-labels'
 import {
@@ -339,6 +339,7 @@ export function SideMetricsChart({
 }: SideMetricsChartProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
+  const [hoveredSideId, setHoveredSideId] = useState<string | null>(null)
   /** 마지막 입력 방식 — 터치는 첫 탭에 설명을 띄우고 두 번째 탭에 고친다(마우스는 hover가 설명) */
   const inputRef = useRef<'mouse' | 'touch' | 'keyboard'>('mouse')
   const butterfly = sides.length === 2
@@ -484,7 +485,9 @@ export function SideMetricsChart({
     direction: 'start' | 'end',
     bare = false,
     sharePct: number | null = null,
+    rowIndex = 0,
   ) => {
+    const dimmedBySide = hoveredSideId !== null && hoveredSideId !== datum.side.id
     if (datum.kind === 'empty') {
       /* 합친 규모 행에는 빈칸이 없다(양쪽 다 값이 있을 때만 합친다) — 그래도 지표 키가 아니므로 '+ 값'을 내지 않는다 */
       if (row.key === PAIRED_SIZE_KEY) return null
@@ -502,6 +505,7 @@ export function SideMetricsChart({
     const scale = (value: number) => (max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0)
     const rate = rateFor(datum)
     const fade = fadeUnverified && datum.unverified
+    const staggerDelayMs = Math.min(rowIndex * 35, 210)
     let track: ReactNode = null
     if (!bare && datum.kind === 'multiple' && datum.low !== null && datum.high !== null) {
       const from = scale(datum.low)
@@ -510,7 +514,7 @@ export function SideMetricsChart({
         .map((candidate) => observationExtent(candidate)?.center)
         .filter((center): center is number => center != null)
       track = (
-        <Track $direction={direction}>
+        <Track $direction={direction} $dimmed={dimmedBySide}>
           <RangeBand
             $direction={direction}
             $faded={fade}
@@ -519,6 +523,7 @@ export function SideMetricsChart({
               width: `${to - from}%`,
               background: datum.side.color,
               borderColor: datum.side.color,
+              animationDelay: `${staggerDelayMs}ms`,
             }}
           />
           {ticks.map((center, index) => (
@@ -536,17 +541,27 @@ export function SideMetricsChart({
           ? { from: scale(datum.low), to: scale(datum.high) }
           : null
       track = (
-        <Track $direction={direction}>
+        <Track $direction={direction} $dimmed={dimmedBySide}>
           <BarFill
             $direction={direction}
             $unverified={fade}
             $derived={datum.kind === 'derived'}
             $openEnded={datum.openEnded}
-            style={{ width: `${width}%`, background: datum.side.color }}
+            style={{
+              width: `${width}%`,
+              background: datum.side.color,
+              animationDelay: `${staggerDelayMs}ms`,
+            }}
           />
           {rate && (
             /* 손실 몫 — 병력 막대 안, 축 쪽에서부터(병력 대비 손실이 한눈에) */
-            <LossOverlay $direction={direction} style={{ width: `${width * Math.min(1, rate.rate)}%` }} />
+            <LossOverlay
+              $direction={direction}
+              style={{
+                width: `${width * Math.min(1, rate.rate)}%`,
+                animationDelay: `${staggerDelayMs}ms`,
+              }}
+            />
           )}
           {whisker && (
             <WhiskerLine
@@ -566,7 +581,7 @@ export function SideMetricsChart({
     const content = (
       <>
         {track}
-        <BarValue $direction={direction}>
+        <BarValue $direction={direction} $dimmed={dimmedBySide}>
           {datum.label}
           {datum.kind === 'derived' && <span className="derived">{derivedBadgeText}</span>}
           {sharePct !== null && <span className="derived">{sharePct}%</span>}
@@ -614,14 +629,14 @@ export function SideMetricsChart({
     )
   }
 
-  const renderButterflyRow = (row: ChartRow, data: BarDatum[], bare: boolean) => {
+  const renderButterflyRow = (row: ChartRow, data: BarDatum[], bare: boolean, rowIndex = 0) => {
     const [left, right] = data
     const max = Math.max(left.high ?? 0, right.high ?? 0)
     const ratio = bare ? null : ratioOf(left, right)
     const split = bare ? null : shareSplitOf(left, right)
     return (
       <ButterflyRow key={row.key} role="listitem">
-        <Half>{renderBar(row, left, max, 'start', bare)}</Half>
+        <Half>{renderBar(row, left, max, 'start', bare, null, rowIndex)}</Half>
         <MetricLabel>
           <span className="name">{row.name}</span>
           {ratio && (
@@ -649,7 +664,7 @@ export function SideMetricsChart({
             </span>
           )}
         </MetricLabel>
-        <Half>{renderBar(row, right, max, 'end', bare)}</Half>
+        <Half>{renderBar(row, right, max, 'end', bare, null, rowIndex)}</Half>
       </ButterflyRow>
     )
   }
@@ -727,7 +742,13 @@ export function SideMetricsChart({
     >
       <Legend aria-label="범례">
         {sides.map((side) => (
-          <LegendItem key={side.id}>
+          <LegendItem
+            key={side.id}
+            $active={hoveredSideId === side.id}
+            $dimmed={hoveredSideId !== null && hoveredSideId !== side.id}
+            onMouseEnter={() => setHoveredSideId(side.id)}
+            onMouseLeave={() => setHoveredSideId(null)}
+          >
             <Swatch style={{ background: side.color }} aria-hidden />
             {side.name}
           </LegendItem>
@@ -751,7 +772,9 @@ export function SideMetricsChart({
                 </span>
               </ButterflyAxisHead>
               <Butterfly role="list" aria-label="진영 수치 비교">
-                {comparedEntries.map(({ row, data }) => renderButterflyRow(row, data, false))}
+                {comparedEntries.map(({ row, data }, rowIndex) =>
+                  renderButterflyRow(row, data, false, rowIndex),
+                )}
               </Butterfly>
             </div>
           )}
@@ -762,14 +785,16 @@ export function SideMetricsChart({
                 <span>견줄 값이 없어 막대 없이 적습니다</span>
               </SubHead>
               <Butterfly role="list" aria-label="한쪽 진영만 기록된 수치">
-                {loneEntries.map(({ row, data }) => renderButterflyRow(row, data, true))}
+                {loneEntries.map(({ row, data }, rowIndex) =>
+                  renderButterflyRow(row, data, true, rowIndex),
+                )}
               </Butterfly>
             </LoneBlock>
           )}
         </>
       ) : (
         <Grouped role="list" aria-label="진영 수치 비교">
-          {table.map(({ row, data }) => {
+          {table.map(({ row, data }, rowIndex) => {
             const max = Math.max(0, ...data.map((datum) => datum.high ?? 0))
             const allComparable = data.length >= 2 && data.every(isComparableDatum)
             const rowSum = allComparable ? data.reduce((acc, datum) => acc + (datum.center ?? 0), 0) : 0
@@ -787,7 +812,7 @@ export function SideMetricsChart({
                         <Swatch style={{ background: datum.side.color }} aria-hidden />
                         {datum.side.name}
                       </span>
-                      {renderBar(row, datum, max, 'end', false, sharePct)}
+                      {renderBar(row, datum, max, 'end', false, sharePct, rowIndex)}
                     </GroupLine>
                   )
                 })}
@@ -945,10 +970,26 @@ const Legend = styled.div`
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
-const LegendItem = styled.span`
+const barExpand = keyframes`
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+`
+
+const LegendItem = styled.span<{ $active?: boolean; $dimmed?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 6px;
+  cursor: default;
+  opacity: ${({ $dimmed }) => ($dimmed ? 0.45 : 1)};
+  background: ${({ theme, $active }) => ($active ? ledgerSubtleFill(theme.mode) : 'transparent')};
+  transition: opacity 0.18s ease, background 0.16s ease;
 `
 
 const Swatch = styled.span`
@@ -1007,22 +1048,33 @@ const ButterflyAxisHead = styled.div`
 const Butterfly = styled.div`
   display: flex;
   flex-direction: column;
+  gap: 3px;
 `
 
 const ButterflyRow = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(96px, 150px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(104px, 156px) minmax(0, 1fr);
   align-items: stretch;
-  min-height: 44px;
+  min-height: 46px;
+  border-radius: 8px;
+  transition: background 0.18s ease, opacity 0.2s ease;
 
   /* 휴대폰 폭 — 가운데 지표 칸을 줄여 막대 자리를 돌려준다 */
   @media (max-width: 639px) {
-    grid-template-columns: minmax(0, 1fr) minmax(64px, 84px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(68px, 88px) minmax(0, 1fr);
   }
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 
-  &:last-child {
-    border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  &:nth-child(odd) {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.022)' : 'rgba(15,23,42,0.02)'};
+  }
+
+  &:hover {
+    background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  }
+
+  ${Butterfly}:hover > &:not(:hover) {
+    opacity: 0.68;
   }
 `
 
@@ -1045,7 +1097,6 @@ const MetricLabel = styled.div`
   gap: 2px;
   padding: 6px 10px;
   text-align: center;
-  border-inline: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 
   @media (max-width: 639px) {
     padding: 6px 4px;
@@ -1125,23 +1176,27 @@ const BarStatic = styled.div<Direction>`
   }
 `
 
-const Track = styled.span<Direction>`
+const Track = styled.span<Direction & { $dimmed?: boolean }>`
   position: relative;
   flex: 1 1 auto;
   min-width: 28px;
-  height: 14px;
-  border-radius: 3px;
+  height: 16px;
+  border-radius: 5px;
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-  transition: background 0.14s;
+  opacity: ${({ $dimmed }) => ($dimmed ? 0.32 : 1)};
+  transition: background 0.14s, opacity 0.2s ease;
 `
 
-/* 축(가운데)에 붙은 쪽은 각지고, 값 끝만 4px 둥글게 */
+/* 축(가운데)에 붙은 쪽은 각지고, 값 끝만 5px 둥글게 + 미세 입체 광택 */
 const BarFill = styled.span<Direction & { $unverified: boolean; $derived: boolean; $openEnded: boolean }>`
   position: absolute;
   top: 0;
   bottom: 0;
-  ${({ $direction }) => ($direction === 'start' ? 'right: 0; border-radius: 4px 0 0 4px;' : 'left: 0; border-radius: 0 4px 4px 0;')}
-  opacity: ${({ $unverified }) => ($unverified ? 0.45 : 0.9)};
+  ${({ $direction }) => ($direction === 'start' ? 'right: 0; border-radius: 5px 2px 2px 5px;' : 'left: 0; border-radius: 2px 5px 5px 2px;')}
+  transform-origin: ${({ $direction }) => ($direction === 'start' ? 'right center' : 'left center')};
+  opacity: ${({ $unverified }) => ($unverified ? 0.48 : 0.92)};
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
   /* 나라 합(계산)은 빗금 — 저장된 진영 값과 구분(색만으로 말하지 않게) */
   ${({ $derived }) =>
     $derived
@@ -1153,6 +1208,10 @@ const BarFill = styled.span<Direction & { $unverified: boolean; $derived: boolea
     const mask = `linear-gradient(to ${$direction === 'start' ? 'left' : 'right'}, #000 calc(100% - 18px), transparent)`
     return `mask-image: ${mask}; -webkit-mask-image: ${mask};`
   }}
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${barExpand} 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 `
 
 /* 값 여럿(대표 미정) — 가장 낮은 값~가장 높은 값을 옅은 띠로, 값마다 눈금 */
@@ -1162,7 +1221,12 @@ const RangeBand = styled.span<Direction & { $faded: boolean }>`
   bottom: 2px;
   border: 1px solid;
   border-radius: 3px;
+  transform-origin: ${({ $direction }) => ($direction === 'start' ? 'right center' : 'left center')};
   opacity: ${({ $faded }) => ($faded ? 0.18 : 0.3)};
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${barExpand} 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 `
 
 const CandidateTick = styled.span`
@@ -1179,12 +1243,17 @@ const LossOverlay = styled.span<Direction>`
   top: 0;
   bottom: 0;
   ${({ $direction }) => ($direction === 'start' ? 'right: 0;' : 'left: 0;')}
+  transform-origin: ${({ $direction }) => ($direction === 'start' ? 'right center' : 'left center')};
   background-image: repeating-linear-gradient(
     135deg,
     rgba(0, 0, 0, 0.42) 0 2px,
     rgba(0, 0, 0, 0.18) 2px 5px
   );
   pointer-events: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${barExpand} 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 `
 
 const LoneBlock = styled.div`
@@ -1234,7 +1303,7 @@ const WhiskerLine = styled.span<Direction>`
   }
 `
 
-const BarValue = styled.span<Direction>`
+const BarValue = styled.span<Direction & { $dimmed?: boolean }>`
   flex: 0 0 auto;
   display: inline-flex;
   align-items: baseline;
@@ -1244,6 +1313,8 @@ const BarValue = styled.span<Direction>`
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: ${({ theme }) => theme.colors.text.primary};
+  opacity: ${({ $dimmed }) => ($dimmed ? 0.38 : 1)};
+  transition: opacity 0.2s ease;
 
   @media (max-width: 639px) {
     font-size: 12px;
@@ -1294,9 +1365,10 @@ const Grouped = styled.div`
 const GroupBlock = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-top: 10px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
 `
 
 const GroupTitle = styled.div`
@@ -1328,8 +1400,9 @@ const Members = styled.section`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
 `
 
 const MembersTitle = styled.h4`
@@ -1394,6 +1467,12 @@ const MemberCard = styled.div`
     position: absolute;
     inset: 0 auto 0 0;
     border-radius: 0 3px 3px 0;
+    transform-origin: left center;
+    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${barExpand} 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
   }
   .value {
     display: inline-flex;
@@ -1445,8 +1524,9 @@ const Composition = styled.section`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
 `
 
 const CompositionHead = styled.div`

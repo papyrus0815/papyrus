@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowUpRight, FiPlus, FiX } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 
 import { ledgerAccent, ledgerHairlineStrong } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
@@ -124,7 +124,14 @@ export function TreatyContent({ treatyId, summary, onChanged }: TreatyContentPro
         ) : (
           <Terms>
             {shown.map((term, index) => (
-              <Term key={term.id}>
+              <Term
+                key={term.id}
+                style={
+                  index >= TERM_PREVIEW
+                    ? { animationDelay: `${Math.min((index - TERM_PREVIEW) * 28, 180)}ms` }
+                    : undefined
+                }
+              >
                 <TermNumber aria-hidden>{index + 1}</TermNumber>
                 <TermBody>
                   {/* 제목은 있을 때만 — 없는 조항마다 '조항 제목(선택)' 자리표시가 서 있어 어수선했다 */}
@@ -342,6 +349,31 @@ const Terms = styled.ol`
   list-style: none;
 `
 
+const termFadeIn = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+`
+
+const TermNumber = styled.span`
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: ${metaText};
+  line-height: 1.9;
+  transition: color 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &::after {
+    content: '조';
+    font-weight: 500;
+  }
+`
+
 const Term = styled.li`
   position: relative;
   display: grid;
@@ -354,18 +386,14 @@ const Term = styled.li`
     border-top: none;
     padding-top: 2px;
   }
-`
 
-const TermNumber = styled.span`
-  font-size: 12.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: ${metaText};
-  line-height: 1.9;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${termFadeIn} 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 
-  &::after {
-    content: '조';
-    font-weight: 500;
+  &:hover ${TermNumber} {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    transform: translateX(1.5px);
   }
 `
 

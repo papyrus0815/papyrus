@@ -21,6 +21,7 @@ import {
   DIGIT_DISPLAY,
   MOTION,
   ledgerAccent,
+  ledgerAccentSubtle,
   ledgerBackground,
   ledgerHairlineStrong,
   RADIUS,
@@ -164,6 +165,48 @@ export function NarrativeSectionList({
   }, [collapsed])
 
   const hasRail = rows.length > 0
+  const [activeIndex, setActiveIndex] = useState<number>(-1)
+  const [railFillPx, setRailFillPx] = useState<number>(0)
+
+  /* 스크롤에 따라 현재 읽는 단락 번호 노드와 세로 타임라인 선이 부드럽게 차오른다. */
+  useEffect(() => {
+    const stack = stackRef.current
+    if (!stack || !hasRail) return undefined
+
+    let raf = 0
+    const measure = () => {
+      raf = 0
+      const items = stack.querySelectorAll<HTMLElement>('[data-row-key]')
+      if (items.length === 0) return
+      const readingY = 210
+      let matched = -1
+      items.forEach((el, idx) => {
+        if (el.getBoundingClientRect().top <= readingY) matched = idx
+      })
+      setActiveIndex(matched)
+      if (matched < 0) {
+        setRailFillPx(0)
+      } else {
+        const activeEl = items[matched]
+        const stackRect = stack.getBoundingClientRect()
+        const activeRect = activeEl.getBoundingClientRect()
+        const offset = Math.max(0, activeRect.top - stackRect.top + NODE_SIZE / 2)
+        setRailFillPx(offset)
+      }
+    }
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(measure)
+    }
+
+    measure()
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf)
+      document.removeEventListener('scroll', onScroll, { capture: true })
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [hasRail, rows.length, collapsed])
 
   return (
     <SectionStack
@@ -177,6 +220,7 @@ export function NarrativeSectionList({
         onRequestExpand()
       }}
     >
+      {hasRail && <ActiveRailLine aria-hidden style={{ height: `${railFillPx}px` }} />}
       {lead &&
         (hasRail ? (
           <SectionItem>
@@ -205,6 +249,8 @@ export function NarrativeSectionList({
             id={anchorId}
             $timeline={timeline}
             data-row-key={row.key}
+            data-active={index === activeIndex ? 'true' : undefined}
+            data-passed={index < activeIndex ? 'true' : undefined}
             data-open={collapsed && rowOpen ? 'true' : undefined}
           >
             {/* 타임라인 노드 — 전개는 연혁과 같은 원형 점 노드, 배경·여파는 단락 번호 */}
@@ -458,6 +504,21 @@ export const SectionStack = styled.div<{ $compact?: boolean; $hasRail?: boolean 
   }
 `
 
+const ActiveRailLine = styled.span`
+  position: absolute;
+  left: ${NODE_SIZE / 2 - 0.5}px;
+  top: ${NODE_SIZE / 2}px;
+  width: 1.5px;
+  background: ${({ theme }) => ledgerAccent(theme.mode)};
+  border-radius: 1px;
+  pointer-events: none;
+  transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`
+
 const PlainLeadItem = styled.div`
   position: relative;
   display: flex;
@@ -525,6 +586,37 @@ const SectionIndex = styled.span`
   /* 이 번호가 단락의 유일한 표지일 때가 있다 — text.tertiary는 AA 미달(라이트 2.54:1). */
   color: ${metaText};
   user-select: none;
+  transition:
+    border-color 0.22s ease,
+    color 0.22s ease,
+    background-color 0.22s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease;
+
+  ${SectionItem}[data-passed='true'] > & {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
+
+  ${SectionItem}[data-active='true'] > & {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    transform: scale(1.1);
+    box-shadow:
+      0 0 0 3px ${({ theme }) => ledgerBackground(theme.mode)},
+      0 0 0 5px ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+  }
+
+  ${SectionItem}:hover > & {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    color: ${({ theme }) => theme.colors.text.primary};
+    transform: scale(1.06);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `
 
 /** 요약 마디의 노드 — 번호 노드와 같은 중심선 위의 작은 채운 점(번호가 아니라 '들머리'라서) */

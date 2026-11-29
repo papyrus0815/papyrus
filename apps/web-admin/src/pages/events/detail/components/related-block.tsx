@@ -460,22 +460,13 @@ export function RelatedBlock({
     [relations],
   )
   const selfDateText = candidateDateLabel(self)
-  const hasDetailNotesOrWarnings = useMemo(
-    () =>
-      relations.some(
-        (relation) =>
-          Boolean(relation.description?.trim()) ||
-          directionConflicts(relation.relationType, relation.direction, self, startFieldsOf(relation.event)),
-      ),
-    [relations, self],
-  )
-  const [detailListToggled, setDetailListToggled] = useState<boolean | null>(null)
-  const showDetailList = detailListToggled ?? hasDetailNotesOrWarnings
+  const [viewMode, setViewMode] = useState<'board' | 'list'>('board')
 
   const renderCausalPill = (relation: EventRelationItem, dragHint: string) => (
     <CausalFlowPill
       key={relation.id}
       draggable
+      $hot={hotEventId === relation.event.id}
       title={dragHint}
       onMouseEnter={() => {
         prefetchEvent(relation.event.id)
@@ -494,7 +485,7 @@ export function RelatedBlock({
       <CausalFlowPillLink
         to={pathKeys.events.detail(relation.event.id)}
         viewTransition
-        title={`${relation.event.title} (${EVENT_RELATION_LABELS[relation.relationType] ?? relation.relationType})`}
+        title={`${relation.event.title} (${EVENT_RELATION_LABELS[relation.relationType]?.name ?? relation.relationType})`}
       >
         {relation.event.title}
       </CausalFlowPillLink>
@@ -574,7 +565,32 @@ export function RelatedBlock({
         </NetStyles.HelperNote>
       )}
 
-      {!isError && (
+      {!isError && relations.length > 0 && (
+        <ViewSwitchRow>
+          <ViewSwitchPill role="tablist" aria-label="관련 사건 보기 방식">
+            <ViewSwitchBtn
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'board'}
+              $active={viewMode === 'board'}
+              onClick={() => setViewMode('board')}
+            >
+              인과 도미노 구도
+            </ViewSwitchBtn>
+            <ViewSwitchBtn
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'list'}
+              $active={viewMode === 'list'}
+              onClick={() => setViewMode('list')}
+            >
+              상세 · 사유 목록 ({relations.length})
+            </ViewSwitchBtn>
+          </ViewSwitchPill>
+        </ViewSwitchRow>
+      )}
+
+      {!isError && (viewMode === 'board' || relations.length === 0) && (
         <CausalFlowBoard $hasRelations={relations.length > 0} role="region" aria-label="인과 흐름 보드">
           <CausalFlowMainGrid>
             <CausalFlowNode
@@ -732,22 +748,10 @@ export function RelatedBlock({
             </CausalFlowBesideBar>
           )}
 
-          {relations.length > 0 && (
-            <CausalDetailToggleRow>
-              <CausalDetailToggleBtn
-                type="button"
-                aria-expanded={showDetailList}
-                onClick={() => setDetailListToggled(!showDetailList)}
-              >
-                {showDetailList ? <FiChevronUp size={13} aria-hidden /> : <FiChevronDown size={13} aria-hidden />}
-                {showDetailList ? '상세 목록 접기' : `관계 사유 · 상세 목록 펼치기 (${relations.length}건)`}
-              </CausalDetailToggleBtn>
-            </CausalDetailToggleRow>
-          )}
         </CausalFlowBoard>
       )}
 
-      {showDetailList && groups.map((group) => {
+      {viewMode === 'list' && relations.length > 0 && groups.map((group) => {
         const folded = relations.length > LONG_LIST && group.items.length > GROUP_PREVIEW + 1 && !expandedGroups.has(group.key)
         const shownItems = folded ? group.items.slice(0, GROUP_PREVIEW) : group.items
         return (
@@ -918,25 +922,58 @@ export function RelatedBlock({
 
 
 
+const ViewSwitchRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 2px;
+`
+
+const ViewSwitchPill = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)'};
+`
+
+const ViewSwitchBtn = styled.button<{ $active: boolean }>`
+  padding: 4px 11px;
+  border: none;
+  border-radius: 999px;
+  background: ${({ theme, $active }) =>
+    $active ? theme.colors.background.primary : 'transparent'};
+  color: ${({ theme, $active }) =>
+    $active ? theme.colors.text.primary : metaText({ theme })};
+  box-shadow: ${({ theme, $active }) =>
+    $active
+      ? `0 1px 3px rgba(0, 0, 0, ${theme.mode === 'dark' ? 0.35 : 0.08})`
+      : 'none'};
+  font: inherit;
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+`
+
 const CausalFlowBoard = styled.div<{ $hasRelations: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 6px 0 ${({ $hasRelations }) => ($hasRelations ? '20px' : '4px')};
-  margin-bottom: 4px;
-  border-bottom: ${({ $hasRelations, theme }) =>
-    $hasRelations ? `1px solid ${ledgerHairline(theme.mode)}` : 'none'};
+  gap: 14px;
+  padding: 4px 0;
 `
 
 const CausalFlowMainGrid = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(170px, 0.85fr) auto minmax(0, 1fr);
   align-items: stretch;
-  gap: 16px;
+  gap: 14px;
 
   @media (max-width: 760px) {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 12px;
   }
 `
 
@@ -944,20 +981,20 @@ const CausalFlowNode = styled.div<{ $dragOver?: boolean }>`
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 14px;
-  padding: 18px 20px;
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-left: 2.5px solid
-    ${({ $dragOver, theme }) =>
-      $dragOver ? ledgerAccent(theme.mode) : ledgerHairlineStrong(theme.mode)};
-  border-radius: 8px;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 10px;
   background: ${({ $dragOver, theme }) =>
-    $dragOver ? ledgerAccentSubtle(theme.mode) : 'transparent'};
+    $dragOver
+      ? ledgerAccentSubtle(theme.mode)
+      : theme.mode === 'dark'
+        ? 'rgba(255,255,255,0.04)'
+        : 'rgba(15,23,42,0.035)'};
   outline: ${({ $dragOver, theme }) =>
     $dragOver ? `1.5px dashed ${ledgerAccent(theme.mode)}` : 'none'};
   outline-offset: 2px;
   min-width: 0;
-  transition: border-color 0.14s ease, background 0.14s ease;
+  transition: background 0.16s ease;
 `
 
 const CausalFlowHead = styled.div`
@@ -1020,22 +1057,40 @@ const CausalFlowPillList = styled.div`
   gap: 4px;
 `
 
-const CausalFlowPill = styled.span`
+const CausalFlowPill = styled.span<{ $hot?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
   max-width: 100%;
   padding: 2px 6px 2px 8px;
   border-radius: 999px;
+  border: 1px solid
+    ${({ theme, $hot }) => ($hot ? ledgerAccent(theme.mode) : 'transparent')};
   font-size: 12px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.primary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
+  color: ${({ theme, $hot }) =>
+    $hot ? ledgerAccent(theme.mode) : theme.colors.text.primary};
+  background: ${({ theme, $hot }) =>
+    $hot
+      ? ledgerAccentSubtle(theme.mode)
+      : theme.mode === 'dark'
+        ? 'rgba(255,255,255,0.08)'
+        : 'rgba(15,23,42,0.06)'};
+  transform: ${({ $hot }) => ($hot ? 'translateY(-1px)' : 'none')};
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: grab;
 
   &:active {
     cursor: grabbing;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    transform: none;
   }
 `
 
@@ -1069,30 +1124,6 @@ const CausalFlowPillEdit = styled.button`
 
   &:hover {
     color: ${({ theme }) => ledgerAccent(theme.mode)};
-  }
-`
-
-const CausalDetailToggleRow = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 2px;
-`
-
-const CausalDetailToggleBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 4px;
-  border: none;
-  background: transparent;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${metaText};
-  cursor: pointer;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 

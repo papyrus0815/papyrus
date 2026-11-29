@@ -6,12 +6,10 @@ import {
   type RefObject,
 } from 'react'
 
-import { FiChevronDown, FiChevronLeft, FiChevronRight, FiPlus, FiX } from 'react-icons/fi'
+import { FiChevronDown, FiPlus, FiX } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 
-import { eventKeys } from '@/shared/api/event-query-keys'
-import { type UpdateEventDto, getEventsByParentId } from '@/shared/api/events'
+import { type UpdateEventDto } from '@/shared/api/events'
 import { formatYearLabel } from '@/shared/lib/iso-date'
 import { pathKeys } from '@/shared/router'
 import { InlineText } from '@/shared/ui/inline-edit'
@@ -20,7 +18,7 @@ import { SelectModal } from '@/shared/ui/select-modal/select-modal'
 
 import { type EventDetail, usePrefetchEventDetail } from '../use-event-detail'
 import { HeaderControlBtn } from './actors/actors.styles'
-import { REASON_MAX, compareEventStart } from './detail-network.lib'
+import { REASON_MAX } from './detail-network.lib'
 import { assignPhases, phaseRangeLabel, phaseReach, phaseReachLabel } from './event-phase.lib'
 import { type PickerEvent, signedEndYear, signedStartYear, yearsOutsideParent } from './related-picker.lib'
 import * as NetStyles from './detail-network.styles'
@@ -90,32 +88,6 @@ export function ParentBlock({
       parentLinkReasons: [{ parentEventId: parentId, reason: next }],
     } as UpdateEventDto)
   }
-
-  /* 형제(같은 상위) 사건 — 하위 사건 상세에서 부모 왕복 없이 이전/다음으로 이동.
-   * 상위가 있을 때만 조회. 부모의 하위 목록(미삭제)을 시간순 정렬해 현재 위치의 앞뒤를 잡는다. */
-  const { data: siblings = [] } = useQuery({
-    queryKey: eventKeys.siblings(event.parentEventId),
-    queryFn: () => getEventsByParentId(event.parentEventId as string),
-    enabled: Boolean(event.parentEventId),
-    staleTime: 60_000,
-  })
-  const sortedSiblings = useMemo(
-    () =>
-      siblings
-        .slice()
-        .sort((first, second) =>
-          compareEventStart(first.startDate, second.startDate),
-        ),
-    [siblings],
-  )
-  const siblingIndex = sortedSiblings.findIndex(
-    (sibling) => sibling.id === event.id,
-  )
-  const prevSibling = siblingIndex > 0 ? sortedSiblings[siblingIndex - 1] : null
-  const nextSibling =
-    siblingIndex >= 0 && siblingIndex < sortedSiblings.length - 1
-      ? sortedSiblings[siblingIndex + 1]
-      : null
 
   /*
    * 국면 — 상위 사건을 시간으로 나눈 장 중 이 사건이 든 곳. 손으로 넣은 게 없으면 시작일로 자동.
@@ -477,40 +449,8 @@ export function ParentBlock({
             </NetStyles.ReasonLine>
           )
         })()}
-      {/* 이전/다음 — 한 줄 두 칸(예전 카드 2장은 휴대폰에서 세로로 쌓여 130px) */}
-      {parentEvent && (prevSibling || nextSibling) && (
-        <NetStyles.SiblingStrip aria-label="같은 상위의 이전·다음 사건">
-          {prevSibling ? (
-            <NetStyles.SiblingStripLink
-              to={pathKeys.events.detail(prevSibling.id)}
-              viewTransition
-              onMouseEnter={() => prefetchEvent(prevSibling.id)}
-              onFocus={() => prefetchEvent(prevSibling.id)}
-              aria-label={`이전 형제 사건: ${prevSibling.title}`}
-              title={prevSibling.title}
-            >
-              <FiChevronLeft aria-hidden />
-              <span>{prevSibling.title}</span>
-            </NetStyles.SiblingStripLink>
-          ) : (
-            <span aria-hidden />
-          )}
-          {nextSibling && (
-            <NetStyles.SiblingStripLink
-              to={pathKeys.events.detail(nextSibling.id)}
-              viewTransition
-              onMouseEnter={() => prefetchEvent(nextSibling.id)}
-              onFocus={() => prefetchEvent(nextSibling.id)}
-              aria-label={`다음 형제 사건: ${nextSibling.title}`}
-              title={nextSibling.title}
-              $alignEnd
-            >
-              <span>{nextSibling.title}</span>
-              <FiChevronRight aria-hidden />
-            </NetStyles.SiblingStripLink>
-          )}
-        </NetStyles.SiblingStrip>
-      )}
+      {/* 이전/다음 형제 사건 이동은 히어로 상단의 연대기 타임라인 스텝퍼(ParentFlowStrip)가 전담하므로
+          연관 탭에서 같은 링크 줄을 다시 그리지 않는다(중복 제거) */}
     </NetStyles.MembershipBar>
   )
 }

@@ -37,7 +37,7 @@ import {
   participantKey,
   toParticipants,
 } from '@/entities/event/model'
-import { ledgerAccent, ledgerHairline, ledgerHairlineStrong } from '@/entities/event/ui/ledger-tokens'
+import { ledgerAccent, ledgerSubtleFill, RADIUS } from '@/entities/event/ui/ledger-tokens'
 import { EventPanelLoading } from '@/entities/event/ui/panel-loading'
 import { CommentSection } from '@/entities/comment'
 import { useDocumentTitle } from '@/shared/hooks/use-document-title.hook'
@@ -73,12 +73,19 @@ import { DetailTerritory } from './components/detail-territory'
 import { DetailWarDeclaration } from './components/detail-war-declaration'
 import { FillInStrip } from './components/fill-in-strip'
 import { InlineEditProvider } from './components/inline'
+import { KeyboardShortcutsModal } from './components/keyboard-shortcuts-modal'
 import { ModuleAdd } from './components/module-add'
 import { ModuleCabinets } from './components/module-cabinets'
 import { ModuleMetrics } from './components/module-metrics'
 import { ModuleMilitaryDetails } from './components/module-military-details'
 import { ModuleSides } from './components/module-sides'
+import { OverviewCausalRail } from './components/overview-causal-rail'
 import { PersonDetailModal } from './components/person-detail-modal'
+import { ProseEntityHoverPeek } from './components/prose-entity-peek'
+import {
+  estimateReadingMinutes,
+  ProseSelectionQuote,
+} from './components/prose-selection-quote'
 import { ReadingProgress } from './components/reading-progress'
 import { SaveStatus } from './components/save-status'
 import { scrollToAnchor } from './components/scroll-to-anchor'
@@ -342,7 +349,7 @@ function EventDetailContent({
         queryClient.getQueryData<EventDetail>(detailKey)?.relatedPersons ??
         event.relatedPersons ??
         []
-      if (existing.some((p) => p.personId === person.id)) return
+      if (existing.some((personItem) => personItem.personId === person.id)) return
 
       queryClient.setQueryData<EventDetail>(detailKey, (prev) =>
         prev
@@ -393,7 +400,8 @@ function EventDetailContent({
    *  - 마지막 이미지·키워드를 지운 순간 섹션이 눈앞에서 사라지는 것
    * 다른 사건으로 가면 ErrorBoundary key 리셋으로 리마운트되어 함께 비워진다.
    */
-  const relatedCount = useEventRelations(event.id).data?.length ?? 0
+  const relationsData = useEventRelations(event.id).data
+  const relatedCount = relationsData?.length ?? 0
   const filled = useMemo(
     () => filledSections(event, relatedCount),
     [event, relatedCount],
@@ -410,9 +418,11 @@ function EventDetailContent({
   const [linksWorkspaceOpen, setLinksWorkspaceOpen] = useState(false)
   const [treatyOpenLinkSeq, setTreatyOpenLinkSeq] = useState(0)
   const [contextLinkOpenSeq, setContextLinkOpenSeq] = useState(0)
-  /** 장부 '+ 부제 · 이칭'으로 연 히어로 부제 입력 */
+  const [openOriginalDateSeq, setOpenOriginalDateSeq] = useState(0)
+  const [openSeriesSeq, setOpenSeriesSeq] = useState(0)
+  /** 히어로 ⋯ 메뉴 '+ 부제 · 이칭'으로 연 히어로 부제 입력 */
   const [subtitleOpen, setSubtitleOpen] = useState(false)
-  /** 장부 '+ 원어 사건명'으로 연 히어로 입력 */
+  /** 히어로 ⋯ 메뉴 '+ 원어 사건명'으로 연 히어로 입력 */
   const [originalTitleOpen, setOriginalTitleOpen] = useState(false)
   /** 휴지통 사건 — 읽기만 한다. 쓰기 안내·댓글은 세우지 않는다(댓글 API는 지운 사건에 404) */
   const trashedView = Boolean(event.deletedAt)
@@ -538,6 +548,8 @@ function EventDetailContent({
   const [splitOpen, setSplitOpen] = useState(false)
   /** 사건 종류 안내(머리의 '단일 사건 ?'·'최상위 사건 ?') */
   const [kindGuideOpen, setKindGuideOpen] = useState(false)
+  /** 키보드 단축키 안내 모달('?' 단축키) */
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const navigateTab = useNavigate()
   /**
    * 탭 바꾸기 — `setSearchParams`는 #해시를 버린다. 그래서 '#background'로 들어와도 탭을 맞추는 순간 주소에서
@@ -562,6 +574,44 @@ function EventDetailContent({
     (sectionId: string) => tabOfSection(sectionId, promoteTreaties),
     [promoteTreaties],
   )
+
+  /* 키보드 빠른 조작 — 숫자 1~6으로 탭 즉시 전환, '?'로 단축키 안내 토글 */
+  useEffect(() => {
+    const onGlobalKeyDown = (keyEvent: globalThis.KeyboardEvent) => {
+      if (keyEvent.defaultPrevented || keyEvent.metaKey || keyEvent.ctrlKey || keyEvent.altKey) {
+        return
+      }
+      const target = keyEvent.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      if (keyEvent.key === '?') {
+        const hasOtherDialog =
+          !shortcutsOpen && document.querySelector('[role="dialog"][aria-modal="true"]') !== null
+        if (hasOtherDialog) return
+        keyEvent.preventDefault()
+        setShortcutsOpen((prev) => !prev)
+        return
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      const digit = Number(keyEvent.key)
+      if (Number.isInteger(digit) && digit >= 1 && digit <= visibleTabs.length) {
+        const nextTab = visibleTabs[digit - 1]
+        if (nextTab) {
+          keyEvent.preventDefault()
+          setActiveTab(nextTab.id)
+        }
+      }
+    }
+    window.addEventListener('keydown', onGlobalKeyDown)
+    return () => window.removeEventListener('keydown', onGlobalKeyDown)
+  }, [shortcutsOpen, visibleTabs, setActiveTab])
 
   /* 탭 옆 건수 — 열어 보기 전에 어디에 기록이 있는지 */
   const countOf = (list?: unknown[] | null) => list?.length ?? 0
@@ -626,6 +676,29 @@ function EventDetailContent({
   const isMediaTabEmpty = countOf(event.eventImages) === 0
   const tabsAnchorRef = useRef<HTMLDivElement>(null)
   const tabsRef = useRef<HTMLDivElement>(null)
+  const [tabGlider, setTabGlider] = useState<{ left: number; width: number } | null>(null)
+  const [tabsStuck, setTabsStuck] = useState(false)
+
+  /* 활성 탭 밑줄이 탭 사이를 미끄러지듯 이동하도록 선택된 탭의 좌표를 잰다. */
+  useEffect(() => {
+    const bar = tabsRef.current
+    if (!bar) return undefined
+    const measureGlider = () => {
+      const selectedEl = bar.querySelector<HTMLElement>(`#event-tab-${activeTab}`)
+      if (!selectedEl || selectedEl.offsetWidth === 0) {
+        setTabGlider(null)
+        return
+      }
+      setTabGlider({
+        left: selectedEl.offsetLeft + 10,
+        width: Math.max(16, selectedEl.offsetWidth - 20),
+      })
+    }
+    measureGlider()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureGlider)
+    observer?.observe(bar)
+    return () => observer?.disconnect()
+  }, [activeTab, visibleTabs, event.id])
   /**
    * 탭 바 높이를 CSS 변수(--event-tabs-height)로 — 탭 안에서 그 아래에 붙는 것(조망 섹션 목차)이
    * 탭 바 밑으로 숨지 않게. 탭 바는 sticky라 그 높이만큼 아래가 '화면 위쪽'이다.
@@ -1050,9 +1123,51 @@ function EventDetailContent({
 
   /* Page = 내부 스크롤 컨테이너 — 읽기 진행률 바가 이 ref로 scrollTop을 읽는다. */
   const scrollRef = useRef<HTMLDivElement>(null)
-  const accentColor = eventDomainDef(event.domain).color
+  const overviewMainRef = useRef<HTMLElement>(null)
+  const readingMeta = useMemo(() => estimateReadingMinutes(event), [event])
+  const domainDef = eventDomainDef(event.domain)
+  const accentColor = domainDef.color
 
   const activeTabOutline = sections.filter((item) => tabOf(item.id) === activeTab)
+  const [stickySectionLabel, setStickySectionLabel] = useState<string | null>(null)
+
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return undefined
+    let raf = 0
+    const checkScrollContext = () => {
+      raf = 0
+      const bar = tabsRef.current
+      if (!bar) return
+      const scrollerTop = scroller.getBoundingClientRect().top
+      const barTop = bar.getBoundingClientRect().top
+      const stuck = scroller.scrollTop > 160 && barTop - scrollerTop <= 48
+      setTabsStuck(stuck)
+      if (!stuck || activeTabOutline.length === 0) {
+        setStickySectionLabel(null)
+        return
+      }
+      let currentLabel: string | null = null
+      for (const item of activeTabOutline) {
+        const el = document.getElementById(item.id)
+        if (!el || el.closest('[hidden]')) continue
+        if (el.getBoundingClientRect().top <= 140) {
+          currentLabel = item.label
+        }
+      }
+      setStickySectionLabel(currentLabel)
+    }
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(checkScrollContext)
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    checkScrollContext()
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      if (raf) window.cancelAnimationFrame(raf)
+    }
+  }, [event.id, activeTabOutline])
+
   const showRail =
     activeTab === 'overview'
       ? activeTabOutline.length >= 3 || activeTabOutline.some((item) => Boolean(item.children?.length))
@@ -1124,6 +1239,11 @@ function EventDetailContent({
   const trashDaysLeft = event.deletedAt
     ? Math.max(0, TRASH_RETENTION_DAYS - Math.floor((Date.now() - new Date(event.deletedAt).getTime()) / 86_400_000))
     : null
+  const kindLabel =
+    event.kind === 'COLLECTION' ? (event.parentEvent ? '묶음 사건' : '최상위 사건') : '단일 사건'
+  const hasOriginalDate = Boolean(
+    event.startCalendar || event.startDateOriginal || event.endCalendar || event.endDateOriginal,
+  )
 
   return (
     <InlineEditProvider imageCategory="events">
@@ -1168,10 +1288,17 @@ function EventDetailContent({
                     onDelete={() => setDeleteOpen(true)}
                     parentTitle={event.parentEvent?.title ?? null}
                     onDetachFromParent={() => void detachFromParent()}
+                    kindLabel={kindLabel}
+                    onOpenKindGuide={() => setKindGuideOpen(true)}
+                    onOpenShortcuts={() => setShortcutsOpen(true)}
                     onAddSubtitle={!event.subtitle?.trim() ? () => setSubtitleOpen(true) : undefined}
                     onAddOriginalTitle={
                       !event.originalTitle?.trim() ? () => setOriginalTitleOpen(true) : undefined
                     }
+                    onAddOriginalDate={
+                      !hasOriginalDate ? () => setOpenOriginalDateSeq((seq) => seq + 1) : undefined
+                    }
+                    onAddSeries={!event.seriesId ? () => setOpenSeriesSeq((seq) => seq + 1) : undefined}
                     onAddPrimaryImage={
                       (event.eventImages?.length ?? 0) === 0 ? () => revealSection('appendix') : undefined
                     }
@@ -1184,12 +1311,31 @@ function EventDetailContent({
               onOriginalTitleClose={() => setOriginalTitleOpen(false)}
             />
 
-            <S.TabsArea>
+            <S.TabsArea data-stuck={tabsStuck ? 'true' : undefined}>
               <div ref={tabsAnchorRef} />
+              <S.StickyEventRibbon $visible={tabsStuck} aria-hidden={!tabsStuck}>
+                <S.StickyEventRibbonInner>
+                  <S.StickyRibbonTitleBtn
+                    type="button"
+                    tabIndex={tabsStuck ? 0 : -1}
+                    onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                    title="클릭하여 사건 맨 위로 이동"
+                  >
+                    <domainDef.Icon size={12} aria-hidden />
+                    <strong>{event.title}</strong>
+                    {stickySectionLabel && (
+                      <S.StickyRibbonCrumb key={stickySectionLabel}>
+                        {stickySectionLabel}
+                      </S.StickyRibbonCrumb>
+                    )}
+                  </S.StickyRibbonTitleBtn>
+                </S.StickyEventRibbonInner>
+              </S.StickyEventRibbon>
               <S.TabBar
                 ref={tabsRef}
                 role="tablist"
                 aria-label="사건 정보 보기"
+                data-has-glider={tabGlider ? 'true' : undefined}
                 onKeyDown={handleTabKeyDown}
               >
                 {visibleTabs.map((tab) => {
@@ -1212,20 +1358,33 @@ function EventDetailContent({
                       onClick={() => setActiveTab(tab.id)}
                     >
                       {tab.label}
-                      {count > 0 && <S.TabCount>{count}</S.TabCount>}
+                      {count > 0 && <S.TabCount $active={selected}>{count}</S.TabCount>}
                     </S.Tab>
                   )
                 })}
+                {tabGlider && (
+                  <S.TabGlider
+                    aria-hidden
+                    $color={domainDef.color}
+                    $colorDark={domainDef.dark}
+                    style={{
+                      transform: `translateX(${tabGlider.left}px)`,
+                      width: `${tabGlider.width}px`,
+                    }}
+                  />
+                )}
               </S.TabBar>
             </S.TabsArea>
 
             {/* 문서 열이 DOM에서 먼저 온다 — 읽기·스크린리더 순서는 '글 → 장부'.
                 좁은 폭에서 장부가 위로 올라가는 것은 시각 순서만 바꾸는 order다. */}
             <S.Main
+              ref={overviewMainRef}
               role="tabpanel"
               id={`event-panel-${activeTab}`}
               aria-labelledby={`event-tab-${activeTab}`}
             >
+              <S.TabStage key={activeTab}>
               {activeTab === 'overview' && (
                 <>
                   {isOverviewTabEmpty ? (
@@ -1287,6 +1446,11 @@ function EventDetailContent({
                       />
                       {/* 회담/조약 사건은 조약이 그 사건의 결과물이라 개요에 둔다 */}
                       {promoteTreaties && treatiesSection}
+                      <OverviewCausalRail
+                        currentTitle={event.title}
+                        relations={relationsData}
+                        onOpenAllRelations={() => jumpToSection('network')}
+                      />
                     </>
                   )}
                 </>
@@ -1547,6 +1711,7 @@ function EventDetailContent({
                   )}
                 </CommentsSection>
               )}
+              </S.TabStage>
             </S.Main>
 
             <S.Aside>
@@ -1557,20 +1722,28 @@ function EventDetailContent({
                 onCountryClick={onCountryClick}
                 onPersonClick={onPersonClick}
                 onJump={jumpToSection}
-                onAddSubtitle={trashedView ? undefined : () => setSubtitleOpen(true)}
-                onAddOriginalTitle={trashedView ? undefined : () => setOriginalTitleOpen(true)}
-                onAddPrimaryImage={
-                  trashedView || (event.eventImages?.length ?? 0) > 0
-                    ? undefined
-                    : () => revealSection('appendix')
-                }
+                canEditLocation={!trashedView}
+                openOriginalDateSeq={openOriginalDateSeq}
+                openSeriesSeq={openSeriesSeq}
               />
               {/* 목차 — 개요뿐 아니라 섹션이 2개 이상 이어지는 참여·수치·연관 탭에서도 현재 탭의 섹션 길을 안내한다 */}
-              {showRail && <DetailRail sections={activeTabOutline} />}
+              {showRail && (
+                <DetailRail
+                  sections={activeTabOutline}
+                  readingMinutes={activeTab === 'overview' ? (readingMeta?.minutes ?? null) : null}
+                />
+              )}
             </S.Aside>
           </S.Body>
         </S.PageInner>
       </S.Page>
+
+      {activeTab === 'overview' && (
+        <>
+          <ProseSelectionQuote containerRef={overviewMainRef} event={event} />
+          <ProseEntityHoverPeek containerRef={overviewMainRef} event={event} />
+        </>
+      )}
 
       {deleteOpen && (
         <EventDeleteDialog
@@ -1604,21 +1777,29 @@ function EventDetailContent({
         onOpen={onCountryClick}
         onClose={onCountryModalClose}
       />
+      <KeyboardShortcutsModal
+        isOpen={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+        tabLabels={visibleTabs.map((tabItem) => tabItem.label)}
+        hasSiblings={Boolean(event.parentEventId)}
+        hasSeries={Boolean(event.seriesContext)}
+      />
     </InlineEditProvider>
   )
 }
 
 const CommentsSection = styled(S.Section)`
-  padding-top: 32px;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding-top: 24px;
 `
 
 const ActorLinkExtrasSection = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding-top: 40px;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  gap: 16px;
+  margin-top: 12px;
+  padding: 20px 22px;
+  border-radius: ${RADIUS.MD};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
 
   &:has(> div:empty) {
     display: none;
@@ -1631,14 +1812,14 @@ const ActorLinkExtrasHeader = styled.div`
   gap: 5px;
 
   span {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: -0.01em;
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
   small {
-    font-size: 13px;
+    font-size: 12.5px;
     line-height: 1.55;
     color: ${({ theme }) => theme.colors.text.secondary};
   }
@@ -1648,7 +1829,7 @@ const ActorLinkExtrasHeader = styled.div`
 const ActorLinkExtras = styled.div`
   display: flex;
   flex-direction: column;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  gap: 8px;
 
   &:empty {
     display: none;
@@ -1658,7 +1839,7 @@ const ActorLinkExtras = styled.div`
     &:has(> :nth-child(2)) {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 0 40px;
+      gap: 12px 36px;
       align-items: stretch;
     }
   }
@@ -1667,10 +1848,9 @@ const ActorLinkExtras = styled.div`
 const OutcomeChapterSection = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 48px;
-  margin-top: 8px;
-  padding-top: 44px;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  gap: 44px;
+  margin-top: 16px;
+  padding-top: 24px;
 `
 
 const OutcomeChapterHeader = styled.div`
