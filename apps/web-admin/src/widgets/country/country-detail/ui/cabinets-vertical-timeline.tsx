@@ -173,17 +173,41 @@ export function CabinetsVerticalTimeline({
    * 같은 사람이 잇달아 맡은 행(요시다 3·4·5차)은 한 묶음 — 첫 행만 사진·이름, 다음 행들은 축 위 작은 마디와
    * '내각 이름 + 연임'만. 표지나 눈금이 끼면 묶음을 끊는다 — 그 아래 사진 없는 행은 누구 행인지 안 보인다.
    */
+  /*
+   * 체제는 바뀔 때만, 그것도 행 사이 표지로 — 예전엔 내각 이름 뒤에 붙어 '1차 야마가타 내각 · 대일본제국 헌법
+   * 체제 (메이지 헌법 체제)'가 두 줄로 넘쳤고, 체제가 바뀐 시점이 사람 정보에 묻혀 시간축에서 안 보였다.
+   */
+  const regimeChangeLabels = rows.map((row, rowIndex) => {
+    if (!row.regimeLabel) return null
+    for (let prevIndex = rowIndex - 1; prevIndex >= 0; prevIndex -= 1) {
+      const prevRegime = rows[prevIndex].regimeLabel
+      if (prevRegime) return prevRegime === row.regimeLabel ? null : row.regimeLabel
+    }
+    return row.regimeLabel
+  })
+
+  /* 같은 사람이 몇 번째로 내각을 맡았는지(시간순) — 이토 히로부미가 네 번 나와도 처음 보는 이름처럼 읽혔다 */
+  const tenureOrdinalById = new Map<string, number>()
+  const tenureTotalByPerson = new Map<string, number>()
+  ;[...rows]
+    .filter((row) => row.personId)
+    .sort((left, right) => (left.startYearFrac ?? 0) - (right.startYearFrac ?? 0))
+    .forEach((row) => {
+      const personId = row.personId as string
+      const ordinal = (tenureTotalByPerson.get(personId) ?? 0) + 1
+      tenureTotalByPerson.set(personId, ordinal)
+      tenureOrdinalById.set(row.id, ordinal)
+    })
+
   const continuesPrevious = (rowIndex: number): boolean => {
     if (rowIndex <= 0 || rowIndex >= rows.length) return false
     const row = rows[rowIndex]
     const prevRow = rows[rowIndex - 1]
     if (!row.personId || row.personId !== prevRow.personId) return false
-    if ((row.markers?.length ?? 0) > 0) return false
+    if ((row.markers?.length ?? 0) > 0 || regimeChangeLabels[rowIndex]) return false
     return intervals[rowIndex].ticks.length === 0 && intervals[rowIndex].spacerPx === 0
   }
 
-  /* 체제 이름은 바뀔 때만 — 19행 모두에 '대일본제국 헌법 체제 (메이지 헌법 체제)'가 붙어 두 줄로 넘쳤다 */
-  let prevRegime: string | null = null
   return (
     <TimelineList aria-label="역대 행정부 연표">
       {rows.map((row, rowIndex) => {
@@ -195,11 +219,12 @@ export function CabinetsVerticalTimeline({
         const isContinuation = continuesPrevious(rowIndex)
         const barPct =
           row.durationDays != null ? Math.max(2, Math.round((row.durationDays / maxDays) * 100)) : 0
-        const regimeLabel = row.regimeLabel && row.regimeLabel !== prevRegime ? row.regimeLabel : null
-        if (row.regimeLabel) prevRegime = row.regimeLabel
+        const regimeChange = regimeChangeLabels[rowIndex]
+        const tenureOrdinal = tenureOrdinalById.get(row.id) ?? 0
+        /* 처음 맡은 행엔 붙이지 않는다 — '1번째'는 정보가 없고 다시 나온 이름에서만 쓸모가 있다 */
+        const repeatsPerson = !isContinuation && tenureOrdinal >= 2
         const subParts = [
           isContinuation ? null : row.cabinetName,
-          regimeLabel,
           row.territoryLabel && row.territoryLabel !== row.regimeLabel ? row.territoryLabel : null,
         ].filter(Boolean)
         return (
@@ -248,6 +273,18 @@ export function CabinetsVerticalTimeline({
                 )}
               </MarkerRow>
             ))}
+            {regimeChange ? (
+              <MarkerRow $kind="regime">
+                <span aria-hidden />
+                <Spine aria-hidden $from="top" $to="bottom">
+                  <span className="regime-node" />
+                </Spine>
+                <span className="marker-text">
+                  <span className="detail">체제</span>
+                  <strong>{regimeChange}</strong>
+                </span>
+              </MarkerRow>
+            ) : null}
             <TimelineRow>
               <YearCol>
                 <span className="year">{row.startYearLabel ?? '—'}</span>
@@ -255,7 +292,11 @@ export function CabinetsVerticalTimeline({
               </YearCol>
               <Spine
                 aria-hidden
-                $from={isFirst && markers.length === 0 && interval.ticks.length === 0 ? 'node' : 'top'}
+                $from={
+                  isFirst && markers.length === 0 && !regimeChange && interval.ticks.length === 0
+                    ? 'node'
+                    : 'top'
+                }
                 $to={isLast ? 'node' : 'bottom'}
               >
                 {isContinuation ? (
@@ -286,6 +327,11 @@ export function CabinetsVerticalTimeline({
                     ) : (
                       <NameLine>
                         <strong>{row.personName}</strong>
+                        {repeatsPerson ? (
+                          <span className="nth" title={`이 사람의 ${tenureOrdinal}번째 행정부`}>
+                            {tenureOrdinal}번째
+                          </span>
+                        ) : null}
                         {hidePosTitle ? null : <span className="pos">{row.posTitle}</span>}
                       </NameLine>
                     )}
@@ -368,16 +414,17 @@ export function CabinetsVerticalTimeline({
 /* ───────────────────────── 조판 ───────────────────────── */
 
 const YEAR_COL_PX = 60
-/** 축 칸 — 사진(44px)이 축 위 마디로 선다 */
-const SPINE_COL_PX = 52
-const AVATAR_PX = 44
+/** 축 칸 — 사진(64px)이 축 위 마디로 선다. 사진이 이 연표의 주인공이라 이름보다 먼저 눈에 걸리게 크게 */
+const SPINE_COL_PX = 80
+const AVATAR_PX = 64
+const AVATAR_NARROW_PX = 48
 /** 마디(사진 가운데) 세로 위치 */
-const NODE_TOP_PX = 30
+const NODE_TOP_PX = 42
 const COLUMN_GAP_PX = 14
 /** 이 폭(목록 칸)부터 본문을 가로 세 칸으로 펼친다 */
 const WIDE_PX = 830
 const ROW_GRID = `${YEAR_COL_PX}px ${SPINE_COL_PX}px minmax(0, 1fr)`
-const ROW_GRID_NARROW = '46px 44px minmax(0, 1fr)'
+const ROW_GRID_NARROW = `46px ${AVATAR_NARROW_PX + 12}px minmax(0, 1fr)`
 
 const TimelineList = styled.ol`
   container-type: inline-size;
@@ -458,27 +505,38 @@ const SpineAvatar = styled.span<{ $ring: string | null; $current: boolean }>`
   border-radius: 50%;
   overflow: hidden;
   transform: translate(-50%, -50%);
+  /* 소속 색 테 · 바탕색 틈(축선 끊기) · 아래로 옅은 그림자 한 겹 — 사진이 지면에서 한 단 떠 보이게 */
   box-shadow:
-    0 0 0 2px
+    0 0 0 2.5px
       ${({ theme, $ring, $current }) =>
         $current ? ledgerAccent(theme.mode) : ($ring ?? ledgerHairlineStrong(theme.mode))},
-    0 0 0 5px ${({ theme }) => theme.colors.background.primary};
+    0 0 0 6px ${({ theme }) => theme.colors.background.primary},
+    0 10px 22px -10px
+      ${({ theme }) => (theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.45)')};
   background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#eef0f4')};
   color: ${({ theme }) => theme.colors.text.secondary};
+  transition: transform 0.18s ease;
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    /* 옛 초상은 얼굴이 위쪽 — 가운데로 자르면 이마·훈장만 남았다 */
+    object-position: 50% 22%;
   }
   .initial {
-    font-size: 15px;
+    font-size: 22px;
     font-weight: 800;
+    letter-spacing: -0.02em;
   }
 
   @container (max-width: 560px) {
-    width: 36px;
-    height: 36px;
+    width: ${AVATAR_NARROW_PX}px;
+    height: ${AVATAR_NARROW_PX}px;
+
+    .initial {
+      font-size: 17px;
+    }
   }
 `
 
@@ -511,8 +569,8 @@ const TickRow = styled.li<{ $major: boolean; $void: boolean }>`
   }
 `
 
-/** 행 사이 표지 — 정치체 전환(굵게) · 군주 교체(옅게) · 기록 공백(점선 축 + 옅은 띠) */
-const MarkerRow = styled.li<{ $kind: CabinetListMarker['kind'] }>`
+/** 행 사이 표지 — 정치체 전환(굵게) · 체제 전환(축 위 마름모) · 군주 교체(옅게) · 기록 공백(점선 축 + 옅은 띠) */
+const MarkerRow = styled.li<{ $kind: CabinetListMarker['kind'] | 'regime' }>`
   ${rowGrid}
   min-height: ${({ $kind }) => ($kind === 'gap' ? 44 : 32)}px;
 
@@ -557,6 +615,18 @@ const MarkerRow = styled.li<{ $kind: CabinetListMarker['kind'] }>`
   .marker-text strong {
     font-weight: ${({ $kind }) => ($kind === 'reign' ? 600 : 700)};
   }
+  /* 체제 전환 — 축 위 작은 마름모. 사람 마디(원)와 모양으로 갈라 '시대가 바뀐 자리'로 읽힌다 */
+  .regime-node {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    border: 2px solid ${({ theme }) => theme.colors.text.secondary};
+    background: ${({ theme }) => theme.colors.background.primary};
+  }
   .marker-text svg {
     align-self: center;
     color: ${({ theme }) => ledgerAccent(theme.mode)};
@@ -571,6 +641,16 @@ const MarkerRow = styled.li<{ $kind: CabinetListMarker['kind'] }>`
 
 const TimelineRow = styled.li`
   ${rowGrid}
+
+  /* 행에 올리면 사진이 살짝 다가온다 */
+  &:hover ${SpineAvatar}, &:focus-within ${SpineAvatar} {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover ${SpineAvatar}, &:focus-within ${SpineAvatar} {
+      transform: translate(-50%, -50%);
+    }
+  }
 `
 
 const YearCol = styled.div`
@@ -580,12 +660,13 @@ const YearCol = styled.div`
   padding-top: ${NODE_TOP_PX - 12}px;
   ${DIGIT_DISPLAY}
 
+  /* 연도는 축의 눈금 글자 — 이름(17/750)과 굵기를 다투지 않게 한 단 가볍고 한 톤 낮게 */
   .year {
     font-size: 19px;
-    font-weight: 800;
+    font-weight: 650;
     line-height: 1.1;
     letter-spacing: -0.02em;
-    color: ${({ theme }) => theme.colors.text.primary};
+    color: ${({ theme }) => theme.colors.text.secondary};
   }
   .term {
     margin-top: 3px;
@@ -605,7 +686,8 @@ const YearCol = styled.div`
 const Body = styled.div`
   position: relative;
   min-width: 0;
-  padding-bottom: 14px;
+  /* 사진(64px)이 행 높이를 잡으므로 행 사이는 좁게 — 넓으면 사진끼리 떨어져 축이 끊겨 보였다 */
+  padding-bottom: 8px;
 `
 
 /*
@@ -675,13 +757,19 @@ const NameLine = styled.span<{ $continuation?: boolean }>`
   gap: 2px 8px;
 
   strong {
-    font-size: ${({ $continuation }) => ($continuation ? 14 : 15.5)}px;
+    font-size: ${({ $continuation }) => ($continuation ? 14.5 : 17)}px;
     font-weight: ${({ $continuation }) => ($continuation ? 650 : 750)};
     line-height: 1.35;
     letter-spacing: -0.01em;
     color: ${({ theme, $continuation }) =>
       $continuation ? theme.colors.text.secondary : theme.colors.text.primary};
     word-break: keep-all;
+  }
+  .nth {
+    font-size: 12px;
+    font-weight: 600;
+    ${DIGIT_DISPLAY}
+    color: ${({ theme }) => theme.colors.text.tertiary};
   }
   .pos {
     font-size: 12.5px;
@@ -701,7 +789,7 @@ const NameLine = styled.span<{ $continuation?: boolean }>`
 `
 
 const SubLine = styled.span`
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
   color: ${({ theme }) => theme.colors.text.secondary};
   word-break: keep-all;
@@ -794,7 +882,7 @@ const FactsStack = styled.span`
     align-items: baseline;
     flex-wrap: wrap;
     gap: 0 5px;
-    font-weight: 600;
+    font-weight: 500;
     color: ${({ theme }) => theme.colors.text.secondary};
     word-break: keep-all;
   }
