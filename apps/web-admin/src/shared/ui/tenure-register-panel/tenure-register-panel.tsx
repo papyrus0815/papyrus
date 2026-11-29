@@ -82,6 +82,7 @@ import {
   useModalSubmitShortcut,
 } from '@/shared/ui/register-modal-shell/register-modal-chrome'
 import { notify } from '@/shared/ui/toast'
+import { getApiErrorMessage } from '@/shared/lib/get-api-error-message'
 import { InlineDateField } from '@/shared/ui/person-register-modal/sections/inline-date-field'
 import { DatePickerModal } from '@/shared/ui/date-picker/date-picker-modal'
 import {
@@ -3667,9 +3668,12 @@ export function TenureRegisterPanel({
       onClose()
       pendingSuccessRef.current = false
       onSuccess?.()
-    } catch (err: any) {
+    } catch (err: unknown) {
       continueAfterSaveRef.current = false
-      notify.error(err?.message || '저장에 실패했습니다.')
+      // 서버 사유(예: 409 '제18대는 이미 니콜라이 2세의 기록') — axios 원문 'status code 409' 대신
+      notify.error(
+        getApiErrorMessage(err, isReign ? '재위 기록 저장에 실패했습니다.' : '재임 기록 저장에 실패했습니다.'),
+      )
     } finally {
       setSubmitting(false)
     }
@@ -3686,8 +3690,8 @@ export function TenureRegisterPanel({
       onClose()
       invalidateTenureQueries(queryClient, { personId })
       onSuccess?.()
-    } catch (err: any) {
-      notify.error(err?.message || '삭제에 실패했습니다.')
+    } catch (err: unknown) {
+      notify.error(getApiErrorMessage(err, '삭제에 실패했습니다.'))
     } finally {
       setSubmitting(false)
     }

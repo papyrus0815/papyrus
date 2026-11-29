@@ -464,20 +464,82 @@ const TENURE_ACHIEVEMENTS_SELECT = {
 
 /** 재임의 구체 직함 — 비었거나 정의 이름과 같으면 저장하지 않는다(정의 이름이 표시된다) */
 /**
- * 재임 쓰기 실패를 사용자 말로 — DB가 지키는 두 규칙
+ * 재임 쓰기 실패를 사용자 말로 — DB가 지키는 규칙
  * - 유일성 uq_gov_tenure_polity_def_ordinal: 같은 정치체·직위에 같은 대수·기수는 한 사람
+ * - 유일성 election_candidacy_id: 선거 출마 기록 하나는 재임 하나에만
  * - CHECK chk_gov_tenure_period_order: 종료는 시작보다 앞설 수 없다
+ * 대수 충돌은 호출부가 누가 그 대수를 가졌는지 찾아 `ordinalConflictMessage`로 넘긴다(없으면 일반 문구).
  */
-function translateTenureWriteError(error: unknown): never {
+function translateTenureWriteError(error: unknown, ordinalConflictMessage?: string | null): never {
+  if (isTenureOrdinalConflict(error)) {
+    throw new ConflictException(
+      ordinalConflictMessage || '같은 국가·직위에 같은 대수(기수)의 재임이 이미 있습니다 — 대수나 기수를 확인하세요',
+    )
+  }
   const code = (error as { code?: string })?.code
   const message = String((error as { message?: string })?.message ?? '')
-  if (code === 'P2002' || message.includes('uq_gov_tenure_polity_def_ordinal')) {
-    throw new ConflictException('같은 국가·직위에 같은 대수(기수)의 재임이 이미 있습니다 — 대수나 기수를 확인하세요')
+  if (code === 'P2002') {
+    if (tenureUniqueTarget(error).includes('election_candidacy')) {
+      throw new ConflictException('이미 다른 재임 기록에 연결된 선거 출마 기록입니다.')
+    }
+    throw new ConflictException('같은 내용의 재임 기록이 이미 있습니다.')
   }
   if (message.includes('chk_gov_tenure_period_order')) {
     throw new BadRequestException('종료일이 시작일보다 앞섭니다')
   }
   throw error
+}
+
+/** P2002의 대상(인덱스 이름 또는 칼럼 목록)을 한 문자열로 — MySQL은 인덱스 이름, 그 밖은 칼럼 배열 */
+function tenureUniqueTarget(error: unknown): string {
+  const target = (error as { meta?: { target?: unknown } })?.meta?.target
+  return Array.isArray(target) ? target.join(',') : String(target ?? '')
+}
+
+function isTenureOrdinalConflict(error: unknown): boolean {
+  const code = (error as { code?: string })?.code
+  const message = String((error as { message?: string })?.message ?? '')
+  if (message.includes('uq_gov_tenure_polity_def_ordinal')) return true
+  if (code !== 'P2002') return false
+  const target = tenureUniqueTarget(error)
+  // 대상을 모르면(빈 값) 이 테이블의 실질 유일성은 대수뿐이라 대수 충돌로 본다
+  return !target || target.includes('ordinal') || target.includes('polity')
+}
+
+/** 기간 끝 하나를 짧게 — 기원전은 '기원전 N', 서기는 숫자만 */
+function tenureEdgeYearLabel(era: string | null | undefined, year: number | null | undefined): string {
+  if (year == null) return ''
+  return era === 'BC' ? `기원전 ${year}` : String(year)
+}
+
+/** 대수 충돌 안내 — "「러시아 황제」 제18대는 이미 니콜라이 2세(1894–1917) 기록에 있습니다 — …" */
+function buildTenureOrdinalConflictMessage(args: {
+  definitionTitle: string | null
+  ordinal: number | null
+  subTermNumber: number | null
+  holder: {
+    personId: string
+    personName: string | null
+    title: string | null
+    startEra: string | null
+    startYear: number | null
+    endEra: string | null
+    endYear: number | null
+  } | null
+  personId: string | null
+}): string | null {
+  const { definitionTitle, ordinal, subTermNumber, holder, personId } = args
+  if (ordinal == null || !holder) return null
+  const positionLabel = holder.title || definitionTitle || '이 직위'
+  const ordinalLabel = `제${ordinal}대${subTermNumber ? ` ${subTermNumber}기` : ''}`
+  const start = tenureEdgeYearLabel(holder.startEra, holder.startYear)
+  const end = tenureEdgeYearLabel(holder.endEra, holder.endYear)
+  const period = start ? `(${start}${end && end !== start ? `–${end}` : start && !end ? '–' : ''})` : ''
+  if (personId && holder.personId === personId) {
+    return `이 인물에게 이미 「${positionLabel}」 ${ordinalLabel}${period} 기록이 있습니다 — 중복 등록인지 확인하세요`
+  }
+  const holderName = holder.personName || '다른 인물'
+  return `「${positionLabel}」 ${ordinalLabel}는 이미 ${holderName}${period}의 기록입니다 — 대수(기수)를 바꾸거나 비워 두세요`
 }
 
 function specificTitle(title: string | null | undefined, definitionTitle: string): string | null {
@@ -4324,6 +4386,105 @@ export class PersonPrismaRepository implements IPersonRepository {
     }
   }
 
+  /**
+   * 대수 충돌 시 그 대수를 이미 가진 기록을 찾아 사용자 문구로 — 유일 키(정치체·범위·정의·대수·기수)와 같은 조건.
+   * 찾다 실패하면 null(호출부가 일반 문구로 폴백) — 안내를 만들다 원래 409를 500으로 바꾸지 않는다.
+   */
+  private async describeTenureOrdinalConflict(key: {
+    polityId: string | null
+    positionDefinitionId: string
+    definitionTitle: string | null
+    ordinal: number | null
+    subTermNumber: number | null
+    scopeEntityKey: string
+    personId: string | null
+    excludeTenureId?: string
+  }): Promise<string | null> {
+    if (key.ordinal == null || !key.polityId) return null
+    try {
+      const holder = await this.prisma.governmentPositionTenure.findFirst({
+        where: {
+          polityId: key.polityId,
+          positionDefinitionId: key.positionDefinitionId,
+          ordinal: key.ordinal,
+          subTermKey: key.subTermNumber ?? 0,
+          // 앱은 ''를 쓰지만 DB 트리거가 COALESCE(부처, 부대, 'POLITY_ROOT')로 저장한다
+          scopeEntityKey: key.scopeEntityKey || 'POLITY_ROOT',
+          ...(key.excludeTenureId && { id: { not: key.excludeTenureId } }),
+        },
+        select: {
+          personId: true,
+          title: true,
+          startEra: true,
+          startYear: true,
+          endEra: true,
+          endYear: true,
+          person: { select: { name: true } },
+        },
+      })
+      if (!holder) return null
+      return buildTenureOrdinalConflictMessage({
+        definitionTitle: key.definitionTitle,
+        ordinal: key.ordinal,
+        subTermNumber: key.subTermNumber,
+        personId: key.personId,
+        holder: {
+          personId: holder.personId,
+          personName: holder.person?.name ?? null,
+          title: holder.title,
+          startEra: holder.startEra,
+          startYear: holder.startYear,
+          endEra: holder.endEra,
+          endYear: holder.endYear,
+        },
+      })
+    } catch {
+      return null
+    }
+  }
+
+  /** 수정 때의 대수 충돌 — 저장된 행 위에 이번 수정값을 덮어 '저장하려던 모양'의 키를 만든다 */
+  private async describeUpdatedTenureOrdinalConflict(
+    id: string,
+    updateData: Record<string, unknown>,
+  ): Promise<string | null> {
+    try {
+      const current = await this.prisma.governmentPositionTenure.findUnique({
+        where: { id },
+        select: {
+          personId: true,
+          countryId: true,
+          historicalCountryId: true,
+          positionDefinitionId: true,
+          ordinal: true,
+          subTermNumber: true,
+          scopeEntityKey: true,
+        },
+      })
+      if (!current) return null
+      const pick = <T>(field: string, stored: T): T => (updateData[field] !== undefined ? (updateData[field] as T) : stored)
+      const historicalCountryId = pick('historicalCountryId', current.historicalCountryId)
+      const countryId = pick('countryId', current.countryId)
+      const positionDefinitionId = pick('positionDefinitionId', current.positionDefinitionId)
+      const definition = await this.prisma.governmentPositionDefinition.findUnique({
+        where: { id: positionDefinitionId },
+        select: { title: true },
+      })
+      return this.describeTenureOrdinalConflict({
+        polityId: historicalCountryId ?? countryId ?? null,
+        positionDefinitionId,
+        definitionTitle: definition?.title ?? null,
+        ordinal: pick('ordinal', current.ordinal),
+        subTermNumber: pick('subTermNumber', current.subTermNumber),
+        scopeEntityKey: pick('scopeEntityKey', current.scopeEntityKey),
+        personId: current.personId,
+        excludeTenureId: id,
+      })
+    } catch {
+      return null
+    }
+  }
+
   async addGovernmentPositionTenure(dto: CreateGovernmentPositionTenureDto, accountId?: string): Promise<any> {
     const countryFields = await this.resolveTenureCountryFields({
       countryId: dto.countryId,
@@ -4497,7 +4658,22 @@ export class PersonPrismaRepository implements IPersonRepository {
             : undefined,
       },
       select: { id: true },
-    }).catch(translateTenureWriteError)
+    }).catch(async (error: unknown) =>
+      translateTenureWriteError(
+        error,
+        isTenureOrdinalConflict(error)
+          ? await this.describeTenureOrdinalConflict({
+              polityId: countryFields.historicalCountryId ?? countryFields.countryId ?? null,
+              positionDefinitionId: definition.id,
+              definitionTitle: definition.title,
+              ordinal: dto.ordinal ?? null,
+              subTermNumber: dto.subTermNumber ?? null,
+              scopeEntityKey: effectiveDepartmentId ?? effectiveMilitaryUnitId ?? '',
+              personId: dto.personId ?? null,
+            })
+          : null,
+      ),
+    )
 
     if (targetCabinetIds.length > 0) {
       await this.syncTenureCabinetMemberships(
@@ -5033,7 +5209,12 @@ export class PersonPrismaRepository implements IPersonRepository {
       where: { id },
       data: updateData,
       select: { id: true },
-    }).catch(translateTenureWriteError)
+    }).catch(async (error: unknown) =>
+      translateTenureWriteError(
+        error,
+        isTenureOrdinalConflict(error) ? await this.describeUpdatedTenureOrdinalConflict(id, updateData) : null,
+      ),
+    )
 
     if (dto.cabinetIds !== undefined || dto.cabinetId !== undefined) {
       const refreshedRow = await this.prisma.governmentPositionTenure.findUnique({

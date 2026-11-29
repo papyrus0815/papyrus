@@ -16,6 +16,14 @@ export function getApiErrorMessage(
     if (typeof d === 'string' && d.trim()) return d
 
     if (d && typeof d === 'object') {
+      // 이 API의 전역 예외 필터 봉투 { success:false, error: { message } } — 여기를 안 보면
+      // 서버가 쓴 한국어 사유 대신 axios 원문('Request failed with status code 409')이 떴다
+      const envelope = (d as { error?: unknown }).error
+      if (envelope && typeof envelope === 'object') {
+        const nested = (envelope as { message?: unknown }).message
+        if (typeof nested === 'string' && nested.trim()) return nested
+        if (Array.isArray(nested) && nested.length) return nested.filter(Boolean).join(', ')
+      }
       const m = d.message
       if (typeof m === 'string' && m.trim()) return m
       if (Array.isArray(m) && m.length) return m.filter(Boolean).join(', ')
