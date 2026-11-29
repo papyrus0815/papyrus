@@ -674,10 +674,8 @@ const LedgerRow = styled.div<{
   gap: 4px 12px;
   width: 100%;
   padding: 14px 22px;
-  padding-left: ${({ $reshuffleGrouped }) => ($reshuffleGrouped ? '19px' : '22px')};
   box-sizing: border-box;
-  border-left: ${({ $reshuffleGrouped, theme }) =>
-    $reshuffleGrouped ? `3px solid ${ledgerAccent(theme.mode)}` : '3px solid transparent'};
+  /* 개각 묶음은 '제N차' 표기와 행 사이 점선으로만 — 왼쪽 색 띠는 쓰지 않는다 */
   border-top: ${({ $reshuffleContinuation, theme }) =>
     $reshuffleContinuation
       ? `1px dashed ${ledgerHairline(theme.mode)}`
@@ -757,10 +755,8 @@ const MarkerDividerRow = styled.div<{ $kind: CabinetListMarker['kind'] }>`
   padding: ${({ $kind }) => ($kind === 'polity' ? '14px 22px 10px' : '9px 22px')};
   border-bottom: 1px ${({ $kind }) => ($kind === 'gap' ? 'dashed' : 'solid')}
     ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ $kind, theme }) =>
-    $kind === 'gap'
-      ? `repeating-linear-gradient(135deg, transparent 0 6px, ${ledgerRowWash(theme.mode)} 6px 12px)`
-      : 'transparent'};
+  /* 기록 공백은 빗금 대신 점선 아래 줄 + 옅은 글자 — 빗금 띠가 표에서 가장 시끄러운 면이었다 */
+  background: transparent;
   word-break: keep-all;
 
   .marker-label {
@@ -839,17 +835,14 @@ const OrdinalBadge = styled.span<{ $monarch?: boolean }>`
   align-items: center;
   gap: 3px;
   flex-shrink: 0;
-  padding: 1px 6px;
-  border-radius: ${RADIUS.XS};
-  font-size: 11px;
-  font-weight: 700;
-  background: ${({ theme, $monarch }) =>
-    $monarch
-      ? theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.06)'
-      : ledgerAccentSubtle(theme.mode)};
-  color: ${({ theme, $monarch }) => ($monarch ? theme.colors.text.primary : ledgerAccent(theme.mode))};
+  /* 칩 면 없이 숫자 글자만 — 19행 모두에 보라 칩이 서서 표에서 가장 진한 색이 '제N대'였다 */
+  font-size: 12px;
+  font-weight: 650;
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  svg {
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
 `
 
 const ReshuffleBadge = styled.span`
@@ -888,11 +881,8 @@ const TerritoryChip = styled.span`
   font-weight: 600;
   padding: 1px 7px;
   border-radius: ${RADIUS.XS};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(245, 158, 11, 0.14)'
-      : 'rgba(245, 158, 11, 0.09)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#b45309')};
+  background: ${({ theme }) => ledgerChipFill(theme.mode)};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const TerritoryDot = styled.span`
@@ -927,33 +917,38 @@ const AvatarTriggerBtn = styled.button`
   }
 `
 
+/* 사진 36px — 30px에선 옛 초상이 얼굴인지 훈장인지 안 보였다. 얼굴이 위쪽이라 위로 당겨 자른다 */
 const MiniAvatar = styled.img`
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   object-fit: cover;
+  object-position: 50% 22%;
   flex-shrink: 0;
+  box-shadow: 0 0 0 1px ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
+/* 사진 없는 자리 — 보라 면 대신 옅은 중립 원 + 회색 머리글자. 사진 있는 행이 먼저 눈에 걸리게 */
 const MiniAvatarFallback = styled.div`
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 700;
   flex-shrink: 0;
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
-  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  background: ${({ theme }) => ledgerChipFill(theme.mode)};
+  box-shadow: inset 0 0 0 1px ${({ theme }) => ledgerHairline(theme.mode)};
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 /** 연임 행의 사진 자리 — 위 행 사진에서 내려오는 짧은 안내선 */
 const ContinuationSlot = styled.span`
   position: relative;
   flex-shrink: 0;
-  width: 30px;
+  width: 36px;
   height: 30px;
 
   &::before {

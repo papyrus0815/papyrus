@@ -320,7 +320,7 @@ export function CabinetsVerticalTimeline({
                 {isContinuation ? (
                   <span className="minor-node" />
                 ) : (
-                  <SpineAvatar $ring={row.ringColor} $current={row.isCurrent}>
+                  <SpineAvatar $ring={row.ringColor} $current={row.isCurrent} $empty={!row.thumbUrl}>
                     {row.thumbUrl ? (
                       <img src={row.thumbUrl} alt="" />
                     ) : (
@@ -514,7 +514,7 @@ const Spine = styled.span<{ $from: 'top' | 'node'; $to: 'bottom' | 'node'; $dash
 `
 
 /** 사진이 곧 축 위 마디 — 바탕색 테로 축선을 끊어 사진이 선 위에 꿰인 것처럼 */
-const SpineAvatar = styled.span<{ $ring: string | null; $current: boolean }>`
+const SpineAvatar = styled.span<{ $ring: string | null; $current: boolean; $empty: boolean }>`
   position: absolute;
   z-index: 1;
   left: 50%;
@@ -528,15 +528,22 @@ const SpineAvatar = styled.span<{ $ring: string | null; $current: boolean }>`
   overflow: hidden;
   transform: translate(-50%, -50%);
   /* 소속 색 테 · 바탕색 틈(축선 끊기) · 아래로 옅은 그림자 한 겹 — 사진이 지면에서 한 단 떠 보이게 */
-  box-shadow:
-    0 0 0 2.5px
-      ${({ theme, $ring, $current }) =>
-        $current ? ledgerAccent(theme.mode) : ($ring ?? ledgerHairlineStrong(theme.mode))},
-    0 0 0 6px ${({ theme }) => theme.colors.background.primary},
-    0 10px 22px -10px
-      ${({ theme }) => (theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.45)')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#eef0f4')};
-  color: ${({ theme }) => theme.colors.text.secondary};
+  /*
+   * 사진 없는 자리는 한 단 물러선다 — 같은 보라 테 + 큰 머리글자를 달면 사진 있는 행과 무게가 같아
+   * '히·시·가·아'가 얼굴보다 먼저 눈에 걸렸다. 가는 중립 테 · 그림자 없음 · 작은 회색 머리글자.
+   */
+  box-shadow: ${({ theme, $ring, $current, $empty }) => {
+    const gap = `0 0 0 6px ${theme.colors.background.primary}`
+    if ($empty && !$current) {
+      return `0 0 0 1.5px ${ledgerHairlineStrong(theme.mode)}, ${gap}`
+    }
+    const ring = $current ? ledgerAccent(theme.mode) : ($ring ?? ledgerHairlineStrong(theme.mode))
+    const lift = theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.45)'
+    return `0 0 0 2.5px ${ring}, ${gap}, 0 10px 22px -10px ${lift}`
+  }};
+  background: ${({ theme, $empty }) =>
+    $empty ? ledgerHoverFill(theme.mode) : theme.mode === 'dark' ? '#262626' : '#eef0f4'};
+  color: ${({ theme }) => theme.colors.text.tertiary};
   transition: transform 0.18s ease;
 
   img {
@@ -547,8 +554,8 @@ const SpineAvatar = styled.span<{ $ring: string | null; $current: boolean }>`
     object-position: 50% 22%;
   }
   .initial {
-    font-size: 22px;
-    font-weight: 800;
+    font-size: 19px;
+    font-weight: 650;
     letter-spacing: -0.02em;
   }
 
@@ -557,7 +564,7 @@ const SpineAvatar = styled.span<{ $ring: string | null; $current: boolean }>`
     height: ${AVATAR_NARROW_PX}px;
 
     .initial {
-      font-size: 17px;
+      font-size: 15px;
     }
   }
 `
