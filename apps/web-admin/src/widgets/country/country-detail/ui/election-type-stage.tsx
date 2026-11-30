@@ -7,12 +7,10 @@
  */
 import React from 'react'
 
-import { FiArrowRight, FiCheck } from 'react-icons/fi'
-import styled, { keyframes, useTheme } from 'styled-components'
-
 import { ELECTION_TYPE_OPTIONS } from '@/shared/api/election'
 
 import { ELECTION_TYPE_TONE } from './politics-form/politics-form-parts'
+import { RegisterKindStage, type RegisterKindCard } from './politics-form/register-kind-stage'
 
 /** 유형 카드 문구 — 한 줄 설명 · 예시 */
 export const ELECTION_TYPE_CARD_COPY: Record<string, { desc: string; examples: string }> = {
@@ -50,6 +48,14 @@ export const ELECTION_TYPE_CARD_COPY: Record<string, { desc: string; examples: s
   },
 }
 
+const ELECTION_TYPE_CARDS: RegisterKindCard[] = ELECTION_TYPE_OPTIONS.map((option) => ({
+  value: option.value,
+  label: option.label,
+  desc: ELECTION_TYPE_CARD_COPY[option.value]?.desc ?? '',
+  examples: ELECTION_TYPE_CARD_COPY[option.value]?.examples ?? '',
+  ...ELECTION_TYPE_TONE[option.value],
+}))
+
 export function ElectionTypeStage({
   stepLabel,
   selectedType,
@@ -70,283 +76,17 @@ export function ElectionTypeStage({
   onSkip: () => void
   skipLabel: string
 }) {
-  const theme = useTheme()
-  const isDark = theme.mode === 'dark'
-
   return (
-    <StageRoot>
-      <StageTopBar>
-        <StepCounterText>{stepLabel}</StepCounterText>
-        <StageHeading id="election-type-stage-heading">선거 유형</StageHeading>
-      </StageTopBar>
-
-      <CardsGrid role="group" aria-labelledby="election-type-stage-heading">
-        {ELECTION_TYPE_OPTIONS.map((option) => {
-          const tone = ELECTION_TYPE_TONE[option.value]
-          const copy = ELECTION_TYPE_CARD_COPY[option.value]
-          const TypeIcon = tone?.Icon
-          const isSelected = option.value === selectedType
-          const isRecommended = option.value === recommendedType
-          return (
-            <TypeCard
-              key={option.value}
-              type="button"
-              $selected={isSelected}
-              aria-pressed={isSelected}
-              title={
-                isRecommended && recommendedReason
-                  ? `당시 헌정 체제(${recommendedReason})에서 짐작되는 유형`
-                  : undefined
-              }
-              style={
-                tone
-                  ? ({
-                      '--cat-rgb': tone.rgb,
-                      '--cat-text': isDark ? tone.textDark : tone.text,
-                      '--cat-accent': tone.accent,
-                    } as React.CSSProperties)
-                  : undefined
-              }
-              onClick={() => onSelect(option.value)}
-            >
-              <span className="card-top">
-                {TypeIcon ? (
-                  <span className="icon-wrap" aria-hidden>
-                    <TypeIcon size={17} />
-                  </span>
-                ) : null}
-                <strong>{option.label}</strong>
-                {isSelected ? (
-                  <span className="selected-check" aria-hidden>
-                    <FiCheck size={13} />
-                  </span>
-                ) : isRecommended ? (
-                  <span className="recommend-tag">추천</span>
-                ) : (
-                  <span className="enter-arrow" aria-hidden>
-                    <FiArrowRight size={15} />
-                  </span>
-                )}
-              </span>
-              {copy ? <span className="card-sub">{copy.desc}</span> : null}
-              {copy ? <span className="card-example">{copy.examples}</span> : null}
-            </TypeCard>
-          )
-        })}
-      </CardsGrid>
-
-      <StageBottomBar>
-        <StageSkipButton type="button" onClick={onSkip}>
-          {skipLabel}
-          <FiArrowRight size={14} aria-hidden />
-        </StageSkipButton>
-      </StageBottomBar>
-    </StageRoot>
+    <RegisterKindStage
+      stepLabel={stepLabel}
+      heading="선거 유형"
+      cards={ELECTION_TYPE_CARDS}
+      selectedValue={selectedType}
+      recommendedValue={recommendedType}
+      recommendedReason={recommendedReason}
+      onSelect={onSelect}
+      onSkip={onSkip}
+      skipLabel={skipLabel}
+    />
   )
 }
-
-/* ─── 조판 — 사건 등록 1단계(domain-entry-stage)와 같은 값 ─── */
-
-const paneFadeIn = keyframes`
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
-`
-
-const StageRoot = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 910px;
-  margin: 0 auto;
-  padding: 4px 0;
-
-  @media (prefers-reduced-motion: no-preference) {
-    animation: ${paneFadeIn} 0.16s ease-out both;
-  }
-`
-
-const StageTopBar = styled.header`
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex-wrap: wrap;
-`
-
-const StepCounterText = styled.span`
-  font-size: 12px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.03em;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-const StageHeading = styled.h2`
-  margin: 0;
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-  color: ${({ theme }) => theme.colors.text.primary};
-`
-
-const CardsGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  width: 100%;
-
-  @media (max-width: 840px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  @media (max-width: 560px) {
-    grid-template-columns: 1fr;
-  }
-`
-
-const TypeCard = styled.button<{ $selected: boolean }>`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
-  min-height: 128px;
-  padding: 15px 18px;
-  border-radius: 14px;
-  border: 1.5px solid
-    ${({ theme, $selected }) =>
-      $selected ? 'rgba(var(--cat-rgb), 0.65)' : theme.colors.border.light};
-  background: ${({ theme, $selected }) =>
-    $selected
-      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.085})`
-      : theme.colors.background.secondary};
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transition:
-    border-color 140ms ease,
-    background 140ms ease;
-
-  .card-top {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-width: 0;
-
-    strong {
-      flex: 1;
-      font-size: 16.5px;
-      font-weight: 800;
-      letter-spacing: -0.015em;
-      line-height: 1.3;
-      color: ${({ theme, $selected }) => ($selected ? 'var(--cat-text)' : theme.colors.text.primary)};
-    }
-  }
-  .icon-wrap {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    flex-shrink: 0;
-    background: ${({ theme }) => `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.24 : 0.13})`};
-    color: var(--cat-text);
-  }
-  .selected-check {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    background: var(--cat-accent);
-    color: #ffffff;
-  }
-  .recommend-tag {
-    flex-shrink: 0;
-    height: 22px;
-    padding: 0 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 22px;
-    color: var(--cat-text);
-    background: ${({ theme }) => `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.24 : 0.12})`};
-  }
-  .enter-arrow {
-    display: inline-flex;
-    color: var(--cat-accent);
-    opacity: 0;
-    transform: translateX(-4px);
-    transition:
-      opacity 140ms ease,
-      transform 140ms ease;
-  }
-  .card-sub {
-    margin-top: auto;
-    font-size: 13.5px;
-    line-height: 1.45;
-    color: ${({ theme }) => theme.colors.text.secondary};
-    word-break: keep-all;
-  }
-  .card-example {
-    font-size: 12px;
-    line-height: 1.4;
-    color: ${({ theme }) => theme.colors.text.tertiary};
-    word-break: keep-all;
-  }
-
-  &:hover {
-    border-color: rgba(var(--cat-rgb), 0.55);
-    background: ${({ theme, $selected }) =>
-      $selected
-        ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.25 : 0.11})`
-        : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.12 : 0.05})`};
-
-    .enter-arrow {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  &:focus-visible {
-    outline: none;
-    border-color: var(--cat-accent);
-  }
-`
-
-const StageBottomBar = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 8px;
-`
-
-const StageSkipButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.secondary};
-  color: ${({ theme }) => theme.colors.primary};
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 650;
-  cursor: pointer;
-  transition:
-    border-color 140ms ease,
-    background 140ms ease;
-
-  &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.14)' : 'rgba(99, 102, 241, 0.06)'};
-  }
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
-    outline-offset: 2px;
-  }
-`

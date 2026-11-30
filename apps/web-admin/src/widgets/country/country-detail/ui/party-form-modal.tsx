@@ -2,11 +2,18 @@
  * 정당 등록·수정 모달 — 국가 상세 「정당」 탭 · 정당 카탈로그 · 사건 상세 정당 칸이 함께 쓰는 하나뿐인 정당 폼.
  * country-political-parties-block.widget.tsx(4천 줄)에서 떼어 냈다.
  */
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  FiArrowLeft,
+  FiArrowRight,
+  FiBookOpen,
+  FiCalendar,
   FiColumns,
+  FiCompass,
+  FiFlag,
   FiImage,
   FiPlus,
+  FiRotateCcw,
   FiX,
 } from 'react-icons/fi'
 import { useQuery } from '@tanstack/react-query'
@@ -19,7 +26,6 @@ import {
   type PoliticalParty,
   type PoliticalPartyKind,
   type PoliticalPosition,
-  POLITICAL_PARTY_KIND_OPTIONS,
   labelPoliticalPartyKind,
   politicalPartyApi,
 } from '@/shared/api/political-party'
@@ -53,14 +59,34 @@ import {
 } from '@/shared/ui/register-form-kit/register-form-kit'
 import { RegisterModal } from '@/shared/ui/register-modal-shell/register-modal'
 import {
+  DraftSavedBadge,
   FooterActions,
+  FooterHint,
+  FooterJumpArrow,
+  FooterJumpButton,
+  FooterKbd,
+  FooterMissingCount,
+  FooterReadyBadge,
+  FooterReadyGroup,
+  FooterShortcutItem,
+  FooterStepDot,
+  FooterStepDots,
   HeaderActionsBar,
-  RegisterFooterStatus,
+  HeaderKindSwitchBtn,
+  HeaderResetBtn,
+  HeaderWizardStepBtn,
+  HeaderWizardSwitchGroup,
+  ProgressCount,
+  ProgressPrimaryBtn,
+  SectionJumpBadge,
+  WizardFooterStepBtn,
+  WizardPrimaryNextBtn,
   useModalSubmitShortcut,
 } from '@/shared/ui/register-modal-shell/register-modal-chrome'
 import { PersonRegisterModalCancelBtn, PersonRegisterModalStickyFooter } from '@/shared/ui/register-modal-shell/register-modal-shell'
 import { PartyDescOutlineBtn } from './country-politics-tab.styles'
 import * as FormS from './military-unit-form/styles'
+import { EventHero, HeroPill } from '@/widgets/event-form/ui/event-hero'
 import { type IdeologyChip, IdeologyPicker } from '@/widgets/ideology/ideology-picker'
 import {
   PARTY_KIND_TONE_OPTIONS,
@@ -68,13 +94,20 @@ import {
   ToneChipGroup,
   useSplitLayoutMode,
 } from './politics-form/politics-form-parts'
+import { RegisterKindStage, type RegisterKindCard } from './politics-form/register-kind-stage'
 
-/** 정당 등록 모달의 세 묶음 — 사건 등록 모달처럼 점+선 머리로 구획 */
+/**
+ * 정당 등록 모달의 네 묶음 — 2단계(기본 정보 | 노선) · 3단계(표지 | 미리보기).
+ * 예전엔 세 묶음을 한 화면에 늘어놓았다(사건 등록 모달처럼 종류 카드 → 두 단계로).
+ */
 const PARTY_FORM_SECTION_ID = {
   basic: 'party-form-group-basic',
   line: 'party-form-group-line',
   mark: 'party-form-group-mark',
+  preview: 'party-form-group-preview',
 } as const
+
+type PartyFormStage = 'kind' | 'basic' | 'mark'
 
 interface PartyFormValues {
   name: string
@@ -235,6 +268,9 @@ export function PartyFormModal({
   /** 폼을 비울 때 날짜 칸 등 내부 상태를 가진 칸을 새로 그리려는 세대 번호 */
   const [formGeneration, setFormGeneration] = useState(0)
   const [continuing, setContinuing] = useState(false)
+  /* 단계 — 등록은 종류 카드부터, 수정은 바로 2단계. 머리의 '종류 · 변경' 알약으로 언제든 카드로 */
+  const [stage, setStage] = useState<PartyFormStage>(mode === 'create' ? 'kind' : 'basic')
+  const [kindChosenOnCard, setKindChosenOnCard] = useState(mode === 'edit')
 
   const handleLogoFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -330,20 +366,77 @@ export function PartyFormModal({
     missingRequired.length === 0 &&
     !formProblem
 
+  const currentFormValues: PartyFormValues = {
+    name,
+    shortName,
+    localName,
+    ideologies,
+    position,
+    kind,
+    founded,
+    dissolved,
+    logoUrl,
+    brandColor,
+    colorPalette,
+  }
+  /*
+   * 등록은 '쓴 칸'만 작성 중으로 친다 — 종류 카드를 고르기만 해도 '자동 저장됨'·초기화가 뜨고 닫을 때 확인이
+   * 떴다. 수정은 불러온 값과 비교한다.
+   */
   const isDirty =
-    partyFormSnapshot({
-      name,
-      shortName,
-      localName,
-      ideologies,
-      position,
-      kind,
-      founded,
-      dissolved,
-      logoUrl,
-      brandColor,
-      colorPalette,
-    }) !== initialSnapshot
+    mode === 'create'
+      ? partyFormSnapshot({ ...currentFormValues, kind: 'PARTY' }) !== partyFormSnapshot(EMPTY_PARTY_FORM)
+      : partyFormSnapshot(currentFormValues) !== initialSnapshot
+
+  /* ─── 작성 중 자동 저장(등록만) — 닫아도 다음에 이어 쓴다 ─── */
+  const draftStorageKey = `${PARTY_DRAFT_PREFIX}${
+    scopeSelectable ? 'any' : historicalCountryId ? `h:${historicalCountryId}` : `c:${countryId ?? ''}`
+  }`
+  const [pendingDraft, setPendingDraft] = useState<PartyDraft | null>(() =>
+    mode === 'create' ? readPartyDraft(draftStorageKey) : null,
+  )
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null)
+  const submittedRef = useRef(false)
+  const draftSnapshot = JSON.stringify({
+    name,
+    shortName,
+    localName,
+    ideologies,
+    position,
+    kind,
+    founded,
+    dissolved,
+    logoUrl,
+    brandColor,
+    colorPalette,
+    scope,
+  })
+  const writeDraftNow = useCallback(() => {
+    if (mode !== 'create') return
+    try {
+      const savedAt = Date.now()
+      localStorage.setItem(
+        draftStorageKey,
+        JSON.stringify({ ...(JSON.parse(draftSnapshot) as object), savedAt }),
+      )
+      setDraftSavedAt(savedAt)
+    } catch {
+      // 저장소가 막혔으면 자동 저장만 쉰다
+    }
+  }, [mode, draftStorageKey, draftSnapshot])
+  /* 이어 쓸지 묻는 동안엔 덮어쓰지 않는다 */
+  useEffect(() => {
+    if (mode !== 'create' || !isDirty || pendingDraft || saving || continuing) return
+    const timer = window.setTimeout(writeDraftNow, 600)
+    return () => window.clearTimeout(timer)
+  }, [mode, isDirty, pendingDraft, saving, continuing, writeDraftNow])
+  /* 저장이 끝나 창이 닫히면 초안은 끝난 일 */
+  useEffect(
+    () => () => {
+      if (submittedRef.current) clearPartyDraft(draftStorageKey)
+    },
+    [draftStorageKey],
+  )
 
   const requestClose = async () => {
     if (saving) return
@@ -353,13 +446,25 @@ export function PartyFormModal({
         title: '확인',
         message:
           mode === 'create'
-            ? '작성 중인 정당 정보가 사라집니다. 창을 닫으시겠습니까?'
+            ? '작성 중인 내용은 임시 저장되어 다음에 이어 쓸 수 있습니다. 창을 닫으시겠습니까?'
             : '저장하지 않은 변경 사항이 있습니다. 닫으시겠습니까?',
       }))
     ) {
       return
     }
+    if (isDirty && !pendingDraft) writeDraftNow()
     onClose()
+  }
+
+  const focusFirstMissing = () => {
+    if (stage !== 'basic') setStage('basic')
+    window.requestAnimationFrame(() => {
+      if (!name.trim()) {
+        nameInputRef.current?.focus()
+        return
+      }
+      document.getElementById('party-form-scope')?.focus()
+    })
   }
 
   const resetForCreateNext = () => {
@@ -368,14 +473,15 @@ export function PartyFormModal({
     setLocalName('')
     setIdeologies([])
     setPosition('')
-    setKind('PARTY')
     setFounded({ ...EMPTY_PERIOD_DATE })
     setDissolved({ ...EMPTY_PERIOD_DATE })
     setLogoUrl('')
     setBrandColor('')
     setColorPalette([])
-    setInitialSnapshot(partyFormSnapshot(EMPTY_PARTY_FORM))
+    /* 종류는 그대로 둔다 — 같은 종류를 연달아 적는 일이 많다(붕당 여럿, 정당 여럿) */
+    setInitialSnapshot(partyFormSnapshot({ ...EMPTY_PARTY_FORM, kind }))
     setFormGeneration((generation) => generation + 1)
+    setStage('basic')
     formScrollRef.current?.scrollTo({ top: 0 })
     window.requestAnimationFrame(() => nameInputRef.current?.focus())
   }
@@ -402,6 +508,7 @@ export function PartyFormModal({
 
   const submit = () => {
     if (!canSubmit) return
+    submittedRef.current = true
     const body = buildBody()
     if (mode === 'create') onSubmitCreate(body)
     else if (partyId) onSubmitEdit(partyId, body)
@@ -415,6 +522,8 @@ export function PartyFormModal({
     try {
       await onSubmitCreate(body, { keepOpen: true })
       setRegisteredInSession((prev) => [...prev, body.shortName || body.name])
+      clearPartyDraft(draftStorageKey)
+      setDraftSavedAt(null)
       resetForCreateNext()
     } catch {
       /* 오류 알림은 부모가 띄운다 — 입력은 그대로 둔다 */
@@ -424,9 +533,12 @@ export function PartyFormModal({
   }
 
   useModalSubmitShortcut({
-    enabled: canSubmit,
+    enabled: canSubmit && stage !== 'kind',
     scrollContainerRef: formScrollRef,
-    onSubmit: submit,
+    onSubmit: ({ continueAfterSave }) => {
+      if (continueAfterSave && mode === 'create') void submitAndContinue()
+      else submit()
+    },
   })
 
   const previewColor = normalizeBrandColorInput(brandColor)
@@ -478,6 +590,142 @@ export function PartyFormModal({
     return null
   })()
 
+  /* ─── 사건 등록 모달 흐름: 1 종류 카드 → 2 기본 · 노선 → 3 표지 · 색 ─── */
+  const activeKindTone = PARTY_KIND_TONE_OPTIONS.find((option) => option.value === kind) ?? null
+  const ActiveKindIcon = activeKindTone?.Icon ?? null
+  /** 당시 헌정 체제(창당 연도, 없으면 현재)에서 짐작되는 종류 — 전근대·무정당·비의회면 붕당·파벌 */
+  const recommendedKind = activeSystemForParty
+    ? activeSystemForParty.partySystem === 'NON_PARTISAN' ||
+      activeSystemForParty.legislatureType === 'NONE' ||
+      activeSystemForParty.governmentForm === 'ABSOLUTE_MONARCHY'
+      ? 'FACTION'
+      : 'PARTY'
+    : null
+
+  const goToStage = (nextStage: PartyFormStage) => {
+    setStage(nextStage)
+    window.requestAnimationFrame(() => {
+      formScrollRef.current?.scrollTo?.({ top: 0 })
+      if (nextStage === 'basic' && mode === 'create' && !nameInputRef.current?.value) {
+        nameInputRef.current?.focus()
+      }
+    })
+  }
+
+  const pickKindFromCard = (nextKind: string) => {
+    playClickSound()
+    setKind(nextKind as PoliticalPartyKind)
+    setKindChosenOnCard(true)
+    goToStage('basic')
+  }
+
+  const restoreDraft = () => {
+    if (!pendingDraft) return
+    playClickSound()
+    setName(pendingDraft.name)
+    setShortName(pendingDraft.shortName)
+    setLocalName(pendingDraft.localName)
+    setIdeologies(pendingDraft.ideologies)
+    setPosition(pendingDraft.position)
+    setKind(pendingDraft.kind)
+    setFounded(pendingDraft.founded)
+    setDissolved(pendingDraft.dissolved)
+    setLogoUrl(pendingDraft.logoUrl)
+    setBrandColor(pendingDraft.brandColor)
+    setColorPalette(pendingDraft.colorPalette)
+    if (scopeSelectable && (pendingDraft.scope.countryId || pendingDraft.scope.historicalCountryId)) {
+      setScope(pendingDraft.scope)
+    }
+    setFormGeneration((generation) => generation + 1)
+    setKindChosenOnCard(true)
+    setPendingDraft(null)
+    goToStage('basic')
+  }
+
+  const discardDraft = () => {
+    playClickSound()
+    clearPartyDraft(draftStorageKey)
+    setPendingDraft(null)
+  }
+
+  const resetForm = async () => {
+    if (
+      !(await confirm({
+        title: '초기화',
+        message: '입력한 내용을 모두 비우고 처음 상태로 되돌립니다. 계속할까요?',
+        confirmLabel: '초기화',
+      }))
+    ) {
+      return
+    }
+    resetForCreateNext()
+    setKind('PARTY')
+    setKindChosenOnCard(false)
+    setDraftSavedAt(null)
+    clearPartyDraft(draftStorageKey)
+    goToStage('kind')
+  }
+
+  const requiredTotal = scopeSelectable ? 2 : 1
+  const requiredDoneCount = requiredTotal - missingRequired.length
+  const foundedYearLabel =
+    founded.year != null
+      ? formatPartialDate(partialOfFormValue({ ...founded, month: undefined, day: undefined }))
+      : null
+  const isFactionKind = kind === 'FACTION'
+  const showSpectrum = !isFactionKind || position !== ''
+
+  const heroPills = (
+    <>
+      {foundedYearLabel ? (
+        <HeroPill key={`founded-${foundedYearLabel}`}>
+          <FiCalendar size={12} aria-hidden />
+          {foundedYearLabel} 창당
+        </HeroPill>
+      ) : null}
+      {positionLabel ? (
+        <HeroPill key={`position-${position}`}>
+          <FiCompass size={12} aria-hidden />
+          {positionLabel}
+        </HeroPill>
+      ) : null}
+      {ideologies[0] ? (
+        <HeroPill key={`ideology-${ideologies[0].id}`}>
+          <FiBookOpen size={12} aria-hidden />
+          {ideologies[0].name}
+          {ideologies.length > 1 ? ` 외 ${ideologies.length - 1}` : ''}
+        </HeroPill>
+      ) : null}
+      {scopeSelectable && selectedScopeLabel ? (
+        <HeroPill key={`scope-${selectedScopeLabel.name}`}>
+          <FiFlag size={12} aria-hidden />
+          {selectedScopeLabel.name}
+        </HeroPill>
+      ) : null}
+    </>
+  )
+
+  const heroProgress = (
+    <HeroProgress
+      $done={requiredDoneCount === requiredTotal}
+      role="status"
+      aria-label={`필수 항목 ${requiredDoneCount}/${requiredTotal}`}
+    >
+      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden>
+        <circle cx="10" cy="10" r="8" className="track" />
+        <circle
+          cx="10"
+          cy="10"
+          r="8"
+          className="bar"
+          strokeDasharray={`${(requiredDoneCount / requiredTotal) * 50.27} 50.27`}
+        />
+      </svg>
+      {requiredDoneCount === requiredTotal ? '필수 입력 완료' : `필수 ${requiredDoneCount}/${requiredTotal}`}
+    </HeroProgress>
+  )
+
+  /* 2단계 왼쪽 — 어떤 정당인가(명칭 → 소속 → 존속 기간) */
   const basicSectionNode = (
     <FormS.FormGroupSection
       id={PARTY_FORM_SECTION_ID.basic}
@@ -486,35 +734,53 @@ export function PartyFormModal({
       <FormS.FormGroupTitle id={`${PARTY_FORM_SECTION_ID.basic}-title`}>
         기본 정보
       </FormS.FormGroupTitle>
-      <EventFormS.FormRow>
-        <EventFormS.FormLabel htmlFor="party-form-name">
-          명칭 <EventFormS.Required>*</EventFormS.Required>
-        </EventFormS.FormLabel>
-        <EventFormS.FormField>
-          <FormS.TitleInput
-            ref={nameInputRef}
-            id="party-form-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            autoComplete="off"
-            aria-required
-            placeholder="예: 독일 사회민주당"
-          />
-          <FormS.SubTitleGrid>
-            <FormS.SubTitleField>
-              <FormS.SubTitleLabel>약칭 (선택)</FormS.SubTitleLabel>
-              <FormS.AbbrInput
+      <EventHero
+        src=""
+        uploading={false}
+        onPick={() => undefined}
+        onFile={() => undefined}
+        onRemove={() => undefined}
+        coverEnabled={false}
+        toneRgb={activeKindTone?.rgb ?? null}
+        topLeft={heroProgress}
+        footer={heroPills}
+        footerPlaceholder="창당 연도 · 스펙트럼 · 이념을 채우면 여기에 요약 알약이 붙어요"
+      >
+        <HeroTitleBlock>
+          <HeroEyebrow htmlFor="party-form-name">
+            명칭 <EventFormS.Required>*</EventFormS.Required>
+          </HeroEyebrow>
+          <HeroTitleStage>
+            <HeroTitleInput
+              ref={nameInputRef}
+              id="party-form-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              autoComplete="off"
+              aria-required
+              placeholder={isFactionKind ? '예: 서인' : '예: 독일 사회민주당'}
+            />
+            <HeroInkLine $active={Boolean(name.trim())} aria-hidden />
+          </HeroTitleStage>
+          <HeroSubGrid>
+            <div>
+              <HeroSubLabel htmlFor="party-form-short-name">
+                약칭 <span>(선택)</span>
+              </HeroSubLabel>
+              <HeroSubInput
                 id="party-form-short-name"
                 aria-label="약칭"
                 value={shortName}
                 onChange={(event) => setShortName(event.target.value)}
-                placeholder="예: SPD"
+                placeholder={isFactionKind ? '예: 서' : '예: SPD'}
                 autoComplete="off"
               />
-            </FormS.SubTitleField>
-            <FormS.SubTitleField>
-              <FormS.SubTitleLabel>현지어·별도 표기 (선택)</FormS.SubTitleLabel>
-              <FormS.AbbrInput
+            </div>
+            <div>
+              <HeroSubLabel htmlFor="party-form-local-name">
+                현지어·별도 표기 <span>(선택)</span>
+              </HeroSubLabel>
+              <HeroSubInput
                 id="party-form-local-name"
                 aria-label="현지어·별도 표기"
                 value={localName}
@@ -522,10 +788,26 @@ export function PartyFormModal({
                 placeholder="예: Sozialdemokratische Partei Deutschlands"
                 autoComplete="off"
               />
-            </FormS.SubTitleField>
-          </FormS.SubTitleGrid>
-        </EventFormS.FormField>
-      </EventFormS.FormRow>
+            </div>
+          </HeroSubGrid>
+        </HeroTitleBlock>
+      </EventHero>
+      {suggestsFactionKind && activeSystemForParty ? (
+        <KindHintRow>
+          <EventFormS.Hint>
+            참고: 당시 헌정 체제({formatPoliticalSystemContextSummary(activeSystemForParty)})는
+            전근대·무정당·비의회 시기입니다 — 근대 정당이 아니라 붕당·정파·운동 단체라면{' '}
+            <InlineTextBtn type="button" onClick={() => setKind('FACTION')}>
+              붕당·파벌
+            </InlineTextBtn>
+            {' 또는 '}
+            <InlineTextBtn type="button" onClick={() => setKind('MOVEMENT')}>
+              정치 운동
+            </InlineTextBtn>
+            으로 구분할 수 있습니다.
+          </EventFormS.Hint>
+        </KindHintRow>
+      ) : null}
       {scopeSelectable ? (
         <EventFormS.FormRow>
           <EventFormS.FormLabel htmlFor="party-form-scope">
@@ -564,68 +846,13 @@ export function PartyFormModal({
         </EventFormS.FormRow>
       ) : null}
       <EventFormS.FormRow>
-        <EventFormS.FormLabel as="div" id="party-form-kind-label">
-          종류
-        </EventFormS.FormLabel>
-        <EventFormS.FormField>
-          <ToneChipGroup
-            ariaLabelledBy="party-form-kind-label"
-            value={kind}
-            onChange={(next) => {
-              if (next) setKind(next)
-            }}
-            options={PARTY_KIND_TONE_OPTIONS}
-          />
-          <EventFormS.Hint>
-            {POLITICAL_PARTY_KIND_OPTIONS.find((option) => option.value === kind)?.hint ?? ''}
-          </EventFormS.Hint>
-          {suggestsFactionKind && activeSystemForParty ? (
-            <EventFormS.Hint>
-              참고: 당시 헌정 체제({formatPoliticalSystemContextSummary(activeSystemForParty)})는 전근대·무정당·비의회 시기입니다 — 근대 정당이 아니라 붕당·정파·운동 단체라면{' '}
-              <button
-                type="button"
-                onClick={() => setKind('FACTION')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  color: 'inherit',
-                  fontWeight: 700,
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                }}
-              >
-                붕당·파벌
-              </button>
-              {' 또는 '}
-              <button
-                type="button"
-                onClick={() => setKind('MOVEMENT')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  color: 'inherit',
-                  fontWeight: 700,
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                }}
-              >
-                정치 운동
-              </button>
-              으로 구분할 수 있습니다.
-            </EventFormS.Hint>
-          ) : null}
-        </EventFormS.FormField>
-      </EventFormS.FormRow>
-      <EventFormS.FormRow>
         <EventFormS.FormLabel as="div">
           존속 기간<FormS.OptionalTag>(선택)</FormS.OptionalTag>
         </EventFormS.FormLabel>
         <EventFormS.FormField>
           <FormS.DateRangeGrid>
             <FormS.DateColumn>
-              <FormS.SubTitleLabel>창당·결성</FormS.SubTitleLabel>
+              <FormS.SubTitleLabel>{isFactionKind ? '형성' : '창당·결성'}</FormS.SubTitleLabel>
               <PeriodDateField
                 {...founded}
                 ariaLabel="창당일"
@@ -659,6 +886,7 @@ export function PartyFormModal({
     </FormS.FormGroupSection>
   )
 
+  /* 2단계 오른쪽 — 노선(스펙트럼 · 이념). 붕당·파벌은 좌우 스펙트럼이 없는 시대라 이념만 */
   const lineSectionNode = (
     <FormS.FormGroupSection
       id={PARTY_FORM_SECTION_ID.line}
@@ -670,23 +898,23 @@ export function PartyFormModal({
           <FormS.FormGroupSummaryBadge>{positionLabel}</FormS.FormGroupSummaryBadge>
         ) : null}
       </FormS.FormGroupTitle>
-      <EventFormS.FormRow>
-        <EventFormS.FormLabel as="div" id="party-form-position-label">
-          스펙트럼<FormS.OptionalTag>(선택)</FormS.OptionalTag>
-        </EventFormS.FormLabel>
-        <EventFormS.FormField>
-          <ToneChipGroup
-            ariaLabelledBy="party-form-position-label"
-            value={position}
-            onChange={(next) => setPosition(next)}
-            options={POSITION_TONE_OPTIONS}
-            allowDeselect
-          />
-          <EventFormS.Hint>
-            하나만 고릅니다. 고른 칩을 다시 누르면 해제됩니다.
-          </EventFormS.Hint>
-        </EventFormS.FormField>
-      </EventFormS.FormRow>
+      {showSpectrum ? (
+        <EventFormS.FormRow>
+          <EventFormS.FormLabel as="div" id="party-form-position-label">
+            스펙트럼<FormS.OptionalTag>(선택)</FormS.OptionalTag>
+          </EventFormS.FormLabel>
+          <EventFormS.FormField>
+            <ToneChipGroup
+              ariaLabelledBy="party-form-position-label"
+              value={position}
+              onChange={(next) => setPosition(next)}
+              options={POSITION_TONE_OPTIONS}
+              allowDeselect
+            />
+            <EventFormS.Hint>하나만 고릅니다. 고른 칩을 다시 누르면 해제됩니다.</EventFormS.Hint>
+          </EventFormS.FormField>
+        </EventFormS.FormRow>
+      ) : null}
       <EventFormS.FormRow>
         <EventFormS.FormLabel htmlFor="party-ideology-input">
           이념·노선<FormS.OptionalTag>(선택)</FormS.OptionalTag>
@@ -701,14 +929,13 @@ export function PartyFormModal({
     </FormS.FormGroupSection>
   )
 
+  /* 3단계 왼쪽 — 표지(로고 · 브랜드 컬러 · 상징색) */
   const markSectionNode = (
     <FormS.FormGroupSection
       id={PARTY_FORM_SECTION_ID.mark}
       aria-labelledby={`${PARTY_FORM_SECTION_ID.mark}-title`}
     >
-      <FormS.FormGroupTitle id={`${PARTY_FORM_SECTION_ID.mark}-title`}>
-        표지
-      </FormS.FormGroupTitle>
+      <FormS.FormGroupTitle id={`${PARTY_FORM_SECTION_ID.mark}-title`}>표지</FormS.FormGroupTitle>
       <EventFormS.FormRow>
         <EventFormS.FormLabel as="div">
           로고·심벌<FormS.OptionalTag>(선택)</FormS.OptionalTag>
@@ -802,8 +1029,7 @@ export function PartyFormModal({
             </EventFormS.ErrorMessage>
           ) : (
             <EventFormS.Hint>
-              정당 목록·득표 막대의 색이 됩니다. 선택기와 텍스트는 서로 실시간
-              반영됩니다(#RRGGBB).
+              정당 목록·득표 막대의 색이 됩니다. 선택기와 텍스트는 서로 실시간 반영됩니다(#RRGGBB).
             </EventFormS.Hint>
           )}
         </EventFormS.FormField>
@@ -818,7 +1044,11 @@ export function PartyFormModal({
               <PaletteChip key={hex}>
                 <span className="sw" style={{ background: hex }} aria-hidden />
                 {hex}
-                <button type="button" aria-label={`${hex} 빼기`} onClick={() => setColorPalette((prev) => prev.filter((item) => item !== hex))}>
+                <button
+                  type="button"
+                  aria-label={`${hex} 빼기`}
+                  onClick={() => setColorPalette((prev) => prev.filter((item) => item !== hex))}
+                >
                   <FiX size={11} />
                 </button>
               </PaletteChip>
@@ -847,46 +1077,60 @@ export function PartyFormModal({
           <EventFormS.Hint>당이 쓰는 색 여러 개(예: 검정·빨강). 차트·목록의 색은 위 브랜드 컬러 하나입니다.</EventFormS.Hint>
         </EventFormS.FormField>
       </EventFormS.FormRow>
-      <EventFormS.FormRow>
-        <EventFormS.FormLabel as="div">미리보기</EventFormS.FormLabel>
-        <EventFormS.FormField>
-          {/* 목록 카드에서 보일 모습 — 색·로고·약칭을 넣는 즉시 반영 */}
-          <PartyPreviewCard
-            $accent={previewColor ?? undefined}
-            aria-label="정당 표지 미리보기"
-          >
-            <PartyPreviewLogo>
-              {logoUrl ? (
-                <img src={getUploadImageUrl(logoUrl)} alt="" />
-              ) : (
-                <span aria-hidden>
-                  {(shortName.trim() || name.trim() || '정').slice(0, 1)}
-                </span>
-              )}
-            </PartyPreviewLogo>
-            <PartyPreviewText>
-              <strong>{name.trim() || '정당 명칭'}</strong>
-              <span>
-                {[
-                  shortName.trim(),
-                  positionLabel,
-                  kind !== 'PARTY' ? labelPoliticalPartyKind(kind) : null,
-                  founded.year != null
-                    ? `${formatPartialDate(partialOfFormValue({ ...founded, month: undefined, day: undefined }))} 창당`
-                    : null,
-                  dissolved.year != null
-                    ? `${formatPartialDate(partialOfFormValue({ ...dissolved, month: undefined, day: undefined }))} 해산`
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ') || '약칭·스펙트럼·설립 연도가 여기 붙습니다'}
-              </span>
-            </PartyPreviewText>
-          </PartyPreviewCard>
-        </EventFormS.FormField>
-      </EventFormS.FormRow>
     </FormS.FormGroupSection>
   )
+
+  /* 3단계 오른쪽 — 목록 카드에서 보일 모습(색·로고·약칭을 넣는 즉시 반영) */
+  const previewSectionNode = (
+    <FormS.FormGroupSection
+      id={PARTY_FORM_SECTION_ID.preview}
+      aria-labelledby={`${PARTY_FORM_SECTION_ID.preview}-title`}
+    >
+      <FormS.FormGroupTitle id={`${PARTY_FORM_SECTION_ID.preview}-title`}>미리보기</FormS.FormGroupTitle>
+      <PartyPreviewCard $accent={previewColor ?? undefined} aria-label="정당 표지 미리보기">
+        <PartyPreviewLogo>
+          {logoUrl ? (
+            <img src={getUploadImageUrl(logoUrl)} alt="" />
+          ) : (
+            <span aria-hidden>{(shortName.trim() || name.trim() || '정').slice(0, 1)}</span>
+          )}
+        </PartyPreviewLogo>
+        <PartyPreviewText>
+          <strong>{name.trim() || '정당 명칭'}</strong>
+          <span>
+            {[
+              shortName.trim(),
+              positionLabel,
+              kind !== 'PARTY' ? labelPoliticalPartyKind(kind) : null,
+              foundedYearLabel ? `${foundedYearLabel} 창당` : null,
+              dissolved.year != null
+                ? `${formatPartialDate(partialOfFormValue({ ...dissolved, month: undefined, day: undefined }))} 해산`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ') || '약칭·스펙트럼·설립 연도가 여기 붙습니다'}
+          </span>
+        </PartyPreviewText>
+      </PartyPreviewCard>
+    </FormS.FormGroupSection>
+  )
+
+  const renderColumns = (left: React.ReactNode, right: React.ReactNode) =>
+    layoutMode === 'split' ? (
+      <FormS.SplitColumnsGrid>
+        <FormS.SplitColumnLeft>{left}</FormS.SplitColumnLeft>
+        <FormS.SplitColumnRight>{right}</FormS.SplitColumnRight>
+      </FormS.SplitColumnsGrid>
+    ) : (
+      <>
+        {left}
+        {right}
+      </>
+    )
+
+  const basicBadge = missingRequired.length === 0 ? '✓' : null
+  const markFilledCount = [logoUrl, brandColor.trim(), colorPalette.length > 0].filter(Boolean).length
+  const busy = saving || continuing
 
   return (
     <RegisterModal
@@ -897,131 +1141,708 @@ export function PartyFormModal({
       closeOnEsc={!saving}
       closeOnOverlayClick={!saving}
       trapFocus={false}
-      initialFocusRef={mode === 'create' ? nameInputRef : undefined}
       title={mode === 'edit' ? '정당 수정' : '정당 등록'}
       headerActions={
-        <HeaderActionsBar>
-          <FormS.LayoutModeToggleBtn
-            type="button"
-            $active={layoutMode === 'split'}
-            aria-pressed={layoutMode === 'split'}
-            aria-label={
-              layoutMode === 'split'
-                ? '1단 세로 보기로 전환'
-                : '2단 좌우 분할 보기로 전환'
-            }
-            onClick={toggleLayoutMode}
-          >
-            <FiColumns size={13} aria-hidden="true" />
-            <span>{layoutMode === 'split' ? '2단 분할' : '1단 보기'}</span>
-          </FormS.LayoutModeToggleBtn>
-        </HeaderActionsBar>
-      }
-      maxWidth={
-        layoutMode === 'split' ? 'min(1440px, 96vw)' : 'min(1040px, 96vw)'
-      }
-      minHeight="90vh"
-      height={layoutMode === 'split' ? '90vh' : undefined}
-      fullBleedOnMobile
-    >
-      <FormS.MilitaryModalFormScroll ref={formScrollRef} $layoutMode={layoutMode}>
-        {loadingEdit ? (
-          <KitFormLoading label="정당 정보를 불러오는 중" />
-        ) : (
-          <>
-            {saving || continuing ? (
-              <FormS.BusyBar role="status" aria-live="polite">
-                {mode === 'create'
-                  ? '정당을 등록하는 중...'
-                  : '수정 사항을 저장하는 중...'}
-              </FormS.BusyBar>
-            ) : registeredInSession.length > 0 ? (
-              <RegisteredInSessionBar role="status" aria-live="polite">
-                <strong>이 창에서 {registeredInSession.length}개 등록</strong>
-                <span className="names">{registeredInSession.join(' · ')}</span>
-              </RegisteredInSessionBar>
-            ) : null}
-            <EventFormS.FormSection key={formGeneration}>
-              {layoutMode === 'split' ? (
-                <FormS.SplitColumnsGrid>
-                  <FormS.SplitColumnLeft>
-                    {basicSectionNode}
-                    {lineSectionNode}
-                  </FormS.SplitColumnLeft>
-                  <FormS.SplitColumnRight>{markSectionNode}</FormS.SplitColumnRight>
-                </FormS.SplitColumnsGrid>
-              ) : (
-                <>
-                  {basicSectionNode}
-                  {lineSectionNode}
-                  {markSectionNode}
-                </>
-              )}
-            </EventFormS.FormSection>
-          </>
-        )}
-      </FormS.MilitaryModalFormScroll>
-      <PersonRegisterModalStickyFooter>
-        <RegisterFooterStatus
-          missing={loadingEdit ? [] : missingRequired}
-          onJumpToMissing={() => {
-            if (!name.trim()) {
-              nameInputRef.current?.focus()
-              return
-            }
-            document.getElementById('party-form-scope')?.focus()
-          }}
-          problem={formProblem}
-          readyLabel={mode === 'create' ? '등록 준비 완료' : '수정 준비 완료'}
-          shortcuts={[{ keys: '⌘↵', label: '저장' }]}
-        />
-        <FooterActions>
-          <PersonRegisterModalCancelBtn
-            type="button"
-            onClick={() => {
-              void requestClose()
-            }}
-            disabled={saving || continuing}
-          >
-            {registeredInSession.length > 0 && !isDirty ? '닫기' : '취소'}
-          </PersonRegisterModalCancelBtn>
-          {mode === 'create' ? (
-            <ContinueRegisterBtn
+        stage === 'kind' ? undefined : (
+          <HeaderActionsBar>
+            <HeaderKindSwitchBtn
               type="button"
-              disabled={!canSubmit}
-              title="이 정당을 등록하고 창을 비워 다음 정당을 이어서 입력합니다"
+              style={
+                activeKindTone
+                  ? ({
+                      '--dom-rgb': activeKindTone.rgb,
+                      '--dom-text': activeKindTone.text,
+                      '--dom-text-dark': activeKindTone.textDark,
+                    } as React.CSSProperties)
+                  : undefined
+              }
+              aria-label={`정당 종류: ${labelPoliticalPartyKind(kind)} (클릭하여 종류 카드 다시 고르기)`}
+              title="작성 중인 내용은 그대로 두고 종류 카드를 다시 엽니다"
               onClick={() => {
-                void submitAndContinue()
+                playClickSound()
+                goToStage('kind')
               }}
             >
-              {continuing ? '등록 중...' : '등록 후 계속'}
-            </ContinueRegisterBtn>
+              {ActiveKindIcon ? <ActiveKindIcon size={12} aria-hidden /> : null}
+              <span>{labelPoliticalPartyKind(kind)} · 변경</span>
+            </HeaderKindSwitchBtn>
+            <HeaderWizardSwitchGroup aria-label="단계 전환">
+              <HeaderWizardStepBtn
+                type="button"
+                $active={stage === 'basic'}
+                aria-current={stage === 'basic' ? 'step' : undefined}
+                onClick={() => goToStage('basic')}
+              >
+                <span>2 기본 · 노선</span>
+                {basicBadge ? (
+                  <SectionJumpBadge $done aria-hidden>
+                    {basicBadge}
+                  </SectionJumpBadge>
+                ) : null}
+              </HeaderWizardStepBtn>
+              <HeaderWizardStepBtn
+                type="button"
+                $active={stage === 'mark'}
+                aria-current={stage === 'mark' ? 'step' : undefined}
+                onClick={() => goToStage('mark')}
+              >
+                <span>3 표지 · 색</span>
+                {markFilledCount > 0 ? <SectionJumpBadge aria-hidden>{markFilledCount}</SectionJumpBadge> : null}
+              </HeaderWizardStepBtn>
+            </HeaderWizardSwitchGroup>
+            <FormS.LayoutModeToggleBtn
+              type="button"
+              $active={layoutMode === 'split'}
+              aria-pressed={layoutMode === 'split'}
+              aria-label={layoutMode === 'split' ? '1단 세로 보기로 전환' : '2단 좌우 분할 보기로 전환'}
+              onClick={toggleLayoutMode}
+            >
+              <FiColumns size={13} aria-hidden="true" />
+              <span>{layoutMode === 'split' ? '2단 분할' : '1단 보기'}</span>
+            </FormS.LayoutModeToggleBtn>
+            {mode === 'create' && isDirty && !busy ? (
+              <HeaderResetBtn
+                type="button"
+                aria-label="작성 내용 초기화"
+                title="입력한 내용을 모두 비우고 처음 상태로 되돌립니다"
+                onClick={() => {
+                  void resetForm()
+                }}
+              >
+                초기화
+              </HeaderResetBtn>
+            ) : null}
+          </HeaderActionsBar>
+        )
+      }
+      maxWidth={stage !== 'kind' && layoutMode === 'split' ? 'min(1440px, 96vw)' : 'min(1040px, 96vw)'}
+      minHeight={stage === 'kind' ? 'auto' : '90vh'}
+      height={stage !== 'kind' && layoutMode === 'split' ? '90vh' : undefined}
+      fullBleedOnMobile
+    >
+      {stage === 'kind' ? (
+        <KindStageScroll>
+          {pendingDraft ? (
+            <DraftResumeBanner draft={pendingDraft} onRestore={restoreDraft} onDiscard={discardDraft} />
           ) : null}
-          <FormS.ModalPrimarySubmitBtn
-            type="button"
-            disabled={!canSubmit}
-            title={
-              missingRequired.length > 0
-                ? `필수 입력: ${missingRequired.join(', ')}`
-                : (formProblem ?? '단축키: ⌘/Ctrl + Enter')
+          <RegisterKindStage
+            stepLabel={mode === 'create' ? '1 / 3' : '종류 변경'}
+            heading="정당 종류"
+            cards={PARTY_KIND_CARDS}
+            selectedValue={kindChosenOnCard ? kind : null}
+            recommendedValue={recommendedKind}
+            recommendedReason={activeSystemForParty?.name ?? null}
+            onSelect={pickKindFromCard}
+            onSkip={() => {
+              playClickSound()
+              goToStage('basic')
+            }}
+            skipLabel={
+              kindChosenOnCard
+                ? `'${labelPoliticalPartyKind(kind)}' 그대로 계속`
+                : `'${labelPoliticalPartyKind(kind)}'으로 바로 작성`
             }
-            onClick={submit}
-          >
-            {saving
-              ? mode === 'create'
-                ? '등록 중...'
-                : '수정 중...'
-              : logoUploading
-                ? '로고 올리는 중...'
-                : mode === 'create'
-                  ? '정당 등록'
-                  : '수정 완료'}
-          </FormS.ModalPrimarySubmitBtn>
-        </FooterActions>
-      </PersonRegisterModalStickyFooter>
+          />
+        </KindStageScroll>
+      ) : (
+        <>
+          <FormS.MilitaryModalFormScroll ref={formScrollRef} $layoutMode={layoutMode}>
+            {loadingEdit ? (
+              <KitFormLoading label="정당 정보를 불러오는 중" />
+            ) : (
+              <>
+                {busy ? (
+                  <FormS.BusyBar role="status" aria-live="polite">
+                    {mode === 'create' ? '정당을 등록하는 중...' : '수정 사항을 저장하는 중...'}
+                  </FormS.BusyBar>
+                ) : registeredInSession.length > 0 ? (
+                  <RegisteredInSessionBar role="status" aria-live="polite">
+                    <strong>이 창에서 {registeredInSession.length}개 등록</strong>
+                    <span className="names">{registeredInSession.join(' · ')}</span>
+                  </RegisteredInSessionBar>
+                ) : null}
+                <EventFormS.FormSection key={formGeneration}>
+                  {stage === 'basic'
+                    ? renderColumns(basicSectionNode, lineSectionNode)
+                    : renderColumns(markSectionNode, previewSectionNode)}
+                </EventFormS.FormSection>
+              </>
+            )}
+          </FormS.MilitaryModalFormScroll>
+          <PersonRegisterModalStickyFooter>
+            <FooterHint $warning={!loadingEdit && (missingRequired.length > 0 || Boolean(formProblem))}>
+              {mode === 'create' && draftSavedAt ? (
+                <DraftSavedBadge
+                  role="status"
+                  aria-label="임시 자동 저장됨"
+                  title="작성 중인 내용은 이 브라우저에 자동으로 임시 저장됩니다"
+                >
+                  자동 저장됨
+                </DraftSavedBadge>
+              ) : null}
+              {loadingEdit ? null : missingRequired.length > 0 ? (
+                <FooterJumpButton
+                  type="button"
+                  onClick={focusFirstMissing}
+                  title="클릭하면 해당 필수 입력 칸으로 이동합니다"
+                >
+                  <FooterStepDots aria-hidden>
+                    {Array.from({ length: requiredTotal }, (_, dotIndex) => (
+                      <FooterStepDot key={dotIndex} $filled={dotIndex < requiredDoneCount} />
+                    ))}
+                  </FooterStepDots>
+                  <span>필수 입력: {missingRequired[0]}</span>
+                  {missingRequired.length > 1 ? (
+                    <FooterMissingCount>외 {missingRequired.length - 1}건</FooterMissingCount>
+                  ) : null}
+                  <FooterJumpArrow aria-hidden="true">→</FooterJumpArrow>
+                </FooterJumpButton>
+              ) : formProblem ? (
+                <FooterProblemText role="alert">{formProblem}</FooterProblemText>
+              ) : mode === 'create' && stage === 'basic' ? (
+                <FooterReadyGroup>
+                  <FooterReadyBadge>✓ 기본 정보 입력 완료</FooterReadyBadge>
+                  <span>‘다음 단계’에서 로고·색을 넣거나 바로 등록하세요</span>
+                  <FooterShortcutItem>
+                    <FooterKbd>⌘↵</FooterKbd>
+                    <span>등록</span>
+                  </FooterShortcutItem>
+                </FooterReadyGroup>
+              ) : (
+                <FooterReadyGroup>
+                  <FooterReadyBadge>✓ {mode === 'create' ? '등록 준비 완료' : '수정 준비 완료'}</FooterReadyBadge>
+                  <FooterShortcutItem>
+                    <FooterKbd>⌘↵</FooterKbd>
+                    <span>저장</span>
+                  </FooterShortcutItem>
+                  {mode === 'create' ? (
+                    <FooterShortcutItem>
+                      <FooterKbd>⇧⌘↵</FooterKbd>
+                      <span>등록 후 계속</span>
+                    </FooterShortcutItem>
+                  ) : null}
+                </FooterReadyGroup>
+              )}
+            </FooterHint>
+            <FooterActions>
+              <PersonRegisterModalCancelBtn
+                type="button"
+                onClick={() => {
+                  void requestClose()
+                }}
+                disabled={busy}
+              >
+                {registeredInSession.length > 0 && !isDirty ? '닫기' : '취소'}
+              </PersonRegisterModalCancelBtn>
+              {stage === 'basic' && mode === 'create' ? (
+                <>
+                  <WizardFooterStepBtn type="button" onClick={() => goToStage('kind')} disabled={busy}>
+                    <FiArrowLeft size={14} aria-hidden />
+                    <span>이전 단계</span>
+                  </WizardFooterStepBtn>
+                  <WizardPrimaryNextBtn
+                    type="button"
+                    disabled={busy}
+                    onClick={() => goToStage('mark')}
+                    title="로고·브랜드 컬러를 넣고 등록하는 3단계로 이동합니다"
+                  >
+                    <span>다음 단계</span>
+                    <FiArrowRight size={15} aria-hidden />
+                  </WizardPrimaryNextBtn>
+                </>
+              ) : null}
+              {stage === 'mark' ? (
+                <WizardFooterStepBtn type="button" onClick={() => goToStage('basic')} disabled={busy}>
+                  <FiArrowLeft size={14} aria-hidden />
+                  <span>이전 단계</span>
+                </WizardFooterStepBtn>
+              ) : null}
+              {stage === 'basic' && mode === 'edit' ? (
+                <WizardFooterStepBtn type="button" onClick={() => goToStage('mark')} disabled={busy}>
+                  <span>표지 · 색</span>
+                  <FiArrowRight size={14} aria-hidden />
+                </WizardFooterStepBtn>
+              ) : null}
+              {mode === 'create' && stage === 'mark' ? (
+                <PersonRegisterModalCancelBtn
+                  type="button"
+                  disabled={!canSubmit}
+                  title="이 정당을 등록하고 창을 비워 같은 종류·소속으로 다음 정당을 이어서 입력합니다 (단축키: ⌘/Ctrl + Shift + Enter)"
+                  onClick={() => {
+                    void submitAndContinue()
+                  }}
+                >
+                  {continuing ? '등록 중...' : '등록 후 계속'}
+                </PersonRegisterModalCancelBtn>
+              ) : null}
+              {stage === 'mark' || mode === 'edit' ? (
+                <ProgressPrimaryBtn
+                  type="button"
+                  disabled={!canSubmit}
+                  $progress={requiredDoneCount / requiredTotal}
+                  title={
+                    missingRequired.length > 0
+                      ? `필수 입력: ${missingRequired.join(', ')}`
+                      : (formProblem ?? '단축키: ⌘/Ctrl + Enter')
+                  }
+                  onClick={submit}
+                >
+                  {saving
+                    ? mode === 'create'
+                      ? '등록 중...'
+                      : '수정 중...'
+                    : logoUploading
+                      ? '로고 올리는 중...'
+                      : mode === 'create'
+                        ? '정당 등록'
+                        : '수정 완료'}
+                  {mode === 'create' && missingRequired.length > 0 ? (
+                    <ProgressCount aria-hidden>
+                      {requiredDoneCount}/{requiredTotal}
+                    </ProgressCount>
+                  ) : null}
+                </ProgressPrimaryBtn>
+              ) : null}
+            </FooterActions>
+          </PersonRegisterModalStickyFooter>
+        </>
+      )}
     </RegisterModal>
   )
 }
+
+/* ─── 종류 카드 문구 ─── */
+
+const PARTY_KIND_CARD_COPY: Record<string, { desc: string; examples: string }> = {
+  PARTY: {
+    desc: '선거에 후보를 내고 의석을 다투는 근대 정당',
+    examples: '독일 사회민주당 · 영국 보수당 · 국민의힘',
+  },
+  MOVEMENT: {
+    desc: '정당으로 조직되기 전의 정치 운동·결사',
+    examples: '전투 파쇼(1919) · 차티스트 운동 · 신간회',
+  },
+  FACTION: {
+    desc: '선거 없는 시대의 정치 집단·정파',
+    examples: '동인·서인 · 옵티마테스 · 초기 휘그·토리',
+  },
+  PARLIAMENTARY_GROUP: {
+    desc: '의회 안에서 함께 움직이는 의원 집단',
+    examples: '자코뱅 클럽 · 원내 교섭단체 · 의원 연맹',
+  },
+  ELECTORAL_LIST: {
+    desc: '여러 정당이 한 명부로 한 정당처럼 득표',
+    examples: '인민전선 · 선거 연합 명부',
+  },
+  OTHER: {
+    desc: '위 분류에 맞지 않는 정치 조직',
+    examples: '망명 정파 · 군사 평의회',
+  },
+}
+
+const PARTY_KIND_CARDS: RegisterKindCard[] = PARTY_KIND_TONE_OPTIONS.map((option) => ({
+  value: option.value,
+  label: option.label,
+  desc: PARTY_KIND_CARD_COPY[option.value]?.desc ?? '',
+  examples: PARTY_KIND_CARD_COPY[option.value]?.examples ?? '',
+  Icon: option.Icon,
+  rgb: option.rgb,
+  text: option.text,
+  textDark: option.textDark,
+  accent: option.accent,
+}))
+
+/* ─── 자동 저장 초안 ─── */
+
+const PARTY_DRAFT_PREFIX = 'papyrus.draft.party:'
+
+interface PartyDraft extends PartyFormValues {
+  scope: { countryId: string | null; historicalCountryId: string | null }
+  savedAt: number
+}
+
+function readPartyDraft(storageKey: string): PartyDraft | null {
+  try {
+    const raw = localStorage.getItem(storageKey)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<PartyDraft>
+    if (typeof parsed.savedAt !== 'number' || typeof parsed.name !== 'string') return null
+    const text = (value: unknown) => (typeof value === 'string' ? value : '')
+    const period = (value: unknown): PeriodDateFormValue =>
+      value && typeof value === 'object' ? (value as PeriodDateFormValue) : { ...EMPTY_PERIOD_DATE }
+    return {
+      name: parsed.name,
+      shortName: text(parsed.shortName),
+      localName: text(parsed.localName),
+      ideologies: Array.isArray(parsed.ideologies) ? parsed.ideologies : [],
+      position: (text(parsed.position) as PoliticalPosition | '') || '',
+      kind: (text(parsed.kind) as PoliticalPartyKind) || 'PARTY',
+      founded: period(parsed.founded),
+      dissolved: period(parsed.dissolved),
+      logoUrl: text(parsed.logoUrl),
+      brandColor: text(parsed.brandColor),
+      colorPalette: Array.isArray(parsed.colorPalette) ? parsed.colorPalette : [],
+      scope: {
+        countryId: parsed.scope?.countryId ?? null,
+        historicalCountryId: parsed.scope?.historicalCountryId ?? null,
+      },
+      savedAt: parsed.savedAt,
+    }
+  } catch {
+    return null
+  }
+}
+
+function clearPartyDraft(storageKey: string) {
+  try {
+    localStorage.removeItem(storageKey)
+  } catch {
+    // 무시
+  }
+}
+
+function formatDraftAge(savedAt: number): string {
+  const minutes = Math.round((Date.now() - savedAt) / 60000)
+  if (minutes < 1) return '방금 전'
+  if (minutes < 60) return `${minutes}분 전`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours}시간 전`
+  return `${Math.round(hours / 24)}일 전`
+}
+
+/** 지난번 쓰다 닫은 정당 — 이어 쓸지 지울지(사건·선거 등록 모달의 초안 띠와 같은 꼴) */
+function DraftResumeBanner({
+  draft,
+  onRestore,
+  onDiscard,
+}: {
+  draft: PartyDraft
+  onRestore: () => void
+  onDiscard: () => void
+}) {
+  const headline = draft.name.trim() || `${labelPoliticalPartyKind(draft.kind)} 초안`
+  const meta = [draft.name.trim() ? labelPoliticalPartyKind(draft.kind) : null, formatDraftAge(draft.savedAt)]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <DraftBanner role="status" aria-label="임시 저장된 정당 초안 안내">
+      <DraftBannerLeft>
+        <FiRotateCcw size={14} aria-hidden />
+        <span className="label">임시 저장됨</span>
+        <span className="headline">{headline}</span>
+        <span className="meta">{meta}</span>
+      </DraftBannerLeft>
+      <DraftBannerActions>
+        <DraftDiscardBtn type="button" aria-label="임시 저장본 버리기" onClick={onDiscard}>
+          삭제
+        </DraftDiscardBtn>
+        <DraftRestoreBtn type="button" aria-label="임시 저장본 이어쓰기" onClick={onRestore}>
+          <span>이어쓰기</span>
+          <FiArrowRight size={13} aria-hidden />
+        </DraftRestoreBtn>
+      </DraftBannerActions>
+    </DraftBanner>
+  )
+}
+
+/* ─── 조판 — 선거 등록 모달과 같은 값 ─── */
+
+const KindStageScroll = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 32px 28px;
+
+  @media (max-width: 640px) {
+    padding: 18px 16px 22px;
+  }
+`
+
+const KindHintRow = styled.div`
+  margin: -6px 0 14px;
+`
+
+const InlineTextBtn = styled.button`
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+`
+
+const FooterProblemText = styled.span`
+  color: ${({ theme }) => theme.colors.error};
+`
+
+const HeroTitleBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+`
+
+const HeroEyebrow = styled.label`
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const HeroTitleStage = styled.div`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+`
+
+const HeroTitleInput = styled.input`
+  height: 48px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.primary};
+  caret-color: rgb(var(--hero-rgb, 99, 102, 241));
+  font: inherit;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  outline: none;
+
+  &:focus,
+  &:focus-visible {
+    border: none;
+    outline: none;
+    box-shadow: none;
+  }
+  &::placeholder {
+    color: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.26)' : 'rgba(15, 23, 42, 0.25)'};
+    font-weight: 700;
+  }
+
+  @media (max-width: 560px) {
+    height: 44px;
+    font-size: 22px;
+  }
+`
+
+const HeroInkLine = styled.span<{ $active: boolean }>`
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'};
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: rgb(var(--hero-rgb, 99, 102, 241));
+    transform: scaleX(${({ $active }) => ($active ? 1 : 0.14)});
+    opacity: ${({ $active }) => ($active ? 1 : 0.45)};
+    transform-origin: left center;
+    transition:
+      transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.25s ease;
+  }
+
+  ${HeroTitleStage}:focus-within &::after {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+`
+
+const HeroSubGrid = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 4px 20px;
+  margin-top: 8px;
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`
+
+const HeroSubLabel = styled.label`
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  span {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+`
+
+const HeroSubInput = styled.input`
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  caret-color: rgb(var(--hero-rgb, 99, 102, 241));
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+
+  &:focus,
+  &:focus-visible {
+    border: none;
+    outline: none;
+    box-shadow: none;
+  }
+  &::placeholder {
+    color: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(15, 23, 42, 0.32)'};
+  }
+`
+
+const HeroProgress = styled.span<{ $done: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 27px;
+  padding: 0 11px 0 7px;
+  border-radius: 999px;
+  background: ${({ $done, theme }) =>
+    $done ? '#10b981' : theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.055)'};
+  color: ${({ $done, theme }) => ($done ? '#ffffff' : theme.colors.text.secondary)};
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  svg {
+    transform: rotate(-90deg);
+  }
+  .track {
+    fill: none;
+    stroke: ${({ $done, theme }) =>
+      $done
+        ? 'rgba(255, 255, 255, 0.3)'
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.18)'
+          : 'rgba(15, 23, 42, 0.14)'};
+    stroke-width: 3;
+  }
+  .bar {
+    fill: none;
+    stroke: ${({ $done, theme }) => ($done ? '#ffffff' : theme.colors.primary)};
+    stroke-width: 3;
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+`
+
+const DraftBanner = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 910px;
+  min-height: 46px;
+  margin: 0 auto 12px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.secondary};
+`
+
+const DraftBannerLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  min-width: 0;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+
+  > svg {
+    flex-shrink: 0;
+  }
+  .label {
+    flex-shrink: 0;
+    font-size: 12.5px;
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.secondary};
+  }
+  .label::after {
+    content: '·';
+    margin-left: 8px;
+    color: ${({ theme }) => theme.colors.border.default};
+  }
+  .headline {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  .meta {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+`
+
+const DraftBannerActions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+`
+
+const DraftDiscardBtn = styled.button`
+  height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.error};
+    background: rgba(239, 68, 68, 0.08);
+  }
+`
+
+const DraftRestoreBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 7px;
+  background: ${({ theme }) => theme.colors.background.primary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.primary};
+  }
+`
 
 export function normalizeBrandColorInput(raw: string): string | null {
   const trimmed = raw.trim()
@@ -1031,11 +1852,6 @@ export function normalizeBrandColorInput(raw: string): string | null {
   return withHash.toLowerCase()
 }
 
-/** '등록 후 계속' — 취소와 같은 테두리 버튼, 글자만 주색 */
-const ContinueRegisterBtn = styled(PersonRegisterModalCancelBtn)`
-  color: ${({ theme }) => theme.colors.primary};
-  font-weight: 600;
-`
 
 /** 이 창에서 이어서 등록한 정당들 */
 const RegisteredInSessionBar = styled.div`

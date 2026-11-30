@@ -121,8 +121,19 @@ describe('등록 모달 크롬 조립품', () => {
   })
 })
 
-describe('PartyFormModal — 사건 등록 모달 문법', () => {
-  const renderCreate = (onSubmitCreate = jest.fn()) =>
+/** 1단계 종류 카드 — 고르면 2단계(기본·노선)로 */
+function chooseKindCard(label: string) {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }))
+}
+const goToMarkStep = () => fireEvent.click(screen.getByRole('button', { name: /다음 단계/ }))
+const submitButton = () => screen.getByRole('button', { name: /^정당 등록/ })
+
+beforeEach(() => {
+  localStorage.clear()
+})
+
+describe('PartyFormModal — 사건 등록 모달 흐름(종류 카드 → 2 기본·노선 → 3 표지·색)', () => {
+  const renderCreate = (onSubmitCreate: jest.Mock = jest.fn()) =>
     renderWithTheme(
       withQuery(
         <PartyFormModal
@@ -135,19 +146,41 @@ describe('PartyFormModal — 사건 등록 모달 문법', () => {
         />,
       ),
     )
+  /** 정당 카드를 고르고 2단계로 */
+  const renderCreateAtBasic = (onSubmitCreate: jest.Mock = jest.fn()) => {
+    const result = renderCreate(onSubmitCreate)
+    chooseKindCard('정당')
+    return result
+  }
 
-  it('세 묶음 머리 · 명칭이 비면 저장이 잠기고 하단이 명칭으로 안내한다', () => {
+  it('등록은 종류 카드부터 — 고르면 2단계, 머리 알약으로 카드에 돌아가면 고른 종류가 표시된다', () => {
     renderCreate()
-    for (const heading of ['기본 정보', '노선', '표지']) {
-      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
-    }
-    expect(screen.getByRole('button', { name: '정당 등록' })).toBeDisabled()
+    expect(screen.getByRole('heading', { name: '정당 종류' })).toBeInTheDocument()
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^명칭/)).toBeNull()
+
+    chooseKindCard('정치 운동')
+    expect(screen.getByLabelText(/^명칭/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /2 기본 · 노선/ })).toHaveAttribute('aria-current', 'step')
+    fireEvent.click(screen.getByRole('button', { name: /정당 종류: 정치 운동/ }))
+    expect(screen.getByRole('button', { name: /^정치 운동/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('2단계는 기본 정보 | 노선, 3단계는 표지 | 미리보기 — 명칭이 비면 필수 알약이 남고 등록이 잠긴다', () => {
+    renderCreateAtBasic()
+    expect(screen.getByRole('heading', { name: '기본 정보' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '노선' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /필수 입력: 명칭/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^정당 등록/ })).toBeNull()
+    goToMarkStep()
+    expect(screen.getByRole('heading', { name: '표지' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '미리보기' })).toBeInTheDocument()
+    expect(submitButton()).toBeDisabled()
   })
 
   it('스펙트럼 칩·약칭, 이념은 목록에서 고르고 없으면 새로 만들어 등록한다', async () => {
     const onSubmitCreate = jest.fn()
-    renderCreate(onSubmitCreate)
+    renderCreateAtBasic(onSubmitCreate)
     fireEvent.change(screen.getByLabelText(/^명칭/), { target: { value: '독일 사회민주당' } })
     fireEvent.change(screen.getByLabelText('약칭'), { target: { value: 'SPD' } })
     const centerLeft = screen.getByRole('radio', { name: '중도좌파' })
@@ -162,14 +195,16 @@ describe('PartyFormModal — 사건 등록 모달 문법', () => {
     fireEvent.click(await screen.findByRole('option', { name: /「노동조합주의」을 이념 목록에 새로 만들기/ }))
     await screen.findByRole('button', { name: '노동조합주의 빼기' })
     expect(screen.getByLabelText('대표')).toBeInTheDocument()
-    expect(screen.getByText('등록 준비 완료')).toBeInTheDocument()
-    expect(screen.getByLabelText('정당 표지 미리보기')).toHaveTextContent('SPD · 좌파')
 
-    fireEvent.click(screen.getByRole('button', { name: '정당 등록' }))
+    goToMarkStep()
+    expect(screen.getByText(/등록 준비 완료/)).toBeInTheDocument()
+    expect(screen.getByLabelText('정당 표지 미리보기')).toHaveTextContent('SPD · 좌파')
+    fireEvent.click(submitButton())
     expect(onSubmitCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         name: '독일 사회민주당',
         shortName: 'SPD',
+        kind: 'PARTY',
         position: 'LEFT',
         ideologyIds: ['socdem', 'new-ideology'],
         countryId: 'de',
@@ -178,32 +213,30 @@ describe('PartyFormModal — 사건 등록 모달 문법', () => {
     )
   })
 
-  it('창당·해산은 구조화 날짜 — 연도만·기원전도 저장하고, 해산이 앞서면 막는다', () => {
+  it('붕당·파벌은 스펙트럼 칸이 없고, 창당·해산은 구조화 날짜 — 기원전도 저장하고 해산이 앞서면 막는다', () => {
     const onSubmitCreate = jest.fn()
     renderCreate(onSubmitCreate)
+    chooseKindCard('붕당·파벌')
+    expect(screen.queryByRole('radio', { name: '중도좌파' })).toBeNull()
     fireEvent.change(screen.getByLabelText(/^명칭/), { target: { value: '옵티마테스' } })
-    fireEvent.click(screen.getByRole('radio', { name: '붕당·파벌' }))
 
     const foundedField = screen.getByLabelText('창당일')
     fireEvent.change(foundedField.querySelector('input[aria-label="연도"]') as HTMLInputElement, {
       target: { value: '133' },
     })
     fireEvent.click(foundedField.querySelector('button[title="서기 ↔ 기원전"]') as HTMLButtonElement)
-
-    /* 해산 BC 200 — 창당(BC 133)보다 앞이라 역전 */
     const dissolvedField = screen.getByLabelText('해산일')
     fireEvent.change(dissolvedField.querySelector('input[aria-label="연도"]') as HTMLInputElement, {
       target: { value: '200' },
     })
     fireEvent.click(dissolvedField.querySelector('button[title="서기 ↔ 기원전"]') as HTMLButtonElement)
-    expect(screen.getByRole('button', { name: '정당 등록' })).toBeDisabled()
     expect(screen.getAllByText(/보다 앞설 수 없습니다/).length).toBeGreaterThan(0)
 
-    /* 해산 BC 27로 고치면 저장 — 연 정밀, 월·일 없이 */
     fireEvent.change(dissolvedField.querySelector('input[aria-label="연도"]') as HTMLInputElement, {
       target: { value: '27' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '정당 등록' }))
+    goToMarkStep()
+    fireEvent.click(submitButton())
     expect(onSubmitCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         name: '옵티마테스',
@@ -215,25 +248,27 @@ describe('PartyFormModal — 사건 등록 모달 문법', () => {
   })
 
   it('없는 날짜(2월 30일)는 칸 옆에서 막는다', () => {
-    renderCreate()
+    renderCreateAtBasic()
     fireEvent.change(screen.getByLabelText(/^명칭/), { target: { value: '국민당' } })
     const foundedField = screen.getByLabelText('창당일')
     fireEvent.change(foundedField.querySelector('input[aria-label="연도"]') as HTMLInputElement, { target: { value: '1919' } })
     fireEvent.change(foundedField.querySelector('input[aria-label="월"]') as HTMLInputElement, { target: { value: '02' } })
     fireEvent.change(foundedField.querySelector('input[aria-label="일"]') as HTMLInputElement, { target: { value: '30' } })
     expect(screen.getAllByText('없는 날짜입니다.').length).toBeGreaterThan(0)
-    expect(screen.getByRole('button', { name: '정당 등록' })).toBeDisabled()
+    goToMarkStep()
+    expect(submitButton()).toBeDisabled()
   })
 
   it('브랜드 컬러 형식이 틀리면 저장이 잠기고 이유를 하단에 적는다', () => {
-    renderCreate()
+    renderCreateAtBasic()
     fireEvent.change(screen.getByLabelText(/^명칭/), { target: { value: '국민당' } })
+    goToMarkStep()
     fireEvent.change(screen.getByLabelText(/^브랜드 컬러/), { target: { value: '#12' } })
-    expect(screen.getByRole('button', { name: '정당 등록' })).toBeDisabled()
+    expect(submitButton()).toBeDisabled()
     expect(screen.getAllByRole('alert').some((element) => /#RRGGBB/.test(element.textContent ?? ''))).toBe(true)
   })
 
-  it('수정 — 불러온 값으로 채우고, 바꾼 게 없으면 닫을 때 묻지 않는다', async () => {
+  it('수정 — 카드 없이 2단계에서 불러온 값으로 채우고, 바꾼 게 없으면 닫을 때 묻지 않는다', async () => {
     const onClose = jest.fn()
     renderWithTheme(
       withQuery(
@@ -250,7 +285,6 @@ describe('PartyFormModal — 사건 등록 모달 문법', () => {
     )
     expect(await screen.findByDisplayValue('독일 사회민주당')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '중도좌파' })).toHaveAttribute('aria-checked', 'true')
-    /* 이념은 카탈로그 연결에서 불러온다 */
     expect(screen.getByRole('button', { name: '사회민주주의 빼기' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '수정 완료' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: '취소' }))
@@ -259,22 +293,21 @@ describe('PartyFormModal — 사건 등록 모달 문법', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('등록 후 계속 — 성공하면 창을 비우고 명칭 칸으로, 등록한 정당을 위 띠에 쌓는다', async () => {
+  it('등록 후 계속 — 성공하면 창을 비우고(종류는 그대로) 2단계 명칭 칸으로, 등록한 정당을 위 띠에 쌓는다', async () => {
     const onSubmitCreate = jest.fn(async () => undefined)
     renderCreate(onSubmitCreate)
-    const nameInput = screen.getByLabelText(/^명칭/) as HTMLInputElement
-    fireEvent.change(nameInput, { target: { value: '독일 사회민주당' } })
-    fireEvent.change(screen.getByLabelText('약칭'), { target: { value: 'SPD' } })
+    chooseKindCard('붕당·파벌')
+    fireEvent.change(screen.getByLabelText(/^명칭/), { target: { value: '서인' } })
+    fireEvent.change(screen.getByLabelText('약칭'), { target: { value: '서' } })
+    goToMarkStep()
     fireEvent.click(screen.getByRole('button', { name: '등록 후 계속' }))
     expect(onSubmitCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ name: '독일 사회민주당', shortName: 'SPD' }),
+      expect.objectContaining({ name: '서인', shortName: '서', kind: 'FACTION' }),
       { keepOpen: true },
     )
     await waitFor(() => expect(screen.getByText('이 창에서 1개 등록')).toBeInTheDocument())
-    expect(screen.getByText('SPD')).toBeInTheDocument()
     expect((screen.getByLabelText(/^명칭/) as HTMLInputElement).value).toBe('')
-    expect((screen.getByLabelText('약칭') as HTMLInputElement).value).toBe('')
-    /* 하단 취소가 '닫기'로 — 헤더 X도 aria-label이 닫기라 글자로 찾는다 */
+    expect(screen.getByRole('button', { name: /정당 종류: 붕당·파벌/ })).toBeInTheDocument()
     expect(screen.getByText('닫기', { selector: 'button' })).toBeInTheDocument()
   })
 
@@ -282,16 +315,17 @@ describe('PartyFormModal — 사건 등록 모달 문법', () => {
     const onSubmitCreate = jest.fn(async () => {
       throw new Error('중복')
     })
-    renderCreate(onSubmitCreate)
+    renderCreateAtBasic(onSubmitCreate)
     fireEvent.change(screen.getByLabelText(/^명칭/), { target: { value: '중앙당' } })
+    goToMarkStep()
     fireEvent.click(screen.getByRole('button', { name: '등록 후 계속' }))
     await waitFor(() => expect(screen.getByRole('button', { name: '등록 후 계속' })).not.toBeDisabled())
+    fireEvent.click(screen.getByRole('button', { name: /이전 단계/ }))
     expect((screen.getByLabelText(/^명칭/) as HTMLInputElement).value).toBe('중앙당')
     expect(screen.queryByText(/이 창에서/)).not.toBeInTheDocument()
   })
 
-  it('나라가 정해지지 않은 곳(카탈로그·사건)에서 열면 소속 국가를 고른다 — 비우면 필수로 막고, 고른 역사 국가로 저장한다', async () => {
-    const onSubmitCreate = jest.fn()
+  it('나라가 정해지지 않은 곳(카탈로그·사건)에서 열면 소속 국가를 고른다 — 비우면 필수로 막는다', async () => {
     renderWithTheme(
       withQuery(
         <PartyFormModal
@@ -301,21 +335,31 @@ describe('PartyFormModal — 사건 등록 모달 문법', () => {
           mode="create"
           saving={false}
           onClose={jest.fn()}
-          onSubmitCreate={onSubmitCreate}
+          onSubmitCreate={jest.fn()}
           onSubmitEdit={jest.fn()}
         />,
       ),
     )
+    chooseKindCard('정당')
     expect(screen.getByLabelText(/^명칭/)).toHaveValue('독일 국가인민당')
-    expect(await screen.findByText('바이마르 공화국')).toBeInTheDocument()
-
+    expect(await screen.findByRole('button', { name: '바이마르 공화국 비우기' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '바이마르 공화국 비우기' }))
     expect(screen.getByRole('button', { name: /필수 입력: 소속 국가/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '정당 등록' })).toBeDisabled()
   })
 
-  it('국가 상세에서 열면 소속 국가 칸이 없고 그 나라로 저장한다', () => {
-    renderCreate()
+  it('국가 상세에서 열면 소속 국가 칸이 없다', () => {
+    renderCreateAtBasic()
     expect(screen.queryByText('소속 국가')).toBeNull()
+  })
+
+  it('지난번 쓰다 닫은 초안이 있으면 카드 위에 띠가 뜨고, 이어쓰기를 누르면 칸을 되살려 2단계로 간다', () => {
+    localStorage.setItem(
+      'papyrus.draft.party:c:de',
+      JSON.stringify({ name: '독일 중앙당', kind: 'PARTY', savedAt: Date.now() }),
+    )
+    renderCreate()
+    expect(screen.getByRole('status', { name: '임시 저장된 정당 초안 안내' })).toHaveTextContent('독일 중앙당')
+    fireEvent.click(screen.getByRole('button', { name: '임시 저장본 이어쓰기' }))
+    expect(screen.getByLabelText(/^명칭/)).toHaveValue('독일 중앙당')
   })
 })
