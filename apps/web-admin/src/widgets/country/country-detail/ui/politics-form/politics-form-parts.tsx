@@ -74,6 +74,7 @@ export function ToneChipGroup<Value extends string = string>({
   ariaLabelledBy,
   ariaLabel,
   allowDeselect = false,
+  quiet = false,
   id,
 }: {
   value: Value | '' | null | undefined
@@ -82,6 +83,11 @@ export function ToneChipGroup<Value extends string = string>({
   ariaLabelledBy?: string
   ariaLabel?: string
   allowDeselect?: boolean
+  /**
+   * 고르지 않은 칩은 중립 회색, 고른 칩만 제 색 — 줄마다 일곱 빛깔 면이 서면 무엇을 골랐는지보다
+   * 색이 먼저 읽힌다(선거 등록 모달의 상태·의회 종료·원·역사 국가).
+   */
+  quiet?: boolean
   id?: string
 }) {
   const theme = useTheme()
@@ -115,6 +121,7 @@ export function ToneChipGroup<Value extends string = string>({
       {options.map((option, index) => {
         const isSelected = option.value === value
         const OptionIcon = option.Icon
+        const chipTone = quiet && !isSelected ? QUIET_TONE : option
         return (
           <S.CategoryCard
             key={option.value}
@@ -129,9 +136,9 @@ export function ToneChipGroup<Value extends string = string>({
             title={option.title}
             style={
               {
-                '--cat-rgb': option.rgb,
-                '--cat-text': isDark ? option.textDark : option.text,
-                '--cat-accent': option.accent,
+                '--cat-rgb': chipTone.rgb,
+                '--cat-text': isDark ? chipTone.textDark : chipTone.text,
+                '--cat-accent': chipTone.accent,
               } as React.CSSProperties
             }
             $selected={isSelected}
@@ -162,6 +169,10 @@ const VIOLET = tone('124, 58, 237', '#6d28d9', '#c4b5fd', '#7c3aed')
 const TEAL = tone('13, 148, 136', '#0f766e', '#5eead4', '#0d9488')
 const GREEN = tone('22, 163, 74', '#15803d', '#86efac', '#16a34a')
 const INDIGO = tone('99, 102, 241', '#4f46e5', '#a5b4fc', '#6366f1')
+/** 색 구분이 없는 고르기(원·역사 국가 등) — 고른 칩만 앱 강조색 */
+export const PICK_TONE = INDIGO
+/** quiet 칩의 고르지 않은 상태 — 면은 옅은 회색, 글자는 본문 보조색 */
+const QUIET_TONE = tone('100, 116, 139', '#475569', '#cbd5e1', '#94a3b8')
 
 /** 정치 스펙트럼 — 왼쪽(붉은 쪽)에서 오른쪽(푸른 쪽)으로, 빅텐트는 따로 */
 export const POSITION_TONE_OPTIONS = [

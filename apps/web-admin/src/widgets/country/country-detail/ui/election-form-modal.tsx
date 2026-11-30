@@ -26,7 +26,9 @@ import {
   FiFlag,
   FiHome,
   FiLink,
+  FiMinus,
   FiRotateCcw,
+  FiStar,
 } from 'react-icons/fi'
 import styled from 'styled-components'
 import * as EventFormS from '@/pages/events/create/event-create.styles'
@@ -49,7 +51,6 @@ import {
 } from '@/shared/api/election'
 import { useClickSound } from '@/shared/hooks/use-click-sound.hook'
 import { confirm } from '@/shared/ui/confirm-dialog'
-import { FormSelectNative } from '@/shared/ui/form-select-native'
 import {
   chamberApi,
   chamberKeys,
@@ -94,7 +95,9 @@ import {
   ELECTION_STATUS_TONE,
   ELECTION_TYPE_TONE,
   LEGISLATURE_CLOSURE_TONE,
+  PICK_TONE,
   ToneChipGroup,
+  type ToneChipOption,
   YmdDateField,
   useSplitLayoutMode,
   withTones,
@@ -1080,6 +1083,31 @@ export function ElectionFormModal({
     : '의회'
 
   const pickedChamber = chambers.find((chamber) => chamber.id === chamberId) ?? null
+
+  /* 원 · 역사 국가 — 기본 브라우저 드롭다운 대신 칩(고르지 않은 칩은 회색, 고른 칩만 강조색) */
+  const chamberChipOptions: ToneChipOption[] = chambers.map((chamber) => {
+    const isActiveInRegime =
+      chamber.id === activePoliticalSystem?.lowerChamberId ||
+      chamber.id === activePoliticalSystem?.upperChamberId
+    return {
+      value: chamber.id,
+      label: `${chamberLabel(chamber)} · ${labelChamberRole(chamber.role)}`,
+      Icon: isActiveInRegime ? FiStar : FiHome,
+      ...PICK_TONE,
+      title: isActiveInRegime ? '투표일 당시 헌정 체제의 의회' : undefined,
+    }
+  })
+  const historicalCountryChipOptions: ToneChipOption[] = [
+    { value: '', label: '이 현대 국가만', Icon: FiMinus, ...PICK_TONE },
+    ...[...historicalCountryOptions]
+      .sort((left, right) => left.name.localeCompare(right.name, 'ko', { sensitivity: 'base' }))
+      .map((historical) => ({
+        value: historical.id,
+        label: historical.name,
+        Icon: FiFlag,
+        ...PICK_TONE,
+      })),
+  ]
   const pickedHistoricalCountryName =
     historicalCountryOptions.find((historical) => historical.id === scopeHistoricalCountryId)
       ?.name ?? null
@@ -1256,26 +1284,17 @@ export function ElectionFormModal({
       </EventFormS.FormRow>
       {showHistoricalCountryPicker ? (
         <EventFormS.FormRow>
-          <EventFormS.FormLabel htmlFor="election-form-historical-country">
+          <EventFormS.FormLabel as="div" id="election-form-historical-country-label">
             역사 국가<FormS.OptionalTag>(선택)</FormS.OptionalTag>
           </EventFormS.FormLabel>
           <EventFormS.FormField>
-            <FormSelectNative
-              id="election-form-historical-country"
+            <ToneChipGroup
+              ariaLabelledBy="election-form-historical-country-label"
               value={scopeHistoricalCountryId}
-              onChange={(event) => setScopeHistoricalCountryId(event.target.value)}
-            >
-              <option value="">(미지정 · 이 현대 국가에만 연결)</option>
-              {[...historicalCountryOptions]
-                .sort((left, right) =>
-                  left.name.localeCompare(right.name, 'ko', { sensitivity: 'base' }),
-                )
-                .map((historical) => (
-                  <option key={historical.id} value={historical.id}>
-                    {historical.name}
-                  </option>
-                ))}
-            </FormSelectNative>
+              onChange={(next) => setScopeHistoricalCountryId(next)}
+              options={historicalCountryChipOptions}
+              quiet
+            />
             {suggestedHistoricalCountry ? (
               <EventFormS.Hint>
                 투표일({pollDate.slice(0, 4)}년)은 역사 국가 「{suggestedHistoricalCountry.name}」
@@ -1374,6 +1393,7 @@ export function ElectionFormModal({
               setStatus(next)
             }}
             options={statusChipOptions}
+            quiet
           />
           {mode === 'create' && !statusManuallyChanged ? (
             <EventFormS.Hint>
@@ -1437,38 +1457,32 @@ export function ElectionFormModal({
       </FormS.FormGroupTitle>
       {showChamberFields ? (
         <EventFormS.FormRow>
-          <EventFormS.FormLabel htmlFor="election-chamber">
+          <EventFormS.FormLabel as="div" id="election-chamber-label">
             원(院)<FormS.OptionalTag>(선택)</FormS.OptionalTag>
           </EventFormS.FormLabel>
           <EventFormS.FormField>
-            <FormSelectNative
-              id="election-chamber"
-              value={chamberId}
-              onChange={(event) => {
-                const nextId = event.target.value
-                setChamberManuallyTouched(true)
-                setChamberId(nextId)
-                if (nextId && !totalSeatsManuallyTouched) {
-                  const seats = deriveSeatsForChamberAtPoll(nextId, pollDate)
-                  if (seats != null) setTotalSeatsStr(String(seats))
-                }
-              }}
-            >
-              <option value="">고르지 않음</option>
-              {chambers.map((chamber) => {
-                const isActiveInRegime =
-                  chamber.id === activePoliticalSystem?.lowerChamberId ||
-                  chamber.id === activePoliticalSystem?.upperChamberId
-                return (
-                  <option key={chamber.id} value={chamber.id}>
-                    {isActiveInRegime ? '★ ' : ''}
-                    {chamberLabel(chamber)} · {labelChamberRole(chamber.role)}
-                    {isActiveInRegime ? ' (당시 정체 의회)' : ''}
-                  </option>
-                )
-              })}
-            </FormSelectNative>
-            {pickedChamber?.composition &&
+            {chamberChipOptions.length > 0 ? (
+              <ToneChipGroup
+                ariaLabelledBy="election-chamber-label"
+                value={chamberId}
+                onChange={(nextId) => {
+                  setChamberManuallyTouched(true)
+                  setChamberId(nextId)
+                  if (nextId && !totalSeatsManuallyTouched) {
+                    const seats = deriveSeatsForChamberAtPoll(nextId, pollDate)
+                    if (seats != null) setTotalSeatsStr(String(seats))
+                  }
+                }}
+                options={chamberChipOptions}
+                allowDeselect
+                quiet
+              />
+            ) : null}
+            {chamberChipOptions.length === 0 ? (
+              <EventFormS.Hint>
+                등록된 원이 없습니다 — 정체·헌정 탭의 「의회 — 원」에서 추가하면 여기서 고를 수 있습니다.
+              </EventFormS.Hint>
+            ) : pickedChamber?.composition &&
             (pickedChamber.composition === 'APPOINTED' ||
               pickedChamber.composition === 'HEREDITARY' ||
               pickedChamber.composition === 'CORPORATIST') ? (
@@ -1486,8 +1500,8 @@ export function ElectionFormModal({
               </EventFormS.Hint>
             ) : (
               <EventFormS.Hint>
-                원은 정체·헌정 탭의 「의회 — 원」에서 관리합니다. 고르면 투표 연도의 정원(없으면 정체
-                기본 의석)을 총 의석으로 채웁니다.
+                ★는 투표일 당시 헌정 체제의 의회입니다. 고르면 투표 연도의 정원(없으면 정체 기본 의석)을
+                총 의석으로 채우고, 고른 칩을 다시 누르면 해제됩니다.
               </EventFormS.Hint>
             )}
           </EventFormS.FormField>
@@ -1577,6 +1591,7 @@ export function ElectionFormModal({
               onChange={setResultingClosureKind}
               options={closureChipOptions}
               allowDeselect
+              quiet
             />
             <FormS.DateRangeGrid>
               <FormS.DateColumn>
