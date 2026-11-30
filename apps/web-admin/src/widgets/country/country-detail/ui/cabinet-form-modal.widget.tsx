@@ -3673,8 +3673,10 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
   const handleSubmitWithOption = useCallback(
     (continueAfterSave: boolean) => {
       if (saveCabinetMutation.isPending) return
+      /* 필수가 비면 저장하지 않고 그 칸으로 — 예전엔 칸으로 옮기면서도 저장 요청을 그대로 보냈다 */
       if (missingFieldItems.length > 0) {
         jumpToSection(missingFieldItems[0].section)
+        return
       }
       continueAfterSaveRef.current = !isEditing && continueAfterSave
       saveCabinetMutation.mutate()
@@ -3683,7 +3685,11 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
   )
 
   useModalSubmitShortcut({
-    enabled: isOpen && !onboardingCabinetId && !saveCabinetMutation.isPending,
+    enabled:
+      isOpen &&
+      !onboardingCabinetId &&
+      !saveCabinetMutation.isPending &&
+      missingFieldItems.length === 0,
     scrollContainerRef,
     onSubmit: ({ continueAfterSave }) =>
       handleSubmitWithOption(!isEditing && continueAfterSave),
@@ -5891,7 +5897,7 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
               {stage === 'detail' && !isEditing ? (
                 <PersonRegisterModalCancelBtn
                   type="button"
-                  disabled={isSaving}
+                  disabled={isSaving || missingFieldItems.length > 0}
                   title="저장 후 창을 닫지 않고 이어서 다음 내각·행정부를 바로 등록합니다 (단축키: ⌘/Ctrl + Shift + Enter)"
                   onClick={() => handleSubmitWithOption(true)}
                 >
@@ -5901,7 +5907,12 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
               {stage === 'detail' || isEditing ? (
               <PersonRegisterModalPrimaryBtn
                 type="button"
-                disabled={saveCabinetMutation.isPending}
+                disabled={saveCabinetMutation.isPending || missingFieldItems.length > 0}
+                title={
+                  missingFieldItems.length > 0
+                    ? `필수 입력: ${missingFieldItems.map((item) => item.label).join(', ')}`
+                    : '단축키: ⌘/Ctrl + Enter'
+                }
                 onClick={() => handleSubmitWithOption(false)}
               >
                 {saveCabinetMutation.isPending

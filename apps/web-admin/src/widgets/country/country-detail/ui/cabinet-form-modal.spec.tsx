@@ -170,6 +170,11 @@ describe('CabinetFormModal — 정보 밀도 완화 · 점세개(⋯) 설정 메
 
     // 3단계: 좌 = 내각 자체, 우 = 어떻게 시작·끝났나
     goToDetailStep()
+    /* 아무것도 안 적었으면 등록·등록 후 계속이 잠기고, 단추 설명에 빠진 칸이 뜬다 */
+    const submitBtn = screen.getByRole('button', { name: '행정부 · 내각 등록' })
+    expect(submitBtn).toBeDisabled()
+    expect(submitBtn).toHaveAttribute('title', expect.stringContaining('출범·취임 연도'))
+    expect(screen.getByRole('button', { name: '등록 후 계속' })).toBeDisabled()
     expect(
       within(document.getElementById('cabinet-form-split-left') as HTMLElement).getByText('내각 · 정당 · 개요'),
     ).toBeInTheDocument()
