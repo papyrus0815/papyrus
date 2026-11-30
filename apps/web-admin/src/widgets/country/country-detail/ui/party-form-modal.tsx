@@ -910,6 +910,7 @@ export function PartyFormModal({
               onChange={(next) => setPosition(next)}
               options={POSITION_TONE_OPTIONS}
               allowDeselect
+              quiet="keep-icon"
             />
             <EventFormS.Hint>하나만 고릅니다. 고른 칩을 다시 누르면 해제됩니다.</EventFormS.Hint>
           </EventFormS.FormField>
@@ -1087,8 +1088,8 @@ export function PartyFormModal({
       aria-labelledby={`${PARTY_FORM_SECTION_ID.preview}-title`}
     >
       <FormS.FormGroupTitle id={`${PARTY_FORM_SECTION_ID.preview}-title`}>미리보기</FormS.FormGroupTitle>
-      <PartyPreviewCard $accent={previewColor ?? undefined} aria-label="정당 표지 미리보기">
-        <PartyPreviewLogo>
+      <PartyPreviewCard aria-label="정당 표지 미리보기">
+        <PartyPreviewLogo $accent={logoUrl ? undefined : (previewColor ?? undefined)}>
           {logoUrl ? (
             <img src={getUploadImageUrl(logoUrl)} alt="" />
           ) : (
@@ -1931,20 +1932,19 @@ const PartyColorSwatchInput = styled.input`
   cursor: pointer;
 `
 
-const PartyPreviewCard = styled.div<{ $accent?: string }>`
+/* 목록 카드 미리보기 — 왼쪽 색 띠 대신 머리글자 칸이 브랜드 컬러를 입는다 */
+const PartyPreviewCard = styled.div`
   display: flex;
   align-items: center;
   gap: 12px;
   max-width: 420px;
   padding: 12px 14px;
   border: 1px solid ${({ theme }) => kitC(theme).border};
-  border-left: 4px solid
-    ${({ $accent, theme }) => $accent ?? kitC(theme).borderHover};
   border-radius: 10px;
   background: ${({ theme }) => kitC(theme).content};
 `
 
-const PartyPreviewLogo = styled.span`
+const PartyPreviewLogo = styled.span<{ $accent?: string }>`
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -1953,11 +1953,11 @@ const PartyPreviewLogo = styled.span`
   height: 36px;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid ${({ theme }) => kitC(theme).border};
-  background: ${({ theme }) => kitC(theme).section};
+  border: 1px solid ${({ theme, $accent }) => $accent ?? kitC(theme).border};
+  background: ${({ theme, $accent }) => $accent ?? kitC(theme).section};
   font-size: 15px;
   font-weight: 700;
-  color: ${({ theme }) => kitC(theme).textSecondary};
+  color: ${({ theme, $accent }) => ($accent ? '#ffffff' : kitC(theme).textSecondary)};
 
   img {
     width: 100%;

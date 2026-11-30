@@ -86,8 +86,9 @@ export function ToneChipGroup<Value extends string = string>({
   /**
    * 고르지 않은 칩은 중립 회색, 고른 칩만 제 색 — 줄마다 일곱 빛깔 면이 서면 무엇을 골랐는지보다
    * 색이 먼저 읽힌다(선거 등록 모달의 상태·의회 종료·원·역사 국가).
+   * 'keep-icon'은 면만 회색, 작은 아이콘은 제 색 — 색이 곧 정보인 줄(정당 스펙트럼 좌→우)에서.
    */
-  quiet?: boolean
+  quiet?: boolean | 'keep-icon'
   id?: string
 }) {
   const theme = useTheme()
@@ -121,7 +122,12 @@ export function ToneChipGroup<Value extends string = string>({
       {options.map((option, index) => {
         const isSelected = option.value === value
         const OptionIcon = option.Icon
-        const chipTone = quiet && !isSelected ? QUIET_TONE : option
+        const chipTone =
+          quiet && !isSelected
+            ? quiet === 'keep-icon'
+              ? { ...QUIET_TONE, accent: option.accent }
+              : QUIET_TONE
+            : option
         return (
           <S.CategoryCard
             key={option.value}
