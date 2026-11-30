@@ -1768,7 +1768,11 @@ export function ElectionFormModal({
         )
       }
       maxWidth={
-        stage !== 'type' && layoutMode === 'split' ? 'min(1440px, 96vw)' : 'min(1040px, 96vw)'
+        stage === 'type'
+          ? 'min(1240px, 96vw)'
+          : layoutMode === 'split'
+            ? 'min(1440px, 96vw)'
+            : 'min(1040px, 96vw)'
       }
       minHeight={stage === 'type' ? 'auto' : '90vh'}
       height={stage !== 'type' && layoutMode === 'split' ? '90vh' : undefined}

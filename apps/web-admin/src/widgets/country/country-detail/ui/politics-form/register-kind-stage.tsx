@@ -50,15 +50,16 @@ export function RegisterKindStage({
   const theme = useTheme()
   const isDark = theme.mode === 'dark'
   const headingId = React.useId()
+  const columnCount = kindStageColumnCount(cards.length)
 
   return (
-    <StageRoot>
+    <StageRoot $columns={columnCount}>
       <StageTopBar>
         <StepCounterText>{stepLabel}</StepCounterText>
         <StageHeading id={headingId}>{heading}</StageHeading>
       </StageTopBar>
 
-      <CardsGrid role="group" aria-labelledby={headingId}>
+      <CardsGrid role="group" aria-labelledby={headingId} $columns={columnCount}>
         {cards.map((card) => {
           const CardIcon = card.Icon
           const isSelected = card.value === selectedValue
@@ -124,12 +125,21 @@ const paneFadeIn = keyframes`
   to { opacity: 1; transform: none; }
 `
 
-const StageRoot = styled.div`
+/**
+ * 카드 열 수 — 4장 이하는 한 줄(행정부 방식 4장이 3+1로 떨어져 세로로 길었다), 그보다 많으면 두 줄
+ * (정당 6장 = 3×2, 선거 8장 = 4×2). 4열이면 무대·모달도 그만큼 넓힌다.
+ */
+export function kindStageColumnCount(cardCount: number): number {
+  if (cardCount <= 4) return Math.max(1, cardCount)
+  return Math.min(4, Math.ceil(cardCount / 2))
+}
+
+const StageRoot = styled.div<{ $columns: number }>`
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: 910px;
+  max-width: ${({ $columns }) => ($columns >= 4 ? 1160 : 910)}px;
   margin: 0 auto;
   padding: 4px 0;
 
@@ -162,12 +172,16 @@ const StageHeading = styled.h2`
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
-const CardsGrid = styled.div`
+const CardsGrid = styled.div<{ $columns: number }>`
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(${({ $columns }) => $columns}, minmax(0, 1fr));
   gap: 14px;
   width: 100%;
 
+  /* 4열은 좁아지면 3+1로 떨어지지 않게 바로 2×2로 */
+  @media (max-width: 1080px) {
+    grid-template-columns: repeat(${({ $columns }) => ($columns >= 4 ? 2 : Math.min($columns, 3))}, minmax(0, 1fr));
+  }
   @media (max-width: 840px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

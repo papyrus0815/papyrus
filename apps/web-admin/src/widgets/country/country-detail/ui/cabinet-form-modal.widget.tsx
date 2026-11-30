@@ -135,7 +135,11 @@ import {
   WizardPrimaryNextBtn,
   useModalSubmitShortcut,
 } from '@/shared/ui/register-modal-shell/register-modal-chrome'
-import { RegisterKindStage, type RegisterKindCard } from './politics-form/register-kind-stage'
+import {
+  kindStageColumnCount,
+  RegisterKindStage,
+  type RegisterKindCard,
+} from './politics-form/register-kind-stage'
 import {
   type ModalMoreActionOption,
   type ModalMoreToggleOption,
@@ -5525,7 +5529,13 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
       }}
       title={modalTitle}
       // 사건·군부대 등록 모달과 같은 크기 — 2단이면 1440·화면 높이 90%
-      maxWidth={isSplitActive && stage !== 'kind' ? 'min(1440px, 96vw)' : 'min(1040px, 96vw)'}
+      maxWidth={
+        stage === 'kind' && !onboardingCabinetId
+          ? `min(${kindStageColumnCount(kindCards.length) >= 4 ? 1240 : 1040}px, 96vw)`
+          : isSplitActive
+            ? 'min(1440px, 96vw)'
+            : 'min(1040px, 96vw)'
+      }
       minHeight={stage === 'kind' && !onboardingCabinetId ? 'auto' : '90vh'}
       fullBleedOnMobile
       closeOnEsc={
@@ -5983,7 +5993,8 @@ const KindBoundaryTip = styled.div`
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
-  max-width: 910px;
+  /* 카드 무대(4열 = 1160px)와 왼쪽 끝을 맞춘다 */
+  max-width: 1160px;
   margin: 4px auto 0;
   font-size: 12.5px;
   line-height: 1.55;
