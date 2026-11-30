@@ -10,7 +10,7 @@ import {
   RegisterSectionJumpNav,
 } from '@/shared/ui/register-modal-shell/register-modal-chrome'
 
-import { PartyFormModal } from './country-political-parties-block.widget'
+import { PartyFormModal } from './party-form-modal'
 
 jest.mock('@/shared/hooks/use-click-sound.hook', () => ({ useClickSound: () => jest.fn() }))
 jest.mock('@/shared/api/client', () => ({ getApiConnection: () => ({}) }))
@@ -50,6 +50,13 @@ jest.mock('@/shared/api/political-party', () => ({
       },
     ]),
   },
+}))
+
+jest.mock('@/shared/api/countries', () => ({
+  getAllCountries: jest.fn(async () => [{ id: 'de', name: '독일', flagEmoji: '🇩🇪' }]),
+}))
+jest.mock('@/shared/api/historical-countries', () => ({
+  getAllHistoricalCountries: jest.fn(async () => [{ id: 'weimar', name: '바이마르 공화국' }]),
 }))
 
 /** 이념 고르기(카탈로그 조회)가 react-query를 쓴다 */
@@ -281,5 +288,34 @@ describe('PartyFormModal — 사건 등록 모달 문법', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: '등록 후 계속' })).not.toBeDisabled())
     expect((screen.getByLabelText(/^명칭/) as HTMLInputElement).value).toBe('중앙당')
     expect(screen.queryByText(/이 창에서/)).not.toBeInTheDocument()
+  })
+
+  it('나라가 정해지지 않은 곳(카탈로그·사건)에서 열면 소속 국가를 고른다 — 비우면 필수로 막고, 고른 역사 국가로 저장한다', async () => {
+    const onSubmitCreate = jest.fn()
+    renderWithTheme(
+      withQuery(
+        <PartyFormModal
+          historicalCountryId="weimar"
+          scopeSelectable
+          defaultName="독일 국가인민당"
+          mode="create"
+          saving={false}
+          onClose={jest.fn()}
+          onSubmitCreate={onSubmitCreate}
+          onSubmitEdit={jest.fn()}
+        />,
+      ),
+    )
+    expect(screen.getByLabelText(/^명칭/)).toHaveValue('독일 국가인민당')
+    expect(await screen.findByText('바이마르 공화국')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '바이마르 공화국 비우기' }))
+    expect(screen.getByRole('button', { name: /필수 입력: 소속 국가/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '정당 등록' })).toBeDisabled()
+  })
+
+  it('국가 상세에서 열면 소속 국가 칸이 없고 그 나라로 저장한다', () => {
+    renderCreate()
+    expect(screen.queryByText('소속 국가')).toBeNull()
   })
 })

@@ -61,7 +61,7 @@ import { pathKeys } from '@/shared/router'
 import { confirm } from '@/shared/ui/confirm-dialog/confirm'
 import { RichTextReadView } from '@/shared/ui/rich-text-read-view'
 import { notify } from '@/shared/ui/toast'
-import { PoliticalPartyQuickCreateModal } from '@/widgets/political-party/political-party-quick-create-modal'
+import { PartyRegisterModal } from '@/widgets/political-party/party-register-modal'
 
 type StatusFilter = 'all' | 'active' | 'dissolved'
 type SortOption = 'founded_asc' | 'founded_desc' | 'name' | 'records'
@@ -1436,8 +1436,8 @@ export function PoliticalPartiesCatalogPage() {
       )}
 
       {modalState.open && (
-        <PoliticalPartyQuickCreateModal
-          editingParty={modalState.editingParty}
+        <PartyRegisterModal
+          editingPartyId={modalState.editingParty?.id ?? null}
           onClose={() => setModalState({ open: false, editingParty: null })}
           onSaved={(saved) => {
             selectParty(saved.id, 'overview')

@@ -50,8 +50,8 @@ const PARTIES = [
 jest.mock('@/shared/api/client', () => ({ getApiConnection: () => ({}) }))
 jest.mock('@/shared/api/api.service', () => ({}))
 jest.mock('@/shared/api/military-unit', () => ({}))
-jest.mock('@/widgets/political-party/political-party-quick-create-modal', () => ({
-  PoliticalPartyQuickCreateModal: () => null,
+jest.mock('@/widgets/political-party/party-register-modal', () => ({
+  PartyRegisterModal: () => null,
 }))
 jest.mock('@/shared/api/political-party', () => {
   const actual = jest.requireActual('@/shared/api/political-party')

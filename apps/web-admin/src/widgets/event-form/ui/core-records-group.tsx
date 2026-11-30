@@ -109,12 +109,10 @@ const LazyCompanyRegisterModal = lazy(() =>
   })),
 )
 
-const LazyPoliticalPartyQuickCreateModal = lazy(() =>
-  import('@/widgets/political-party/political-party-quick-create-modal').then(
-    (m) => ({
-      default: m.PoliticalPartyQuickCreateModal,
-    }),
-  ),
+const LazyPartyRegisterModal = lazy(() =>
+  import('@/widgets/political-party/party-register-modal').then((module) => ({
+    default: module.PartyRegisterModal,
+  })),
 )
 
 /** 등록 뒤 상세에서 정밀하게 적는 기록 — 수치는 필요 시 아래 '추가 기록'에서 사망·부상 등 핵심 숫자만 먼저 초안으로 적을 수 있다 */
@@ -1985,7 +1983,7 @@ export function CoreRecordsGroup({
 
       {creatingPartyOpen && (
         <Suspense fallback={null}>
-          <LazyPoliticalPartyQuickCreateModal
+          <LazyPartyRegisterModal
             defaultName={creatingOrgInitialName || undefined}
             defaultCountryId={defaultCountryId}
             defaultHistoricalCountryId={defaultHistoricalCountryId}

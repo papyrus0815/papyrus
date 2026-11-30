@@ -37,7 +37,7 @@ import { pathKeys } from '@/shared/router'
 import { confirm } from '@/shared/ui/confirm-dialog/confirm'
 import { PopoverMenu, type PopoverMenuEntry } from '@/shared/ui/popover-menu'
 import { notify } from '@/shared/ui/toast'
-import { PoliticalPartyQuickCreateModal } from '@/widgets/political-party/political-party-quick-create-modal'
+import { PartyRegisterModal } from '@/widgets/political-party/party-register-modal'
 
 import * as S from '../styles'
 import { type EventDetail } from '../use-event-detail'
@@ -372,7 +372,7 @@ export function DetailPoliticalParties({
       />
 
       {creatingOpen && (
-        <PoliticalPartyQuickCreateModal
+        <PartyRegisterModal
           defaultCountryId={defaultCountryId}
           defaultHistoricalCountryId={defaultHistoricalCountryId}
           onClose={() => setCreatingOpen(false)}
