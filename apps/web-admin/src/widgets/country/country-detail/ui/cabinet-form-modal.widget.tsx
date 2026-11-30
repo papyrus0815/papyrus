@@ -10,6 +10,7 @@ import React, {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   FiAlertCircle,
+  FiArrowLeft,
   FiArrowRight,
   FiArrowUpRight,
   FiAward,
@@ -17,10 +18,8 @@ import {
   FiCheck,
   FiClock,
   FiFlag,
-  FiHelpCircle,
   FiInfo,
   FiLayers,
-  FiMoreHorizontal,
   FiPlus,
   FiRefreshCw,
   FiSearch,
@@ -95,7 +94,6 @@ import { InlineDateField } from '@/shared/ui/person-register-modal/sections/inli
 import {
   type ChoiceChipGroupDef,
   ChoiceChips,
-  type ChoiceChipOption,
   KitAddButton,
   KitBusyBar,
   kitC,
@@ -123,11 +121,21 @@ import {
   FooterHint,
   FooterJumpArrow,
   FooterJumpButton,
+  FooterKbd,
   FooterMissingCount,
   FooterReadyBadge,
   FooterReadyGroup,
+  FooterShortcutItem,
+  HeaderKindSwitchBtn,
+  HeaderResetBtn,
+  HeaderWizardStepBtn,
+  HeaderWizardSwitchGroup,
+  SectionJumpBadge,
+  WizardFooterStepBtn,
+  WizardPrimaryNextBtn,
   useModalSubmitShortcut,
 } from '@/shared/ui/register-modal-shell/register-modal-chrome'
+import { RegisterKindStage, type RegisterKindCard } from './politics-form/register-kind-stage'
 import {
   type ModalMoreActionOption,
   type ModalMoreToggleOption,
@@ -566,7 +574,6 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
     readInitialCabinetLayoutMode,
   )
   const [headerMoreMenuOpen, setHeaderMoreMenuOpen] = useState<boolean>(false)
-  const [modeGuideOpen, setModeGuideOpen] = useState<boolean>(false)
   const [activeDatePicker, setActiveDatePicker] = useState<
     'start' | 'end' | null
   >(null)
@@ -690,6 +697,15 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
   )
 
   const [mode, setMode] = useState<CabinetFormMode>(() => initialMode ?? 'head')
+  /*
+   * 단계 — 사건 등록 모달처럼 1 등록 방식 카드 → 2 기본 · 수반 → 3 내각 · 경위.
+   * 수정이거나 들어온 곳이 방식을 정해 준 경우(군주·원수 재위 등록)는 카드를 건너뛴다.
+   */
+  const [stage, setStage] = useState<'kind' | 'basic' | 'detail'>(() =>
+    editingCabinet || initialMode ? 'basic' : 'kind',
+  )
+  /** 카드에서 방식을 한 번 골랐나 — 머리 알약으로 돌아왔을 때 고른 카드에 표시 */
+  const [kindPicked, setKindPicked] = useState(false)
   const [selectedPolityId, setSelectedPolityId] = useState<string>(
     country?.id ?? '',
   )
@@ -1230,7 +1246,6 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
     setSuggestedMinisters([])
     setCheckedMinisterIds([])
     setActiveDatePicker(null)
-    setModeGuideOpen(false)
     setShowQuickCreateParty(false)
     setQuickPartyName('')
     setQuickPartyShortName('')
@@ -1346,6 +1361,8 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
       return
     }
     initializedSessionKeyRef.current = sessionKey
+    setStage(editingCabinet || initialMode ? 'basic' : 'kind')
+    setKindPicked(false)
     setBatchSavedCount(0)
     lastBatchSavedCabinetIdRef.current = undefined
     continueAfterSaveRef.current = false
@@ -1375,7 +1392,6 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
       setExistingTenureSearch('')
       setOriginEventId('')
       setAutoLinkRulingParty(false)
-      setModeGuideOpen(false)
 
       const headTenure = editingCabinet.headTenure
       const hasHeadTenure = Boolean(headTenure?.id)
@@ -2600,21 +2616,30 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
     setActiveDatePicker(null)
   }
 
-  const jumpToSection = useCallback((sectionKey: ModalSectionKey) => {
-    const refMap: Record<ModalSectionKey, React.RefObject<HTMLElement | null>> =
-      {
+  /** 묶음 → 단계: 2단계 = 구분·기간 + 수반(집단지도는 기구), 3단계 = 내각·정당 + 경위 */
+  const stageOfSection = useCallback(
+    (sectionKey: ModalSectionKey): 'basic' | 'detail' =>
+      sectionKey === 'period' || sectionKey === 'leader' || (sectionKey === 'role' && mode === 'collective')
+        ? 'basic'
+        : 'detail',
+    [mode],
+  )
+
+  const jumpToSection = useCallback(
+    (sectionKey: ModalSectionKey) => {
+      const refMap: Record<ModalSectionKey, React.RefObject<HTMLElement | null>> = {
         period: periodSectionRef,
         leader: leaderSectionRef,
         role: roleSectionRef,
         extra: extraSectionRef,
       }
-    const targetEl = refMap[sectionKey].current
-    if (!targetEl) return
-    targetEl.scrollIntoView?.({
-      behavior: 'smooth',
-      block: 'start',
-    })
-  }, [])
+      setStage(stageOfSection(sectionKey))
+      window.requestAnimationFrame(() => {
+        refMap[sectionKey].current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+      })
+    },
+    [stageOfSection],
+  )
 
   // Missing required fields computation for Sticky Footer Jump Button
   const missingFieldItems = useMemo(() => {
@@ -3566,6 +3591,8 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
         setOrdinalInput(nextOrdinalStr)
         setSubTermInput('')
         setRegnalNameInput('')
+        /* 같은 방식으로 다음 행정부를 바로 — 2단계 첫 칸부터 */
+        setStage('basic')
 
         if (headActionMode === 'reshuffle_existing') {
           setHeadActionMode('new_tenure')
@@ -3710,7 +3737,8 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
       if (!confirmedReset) return
     }
     resetCreateFormFields()
-  }, [isFormDirty, resetCreateFormFields])
+    if (!initialMode) setStage('kind')
+  }, [isFormDirty, resetCreateFormFields, initialMode])
 
   const modalTitle = onboardingCabinetId
     ? '동시대 부처 장관을 각료진에 편입할까요?'
@@ -3741,37 +3769,6 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
         : headActionMode === 'reshuffle_existing'
           ? 'head_reshuffle'
           : 'head_new'
-
-  const entryModeChipOptions = useMemo<
-    ChoiceChipOption<CabinetEntryChoiceKey>[]
-  >(
-    () => [
-      {
-        value: 'head_new',
-        label: '1인 수반 내각',
-        title: '총리·대통령 등 새 수반 임기와 내각을 함께 등록합니다',
-      },
-      {
-        value: 'head_reshuffle',
-        label:
-          effectiveExistingHeadTenures.length > 0
-            ? `임기 내 개각 추가 (${effectiveExistingHeadTenures.length})`
-            : '임기 내 개각 추가',
-        title: '기등록 수반 임기 안에서 제2차·개조·전시내각만 추가합니다',
-      },
-      {
-        value: 'collective',
-        label: '집단지도 · 위원회',
-        title: '1인 수반 없이 평의회·위원회가 공동 통치한 정부를 등록합니다',
-      },
-      {
-        value: 'monarch',
-        label: '군주 · 원수 재위',
-        title: '국왕·황제·천황 등 군주 및 상징 국가원수의 재위 기록을 등록합니다',
-      },
-    ],
-    [effectiveExistingHeadTenures.length],
-  )
 
   const activeModeGuide =
     CABINET_MODE_GUIDE_LIST.find(
@@ -3855,341 +3852,20 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
   ])
 
   const headerMoreActions = useMemo<ModalMoreActionOption[]>(() => {
+    /* 등록 방식 안내는 1단계 카드가, 초기화는 머리 단추가 맡는다 */
     const actionList: ModalMoreActionOption[] = []
-    if (!isEditing) {
-      actionList.push({
-        key: 'mode-guide',
-        label: modeGuideOpen
-          ? '등록 방식 기준 안내 닫기'
-          : '등록 방식 기준 안내',
-        icon: <FiHelpCircle size={14} />,
-        active: modeGuideOpen,
-        onClick: () => setModeGuideOpen((prevOpen) => !prevOpen),
-      })
-    }
-    if (!isEditing && isFormDirty && !saveCabinetMutation.isPending) {
-      actionList.push({
-        key: 'reset',
-        label: '작성 내용 초기화',
-        icon: <FiRefreshCw size={13.5} />,
-        danger: true,
-        onClick: () => {
-          void handleResetClick()
-        },
-      })
-    }
     return actionList
   }, [
     isEditing,
-    modeGuideOpen,
     isFormDirty,
     saveCabinetMutation.isPending,
     handleResetClick,
   ])
 
-  return (
-    <RegisterModal
-      isOpen={isOpen}
-      onClose={() => {
-        void requestClose()
-      }}
-      title={modalTitle}
-      // 사건·군부대 등록 모달과 같은 크기 — 2단이면 1440·화면 높이 90%
-      maxWidth={isSplitActive ? 'min(1440px, 96vw)' : 'min(1040px, 96vw)'}
-      minHeight="90vh"
-      fullBleedOnMobile
-      closeOnEsc={
-        !saveCabinetMutation.isPending &&
-        activeDatePicker === null &&
-        !headerMoreMenuOpen
-      }
-      /* 바깥을 누르면 닫는다 — requestClose가 작성 중이면 확인을 묻는다. 저장 중·달력·더보기 메뉴가 떠 있을 땐 막는다 */
-      closeOnOverlayClick={
-        !saveCabinetMutation.isPending &&
-        activeDatePicker === null &&
-        !headerMoreMenuOpen
-      }
-      headerActions={
-        !onboardingCabinetId ? (
-          <HeaderRightBar>
-            {resolvedPolityAxis.displayName ? (
-              <HeaderPolityBadge title="현재 등록 대상 국가 · 시대 정치체">
-                <FiFlag size={11.5} aria-hidden />
-                <span>{resolvedPolityAxis.displayName}</span>
-              </HeaderPolityBadge>
-            ) : null}
-
-            <RegisterModalMoreMenu
-              layoutMode={layoutMode}
-              onChangeLayoutMode={applyLayoutMode}
-              toggles={headerMoreToggles}
-              actions={headerMoreActions}
-              ariaLabel="모달 설정 더보기"
-              title="화면 배치 · 자동 연결 설정 · 초기화"
-              hasActiveIndicator={modeGuideOpen}
-              onOpenChange={setHeaderMoreMenuOpen}
-            />
-          </HeaderRightBar>
-        ) : undefined
-      }
-    >
-      {onboardingCabinetId ? (
-        <>
-          <PersonRegisterModalFormScroll ref={scrollContainerRef}>
-            {errorMessage ? (
-              <AlertBox
-                variant="danger"
-                icon={<FiAlertCircle />}
-                style={{ marginBottom: 16 }}
-              >
-                {errorMessage}
-              </AlertBox>
-            ) : null}
-
-            <OnboardingBanner>
-              <div>
-                <strong>내각 등록이 완료되었습니다!</strong> 방금 등록한 내각의
-                존속 기간과 재임 시기가 겹치는 중앙부처 장관·인사{' '}
-                <strong>{suggestedMinisters.length}명</strong>을 찾았습니다.
-                원하는 인원을 각료 명단에 한 번에 편입할 수 있습니다.
-              </div>
-              <InlineActionRow>
-                <SmallGhostBtn
-                  type="button"
-                  onClick={() =>
-                    setCheckedMinisterIds(
-                      suggestedMinisters.map((item) => item.tenureId),
-                    )
-                  }
-                >
-                  전체 선택
-                </SmallGhostBtn>
-                <SmallGhostBtn
-                  type="button"
-                  onClick={() => setCheckedMinisterIds([])}
-                >
-                  전체 해제
-                </SmallGhostBtn>
-              </InlineActionRow>
-            </OnboardingBanner>
-
-            <SuggestedList>
-              {suggestedMinisters.map((candidateRow) => {
-                const isChecked = checkedMinisterIds.includes(
-                  candidateRow.tenureId,
-                )
-                const personName = candidateRow.person
-                  ? getPersonDisplayName(candidateRow.person)
-                  : '인물 미상'
-                const deptName =
-                  candidateRow.administrationDepartment?.name ?? '부처 미지정'
-                const roleName =
-                  candidateRow.title ??
-                  candidateRow.positionDefinition?.title ??
-                  '장관·인사'
-                const periodText = `${candidateRow.startDate ? formatDate(candidateRow.startDate) : '?'} ~ ${candidateRow.endDate ? formatDate(candidateRow.endDate) : '현직'}`
-                return (
-                  <SuggestedItemLabel
-                    key={candidateRow.tenureId}
-                    $checked={isChecked}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => {
-                        setCheckedMinisterIds((prevIds) =>
-                          prevIds.includes(candidateRow.tenureId)
-                            ? prevIds.filter(
-                                (existingId) =>
-                                  existingId !== candidateRow.tenureId,
-                              )
-                            : [...prevIds, candidateRow.tenureId],
-                        )
-                      }}
-                    />
-                    <SuggestedItemBody>
-                      <div>
-                        <strong>{personName}</strong>
-                        <SmallBadge>{deptName}</SmallBadge>
-                        <span>{roleName}</span>
-                      </div>
-                      <MutedPeriodText>{periodText}</MutedPeriodText>
-                    </SuggestedItemBody>
-                  </SuggestedItemLabel>
-                )
-              })}
-            </SuggestedList>
-          </PersonRegisterModalFormScroll>
-
-          <PersonRegisterModalStickyFooter>
-            <FooterHint>
-              선택됨: {checkedMinisterIds.length} / {suggestedMinisters.length}명
-            </FooterHint>
-            <FooterActions>
-              <PersonRegisterModalCancelBtn
-                type="button"
-                onClick={() => finalizeAndClose(onboardingCabinetId)}
-              >
-                건너뛰고 완료
-              </PersonRegisterModalCancelBtn>
-              <PersonRegisterModalPrimaryBtn
-                type="button"
-                disabled={
-                  checkedMinisterIds.length === 0 ||
-                  attachSuggestedMinistersMutation.isPending
-                }
-                onClick={() => attachSuggestedMinistersMutation.mutate()}
-              >
-                {attachSuggestedMinistersMutation.isPending
-                  ? '편입 중...'
-                  : `선택한 ${checkedMinisterIds.length}명 각료로 편입`}
-              </PersonRegisterModalPrimaryBtn>
-            </FooterActions>
-          </PersonRegisterModalStickyFooter>
-        </>
-      ) : (
-        <>
-          <CabinetModalFormScroll
-            ref={scrollContainerRef}
-            $layoutMode={layoutMode}
-          >
-            {saveCabinetMutation.isPending && (
-              <KitBusyBar role="status" aria-live="polite">
-                {isEditing
-                  ? '수정 사항을 저장하는 중...'
-                  : '행정부 · 내각을 등록하는 중...'}
-              </KitBusyBar>
-            )}
-
-            {errorMessage ? (
-              <AlertBox
-                variant="danger"
-                icon={<FiAlertCircle />}
-                style={{ marginBottom: 16 }}
-              >
-                {errorMessage}
-              </AlertBox>
-            ) : null}
-
-            <LabeledRowsWrap>
-              <SplitColumnsGrid
-                $layoutMode={layoutMode}
-                data-testid={
-                  layoutMode === 'split' ? 'cabinet-form-split-grid' : undefined
-                }
-              >
-                <SplitColumnLeft
-                  id="cabinet-form-split-left"
-                  $layoutMode={layoutMode}
-                >
-                  {/* ═══ 좌측 ① 무엇을 · 어디에 · 언제 — 등록 방식이 아래 칸 구성을 바꾸므로 맨 위, 기간은 인물 후보(이 시기 인물) 정렬에 쓰이므로 인물보다 먼저 ═══ */}
+  /* ─── 단계별 묶음 — 2단계(구분·기간 | 수반), 3단계(내각·정당 | 경위). 집단지도는 기구가 2단계 오른쪽 ─── */
+  const periodGroupNode = (
                   <FormGroup ref={periodSectionRef}>
                     <FormGroupTitle>구분 · 소속 · 기간</FormGroupTitle>
-
-                    {!isEditing ? (
-                      <FieldRow>
-                        <FieldLabel>등록 방식</FieldLabel>
-                        <FieldControl>
-                          <EntryModeHeaderRow>
-                            <EntryChipsWrap>
-                              <ChoiceChips
-                                value={activeEntryChoiceKey}
-                                options={entryModeChipOptions}
-                                ariaLabel="내각 등록 방식 선택"
-                                onChange={(nextChoice) => {
-                                  if (!nextChoice) return
-                                  selectEntryChoice(nextChoice)
-                                }}
-                              />
-                            </EntryChipsWrap>
-
-                            <InlineMoreIconBtn
-                              type="button"
-                              $open={modeGuideOpen}
-                              aria-label="방식 기준 안내"
-                              aria-expanded={modeGuideOpen}
-                              title={
-                                modeGuideOpen
-                                  ? '등록 방식 비교 안내 닫기'
-                                  : '등록 방식 기준 · 대표 사례 비교 보기'
-                              }
-                              onClick={() =>
-                                setModeGuideOpen((prevOpen) => !prevOpen)
-                              }
-                            >
-                              <FiMoreHorizontal size={15} aria-hidden />
-                            </InlineMoreIconBtn>
-                          </EntryModeHeaderRow>
-
-                          <QuietModeCaption data-testid="active-cabinet-mode-callout">
-                            <strong>{activeModeGuide.label}</strong>
-                            <span className="sep" aria-hidden="true">
-                              ·
-                            </span>
-                            <span>{activeModeGuide.summary}</span>
-                          </QuietModeCaption>
-
-                          {modeGuideOpen ? (
-                            <ModeFullGuidePanel
-                              role="region"
-                              aria-label="내각 등록 방식 비교 안내"
-                            >
-                              <ModeGuideTopCaption>
-                                3가지 등록 방식 비교 — 항목을 클릭하면 바로
-                                선택됩니다
-                              </ModeGuideTopCaption>
-                              {CABINET_MODE_GUIDE_LIST.map((guideItem) => {
-                                const isSelected =
-                                  guideItem.key === activeEntryChoiceKey
-                                return (
-                                  <ModeGuideOptionBtn
-                                    key={guideItem.key}
-                                    type="button"
-                                    $selected={isSelected}
-                                    onClick={() =>
-                                      selectEntryChoice(guideItem.key)
-                                    }
-                                  >
-                                    <div className="guide-opt-head">
-                                      <span className="guide-opt-title">
-                                        {guideItem.icon}
-                                        <strong>{guideItem.label}</strong>
-                                        <span className="sub-badge">
-                                          {guideItem.shortBadge}
-                                        </span>
-                                      </span>
-                                      {isSelected ? (
-                                        <span className="selected-pill">
-                                          <FiCheck size={11} />
-                                          선택됨
-                                        </span>
-                                      ) : null}
-                                    </div>
-                                    <span className="guide-opt-criteria">
-                                      {guideItem.criteria}
-                                    </span>
-                                    <span className="guide-opt-ex">
-                                      예: {guideItem.examples}
-                                    </span>
-                                  </ModeGuideOptionBtn>
-                                )
-                              })}
-                              <ModeBoundaryTip>
-                                <span className="tip-tag">재집권 vs 개각</span>
-                                <span>
-                                  퇴임 후 다시 취임한 경우는{' '}
-                                  <strong>1인 수반 내각</strong>을, 퇴임 없이
-                                  연속 재임 중 내각만 재편한 경우는{' '}
-                                  <strong>임기 내 개각 추가</strong>를, 국왕·황제
-                                  재위는 <strong>군주 · 원수 재위</strong>를
-                                  선택하세요.
-                                </span>
-                              </ModeBoundaryTip>
-                            </ModeFullGuidePanel>
-                          ) : null}
-                        </FieldControl>
-                      </FieldRow>
-                    ) : null}
 
                     {isEditing && mode === 'collective' ? (
                       <FieldRow>
@@ -4514,9 +4190,8 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
                       </FieldControl>
                     </FieldRow>
                   </FormGroup>
-
-                  {/* ═══ 좌측 ② 누가 — 수반 인물과 그 직책·대수는 한 사람의 정보라 한 묶음 ═══ */}
-                  {mode !== 'collective' ? (
+  )
+  const leaderGroupNode = mode !== 'collective' ? (
                     <FormGroup ref={leaderSectionRef}>
                       <FormGroupTitle>
                         {mode === 'monarch'
@@ -5472,15 +5147,8 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
                       </>
                     ) : null}
                     </FormGroup>
-                  ) : null}
-                </SplitColumnLeft>
-
-                <SplitColumnRight
-                  id="cabinet-form-split-right"
-                  $layoutMode={layoutMode}
-                >
-                  {/* ═══ 우측 ① 내각 자체 — 명칭 · 집권 정당 · 개요 (군주 재위엔 없음) ═══ */}
-                  {mode !== 'monarch' ? (
+                  ) : null
+  const roleGroupNode = mode !== 'monarch' ? (
                     <FormGroup ref={roleSectionRef}>
                       <FormGroupTitle>
                         {mode === 'collective'
@@ -5665,9 +5333,8 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
                             </FieldControl>
                           </FieldRow>
                     </FormGroup>
-                  ) : null}
-
-                  {/* ═══ 우측 ② 어떻게 시작해 어떻게 끝났나 — 출범 사건 · 취임 · 퇴임 · 비고 ═══ */}
+                  ) : null
+  const extraGroupNode = (
                   <FormGroup ref={extraSectionRef}>
                     <FormGroupTitle>
                       {mode === 'monarch'
@@ -5822,7 +5489,312 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
                       </>
                     ) : null}
                   </FormGroup>
-                </SplitColumnRight>
+  )
+  const stepLeftNode =
+    stage === 'basic' ? periodGroupNode : mode === 'collective' ? null : roleGroupNode
+  const stepRightNode =
+    stage === 'basic' ? (mode === 'collective' ? roleGroupNode : leaderGroupNode) : extraGroupNode
+  const stepHasTwoColumns = Boolean(stepLeftNode && stepRightNode)
+
+  const basicStepDone = missingFieldItems.every((item) => stageOfSection(item.section) !== 'basic')
+  const kindCards: RegisterKindCard[] = CABINET_MODE_GUIDE_LIST.map((guideItem) => ({
+    value: guideItem.key,
+    label:
+      guideItem.key === 'head_reshuffle' && effectiveExistingHeadTenures.length > 0
+        ? `${guideItem.label} (${effectiveExistingHeadTenures.length})`
+        : guideItem.label,
+    desc: guideItem.summary,
+    examples: guideItem.examples,
+    ...CABINET_KIND_TONES[guideItem.key],
+  }))
+  const activeKindCard = kindCards.find((card) => card.value === activeEntryChoiceKey) ?? null
+  const ActiveKindIcon = activeKindCard?.Icon ?? null
+  const isSaving = saveCabinetMutation.isPending
+
+  return (
+    <RegisterModal
+      isOpen={isOpen}
+      onClose={() => {
+        void requestClose()
+      }}
+      title={modalTitle}
+      // 사건·군부대 등록 모달과 같은 크기 — 2단이면 1440·화면 높이 90%
+      maxWidth={isSplitActive && stage !== 'kind' ? 'min(1440px, 96vw)' : 'min(1040px, 96vw)'}
+      minHeight={stage === 'kind' && !onboardingCabinetId ? 'auto' : '90vh'}
+      fullBleedOnMobile
+      closeOnEsc={
+        !saveCabinetMutation.isPending &&
+        activeDatePicker === null &&
+        !headerMoreMenuOpen
+      }
+      /* 바깥을 누르면 닫는다 — requestClose가 작성 중이면 확인을 묻는다. 저장 중·달력·더보기 메뉴가 떠 있을 땐 막는다 */
+      closeOnOverlayClick={
+        !saveCabinetMutation.isPending &&
+        activeDatePicker === null &&
+        !headerMoreMenuOpen
+      }
+      headerActions={
+        !onboardingCabinetId && stage !== 'kind' ? (
+          <HeaderRightBar>
+            {!isEditing && activeKindCard ? (
+              <HeaderKindSwitchBtn
+                type="button"
+                style={
+                  {
+                    '--dom-rgb': activeKindCard.rgb,
+                    '--dom-text': activeKindCard.text,
+                    '--dom-text-dark': activeKindCard.textDark,
+                  } as React.CSSProperties
+                }
+                aria-label={`등록 방식: ${activeModeGuide.label} (클릭하여 방식 카드 다시 고르기)`}
+                title="작성 중인 내용은 그대로 두고 등록 방식 카드를 다시 엽니다"
+                onClick={() => setStage('kind')}
+              >
+                {ActiveKindIcon ? <ActiveKindIcon size={12} aria-hidden /> : null}
+                <span>{activeModeGuide.label} · 변경</span>
+              </HeaderKindSwitchBtn>
+            ) : null}
+            <HeaderWizardSwitchGroup aria-label="단계 전환">
+              <HeaderWizardStepBtn
+                type="button"
+                $active={stage === 'basic'}
+                aria-current={stage === 'basic' ? 'step' : undefined}
+                onClick={() => setStage('basic')}
+              >
+                <span>2 기본 · {mode === 'monarch' ? '군주' : mode === 'collective' ? '기구' : '수반'}</span>
+                {basicStepDone ? (
+                  <SectionJumpBadge $done aria-hidden>
+                    ✓
+                  </SectionJumpBadge>
+                ) : null}
+              </HeaderWizardStepBtn>
+              <HeaderWizardStepBtn
+                type="button"
+                $active={stage === 'detail'}
+                aria-current={stage === 'detail' ? 'step' : undefined}
+                onClick={() => setStage('detail')}
+              >
+                <span>3 {mode === 'monarch' ? '즉위 · 퇴위' : '내각 · 경위'}</span>
+                {filledExtraCount > 0 ? <SectionJumpBadge aria-hidden>{filledExtraCount}</SectionJumpBadge> : null}
+              </HeaderWizardStepBtn>
+            </HeaderWizardSwitchGroup>
+            {!isEditing && isFormDirty && !isSaving ? (
+              <HeaderResetBtn
+                type="button"
+                aria-label="작성 내용 초기화"
+                title="입력한 내용을 모두 비우고 처음 상태로 되돌립니다"
+                onClick={() => {
+                  void handleResetClick()
+                }}
+              >
+                초기화
+              </HeaderResetBtn>
+            ) : null}
+            {resolvedPolityAxis.displayName ? (
+              <HeaderPolityBadge title="현재 등록 대상 국가 · 시대 정치체">
+                <FiFlag size={11.5} aria-hidden />
+                <span>{resolvedPolityAxis.displayName}</span>
+              </HeaderPolityBadge>
+            ) : null}
+
+            <RegisterModalMoreMenu
+              layoutMode={layoutMode}
+              onChangeLayoutMode={applyLayoutMode}
+              toggles={headerMoreToggles}
+              actions={headerMoreActions}
+              ariaLabel="모달 설정 더보기"
+              title="화면 배치 · 자동 연결 설정 · 초기화"
+              hasActiveIndicator={false}
+              onOpenChange={setHeaderMoreMenuOpen}
+            />
+          </HeaderRightBar>
+        ) : undefined
+      }
+    >
+      {onboardingCabinetId ? (
+        <>
+          <PersonRegisterModalFormScroll ref={scrollContainerRef}>
+            {errorMessage ? (
+              <AlertBox
+                variant="danger"
+                icon={<FiAlertCircle />}
+                style={{ marginBottom: 16 }}
+              >
+                {errorMessage}
+              </AlertBox>
+            ) : null}
+
+            <OnboardingBanner>
+              <div>
+                <strong>내각 등록이 완료되었습니다!</strong> 방금 등록한 내각의
+                존속 기간과 재임 시기가 겹치는 중앙부처 장관·인사{' '}
+                <strong>{suggestedMinisters.length}명</strong>을 찾았습니다.
+                원하는 인원을 각료 명단에 한 번에 편입할 수 있습니다.
+              </div>
+              <InlineActionRow>
+                <SmallGhostBtn
+                  type="button"
+                  onClick={() =>
+                    setCheckedMinisterIds(
+                      suggestedMinisters.map((item) => item.tenureId),
+                    )
+                  }
+                >
+                  전체 선택
+                </SmallGhostBtn>
+                <SmallGhostBtn
+                  type="button"
+                  onClick={() => setCheckedMinisterIds([])}
+                >
+                  전체 해제
+                </SmallGhostBtn>
+              </InlineActionRow>
+            </OnboardingBanner>
+
+            <SuggestedList>
+              {suggestedMinisters.map((candidateRow) => {
+                const isChecked = checkedMinisterIds.includes(
+                  candidateRow.tenureId,
+                )
+                const personName = candidateRow.person
+                  ? getPersonDisplayName(candidateRow.person)
+                  : '인물 미상'
+                const deptName =
+                  candidateRow.administrationDepartment?.name ?? '부처 미지정'
+                const roleName =
+                  candidateRow.title ??
+                  candidateRow.positionDefinition?.title ??
+                  '장관·인사'
+                const periodText = `${candidateRow.startDate ? formatDate(candidateRow.startDate) : '?'} ~ ${candidateRow.endDate ? formatDate(candidateRow.endDate) : '현직'}`
+                return (
+                  <SuggestedItemLabel
+                    key={candidateRow.tenureId}
+                    $checked={isChecked}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => {
+                        setCheckedMinisterIds((prevIds) =>
+                          prevIds.includes(candidateRow.tenureId)
+                            ? prevIds.filter(
+                                (existingId) =>
+                                  existingId !== candidateRow.tenureId,
+                              )
+                            : [...prevIds, candidateRow.tenureId],
+                        )
+                      }}
+                    />
+                    <SuggestedItemBody>
+                      <div>
+                        <strong>{personName}</strong>
+                        <SmallBadge>{deptName}</SmallBadge>
+                        <span>{roleName}</span>
+                      </div>
+                      <MutedPeriodText>{periodText}</MutedPeriodText>
+                    </SuggestedItemBody>
+                  </SuggestedItemLabel>
+                )
+              })}
+            </SuggestedList>
+          </PersonRegisterModalFormScroll>
+
+          <PersonRegisterModalStickyFooter>
+            <FooterHint>
+              선택됨: {checkedMinisterIds.length} / {suggestedMinisters.length}명
+            </FooterHint>
+            <FooterActions>
+              <PersonRegisterModalCancelBtn
+                type="button"
+                onClick={() => finalizeAndClose(onboardingCabinetId)}
+              >
+                건너뛰고 완료
+              </PersonRegisterModalCancelBtn>
+              <PersonRegisterModalPrimaryBtn
+                type="button"
+                disabled={
+                  checkedMinisterIds.length === 0 ||
+                  attachSuggestedMinistersMutation.isPending
+                }
+                onClick={() => attachSuggestedMinistersMutation.mutate()}
+              >
+                {attachSuggestedMinistersMutation.isPending
+                  ? '편입 중...'
+                  : `선택한 ${checkedMinisterIds.length}명 각료로 편입`}
+              </PersonRegisterModalPrimaryBtn>
+            </FooterActions>
+          </PersonRegisterModalStickyFooter>
+        </>
+      ) : stage === 'kind' ? (
+        <KindStageScroll>
+          <RegisterKindStage
+            stepLabel="1 / 3"
+            heading="등록 방식"
+            cards={kindCards}
+            selectedValue={kindPicked ? activeEntryChoiceKey : null}
+            recommendedValue={null}
+            onSelect={(nextChoice) => {
+              selectEntryChoice(nextChoice as CabinetEntryChoiceKey)
+              setKindPicked(true)
+              setStage('basic')
+            }}
+            onSkip={() => setStage('basic')}
+            skipLabel={`'${activeModeGuide.label}'로 바로 작성`}
+          />
+          <KindBoundaryTip>
+            <span className="tip-tag">재집권 vs 개각</span>
+            <span>
+              퇴임 후 다시 취임했으면 <strong>1인 수반 내각</strong>, 퇴임 없이 연속 재임 중 내각만 재편했으면{' '}
+              <strong>임기 내 개각 추가</strong>, 국왕·황제 재위는 <strong>군주 · 원수 재위</strong>.
+            </span>
+          </KindBoundaryTip>
+        </KindStageScroll>
+      ) : (
+        <>
+          <CabinetModalFormScroll
+            ref={scrollContainerRef}
+            $layoutMode={layoutMode}
+          >
+            {saveCabinetMutation.isPending && (
+              <KitBusyBar role="status" aria-live="polite">
+                {isEditing
+                  ? '수정 사항을 저장하는 중...'
+                  : '행정부 · 내각을 등록하는 중...'}
+              </KitBusyBar>
+            )}
+
+            {errorMessage ? (
+              <AlertBox
+                variant="danger"
+                icon={<FiAlertCircle />}
+                style={{ marginBottom: 16 }}
+              >
+                {errorMessage}
+              </AlertBox>
+            ) : null}
+
+            <LabeledRowsWrap>
+              <SplitColumnsGrid
+                $layoutMode={stepHasTwoColumns ? layoutMode : 'single'}
+                data-testid={
+                  layoutMode === 'split' && stepHasTwoColumns ? 'cabinet-form-split-grid' : undefined
+                }
+              >
+                {stepHasTwoColumns ? (
+                  <>
+                    <SplitColumnLeft id="cabinet-form-split-left" $layoutMode={layoutMode}>
+                      {stepLeftNode}
+                    </SplitColumnLeft>
+                    <SplitColumnRight id="cabinet-form-split-right" $layoutMode={layoutMode}>
+                      {stepRightNode}
+                    </SplitColumnRight>
+                  </>
+                ) : (
+                  <>
+                    {stepLeftNode}
+                    {stepRightNode}
+                  </>
+                )}
               </SplitColumnsGrid>
             </LabeledRowsWrap>
           </CabinetModalFormScroll>
@@ -5849,11 +5821,30 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
                   ) : null}
                   <FooterJumpArrow aria-hidden="true">→</FooterJumpArrow>
                 </FooterJumpButton>
+              ) : !isEditing && stage === 'basic' ? (
+                <FooterReadyGroup>
+                  <FooterReadyBadge>✓ 필수 입력 완료</FooterReadyBadge>
+                  <span>‘다음 단계’에서 내각·경위를 적거나 바로 등록하세요</span>
+                  <FooterShortcutItem>
+                    <FooterKbd>⌘↵</FooterKbd>
+                    <span>등록</span>
+                  </FooterShortcutItem>
+                </FooterReadyGroup>
               ) : (
                 <FooterReadyGroup>
                   <FooterReadyBadge>
-                    {isEditing ? '수정 준비 완료' : '등록 준비 완료'}
+                    ✓ {isEditing ? '수정 준비 완료' : '등록 준비 완료'}
                   </FooterReadyBadge>
+                  <FooterShortcutItem>
+                    <FooterKbd>⌘↵</FooterKbd>
+                    <span>저장</span>
+                  </FooterShortcutItem>
+                  {!isEditing ? (
+                    <FooterShortcutItem>
+                      <FooterKbd>⇧⌘↵</FooterKbd>
+                      <span>등록 후 계속</span>
+                    </FooterShortcutItem>
+                  ) : null}
                 </FooterReadyGroup>
               )}
             </FooterHint>
@@ -5868,16 +5859,46 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
               >
                 취소
               </PersonRegisterModalCancelBtn>
-              {!isEditing ? (
+              {stage === 'basic' && !isEditing ? (
+                <WizardFooterStepBtn type="button" onClick={() => setStage('kind')} disabled={isSaving}>
+                  <FiArrowLeft size={14} aria-hidden />
+                  <span>이전 단계</span>
+                </WizardFooterStepBtn>
+              ) : null}
+              {stage === 'detail' ? (
+                <WizardFooterStepBtn type="button" onClick={() => setStage('basic')} disabled={isSaving}>
+                  <FiArrowLeft size={14} aria-hidden />
+                  <span>이전 단계</span>
+                </WizardFooterStepBtn>
+              ) : null}
+              {stage === 'basic' && isEditing ? (
+                <WizardFooterStepBtn type="button" onClick={() => setStage('detail')} disabled={isSaving}>
+                  <span>{mode === 'monarch' ? '즉위 · 퇴위' : '내각 · 경위'}</span>
+                  <FiArrowRight size={14} aria-hidden />
+                </WizardFooterStepBtn>
+              ) : null}
+              {stage === 'basic' && !isEditing ? (
+                <WizardPrimaryNextBtn
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => setStage('detail')}
+                  title="내각 명칭·집권 정당과 취임·퇴임 경위를 적고 등록하는 3단계로 이동합니다"
+                >
+                  <span>다음 단계</span>
+                  <FiArrowRight size={15} aria-hidden />
+                </WizardPrimaryNextBtn>
+              ) : null}
+              {stage === 'detail' && !isEditing ? (
                 <PersonRegisterModalCancelBtn
                   type="button"
-                  disabled={saveCabinetMutation.isPending}
+                  disabled={isSaving}
                   title="저장 후 창을 닫지 않고 이어서 다음 내각·행정부를 바로 등록합니다 (단축키: ⌘/Ctrl + Shift + Enter)"
                   onClick={() => handleSubmitWithOption(true)}
                 >
                   등록 후 계속
                 </PersonRegisterModalCancelBtn>
               ) : null}
+              {stage === 'detail' || isEditing ? (
               <PersonRegisterModalPrimaryBtn
                 type="button"
                 disabled={saveCabinetMutation.isPending}
@@ -5891,6 +5912,7 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
                       ? '개각 · 신규 내각 개설'
                       : '행정부 · 내각 등록'}
               </PersonRegisterModalPrimaryBtn>
+              ) : null}
             </FooterActions>
           </PersonRegisterModalStickyFooter>
 
@@ -5919,6 +5941,51 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
     </RegisterModal>
   )
 }
+
+/* ─── 등록 방식 카드 색 — 정당·선거 카드와 같은 soft 규격('r, g, b' · 밝은 글자 · 어두운 글자 · 진한 점) ─── */
+const CABINET_KIND_TONES: Record<
+  CabinetEntryChoiceKey,
+  Pick<RegisterKindCard, 'Icon' | 'rgb' | 'text' | 'textDark' | 'accent'>
+> = {
+  head_new: { Icon: FiUser, rgb: '99, 102, 241', text: '#4f46e5', textDark: '#a5b4fc', accent: '#6366f1' },
+  head_reshuffle: { Icon: FiLayers, rgb: '13, 148, 136', text: '#0f766e', textDark: '#5eead4', accent: '#0d9488' },
+  collective: { Icon: FiUsers, rgb: '124, 58, 237', text: '#6d28d9', textDark: '#c4b5fd', accent: '#7c3aed' },
+  monarch: { Icon: FiAward, rgb: '217, 119, 6', text: '#b45309', textDark: '#fcd34d', accent: '#d97706' },
+}
+
+const KindStageScroll = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 32px 28px;
+
+  @media (max-width: 640px) {
+    padding: 18px 16px 22px;
+  }
+`
+
+/* 카드 아래 한 줄 — 헷갈리기 쉬운 두 방식(재집권 · 개각)의 경계 */
+const KindBoundaryTip = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  max-width: 910px;
+  margin: 4px auto 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  word-break: keep-all;
+
+  .tip-tag {
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  strong {
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
 
 /* ─────────────────────────── Styled Primitives ─────────────────────────── */
 
@@ -6087,54 +6154,6 @@ const HeaderPolityBadge = styled.span`
   }
 `
 
-const EntryModeHeaderRow = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-`
-
-const EntryChipsWrap = styled.div`
-  flex: 1 1 auto;
-  min-width: 0;
-`
-
-const InlineMoreIconBtn = styled.button<{ $open: boolean; $tall?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: ${({ $tall }) => ($tall ? '40px' : '34px')};
-  height: ${({ $tall }) => ($tall ? '40px' : '34px')};
-  padding: 0;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ $open, theme }) =>
-      $open ? kitC(theme).focus : kitC(theme).border};
-  background: ${({ $open, theme }) =>
-    $open
-      ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.08)'
-      : kitC(theme).content};
-  color: ${({ $open, theme }) =>
-    $open
-      ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'
-      : kitC(theme).textSecondary};
-  cursor: pointer;
-  transition:
-    border-color 0.14s ease,
-    color 0.14s ease,
-    background-color 0.14s ease;
-
-  &:hover {
-    border-color: ${({ theme }) => kitC(theme).focus};
-    color: ${({ theme }) => kitC(theme).textPrimary};
-  }
-`
-
 const QuietModeCaption = styled.div`
   display: flex;
   align-items: baseline;
@@ -6240,156 +6259,6 @@ const ExtraFilledBadge = styled.span`
     theme.mode === 'dark'
       ? 'rgba(99, 102, 241, 0.2)'
       : 'rgba(99, 102, 241, 0.1)'};
-`
-
-const ModeFullGuidePanel = styled.div`
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid ${({ theme }) => kitC(theme).border};
-  border-radius: 10px;
-  background: ${({ theme }) => kitC(theme).content};
-`
-
-const ModeGuideTopCaption = styled.div`
-  padding: 7px 12px;
-  border-bottom: 1px solid ${({ theme }) => kitC(theme).border};
-  background: ${({ theme }) => kitC(theme).section};
-  font-size: 11.5px;
-  font-weight: 700;
-  color: ${({ theme }) => kitC(theme).textSecondary};
-`
-
-const ModeGuideOptionBtn = styled.button<{ $selected: boolean }>`
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 100%;
-  padding: 9px 12px;
-  border: none;
-  border-bottom: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.05)'
-        : 'rgba(15, 23, 42, 0.05)'};
-  background: ${({ $selected, theme }) =>
-    $selected
-      ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'
-      : 'transparent'};
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transition: background 0.13s ease;
-
-  &:hover {
-    background: ${({ $selected, theme }) =>
-      $selected
-        ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.18)'
-          : 'rgba(99, 102, 241, 0.09)'
-        : kitC(theme).section};
-  }
-
-  .guide-opt-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .guide-opt-title {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    color: ${({ $selected, theme }) =>
-      $selected
-        ? theme.mode === 'dark'
-          ? '#a5b4fc'
-          : '#4f46e5'
-        : kitC(theme).textSecondary};
-
-    strong {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: ${({ theme }) => kitC(theme).textPrimary};
-    }
-
-    .sub-badge {
-      padding: 1px 6px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      font-weight: 600;
-      color: ${({ theme }) => kitC(theme).textMuted};
-      background: ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.07)'
-          : 'rgba(15, 23, 42, 0.05)'};
-    }
-  }
-
-  .selected-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 2px 7px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 700;
-    flex-shrink: 0;
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#c7d2fe' : '#4338ca'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.12)'};
-  }
-
-  .guide-opt-criteria {
-    font-size: 12px;
-    line-height: 1.44;
-    color: ${({ theme }) => kitC(theme).textSecondary};
-  }
-
-  .guide-opt-ex {
-    font-size: 11px;
-    line-height: 1.4;
-    color: ${({ theme }) => kitC(theme).textMuted};
-  }
-`
-
-const ModeBoundaryTip = styled.div`
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 12px;
-  border-top: 1px solid ${({ theme }) => kitC(theme).border};
-  background: ${({ theme }) => kitC(theme).section};
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: ${({ theme }) => kitC(theme).textSecondary};
-
-  .tip-tag {
-    padding: 1px 7px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 700;
-    flex-shrink: 0;
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#93c5fd' : '#1d4ed8'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(59, 130, 246, 0.18)'
-        : 'rgba(59, 130, 246, 0.1)'};
-  }
-
-  strong {
-    font-weight: 700;
-    color: ${({ theme }) => kitC(theme).textPrimary};
-  }
 `
 
 const BatchSavedBadge = styled.span`

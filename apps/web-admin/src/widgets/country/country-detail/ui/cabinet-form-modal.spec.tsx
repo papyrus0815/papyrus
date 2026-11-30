@@ -134,13 +134,20 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = jest.fn()
 })
 
+/** 1단계 등록 방식 카드 — 고르면 2단계(기본·수반)로 */
+function chooseKindCard(label = '1인 수반 내각') {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }))
+}
+const goToDetailStep = () => fireEvent.click(screen.getByRole('button', { name: /다음 단계/ }))
+
 beforeEach(() => {
   window.localStorage.clear()
 })
 
 describe('CabinetFormModal — 정보 밀도 완화 · 점세개(⋯) 설정 메뉴 · UX 검증', () => {
-  it('헤더 설정 버튼들이 점세개(⋯) 메뉴로 통합되고 2단 분할 <-> 1단 보기 및 자동 연결 옵션이 동작한다', () => {
+  it('2단계는 구분·기간 | 수반, 3단계는 내각·정당 | 경위 — ⋯ 메뉴의 2단 분할 <-> 1단 보기 및 자동 연결 옵션이 동작한다', () => {
     renderCabinetModal()
+    chooseKindCard()
 
     expect(
       screen.queryByRole('navigation', { name: '폼 섹션 이동' }),
@@ -153,18 +160,21 @@ describe('CabinetFormModal — 정보 밀도 완화 · 점세개(⋯) 설정 메
     expect(leftPane).not.toBeNull()
     expect(rightPane).not.toBeNull()
 
-    // 좌측 = 무엇을·어디에·언제 → 누가, 우측 = 내각 자체 → 어떻게 시작·끝났나
+    // 2단계: 좌 = 무엇을·어디에·언제, 우 = 누가
     expect(
       within(leftPane as HTMLElement).getByText('구분 · 소속 · 기간'),
     ).toBeInTheDocument()
     expect(
-      within(leftPane as HTMLElement).getByText('수반 · 직책 · 대수'),
+      within(rightPane as HTMLElement).getByText('수반 · 직책 · 대수'),
+    ).toBeInTheDocument()
+
+    // 3단계: 좌 = 내각 자체, 우 = 어떻게 시작·끝났나
+    goToDetailStep()
+    expect(
+      within(document.getElementById('cabinet-form-split-left') as HTMLElement).getByText('내각 · 정당 · 개요'),
     ).toBeInTheDocument()
     expect(
-      within(rightPane as HTMLElement).getByText('내각 · 정당 · 개요'),
-    ).toBeInTheDocument()
-    expect(
-      within(rightPane as HTMLElement).getByText('출범 · 취임 · 퇴임 경위'),
+      within(document.getElementById('cabinet-form-split-right') as HTMLElement).getByText('출범 · 취임 · 퇴임 경위'),
     ).toBeInTheDocument()
 
     // 헤더 점세개(⋯) 설정 메뉴 열기
@@ -189,6 +199,7 @@ describe('CabinetFormModal — 정보 밀도 완화 · 점세개(⋯) 설정 메
 
   it('수반 직책의 부가 설정(행정부 분류 · 추가/친정 직위)은 ⋯ 메뉴에 숨기지 않고 바로 펼쳐 보인다', () => {
     renderCabinetModal()
+    chooseKindCard()
 
     // 예전엔 ⋯ 팝오버 안에 있었다 — 모든 정보가 한눈에 보이게 칸 아래에 펼친다
     expect(screen.queryByRole('button', { name: '수반 직책 설정 더보기' })).not.toBeInTheDocument()
@@ -200,31 +211,22 @@ describe('CabinetFormModal — 정보 밀도 완화 · 점세개(⋯) 설정 메
     expect(screen.getByDisplayValue('섭정')).toBeInTheDocument()
   })
 
-  it('등록 방식은 간결한 1줄 캡션으로 표시되며 점세개(⋯) 버튼 클릭 시에만 상세 기준 안내가 열린다', () => {
+  it('등록은 방식 카드부터 — 고르면 2단계, 머리 알약으로 카드에 돌아가면 고른 방식이 표시된다', () => {
     renderCabinetModal()
+    expect(screen.getByRole('heading', { name: '등록 방식' })).toBeInTheDocument()
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+    expect(screen.queryByText('구분 · 소속 · 기간')).toBeNull()
 
-    const activeCallout = screen.getByTestId('active-cabinet-mode-callout')
-    expect(activeCallout).toHaveTextContent('1인 수반 내각')
-
-    expect(
-      screen.queryByRole('region', { name: '내각 등록 방식 비교 안내' }),
-    ).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: '방식 기준 안내' }))
-
-    const guidePanel = screen.getByRole('region', {
-      name: '내각 등록 방식 비교 안내',
-    })
-    expect(guidePanel).toBeInTheDocument()
-
-    fireEvent.click(
-      within(guidePanel).getByRole('button', { name: /집단지도 · 위원회/ }),
-    )
-    expect(activeCallout).toHaveTextContent('집단지도 · 위원회')
+    chooseKindCard('집단지도 · 위원회')
+    expect(screen.getByRole('button', { name: /2 기본 · 기구/ })).toHaveAttribute('aria-current', 'step')
+    fireEvent.click(screen.getByRole('button', { name: /등록 방식: 집단지도 · 위원회/ }))
+    expect(screen.getByRole('button', { name: /^집단지도 · 위원회/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('출범 사건 · 취임/퇴임 경위 · 내각 개요는 접지 않고 처음부터 보인다', () => {
+  it('출범 사건 · 취임/퇴임 경위 · 내각 개요는 3단계에서 접지 않고 처음부터 보인다', () => {
     renderCabinetModal()
+    chooseKindCard()
+    goToDetailStep()
 
     expect(screen.queryByRole('button', { name: /추가 정보 입력/ })).not.toBeInTheDocument()
     expect(screen.getByText('출범 사건')).toBeInTheDocument()
@@ -275,6 +277,7 @@ describe('CabinetFormModal — 정보 밀도 완화 · 점세개(⋯) 설정 메
         : [],
     )
     renderCabinetModal()
+    chooseKindCard()
 
     const combobox = screen.getByRole('combobox', { name: '수반 인물' })
     fireEvent.focus(combobox)
@@ -335,6 +338,7 @@ describe('CabinetFormModal — 정보 밀도 완화 · 점세개(⋯) 설정 메
         },
       ],
     })
+    chooseKindCard()
 
     expect(await screen.findByText('이원집정부제')).toBeInTheDocument()
     const roleSelect = screen.getByRole('combobox', { name: '수반 직책' })
@@ -344,12 +348,15 @@ describe('CabinetFormModal — 정보 밀도 완화 · 점세개(⋯) 설정 메
     fireEvent.click(screen.getByRole('button', { name: '국가원수 (행정부)' }))
     expect(roleSelect).toHaveValue('대통령')
 
+    /* 취임 방식은 3단계 — 갔다가 돌아온다 */
+    goToDetailStep()
     const appointmentGroup = screen.getByRole('radiogroup', { name: '취임 방식' })
     await waitFor(() => {
       expect(
         within(appointmentGroup).getByRole('radio', { name: '직접 선거' }),
       ).toHaveAttribute('aria-checked', 'true')
     })
+    fireEvent.click(screen.getByRole('button', { name: /이전 단계/ }))
 
     // 시작 연도 입력 시 법정 임기(5년) 만료일 적용 버튼이 노출됨
     const startYearInput = screen.getAllByRole('textbox', { name: '연도' })[0]
@@ -432,6 +439,7 @@ describe('CabinetFormModal — 정보 밀도 완화 · 점세개(⋯) 설정 메
       target: { value: '허정 과도정부' },
     })
 
+    goToDetailStep()
     fireEvent.click(
       screen.getByRole('button', { name: '행정부 · 내각 등록' }),
     )
