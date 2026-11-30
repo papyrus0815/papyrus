@@ -6,6 +6,7 @@
 export type GovernmentContentTab =
   | 'system'
   | 'cabinets'
+  | 'monarchs'
   | 'ministries'
   | 'statistics'
   | 'positions'
@@ -22,6 +23,10 @@ export const GOV_TAB_META: Record<GovernmentContentTab, GovernmentTabMeta> = {
   cabinets: {
     label: '행정부·내각',
     hint: '정부수반 임기별 내각 구성과 소속 각료·조약·주요 업적을 한 화면에서 관리합니다.',
+  },
+  monarchs: {
+    label: '군주·국가원수',
+    hint: '국왕·황제·차르 등 군주의 역대 재위를 시간순으로 봅니다. 행정부·내각 목록과 따로 둡니다.',
   },
   ministries: {
     label: '중앙부처·국가기관',
@@ -48,6 +53,7 @@ export const GOV_TAB_META: Record<GovernmentContentTab, GovernmentTabMeta> = {
 /** 상단 서브탭 바에 실제 노출하는 4개 핵심 탭 — 실사용 빈도·중요도 순(내각 → 중앙부처 → 정체·헌정 → 통계·연혁) */
 export const GOVERNMENT_TAB_ORDER: readonly GovernmentContentTab[] = [
   'cabinets',
+  'monarchs',
   'ministries',
   'system',
   'statistics',

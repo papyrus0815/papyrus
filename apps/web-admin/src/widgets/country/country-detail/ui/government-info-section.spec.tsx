@@ -141,10 +141,11 @@ describe('GovernmentInfoSection page declutter & three-dot menus', () => {
       </QueryClientProvider>,
     )
 
-    // Sub-tabs render in priority order: 행정부·내각 -> 중앙부처·국가기관 -> 정체·헌정 -> 통계·연혁
+    // Sub-tabs render in priority order: 행정부·내각 -> 군주·국가원수 -> 중앙부처·국가기관 -> 정체·헌정 -> 통계·연혁
     const govTabs = screen.getAllByRole('tab')
     expect(govTabs.map((tabEl) => tabEl.textContent?.trim())).toEqual([
       '행정부·내각',
+      '군주·국가원수',
       '중앙부처·국가기관',
       '정체·헌정',
       '통계·연혁',

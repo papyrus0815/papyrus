@@ -489,9 +489,9 @@ export function GovernmentInfoSection({
           </GovContentStage>
         )}
 
-        {contentTab === 'cabinets' && country && (
+        {(contentTab === 'cabinets' || contentTab === 'monarchs') && country && (
           <GovContentStage
-            aria-label="행정부·내각"
+            aria-label={contentTab === 'monarchs' ? '군주·국가원수' : '행정부·내각'}
             style={{
               flex: 1,
               minHeight: 0,
@@ -499,7 +499,10 @@ export function GovernmentInfoSection({
               flexDirection: 'column',
             }}
           >
+            {/* 같은 목록 조판을 두 갈래로 — key로 갈라 필터·선택·보기 상태가 두 구역 사이에 새지 않게 */}
             <CabinetsSection
+              key={contentTab}
+              listMode={contentTab === 'monarchs' ? 'monarchs' : 'executive'}
               country={country}
               hasAnyPoliticalSystem={(politicalSystemsQuery.data?.length ?? 0) > 0}
               hasAnyDepartment={(departmentsQuery.data?.length ?? 0) > 0}
