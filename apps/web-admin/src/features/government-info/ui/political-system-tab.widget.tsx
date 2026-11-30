@@ -47,6 +47,7 @@ import {
 import { getElections } from '@/shared/api/election'
 import {
   DIGIT_DISPLAY,
+  ledgerAccent,
   ledgerHairline,
   ledgerHairlineStrong,
 } from '@/entities/event/ui/ledger-tokens'
@@ -483,20 +484,25 @@ export function PoliticalSystemTab({
     <TabWrap>
       <ToolbarSurface>
         <ToolbarMeta>
-          <CountBadge>
-            <FiBookOpen size={12.5} />
-            헌정 체제 {systems.length}개
-          </CountBadge>
-          {currentSystem ? (
-            <CurrentSummaryPill>
-              <CurrentDot />
-              현행:{' '}
-              {currentSystem.name ||
-                (currentSystem.governmentForm
-                  ? GOVERNMENT_FORM_LABEL[currentSystem.governmentForm]
-                  : '체제 등록됨')}
-            </CurrentSummaryPill>
-          ) : null}
+          {/* 개수 칩 · 초록 '현행' 알약을 글자 한 줄로 — 행정부 연표 요약 줄과 같은 문법 */}
+          <SummaryLine>
+            <FiBookOpen size={13} aria-hidden />
+            <strong>{systems.length}개 체제</strong>
+            {currentSystem ? (
+              <>
+                <span className="sep" aria-hidden>
+                  ·
+                </span>
+                <span className="current-label">현행</span>
+                <span className="current-name">
+                  {currentSystem.name ||
+                    (currentSystem.governmentForm
+                      ? GOVERNMENT_FORM_LABEL[currentSystem.governmentForm]
+                      : '체제 등록됨')}
+                </span>
+              </>
+            ) : null}
+          </SummaryLine>
           {polityChips.length > 1 ? (
             <PolityFilterSelect
               aria-label="소속 국가·구성국 필터"
@@ -823,21 +829,21 @@ export function PoliticalSystemTab({
                   <RegimeMain>
                     <TitleLine>
                       <Name>{displayName}</Name>
-                      {system.isCurrent ? <CurrentChip>현행</CurrentChip> : null}
+                      {system.isCurrent ? <CurrentMark>현행</CurrentMark> : null}
                       {showPolity ? (
-                        <PastChip>
-                          <PolityDot aria-hidden />
+                        <PolityText>
                           {system.historicalCountry?.name ?? '구성·과거 국가'}
-                        </PastChip>
+                        </PolityText>
                       ) : null}
                     </TitleLine>
 
+                    {/* 형태 · 의회 · 구조 · 정당 — 칩 네 개 대신 글자 한 줄, 정부 형태만 한 단 진하게 */}
                     {tags.length > 0 ? (
                       <Tags>
                         {tags.map((tagItem) => (
-                          <Tag key={tagItem.key} $tone={tagItem.tone}>
+                          <span key={tagItem.key} className={tagItem.tone === 'form' ? 'form' : undefined}>
                             {tagItem.label}
-                          </Tag>
+                          </span>
                         ))}
                       </Tags>
                     ) : null}
@@ -1241,48 +1247,42 @@ const ToolbarMeta = styled.div`
   min-width: 0;
 `
 
-const CountBadge = styled.span`
+const SummaryLine = styled.span`
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.06)'
-      : 'rgba(20, 19, 34, 0.045)'};
-  color: ${({ theme }) => theme.colors.text.primary};
-`
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  word-break: keep-all;
 
-const CurrentSummaryPill = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
-`
-
-const CurrentDot = styled.span`
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #10b981;
+  svg {
+    align-self: center;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+  strong {
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.primary};
+    font-variant-numeric: tabular-nums;
+  }
+  .sep {
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+  .current-label {
+    font-weight: 700;
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
+  .current-name {
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
 `
 
 const PolityFilterSelect = styled.select`
   height: 30px;
   padding: 0 26px 0 10px;
-  border-radius: 7px;
+  border-radius: 8px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -1397,12 +1397,13 @@ const YearCol = styled.div`
   text-align: right;
   ${DIGIT_DISPLAY}
 
+  /* 연도는 축의 눈금 글자 — 체제 이름(17/750)과 굵기를 다투지 않게(행정부 연표와 같은 값) */
   .start {
     font-size: 19px;
-    font-weight: 800;
+    font-weight: 650;
     line-height: 1.1;
     letter-spacing: -0.02em;
-    color: ${({ theme }) => theme.colors.text.primary};
+    color: ${({ theme }) => theme.colors.text.secondary};
     word-break: keep-all;
   }
   .end {
@@ -1456,9 +1457,12 @@ const AxisNode = styled.span<{ $current: boolean }>`
   transform: translate(-50%, -50%);
   border: 2px solid
     ${({ $current, theme }) =>
-      $current ? '#10b981' : theme.mode === 'dark' ? '#64748b' : '#94a3b8'};
+      $current ? ledgerAccent(theme.mode) : theme.mode === 'dark' ? '#64748b' : '#94a3b8'};
   background: ${({ $current, theme }) =>
-    $current ? '#10b981' : theme.colors.background.primary};
+    $current ? ledgerAccent(theme.mode) : theme.colors.background.primary};
+  /* 현행 체제는 바탕색 틈을 둘러 축 위에서 한 단 또렷하게 */
+  box-shadow: ${({ $current, theme }) =>
+    $current ? `0 0 0 3px ${theme.colors.background.primary}` : 'none'};
 `
 
 /* 행 사이는 가는 선 하나 — 테두리 카드 대신. ⋯는 오른쪽 위에 */
@@ -1499,10 +1503,23 @@ const RegimeProse = styled.div`
   }
 `
 
+/* ⋯는 행에 올리거나 초점이 들어올 때만 — 열 줄 모두에 테두리 단추가 서 있으면 오른쪽 끝이 단추 기둥이 된다.
+   터치 기기(hover 없음)에선 늘 보인다. 메뉴가 열려 있는 동안엔 숨기지 않는다 */
 const RowMenu = styled.div`
   position: absolute;
   top: 12px;
   right: 0;
+  transition: opacity 0.14s ease;
+
+  @media (hover: hover) {
+    opacity: 0;
+
+    li:hover &,
+    li:focus-within &,
+    &:has([aria-expanded='true']) {
+      opacity: 1;
+    }
+  }
 `
 
 const TitleLine = styled.div`
@@ -1515,107 +1532,85 @@ const TitleLine = styled.div`
 
 const Name = styled.h4`
   margin: 0;
-  font-size: 15.5px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
-const chipCss = `
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 6px;
-  font-size: 11px;
+/* 현행 — 초록 알약 대신 강조색 글자(행정부 연표의 '현직'과 같은 말씨) */
+const CurrentMark = styled.span`
+  font-size: 12px;
   font-weight: 700;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
 `
 
-const PastChip = styled.span`
-  ${chipCss}
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(245, 158, 11, 0.16)'
-      : 'rgba(217, 119, 6, 0.12)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#b45309')};
-`
-
-const CurrentChip = styled.span`
-  ${chipCss}
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(16, 185, 129, 0.18)'
-      : 'rgba(22, 163, 74, 0.12)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#15803d')};
+/* 소속 정치체 — 주황 알약(앱에 없는 색 계열) 대신 옅은 글자 */
+const PolityText = styled.span`
+  font-size: 12.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  word-break: keep-all;
 `
 
 const Tags = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: baseline;
+  gap: 2px 0;
+  margin-top: -4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  word-break: keep-all;
+
+  > span + span::before {
+    content: '·';
+    margin: 0 7px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+  .form {
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.secondary};
+  }
 `
 
-const Tag = styled.span<{ $tone?: 'form' | 'legislature' }>`
-  ${chipCss}
-  font-size: 11.5px;
-  background: ${({ $tone, theme }) =>
-    $tone === 'form'
-      ? theme.mode === 'dark'
-        ? 'rgba(37, 99, 235, 0.18)'
-        : 'rgba(37, 99, 235, 0.08)'
-      : $tone === 'legislature'
-        ? theme.mode === 'dark'
-          ? 'rgba(14, 165, 233, 0.18)'
-          : 'rgba(14, 165, 233, 0.1)'
-        : theme.mode === 'dark'
-          ? 'rgba(255,255,255,0.06)'
-          : '#f1f5f9'};
-  color: ${({ $tone, theme }) =>
-    $tone === 'form'
-      ? theme.mode === 'dark'
-        ? '#93c5fd'
-        : '#1d4ed8'
-      : $tone === 'legislature'
-        ? theme.mode === 'dark'
-          ? '#7dd3fc'
-          : '#0369a1'
-        : theme.colors.text.secondary};
-`
-
-/* 국가원수 · 정부수반 · 하원 · 상원 — 회색 상자 대신 이름표 + 값만, 칸 사이는 간격으로 */
+/*
+ * 국가원수 · 정부수반 · 의회 · 개전·통수권 — 이름표 | 값의 두 열 명세. 예전엔 150px 칸 넷으로 나눠
+ * '개전·통수권'의 긴 단서가 그 좁은 칸에서 다섯 줄로 접혀 행 높이를 혼자 키웠다. 이제 값은 남은 폭을 다 쓴다.
+ */
 const FactList = styled.dl`
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px 20px;
-
-  /* 폰 폭은 두 칸 — 150px면 한 칸씩 내려가 네 줄이 됐다 */
-  @container (max-width: 560px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 12px;
-  }
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 16px;
+  max-width: 68ch;
 
   > div {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    padding-left: 10px;
-    border-left: 2px solid ${({ theme }) => ledgerHairline(theme.mode)};
+    display: contents;
   }
   dt {
-    font-size: 11px;
-    font-weight: 700;
+    padding-top: 1px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
     color: ${({ theme }) => theme.colors.text.tertiary};
+    white-space: nowrap;
   }
   dd {
     margin: 0;
     font-size: 13px;
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.5;
     color: ${({ theme }) => theme.colors.text.primary};
     word-break: keep-all;
+  }
+
+  /* 폰 폭에서도 두 열 — 이름표가 여섯 자 안팎이라 값 칸이 충분하고, 위아래로 쌓으면 행이 두 배로 길어졌다 */
+  @container (max-width: 560px) {
+    gap: 4px 12px;
   }
 `
 
@@ -1633,15 +1628,6 @@ const Notes = styled.p`
   color: ${({ theme }) => theme.colors.text.secondary};
   white-space: pre-wrap;
   word-break: keep-all;
-`
-
-const PolityDot = styled.span`
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.72;
-  flex-shrink: 0;
 `
 
 /* 이 체제 아래 수반들 + 역대 내각으로 — 예전 점선 띠·파란 상자 단추 대신 글자 한 줄 */
@@ -1691,25 +1677,22 @@ const BasisLinkRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 18px;
 `
 
+/* 근거 헌법 · 출범 사건 — 테두리 칩 대신 글자 고리(역대 내각 줄과 같은 무게) */
 const BasisLinkChip = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.035)' : '#f8fafc'};
+  padding: 2px 0;
+  border: none;
+  background: none;
   font: inherit;
   font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
-  transition:
-    border-color 0.14s ease,
-    color 0.14s ease;
+  transition: color 0.14s ease;
 
   .kicker {
     font-size: 11px;
@@ -1720,11 +1703,14 @@ const BasisLinkChip = styled.button`
     font-weight: 700;
     color: ${({ theme }) => theme.colors.text.primary};
   }
-  &:hover {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? GOV_BRAND.primaryDark : GOV_BRAND.primary};
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? GOV_BRAND.primaryDark : GOV_BRAND.primary};
+  &:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 `
 
