@@ -5908,9 +5908,11 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
                   ? '저장 중...'
                   : isEditing
                     ? '변경사항 저장'
-                    : headActionMode === 'reshuffle_existing'
-                      ? '개각 · 신규 내각 개설'
-                      : '행정부 · 내각 등록'}
+                    : mode === 'monarch'
+                      ? '재위 등록'
+                      : headActionMode === 'reshuffle_existing'
+                        ? '개각 · 신규 내각 개설'
+                        : '행정부 · 내각 등록'}
               </PersonRegisterModalPrimaryBtn>
               ) : null}
             </FooterActions>
