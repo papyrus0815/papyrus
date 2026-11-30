@@ -13,6 +13,8 @@ import { useEffect, type RefObject } from 'react'
 
 import styled from 'styled-components'
 
+import { PersonRegisterModalPrimaryBtn } from './register-modal-shell'
+
 export const HeaderActionsBar = styled.div`
   display: inline-flex;
   align-items: center;
@@ -429,3 +431,244 @@ export function RegisterFooterStatus({
     </FooterHint>
   )
 }
+
+// ─── 단계형 등록(사건 모달 3·4단계)의 머리·푸터 조각 — 값은 사건 모달 원본과 같다 ─────────
+
+/**
+ * 머리의 '고른 종류 · 변경' 알약(사건 모달 HeaderDomainSwitchBtn). 색은 `--dom-rgb`·`--dom-text`·
+ * `--dom-text-dark` 인라인 변수로 — 종류 카드의 색과 같게.
+ */
+export const HeaderKindSwitchBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) =>
+    `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.2 : 0.1})`};
+  color: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? `var(--dom-text-dark, ${theme.colors.primary})`
+      : `var(--dom-text, ${theme.colors.primary})`};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.16s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    background: ${({ theme }) =>
+      `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.3 : 0.17})`};
+  }
+  &:active {
+    transform: scale(0.96);
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline-offset: 2px;
+  }
+`
+
+/** 머리의 단계 알약 묶음(사건 모달 '3 기본 · 참여국가' · '4 진영 · 맥락') */
+export const HeaderWizardSwitchGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+`
+
+export const HeaderWizardStepBtn = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active
+        ? theme.colors.primary
+        : theme.mode === 'dark'
+          ? 'rgba(129, 140, 248, 0.35)'
+          : 'rgba(99, 102, 241, 0.26)'};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.colors.primary
+      : theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.14)'
+        : 'rgba(99, 102, 241, 0.06)'};
+  color: ${({ $active, theme }) =>
+    $active ? '#ffffff' : theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+  outline: none;
+  box-shadow: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: ${({ $active }) => ($active ? 'default' : 'pointer')};
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.22)' : 'rgba(99, 102, 241, 0.12)'};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline-offset: 2px;
+  }
+`
+
+/** 푸터 '자동 저장됨' 배지 */
+export const DraftSavedBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.1)'};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(16, 185, 129, 0.28)' : 'rgba(16, 185, 129, 0.22)'};
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+`
+
+/** 필수 진행 점(빠진 필수 알약 앞) */
+export const FooterStepDots = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 2px;
+`
+
+export const FooterStepDot = styled.span<{ $filled: boolean }>`
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: ${({ $filled, theme }) =>
+    $filled
+      ? theme.colors.primary
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.22)'
+        : 'rgba(99, 102, 241, 0.25)'};
+  transition: background-color 0.2s ease;
+`
+
+/** 푸터 '이전 단계' — 테 단추 */
+export const WizardFooterStepBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.primary};
+  outline: none;
+  box-shadow: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.background.primary};
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`
+
+/** 푸터 '다음 단계' — 채운 강조 단추 */
+export const WizardPrimaryNextBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  min-width: 126px;
+  padding: 0 22px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) => theme.colors.primary};
+  color: #ffffff;
+  outline: none;
+  box-shadow: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: opacity 140ms ease;
+
+  &:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`
+
+/** 주 저장 단추 — 비활성일 때 필수 진행만큼 안쪽이 차오른다(사건 모달 ProgressPrimaryBtn) */
+export const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{ $progress: number }>`
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 750;
+  gap: 7px;
+  min-width: 120px;
+  box-shadow: none;
+
+  &:disabled {
+    opacity: 1;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.12)' : '#eef2ff')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.3)' : '#c7d2fe')};
+  }
+  &:disabled::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    width: ${({ $progress }) => `${Math.round($progress * 100)}%`};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.35)' : 'rgba(99, 102, 241, 0.24)'};
+    transition: width 0.35s ease;
+  }
+`
+
+export const ProgressCount = styled.span`
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+`

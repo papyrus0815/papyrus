@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom'
 
 import { renderWithTheme } from '@/shared/test/render-with-theme'
 
-import { ElectionFormModal } from './country-elections-section.widget'
+import { ElectionFormModal } from './election-form-modal'
 
 jest.mock('@/shared/hooks/use-click-sound.hook', () => ({ useClickSound: () => jest.fn() }))
 jest.mock('@/shared/api/client', () => ({ getApiConnection: () => ({}) }))
@@ -53,9 +53,35 @@ function renderModal(props: Partial<React.ComponentProps<typeof ElectionFormModa
   return { onSubmit }
 }
 
+/** 1단계 유형 카드 — 고르면 폼으로 */
+function chooseTypeCard(label: string) {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }))
+}
+/** 1단계를 건너뛰고(당시 정체 추천·기본 유형으로) 폼으로 */
+function skipTypeStage() {
+  fireEvent.click(screen.getByRole('button', { name: /로 바로 작성/ }))
+}
+
 describe('ElectionFormModal — 사건 등록 모달 문법', () => {
-  it('2단 반반 분할(좌 기본·투표결과 / 우 의회·서술) + 머리 섹션 이동, 유형·상태는 사건 분야 칩, 날짜는 사건 날짜 칸', () => {
+  it('등록은 유형 카드부터 — 고르면 폼이 열리고 머리 알약에 유형이 남으며, 알약으로 카드에 돌아간다', () => {
     renderModal()
+    expect(screen.getByRole('heading', { name: '선거 유형' })).toBeInTheDocument()
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^명칭/)).toBeNull()
+
+    chooseTypeCard('비례대표')
+    const typePill = screen.getByRole('button', { name: /선거 유형: 비례대표/ })
+    expect(screen.getByLabelText(/^명칭/)).toBeInTheDocument()
+
+    fireEvent.click(typePill)
+    expect(screen.getByRole('heading', { name: '선거 유형' })).toBeInTheDocument()
+    /* 다시 연 카드에는 고른 유형이 표시된다 */
+    expect(screen.getByRole('button', { name: /^비례대표/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('2단 반반 분할(좌 기본·투표결과 / 우 의회·서술) + 머리 섹션 이동, 상태는 사건 분야 칩, 날짜는 사건 날짜 칸', () => {
+    renderModal()
+    chooseTypeCard('국회·의회 지역구')
     for (const heading of ['기본 정보', '투표·결과', '의회·서술']) {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
     }
@@ -68,8 +94,7 @@ describe('ElectionFormModal — 사건 등록 모달 문법', () => {
     expect(document.getElementById('election-form-split-right')).toContainElement(
       screen.getByRole('heading', { name: '의회·서술' }),
     )
-    expect(screen.getByRole('radiogroup', { name: /^유형/ })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: '국회·의회 지역구' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('button', { name: /선거 유형: 국회·의회 지역구/ })).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', { name: '상태' })).toBeInTheDocument()
     // 투표일은 연·월·일을 직접 치는 사건 날짜 칸(오늘 날짜로 시작) — 달력 버튼은 칸 안 아이콘
     const pollField = document.getElementById('election-form-poll-date')
@@ -77,18 +102,14 @@ describe('ElectionFormModal — 사건 등록 모달 문법', () => {
     expect(pollField?.querySelector('input[aria-label="연도"]')).toHaveValue(String(new Date().getFullYear()))
   })
 
-  it('명칭이 맨 위·추천 버튼 없음, 명칭이 비면 저장이 잠기고, 칩으로 바꾼 유형·textarea 설명과 함께 등록한다', () => {
+  it('명칭이 비면 저장이 잠기고, 카드로 고른 유형·textarea 설명과 함께 등록한다', () => {
     const { onSubmit } = renderModal()
+    chooseTypeCard('대통령·수반 직선')
     expect(screen.getByRole('button', { name: '선거 등록' })).toBeDisabled()
     expect(screen.getByRole('button', { name: /필수 입력: 명칭/ })).toBeInTheDocument()
-
-    /* 명칭 칸이 유형 칩보다 먼저(문서 순서), 추천 버튼은 없다 */
-    const nameInput = screen.getByLabelText(/^명칭/)
-    const typeGroup = screen.getByRole('radiogroup', { name: /^유형/ })
-    expect(nameInput.compareDocumentPosition(typeGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.queryByRole('button', { name: /표준 명칭 채우기/ })).toBeNull()
 
-    fireEvent.click(screen.getByRole('radio', { name: '대통령·수반 직선' }))
+    const nameInput = screen.getByLabelText(/^명칭/)
     fireEvent.change(nameInput, { target: { value: '제1대 대통령·수반 직선' } })
     fireEvent.change(screen.getByPlaceholderText(/동일 국가·유형 내 순번/), { target: { value: '1' } })
     /* 서술은 textarea — 빈 줄 = 문단, 저장은 <p> HTML */
@@ -116,6 +137,7 @@ describe('ElectionFormModal — 사건 등록 모달 문법', () => {
 
   it('머리 섹션 이동을 누르면 그 묶음으로 간다', () => {
     renderModal()
+    skipTypeStage()
     const scrollSpy = jest.mocked(Element.prototype.scrollIntoView)
     scrollSpy.mockClear()
     fireEvent.click(screen.getByRole('button', { name: /의회·서술/ }))
@@ -154,6 +176,9 @@ describe('ElectionFormModal — 사건 등록 모달 문법', () => {
         } as any,
       ],
     })
+    /* 단원제 정체 → 지역구 총선이 추천 */
+    expect(screen.getByRole('button', { name: /^국회·의회 지역구/ })).toHaveTextContent('추천')
+    skipTypeStage()
 
     expect(
       screen.getByText('제6공화국 · 대통령제 · 단원제 · 다당제'),
@@ -161,8 +186,9 @@ describe('ElectionFormModal — 사건 등록 모달 문법', () => {
     // 단원제 lowerHouseSeats(300)가 총 의석 입력칸에 자동 채워짐
     expect(screen.getByPlaceholderText('0 이상 정수')).toHaveValue('300')
 
-    // 대통령 선거로 전환 시 chamberId는 비워져 저장됨
-    fireEvent.click(screen.getByRole('radio', { name: '대통령·수반 직선' }))
+    // 대통령 선거로 전환 시(머리 알약 → 카드) chamberId는 비워져 저장됨
+    fireEvent.click(screen.getByRole('button', { name: /선거 유형: 국회·의회 지역구/ }))
+    chooseTypeCard('대통령·수반 직선')
     fireEvent.change(screen.getByLabelText(/^명칭/), {
       target: { value: `${currentYear}년 대통령 선거` },
     })
@@ -209,9 +235,9 @@ describe('ElectionFormModal — 사건 등록 모달 문법', () => {
       ],
     })
 
-    expect(
-      screen.getByRole('radio', { name: '비례대표' }),
-    ).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('button', { name: /^비례대표/ })).toHaveTextContent('추천')
+    skipTypeStage()
+    expect(screen.getByRole('button', { name: /선거 유형: 비례대표/ })).toBeInTheDocument()
     expect(screen.getByPlaceholderText('0 이상 정수')).toHaveValue('150')
 
     fireEvent.change(screen.getByLabelText(/^명칭/), {
