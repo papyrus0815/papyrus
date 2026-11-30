@@ -254,7 +254,7 @@ import {
   RowIconBtn,
   SplitMainRow,
 } from './country-politics-tab.styles'
-import { ElectionFormModal } from './election-form-modal'
+import { ElectionFormModal, type ElectionCarryOver } from './election-form-modal'
 import {
   optionalRichTextHtmlOrNull,
   toLocalDateYmd,
@@ -1458,7 +1458,7 @@ export function CountryElectionsSection({
   }, [historicalCountryOptionsFromApi, linkedHistoricalCountries])
 
   const [electionModal, setElectionModal] = useState<
-    | { mode: 'create' }
+    | { mode: 'create'; carry?: ElectionCarryOver; carryKey?: string }
     | {
         mode: 'edit'
         election: ElectionDetailDto
@@ -1664,6 +1664,8 @@ export function CountryElectionsSection({
       body:
         | Parameters<typeof createElection>[0]
         | Parameters<typeof updateElection>[1]
+      /** '등록 후 계속' — 저장 뒤 이 값으로 다음 선거 등록을 다시 연다 */
+      continueWith?: ElectionCarryOver
     }) => {
       if (payload.mode === 'create')
         return createElection(
@@ -1674,9 +1676,15 @@ export function CountryElectionsSection({
         payload.body as Parameters<typeof updateElection>[1],
       )
     },
-    onSuccess: (row) => {
+    onSuccess: (row, variables) => {
       invalidate()
       setSelectedId(row.id)
+      if (variables.continueWith) {
+        /* key가 바뀌어 모달이 새로 열린다 — 유형·소속·원·다음 회차가 채워진 채 2단계부터 */
+        setElectionModal({ mode: 'create', carry: variables.continueWith, carryKey: row.id })
+        notify.success('등록했습니다 — 다음 회차를 이어서 적습니다.')
+        return
+      }
       setElectionModal(null)
       notify.success('저장되었습니다.')
     },
@@ -3138,8 +3146,9 @@ export function CountryElectionsSection({
             key={
               electionModal.mode === 'edit'
                 ? `election-${electionModal.election.id}`
-                : 'election-new'
+                : `election-new-${electionModal.carryKey ?? ''}`
             }
+            carryOver={electionModal.mode === 'create' ? electionModal.carry : undefined}
             entityLinkCountryId={countryId ?? undefined}
             electionScope={electionScope}
             mode={electionModal.mode}
@@ -3158,7 +3167,11 @@ export function CountryElectionsSection({
             onClose={() => setElectionModal(null)}
             onSubmit={(payload) => {
               if (payload.mode === 'create')
-                saveElectionMut.mutate({ mode: 'create', body: payload.body })
+                saveElectionMut.mutate({
+                  mode: 'create',
+                  body: payload.body,
+                  continueWith: payload.continueWith,
+                })
               else
                 saveElectionMut.mutate({
                   mode: 'edit',

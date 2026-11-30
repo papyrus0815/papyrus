@@ -27,6 +27,10 @@ export interface EventHeroProps {
   Icon?: IconType | null
   topLeft?: React.ReactNode
   footer?: React.ReactNode
+  /** 표지 그림을 받지 않는 등록(선거 등) — 표지 단추·끌어 놓기·표지 안내를 모두 끈다 */
+  coverEnabled?: boolean
+  /** 요약 알약이 아직 없을 때 자리 문구 */
+  footerPlaceholder?: string
   children: React.ReactNode
 }
 
@@ -41,10 +45,12 @@ export function EventHero({
   Icon,
   topLeft,
   footer,
+  coverEnabled = true,
+  footerPlaceholder = '기간 · 위치 · 참여국을 채우면 여기에 요약 알약이 통통 붙어요',
   children,
 }: EventHeroProps) {
   const [dragOver, setDragOver] = useState(false)
-  const hasImage = Boolean(src)
+  const hasImage = coverEnabled && Boolean(src)
   const activeRgb = toneRgb || '99, 102, 241'
 
   return (
@@ -52,6 +58,7 @@ export function EventHero({
       data-testid="event-cover-field"
       style={{ '--hero-rgb': activeRgb } as React.CSSProperties}
       onDragOver={(dragEvent) => {
+        if (!coverEnabled) return
         if (!Array.from(dragEvent.dataTransfer?.types ?? []).includes('Files')) {
           return
         }
@@ -68,6 +75,7 @@ export function EventHero({
         }
       }}
       onDrop={(dropEvent) => {
+        if (!coverEnabled) return
         const file = dropEvent.dataTransfer.files?.[0]
         if (!file) return
         dropEvent.preventDefault()
@@ -89,6 +97,7 @@ export function EventHero({
 
       <TopBar>
         <TopLeft>{topLeft}</TopLeft>
+        {coverEnabled ? (
         <CoverActions>
           {hasImage ? (
             <>
@@ -122,17 +131,20 @@ export function EventHero({
             </CoverActionBtn>
           )}
         </CoverActions>
+        ) : null}
       </TopBar>
 
       <Body>{children}</Body>
 
       <Footer>
-        <FooterPillsSlot>{footer}</FooterPillsSlot>
-        <CoverHint id="event-cover-hint">
-          {hasImage
-            ? '대표 이미지 · 목록·상세 머리'
-            : '표지: 끌어 놓기 · ⌘V · 10MB 이하'}
-        </CoverHint>
+        <FooterPillsSlot data-placeholder={footerPlaceholder}>{footer}</FooterPillsSlot>
+        {coverEnabled ? (
+          <CoverHint id="event-cover-hint">
+            {hasImage
+              ? '대표 이미지 · 목록·상세 머리'
+              : '표지: 끌어 놓기 · ⌘V · 10MB 이하'}
+          </CoverHint>
+        ) : null}
       </Footer>
 
       {dragOver && (
@@ -368,7 +380,7 @@ const FooterPillsSlot = styled.div`
   min-width: 0;
 
   &:empty::before {
-    content: '기간 · 위치 · 참여국을 채우면 여기에 요약 알약이 통통 붙어요';
+    content: attr(data-placeholder);
     font-size: 12px;
     font-weight: 500;
     color: ${({ theme }) => theme.colors.text.tertiary};
