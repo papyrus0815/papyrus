@@ -578,7 +578,7 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     )
   })
 
-  it('등록 흐름에 맞춰 기본 정보(사건명→기간→분야→세부 분야·단위→개요 설명) → 참여 주체·기록 → 맥락·부가 정보 3섹션 순으로 배치한다', () => {
+  it('등록 흐름에 맞춰 기본 정보(STEP 1) → 참여 주체(STEP 2) → 맥락·부가 정보(STEP 3) → 진영·맞춤 기록(STEP 4) 4섹션 순으로 배치한다', () => {
     const { container } = renderWithTheme(
       <BasicInfoSection
         {...makeDefaultProps({
@@ -587,6 +587,12 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
           kindSlot: {
             value: 'SINGLE',
             onChange: jest.fn(),
+          },
+          relatedCountries: [{ countryId: 'c1', role: 'INITIATOR' }],
+          participantSidesSlot: {
+            assignment: {},
+            sideNames: ['1편', '2편'],
+            onAssign: jest.fn(),
           },
           recordsSlot: {
             title: '전투·작전 기록',
@@ -605,6 +611,7 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
       'event-form-group-basic',
       'event-form-group-participants',
       'event-form-group-context',
+      'event-form-group-records',
     ])
 
     const basicSection = sections[0]
@@ -619,16 +626,24 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     ).toBeInTheDocument()
 
     const participantsSection = sections[1]
+    expect(within(participantsSection).getByText('참여 주체')).toBeInTheDocument()
     expect(
-      within(participantsSection).getByText('참여 주체 · 전투·작전 기록'),
-    ).toBeInTheDocument()
-    expect(
-      within(participantsSection).getByTestId('records-slot-body'),
+      within(participantsSection).getByRole('region', {
+        name: 'STEP 4 진영 구성 안내',
+      }),
     ).toBeInTheDocument()
 
     const contextSection = sections[2]
     expect(
       within(contextSection).getByText('맥락 · 부가 정보'),
+    ).toBeInTheDocument()
+
+    const recordsSection = sections[3]
+    expect(
+      within(recordsSection).getByText('진영 구성 · 전투·작전 기록'),
+    ).toBeInTheDocument()
+    expect(
+      within(recordsSection).getByTestId('records-slot-body'),
     ).toBeInTheDocument()
   })
 
@@ -1185,21 +1200,22 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
 
     const leftPane = screen.getByTestId('event-form-split-left')
     const rightPane = screen.getByTestId('event-form-split-right')
+    const splitGridEl = screen.getByTestId('event-form-split-grid')
 
     expect(within(leftPane).getByText('기본 정보')).toBeInTheDocument()
     expect(within(leftPane).getByText('맥락 · 부가 정보')).toBeInTheDocument()
     expect(within(rightPane).getByText('참여 주체')).toBeInTheDocument()
     expect(
-      within(rightPane).getByRole('note', { name: '세부 분야 맞춤 기록 안내' }),
+      within(splitGridEl).getByRole('note', { name: '세부 분야 맞춤 기록 안내' }),
     ).toBeInTheDocument()
 
-    // 우측 패널에서 마우스 이동 없이 세부 분야를 원클릭으로 열 수 있다
+    // 하단 STEP 4 빠른 열기에서 세부 분야를 원클릭으로 열 수 있다
     fireEvent.click(
-      within(rightPane).getByRole('button', { name: '+ 혁명·쿠데타·봉기' }),
+      within(splitGridEl).getByRole('button', { name: '+ 혁명·쿠데타·봉기' }),
     )
     expect(onQuickSelect).toHaveBeenCalledWith('REVOLUTION')
 
-    // 세부 분야 기록(recordsSlot)이 주어지면 안내 박스 대신 실제 기록 슬롯과 주체 요약 배지가 우측 패널에 표시된다
+    // 세부 분야 기록(recordsSlot)이 주어지면 안내 박스 대신 하단 전체폭 STEP 4 기록 슬롯과 요약 배지가 표시된다
     rerender(
       <BasicInfoSection
         {...makeDefaultProps({
@@ -1215,12 +1231,13 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     )
 
     expect(
-      within(screen.getByTestId('event-form-split-right')).getByTestId(
+      within(screen.getByTestId('event-form-split-bottom')).getByTestId(
         'split-records-content',
       ),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('참여 주체 요약')).toHaveTextContent(
-      '국가 1 · 진영 2 · 기관 1 · 인물 3',
+    expect(screen.getByLabelText('참여 주체 요약')).toHaveTextContent('국가 1')
+    expect(screen.getByLabelText('맞춤 기록 요약')).toHaveTextContent(
+      '진영 2 · 기관 1 · 인물 3',
     )
     expect(
       screen.queryByRole('note', { name: '세부 분야 맞춤 기록 안내' }),

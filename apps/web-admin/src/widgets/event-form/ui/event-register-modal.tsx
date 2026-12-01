@@ -17,10 +17,10 @@
  * 편집도 `eventId`로 지원하지만 **편집 진입점은 만들지 않는다** — 사건 상세가 이미 같은
  * 필드를 인라인 PATCH하므로 세 번째 편집 표면이 된다(흡수는 별도 배치).
  */
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { FiColumns } from 'react-icons/fi'
+import { FiArrowLeft, FiArrowRight, FiColumns } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import styled, { css, keyframes } from 'styled-components'
 
@@ -31,6 +31,7 @@ import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 import {
   PersonRegisterModalCancelBtn,
   PersonRegisterModalFormScroll,
+  PersonRegisterModalHeader,
   PersonRegisterModalPrimaryBtn,
   PersonRegisterModalStickyFooter,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
@@ -51,22 +52,16 @@ import {
   isEventTypeKey,
 } from '@/entities/event/model/event-type-registry'
 import type { EventRelatedDraft } from '@/features/event-facets/model/register-facets'
-import type {
-  EventBasicFormHandle,
-  EventBasicFormProps,
-  EventBasicFormState,
-  EventParentPreset,
+import {
+  EventBasicForm,
+  type EventBasicFormHandle,
+  type EventBasicFormProps,
+  type EventBasicFormState,
+  type EventParentPreset,
 } from '@/widgets/event-form/ui/event-basic-form'
 
 export type { EventParentPreset } from '@/widgets/event-form/ui/event-basic-form'
 export type { EventRelatedDraft } from '@/features/event-facets/model/register-facets'
-
-const loadEventBasicForm = () =>
-  import('@/widgets/event-form/ui/event-basic-form').then((module) => ({
-    default: module.EventBasicForm,
-  }))
-
-const LazyEventBasicForm = React.lazy(loadEventBasicForm)
 
 function shouldStartWithDomainIntro(params: {
   eventId?: string
@@ -197,6 +192,45 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     })
   }, [])
 
+  const handleDomainIntroChange = useCallback(
+    (
+      active: boolean,
+      nextDomain?: EventDomainKey | '',
+      nextEventType?: EventTypeKey | null,
+      nextContentStep?: 3 | 4,
+    ) => {
+      const currentCycle = openCycleRef.current
+      setReportedFormState((prev) => {
+        const baseState: EventBasicFormState =
+          prev && prev.cycle === currentCycle
+            ? prev.state
+            : {
+                isEditMode: Boolean(eventId),
+                isLoading: false,
+                isSubmitting: false,
+                isValid: false,
+                isDomainIntroActive: defaultDomainIntro,
+                activeContentStep: 3,
+              }
+        return {
+          cycle: currentCycle,
+          state: {
+            ...baseState,
+            isDomainIntroActive: active,
+            ...(nextContentStep !== undefined && {
+              activeContentStep: nextContentStep,
+            }),
+            ...(nextDomain !== undefined && { selectedDomain: nextDomain }),
+            ...(nextEventType !== undefined && {
+              selectedEventType: nextEventType,
+            }),
+          },
+        }
+      })
+    },
+    [defaultDomainIntro, eventId],
+  )
+
   const formState: EventBasicFormState =
     reportedFormState && reportedFormState.cycle === openCycleRef.current
       ? reportedFormState.state
@@ -207,20 +241,6 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
           isValid: false,
           isDomainIntroActive: defaultDomainIntro,
         }
-
-  /** 호스트 페이지 마운트 후 유휴 시점에 폼 청크를 미리 데워 첫 클릭 로딩 깜빡임을 없앤다 */
-  useEffect(() => {
-    if (
-      typeof navigator !== 'undefined' &&
-      /jsdom/i.test(navigator.userAgent)
-    ) {
-      return
-    }
-    const timer = window.setTimeout(() => {
-      void loadEventBasicForm().catch(() => undefined)
-    }, 120)
-    return () => window.clearTimeout(timer)
-  }, [])
 
   const [isDirty, setIsDirty] = useState(false)
   const isDirtyRef = useRef(false)
@@ -262,11 +282,46 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     relatedEventsCount,
     participantsSectionCount,
     contextSectionCount,
+    recordsSectionCount,
     isDomainIntroActive,
+    activeContentStep,
     selectedDomain,
     selectedEventType,
   } = formState
   const isStageIntro = Boolean(!isEditMode && isDomainIntroActive)
+  const isStep3 = Boolean(!isStageIntro && !isEditMode && activeContentStep === 3)
+  const isStep4 = Boolean(!isStageIntro && !isEditMode && activeContentStep === 4)
+
+  const prevStageRef = useRef<{ cycle: number; stageIntro: boolean } | null>(null)
+  const stageMorphRef = useRef<'expand' | 'shrink' | null>(null)
+  if (!isOpen) {
+    prevStageRef.current = null
+    stageMorphRef.current = null
+  } else if (
+    !prevStageRef.current ||
+    prevStageRef.current.cycle !== openCycleRef.current
+  ) {
+    prevStageRef.current = {
+      cycle: openCycleRef.current,
+      stageIntro: isStageIntro,
+    }
+    stageMorphRef.current = null
+  } else if (prevStageRef.current.stageIntro !== isStageIntro) {
+    stageMorphRef.current = isStageIntro ? 'shrink' : 'expand'
+    prevStageRef.current = {
+      cycle: openCycleRef.current,
+      stageIntro: isStageIntro,
+    }
+  }
+  const stageMorphDir = stageMorphRef.current
+
+  const goToWizardStep = useCallback((step: 3 | 4) => {
+    formRef.current?.goToStep?.(step)
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo?.({ top: 0, behavior: 'smooth' })
+      scrollContainerRef.current.scrollTop = 0
+    }
+  }, [])
   const activeDomainDef = isEventDomainKey(selectedDomain)
     ? EVENT_DOMAINS[selectedDomain]
     : null
@@ -327,42 +382,71 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     titleInput?.focus()
   }, [])
 
-  const scrollToSection = useCallback((sectionId: string) => {
-    setActiveSectionId(sectionId)
-    const section = document.getElementById(sectionId)
-    if (!section) return
-    // 판이 실제로 스크롤할 때만(≥1180 2단) 판을 굴린다 — 1열로 풀린 화면에서 판을 굴리면 아무 일도 없었다
-    const scrollablePane = (id: string) => {
-      const pane = document.getElementById(id)
-      if (!pane) return null
-      const style = getComputedStyle(pane)
-      // overflow-x: hidden 때문에 overflowY는 늘 auto로 계산된다 — 상자가 있는지(contents 아님)와 max-height로 가른다
-      return style.display !== 'contents' && style.maxHeight !== 'none' ? pane : null
-    }
-    const leftPane = scrollablePane('event-form-split-left')
-    const rightPane = scrollablePane('event-form-split-right')
-    if (sectionId === 'event-form-group-participants' && rightPane) {
-      rightPane.scrollTo?.({ top: 0, behavior: 'smooth' })
-      rightPane.scrollTop = 0
-      return
-    }
-    if (sectionId === 'event-form-group-basic' && leftPane) {
-      leftPane.scrollTo?.({ top: 0, behavior: 'smooth' })
-      leftPane.scrollTop = 0
-      return
-    }
-    section.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
-  }, [])
+  const scrollToSection = useCallback(
+    (sectionId: string) => {
+      setActiveSectionId(sectionId)
+      const scrollTarget = () => {
+        const section = document.getElementById(sectionId)
+        if (!section) return
+        const scrollablePane = (id: string) => {
+          const pane = document.getElementById(id)
+          if (!pane) return null
+          const style = getComputedStyle(pane)
+          return style.display !== 'contents' && style.maxHeight !== 'none'
+            ? pane
+            : null
+        }
+        const leftPane = scrollablePane('event-form-split-left')
+        const rightPane = scrollablePane('event-form-split-right')
+        if (sectionId === 'event-form-group-participants' && rightPane) {
+          rightPane.scrollTo?.({ top: 0, behavior: 'smooth' })
+          rightPane.scrollTop = 0
+          return
+        }
+        if (sectionId === 'event-form-group-basic' && leftPane) {
+          leftPane.scrollTo?.({ top: 0, behavior: 'smooth' })
+          leftPane.scrollTop = 0
+          return
+        }
+        section.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+      }
+      if (
+        isStep3 &&
+        (sectionId === 'event-form-group-context' ||
+          sectionId === 'event-form-group-records')
+      ) {
+        goToWizardStep(4)
+        window.requestAnimationFrame(scrollTarget)
+        return
+      }
+      if (
+        isStep4 &&
+        (sectionId === 'event-form-group-basic' ||
+          sectionId === 'event-form-group-participants')
+      ) {
+        goToWizardStep(3)
+        window.requestAnimationFrame(scrollTarget)
+        return
+      }
+      scrollTarget()
+    },
+    [goToWizardStep, isStep3, isStep4],
+  )
 
   const handleFormScroll = useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
       const target = event.target as HTMLElement | null
       if (target?.id === 'event-form-split-right') {
-        setActiveSectionId((prev) =>
-          prev === 'event-form-group-participants'
-            ? prev
-            : 'event-form-group-participants',
-        )
+        const rightRect = target.getBoundingClientRect()
+        const recordsEl = document.getElementById('event-form-group-records')
+        const atBottom =
+          target.scrollTop + target.clientHeight >= target.scrollHeight - 4
+        const nextId =
+          recordsEl &&
+          (atBottom || recordsEl.getBoundingClientRect().top <= rightRect.top + 96)
+            ? 'event-form-group-records'
+            : 'event-form-group-participants'
+        setActiveSectionId((prev) => (prev === nextId ? prev : nextId))
         return
       }
       if (target?.id === 'event-form-split-left') {
@@ -419,13 +503,13 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     scrollToTopAndFocusTitle()
   }, [busy, markDirty, scrollToTopAndFocusTitle])
 
-  /** 모달 안 어디서든 Cmd/Ctrl + Enter로 즉시 저장, Cmd/Ctrl + Shift + Enter로 등록 후 계속 (단, 하위 피커/지도 모달이 열려 있을 때는 제외) */
+  /** 모달 안 어디서든 Cmd/Ctrl + Enter: STEP 3에서는 STEP 4로 이동, STEP 4/수정에서는 즉시 저장 (Shift 동반 시 등록 후 계속) */
   useEffect(() => {
     if (!isOpen) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
         if (event.defaultPrevented) return
-        if (!isValid || busy || savedEventId !== null) return
+        if (isStageIntro || busy || savedEventId !== null) return
         const targetElement =
           event.target instanceof Element ? event.target : null
         const closestDialog = targetElement?.closest('[role="dialog"]')
@@ -440,6 +524,12 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
           '[role="dialog"][aria-modal="true"]',
         )
         if (openModalDialogs.length > 1) return
+        if (isStep3) {
+          event.preventDefault()
+          goToWizardStep(4)
+          return
+        }
+        if (!isValid) return
         event.preventDefault()
         continueAfterSaveRef.current = Boolean(event.shiftKey && !isEditMode)
         void formRef.current?.submit()
@@ -447,32 +537,40 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, isValid, busy, savedEventId, isEditMode])
+  }, [isOpen, isStageIntro, isStep3, isValid, busy, savedEventId, isEditMode, goToWizardStep])
 
   const focusFirstMissingField = useCallback(() => {
     if (!firstError) return
-    if (firstError.includes('사건명')) {
-      const el = document.getElementById('event-form-title')
-      el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
-      el?.focus()
+    const runFocus = () => {
+      if (firstError.includes('사건명')) {
+        const el = document.getElementById('event-form-title')
+        el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+        el?.focus()
+        return
+      }
+      if (firstError.includes('분야')) {
+        const grid = document.getElementById('event-form-category-grid')
+        const btn = grid?.querySelector<HTMLElement>('[tabindex="0"], button')
+        btn?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+        btn?.focus()
+        return
+      }
+      const isEndDateError = firstError.includes('종료')
+      const dateCol = isEndDateError
+        ? (document.getElementById('event-form-end-date') ??
+            document.getElementById('event-form-start-date'))
+        : document.getElementById('event-form-start-date')
+      const input = dateCol?.querySelector<HTMLElement>('input')
+      input?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+      input?.focus()
+    }
+    if (isStep4) {
+      formRef.current?.goToStep?.(3)
+      window.requestAnimationFrame(runFocus)
       return
     }
-    if (firstError.includes('분야')) {
-      const grid = document.getElementById('event-form-category-grid')
-      const btn = grid?.querySelector<HTMLElement>('[tabindex="0"], button')
-      btn?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
-      btn?.focus()
-      return
-    }
-    const isEndDateError = firstError.includes('종료')
-    const dateCol = isEndDateError
-      ? (document.getElementById('event-form-end-date') ??
-          document.getElementById('event-form-start-date'))
-      : document.getElementById('event-form-start-date')
-    const input = dateCol?.querySelector<HTMLElement>('input')
-    input?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
-    input?.focus()
-  }, [firstError])
+    runFocus()
+  }, [firstError, isStep4])
 
   /** Esc·오버레이·취소 공통 — dirty면 확인부터 */
   const requestClose = useCallback(async () => {
@@ -598,7 +696,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 </span>
               </HeaderDomainSwitchBtn>
             )}
-            {!isStageIntro && (
+            {!isStageIntro && !isStep3 && !isStep4 && (
               <SectionJumpNav aria-label="폼 섹션 이동">
                 {FORM_SECTION_LINKS.map((item, stepIdx) => {
                   const isActive = activeSectionId === item.id
@@ -641,6 +739,43 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 })}
               </SectionJumpNav>
             )}
+            {(isStep3 || isStep4) && (
+              <HeaderWizardSwitchGroup aria-label="위저드 단계 전환">
+                <HeaderWizardStepBtn
+                  type="button"
+                  $active={isStep3}
+                  disabled={isStep3}
+                  onClick={() => goToWizardStep(3)}
+                >
+                  <span>3 기본 · 참여국가</span>
+                  {isValid && !isLoading && (
+                    <SectionJumpBadge $done aria-hidden="true">
+                      ✓
+                    </SectionJumpBadge>
+                  )}
+                  {(participantsSectionCount ?? 0) > 0 && (
+                    <SectionJumpBadge aria-hidden="true">
+                      {participantsSectionCount}
+                    </SectionJumpBadge>
+                  )}
+                </HeaderWizardStepBtn>
+                <HeaderWizardStepBtn
+                  type="button"
+                  $active={isStep4}
+                  disabled={isStep4}
+                  onClick={() => goToWizardStep(4)}
+                  title="진영(1편·2편)과 시대 맥락·세부 기록 단계로 이동합니다"
+                >
+                  <span>4 진영 · 맥락</span>
+                  {((recordsSectionCount ?? 0) + (contextSectionCount ?? 0)) >
+                    0 && (
+                    <SectionJumpBadge aria-hidden="true">
+                      {(recordsSectionCount ?? 0) + (contextSectionCount ?? 0)}
+                    </SectionJumpBadge>
+                  )}
+                </HeaderWizardStepBtn>
+              </HeaderWizardSwitchGroup>
+            )}
             {!isStageIntro && (
               <LayoutModeToggleBtn
                 type="button"
@@ -676,9 +811,9 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
             )}
           </HeaderActionsBar>
         }
-        maxWidth="min(1560px, 96vw)"
-        minHeight="90vh"
-        height="90vh"
+        $stageIntro={isStageIntro}
+        $singleStudio={!isStageIntro && layoutMode === 'single'}
+        $morphDir={stageMorphDir}
         fullBleedOnMobile
         // 저장 중에는 Esc·오버레이로 닫히지 않게 — 요청이 날아간 뒤 UI만 사라지는 상태 방지
         closeOnEsc={!isSubmitting}
@@ -686,6 +821,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
       >
         <EventModalFormScroll
           ref={scrollContainerRef}
+          $stageIntro={isStageIntro}
           $layoutMode={!isStageIntro && layoutMode === 'split' ? 'split' : 'single'}
           onScroll={handleFormScroll}
           onScrollCapture={handleFormScroll}
@@ -698,49 +834,49 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
           {/* 수정 모드에서 사건을 불러오는 동안 — 빈 폼 위의 안내 띠 대신 도는 로딩.
               폼은 마운트해 둔 채(불러오기·하이드레이션이 돌아야 한다) 가려 둔다. */}
           {isLoading && <EventFormLoading label="사건 정보를 불러오는 중" />}
-          <Suspense fallback={isStageIntro ? null : <EventFormLoading />}>
-            {isOpen && (
-              <FormReveal
-                hidden={isLoading}
-                $narrow={!isStageIntro && layoutMode === 'single'}
-              >
-                <LazyEventBasicForm
-                  eventId={eventId}
-                  initialParent={initialParent}
-                  initialDomain={initialDomain}
-                  initialEventType={initialEventType}
-                  initialCountries={initialCountries}
-                  initialRelatedEvents={initialRelatedEvents}
-                  initialSeriesPrefill={initialSeriesPrefill}
-                  layoutMode={layoutMode}
-                  enableDomainIntro
-                  formRef={formRef}
-                  onDirtyChange={markDirty}
-                  onStateChange={handleFormStateChange}
-                  onSaved={handleSaved}
-                  // 모달은 열 때마다 마운트라 로드 토스트가 매번 뜬다 — 제목으로 대체
-                  notifyOnLoad={false}
-                />
-              </FormReveal>
-            )}
-          </Suspense>
+          {isOpen && (
+            <FormReveal
+              hidden={isLoading}
+              $stageKey={isStageIntro ? 'intro' : 'studio'}
+              $narrow={!isStageIntro && layoutMode === 'single'}
+            >
+              <EventBasicForm
+                eventId={eventId}
+                initialParent={initialParent}
+                initialDomain={initialDomain}
+                initialEventType={initialEventType}
+                initialCountries={initialCountries}
+                initialRelatedEvents={initialRelatedEvents}
+                initialSeriesPrefill={initialSeriesPrefill}
+                layoutMode={layoutMode}
+                enableDomainIntro
+                hideInlineStepNav
+                onDomainIntroChange={handleDomainIntroChange}
+                formRef={formRef}
+                onDirtyChange={markDirty}
+                onStateChange={handleFormStateChange}
+                onSaved={handleSaved}
+                // 모달은 열 때마다 마운트라 로드 토스트가 매번 뜬다 — 제목으로 대체
+                notifyOnLoad={false}
+              />
+            </FormReveal>
+          )}
         </EventModalFormScroll>
 
-        <PersonRegisterModalStickyFooter>
-          <FooterHint $warning={!isStageIntro && !isValid && Boolean(firstError)}>
-            {!isEditMode && Boolean(draftSavedAt) && (
-              <DraftSavedBadge
-                role="status"
-                aria-label="임시 자동 저장됨"
-                title="작성 중인 내용은 이 브라우저에 자동으로 임시 저장됩니다"
-              >
-                <DraftSavedDot aria-hidden="true" />
-                자동 저장됨
-              </DraftSavedBadge>
-            )}
-            {isStageIntro ? (
-              <span>원하는 분야 카드를 클릭하면 성격에 맞춘 사건 작성 화면이 바로 열립니다</span>
-            ) : !isValid && firstError ? (
+        {!isStageIntro && (
+          <PersonRegisterModalStickyFooter>
+            <FooterHint $warning={!isValid && Boolean(firstError)}>
+              {!isEditMode && Boolean(draftSavedAt) && (
+                <DraftSavedBadge
+                  role="status"
+                  aria-label="임시 자동 저장됨"
+                  title="작성 중인 내용은 이 브라우저에 자동으로 임시 저장됩니다"
+                >
+                  <DraftSavedDot aria-hidden="true" />
+                  자동 저장됨
+                </DraftSavedBadge>
+              )}
+              {!isValid && firstError ? (
               <FooterJumpButton
                 type="button"
                 onClick={focusFirstMissingField}
@@ -770,6 +906,17 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                   <span>바로 저장</span>
                 </FooterShortcutItem>
               </FooterReadyGroup>
+            ) : isStep3 ? (
+              <FooterReadyGroup>
+                <FooterReadyBadge>
+                  <FooterReadyCheck aria-hidden="true">✓</FooterReadyCheck>
+                  기본 정보 입력 완료
+                </FooterReadyBadge>
+                <FooterShortcutItem>
+                  <FooterKbd>⌘↵</FooterKbd>
+                  <span>다음 단계</span>
+                </FooterShortcutItem>
+              </FooterReadyGroup>
             ) : (
               <FooterReadyGroup>
                 <FooterReadyBadge>
@@ -797,7 +944,38 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
             >
               취소
             </PersonRegisterModalCancelBtn>
-            {!isStageIntro && !isEditMode && (
+            {isStep3 && (
+              <>
+                <WizardFooterStepBtn
+                  type="button"
+                  onClick={() => formRef.current?.openDomainIntro?.()}
+                  disabled={busy}
+                >
+                  <FiArrowLeft size={14} aria-hidden="true" />
+                  <span>이전 단계</span>
+                </WizardFooterStepBtn>
+                <WizardPrimaryNextBtn
+                  type="button"
+                  disabled={busy}
+                  onClick={() => goToWizardStep(4)}
+                  title="진영(1편·2편)과 시대 맥락·세부 기록을 입력하고 최종 등록하는 STEP 4로 이동합니다"
+                >
+                  <span>다음 단계</span>
+                  <FiArrowRight size={15} aria-hidden="true" />
+                </WizardPrimaryNextBtn>
+              </>
+            )}
+            {isStep4 && (
+              <WizardFooterStepBtn
+                type="button"
+                onClick={() => goToWizardStep(3)}
+                disabled={isSubmitting}
+              >
+                <FiArrowLeft size={14} aria-hidden="true" />
+                <span>이전 단계</span>
+              </WizardFooterStepBtn>
+            )}
+            {!isStageIntro && !isEditMode && !isStep3 && (
               <PersonRegisterModalCancelBtn
                 type="button"
                 disabled={!isValid || busy}
@@ -810,7 +988,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 등록 후 계속
               </PersonRegisterModalCancelBtn>
             )}
-            {!isStageIntro && (
+            {!isStageIntro && !isStep3 && (
               <ProgressPrimaryBtn
                 type="button"
                 onClick={() => {
@@ -847,7 +1025,8 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
               </ProgressPrimaryBtn>
             )}
           </FooterActions>
-        </PersonRegisterModalStickyFooter>
+          </PersonRegisterModalStickyFooter>
+        )}
       </StyledRegisterModal>
 
       {/*
@@ -873,7 +1052,82 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
   )
 }
 
-const StyledRegisterModal = styled(RegisterModal)``
+const shellMorphExpand = keyframes`
+  from {
+    opacity: 0.92;
+    transform: scale3d(0.88, 0.95, 1);
+  }
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+`
+
+const shellMorphShrink = keyframes`
+  from {
+    opacity: 0.94;
+    transform: scale3d(1.08, 1.03, 1);
+  }
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+`
+
+const StyledRegisterModal = styled(RegisterModal)<{
+  $stageIntro?: boolean
+  $singleStudio?: boolean
+  $morphDir?: 'expand' | 'shrink' | null
+}>`
+  && {
+    border-radius: 18px;
+    box-shadow: none;
+
+    @media (min-width: 769px) {
+      width: ${({ $stageIntro, $singleStudio }) =>
+        $stageIntro ? '980px' : $singleStudio ? '1200px' : '1480px'};
+      max-width: ${({ $stageIntro }) => ($stageIntro ? '94vw' : '96vw')};
+      height: ${({ $stageIntro }) =>
+        $stageIntro ? 'min(940px, 93vh)' : 'calc(92vh + 0px)'};
+      min-height: ${({ $stageIntro }) =>
+        $stageIntro ? 'min(920px, 93vh)' : 'calc(90vh + 0px)'};
+      max-height: ${({ $stageIntro }) => ($stageIntro ? '93vh' : '92vh')};
+      transform-origin: center center;
+      will-change: transform, opacity;
+
+      @media (prefers-reduced-motion: no-preference) {
+        ${({ $morphDir }) =>
+          $morphDir === 'expand'
+            ? css`
+                animation: ${shellMorphExpand} 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+              `
+            : $morphDir === 'shrink'
+              ? css`
+                  animation: ${shellMorphShrink} 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+                `
+              : ''}
+      }
+    }
+  }
+
+  ${PersonRegisterModalHeader} {
+    padding: ${({ $stageIntro }) =>
+      $stageIntro ? '18px 28px 16px' : '18px 32px 16px'};
+    border-bottom-color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.06)'};
+  }
+
+  ${PersonRegisterModalStickyFooter} {
+    padding: ${({ $stageIntro }) =>
+      $stageIntro ? '13px 28px' : '14px 32px'};
+    border-top-color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.06)'};
+  }
+`
 
 const HeaderActionsBar = styled.div`
   display: inline-flex;
@@ -928,33 +1182,29 @@ const HeaderDomainSwitchBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: none;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--dom-rgb, 99, 102, 241), 0.26);
   background: ${({ theme }) =>
-    `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.2 : 0.1})`};
+    `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.16 : 0.08})`};
   color: ${({ theme }) =>
     theme.mode === 'dark'
       ? `var(--dom-text-dark, ${theme.colors.primary})`
       : `var(--dom-text, ${theme.colors.primary})`};
   font: inherit;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   transition:
-    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 0.16s ease;
+    border-color 0.14s ease,
+    background-color 0.14s ease;
 
   &:hover {
-    transform: translateY(-1px);
+    border-color: rgba(var(--dom-rgb, 99, 102, 241), 0.5);
     background: ${({ theme }) =>
-      `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.3 : 0.17})`};
-  }
-
-  &:active {
-    transform: scale(0.96);
+      `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.24 : 0.14})`};
   }
 
   &:focus-visible {
@@ -978,8 +1228,8 @@ const SectionJumpBtn = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
-  padding: 0 11px 0 8px;
+  height: 28px;
+  padding: 0 12px 0 9px;
   border: none;
   border-radius: 999px;
   background: ${({ $active, theme }) =>
@@ -990,15 +1240,12 @@ const SectionJumpBtn = styled.button<{ $active?: boolean }>`
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
-  box-shadow: ${({ $active, theme }) =>
-    $active && theme.mode !== 'dark'
-      ? '0 1px 3px rgba(15, 23, 42, 0.1)'
-      : 'none'};
+  box-shadow: none;
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: ${({ $active }) => ($active ? 700 : 600)};
   cursor: pointer;
-  transition: color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+  transition: color 0.14s ease, background-color 0.14s ease;
 
   &:hover,
   &:focus-visible {
@@ -1127,26 +1374,35 @@ const HeaderResetBtn = styled.button`
   }
 `
 
+const studioStageReveal = keyframes`
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+`
+
 const EventModalFormScroll = styled(PersonRegisterModalFormScroll)<{
   $layoutMode: 'split' | 'single'
+  $stageIntro?: boolean
 }>`
   overflow-x: hidden;
+  overflow-y: auto;
   scrollbar-gutter: stable;
   background: transparent;
-  padding: 26px 40px;
-
-  ${({ $layoutMode }) =>
-    $layoutMode === 'split'
+  padding: ${({ $stageIntro }) =>
+    $stageIntro ? '22px 28px 24px' : '24px 32px 32px'};
+  ${({ $stageIntro }) =>
+    $stageIntro
       ? `
-    @media (min-width: 1180px) {
-      overflow-y: hidden;
-      padding: 26px 40px;
-    }
+    display: flex;
+    flex-direction: column;
   `
       : ''}
 
   @media (max-width: 768px) {
-    padding: 18px 18px 24px;
+    padding: 16px 16px 24px;
   }
 `
 
@@ -1161,9 +1417,18 @@ const BusyBar = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
-/** 로딩이 걷히고 폼이 들어설 때 짧게 페이드인. 1단 보기는 모달 외곽 폭은 그대로 고정한 채 안쪽 본문 폭만 잡아 모달 크기가 줄었다 늘었다 하지 않게 한다 */
-const FormReveal = styled.div<{ $narrow?: boolean }>`
+/** 모달이 분야 선택(1140×760)에서 내용 등록(1440×90vh)으로 자연스럽게 커지는 동안 비대칭 클리핑 없이 정중앙에서 부드럽게 페이드인한다 */
+const FormReveal = styled.div<{ $narrow?: boolean; $stageKey?: 'intro' | 'studio' }>`
   width: 100%;
+  min-width: 0;
+  ${({ $stageKey }) =>
+    $stageKey === 'intro'
+      ? `
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  `
+      : ''}
   ${({ $narrow }) =>
     $narrow
       ? `
@@ -1172,7 +1437,10 @@ const FormReveal = styled.div<{ $narrow?: boolean }>`
   `
       : ''}
   @media (prefers-reduced-motion: no-preference) {
-    animation: eventFormReveal 0.2s ease;
+    animation: ${({ $stageKey }) =>
+      $stageKey === 'studio'
+        ? css`${studioStageReveal} 0.24s ease-out both`
+        : 'eventFormReveal 0.16s ease-out'};
   }
   @keyframes eventFormReveal {
     from {
@@ -1357,27 +1625,21 @@ const FooterKbd = styled.kbd`
 const FooterActions = styled.div`
   display: flex;
   align-items: center;
-  min-height: 38px;
+  min-height: 40px;
   gap: 8px;
   flex-shrink: 0;
   margin-left: auto;
+
+  ${PersonRegisterModalCancelBtn} {
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 650;
+  }
 `
 
 export default EventRegisterModal
-
-/*
- * 등록 버튼 = 진행 막대. 필수(사건명·기간·분야)를 채울 때마다 버튼 안이 남색으로 차오르고,
- * 다 차면 진한 남색 버튼 위로 빛이 한 번씩 지나간다 — '흐린 버튼이 언제 켜지나'를 기다리는 대신 보인다.
- */
-const shineSweep = keyframes`
-  0% {
-    transform: translateX(-120%);
-  }
-  55%,
-  100% {
-    transform: translateX(220%);
-  }
-`
 
 const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{
   $progress: number
@@ -1386,8 +1648,14 @@ const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  gap: 8px;
-  min-width: 118px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 750;
+  gap: 7px;
+  min-width: 120px;
+  box-shadow: none;
 
   &:disabled {
     opacity: 1;
@@ -1403,32 +1671,8 @@ const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{
     z-index: -1;
     width: ${({ $progress }) => `${Math.round($progress * 100)}%`};
     background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.35)' : 'rgba(99, 102, 241, 0.24)')};
-    transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: width 0.35s ease;
   }
-
-  ${({ $ready }) =>
-    $ready &&
-    css`
-      box-shadow:
-        0 1px 2px rgba(79, 70, 229, 0.25),
-        0 6px 18px -6px rgba(99, 102, 241, 0.6);
-
-      &::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        width: 45%;
-        background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
-        pointer-events: none;
-
-        @media (prefers-reduced-motion: no-preference) {
-          animation: ${shineSweep} 3.2s ease-in-out 0.3s infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          display: none;
-        }
-      }
-    `}
 `
 
 const ProgressCount = styled.span`
@@ -1436,4 +1680,132 @@ const ProgressCount = styled.span`
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
+`
+
+const HeaderWizardSwitchGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.secondary};
+`
+
+const HeaderWizardStepBtn = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active ? theme.colors.border.default : 'transparent'};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.12)'
+        : '#ffffff'
+      : 'transparent'};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.primary : theme.colors.text.secondary};
+  outline: none;
+  box-shadow: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? 750 : 600)};
+  cursor: ${({ $active }) => ($active ? 'default' : 'pointer')};
+  transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+
+  &:hover:not(:disabled) {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(255, 255, 255, 0.7)'};
+  }
+`
+
+const WizardFooterStepBtn = styled.button<{ $accent?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid
+    ${({ $accent, theme }) =>
+      $accent
+        ? theme.mode === 'dark'
+          ? 'rgba(129, 140, 248, 0.45)'
+          : 'rgba(99, 102, 241, 0.35)'
+        : theme.colors.border.default};
+  background: ${({ $accent, theme }) =>
+    $accent
+      ? theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.18)'
+        : 'rgba(99, 102, 241, 0.08)'
+      : theme.colors.background.secondary};
+  color: ${({ $accent, theme }) =>
+    $accent
+      ? theme.mode === 'dark'
+        ? '#c7d2fe'
+        : theme.colors.primary
+      : theme.colors.text.primary};
+  outline: none;
+  box-shadow: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ $accent, theme }) =>
+      $accent
+        ? theme.mode === 'dark'
+          ? 'rgba(99, 102, 241, 0.28)'
+          : 'rgba(99, 102, 241, 0.14)'
+        : theme.colors.background.primary};
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`
+
+const WizardPrimaryNextBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  min-width: 124px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) => theme.colors.primary};
+  color: #ffffff;
+  outline: none;
+  box-shadow: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: opacity 140ms ease, background 140ms ease;
+
+  &:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 `

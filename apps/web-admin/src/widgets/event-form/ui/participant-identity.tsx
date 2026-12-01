@@ -114,9 +114,8 @@ const Face = styled.span`
     theme.mode === 'dark'
       ? 'linear-gradient(160deg, #2a2a2e 0%, #1f1f23 100%)'
       : 'linear-gradient(160deg, #eef0f6 0%, #e3e7f0 100%)'};
-  box-shadow:
-    0 0 0 2px ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#ffffff')},
-    0 0 0 3px ${({ theme }) => (theme.mode === 'dark' ? '#2f2f33' : '#e2e8f0')};
+  border: 1.5px solid ${({ theme }) => (theme.mode === 'dark' ? '#2f2f33' : '#e2e8f0')};
+  box-shadow: none;
 
   img {
     width: 100%;

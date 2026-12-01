@@ -1554,4 +1554,27 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
 
     addOrgSpy.mockRestore()
   })
+
+  it('등록 모달에서는 주요 수치 입력창과 버튼처럼 보이는 후속 전용 배지를 노출하지 않고 핵심 주체 기록에만 집중한다', () => {
+    renderGroup(
+      <CoreRecordsGroup
+        type="BATTLE"
+        domain="MILITARY"
+        drafts={emptyRegisterFacetDrafts()}
+        onDraftsChange={jest.fn()}
+        participants={[]}
+        participantName={() => ''}
+        onAddCountryWithRole={jest.fn()}
+        onRemoveParticipant={jest.fn()}
+        eventTitle="워털루 전투"
+        playClickSound={jest.fn()}
+      />,
+    )
+
+    expect(
+      screen.queryByRole('button', { name: /주요 수치 추가/ }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('주요 수치')).not.toBeInTheDocument()
+    expect(screen.queryByText('등록 후 상세 화면 전용')).not.toBeInTheDocument()
+  })
 })

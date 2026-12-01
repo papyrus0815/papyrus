@@ -22,7 +22,7 @@
 import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FiRotateCcw } from 'react-icons/fi'
+import { FiArrowLeft, FiArrowRight, FiRotateCcw } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import { personKeys } from '@/entities/person/query-keys'
@@ -37,7 +37,11 @@ import {
   toParticipants,
 } from '@/entities/event/model'
 import { useBasicInfoForm } from '@/features/event-form/model'
-import { type EventDomainKey, isEventDomainKey } from '@/entities/event/model/event-domain'
+import {
+  EVENT_DOMAINS,
+  type EventDomainKey,
+  isEventDomainKey,
+} from '@/entities/event/model/event-domain'
 import {
   EVENT_TYPES,
   type EventTypeKey,
@@ -66,6 +70,10 @@ import {
   type EventDetail,
   eventDetailQueryOptions,
 } from '@/pages/events/detail/use-event-detail'
+import {
+  FormLabel as SharedFormLabel,
+  FormRow as SharedFormRow,
+} from '@/pages/events/create/event-create.styles'
 import { LocationPickerModal, parseCoordinateInput } from '@/pages/events/detail/components/location-picker-modal'
 import { EventSeriesLinkModal } from '@/pages/events/detail/components/series-flow-strip'
 import { recordRecentLocation } from '@/pages/events/detail/components/location-text.lib'
@@ -104,7 +112,6 @@ import { notify } from '@/shared/ui/toast'
 import {
   type EventDraftSnapshot,
   formatDraftRelativeTime,
-  formatDraftSummaryLabel,
   useEventDraft,
 } from '@/widgets/event-form/lib/use-event-draft'
 import { BasicInfoSection } from '@/widgets/event-form/ui/basic-info-section'
@@ -143,6 +150,8 @@ export interface EventBasicFormHandle {
   reset: (options?: BasicInfoResetOptions) => void
   /** 작성 내용을 유지한 채 첫 단계 '분야 카드 보드'를 다시 연다 */
   openDomainIntro?: () => void
+  /** 4단계 위저드 모달에서 STEP 3(사건 내용) ↔ STEP 4(진영·세부 기록) 화면을 전환한다 */
+  goToStep?: (step: 3 | 4) => void
 }
 
 /** 셸이 헤더·버튼·오버레이를 그리는 데 필요한 본체 상태 */
@@ -167,8 +176,12 @@ export interface EventBasicFormState {
   participantsSectionCount?: number
   /** 맥락·부가 섹션에 입력된 항목 수 (헤더 섹션 탭 배지 표시용) */
   contextSectionCount?: number
+  /** STEP 4 진영·맞춤 기록 섹션에 입력된 항목 수 (헤더 섹션 탭 배지 표시용) */
+  recordsSectionCount?: number
   /** 현재 첫 단계 '분야 카드 선택 화면'이 열려 있는지 여부 */
   isDomainIntroActive?: boolean
+  /** 4단계 위저드의 내용 작성 단계 번호 (3: 기본·참여국·맥락, 4: 진영·세부 기록) */
+  activeContentStep?: 3 | 4
   /** 현재 선택된 사건 분야 키 */
   selectedDomain?: EventDomainKey | ''
   /** 현재 선택된 2차 세부 분야 키 */
@@ -220,6 +233,18 @@ export interface EventBasicFormProps {
   layoutMode?: 'single' | 'split'
   /** 신규 빈 등록일 때 '분야 카드 선택 화면(Step 0)'을 먼저 열지 여부 */
   enableDomainIntro?: boolean
+  /** 모달 셸이 헤더·푸터에 단계 전환 UI를 직접 제공하는 경우 본문 내 중복 단계 바를 숨김 */
+  hideInlineStepNav?: boolean
+  /**
+   * 분야 선택 화면 열림/닫힘을 클릭 프레임 즉시(useEffect 대기 없이 0ms 동기) 모달 셸에 알려,
+   * 1프레임 크기 어긋남 없이 외곽 셸과 내부 콘텐츠가 동시에 전환되게 한다.
+   */
+  onDomainIntroChange?: (
+    active: boolean,
+    domain?: EventDomainKey | '',
+    eventType?: EventTypeKey | null,
+    contentStep?: 3 | 4,
+  ) => void
 }
 
 /**
@@ -298,6 +323,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   initialSeriesPrefill,
   layoutMode,
   enableDomainIntro = false,
+  hideInlineStepNav = false,
+  onDomainIntroChange,
 }) => {
   const queryClient = useQueryClient()
   const playClickSound = useClickSound()
@@ -327,15 +354,22 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         !(initialCountries && initialCountries.length > 0),
     ),
   )
+  const [contentWizardStep, setContentWizardStep] = useState<3 | 4>(3)
 
-  const enterFormAndFocusTitle = useCallback(() => {
-    setIsDomainIntroOpen(false)
-    if (typeof window !== 'undefined') {
-      window.requestAnimationFrame(() => {
-        document.getElementById('event-form-title')?.focus()
-      })
-    }
-  }, [])
+  const enterFormAndFocusTitle = useCallback(
+    (nextDomain?: EventDomainKey | '', nextType?: EventTypeKey | null) => {
+      setContentWizardStep(3)
+      onDomainIntroChange?.(false, nextDomain, nextType, 3)
+      setIsDomainIntroOpen(false)
+
+      if (typeof window !== 'undefined') {
+        window.requestAnimationFrame(() => {
+          document.getElementById('event-form-title')?.focus()
+        })
+      }
+    },
+    [onDomainIntroChange],
+  )
 
   // ===== Entity: Form Entities Data =====
   // BASIC 폼은 국가·역사국가 2종만 불러온다 — 분야는 고정 목록(event-domain.ts)이라 불러올 게 없다.
@@ -1454,10 +1488,18 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       Array.isArray(draft.relatedEvents) ? draft.relatedEvents : [],
     )
     setFacetDrafts(draft.facetDrafts ?? emptyRegisterFacetDrafts())
+    setContentWizardStep(3)
+    onDomainIntroChange?.(
+      false,
+      (draft.category ?? '') as EventDomainKey | '',
+      draft.eventType ?? null,
+      3,
+    )
     setIsDomainIntroOpen(false)
   }, [
     consumePendingDraft,
     playClickSound,
+    onDomainIntroChange,
     setTitle,
     setDescription,
     setStartDate,
@@ -1505,20 +1547,35 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     (title.trim() ? 0 : 1) +
     (startDate && !dateInputErrors.start && !validation.fields.startDate ? 0 : 1) +
     (category ? 0 : 1)
-  const participantsSectionCount =
-    relatedCountries.length +
+  const activeAssignedSidesCount = isEditMode
+    ? 0
+    : new Set([
+        ...Object.values(facetDrafts.sides.assignment).filter(Boolean),
+        ...Object.values(facetDrafts.sides.personAssignment ?? {}).filter(Boolean),
+        ...Object.values(facetDrafts.sides.organizationAssignment ?? {}).filter(
+          Boolean,
+        ),
+      ]).size
+  const participantsSectionCount = relatedCountries.length
+  const recordsSectionCount = isEditMode
+    ? 0
+    : activeAssignedSidesCount +
+      facetDrafts.persons.length +
+      facetDrafts.power.length +
+      facetDrafts.organizations.length +
+      (facetDrafts.politicalParties?.length ?? 0) +
+      (facetDrafts.treaty.mode !== 'none' ? 1 : 0) +
+      (facetDrafts.election ? 1 : 0)
+  const contextSectionCount =
     (isEditMode
       ? 0
-      : facetDrafts.persons.length +
-        facetDrafts.power.length +
-        facetDrafts.organizations.length +
-        (facetDrafts.treaty.mode !== 'none' ? 1 : 0) +
-        (facetDrafts.election ? 1 : 0))
-  const contextSectionCount =
-    (isEditMode ? 0 : (parentEvent ? 1 : 0) + relatedEvents.length) +
-    (location.trim() ? 1 : 0) +
-    (keywords.length > 0 ? 1 : 0) +
-    (thumbnail ? 1 : 0)
+      : (selectedSeriesId ? 1 : 0) +
+        (parentEvent ? 1 : 0) +
+        relatedEvents.length) +
+    (location.trim() || (locationLatitude != null && locationLongitude != null)
+      ? 1
+      : 0) +
+    (keywords.length > 0 ? 1 : 0)
   useEffect(() => {
     onStateChange?.({
       isEditMode,
@@ -1532,7 +1589,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       relatedEventsCount: relatedEvents.length,
       participantsSectionCount,
       contextSectionCount,
+      recordsSectionCount,
       isDomainIntroActive: !isEditMode && isDomainIntroOpen,
+      activeContentStep: contentWizardStep,
       selectedDomain: category,
       selectedEventType: eventType,
     })
@@ -1549,7 +1608,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     relatedEvents.length,
     participantsSectionCount,
     contextSectionCount,
+    recordsSectionCount,
     isDomainIntroOpen,
+    contentWizardStep,
     category,
     eventType,
     onStateChange,
@@ -1559,16 +1620,19 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     if (isSubmitting) return
     setSubmitAttempted(true)
     try {
-      if (
-        !validateBasicInfo({
-          title,
-          startDate,
-          startDateInputError: dateInputErrors.start,
-          endDateInputError: dateInputErrors.end,
-        })
-      )
+      const basicOk = validateBasicInfo({
+        title,
+        startDate,
+        startDateInputError: dateInputErrors.start,
+        endDateInputError: dateInputErrors.end,
+      })
+      if (!basicOk || !category) {
+        if (!isEditMode && enableDomainIntro && contentWizardStep === 4) {
+          setContentWizardStep(3)
+          onDomainIntroChange?.(false, category, eventType, 3)
+        }
         return
-      if (!category) return
+      }
 
       setIsSubmitting(true)
       // 상세 페이지 청크를 미리 데워 저장 직후 이동이 매끄럽도록.
@@ -1803,6 +1867,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     eventType,
     facetDrafts,
     kind,
+    enableDomainIntro,
+    contentWizardStep,
+    onDomainIntroChange,
   ])
 
   const handleReset = useCallback(
@@ -1827,20 +1894,50 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       // 가지를 연달아 등록하는 흐름이다(keepCategory와 같은 근거). 칩이 보이므로
       // 원치 않으면 ✕ 한 번으로 해제된다. 유지된 값은 아래 토큰으로 새 기준선에 편입.
       setSubmitAttempted(false)
+      setContentWizardStep(3)
+      if (!isEditMode && enableDomainIntro) {
+        onDomainIntroChange?.(
+          false,
+          options?.keepCategory ? category : '',
+          nextEventType,
+          3,
+        )
+      }
       if (!isEditMode) {
         discardDraft()
       }
       // 비운 결과가 새 기준선 — 토큰을 올리면 기준선 effect가 다시 잡는다.
       setHydrationToken((token) => token + 1)
     },
-    [resetFormFields, eventType, setRelatedCountries, isEditMode, discardDraft],
+    [
+      resetFormFields,
+      eventType,
+      category,
+      enableDomainIntro,
+      onDomainIntroChange,
+      setRelatedCountries,
+      isEditMode,
+      discardDraft,
+    ],
   )
 
   const handleOpenDomainIntro = useCallback(() => {
     if (!isEditMode && enableDomainIntro) {
+      setContentWizardStep(3)
+      onDomainIntroChange?.(true, category, eventType, 3)
       setIsDomainIntroOpen(true)
     }
-  }, [isEditMode, enableDomainIntro])
+  }, [isEditMode, enableDomainIntro, onDomainIntroChange, category, eventType])
+
+  const handleGoToContentStep = useCallback(
+    (nextStep: 3 | 4) => {
+      if (isEditMode || !enableDomainIntro) return
+      setIsDomainIntroOpen(false)
+      setContentWizardStep(nextStep)
+      onDomainIntroChange?.(false, category, eventType, nextStep)
+    },
+    [isEditMode, enableDomainIntro, onDomainIntroChange, category, eventType],
+  )
 
   useImperativeHandle(
     formRef,
@@ -1848,101 +1945,182 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       submit: handleSubmit,
       reset: handleReset,
       openDomainIntro: handleOpenDomainIntro,
+      goToStep: handleGoToContentStep,
     }),
-    [handleSubmit, handleReset, handleOpenDomainIntro],
+    [handleSubmit, handleReset, handleOpenDomainIntro, handleGoToContentStep],
   )
 
-  return (
-    <>
-      {!isEditMode && pendingDraft && (
-        <DraftBanner role="status" aria-label="임시 저장된 사건 초안 안내">
-          <DraftBannerIcon aria-hidden="true">
-            <FiRotateCcw size={14} strokeWidth={2.2} />
-          </DraftBannerIcon>
-          <DraftBannerText>
-            <strong>임시 저장된 내용</strong>
-            <span>
-              · {formatDraftSummaryLabel(pendingDraft.data)} (
-              {formatDraftRelativeTime(pendingDraft.savedAt)})
-            </span>
-          </DraftBannerText>
-          <DraftBannerActions>
-            <DraftDiscardBtn
-              type="button"
-              aria-label="임시 저장본 버리기"
-              onClick={handleDiscardDraft}
-            >
-              버리기
-            </DraftDiscardBtn>
-            <DraftRestoreBtn
-              type="button"
-              aria-label="임시 저장본 이어쓰기"
-              onClick={handleRestoreDraft}
-            >
-              이어쓰기
-            </DraftRestoreBtn>
-          </DraftBannerActions>
-        </DraftBanner>
-      )}
-      {!isEditMode && isDomainIntroOpen ? (
-        <DomainEntryStage
-          selectedDomain={category}
-          selectedType={eventType}
-          hasExistingContent={Boolean(category || isDirty)}
-          onSelectDomain={(pickedDomain) => {
-            playClickSound()
-            handleCategoryChange(pickedDomain)
-            enterFormAndFocusTitle()
-          }}
-          onSelectSubtype={(pickedDomain, pickedSubtype) => {
-            playClickSound()
-            handleApplySuggestion({
-              domain: pickedDomain,
-              type: pickedSubtype,
-            })
-            enterFormAndFocusTitle()
-          }}
-          onSkipToForm={() => {
-            playClickSound()
-            enterFormAndFocusTitle()
-          }}
-        />
-      ) : (
-      <BasicInfoSection
-        title={title}
-        setTitle={setTitle}
-        subtitle={subtitle}
-        setSubtitle={setSubtitle}
-        description={description}
-        setDescription={setDescription}
-        startDate={startDate}
-        setStartDate={setStartDate}
-        startTime={startTime}
-        setStartTime={setStartTime}
-        endDate={endDate}
-        setEndDate={setEndDate}
-        endTime={endTime}
-        setEndTime={setEndTime}
-        startDatePrecision={startDatePrecision}
-        setStartDatePrecision={setStartDatePrecision}
-        endDatePrecision={endDatePrecision}
-        setEndDatePrecision={setEndDatePrecision}
-        category={category}
-        setCategory={handleCategoryChange}
-        categoryError={submitAttempted ? categoryError : undefined}
-        titleSuggestionSlot={
-          titleSuggestion
-            ? {
-                label: titleSuggestion.label,
-                onApply: () =>
-                  handleApplySuggestion({
-                    domain: titleSuggestion.domain,
-                    type: titleSuggestion.type,
-                  }),
-              }
-            : undefined
+  const isWizardMode = Boolean(enableDomainIntro && !isEditMode)
+
+  const coreRecordsGroupElement = !isEditMode ? (
+    <CoreRecordsGroup
+      type={eventType}
+      domain={domainName}
+      drafts={facetDrafts}
+      onDraftsChange={setFacetDrafts}
+      participants={relatedCountries}
+      participantName={participantName}
+      onOpenCountryModal={() => setShowCountryModal(true)}
+      onAddCountryWithRole={(role) => {
+        setPendingCountryRole(role)
+        setShowCountryModal(true)
+      }}
+      onAssignParticipantRole={(key, role) =>
+        setRelatedCountries(
+          relatedCountries.map((row) =>
+            participantKey(row) === key ? { ...row, role } : row,
+          ),
+        )
+      }
+      onQuickAddCountryWithRole={(target, role) => {
+        const key = target.historicalCountryId
+          ? `h:${target.historicalCountryId}`
+          : `m:${target.countryId}`
+        const already = relatedCountries.some(
+          (participant) => participantKey(participant) === key,
+        )
+        setRelatedCountries(
+          already
+            ? relatedCountries.map((participant) =>
+                participantKey(participant) === key
+                  ? { ...participant, role }
+                  : participant,
+              )
+            : [
+                ...relatedCountries,
+                target.historicalCountryId
+                  ? {
+                      historicalCountryId: target.historicalCountryId,
+                      role,
+                    }
+                  : { countryId: target.countryId, role },
+              ],
+        )
+      }}
+      availableCountries={availableCountries}
+      availableHistoricalCountries={availableHistoricalCountries}
+      onRemoveParticipant={(key) => {
+        setRelatedCountries(
+          relatedCountries.filter((row) => participantKey(row) !== key),
+        )
+        setFacetDrafts((previous) => {
+          if (!(key in previous.sides.assignment)) return previous
+          const nextAssignment = { ...previous.sides.assignment }
+          delete nextAssignment[key]
+          return {
+            ...previous,
+            sides: { ...previous.sides, assignment: nextAssignment },
+          }
+        })
+      }}
+      eventTitle={title}
+      startDate={startDate}
+      endDate={endDate}
+      parentRecordsSlot={parentRecordsSlot}
+      onImportCountriesFromOrganization={(incoming, orgName) => {
+        const existingKeys = new Set(relatedCountries.map(participantKey))
+        const fresh = incoming.filter(
+          (item) => !existingKeys.has(participantKey(item)),
+        )
+        if (fresh.length === 0) {
+          notify.info('이미 모든 회원국이 참여국에 포함되어 있습니다.')
+          return
         }
-        typeSlot={
+        setRelatedCountries([...relatedCountries, ...fresh])
+        notify.success(
+          `‘${orgName}’ 회원국·파트너국 ${fresh.length}개국을 참여국으로 불러왔습니다.`,
+        )
+      }}
+      playClickSound={playClickSound}
+    />
+  ) : null
+
+  const recordsSummaryLabel = useMemo(() => {
+    const summaryParts: string[] = []
+    const activeSideSet = new Set(
+      Object.values(facetDrafts.sides.assignment).filter(Boolean),
+    )
+    if (facetDrafts.sides.personAssignment) {
+      for (const sideSlot of Object.values(facetDrafts.sides.personAssignment)) {
+        if (sideSlot) activeSideSet.add(sideSlot)
+      }
+    }
+    if (facetDrafts.sides.organizationAssignment) {
+      for (const sideSlot of Object.values(
+        facetDrafts.sides.organizationAssignment,
+      )) {
+        if (sideSlot) activeSideSet.add(sideSlot)
+      }
+    }
+    if (facetDrafts.sides.personGroupIds) {
+      const slots = ['A', 'B', 'C', 'D'] as const
+      facetDrafts.sides.personGroupIds.forEach((groupId, idx) => {
+        const slot = slots[idx]
+        if (groupId && slot) activeSideSet.add(slot)
+      })
+    }
+    if (activeSideSet.size > 0) {
+      summaryParts.push(`진영 ${activeSideSet.size}`)
+    }
+    if (facetDrafts.treaty.mode !== 'none') {
+      summaryParts.push('조약 1')
+    }
+    if (facetDrafts.election) {
+      summaryParts.push('선거 1')
+    }
+    if (facetDrafts.organizations.length > 0) {
+      summaryParts.push(`기관 ${facetDrafts.organizations.length}`)
+    }
+    if ((facetDrafts.politicalParties?.length ?? 0) > 0) {
+      summaryParts.push(`정당 ${facetDrafts.politicalParties?.length}`)
+    }
+    const totalPersons = facetDrafts.persons.length + facetDrafts.power.length
+    if (totalPersons > 0) {
+      summaryParts.push(`인물 ${totalPersons}`)
+    }
+    return summaryParts.length > 0 ? summaryParts.join(' · ') : undefined
+  }, [facetDrafts])
+
+  const renderBasicInfoSection = (
+    viewMode: 'full' | 'step3-core' | 'step4-context',
+  ) => (
+    <BasicInfoSection
+      wizardViewMode={viewMode}
+      title={title}
+      setTitle={setTitle}
+      subtitle={subtitle}
+      setSubtitle={setSubtitle}
+      description={description}
+      setDescription={setDescription}
+      startDate={startDate}
+      setStartDate={setStartDate}
+      startTime={startTime}
+      setStartTime={setStartTime}
+      endDate={endDate}
+      setEndDate={setEndDate}
+      endTime={endTime}
+      setEndTime={setEndTime}
+      startDatePrecision={startDatePrecision}
+      setStartDatePrecision={setStartDatePrecision}
+      endDatePrecision={endDatePrecision}
+      setEndDatePrecision={setEndDatePrecision}
+      category={category}
+      setCategory={handleCategoryChange}
+      categoryError={submitAttempted ? categoryError : undefined}
+      titleSuggestionSlot={
+        titleSuggestion
+          ? {
+              label: titleSuggestion.label,
+              onApply: () =>
+                handleApplySuggestion({
+                  domain: titleSuggestion.domain,
+                  type: titleSuggestion.type,
+                }),
+            }
+          : undefined
+      }
+      typeSlot={
+        viewMode === 'step4-context' ? undefined : (
           <EventTypeField
             domain={domainName}
             value={eventType}
@@ -1957,431 +2135,536 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               selectType(next)
             }}
           />
-        }
-        participantsCoreOf={
-          eventType && facets.core.includes('participants') ? EVENT_TYPES[eventType].label : undefined
-        }
-        roleDescriptionPlaceholder={roleDescriptionPlaceholderForType(eventType)}
-        participantSidesSlot={
-          eventType && !isEditMode && facets.core.includes('sides')
-            ? {
-                assignment: facetDrafts.sides.assignment,
-                sideNames: effectiveSideNames(facetDrafts),
-                onAssign: (key, slot) => {
-                  playClickSound()
-                  setFacetDrafts((previous) => {
-                    const nextAssignment = { ...previous.sides.assignment }
-                    if (!slot) delete nextAssignment[key]
-                    else nextAssignment[key] = slot
-                    return {
-                      ...previous,
-                      sides: { ...previous.sides, assignment: nextAssignment },
-                    }
-                  })
-                },
-                onReplaceKey: (oldKey, newKey) => {
-                  setFacetDrafts((previous) => {
-                    const slot = previous.sides.assignment[oldKey]
-                    if (!slot || oldKey === newKey) return previous
-                    const nextAssignment = { ...previous.sides.assignment }
-                    delete nextAssignment[oldKey]
-                    nextAssignment[newKey] = slot
-                    return {
-                      ...previous,
-                      sides: { ...previous.sides, assignment: nextAssignment },
-                    }
-                  })
-                },
-              }
-            : undefined
-        }
-        recordsSlot={
-          !isEditMode
-            ? {
-                title:
-                  eventType &&
-                  facets.core.some(
-                    (facet) =>
-                      facet !== 'participants' &&
-                      facet !== 'metrics' &&
-                      facet !== 'military' &&
-                      facet !== 'cabinets',
-                  )
-                    ? `${EVENT_TYPES[eventType].label} 기록`
-                    : '',
-                summary: (() => {
-                  const summaryParts: string[] = []
-                  const activeSideSet = new Set(
-                    Object.values(facetDrafts.sides.assignment).filter(Boolean),
-                  )
-                  if (facetDrafts.sides.personAssignment) {
-                    for (const sideSlot of Object.values(
-                      facetDrafts.sides.personAssignment,
-                    )) {
-                      if (sideSlot) activeSideSet.add(sideSlot)
-                    }
+        )
+      }
+      participantsCoreOf={
+        eventType && facets.core.includes('participants')
+          ? EVENT_TYPES[eventType].label
+          : undefined
+      }
+      roleDescriptionPlaceholder={roleDescriptionPlaceholderForType(eventType)}
+      participantSidesSlot={
+        eventType && !isEditMode && facets.core.includes('sides')
+          ? {
+              assignment: facetDrafts.sides.assignment,
+              sideNames: effectiveSideNames(facetDrafts),
+              onAssign: (key, slot) => {
+                playClickSound()
+                setFacetDrafts((previous) => {
+                  const nextAssignment = { ...previous.sides.assignment }
+                  if (!slot) delete nextAssignment[key]
+                  else nextAssignment[key] = slot
+                  return {
+                    ...previous,
+                    sides: { ...previous.sides, assignment: nextAssignment },
                   }
-                  if (facetDrafts.sides.organizationAssignment) {
-                    for (const sideSlot of Object.values(
-                      facetDrafts.sides.organizationAssignment,
-                    )) {
-                      if (sideSlot) activeSideSet.add(sideSlot)
-                    }
+                })
+              },
+              onReplaceKey: (oldKey, newKey) => {
+                setFacetDrafts((previous) => {
+                  const slot = previous.sides.assignment[oldKey]
+                  if (!slot || oldKey === newKey) return previous
+                  const nextAssignment = { ...previous.sides.assignment }
+                  delete nextAssignment[oldKey]
+                  nextAssignment[newKey] = slot
+                  return {
+                    ...previous,
+                    sides: { ...previous.sides, assignment: nextAssignment },
                   }
-                  if (facetDrafts.sides.personGroupIds) {
-                    const slots = ['A', 'B', 'C', 'D'] as const
-                    facetDrafts.sides.personGroupIds.forEach((groupId, idx) => {
-                      const slot = slots[idx]
-                      if (groupId && slot) activeSideSet.add(slot)
-                    })
+                })
+              },
+            }
+          : undefined
+      }
+      recordsSlot={
+        !isEditMode && viewMode !== 'step4-context'
+          ? {
+              title:
+                eventType &&
+                facets.core.some(
+                  (facet) =>
+                    facet !== 'participants' &&
+                    facet !== 'metrics' &&
+                    facet !== 'military' &&
+                    facet !== 'cabinets',
+                )
+                  ? `${EVENT_TYPES[eventType].label} 기록`
+                  : '',
+              summary: recordsSummaryLabel,
+              content: coreRecordsGroupElement,
+            }
+          : undefined
+      }
+      quickRecordTypesSlot={
+        !isEditMode && !eventType && viewMode !== 'step4-context'
+          ? {
+              label: isEventDomainKey(domainName)
+                ? '세부 분야 선택'
+                : '자주 쓰는 기록 열기',
+              items: isEventDomainKey(domainName)
+                ? subtypesForDomain(domainName).primary.map((key) => ({
+                    key,
+                    label: EVENT_TYPES[key].label,
+                  }))
+                : (
+                    [
+                      'BATTLE',
+                      'WAR',
+                      'UPRISING',
+                      'TREATY',
+                      'POWER_CHANGE',
+                    ] as const
+                  ).map((key) => ({
+                    key,
+                    label: EVENT_TYPES[key].label,
+                  })),
+              onSelect: (selectedKey) => {
+                if (!isEventTypeKey(selectedKey)) return
+                const targetDomain = isEventDomainKey(domainName)
+                  ? domainName
+                  : (defaultDomainForType(selectedKey) ?? 'POLITICS')
+                handleApplySuggestion({
+                  domain: targetDomain,
+                  type: selectedKey,
+                })
+              },
+              parentRecordsSlot,
+            }
+          : undefined
+      }
+      thumbnail={thumbnail}
+      setThumbnail={setThumbnail}
+      setThumbnailFile={setThumbnailFile}
+      locationSlot={{
+        location,
+        setLocation,
+        latitude: locationLatitude,
+        longitude: locationLongitude,
+        locationNote,
+        setLocationNote,
+        onSelectCoordinates: (lat, lng) => {
+          setLocationLatitude(lat)
+          setLocationLongitude(lng)
+        },
+        onClearCoordinates: () => {
+          setLocationLatitude(null)
+          setLocationLongitude(null)
+        },
+        onOpenMapModal: () => setLocationModalOpen(true),
+        quickSearch: {
+          candidates: locationQuickRaw.slice(0, 6),
+          isSearching:
+            locationQuickFetching ||
+            location.trim() !== debouncedLocationQuery,
+        },
+        parentLocation: parentLocationToImport,
+      }}
+      keywords={keywords}
+      setKeywords={setKeywords}
+      relatedCountries={relatedCountries}
+      setRelatedCountries={setRelatedCountries}
+      availableCountries={availableCountries}
+      availableHistoricalCountries={availableHistoricalCountries}
+      onOpenCountryModal={() => setShowCountryModal(true)}
+      kindSlot={
+        isEditMode
+          ? undefined
+          : {
+              value: kind,
+              onChange: (next) => {
+                kindTouchedRef.current = true
+                setKind(next)
+              },
+            }
+      }
+      parentCountriesSlot={
+        parentEvent && parentCountriesToImport.length > 0
+          ? {
+              count: parentCountriesToImport.length,
+              parentTitle: parentEvent.title,
+              onImport: () =>
+                setRelatedCountries([
+                  ...relatedCountries,
+                  ...parentCountriesToImport,
+                ]),
+            }
+          : undefined
+      }
+      eventSeriesSlot={
+        isEditMode ||
+        (!selectedSeriesId &&
+          eventType !== 'SUMMIT' &&
+          eventType !== 'PARTY_RALLY' &&
+          eventType !== 'ELECTION')
+          ? undefined
+          : {
+              series: selectedSeriesId
+                ? {
+                    id: selectedSeriesId,
+                    title:
+                      selectedSeriesQuery.data?.title ?? '선택한 정기 시리즈',
+                    cadenceLabel:
+                      selectedSeriesQuery.data?.forecast.cadenceLabel ?? null,
+                    organizationName:
+                      selectedSeriesQuery.data?.organization?.name ?? null,
                   }
-                  if (activeSideSet.size > 0) {
-                    summaryParts.push(`진영 ${activeSideSet.size}`)
+                : null,
+              seriesEdition: seriesEditionInput,
+              onSeriesEditionChange: setSeriesEditionInput,
+              seriesEditionLabel: seriesEditionLabelInput,
+              onSeriesEditionLabelChange: setSeriesEditionLabelInput,
+              onOpenPicker: () => setSeriesPickerOpen(true),
+              onClear: () => {
+                setSelectedSeriesId('')
+                setSeriesEditionInput('')
+                setSeriesEditionLabelInput('')
+              },
+            }
+      }
+      parentEventSlot={
+        isEditMode
+          ? undefined
+          : {
+              parent: parentEvent,
+              parentPeriod: parentDetail
+                ? {
+                    startDate: parentDetail.startDate,
+                    endDate: parentDetail.endDate,
                   }
-                  if (facetDrafts.organizations.length > 0) {
-                    summaryParts.push(`기관 ${facetDrafts.organizations.length}`)
-                  }
-                  const totalPersons =
-                    facetDrafts.persons.length + facetDrafts.power.length
-                  if (totalPersons > 0) {
-                    summaryParts.push(`인물 ${totalPersons}`)
-                  }
-                  return summaryParts.length > 0
-                    ? summaryParts.join(' · ')
-                    : undefined
-                })(),
-                content: (
-                  <CoreRecordsGroup
-                    type={eventType}
-                    domain={domainName}
-                    drafts={facetDrafts}
-                    onDraftsChange={setFacetDrafts}
-                    participants={relatedCountries}
-                    participantName={participantName}
-                    onOpenCountryModal={() => setShowCountryModal(true)}
-                    onAddCountryWithRole={(role) => {
-                      setPendingCountryRole(role)
-                      setShowCountryModal(true)
-                    }}
-                    onAssignParticipantRole={(key, role) =>
-                      setRelatedCountries(
-                        relatedCountries.map((row) =>
-                          participantKey(row) === key ? { ...row, role } : row,
-                        ),
-                      )
-                    }
-                    onQuickAddCountryWithRole={(target, role) => {
-                      const key = target.historicalCountryId
-                        ? `h:${target.historicalCountryId}`
-                        : `m:${target.countryId}`
-                      const already = relatedCountries.some(
-                        (participant) => participantKey(participant) === key,
-                      )
-                      setRelatedCountries(
-                        already
-                          ? relatedCountries.map((participant) =>
-                              participantKey(participant) === key
-                                ? { ...participant, role }
-                                : participant,
-                            )
-                          : [
-                              ...relatedCountries,
-                              target.historicalCountryId
-                                ? {
-                                    historicalCountryId:
-                                      target.historicalCountryId,
-                                    role,
-                                  }
-                                : { countryId: target.countryId, role },
-                            ],
-                      )
-                    }}
-                    availableCountries={availableCountries}
-                    availableHistoricalCountries={availableHistoricalCountries}
-                    onRemoveParticipant={(key) => {
-                      setRelatedCountries(relatedCountries.filter((row) => participantKey(row) !== key))
-                      setFacetDrafts((previous) => {
-                        if (!(key in previous.sides.assignment)) return previous
-                        const nextAssignment = { ...previous.sides.assignment }
-                        delete nextAssignment[key]
-                        return {
-                          ...previous,
-                          sides: { ...previous.sides, assignment: nextAssignment },
-                        }
-                      })
-                    }}
-                    eventTitle={title}
-                    startDate={startDate}
-                    endDate={endDate}
-                    parentRecordsSlot={parentRecordsSlot}
-                    onImportCountriesFromOrganization={(incoming, orgName) => {
-                      const existingKeys = new Set(
-                        relatedCountries.map(participantKey),
-                      )
-                      const fresh = incoming.filter(
-                        (item) => !existingKeys.has(participantKey(item)),
-                      )
-                      if (fresh.length === 0) {
-                        notify.info('이미 모든 회원국이 참여국에 포함되어 있습니다.')
-                        return
-                      }
-                      setRelatedCountries([...relatedCountries, ...fresh])
-                      notify.success(
-                        `‘${orgName}’ 회원국·파트너국 ${fresh.length}개국을 참여국으로 불러왔습니다.`,
-                      )
-                    }}
-                    playClickSound={playClickSound}
-                  />
-                ),
-              }
-            : undefined
-        }
-        quickRecordTypesSlot={
-          !isEditMode && !eventType
-            ? {
-                label: isEventDomainKey(domainName)
-                  ? '세부 분야 선택'
-                  : '자주 쓰는 기록 열기',
-                items: isEventDomainKey(domainName)
-                  ? subtypesForDomain(domainName).primary.map((key) => ({
-                      key,
-                      label: EVENT_TYPES[key].label,
-                    }))
-                  : (
-                      [
-                        'BATTLE',
-                        'WAR',
-                        'UPRISING',
-                        'TREATY',
-                        'POWER_CHANGE',
-                      ] as const
-                    ).map((key) => ({
-                      key,
-                      label: EVENT_TYPES[key].label,
-                    })),
-                onSelect: (selectedKey) => {
-                  if (!isEventTypeKey(selectedKey)) return
-                  const targetDomain = isEventDomainKey(domainName)
-                    ? domainName
-                    : (defaultDomainForType(selectedKey) ?? 'POLITICS')
-                  handleApplySuggestion({
-                    domain: targetDomain,
-                    type: selectedKey,
-                  })
-                },
-                parentRecordsSlot,
-              }
-            : undefined
-        }
-        thumbnail={thumbnail}
-        setThumbnail={setThumbnail}
-        setThumbnailFile={setThumbnailFile}
-        locationSlot={{
-          location,
-          setLocation,
-          latitude: locationLatitude,
-          longitude: locationLongitude,
-          locationNote,
-          setLocationNote,
-          onSelectCoordinates: (lat, lng) => {
-            setLocationLatitude(lat)
-            setLocationLongitude(lng)
-          },
-          onClearCoordinates: () => {
-            setLocationLatitude(null)
-            setLocationLongitude(null)
-          },
-          onOpenMapModal: () => setLocationModalOpen(true),
-          quickSearch: {
-            candidates: locationQuickRaw.slice(0, 6),
-            isSearching:
-              locationQuickFetching ||
-              location.trim() !== debouncedLocationQuery,
-          },
-          parentLocation: parentLocationToImport,
-        }}
-        keywords={keywords}
-        setKeywords={setKeywords}
-        relatedCountries={relatedCountries}
-        setRelatedCountries={setRelatedCountries}
-        availableCountries={availableCountries}
-        availableHistoricalCountries={availableHistoricalCountries}
-        onOpenCountryModal={() => setShowCountryModal(true)}
-        kindSlot={
-          isEditMode
-            ? undefined
-            : {
-                value: kind,
-                onChange: (next) => {
-                  kindTouchedRef.current = true
-                  setKind(next)
-                },
-              }
-        }
-        parentCountriesSlot={
-          parentEvent && parentCountriesToImport.length > 0
-            ? {
-                count: parentCountriesToImport.length,
-                parentTitle: parentEvent.title,
-                onImport: () => setRelatedCountries([...relatedCountries, ...parentCountriesToImport]),
-              }
-            : undefined
-        }
-        eventSeriesSlot={
-          isEditMode
-            ? undefined
-            : {
-                series: selectedSeriesId
-                  ? {
-                      id: selectedSeriesId,
-                      title:
-                        selectedSeriesQuery.data?.title ?? '선택한 정기 시리즈',
-                      cadenceLabel:
-                        selectedSeriesQuery.data?.forecast.cadenceLabel ?? null,
-                      organizationName:
-                        selectedSeriesQuery.data?.organization?.name ?? null,
-                    }
-                  : null,
-                seriesEdition: seriesEditionInput,
-                onSeriesEditionChange: setSeriesEditionInput,
-                seriesEditionLabel: seriesEditionLabelInput,
-                onSeriesEditionLabelChange: setSeriesEditionLabelInput,
-                onOpenPicker: () => setSeriesPickerOpen(true),
-                onClear: () => {
-                  setSelectedSeriesId('')
-                  setSeriesEditionInput('')
-                  setSeriesEditionLabelInput('')
-                },
-              }
-        }
-        parentEventSlot={
-          isEditMode
-            ? undefined
-            : {
-                parent: parentEvent,
-                parentPeriod: parentDetail
-                  ? {
-                      startDate: parentDetail.startDate,
-                      endDate: parentDetail.endDate,
-                    }
-                  : undefined,
-                onOpenPicker: () => setParentPickerOpen(true),
-                onClear: () => setParentEvent(null),
-                quickSearch: {
-                  query: parentQuickQuery,
-                  onQueryChange: setParentQuickQuery,
-                  candidates: parentQuickRaw
-                    .filter((candidate) => !linkedRelatedIdSet.has(candidate.id))
-                    .slice(0, 6)
-                    .map(toSimpleCandidate),
-                  isSearching:
-                    parentQuickFetching ||
-                    parentQuickQuery !== debouncedParentQuickQuery,
-                  onSelectCandidate: (candidate) => {
-                    setParentEvent({ id: candidate.id, title: candidate.title })
-                    setParentQuickQuery('')
-                  },
-                },
-                contemporarySuggestions: contemporaryRaw
-                  .filter(
-                    (candidate) =>
-                      candidate.kind === 'COLLECTION' &&
-                      !linkedRelatedIdSet.has(candidate.id),
-                  )
-                  .slice(0, 3)
+                : undefined,
+              onOpenPicker: () => setParentPickerOpen(true),
+              onClear: () => setParentEvent(null),
+              quickSearch: {
+                query: parentQuickQuery,
+                onQueryChange: setParentQuickQuery,
+                candidates: parentQuickRaw
+                  .filter((candidate) => !linkedRelatedIdSet.has(candidate.id))
+                  .slice(0, 6)
                   .map(toSimpleCandidate),
-              }
-        }
-        relatedEventsSlot={
-          isEditMode
-            ? undefined
-            : {
-                items: relatedEvents,
-                onChange: setRelatedEvents,
-                onOpenPicker: () => setRelatedPickerOpen(true),
-                quickSearch: {
-                  query: relatedQuickQuery,
-                  onQueryChange: setRelatedQuickQuery,
-                  candidates: relatedQuickRaw
-                    .filter((candidate) => !linkedRelatedIdSet.has(candidate.id))
-                    .slice(0, 6)
-                    .map(toSimpleCandidate),
-                  isSearching:
-                    relatedQuickFetching ||
-                    relatedQuickQuery !== debouncedRelatedQuickQuery,
+                isSearching:
+                  parentQuickFetching ||
+                  parentQuickQuery !== debouncedParentQuickQuery,
+                onSelectCandidate: (candidate) => {
+                  setParentEvent({ id: candidate.id, title: candidate.title })
+                  setParentQuickQuery('')
                 },
-                contemporarySuggestions: (() => {
-                  const parentSuggestedIds = new Set(
-                    contemporaryRaw
-                      .filter(
-                        (candidate) =>
-                          candidate.kind === 'COLLECTION' &&
-                          !linkedRelatedIdSet.has(candidate.id),
-                      )
-                      .slice(0, 3)
-                      .map((candidate) => candidate.id),
-                  )
-                  return contemporaryRaw
+              },
+              contemporarySuggestions: contemporaryRaw
+                .filter(
+                  (candidate) =>
+                    candidate.kind === 'COLLECTION' &&
+                    !linkedRelatedIdSet.has(candidate.id),
+                )
+                .slice(0, 3)
+                .map(toSimpleCandidate),
+            }
+      }
+      relatedEventsSlot={
+        isEditMode
+          ? undefined
+          : {
+              items: relatedEvents,
+              onChange: setRelatedEvents,
+              onOpenPicker: () => setRelatedPickerOpen(true),
+              quickSearch: {
+                query: relatedQuickQuery,
+                onQueryChange: setRelatedQuickQuery,
+                candidates: relatedQuickRaw
+                  .filter((candidate) => !linkedRelatedIdSet.has(candidate.id))
+                  .slice(0, 6)
+                  .map(toSimpleCandidate),
+                isSearching:
+                  relatedQuickFetching ||
+                  relatedQuickQuery !== debouncedRelatedQuickQuery,
+              },
+              contemporarySuggestions: (() => {
+                const parentSuggestedIds = new Set(
+                  contemporaryRaw
                     .filter(
                       (candidate) =>
-                        !linkedRelatedIdSet.has(candidate.id) &&
-                        !parentSuggestedIds.has(candidate.id),
+                        candidate.kind === 'COLLECTION' &&
+                        !linkedRelatedIdSet.has(candidate.id),
                     )
-                    .slice(0, 4)
-                    .map(toSimpleCandidate)
-                })(),
-                lastSavedEvent,
-                currentStartYear: currentSignedStartYear,
-              }
-        }
-        similarEventsSlot={
-          isEditMode
-            ? undefined
-            : {
-                candidates: titleSimilarRaw
-                  .filter((candidate) => !linkedRelatedIdSet.has(candidate.id))
-                  .slice(0, 3)
-                  .map(toSimpleCandidate),
-                onSelectAsParent: (candidate) =>
-                  setParentEvent({ id: candidate.id, title: candidate.title }),
-                onAddAsRelated: (candidate) => {
-                  const inferred = inferDefaultRelationRole(
-                    candidate.startYear,
-                    currentSignedStartYear,
+                    .slice(0, 3)
+                    .map((candidate) => candidate.id),
+                )
+                return contemporaryRaw
+                  .filter(
+                    (candidate) =>
+                      !linkedRelatedIdSet.has(candidate.id) &&
+                      !parentSuggestedIds.has(candidate.id),
                   )
-                  setRelatedEvents((previous) => [
-                    ...previous,
-                    {
-                      relatedEventId: candidate.id,
-                      title: candidate.title,
-                      dateLabel: candidate.dateLabel,
-                      startYear: candidate.startYear,
-                      relationType: inferred.relationType,
-                      direction: inferred.direction,
-                      description: '',
-                    },
-                  ])
-                },
-              }
+                  .slice(0, 4)
+                  .map(toSimpleCandidate)
+              })(),
+              lastSavedEvent,
+              currentStartYear: currentSignedStartYear,
+            }
+      }
+      similarEventsSlot={
+        isEditMode
+          ? undefined
+          : {
+              candidates: titleSimilarRaw
+                .filter((candidate) => !linkedRelatedIdSet.has(candidate.id))
+                .slice(0, 3)
+                .map(toSimpleCandidate),
+              onSelectAsParent: (candidate) =>
+                setParentEvent({ id: candidate.id, title: candidate.title }),
+              onAddAsRelated: (candidate) => {
+                const inferred = inferDefaultRelationRole(
+                  candidate.startYear,
+                  currentSignedStartYear,
+                )
+                setRelatedEvents((previous) => [
+                  ...previous,
+                  {
+                    relatedEventId: candidate.id,
+                    title: candidate.title,
+                    dateLabel: candidate.dateLabel,
+                    startYear: candidate.startYear,
+                    relationType: inferred.relationType,
+                    direction: inferred.direction,
+                    description: '',
+                  },
+                ])
+              },
+            }
+      }
+      playClickSound={playClickSound}
+      getDateError={getDateError}
+      calculateDaysDifference={calculateDaysDifference}
+      titleError={submitAttempted ? validation.fields.title : undefined}
+      startDateError={submitAttempted ? validation.fields.startDate : undefined}
+      endDateError={validation.fields.endDate}
+      onDateInputErrorChange={handleDateInputErrorChange}
+      layoutMode={layoutMode}
+      selectedTypeLabel={eventType ? EVENT_TYPES[eventType].label : undefined}
+      defaultClassificationCollapsed={Boolean(enableDomainIntro && category)}
+      onOpenDomainIntro={
+        enableDomainIntro && !isEditMode ? handleOpenDomainIntro : undefined
+      }
+      onGoToStep4={isWizardMode ? () => handleGoToContentStep(4) : undefined}
+    />
+  )
+
+  return (
+    <>
+      {!isEditMode && pendingDraft && (() => {
+        const draftDomainDef =
+          pendingDraft.data.category && isEventDomainKey(pendingDraft.data.category)
+            ? EVENT_DOMAINS[pendingDraft.data.category]
+            : null
+        const draftSubtypeLabel =
+          pendingDraft.data.eventType && isEventTypeKey(pendingDraft.data.eventType)
+            ? EVENT_TYPES[pendingDraft.data.eventType].label
+            : null
+        const draftClassificationText =
+          draftDomainDef && draftSubtypeLabel
+            ? `${draftDomainDef.label} › ${draftSubtypeLabel}`
+            : draftDomainDef?.label || draftSubtypeLabel || null
+        const trimmedDraftTitle = pendingDraft.data.title?.trim() ?? ''
+        const trimmedDraftDesc = pendingDraft.data.description?.trim() ?? ''
+        const draftDescPreview =
+          trimmedDraftDesc.length > 24
+            ? `${trimmedDraftDesc.slice(0, 24)}…`
+            : trimmedDraftDesc
+
+        const headlineText = trimmedDraftTitle
+          ? trimmedDraftTitle
+          : draftDescPreview
+            ? draftDescPreview
+            : draftClassificationText
+              ? `${draftClassificationText} 초안`
+              : '작성 중이던 사건'
+
+        const metaParts: string[] = []
+        if (trimmedDraftTitle && draftClassificationText) {
+          metaParts.push(draftClassificationText)
         }
-        playClickSound={playClickSound}
-        getDateError={getDateError}
-        calculateDaysDifference={calculateDaysDifference}
-        titleError={submitAttempted ? validation.fields.title : undefined}
-        startDateError={submitAttempted ? validation.fields.startDate : undefined}
-        endDateError={validation.fields.endDate}
-        onDateInputErrorChange={handleDateInputErrorChange}
-        layoutMode={layoutMode}
-        selectedTypeLabel={eventType ? EVENT_TYPES[eventType].label : undefined}
-        defaultClassificationCollapsed={Boolean(
-          enableDomainIntro && category && eventType,
-        )}
-        onOpenDomainIntro={
-          enableDomainIntro && !isEditMode
-            ? () => setIsDomainIntroOpen(true)
-            : undefined
+        if (pendingDraft.data.startDate) {
+          metaParts.push(pendingDraft.data.startDate.slice(0, 10))
         }
-      />
+        metaParts.push(formatDraftRelativeTime(pendingDraft.savedAt))
+
+        return (
+          <DraftBanner
+            role="status"
+            aria-label="임시 저장된 사건 초안 안내"
+            $stageIntro={Boolean(!isEditMode && isDomainIntroOpen)}
+          >
+            <DraftInlineLeft>
+              <FiRotateCcw size={14} aria-hidden="true" />
+              <DraftLabel>임시 저장됨</DraftLabel>
+              <DraftHeadline>{headlineText}</DraftHeadline>
+              <DraftSavedTime>{metaParts.join(' · ')}</DraftSavedTime>
+            </DraftInlineLeft>
+
+            <DraftBannerActions>
+              <DraftDiscardBtn
+                type="button"
+                aria-label="임시 저장본 버리기"
+                onClick={handleDiscardDraft}
+              >
+                삭제
+              </DraftDiscardBtn>
+              <DraftRestoreBtn
+                type="button"
+                aria-label="임시 저장본 이어쓰기"
+                onClick={handleRestoreDraft}
+              >
+                <span>이어쓰기</span>
+                <FiArrowRight size={13} aria-hidden="true" />
+              </DraftRestoreBtn>
+            </DraftBannerActions>
+          </DraftBanner>
+        )
+      })()}
+      {!isEditMode && isDomainIntroOpen ? (
+        <DomainEntryStage
+          selectedDomain={category}
+          selectedType={eventType}
+          hasExistingContent={Boolean(category || isDirty)}
+          onSelectDomain={(pickedDomain) => {
+            playClickSound()
+            const nextSubtype =
+              eventType && subtypesForDomain(pickedDomain).primary.includes(eventType)
+                ? eventType
+                : null
+            handleCategoryChange(pickedDomain)
+            enterFormAndFocusTitle(pickedDomain, nextSubtype)
+          }}
+          onSelectSubtype={(pickedDomain, pickedSubtype) => {
+            playClickSound()
+            handleApplySuggestion({
+              domain: pickedDomain,
+              type: pickedSubtype,
+            })
+            enterFormAndFocusTitle(pickedDomain, pickedSubtype)
+          }}
+          onSkipToForm={() => {
+            playClickSound()
+            enterFormAndFocusTitle(category, eventType)
+          }}
+        />
+      ) : isWizardMode && contentWizardStep === 4 ? (
+        <WizardStep4Stage
+          data-testid="event-wizard-step-4"
+          aria-label="진영 구성 · 시대 맥락"
+        >
+          {!hideInlineStepNav && (
+            <WizardStep4Header>
+              <WizardStepTitleRow>
+                <WizardStepBackPill
+                  type="button"
+                  onClick={() => {
+                    playClickSound()
+                    handleGoToContentStep(3)
+                  }}
+                >
+                  <FiArrowLeft size={14} aria-hidden="true" />
+                  <span>STEP 3 기본·참여국으로 돌아가기</span>
+                </WizardStepBackPill>
+                <WizardStepNumBadge>4 / 4</WizardStepNumBadge>
+                <WizardStep4Heading id="event-wizard-step4-heading">
+                  {title.trim()
+                    ? `${title.trim()} — 진영 · 시대 맥락`
+                    : '진영 구성 · 시대 맥락'}
+                </WizardStep4Heading>
+              </WizardStepTitleRow>
+
+              <WizardStep4BreadcrumbRow>
+                {isEventDomainKey(category) && (
+                  <WizardContextChip>
+                    {EVENT_DOMAINS[category].label}
+                    {eventType ? ` › ${EVENT_TYPES[eventType].label}` : ''}
+                  </WizardContextChip>
+                )}
+                {startDate && (
+                  <WizardContextChip>
+                    {startDate}
+                    {endDate && endDate !== startDate ? ` ~ ${endDate}` : ''}
+                  </WizardContextChip>
+                )}
+                <WizardContextChip>
+                  참여국 {relatedCountries.length}개국
+                </WizardContextChip>
+              </WizardStep4BreadcrumbRow>
+            </WizardStep4Header>
+          )}
+
+          <WizardStep4Grid $split={layoutMode === 'split'}>
+            <WizardStep4RecordsSection id="event-form-group-records">
+              <WizardStep4SectionHeader $done={hasAnyFacetDraft(facetDrafts)}>
+                <WizardStep4SectionTitle>
+                  {eventType
+                    ? `${EVENT_TYPES[eventType].label} 진영 · 맞춤 기록`
+                    : '진영 · 사건 맞춤 기록'}
+                </WizardStep4SectionTitle>
+                <WizardStep4OptionalPill $filled={Boolean(recordsSummaryLabel)}>
+                  {recordsSummaryLabel ?? '선택 사항'}
+                </WizardStep4OptionalPill>
+              </WizardStep4SectionHeader>
+
+              {!eventType && (
+                <WizardStep4SubtypeBox role="group" aria-label="세부 성격 바로 선택">
+                  <WizardStep4SubtypeLabel>
+                    {isEventDomainKey(domainName)
+                      ? `‘${EVENT_DOMAINS[domainName].label}’ 세부 성격 선택`
+                      : '자주 쓰는 세부 성격 바로 열기'}
+                  </WizardStep4SubtypeLabel>
+                  <WizardStep4SubtypeChips>
+                    {(isEventDomainKey(domainName)
+                      ? subtypesForDomain(domainName).primary
+                      : (['BATTLE', 'WAR', 'UPRISING', 'TREATY', 'POWER_CHANGE', 'SUMMIT'] as const)
+                    ).map((subtypeKey) => (
+                      <WizardStep4SubtypeChip
+                        key={subtypeKey}
+                        type="button"
+                        onClick={() => {
+                          playClickSound()
+                          selectType(subtypeKey)
+                        }}
+                      >
+                        + {EVENT_TYPES[subtypeKey].label}
+                      </WizardStep4SubtypeChip>
+                    ))}
+                  </WizardStep4SubtypeChips>
+                </WizardStep4SubtypeBox>
+              )}
+
+              <WizardStep4Body>{coreRecordsGroupElement}</WizardStep4Body>
+            </WizardStep4RecordsSection>
+
+            <WizardStep4ContextPane>
+              {renderBasicInfoSection('step4-context')}
+            </WizardStep4ContextPane>
+          </WizardStep4Grid>
+        </WizardStep4Stage>
+      ) : (
+        <>
+          {isWizardMode && !hideInlineStepNav && (
+            <WizardStep3TopBar>
+              <WizardStepTitleRow>
+                <WizardStepNumBadge>STEP 3 / 4</WizardStepNumBadge>
+                <WizardStep3Title>
+                  사건의 기본 정보와 참여 국가를 선택해 주십시오
+                </WizardStep3Title>
+              </WizardStepTitleRow>
+              <WizardNextStepInlineBtn
+                type="button"
+                onClick={() => {
+                  playClickSound()
+                  handleGoToContentStep(4)
+                }}
+              >
+                <span>다음 단계: 진영·맥락·세부 기록 (STEP 4)</span>
+                <FiArrowRight size={15} aria-hidden="true" />
+              </WizardNextStepInlineBtn>
+            </WizardStep3TopBar>
+          )}
+          {renderBasicInfoSection(isWizardMode ? 'step3-core' : 'full')}
+        </>
       )}
 
       {/*
@@ -2657,59 +2940,66 @@ function parentCandidateDescription(
 
 export default EventBasicForm
 
-const DraftBanner = styled.div`
+const DraftBanner = styled.div<{ $stageIntro?: boolean }>`
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
-  margin: 0 0 18px;
-  border-radius: 10px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.1)'
-      : 'rgba(99, 102, 241, 0.05)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.18)'};
-  font-size: 13px;
-`
-
-const DraftBannerIcon = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.2)'
-      : 'rgba(99, 102, 241, 0.12)'};
-  color: ${({ theme }) => theme.colors.primary};
-  flex-shrink: 0;
-`
-
-const DraftBannerText = styled.span`
-  flex: 1;
-  min-width: 0;
-  display: inline-flex;
-  align-items: baseline;
   flex-wrap: wrap;
-  gap: 6px;
-  letter-spacing: -0.01em;
+  min-height: 46px;
+  padding: 8px 14px;
+  margin: ${({ $stageIntro }) => ($stageIntro ? '0 auto 12px' : '0 0 18px')};
+  width: 100%;
+  max-width: ${({ $stageIntro }) => ($stageIntro ? '910px' : 'none')};
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  box-shadow: none;
+  background: ${({ theme }) => theme.colors.background.secondary};
+`
 
-  > strong {
-    font-weight: 700;
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
+const DraftInlineLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 240px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 
-  > span {
-    color: ${({ theme }) => theme.colors.text.secondary};
-    font-size: 12.5px;
-    font-variant-numeric: tabular-nums;
+  > svg {
+    flex-shrink: 0;
   }
+`
+
+const DraftLabel = styled.span`
+  font-size: 12.5px;
+  font-weight: 650;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  flex-shrink: 0;
+
+  &::after {
+    content: '·';
+    margin-left: 8px;
+    color: ${({ theme }) => theme.colors.border.default};
+  }
+`
+
+const DraftHeadline = styled.span`
+  font-size: 13.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+`
+
+const DraftSavedTime = styled.span`
+  font-size: 12px;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
 `
 
 const DraftBannerActions = styled.div`
@@ -2717,44 +3007,395 @@ const DraftBannerActions = styled.div`
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  margin-left: auto;
 `
 
 const DraftDiscardBtn = styled.button`
-  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
   padding: 0 10px;
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => theme.colors.text.tertiary};
   background: transparent;
   border: none;
   border-radius: 7px;
+  outline: none;
+  box-shadow: none;
   cursor: pointer;
-  transition:
-    color 0.14s ease,
-    background-color 0.14s ease;
+  transition: color 0.14s ease, background-color 0.14s ease;
 
   &:hover {
     color: ${({ theme }) => theme.colors.error};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.12)' : '#fef2f2'};
+    background: rgba(239, 68, 68, 0.08);
   }
 `
 
 const DraftRestoreBtn = styled.button`
-  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
   padding: 0 12px;
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: #ffffff;
-  background: ${({ theme }) => theme.colors.primary};
-  border: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
+  background: ${({ theme }) => theme.colors.background.primary};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   border-radius: 7px;
+  outline: none;
+  box-shadow: none;
   cursor: pointer;
-  transition: opacity 0.14s ease;
+  transition: border-color 0.14s ease, color 0.14s ease;
 
   &:hover {
-    opacity: 0.92;
+    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.primary};
+  }
+`
+
+const WizardStep3TopBar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0 0 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+`
+
+const WizardStepTitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+`
+
+const WizardStepNumBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.22)'
+      : 'rgba(99, 102, 241, 0.1)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+`
+
+const WizardStep3Title = styled.h2`
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const WizardNextStepInlineBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(129, 140, 248, 0.4)'
+        : 'rgba(99, 102, 241, 0.32)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.16)'
+      : 'rgba(99, 102, 241, 0.07)'};
+  color: ${({ theme }) =>
+    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+  outline: none;
+  box-shadow: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.24)'
+        : 'rgba(99, 102, 241, 0.13)'};
+  }
+`
+
+const WizardStepBottomBar = styled.div<{ $split?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: ${({ $split }) => ($split ? 'space-between' : 'flex-start')};
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  width: 100%;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+`
+
+const WizardBottomNavBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  outline: none;
+  box-shadow: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.background.primary};
+  }
+`
+
+const WizardStep4Stage = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+`
+
+const WizardStep4Header = styled.header`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+`
+
+const WizardStep4BreadcrumbRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+`
+
+const WizardStepBackPill = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.primary};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  outline: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.primary};
+  }
+`
+
+const WizardContextChip = styled.span`
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const WizardStep4Heading = styled.h2`
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const WizardStepSubcopy = styled.p`
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const WizardStep4SubtypeBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
+`
+
+const WizardStep4SubtypeLabel = styled.span`
+  font-size: 12.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const WizardStep4SubtypeChips = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+`
+
+const WizardStep4SubtypeChip = styled.button`
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.primary};
+  }
+`
+
+const WizardStep4Grid = styled.div<{ $split?: boolean }>`
+  display: grid;
+  grid-template-columns: ${({ $split }) =>
+    $split ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)'};
+  column-gap: 52px;
+  row-gap: 28px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+
+  @media (max-width: 1179px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`
+
+const WizardStep4ContextPane = styled.div`
+  min-width: 0;
+  width: 100%;
+`
+
+const WizardStep4RecordsSection = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  width: 100%;
+  scroll-margin-top: 16px;
+`
+
+const WizardStep4SectionHeader = styled.div<{ $done?: boolean }>`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  margin: 0 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+
+  &::before {
+    content: '';
+    display: inline-flex;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: ${({ $done, theme }) =>
+      $done ? '#16a34a' : theme.colors.primary};
+  }
+`
+
+const WizardStep4SectionTitle = styled.h3`
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const WizardStep4OptionalPill = styled.span<{ $filled?: boolean }>`
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: ${({ $filled }) => ($filled ? 700 : 650)};
+  font-variant-numeric: tabular-nums;
+  background: ${({ $filled, theme }) =>
+    $filled
+      ? theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.18)'
+        : 'rgba(99, 102, 241, 0.1)'
+      : theme.colors.background.secondary};
+  border: 1px solid
+    ${({ $filled, theme }) =>
+      $filled ? 'transparent' : theme.colors.border.light};
+  color: ${({ $filled, theme }) =>
+    $filled ? theme.colors.primary : theme.colors.text.secondary};
+`
+
+const WizardStep4Body = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+
+  && ${SharedFormRow} {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  && ${SharedFormRow} > ${SharedFormLabel} {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 0;
+    font-size: 13px;
   }
 `

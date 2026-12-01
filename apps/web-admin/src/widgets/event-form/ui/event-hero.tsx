@@ -42,11 +42,10 @@ export function EventHero({
   onRemove,
   onImageError,
   toneRgb,
-  Icon,
   topLeft,
   footer,
   coverEnabled = true,
-  footerPlaceholder = '기간 · 위치 · 참여국을 채우면 여기에 요약 알약이 통통 붙어요',
+  footerPlaceholder = '',
   children,
 }: EventHeroProps) {
   const [dragOver, setDragOver] = useState(false)
@@ -83,12 +82,6 @@ export function EventHero({
         onFile(file)
       }}
     >
-      {!hasImage && Icon && (
-        <Glyph key={activeRgb} aria-hidden>
-          <Icon />
-        </Glyph>
-      )}
-
       {hasImage && (
         <CoverBanner>
           <img key={src} src={src} alt="" onError={onImageError} />
@@ -136,10 +129,10 @@ export function EventHero({
 
       <Body>{children}</Body>
 
-      <Footer>
+      <Footer $hasImage={hasImage} $hasPlaceholder={Boolean(footerPlaceholder)}>
         <FooterPillsSlot data-placeholder={footerPlaceholder}>{footer}</FooterPillsSlot>
         {coverEnabled ? (
-          <CoverHint id="event-cover-hint">
+          <CoverHint id="event-cover-hint" $srOnly={!hasImage}>
             {hasImage
               ? '대표 이미지 · 목록·상세 머리'
               : '표지: 끌어 놓기 · ⌘V · 10MB 이하'}
@@ -158,16 +151,6 @@ export function EventHero({
 }
 
 /* ───────────────────────── 움직임 ───────────────────────── */
-
-const glyphSpring = keyframes`
-  0% { opacity: 0; transform: rotate(-22deg) scale(0.72) translateY(8px); }
-  100% { opacity: 1; transform: rotate(-12deg) scale(1) translateY(0); }
-`
-
-const float = keyframes`
-  0%, 100% { transform: rotate(-12deg) translateY(0); }
-  50% { transform: rotate(-8deg) translateY(-6px); }
-`
 
 const pillPop = keyframes`
   from { opacity: 0; transform: translateY(5px) scale(0.9); }
@@ -263,29 +246,6 @@ const CoverBanner = styled.div`
   }
 `
 
-const Glyph = styled.span`
-  position: absolute;
-  right: 4px;
-  top: 10px;
-  pointer-events: none;
-  display: inline-flex;
-  color: ${({ theme }) =>
-    `rgba(var(--hero-rgb), ${theme.mode === 'dark' ? 0.18 : 0.12})`};
-  transform: rotate(-12deg);
-
-  svg {
-    width: 96px;
-    height: 96px;
-    stroke-width: 1.5;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    animation:
-      ${glyphSpring} 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) both,
-      ${float} 8s ease-in-out 0.44s infinite;
-  }
-`
-
 const TopBar = styled.div`
   display: flex;
   align-items: center;
@@ -313,42 +273,44 @@ const CoverActionBtn = styled.button<{ $danger?: boolean }>`
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: none;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid
+    ${({ $danger, theme }) =>
+      $danger
+        ? theme.mode === 'dark'
+          ? 'rgba(239, 68, 68, 0.35)'
+          : 'rgba(239, 68, 68, 0.28)'
+        : theme.colors.border.default};
   background: ${({ $danger, theme }) =>
     $danger
       ? theme.mode === 'dark'
-        ? 'rgba(239, 68, 68, 0.18)'
-        : 'rgba(239, 68, 68, 0.09)'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.05)'};
+        ? 'rgba(239, 68, 68, 0.14)'
+        : '#fef2f2'
+      : theme.colors.background.primary};
   color: ${({ $danger, theme }) =>
     $danger ? theme.colors.error : theme.colors.text.secondary};
+  box-shadow: none;
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    transform 0.12s ease;
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
 
   &:hover {
     color: ${({ $danger, theme }) =>
-      $danger ? theme.colors.error : theme.colors.text.primary};
+      $danger ? theme.colors.error : theme.colors.primary};
+    border-color: ${({ $danger, theme }) =>
+      $danger ? theme.colors.error : theme.colors.primary};
     background: ${({ $danger, theme }) =>
       $danger
         ? theme.mode === 'dark'
-          ? 'rgba(239, 68, 68, 0.28)'
-          : 'rgba(239, 68, 68, 0.15)'
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.12)'
-          : 'rgba(15, 23, 42, 0.09)'};
-  }
-  &:active {
-    transform: scale(0.95);
+          ? 'rgba(239, 68, 68, 0.22)'
+          : 'rgba(239, 68, 68, 0.12)'
+        : theme.colors.background.secondary};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};
@@ -364,12 +326,23 @@ const Body = styled.div`
   min-width: 0;
 `
 
-const Footer = styled.div`
+const Footer = styled.div<{ $hasImage?: boolean; $hasPlaceholder?: boolean }>`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-width: 0;
+
+  ${({ $hasImage, $hasPlaceholder }) =>
+    !$hasImage &&
+    !$hasPlaceholder &&
+    `
+      &:has(> div:empty) {
+        margin-top: -12px;
+        height: 0;
+        overflow: hidden;
+      }
+    `}
 `
 
 const FooterPillsSlot = styled.div`
@@ -379,7 +352,7 @@ const FooterPillsSlot = styled.div`
   gap: 6px;
   min-width: 0;
 
-  &:empty::before {
+  &:not([data-placeholder='']):empty::before {
     content: attr(data-placeholder);
     font-size: 12px;
     font-weight: 500;
@@ -387,11 +360,24 @@ const FooterPillsSlot = styled.div`
   }
 `
 
-const CoverHint = styled.span`
+const CoverHint = styled.span<{ $srOnly?: boolean }>`
   margin-left: auto;
   font-size: 11px;
   color: ${({ theme }) => theme.colors.text.tertiary};
   white-space: nowrap;
+
+  ${({ $srOnly }) =>
+    $srOnly &&
+    `
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    `}
 
   @media (max-width: 560px) {
     display: none;

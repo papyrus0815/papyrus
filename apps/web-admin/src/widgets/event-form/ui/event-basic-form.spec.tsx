@@ -257,8 +257,10 @@ jest.mock('@/widgets/event-form/ui/basic-info-section', () => ({
       onOpenPicker: () => void
     }
     onOpenDomainIntro?: () => void
+    wizardViewMode?: 'full' | 'step3-core' | 'step4-context'
   }) => (
     <div>
+      <output data-testid="wizardViewMode">{props.wizardViewMode ?? 'full'}</output>
       {props.onOpenDomainIntro && (
         <button type="button" onClick={props.onOpenDomainIntro}>
           _reopenDomainIntro
@@ -1361,7 +1363,7 @@ describe('EventBasicForm — 분야 · 세부 분야 상호작용', () => {
     // 1. 1차 화면: 분야 선택 헤딩과 9개 카드 노출, 본문 입력칸은 숨김
     expect(
       screen.getByRole('heading', {
-        name: '등록하려는 사건의 분야를 선택해 주십시오',
+        name: '분야 선택',
       }),
     ).toBeInTheDocument()
     expect(screen.queryByLabelText('사건명')).not.toBeInTheDocument()
@@ -1370,7 +1372,7 @@ describe('EventBasicForm — 분야 · 세부 분야 상호작용', () => {
     fireEvent.click(screen.getByTestId('domain-stage-card-MILITARY'))
     expect(
       await screen.findByRole('heading', {
-        name: '‘군사’의 세부 분야를 선택해 주십시오',
+        name: '군사 세부 분야 선택',
       }),
     ).toBeInTheDocument()
 
@@ -1389,21 +1391,21 @@ describe('EventBasicForm — 분야 · 세부 분야 상호작용', () => {
     fireEvent.click(screen.getByText('_reopenDomainIntro'))
     expect(
       await screen.findByRole('heading', {
-        name: '‘군사’의 세부 분야를 선택해 주십시오',
+        name: '군사 세부 분야 선택',
       }),
     ).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: '1차 분야 다시 선택' }))
     expect(
       await screen.findByRole('heading', {
-        name: '등록하려는 사건의 분야를 선택해 주십시오',
+        name: '분야 선택',
       }),
     ).toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('domain-stage-card-DIPLOMACY'))
     expect(
       await screen.findByRole('heading', {
-        name: '‘외교’의 세부 분야를 선택해 주십시오',
+        name: '외교 세부 분야 선택',
       }),
     ).toBeInTheDocument()
 
@@ -1422,9 +1424,89 @@ describe('EventBasicForm — 분야 · 세부 분야 상호작용', () => {
     })
     expect(
       screen.queryByRole('heading', {
-        name: '등록하려는 사건의 분야를 선택해 주십시오',
+        name: '분야 선택',
       }),
     ).not.toBeInTheDocument()
     expect(screen.getByTestId('category')).toHaveTextContent('SCIENCE')
+  })
+
+  it('분야 선택 모달 검색창에서 세부 성격을 바로 검색해 선택할 수 있고, 2단계 하단 이전 단계·바로 작성 버튼과 동기 모달 전환 콜백이 작동한다', async () => {
+    const client = makeClient()
+    const onDomainIntroChange = jest.fn()
+
+    render(
+      <EventBasicForm
+        enableDomainIntro
+        onDomainIntroChange={onDomainIntroChange}
+      />,
+      { wrapper: wrap(client) },
+    )
+
+    // 1. 1차 분야 선택 후 하단 좌우 네비게이션('이전 단계' / '세부 분야 지정 없이 ... 바로 작성') 확인
+    fireEvent.click(screen.getByTestId('domain-stage-card-POLITICS'))
+    expect(
+      screen.getByRole('button', { name: '이전 단계' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: '세부 분야 지정 없이 ‘정치’로 바로 작성',
+      }),
+    ).toBeInTheDocument()
+
+    // '이전 단계' 클릭 시 1차 분야 목록으로 복귀
+    fireEvent.click(screen.getByRole('button', { name: '이전 단계' }))
+    expect(
+      screen.getByRole('heading', {
+        name: '분야 선택',
+      }),
+    ).toBeInTheDocument()
+
+    // 2. 검색창에 '조약' 입력 → 외교 › 조약 세부 성격 카드가 즉시 노출되고 클릭 시 동기적으로 등록 화면 진입
+    const searchInput = screen.getByLabelText('분야 및 세부 분야 검색')
+    fireEvent.change(searchInput, { target: { value: '조약' } })
+    expect(
+      screen.getByRole('region', { name: '분야 검색 결과' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('search-stage-subtype-TREATY'))
+
+    expect(onDomainIntroChange).toHaveBeenCalledWith(
+      false,
+      'DIPLOMACY',
+      'TREATY',
+      3,
+    )
+    expect(screen.getByTestId('category')).toHaveTextContent('DIPLOMACY')
+    expect(screen.getByTestId('wizardViewMode')).toHaveTextContent('step3-core')
+    expect(screen.getByTestId('core-records-group')).toHaveTextContent(
+      'DIPLOMACY:TREATY',
+    )
+
+    // 3. STEP 3에서 '다음 단계: 진영·맥락·세부 기록 (STEP 4)' 클릭 → 전용 STEP 4 화면(진영 + 맥락·부가정보)으로 전환되고 다시 STEP 3로 복귀 가능
+    fireEvent.click(
+      screen.getAllByRole('button', {
+        name: /다음 단계: 진영·맥락·세부 기록 \(STEP 4\)/,
+      })[0],
+    )
+    expect(screen.getByTestId('event-wizard-step-4')).toBeInTheDocument()
+    expect(onDomainIntroChange).toHaveBeenLastCalledWith(
+      false,
+      'DIPLOMACY',
+      'TREATY',
+      4,
+    )
+    expect(screen.getByTestId('wizardViewMode')).toHaveTextContent(
+      'step4-context',
+    )
+    expect(screen.getByTestId('core-records-group')).toHaveTextContent(
+      'DIPLOMACY:TREATY',
+    )
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /STEP 3 기본·참여국으로 돌아가기/ }),
+    )
+    expect(screen.queryByTestId('event-wizard-step-4')).not.toBeInTheDocument()
+    expect(screen.getByTestId('wizardViewMode')).toHaveTextContent('step3-core')
+    expect(screen.getByTestId('category')).toHaveTextContent('DIPLOMACY')
   })
 })

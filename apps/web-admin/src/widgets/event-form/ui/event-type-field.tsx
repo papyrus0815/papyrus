@@ -729,7 +729,7 @@ const QuickSearchInput = styled.input`
   font: inherit;
   font-size: 13.5px;
   letter-spacing: -0.01em;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease;
 
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
@@ -742,7 +742,7 @@ const QuickSearchInput = styled.input`
   &:focus {
     outline: none;
     border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
+    box-shadow: none;
   }
 `
 
@@ -778,7 +778,7 @@ const SearchResultBox = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   border-radius: 10px;
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1e1e24' : '#ffffff')};
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  box-shadow: none;
 `
 
 const SearchResultButton = styled.button<{ $active?: boolean }>`

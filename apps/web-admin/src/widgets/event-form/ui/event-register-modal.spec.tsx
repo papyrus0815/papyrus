@@ -179,6 +179,38 @@ jest.mock('./event-basic-form', () => ({
         >
           _domainPickedMilitary
         </button>
+        <button
+          type="button"
+          onClick={() =>
+            onStateChange?.({
+              isEditMode: false,
+              isLoading: false,
+              isSubmitting: false,
+              isValid: true,
+              isDomainIntroActive: false,
+              activeContentStep: 3,
+              selectedDomain: 'MILITARY',
+            })
+          }
+        >
+          _wizardStep3
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onStateChange?.({
+              isEditMode: false,
+              isLoading: false,
+              isSubmitting: false,
+              isValid: true,
+              isDomainIntroActive: false,
+              activeContentStep: 4,
+              selectedDomain: 'MILITARY',
+            })
+          }
+        >
+          _wizardStep4
+        </button>
       </div>
     )
   },
@@ -545,10 +577,8 @@ it('분야 카드 선택 첫 단계(isDomainIntroActive)에서는 섹션 탭과 
     screen.queryByRole('button', { name: '사건 등록' }),
   ).not.toBeInTheDocument()
   expect(
-    screen.getByText(
-      '원하는 분야 카드를 클릭하면 성격에 맞춘 사건 작성 화면이 바로 열립니다',
-    ),
-  ).toBeInTheDocument()
+    screen.queryByRole('button', { name: '취소' }),
+  ).not.toBeInTheDocument()
 
   fireEvent.click(screen.getByText('_domainPickedMilitary'))
   expect(
@@ -578,10 +608,8 @@ it('모달이 처음 열릴 때(폼 본체 상태 통지 전)와 닫았다가 �
     screen.queryByRole('button', { name: '사건 등록' }),
   ).not.toBeInTheDocument()
   expect(
-    screen.getByText(
-      '원하는 분야 카드를 클릭하면 성격에 맞춘 사건 작성 화면이 바로 열립니다',
-    ),
-  ).toBeInTheDocument()
+    screen.queryByRole('button', { name: '취소' }),
+  ).not.toBeInTheDocument()
 
   await waitForBody()
   fireEvent.click(screen.getByText('_domainPickedMilitary'))
@@ -599,4 +627,34 @@ it('모달이 처음 열릴 때(폼 본체 상태 통지 전)와 닫았다가 �
   expect(
     screen.queryByRole('button', { name: '사건 등록' }),
   ).not.toBeInTheDocument()
+})
+
+it('STEP 3에서는 푸터에 "사건 등록" 대신 "다음 단계" 버튼만 표시하고, STEP 4에서 최종 "사건 등록" 버튼을 표시한다', async () => {
+  setup()
+  await waitForBody()
+
+  fireEvent.click(screen.getByText('_wizardStep3'))
+  expect(
+    screen.queryByRole('button', { name: '사건 등록' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: '등록 후 계속' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: '다음 단계' }),
+  ).toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: '이전 단계' }),
+  ).toBeInTheDocument()
+
+  fireEvent.click(screen.getByText('_wizardStep4'))
+  expect(
+    screen.queryByRole('button', { name: '다음 단계' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: '사건 등록' }),
+  ).toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: '등록 후 계속' }),
+  ).toBeInTheDocument()
 })

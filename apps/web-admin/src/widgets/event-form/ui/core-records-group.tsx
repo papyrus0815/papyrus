@@ -11,16 +11,23 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { FiPlus, FiUser, FiUserPlus, FiX } from 'react-icons/fi'
+import {
+  FiBriefcase,
+  FiDownload,
+  FiFlag,
+  FiPlus,
+  FiUser,
+  FiUserPlus,
+  FiUsers,
+  FiX,
+} from 'react-icons/fi'
 import styled, { keyframes } from 'styled-components'
 
 import {
   type EventFacetKey,
   type EventTypeKey,
-  metricsFor,
   typeFacets,
 } from '@/entities/event/model/event-type-registry'
-import { parseQuickObservationInput } from '@/entities/evidence/lib/parse-quick-observation'
 import {
   type EventCountryParticipant,
   type EventCountryRole,
@@ -115,38 +122,8 @@ const LazyPartyRegisterModal = lazy(() =>
   })),
 )
 
-/** 등록 뒤 상세에서 정밀하게 적는 기록 — 수치는 필요 시 아래 '추가 기록'에서 사망·부상 등 핵심 숫자만 먼저 초안으로 적을 수 있다 */
+/** 등록 뒤 상세에서 정밀하게 적는 기록 */
 const DETAIL_ONLY: EventFacetKey[] = ['metrics', 'military', 'cabinets']
-
-const QUICK_METRIC_META: Record<string, { label: string; unit: string }> = {
-  'human.deaths': { label: '사망자', unit: '명' },
-  'human.wounded': { label: '부상자', unit: '명' },
-  'human.missing': { label: '실종자', unit: '명' },
-  'human.casualties': { label: '사상자 합계', unit: '명' },
-  'human.executed': { label: '처형·학살 사망', unit: '명' },
-  'human.deaths_total': { label: '총사망(군+민)', unit: '명' },
-  'society.participants': { label: '참여 인원', unit: '명' },
-  'society.arrested': { label: '체포·구금 인원', unit: '명' },
-  'security.personnel': { label: '경찰·치안 병력', unit: '명' },
-  'military.personnel': { label: '동원 병력', unit: '명' },
-  'military.killed_in_action': { label: '군 전사자', unit: '명' },
-  'military.wounded': { label: '군 부상자', unit: '명' },
-  'military.casualties_total': { label: '군 손실 합계', unit: '명' },
-  'civilian.killed': { label: '민간인 사망', unit: '명' },
-  'civilian.wounded': { label: '민간인 부상', unit: '명' },
-  'civilian.displaced': { label: '피난·이재민', unit: '명' },
-  'disaster.magnitude': { label: '지진 규모', unit: 'M' },
-  'disaster.buildings_destroyed': { label: '파괴된 건물', unit: '채' },
-  'demography.population': { label: '인구', unit: '명' },
-  'territory.area_ceded': { label: '할양 면적', unit: 'km²' },
-}
-
-const DEFAULT_QUICK_METRIC_KEYS = [
-  'human.deaths',
-  'human.wounded',
-  'society.participants',
-  'society.arrested',
-] as const
 
 type PickerKind = 'persons' | 'power' | 'organizations' | 'treaty' | 'election'
 
@@ -290,25 +267,9 @@ export function CoreRecordsGroup({
     facets.optional.includes('persons') ||
     expandedOptional.includes('persons') ||
     drafts.persons.length > 0
-  const quickMetricKeys = useMemo(() => {
-    const presetKeys = metricsFor(type, domain).presets.filter(
-      (key) => key in QUICK_METRIC_META,
-    )
-    const keys =
-      presetKeys.length > 0 ? presetKeys.slice(0, 5) : [...DEFAULT_QUICK_METRIC_KEYS]
-    const existingKeys = (drafts.metrics ?? []).map((item) => item.metricKey)
-    return [...new Set([...keys, ...existingKeys])].filter(
-      (key) => key in QUICK_METRIC_META,
-    )
-  }, [type, domain, drafts.metrics])
-  const hasFilledMetrics = (drafts.metrics ?? []).some(
-    (item) => item.raw.trim().length > 0,
-  )
-  const showMetrics = expandedOptional.includes('metrics') || hasFilledMetrics
   const canExpandOrganizations = !showOrganizations
   const canExpandPersons =
     facets.optional.includes('persons') && !showPersons
-  const canExpandMetrics = !showMetrics
 
   useEffect(() => {
     const handleExpandForJump = (jumpEvent: Event) => {
@@ -841,7 +802,8 @@ export function CoreRecordsGroup({
               parentRecordsSlot.onImport()
             }}
           >
-            📥 상위 사건 기록 불러오기 ({parentRecordsSlot.summaryLabel})
+            <FiDownload size={13} aria-hidden />
+            상위 사건 기록 불러오기 ({parentRecordsSlot.summaryLabel})
           </ParentImportButton>
         </ParentImportBanner>
       )}
@@ -1133,7 +1095,14 @@ export function CoreRecordsGroup({
                 {(drafts.politicalParties ?? []).map((party) => (
                   <OrgRow key={`party-${party.id}`} $role={party.role}>
                     <PersonRowHeader>
-                      <RowName>🚩 {party.name}</RowName>
+                      <RowName>
+                        <FiFlag
+                          size={13}
+                          aria-hidden
+                          style={{ marginRight: 5, verticalAlign: -1 }}
+                        />
+                        {party.name}
+                      </RowName>
                       <PersonRowActions>
                         {hasSides && (
                           <InlineSideGroup
@@ -1758,92 +1727,13 @@ export function CoreRecordsGroup({
         />
       )}
 
-      {showMetrics && (
-        <S.FormRow data-core-record="metrics">
-          <S.FormLabel as="span">
-            주요 수치<RecordOptionalTag>(선택)</RecordOptionalTag>
-          </S.FormLabel>
-          <S.FormField>
-            <S.Hint style={{ marginBottom: 6 }}>
-              사건 전체 기준 숫자를 바로 남깁니다(예: <strong>3~4</strong>, <strong>50여</strong>, <strong>1,000+</strong>). 출처 연결과 진영별 비교는 등록 후 상세 화면에서 이어집니다.
-            </S.Hint>
-            <QuickMetricsGrid>
-              {quickMetricKeys.map((metricKey) => {
-                const meta = QUICK_METRIC_META[metricKey]
-                const existing = (drafts.metrics ?? []).find(
-                  (item) => item.metricKey === metricKey,
-                )
-                const rawVal = existing?.raw ?? ''
-                const parsed = rawVal.trim()
-                  ? parseQuickObservationInput(rawVal, existing?.approx ?? true)
-                  : null
-                const invalid = Boolean(parsed && !parsed.ok)
-                return (
-                  <QuickMetricFieldWrap key={metricKey}>
-                    <QuickMetricFieldLabel htmlFor={`reg-metric-${metricKey}`}>
-                      <span>{meta?.label ?? metricKey}</span>
-                      {meta?.unit && <small>({meta.unit})</small>}
-                    </QuickMetricFieldLabel>
-                    <S.Input
-                      id={`reg-metric-${metricKey}`}
-                      aria-label={`${meta?.label ?? metricKey} 수치`}
-                      aria-invalid={invalid || undefined}
-                      value={rawVal}
-                      placeholder="예: 3~4 · 50"
-                      onChange={(changeEvent) => {
-                        const nextRaw = changeEvent.target.value
-                        const currentList = drafts.metrics ?? []
-                        const hasEntry = currentList.some(
-                          (item) => item.metricKey === metricKey,
-                        )
-                        const nextList = hasEntry
-                          ? currentList.map((item) =>
-                              item.metricKey === metricKey
-                                ? { ...item, raw: nextRaw, label: meta?.label }
-                                : item,
-                            )
-                          : [
-                              ...currentList,
-                              {
-                                metricKey,
-                                label: meta?.label,
-                                raw: nextRaw,
-                                approx: true,
-                              },
-                            ]
-                        update({ metrics: nextList })
-                      }}
-                    />
-                    {invalid && parsed && !parsed.ok && (
-                      <S.ErrorMessage role="alert">{parsed.error}</S.ErrorMessage>
-                    )}
-                  </QuickMetricFieldWrap>
-                )
-              })}
-            </QuickMetricsGrid>
-          </S.FormField>
-        </S.FormRow>
-      )}
-
-      {(canExpandOrganizations || canExpandPersons || canExpandMetrics) && (
+      {(canExpandOrganizations || canExpandPersons) && (
         <S.FormRow>
           <S.FormLabel as="span">
             추가 기록<RecordOptionalTag>(선택)</RecordOptionalTag>
           </S.FormLabel>
           <S.FormField>
             <OrgActionRow>
-              {canExpandMetrics && (
-                <KitAddButton
-                  type="button"
-                  onClick={() => {
-                    playClickSound()
-                    setExpandedOptional((prev) => [...prev, 'metrics'])
-                  }}
-                >
-                  <FiPlus size={15} />
-                  주요 수치 추가 <AddButtonExample>(사망·부상·참여 인원 등)</AddButtonExample>
-                </KitAddButton>
-              )}
               {canExpandOrganizations && (
                 <KitAddButton
                   type="button"
@@ -1877,7 +1767,7 @@ export function CoreRecordsGroup({
                         void importContemporaryLeaders()
                       }}
                     >
-                      👑{' '}
+                      <FiUsers size={14} aria-hidden />
                       {importingContemporaryLeaders
                         ? '정상·수반 불러오는 중…'
                         : '참여국 당시 정상·수반 불러오기'}
@@ -2972,7 +2862,12 @@ function SidesField({
                             }}
                           >
                             <SideMemberName>
-                              👤 {person.name}
+                              <FiUser
+                                size={12}
+                                aria-hidden
+                                style={{ marginRight: 4, verticalAlign: -1 }}
+                              />
+                              {person.name}
                               {person.role?.trim()
                                 ? ` · ${person.role.trim()}`
                                 : ''}
@@ -3024,7 +2919,14 @@ function SidesField({
                               setDragOverTarget(null)
                             }}
                           >
-                            <SideMemberName>🏢 {org.name}</SideMemberName>
+                            <SideMemberName>
+                              <FiBriefcase
+                                size={12}
+                                aria-hidden
+                                style={{ marginRight: 4, verticalAlign: -1 }}
+                              />
+                              {org.name}
+                            </SideMemberName>
                             <SideMemberSwitch
                               type="button"
                               title={`${org.name} 소속 인물(위원·역할)을 이 진영으로 불러오기`}
@@ -3034,7 +2936,7 @@ function SidesField({
                                 void onImportOrgMembers(org.id, org.name, slot)
                               }}
                             >
-                              👥인물
+                              +인물
                             </SideMemberSwitch>
                             <SideMemberSwitch
                               type="button"
@@ -3145,11 +3047,25 @@ function SidesField({
                                 }}
                               >
                                 <QuickResultName>
-                                  {candidate.kind === 'country'
-                                    ? '🏳️ '
-                                    : candidate.kind === 'person'
-                                      ? '👤 '
-                                      : '🏢 '}
+                                  {candidate.kind === 'country' ? (
+                                    <FiFlag
+                                      size={12}
+                                      aria-hidden
+                                      style={{ marginRight: 5, verticalAlign: -1 }}
+                                    />
+                                  ) : candidate.kind === 'person' ? (
+                                    <FiUser
+                                      size={12}
+                                      aria-hidden
+                                      style={{ marginRight: 5, verticalAlign: -1 }}
+                                    />
+                                  ) : (
+                                    <FiBriefcase
+                                      size={12}
+                                      aria-hidden
+                                      style={{ marginRight: 5, verticalAlign: -1 }}
+                                    />
+                                  )}
                                   {candidate.name}
                                 </QuickResultName>
                                 {candidate.subtitle && (
@@ -3268,7 +3184,14 @@ function SidesField({
                         setDragOverTarget(null)
                       }}
                     >
-                      <UnassignedName>👤 {person.name}</UnassignedName>
+                      <UnassignedName>
+                        <FiUser
+                          size={12}
+                          aria-hidden
+                          style={{ marginRight: 4, verticalAlign: -1 }}
+                        />
+                        {person.name}
+                      </UnassignedName>
                       {activeSlots.map((slot, slotIdx) => (
                         <UnassignedAssignButton
                           key={slot}
@@ -3315,7 +3238,14 @@ function SidesField({
                         setDragOverTarget(null)
                       }}
                     >
-                      <UnassignedName>🏢 {org.name}</UnassignedName>
+                      <UnassignedName>
+                        <FiBriefcase
+                          size={12}
+                          aria-hidden
+                          style={{ marginRight: 4, verticalAlign: -1 }}
+                        />
+                        {org.name}
+                      </UnassignedName>
                       {activeSlots.map((slot, slotIdx) => (
                         <UnassignedAssignButton
                           key={slot}
@@ -4548,7 +4478,7 @@ function PersonListField({
               title="참여국들의 시작일 당시 재임·재위 중인 국가원수·정부수반·군주를 한 번에 불러옵니다"
               onClick={onImportContemporaryLeaders}
             >
-              👑{' '}
+              <FiUsers size={14} aria-hidden />
               {importingContemporaryLeaders
                 ? '정상·수반 불러오는 중…'
                 : '참여국 당시 정상·수반 불러오기'}
@@ -4867,11 +4797,10 @@ const OrgRow = styled.div<{ $role?: EventOrganizationRole }>`
   min-width: 0;
   padding: 11px 13px;
   border-radius: 11px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#ffffff'};
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.03)'};
+  box-shadow: none;
 `
 
 const OrgRoleBar = styled.div`
@@ -4917,10 +4846,7 @@ const OrgRoleChipBtn = styled.button<{ $active: boolean }>`
         ? theme.colors.activeLight
         : '#ffffff'
       : 'transparent'};
-  box-shadow: ${({ $active, theme }) =>
-    $active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
-      : 'none'};
+  box-shadow: none;
   color: ${({ $active, theme }) =>
     $active
       ? `var(--active-domain-text, ${theme.colors.primary})`
@@ -4930,7 +4856,7 @@ const OrgRoleChipBtn = styled.button<{ $active: boolean }>`
   font-weight: ${({ $active }) => ($active ? 700 : 600)};
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  transition: background 0.14s ease, color 0.14s ease;
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
@@ -4949,15 +4875,14 @@ const Row = styled.div<{ $role?: string; $dragOver?: boolean }>`
   border-radius: 11px;
   border: 1px solid
     ${({ $dragOver, theme }) =>
-      $dragOver ? theme.colors.primary : S.getC(theme).border.light};
+      $dragOver ? theme.colors.primary : S.getC(theme).border.default};
   background: ${({ $dragOver, theme }) =>
     $dragOver
       ? `${theme.colors.primary}10`
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.025)'
         : '#ffffff'};
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.03)'};
+  box-shadow: none;
   transition: border-color 0.14s ease, background 0.14s ease;
 `
 
@@ -5092,8 +5017,8 @@ const RowRoleTextarea = styled.textarea`
   &:focus-visible {
     outline: none;
     background: ${({ theme }) => S.getC(theme).background.content};
-    border-color: ${({ theme }) => S.getC(theme).border.focus};
-    box-shadow: 0 0 0 3px ${({ theme }) => S.getC(theme).border.focusHalo};
+    border-color: ${({ theme }) => theme.colors.primary};
+    box-shadow: none;
   }
 `
 
@@ -5134,8 +5059,7 @@ const TreatyCard = styled.div`
   border: 1px solid ${({ theme }) => S.getC(theme).border.light};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#ffffff'};
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.03)'};
+  box-shadow: none;
 `
 
 const TreatyCreateHeader = styled.div`
@@ -5200,10 +5124,7 @@ const InlineSideBtn = styled.button<{ $active: boolean }>`
         ? theme.colors.activeLight
         : '#ffffff'
       : 'transparent'};
-  box-shadow: ${({ $active, theme }) =>
-    $active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
-      : 'none'};
+  box-shadow: none;
   color: ${({ $active, theme }) =>
     $active
       ? `var(--active-domain-text, ${theme.colors.primary})`
@@ -5236,36 +5157,29 @@ const QuickSearchInput = styled.input`
   min-width: 0;
   height: 40px;
   padding: 0 13px;
-  border-radius: 12px;
-  border: none;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.05)'
-      : 'rgba(15, 23, 42, 0.038)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.045)' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 13.5px;
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &::placeholder {
     color: ${({ theme }) => S.getC(theme).text.muted};
   }
 
   &:hover:not(:focus) {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.075)'
-        : 'rgba(15, 23, 42, 0.055)'};
+    border-color: ${({ theme }) => theme.colors.border.default};
   }
 
   &:focus,
   &:focus-visible {
     outline: none;
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.09)'
-        : '#ffffff'};
-    box-shadow: 0 0 0 2px ${({ theme }) => S.getC(theme).border.focusHalo};
+    border-color: ${({ theme }) => theme.colors.primary};
+    box-shadow: none;
   }
 `
 
@@ -5280,10 +5194,10 @@ const QuickResultBox = styled.div`
   max-height: 260px;
   overflow-y: auto;
   padding: 6px;
-  border-radius: 14px;
-  border: none;
+  border-radius: 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1e1e26' : '#ffffff')};
-  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+  box-shadow: none;
 `
 
 const QuickResultButton = styled.button<{ $active: boolean }>`
@@ -5399,8 +5313,8 @@ const RowInput = styled.input`
   &:focus,
   &:focus-visible {
     outline: none;
-    border-color: ${({ theme }) => S.getC(theme).border.focus};
-    box-shadow: 0 0 0 3px ${({ theme }) => S.getC(theme).border.focusHalo};
+    border-color: ${({ theme }) => theme.colors.primary};
+    box-shadow: none;
   }
 `
 
@@ -5434,8 +5348,8 @@ const RowSelect = styled.select<{ $highlighted?: boolean }>`
   &:focus,
   &:focus-visible {
     outline: none;
-    border-color: ${({ theme }) => S.getC(theme).border.focus};
-    box-shadow: 0 0 0 3px ${({ theme }) => S.getC(theme).border.focusHalo};
+    border-color: ${({ theme }) => theme.colors.primary};
+    box-shadow: none;
   }
 `
 
@@ -5446,7 +5360,7 @@ const SidesVsBanner = styled.div`
   margin-bottom: 10px;
   padding: 9px 12px;
   border-radius: 10px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.03)'
@@ -5547,39 +5461,9 @@ const SidesVsGaugeSegment = styled.div<{ $slot?: SideSlot; $empty?: boolean }>`
 const SideBoardGrid = styled.div`
   container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 22px 22px;
+  grid-template-columns: repeat(auto-fit, minmax(min(276px, 100%), 1fr));
+  gap: 14px;
   min-width: 0;
-
-  /* VS 패 — 카드마다 $slot이 달라 클래스가 갈리므로 '& + &'가 아니라 부모에서 형제를 잡는다 */
-  > * + *::before {
-    content: 'VS';
-    position: absolute;
-    left: 50%;
-    top: -11px;
-    transform: translate(-50%, -50%);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    border: 3px solid ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#ffffff')};
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#1e293b')};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#ffffff')};
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: 0.02em;
-    z-index: 1;
-  }
-
-  /* 두 장이 나란할 때(판 ≥ 582px) — 짝수 카드는 왼쪽 사이에, 다음 줄 첫 카드는 위 사이에 */
-  @container (min-width: 582px) {
-    > :nth-child(even)::before {
-      left: -11px;
-      top: 50%;
-    }
-  }
 `
 
 const sideSlotAccentColor = (slot: SideSlot | undefined): string => {
@@ -5622,9 +5506,8 @@ const SideCard = styled.div<{ $slot?: SideSlot; $dragOver?: boolean }>`
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.02)'
           : '#ffffff'};
-  box-shadow: ${({ $dragOver, $slot }) =>
-    $dragOver ? `0 0 0 3px ${sideSlotAccentColor($slot)}33` : 'none'};
-  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+  box-shadow: none;
+  transition: border-color 0.14s ease, background 0.14s ease;
   min-width: 0;
 `
 
@@ -5646,7 +5529,7 @@ const SideSlotBadge = styled.span<{ $slot?: SideSlot }>`
   color: #ffffff;
   font-size: 11.5px;
   font-weight: 800;
-  box-shadow: 0 2px 6px ${({ $slot }) => `${sideSlotAccentColor($slot)}55`};
+  box-shadow: none;
   flex-shrink: 0;
 `
 
@@ -5938,8 +5821,8 @@ const SideQuickInput = styled.input`
   &:focus-visible {
     outline: none;
     border-style: solid;
-    border-color: ${({ theme }) => S.getC(theme).border.focus};
-    box-shadow: 0 0 0 2px ${({ theme }) => S.getC(theme).border.focusHalo};
+    border-color: ${({ theme }) => theme.colors.primary};
+    box-shadow: none;
   }
 `
 
@@ -6032,16 +5915,17 @@ const SidesFooterRow = styled.div`
 `
 
 const TextButton = styled.button`
-  height: 26px;
-  padding: 0 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  height: 27px;
+  padding: 0 11px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
   border-radius: 999px;
-  background: transparent;
+  background: ${({ theme }) => S.getC(theme).background.content};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
 
   &:hover {
     color: ${({ theme }) => theme.colors.primary};
@@ -6067,7 +5951,7 @@ const StatehoodCard = styled.div<{ $role?: CountryPairRole }>`
   gap: 8px;
   padding: 12px;
   border-radius: 12px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
   border-top: 3px solid
     ${({ $role }) =>
       $role === 'DISSOLVED' || $role === 'TARGET'
@@ -6092,34 +5976,6 @@ const RecordOptionalTag = styled.span`
   font-size: 11.5px;
   font-weight: 500;
   color: ${({ theme }) => S.getC(theme).text.muted};
-`
-
-const QuickMetricsGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 10px;
-`
-
-const QuickMetricFieldWrap = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-`
-
-const QuickMetricFieldLabel = styled.label`
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.secondary};
-
-  small {
-    font-size: 11px;
-    font-weight: 500;
-    color: ${({ theme }) => theme.colors.text.tertiary};
-  }
 `
 
 /* 버튼 안 괄호 예시 — 문구는 그대로, 굵기·색만 한 단계 내려 동작 이름(앞부분)이 먼저 읽히게 */
@@ -6148,28 +6004,28 @@ const IconQuickSearchInput = styled(QuickSearchInput)`
 const GhostAddButton = styled(KitAddButton)`
   && {
     height: 40px;
-    padding: 0 15px;
-    border-radius: 12px;
-    border: none;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid
+      ${({ theme }) =>
+        theme.mode === 'dark'
+          ? 'rgba(129, 140, 248, 0.35)'
+          : 'rgba(99, 102, 241, 0.24)'};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.1)'};
+        ? 'rgba(99, 102, 241, 0.16)'
+        : 'rgba(99, 102, 241, 0.07)'};
     box-shadow: none;
     color: ${({ theme }) => theme.colors.primary};
-    font-weight: 750;
+    font-weight: 700;
   }
   &&:hover:not(:disabled) {
-    transform: translate3d(0, -1px, 0);
-    border: none;
+    border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.28)'
-        : 'rgba(99, 102, 241, 0.16)'};
+        ? 'rgba(99, 102, 241, 0.24)'
+        : 'rgba(99, 102, 241, 0.13)'};
     color: ${({ theme }) => theme.colors.primary};
-  }
-  &&:active:not(:disabled) {
-    transform: scale(0.97);
   }
 `
 

@@ -1,13 +1,22 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 
-import { FiArrowLeft, FiArrowRight, FiCheck, FiChevronDown } from 'react-icons/fi'
+import {
+  FiArrowLeft,
+  FiArrowRight,
+  FiCheck,
+  FiChevronDown,
+  FiSearch,
+  FiX,
+} from 'react-icons/fi'
 import styled, { keyframes, useTheme } from 'styled-components'
 
 import {
   DOMAIN_SUBTYPES,
   EVENT_TYPES,
+  type EventFacetKey,
   FACET_LABEL,
   type EventTypeKey,
+  defaultDomainForType,
   subtypesForDomain,
 } from '@/entities/event/model/event-type-registry'
 import {
@@ -20,38 +29,53 @@ import {
 const DOMAIN_SHORT_DESC: Record<EventDomainKey, string> = {
   POLITICS: '정권 교체 · 법령 제정 · 선거 · 체제 개편',
   DIPLOMACY: '조약 체결 · 정상회담 · 동맹 · 외교 관계',
-  MILITARY: '전쟁 · 전투 · 군사 작전 · 교전 진영 기록',
-  ECONOMY: '금융 위기 · 통상 · 기업 · 산업과 시장 지표',
-  SOCIETY: '시민 운동 · 봉기 · 재해 · 인구와 사회 변화',
+  MILITARY: '전쟁 · 전투 · 군사 작전 · 교전 진영',
+  ECONOMY: '금융 위기 · 통상 · 기업 · 산업과 시장',
+  SOCIETY: '시민 운동 · 봉기 · 재해 · 사회 변화',
   CULTURE: '예술 사조 · 저작 출판 · 건축 · 문화유산',
   RELIGION: '공의회 · 종교개혁 · 교리 논쟁 · 포교',
   SCIENCE: '과학 발견 · 발명 · 우주 탐사 · 기술 혁신',
   OTHER: '분류 경계를 넘는 복합 사건 · 자유 기록',
 }
 
-/** 카드 안 예시 문구가 길어지지 않도록 앞 2개 예시만 깔끔하게 추린다 */
+const DEFERRED_STAGE_FACETS: ReadonlySet<EventFacetKey> = new Set([
+  'metrics',
+  'military',
+  'cabinets',
+  'participants',
+])
+
 function compactExamples(raw: string): string {
   const parts = raw
     .split('·')
     .map((item) => item.trim())
     .filter(Boolean)
-  return parts.slice(0, 2).join(' · ')
+  return parts.slice(0, 3).join(' · ')
 }
 
 export interface DomainEntryStageProps {
   selectedDomain: EventDomainKey | ''
   selectedType: EventTypeKey | null
-  /** 이미 제목이나 다른 필드를 입력 중이거나 분야를 고른 뒤 '분야 변경'으로 다시 연 경우 */
   hasExistingContent?: boolean
-  /** 분야만 확정하고 본문으로 진입 (세부 분야 미지정 또는 '기타') */
   onSelectDomain: (domain: EventDomainKey) => void
-  /** 1차 분야 + 2차 세부 분야를 확정하고 본문으로 진입 */
   onSelectSubtype: (domain: EventDomainKey, subtype: EventTypeKey) => void
-  /** 분야·세부 선택을 건너뛰거나 기존 작성 화면으로 복귀 */
   onSkipToForm: () => void
 }
 
 const INITIAL_VISIBLE_SUBTYPES = 9
+
+type StageSearchMatch =
+  | {
+      kind: 'subtype'
+      domainKey: EventDomainKey
+      subtypeKey: EventTypeKey
+      score: number
+    }
+  | {
+      kind: 'domain'
+      domainKey: EventDomainKey
+      score: number
+    }
 
 export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
   selectedDomain,
@@ -63,11 +87,8 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
 }) => {
   const theme = useTheme()
   const isDark = theme.mode === 'dark'
+  const searchInputRef = useRef<HTMLInputElement | null>(null)
 
-  /**
-   * 1차 분야가 이미 선택된 상태에서 '변경'으로 다시 열렸고 해당 분야에 2차 목록이 있으면
-   * 바로 그 분야의 2차 선택 화면부터 보여준다(상단 '1차 분야 다시 선택'으로 언제든 뒤로 이동 가능).
-   */
   const [activeDomainStep, setActiveDomainStep] = useState<EventDomainKey | null>(
     () =>
       isEventDomainKey(selectedDomain) && Boolean(DOMAIN_SUBTYPES[selectedDomain]?.length)
@@ -75,9 +96,14 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
         : null,
   )
   const [showAllSubtypes, setShowAllSubtypes] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const trimmedQuery = searchQuery.trim()
+  const normalizedQuery = trimmedQuery.toLowerCase()
 
   const handlePickFirstStepDomain = (domainKey: EventDomainKey) => {
     const hasDedicatedSubtypes = Boolean(DOMAIN_SUBTYPES[domainKey]?.length)
+    setSearchQuery('')
     if (!hasDedicatedSubtypes) {
       onSelectDomain(domainKey)
       return
@@ -86,7 +112,103 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
     setActiveDomainStep(domainKey)
   }
 
-  /** 키보드 지원: 1~9 빠른 선택 및 2차 단계에서 Backspace로 1차 복귀 */
+  const searchMatches = useMemo<StageSearchMatch[]>(() => {
+    if (!normalizedQuery) return []
+    const results: StageSearchMatch[] = []
+
+    const allSubtypeKeys = Object.keys(EVENT_TYPES) as EventTypeKey[]
+    for (const subtypeKey of allSubtypeKeys) {
+      const typeDef = EVENT_TYPES[subtypeKey]
+      const preferredDomain =
+        activeDomainStep &&
+        subtypesForDomain(activeDomainStep).primary.includes(subtypeKey)
+          ? activeDomainStep
+          : (defaultDomainForType(subtypeKey) ?? typeDef.defaultDomain)
+      const domainDef = EVENT_DOMAINS[preferredDomain]
+      const labelLower = typeDef.label.toLowerCase()
+      const shortLower = typeDef.short.toLowerCase()
+      const examplesLower = typeDef.examples.toLowerCase()
+      const domainLabelLower = domainDef.label.toLowerCase()
+      const keyLower = subtypeKey.toLowerCase()
+
+      let score = 0
+      if (labelLower === normalizedQuery || shortLower === normalizedQuery) {
+        score = 100
+      } else if (
+        labelLower.startsWith(normalizedQuery) ||
+        shortLower.startsWith(normalizedQuery)
+      ) {
+        score = 88
+      } else if (
+        labelLower.includes(normalizedQuery) ||
+        shortLower.includes(normalizedQuery)
+      ) {
+        score = 76
+      } else if (examplesLower.includes(normalizedQuery)) {
+        score = 62
+      } else if (domainLabelLower.includes(normalizedQuery)) {
+        score = 44
+      } else if (keyLower.includes(normalizedQuery)) {
+        score = 36
+      }
+
+      if (score > 0) {
+        if (activeDomainStep && preferredDomain === activeDomainStep) {
+          score += 5
+        }
+        results.push({
+          kind: 'subtype',
+          domainKey: preferredDomain,
+          subtypeKey,
+          score,
+        })
+      }
+    }
+
+    for (const domainKey of EVENT_DOMAIN_ORDER) {
+      const def = EVENT_DOMAINS[domainKey]
+      const labelLower = def.label.toLowerCase()
+      const descLower = DOMAIN_SHORT_DESC[domainKey].toLowerCase()
+      const taglineLower = def.tagline.toLowerCase()
+      const keyLower = domainKey.toLowerCase()
+
+      let score = 0
+      if (labelLower === normalizedQuery) {
+        score = 94
+      } else if (labelLower.startsWith(normalizedQuery)) {
+        score = 82
+      } else if (labelLower.includes(normalizedQuery)) {
+        score = 70
+      } else if (
+        descLower.includes(normalizedQuery) ||
+        taglineLower.includes(normalizedQuery)
+      ) {
+        score = 54
+      } else if (keyLower.includes(normalizedQuery)) {
+        score = 32
+      }
+
+      if (score > 0) {
+        results.push({
+          kind: 'domain',
+          domainKey,
+          score,
+        })
+      }
+    }
+
+    return results.sort((a, b) => b.score - a.score).slice(0, 12)
+  }, [normalizedQuery, activeDomainStep])
+
+  const triggerSearchMatch = (match: StageSearchMatch) => {
+    if (match.kind === 'subtype') {
+      setSearchQuery('')
+      onSelectSubtype(match.domainKey, match.subtypeKey)
+    } else {
+      handlePickFirstStepDomain(match.domainKey)
+    }
+  }
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -141,6 +263,176 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
     primarySubtypes.length - visibleSubtypes.length,
   )
 
+  const renderSearchBar = () => (
+    <StageSearchBar>
+      <StageSearchIcon aria-hidden="true">
+        <FiSearch size={16} />
+      </StageSearchIcon>
+      <StageSearchInput
+        ref={searchInputRef}
+        type="search"
+        data-autofocus
+        aria-label="분야 및 세부 분야 검색"
+        placeholder="전투, 조약, 혁명, 선거 등 검색"
+        value={searchQuery}
+        onChange={(event) => setSearchQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && searchQuery) {
+            event.preventDefault()
+            event.stopPropagation()
+            setSearchQuery('')
+            return
+          }
+          if (event.key === 'Enter' && searchMatches.length > 0) {
+            event.preventDefault()
+            triggerSearchMatch(searchMatches[0])
+          }
+        }}
+      />
+      {searchQuery && (
+        <StageSearchClearBtn
+          type="button"
+          aria-label="검색어 지우기"
+          onClick={() => {
+            setSearchQuery('')
+            searchInputRef.current?.focus()
+          }}
+        >
+          <FiX size={14} aria-hidden="true" />
+        </StageSearchClearBtn>
+      )}
+    </StageSearchBar>
+  )
+
+  const renderSearchResults = () => (
+    <SearchResultsSection role="region" aria-label="분야 검색 결과">
+      <SearchResultsMetaRow>
+        <span>
+          ‘<strong>{trimmedQuery}</strong>’ 검색 결과 {searchMatches.length}건
+          {searchMatches.length > 0 ? ' · Enter 키로 첫 항목 바로 선택' : ''}
+        </span>
+        <SearchResetTextBtn
+          type="button"
+          onClick={() => {
+            setSearchQuery('')
+            searchInputRef.current?.focus()
+          }}
+        >
+          전체 카드 목록으로 돌아가기
+        </SearchResetTextBtn>
+      </SearchResultsMetaRow>
+
+      {searchMatches.length > 0 ? (
+        <CardsGrid role="group" aria-label="검색된 분야 및 세부 분야 목록">
+          {searchMatches.map((match) => {
+            if (match.kind === 'subtype') {
+              const typeDef = EVENT_TYPES[match.subtypeKey]
+              const parentDef = EVENT_DOMAINS[match.domainKey]
+              const ParentIcon = parentDef.Icon
+              const isSelected =
+                selectedDomain === match.domainKey &&
+                selectedType === match.subtypeKey
+              const facetSummary = [
+                ...(typeDef.usuallyCollection ? ['시대·묶음 사건'] : []),
+                ...typeDef.core
+                  .filter((facetKey) => !DEFERRED_STAGE_FACETS.has(facetKey))
+                  .slice(0, 2)
+                  .map((facetKey) => FACET_LABEL[facetKey]),
+              ].join(' · ')
+
+              return (
+                <ScenarioDomainCard
+                  key={`sub-${match.domainKey}-${match.subtypeKey}`}
+                  type="button"
+                  data-testid={`search-stage-subtype-${match.subtypeKey}`}
+                  aria-label={`${parentDef.label} ${typeDef.label} 선택`}
+                  aria-pressed={isSelected}
+                  $selected={isSelected}
+                  onClick={() => triggerSearchMatch(match)}
+                  style={{
+                    '--cat-rgb': parentDef.soft.rgb,
+                    '--cat-text': isDark
+                      ? parentDef.soft.textDark
+                      : parentDef.soft.text,
+                    '--cat-accent': isDark ? parentDef.dark : parentDef.badge,
+                  }}
+                >
+                  <div className="card-top">
+                    <span className="domain-tag">
+                      <ParentIcon size={12} aria-hidden="true" />
+                      {parentDef.label}
+                    </span>
+                    <strong>{typeDef.label}</strong>
+                    <span className="enter-arrow" aria-hidden="true">
+                      <FiArrowRight size={16} />
+                    </span>
+                  </div>
+                  <span className="card-sub">
+                    {compactExamples(typeDef.examples)}
+                  </span>
+                  {facetSummary && (
+                    <span className="card-example">{facetSummary}</span>
+                  )}
+                </ScenarioDomainCard>
+              )
+            }
+
+            const def = EVENT_DOMAINS[match.domainKey]
+            const Icon = def.Icon
+            const isSelected = selectedDomain === match.domainKey
+            return (
+              <ScenarioDomainCard
+                key={`dom-${match.domainKey}`}
+                type="button"
+                data-testid={`search-stage-domain-${match.domainKey}`}
+                aria-label={`${def.label} 1차 분야 선택`}
+                aria-pressed={isSelected}
+                $selected={isSelected}
+                onClick={() => triggerSearchMatch(match)}
+                style={{
+                  '--cat-rgb': def.soft.rgb,
+                  '--cat-text': isDark ? def.soft.textDark : def.soft.text,
+                  '--cat-accent': isDark ? def.dark : def.badge,
+                }}
+              >
+                <div className="card-top">
+                  <span className="icon-wrap" aria-hidden="true">
+                    <Icon size={18} />
+                  </span>
+                  <strong>{def.label}</strong>
+                  <span className="domain-kind-pill">1차 분야</span>
+                </div>
+                <span className="card-sub">
+                  {DOMAIN_SHORT_DESC[match.domainKey]}
+                </span>
+                <span className="card-example">{def.tagline}</span>
+              </ScenarioDomainCard>
+            )
+          })}
+        </CardsGrid>
+      ) : (
+        <SearchEmptyBox>
+          <p>‘{trimmedQuery}’에 해당하는 분야나 세부 성격을 찾지 못했어요.</p>
+          <SearchEmptyActions>
+            <StagePrevStepBtn
+              type="button"
+              onClick={() => {
+                setSearchQuery('')
+                searchInputRef.current?.focus()
+              }}
+            >
+              검색어 지우기
+            </StagePrevStepBtn>
+            <StageSkipButton type="button" onClick={onSkipToForm}>
+              <span>분야를 나중에 고르고 바로 작성하기</span>
+              <FiArrowRight size={15} aria-hidden="true" />
+            </StageSkipButton>
+          </SearchEmptyActions>
+        </SearchEmptyBox>
+      )}
+    </SearchResultsSection>
+  )
+
   return (
     <StageRoot data-testid="event-domain-entry-stage">
       {!activeDomainStep ? (
@@ -148,87 +440,86 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
           key="step-1-domain"
           aria-labelledby="event-domain-stage-heading"
         >
-          <StageHeader>
-            <StepIndicatorRow>
-              <StepBadge $active>1. 분야 선택</StepBadge>
-              <StepDivider aria-hidden="true">→</StepDivider>
-              <StepBadge>2. 세부 성격 선택</StepBadge>
-            </StepIndicatorRow>
-            <StageHeading id="event-domain-stage-heading">
-              등록하려는 사건의 분야를 선택해 주십시오
-            </StageHeading>
-            <StageSubcopy>
-              {hasExistingContent
-                ? '바꾸실 1차 분야를 고르면 이어서 세부 성격을 선택할 수 있습니다. 작성 중인 내용은 그대로 유지됩니다.'
-                : '1차 분야를 선택하면 해당 분야의 세부 성격을 고르는 다음 단계로 넘어갑니다.'}
-            </StageSubcopy>
-          </StageHeader>
+          <StageTopBar>
+            <StageTitleRow>
+              <StepCounterText>1 / 4</StepCounterText>
+              <StageHeading id="event-domain-stage-heading">
+                분야 선택
+              </StageHeading>
+            </StageTitleRow>
+            {renderSearchBar()}
+          </StageTopBar>
 
-          <CardsGrid role="group" aria-label="1차 사건 분야 카드 선택">
-            {EVENT_DOMAIN_ORDER.map((domainKey) => {
-              const def = EVENT_DOMAINS[domainKey]
-              const Icon = def.Icon
-              const isSelected = selectedDomain === domainKey
+          {normalizedQuery ? (
+            renderSearchResults()
+          ) : (
+            <>
+              <CardsGrid
+                $fill
+                role="group"
+                aria-label="1차 사건 분야 카드 선택"
+              >
+                {EVENT_DOMAIN_ORDER.map((domainKey) => {
+                  const def = EVENT_DOMAINS[domainKey]
+                  const Icon = def.Icon
+                  const isSelected = selectedDomain === domainKey
 
-              return (
-                <DomainStageCard
-                  key={domainKey}
-                  type="button"
-                  data-testid={`domain-stage-card-${domainKey}`}
-                  aria-label={`${def.label} 분야 선택`}
-                  aria-pressed={isSelected}
-                  $selected={isSelected}
-                  onClick={() => handlePickFirstStepDomain(domainKey)}
-                  style={{
-                    '--cat-rgb': def.soft.rgb,
-                    '--cat-text': isDark ? def.soft.textDark : def.soft.text,
-                    '--cat-accent': isDark ? def.dark : def.badge,
-                  }}
-                >
-                  <CardWatermark aria-hidden="true">
-                    <Icon />
-                  </CardWatermark>
+                  return (
+                    <ScenarioDomainCard
+                      key={domainKey}
+                      type="button"
+                      data-testid={`domain-stage-card-${domainKey}`}
+                      aria-label={`${def.label} 분야 선택`}
+                      aria-pressed={isSelected}
+                      $selected={isSelected}
+                      onClick={() => handlePickFirstStepDomain(domainKey)}
+                      style={{
+                        '--cat-rgb': def.soft.rgb,
+                        '--cat-text': isDark ? def.soft.textDark : def.soft.text,
+                        '--cat-accent': isDark ? def.dark : def.badge,
+                      }}
+                    >
+                      <div className="card-top">
+                        <span className="icon-wrap" aria-hidden="true">
+                          <Icon size={19} />
+                        </span>
+                        <strong>{def.label}</strong>
+                        {isSelected ? (
+                          <span className="selected-check" aria-hidden="true">
+                            <FiCheck size={12} />
+                          </span>
+                        ) : (
+                          <span className="enter-arrow" aria-hidden="true">
+                            <FiArrowRight size={16} />
+                          </span>
+                        )}
+                      </div>
+                      <span className="card-sub">
+                        {DOMAIN_SHORT_DESC[domainKey]}
+                      </span>
+                      <span className="card-example">{def.tagline}</span>
+                    </ScenarioDomainCard>
+                  )
+                })}
+              </CardsGrid>
 
-                  <CardTopRow>
-                    <CardIconBadge $selected={isSelected} aria-hidden="true">
-                      <Icon size={24} />
-                    </CardIconBadge>
-                    {isSelected ? (
-                      <CardActiveBadge aria-hidden="true">
-                        <FiCheck size={13} />
-                        선택됨
-                      </CardActiveBadge>
-                    ) : (
-                      <CardEnterArrow aria-hidden="true">
-                        <FiArrowRight size={19} />
-                      </CardEnterArrow>
-                    )}
-                  </CardTopRow>
-
-                  <CardTextGroup>
-                    <CardTitle>{def.label}</CardTitle>
-                    <CardSummary>{DOMAIN_SHORT_DESC[domainKey]}</CardSummary>
-                  </CardTextGroup>
-                </DomainStageCard>
-              )
-            })}
-          </CardsGrid>
-
-          <StageBottomBar>
-            <StageSkipButton type="button" onClick={onSkipToForm}>
-              {hasExistingContent ? (
-                <>
-                  <FiArrowLeft size={15} aria-hidden="true" />
-                  작성 화면으로 돌아가기
-                </>
-              ) : (
-                <>
-                  분야를 나중에 고르고 제목부터 쓰기
-                  <FiArrowRight size={15} aria-hidden="true" />
-                </>
-              )}
-            </StageSkipButton>
-          </StageBottomBar>
+              <StageBottomBar>
+                <StageSkipButton type="button" onClick={onSkipToForm}>
+                  {hasExistingContent ? (
+                    <>
+                      <FiArrowLeft size={15} aria-hidden="true" />
+                      <span>작성 화면으로 돌아가기</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>분야를 나중에 고르고 바로 작성하기</span>
+                      <FiArrowRight size={15} aria-hidden="true" />
+                    </>
+                  )}
+                </StageSkipButton>
+              </StageBottomBar>
+            </>
+          )}
         </StageStepPane>
       ) : (
         <StageStepPane
@@ -248,137 +539,157 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
               : undefined
           }
         >
-          <StageHeader>
-            <StepIndicatorRow>
-              <StepBackBtn
-                type="button"
-                onClick={() => {
-                  setActiveDomainStep(null)
-                  setShowAllSubtypes(false)
-                }}
-              >
-                <FiArrowLeft size={14} aria-hidden="true" />
-                1차 분야 다시 선택
-              </StepBackBtn>
+          <StageTopBar>
+            <StageTitleRow>
+              <StepCounterText>2 / 4</StepCounterText>
               {activeDomainDef && (
-                <SelectedDomainCrumb>
-                  {ActiveDomainIcon && (
-                    <ActiveDomainIcon size={13} aria-hidden="true" />
-                  )}
-                  {activeDomainDef.label}
-                </SelectedDomainCrumb>
-              )}
-              <StepDivider aria-hidden="true">›</StepDivider>
-              <StepBadge $active>2. 세부 성격 선택</StepBadge>
-            </StepIndicatorRow>
-
-            <StageHeading id="event-subtype-stage-heading">
-              ‘{activeDomainDef?.label}’의 세부 분야를 선택해 주십시오
-            </StageHeading>
-            <StageSubcopy>
-              가장 가까운 성격을 고르면 그에 맞는 전용 기록 보드와 입력 화면이 바로 열립니다.
-            </StageSubcopy>
-          </StageHeader>
-
-          <CardsGrid
-            role="group"
-            aria-label={`${activeDomainDef?.label ?? ''} 세부 분야 카드 선택`}
-          >
-            {visibleSubtypes.map((subtypeKey) => {
-              const typeDef = EVENT_TYPES[subtypeKey]
-              const isSelected =
-                selectedDomain === activeDomainStep &&
-                selectedType === subtypeKey
-              const coreBadges = typeDef.core
-                .slice(0, 3)
-                .map((facetKey) => FACET_LABEL[facetKey])
-
-              return (
-                <SubtypeStageCard
-                  key={subtypeKey}
-                  type="button"
-                  data-testid={`subtype-stage-card-${subtypeKey}`}
-                  aria-label={`${typeDef.label} 선택`}
-                  aria-pressed={isSelected}
-                  $selected={isSelected}
-                  onClick={() => onSelectSubtype(activeDomainStep, subtypeKey)}
-                >
-                  <SubtypeTopArea>
-                    <SubtypeTitleRow>
-                      <CardTitle>{typeDef.label}</CardTitle>
-                      {isSelected ? (
-                        <CardActiveBadge aria-hidden="true">
-                          <FiCheck size={13} />
-                          선택됨
-                        </CardActiveBadge>
-                      ) : (
-                        <CardEnterArrow aria-hidden="true">
-                          <FiArrowRight size={18} />
-                        </CardEnterArrow>
-                      )}
-                    </SubtypeTitleRow>
-                    <CardSummary>{compactExamples(typeDef.examples)}</CardSummary>
-                  </SubtypeTopArea>
-
-                  <SubtypeMetaRow>
-                    {typeDef.usuallyCollection && (
-                      <SubtypeUnitTag>묶음 사건</SubtypeUnitTag>
+                <>
+                  <ParentDomainCrumbBtn
+                    type="button"
+                    aria-label="1차 분야 다시 선택"
+                    title="클릭하여 1차 분야 다시 선택"
+                    onClick={() => {
+                      setSearchQuery('')
+                      setActiveDomainStep(null)
+                      setShowAllSubtypes(false)
+                    }}
+                  >
+                    {ActiveDomainIcon && (
+                      <ActiveDomainIcon size={14} aria-hidden="true" />
                     )}
-                    {coreBadges.map((badgeLabel) => (
-                      <SubtypeFacetTag key={badgeLabel}>
-                        {badgeLabel}
-                      </SubtypeFacetTag>
-                    ))}
-                  </SubtypeMetaRow>
-                </SubtypeStageCard>
-              )
-            })}
-          </CardsGrid>
-
-          {hiddenSubtypeCount > 0 && (
-            <MoreSubtypesRow>
-              <MoreSubtypesBtn
-                type="button"
-                onClick={() => setShowAllSubtypes(true)}
+                    <span>{activeDomainDef.label}</span>
+                  </ParentDomainCrumbBtn>
+                  <CrumbChevron aria-hidden="true">›</CrumbChevron>
+                </>
+              )}
+              <StageHeading
+                id="event-subtype-stage-heading"
+                aria-label={
+                  activeDomainDef
+                    ? `${activeDomainDef.label} 세부 분야 선택`
+                    : '세부 분야 선택'
+                }
               >
-                <FiChevronDown size={15} aria-hidden="true" />
-                다른 세부 분야 {hiddenSubtypeCount}개 더 보기
-              </MoreSubtypesBtn>
-            </MoreSubtypesRow>
+                세부 분야 선택
+              </StageHeading>
+            </StageTitleRow>
+            {renderSearchBar()}
+          </StageTopBar>
+
+          {normalizedQuery ? (
+            renderSearchResults()
+          ) : (
+            <>
+              <CardsGrid
+                $subtypeGrid
+                role="group"
+                aria-label={`${activeDomainDef?.label ?? ''} 세부 분야 카드 선택`}
+              >
+                {visibleSubtypes.map((subtypeKey) => {
+                  const typeDef = EVENT_TYPES[subtypeKey]
+                  const isSelected =
+                    selectedDomain === activeDomainStep &&
+                    selectedType === subtypeKey
+                  const facetSummary = [
+                    ...(typeDef.usuallyCollection ? ['시대·묶음 사건'] : []),
+                    ...typeDef.core
+                      .filter((facetKey) => !DEFERRED_STAGE_FACETS.has(facetKey))
+                      .slice(0, 2)
+                      .map((facetKey) => FACET_LABEL[facetKey]),
+                  ].join(' · ')
+
+                  return (
+                    <ScenarioDomainCard
+                      key={subtypeKey}
+                      type="button"
+                      data-testid={`subtype-stage-card-${subtypeKey}`}
+                      aria-label={`${typeDef.label} 선택`}
+                      aria-pressed={isSelected}
+                      $selected={isSelected}
+                      onClick={() =>
+                        onSelectSubtype(activeDomainStep, subtypeKey)
+                      }
+                    >
+                      <div className="card-top">
+                        <strong>{typeDef.label}</strong>
+                        {isSelected ? (
+                          <span className="selected-check" aria-hidden="true">
+                            <FiCheck size={12} />
+                          </span>
+                        ) : (
+                          <span className="enter-arrow" aria-hidden="true">
+                            <FiArrowRight size={16} />
+                          </span>
+                        )}
+                      </div>
+                      <span className="card-sub">
+                        {compactExamples(typeDef.examples)}
+                      </span>
+                      {facetSummary && (
+                        <span className="card-example">{facetSummary}</span>
+                      )}
+                    </ScenarioDomainCard>
+                  )
+                })}
+              </CardsGrid>
+
+              {hiddenSubtypeCount > 0 && (
+                <MoreSubtypesRow>
+                  <MoreSubtypesBtn
+                    type="button"
+                    onClick={() => setShowAllSubtypes(true)}
+                  >
+                    <FiChevronDown size={14} aria-hidden="true" />
+                    다른 세부 분야 {hiddenSubtypeCount}개 더 보기
+                  </MoreSubtypesBtn>
+                </MoreSubtypesRow>
+              )}
+
+              <StageBottomBar $split>
+                <StagePrevStepBtn
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('')
+                    setActiveDomainStep(null)
+                    setShowAllSubtypes(false)
+                  }}
+                >
+                  <FiArrowLeft
+                    size={15}
+                    aria-hidden="true"
+                    className="dir-arrow-left"
+                  />
+                  <span>이전 단계</span>
+                </StagePrevStepBtn>
+
+                <StageSkipButton
+                  type="button"
+                  onClick={() => onSelectDomain(activeDomainStep)}
+                >
+                  <span>
+                    세부 분야 지정 없이 ‘{activeDomainDef?.label}’로 바로 작성
+                  </span>
+                  <FiArrowRight
+                    size={15}
+                    aria-hidden="true"
+                    className="dir-arrow-right"
+                  />
+                </StageSkipButton>
+              </StageBottomBar>
+            </>
           )}
-
-          <StageBottomBar $split>
-            <StageBackGhostBtn
-              type="button"
-              onClick={() => {
-                setActiveDomainStep(null)
-                setShowAllSubtypes(false)
-              }}
-            >
-              <FiArrowLeft size={15} aria-hidden="true" />
-              이전 (1차 분야 선택)
-            </StageBackGhostBtn>
-
-            <StageSkipButton
-              type="button"
-              onClick={() => onSelectDomain(activeDomainStep)}
-            >
-              세부 분야 지정 없이 ‘{activeDomainDef?.label}’로 바로 작성
-              <FiArrowRight size={15} aria-hidden="true" />
-            </StageSkipButton>
-          </StageBottomBar>
         </StageStepPane>
       )}
     </StageRoot>
   )
 }
 
-/* ───────────────────────────── 스타일 (고정 외곽 + GPU 가속 무끊김 전환) ───────────────────────────── */
+/* ─────────────────── 선전포고 모달(ScenarioKindCard) 톤앤매너 계승 스타일 ─────────────────── */
 
-const paneSlideIn = keyframes`
+const paneFadeIn = keyframes`
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, 5px, 0);
   }
   to {
     opacity: 1;
@@ -387,459 +698,439 @@ const paneSlideIn = keyframes`
 `
 
 const StageRoot = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  max-width: 1280px;
+  max-width: 910px;
   margin: 0 auto;
   min-width: 0;
-  padding: 14px 8px 20px;
+  padding: 4px 0;
 `
 
 const StageStepPane = styled.section`
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 16px;
   min-width: 0;
-  will-change: transform, opacity;
 
   @media (prefers-reduced-motion: no-preference) {
-    animation: ${paneSlideIn} 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: ${paneFadeIn} 0.16s ease-out both;
   }
 `
 
-const StageHeader = styled.header`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-`
-
-const StepIndicatorRow = styled.div`
+const StageTopBar = styled.header`
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 14px;
   flex-wrap: wrap;
-  gap: 8px;
 `
 
-const StepBadge = styled.span<{ $active?: boolean }>`
-  display: inline-flex;
+const StageTitleRow = styled.div`
+  display: flex;
   align-items: center;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: ${({ $active }) => ($active ? 800 : 650)};
-  color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.tertiary};
-  background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.1)'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.05)'
-        : 'rgba(15, 23, 42, 0.04)'};
+  gap: 9px;
+  flex-wrap: wrap;
+  min-width: 0;
 `
 
-const StepDivider = styled.span`
-  font-size: 13px;
-  font-weight: 700;
+const StepCounterText = styled.span`
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
-const StepBackBtn = styled.button`
+const ParentDomainCrumbBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 28px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: none;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(15, 23, 42, 0.055)'};
-  color: ${({ theme }) => theme.colors.text.secondary};
+    `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.16 : 0.08})`};
+  color: var(--cat-text);
+  outline: none;
+  box-shadow: none;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease,
-    transform 0.16s ease;
+  transition: border-color 120ms ease, opacity 120ms ease;
 
   &:hover {
-    transform: translate3d(-2px, 0, 0);
-    color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.09)'};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
-    outline-offset: 2px;
+    border-color: rgba(var(--cat-rgb), 0.55);
   }
 `
 
-const SelectedDomainCrumb = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 800;
-  color: var(--cat-text);
-  background: ${({ theme }) =>
-    `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.12})`};
+const CrumbChevron = styled.span`
+  font-size: 15px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const StageHeading = styled.h2`
-  margin: 2px 0 0;
-  font-size: 30px;
-  font-weight: 850;
-  letter-spacing: -0.032em;
-  line-height: 1.25;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
   color: ${({ theme }) => theme.colors.text.primary};
 
   @media (max-width: 640px) {
-    font-size: 23px;
+    font-size: 17px;
   }
 `
 
-const StageSubcopy = styled.p`
-  margin: 0;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
+const StageSearchBar = styled.div`
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 280px;
+  max-width: 100%;
 
-const CardsGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-
-  @media (max-width: 980px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-
-  @media (max-width: 600px) {
-    grid-template-columns: minmax(0, 1fr);
+  @media (max-width: 680px) {
+    width: 100%;
   }
 `
 
-const CardWatermark = styled.span`
+const StageSearchIcon = styled.span`
   position: absolute;
-  right: 16px;
-  bottom: 12px;
-  pointer-events: none;
-  display: inline-flex;
-  color: ${({ theme }) =>
-    `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.09 : 0.06})`};
-  transform: rotate(-10deg) scale(1);
-  transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.2s ease;
-
-  svg {
-    width: 82px;
-    height: 82px;
-    stroke-width: 1.25;
-  }
-`
-
-const CardEnterArrow = styled.span`
-  flex: none;
+  left: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  color: var(--cat-accent);
-  opacity: 0;
-  transform: translate3d(-6px, 0, 0);
-  transition:
-    opacity 0.18s ease,
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  pointer-events: none;
 `
 
-const DomainStageCard = styled.button<{ $selected: boolean }>`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: stretch;
-  gap: 20px;
-  min-height: 162px;
-  padding: 26px 28px;
-  border-radius: 24px;
-  border: none;
-  overflow: hidden;
-  text-align: left;
+const StageSearchInput = styled.input`
+  width: 100%;
+  height: 38px;
+  padding: 0 34px 0 36px;
+  border-radius: 9px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.primary};
+  outline: none;
+  box-shadow: none;
   font: inherit;
-  cursor: pointer;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  background: ${({ $selected, theme }) =>
-    $selected
-      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.12})`
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.04)'
-        : 'rgba(15, 23, 42, 0.032)'};
-  box-shadow: ${({ $selected }) =>
-    $selected ? '0 14px 32px -14px rgba(var(--cat-rgb), 0.42)' : 'none'};
-  transition:
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.18s ease,
-    box-shadow 0.22s ease;
+  font-size: 13px;
+  font-weight: 500;
+  transition: border-color 140ms ease, background 140ms ease;
 
-  &:hover {
-    transform: translate3d(0, -4px, 0);
-    background: ${({ $selected, theme }) =>
-      $selected
-        ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.26 : 0.15})`
-        : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.15 : 0.085})`};
-    box-shadow: 0 18px 36px -16px rgba(var(--cat-rgb), 0.32);
-
-    ${CardWatermark} {
-      transform: rotate(-3deg) scale(1.08);
-      color: ${({ theme }) =>
-        `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.16 : 0.11})`};
-    }
-
-    ${CardEnterArrow} {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
+  &::placeholder {
+    color: ${({ theme }) => theme.colors.text.tertiary};
   }
 
-  &:active {
-    transform: scale(0.985);
+  &::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
   }
 
-  &:focus-visible {
-    outline: 2.5px solid var(--cat-accent);
-    outline-offset: -2px;
+  &:focus {
+    outline: none;
+    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.background.primary};
   }
 `
 
-const SubtypeStageCard = styled.button<{ $selected: boolean }>`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: stretch;
-  gap: 16px;
-  min-height: 146px;
-  padding: 22px 24px 20px;
-  border-radius: 22px;
-  border: none;
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  background: ${({ $selected, theme }) =>
-    $selected
-      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.12})`
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.04)'
-        : 'rgba(15, 23, 42, 0.032)'};
-  box-shadow: ${({ $selected }) =>
-    $selected ? '0 14px 30px -14px rgba(var(--cat-rgb), 0.4)' : 'none'};
-  transition:
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.18s ease,
-    box-shadow 0.22s ease;
-
-  &:hover {
-    transform: translate3d(0, -4px, 0);
-    background: ${({ $selected, theme }) =>
-      $selected
-        ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.26 : 0.15})`
-        : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.14 : 0.08})`};
-    box-shadow: 0 16px 34px -16px rgba(var(--cat-rgb), 0.3);
-
-    ${CardEnterArrow} {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
-  }
-
-  &:active {
-    transform: scale(0.985);
-  }
-
-  &:focus-visible {
-    outline: 2.5px solid var(--cat-accent);
-    outline-offset: -2px;
-  }
-`
-
-const CardTopRow = styled.div`
-  position: relative;
-  z-index: 2;
-  display: flex;
+const StageSearchClearBtn = styled.button`
+  position: absolute;
+  right: 10px;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.07)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  outline: none;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.16)'
+        : 'rgba(15, 23, 42, 0.12)'};
+  }
+`
+
+const SearchResultsSection = styled.div`
+  display: flex;
+  flex-direction: column;
   gap: 12px;
 `
 
-const CardIconBadge = styled.span<{ $selected: boolean }>`
-  flex: none;
-  width: 50px;
-  height: 50px;
-  border-radius: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: ${({ $selected, theme }) =>
-    $selected
-      ? 'var(--cat-accent)'
-      : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.12})`};
-  color: ${({ $selected }) => ($selected ? '#ffffff' : 'var(--cat-accent)')};
-  transition:
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.18s ease,
-    color 0.18s ease;
-
-  ${DomainStageCard}:hover & {
-    transform: scale(1.06) rotate(-4deg);
-    background: var(--cat-accent);
-    color: #ffffff;
-  }
-`
-
-const CardActiveBadge = styled.span`
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  color: #ffffff;
-  background: var(--cat-accent);
-`
-
-const CardTextGroup = styled.div`
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-`
-
-const CardTitle = styled.span`
-  font-size: 21px;
-  font-weight: 850;
-  letter-spacing: -0.025em;
-  line-height: 1.25;
-  color: ${({ theme }) => theme.colors.text.primary};
-`
-
-const CardSummary = styled.p`
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.45;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  word-break: keep-all;
-`
-
-const SubtypeTopArea = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-`
-
-const SubtypeTitleRow = styled.div`
+const SearchResultsMetaRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.secondary};
 
-  ${CardTitle} {
-    font-size: 19px;
+  strong {
+    color: ${({ theme }) => theme.colors.text.primary};
+    font-weight: 700;
   }
 `
 
-const SubtypeMetaRow = styled.div`
+const SearchResetTextBtn = styled.button`
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.primary};
+  outline: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`
+
+const SearchEmptyBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 36px 20px;
+  border-radius: 14px;
+  border: 1px dashed ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  text-align: center;
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: ${({ theme }) => theme.colors.text.secondary};
+  }
+`
+
+const SearchEmptyActions = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  justify-content: center;
+  gap: 10px;
 `
 
-const SubtypeUnitTag = styled.span`
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 750;
-  color: var(--cat-text);
-  background: ${({ theme }) =>
-    `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.12})`};
+const CardsGrid = styled.div<{ $fill?: boolean; $subtypeGrid?: boolean }>`
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  ${({ $fill, $subtypeGrid }) =>
+    $fill
+      ? `
+    flex: 1;
+    grid-auto-rows: minmax(140px, 1fr);
+    align-content: stretch;
+  `
+      : $subtypeGrid
+        ? `
+    grid-auto-rows: minmax(156px, auto);
+    align-content: start;
+  `
+        : ''}
+  gap: 14px;
+  width: 100%;
+
+  @media (max-width: 840px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
 `
 
-const SubtypeFacetTag = styled.span`
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 650;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(255, 255, 255, 0.85)'};
+const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 7px;
+  min-height: 128px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  border: 1.5px solid
+    ${({ theme, $selected }) =>
+      $selected ? 'rgba(var(--cat-rgb), 0.65)' : theme.colors.border.light};
+  background: ${({ theme, $selected }) =>
+    $selected
+      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.085})`
+      : theme.colors.background.secondary};
+  box-shadow: none;
+  outline: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+
+    strong {
+      flex: 1;
+      font-size: 16.5px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+      color: ${({ theme, $selected }) =>
+        $selected ? 'var(--cat-text)' : theme.colors.text.primary};
+    }
+  }
+
+  .icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    background: ${({ theme }) =>
+      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.24 : 0.13})`};
+    color: var(--cat-text);
+    transition: background 140ms ease, color 140ms ease;
+  }
+
+  .domain-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--cat-text);
+    background: ${({ theme }) =>
+      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.24 : 0.12})`};
+  }
+
+  .domain-kind-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(15, 23, 42, 0.06)'};
+  }
+
+  .selected-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--cat-accent);
+    color: #ffffff;
+  }
+
+  .enter-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cat-accent);
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 140ms ease, transform 140ms ease;
+  }
+
+  .card-sub {
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: ${({ theme }) => theme.colors.text.secondary};
+    word-break: keep-all;
+  }
+
+  .card-example {
+    font-size: 12px;
+    line-height: 1.4;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+    word-break: keep-all;
+  }
+
+  &:hover {
+    border-color: rgba(var(--cat-rgb), 0.55);
+    background: ${({ theme, $selected }) =>
+      $selected
+        ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.25 : 0.11})`
+        : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.12 : 0.05})`};
+
+    .enter-arrow {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--cat-accent);
+    background: ${({ theme }) =>
+      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.16 : 0.07})`};
+  }
 `
 
 const MoreSubtypesRow = styled.div`
   display: flex;
   justify-content: center;
-  margin-top: -6px;
 `
 
 const MoreSubtypesBtn = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: 36px;
-  padding: 0 16px;
+  padding: 0 15px;
   border-radius: 999px;
-  border: none;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.06)'
-      : 'rgba(15, 23, 42, 0.045)'};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
   color: ${({ theme }) => theme.colors.text.secondary};
+  outline: none;
   font: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition:
-    color 0.16s ease,
-    background-color 0.16s ease,
-    transform 0.16s ease;
+  transition: color 120ms ease, border-color 120ms ease;
 
   &:hover {
-    transform: translate3d(0, -1px, 0);
     color: var(--cat-text);
-    background: ${({ theme }) =>
-      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.18 : 0.1})`};
+    border-color: rgba(var(--cat-rgb), 0.55);
   }
 `
 
@@ -847,33 +1138,49 @@ const StageBottomBar = styled.div<{ $split?: boolean }>`
   display: flex;
   align-items: center;
   justify-content: ${({ $split }) => ($split ? 'space-between' : 'flex-end')};
+  width: 100%;
+  margin-top: auto;
+  padding-top: 8px;
   flex-wrap: wrap;
   gap: 10px 16px;
-  padding-top: 2px;
 `
 
-const StageBackGhostBtn = styled.button`
+const StagePrevStepBtn = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 16px;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
   border-radius: 999px;
-  border: none;
-  background: transparent;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
   color: ${({ theme }) => theme.colors.text.secondary};
+  outline: none;
+  box-shadow: none;
   font: inherit;
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 650;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+
+  .dir-arrow-left {
+    flex-shrink: 0;
+    transition: transform 140ms ease;
+  }
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.045)'};
+    border-color: ${({ theme }) => theme.colors.border.default};
+    background: ${({ theme }) => theme.colors.background.primary};
+
+    .dir-arrow-left {
+      transform: translateX(-2px);
+    }
+  }
+
+  &:focus-visible {
+    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -881,35 +1188,38 @@ const StageSkipButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 38px;
+  height: 40px;
   padding: 0 18px;
   border-radius: 999px;
-  border: none;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(15, 23, 42, 0.05)'};
-  color: ${({ theme }) => theme.colors.text.secondary};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.primary};
+  outline: none;
+  box-shadow: none;
   font: inherit;
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 650;
   cursor: pointer;
-  transition:
-    color 0.16s ease,
-    background-color 0.16s ease,
-    transform 0.18s ease;
+  transition: border-color 140ms ease, background 140ms ease;
+
+  .dir-arrow-right {
+    flex-shrink: 0;
+    transition: transform 140ms ease;
+  }
 
   &:hover {
-    transform: translate3d(0, -1px, 0);
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(99, 102, 241, 0.09)'};
+        ? 'rgba(99, 102, 241, 0.14)'
+        : 'rgba(99, 102, 241, 0.06)'};
+
+    .dir-arrow-right {
+      transform: translateX(2px);
+    }
   }
 
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
-    outline-offset: 2px;
+    border-color: ${({ theme }) => theme.colors.primary};
   }
 `
