@@ -4,16 +4,20 @@ import {
   FiArrowDown,
   FiArrowRight,
   FiArrowUp,
+  FiCamera,
   FiCheck,
   FiClock,
+  FiFileText,
   FiFlag,
   FiGlobe,
+  FiImage,
   FiLayers,
   FiLink2,
   FiMapPin,
   FiPlus,
   FiRepeat,
   FiSearch,
+  FiTrash2,
   FiX,
 } from 'react-icons/fi'
 import styled, { css, type DefaultTheme, keyframes, useTheme } from 'styled-components'
@@ -70,7 +74,6 @@ import {
 import { isoPeriodEnd } from '@/shared/lib/iso-date'
 import { formatSignedYear } from '@/shared/lib/lifespan-text'
 import { AlertBox } from '@/shared/ui/alert-box/alert-box'
-import { SegmentControl } from '@/shared/ui/segment-control/segment-control'
 import { type DatePickerPrecision } from '@/shared/ui/date-picker/date-picker-modal'
 import { TimeSegmentField } from '@/shared/ui/time-segment-field/time-segment-field'
 import { notify } from '@/shared/ui/toast'
@@ -78,7 +81,7 @@ import { notify } from '@/shared/ui/toast'
 import { shouldEndFollowStart } from '../lib/event-date-parts'
 
 import { EventHero, HeroPill } from './event-hero'
-import { CountryTile, IdentityMeta, IdentityText } from './participant-identity'
+import { CountryTile } from './participant-identity'
 import { EventDateField } from './event-date-field'
 import { PlaceMiniMap } from './place-mini-map'
 
@@ -658,6 +661,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   const theme = useTheme()
   const isDark = theme.mode === 'dark'
   const thumbnailInputRef = useRef<HTMLInputElement>(null)
+  const [isCoverDragOver, setIsCoverDragOver] = useState(false)
   const keywordInputRef = useRef<HTMLInputElement>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
   const subtitleInputRef = useRef<HTMLInputElement>(null)
@@ -1892,11 +1896,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   }, [activePlaybook.keywordSparks, keywords, suggestedKeywords])
   const effectiveSubtypeLabel = selectedTypeLabel || participantsCoreOf
   const heroTopLeft =
-    wizardViewMode === 'step3-core' ? (
-      <TitleEyebrow htmlFor="event-form-title">
-        사건명 <S.Required>*</S.Required>
-      </TitleEyebrow>
-    ) : (
+    wizardViewMode === 'step3-core' ? null : (
       <>
         {onOpenDomainIntro ? (
           <HeroPill
@@ -2000,48 +2000,148 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
         >
           기본 정보
         </FormGroupTitle>
-        {/*
-          머리 = 채워 가는 포스터. 표지 그림(없으면 분야 색 그라데이션) 위에 제목·부제를 바로 쓰고,
-          분야·필수 진행·기간·장소·참여국이 알약으로 실시간 붙는다.
-        */}
-        <EventHero
-          src={thumbnail ? getImageUrl(thumbnail) : ''}
-          uploading={thumbnail.startsWith('blob:')}
-          onPick={() => {
+
+        {/* 최상단 대표 이미지 스테이지 — 사건명 라벨과 완전히 분리된 전용 사건 커버 프레임 */}
+        <EventCoverStage
+          data-testid="event-cover-field"
+          $hasImage={Boolean(thumbnail)}
+          $dragOver={isCoverDragOver}
+          onClick={(clickEvent) => {
+            if (thumbnail) return
+            if ((clickEvent.target as HTMLElement).closest('button')) return
             playClickSound()
             thumbnailInputRef.current?.click()
           }}
-          onFile={(file) => {
+          onDragOver={(dragEvent) => {
+            if (
+              !Array.from(dragEvent.dataTransfer?.types ?? []).includes('Files')
+            ) {
+              return
+            }
+            dragEvent.preventDefault()
+            if (!isCoverDragOver) setIsCoverDragOver(true)
+          }}
+          onDragLeave={(dragEvent) => {
+            if (
+              !dragEvent.currentTarget.contains(
+                dragEvent.relatedTarget as Node | null,
+              )
+            ) {
+              setIsCoverDragOver(false)
+            }
+          }}
+          onDrop={(dropEvent) => {
+            const file = dropEvent.dataTransfer.files?.[0]
+            if (!file) return
+            dropEvent.preventDefault()
+            setIsCoverDragOver(false)
             playClickSound()
             void handleThumbnailUpload(file)
           }}
-          onRemove={() => {
-            playClickSound()
-            if (thumbnail.startsWith('blob:')) {
-              URL.revokeObjectURL(thumbnail)
-            }
-            setThumbnail('')
-            setThumbnailFile(null)
-            if (thumbnailInputRef.current) {
-              thumbnailInputRef.current.value = ''
-            }
-          }}
-          onImageError={() => {
-            if (thumbnail.startsWith('blob:')) {
-              URL.revokeObjectURL(thumbnail)
-            }
-          }}
+        >
+          {thumbnail ? (
+            <EventCoverFilledFrame>
+              <img
+                key={thumbnail}
+                src={getImageUrl(thumbnail)}
+                alt="사건 대표 이미지 미리보기"
+                onError={() => {
+                  if (thumbnail.startsWith('blob:')) {
+                    URL.revokeObjectURL(thumbnail)
+                  }
+                }}
+              />
+              <EventCoverScrim aria-hidden="true" />
+              <EventCoverOverlayBar>
+                <EventCoverBadge id="event-cover-hint">
+                  <FiImage size={12} aria-hidden="true" />
+                  <span>
+                    {thumbnail.startsWith('blob:')
+                      ? '대표 이미지 업로드 중…'
+                      : '사건 대표 이미지 · 목록 및 상세 상단 배너'}
+                  </span>
+                </EventCoverBadge>
+                <EventCoverOverlayActions>
+                  <EventCoverOverlayBtn
+                    type="button"
+                    aria-label="대표 이미지 바꾸기"
+                    aria-describedby="event-cover-hint"
+                    onClick={() => {
+                      playClickSound()
+                      thumbnailInputRef.current?.click()
+                    }}
+                  >
+                    <FiCamera size={13} aria-hidden="true" />
+                    사진 변경
+                  </EventCoverOverlayBtn>
+                  <EventCoverOverlayBtn
+                    type="button"
+                    $danger
+                    aria-label="썸네일 제거"
+                    onClick={() => {
+                      playClickSound()
+                      if (thumbnail.startsWith('blob:')) {
+                        URL.revokeObjectURL(thumbnail)
+                      }
+                      setThumbnail('')
+                      setThumbnailFile(null)
+                      if (thumbnailInputRef.current) {
+                        thumbnailInputRef.current.value = ''
+                      }
+                    }}
+                  >
+                    <FiTrash2 size={13} aria-hidden="true" />
+                    삭제
+                  </EventCoverOverlayBtn>
+                </EventCoverOverlayActions>
+              </EventCoverOverlayBar>
+            </EventCoverFilledFrame>
+          ) : (
+            <EventCoverEmptyFrame>
+              <EventCoverEmptyLeft>
+                <EventCoverIconFrame aria-hidden="true">
+                  <FiImage size={20} />
+                </EventCoverIconFrame>
+                <EventCoverCopyCol>
+                  <EventCoverEyebrow>대표 이미지 · 선택</EventCoverEyebrow>
+                  <strong>사건의 대표 장면 · 기록 사진 등록</strong>
+                  <span id="event-cover-hint">
+                    클릭하거나 사진을 끌어 놓으세요 · ⌘V 붙여넣기 지원 (10MB 이하)
+                  </span>
+                </EventCoverCopyCol>
+              </EventCoverEmptyLeft>
+              <CoverMediaBtn
+                type="button"
+                aria-label="대표 이미지 올리기"
+                aria-describedby="event-cover-hint"
+                onClick={() => {
+                  playClickSound()
+                  thumbnailInputRef.current?.click()
+                }}
+              >
+                <FiCamera size={13} aria-hidden="true" />
+                사진 선택
+              </CoverMediaBtn>
+            </EventCoverEmptyFrame>
+          )}
+        </EventCoverStage>
+
+        <EventHero
+          src=""
+          uploading={false}
+          onPick={() => undefined}
+          onFile={() => undefined}
+          onRemove={() => undefined}
+          coverEnabled={false}
           toneRgb={activeDomainTone?.soft.rgb ?? null}
           Icon={activeDomainTone?.Icon ?? null}
           topLeft={heroTopLeft}
           footer={heroPills}
         >
           <HeroTitleBlock $filled={Boolean(title.trim())}>
-            {wizardViewMode !== 'step3-core' && (
-              <TitleEyebrow htmlFor="event-form-title">
-                사건명 <S.Required>*</S.Required>
-              </TitleEyebrow>
-            )}
+            <TitleEyebrow htmlFor="event-form-title">
+              사건명 <S.Required>*</S.Required>
+            </TitleEyebrow>
             <TitleInputStage>
               <TitleInput
                 ref={titleInputRef}
@@ -2536,37 +2636,12 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           </S.FormField>
         </S.FormRow>
 
-        {/* 분야 — STEP 3 위저드에서는 상단 헤더에 이미 표시되므로 중복 행 대신 '사건 단위'만 한 줄로 간결히 노출 */}
-        {wizardViewMode === 'step3-core' &&
-        category &&
-        isClassificationCollapsed ? (
-          kindSlot ? (
-            <S.FormRow>
-              <S.FormLabel as="span">사건 단위</S.FormLabel>
-              <S.FormField>
-                <KindInlineRow style={{ paddingTop: 0 }}>
-                  <SegmentControl
-                    ariaLabel="사건 종류"
-                    value={kindSlot.value}
-                    onChange={(next) => {
-                      playClickSound()
-                      kindSlot.onChange(next)
-                    }}
-                    options={[
-                      { value: 'SINGLE', label: '단일 사건' },
-                      { value: 'COLLECTION', label: '묶음 · 시대 사건' },
-                    ]}
-                  />
-                  {kindSlot.value === 'COLLECTION' && (
-                    <CollectionKindBadge aria-hidden="true">
-                      하위 국면·전투를 품는 상위 사건
-                    </CollectionKindBadge>
-                  )}
-                </KindInlineRow>
-              </S.FormField>
-            </S.FormRow>
-          ) : null
-        ) : (
+        {/* 분야 — STEP 3 위저드에서는 상단 헤더에 이미 표시되므로 중복 노출하지 않는다 */}
+        {!(
+          wizardViewMode === 'step3-core' &&
+          category &&
+          isClassificationCollapsed
+        ) && (
           <S.FormRow>
             <S.FormLabel as="span" id="event-form-category-label">
               <div>
@@ -2682,37 +2757,13 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           </S.FormRow>
         )}
 
-        {/* 세부 분야 — 분야의 2단계(선택) + 사건 단위(단일/묶음) */}
-        {(typeSlot || kindSlot) && !(category && isClassificationCollapsed) && (
+        {/* 세부 분야 — 분야의 2단계(선택) */}
+        {typeSlot && !(category && isClassificationCollapsed) && (
           <S.FormRow>
             <S.FormLabel as="span">
               세부 분야<OptionalTag>(선택)</OptionalTag>
             </S.FormLabel>
-            <S.FormField>
-              {typeSlot}
-              {kindSlot && (
-                <KindInlineRow>
-                  <KindInlineLabel>단위</KindInlineLabel>
-                  <SegmentControl
-                    ariaLabel="사건 종류"
-                    value={kindSlot.value}
-                    onChange={(next) => {
-                      playClickSound()
-                      kindSlot.onChange(next)
-                    }}
-                    options={[
-                      { value: 'SINGLE', label: '단일 사건' },
-                      { value: 'COLLECTION', label: '묶음 사건 (하위 사건 포함)' },
-                    ]}
-                  />
-                  {kindSlot.value === 'COLLECTION' && (
-                    <CollectionKindBadge aria-hidden="true">
-                      하위 국면·전투를 품는 상위 사건
-                    </CollectionKindBadge>
-                  )}
-                </KindInlineRow>
-              )}
-            </S.FormField>
+            <S.FormField>{typeSlot}</S.FormField>
           </S.FormRow>
         )}
 
@@ -2779,6 +2830,62 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             </OverviewSheet>
           </S.FormField>
         </S.FormRow>
+
+        {/* 사건 구성 방식 — 암호 같던 '단위(단일/묶음)' 대신 역할과 예시가 명확한 2열 선택 카드 */}
+        {kindSlot && (
+          <S.FormRow>
+            <S.FormLabel as="span">사건 구성</S.FormLabel>
+            <S.FormField>
+              <KindChoiceGrid role="radiogroup" aria-label="사건 종류">
+                {(
+                  [
+                    {
+                      value: 'SINGLE' as const,
+                      Icon: FiFileText,
+                      title: '개별 사건',
+                      desc: '전투 · 조약 · 회담처럼 하나의 독립된 사건으로 기록합니다.',
+                    },
+                    {
+                      value: 'COLLECTION' as const,
+                      Icon: FiLayers,
+                      title: '상위 묶음 사건',
+                      desc: '전쟁 · 혁명처럼 아래에 여러 하위 사건을 소속시킬 수 있는 큰 틀입니다.',
+                    },
+                  ]
+                ).map((item) => {
+                  const active = kindSlot.value === item.value
+                  const OptionIcon = item.Icon
+                  return (
+                    <KindChoiceCard
+                      key={item.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      $active={active}
+                      onClick={() => {
+                        playClickSound()
+                        kindSlot.onChange(item.value)
+                      }}
+                    >
+                      <KindChoiceTop>
+                        <KindChoiceIcon $active={active} aria-hidden="true">
+                          <OptionIcon size={14} />
+                        </KindChoiceIcon>
+                        <KindChoiceTitle $active={active}>
+                          {item.title}
+                        </KindChoiceTitle>
+                        <KindChoiceRadio $active={active} aria-hidden="true">
+                          {active && <FiCheck size={11} />}
+                        </KindChoiceRadio>
+                      </KindChoiceTop>
+                      <KindChoiceDesc>{item.desc}</KindChoiceDesc>
+                    </KindChoiceCard>
+                  )
+                })}
+              </KindChoiceGrid>
+            </S.FormField>
+          </S.FormRow>
+        )}
       </FormGroup>
   )
 
@@ -2806,7 +2913,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             $done={Boolean(participantsSummaryText)}
           >
             <span>
-              {wizardViewMode === 'step3-core' ? '참여 국가 선택' : '참여 주체'}
+              {wizardViewMode === 'step3-core' ? '참여 국가' : '참여 주체'}
             </span>
             <FormGroupRightCluster>
               {participantsSummaryText && (
@@ -2814,7 +2921,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   {participantsSummaryText}
                 </FormGroupSummaryBadge>
               )}
-              {layoutMode === 'split' && (
+              {layoutMode === 'split' && wizardViewMode !== 'step3-core' && (
                 <SplitRatioGroup role="group" aria-label="좌우 패널 비율 조절">
                   {(
                     [
@@ -2843,333 +2950,242 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
               )}
             </FormGroupRightCluster>
           </FormGroupTitle>
-          {/* 참여국 — CountryPicker 스타일 체크리스트 패널을 상단에 배치해 클릭 시 레이아웃 흔들림 없이 바로 국가를 고른다 */}
+          {/* 참여국 — 상단 통합 검색바 → 선택된 국가 1열 원장(Roster-First) → 하단 3열 빠른 추가 팔레트 */}
           {onOpenCountryModal && (
             <CountryStudioStack>
-              <CountrySelectorDeck>
-                <CountryDeckHeader>
-                  {(availableCountries.length > 0 ||
-                    availableHistoricalCountries.length > 0) && (
-                    <CountryDeckScopeTabs
-                      role="group"
-                      aria-label="참여국 시대 필터"
-                    >
-                      {(
-                        [
-                          {
-                            key: 'all' as const,
-                            ariaLabel: '전체',
-                            label: '전체',
-                          },
-                          ...(availableCountries.length > 0
-                            ? [
-                                {
-                                  key: 'modern' as const,
-                                  ariaLabel: '현대 국가',
-                                  label: `현대 국가 ${availableCountries.length}`,
-                                },
-                              ]
-                            : []),
-                          ...(availableHistoricalCountries.length > 0
-                            ? [
-                                {
-                                  key: 'historical' as const,
-                                  ariaLabel: '역사 국가',
-                                  label: `역사 국가 ${availableHistoricalCountries.length}`,
-                                },
-                              ]
-                            : []),
-                        ]
-                      ).map((tab) => (
-                        <CountryDeckScopeBtn
-                          key={tab.key}
-                          type="button"
-                          aria-label={tab.ariaLabel}
-                          $active={countryDeckScope === tab.key}
-                          aria-pressed={countryDeckScope === tab.key}
-                          onClick={() => {
-                            playClickSound()
-                            setCountryDeckScope(tab.key)
-                          }}
-                        >
-                          {tab.label}
-                        </CountryDeckScopeBtn>
-                      ))}
-                    </CountryDeckScopeTabs>
-                  )}
-
-                  <CountryDeckHeaderActions>
-                    <LinkPickButton
-                      type="button"
-                      onClick={() => {
-                        playClickSound()
-                        onOpenCountryModal()
-                      }}
-                    >
-                      <FiGlobe size={14} aria-hidden />
-                      {relatedCountries.length > 0
-                        ? '전체 국가 목록에서 더 선택'
-                        : '전체 국가 목록에서 선택'}
-                    </LinkPickButton>
-                  </CountryDeckHeaderActions>
-                </CountryDeckHeader>
-
-                <CountryPickerSearchBar
-                  onBlur={(blurEvent) => {
-                    if (
-                      !blurEvent.currentTarget.contains(
-                        blurEvent.relatedTarget as Node | null,
-                      )
-                    ) {
-                      setIsCountryQuickDismissed(true)
-                    }
-                  }}
-                >
-                  <CountrySearchInputRow>
-                    <LinkSearchIcon aria-hidden>
-                      <FiSearch size={15} />
-                    </LinkSearchIcon>
-                    <LinkSearchInput
-                      type="search"
-                      aria-label="참여국 빠른 검색"
-                      placeholder="국가명 · 영문명 · ISO 코드 검색 (약칭 예: 영프, 청일)"
-                      value={countryQuickQuery}
-                      onFocus={() => setIsCountryQuickDismissed(false)}
-                      onChange={(changeEvent) => {
-                        setCountryQuickQuery(changeEvent.target.value)
-                        setActiveCountryResultIndex(0)
-                        setIsCountryQuickDismissed(false)
-                      }}
-                      onKeyDown={(keyEvent) => {
-                        if (keyEvent.key === 'ArrowDown') {
-                          if (quickCountryMatches.length > 0) {
-                            keyEvent.preventDefault()
-                            setIsCountryQuickDismissed(false)
-                            setActiveCountryResultIndex(
-                              (prev) => (prev + 1) % quickCountryMatches.length,
-                            )
-                          }
-                        } else if (keyEvent.key === 'ArrowUp') {
-                          if (quickCountryMatches.length > 0) {
-                            keyEvent.preventDefault()
-                            setIsCountryQuickDismissed(false)
-                            setActiveCountryResultIndex(
-                              (prev) =>
-                                (prev - 1 + quickCountryMatches.length) %
-                                quickCountryMatches.length,
-                            )
-                          }
-                        } else if (keyEvent.key === 'Enter') {
-                          if (
-                            batchCountryMatches.length >= 2 &&
-                            activeCountryResultIndex === 0
-                          ) {
-                            keyEvent.preventDefault()
-                            addBatchParticipants(batchCountryMatches)
-                          } else if (quickCountryMatches.length > 0) {
-                            keyEvent.preventDefault()
-                            const target =
-                              quickCountryMatches[
-                                Math.min(
-                                  activeCountryResultIndex,
-                                  quickCountryMatches.length - 1,
-                                )
-                              ] ?? quickCountryMatches[0]
-                            addQuickParticipant({
-                              countryId: target.countryId,
-                              historicalCountryId: target.historicalCountryId,
-                            })
-                          }
-                        } else if (
-                          keyEvent.key === 'Escape' &&
-                          countryQuickQuery
+              {/* 1. 커맨드 검색바 + 전체 목록 모달 트리거 */}
+              <CountryCommandAnchor
+                onBlur={(blurEvent) => {
+                  if (
+                    !blurEvent.currentTarget.contains(
+                      blurEvent.relatedTarget as Node | null,
+                    )
+                  ) {
+                    setIsCountryQuickDismissed(true)
+                  }
+                }}
+              >
+                <CountryCommandBar>
+                  <CountryCommandSearchIcon aria-hidden="true">
+                    <FiSearch size={15} />
+                  </CountryCommandSearchIcon>
+                  <CountryCommandInput
+                    type="search"
+                    aria-label="참여국 빠른 검색"
+                    placeholder="국가명 · 영문 · 약칭으로 바로 추가 (예: 프랑스, 영프, 청일)"
+                    value={countryQuickQuery}
+                    onFocus={() => setIsCountryQuickDismissed(false)}
+                    onChange={(changeEvent) => {
+                      setCountryQuickQuery(changeEvent.target.value)
+                      setActiveCountryResultIndex(0)
+                      setIsCountryQuickDismissed(false)
+                    }}
+                    onKeyDown={(keyEvent) => {
+                      if (keyEvent.key === 'ArrowDown') {
+                        if (quickCountryMatches.length > 0) {
+                          keyEvent.preventDefault()
+                          setIsCountryQuickDismissed(false)
+                          setActiveCountryResultIndex(
+                            (prev) => (prev + 1) % quickCountryMatches.length,
+                          )
+                        }
+                      } else if (keyEvent.key === 'ArrowUp') {
+                        if (quickCountryMatches.length > 0) {
+                          keyEvent.preventDefault()
+                          setIsCountryQuickDismissed(false)
+                          setActiveCountryResultIndex(
+                            (prev) =>
+                              (prev - 1 + quickCountryMatches.length) %
+                              quickCountryMatches.length,
+                          )
+                        }
+                      } else if (keyEvent.key === 'Enter') {
+                        if (
+                          batchCountryMatches.length >= 2 &&
+                          activeCountryResultIndex === 0
                         ) {
                           keyEvent.preventDefault()
-                          setCountryQuickQuery('')
-                          setActiveCountryResultIndex(0)
+                          addBatchParticipants(batchCountryMatches)
+                        } else if (quickCountryMatches.length > 0) {
+                          keyEvent.preventDefault()
+                          const target =
+                            quickCountryMatches[
+                              Math.min(
+                                activeCountryResultIndex,
+                                quickCountryMatches.length - 1,
+                              )
+                            ] ?? quickCountryMatches[0]
+                          addQuickParticipant({
+                            countryId: target.countryId,
+                            historicalCountryId: target.historicalCountryId,
+                          })
                         }
+                      } else if (
+                        keyEvent.key === 'Escape' &&
+                        countryQuickQuery
+                      ) {
+                        keyEvent.preventDefault()
+                        setCountryQuickQuery('')
+                        setActiveCountryResultIndex(0)
+                      }
+                    }}
+                  />
+                  {countryQuickQuery && (
+                    <CountryCommandClearBtn
+                      type="button"
+                      aria-label="참여국 검색어 지우기"
+                      onClick={() => {
+                        setCountryQuickQuery('')
+                        setActiveCountryResultIndex(0)
                       }}
-                    />
-                  </CountrySearchInputRow>
-
-                  {countryQuickQuery.trim() && !isCountryQuickDismissed && (
-                    <CountryPickerInlineResultBox
-                      role="region"
-                      aria-label="참여국 빠른 검색 결과"
                     >
-                      {batchCountryMatches.length >= 2 && (
-                        <CountryQuickBatchButton
+                      <FiX size={13} aria-hidden="true" />
+                    </CountryCommandClearBtn>
+                  )}
+                  <CountryCommandModalBtn
+                    type="button"
+                    aria-label={
+                      relatedCountries.length > 0
+                        ? '전체 국가 목록에서 더 선택'
+                        : '전체 국가 목록에서 선택'
+                    }
+                    onClick={() => {
+                      playClickSound()
+                      onOpenCountryModal()
+                    }}
+                  >
+                    <FiGlobe size={13} aria-hidden="true" />
+                    <span>전체 목록</span>
+                  </CountryCommandModalBtn>
+                </CountryCommandBar>
+
+                {countryQuickQuery.trim() && !isCountryQuickDismissed && (
+                  <CountryCommandResultPopover
+                    role="region"
+                    aria-label="참여국 빠른 검색 결과"
+                  >
+                    {batchCountryMatches.length >= 2 && (
+                      <CountryQuickBatchButton
+                        type="button"
+                        onClick={() =>
+                          addBatchParticipants(batchCountryMatches)
+                        }
+                      >
+                        +{' '}
+                        {batchCountryMatches
+                          .map((candidate) => candidate.name)
+                          .join(' · ')}{' '}
+                        ({batchCountryMatches.length}개국 한 번에 추가)
+                      </CountryQuickBatchButton>
+                    )}
+                    {quickCountryMatches.length > 0 ? (
+                      quickCountryMatches.map((match, matchIdx) => (
+                        <CountryQuickResultButton
+                          key={match.key}
                           type="button"
+                          $active={matchIdx === activeCountryResultIndex}
+                          onMouseEnter={() =>
+                            setActiveCountryResultIndex(matchIdx)
+                          }
                           onClick={() =>
-                            addBatchParticipants(batchCountryMatches)
+                            addQuickParticipant({
+                              countryId: match.countryId,
+                              historicalCountryId: match.historicalCountryId,
+                            })
                           }
                         >
-                          +{' '}
-                          {batchCountryMatches
-                            .map((candidate) => candidate.name)
-                            .join(' · ')}{' '}
-                          ({batchCountryMatches.length}개국 한 번에 추가)
-                        </CountryQuickBatchButton>
-                      )}
-                      {quickCountryMatches.length > 0 ? (
-                        quickCountryMatches.map((match, matchIdx) => (
-                          <CountryQuickResultButton
-                            key={match.key}
-                            type="button"
-                            $active={matchIdx === activeCountryResultIndex}
-                            onMouseEnter={() =>
-                              setActiveCountryResultIndex(matchIdx)
-                            }
-                            onClick={() =>
-                              addQuickParticipant({
-                                countryId: match.countryId,
-                                historicalCountryId: match.historicalCountryId,
-                              })
-                            }
-                          >
-                            <CountryQuickResultIdentity>
-                              <CountryCheckIndicator $selected={false} aria-hidden="true">
-                                <FiPlus size={11} />
-                              </CountryCheckIndicator>
-                              <CountryTile
-                                flagEmoji={match.flagEmoji}
-                                name={match.label}
-                                historical={match.historical}
-                              />
-                              <CountryQuickResultName>
-                                {match.label}
-                              </CountryQuickResultName>
-                            </CountryQuickResultIdentity>
-                            <CountryQuickResultMeta>
-                              {match.eraMatched && (
-                                <CountryEraBadge>시대 일치</CountryEraBadge>
-                              )}
-                              {match.meta && <span>{match.meta}</span>}
-                              <CountryQuickPickTag aria-hidden="true">
-                                선택
-                              </CountryQuickPickTag>
-                            </CountryQuickResultMeta>
-                          </CountryQuickResultButton>
-                        ))
-                      ) : (
-                        batchCountryMatches.length < 2 && (
-                          <CountryQuickEmpty>
-                            &lsquo;{countryQuickQuery.trim()}&rsquo;에 맞는
-                            국가가 없습니다.
-                          </CountryQuickEmpty>
-                        )
-                      )}
-                    </CountryPickerInlineResultBox>
-                  )}
-                </CountryPickerSearchBar>
-
-                {!countryQuickQuery.trim() &&
-                  countryDeckCandidates.availableRegions.length > 1 && (
-                    <CountryRegionFilterBar
-                      role="group"
-                      aria-label="권역 빠른 필터"
-                    >
-                      <CountryRegionChip
-                        type="button"
-                        $active={countryDeckCandidates.effectiveRegion === 'all'}
-                        aria-pressed={
-                          countryDeckCandidates.effectiveRegion === 'all'
-                        }
-                        onClick={() => {
-                          playClickSound()
-                          setCountryRegionFilter('all')
-                        }}
-                      >
-                        주요국 · 전체
-                      </CountryRegionChip>
-                      {countryDeckCandidates.availableRegions.map((reg) => {
-                        const active =
-                          countryDeckCandidates.effectiveRegion === reg.key
-                        return (
-                          <CountryRegionChip
-                            key={reg.key}
-                            type="button"
-                            $active={active}
-                            aria-pressed={active}
-                            onClick={() => {
-                              playClickSound()
-                              setCountryRegionFilter(active ? 'all' : reg.key)
-                            }}
-                          >
-                            {reg.label}
-                          </CountryRegionChip>
-                        )
-                      })}
-                    </CountryRegionFilterBar>
-                  )}
-
-                {relatedCountries.length > 0 && (
-                  <SelectedCountryTray aria-label="선택된 국가 트레이">
-                    <SelectedTrayCount>
-                      선택됨 {relatedCountries.length}개국
-                    </SelectedTrayCount>
-                    {relatedCountries.map((participant) => {
-                      const isHist = Boolean(participant.historicalCountryId)
-                      const c = isHist
-                        ? availableHistoricalCountries.find(
-                            (item) =>
-                              item.id === participant.historicalCountryId,
-                          )
-                        : availableCountries.find(
-                            (item) => item.id === participant.countryId,
-                          )
-                      if (!c) return null
-                      const pKey = participantKey(participant)
-                      const flag = !isHist
-                        ? ((c as CountryResponseDto).flagEmoji ?? null)
-                        : null
-                      return (
-                        <SelectedCountryChip key={pKey}>
-                          <span>
-                            {flag ? `${flag} ${c.name}` : c.name}
-                          </span>
-                          <SelectedCountryChipRemove
-                            type="button"
-                            aria-label={`${c.name} 선택 해제`}
-                            onClick={() => {
-                              playClickSound()
-                              setRelatedCountries(
-                                relatedCountries.filter(
-                                  (row) => participantKey(row) !== pKey,
-                                ),
-                              )
-                              participantSidesSlot?.onAssign(pKey, null)
-                            }}
-                          >
-                            <FiX size={12} />
-                          </SelectedCountryChipRemove>
-                        </SelectedCountryChip>
+                          <CountryQuickResultIdentity>
+                            <CountryCheckIndicator
+                              $selected={false}
+                              aria-hidden="true"
+                            >
+                              <FiPlus size={11} />
+                            </CountryCheckIndicator>
+                            <CountryTile
+                              flagEmoji={match.flagEmoji}
+                              name={match.label}
+                              historical={match.historical}
+                            />
+                            <CountryQuickResultName>
+                              {match.label}
+                            </CountryQuickResultName>
+                          </CountryQuickResultIdentity>
+                          <CountryQuickResultMeta>
+                            {match.eraMatched && (
+                              <CountryEraBadge>시대 일치</CountryEraBadge>
+                            )}
+                            {match.meta && <span>{match.meta}</span>}
+                            <CountryQuickPickTag aria-hidden="true">
+                              추가
+                            </CountryQuickPickTag>
+                          </CountryQuickResultMeta>
+                        </CountryQuickResultButton>
+                      ))
+                    ) : (
+                      batchCountryMatches.length < 2 && (
+                        <CountryQuickEmpty>
+                          &lsquo;{countryQuickQuery.trim()}&rsquo;에 맞는 국가가
+                          없습니다.
+                        </CountryQuickEmpty>
                       )
-                    })}
-                    {relatedCountries.length >= 2 && (
-                      <SelectedTrayClearBtn
-                        type="button"
-                        onClick={() => {
-                          playClickSound()
-                          relatedCountries.forEach((p) => {
-                            participantSidesSlot?.onAssign(
-                              participantKey(p),
-                              null,
-                            )
-                          })
-                          setRelatedCountries([])
-                        }}
-                      >
-                        전체 해제
-                      </SelectedTrayClearBtn>
                     )}
-                  </SelectedCountryTray>
+                  </CountryCommandResultPopover>
                 )}
+              </CountryCommandAnchor>
 
-                {titleSuggestedCountries.length > 0 ? (
-                  <CountrySuggestBar aria-label="사건명 추천 참여국">
-                    <RecentParticipantLabel>사건명 감지</RecentParticipantLabel>
-                    {titleSuggestedCountries.map((candidate) => (
+              {/* 2. 문맥 자동 감지 · 시대 · 최근 추천 칩 */}
+              {titleSuggestedCountries.length > 0 ? (
+                <CountryContextChipBar aria-label="사건명 추천 참여국">
+                  <RecentParticipantLabel>사건명 감지</RecentParticipantLabel>
+                  {titleSuggestedCountries.map((candidate) => (
+                    <RecentParticipantChip
+                      key={candidate.key}
+                      type="button"
+                      onClick={() =>
+                        addQuickParticipant({
+                          countryId: candidate.countryId,
+                          historicalCountryId: candidate.historicalCountryId,
+                        })
+                      }
+                    >
+                      + {candidate.label}
+                    </RecentParticipantChip>
+                  ))}
+                  {titleSuggestedCountries.length >= 2 && (
+                    <SuggestAllChip
+                      type="button"
+                      aria-label="사건명 추천 참여국 모두 추가"
+                      onClick={() =>
+                        addBatchParticipants(titleSuggestedCountries)
+                      }
+                    >
+                      모두 추가 ({titleSuggestedCountries.length})
+                    </SuggestAllChip>
+                  )}
+                </CountryContextChipBar>
+              ) : recentParticipantSuggestions.length > 0 ? (
+                <CountryContextChipBar aria-label="최근 사용한 참여국">
+                  <RecentParticipantLabel>최근 선택</RecentParticipantLabel>
+                  {recentParticipantSuggestions.map((entry) => (
+                    <RecentParticipantChip
+                      key={entry.key}
+                      type="button"
+                      onClick={() =>
+                        addQuickParticipant({
+                          countryId: entry.countryId,
+                          historicalCountryId: entry.historicalCountryId,
+                        })
+                      }
+                    >
+                      + {entry.label}
+                    </RecentParticipantChip>
+                  ))}
+                </CountryContextChipBar>
+              ) : (
+                eraParticipantSuggestions.length > 0 && (
+                  <CountryContextChipBar aria-label="시대별 추천 참여국">
+                    <RecentParticipantLabel>시대 추천</RecentParticipantLabel>
+                    {eraParticipantSuggestions.map((candidate) => (
                       <RecentParticipantChip
                         key={candidate.key}
                         type="button"
@@ -3183,167 +3199,22 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                         + {candidate.label}
                       </RecentParticipantChip>
                     ))}
-                    {titleSuggestedCountries.length >= 2 && (
-                      <SuggestAllChip
-                        type="button"
-                        aria-label="사건명 추천 참여국 모두 추가"
-                        onClick={() =>
-                          addBatchParticipants(titleSuggestedCountries)
-                        }
-                      >
-                        모두 추가 ({titleSuggestedCountries.length})
-                      </SuggestAllChip>
-                    )}
-                  </CountrySuggestBar>
-                ) : recentParticipantSuggestions.length > 0 ? (
-                  <CountrySuggestBar aria-label="최근 사용한 참여국">
-                    <RecentParticipantLabel>최근 선택</RecentParticipantLabel>
-                    {recentParticipantSuggestions.map((entry) => (
-                      <RecentParticipantChip
-                        key={entry.key}
-                        type="button"
-                        onClick={() =>
-                          addQuickParticipant({
-                            countryId: entry.countryId,
-                            historicalCountryId: entry.historicalCountryId,
-                          })
-                        }
-                      >
-                        + {entry.label}
-                      </RecentParticipantChip>
-                    ))}
-                  </CountrySuggestBar>
-                ) : (
-                  eraParticipantSuggestions.length > 0 && (
-                    <CountrySuggestBar aria-label="시대별 추천 참여국">
-                      <RecentParticipantLabel>시대 추천</RecentParticipantLabel>
-                      {eraParticipantSuggestions.map((candidate) => (
-                        <RecentParticipantChip
-                          key={candidate.key}
-                          type="button"
-                          onClick={() =>
-                            addQuickParticipant({
-                              countryId: candidate.countryId,
-                              historicalCountryId:
-                                candidate.historicalCountryId,
-                            })
-                          }
-                        >
-                          + {candidate.label}
-                        </RecentParticipantChip>
-                      ))}
-                    </CountrySuggestBar>
-                  )
-                )}
+                  </CountryContextChipBar>
+                )
+              )}
 
-                {!(countryQuickQuery.trim() && !isCountryQuickDismissed) &&
-                  countryDeckCandidates.items.length > 0 && (
-                    <CountryDeckGrid
-                      $hasSelection={relatedCountries.length > 0}
-                      role="group"
-                      aria-label="참여국 카드 바로 선택"
-                    >
-                      {countryDeckCandidates.items.map((candidate) => (
-                        <CountryDeckCard
-                          key={candidate.key}
-                          type="button"
-                          $selected={candidate.selected}
-                          aria-pressed={candidate.selected}
-                          aria-label={
-                            candidate.selected
-                              ? `${candidate.label} 참여국 선택됨 (클릭 시 해제)`
-                              : `${candidate.label} 참여국으로 선택`
-                          }
-                          onClick={() => {
-                            if (candidate.selected) {
-                              playClickSound()
-                              setRelatedCountries(
-                                relatedCountries.filter(
-                                  (row) => participantKey(row) !== candidate.key,
-                                ),
-                              )
-                              participantSidesSlot?.onAssign(candidate.key, null)
-                              return
-                            }
-                            addQuickParticipant({
-                              countryId: candidate.countryId,
-                              historicalCountryId:
-                                candidate.historicalCountryId,
-                            })
-                          }}
-                        >
-                          {candidate.flagEmoji?.trim() ? (
-                            <CountryDirectFlag aria-hidden="true">
-                              {candidate.flagEmoji.trim()}
-                            </CountryDirectFlag>
-                          ) : (
-                            <CountryHistSeal aria-hidden="true">
-                              {candidate.label.trim().charAt(0) || '?'}
-                            </CountryHistSeal>
-                          )}
-                          <CountryDeckCardBody>
-                            <CountryDeckCardName>
-                              {candidate.label}
-                            </CountryDeckCardName>
-                            {(candidate.eraMatched || candidate.meta) && (
-                              <CountryDeckCardMeta $era={candidate.eraMatched}>
-                                {candidate.eraMatched
-                                  ? candidate.meta
-                                    ? `시대 일치 · ${candidate.meta}`
-                                    : '시대 일치'
-                                  : candidate.meta}
-                              </CountryDeckCardMeta>
-                            )}
-                          </CountryDeckCardBody>
-                          <CountrySelectStatePill
-                            $selected={candidate.selected}
-                            aria-hidden="true"
-                          >
-                            {candidate.selected ? (
-                              <>
-                                <FiCheck size={12} />
-                                <span>선택됨</span>
-                              </>
-                            ) : (
-                              <FiPlus size={13} />
-                            )}
-                          </CountrySelectStatePill>
-                        </CountryDeckCard>
-                      ))}
-                      {countryDeckCandidates.totalCount >
-                        countryDeckCandidates.items.length && (
-                        <CountryDeckOpenAllCard
-                          type="button"
-                          aria-label="전체 국가 선택 창 열기"
-                          onClick={() => {
-                            playClickSound()
-                            onOpenCountryModal()
-                          }}
-                        >
-                          <span>
-                            나머지{' '}
-                            {countryDeckCandidates.totalCount -
-                              countryDeckCandidates.items.length}
-                            개국 전체 목록에서 보기
-                          </span>
-                          <span aria-hidden="true">→</span>
-                        </CountryDeckOpenAllCard>
-                      )}
-                    </CountryDeckGrid>
-                  )}
-              </CountrySelectorDeck>
-
+              {/* 3. 선택된 참여국 명단 (Roster-First: 선택 즉시 최상단에 한눈에 정리) */}
               {(relatedCountries.length > 0 || parentCountriesSlot) && (
                 <SelectedNationsHeaderRow>
                   <SelectedNationsLabelGroup>
                     <SelectedNationsKicker>
                       {relatedCountries.length > 0
-                        ? '선택된 국가 역할 · 메모'
+                        ? `선택된 참여국 ${relatedCountries.length}`
                         : '상위 사건 참여국'}
                     </SelectedNationsKicker>
                     {relatedCountries.length > 0 && (
-                      <SelectedNationsCountBadge $filled>
-                        선택 사항 · 기본값 ‘참여국’
+                      <SelectedNationsCountBadge>
+                        역할 · 메모 선택
                       </SelectedNationsCountBadge>
                     )}
                   </SelectedNationsLabelGroup>
@@ -3385,312 +3256,207 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                         상위 사건 참여국 {parentCountriesSlot.count}개 불러오기
                       </S.AddButton>
                     )}
+                    {relatedCountries.length >= 2 && (
+                      <SelectedTrayClearBtn
+                        type="button"
+                        onClick={() => {
+                          playClickSound()
+                          relatedCountries.forEach((p) => {
+                            participantSidesSlot?.onAssign(
+                              participantKey(p),
+                              null,
+                            )
+                          })
+                          setRelatedCountries([])
+                        }}
+                      >
+                        전체 해제
+                      </SelectedTrayClearBtn>
+                    )}
                   </SelectedNationsActionRow>
                 </SelectedNationsHeaderRow>
               )}
 
               {relatedCountries.length > 0 && (
                 <ParticipantList>
-                    {relatedCountries.map((participant, index) => {
-                      const isHistorical = Boolean(
-                        participant.historicalCountryId,
-                      )
-                      const country = isHistorical
-                        ? availableHistoricalCountries.find(
-                            (candidate) =>
-                              candidate.id ===
-                              participant.historicalCountryId,
-                          )
-                        : availableCountries.find(
-                            (candidate) =>
-                              candidate.id === participant.countryId,
-                          )
-                      if (!country) return null
-                      const key = participantKey(participant)
-                      const currentRole: EventCountryRole =
-                        participant.role ?? 'PARTICIPANT'
-                      const patch = (
-                        next: Partial<EventCountryParticipant>,
-                      ) =>
-                        setRelatedCountries(
-                          relatedCountries.map((row, rowIndex) =>
-                            rowIndex === index ? { ...row, ...next } : row,
-                          ),
+                  {relatedCountries.map((participant, index) => {
+                    const isHistorical = Boolean(
+                      participant.historicalCountryId,
+                    )
+                    const country = isHistorical
+                      ? availableHistoricalCountries.find(
+                          (candidate) =>
+                            candidate.id === participant.historicalCountryId,
                         )
-                      const selectRoleWithAutoSide = (
-                        nextRole: EventCountryRole,
-                      ) => {
-                        patch({ role: nextRole })
-                        if (
-                          participantSidesSlot &&
-                          !participantSidesSlot.assignment[key]
+                      : availableCountries.find(
+                          (candidate) => candidate.id === participant.countryId,
+                        )
+                    if (!country) return null
+                    const key = participantKey(participant)
+                    const currentRole: EventCountryRole =
+                      participant.role ?? 'PARTICIPANT'
+                    const patch = (next: Partial<EventCountryParticipant>) =>
+                      setRelatedCountries(
+                        relatedCountries.map((row, rowIndex) =>
+                          rowIndex === index ? { ...row, ...next } : row,
+                        ),
+                      )
+                    const selectRoleWithAutoSide = (
+                      nextRole: EventCountryRole,
+                    ) => {
+                      patch({ role: nextRole })
+                      if (
+                        participantSidesSlot &&
+                        !participantSidesSlot.assignment[key]
+                      ) {
+                        if (nextRole === 'INITIATOR') {
+                          participantSidesSlot.onAssign(key, 'A')
+                        } else if (
+                          nextRole === 'TARGET' ||
+                          nextRole === 'VICTIM'
                         ) {
-                          if (nextRole === 'INITIATOR') {
-                            participantSidesSlot.onAssign(key, 'A')
-                          } else if (
-                            nextRole === 'TARGET' ||
-                            nextRole === 'VICTIM'
-                          ) {
-                            participantSidesSlot.onAssign(key, 'B')
-                          }
+                          participantSidesSlot.onAssign(key, 'B')
                         }
                       }
-                      const currentDesc = participant.roleDescription ?? ''
-                      const presets = quickRoleDescriptionPresets(
-                        currentRole,
-                        roleDescriptionPlaceholder,
-                      )
-                      const coreRoleChipOptions: ReadonlyArray<{
-                        value: EventCountryRole
-                        shortLabel: string
-                        fullLabel: string
-                        hint: string
-                      }> = [
-                        {
-                          value: 'PARTICIPANT',
-                          shortLabel: '참여',
-                          fullLabel: '참여국',
-                          hint: '사건에 관여한 일반 당사국',
-                        },
-                        {
-                          value: 'INITIATOR',
-                          shortLabel: '주도',
-                          fullLabel: '주도국',
-                          hint: '사건을 일으키거나 이끈 쪽',
-                        },
-                        {
-                          value: 'TARGET',
-                          shortLabel: '대상',
-                          fullLabel: '대상국',
-                          hint: '행위가 겨냥한 쪽',
-                        },
-                        {
-                          value: 'MEDIATOR',
-                          shortLabel: '중재',
-                          fullLabel: '중재국',
-                          hint: '조정·중개를 맡은 쪽',
-                        },
-                        {
-                          value: 'VICTIM',
-                          shortLabel: '피해',
-                          fullLabel: '피해국',
-                          hint: '손해를 입은 쪽',
-                        },
-                      ]
-                      const isCoreRoleSelected = coreRoleChipOptions.some(
-                        (roleOption) => roleOption.value === currentRole,
-                      )
-                      return (
-                        <ParticipantRow
-                          key={key}
-                          $role={currentRole}
-                          $dragOver={dragOverParticipantKey === key}
-                          draggable={relatedCountries.length > 1}
-                          onDragStart={(dragEvent) => {
-                            setDraggingParticipantKey(key)
-                            dragEvent.dataTransfer?.setData(
-                              'text/plain',
-                              `participant-order:${key}`,
-                            )
-                          }}
-                          onDragOver={(dragEvent) => {
-                            if (relatedCountries.length <= 1) return
-                            dragEvent.preventDefault()
-                            if (dragOverParticipantKey !== key) {
-                              setDragOverParticipantKey(key)
-                            }
-                          }}
-                          onDragLeave={(dragEvent) => {
-                            if (
-                              !dragEvent.currentTarget.contains(
-                                dragEvent.relatedTarget as Node | null,
-                              )
-                            ) {
-                              setDragOverParticipantKey((current) =>
-                                current === key ? null : current,
-                              )
-                            }
-                          }}
-                          onDrop={(dragEvent) =>
-                            handleParticipantDrop(dragEvent, key)
-                          }
-                          onDragEnd={() => {
-                            setDraggingParticipantKey(null)
-                            setDragOverParticipantKey(null)
-                          }}
-                        >
-                          <ParticipantHeaderRow>
-                            <ParticipantNameWrap>
-                              {relatedCountries.length > 1 && (
-                                <ParticipantDragHandle
-                                  aria-hidden
-                                  title="드래그하여 참여국 순서 변경"
-                                >
-                                  ⠿
-                                </ParticipantDragHandle>
-                              )}
-                              <CountryTile
-                                flagEmoji={
-                                  isHistorical
-                                    ? null
-                                    : (country as CountryResponseDto).flagEmoji
-                                }
-                                name={country.name}
-                                historical={isHistorical}
-                              />
-                              <IdentityText>
-                                <ParticipantName>{country.name}</ParticipantName>
-                                <IdentityMeta>
-                                  <span>{isHistorical ? '역사 국가' : '현대 국가'}</span>
-                                  {isHistorical &&
-                                    (() => {
-                                      const historicalCountry =
-                                        country as HistoricalCountryResponseDto
-                                      const toSigned = (
-                                        era: string | null | undefined,
-                                        year: number | null | undefined,
-                                      ) =>
-                                        year == null
-                                          ? null
-                                          : era === 'BC'
-                                            ? -Math.abs(year)
-                                            : Math.abs(year)
-                                      const from = toSigned(
-                                        historicalCountry.startEra,
-                                        historicalCountry.startYear,
-                                      )
-                                      const to = toSigned(
-                                        historicalCountry.endEra,
-                                        historicalCountry.endYear,
-                                      )
-                                      if (from == null && to == null) return null
-                                      return (
-                                        <span>
-                                          {from != null ? formatSignedYear(from) : '?'}–
-                                          {to != null ? formatSignedYear(to) : ''}
-                                        </span>
-                                      )
-                                    })()}
-                                </IdentityMeta>
-                              </IdentityText>
-                            </ParticipantNameWrap>
-                            <ParticipantHeaderRight>
-                              {participantSidesSlot && !recordsSlot && (
-                                <ParticipantSideGroup
-                                  role="group"
-                                  aria-label={`${country.name} 진영 배정`}
-                                >
-                                  {(['A', 'B', 'C', 'D'] as const)
-                                    .slice(
-                                      0,
-                                      Math.max(
-                                        2,
-                                        participantSidesSlot.sideNames.length,
-                                      ),
-                                    )
-                                    .map((slot, slotIdx) => {
-                                      const currentSlot =
-                                        participantSidesSlot.assignment[key] ??
-                                        null
-                                      const active = currentSlot === slot
-                                      return (
-                                        <ParticipantSideBtn
-                                          key={slot}
-                                          type="button"
-                                          aria-pressed={active}
-                                          $active={active}
-                                          title={`${slotIdx + 1}번 진영 (${participantSidesSlot.sideNames[slotIdx] ?? `진영 ${slotIdx + 1}`})`}
-                                          aria-label={`${country.name} ${slotIdx + 1}편`}
-                                          onClick={() => {
-                                            playClickSound()
-                                            participantSidesSlot.onAssign(
-                                              key,
-                                              active ? null : slot,
-                                            )
-                                          }}
-                                        >
-                                          {slotIdx + 1}편
-                                        </ParticipantSideBtn>
-                                      )
-                                    })}
-                                </ParticipantSideGroup>
-                              )}
-                              {participantSidesSlot &&
-                                recordsSlot &&
-                                participantSidesSlot.assignment[key] && (
-                                  <Step4InductionPill $done>
-                                    {(
-                                      ['A', 'B', 'C', 'D'] as const
-                                    ).indexOf(
-                                      participantSidesSlot.assignment[key]!,
-                                    ) + 1}
-                                    편 배정됨
-                                  </Step4InductionPill>
-                                )}
-                              <ParticipantActions>
-                                {relatedCountries.length > 1 && (
-                                  <>
-                                    <ParticipantMoveButton
-                                      type="button"
-                                      disabled={index === 0}
-                                      aria-label={`${country.name} 위로 이동`}
-                                      title="위로 이동"
-                                      onClick={() => {
-                                        playClickSound()
-                                        setRelatedCountries(
-                                          moveParticipant(
-                                            relatedCountries,
-                                            index,
-                                            'up',
-                                          ),
-                                        )
-                                      }}
-                                    >
-                                      <FiArrowUp size={13} />
-                                    </ParticipantMoveButton>
-                                    <ParticipantMoveButton
-                                      type="button"
-                                      disabled={
-                                        index === relatedCountries.length - 1
-                                      }
-                                      aria-label={`${country.name} 아래로 이동`}
-                                      title="아래로 이동"
-                                      onClick={() => {
-                                        playClickSound()
-                                        setRelatedCountries(
-                                          moveParticipant(
-                                            relatedCountries,
-                                            index,
-                                            'down',
-                                          ),
-                                        )
-                                      }}
-                                    >
-                                      <FiArrowDown size={13} />
-                                    </ParticipantMoveButton>
-                                  </>
-                                )}
-                                <ParticipantRemove
-                                  type="button"
-                                  aria-label={`${country.name} 제거`}
-                                  onClick={() => {
-                                    playClickSound()
-                                    setRelatedCountries(
-                                      relatedCountries.filter(
-                                        (row) => participantKey(row) !== key,
-                                      ),
-                                    )
-                                    participantSidesSlot?.onAssign(key, null)
-                                  }}
-                                >
-                                  <FiX size={14} />
-                                </ParticipantRemove>
-                              </ParticipantActions>
-                            </ParticipantHeaderRight>
-                          </ParticipantHeaderRow>
+                    }
+                    const currentDesc = participant.roleDescription ?? ''
+                    const presets = quickRoleDescriptionPresets(
+                      currentRole,
+                      roleDescriptionPlaceholder,
+                    )
+                    const coreRoleChipOptions: ReadonlyArray<{
+                      value: EventCountryRole
+                      shortLabel: string
+                      fullLabel: string
+                      hint: string
+                    }> = [
+                      {
+                        value: 'PARTICIPANT',
+                        shortLabel: '참여',
+                        fullLabel: '참여국',
+                        hint: '사건에 관여한 일반 당사국',
+                      },
+                      {
+                        value: 'INITIATOR',
+                        shortLabel: '주도',
+                        fullLabel: '주도국',
+                        hint: '사건을 일으키거나 이끈 쪽',
+                      },
+                      {
+                        value: 'TARGET',
+                        shortLabel: '대상',
+                        fullLabel: '대상국',
+                        hint: '행위가 겨냥한 쪽',
+                      },
+                      {
+                        value: 'MEDIATOR',
+                        shortLabel: '중재',
+                        fullLabel: '중재국',
+                        hint: '조정·중개를 맡은 쪽',
+                      },
+                      {
+                        value: 'VICTIM',
+                        shortLabel: '피해',
+                        fullLabel: '피해국',
+                        hint: '손해를 입은 쪽',
+                      },
+                    ]
+                    const isCoreRoleSelected = coreRoleChipOptions.some(
+                      (roleOption) => roleOption.value === currentRole,
+                    )
+                    const historicalLifespanText = isHistorical
+                      ? (() => {
+                          const historicalCountry =
+                            country as HistoricalCountryResponseDto
+                          const toSigned = (
+                            era: string | null | undefined,
+                            year: number | null | undefined,
+                          ) =>
+                            year == null
+                              ? null
+                              : era === 'BC'
+                                ? -Math.abs(year)
+                                : Math.abs(year)
+                          const from = toSigned(
+                            historicalCountry.startEra,
+                            historicalCountry.startYear,
+                          )
+                          const to = toSigned(
+                            historicalCountry.endEra,
+                            historicalCountry.endYear,
+                          )
+                          if (from == null && to == null) return '역사'
+                          return `${from != null ? formatSignedYear(from) : '?'}–${to != null ? formatSignedYear(to) : ''}`
+                        })()
+                      : null
 
-                          <ParticipantRoleBar>
-                            <ParticipantRoleBarLabel>역할</ParticipantRoleBarLabel>
+                    return (
+                      <ParticipantRow
+                        key={key}
+                        $role={currentRole}
+                        $dragOver={dragOverParticipantKey === key}
+                        draggable={relatedCountries.length > 1}
+                        onDragStart={(dragEvent) => {
+                          setDraggingParticipantKey(key)
+                          dragEvent.dataTransfer?.setData(
+                            'text/plain',
+                            `participant-order:${key}`,
+                          )
+                        }}
+                        onDragOver={(dragEvent) => {
+                          if (relatedCountries.length <= 1) return
+                          dragEvent.preventDefault()
+                          if (dragOverParticipantKey !== key) {
+                            setDragOverParticipantKey(key)
+                          }
+                        }}
+                        onDragLeave={(dragEvent) => {
+                          if (
+                            !dragEvent.currentTarget.contains(
+                              dragEvent.relatedTarget as Node | null,
+                            )
+                          ) {
+                            setDragOverParticipantKey((current) =>
+                              current === key ? null : current,
+                            )
+                          }
+                        }}
+                        onDrop={(dragEvent) =>
+                          handleParticipantDrop(dragEvent, key)
+                        }
+                        onDragEnd={() => {
+                          setDraggingParticipantKey(null)
+                          setDragOverParticipantKey(null)
+                        }}
+                      >
+                        <ParticipantHeaderRow>
+                          <ParticipantNameWrap>
+                            {relatedCountries.length > 1 && (
+                              <ParticipantDragHandle
+                                aria-hidden
+                                title="드래그하여 참여국 순서 변경"
+                              >
+                                ⠿
+                              </ParticipantDragHandle>
+                            )}
+                            <CountryTile
+                              flagEmoji={
+                                isHistorical
+                                  ? null
+                                  : (country as CountryResponseDto).flagEmoji
+                              }
+                              name={country.name}
+                              historical={isHistorical}
+                            />
+                            <ParticipantName>{country.name}</ParticipantName>
+                            {historicalLifespanText && (
+                              <ParticipantHistPeriodTag>
+                                {historicalLifespanText}
+                              </ParticipantHistPeriodTag>
+                            )}
+                          </ParticipantNameWrap>
+
+                          <ParticipantHeaderRight>
                             <ParticipantRoleChipGroup
                               role="group"
                               aria-label={`${country.name} 빠른 역할 선택`}
@@ -3725,8 +3491,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                               $highlighted={!isCoreRoleSelected}
                               onChange={(changeEvent) =>
                                 selectRoleWithAutoSide(
-                                  changeEvent.target
-                                    .value as EventCountryRole,
+                                  changeEvent.target.value as EventCountryRole,
                                 )
                               }
                             >
@@ -3744,110 +3509,218 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                 </option>
                               ))}
                             </RoleSelect>
-                            {currentRole !== 'PARTICIPANT' &&
-                              eventCountryRoleHint(currentRole) && (
-                                <ParticipantRoleHintText>
-                                  {eventCountryRoleHint(currentRole)}
-                                </ParticipantRoleHintText>
+                            {participantSidesSlot && !recordsSlot && (
+                              <ParticipantSideGroup
+                                role="group"
+                                aria-label={`${country.name} 진영 배정`}
+                              >
+                                {(['A', 'B', 'C', 'D'] as const)
+                                  .slice(
+                                    0,
+                                    Math.max(
+                                      2,
+                                      participantSidesSlot.sideNames.length,
+                                    ),
+                                  )
+                                  .map((slot, slotIdx) => {
+                                    const currentSlot =
+                                      participantSidesSlot.assignment[key] ??
+                                      null
+                                    const active = currentSlot === slot
+                                    return (
+                                      <ParticipantSideBtn
+                                        key={slot}
+                                        type="button"
+                                        aria-pressed={active}
+                                        $active={active}
+                                        title={`${slotIdx + 1}번 진영 (${participantSidesSlot.sideNames[slotIdx] ?? `진영 ${slotIdx + 1}`})`}
+                                        aria-label={`${country.name} ${slotIdx + 1}편`}
+                                        onClick={() => {
+                                          playClickSound()
+                                          participantSidesSlot.onAssign(
+                                            key,
+                                            active ? null : slot,
+                                          )
+                                        }}
+                                      >
+                                        {slotIdx + 1}편
+                                      </ParticipantSideBtn>
+                                    )
+                                  })}
+                              </ParticipantSideGroup>
+                            )}
+                            {participantSidesSlot &&
+                              recordsSlot &&
+                              participantSidesSlot.assignment[key] && (
+                                <Step4InductionPill $done>
+                                  {(
+                                    ['A', 'B', 'C', 'D'] as const
+                                  ).indexOf(
+                                    participantSidesSlot.assignment[key]!,
+                                  ) + 1}
+                                  편 배정됨
+                                </Step4InductionPill>
                               )}
-                          </ParticipantRoleBar>
-
-                          <RoleDescriptionWrap
-                            onBlur={(blurEvent) => {
-                              if (
-                                !blurEvent.currentTarget.contains(
-                                  blurEvent.relatedTarget as Node | null,
-                                )
-                              ) {
-                                setFocusedRoleDescKey((previous) =>
-                                  previous === key ? null : previous,
-                                )
-                              }
-                            }}
-                          >
-                            <RoleDescriptionTextarea
-                              rows={
-                                currentDesc.includes('\n') ||
-                                currentDesc.length > 52
-                                  ? 2
-                                  : 1
-                              }
-                              value={currentDesc}
-                              aria-label={`${country.name}가 한 일`}
-                              placeholder={roleDescriptionPlaceholder}
-                              onFocus={() => setFocusedRoleDescKey(key)}
-                              onChange={(changeEvent) =>
-                                patch({
-                                  roleDescription: changeEvent.target.value,
-                                })
-                              }
-                            />
-                            {(focusedRoleDescKey === key ||
-                              currentDesc.trim().length > 0) && (
-                              <ParticipantDescFooterRow>
-                                {focusedRoleDescKey === key && (
-                                  <RolePresetBar
-                                    role="group"
-                                    aria-label={`${country.name} 한 일 빠른 입력`}
-                                  >
-                                    {presets.map((preset) => {
-                                      const trimmedDesc = currentDesc.trim()
-                                      const alreadyHas =
-                                        trimmedDesc
-                                          .split(/[,·]/)
-                                          .map((token) => token.trim())
-                                          .includes(preset)
-                                      return (
-                                        <RolePresetChip
-                                          key={preset}
-                                          type="button"
-                                          $active={alreadyHas}
-                                          onMouseDown={(mouseEvent) =>
-                                            mouseEvent.preventDefault()
-                                          }
-                                          onClick={() => {
-                                            playClickSound()
-                                            if (!trimmedDesc) {
-                                              patch({ roleDescription: preset })
-                                            } else if (!alreadyHas) {
-                                              patch({
-                                                roleDescription: `${trimmedDesc}, ${preset}`,
-                                              })
-                                            }
-                                            setFocusedRoleDescKey(null)
-                                          }}
-                                        >
-                                          + {preset}
-                                        </RolePresetChip>
-                                      )
-                                    })}
-                                  </RolePresetBar>
-                                )}
-                                {currentDesc.trim().length > 0 && (
-                                  <ParticipantDescClearBtn
+                            <ParticipantActions>
+                              {relatedCountries.length > 1 && (
+                                <>
+                                  <ParticipantMoveButton
                                     type="button"
-                                    aria-label={`${country.name} 한 일 비우기`}
+                                    disabled={index === 0}
+                                    aria-label={`${country.name} 위로 이동`}
+                                    title="위로 이동"
                                     onClick={() => {
                                       playClickSound()
-                                      patch({ roleDescription: '' })
+                                      setRelatedCountries(
+                                        moveParticipant(
+                                          relatedCountries,
+                                          index,
+                                          'up',
+                                        ),
+                                      )
                                     }}
                                   >
-                                    비우기
-                                  </ParticipantDescClearBtn>
-                                )}
-                              </ParticipantDescFooterRow>
-                            )}
-                          </RoleDescriptionWrap>
-                        </ParticipantRow>
-                      )
-                    })}
-                  </ParticipantList>
+                                    <FiArrowUp size={13} />
+                                  </ParticipantMoveButton>
+                                  <ParticipantMoveButton
+                                    type="button"
+                                    disabled={
+                                      index === relatedCountries.length - 1
+                                    }
+                                    aria-label={`${country.name} 아래로 이동`}
+                                    title="아래로 이동"
+                                    onClick={() => {
+                                      playClickSound()
+                                      setRelatedCountries(
+                                        moveParticipant(
+                                          relatedCountries,
+                                          index,
+                                          'down',
+                                        ),
+                                      )
+                                    }}
+                                  >
+                                    <FiArrowDown size={13} />
+                                  </ParticipantMoveButton>
+                                </>
+                              )}
+                              <ParticipantRemove
+                                type="button"
+                                aria-label={`${country.name} 제거`}
+                                onClick={() => {
+                                  playClickSound()
+                                  setRelatedCountries(
+                                    relatedCountries.filter(
+                                      (row) => participantKey(row) !== key,
+                                    ),
+                                  )
+                                  participantSidesSlot?.onAssign(key, null)
+                                }}
+                              >
+                                <FiX size={14} />
+                              </ParticipantRemove>
+                            </ParticipantActions>
+                          </ParticipantHeaderRight>
+                        </ParticipantHeaderRow>
+
+                        <RoleDescriptionWrap
+                          $indented={relatedCountries.length > 1}
+                          onBlur={(blurEvent) => {
+                            if (
+                              !blurEvent.currentTarget.contains(
+                                blurEvent.relatedTarget as Node | null,
+                              )
+                            ) {
+                              setFocusedRoleDescKey((previous) =>
+                                previous === key ? null : previous,
+                              )
+                            }
+                          }}
+                        >
+                          <RoleDescriptionTextarea
+                            rows={
+                              currentDesc.includes('\n') ||
+                              currentDesc.length > 52
+                                ? 2
+                                : 1
+                            }
+                            value={currentDesc}
+                            aria-label={`${country.name}가 한 일`}
+                            placeholder={roleDescriptionPlaceholder}
+                            onFocus={() => setFocusedRoleDescKey(key)}
+                            onChange={(changeEvent) =>
+                              patch({
+                                roleDescription: changeEvent.target.value,
+                              })
+                            }
+                          />
+                          {(focusedRoleDescKey === key ||
+                            currentDesc.trim().length > 0) && (
+                            <ParticipantDescFooterRow>
+                              {focusedRoleDescKey === key && (
+                                <RolePresetBar
+                                  role="group"
+                                  aria-label={`${country.name} 한 일 빠른 입력`}
+                                >
+                                  {presets.map((preset) => {
+                                    const trimmedDesc = currentDesc.trim()
+                                    const alreadyHas =
+                                      trimmedDesc
+                                        .split(/[,·]/)
+                                        .map((token) => token.trim())
+                                        .includes(preset)
+                                    return (
+                                      <RolePresetChip
+                                        key={preset}
+                                        type="button"
+                                        $active={alreadyHas}
+                                        onMouseDown={(mouseEvent) =>
+                                          mouseEvent.preventDefault()
+                                        }
+                                        onClick={() => {
+                                          playClickSound()
+                                          if (!trimmedDesc) {
+                                            patch({ roleDescription: preset })
+                                          } else if (!alreadyHas) {
+                                            patch({
+                                              roleDescription: `${trimmedDesc}, ${preset}`,
+                                            })
+                                          }
+                                          setFocusedRoleDescKey(null)
+                                        }}
+                                      >
+                                        + {preset}
+                                      </RolePresetChip>
+                                    )
+                                  })}
+                                </RolePresetBar>
+                              )}
+                              {currentDesc.trim().length > 0 && (
+                                <ParticipantDescClearBtn
+                                  type="button"
+                                  aria-label={`${country.name} 한 일 비우기`}
+                                  onClick={() => {
+                                    playClickSound()
+                                    patch({ roleDescription: '' })
+                                  }}
+                                >
+                                  비우기
+                                </ParticipantDescClearBtn>
+                              )}
+                            </ParticipantDescFooterRow>
+                          )}
+                        </RoleDescriptionWrap>
+                      </ParticipantRow>
+                    )
+                  })}
+                </ParticipantList>
               )}
+
               {historicalLifespanWarnings.map((item) => (
                 <AlertBox
                   key={item.id}
                   variant="warning"
-                  style={{ marginTop: 6 }}
+                  style={{ marginTop: 2 }}
                 >
                   <strong>{item.name}</strong> {item.mismatch} 국가 소멸 전후
                   소급·연속 사건 등 정당한 경우라면 그대로 저장하세요.
@@ -3867,6 +3740,194 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   )}
                 </AlertBox>
               ))}
+
+              {/* 4. 빠른 추가 국가 팔레트 (가벼운 3열 디렉터리 타일) */}
+              {!(countryQuickQuery.trim() && !isCountryQuickDismissed) &&
+                countryDeckCandidates.items.length > 0 && (
+                  <CountryQuickPalette>
+                    <CountryPaletteHeader>
+                      <CountryPaletteHeaderLeft>
+                        <CountryPaletteLabel>
+                          {relatedCountries.length > 0 ? '국가 더 추가' : '빠른 선택'}
+                        </CountryPaletteLabel>
+                        {(availableCountries.length > 0 ||
+                          availableHistoricalCountries.length > 0) && (
+                          <CountryDeckScopeTabs
+                            role="group"
+                            aria-label="참여국 시대 필터"
+                          >
+                            {(
+                              [
+                                {
+                                  key: 'all' as const,
+                                  ariaLabel: '전체',
+                                  label: '전체',
+                                },
+                                ...(availableCountries.length > 0
+                                  ? [
+                                      {
+                                        key: 'modern' as const,
+                                        ariaLabel: '현대 국가',
+                                        label: `현대 ${availableCountries.length}`,
+                                      },
+                                    ]
+                                  : []),
+                                ...(availableHistoricalCountries.length > 0
+                                  ? [
+                                      {
+                                        key: 'historical' as const,
+                                        ariaLabel: '역사 국가',
+                                        label: `역사 ${availableHistoricalCountries.length}`,
+                                      },
+                                    ]
+                                  : []),
+                              ]
+                            ).map((tab) => (
+                              <CountryDeckScopeBtn
+                                key={tab.key}
+                                type="button"
+                                aria-label={tab.ariaLabel}
+                                $active={countryDeckScope === tab.key}
+                                aria-pressed={countryDeckScope === tab.key}
+                                onClick={() => {
+                                  playClickSound()
+                                  setCountryDeckScope(tab.key)
+                                }}
+                              >
+                                {tab.label}
+                              </CountryDeckScopeBtn>
+                            ))}
+                          </CountryDeckScopeTabs>
+                        )}
+                      </CountryPaletteHeaderLeft>
+
+                      {countryDeckCandidates.availableRegions.length > 1 && (
+                        <CountryRegionFilterBar
+                          role="group"
+                          aria-label="권역 빠른 필터"
+                        >
+                          <CountryRegionChip
+                            type="button"
+                            $active={
+                              countryDeckCandidates.effectiveRegion === 'all'
+                            }
+                            aria-pressed={
+                              countryDeckCandidates.effectiveRegion === 'all'
+                            }
+                            onClick={() => {
+                              playClickSound()
+                              setCountryRegionFilter('all')
+                            }}
+                          >
+                            전체 권역
+                          </CountryRegionChip>
+                          {countryDeckCandidates.availableRegions.map((reg) => {
+                            const active =
+                              countryDeckCandidates.effectiveRegion === reg.key
+                            return (
+                              <CountryRegionChip
+                                key={reg.key}
+                                type="button"
+                                $active={active}
+                                aria-pressed={active}
+                                onClick={() => {
+                                  playClickSound()
+                                  setCountryRegionFilter(
+                                    active ? 'all' : reg.key,
+                                  )
+                                }}
+                              >
+                                {reg.label}
+                              </CountryRegionChip>
+                            )
+                          })}
+                        </CountryRegionFilterBar>
+                      )}
+                    </CountryPaletteHeader>
+
+                    <CountryDeckGrid
+                      $hasSelection={relatedCountries.length > 0}
+                      role="group"
+                      aria-label="참여국 카드 바로 선택"
+                    >
+                      {countryDeckCandidates.items.map((candidate) => (
+                        <CountryDeckCard
+                          key={candidate.key}
+                          type="button"
+                          $selected={candidate.selected}
+                          aria-pressed={candidate.selected}
+                          aria-label={
+                            candidate.selected
+                              ? `${candidate.label} 참여국 선택됨 (클릭 시 해제)`
+                              : `${candidate.label} 참여국으로 선택`
+                          }
+                          title={
+                            candidate.meta
+                              ? `${candidate.label} (${candidate.meta})`
+                              : candidate.label
+                          }
+                          onClick={() => {
+                            if (candidate.selected) {
+                              playClickSound()
+                              setRelatedCountries(
+                                relatedCountries.filter(
+                                  (row) => participantKey(row) !== candidate.key,
+                                ),
+                              )
+                              participantSidesSlot?.onAssign(candidate.key, null)
+                              return
+                            }
+                            addQuickParticipant({
+                              countryId: candidate.countryId,
+                              historicalCountryId:
+                                candidate.historicalCountryId,
+                            })
+                          }}
+                        >
+                          {candidate.flagEmoji?.trim() ? (
+                            <CountryDirectFlag aria-hidden="true">
+                              {candidate.flagEmoji.trim()}
+                            </CountryDirectFlag>
+                          ) : (
+                            <CountryHistSeal aria-hidden="true">
+                              {candidate.label.trim().charAt(0) || '?'}
+                            </CountryHistSeal>
+                          )}
+                          <CountryDeckCardName>
+                            {candidate.label}
+                          </CountryDeckCardName>
+                          {candidate.eraMatched && !candidate.selected && (
+                            <CountryEraDot title="시대 일치" aria-hidden="true" />
+                          )}
+                          {candidate.selected && (
+                            <CountryTileSelectedMark aria-hidden="true">
+                              <FiCheck size={13} />
+                            </CountryTileSelectedMark>
+                          )}
+                        </CountryDeckCard>
+                      ))}
+                      {countryDeckCandidates.totalCount >
+                        countryDeckCandidates.items.length && (
+                        <CountryDeckOpenAllCard
+                          type="button"
+                          aria-label="전체 국가 선택 창 열기"
+                          onClick={() => {
+                            playClickSound()
+                            onOpenCountryModal()
+                          }}
+                        >
+                          <span>
+                            나머지{' '}
+                            {countryDeckCandidates.totalCount -
+                              countryDeckCandidates.items.length}
+                            개국 전체 목록에서 보기
+                          </span>
+                          <span aria-hidden="true">→</span>
+                        </CountryDeckOpenAllCard>
+                      )}
+                    </CountryDeckGrid>
+                  </CountryQuickPalette>
+                )}
             </CountryStudioStack>
           )}
           {participantSidesSlot &&
@@ -4593,27 +4654,6 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   })()}
                 </ParentTimelineExplorer>
               )}
-            </S.FormField>
-          </S.FormRow>
-        )}
-
-        {/* 이 사건 — 위(상위 타임라인)와 아래(연관 사건) 사이의 현재 시점 노드 */}
-        {(parentEventSlot || relatedEventsSlot) && (
-          <S.FormRow data-link="self">
-            <S.FormLabel as="div">이 사건</S.FormLabel>
-            <S.FormField>
-              <SelfNode
-                $empty={!title.trim()}
-                $connected={Boolean(parentEventSlot?.parent)}
-              >
-                <SelfDateChip $hasDate={Boolean(startDate)} aria-hidden="true">
-                  {startDate ? startDate.slice(0, 10) : '시점 미정'}
-                </SelfDateChip>
-                <span>{title.trim() || '작성 중인 사건'}</span>
-                {parentEventSlot?.parent && (
-                  <small>↳ ‘{parentEventSlot.parent.title}’ 타임라인 하위</small>
-                )}
-              </SelfNode>
             </S.FormField>
           </S.FormRow>
         )}
@@ -5950,8 +5990,12 @@ const OptionalTag = styled.span`
 const ParticipantList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 0;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+  background: ${({ theme }) => S.getC(theme).background.content};
+  overflow: hidden;
 `
 
 const ParentPeriodTimelineStrip = styled.div<{ $warning?: boolean }>`
@@ -6283,6 +6327,28 @@ const ParticipantRow = styled.div<{
     }
   `
       : ''}
+
+  ${ParticipantList} > & {
+    gap: 7px;
+    padding: 11px 14px 10px;
+    border: none;
+    border-left: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: ${({ $dragOver, theme }) =>
+      $dragOver ? `${theme.colors.primary}10` : 'transparent'};
+
+    &:focus-within {
+      border: none;
+      box-shadow: none;
+      background: ${({ theme }) =>
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafbfc'};
+    }
+  }
+
+  ${ParticipantList} > & + & {
+    border-top: 1px solid ${({ theme }) => S.getC(theme).border.light};
+  }
 `
 
 const ParticipantNameWrap = styled.div`
@@ -6312,8 +6378,26 @@ const ParticipantHeaderRow = styled.div`
 const ParticipantHeaderRight = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
   margin-left: auto;
+  min-width: 0;
+`
+
+const ParticipantHistPeriodTag = styled.span`
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#b45309')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(217, 119, 6, 0.16)'
+      : 'rgba(251, 191, 36, 0.15)'};
   flex-shrink: 0;
 `
 
@@ -6332,28 +6416,23 @@ const ParticipantRoleBarLabel = styled.span`
   flex-shrink: 0;
 `
 
-const ParticipantRoleHintText = styled.span`
-  font-size: 11.5px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
 const ParticipantRoleChipGroup = styled.div`
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 2px;
-  padding: 2.5px;
-  border-radius: 9px;
+  gap: 1.5px;
+  padding: 2px;
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => S.getC(theme).border.light};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9'};
 `
 
 const ParticipantRoleChipBtn = styled.button<{ $active: boolean }>`
-  height: 25px;
-  padding: 0 9px;
+  height: 23px;
+  padding: 0 7.5px;
   border: none;
-  border-radius: 6px;
+  border-radius: 5.5px;
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
@@ -6366,7 +6445,7 @@ const ParticipantRoleChipBtn = styled.button<{ $active: boolean }>`
       ? `var(--active-domain-text, ${theme.colors.primary})`
       : theme.colors.text.secondary};
   font: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: ${({ $active }) => ($active ? 700 : 600)};
   cursor: pointer;
   white-space: nowrap;
@@ -6573,134 +6652,241 @@ const LifespanReplaceBtn = styled.button`
   }
 `
 
-const CountrySelectorDeck = styled.div`
+const CountryCommandAnchor = styled.div`
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  padding: 0;
-  border-radius: 14px;
+  width: 100%;
+`
+
+const CountryCommandBar = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 5px 0 12px;
+  border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) => theme.colors.background.primary};
   box-shadow: none;
-  overflow: hidden;
+  transition: border-color 0.14s ease;
+
+  &:hover:not(:focus-within) {
+    border-color: ${({ theme }) => S.getC(theme).border.hover};
+  }
+
+  &:focus-within {
+    border-color: ${({ theme }) => theme.colors.primary};
+  }
 `
 
-const CountryDeckHeader = styled.div`
+const CountryCommandSearchIcon = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  flex-shrink: 0;
+  pointer-events: none;
+`
+
+const CountryCommandInput = styled.input`
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: ${({ theme }) => theme.colors.text.primary};
+  font: inherit;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+
+  &::placeholder {
+    color: ${({ theme }) => S.getC(theme).text.muted};
+  }
+
+  &::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+`
+
+const CountryCommandClearBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(15, 23, 42, 0.06)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const CountryCommandModalBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 31px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  box-shadow: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease,
+    background-color 0.14s ease;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.background.primary};
+  }
+`
+
+const CountryCommandResultPopover = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  max-height: 264px;
+  overflow-y: auto;
+  margin-top: 6px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.primary};
+  box-shadow: none;
+`
+
+const CountryContextChipBar = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 2px;
+`
+
+const CountryQuickPalette = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.018)' : '#fafbfc'};
+`
+
+const CountryPaletteHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 11px 14px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.028)'
-      : theme.colors.background.secondary};
+  gap: 6px 10px;
+`
+
+const CountryPaletteHeaderLeft = styled.div`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+`
+
+const CountryPaletteLabel = styled.span`
+  font-size: 12px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const CountryDeckScopeTabs = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 9px;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.045)' : '#eef2f6'};
 `
 
 const CountryDeckScopeBtn = styled.button<{ $active: boolean }>`
-  height: 28px;
-  padding: 0 11px;
-  border: none;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active ? theme.colors.border.default : 'transparent'};
   border-radius: 6px;
   outline: none;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: ${({ $active }) => ($active ? 700 : 600)};
   cursor: pointer;
   white-space: nowrap;
   color: ${({ $active, theme }) =>
-    $active ? '#ffffff' : theme.colors.text.secondary};
+    $active ? theme.colors.primary : theme.colors.text.secondary};
   background: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : 'transparent'};
+    $active
+      ? theme.mode === 'dark'
+        ? theme.colors.activeLight
+        : '#ffffff'
+      : 'transparent'};
   box-shadow: none;
-  transition: color 0.14s ease, background-color 0.14s ease;
+  transition:
+    color 0.14s ease,
+    background-color 0.14s ease,
+    border-color 0.14s ease;
 
   &:hover {
     color: ${({ $active, theme }) =>
-      $active ? '#ffffff' : theme.colors.text.primary};
+      $active ? theme.colors.primary : theme.colors.text.primary};
   }
-`
-
-const CountryDeckHeaderActions = styled.div`
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-left: auto;
-
-  > button {
-    height: 34px;
-    padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid ${({ theme }) => theme.colors.border.default};
-    background: ${({ theme }) => theme.colors.background.primary};
-    color: ${({ theme }) => theme.colors.text.secondary};
-    font-size: 12.5px;
-    font-weight: 650;
-    transform: none;
-
-    &:hover {
-      transform: none;
-      border-color: ${({ theme }) => theme.colors.primary};
-      color: ${({ theme }) => theme.colors.primary};
-      background: ${({ theme }) => theme.colors.background.primary};
-    }
-  }
-`
-
-const CountryPickerSearchBar = styled.div`
-  display: flex;
-  flex-direction: column;
-  padding: 10px 14px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) => theme.colors.background.primary};
-`
-
-const CountrySearchInputRow = styled.div`
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
 `
 
 const CountryRegionFilterBar = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 14px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.015)' : '#fafbfc'};
+  gap: 4px;
+  padding: 0;
+  background: transparent;
 `
 
 const CountryRegionChip = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
-  height: 26px;
-  padding: 0 11px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 999px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active ? theme.colors.primary : theme.colors.border.default};
+      $active ? theme.colors.primary : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(99, 102, 241, 0.1)'
+        ? 'rgba(99, 102, 241, 0.2)'
+        : 'rgba(99, 102, 241, 0.08)'
       : theme.colors.background.primary};
   color: ${({ $active, theme }) =>
     $active
@@ -6711,7 +6897,7 @@ const CountryRegionChip = styled.button<{ $active: boolean }>`
   box-shadow: none;
   outline: none;
   font: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 650;
   cursor: pointer;
   transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
@@ -6722,39 +6908,19 @@ const CountryRegionChip = styled.button<{ $active: boolean }>`
   }
 `
 
-const SelectedCountryTray = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 9px 14px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.08)'
-      : 'rgba(99, 102, 241, 0.04)'};
-`
-
-const SelectedTrayCount = styled.span`
-  font-size: 11.5px;
-  font-weight: 750;
-  color: ${({ theme }) => theme.colors.primary};
-  margin-right: 2px;
-`
-
 const SelectedTrayClearBtn = styled.button`
-  margin-left: auto;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   box-shadow: none;
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
   cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
 
   &:hover {
     color: ${({ theme }) => theme.colors.error};
@@ -6762,66 +6928,18 @@ const SelectedTrayClearBtn = styled.button`
   }
 `
 
-const SelectedCountryChip = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 5px 0 10px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 650;
-  color: ${({ theme }) => theme.colors.text.primary};
-  background: ${({ theme }) => theme.colors.background.primary};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.35)'
-        : 'rgba(99, 102, 241, 0.28)'};
-  box-shadow: none;
-`
-
-const SelectedCountryChipRemove = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 19px;
-  height: 19px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  cursor: pointer;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.error};
-    background: rgba(239, 68, 68, 0.1);
-  }
-`
-
-const CountrySuggestBar = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 14px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) => theme.colors.background.primary};
-`
-
 const CountryDeckGrid = styled.div<{ $hasSelection?: boolean }>`
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  max-height: ${({ $hasSelection }) => ($hasSelection ? '236px' : '340px')};
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-height: ${({ $hasSelection }) => ($hasSelection ? '208px' : '296px')};
   overflow-y: auto;
   scrollbar-gutter: stable;
-  padding: 12px 14px;
+  padding: 0;
   transition: max-height 0.18s ease;
 
-  @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 1fr);
+  @media (max-width: 720px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 `
 
@@ -6844,9 +6962,9 @@ const CountryCheckIndicator = styled.span<{ $selected?: boolean }>`
 
 const CountryDirectFlag = styled.span`
   flex: none;
-  width: 26px;
+  width: 19px;
   text-align: center;
-  font-size: 21px;
+  font-size: 16px;
   line-height: 1;
 `
 
@@ -6855,52 +6973,29 @@ const CountryHistSeal = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  font-size: 12.5px;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 11px;
   font-weight: 800;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#b45309')};
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(217, 119, 6, 0.2)'
-      : 'rgba(251, 191, 36, 0.2)'};
-`
-
-const CountrySelectStatePill = styled.span<{ $selected?: boolean }>`
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 24px;
-  padding: ${({ $selected }) => ($selected ? '0 8px' : '0')};
-  width: ${({ $selected }) => ($selected ? 'auto' : '24px')};
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 750;
-  color: ${({ $selected, theme }) =>
-    $selected ? '#ffffff' : theme.colors.text.tertiary};
-  background: ${({ $selected, theme }) =>
-    $selected
-      ? theme.colors.primary
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.045)'};
-  transition: background-color 0.14s ease, color 0.14s ease;
+      : 'rgba(251, 191, 36, 0.18)'};
 `
 
 const CountryDeckCard = styled.button<{ $selected?: boolean }>`
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   min-width: 0;
-  min-height: 48px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 8px;
   border: 1px solid
     ${({ $selected, theme }) =>
-      $selected ? theme.colors.primary : theme.colors.border.light};
+      $selected ? theme.colors.primary : theme.colors.border.default};
   box-shadow: none;
   outline: none;
   text-align: left;
@@ -6910,10 +7005,8 @@ const CountryDeckCard = styled.button<{ $selected?: boolean }>`
     $selected
       ? theme.mode === 'dark'
         ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.065)'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.02)'
-        : theme.colors.background.primary};
+        : 'rgba(99, 102, 241, 0.07)'
+      : theme.colors.background.primary};
   transition: background-color 0.12s ease, border-color 0.12s ease;
 
   &:hover {
@@ -6923,12 +7016,9 @@ const CountryDeckCard = styled.button<{ $selected?: boolean }>`
         ? theme.mode === 'dark'
           ? 'rgba(99, 102, 241, 0.24)'
           : 'rgba(99, 102, 241, 0.1)'
-        : theme.colors.background.secondary};
-
-    ${CountrySelectStatePill} {
-      color: #ffffff;
-      background: ${({ theme }) => theme.colors.primary};
-    }
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.04)'
+          : '#ffffff'};
   }
 
   &:focus,
@@ -6938,16 +7028,10 @@ const CountryDeckCard = styled.button<{ $selected?: boolean }>`
   }
 `
 
-const CountryDeckCardBody = styled.span`
+const CountryDeckCardName = styled.span`
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-`
-
-const CountryDeckCardName = styled.span`
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
   white-space: nowrap;
@@ -6955,14 +7039,20 @@ const CountryDeckCardName = styled.span`
   text-overflow: ellipsis;
 `
 
-const CountryDeckCardMeta = styled.span<{ $era?: boolean }>`
-  font-size: 11px;
-  font-weight: ${({ $era }) => ($era ? 700 : 500)};
-  color: ${({ $era, theme }) =>
-    $era ? theme.colors.primary : theme.colors.text.tertiary};
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+const CountryEraDot = styled.span`
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.colors.primary};
+`
+
+const CountryTileSelectedMark = styled.span`
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: ${({ theme }) => theme.colors.primary};
 `
 
 const CountryDeckOpenAllCard = styled.button`
@@ -6971,14 +7061,14 @@ const CountryDeckOpenAllCard = styled.button`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 42px;
-  padding: 8px 13px;
-  border-radius: 9px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
   border: 1px dashed ${({ theme }) => theme.colors.border.default};
   box-shadow: none;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 650;
   cursor: pointer;
   color: ${({ theme }) => theme.colors.primary};
   background: transparent;
@@ -6991,21 +7081,6 @@ const CountryDeckOpenAllCard = styled.button`
         ? 'rgba(99, 102, 241, 0.12)'
         : 'rgba(99, 102, 241, 0.05)'};
   }
-`
-
-const CountryPickerInlineResultBox = styled.div`
-  position: static;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  max-height: 280px;
-  overflow-y: auto;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: transparent;
-  box-shadow: none;
 `
 
 const CountryQuickSearchRow = styled.div`
@@ -7232,10 +7307,10 @@ const RoleSelect = styled.select<{ $highlighted?: boolean }>`
   ${participantControl}
   appearance: none;
   flex-shrink: 0;
-  height: 30px;
-  padding: 0 24px 0 9px;
+  height: 27px;
+  padding: 0 22px 0 8px;
   border-color: ${({ $highlighted, theme }) =>
-    $highlighted ? theme.colors.primary : S.getC(theme).border.default};
+    $highlighted ? theme.colors.primary : S.getC(theme).border.light};
   background-color: ${({ $highlighted, theme }) =>
     $highlighted
       ? theme.mode === 'dark'
@@ -7243,22 +7318,24 @@ const RoleSelect = styled.select<{ $highlighted?: boolean }>`
         : 'rgba(99, 102, 241, 0.06)'
       : S.getC(theme).background.content};
   color: ${({ $highlighted, theme }) =>
-    $highlighted ? theme.colors.primary : theme.colors.text.primary};
-  font-size: 12px;
+    $highlighted ? theme.colors.primary : theme.colors.text.secondary};
+  font-size: 11.5px;
   font-weight: ${({ $highlighted }) => ($highlighted ? 700 : 600)};
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 8px center;
+  background-position: right 7px center;
 `
 
-const RoleDescriptionWrap = styled.div`
+const RoleDescriptionWrap = styled.div<{ $indented?: boolean }>`
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  gap: 6px;
+  gap: 5px;
+  padding-left: ${({ $indented }) => ($indented ? '20px' : '0')};
+  box-sizing: border-box;
 `
 
 const RoleDescriptionTextarea = styled.textarea`
@@ -7279,6 +7356,33 @@ const RoleDescriptionTextarea = styled.textarea`
 
   &::placeholder {
     color: ${({ theme }) => S.getC(theme).text.muted};
+  }
+
+  ${ParticipantList} & {
+    min-height: 26px;
+    padding: 3px 2px 2px;
+    border: none;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background-color: transparent;
+    font-size: 12.5px;
+    box-shadow: none;
+    resize: none;
+
+    &:hover {
+      border: none;
+      border-bottom: 1px solid ${({ theme }) => S.getC(theme).border.light};
+      background-color: transparent;
+      box-shadow: none;
+    }
+
+    &:focus,
+    &:focus-visible {
+      border: none;
+      border-bottom: 1px solid ${({ theme }) => theme.colors.primary};
+      background-color: transparent;
+      box-shadow: none;
+    }
   }
 `
 
@@ -7609,10 +7713,9 @@ const InlineControlRow = styled.div`
  * 미디어쿼리 대신 컨테이너 쿼리 — 나란히 놓일 땐 점만 남는다.
  */
 const DateRangeGrid = styled.div`
-  container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
-  gap: 12px 18px;
+  grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
+  gap: 12px 16px;
   min-width: 0;
 
   @media (max-width: 560px) {
@@ -7622,42 +7725,7 @@ const DateRangeGrid = styled.div`
 
   > ${S.DateRangeColumn} {
     position: relative;
-    padding-left: 20px;
-  }
-
-  > ${S.DateRangeColumn} ${S.DateRangeLabel}::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 4px;
-    box-sizing: border-box;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    border: 2px solid ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => S.getC(theme).background.content};
-  }
-
-  > ${S.DateRangeColumn}:first-child ${S.DateRangeLabel}::before {
-    background: ${({ theme }) => theme.colors.primary};
-    box-shadow: none;
-  }
-
-  @container (max-width: 547px) {
-    > ${S.DateRangeColumn}:first-child::after {
-      content: '';
-      position: absolute;
-      left: 4.5px;
-      top: 18px;
-      bottom: -16px;
-      width: 2px;
-      border-radius: 2px;
-      background: linear-gradient(
-        180deg,
-        ${({ theme }) => theme.colors.primary} 0%,
-        ${({ theme }) => (theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.35)' : 'rgba(99, 102, 241, 0.3)')} 100%
-      );
-    }
+    padding-left: 0;
   }
 `
 
@@ -7877,39 +7945,348 @@ const SimilarEventActionBtn = styled.button`
   }
 `
 
-const KindInlineRow = styled.div`
+const KindChoiceGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`
+
+const KindChoiceCard = styled.button<{ $active: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active ? theme.colors.primary : theme.colors.border.default};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.16)'
+        : 'rgba(99, 102, 241, 0.055)'
+      : theme.colors.background.primary};
+  box-shadow: none;
+  outline: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.primary};
+  }
+
+  &:focus-visible {
+    border-color: ${({ theme }) => theme.colors.primary};
+  }
+`
+
+const KindChoiceTop = styled.div`
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding-top: 6px;
+  gap: 7px;
+  width: 100%;
 `
 
-const KindInlineLabel = styled.span`
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-const CollectionKindBadge = styled.span`
-  ${enterMotion()}
+const KindChoiceIcon = styled.span<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 24px;
   height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.primary};
+  border-radius: 6px;
+  flex-shrink: 0;
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.primary : theme.colors.text.tertiary};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.24)'
+        : 'rgba(99, 102, 241, 0.12)'
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : '#f1f5f9'};
+`
+
+const KindChoiceTitle = styled.span<{ $active: boolean }>`
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.primary : theme.colors.text.primary};
+`
+
+const KindChoiceRadio = styled.span<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.5px solid
+    ${({ $active, theme }) =>
+      $active ? theme.colors.primary : theme.colors.border.default};
+  background: ${({ $active, theme }) =>
+    $active ? theme.colors.primary : 'transparent'};
+  color: #ffffff;
+`
+
+const KindChoiceDesc = styled.span`
+  font-size: 12px;
+  line-height: 1.45;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  word-break: keep-all;
+`
+
+const EventCoverStage = styled.div<{ $hasImage: boolean; $dragOver: boolean }>`
+  position: relative;
+  width: 100%;
+  margin: 0 0 18px;
+  border-radius: 12px;
+  border: 1px ${({ $hasImage }) => ($hasImage ? 'solid' : 'dashed')}
+    ${({ $dragOver, theme }) =>
+      $dragOver ? theme.colors.primary : theme.colors.border.default};
+  background: ${({ $dragOver, $hasImage, theme }) =>
+    $dragOver
+      ? theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.14)'
+        : 'rgba(99, 102, 241, 0.05)'
+      : $hasImage
+        ? '#0f172a'
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.022)'
+          : '#f8fafc'};
+  background-image: ${({ $hasImage, theme }) =>
+    $hasImage
+      ? 'none'
+      : `radial-gradient(${
+          theme.mode === 'dark'
+            ? 'rgba(255, 255, 255, 0.05)'
+            : 'rgba(15, 23, 42, 0.045)'
+        } 1px, transparent 1px)`};
+  background-size: 16px 16px;
+  overflow: hidden;
+  box-shadow: none;
+  cursor: ${({ $hasImage }) => ($hasImage ? 'default' : 'pointer')};
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+
+  ${({ $hasImage, theme }) =>
+    !$hasImage &&
+    `
+      &:hover {
+        border-color: ${theme.colors.primary};
+        background-color: ${
+          theme.mode === 'dark'
+            ? 'rgba(99, 102, 241, 0.09)'
+            : 'rgba(99, 102, 241, 0.035)'
+        };
+      }
+    `}
+`
+
+const EventCoverEmptyFrame = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 112px;
+  padding: 18px 20px;
+  box-sizing: border-box;
+
+  @media (max-width: 560px) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+`
+
+const EventCoverEmptyLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+`
+
+const EventCoverIconFrame = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.16)'
-      : 'rgba(99, 102, 241, 0.08)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.primary};
+`
+
+const EventCoverCopyCol = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+
+  strong {
+    font-size: 14px;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  span {
+    font-size: 12px;
+    line-height: 1.4;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+`
+
+const EventCoverEyebrow = styled.em`
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  color: ${({ theme }) => theme.colors.primary};
+`
+
+const EventCoverFilledFrame = styled.div`
+  position: relative;
+  width: 100%;
+  height: 184px;
+  overflow: hidden;
+
+  > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+`
+
+const EventCoverScrim = styled.div`
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.04) 38%,
+    rgba(15, 23, 42, 0.68) 100%
+  );
+  pointer-events: none;
+`
+
+const EventCoverOverlayBar = styled.div`
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  z-index: 1;
+`
+
+const EventCoverBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 23, 42, 0.68);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 650;
+`
+
+const EventCoverOverlayActions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+`
+
+const EventCoverOverlayBtn = styled.button<{ $danger?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
   border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.28)'
-        : 'rgba(99, 102, 241, 0.2)'};
+    ${({ $danger }) =>
+      $danger ? 'rgba(248, 113, 113, 0.45)' : 'rgba(255, 255, 255, 0.24)'};
+  background: ${({ $danger }) =>
+    $danger ? 'rgba(127, 29, 29, 0.78)' : 'rgba(15, 23, 42, 0.72)'};
+  color: ${({ $danger }) => ($danger ? '#fecaca' : '#ffffff')};
+  box-shadow: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+
+  &:hover {
+    background: ${({ $danger }) =>
+      $danger ? 'rgba(153, 27, 27, 0.92)' : 'rgba(15, 23, 42, 0.9)'};
+    border-color: ${({ $danger }) =>
+      $danger ? '#f87171' : 'rgba(255, 255, 255, 0.45)'};
+  }
+`
+
+const CoverMediaBtn = styled.button<{ $danger?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid
+    ${({ $danger, theme }) =>
+      $danger
+        ? theme.mode === 'dark'
+          ? 'rgba(239, 68, 68, 0.35)'
+          : 'rgba(239, 68, 68, 0.28)'
+        : theme.colors.border.default};
+  background: ${({ $danger, theme }) =>
+    $danger
+      ? theme.mode === 'dark'
+        ? 'rgba(239, 68, 68, 0.14)'
+        : '#fef2f2'
+      : theme.colors.background.primary};
+  color: ${({ $danger, theme }) =>
+    $danger ? theme.colors.error : theme.colors.text.primary};
+  box-shadow: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease,
+    background-color 0.14s ease;
+
+  &:hover {
+    border-color: ${({ $danger, theme }) =>
+      $danger ? theme.colors.error : theme.colors.primary};
+    color: ${({ $danger, theme }) =>
+      $danger ? theme.colors.error : theme.colors.primary};
+  }
 `
 
 const RelatedEventDateMeta = styled.span`
@@ -8640,23 +9017,18 @@ const LinkSearchInput = styled(CountryQuickSearchInput)`
   background: ${({ theme }) => S.getC(theme).background.content};
 `
 
-/** '목록에서 선택하기' 주 선택 트리거 — 희미한 텍스트 대신 명확히 '고르는 창을 여는 버튼' 느낌을 준다 */
+/** '목록에서 선택하기' 주 선택 트리거 — 커맨드 검색바와 어울리는 절제된 1px 버튼 */
 const LinkPickButton = styled(RowAddButton)`
   height: 40px;
-  padding: 0 14px;
+  padding: 0 13px;
   border-radius: 10px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.35)'
-        : 'rgba(99, 102, 241, 0.24)'};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.16)'
-      : 'rgba(99, 102, 241, 0.07)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.035)' : '#f8fafc'};
   box-shadow: none;
-  color: ${({ theme }) => theme.colors.primary};
-  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 12.5px;
+  font-weight: 650;
   transition:
     background-color 0.14s ease,
     border-color 0.14s ease,
@@ -8665,10 +9037,7 @@ const LinkPickButton = styled(RowAddButton)`
   &:hover {
     color: ${({ theme }) => theme.colors.primary};
     border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.13)'};
+    background: ${({ theme }) => theme.colors.background.primary};
   }
 `
 
@@ -9086,25 +9455,21 @@ const OverviewSheet = styled.div`
 const LinkTree = styled.div`
   display: flex;
   flex-direction: column;
+  gap: 18px;
   min-width: 0;
-  margin-top: 4px;
 
   && > ${S.FormRow} {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 0 0 22px 32px;
-    border-bottom: none;
-  }
-
-  && > ${S.FormRow}:last-child {
-    padding-bottom: 6px;
+    gap: 8px;
+    padding: 0 0 18px 0;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   }
 
   && > ${S.FormRow} > ${S.FormLabel} {
     padding-top: 0;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 750;
     color: ${({ theme }) => theme.colors.text.primary};
   }
@@ -9112,43 +9477,6 @@ const LinkTree = styled.div`
   && > ${S.FormRow} > ${S.FormField} {
     width: 100%;
     min-width: 0;
-  }
-
-  > ${S.FormRow}::before {
-    content: '';
-    position: absolute;
-    left: 4px;
-    top: 3px;
-    box-sizing: border-box;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #d97706;
-    box-shadow: none;
-    z-index: 1;
-  }
-
-  > ${S.FormRow}:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    left: 10px;
-    top: 19px;
-    bottom: 0;
-    width: 2px;
-    background: ${({ theme }) => theme.colors.border.light};
-  }
-
-  > ${S.FormRow}[data-link='series']::before {
-    background: #0d9488;
-  }
-  > ${S.FormRow}[data-link='parent']::before {
-    background: #4f46e5;
-  }
-  > ${S.FormRow}[data-link='self']::before {
-    background: #16a34a;
-  }
-  > ${S.FormRow}[data-link='related']::before {
-    background: #d97706;
   }
 `
 
@@ -9168,77 +9496,13 @@ const BasicFormSection = styled(S.FormSection)<{ $stackedFields?: boolean }>`
         gap: 8px;
         padding-top: 0;
         font-size: 13px;
+        font-weight: 750;
       }
 
       && ${S.PeriodBadge} {
         margin-top: 0;
       }
-
-      && ${LinkTree} > ${S.FormRow} > ${S.FormLabel} {
-        font-size: 14px;
-      }
     `}
-`
-
-/** 타임라인 위의 현재 사건 노드 */
-const SelfNode = styled.div<{ $empty: boolean; $connected?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px 10px;
-  min-height: 38px;
-  padding: 6px 14px 6px 8px;
-  border-radius: 10px;
-  border: 1px solid
-    ${({ $connected, theme }) =>
-      $connected
-        ? theme.mode === 'dark'
-          ? 'rgba(129, 140, 248, 0.32)'
-          : 'rgba(99, 102, 241, 0.24)'
-        : S.getC(theme).border.default};
-  background: ${({ $connected, theme }) =>
-    $connected
-      ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.1)'
-        : 'rgba(99, 102, 241, 0.045)'
-      : S.getC(theme).background.content};
-  min-width: 0;
-
-  span {
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: ${({ $empty, theme }) => ($empty ? S.getC(theme).text.muted : theme.colors.text.primary)};
-    overflow-wrap: anywhere;
-  }
-  small {
-    font-size: 12.5px;
-    font-weight: 650;
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#a5b4fc' : theme.colors.primary};
-  }
-`
-
-const SelfDateChip = styled.em<{ $hasDate?: boolean }>`
-  font-style: normal;
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 7px;
-  font-size: 11.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: ${({ $hasDate, theme }) =>
-    $hasDate
-      ? '#ffffff'
-      : theme.colors.text.tertiary};
-  background: ${({ $hasDate, theme }) =>
-    $hasDate
-      ? theme.colors.primary
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.065)'};
 `
 
 /* ─── 상위 사건 타임라인 탐색 보드 & 연결 스팬 카드 ───────────────────────────── */
@@ -9247,20 +9511,10 @@ const ParentTimelineExplorer = styled.div`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) => S.getC(theme).background.content};
+  padding: 0;
+  border: none;
+  background: transparent;
   box-shadow: none;
-  transition: border-color 0.15s ease;
-
-  &:hover:not(:focus-within) {
-    border-color: ${({ theme }) => S.getC(theme).border.hover};
-  }
-
-  &:focus-within {
-    border-color: ${({ theme }) => theme.colors.primary};
-  }
 `
 
 const ParentTimelineExplorerHead = styled.div`
@@ -9741,10 +9995,10 @@ const TitleInkLine = styled.span<{ $active?: boolean; $error?: boolean }>`
   position: relative;
   display: block;
   width: 100%;
-  height: 2.5px;
+  height: 2px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.09)'};
   overflow: hidden;
 
   &::after {
@@ -9756,13 +10010,13 @@ const TitleInkLine = styled.span<{ $active?: boolean; $error?: boolean }>`
       $error
         ? theme.colors.error
         : 'rgb(var(--hero-rgb, 99, 102, 241))'};
-    transform: scaleX(${({ $active, $error }) => ($active || $error ? 1 : 0.14)});
-    opacity: ${({ $active, $error }) => ($active || $error ? 1 : 0.45)};
+    transform: scaleX(${({ $active, $error }) => ($active || $error ? 1 : 0)});
+    opacity: ${({ $active, $error }) => ($active || $error ? 1 : 0)};
     transform-origin: left center;
     transition:
-      transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.25s ease,
-      background-color 0.25s ease;
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease,
+      background-color 0.2s ease;
   }
 
   ${TitleInputStage}:focus-within &::after {
@@ -9831,19 +10085,27 @@ const HeroTitleBlock = styled(TitleBlock)<{ $filled?: boolean }>`
     height: 36px;
     padding-left: 0;
     border: none;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+    border-radius: 0;
     box-shadow: none;
     background: transparent;
     font-size: 15px;
     color: ${({ theme }) => theme.colors.text.secondary};
     caret-color: rgb(var(--hero-rgb, 99, 102, 241));
+    transition: border-color 0.16s ease;
 
     &::placeholder {
       color: ${({ theme }) =>
         theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(15, 23, 42, 0.32)'};
     }
-    &:hover:not(:focus),
+    &:hover:not(:focus) {
+      border: none;
+      border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
+      box-shadow: none;
+    }
     &:focus {
       border: none;
+      border-bottom: 1px solid rgb(var(--hero-rgb, 99, 102, 241));
       box-shadow: none;
     }
   }

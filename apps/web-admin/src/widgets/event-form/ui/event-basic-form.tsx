@@ -3250,16 +3250,17 @@ const WizardStepSubcopy = styled.p`
 const WizardStep4SubtypeBox = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 14px;
-  padding: 14px 16px;
-  border-radius: 12px;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#fafbfc'};
 `
 
 const WizardStep4SubtypeLabel = styled.span`
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
@@ -3268,21 +3269,21 @@ const WizardStep4SubtypeChips = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 `
 
 const WizardStep4SubtypeChip = styled.button`
   display: inline-flex;
   align-items: center;
-  height: 34px;
-  padding: 0 14px;
+  height: 30px;
+  padding: 0 12px;
   border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.primary};
   outline: none;
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 650;
   cursor: pointer;
   transition: border-color 140ms ease, color 140ms ease;
@@ -3297,7 +3298,7 @@ const WizardStep4Grid = styled.div<{ $split?: boolean }>`
   display: grid;
   grid-template-columns: ${({ $split }) =>
     $split ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)'};
-  column-gap: 52px;
+  column-gap: 32px;
   row-gap: 28px;
   align-items: start;
   width: 100%;
@@ -3311,6 +3312,10 @@ const WizardStep4Grid = styled.div<{ $split?: boolean }>`
 const WizardStep4ContextPane = styled.div`
   min-width: 0;
   width: 100%;
+
+  @media (min-width: 1180px) {
+    padding-left: 4px;
+  }
 `
 
 const WizardStep4RecordsSection = styled.section`
@@ -3320,6 +3325,11 @@ const WizardStep4RecordsSection = styled.section`
   min-width: 0;
   width: 100%;
   scroll-margin-top: 16px;
+
+  @media (min-width: 1180px) {
+    padding-right: 28px;
+    border-right: 1px solid ${({ theme }) => theme.colors.border.light};
+  }
 `
 
 const WizardStep4SectionHeader = styled.div<{ $done?: boolean }>`
@@ -3381,13 +3391,20 @@ const WizardStep4OptionalPill = styled.span<{ $filled?: boolean }>`
 const WizardStep4Body = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 18px;
   width: 100%;
   min-width: 0;
 
   && ${SharedFormRow} {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+    padding: 0 0 18px;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  }
+
+  && ${SharedFormRow}:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
   }
 
   && ${SharedFormRow} > ${SharedFormLabel} {
@@ -3397,5 +3414,6 @@ const WizardStep4Body = styled.div`
     gap: 6px;
     padding-top: 0;
     font-size: 13px;
+    font-weight: 750;
   }
 `

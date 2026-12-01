@@ -54,7 +54,7 @@ export function EventHero({
 
   return (
     <Hero
-      data-testid="event-cover-field"
+      data-testid={coverEnabled ? 'event-cover-field' : undefined}
       style={{ '--hero-rgb': activeRgb } as React.CSSProperties}
       onDragOver={(dragEvent) => {
         if (!coverEnabled) return
@@ -88,44 +88,46 @@ export function EventHero({
         </CoverBanner>
       )}
 
-      <TopBar>
-        <TopLeft>{topLeft}</TopLeft>
-        {coverEnabled ? (
-        <CoverActions>
-          {hasImage ? (
-            <>
-              <CoverActionBtn
-                type="button"
-                onClick={onPick}
-                aria-label="대표 이미지 바꾸기"
-                aria-describedby="event-cover-hint"
-              >
-                <FiCamera size={13} aria-hidden />
-                {uploading ? '올리는 중…' : '표지 바꾸기'}
-              </CoverActionBtn>
-              <CoverActionBtn
-                type="button"
-                $danger
-                aria-label="썸네일 제거"
-                onClick={onRemove}
-              >
-                <FiTrash2 size={13} aria-hidden />
-              </CoverActionBtn>
-            </>
-          ) : (
-            <CoverActionBtn
-              type="button"
-              onClick={onPick}
-              aria-label="대표 이미지 올리기"
-              aria-describedby="event-cover-hint"
-            >
-              <FiImage size={13} aria-hidden />
-              표지 이미지
-            </CoverActionBtn>
-          )}
-        </CoverActions>
-        ) : null}
-      </TopBar>
+      {(Boolean(topLeft) || coverEnabled) && (
+        <TopBar>
+          <TopLeft>{topLeft}</TopLeft>
+          {coverEnabled ? (
+            <CoverActions>
+              {hasImage ? (
+                <>
+                  <CoverActionBtn
+                    type="button"
+                    onClick={onPick}
+                    aria-label="대표 이미지 바꾸기"
+                    aria-describedby="event-cover-hint"
+                  >
+                    <FiCamera size={13} aria-hidden />
+                    {uploading ? '올리는 중…' : '표지 바꾸기'}
+                  </CoverActionBtn>
+                  <CoverActionBtn
+                    type="button"
+                    $danger
+                    aria-label="썸네일 제거"
+                    onClick={onRemove}
+                  >
+                    <FiTrash2 size={13} aria-hidden />
+                  </CoverActionBtn>
+                </>
+              ) : (
+                <CoverActionBtn
+                  type="button"
+                  onClick={onPick}
+                  aria-label="대표 이미지 올리기"
+                  aria-describedby="event-cover-hint"
+                >
+                  <FiImage size={13} aria-hidden />
+                  표지 이미지
+                </CoverActionBtn>
+              )}
+            </CoverActions>
+          ) : null}
+        </TopBar>
+      )}
 
       <Body>{children}</Body>
 

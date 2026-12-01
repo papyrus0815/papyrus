@@ -2574,6 +2574,10 @@ function SidesField({
     (acc, stat) => acc + stat.total,
     0,
   )
+  const hasAnySideContent =
+    totalAssignedAcrossSides > 0 ||
+    names.some((name) => Boolean(name?.trim())) ||
+    Object.values(outcomes ?? {}).some(Boolean)
 
   return (
     <S.FormRow data-core-record="sides">
@@ -2581,7 +2585,7 @@ function SidesField({
         진영<RecordOptionalTag>(선택)</RecordOptionalTag>
       </S.FormLabel>
       <S.FormField>
-        {activeSlots.length >= 2 && (
+        {activeSlots.length >= 2 && hasAnySideContent && (
           <SidesVsBanner role="region" aria-label="진영 대결 구도 인포그래픽">
             <SidesVsTopRow>
               <SidesVsTeamsWrap>
@@ -2606,7 +2610,7 @@ function SidesField({
                 ))}
               </SidesVsTeamsWrap>
               <SidesVsDragHint>
-                ⠿ 국가·인물·조직 칩을 드래그하여 진영 이동
+                드래그하여 진영 이동
               </SidesVsDragHint>
             </SidesVsTopRow>
             <SidesVsGaugeTrack aria-hidden>
@@ -2625,6 +2629,190 @@ function SidesField({
             </SidesVsGaugeTrack>
           </SidesVsBanner>
         )}
+
+        {unassigned.length +
+          unassignedPersons.length +
+          unassignedOrgs.length >
+          0 && (
+          <UnassignedBar
+            $dragOver={dragOverTarget === 'UNASSIGNED'}
+            onDragOver={(dragEvent) => {
+              dragEvent.preventDefault()
+              if (dragOverTarget !== 'UNASSIGNED') {
+                setDragOverTarget('UNASSIGNED')
+              }
+            }}
+            onDragLeave={(dragEvent) => {
+              if (
+                !dragEvent.currentTarget.contains(
+                  dragEvent.relatedTarget as Node | null,
+                )
+              ) {
+                setDragOverTarget((current) =>
+                  current === 'UNASSIGNED' ? null : current,
+                )
+              }
+            }}
+            onDrop={(dragEvent) => handleDropToTarget(dragEvent, null)}
+          >
+            {unassigned.length > 0 && (
+              <UnassignedSubgroup role="group" aria-label="미배정 참여국">
+                <UnassignedLabel>미배정 ({unassigned.length})</UnassignedLabel>
+                {unassigned.map((row) => {
+                  const key = participantKey(row)
+                  const name = participantName(row)
+                  const dragPayload: DraggedSideMember = {
+                    kind: 'country',
+                    key,
+                    fromSlot: null,
+                  }
+                  return (
+                    <UnassignedChip
+                      key={key}
+                      draggable
+                      title="원하는 진영 카드로 드래그하여 배정"
+                      onDragStart={(dragEvent) => {
+                        setDraggedMember(dragPayload)
+                        dragEvent.dataTransfer?.setData(
+                          'text/plain',
+                          encodeDragPayload(dragPayload),
+                        )
+                      }}
+                      onDragEnd={() => {
+                        setDraggedMember(null)
+                        setDragOverTarget(null)
+                      }}
+                    >
+                      <UnassignedName>{name}</UnassignedName>
+                      {activeSlots.map((slot, slotIdx) => (
+                        <UnassignedAssignButton
+                          key={slot}
+                          type="button"
+                          aria-label={`${name} ${slotIdx + 1}번 진영 배정`}
+                          onClick={() => {
+                            playClickSound()
+                            setSlot(key, slot)
+                          }}
+                        >
+                          +{slotIdx + 1}편
+                        </UnassignedAssignButton>
+                      ))}
+                    </UnassignedChip>
+                  )
+                })}
+              </UnassignedSubgroup>
+            )}
+            {unassignedPersons.length > 0 && (
+              <UnassignedSubgroup role="group" aria-label="미배정 인물">
+                <UnassignedLabel>
+                  미배정 인물 ({unassignedPersons.length})
+                </UnassignedLabel>
+                {unassignedPersons.map((person) => {
+                  const dragPayload: DraggedSideMember = {
+                    kind: 'person',
+                    key: person.personId,
+                    fromSlot: null,
+                  }
+                  return (
+                    <UnassignedChip
+                      key={person.personId}
+                      draggable
+                      title="원하는 진영 카드로 드래그하여 배정"
+                      onDragStart={(dragEvent) => {
+                        setDraggedMember(dragPayload)
+                        dragEvent.dataTransfer?.setData(
+                          'text/plain',
+                          encodeDragPayload(dragPayload),
+                        )
+                      }}
+                      onDragEnd={() => {
+                        setDraggedMember(null)
+                        setDragOverTarget(null)
+                      }}
+                    >
+                      <UnassignedName>
+                        <FiUser
+                          size={12}
+                          aria-hidden
+                          style={{ marginRight: 4, verticalAlign: -1 }}
+                        />
+                        {person.name}
+                      </UnassignedName>
+                      {activeSlots.map((slot, slotIdx) => (
+                        <UnassignedAssignButton
+                          key={slot}
+                          type="button"
+                          aria-label={`${person.name} ${slotIdx + 1}번 진영 배정`}
+                          onClick={() => {
+                            playClickSound()
+                            setPersonSlot(person.personId, slot)
+                          }}
+                        >
+                          +{slotIdx + 1}편
+                        </UnassignedAssignButton>
+                      ))}
+                    </UnassignedChip>
+                  )
+                })}
+              </UnassignedSubgroup>
+            )}
+            {unassignedOrgs.length > 0 && (
+              <UnassignedSubgroup role="group" aria-label="미배정 조직">
+                <UnassignedLabel>
+                  미배정 조직 ({unassignedOrgs.length})
+                </UnassignedLabel>
+                {unassignedOrgs.map((org) => {
+                  const dragPayload: DraggedSideMember = {
+                    kind: 'organization',
+                    key: org.id,
+                    fromSlot: null,
+                  }
+                  return (
+                    <UnassignedChip
+                      key={org.id}
+                      draggable
+                      title="원하는 진영 카드로 드래그하여 배정"
+                      onDragStart={(dragEvent) => {
+                        setDraggedMember(dragPayload)
+                        dragEvent.dataTransfer?.setData(
+                          'text/plain',
+                          encodeDragPayload(dragPayload),
+                        )
+                      }}
+                      onDragEnd={() => {
+                        setDraggedMember(null)
+                        setDragOverTarget(null)
+                      }}
+                    >
+                      <UnassignedName>
+                        <FiBriefcase
+                          size={12}
+                          aria-hidden
+                          style={{ marginRight: 4, verticalAlign: -1 }}
+                        />
+                        {org.name}
+                      </UnassignedName>
+                      {activeSlots.map((slot, slotIdx) => (
+                        <UnassignedAssignButton
+                          key={slot}
+                          type="button"
+                          aria-label={`${org.name} ${slotIdx + 1}번 진영 배정`}
+                          onClick={() => {
+                            playClickSound()
+                            setOrgSlot(org.id, slot)
+                          }}
+                        >
+                          +{slotIdx + 1}편
+                        </UnassignedAssignButton>
+                      ))}
+                    </UnassignedChip>
+                  )
+                })}
+              </UnassignedSubgroup>
+            )}
+          </UnassignedBar>
+        )}
+
         <SideBoardGrid>
           {activeSlots.map((slot, index) => {
             const members = participants.filter(
@@ -2783,7 +2971,7 @@ function SidesField({
                         unassignedPersons.length +
                         unassignedOrgs.length >
                       0
-                        ? `아래 미배정 국가·인물에서 +${index + 1}편 선택`
+                        ? `위 미배정 목록에서 +${index + 1}편 클릭 또는 드래그`
                         : `진영 이름을 입력하거나 계파·인물·국가를 배정하세요`}
                     </SideEmptyHint>
                   ) : (
@@ -3084,188 +3272,6 @@ function SidesField({
             )
           })}
         </SideBoardGrid>
-        {unassigned.length +
-          unassignedPersons.length +
-          unassignedOrgs.length >
-          0 && (
-          <UnassignedBar
-            $dragOver={dragOverTarget === 'UNASSIGNED'}
-            onDragOver={(dragEvent) => {
-              dragEvent.preventDefault()
-              if (dragOverTarget !== 'UNASSIGNED') {
-                setDragOverTarget('UNASSIGNED')
-              }
-            }}
-            onDragLeave={(dragEvent) => {
-              if (
-                !dragEvent.currentTarget.contains(
-                  dragEvent.relatedTarget as Node | null,
-                )
-              ) {
-                setDragOverTarget((current) =>
-                  current === 'UNASSIGNED' ? null : current,
-                )
-              }
-            }}
-            onDrop={(dragEvent) => handleDropToTarget(dragEvent, null)}
-          >
-            {unassigned.length > 0 && (
-              <UnassignedSubgroup role="group" aria-label="미배정 참여국">
-                <UnassignedLabel>미배정 ({unassigned.length})</UnassignedLabel>
-                {unassigned.map((row) => {
-                  const key = participantKey(row)
-                  const name = participantName(row)
-                  const dragPayload: DraggedSideMember = {
-                    kind: 'country',
-                    key,
-                    fromSlot: null,
-                  }
-                  return (
-                    <UnassignedChip
-                      key={key}
-                      draggable
-                      title="원하는 진영 카드로 드래그하여 배정"
-                      onDragStart={(dragEvent) => {
-                        setDraggedMember(dragPayload)
-                        dragEvent.dataTransfer?.setData(
-                          'text/plain',
-                          encodeDragPayload(dragPayload),
-                        )
-                      }}
-                      onDragEnd={() => {
-                        setDraggedMember(null)
-                        setDragOverTarget(null)
-                      }}
-                    >
-                      <UnassignedName>{name}</UnassignedName>
-                      {activeSlots.map((slot, slotIdx) => (
-                        <UnassignedAssignButton
-                          key={slot}
-                          type="button"
-                          aria-label={`${name} ${slotIdx + 1}번 진영 배정`}
-                          onClick={() => {
-                            playClickSound()
-                            setSlot(key, slot)
-                          }}
-                        >
-                          +{slotIdx + 1}편
-                        </UnassignedAssignButton>
-                      ))}
-                    </UnassignedChip>
-                  )
-                })}
-              </UnassignedSubgroup>
-            )}
-            {unassignedPersons.length > 0 && (
-              <UnassignedSubgroup role="group" aria-label="미배정 인물">
-                <UnassignedLabel>
-                  미배정 인물 ({unassignedPersons.length})
-                </UnassignedLabel>
-                {unassignedPersons.map((person) => {
-                  const dragPayload: DraggedSideMember = {
-                    kind: 'person',
-                    key: person.personId,
-                    fromSlot: null,
-                  }
-                  return (
-                    <UnassignedChip
-                      key={person.personId}
-                      draggable
-                      title="원하는 진영 카드로 드래그하여 배정"
-                      onDragStart={(dragEvent) => {
-                        setDraggedMember(dragPayload)
-                        dragEvent.dataTransfer?.setData(
-                          'text/plain',
-                          encodeDragPayload(dragPayload),
-                        )
-                      }}
-                      onDragEnd={() => {
-                        setDraggedMember(null)
-                        setDragOverTarget(null)
-                      }}
-                    >
-                      <UnassignedName>
-                        <FiUser
-                          size={12}
-                          aria-hidden
-                          style={{ marginRight: 4, verticalAlign: -1 }}
-                        />
-                        {person.name}
-                      </UnassignedName>
-                      {activeSlots.map((slot, slotIdx) => (
-                        <UnassignedAssignButton
-                          key={slot}
-                          type="button"
-                          aria-label={`${person.name} ${slotIdx + 1}번 진영 배정`}
-                          onClick={() => {
-                            playClickSound()
-                            setPersonSlot(person.personId, slot)
-                          }}
-                        >
-                          +{slotIdx + 1}편
-                        </UnassignedAssignButton>
-                      ))}
-                    </UnassignedChip>
-                  )
-                })}
-              </UnassignedSubgroup>
-            )}
-            {unassignedOrgs.length > 0 && (
-              <UnassignedSubgroup role="group" aria-label="미배정 조직">
-                <UnassignedLabel>
-                  미배정 조직 ({unassignedOrgs.length})
-                </UnassignedLabel>
-                {unassignedOrgs.map((org) => {
-                  const dragPayload: DraggedSideMember = {
-                    kind: 'organization',
-                    key: org.id,
-                    fromSlot: null,
-                  }
-                  return (
-                    <UnassignedChip
-                      key={org.id}
-                      draggable
-                      title="원하는 진영 카드로 드래그하여 배정"
-                      onDragStart={(dragEvent) => {
-                        setDraggedMember(dragPayload)
-                        dragEvent.dataTransfer?.setData(
-                          'text/plain',
-                          encodeDragPayload(dragPayload),
-                        )
-                      }}
-                      onDragEnd={() => {
-                        setDraggedMember(null)
-                        setDragOverTarget(null)
-                      }}
-                    >
-                      <UnassignedName>
-                        <FiBriefcase
-                          size={12}
-                          aria-hidden
-                          style={{ marginRight: 4, verticalAlign: -1 }}
-                        />
-                        {org.name}
-                      </UnassignedName>
-                      {activeSlots.map((slot, slotIdx) => (
-                        <UnassignedAssignButton
-                          key={slot}
-                          type="button"
-                          aria-label={`${org.name} ${slotIdx + 1}번 진영 배정`}
-                          onClick={() => {
-                            playClickSound()
-                            setOrgSlot(org.id, slot)
-                          }}
-                        >
-                          +{slotIdx + 1}편
-                        </UnassignedAssignButton>
-                      ))}
-                    </UnassignedChip>
-                  )
-                })}
-              </UnassignedSubgroup>
-            )}
-          </UnassignedBar>
-        )}
         {draggedMember &&
           draggedMember.fromSlot !== null &&
           unassigned.length +
@@ -5488,24 +5494,19 @@ const SideCard = styled.div<{ $slot?: SideSlot; $dragOver?: boolean }>`
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 12px 12px 12px;
-  border-radius: 14px;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
   border: 1px solid
-    ${({ $dragOver, $slot }) =>
-      $dragOver ? sideSlotAccentColor($slot) : `${sideSlotAccentColor($slot)}40`};
-  background:
-    linear-gradient(
-      180deg,
-      ${({ $slot, theme }) => `${sideSlotAccentColor($slot)}${theme.mode === 'dark' ? '26' : '17'}`} 0,
-      transparent 72px
-    ),
     ${({ $dragOver, $slot, theme }) =>
-      $dragOver
-        ? `${sideSlotAccentColor($slot)}12`
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.02)'
-          : '#ffffff'};
+      $dragOver ? sideSlotAccentColor($slot) : S.getC(theme).border.default};
+  border-top: 3px solid var(--side-accent);
+  background: ${({ $dragOver, $slot, theme }) =>
+    $dragOver
+      ? `${sideSlotAccentColor($slot)}10`
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.025)'
+        : '#ffffff'};
   box-shadow: none;
   transition: border-color 0.14s ease, background 0.14s ease;
   min-width: 0;
@@ -5522,13 +5523,15 @@ const SideSlotBadge = styled.span<{ $slot?: SideSlot }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
   background: ${({ $slot }) => sideSlotAccentColor($slot)};
   color: #ffffff;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
+  letter-spacing: -0.01em;
   box-shadow: none;
   flex-shrink: 0;
 `
@@ -5734,12 +5737,13 @@ const SideMemberWrap = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  min-height: 48px;
-  padding: 8px;
+  min-height: 46px;
+  padding: 8px 10px;
   box-sizing: border-box;
-  border-radius: 10px;
-  border: 1.5px dashed color-mix(in srgb, var(--side-accent) 38%, transparent);
-  background: color-mix(in srgb, var(--side-accent) 4%, transparent);
+  border-radius: 9px;
+  border: 1px dashed ${({ theme }) => S.getC(theme).border.default};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc'};
 `
 
 const SideEmptyHint = styled.span`
@@ -5831,8 +5835,8 @@ const UnassignedBar = styled.div<{ $dragOver?: boolean }>`
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin-top: 6px;
-  padding: 7px 10px;
+  margin-bottom: 10px;
+  padding: 8px 11px;
   border-radius: 10px;
   border: 1px dashed
     ${({ $dragOver, theme }) =>
@@ -5842,7 +5846,7 @@ const UnassignedBar = styled.div<{ $dragOver?: boolean }>`
       ? `${theme.colors.primary}12`
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.02)'
-        : 'rgba(248, 250, 252, 0.85)'};
+        : '#f8fafc'};
   transition: border-color 0.14s ease, background 0.14s ease;
 `
 

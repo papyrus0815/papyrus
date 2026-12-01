@@ -726,6 +726,8 @@ const StageTopBar = styled.header`
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const StageTitleRow = styled.div`
@@ -737,11 +739,19 @@ const StageTitleRow = styled.div`
 `
 
 const StepCounterText = styled.span`
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+  font-size: 11.5px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.03em;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const ParentDomainCrumbBtn = styled.button`
@@ -963,18 +973,20 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 7px;
-  min-height: 128px;
-  padding: 15px 18px;
-  border-radius: 14px;
-  border: 1.5px solid
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 132px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid
     ${({ theme, $selected }) =>
-      $selected ? 'rgba(var(--cat-rgb), 0.65)' : theme.colors.border.light};
+      $selected ? 'rgba(var(--cat-rgb), 0.65)' : theme.colors.border.default};
   background: ${({ theme, $selected }) =>
     $selected
-      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.085})`
-      : theme.colors.background.secondary};
+      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.2 : 0.075})`
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.025)'
+        : '#ffffff'};
   box-shadow: none;
   outline: none;
   text-align: left;
@@ -991,7 +1003,7 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
 
     strong {
       flex: 1;
-      font-size: 16.5px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: -0.015em;
       line-height: 1.3;
@@ -1004,12 +1016,12 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
     flex-shrink: 0;
     background: ${({ theme }) =>
-      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.24 : 0.13})`};
+      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.11})`};
     color: var(--cat-text);
     transition: background 140ms ease, color 140ms ease;
   }
@@ -1068,13 +1080,17 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
   }
 
   .card-sub {
-    font-size: 13.5px;
-    line-height: 1.45;
+    font-size: 13px;
+    line-height: 1.5;
     color: ${({ theme }) => theme.colors.text.secondary};
     word-break: keep-all;
   }
 
   .card-example {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+    width: 100%;
     font-size: 12px;
     line-height: 1.4;
     color: ${({ theme }) => theme.colors.text.tertiary};
@@ -1082,11 +1098,11 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
   }
 
   &:hover {
-    border-color: rgba(var(--cat-rgb), 0.55);
+    border-color: rgba(var(--cat-rgb), 0.58);
     background: ${({ theme, $selected }) =>
       $selected
-        ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.25 : 0.11})`
-        : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.12 : 0.05})`};
+        ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.24 : 0.1})`
+        : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.09 : 0.035})`};
 
     .enter-arrow {
       opacity: 1;
@@ -1102,7 +1118,7 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
     outline: none;
     border-color: var(--cat-accent);
     background: ${({ theme }) =>
-      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.16 : 0.07})`};
+      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.16 : 0.06})`};
   }
 `
 
@@ -1140,7 +1156,8 @@ const StageBottomBar = styled.div<{ $split?: boolean }>`
   justify-content: ${({ $split }) => ($split ? 'space-between' : 'flex-end')};
   width: 100%;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   flex-wrap: wrap;
   gap: 10px 16px;
 `
@@ -1149,11 +1166,11 @@ const StagePrevStepBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.secondary};
   outline: none;
   box-shadow: none;
@@ -1171,7 +1188,7 @@ const StagePrevStepBtn = styled.button`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     border-color: ${({ theme }) => theme.colors.border.default};
-    background: ${({ theme }) => theme.colors.background.primary};
+    background: ${({ theme }) => theme.colors.background.secondary};
 
     .dir-arrow-left {
       transform: translateX(-2px);
@@ -1188,11 +1205,11 @@ const StageSkipButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.primary};
   outline: none;
   box-shadow: none;
@@ -1212,7 +1229,7 @@ const StageSkipButton = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'};
+        : 'rgba(99, 102, 241, 0.05)'};
 
     .dir-arrow-right {
       transform: translateX(2px);
