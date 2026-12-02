@@ -793,6 +793,12 @@ function EventDetailContent({
     seq: number
     openAi?: boolean
   } | null>(null)
+  const [narrativeInquiry, setNarrativeInquiry] = useState<{
+    kind: 'background' | 'narrative' | 'aftermath'
+    seq: number
+    excerpt?: string | null
+    sectionIndex?: number | null
+  } | null>(null)
   const revealSection = useCallback(
     (id: FoldableSectionId, options?: { openAi?: boolean }) => {
       if (id === 'treaties') {
@@ -1478,6 +1484,7 @@ function EventDetailContent({
                         }
                         onRequestSplit={isCollection ? undefined : () => setSplitOpen(true)}
                         autoStartTarget={narrativeAutoStart}
+                        inquiryRequest={narrativeInquiry}
                       />
                       {/* 회담/조약 사건은 조약이 그 사건의 결과물이라 개요에 둔다 */}
                       {promoteTreaties && treatiesSection}
@@ -1775,7 +1782,28 @@ function EventDetailContent({
 
       {activeTab === 'overview' && (
         <>
-          <ProseSelectionQuote containerRef={overviewMainRef} event={event} />
+          <ProseSelectionQuote
+            containerRef={overviewMainRef}
+            event={event}
+            onAskSelection={
+              trashedView
+                ? undefined
+                : ({ text, sectionKind, sectionIndex }) => {
+                    const effectiveKind =
+                      sectionKind === 'narrative' && isCollection
+                        ? 'background'
+                        : sectionKind
+                    setPinned((prev) => new Set(prev).add(effectiveKind))
+                    setRevealTarget(effectiveKind)
+                    setNarrativeInquiry((prev) => ({
+                      kind: effectiveKind,
+                      seq: (prev?.seq ?? 0) + 1,
+                      excerpt: text,
+                      sectionIndex,
+                    }))
+                  }
+            }
+          />
           <ProseEntityHoverPeek containerRef={overviewMainRef} event={event} />
         </>
       )}

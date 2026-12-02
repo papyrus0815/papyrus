@@ -33,6 +33,8 @@ import type {
   EventFormAssistResponseDto,
   EventNarrativeAssistRequestDto,
   EventNarrativeAssistResponseDto,
+  EventNarrativeQaRequestDto,
+  EventNarrativeQaResponseDto,
   LawBatchParseRequestDto,
   LawBatchParseResponseDto,
   LawFormAssistRequestDto,
@@ -152,6 +154,16 @@ export class AiController {
     @Body() body: EventNarrativeAssistRequestDto,
   ): Promise<EventNarrativeAssistResponseDto> {
     return this.formAssistService.assistEventNarrative(
+      body,
+      getActorAccountId(),
+    )
+  }
+
+  @Post('assist/event-narrative-qa')
+  async assistEventNarrativeQa(
+    @Body() body: EventNarrativeQaRequestDto,
+  ): Promise<EventNarrativeQaResponseDto> {
+    return this.formAssistService.assistEventNarrativeQa(
       body,
       getActorAccountId(),
     )

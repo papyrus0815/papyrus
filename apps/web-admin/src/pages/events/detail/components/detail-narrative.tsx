@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { FiCpu, FiPlus } from 'react-icons/fi'
+import { FiCpu, FiMessageSquare, FiPlus } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -36,7 +36,10 @@ import {
   syncRowsWithServer,
 } from './narrative-sections'
 import { CollapseEndBar, CollapseHeaderToggle, useSectionCollapse } from './section-collapse'
-import { EventNarrativeAiComposer } from './event-background-ai-composer'
+import {
+  EventNarrativeAiComposer,
+  type NarrativeInquirySeed,
+} from './event-background-ai-composer'
 
 interface DetailNarrativeProps {
   event: EventDetail
@@ -67,6 +70,13 @@ interface DetailNarrativeProps {
   onRequestSplit?: () => void
   /** 개요 시작 안내·하단 항목 열기에서 눌렀을 때 바로 입력기를 연다(2번 클릭 방지) */
   autoStartTarget?: { kind: SectionKind; seq: number; openAi?: boolean } | null
+  /** 본문 구절 드래그('이 구절 물어보기') 등에서 넘어온 AI 질문·보충 요청 */
+  inquiryRequest?: {
+    kind: SectionKind
+    seq: number
+    excerpt?: string | null
+    sectionIndex?: number | null
+  } | null
 }
 
 /**
@@ -88,6 +98,7 @@ export function DetailNarrative({
   developmentSlot,
   onRequestSplit,
   autoStartTarget = null,
+  inquiryRequest = null,
 }: DetailNarrativeProps) {
   /* 본문(배경·여파·섹션) 공통 — 인물 링크 삽입 시에만 행위자 등록으로 잇는다. */
   const handleEntityLink = useCallback(
@@ -282,7 +293,13 @@ export function DetailNarrative({
    */
   const [autoEditKey, setAutoEditKey] = useState<string | null>(null)
   const [openAiKind, setOpenAiKind] = useState<SectionKind | null>(null)
+  const [activeInquiry, setActiveInquiry] = useState<{
+    kind: SectionKind
+    seed: NarrativeInquirySeed
+  } | null>(null)
+  const inquirySeqRef = useRef(0)
   const lastHandledStartSeqRef = useRef(0)
+  const lastHandledInquirySeqRef = useRef(0)
 
   useEffect(() => {
     if (!autoStartTarget || autoStartTarget.seq === lastHandledStartSeqRef.current) return
@@ -321,6 +338,128 @@ export function DetailNarrative({
    */
   const rowsOf = { background: backgroundRows, narrative: narrativeRows, aftermath: aftermathRows } as const
   const foldOf = { background: backgroundFold, narrative: narrativeFold, aftermath: aftermathFold } as const
+
+  useEffect(() => {
+    if (
+      !inquiryRequest ||
+      inquiryRequest.seq === lastHandledInquirySeqRef.current
+    ) {
+      return
+    }
+    lastHandledInquirySeqRef.current = inquiryRequest.seq
+    foldOf[inquiryRequest.kind].setCollapsed(false)
+    setOpenAiKind(inquiryRequest.kind)
+    setActiveInquiry({
+      kind: inquiryRequest.kind,
+      seed: {
+        seq: ++inquirySeqRef.current,
+        excerpt: inquiryRequest.excerpt ?? null,
+        sectionIndex: inquiryRequest.sectionIndex ?? null,
+      },
+    })
+  }, [inquiryRequest, backgroundFold, narrativeFold, aftermathFold])
+
+  const openSectionInquiry = useCallback(
+    (kind: SectionKind, sectionIndex: number | null = null) => {
+      foldOf[kind].setCollapsed(false)
+      setOpenAiKind(kind)
+      setActiveInquiry({
+        kind,
+        seed: {
+          seq: ++inquirySeqRef.current,
+          excerpt: null,
+          sectionIndex,
+        },
+      })
+    },
+    [backgroundFold, narrativeFold, aftermathFold],
+  )
+
+  const applyQaAppend = useCallback(
+    (
+      kind: SectionKind,
+      payload: {
+        appendKind: 'new-section' | 'append-to-target'
+        targetSectionIndex: number | null
+        title: string
+        contentHtml: string
+      },
+    ) => {
+      foldOf[kind].setCollapsed(false)
+      const currentRows = rowsOf[kind]
+
+      if (payload.appendKind === 'new-section') {
+        const createdRow: SectionRow = {
+          key: nextKey(),
+          title: payload.title,
+          content: payload.contentHtml,
+          sectionType: SECTION_TYPE_OF[kind],
+        }
+        const nextRows = currentRows.slice()
+        if (
+          payload.targetSectionIndex !== null &&
+          payload.targetSectionIndex >= 0 &&
+          payload.targetSectionIndex < nextRows.length
+        ) {
+          nextRows.splice(payload.targetSectionIndex + 1, 0, createdRow)
+        } else {
+          nextRows.push(createdRow)
+        }
+        commit(
+          kind === 'background' ? nextRows : backgroundRows,
+          kind === 'narrative' ? nextRows : narrativeRows,
+          kind === 'aftermath' ? nextRows : aftermathRows,
+        )
+        triggerIncrementalEventSync(event.id)
+        return
+      }
+
+      if (
+        payload.targetSectionIndex !== null &&
+        currentRows[payload.targetSectionIndex]
+      ) {
+        const nextRows = currentRows.map((rowItem, rowIdx) =>
+          rowIdx === payload.targetSectionIndex
+            ? { ...rowItem, content: `${rowItem.content}${payload.contentHtml}` }
+            : rowItem,
+        )
+        commit(
+          kind === 'background' ? nextRows : backgroundRows,
+          kind === 'narrative' ? nextRows : narrativeRows,
+          kind === 'aftermath' ? nextRows : aftermathRows,
+        )
+        triggerIncrementalEventSync(event.id)
+        return
+      }
+
+      if (kind === 'background') {
+        onPatch({
+          background: `${event.background ?? ''}${payload.contentHtml}`,
+        })
+        triggerIncrementalEventSync(event.id)
+      } else if (kind === 'aftermath') {
+        onPatch({
+          aftermath: `${event.aftermath ?? ''}${payload.contentHtml}`,
+        })
+        triggerIncrementalEventSync(event.id)
+      }
+    },
+    [
+      aftermathFold,
+      aftermathRows,
+      backgroundFold,
+      backgroundRows,
+      commit,
+      event.aftermath,
+      event.background,
+      event.id,
+      narrativeFold,
+      narrativeRows,
+      nextKey,
+      onPatch,
+      triggerIncrementalEventSync,
+    ],
+  )
   const moveBetween = (from: SectionKind, index: number, to: SectionKind) => {
     const row = rowsOf[from][index]
     if (!row || from === to) return
@@ -412,8 +551,18 @@ export function DetailNarrative({
                       )
                     }}
                   >
-                    <FiCpu size={13} aria-hidden />
-                    AI 배경 작성
+                    {Boolean(event.background?.trim()) ||
+                    backgroundRows.length > 0 ? (
+                      <>
+                        <FiMessageSquare size={13} aria-hidden />
+                        AI 질문 · 보충
+                      </>
+                    ) : (
+                      <>
+                        <FiCpu size={13} aria-hidden />
+                        AI 배경 작성
+                      </>
+                    )}
                   </AiHeaderBtn>
                 )}
                 <HeaderControlBtn
@@ -436,6 +585,17 @@ export function DetailNarrative({
               targetKind="background"
               hasExistingLead={Boolean(event.background?.trim())}
               hasExistingSections={backgroundRows.length > 0}
+              currentLeadHtml={event.background}
+              currentSections={backgroundRows.map((rowItem) => ({
+                title: rowItem.title,
+                contentHtml: rowItem.content,
+              }))}
+              inquirySeed={
+                activeInquiry?.kind === 'background'
+                  ? activeInquiry.seed
+                  : null
+              }
+              onAppendFromQa={(payload) => applyQaAppend('background', payload)}
               onClose={() => setOpenAiKind(null)}
               onApply={({ mode, leadSummaryHtml, sections }) => {
                 const createdRows: SectionRow[] = sections.map((sec) => ({
@@ -518,6 +678,11 @@ export function DetailNarrative({
             autoEditKey={autoEditKey}
             moveTargets={targetsFrom('background')}
             onMoveToSection={(index, kind) => moveBetween('background', index, kind)}
+            onAskRow={
+              !event.deletedAt
+                ? (rowIndex) => openSectionInquiry('background', rowIndex)
+                : undefined
+            }
             collapsed={backgroundFold.collapsed}
             clampLead={plainTextLength(event.background) > LEAD_CLAMP_CHARS}
             onRequestExpand={() => backgroundFold.setCollapsed(false)}
@@ -543,6 +708,23 @@ export function DetailNarrative({
             }
           />
           </div>
+          {!event.deletedAt &&
+            !backgroundFold.collapsed &&
+            openAiKind !== 'background' &&
+            (Boolean(event.background?.trim()) || backgroundRows.length > 0) && (
+              <BackgroundAssistBar role="note">
+                <span>
+                  적혀 있는 배경에서 궁금한 구절을 드래그해 물어보거나, AI에게 심화 질문 후 보충 단락을 바로 이어 달 수 있습니다.
+                </span>
+                <AssistActionBtn
+                  type="button"
+                  onClick={() => openSectionInquiry('background', null)}
+                >
+                  <FiMessageSquare size={12} aria-hidden />
+                  배경에 질문 · 보충 달기
+                </AssistActionBtn>
+              </BackgroundAssistBar>
+            )}
           <CollapseEndBar
             label="배경"
             collapsed={backgroundFold.collapsed}
@@ -622,8 +804,17 @@ export function DetailNarrative({
                       )
                     }}
                   >
-                    <FiCpu size={13} aria-hidden />
-                    AI 전개 작성
+                    {narrativeRows.length > 0 ? (
+                      <>
+                        <FiMessageSquare size={13} aria-hidden />
+                        AI 질문 · 보충
+                      </>
+                    ) : (
+                      <>
+                        <FiCpu size={13} aria-hidden />
+                        AI 전개 작성
+                      </>
+                    )}
                   </AiHeaderBtn>
                 )}
                 {narrativeRows.length > 0 && (
@@ -648,6 +839,14 @@ export function DetailNarrative({
               targetKind="narrative"
               hasExistingLead={false}
               hasExistingSections={narrativeRows.length > 0}
+              currentSections={narrativeRows.map((rowItem) => ({
+                title: rowItem.title,
+                contentHtml: rowItem.content,
+              }))}
+              inquirySeed={
+                activeInquiry?.kind === 'narrative' ? activeInquiry.seed : null
+              }
+              onAppendFromQa={(payload) => applyQaAppend('narrative', payload)}
               onClose={() => setOpenAiKind(null)}
               onApply={({ mode, sections }) => {
                 const createdRows: SectionRow[] = sections.map((sec) => ({
@@ -706,6 +905,11 @@ export function DetailNarrative({
               autoEditKey={autoEditKey}
               moveTargets={targetsFrom('narrative')}
               onMoveToSection={(index, kind) => moveBetween('narrative', index, kind)}
+              onAskRow={
+                !event.deletedAt
+                  ? (rowIndex) => openSectionInquiry('narrative', rowIndex)
+                  : undefined
+              }
               collapsed={narrativeFold.collapsed}
               onRequestExpand={() => narrativeFold.setCollapsed(false)}
               timeline
@@ -762,8 +966,18 @@ export function DetailNarrative({
                       )
                     }}
                   >
-                    <FiCpu size={13} aria-hidden />
-                    AI 여파 작성
+                    {Boolean(event.aftermath?.trim()) ||
+                    aftermathRows.length > 0 ? (
+                      <>
+                        <FiMessageSquare size={13} aria-hidden />
+                        AI 질문 · 보충
+                      </>
+                    ) : (
+                      <>
+                        <FiCpu size={13} aria-hidden />
+                        AI 여파 작성
+                      </>
+                    )}
                   </AiHeaderBtn>
                 )}
                 <HeaderControlBtn
@@ -786,6 +1000,15 @@ export function DetailNarrative({
               targetKind="aftermath"
               hasExistingLead={Boolean(event.aftermath?.trim())}
               hasExistingSections={aftermathRows.length > 0}
+              currentLeadHtml={event.aftermath}
+              currentSections={aftermathRows.map((rowItem) => ({
+                title: rowItem.title,
+                contentHtml: rowItem.content,
+              }))}
+              inquirySeed={
+                activeInquiry?.kind === 'aftermath' ? activeInquiry.seed : null
+              }
+              onAppendFromQa={(payload) => applyQaAppend('aftermath', payload)}
               onClose={() => setOpenAiKind(null)}
               onApply={({ mode, leadSummaryHtml, sections }) => {
                 const createdRows: SectionRow[] = sections.map((sec) => ({
@@ -835,6 +1058,11 @@ export function DetailNarrative({
             autoEditKey={autoEditKey}
             moveTargets={targetsFrom('aftermath')}
             onMoveToSection={(index, kind) => moveBetween('aftermath', index, kind)}
+            onAskRow={
+              !event.deletedAt
+                ? (rowIndex) => openSectionInquiry('aftermath', rowIndex)
+                : undefined
+            }
             collapsed={aftermathFold.collapsed}
             clampLead={plainTextLength(event.aftermath) > LEAD_CLAMP_CHARS}
             onRequestExpand={() => aftermathFold.setCollapsed(false)}

@@ -735,3 +735,34 @@ export interface TreatyBatchParseResponseDto {
   fallbackNotice?: string | null
   latencyMs: number
 }
+
+export interface EventNarrativeQaHistoryTurnDto {
+  question: string
+  answer: string
+}
+
+export interface EventNarrativeQaRequestDto {
+  eventId: string
+  targetKind?: 'background' | 'narrative' | 'aftermath'
+  question: string
+  selectedExcerpt?: string | null
+  targetSectionIndex?: number | null
+  currentLeadHtml?: string | null
+  currentSections?: Array<{ title: string; contentHtml: string }>
+  history?: EventNarrativeQaHistoryTurnDto[]
+  preferredModel?: string
+}
+
+export interface EventNarrativeQaResponseDto {
+  targetKind: 'background' | 'narrative' | 'aftermath'
+  answer: string
+  appendDraft: {
+    title: string
+    contentHtml: string
+  }
+  followUpSuggestions: string[]
+  groundedRefs: EventNarrativeGroundedRefDto[]
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}

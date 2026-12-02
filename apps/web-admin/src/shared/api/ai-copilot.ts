@@ -783,3 +783,38 @@ export const parseTreatyTermsBatch = (input: {
     ...input,
     preferredModel: input.preferredModel || getSavedPreferredAiModel(),
   })
+
+export interface EventNarrativeQaHistoryTurn {
+  question: string
+  answer: string
+}
+
+export interface EventNarrativeQaResponse {
+  targetKind: 'background' | 'narrative' | 'aftermath'
+  answer: string
+  appendDraft: {
+    title: string
+    contentHtml: string
+  }
+  followUpSuggestions: string[]
+  groundedRefs: EventNarrativeGroundedRef[]
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export const askEventNarrativeQa = (input: {
+  eventId: string
+  targetKind?: 'background' | 'narrative' | 'aftermath'
+  question: string
+  selectedExcerpt?: string | null
+  targetSectionIndex?: number | null
+  currentLeadHtml?: string | null
+  currentSections?: Array<{ title: string; contentHtml: string }>
+  history?: EventNarrativeQaHistoryTurn[]
+  preferredModel?: string
+}) =>
+  request<EventNarrativeQaResponse>('POST', '/ai/assist/event-narrative-qa', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })

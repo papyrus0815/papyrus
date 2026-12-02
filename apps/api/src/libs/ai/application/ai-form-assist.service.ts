@@ -19,6 +19,8 @@ import type {
   EventNarrativeAssistRequestDto,
   EventNarrativeAssistResponseDto,
   EventNarrativeGroundedRefDto,
+  EventNarrativeQaRequestDto,
+  EventNarrativeQaResponseDto,
   EventNarrativeSectionItemDto,
   LawBatchDraftItemDto,
   LawBatchParseRequestDto,
@@ -2874,6 +2876,399 @@ export class AiFormAssistService {
       piiRedactedCount: piiSession.redactedCount,
       containsSecretClause: parsedDoc.containsSecretClause,
       externalCallBlocked,
+      modelName,
+      fallbackNotice,
+      latencyMs,
+    }
+  }
+
+  /**
+   * 사건 상세 본문(배경·전개·여파)에 이미 적혀 있는 내용을 읽다가 궁금한 구절이나 맥락을 질문하면,
+   * 1) 이해를 돕는 상세 해설(answer)과
+   * 2) 기존 본문과 중복 없이 바로 이어 달 수 있는 아카이브 산문체 보충 문단(appendDraft)을 함께 생성한다.
+   */
+  async assistEventNarrativeQa(
+    dto: EventNarrativeQaRequestDto,
+    actorAccountId: string | undefined,
+  ): Promise<EventNarrativeQaResponseDto> {
+    const startedAt = Date.now()
+    const eventId = dto.eventId?.trim() ?? ''
+    const questionRaw = dto.question?.trim() ?? ''
+    if (!eventId) {
+      throw new BadRequestException('대상 사건 ID가 필요합니다.')
+    }
+    if (!questionRaw) {
+      throw new BadRequestException('궁금한 질문을 입력해 주세요.')
+    }
+
+    const targetKind: 'background' | 'narrative' | 'aftermath' =
+      dto.targetKind === 'narrative' || dto.targetKind === 'aftermath'
+        ? dto.targetKind
+        : 'background'
+
+    const eventRecord = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      include: {
+        parentEvent: { select: { title: true } },
+        countryRelations: {
+          include: {
+            country: { select: { name: true } },
+            historicalCountry: { select: { name: true } },
+          },
+          take: 10,
+        },
+        persons: {
+          include: {
+            person: {
+              select: {
+                surname: true,
+                middleName: true,
+                name: true,
+                nameDisplayOrder: true,
+              },
+            },
+          },
+          take: 10,
+        },
+        treatyLinks: {
+          include: {
+            treaty: { select: { name: true, summary: true } },
+          },
+          take: 6,
+        },
+        relatedByEvents: {
+          include: {
+            event: { select: { title: true } },
+          },
+          take: 6,
+        },
+        relatedEvents: {
+          include: {
+            relatedEvent: { select: { title: true } },
+          },
+          take: 6,
+        },
+        eventSections: {
+          orderBy: { order: 'asc' },
+        },
+      },
+    })
+
+    if (!eventRecord) {
+      throw new BadRequestException('사건 정보를 찾을 수 없습니다.')
+    }
+
+    const stripTags = (html: string | null | undefined): string =>
+      (html ?? '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/p>/gi, '\n')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+
+    const toHtmlParagraphs = (rawText: string): string => {
+      const blocks = rawText
+        .split(/\n{2,}|\r\n\r\n/)
+        .map((chunk) => chunk.trim())
+        .filter((chunk) => chunk.length > 0)
+      if (blocks.length === 0) return ''
+      return blocks
+        .map((block) => {
+          const escaped = block
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\n/g, '<br/>')
+          return `<p>${escaped}</p>`
+        })
+        .join('')
+    }
+
+    const kindKorLabel =
+      targetKind === 'background'
+        ? '배경'
+        : targetKind === 'narrative'
+          ? '전개'
+          : '여파'
+
+    const leadSourceHtml =
+      dto.currentLeadHtml !== undefined
+        ? dto.currentLeadHtml
+        : targetKind === 'background'
+          ? eventRecord.background
+          : targetKind === 'aftermath'
+            ? eventRecord.aftermath
+            : null
+
+    const dbFilteredSections = eventRecord.eventSections.filter((sec) => {
+      const normalizedType = (sec.sectionType ?? '').toLowerCase()
+      if (targetKind === 'background') return normalizedType === 'background'
+      if (targetKind === 'aftermath') return normalizedType === 'aftermath'
+      return normalizedType !== 'background' && normalizedType !== 'aftermath'
+    })
+
+    const effectiveSections =
+      dto.currentSections && dto.currentSections.length > 0
+        ? dto.currentSections
+        : dbFilteredSections.map((sec) => ({
+            title: sec.title ?? '',
+            contentHtml: sec.content ?? '',
+          }))
+
+    const leadPlain = stripTags(leadSourceHtml)
+    const sectionPlainLines = effectiveSections
+      .map((sec, idx) => {
+        const cleanBody = stripTags(sec.contentHtml)
+        if (!cleanBody && !sec.title.trim()) return ''
+        return `[${idx + 1}단락: ${sec.title.trim() || '제목 없음'}] ${cleanBody}`
+      })
+      .filter(Boolean)
+
+    const existingProseBlock = [
+      leadPlain ? `[현재 ${kindKorLabel} 개괄 요약]\n${leadPlain}` : '',
+      sectionPlainLines.length > 0
+        ? `[현재 작성된 ${kindKorLabel} 단락 목록]\n${sectionPlainLines.join('\n')}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n')
+
+    const selectedExcerpt = dto.selectedExcerpt?.trim() || null
+    const parsedInput = parseStructuredDocument({
+      title: eventRecord.title,
+      rawText: [questionRaw, selectedExcerpt ?? ''].filter(Boolean).join('\n'),
+    })
+    const piiSession = await this.securityAudit.preparePiiSession(
+      [
+        `질문: ${parsedInput.normalizedText}`,
+        existingProseBlock ? `\n${existingProseBlock.slice(0, 5000)}` : '',
+      ].join('\n'),
+      actorAccountId,
+    )
+
+    const signedStart = toSignedYear(
+      eventRecord.startEra,
+      eventRecord.startYear,
+    )
+    const ragQuery = [
+      eventRecord.title,
+      selectedExcerpt ?? '',
+      questionRaw,
+    ]
+      .filter(Boolean)
+      .join(' ')
+
+    const ragHits = await this.vectorService
+      .searchHybrid({
+        query: ragQuery,
+        actorAccountId,
+        includeSecretClauses: false,
+        signedCutoffYear: targetKind === 'background' ? signedStart : null,
+        topK: 5,
+        mode: 'v3',
+      })
+      .catch(() => [])
+
+    const groundedRefs: EventNarrativeGroundedRefDto[] = ragHits.map(
+      (hit, idx) => ({
+        refKey: `C${idx + 1}`,
+        title: hit.title,
+        locator: hit.locator,
+        docKind: hit.docKind,
+      }),
+    )
+
+    const ragPromptLines =
+      ragHits.length > 0
+        ? [
+            '[아카이브 내 연관 사료·조약·사건 근거]',
+            ...ragHits.map(
+              (hit, idx) =>
+                `- [C${idx + 1}] (${hit.docKind}) ${hit.title}${hit.locator ? ` · ${hit.locator}` : ''}: ${hit.snippet}`,
+            ),
+          ].join('\n')
+        : ''
+
+    const countrySummary = eventRecord.countryRelations
+      .map(
+        (rel) =>
+          rel.historicalCountry?.name ?? rel.country?.name ?? '',
+      )
+      .filter(Boolean)
+      .join(', ')
+
+    const historyTurns = (dto.history ?? []).slice(-3)
+    const historyBlock =
+      historyTurns.length > 0
+        ? [
+            '[이전 문답 맥락]',
+            ...historyTurns.map(
+              (turn, idx) =>
+                `Q${idx + 1}: ${turn.question}\nA${idx + 1}: ${turn.answer.slice(0, 350)}`,
+            ),
+          ].join('\n')
+        : ''
+
+    let modelName = 'papyrus-narrative-qa-guard'
+    let fallbackNotice: string | null = null
+    let answer = ''
+    let appendTitle = `${kindKorLabel} 보충`
+    let appendContentHtml = ''
+    let followUpSuggestions: string[] = []
+
+    if (!parsedInput.containsSecretClause && this.geminiClient.isConfigured()) {
+      const qaSchema: Record<string, unknown> = {
+        type: 'OBJECT',
+        properties: {
+          answer: { type: 'STRING' },
+          appendTitle: { type: 'STRING' },
+          appendContent: { type: 'STRING' },
+          followUpSuggestions: {
+            type: 'ARRAY',
+            items: { type: 'STRING' },
+          },
+        },
+        required: [
+          'answer',
+          'appendTitle',
+          'appendContent',
+          'followUpSuggestions',
+        ],
+      }
+
+      const targetHint =
+        dto.targetSectionIndex != null &&
+        dto.targetSectionIndex >= 0 &&
+        effectiveSections[dto.targetSectionIndex]
+          ? `사용자가 특히 주목한 단락: ${dto.targetSectionIndex + 1}단락 (${effectiveSections[dto.targetSectionIndex].title || '제목 없음'})`
+          : ''
+
+      const systemInstruction = [
+        '당신은 역사·국가·법제 지식 아카이브 Papyrus의 사건 서사 해설 및 편찬 어시스턴트입니다.',
+        `사용자가 사건 「${eventRecord.title}」의 이미 작성된 [${kindKorLabel}] 본문을 읽다가 궁금한 점을 질문했습니다.`,
+        '반드시 다음 두 가지 결과물을 명확히 구분하여 한국어 JSON으로 작성하십시오:',
+        '1. answer (독자 이해용 해설, 200~480자): 사용자의 질문과 선택한 구절의 역사적·제도적·외교적 맥락을 명쾌하게 설명하십시오. 아카이브 근거([C1] 등)가 부합하면 문장 끝에 [C1] 형태로 표시하고, 불확실한 수치는 추측하지 마십시오.',
+        `2. appendTitle + appendContent (본문 부착용 정제 단락): 방금 설명한 핵심 내용 중 **이미 적혀 있는 [${kindKorLabel}] 본문과 중복되지 않는 보충 사실만** 추려, 구어체("네, ~입니다")를 완전히 배제하고 기존 아카이브 문서에 그대로 이어 붙여도 자연스러운 객관적·백과사전식 한국어 산문(160~340자, 필요 시 문단 구분 \\n\\n)으로 작성하십시오.`,
+        '3. appendTitle에는 핵심 소제목과 해당 시기를 괄호로 적으십시오 (예: "광저우 공행 체제와 은 유출 심화 (1757-1838)").',
+        '4. followUpSuggestions에는 사용자가 이어서 물어볼 만한 짧은 심화 질문 2~3개를 작성하십시오.',
+      ].join('\n')
+
+      const userPrompt = [
+        `사건명: ${eventRecord.title}${eventRecord.subtitle ? ` (${eventRecord.subtitle})` : ''}`,
+        eventRecord.startYear
+          ? `사건 연도: ${eventRecord.startEra === 'BC' ? '기원전 ' : ''}${eventRecord.startYear}년`
+          : '',
+        countrySummary ? `참여국: ${countrySummary}` : '',
+        eventRecord.description ? `사건 요약: ${eventRecord.description}` : '',
+        targetHint,
+        selectedExcerpt
+          ? `사용자가 본문에서 드래그해 지목한 구절: “${selectedExcerpt}”`
+          : '',
+        historyBlock,
+        ragPromptLines,
+        wrapUntrustedDocumentBoundary(piiSession.maskedText),
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+
+      try {
+        const cloudRes = await this.geminiClient.generateTextOrJson({
+          systemInstruction,
+          userPrompt,
+          responseJsonSchema: qaSchema,
+          temperature: 0.15,
+          preferredModel: dto.preferredModel,
+        })
+        const restored = restorePseudonymsInText(
+          cloudRes.text,
+          piiSession.restoreMap,
+        )
+        const parsedQa = tryParseJson<{
+          answer?: string
+          appendTitle?: string
+          appendContent?: string
+          followUpSuggestions?: string[]
+        }>(restored)
+
+        if (parsedQa && parsedQa.answer?.trim()) {
+          answer = parsedQa.answer.trim()
+          appendTitle =
+            parsedQa.appendTitle?.trim().slice(0, 120) ||
+            (selectedExcerpt
+              ? `${selectedExcerpt.slice(0, 22)} 맥락 보충`
+              : `${kindKorLabel} 심화 보충`)
+          appendContentHtml = toHtmlParagraphs(
+            parsedQa.appendContent?.trim() || parsedQa.answer.trim(),
+          )
+          followUpSuggestions = Array.isArray(parsedQa.followUpSuggestions)
+            ? parsedQa.followUpSuggestions
+                .map((item) => String(item ?? '').trim())
+                .filter((item) => item.length > 0)
+                .slice(0, 3)
+            : []
+          modelName = cloudRes.modelName
+          fallbackNotice = cloudRes.fallbackNotice
+        }
+      } catch {
+        // fallback below
+      }
+    }
+
+    if (!answer) {
+      const refSummary =
+        ragHits.length > 0
+          ? ragHits
+              .slice(0, 3)
+              .map(
+                (hit, idx) =>
+                  `• ${hit.title}${hit.locator ? ` (${hit.locator})` : ''}: ${hit.snippet} [C${idx + 1}]`,
+              )
+              .join('\n')
+          : `${eventRecord.title}의 등록된 ${kindKorLabel} 및 연관 사건 기록을 바탕으로 추가 사료 대조가 필요한 항목입니다.`
+      answer = selectedExcerpt
+        ? `선택하신 구절(“${selectedExcerpt.slice(0, 60)}”)과 관련하여 등록된 아카이브 근거는 다음과 같습니다.\n${refSummary}`
+        : `질문하신 내용과 관련된 아카이브 근거 요약입니다.\n${refSummary}`
+      appendTitle = selectedExcerpt
+        ? `${selectedExcerpt.slice(0, 20)} 관련 보충`
+        : `${kindKorLabel} 보충 기록`
+      appendContentHtml = toHtmlParagraphs(
+        ragHits[0]?.snippet ||
+          `${eventRecord.title}의 ${kindKorLabel} 맥락에서 ${questionRaw}에 관한 세부 경위가 함께 검토된다.`,
+      )
+    }
+
+    const latencyMs = Date.now() - startedAt
+    await this.securityAudit.recordAudit({
+      accountId: actorAccountId,
+      operation: 'RAG_QUERY',
+      routeKind: modelName.startsWith('gemini')
+        ? 'GEMINI_CLOUD'
+        : 'DETERMINISTIC_GUARD',
+      modelName,
+      containsSecretClause: parsedInput.containsSecretClause,
+      externalCallBlocked: parsedInput.containsSecretClause,
+      piiRedactedCount: piiSession.redactedCount,
+      piiCategories: piiSession.categories,
+      promptInjectionDetected: parsedInput.promptInjectionDetected,
+      promptSourceForHash: `${eventId}:${questionRaw}:${selectedExcerpt ?? ''}`.slice(
+        0,
+        2000,
+      ),
+      latencyMs,
+      referencedEntityIds: [eventId, ...ragHits.map((hit) => hit.subjectId)],
+      note: `[사건 ${kindKorLabel} 문답·보충] ${eventRecord.title} · 근거 ${groundedRefs.length}건`,
+    })
+
+    return {
+      targetKind,
+      answer,
+      appendDraft: {
+        title: appendTitle,
+        contentHtml: appendContentHtml,
+      },
+      followUpSuggestions,
+      groundedRefs,
       modelName,
       fallbackNotice,
       latencyMs,

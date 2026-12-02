@@ -14,7 +14,16 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-import { FiArrowDown, FiArrowUp, FiChevronDown, FiCornerUpRight, FiPlus, FiTrash2, FiType } from 'react-icons/fi'
+import {
+  FiArrowDown,
+  FiArrowUp,
+  FiChevronDown,
+  FiCornerUpRight,
+  FiMessageSquare,
+  FiPlus,
+  FiTrash2,
+  FiType,
+} from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -89,6 +98,8 @@ interface NarrativeSectionListProps {
    */
   moveTargets?: ReadonlyArray<{ kind: SectionKind; label: string }>
   onMoveToSection?: (index: number, kind: SectionKind) => void
+  /** 특정 단락에 대해 AI에게 심화 질문하고 보충 문단을 덧붙이는 진입점 */
+  onAskRow?: (index: number) => void
   /** 전개 타임라인 — 번호 원(1·2·3) 대신 타임라인 점 노드를 세우고 접힌 줄의 글자수를 숨긴다 */
   timeline?: boolean
 }
@@ -110,6 +121,7 @@ export function NarrativeSectionList({
   onRequestExpand,
   moveTargets,
   onMoveToSection,
+  onAskRow,
   timeline = false,
 }: NarrativeSectionListProps) {
   /** 메뉴가 열리면 첫 항목으로 — 키보드 사용자가 바로 고를 수 있게(마운트 때 한 번) */
@@ -313,6 +325,16 @@ export function NarrativeSectionList({
                   </AddTitleBtn>
                 )}
                 <RowActions>
+                  {onAskRow && (
+                    <RowActionBtn
+                      type="button"
+                      onClick={() => onAskRow(index)}
+                      aria-label={`${ordinal}단락에 대해 AI에게 질문하고 보충 달기`}
+                      title="이 단락에 질문 · 보충 달기"
+                    >
+                      <FiMessageSquare />
+                    </RowActionBtn>
+                  )}
                   <RowActionBtn
                     type="button"
                     onClick={() => onMove(index, -1)}

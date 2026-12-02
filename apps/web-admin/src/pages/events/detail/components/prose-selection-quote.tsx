@@ -1,7 +1,7 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { FiCheck } from 'react-icons/fi'
+import { FiCheck, FiCpu } from 'react-icons/fi'
 import styled, { keyframes } from 'styled-components'
 
 import { RADIUS, ledgerAccent, ledgerHairlineStrong } from '@/entities/event/ui/ledger-tokens'
@@ -53,6 +53,11 @@ interface ProseSelectionQuoteProps {
     EventDetail,
     'title' | 'startDate' | 'endDate' | 'startDatePrecision' | 'endDatePrecision'
   >
+  onAskSelection?: (payload: {
+    text: string
+    sectionKind: 'background' | 'narrative' | 'aftermath'
+    sectionIndex: number | null
+  }) => void
 }
 
 interface QuoteSelectionState {
@@ -60,17 +65,23 @@ interface QuoteSelectionState {
   left: number
   top: number
   above: boolean
+  sectionKind: 'background' | 'narrative' | 'aftermath'
+  sectionIndex: number | null
 }
 
 /**
- * 서사 본문에서 문장을 드래그해 선택하면 선택 영역 바로 위에 떠오르는 '구절 인용 복사' 미니 툴바.
+ * 서사 본문에서 문장을 드래그해 선택하면 선택 영역 바로 위에 떠오르는 '구절 인용 복사 · AI 질문' 미니 툴바.
  * 평소에는 화면에 전혀 나타나지 않으며, 인라인 편집기 내부 선택은 방해하지 않는다.
  */
-export function ProseSelectionQuote({ containerRef, event }: ProseSelectionQuoteProps) {
+export function ProseSelectionQuote({
+  containerRef,
+  event,
+  onAskSelection,
+}: ProseSelectionQuoteProps) {
   const [quoteState, setQuoteState] = useState<QuoteSelectionState | null>(null)
   const [copied, setCopied] = useState(false)
   const copyTimerRef = useRef<number | null>(null)
-  const pillRef = useRef<HTMLButtonElement | null>(null)
+  const pillRef = useRef<HTMLDivElement | null>(null)
 
   const clearSelectionToolbar = useCallback(() => {
     setQuoteState(null)
@@ -120,7 +131,7 @@ export function ProseSelectionQuote({ containerRef, event }: ProseSelectionQuote
       return
     }
 
-    const pillHalfWidth = 76
+    const pillHalfWidth = onAskSelection ? 140 : 76
     const viewportWidth = window.innerWidth
     const clampedLeft = Math.max(
       pillHalfWidth + 12,
@@ -129,14 +140,37 @@ export function ProseSelectionQuote({ containerRef, event }: ProseSelectionQuote
     const placeAbove = rect.top > 56
     const topPosition = placeAbove ? rect.top - 10 : rect.bottom + 10
 
+    let sectionKind: 'background' | 'narrative' | 'aftermath' = 'background'
+    let sectionIndex: number | null = null
+    const sectionRoot = anchorElement?.closest('#background, #narrative, #aftermath')
+    if (sectionRoot?.id === 'narrative') sectionKind = 'narrative'
+    else if (sectionRoot?.id === 'aftermath') sectionKind = 'aftermath'
+
+    const numberedRow = anchorElement?.closest<HTMLElement>(
+      '[id^="background-"], [id^="narrative-"], [id^="aftermath-"]',
+    )
+    if (numberedRow?.id) {
+      const ordMatch = /^(?:background|narrative|aftermath)-(\d+)$/.exec(
+        numberedRow.id,
+      )
+      if (ordMatch) {
+        const parsedOrd = Number.parseInt(ordMatch[1], 10)
+        if (Number.isFinite(parsedOrd) && parsedOrd >= 1) {
+          sectionIndex = parsedOrd - 1
+        }
+      }
+    }
+
     setCopied(false)
     setQuoteState({
       text: normalized,
       left: clampedLeft,
       top: topPosition,
       above: placeAbove,
+      sectionKind,
+      sectionIndex,
     })
-  }, [containerRef, clearSelectionToolbar])
+  }, [containerRef, clearSelectionToolbar, onAskSelection])
 
   useEffect(() => {
     const onPointerUp = () => {
@@ -210,35 +244,64 @@ export function ProseSelectionQuote({ containerRef, event }: ProseSelectionQuote
   }
 
   return createPortal(
-    <QuotePill
+    <QuotePillGroup
       ref={pillRef}
-      type="button"
+      role="toolbar"
+      aria-label="선택한 구절 도구"
       $above={quoteState.above}
-      $copied={copied}
       style={{ left: `${quoteState.left}px`, top: `${quoteState.top}px` }}
       onMouseDown={(mouseEvent) => {
         /* 클릭 순간 드래그 선택 영역이 풀리지 않도록 기본 포커스 이동 방지 */
         mouseEvent.preventDefault()
         mouseEvent.stopPropagation()
       }}
-      onClick={(clickEvent) => {
-        clickEvent.stopPropagation()
-        void handleCopyQuote()
-      }}
-      aria-label={copied ? '선택한 구절 인용 복사됨' : '선택한 구절을 출처와 함께 인용 복사'}
     >
-      {copied ? (
+      <QuoteActionBtn
+        type="button"
+        $copied={copied}
+        onClick={(clickEvent) => {
+          clickEvent.stopPropagation()
+          void handleCopyQuote()
+        }}
+        aria-label={copied ? '선택한 구절 인용 복사됨' : '선택한 구절을 출처와 함께 인용 복사'}
+      >
+        {copied ? (
+          <>
+            <FiCheck size={13} aria-hidden />
+            <span>인용 복사됨</span>
+          </>
+        ) : (
+          <>
+            <QuoteMark aria-hidden>“”</QuoteMark>
+            <span>구절 인용 복사</span>
+          </>
+        )}
+      </QuoteActionBtn>
+      {onAskSelection && (
         <>
-          <FiCheck size={13} aria-hidden />
-          <span>인용 복사됨</span>
-        </>
-      ) : (
-        <>
-          <QuoteMark aria-hidden>“”</QuoteMark>
-          <span>구절 인용 복사</span>
+          <PillDivider aria-hidden />
+          <QuoteActionBtn
+            type="button"
+            $ai
+            onClick={(clickEvent) => {
+              clickEvent.stopPropagation()
+              const captured = quoteState
+              clearSelectionToolbar()
+              window.getSelection()?.removeAllRanges()
+              onAskSelection({
+                text: captured.text,
+                sectionKind: captured.sectionKind,
+                sectionIndex: captured.sectionIndex,
+              })
+            }}
+            aria-label="선택한 구절에 대해 AI에게 질문하고 배경에 보충 달기"
+          >
+            <FiCpu size={12.5} aria-hidden />
+            <span>이 구절 물어보기</span>
+          </QuoteActionBtn>
         </>
       )}
-    </QuotePill>,
+    </QuotePillGroup>,
     document.body,
   )
 }
@@ -265,40 +328,55 @@ const popBelow = keyframes`
   }
 `
 
-const QuotePill = styled.button<{ $above: boolean; $copied: boolean }>`
+const QuotePillGroup = styled.div<{ $above: boolean }>`
   position: fixed;
   z-index: 990;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 4px;
   border-radius: ${RADIUS.PILL};
-  border: 1px solid
-    ${({ theme, $copied }) =>
-      $copied ? ledgerAccent(theme.mode) : ledgerHairlineStrong(theme.mode)};
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(20, 23, 31, 0.96)' : 'rgba(17, 24, 39, 0.94)'};
-  color: ${({ $copied }) => ($copied ? '#a5f3fc' : '#ffffff')};
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.26);
   backdrop-filter: blur(8px);
+  transform: ${({ $above }) =>
+    $above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)'};
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${({ $above }) => ($above ? popAbove : popBelow)} 0.18s
+      cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+`
+
+const PillDivider = styled.span`
+  width: 1px;
+  height: 15px;
+  background: rgba(255, 255, 255, 0.2);
+`
+
+const QuoteActionBtn = styled.button<{ $copied?: boolean; $ai?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: none;
+  border-radius: ${RADIUS.PILL};
+  background: transparent;
+  color: ${({ $copied, $ai }) =>
+    $copied ? '#a5f3fc' : $ai ? '#c7d2fe' : '#ffffff'};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transform: ${({ $above }) =>
-    $above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)'};
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background 0.14s ease, color 0.14s ease;
 
   &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(30, 35, 48, 0.98)' : 'rgba(15, 23, 42, 1)'};
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    animation: ${({ $above }) => ($above ? popAbove : popBelow)} 0.18s
-      cubic-bezier(0.22, 1, 0.36, 1) both;
+    background: rgba(255, 255, 255, 0.12);
+    color: ${({ $ai }) => ($ai ? '#e0e7ff' : '#ffffff')};
   }
 `
 
