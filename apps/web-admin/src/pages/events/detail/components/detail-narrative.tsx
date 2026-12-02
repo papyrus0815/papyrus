@@ -392,7 +392,7 @@ export function DetailNarrative({
                   />
                 )}
                 {!event.deletedAt && (
-                  <HeaderControlBtn
+                  <AiHeaderBtn
                     type="button"
                     $active={openAiKind === 'background'}
                     onClick={() => {
@@ -404,7 +404,7 @@ export function DetailNarrative({
                   >
                     <FiCpu size={13} aria-hidden />
                     AI 배경 작성
-                  </HeaderControlBtn>
+                  </AiHeaderBtn>
                 )}
                 <HeaderControlBtn
                   type="button"
@@ -459,6 +459,23 @@ export function DetailNarrative({
               }}
             />
           )}
+          {!event.deletedAt &&
+            openAiKind !== 'background' &&
+            !event.background?.trim() &&
+            backgroundRows.length === 0 && (
+              <BackgroundAssistBar role="note">
+                <span>
+                  사건 요약·참여국·연관 사건 맥락을 바탕으로 배경 요약과 연도별 단락 초안을 채울 수 있습니다.
+                </span>
+                <AssistActionBtn
+                  type="button"
+                  onClick={() => setOpenAiKind('background')}
+                >
+                  <FiCpu size={12} aria-hidden />
+                  AI로 배경 초안 작성
+                </AssistActionBtn>
+              </BackgroundAssistBar>
+            )}
           {!event.deletedAt && (hasLeadOverlap || canExtractNarrativeFromBackground) && (
             <BackgroundAssistBar role="note">
               <span>
@@ -583,6 +600,21 @@ export function DetailNarrative({
                     하위 사건으로 나누기
                   </HeaderControlBtn>
                 )}
+                {!event.deletedAt && (
+                  <AiHeaderBtn
+                    type="button"
+                    $active={openAiKind === 'narrative'}
+                    onClick={() => {
+                      narrativeFold.setCollapsed(false)
+                      setOpenAiKind((prev) =>
+                        prev === 'narrative' ? null : 'narrative',
+                      )
+                    }}
+                  >
+                    <FiCpu size={13} aria-hidden />
+                    AI 전개 작성
+                  </AiHeaderBtn>
+                )}
                 {narrativeRows.length > 0 && (
                   <HeaderControlBtn
                     type="button"
@@ -598,6 +630,40 @@ export function DetailNarrative({
               </S.SectionActions>
             </S.SectionHeader>
           </S.SectionHeaderGroup>
+          {!event.deletedAt && openAiKind === 'narrative' && (
+            <EventNarrativeAiComposer
+              eventId={event.id}
+              eventTitle={event.title}
+              targetKind="narrative"
+              hasExistingLead={false}
+              hasExistingSections={narrativeRows.length > 0}
+              onClose={() => setOpenAiKind(null)}
+              onApply={({ mode, sections }) => {
+                const createdRows: SectionRow[] = sections.map((sec) => ({
+                  key: nextKey(),
+                  title: sec.title,
+                  content: sec.contentHtml,
+                  sectionType: NARRATIVE_TYPE,
+                }))
+                const nextNarr =
+                  mode === 'sections-replace'
+                    ? createdRows
+                    : [...narrativeRows, ...createdRows]
+                setNarrativeRows(nextNarr)
+                narrativeFold.setCollapsed(false)
+                setOpenAiKind(null)
+                if (createdRows.length > 0) {
+                  onPatch({
+                    eventSections: mergeSectionPayload(
+                      backgroundRows,
+                      nextNarr,
+                      aftermathRows,
+                    ),
+                  })
+                }
+              }}
+            />
+          )}
           {narrativeRows.length === 0 ? (
             <S.EmptyGuide>
               <S.EmptyGuideBody>
@@ -673,6 +739,21 @@ export function DetailNarrative({
                     onToggle={() => aftermathFold.setCollapsed((prev) => !prev)}
                   />
                 )}
+                {!event.deletedAt && (
+                  <AiHeaderBtn
+                    type="button"
+                    $active={openAiKind === 'aftermath'}
+                    onClick={() => {
+                      aftermathFold.setCollapsed(false)
+                      setOpenAiKind((prev) =>
+                        prev === 'aftermath' ? null : 'aftermath',
+                      )
+                    }}
+                  >
+                    <FiCpu size={13} aria-hidden />
+                    AI 여파 작성
+                  </AiHeaderBtn>
+                )}
                 <HeaderControlBtn
                   type="button"
                   onClick={() => {
@@ -686,6 +767,46 @@ export function DetailNarrative({
               </S.SectionActions>
             </S.SectionHeader>
           </S.SectionHeaderGroup>
+          {!event.deletedAt && openAiKind === 'aftermath' && (
+            <EventNarrativeAiComposer
+              eventId={event.id}
+              eventTitle={event.title}
+              targetKind="aftermath"
+              hasExistingLead={Boolean(event.aftermath?.trim())}
+              hasExistingSections={aftermathRows.length > 0}
+              onClose={() => setOpenAiKind(null)}
+              onApply={({ mode, leadSummaryHtml, sections }) => {
+                const createdRows: SectionRow[] = sections.map((sec) => ({
+                  key: nextKey(),
+                  title: sec.title,
+                  content: sec.contentHtml,
+                  sectionType: AFTERMATH_TYPE,
+                }))
+                const nextAfter =
+                  mode === 'lead-only'
+                    ? aftermathRows
+                    : mode === 'sections-replace'
+                      ? createdRows
+                      : [...aftermathRows, ...createdRows]
+                setAftermathRows(nextAfter)
+                aftermathFold.setCollapsed(false)
+                setOpenAiKind(null)
+
+                const patchPayload: UpdateEventDto = {}
+                if (mode === 'both' || mode === 'lead-only') {
+                  patchPayload.aftermath = leadSummaryHtml
+                }
+                if (mode !== 'lead-only' && createdRows.length > 0) {
+                  patchPayload.eventSections = mergeSectionPayload(
+                    backgroundRows,
+                    narrativeRows,
+                    nextAfter,
+                  )
+                }
+                onPatch(patchPayload)
+              }}
+            />
+          )}
           {/* 요약 본문은 타임라인의 첫 마디 — 번호 단락과 한 선에 꿴다 */}
           <div id="aftermath-body">
           <NarrativeSectionList
@@ -805,7 +926,8 @@ const BackgroundAssistBar = styled.div`
 const AssistActionBtn = styled.button`
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  gap: 5px;
+  padding: 4px 10px;
   border-radius: 6px;
   border: 1px solid ${({ theme }) => ledgerAccent(theme.mode)};
   background: transparent;
@@ -817,5 +939,31 @@ const AssistActionBtn = styled.button`
 
   &:hover {
     background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(129,140,248,0.14)' : 'rgba(79,70,229,0.08)')};
+  }
+`
+
+const AiHeaderBtn = styled(HeaderControlBtn)`
+  border-color: ${({ theme, $active }) =>
+    $active
+      ? ledgerAccent(theme.mode)
+      : theme.mode === 'dark'
+        ? 'rgba(129, 140, 248, 0.36)'
+        : 'rgba(79, 70, 229, 0.28)'};
+  background: ${({ theme, $active }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(129, 140, 248, 0.2)'
+        : 'rgba(79, 70, 229, 0.12)'
+      : ledgerAccentSubtle(theme.mode)};
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  font-weight: 650;
+
+  &:hover {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(129, 140, 248, 0.22)'
+        : 'rgba(79, 70, 229, 0.14)'};
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `

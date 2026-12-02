@@ -28,6 +28,7 @@ import {
   useDeleteEventToTrash,
 } from '@/widgets/event/event-trash/event-trash'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { FiCpu, FiPlus } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -37,7 +38,11 @@ import {
   participantKey,
   toParticipants,
 } from '@/entities/event/model'
-import { ledgerAccent } from '@/entities/event/ui/ledger-tokens'
+import {
+  ledgerAccent,
+  ledgerAccentSubtle,
+  RADIUS,
+} from '@/entities/event/ui/ledger-tokens'
 import { EventPanelLoading } from '@/entities/event/ui/panel-loading'
 import { CommentSection } from '@/entities/comment'
 import { useDocumentTitle } from '@/shared/hooks/use-document-title.hook'
@@ -1425,6 +1430,33 @@ function EventDetailContent({
                           onJumpToActors={() => jumpToSection('actors')}
                         />
                       )}
+                      {!trashedView && !isVisible('background') && (
+                        <OverviewBackgroundPrompt aria-label="배경 작성 시작">
+                          <OverviewBackgroundPromptMeta>
+                            <strong>배경</strong>
+                            <span>사건 직전의 원인·정세와 도화선이 아직 비어 있습니다</span>
+                          </OverviewBackgroundPromptMeta>
+                          <OverviewBackgroundPromptActions>
+                            <OverviewBackgroundBtn
+                              type="button"
+                              onClick={() => revealSection('background')}
+                            >
+                              <FiPlus size={13} aria-hidden />
+                              배경 쓰기
+                            </OverviewBackgroundBtn>
+                            <OverviewBackgroundBtn
+                              type="button"
+                              $ai
+                              onClick={() =>
+                                revealSection('background', { openAi: true })
+                              }
+                            >
+                              <FiCpu size={13} aria-hidden />
+                              AI로 배경 쓰기
+                            </OverviewBackgroundBtn>
+                          </OverviewBackgroundPromptActions>
+                        </OverviewBackgroundPrompt>
+                      )}
                       <DetailNarrative
                         event={event}
                         onPatch={onPatch}
@@ -1679,7 +1711,13 @@ function EventDetailContent({
 
               {/* 이 탭에서 내용이 없어 접힌 섹션들 — 탭 전체가 비어 있을 땐 Empty State가 단독으로 서므로 숨긴다 */}
               {!isActiveTabEmpty && !trashedView && (
-                <FillInStrip items={foldedInActiveTab} onReveal={revealSection} />
+                <FillInStrip
+                  items={foldedInActiveTab}
+                  onReveal={revealSection}
+                  onRevealWithAi={(sectionId) =>
+                    revealSection(sectionId, { openAi: true })
+                  }
+                />
               )}
 
               {activeTab === 'overview' && !trashedView && (
@@ -1929,5 +1967,86 @@ const TrashButton = styled.button<{ $primary?: boolean }>`
   &:disabled {
     opacity: 0.6;
     cursor: progress;
+  }
+`
+
+const OverviewBackgroundPrompt = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-radius: ${RADIUS.MD};
+  border: 1px dashed
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(148, 163, 184, 0.24)'
+        : 'rgba(100, 116, 139, 0.26)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(15, 23, 42, 0.35)'
+      : 'rgba(248, 250, 252, 0.72)'};
+`
+
+const OverviewBackgroundPromptMeta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  strong {
+    font-size: 14px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const OverviewBackgroundPromptActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+`
+
+const OverviewBackgroundBtn = styled.button<{ $ai?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: ${RADIUS.SM};
+  border: 1px solid
+    ${({ theme, $ai }) =>
+      $ai
+        ? theme.mode === 'dark'
+          ? 'rgba(129, 140, 248, 0.4)'
+          : 'rgba(79, 70, 229, 0.3)'
+        : theme.colors.border.light};
+  background: ${({ theme, $ai }) =>
+    $ai ? ledgerAccentSubtle(theme.mode) : 'transparent'};
+  color: ${({ theme, $ai }) =>
+    $ai ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+
+  &:hover {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme, $ai }) =>
+      $ai
+        ? theme.mode === 'dark'
+          ? 'rgba(129, 140, 248, 0.22)'
+          : 'rgba(79, 70, 229, 0.14)'
+        : theme.mode === 'dark'
+          ? 'rgba(148, 163, 184, 0.1)'
+          : 'rgba(15, 23, 42, 0.04)'};
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `
