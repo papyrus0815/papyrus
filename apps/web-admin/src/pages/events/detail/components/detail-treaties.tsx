@@ -22,7 +22,6 @@ import styled, { keyframes } from 'styled-components'
 
 import {
   ledgerHairlineStrong,
-  ledgerSubtleFill,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 
@@ -42,7 +41,7 @@ import { notify } from '@/shared/ui/toast'
 
 import { metaText } from '@/pages/events/styles/theme'
 import * as S from '../styles'
-import { HeaderControlBtn, SectionHintText } from './actors/actors.styles'
+import { HeaderControlBtn } from './actors/actors.styles'
 import { TreatyContent } from './treaty-content'
 import {
   type EventDetail,
@@ -296,9 +295,6 @@ export function DetailTreaties({ event, onInvalidate, openLinkSeq = 0 }: DetailT
             </S.SectionActions>
           )}
         </S.SectionHeader>
-        <SectionHintText>
-          이 사건에서 체결·비준·파기된 조약을 연결합니다. ‘새 조약 만들기’를 누르면 참여국이 서명국 초안으로 반영됩니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       {treaties.length > 0 ? (
@@ -582,16 +578,15 @@ const TreatyList = styled.ul`
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 28px;
 `
 
 const TreatyRow = styled.li`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 18px;
-  border-radius: ${RADIUS.MD};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  padding: 0;
+  background: transparent;
 `
 
 const TreatyHead = styled.div`
@@ -647,12 +642,8 @@ const LifecycleBar = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 8px 12px;
-  border-radius: ${RADIUS.SM};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.035)'
-      : 'rgba(255, 255, 255, 0.65)'};
+  padding: 4px 0;
+  background: transparent;
 `
 
 const stepReveal = keyframes`

@@ -13,7 +13,6 @@ import { useBlocker } from 'react-router-dom'
 import { FiFileText, FiGitMerge, FiLayers, FiPlus, FiShuffle, FiTag } from 'react-icons/fi'
 import styled from 'styled-components'
 
-import { ledgerHairline } from '@/entities/event/ui/ledger-tokens'
 import { toParticipants, useEvents } from '@/entities/event/model'
 
 import {
@@ -45,7 +44,6 @@ import { KeywordsBlock } from './keywords-block'
 import { NetworkZone, ZoneTail } from './network-zone'
 import {
   CollapsedActorChipBtn,
-  CollapsedActorInfo,
   CollapsedActorSlot,
   HeaderControlBtn,
 } from './actors/actors.styles'
@@ -84,6 +82,8 @@ interface DetailNetworkProps {
   onPatch: (patch: UpdateEventDto, opts?: { savedLabel?: string }) => void
   /** 단일 사건의 '하위 사건으로 나누기' — 단일은 하위를 두지 않으므로 하위 블록 대신 이 진입점을 단다 */
   onRequestSplit?: () => void
+  /** 묶음 사건의 하위 사건 목록 정본인 '개요 › 전개'로 이동 */
+  onJumpToDevelopment?: () => void
 }
 
 /**
@@ -134,6 +134,7 @@ export function DetailNetwork({
   event,
   onPatch,
   onRequestSplit,
+  onJumpToDevelopment,
   onAddTreaty,
   onAddContextLink,
   contextLinksOpened = false,
@@ -990,9 +991,8 @@ export function DetailNetwork({
         icon={<FiLayers />}
         title="하위 사건"
         titleId="network-zone-hierarchy"
-        description="이 묶음 사건 안에서 일어난 세부 사건들과 포함 사유를 관리합니다."
         actions={
-          isCollection && children.length > 0 ? (
+          isCollection && (children.length > 0 || (event.extraChildren?.length ?? 0) > 0) ? (
             <>
               <HeaderControlBtn
                 ref={childAddBtnRef}
@@ -1025,16 +1025,27 @@ export function DetailNetwork({
         </NetStyles.HierBlock>
       )}
 
-      {/* 하위 사건 카드 그리드 + 추가 하위(역방향 엣지) 칩 */}
+      {/* 묶음 사건: 하위 사건 전체 목록·국면 편집은 '개요 › 전개'가 정본이므로 중복 나열하지 않고 한 줄 연결로 안내 */}
       {isCollection && isBlockShown('children') && (
-        <ChildrenBlock
-          childEvents={children}
-          extraChildren={event.extraChildren ?? []}
-          onPatch={onPatch}
-          addButtonRef={childAddBtnRef}
-          onOpenCreateChild={() => setCreateChildOpen(true)}
-          onOpenGather={() => setChildModalOpen(true)}
-        />
+        children.length > 0 && onJumpToDevelopment ? (
+          <ChildHierarchyJumpBar>
+            <span>
+              하위 사건 <strong>{children.length + (event.extraChildren?.length ?? 0)}건</strong>은 개요 탭의 전개 연표에서 시간·국면 순으로 관리합니다.
+            </span>
+            <ChildHierarchyJumpBtn type="button" onClick={onJumpToDevelopment}>
+              개요 › 전개 연표 보기 →
+            </ChildHierarchyJumpBtn>
+          </ChildHierarchyJumpBar>
+        ) : (
+          <ChildrenBlock
+            childEvents={children}
+            extraChildren={event.extraChildren ?? []}
+            onPatch={onPatch}
+            addButtonRef={childAddBtnRef}
+            onOpenCreateChild={() => setCreateChildOpen(true)}
+            onOpenGather={() => setChildModalOpen(true)}
+          />
+        )
       )}
       </NetworkZone>
       )}
@@ -1046,7 +1057,6 @@ export function DetailNetwork({
           icon={<FiShuffle />}
           title="인과 · 관련 사건"
           titleId="network-related-label"
-          description="상하 소속과 별개로 이 사건을 촉발한 앞선 사건(원인)과 이 사건이 낳은 후속 사건(결과)을 잇습니다."
           extra={<RelatedHelp />}
           actions={
             <HeaderControlBtn
@@ -1085,18 +1095,15 @@ export function DetailNetwork({
 
       {(foldedBlocks.length > 0 || onAddTreaty || showContextLinkSlot) && (
         <AdditionalLinksSection aria-label="연결 추가">
-          <AdditionalLinksHeader>
-            <strong>추가 연결 항목</strong>
-            <small>이 사건과 관련된 조약·주제 키워드·배경 맥락(지형·법령·기후·자원)이 있다면 선택해 기록합니다.</small>
-          </AdditionalLinksHeader>
+          <AdditionalLinksLabel>더 연결하기</AdditionalLinksLabel>
           <AdditionalLinksList>
             {onAddTreaty && (
               <CollapsedActorSlot>
-                <CollapsedActorInfo>
-                  <strong>조약</strong>
-                  <span>이 사건에서 체결·비준·파기된 조약을 연결하거나 새로 만듭니다.</span>
-                </CollapsedActorInfo>
-                <CollapsedActorChipBtn type="button" onClick={onAddTreaty}>
+                <CollapsedActorChipBtn
+                  type="button"
+                  onClick={onAddTreaty}
+                  title="이 사건에서 체결·비준·파기된 조약을 연결하거나 새로 만듭니다"
+                >
                   <FiPlus size={12} aria-hidden />
                   조약 연결 · 생성
                 </CollapsedActorChipBtn>
@@ -1104,13 +1111,10 @@ export function DetailNetwork({
             )}
             {foldedBlocks.map((block) => (
               <CollapsedActorSlot key={block.id}>
-                <CollapsedActorInfo>
-                  <strong>{block.label}</strong>
-                  <span>{block.hint}</span>
-                </CollapsedActorInfo>
                 <CollapsedActorChipBtn
                   type="button"
                   onClick={() => setShownBlocks((prev) => new Set(prev).add(block.id))}
+                  title={block.hint}
                 >
                   <FiPlus size={12} aria-hidden />
                   {block.label} 추가
@@ -1119,11 +1123,11 @@ export function DetailNetwork({
             ))}
             {showContextLinkSlot && (
               <CollapsedActorSlot>
-                <CollapsedActorInfo>
-                  <strong>배경 맥락</strong>
-                  <span>이 사건에 작용한 지형·기반시설·법령·기후·자원·사회 현상을 연결합니다.</span>
-                </CollapsedActorInfo>
-                <CollapsedActorChipBtn type="button" onClick={onAddContextLink}>
+                <CollapsedActorChipBtn
+                  type="button"
+                  onClick={onAddContextLink}
+                  title="이 사건에 작용한 지형·기반시설·법령·기후·자원·사회 현상을 연결합니다"
+                >
                   <FiPlus size={12} aria-hidden />
                   맥락 연결
                 </CollapsedActorChipBtn>
@@ -1294,42 +1298,57 @@ const NetworkSection = styled(S.Section)`
   }
 `
 
-const AdditionalLinksSection = styled.div`
+const ChildHierarchyJumpBar = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 18px;
-`
-
-const AdditionalLinksHeader = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.text.secondary};
 
   strong {
-    font-size: 16px;
     font-weight: 700;
-    letter-spacing: -0.01em;
     color: ${({ theme }) => theme.colors.text.primary};
   }
+`
 
-  small {
-    font-size: 13px;
-    line-height: 1.55;
-    color: ${({ theme }) => theme.colors.text.secondary};
+const ChildHierarchyJumpBtn = styled.button`
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  color: ${({ theme }) => theme.colors.primary};
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
+`
+
+const AdditionalLinksSection = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 4px 0;
+`
+
+const AdditionalLinksLabel = styled.span`
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  white-space: nowrap;
 `
 
 const AdditionalLinksList = styled.div`
   display: flex;
-  flex-direction: column;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-
-  @container eventdetail (min-width: 1180px) {
-    &:has(> :nth-child(2)) {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 0 40px;
-      align-items: stretch;
-    }
-  }
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
 `

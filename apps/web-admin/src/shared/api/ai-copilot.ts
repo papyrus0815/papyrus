@@ -1,0 +1,730 @@
+import { getApiConnection } from './client'
+
+export type DetectedDocumentKind = 'TREATY' | 'LAW' | 'HISTORICAL_SOURCE' | 'MIXED'
+
+export interface ParsedClauseNode {
+  index: number
+  clauseCode: string
+  chapterTitle: string | null
+  articleNumber: number | null
+  paragraphNumber: number | null
+  title: string | null
+  content: string
+  isSecret: boolean
+  kind: 'PREAMBLE' | 'ARTICLE' | 'PARAGRAPH' | 'SECTION' | 'SECRET_PROTOCOL'
+}
+
+export interface ParsedTableCandidate {
+  index: number
+  headers: string[]
+  rows: string[][]
+  rawText: string
+}
+
+export interface ParsedFootnoteCandidate {
+  marker: string
+  locator: string | null
+  quote: string
+}
+
+export interface DocumentParseResponse {
+  documentTitle: string
+  detectedKind: DetectedDocumentKind
+  charCount: number
+  containsSecretClause: boolean
+  promptInjectionDetected: boolean
+  clauses: ParsedClauseNode[]
+  tables: ParsedTableCandidate[]
+  footnotes: ParsedFootnoteCandidate[]
+  contextualChunks: Array<{
+    chunkIndex: number
+    contextHeader: string
+    text: string
+    isSecret: boolean
+    locator: string | null
+  }>
+  piiSummary: {
+    redactedCount: number
+    categories: string[]
+    maskedPreview: string
+  }
+  parseLatencyMs: number
+}
+
+export interface StructuredDateDraft {
+  era: 'BC' | 'AD'
+  year: number
+  month: number | null
+  day: number | null
+}
+
+export interface ExtractedEventDraft {
+  title: string
+  domain: string
+  eventType: string | null
+  summary: string
+  location: string | null
+  start: StructuredDateDraft | null
+  end: StructuredDateDraft | null
+  sections: Array<{ title: string; content: string; order: number }>
+  participantCountries: Array<{
+    name: string
+    role: string
+    matchedCountryId: string | null
+    matchedHistoricalCountryId: string | null
+  }>
+  participantPersons: Array<{
+    name: string
+    role: string
+    matchedPersonId: string | null
+  }>
+}
+
+export interface ExtractedTreatyDraft {
+  name: string
+  alias: string | null
+  treatyType: string
+  signDateIso: string | null
+  effectiveDateIso: string | null
+  expiryDateIso: string | null
+  violationDateIso: string | null
+  violationReason: string | null
+  location: string | null
+  summary: string | null
+  signatories: Array<{
+    countryName: string
+    personName: string | null
+    role: string | null
+    matchedCountryId: string | null
+    matchedHistoricalCountryId: string | null
+    matchedPersonId: string | null
+  }>
+  terms: Array<{
+    order: number
+    clauseCode: string
+    title: string | null
+    content: string
+    isSecret: boolean
+  }>
+}
+
+export interface ExtractedLawDraft {
+  name: string
+  articleNumber: number | null
+  paragraphNumber: number | null
+  summary: string
+  startDateIso: string | null
+  endDateIso: string | null
+  yeas: number | null
+  nays: number | null
+  abstentions: number | null
+}
+
+export interface ExtractedObservationDraft {
+  metricKey: string
+  metricLabel: string
+  value: string | null
+  low: string | null
+  high: string | null
+  approx: boolean
+  atLeast: boolean
+  qualifier: string | null
+  estimateRole: 'PREFERRED' | 'ALTERNATIVE' | 'DISPUTED' | null
+  method: 'COUNTED' | 'ESTIMATED' | 'EXTRAPOLATED' | 'OFFICIAL_CLAIM' | null
+  quote: string | null
+  locator: string | null
+}
+
+export interface ExtractedSourceDraft {
+  kind: string
+  title: string
+  authors: string | null
+  publisher: string | null
+  publishedYear: number | null
+  tier: 'PRIMARY' | 'SECONDARY' | 'TERTIARY'
+  perspective: string | null
+  url: string | null
+}
+
+export interface EntityMatchCandidate {
+  mention: string
+  entityKind: string
+  matchedId: string | null
+  matchedName: string | null
+  subtitle: string | null
+  confidence: number
+}
+
+export interface ConsistencyWarningItem {
+  severity: 'ERROR' | 'WARNING' | 'INFO'
+  code: string
+  subject: string
+  message: string
+  evidenceDetail: string
+}
+
+export interface AgentToolStepView {
+  step: number
+  toolName: string
+  inputSummary: string
+  outputSummary: string
+  durationMs: number
+}
+
+export interface DraftExtractResponse {
+  parseResult: DocumentParseResponse
+  routeKind: 'GEMINI_CLOUD' | 'LOCAL_CONFIDENTIAL_LLM' | 'DETERMINISTIC_GUARD'
+  modelName: string
+  requestedModel?: string | null
+  fallbackNotice?: string | null
+  externalCallBlocked: boolean
+  selfCorrectionRetries: number
+  validationErrorsResolved: string[]
+  source: ExtractedSourceDraft
+  event: ExtractedEventDraft
+  treaty: ExtractedTreatyDraft | null
+  laws: ExtractedLawDraft[]
+  observations: ExtractedObservationDraft[]
+  entityMatches: EntityMatchCandidate[]
+  consistencyWarnings: ConsistencyWarningItem[]
+  agentSteps: AgentToolStepView[]
+  telemetryPreview: {
+    extractedFieldCount: number
+    aiProcessingMs: number
+    estimatedManualMs: number
+    projectedTimeSavedRatio: number
+  }
+}
+
+export interface CommitDraftInput {
+  documentTitle: string
+  documentKind: DetectedDocumentKind
+  documentCharCount: number
+  parsedClauseCount: number
+  extractedFieldCount: number
+  acceptedFieldCount: number
+  selfCorrectionRetries: number
+  consistencyWarningsCount: number
+  aiProcessingMs: number
+  humanReviewMs: number
+  includeEvent: boolean
+  includeTreaty: boolean
+  includeLaws: boolean
+  includeObservations: boolean
+  source: ExtractedSourceDraft
+  event: ExtractedEventDraft
+  treaty: ExtractedTreatyDraft | null
+  laws: ExtractedLawDraft[]
+  observations: ExtractedObservationDraft[]
+}
+
+export interface CommitDraftResponse {
+  committedEventId: string | null
+  committedTreatyId: string | null
+  committedLawIds: string[]
+  committedSourceId: string
+  createdObservationCount: number
+  createdCitationCount: number
+  indexedVectorCount: number
+  telemetry: {
+    id: string
+    aiProcessingMs: number
+    humanReviewMs: number
+    totalActualMs: number
+    estimatedManualMs: number
+    timeSavedRatio: number
+    acceptanceRate: number
+  }
+}
+
+export interface RagCitationItem {
+  refKey: string
+  chunkId: string
+  docKind: 'EVENT_SECTION' | 'TREATY_TERM' | 'LAW_ARTICLE' | 'CITATION_QUOTE' | 'OBSERVATION_METRIC'
+  subjectId: string
+  title: string
+  locator: string | null
+  snippet: string
+  sourceTier: 'PRIMARY' | 'SECONDARY' | 'TERTIARY' | null
+  isSecret: boolean
+  yearLabel: string | null
+  score: number
+  denseScore: number
+  sparseScore: number
+}
+
+export interface RagQueryResponse {
+  answer: string
+  routeKind: 'GEMINI_CLOUD' | 'LOCAL_CONFIDENTIAL_LLM' | 'DETERMINISTIC_GUARD'
+  modelName: string
+  requestedModel?: string | null
+  fallbackNotice?: string | null
+  externalCallBlocked: boolean
+  temporalCutoffApplied: string | null
+  aclScopeSummary: string
+  piiRedactedCount: number
+  citations: RagCitationItem[]
+  disputedMetrics: Array<{
+    eventTitle: string
+    metricName: string
+    preferredValue: string | null
+    disputedOrAltValues: string[]
+    qualifierNote: string | null
+  }>
+  graphConnections: Array<{
+    fromLabel: string
+    relationLabel: string
+    toLabel: string
+    toKind: string
+    toId: string
+  }>
+  latencyMs: number
+}
+
+export interface AgentReviewResponse {
+  summaryReport: string
+  routeKind: string
+  modelName: string
+  requestedModel?: string | null
+  fallbackNotice?: string | null
+  steps: AgentToolStepView[]
+  warnings: ConsistencyWarningItem[]
+  notificationCreated: boolean
+  webhookDispatched: boolean
+  latencyMs: number
+}
+
+export interface AiModelOption {
+  id: string
+  label: string
+  series: 'GEMINI_4' | 'GEMINI_3'
+  tierHint: 'FREE_AVAILABLE' | 'PAID_ONLY'
+  speedLabel: string
+  description: string
+}
+
+export interface AiSystemStatus {
+  geminiConfigured: boolean
+  geminiModel: string
+  availableModels?: AiModelOption[]
+  embeddingModel: string
+  confidentialLocalLlmConfigured: boolean
+  qdrantConnected: boolean
+  qdrantUrl: string
+  indexedChunkCount: number
+  indexedBreakdown: Record<string, number>
+  dbCounts: {
+    events: number
+    eventSections: number
+    treaties: number
+    treatyTerms: number
+    laws: number
+    sources: number
+    citations: number
+    observations: number
+  }
+  telemetrySummary: {
+    totalRuns: number
+    avgTimeSavedRatio: number
+    avgAcceptanceRate: number
+    totalMinutesSaved: number
+  }
+}
+
+export interface BenchmarkRunResponse {
+  id: string
+  suiteName: string
+  sampleSize: number
+  configs: Array<{
+    version: 'v0' | 'v1' | 'v2' | 'v3'
+    label: string
+    description: string
+    recallAt5: number
+    mrr: number
+    citationPrecision: number
+    avgLatencyMs: number
+  }>
+  schemaValidation: {
+    initialPassRate: number
+    afterSelfCorrectionPassRate: number
+    sampleTested: number
+  }
+  sampleQueries: Array<{
+    query: string
+    expectedTitle: string
+    v0Rank: number | null
+    v1Rank: number | null
+    v2Rank: number | null
+    v3Rank: number | null
+  }>
+  createdAt: string
+}
+
+export interface AuditLogItem {
+  id: string
+  operation: string
+  routeKind: string
+  modelName: string
+  containsSecretClause: boolean
+  externalCallBlocked: boolean
+  piiRedactedCount: number
+  piiCategories: string[]
+  promptInjectionDetected: boolean
+  promptSha256: string
+  latencyMs: number
+  note: string | null
+  createdAt: string
+}
+
+async function failure(res: Response): Promise<Error> {
+  const text = await res.text()
+  try {
+    const parsed = JSON.parse(text) as {
+      message?: unknown
+      error?: { message?: unknown }
+    }
+    const message = parsed.error?.message ?? parsed.message
+    if (typeof message === 'string') return new Error(message)
+    if (Array.isArray(message)) return new Error(message.join(', '))
+  } catch {
+    // non-json error body
+  }
+  return new Error(text || `AI 요청 실패 (${res.status})`)
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  const conn = getApiConnection()
+  const fetchImpl = conn.fetch ?? fetch
+  const res = await fetchImpl(`${conn.host}${path}`, {
+    method,
+    headers: {
+      ...conn.headers,
+      Accept: 'application/json',
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    } as HeadersInit,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    credentials: 'include',
+  })
+  if (!res.ok) throw await failure(res)
+  if (res.status === 204) return undefined as T
+  const data = (await res.json()) as { data?: T } & T
+  return (data?.data ?? data) as T
+}
+
+export const getAiSystemStatus = () =>
+  request<AiSystemStatus>('GET', '/ai/status')
+
+export const syncAiVectors = (useCloudEmbedding = false) =>
+  request<{
+    qdrantConnected: boolean
+    storageBackend: string
+    indexedTotal: number
+    breakdown: Record<string, number>
+    durationMs: number
+  }>('POST', '/ai/index/sync', { useCloudEmbedding })
+
+export const extractAiDraft = (input: {
+  title?: string
+  rawText?: string
+  sourceUrl?: string
+  pdfBase64?: string
+  forceSecret?: boolean
+  notifyInternalChannel?: boolean
+  preferredModel?: string
+}) => request<DraftExtractResponse>('POST', '/ai/extract-draft', input)
+
+export const commitAiDraft = (input: CommitDraftInput) =>
+  request<CommitDraftResponse>('POST', '/ai/commit-draft', input)
+
+export const queryAiRag = (input: {
+  question: string
+  cutoffEra?: 'BC' | 'AD' | null
+  cutoffYear?: number | null
+  includeSecretClauses?: boolean
+  domainFilter?: string | null
+  topK?: number
+  preferredModel?: string
+}) => request<RagQueryResponse>('POST', '/ai/rag/query', input)
+
+export const runAiAgentReview = (input: {
+  instruction: string
+  targetEventId?: string
+  targetTreatyId?: string
+  sendInternalAlert?: boolean
+  preferredModel?: string
+}) => request<AgentReviewResponse>('POST', '/ai/agent/review', input)
+
+export const runAiBenchmark = (sampleLimit = 28) =>
+  request<BenchmarkRunResponse>('POST', '/ai/benchmark/run', { sampleLimit })
+
+export const getLatestAiBenchmark = () =>
+  request<BenchmarkRunResponse | null>('GET', '/ai/benchmark/latest')
+
+export const listAiAuditLogs = (limit = 30) =>
+  request<AuditLogItem[]>('GET', `/ai/audit-logs?limit=${limit}`)
+
+import {
+  PREFERRED_AI_MODEL_STORAGE_KEY,
+  getSavedPreferredAiModel,
+  savePreferredAiModel,
+} from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
+
+export {
+  PREFERRED_AI_MODEL_STORAGE_KEY,
+  getSavedPreferredAiModel,
+  savePreferredAiModel,
+}
+
+export interface EventFormAssistParticipant {
+  name: string
+  role:
+    | 'INITIATOR'
+    | 'TARGET'
+    | 'PARTICIPANT'
+    | 'ALLY'
+    | 'ADVERSARY'
+    | 'MEDIATOR'
+    | 'OBSERVER'
+    | 'VICTIM'
+    | 'BENEFICIARY'
+    | 'FOUNDED'
+    | 'DISSOLVED'
+    | 'OTHER'
+  roleDescription: string | null
+  side?: 'A' | 'B' | null
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+}
+
+export interface EventFormAssistSides {
+  sideAName: string | null
+  sideBName: string | null
+  sideAOutcome: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
+  sideBOutcome: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
+}
+
+export interface EventFormAssistPerson {
+  personId: string
+  name: string
+  role: string | null
+  side: 'A' | 'B' | null
+  isPowerHolder: boolean
+  countryId: string | null
+  historicalCountryId: string | null
+}
+
+export type EventFormAssistTreaty =
+  | { mode: 'none' }
+  | { mode: 'link'; treatyId: string; treatyName: string }
+  | { mode: 'create'; name: string }
+
+export interface EventFormAssistOrganization {
+  id: string
+  name: string
+  role:
+    | 'PRINCIPAL'
+    | 'FOUNDED'
+    | 'DISSOLVED'
+    | 'ACQUIRER'
+    | 'ACQUIRED'
+    | 'PARTICIPANT'
+    | 'CONTRACTOR'
+    | 'BENEFICIARY'
+    | 'VICTIM'
+    | 'OTHER'
+  side: 'A' | 'B' | null
+  isPoliticalParty: boolean
+}
+
+export interface EventFormAssistRelatedEvent {
+  relatedEventId: string
+  title: string
+  dateLabel?: string
+  startYear: number | null
+  relationType:
+    | 'LED_TO'
+    | 'INFLUENCED'
+    | 'RESPONSE_TO'
+    | 'CONCURRENT'
+    | 'RELATED'
+  direction: 'incoming' | 'outgoing'
+  description: string
+}
+
+export interface EventFormAssistResponse {
+  title: string
+  subtitle: string | null
+  domain: string
+  eventType: string | null
+  kind: 'SINGLE' | 'COLLECTION'
+  startDate: string | null
+  startDatePrecision: 'year' | 'month' | 'day'
+  endDate: string | null
+  endDatePrecision: 'year' | 'month' | 'day'
+  location: string | null
+  locationLatitude?: number | null
+  locationLongitude?: number | null
+  locationNote?: string | null
+  description: string
+  keywords: string[]
+  participants: EventFormAssistParticipant[]
+  sides?: EventFormAssistSides
+  persons?: EventFormAssistPerson[]
+  treaty?: EventFormAssistTreaty
+  organizations?: EventFormAssistOrganization[]
+  parentEvent?: { id: string; title: string } | null
+  relatedEvents?: EventFormAssistRelatedEvent[]
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export const assistEventForm = (input: {
+  promptOrText: string
+  currentTitle?: string
+  currentDomain?: string
+  preferredModel?: string
+}) =>
+  request<EventFormAssistResponse>('POST', '/ai/assist/event-form', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })
+
+export interface LawFormAssistResponse {
+  name: string
+  matchedLawTypeId: string | null
+  suggestedLawTypeName: string | null
+  matchedHistoricalCountryId: string | null
+  startDate: string | null
+  endDate: string | null
+  articleNumber: number | null
+  paragraphNumber: number | null
+  yeas: number | null
+  nays: number | null
+  abstentions: number | null
+  summary: string
+  note: string | null
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export const assistLawForm = (input: {
+  promptOrText: string
+  currentName?: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  availableLawTypes?: Array<{ id: string; name: string }>
+  availableHistoricalCountries?: Array<{ id: string; name: string }>
+  preferredModel?: string
+}) =>
+  request<LawFormAssistResponse>('POST', '/ai/assist/law-form', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })
+
+export interface CountryLawReferenceItem {
+  refKey: string
+  lawId: string
+  name: string
+  lawTypeName: string | null
+  historicalCountryName: string | null
+  clauseLabel: string | null
+  dateLabel: string | null
+  summarySnippet: string
+  score: number
+}
+
+export interface CountryLawQaResponse {
+  answer: string
+  referencedLaws: CountryLawReferenceItem[]
+  effectiveYearApplied: number | null
+  totalCandidateCount: number
+  piiRedactedCount: number
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export const queryCountryLawQa = (input: {
+  question: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  effectiveYear?: number | null
+  lawTypeId?: string | null
+  preferredModel?: string
+}) =>
+  request<CountryLawQaResponse>('POST', '/ai/laws/country-qa', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })
+
+export interface LawBatchDraftItem {
+  tempId: string
+  name: string
+  matchedLawTypeId: string | null
+  suggestedLawTypeName: string | null
+  matchedHistoricalCountryId: string | null
+  articleNumber: number | null
+  paragraphNumber: number | null
+  startDate: string | null
+  endDate: string | null
+  summary: string
+  note: string | null
+  isSecret: boolean
+}
+
+export interface LawBatchParseResponse {
+  detectedTitle: string
+  items: LawBatchDraftItem[]
+  piiRedactedCount: number
+  containsSecretClause: boolean
+  externalCallBlocked: boolean
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export const parseStatuteBatch = (input: {
+  rawText: string
+  defaultLawName?: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  availableLawTypes?: Array<{ id: string; name: string }>
+  availableHistoricalCountries?: Array<{ id: string; name: string }>
+  forceLocalOnly?: boolean
+  preferredModel?: string
+}) =>
+  request<LawBatchParseResponse>('POST', '/ai/laws/parse-batch', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })
+
+export interface EventNarrativeSectionDraft {
+  title: string
+  contentHtml: string
+}
+
+export interface EventNarrativeAssistResponse {
+  targetKind: 'background' | 'narrative' | 'aftermath'
+  leadSummaryHtml: string
+  sections: EventNarrativeSectionDraft[]
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export const assistEventNarrative = (input: {
+  eventId: string
+  targetKind?: 'background' | 'narrative' | 'aftermath'
+  focusPrompt?: string
+  preferredModel?: string
+}) =>
+  request<EventNarrativeAssistResponse>('POST', '/ai/assist/event-narrative', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })

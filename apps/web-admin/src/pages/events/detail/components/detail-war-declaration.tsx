@@ -56,7 +56,6 @@ import {
 
 import * as S from '../styles'
 import { type EventDetail } from '../use-event-detail'
-import { SectionHintText } from './actors/actors.styles'
 
 export type WarDeclarationRole = 'INITIATOR' | 'TARGET'
 
@@ -315,9 +314,6 @@ export function DetailWarDeclaration({
               ) : null}
             </CanonicalActions>
           </HeaderRow>
-          <SectionHintText>
-            이 전쟁에 귀속된 각국의 선전포고·최후통첩 만료 개전·동맹 참전·무선전 개전 정본 목록입니다.
-          </SectionHintText>
         </S.SectionHeaderGroup>
 
         {inWarRows.length > 0 ? (
@@ -608,24 +604,7 @@ export function DetailWarDeclaration({
             </RegisterCanonicalBtn>
           )}
         </HeaderRow>
-        <SectionHintText>
-          선전포고·개전의 법적 정본(당사국·수반·의회 표결·종전 조약)은 국가 군사 원장에서 관리하며, 이 사건 문서는 전후 외교 경위와 서술을 보조합니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
-
-      {event.parentEvent && (
-        <ParentWarBanner>
-          <ParentWarLabel>상위 사건</ParentWarLabel>
-          <ParentWarTitleLink to={pathKeys.events.detail(event.parentEvent.id)}>
-            {event.parentEvent.title}
-          </ParentWarTitleLink>
-          <ParentWarOverviewLink
-            to={`${pathKeys.events.detail(event.parentEvent.id)}?tab=survey&sv=participants`}
-          >
-            전쟁 참전 흐름 조망 →
-          </ParentWarOverviewLink>
-        </ParentWarBanner>
-      )}
 
       {canonicalRows.length > 0 ? (
         <CanonicalCardList aria-label="연결된 국가 선전포고 정본 목록">
@@ -1167,17 +1146,15 @@ const SecondaryJumpBtn = styled.button`
 const CanonicalCardList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 20px;
 `
 
 const CanonicalCard = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-left: 3px solid ${({ theme }) => ledgerAccent(theme.mode)};
+  gap: 8px;
+  padding: 4px 0;
+  background: transparent;
 `
 
 const CanonicalTopRow = styled.div`
@@ -1309,9 +1286,8 @@ const CanonicalFactsBar = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  padding-top: 8px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  gap: 6px 12px;
+  padding-top: 2px;
 `
 
 const FactPill = styled.span`
@@ -1339,37 +1315,7 @@ const FactLink = styled(Link)`
   }
 `
 
-const ParentWarBanner = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin-bottom: 4px;
-  padding: 6px 0 10px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: transparent;
-  font-size: 12.5px;
-`
-
-const ParentWarLabel = styled.span`
-  font-size: 11.5px;
-  font-weight: 700;
-  color: ${metaText};
-`
-
-const ParentWarTitleLink = styled(Link)`
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-`
-
 const ParentWarOverviewLink = styled(Link)`
-  margin-left: auto;
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
@@ -1385,9 +1331,7 @@ const DeclarationBoard = styled.div`
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-bottom: 6px;
-  padding: 4px 0 18px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 4px 0 8px;
   background: transparent;
 `
 
@@ -1406,16 +1350,12 @@ const DeclarationGrid = styled.div`
 const DeclarationLane = styled.div<{ $dragOver?: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px;
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  gap: 10px;
+  padding: 6px 8px;
   border-radius: 8px;
-  border-left: 2.5px solid
-    ${({ theme, $dragOver }) =>
-      $dragOver ? ledgerAccent(theme.mode) : ledgerHairlineStrong(theme.mode)};
   background: ${({ theme, $dragOver }) =>
     $dragOver ? ledgerAccentSubtle(theme.mode) : 'transparent'};
-  transition: border-color 0.14s, background 0.14s;
+  transition: background 0.14s;
 `
 
 const DeclarationLaneHead = styled.div<{ $initiator: boolean }>`
@@ -1513,14 +1453,11 @@ const DeclarationCenterNode = styled.div`
   justify-content: center;
   gap: 3px;
   padding: 4px 12px;
-  border-left: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-right: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   background: transparent;
   text-align: center;
 
   @media (max-width: 680px) {
-    border-left: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-    border-right: 0;
+    padding: 4px 8px;
     align-items: flex-start;
     text-align: left;
   }
@@ -1545,8 +1482,7 @@ const QuickAssignBar = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  padding-top: 10px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding-top: 4px;
 `
 
 const QuickAssignLabel = styled.span`
@@ -1621,22 +1557,14 @@ const Rows = styled.ul`
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 12px;
 `
 
 const Row = styled.li`
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 0;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-
-  &:first-child {
-    padding-top: 2px;
-  }
-
-  &:last-child {
-    border-bottom: none;
-  }
+  padding: 4px 0;
 `
 
 const Head = styled.div`

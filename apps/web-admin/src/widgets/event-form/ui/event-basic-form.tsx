@@ -56,6 +56,7 @@ import {
 import {
   type EventRelatedDraft,
   type RegisterFacetDrafts,
+  type SideSlot,
   buildParentRecordsImportPlan,
   commitRegisterFacets,
   emptyRegisterFacetDrafts,
@@ -64,6 +65,7 @@ import {
   pruneFacetDraftsForType,
   relatedPersonsPayload,
   stripStatehoodRoles,
+  suggestSideAssignment,
 } from '@/features/event-facets/model/register-facets'
 import type { BasicInfoResetOptions } from '@/features/event-form/model/useBasicInfoForm'
 import {
@@ -104,11 +106,16 @@ import {
 } from '@/shared/lib/iso-date'
 import { CountryPicker } from '@/shared/ui/country-picker'
 import type { DatePickerPrecision } from '@/shared/ui/date-picker/date-picker-modal'
+import { assistEventForm } from '@/shared/api/ai-copilot'
+import {
+  AiFormAssistPanel,
+  AiInlineQuickFillButton,
+} from '@/shared/ui/ai-form-assist-bar'
 import {
   SelectModal,
   type SelectOption,
 } from '@/shared/ui/select-modal/select-modal'
-import { notify } from '@/shared/ui/toast'
+import { TOAST_DURATION, notify } from '@/shared/ui/toast'
 import {
   type EventDraftSnapshot,
   formatDraftRelativeTime,
@@ -152,6 +159,8 @@ export interface EventBasicFormHandle {
   openDomainIntro?: () => void
   /** 4단계 위저드 모달에서 STEP 3(사건 내용) ↔ STEP 4(진영·세부 기록) 화면을 전환한다 */
   goToStep?: (step: 3 | 4) => void
+  /** AI 초안 도우미 패널 열기/닫기 전환 */
+  toggleAiAssist?: () => void
 }
 
 /** 셸이 헤더·버튼·오버레이를 그리는 데 필요한 본체 상태 */
@@ -186,6 +195,10 @@ export interface EventBasicFormState {
   selectedDomain?: EventDomainKey | ''
   /** 현재 선택된 2차 세부 분야 키 */
   selectedEventType?: EventTypeKey | null
+  /** AI 초안 도우미 패널 열림 여부 */
+  isAiAssistOpen?: boolean
+  /** AI 초안 작성 진행 중 여부 */
+  isAiAssistLoading?: boolean
 }
 
 export interface EventBasicFormProps {
@@ -429,6 +442,10 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const [showCountryModal, setShowCountryModal] = useState(false)
   const [locationModalOpen, setLocationModalOpen] = useState(false)
   const [submitAttempted, setSubmitAttempted] = useState(false)
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiOverwrite, setAiOverwrite] = useState(true)
+  const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
   /** 날짜 칸에 직접 친 값이 날짜가 못 되는 동안의 문구 — 빈 값과 구분해 저장을 막는다 */
   const [dateInputErrors, setDateInputErrors] = useState<{ start: string | null; end: string | null }>({
     start: null,
@@ -1594,6 +1611,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       activeContentStep: contentWizardStep,
       selectedDomain: category,
       selectedEventType: eventType,
+      isAiAssistOpen: aiPanelOpen,
+      isAiAssistLoading: aiLoading,
     })
   }, [
     isEditMode,
@@ -1613,6 +1632,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     contentWizardStep,
     category,
     eventType,
+    aiPanelOpen,
+    aiLoading,
     onStateChange,
   ])
 
@@ -1894,6 +1915,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       // 가지를 연달아 등록하는 흐름이다(keepCategory와 같은 근거). 칩이 보이므로
       // 원치 않으면 ✕ 한 번으로 해제된다. 유지된 값은 아래 토큰으로 새 기준선에 편입.
       setSubmitAttempted(false)
+      setAiPanelOpen(false)
+      setAiLastSummary(null)
       setContentWizardStep(3)
       if (!isEditMode && enableDomainIntro) {
         onDomainIntroChange?.(
@@ -1939,6 +1962,498 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     [isEditMode, enableDomainIntro, onDomainIntroChange, category, eventType],
   )
 
+  const handleToggleAiAssist = useCallback(() => {
+    setAiPanelOpen((prev) => !prev)
+  }, [])
+
+  const runEventAiAssist = useCallback(
+    async (
+      promptOrText: string,
+      preferredModel?: string,
+      options?: { keepExisting?: boolean },
+    ) => {
+      const trimmedPrompt = promptOrText.trim()
+      if (!trimmedPrompt || aiLoading) return
+      setAiLoading(true)
+      try {
+        const res = await assistEventForm({
+          promptOrText: trimmedPrompt,
+          currentTitle: title.trim() || undefined,
+          currentDomain: category || undefined,
+          preferredModel,
+        })
+
+        const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
+        let filledCount = 0
+
+        if (res.title && (shouldOverwrite || !title.trim())) {
+          setTitle(res.title)
+          filledCount += 1
+        }
+        if (res.subtitle && (shouldOverwrite || !subtitle.trim())) {
+          setSubtitle(res.subtitle)
+          filledCount += 1
+        }
+        if (res.description && (shouldOverwrite || !description.trim())) {
+          setDescription(res.description)
+          filledCount += 1
+        }
+        if (res.startDate && (shouldOverwrite || !startDate)) {
+          setStartDate(res.startDate)
+          setStartDatePrecision(res.startDatePrecision)
+          filledCount += 1
+        }
+        if (res.endDate && (shouldOverwrite || !endDate)) {
+          setEndDate(res.endDate)
+          setEndDatePrecision(res.endDatePrecision)
+          filledCount += 1
+        }
+        if (res.location && (shouldOverwrite || !location.trim())) {
+          setLocation(res.location)
+          filledCount += 1
+        }
+        if (
+          res.locationLatitude != null &&
+          res.locationLongitude != null &&
+          (shouldOverwrite ||
+            (locationLatitude == null && locationLongitude == null))
+        ) {
+          setLocationLatitude(res.locationLatitude)
+          setLocationLongitude(res.locationLongitude)
+          filledCount += 1
+        }
+        if (res.locationNote && (shouldOverwrite || !locationNote.trim())) {
+          setLocationNote(res.locationNote)
+          filledCount += 1
+        }
+        if (
+          res.keywords.length > 0 &&
+          (shouldOverwrite || keywords.length === 0)
+        ) {
+          setKeywords(res.keywords)
+          filledCount += 1
+        }
+
+        const resolvedDomain: EventDomainKey | '' = isEventDomainKey(res.domain)
+          ? res.domain
+          : category
+        let resolvedSubtype: EventTypeKey | null =
+          res.eventType && isEventTypeKey(res.eventType)
+            ? res.eventType
+            : eventType
+
+        if (!resolvedSubtype) {
+          if (res.treaty && res.treaty.mode !== 'none') {
+            resolvedSubtype = 'TREATY'
+          } else if (res.sides?.sideAName && res.sides?.sideBName) {
+            resolvedSubtype = res.kind === 'COLLECTION' ? 'WAR' : 'BATTLE'
+          }
+        }
+
+        const effectiveDomain =
+          shouldOverwrite || !category ? resolvedDomain : category
+        const effectiveSubtype =
+          shouldOverwrite || !eventType ? resolvedSubtype : eventType
+
+        if (resolvedDomain && (shouldOverwrite || !category)) {
+          categoryTouchedRef.current = true
+          setCategory(resolvedDomain)
+          filledCount += 1
+        }
+        if (resolvedSubtype && (shouldOverwrite || !eventType)) {
+          setEventType(resolvedSubtype)
+          filledCount += 1
+        }
+        if (!isEditMode && (shouldOverwrite || !kindTouchedRef.current)) {
+          kindTouchedRef.current = true
+          setKind(res.kind)
+        }
+
+        const mappedParticipants: EventCountryParticipant[] = []
+        const aiCountrySideHints: Record<string, SideSlot> = {}
+        const seenKeys = new Set<string>()
+        for (const part of res.participants) {
+          let histId = part.matchedHistoricalCountryId
+          let modId = part.matchedCountryId
+          if (!histId && !modId && part.name) {
+            const foundHist = availableHistoricalCountries.find(
+              (hc) => hc.name === part.name,
+            )
+            if (foundHist) {
+              histId = foundHist.id
+            } else {
+              const foundMod = availableCountries.find(
+                (mc) => mc.name === part.name,
+              )
+              if (foundMod) modId = foundMod.id
+            }
+          }
+          if (!histId && !modId) continue
+          const row: EventCountryParticipant = histId
+            ? {
+                historicalCountryId: histId,
+                role: part.role,
+                roleDescription: part.roleDescription,
+              }
+            : {
+                countryId: modId,
+                role: part.role,
+                roleDescription: part.roleDescription,
+              }
+          const pKey = participantKey(row)
+          if (seenKeys.has(pKey)) continue
+          seenKeys.add(pKey)
+          mappedParticipants.push(row)
+          if (part.side === 'A' || part.side === 'B') {
+            aiCountrySideHints[pKey] = part.side
+          }
+        }
+
+        let finalParticipants = relatedCountries
+        if (mappedParticipants.length > 0) {
+          if (shouldOverwrite || relatedCountries.length === 0) {
+            finalParticipants = mappedParticipants
+            setRelatedCountries(mappedParticipants)
+            filledCount += 1
+          } else {
+            const existingSet = new Set(relatedCountries.map(participantKey))
+            const additions = mappedParticipants.filter(
+              (row) => !existingSet.has(participantKey(row)),
+            )
+            if (additions.length > 0) {
+              finalParticipants = [...relatedCountries, ...additions]
+              setRelatedCountries(finalParticipants)
+              filledCount += 1
+            }
+          }
+        }
+
+        // STEP 4: 상위 사건 · 연관 사건 · 진영 · 인물 · 조약 · 조직/정당 자동 채우기
+        let step4FilledCount = 0
+        if (!isEditMode) {
+          if (res.parentEvent && (shouldOverwrite || !parentEvent)) {
+            setParentEvent({
+              id: res.parentEvent.id,
+              title: res.parentEvent.title,
+            })
+            filledCount += 1
+            step4FilledCount += 1
+          }
+
+          if (res.relatedEvents && res.relatedEvents.length > 0) {
+            const nextParentId =
+              (shouldOverwrite || !parentEvent
+                ? res.parentEvent?.id
+                : parentEvent?.id) ?? null
+            const incomingRelated: EventRelatedDraft[] = res.relatedEvents
+              .filter((rel) => rel.relatedEventId !== nextParentId)
+              .map((rel) => ({
+                relatedEventId: rel.relatedEventId,
+                title: rel.title,
+                dateLabel: rel.dateLabel,
+                startYear: rel.startYear,
+                relationType: rel.relationType,
+                direction: rel.direction,
+                description: rel.description,
+              }))
+            if (incomingRelated.length > 0) {
+              if (shouldOverwrite || relatedEvents.length === 0) {
+                setRelatedEvents(incomingRelated)
+                filledCount += 1
+                step4FilledCount += 1
+              } else {
+                const haveIds = new Set(
+                  relatedEvents.map((item) => item.relatedEventId),
+                )
+                const freshRelated = incomingRelated.filter(
+                  (item) => !haveIds.has(item.relatedEventId),
+                )
+                if (freshRelated.length > 0) {
+                  setRelatedEvents([...relatedEvents, ...freshRelated])
+                  filledCount += 1
+                  step4FilledCount += 1
+                }
+              }
+            }
+          }
+
+          const resolvedFacets = typeFacets(
+            effectiveSubtype ?? null,
+            effectiveDomain || null,
+          )
+          const coreSet = new Set(resolvedFacets.core)
+
+          const nextSideNames: string[] = [
+            shouldOverwrite
+              ? (res.sides?.sideAName ?? '')
+              : facetDrafts.sides.names[0]?.trim() ||
+                (res.sides?.sideAName ?? ''),
+            shouldOverwrite
+              ? (res.sides?.sideBName ?? '')
+              : facetDrafts.sides.names[1]?.trim() ||
+                (res.sides?.sideBName ?? ''),
+          ]
+          const baseCountryAssignment: Record<string, SideSlot> = shouldOverwrite
+            ? { ...aiCountrySideHints }
+            : { ...aiCountrySideHints, ...facetDrafts.sides.assignment }
+          const nextCountryAssignment = suggestSideAssignment(
+            finalParticipants,
+            baseCountryAssignment,
+          )
+          const nextOutcomes = {
+            ...(shouldOverwrite ? {} : (facetDrafts.sides.outcomes ?? {})),
+            ...(res.sides?.sideAOutcome &&
+            (shouldOverwrite || !facetDrafts.sides.outcomes?.A)
+              ? { A: res.sides.sideAOutcome }
+              : {}),
+            ...(res.sides?.sideBOutcome &&
+            (shouldOverwrite || !facetDrafts.sides.outcomes?.B)
+              ? { B: res.sides.sideBOutcome }
+              : {}),
+          }
+
+          const aiPersons = res.persons ?? []
+          const existingPersons = shouldOverwrite ? [] : facetDrafts.persons
+          const existingPersonIds = new Set(
+            existingPersons.map((personItem) => personItem.personId),
+          )
+          const mergedPersons = [...existingPersons]
+          const nextPersonAssignment: Record<string, SideSlot> = shouldOverwrite
+            ? {}
+            : { ...(facetDrafts.sides.personAssignment ?? {}) }
+
+          const existingPower = shouldOverwrite ? [] : facetDrafts.power
+          const existingPowerIds = new Set(
+            existingPower.map((powerItem) => powerItem.personId),
+          )
+          const mergedPower = [...existingPower]
+
+          for (const personItem of aiPersons) {
+            if (
+              coreSet.has('power') &&
+              (personItem.isPowerHolder || aiPersons.length === 1) &&
+              !existingPowerIds.has(personItem.personId)
+            ) {
+              existingPowerIds.add(personItem.personId)
+              mergedPower.push({
+                personId: personItem.personId,
+                name: personItem.name,
+                role: personItem.role ?? undefined,
+                countryId: personItem.countryId,
+                historicalCountryId: personItem.historicalCountryId,
+              })
+            }
+            if (!existingPersonIds.has(personItem.personId)) {
+              existingPersonIds.add(personItem.personId)
+              mergedPersons.push({
+                personId: personItem.personId,
+                name: personItem.name,
+                role: personItem.role ?? undefined,
+                countryId: personItem.countryId,
+                historicalCountryId: personItem.historicalCountryId,
+              })
+            }
+            if (
+              (personItem.side === 'A' || personItem.side === 'B') &&
+              !nextPersonAssignment[personItem.personId]
+            ) {
+              nextPersonAssignment[personItem.personId] = personItem.side
+            }
+          }
+
+          const aiOrgs = res.organizations ?? []
+          const existingOrgs = shouldOverwrite ? [] : facetDrafts.organizations
+          const existingOrgIds = new Set(
+            existingOrgs.map((orgEntry) => orgEntry.id),
+          )
+          const mergedOrgs = [...existingOrgs]
+          const nextOrgAssignment: Record<string, SideSlot> = shouldOverwrite
+            ? {}
+            : { ...(facetDrafts.sides.organizationAssignment ?? {}) }
+
+          const existingParties = shouldOverwrite
+            ? []
+            : (facetDrafts.politicalParties ?? [])
+          const existingPartyIds = new Set(existingParties.map((pt) => pt.id))
+          const mergedParties = [...existingParties]
+          const nextPartyAssignment: Record<string, SideSlot> = shouldOverwrite
+            ? {}
+            : { ...(facetDrafts.sides.politicalPartyAssignment ?? {}) }
+
+          for (const org of aiOrgs) {
+            if (org.isPoliticalParty) {
+              if (!existingPartyIds.has(org.id)) {
+                existingPartyIds.add(org.id)
+                mergedParties.push({
+                  id: org.id,
+                  name: org.name,
+                  role: org.role,
+                })
+              }
+              if (
+                (org.side === 'A' || org.side === 'B') &&
+                !nextPartyAssignment[org.id]
+              ) {
+                nextPartyAssignment[org.id] = org.side
+              }
+            } else {
+              if (!existingOrgIds.has(org.id)) {
+                existingOrgIds.add(org.id)
+                mergedOrgs.push({
+                  id: org.id,
+                  name: org.name,
+                  role: org.role,
+                })
+              }
+              if (
+                (org.side === 'A' || org.side === 'B') &&
+                !nextOrgAssignment[org.id]
+              ) {
+                nextOrgAssignment[org.id] = org.side
+              }
+            }
+          }
+
+          const nextTreaty =
+            res.treaty &&
+            res.treaty.mode !== 'none' &&
+            (shouldOverwrite || facetDrafts.treaty.mode === 'none')
+              ? res.treaty
+              : facetDrafts.treaty
+
+          const candidateDrafts: RegisterFacetDrafts = pruneFacetDraftsForType(
+            {
+              ...facetDrafts,
+              persons: mergedPersons,
+              power: mergedPower,
+              treaty: nextTreaty,
+              organizations: mergedOrgs,
+              politicalParties: mergedParties,
+              sides: {
+                ...facetDrafts.sides,
+                names: nextSideNames,
+                assignment: nextCountryAssignment,
+                ...(Object.keys(nextOutcomes).length > 0
+                  ? { outcomes: nextOutcomes }
+                  : {}),
+                ...(Object.keys(nextPersonAssignment).length > 0
+                  ? { personAssignment: nextPersonAssignment }
+                  : {}),
+                ...(Object.keys(nextOrgAssignment).length > 0
+                  ? { organizationAssignment: nextOrgAssignment }
+                  : {}),
+                ...(Object.keys(nextPartyAssignment).length > 0
+                  ? { politicalPartyAssignment: nextPartyAssignment }
+                  : {}),
+              },
+            },
+            effectiveSubtype ?? null,
+            effectiveDomain || null,
+          )
+
+          setFacetDrafts(candidateDrafts)
+
+          if (
+            candidateDrafts.sides.names.some(
+              (sideLabel) => sideLabel.trim().length > 0,
+            ) ||
+            Object.keys(candidateDrafts.sides.assignment).length > 0
+          ) {
+            filledCount += 1
+            step4FilledCount += 1
+          }
+          if (
+            candidateDrafts.persons.length > 0 ||
+            candidateDrafts.power.length > 0
+          ) {
+            filledCount += 1
+            step4FilledCount += 1
+          }
+          if (candidateDrafts.treaty.mode !== 'none') {
+            filledCount += 1
+            step4FilledCount += 1
+          }
+          if (
+            candidateDrafts.organizations.length > 0 ||
+            (candidateDrafts.politicalParties?.length ?? 0) > 0
+          ) {
+            filledCount += 1
+            step4FilledCount += 1
+          }
+        }
+
+        if (!isEditMode && isDomainIntroOpen) {
+          setContentWizardStep(3)
+          onDomainIntroChange?.(
+            false,
+            resolvedDomain || category,
+            resolvedSubtype ?? eventType,
+            3,
+          )
+          setIsDomainIntroOpen(false)
+          setAiPanelOpen(false)
+        }
+
+        const step4Note =
+          step4FilledCount > 0 ? ` · 4단계 진영·맥락 포함` : ''
+        const summaryMsg = `${filledCount}개 항목 반영${step4Note} (${(res.latencyMs / 1000).toFixed(1)}초)`
+        setAiLastSummary(summaryMsg)
+        setAiPanelOpen(false)
+        notify.success(`사건 초안을 채웠습니다 (${summaryMsg})`)
+        if (res.fallbackNotice) {
+          notify.info(res.fallbackNotice, { duration: TOAST_DURATION.long })
+        }
+      } catch (err) {
+        notify.error(
+          err instanceof Error
+            ? err.message
+            : 'AI 사건 초안 생성 중 오류가 발생했습니다.',
+        )
+      } finally {
+        setAiLoading(false)
+      }
+    },
+    [
+      aiLoading,
+      aiOverwrite,
+      title,
+      subtitle,
+      description,
+      startDate,
+      endDate,
+      location,
+      locationLatitude,
+      locationLongitude,
+      locationNote,
+      keywords,
+      category,
+      eventType,
+      isEditMode,
+      isDomainIntroOpen,
+      availableHistoricalCountries,
+      availableCountries,
+      relatedCountries,
+      parentEvent,
+      relatedEvents,
+      facetDrafts,
+      onDomainIntroChange,
+      setTitle,
+      setSubtitle,
+      setDescription,
+      setStartDate,
+      setStartDatePrecision,
+      setEndDate,
+      setEndDatePrecision,
+      setLocation,
+      setLocationLatitude,
+      setLocationLongitude,
+      setLocationNote,
+      setKeywords,
+      setCategory,
+      setRelatedCountries,
+    ],
+  )
+
   useImperativeHandle(
     formRef,
     () => ({
@@ -1946,8 +2461,15 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       reset: handleReset,
       openDomainIntro: handleOpenDomainIntro,
       goToStep: handleGoToContentStep,
+      toggleAiAssist: handleToggleAiAssist,
     }),
-    [handleSubmit, handleReset, handleOpenDomainIntro, handleGoToContentStep],
+    [
+      handleSubmit,
+      handleReset,
+      handleOpenDomainIntro,
+      handleGoToContentStep,
+      handleToggleAiAssist,
+    ],
   )
 
   const isWizardMode = Boolean(enableDomainIntro && !isEditMode)
@@ -2520,6 +3042,62 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           </DraftBanner>
         )
       })()}
+      {aiPanelOpen && (
+        <div
+          style={{
+            padding: !isEditMode && isDomainIntroOpen ? '16px 28px 0' : '0',
+          }}
+        >
+          <AiFormAssistPanel
+            isOpen={aiPanelOpen}
+            loading={aiLoading}
+            title="AI 사건 초안 도우미"
+            placeholder="사건명(예: 제1차 아편전쟁, 베르사유 강화 회의, 임진왜란)이나 설명·백과 원문을 붙여넣으세요..."
+            examples={[
+              {
+                label: '제1차 아편전쟁',
+                value:
+                  '1839년 청나라의 아편 단속을 계기로 대영제국이 원정 함대를 파견해 1842년 난징 조약으로 종결된 제1차 아편전쟁',
+              },
+              {
+                label: '베르사유 강화 조약',
+                value:
+                  '1919년 6월 28일 파리 근교 베르사유 궁전에서 연합국과 독일 간 체결된 제1차 세계대전 강화 조약',
+              },
+              {
+                label: '노르망디 상륙작전',
+                value:
+                  '1944년 6월 6일 서방 연합군이 프랑스 노르망디 해안에 감행한 제2차 세계대전 최대 상륙작전(오버로드 작전)',
+              },
+            ]}
+            initialSeedText={title}
+            overwriteExisting={aiOverwrite}
+            onOverwriteChange={setAiOverwrite}
+            onRun={(promptText, modelId) => {
+              void runEventAiAssist(promptText, modelId)
+            }}
+            onClose={() => setAiPanelOpen(false)}
+            lastSummaryNote={aiLastSummary}
+          />
+        </div>
+      )}
+      {!aiPanelOpen &&
+        !isDomainIntroOpen &&
+        title.trim().length >= 2 &&
+        (!startDate || !description.trim()) && (
+          <div style={{ marginBottom: 12 }}>
+            <AiInlineQuickFillButton
+              visible
+              loading={aiLoading}
+              subjectLabel={title.trim()}
+              onClick={() => {
+                void runEventAiAssist(title.trim(), undefined, {
+                  keepExisting: true,
+                })
+              }}
+            />
+          </div>
+        )}
       {!isEditMode && isDomainIntroOpen ? (
         <DomainEntryStage
           selectedDomain={category}

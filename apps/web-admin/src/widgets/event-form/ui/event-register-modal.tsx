@@ -36,6 +36,7 @@ import {
   PersonRegisterModalStickyFooter,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
 import { RegisterModal } from '@/shared/ui/register-modal-shell/register-modal'
+import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 
 import { EventFormLoading } from './event-form-loading'
 import type {
@@ -776,6 +777,13 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 </HeaderWizardStepBtn>
               </HeaderWizardSwitchGroup>
             )}
+            <AiAssistHeaderButton
+              active={Boolean(formState.isAiAssistOpen)}
+              loading={Boolean(formState.isAiAssistLoading)}
+              onClick={() => {
+                formRef.current?.toggleAiAssist?.()
+              }}
+            />
             {!isStageIntro && (
               <LayoutModeToggleBtn
                 type="button"

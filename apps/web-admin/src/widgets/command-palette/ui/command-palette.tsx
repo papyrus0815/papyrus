@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 
 import { createPortal } from 'react-dom'
 
-import { FiSearch, FiX } from 'react-icons/fi'
+import { FiCpu, FiSearch, FiX } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 
 import { useHistoricalCountries } from '@/entities/historical-country/api'
@@ -193,6 +193,36 @@ function CommandPaletteImpl() {
         </S.SearchRow>
 
         <S.ResultList ref={listRef}>
+          <S.Row
+            type="button"
+            $active={false}
+            onClick={() => {
+              closePalette()
+              navigate(
+                pathKeys.aiCopilot({
+                  tab: 'rag',
+                  query: query.trim() || undefined,
+                }),
+              )
+            }}
+          >
+            <S.RowLeft>
+              <S.Flag>
+                <FiCpu size={16} />
+              </S.Flag>
+              <S.RowText>
+                <S.RowTitle>
+                  {query.trim()
+                    ? `"${query.trim()}" — 사료 리서치에서 찾아보기`
+                    : '사료 리서치 · 문서 등록 열기'}
+                </S.RowTitle>
+                <S.RowSubtitle>
+                  등록된 사건·조약·법령 각주 질의 및 원문 문서 발췌 등록
+                </S.RowSubtitle>
+              </S.RowText>
+            </S.RowLeft>
+            <S.TypeChip $historical={false}>리서치</S.TypeChip>
+          </S.Row>
           {showingRecent && (
             <S.SectionLabel>
               <span>최근 방문</span>

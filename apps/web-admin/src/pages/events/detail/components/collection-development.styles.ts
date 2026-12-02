@@ -1048,27 +1048,22 @@ export const PartialFold = styled.span`
   color: ${metaText};
 `
 
-/** 펼침 단계 — 세그먼트 전환 스위치 */
+/** 펼침 단계 — 페이지 공용 뷰 스위치(InlineViewSwitch)와 동일한 경량 조판 */
 export const FoldLevels = styled.span`
   display: inline-flex;
   align-items: center;
-  height: 34px;
-  padding: 2px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: transparent;
   gap: 2px;
 
   button {
     height: 28px;
     padding: 0 9px;
-    border-radius: 5px;
+    border-radius: 6px;
     border: none;
     background: transparent;
     font: inherit;
     font-size: 12px;
     font-weight: 600;
-    color: ${({ theme }) => theme.colors.text.secondary};
+    color: ${metaText};
     cursor: pointer;
     transition: background 0.14s, color 0.14s;
   }

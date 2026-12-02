@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowRight, FiEdit2, FiPlus, FiX } from 'react-icons/fi'
 import styled from 'styled-components'
 
-import { ledgerAccent, ledgerAccentSubtle, ledgerHairlineStrong, RADIUS } from '@/entities/event/ui/ledger-tokens'
+import { ledgerAccent, ledgerAccentSubtle, ledgerHairlineStrong, ledgerHoverFill, RADIUS } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
 import { eventKeys } from '@/shared/api/event-query-keys'
 import {
@@ -20,7 +20,7 @@ import { notify } from '@/shared/ui/toast'
 
 import * as S from '../styles'
 import { type EventDetail } from '../use-event-detail'
-import { HeaderControlBtn, SectionHintText } from './actors/actors.styles'
+import { HeaderControlBtn } from './actors/actors.styles'
 import {
   type TerritoryParty,
   effectiveLabel,
@@ -260,9 +260,6 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
             </S.SectionActions>
           )}
         </S.SectionHeader>
-        <SectionHintText>
-          이 사건으로 할양·병합·반환된 지역과 면적·인구 변동을 당사국별로 기록합니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       {isLoading ? (
@@ -401,10 +398,8 @@ const Summary = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 12px;
-  padding: 12px 0;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  margin-bottom: 8px;
+  padding: 4px 0 8px;
   background: transparent;
 `
 
@@ -590,17 +585,21 @@ const Rows = styled.ul`
   margin: 0;
   padding: 0;
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 `
 
 const Row = styled.li`
   position: relative;
   display: flex;
   gap: 8px;
-  padding: 8px 4px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: ${RADIUS.SM};
 
-  &:last-child {
-    border-bottom: none;
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
 `
 

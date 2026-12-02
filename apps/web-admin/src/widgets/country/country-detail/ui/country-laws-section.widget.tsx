@@ -7,6 +7,7 @@ import {
   FiBookOpen,
   FiClock,
   FiEdit2,
+  FiFileText,
   FiLayers,
   FiLink,
   FiPlus,
@@ -52,6 +53,10 @@ import { Input } from '@/shared/ui/register-form-layout'
 import { SectionSubNav, SubNavFigure } from '@/shared/ui/section-sub-nav/section-sub-nav'
 import { notify } from '@/shared/ui/toast'
 
+import {
+  type CountryLawAiMode,
+  CountryLawAiPanel,
+} from './country-law-ai-panel'
 import {
   formatClauseLabel,
   getLawTypeHierarchyRank,
@@ -141,6 +146,8 @@ export function CountryLawsSection({
   } | null>(null)
   const [newLawTypeName, setNewLawTypeName] = useState('')
   const [lawTypeAddOpen, setLawTypeAddOpen] = useState(false)
+  const [aiMode, setAiMode] = useState<CountryLawAiMode | null>(null)
+  const [focusedLawId, setFocusedLawId] = useState<string>('')
 
   const [searchQuery, setSearchQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('ALL')
@@ -486,6 +493,27 @@ export function CountryLawsSection({
     [lawTypeCreateMut],
   )
 
+  const handleFocusLawRowFromAi = useCallback((lawId: string) => {
+    setTypeFilter('ALL')
+    setSearchQuery('')
+    setFocusedLawId(lawId)
+    window.setTimeout(() => {
+      document
+        .getElementById(`country-law-row-${lawId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 60)
+  }, [])
+
+  const handleBatchCommitLaws = useCallback(
+    async (bodies: Array<Parameters<typeof createLaw>[0]>) => {
+      for (const body of bodies) {
+        await createLaw(body)
+      }
+      invalidate()
+    },
+    [invalidate],
+  )
+
   const savingLaw = createMut.isPending || updateMut.isPending
 
   const hasActiveFilter =
@@ -503,6 +531,28 @@ export function CountryLawsSection({
           }
           actions={
             <>
+              {sorted.length > 0 && (
+                <LedgerToolbarButton
+                  type="button"
+                  $active={aiMode === 'qa'}
+                  onClick={() =>
+                    setAiMode((prev) => (prev === 'qa' ? null : 'qa'))
+                  }
+                >
+                  <FiSearch size={13.5} strokeWidth={2.1} />
+                  법령 근거 질의
+                </LedgerToolbarButton>
+              )}
+              <LedgerToolbarButton
+                type="button"
+                $active={aiMode === 'batch'}
+                onClick={() =>
+                  setAiMode((prev) => (prev === 'batch' ? null : 'batch'))
+                }
+              >
+                <FiFileText size={13.5} strokeWidth={2.1} />
+                원문 조문 등록
+              </LedgerToolbarButton>
               <LedgerToolbarButton
                 type="button"
                 $active={lawTypeAddOpen}
@@ -521,6 +571,20 @@ export function CountryLawsSection({
             </>
           }
         />
+
+        {aiMode ? (
+          <CountryLawAiPanel
+            mode={aiMode}
+            countryId={countryId}
+            historicalCountryId={historicalCountryId}
+            existingLaws={sorted}
+            lawTypes={lawTypes}
+            historicalCountryOptions={linkedHistoricalCountries}
+            onFocusLawRow={handleFocusLawRowFromAi}
+            onBatchCommitLaws={handleBatchCommitLaws}
+            onClose={() => setAiMode(null)}
+          />
+        ) : null}
 
         {lawTypeAddOpen ? (
           <LawTypeAddStrip>
@@ -797,7 +861,9 @@ export function CountryLawsSection({
                       <LawsLedgerRow
                         key={row.id}
                         id={`country-law-row-${row.id}`}
-                        $highlighted={row.id === highlightedLawId}
+                        $highlighted={
+                          row.id === highlightedLawId || row.id === focusedLawId
+                        }
                       >
                         <LawsLedgerMain>
                           <LawsTitleLine>

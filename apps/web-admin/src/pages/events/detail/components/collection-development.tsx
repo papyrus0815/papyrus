@@ -39,7 +39,7 @@ import { EventInlineModal } from '@/widgets/event/event-inline-modal/event-inlin
 
 import * as S from '../styles'
 import { type EventDetail, usePrefetchEventDetail } from '../use-event-detail'
-import { HeaderControlBtn, SectionHintText } from './actors/actors.styles'
+import { HeaderControlBtn } from './actors/actors.styles'
 import { ChronologicalFlow } from './chronological-flow'
 import {
   AccessionBody,
@@ -1741,9 +1741,6 @@ export function CollectionDevelopment({
           </S.SectionActions>
         )}
       </DevelopmentHeader>
-      <SectionHintText>
-        전투·회담·조약 같은 하위 사건들이 시간과 국면 순서로 쌓여 이 묶음 사건의 전개를 이룹니다.
-      </SectionHintText>
 
       {directCount === 0 ? (
         <S.EmptyGuide>

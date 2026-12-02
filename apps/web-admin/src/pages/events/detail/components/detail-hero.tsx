@@ -14,10 +14,7 @@ import styled, { css, keyframes } from 'styled-components'
 
 import {
   ledgerAccent,
-  ledgerHairlineStrong,
   ledgerHoverFill,
-  ledgerSubtleFill,
-  withAlpha,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
@@ -54,6 +51,10 @@ interface DetailHeroProps {
    * 히어로를 정체성(분류·제목·부제)만으로 짧게 한다. 옮긴 자리에서는 {@link DetailSummary}를 쓴다.
    */
   withSummary?: boolean
+  /** 요약이 비어 있을 때 처음부터 입력칸으로 열지 */
+  summaryAutoEdit?: boolean
+  /** 요약이 비어 있을 때 '+ 사건 핵심 요약 작성하기' 트리거를 표시할지 */
+  showEmptySummaryPrompt?: boolean
   /** 대표 이미지를 누르면 — 자료 탭. 주면 히어로에 대표 이미지 칸이 선다(탭 지면) */
   onOpenMedia?: () => void
   /** 종류 표지('단일 사건'·'최상위 사건')를 누르면 — 사건 종류 안내 창. 주면 윗줄 끝에 선다 */
@@ -98,6 +99,8 @@ export function DetailHero({
   event,
   onPatch,
   withSummary = true,
+  summaryAutoEdit = false,
+  showEmptySummaryPrompt = true,
   onOpenMedia,
   onOpenKindGuide,
   menu,
@@ -332,13 +335,6 @@ export function DetailHero({
         )}
       </TitleBlock>
 
-      {/* 카테고리 톤 밴드 — 제목 묶음 아래 시각 앵커 */}
-      <TitleAccent
-        $color={category.color}
-        $colorDark={category.dark}
-        aria-hidden
-      />
-
       {/* 하위 사건이면 상위 흐름 속 자리 — 몇 번째·시작 며칠째·앞뒤 사건과 형제 띠 */}
       {event.parentEventId && <ParentFlowStrip event={event} />}
 
@@ -365,25 +361,38 @@ export function DetailHero({
         />
       </NarrowDateLine>
 
-      {withSummary && <DetailSummary event={event} onPatch={onPatch} />}
+      {withSummary && (
+        <DetailSummary
+          event={event}
+          onPatch={onPatch}
+          autoEdit={summaryAutoEdit}
+          hideEmptyPrompt={!showEmptySummaryPrompt}
+          clampLines={3}
+        />
+      )}
       </S.HeroText>
     </S.Hero>
   )
 }
 
-/** 사건 요약 단락(인라인 편집) — 히어로 안이나 탭 지면의 '개요' 머리에 둔다 */
+/** 사건 요약 단락(인라인 편집) — 히어로 제목·계보 아래 리드 문단으로 둔다 */
 export function DetailSummary({
   event,
   onPatch,
   autoEdit = false,
+  hideEmptyPrompt = false,
+  clampLines = SUMMARY_LINES,
 }: {
   event: EventDetail
   onPatch: (patch: UpdateEventDto) => void
   /** 처음부터 입력칸으로 — 묶음 '전체 글' 안내의 '요약 쓰기'로 열었을 때 */
   autoEdit?: boolean
+  /** 요약이 비어 있을 때 '+ 사건 핵심 요약 작성하기' 버튼을 숨길지(다른 탭 등) */
+  hideEmptyPrompt?: boolean
+  /** 접힘 상태에서 보여줄 최대 줄 수 */
+  clampLines?: number
 }) {
   const [editingEmpty, setEditingEmpty] = useState(false)
-  const category = eventDomainDef(event.domain)
   const hasDescription = Boolean(event.description?.trim())
   const contentRef = useRef<HTMLDivElement>(null)
   const [overflowing, setOverflowing] = useState(false)
@@ -399,41 +408,30 @@ export function DetailSummary({
     const measure = () => {
       if (expanded) return
       const lineHeight = parseFloat(getComputedStyle(node).lineHeight) || 28
-      setOverflowing(node.scrollHeight > lineHeight * (SUMMARY_LINES + 2.5))
+      setOverflowing(node.scrollHeight > lineHeight * (clampLines + 1.6))
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(node)
     return () => observer.disconnect()
-  }, [expanded, event.description])
+  }, [clampLines, expanded, event.description])
   const clamped = overflowing && !expanded
 
   if (!hasDescription && !autoEdit && !editingEmpty) {
+    if (hideEmptyPrompt) return null
     return (
       <SummaryEmptyHost
         type="button"
-        $accent={category.color}
-        $accentDark={category.dark}
         onClick={() => setEditingEmpty(true)}
       >
-        <SummaryEmptyText>
-          <strong>사건 핵심 요약</strong>
-          <span>
-            이 사건의 성격과 역사적 의의를 한두 문단으로 먼저 요약해 두면 본문을 읽기 전에 전체 맥락이 한눈에 잡힙니다.
-          </span>
-        </SummaryEmptyText>
-        <SummaryEmptyAction>
-          <FiPlus size={13} aria-hidden />
-          요약 작성하기
-        </SummaryEmptyAction>
+        <FiPlus size={13} aria-hidden />
+        <span>사건 핵심 요약 작성하기</span>
       </SummaryEmptyHost>
     )
   }
 
   return (
     <SummaryHost
-      $accent={category.color}
-      $accentDark={category.dark}
       onBlur={(blurEvent) => {
         if (blurEvent.currentTarget.contains(blurEvent.relatedTarget as Node | null)) return
         if (!hasDescription) setEditingEmpty(false)
@@ -442,6 +440,7 @@ export function DetailSummary({
       <SummaryClamp
         ref={contentRef}
         $limit={clamped}
+        $lines={clampLines}
         $fade={clamped}
         onFocusCapture={() => setExpanded(true)}
       >
@@ -474,9 +473,9 @@ export function DetailSummary({
  */
 const SUMMARY_LINES = 5
 
-const SummaryClamp = styled.div<{ $limit: boolean; $fade: boolean }>`
-  ${({ $limit }) => ($limit ? `max-height: calc(1.65em * ${SUMMARY_LINES}); overflow: hidden;` : '')}
-  ${({ $fade }) => ($fade ? 'mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent);' : '')}
+const SummaryClamp = styled.div<{ $limit: boolean; $lines: number; $fade: boolean }>`
+  ${({ $limit, $lines }) => ($limit ? `max-height: calc(1.75em * ${$lines}); overflow: hidden;` : '')}
+  ${({ $fade }) => ($fade ? 'mask-image: linear-gradient(to bottom, #000 calc(100% - 2em), transparent);' : '')}
 `
 
 const SummaryToggle = styled.button`
@@ -528,60 +527,14 @@ const TitleBlock = styled.div`
   min-width: 0;
 `
 
-const TitleAccent = styled.div<{ $color: string; $colorDark?: string }>`
-  width: 56px;
-  height: 3px;
-  border-radius: ${RADIUS.FOCUS};
-  margin-top: -2px;
-  background: ${({ theme, $color, $colorDark }) => {
-    const applied = theme.mode === 'dark' ? $colorDark ?? $color : $color
-    return `linear-gradient(90deg, ${applied} 0%, ${withAlpha(applied, 0)} 100%)`
-  }};
-
-  @media (prefers-reduced-motion: no-preference) {
-    /* 히어로 페이드업(heroRise)과 **같은 값** — 한 화면에서 동시에 도는 두 진입
-       애니메이션이 0.5s와 0.55s로 미세하게 갈릴 이유가 없다(의미 없는 차이). */
-    animation: accentGrow 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-    transform-origin: left center;
-  }
-
-  @keyframes accentGrow {
-    from {
-      transform: scaleX(0);
-      opacity: 0;
-    }
-    to {
-      transform: scaleX(1);
-      opacity: 1;
-    }
-  }
-`
-
-/* 사건 제목 = 페이지 유일 h1(문서 아웃라인·스크린리더 진입점). 안의 편집 span을 감싼다. */
 const TitleHost = styled.h1`
   margin: 0;
-  /**
-   * 크기·굵기·자간 세 축 모두 목록의 판정을 따른다.
-   *
-   * - **800 폐기**: 목록은 화면에서 가장 큰 텍스트(세기 머리글)의 800을 700으로 내리며
-   *   "위계는 크기가 이미 만들고 있고, 굵기까지 최대치를 쓰면 필요 이상으로 무거워진다"로
-   *   정리했다. 800은 그때 레포에서 그 한 곳뿐이었는데, 여기가 남아 있었다.
-   * - **자간**: 한글에 라틴 트래킹을 그대로 쓰지 않는다는 레포 규약대로 -0.018 → -0.01em.
-   *   목록도 같은 자리에서 -0.02em을 되돌렸다.
-   * - **크기**: 44px 상한은 본문(15.5px)의 2.8배였다. 목록의 단조(세기 18 : 행 14 : 연 13)
-   *   처럼 상세도 제목 36 : 섹션 20 : 본문 15.5로 층을 좁힌다 — 커서 이기는 화면을 만들지 않는다.
-   */
-  font-size: clamp(27px, 3.4vw, 36px);
+  font-size: clamp(28px, 3.4vw, 37px);
   font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.01em;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
   color: ${({ theme }) => theme.colors.text.primary};
 
-  /**
-   * 작은 필드는 상시 dashed underline으로 편집 어포던스를 주지만, 44px 굵은 제목
-   * 밑의 상시 점선은 맞춤법 오류/깨진 링크처럼 보인다. 큰 제목에 한해 점선을
-   * hover/focus에서만 노출(어포던스는 hover 시 ✎ + 점선으로 충분).
-   */
   [data-edit-host] > span:first-child {
     text-decoration-line: none;
   }
@@ -642,7 +595,6 @@ function extractYear(input: string | null | undefined): number | null {
   return parseIsoDateParts(input)?.year ?? null
 }
 
-/* 우측 장부 안 한 줄 — 패널의 다른 줄(날짜·위치)과 같은 크기·정렬. */
 const ContemporaryLine = styled.span`
   display: inline-flex;
   align-items: center;
@@ -654,22 +606,24 @@ const ContemporaryLine = styled.span`
     width: 12px;
     height: 12px;
     flex-shrink: 0;
-    opacity: 0.7;
+    color: ${metaText};
   }
 `
 
-/** 링크 뒤 기간 — 링크 색은 두고 무게만 내린다 */
 const ContemporarySpan = styled.span`
   font-weight: 400;
   font-variant-numeric: tabular-nums;
+  color: ${metaText};
 `
 
 const ContemporaryLink = styled(Link)`
   font-weight: 600;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   text-decoration: none;
+
   &:hover {
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   &:focus-visible {
@@ -679,80 +633,44 @@ const ContemporaryLink = styled(Link)`
   }
 `
 
-const SummaryEmptyHost = styled.button<{ $accent: string; $accentDark?: string }>`
+const SummaryEmptyHost = styled.button`
   appearance: none;
-  display: flex;
-  flex-wrap: wrap;
+  align-self: flex-start;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  width: 100%;
-  max-width: ${S.PROSE_MAX_WIDTH};
-  padding: 12px 16px 12px 18px;
+  gap: 6px;
+  padding: 4px 0;
   border: none;
-  border-left: 3px solid
-    ${({ theme, $accent, $accentDark }) =>
-      withAlpha(theme.mode === 'dark' ? ($accentDark ?? $accent) : $accent, 0.45)};
-  border-radius: 0 ${RADIUS.SM} ${RADIUS.SM} 0;
   background: transparent;
   font: inherit;
-  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: ${metaText};
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  transition: color 0.14s ease;
+
+  svg {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
 
   &:hover {
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
-    border-left-color: ${({ theme, $accent, $accentDark }) =>
-      theme.mode === 'dark' ? ($accentDark ?? $accent) : $accent};
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-    outline-offset: 2px;
+    outline-offset: 3px;
+    border-radius: ${RADIUS.FOCUS};
   }
 `
 
-const SummaryEmptyText = styled.span`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1 1 320px;
-  min-width: 0;
-
-  strong {
-    font-size: 14px;
-    font-weight: 700;
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-
-  span {
-    font-size: 13px;
-    line-height: 1.55;
-    word-break: keep-all;
-    color: ${({ theme }) => theme.colors.text.secondary};
-  }
-`
-
-const SummaryEmptyAction = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
-  font-weight: 650;
-  white-space: nowrap;
-  color: ${({ theme }) => ledgerAccent(theme.mode)};
-`
-
-const SummaryHost = styled.div<{ $accent: string; $accentDark?: string }>`
+const SummaryHost = styled.div`
   ${S.longFormEditAffordance}
   max-width: ${S.PROSE_MAX_WIDTH};
-  padding: 2px 0 2px 18px;
-  border-left: 3px solid
-    ${({ theme, $accent, $accentDark }) =>
-      withAlpha(theme.mode === 'dark' ? ($accentDark ?? $accent) : $accent, theme.mode === 'dark' ? 0.65 : 0.55)};
-  font-size: 16px;
-  line-height: 1.78;
-  color: ${({ theme }) => theme.colors.text.primary};
+  padding: 0;
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const copyPop = keyframes`
@@ -775,7 +693,7 @@ const CitationCopyButton = styled.button<{ $copied: boolean }>`
   gap: 4px;
   padding: 3px 7px;
   border-radius: ${RADIUS.SM};
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
   font: inherit;
   font-size: 12px;
@@ -783,7 +701,7 @@ const CitationCopyButton = styled.button<{ $copied: boolean }>`
   color: ${({ theme, $copied }) =>
     $copied ? (theme.colors.success ?? ledgerAccent(theme.mode)) : metaText};
   cursor: pointer;
-  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  transition: color 0.16s ease, background 0.16s ease;
 
   svg {
     width: 13px;
@@ -800,7 +718,6 @@ const CitationCopyButton = styled.button<{ $copied: boolean }>`
     `}
 
   &:hover {
-    border-color: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
     background: ${({ theme }) => ledgerHoverFill(theme.mode)};
     color: ${({ theme, $copied }) =>
       $copied ? (theme.colors.success ?? ledgerAccent(theme.mode)) : theme.colors.text.primary};
@@ -829,12 +746,12 @@ const CitationLabel = styled.span`
 const KindGuideButton = styled.button`
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: ${RADIUS.PILL};
+  padding: 3px 7px;
+  border-radius: ${RADIUS.SM};
   border: 0;
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: ${metaText};
   cursor: pointer;

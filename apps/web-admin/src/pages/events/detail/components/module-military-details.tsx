@@ -13,7 +13,6 @@ import {
 } from '../military-edit'
 import * as S from '../styles'
 import { type EventDetail } from '../use-event-detail'
-import { SectionHintText } from './actors/actors.styles'
 import { InlineSelect, InlineText } from './inline'
 import { MODULE_COLOR } from './module-colors'
 import { ModuleRemoveAction } from './module-remove-action'
@@ -130,9 +129,6 @@ export function ModuleMilitaryDetails({
             />
           </S.SectionActions>
         </S.SectionHeader>
-        <SectionHintText>
-          작전 목적·전술·전략·전투 유형·전쟁 비용 등 군사 작전 세부 사실을 기록합니다. 값을 누르면 바로 수정됩니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       <FlatLedgerBody>

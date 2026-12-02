@@ -4,9 +4,7 @@ import styled from 'styled-components'
 import {
   RADIUS,
   ledgerAccent,
-  ledgerAccentSubtle,
   ledgerHoverFill,
-  ledgerSubtleFill,
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
 
@@ -22,15 +20,11 @@ interface FillInStripProps {
   onReveal: (id: FoldableSectionId) => void
 }
 
-/**
- * 비어 있어 접어 둔 섹션들을 가로줄 없는 한 덩어리 칩 바로 모아 보여 준다.
- * 여러 곳에 흩어져 있던 '+ 작성' 목록을 이 자리 한 곳으로 단순화한다.
- */
 export function FillInStrip({ items, onReveal }: FillInStripProps) {
   if (items.length === 0) return null
   return (
     <Pod id="fill-in" aria-label="비어 있는 기록 채우기">
-      <PodLabel>비어 있는 기록 추가</PodLabel>
+      <PodLabel>더 기록하기</PodLabel>
       <ChipRow>
         {items.map((item) => (
           <AddChip
@@ -52,15 +46,14 @@ const Pod = styled.section`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  padding: 12px 16px;
-  border-radius: ${RADIUS.MD};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  gap: 8px 14px;
+  padding: 4px 0;
+  background: transparent;
 `
 
 const PodLabel = styled.span`
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: ${metaText};
   white-space: nowrap;
 `
@@ -69,61 +62,38 @@ const ChipRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 10px;
 `
 
 const AddChip = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 12px;
+  gap: 4px;
+  padding: 4px 8px;
+  margin: 0 -4px;
   border: none;
-  border-radius: ${RADIUS.PILL};
-  background: ${({ theme }) => theme.colors.background.primary};
-  color: ${({ theme }) => theme.colors.text.primary};
+  border-radius: ${RADIUS.SM};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.28 : 0.05)});
   transition:
-    background 0.16s ease,
-    color 0.16s ease,
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    background 0.14s ease,
+    color 0.14s ease;
 
   svg {
     color: ${({ theme }) => ledgerAccent(theme.mode)};
-    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   &:hover {
-    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
-    color: ${({ theme }) => ledgerAccent(theme.mode)};
-    transform: translateY(-1px);
-
-    svg {
-      transform: rotate(90deg);
-    }
-  }
-
-  &:active {
     background: ${({ theme }) => ledgerHoverFill(theme.mode)};
-    transform: translateY(0);
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
     outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-    svg {
-      transition: none;
-    }
-    &:hover {
-      transform: none;
-    }
   }
 `

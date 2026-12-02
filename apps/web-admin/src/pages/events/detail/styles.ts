@@ -16,6 +16,7 @@ import {
   DIGIT_DISPLAY,
   MOTION,
   ledgerAccent,
+  ledgerAccentSubtle,
   ledgerBackground,
   ledgerHairline,
   ledgerHairlineHover,
@@ -206,8 +207,6 @@ export const Aside = styled.aside`
   @container eventdetail (min-width: 920px) {
     position: sticky;
     top: 24px;
-    padding-left: clamp(24px, 2.2cqi, 36px);
-    border-left: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 
     /* 넓은 탭에선 히어로 옆에 머문다(아래 본문이 두 칸을 쓰므로 따라 내려오면 본문을 덮는다) */
     [data-wide] > & {
@@ -215,8 +214,8 @@ export const Aside = styled.aside`
       max-height: none;
     }
 
-    gap: 28px;
-    max-height: calc(100vh - var(--header-height, 64px) - 60px);
+    gap: 24px;
+    max-height: calc(100vh - var(--header-height, 64px) - 48px);
     overflow-y: auto;
     scrollbar-width: thin;
   }
@@ -232,16 +231,16 @@ export const TabsArea = styled.div`
   top: 0;
   z-index: 5;
   min-width: 0;
-  padding-top: 8px;
-  margin-bottom: 24px;
+  padding: 6px 0 0;
+  margin-bottom: 18px;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
-  transition: box-shadow 0.22s ease, background-color 0.22s ease;
+  transition: background-color 0.22s ease;
 
   &[data-stuck='true'] {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(18, 18, 22, 0.88)' : 'rgba(255, 255, 255, 0.88)'};
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+      theme.mode === 'dark' ? 'rgba(18, 18, 22, 0.86)' : 'rgba(255, 255, 255, 0.86)'};
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
   }
 `
 
@@ -332,10 +331,10 @@ export const StickyRibbonCrumb = styled.span`
 export const TabBar = styled.div`
   position: relative;
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 20px;
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 
   &::-webkit-scrollbar {
     display: none;
@@ -343,13 +342,13 @@ export const TabBar = styled.div`
 
   /* 넘친 쪽 페이드 — 페이지가 data-fade-start/end를 단다(가로로 넘칠 때만) */
   &[data-fade-end] {
-    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   }
   &[data-fade-start] {
-    mask-image: linear-gradient(to right, transparent, #000 32px);
+    mask-image: linear-gradient(to right, transparent, #000 28px);
   }
   &[data-fade-start][data-fade-end] {
-    mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
   }
 `
 
@@ -357,8 +356,8 @@ export const TabGlider = styled.span<{ $color?: string; $colorDark?: string }>`
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 2.5px;
-  border-radius: 2px 2px 0 0;
+  height: 2px;
+  border-radius: 2px;
   background: ${({ theme, $color, $colorDark }) =>
     $color
       ? theme.mode === 'dark'
@@ -367,8 +366,8 @@ export const TabGlider = styled.span<{ $color?: string; $colorDark?: string }>`
       : ledgerAccent(theme.mode)};
   pointer-events: none;
   transition:
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -380,7 +379,7 @@ export const Tab = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 12px 14px 11px;
+  padding: 10px 2px 9px;
   border: 0;
   background: none;
   font: inherit;
@@ -390,20 +389,16 @@ export const Tab = styled.button<{ $active: boolean }>`
   color: ${({ theme, $active }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
   cursor: pointer;
-  transition: color 0.16s ease, transform 0.14s ease;
-
-  &:active {
-    transform: translateY(1px);
-  }
+  transition: color 0.16s ease;
 
   &::after {
     content: '';
     position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: -1px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     height: 2px;
-    border-radius: 2px 2px 0 0;
+    border-radius: 2px;
     background: ${({ theme, $active }) => ($active ? ledgerAccent(theme.mode) : 'transparent')};
   }
 
@@ -416,8 +411,8 @@ export const Tab = styled.button<{ $active: boolean }>`
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-    outline-offset: -4px;
-    border-radius: 8px;
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 
   /* 아직 기록이 없는 탭 — 고를 수는 있되 '여기 뭔가 있다'로 읽히지 않게. 선택되면 보통 탭처럼 */
@@ -556,7 +551,7 @@ export const Hero = styled.section`
     'top'
     'text';
   gap: 16px;
-  padding-bottom: 6px;
+  padding-bottom: 4px;
   width: 100%;
 
   &[data-has-thumb] {
@@ -755,8 +750,8 @@ export const CategoryChip = styled.span<{ $color: string; $colorDark?: string }>
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 650;
   letter-spacing: 0;
   color: ${({ theme, $color, $colorDark }) =>
     dualColor(theme.mode, $color, $colorDark)};
@@ -864,17 +859,13 @@ export const RailNavList = styled.ul`
   margin: 0;
   padding: 0;
   display: flex;
-  /* 한 열로 떨어지면 축이 눕는다 — 세로 자를 가로 자로(세로로 두면 8줄 289px을 먹는다). */
   flex-direction: row;
   flex-wrap: wrap;
   row-gap: 2px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 
   @container eventdetail (min-width: 920px) {
     flex-direction: column;
     flex-wrap: nowrap;
-    border-bottom: none;
-    border-left: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   }
 `
 
@@ -1220,9 +1211,51 @@ export const SectionActions = styled.div`
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 4px;
-  /* 좁은 폭 — '국면 편집 · 사건까지 국면까지 묶음만'이 오른쪽 끝에서 잘렸다. 줄을 바꾸고 제목 아래로 */
+  gap: 6px;
   min-width: 0;
+`
+
+/**
+ * 페이지 공용 경량 뷰 전환 스위치 — 전개·참여·수치·연관 탭이 모두 같은 조판 문법을 쓴다.
+ * 테두리 상자 없이 활성 항목만 강조색 옅은 면으로 표시한다.
+ */
+export const InlineViewSwitch = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+`
+
+export const InlineViewSwitchBtn = styled.button<{ $active: boolean }>`
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: ${({ theme, $active }) =>
+    $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
+  color: ${({ theme, $active }) =>
+    $active ? ledgerAccent(theme.mode) : metaText({ theme })};
+  font: inherit;
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? 700 : 600)};
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+
+  &:hover {
+    color: ${({ theme, $active }) =>
+      $active ? ledgerAccent(theme.mode) : theme.colors.text.primary};
+    background: ${({ theme, $active }) =>
+      $active ? ledgerAccentSubtle(theme.mode) : ledgerHoverFill(theme.mode)};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+  }
 `
 
 export const EditIconButton = styled.button`
@@ -1495,22 +1528,20 @@ export const StateBackLink = styled(Link)`
 export const EmptyGuide = styled.div`
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 14px;
-  padding: 36px 24px;
+  align-items: flex-start;
+  text-align: left;
+  gap: 12px;
+  padding: 8px 0 16px;
   width: 100%;
-  border-radius: ${RADIUS.MD};
-  border: 1px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: transparent;
 `
 
 export const EmptyGuideBody = styled.div`
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  max-width: 460px;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 520px;
 `
 
 export const EmptyGuideTitle = styled.p`
@@ -1535,9 +1566,9 @@ export const EmptyGuideActions = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 2px;
 `
 
 export const EmptyPrimaryAction = styled.button`
@@ -1638,8 +1669,7 @@ export const EmptyState = styled.div`
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  padding: 14px 0 16px 16px;
-  border-left: 2px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 10px 0 12px;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 13.5px;
   line-height: 1.6;

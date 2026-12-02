@@ -1,19 +1,20 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { FiPlus } from 'react-icons/fi'
+import { FiCpu, FiPlus } from 'react-icons/fi'
 import styled from 'styled-components'
 
-import { ledgerAccent, ledgerHairlineStrong } from '@/entities/event/ui/ledger-tokens'
+import {
+  ledgerAccent,
+  ledgerAccentSubtle,
+  RADIUS,
+} from '@/entities/event/ui/ledger-tokens'
 
 import { type UpdateEventDto } from '@/shared/api/events'
 import { confirm } from '@/shared/ui/confirm-dialog'
 
 import * as S from '../styles'
 import { type EventDetail, type EventDetailSection } from '../use-event-detail'
-import {
-  HeaderControlBtn,
-  SectionHintText,
-} from './actors/actors.styles'
+import { HeaderControlBtn } from './actors/actors.styles'
 import { InlineRichText } from './inline'
 import {
   AddSectionButton,
@@ -35,6 +36,7 @@ import {
   syncRowsWithServer,
 } from './narrative-sections'
 import { CollapseEndBar, CollapseHeaderToggle, useSectionCollapse } from './section-collapse'
+import { EventNarrativeAiComposer } from './event-background-ai-composer'
 
 interface DetailNarrativeProps {
   event: EventDetail
@@ -64,7 +66,7 @@ interface DetailNarrativeProps {
   /** 단일 사건의 '하위 사건으로 나누기' — 전개 머리에 진입점을 단다 */
   onRequestSplit?: () => void
   /** 개요 시작 안내·하단 항목 열기에서 눌렀을 때 바로 입력기를 연다(2번 클릭 방지) */
-  autoStartTarget?: { kind: SectionKind; seq: number } | null
+  autoStartTarget?: { kind: SectionKind; seq: number; openAi?: boolean } | null
 }
 
 /**
@@ -269,11 +271,16 @@ export function DetailNarrative({
    * 배경·전개·여파가 한 값을 나눠 쓴다(동시에 두 곳에 새 단락을 만들 수는 없다).
    */
   const [autoEditKey, setAutoEditKey] = useState<string | null>(null)
+  const [openAiKind, setOpenAiKind] = useState<SectionKind | null>(null)
   const lastHandledStartSeqRef = useRef(0)
 
   useEffect(() => {
     if (!autoStartTarget || autoStartTarget.seq === lastHandledStartSeqRef.current) return
     lastHandledStartSeqRef.current = autoStartTarget.seq
+    if (autoStartTarget.openAi) {
+      setOpenAiKind(autoStartTarget.kind)
+      return
+    }
     if (autoStartTarget.kind === 'narrative' && !developmentSlot && narrativeRows.length === 0) {
       const key = nextKey()
       setNarrativeRows([{ key, title: '', content: '', sectionType: NARRATIVE_TYPE }])
@@ -384,6 +391,21 @@ export function DetailNarrative({
                     onToggle={() => backgroundFold.setCollapsed((prev) => !prev)}
                   />
                 )}
+                {!event.deletedAt && (
+                  <HeaderControlBtn
+                    type="button"
+                    $active={openAiKind === 'background'}
+                    onClick={() => {
+                      backgroundFold.setCollapsed(false)
+                      setOpenAiKind((prev) =>
+                        prev === 'background' ? null : 'background',
+                      )
+                    }}
+                  >
+                    <FiCpu size={13} aria-hidden />
+                    AI 배경 작성
+                  </HeaderControlBtn>
+                )}
                 <HeaderControlBtn
                   type="button"
                   onClick={() => {
@@ -396,10 +418,47 @@ export function DetailNarrative({
                 </HeaderControlBtn>
               </S.SectionActions>
             </S.SectionHeader>
-            <SectionHintText>
-              사건이 일어나게 된 원인, 구조적 맥락, 직전 정세를 요약과 단락으로 기록합니다.
-            </SectionHintText>
           </S.SectionHeaderGroup>
+          {!event.deletedAt && openAiKind === 'background' && (
+            <EventNarrativeAiComposer
+              eventId={event.id}
+              eventTitle={event.title}
+              targetKind="background"
+              hasExistingLead={Boolean(event.background?.trim())}
+              hasExistingSections={backgroundRows.length > 0}
+              onClose={() => setOpenAiKind(null)}
+              onApply={({ mode, leadSummaryHtml, sections }) => {
+                const createdRows: SectionRow[] = sections.map((sec) => ({
+                  key: nextKey(),
+                  title: sec.title,
+                  content: sec.contentHtml,
+                  sectionType: BACKGROUND_TYPE,
+                }))
+                const nextBg =
+                  mode === 'lead-only'
+                    ? backgroundRows
+                    : mode === 'sections-replace'
+                      ? createdRows
+                      : [...backgroundRows, ...createdRows]
+                setBackgroundRows(nextBg)
+                backgroundFold.setCollapsed(false)
+                setOpenAiKind(null)
+
+                const patchPayload: UpdateEventDto = {}
+                if (mode === 'both' || mode === 'lead-only') {
+                  patchPayload.background = leadSummaryHtml
+                }
+                if (mode !== 'lead-only' && createdRows.length > 0) {
+                  patchPayload.eventSections = mergeSectionPayload(
+                    nextBg,
+                    narrativeRows,
+                    aftermathRows,
+                  )
+                }
+                onPatch(patchPayload)
+              }}
+            />
+          )}
           {!event.deletedAt && (hasLeadOverlap || canExtractNarrativeFromBackground) && (
             <BackgroundAssistBar role="note">
               <span>
@@ -444,7 +503,9 @@ export function DetailNarrative({
                   placeholder="사건 직전의 정세·도화선 — 요약 한 문단(선택)"
                   label="배경 요약"
                   autoOpen={
-                    autoStartTarget?.kind === 'background' && !event.background?.trim()
+                    autoStartTarget?.kind === 'background' &&
+                    !autoStartTarget?.openAi &&
+                    !event.background?.trim()
                   }
                   onPersonClick={onPersonClick}
                   onEntityLink={handleEntityLink}
@@ -536,9 +597,6 @@ export function DetailNarrative({
                 )}
               </S.SectionActions>
             </S.SectionHeader>
-            <SectionHintText>
-              사건이 시작되어 흘러간 경과와 주요 전환점·결말을 시간순 단락으로 기록합니다.
-            </SectionHintText>
           </S.SectionHeaderGroup>
           {narrativeRows.length === 0 ? (
             <S.EmptyGuide>
@@ -627,9 +685,6 @@ export function DetailNarrative({
                 </HeaderControlBtn>
               </S.SectionActions>
             </S.SectionHeader>
-            <SectionHintText>
-              사건 직후의 결과와 제도·국제질서·후속 사건에 미친 영향을 기록합니다.
-            </SectionHintText>
           </S.SectionHeaderGroup>
           {/* 요약 본문은 타임라인의 첫 마디 — 번호 단락과 한 선에 꿴다 */}
           <div id="aftermath-body">
@@ -716,11 +771,11 @@ const StrayNotice = styled.div`
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  padding: 10px 0 12px 14px;
+  padding: 14px 16px;
+  border-radius: ${RADIUS.MD};
   border-left: 3px solid ${({ theme }) => theme.colors.error};
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: transparent;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(239, 68, 68, 0.06)'};
   font-size: 13.5px;
   line-height: 1.6;
   color: ${({ theme }) => theme.colors.text.primary};
@@ -739,10 +794,9 @@ const BackgroundAssistBar = styled.div`
   justify-content: space-between;
   gap: 8px 12px;
   margin: 0 0 12px;
-  padding: 8px 12px;
-  border-left: 3px solid ${({ theme }) => ledgerAccent(theme.mode)};
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 10px 14px;
+  border-radius: ${RADIUS.MD};
+  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   font-size: 12.5px;
   line-height: 1.5;
   color: ${({ theme }) => theme.colors.text.secondary};

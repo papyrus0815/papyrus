@@ -15,7 +15,7 @@ import { type DragEvent, useRef, useState } from 'react'
 import { FiImage, FiMaximize2, FiRefreshCw } from 'react-icons/fi'
 import styled from 'styled-components'
 
-import { ledgerAccent, ledgerHairlineStrong, RADIUS } from '@/entities/event/ui/ledger-tokens'
+import { ledgerAccent, RADIUS } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
 import { type UpdateEventDto } from '@/shared/api/events'
 import { getUploadImageUrl, toUploadStoragePath, uploadImage } from '@/shared/api/upload'
@@ -180,24 +180,19 @@ const Frame = styled.div`
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  /* 280px이었다 — 1500×900에서 탭이 549px, 첫 내용이 840px에야 섰다(첫 화면을 그림이 다 썼다). */
-  /* 208 → 168: 묶음 사건(1차대전)은 그림 + 진영 카드에 탭이 950 화면의 763px에야 섰다 */
-  max-height: 168px;
+  max-height: 184px;
   width: 100%;
-  border-radius: ${RADIUS.MD};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#111' : '#f1f2f4')};
+  border-radius: 10px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#14161c' : '#f1f3f6')};
 
   @container eventdetail (min-width: 1240px) {
     aspect-ratio: 3 / 2;
     max-height: none;
   }
 
-  /* 휴대폰 폭 — 16:9 배너가 200px을 먹어 탭이 y=610(화면 844의 72%)에야 섰다. 얇은 띠로 */
   @container eventdetail (max-width: 639px) {
     aspect-ratio: 21 / 9;
-    /* 148 → 112: 그래도 탭이 844 화면의 765~811px였다(그림 아래 제목·인물·나라·위치가 더 쌓인다) */
-    max-height: 112px;
+    max-height: 116px;
   }
 
   &[data-drag] {

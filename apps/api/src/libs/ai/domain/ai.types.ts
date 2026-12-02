@@ -1,0 +1,698 @@
+import type {
+  EstimateMethod,
+  EstimateRole,
+  EventDomain,
+  EventType,
+  SourceKind,
+  SourceTier,
+} from '@prisma/client'
+
+export type DetectedDocumentKind = 'TREATY' | 'LAW' | 'HISTORICAL_SOURCE' | 'MIXED'
+
+export type PiiCategory =
+  | 'RRN'
+  | 'PHONE'
+  | 'EMAIL'
+  | 'FINANCIAL'
+  | 'ADDRESS'
+  | 'LIVING_PERSON'
+
+export interface ParsedClauseNode {
+  index: number
+  clauseCode: string
+  chapterTitle: string | null
+  articleNumber: number | null
+  paragraphNumber: number | null
+  title: string | null
+  content: string
+  isSecret: boolean
+  kind: 'PREAMBLE' | 'ARTICLE' | 'PARAGRAPH' | 'SECTION' | 'SECRET_PROTOCOL'
+}
+
+export interface ParsedTableCandidate {
+  index: number
+  headers: string[]
+  rows: string[][]
+  rawText: string
+}
+
+export interface ParsedFootnoteCandidate {
+  marker: string
+  locator: string | null
+  quote: string
+}
+
+export interface ContextualChunkItem {
+  chunkIndex: number
+  contextHeader: string
+  text: string
+  isSecret: boolean
+  locator: string | null
+}
+
+export interface PiiRedactionSummary {
+  redactedCount: number
+  categories: PiiCategory[]
+  maskedPreview: string
+}
+
+export interface DocumentParseRequestDto {
+  title?: string
+  rawText?: string
+  sourceUrl?: string
+  pdfBase64?: string
+  forceSecret?: boolean
+}
+
+export interface DocumentParseResponseDto {
+  documentTitle: string
+  detectedKind: DetectedDocumentKind
+  charCount: number
+  containsSecretClause: boolean
+  promptInjectionDetected: boolean
+  clauses: ParsedClauseNode[]
+  tables: ParsedTableCandidate[]
+  footnotes: ParsedFootnoteCandidate[]
+  contextualChunks: ContextualChunkItem[]
+  piiSummary: PiiRedactionSummary
+  parseLatencyMs: number
+}
+
+export interface StructuredDateDraft {
+  era: 'BC' | 'AD'
+  year: number
+  month: number | null
+  day: number | null
+}
+
+export interface EntityMatchCandidate {
+  mention: string
+  entityKind:
+    | 'person'
+    | 'country'
+    | 'historicalCountry'
+    | 'treaty'
+    | 'law'
+    | 'politicalParty'
+    | 'organization'
+  matchedId: string | null
+  matchedName: string | null
+  subtitle: string | null
+  confidence: number
+}
+
+export interface ExtractedSectionDraft {
+  title: string
+  content: string
+  order: number
+}
+
+export interface ExtractedEventDraft {
+  title: string
+  domain: EventDomain
+  eventType: EventType | null
+  summary: string
+  location: string | null
+  start: StructuredDateDraft | null
+  end: StructuredDateDraft | null
+  sections: ExtractedSectionDraft[]
+  participantCountries: Array<{
+    name: string
+    role: string
+    matchedCountryId: string | null
+    matchedHistoricalCountryId: string | null
+  }>
+  participantPersons: Array<{
+    name: string
+    role: string
+    matchedPersonId: string | null
+  }>
+}
+
+export interface ExtractedTreatyTermDraft {
+  order: number
+  clauseCode: string
+  title: string | null
+  content: string
+  isSecret: boolean
+}
+
+export interface ExtractedTreatyDraft {
+  name: string
+  alias: string | null
+  treatyType: string
+  signDateIso: string | null
+  effectiveDateIso: string | null
+  expiryDateIso: string | null
+  violationDateIso: string | null
+  violationReason: string | null
+  location: string | null
+  summary: string | null
+  signatories: Array<{
+    countryName: string
+    personName: string | null
+    role: string | null
+    matchedCountryId: string | null
+    matchedHistoricalCountryId: string | null
+    matchedPersonId: string | null
+  }>
+  terms: ExtractedTreatyTermDraft[]
+}
+
+export interface ExtractedLawDraft {
+  name: string
+  articleNumber: number | null
+  paragraphNumber: number | null
+  summary: string
+  startDateIso: string | null
+  endDateIso: string | null
+  yeas: number | null
+  nays: number | null
+  abstentions: number | null
+}
+
+export interface ExtractedObservationDraft {
+  metricKey: string
+  metricLabel: string
+  value: string | null
+  low: string | null
+  high: string | null
+  approx: boolean
+  atLeast: boolean
+  qualifier: string | null
+  estimateRole: EstimateRole | null
+  method: EstimateMethod | null
+  quote: string | null
+  locator: string | null
+}
+
+export interface ExtractedSourceDraft {
+  kind: SourceKind
+  title: string
+  authors: string | null
+  publisher: string | null
+  publishedYear: number | null
+  tier: SourceTier
+  perspective: string | null
+  url: string | null
+}
+
+export interface ConsistencyWarningItem {
+  severity: 'ERROR' | 'WARNING' | 'INFO'
+  code: string
+  subject: string
+  message: string
+  evidenceDetail: string
+}
+
+export interface AgentToolStepView {
+  step: number
+  toolName: string
+  inputSummary: string
+  outputSummary: string
+  durationMs: number
+}
+
+export interface DraftExtractRequestDto {
+  title?: string
+  rawText?: string
+  sourceUrl?: string
+  pdfBase64?: string
+  forceSecret?: boolean
+  notifyInternalChannel?: boolean
+  preferredModel?: string
+}
+
+export interface DraftExtractResponseDto {
+  parseResult: DocumentParseResponseDto
+  routeKind: 'GEMINI_CLOUD' | 'LOCAL_CONFIDENTIAL_LLM' | 'DETERMINISTIC_GUARD'
+  modelName: string
+  requestedModel?: string | null
+  fallbackNotice?: string | null
+  externalCallBlocked: boolean
+  selfCorrectionRetries: number
+  validationErrorsResolved: string[]
+  source: ExtractedSourceDraft
+  event: ExtractedEventDraft
+  treaty: ExtractedTreatyDraft | null
+  laws: ExtractedLawDraft[]
+  observations: ExtractedObservationDraft[]
+  entityMatches: EntityMatchCandidate[]
+  consistencyWarnings: ConsistencyWarningItem[]
+  agentSteps: AgentToolStepView[]
+  telemetryPreview: {
+    extractedFieldCount: number
+    aiProcessingMs: number
+    estimatedManualMs: number
+    projectedTimeSavedRatio: number
+  }
+}
+
+export interface CommitDraftRequestDto {
+  documentTitle: string
+  documentKind: DetectedDocumentKind
+  documentCharCount: number
+  parsedClauseCount: number
+  extractedFieldCount: number
+  acceptedFieldCount: number
+  selfCorrectionRetries: number
+  consistencyWarningsCount: number
+  aiProcessingMs: number
+  humanReviewMs: number
+  includeEvent: boolean
+  includeTreaty: boolean
+  includeLaws: boolean
+  includeObservations: boolean
+  source: ExtractedSourceDraft
+  event: ExtractedEventDraft
+  treaty: ExtractedTreatyDraft | null
+  laws: ExtractedLawDraft[]
+  observations: ExtractedObservationDraft[]
+}
+
+export interface CommitDraftResponseDto {
+  committedEventId: string | null
+  committedTreatyId: string | null
+  committedLawIds: string[]
+  committedSourceId: string
+  createdObservationCount: number
+  createdCitationCount: number
+  indexedVectorCount: number
+  telemetry: {
+    id: string
+    aiProcessingMs: number
+    humanReviewMs: number
+    totalActualMs: number
+    estimatedManualMs: number
+    timeSavedRatio: number
+    acceptanceRate: number
+  }
+}
+
+export interface RagQueryRequestDto {
+  question: string
+  cutoffEra?: 'BC' | 'AD' | null
+  cutoffYear?: number | null
+  includeSecretClauses?: boolean
+  domainFilter?: string | null
+  topK?: number
+  preferredModel?: string
+}
+
+export interface RagCitationItem {
+  refKey: string
+  chunkId: string
+  docKind: 'EVENT_SECTION' | 'TREATY_TERM' | 'LAW_ARTICLE' | 'CITATION_QUOTE' | 'OBSERVATION_METRIC'
+  subjectId: string
+  title: string
+  locator: string | null
+  snippet: string
+  sourceTier: SourceTier | null
+  isSecret: boolean
+  yearLabel: string | null
+  score: number
+  denseScore: number
+  sparseScore: number
+}
+
+export interface RagDisputedMetricRow {
+  eventTitle: string
+  metricName: string
+  preferredValue: string | null
+  disputedOrAltValues: string[]
+  qualifierNote: string | null
+}
+
+export interface RagGraphEdgeSummary {
+  fromLabel: string
+  relationLabel: string
+  toLabel: string
+  toKind: string
+  toId: string
+}
+
+export interface RagQueryResponseDto {
+  answer: string
+  routeKind: 'GEMINI_CLOUD' | 'LOCAL_CONFIDENTIAL_LLM' | 'DETERMINISTIC_GUARD'
+  modelName: string
+  requestedModel?: string | null
+  fallbackNotice?: string | null
+  externalCallBlocked: boolean
+  temporalCutoffApplied: string | null
+  aclScopeSummary: string
+  piiRedactedCount: number
+  citations: RagCitationItem[]
+  disputedMetrics: RagDisputedMetricRow[]
+  graphConnections: RagGraphEdgeSummary[]
+  latencyMs: number
+}
+
+export interface AgentReviewRequestDto {
+  instruction: string
+  targetEventId?: string
+  targetTreatyId?: string
+  sendInternalAlert?: boolean
+  preferredModel?: string
+}
+
+export interface AgentReviewResponseDto {
+  summaryReport: string
+  routeKind: 'GEMINI_CLOUD' | 'LOCAL_CONFIDENTIAL_LLM' | 'DETERMINISTIC_GUARD'
+  modelName: string
+  requestedModel?: string | null
+  fallbackNotice?: string | null
+  steps: AgentToolStepView[]
+  warnings: ConsistencyWarningItem[]
+  notificationCreated: boolean
+  webhookDispatched: boolean
+  latencyMs: number
+}
+
+export interface AiModelOptionDto {
+  id: string
+  label: string
+  series: 'GEMINI_4' | 'GEMINI_3'
+  tierHint: 'FREE_AVAILABLE' | 'PAID_ONLY'
+  speedLabel: string
+  description: string
+}
+
+export interface AiSystemStatusResponseDto {
+  geminiConfigured: boolean
+  geminiModel: string
+  availableModels: AiModelOptionDto[]
+  embeddingModel: string
+  confidentialLocalLlmConfigured: boolean
+  qdrantConnected: boolean
+  qdrantUrl: string
+  indexedChunkCount: number
+  indexedBreakdown: Record<string, number>
+  dbCounts: {
+    events: number
+    eventSections: number
+    treaties: number
+    treatyTerms: number
+    laws: number
+    sources: number
+    citations: number
+    observations: number
+  }
+  telemetrySummary: {
+    totalRuns: number
+    avgTimeSavedRatio: number
+    avgAcceptanceRate: number
+    totalMinutesSaved: number
+  }
+}
+
+export interface VectorSyncResponseDto {
+  qdrantConnected: boolean
+  storageBackend: 'QDRANT_HYBRID' | 'LOCAL_MEMORY_HYBRID'
+  indexedTotal: number
+  breakdown: Record<string, number>
+  durationMs: number
+}
+
+export interface BenchmarkConfigMetric {
+  version: 'v0' | 'v1' | 'v2' | 'v3'
+  label: string
+  description: string
+  recallAt5: number
+  mrr: number
+  citationPrecision: number
+  avgLatencyMs: number
+}
+
+export interface BenchmarkRunResponseDto {
+  id: string
+  suiteName: string
+  sampleSize: number
+  configs: BenchmarkConfigMetric[]
+  schemaValidation: {
+    initialPassRate: number
+    afterSelfCorrectionPassRate: number
+    sampleTested: number
+  }
+  sampleQueries: Array<{
+    query: string
+    expectedTitle: string
+    v0Rank: number | null
+    v1Rank: number | null
+    v2Rank: number | null
+    v3Rank: number | null
+  }>
+  createdAt: string
+}
+
+export interface AuditLogItemDto {
+  id: string
+  operation: string
+  routeKind: string
+  modelName: string
+  containsSecretClause: boolean
+  externalCallBlocked: boolean
+  piiRedactedCount: number
+  piiCategories: string[]
+  promptInjectionDetected: boolean
+  promptSha256: string
+  latencyMs: number
+  note: string | null
+  createdAt: string
+}
+
+export type AssistParticipantRole =
+  | 'INITIATOR'
+  | 'TARGET'
+  | 'PARTICIPANT'
+  | 'ALLY'
+  | 'ADVERSARY'
+  | 'MEDIATOR'
+  | 'OBSERVER'
+  | 'VICTIM'
+  | 'BENEFICIARY'
+  | 'FOUNDED'
+  | 'DISSOLVED'
+  | 'OTHER'
+
+export interface EventFormAssistRequestDto {
+  promptOrText: string
+  currentTitle?: string
+  currentDomain?: string
+  preferredModel?: string
+}
+
+export interface EventFormAssistParticipantDto {
+  name: string
+  role: AssistParticipantRole
+  roleDescription: string | null
+  side?: 'A' | 'B' | null
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+}
+
+export interface EventFormAssistSidesDto {
+  sideAName: string | null
+  sideBName: string | null
+  sideAOutcome: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
+  sideBOutcome: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
+}
+
+export interface EventFormAssistPersonDto {
+  personId: string
+  name: string
+  role: string | null
+  side: 'A' | 'B' | null
+  isPowerHolder: boolean
+  countryId: string | null
+  historicalCountryId: string | null
+}
+
+export type EventFormAssistTreatyDto =
+  | { mode: 'none' }
+  | { mode: 'link'; treatyId: string; treatyName: string }
+  | { mode: 'create'; name: string }
+
+export interface EventFormAssistOrgDto {
+  id: string
+  name: string
+  role:
+    | 'PRINCIPAL'
+    | 'FOUNDED'
+    | 'DISSOLVED'
+    | 'ACQUIRER'
+    | 'ACQUIRED'
+    | 'PARTICIPANT'
+    | 'CONTRACTOR'
+    | 'BENEFICIARY'
+    | 'VICTIM'
+    | 'OTHER'
+  side: 'A' | 'B' | null
+  isPoliticalParty: boolean
+}
+
+export interface EventFormAssistParentEventDto {
+  id: string
+  title: string
+}
+
+export interface EventFormAssistRelatedEventDto {
+  relatedEventId: string
+  title: string
+  dateLabel?: string
+  startYear: number | null
+  relationType:
+    | 'LED_TO'
+    | 'INFLUENCED'
+    | 'RESPONSE_TO'
+    | 'CONCURRENT'
+    | 'RELATED'
+  direction: 'incoming' | 'outgoing'
+  description: string
+}
+
+export interface EventFormAssistResponseDto {
+  title: string
+  subtitle: string | null
+  domain: EventDomain
+  eventType: EventType | null
+  kind: 'SINGLE' | 'COLLECTION'
+  startDate: string | null
+  startDatePrecision: 'year' | 'month' | 'day'
+  endDate: string | null
+  endDatePrecision: 'year' | 'month' | 'day'
+  location: string | null
+  locationLatitude: number | null
+  locationLongitude: number | null
+  locationNote: string | null
+  description: string
+  keywords: string[]
+  participants: EventFormAssistParticipantDto[]
+  sides: EventFormAssistSidesDto
+  persons: EventFormAssistPersonDto[]
+  treaty: EventFormAssistTreatyDto
+  organizations: EventFormAssistOrgDto[]
+  parentEvent: EventFormAssistParentEventDto | null
+  relatedEvents: EventFormAssistRelatedEventDto[]
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export interface LawFormAssistRequestDto {
+  promptOrText: string
+  currentName?: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  availableLawTypes?: Array<{ id: string; name: string }>
+  availableHistoricalCountries?: Array<{ id: string; name: string }>
+  preferredModel?: string
+}
+
+export interface LawFormAssistResponseDto {
+  name: string
+  matchedLawTypeId: string | null
+  suggestedLawTypeName: string | null
+  matchedHistoricalCountryId: string | null
+  startDate: string | null
+  endDate: string | null
+  articleNumber: number | null
+  paragraphNumber: number | null
+  yeas: number | null
+  nays: number | null
+  abstentions: number | null
+  summary: string
+  note: string | null
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export interface CountryLawQaRequestDto {
+  question: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  effectiveYear?: number | null
+  lawTypeId?: string | null
+  preferredModel?: string
+}
+
+export interface CountryLawReferenceItemDto {
+  refKey: string
+  lawId: string
+  name: string
+  lawTypeName: string | null
+  historicalCountryName: string | null
+  clauseLabel: string | null
+  dateLabel: string | null
+  summarySnippet: string
+  score: number
+}
+
+export interface CountryLawQaResponseDto {
+  answer: string
+  referencedLaws: CountryLawReferenceItemDto[]
+  effectiveYearApplied: number | null
+  totalCandidateCount: number
+  piiRedactedCount: number
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export interface LawBatchParseRequestDto {
+  rawText: string
+  defaultLawName?: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  availableLawTypes?: Array<{ id: string; name: string }>
+  availableHistoricalCountries?: Array<{ id: string; name: string }>
+  forceLocalOnly?: boolean
+  preferredModel?: string
+}
+
+export interface LawBatchDraftItemDto {
+  tempId: string
+  name: string
+  matchedLawTypeId: string | null
+  suggestedLawTypeName: string | null
+  matchedHistoricalCountryId: string | null
+  articleNumber: number | null
+  paragraphNumber: number | null
+  startDate: string | null
+  endDate: string | null
+  summary: string
+  note: string | null
+  isSecret: boolean
+}
+
+export interface LawBatchParseResponseDto {
+  detectedTitle: string
+  items: LawBatchDraftItemDto[]
+  piiRedactedCount: number
+  containsSecretClause: boolean
+  externalCallBlocked: boolean
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export interface EventNarrativeAssistRequestDto {
+  eventId: string
+  targetKind?: 'background' | 'narrative' | 'aftermath'
+  focusPrompt?: string
+  preferredModel?: string
+}
+
+export interface EventNarrativeSectionItemDto {
+  title: string
+  contentHtml: string
+}
+
+export interface EventNarrativeAssistResponseDto {
+  targetKind: 'background' | 'narrative' | 'aftermath'
+  leadSummaryHtml: string
+  sections: EventNarrativeSectionItemDto[]
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}

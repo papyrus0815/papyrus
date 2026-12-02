@@ -32,6 +32,8 @@ export const ROUTES = {
   TREATIES: 'treaties',
   /** 출처 서고 — 수치·인용이 기대는 책·사료 */
   SOURCES: 'sources',
+  /** AI 규범·조약·사료 인텔리전스 스튜디오 */
+  AI_COPILOT: 'ai-copilot',
 
   // Genealogy (standalone full-screen)
   GENEALOGY: 'genealogy',

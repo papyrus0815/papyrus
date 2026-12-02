@@ -1,12 +1,16 @@
 import { makeSideRootOf } from '../hero-countries.lib'
 import {
+  buildCountryRows,
+  countDistinctNations,
   countrySideMapOf,
   delegationKeyOf,
   effectivePersonSide,
+  enrichHistoricalCountryRows,
   formatPointShort,
   groupDelegations,
   isCrossSidePerson,
   parseCompactPoint,
+  sortCountriesByImportance,
 } from './actors.lib'
 
 describe('대표단 묶기', () => {
@@ -123,5 +127,65 @@ describe('인물의 실효 진영(따로 정한 진영 ?? 소속국 진영)', ()
     expect(isCrossSidePerson({ historicalCountryId: 'weimar' }, countrySideByKey, sideRootOf)).toBe(false)
     /* 소속국이 이 사건 참여국이 아니면 대표단에 들 일이 없다 */
     expect(isCrossSidePerson({ countryId: 'fr', sideId: 'side-rebel' }, countrySideByKey, sideRootOf)).toBe(false)
+  })
+})
+
+describe('역할 중요도 정렬 및 역사 국가 보강', () => {
+  it('주도국·대상국을 일반 참여·참관보다 앞세우되 같은 등급 안에서는 sortOrder를 지킨다', () => {
+    const sorted = sortCountriesByImportance([
+      { id: 'obs', role: 'OBSERVER', sortOrder: 0 },
+      { id: 'ally-1', role: 'PARTICIPANT', sortOrder: 1 },
+      { id: 'target', role: 'TARGET', sortOrder: 2 },
+      { id: 'init-2', role: 'INITIATOR', sortOrder: 4 },
+      { id: 'init-1', role: 'INITIATOR', sortOrder: 3 },
+      { id: 'ally-2', role: 'ALLY', sortOrder: 5 },
+    ])
+    expect(sorted.map((item) => item.id)).toEqual([
+      'init-1',
+      'init-2',
+      'target',
+      'ally-1',
+      'ally-2',
+      'obs',
+    ])
+  })
+
+  it('단일 계승국 역사 정체와 연속 정체는 국기·존속연대를 받고, 공존·대립하는 소왕국들은 현대 국기를 공유하지 않는다', () => {
+    const historicalCatalog = [
+      { id: 'fr-2emp', startEra: 'AD', startYear: 1852, endEra: 'AD', endYear: 1870, parentModernCountryIds: ['fr'] },
+      { id: 'fr-3rep', startEra: 'AD', startYear: 1870, endEra: 'AD', endYear: 1940, parentModernCountryIds: ['fr'] },
+      { id: 'prussia', startEra: 'AD', startYear: 1701, endEra: 'AD', endYear: 1918, parentModernCountryIds: ['de'] },
+      { id: 'bavaria', startEra: 'AD', startYear: 1806, endEra: 'AD', endYear: 1918, parentModernCountryIds: ['de'] },
+      { id: 'ah-emp', startEra: 'AD', startYear: 1867, endEra: 'AD', endYear: 1918, parentModernCountryIds: ['at', 'hu'] },
+    ]
+    const modernCatalog = [
+      { id: 'fr', flagEmoji: '🇫🇷' },
+      { id: 'de', flagEmoji: '🇩🇪' },
+      { id: 'at', flagEmoji: '🇦🇹' },
+    ]
+
+    const rows = buildCountryRows(
+      [],
+      [
+        { id: 'fr-2emp', name: '프랑스 제2제국', sideId: 'side-fr', sortOrder: 0 },
+        { id: 'fr-3rep', name: '프랑스 제3공화국', sideId: 'side-fr', sortOrder: 1 },
+        { id: 'prussia', name: '프로이센 왕국', sideId: 'side-pr', sortOrder: 2 },
+        { id: 'bavaria', name: '바이에른 왕국', sideId: 'side-at', sortOrder: 3 },
+        { id: 'ah-emp', name: '오스트리아-헝가리 제국', sideId: 'side-at', sortOrder: 4 },
+      ],
+    )
+    const enriched = enrichHistoricalCountryRows(rows, historicalCatalog, modernCatalog)
+
+    expect(enriched.find((row) => row.id === 'fr-2emp')?.flagEmoji).toBe('🇫🇷')
+    expect(enriched.find((row) => row.id === 'fr-2emp')?.politySpanLabel).toBe('1852–1870')
+    expect(enriched.find((row) => row.id === 'fr-3rep')?.flagEmoji).toBe('🇫🇷')
+    /* 프로이센과 바이에른은 동시대 공존 + 반대 진영이므로 둘 다 현대 독일 국기로 찍지 않는다 */
+    expect(enriched.find((row) => row.id === 'prussia')?.flagEmoji).toBeNull()
+    expect(enriched.find((row) => row.id === 'bavaria')?.flagEmoji).toBeNull()
+    /* 다중 계승국도 단일 현대 국기로 찍지 않는다 */
+    expect(enriched.find((row) => row.id === 'ah-emp')?.flagEmoji).toBeNull()
+
+    /* 실질 국가 수: 프랑스 연속 2정체 = 1개국 + 프로이센 1 + 바이에른 1 + 오헝 1 = 4개국 */
+    expect(countDistinctNations(rows, historicalCatalog)).toBe(4)
   })
 })

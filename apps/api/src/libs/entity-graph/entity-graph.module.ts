@@ -9,5 +9,6 @@ import { EntityGraphController } from './presentation/entity-graph.controller'
   imports: [PrismaModule],
   controllers: [EntityGraphController],
   providers: [EntityGraphService],
+  exports: [EntityGraphService],
 })
 export class EntityGraphModule {}

@@ -378,15 +378,9 @@ const Pod = styled.nav`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 4px 0 0;
-  padding: 11px 14px;
-  border-radius: ${RADIUS.MD};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-
-  @container eventdetail (max-width: 639px) {
-    gap: 7px;
-    padding: 10px 12px;
-  }
+  margin: 2px 0 0;
+  padding: 2px 0;
+  background: transparent;
 `
 
 const Head = styled.div`
@@ -430,12 +424,13 @@ const SequenceToggle = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 7px;
+  padding: 1px 5px;
+  margin: 0 -2px;
   border: none;
-  border-radius: ${RADIUS.PILL};
-  background: ${({ theme }) => theme.colors.background.primary};
+  border-radius: ${RADIUS.SM};
+  background: transparent;
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -478,14 +473,16 @@ const CurrentPos = styled.strong<{ $color: string; $colorDark: string }>`
 const TimingPill = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 1px 7px;
-  border-radius: ${RADIUS.PILL};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)'};
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: ${metaText};
+
+  &::before {
+    content: '·';
+    margin-right: 6px;
+    opacity: 0.55;
+  }
 `
 
 const SubtleMeta = styled.span`
@@ -660,13 +657,18 @@ const ScrubPreviewLink = styled(Link)<{ $color: string; $colorDark: string }>`
   align-items: center;
   gap: 7px;
   min-width: 0;
-  min-height: 25px;
-  padding: 3px 8px;
+  min-height: 24px;
+  padding: 2px 4px;
+  margin: 0 -4px;
   border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: transparent;
   text-decoration: none;
   font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.primary};
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     animation: ${scrubFade} 0.15s ease both;
@@ -728,12 +730,11 @@ const DrawerInner = styled.div`
 const DrawerList = styled.ol`
   list-style: none;
   margin: 4px 0 2px;
-  padding: 6px;
+  padding: 4px 0;
   max-height: 216px;
   overflow-y: auto;
   scrollbar-width: thin;
-  border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: transparent;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px 14px;

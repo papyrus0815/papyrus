@@ -1,0 +1,138 @@
+/// ╔══════════════════════════════════════════════════════════════════════════════╗
+/// ║                         AI INTELLIGENCE & SECURITY                           ║
+/// ╚══════════════════════════════════════════════════════════════════════════════╝
+///
+/// 법령·조약·사료 문서 구조화, 근거 인용(Citation) Hybrid RAG, 정합성 검토 AI Agent,
+/// 개인정보(PII) 가명처리·기밀 조항(isSecret) 보안 감사 원장 및 성과 검증(PoC) 텔레메트리 도메인.
+
+enum AiOperationType {
+  DOCUMENT_PARSE
+  DRAFT_EXTRACT
+  RAG_QUERY
+  AGENT_REVIEW
+  TIME_BRIEFING
+  COMMIT_DRAFT
+  VECTOR_SYNC
+  BENCHMARK_EVAL
+}
+
+enum AiModelRouteKind {
+  /// 외부 상용 Gemini API (PII 가명처리 완료된 일반 문서만 허용)
+  GEMINI_CLOUD
+  /// 사내·로컬 온프레미스 LLM 엔드포인트 (기밀 문서 라우팅)
+  LOCAL_CONFIDENTIAL_LLM
+  /// 외부 네트워크 전송 0% 서버 내부 결정론적 추출·합성 모드
+  DETERMINISTIC_GUARD
+}
+
+/// AI 보안 및 개인정보 보호 감사 원장 (컴플라이언스 추적용)
+model AiAuditLog {
+  id String @id @default(uuid()) @db.Char(36)
+
+  /// 요청 행위자 계정 ID (ActorContext)
+  accountId String? @map("account_id") @db.Char(36)
+
+  /// 수행 작업 유형
+  operation AiOperationType
+
+  /// 보안 라우팅 경로
+  routeKind AiModelRouteKind @map("route_kind")
+
+  /// 실제 호출·적용된 모델 식별자
+  modelName String @map("model_name") @db.VarChar(120)
+
+  /// 기밀 조항(TreatyTerm.isSecret 등) 포함 여부
+  containsSecretClause Boolean @default(false) @map("contains_secret_clause")
+
+  /// 기밀 정책에 의해 외부 클라우드 전송이 차단·우회되었는지 여부
+  externalCallBlocked Boolean @default(false) @map("external_call_blocked")
+
+  /// 프롬프트 전송 전 탐지·가명처리된 개인정보(PII) 개체 수
+  piiRedactedCount Int @default(0) @map("pii_redacted_count")
+
+  /// 탐지된 PII 유형 목록 JSON (예: ["RRN","PHONE","LIVING_PERSON"])
+  piiCategoriesJson String? @map("pii_categories_json") @db.Text
+
+  /// 프롬프트 인젝션 패턴 탐지·격리 여부
+  promptInjectionDetected Boolean @default(false) @map("prompt_injection_detected")
+
+  /// 원문 미보관 무결성 검증용 프롬프트 SHA-256 해시
+  promptSha256 String @map("prompt_sha256") @db.VarChar(64)
+
+  /// 종단 처리 지연시간 (ms)
+  latencyMs Int @map("latency_ms")
+
+  /// 참조된 정본 엔티티 ID 목록 JSON
+  referencedEntityIdsJson String? @map("referenced_entity_ids_json") @db.Text
+
+  /// 비고 요약
+  note String? @db.VarChar(500)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([accountId, createdAt], name: "idx_ai_audit_log_account_created")
+  @@index([operation, createdAt], name: "idx_ai_audit_log_op_created")
+  @@map("ai_audit_log")
+}
+
+/// AI 문서 구조화 업무 처리시간 단축 및 수용률 실측 텔레메트리
+model AiWorkflowTelemetry {
+  id String @id @default(uuid()) @db.Char(36)
+
+  accountId String? @map("account_id") @db.Char(36)
+
+  documentTitle String @map("document_title") @db.VarChar(300)
+  documentKind  String @map("document_kind") @db.VarChar(40)
+
+  documentCharCount        Int   @map("document_char_count")
+  parsedClauseCount        Int   @map("parsed_clause_count")
+  extractedFieldCount      Int   @map("extracted_field_count")
+  acceptedFieldCount       Int   @map("accepted_field_count")
+  selfCorrectionRetries    Int   @default(0) @map("self_correction_retries")
+  consistencyWarningsCount Int   @default(0) @map("consistency_warnings_count")
+  aiProcessingMs           Int   @map("ai_processing_ms")
+  humanReviewMs            Int   @map("human_review_ms")
+  estimatedManualMs        Int   @map("estimated_manual_ms")
+  timeSavedRatio           Float @map("time_saved_ratio")
+
+  committedEventId  String? @map("committed_event_id") @db.Char(36)
+  committedTreatyId String? @map("committed_treaty_id") @db.Char(36)
+  committedLawId    String? @map("committed_law_id") @db.Char(36)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([accountId, createdAt], name: "idx_ai_workflow_telemetry_account")
+  @@map("ai_workflow_telemetry")
+}
+
+/// RAG 검색·구조화 정확도 단계별 개선(Ablation) 벤치마크 실행 기록
+model AiBenchmarkRun {
+  id String @id @default(uuid()) @db.Char(36)
+
+  accountId  String? @map("account_id") @db.Char(36)
+  suiteName  String  @map("suite_name") @db.VarChar(120)
+  sampleSize Int     @map("sample_size")
+
+  v0RecallAt5 Float @map("v0_recall_at_5")
+  v1RecallAt5 Float @map("v1_recall_at_5")
+  v2RecallAt5 Float @map("v2_recall_at_5")
+  v3RecallAt5 Float @map("v3_recall_at_5")
+
+  v0Mrr Float @map("v0_mrr")
+  v1Mrr Float @map("v1_mrr")
+  v2Mrr Float @map("v2_mrr")
+  v3Mrr Float @map("v3_mrr")
+
+  v0CitationPrecision      Float @map("v0_citation_precision")
+  v3CitationPrecision      Float @map("v3_citation_precision")
+  schemaPassRateInitial    Float @map("schema_pass_rate_initial")
+  schemaPassRateAfterRetry Float @map("schema_pass_rate_after_retry")
+
+  avgLatencyMs Int    @map("avg_latency_ms")
+  reportJson   String @map("report_json") @db.LongText
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "idx_ai_benchmark_run_created")
+  @@map("ai_benchmark_run")
+}

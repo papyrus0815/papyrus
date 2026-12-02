@@ -63,7 +63,7 @@ import {
   type EventDetail,
   type EventDetailFoundedPoliticalSystem,
 } from '../use-event-detail'
-import { HeaderControlBtn, SectionHintText } from './actors/actors.styles'
+import { HeaderControlBtn } from './actors/actors.styles'
 
 interface DetailPowerProps {
   event: EventDetail
@@ -400,9 +400,6 @@ export function DetailPower({ event, expectPower, onPersonClick }: DetailPowerPr
             </S.SectionActions>
           )}
         </S.SectionHeader>
-        <SectionHintText>
-          이 사건으로 출범·전환된 헌정 체제, 통치자·수반의 권력 승계(취임·즉위), 관련 선거 결과를 연결합니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       {foundedSystems.length > 0 && (
@@ -903,22 +900,14 @@ const Rows = styled.ul`
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 16px;
 `
 
 const Row = styled.li`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 0;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-
-  &:first-child {
-    padding-top: 4px;
-  }
-
-  &:last-child {
-    border-bottom: none;
-  }
+  padding: 4px 0;
 `
 
 const Head = styled.div`
@@ -946,12 +935,7 @@ const HandoverSlot = styled.div<{ $role: 'predecessor' | 'successor' }>`
   flex-direction: column;
   justify-content: center;
   gap: 4px;
-  padding: 4px 0 4px 10px;
-  border-left: 2px solid
-    ${({ theme, $role }) =>
-      $role === 'successor'
-        ? ledgerAccent(theme.mode)
-        : ledgerHairlineStrong(theme.mode)};
+  padding: 4px 0;
   background: transparent;
 `
 

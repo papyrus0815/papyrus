@@ -21,6 +21,7 @@ import {
 } from '@/pages/organizations/organizations.route'
 import { companiesRoutes } from '@/pages/companies/companies.route'
 import { sourcesRoutes } from '@/pages/sources/sources.route'
+import { aiCopilotRoute } from '@/pages/ai-copilot/ai-copilot.route'
 import { treatiesRoutes } from '@/pages/treaties/treaties.route'
 import { governmentRoutes } from '@/pages/government/government.route'
 import { politicalPartiesPageRoute } from '@/pages/political-parties/political-parties.route'
@@ -179,6 +180,8 @@ const appRouterConfig = [
         children: [
           // 루트: 홈 (Dashboard)
           dashboardRoute,
+          // AI 규범·조약·사료 인텔리전스 스튜디오 (풀폭)
+          aiCopilotRoute,
           // 전체 폭을 쓰는 폼 — 좌측 목록이 방해가 되므로 콘텐츠 영역 밖에 둔다
           ...eventFormRoutes,
           // 인물 등록/수정 풀 페이지 폼 — /persons-timeline/* URL이지만 ContentLayout 셸 없음

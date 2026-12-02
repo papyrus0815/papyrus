@@ -92,11 +92,26 @@ services:
       - ${DOCKER_NETWORK_NAME:-papyrus-network}
     entrypoint: ['/bin/bash', '/usr/local/bin/backup-loop.sh']
 
+  # Qdrant 벡터 데이터베이스 (RAG · 조항/사료 하이브리드 검색 · ACL 사전 필터링용)
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: papyrus-qdrant
+    restart: unless-stopped
+    ports:
+      - '${QDRANT_PORT:-6333}:6333'
+      - '${QDRANT_GRPC_PORT:-6334}:6334'
+    volumes:
+      - papyrus_qdrant-data:/qdrant/storage
+    networks:
+      - ${DOCKER_NETWORK_NAME:-papyrus-network}
+
 # Docker 볼륨 정의 (데이터 영속성)
 volumes:
   # MySQL 데이터베이스 파일 저장용 볼륨
   # 컨테이너가 삭제되어도 데이터가 보존됨
   papyrus_mysql-data:
+  # Qdrant 벡터 인덱스 영속 저장용 볼륨
+  papyrus_qdrant-data:
 
 # Docker 네트워크 정의 (서비스 간 통신)
 networks:

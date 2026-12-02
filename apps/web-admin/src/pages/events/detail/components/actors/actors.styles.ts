@@ -7,7 +7,6 @@ import {
   ledgerAccentBorder,
   ledgerAccentSubtle,
   ledgerBackground,
-  ledgerHairline,
   ledgerHairlineStrong,
   ledgerHoverFill,
   ledgerSubtleFill,
@@ -50,37 +49,31 @@ const roleToneStyles = (tone: RoleVisualTone, mode: 'light' | 'dark') => {
       return css`
         color: ${mode === 'dark' ? '#93c5fd' : '#1d4ed8'};
         background: ${mode === 'dark' ? 'rgba(59,130,246,0.16)' : 'rgba(37,99,235,0.08)'};
-        border-color: ${mode === 'dark' ? 'rgba(96,165,250,0.32)' : 'rgba(37,99,235,0.24)'};
       `
     case 'rose':
       return css`
         color: ${mode === 'dark' ? '#fca5a5' : '#b91c1c'};
         background: ${mode === 'dark' ? 'rgba(239,68,68,0.16)' : 'rgba(220,38,38,0.08)'};
-        border-color: ${mode === 'dark' ? 'rgba(248,113,113,0.32)' : 'rgba(220,38,38,0.22)'};
       `
     case 'emerald':
       return css`
         color: ${mode === 'dark' ? '#6ee7b7' : '#047857'};
         background: ${mode === 'dark' ? 'rgba(16,185,129,0.16)' : 'rgba(5,150,105,0.08)'};
-        border-color: ${mode === 'dark' ? 'rgba(52,211,153,0.32)' : 'rgba(5,150,105,0.24)'};
       `
     case 'amber':
       return css`
         color: ${mode === 'dark' ? '#fcd34d' : '#b45309'};
         background: ${mode === 'dark' ? 'rgba(245,158,11,0.16)' : 'rgba(217,119,6,0.08)'};
-        border-color: ${mode === 'dark' ? 'rgba(251,191,36,0.32)' : 'rgba(217,119,6,0.24)'};
       `
     case 'violet':
       return css`
         color: ${mode === 'dark' ? '#ddd6fe' : '#6d28d9'};
         background: ${mode === 'dark' ? 'rgba(139,92,246,0.16)' : 'rgba(124,58,237,0.08)'};
-        border-color: ${mode === 'dark' ? 'rgba(167,139,250,0.32)' : 'rgba(124,58,237,0.24)'};
       `
     default:
       return css`
         color: ${mutedTextColor(mode)};
         background: ${ledgerSubtleFill(mode)};
-        border-color: ${ledgerHairlineStrong(mode)};
       `
   }
 }
@@ -91,10 +84,10 @@ export const ActorsCanvas = styled.div`
   ${S.breakout}
   display: flex;
   flex-direction: column;
-  gap: 68px;
+  gap: 40px;
 
   @media (max-width: 768px) {
-    gap: 48px;
+    gap: 32px;
   }
 `
 
@@ -171,9 +164,9 @@ export const HeaderControlBtn = styled.button<{ $active?: boolean; $primary?: bo
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   ${toolbarControlHeight}
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: ${RADIUS.SM};
   border: 1px solid
     ${({ theme, $active, $primary }) =>
@@ -181,13 +174,13 @@ export const HeaderControlBtn = styled.button<{ $active?: boolean; $primary?: bo
         ? 'transparent'
         : $active
           ? ledgerAccentBorder(theme.mode)
-          : ledgerHairlineStrong(theme.mode)};
+          : 'transparent'};
   background: ${({ theme, $active, $primary }) =>
     $primary
       ? ledgerAccent(theme.mode)
       : $active
         ? ledgerAccentSubtle(theme.mode)
-        : theme.colors.background.primary};
+        : 'transparent'};
   color: ${({ theme, $active, $primary }) =>
     $primary
       ? theme.mode === 'dark'
@@ -218,7 +211,6 @@ export const HeaderControlBtn = styled.button<{ $active?: boolean; $primary?: bo
             background: ${$active
               ? ledgerAccentSubtle(theme.mode)
               : ledgerHoverFill(theme.mode)};
-            border-color: ${ledgerAccentBorder(theme.mode)};
           `}
   }
 
@@ -240,7 +232,7 @@ export const ManageBanner = styled.div`
   flex-wrap: wrap;
   gap: 8px 12px;
   padding: 8px 12px;
-  border-left: 3px solid ${({ theme }) => ledgerAccent(theme.mode)};
+  border-radius: ${RADIUS.SM};
   background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 12.5px;
@@ -270,8 +262,7 @@ export const ActorSectionHead = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  padding: 0 2px 16px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 0 2px 2px;
 `
 
 export const ActorSectionTitleGroup = styled.div`
@@ -342,8 +333,8 @@ export const EmptyActorsCard = styled.div`
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px 10px;
-  padding: 18px 4px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 10px 0;
+  background: transparent;
   color: ${({ theme }) => mutedTextColor(theme.mode)};
   font-size: 12.5px;
   line-height: 1.6;
@@ -355,21 +346,20 @@ export const EmptyActorsCard = styled.div`
 `
 
 export const EmptyGroupLine = styled.div`
-  padding: 8px 10px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+  padding: 6px 0;
+  background: transparent;
   font-size: 12px;
   line-height: 1.55;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ theme }) => mutedTextColor(theme.mode)};
 `
 
-/* ─── Side Confrontation Columns & Flat Hairline Lists ─── */
+/* ─── Side Confrontation Open Columns & Zero-Border Cast Lists ─── */
 
 export const SideColumns = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 28px 36px;
-  padding-top: 8px;
+  gap: 32px 44px;
+  padding-top: 6px;
   align-items: start;
 
   @container eventdetail (max-width: 720px) {
@@ -378,10 +368,9 @@ export const SideColumns = styled.div`
 `
 
 export const SideGroup = styled.div<{ $rest?: boolean; $dragOver?: boolean; $color?: string }>`
+  position: relative;
   min-width: 0;
-  padding: 14px 0 0;
-  border-top: ${({ $color, theme }) =>
-    $color ? `2px solid ${$color}` : `1px solid ${ledgerHairlineStrong(theme.mode)}`};
+  padding: 0;
   background: transparent;
   outline: ${({ $dragOver, theme }) =>
     $dragOver ? `2px dashed ${ledgerAccent(theme.mode)}` : 'none'};
@@ -391,12 +380,11 @@ export const SideGroup = styled.div<{ $rest?: boolean; $dragOver?: boolean; $col
 
 export const SideHead = styled.div<{ $color?: string }>`
   margin: 0;
-  padding: 0 2px 12px;
+  padding: 4px 0 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
 export const SideHeadTitle = styled.h4`
@@ -404,9 +392,10 @@ export const SideHeadTitle = styled.h4`
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 7px;
-  font-size: 13.5px;
+  gap: 8px;
+  font-size: 16.5px;
   font-weight: 800;
+  letter-spacing: -0.018em;
   color: ${({ theme }) => theme.colors.text.primary};
   min-width: 0;
 `
@@ -422,19 +411,44 @@ export const SideSwatch = styled.span<{ $color: string }>`
   flex-shrink: 0;
   width: 9px;
   height: 9px;
-  border-radius: 2.5px;
+  border-radius: 50%;
   background: ${({ $color }) => $color};
 `
 
-export const SideOutcomeTag = styled.span`
-  padding: 1px 7px;
+export const SideOutcomeTag = styled.span<{ $outcome?: string | null }>`
+  padding: 2px 8px;
   border-radius: ${RADIUS.PILL};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  font-size: 10.5px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
+  font-size: 11px;
+  font-weight: 750;
   cursor: ${({ title }) => (title ? 'help' : 'default')};
+  background: ${({ $outcome, theme }) =>
+    $outcome === 'VICTORY'
+      ? theme.mode === 'dark'
+        ? 'rgba(16, 185, 129, 0.2)'
+        : 'rgba(16, 185, 129, 0.12)'
+      : $outcome === 'DEFEAT'
+        ? theme.mode === 'dark'
+          ? 'rgba(244, 63, 94, 0.2)'
+          : 'rgba(244, 63, 94, 0.11)'
+        : $outcome
+          ? theme.mode === 'dark'
+            ? 'rgba(245, 158, 11, 0.18)'
+            : 'rgba(245, 158, 11, 0.12)'
+          : ledgerSubtleFill(theme.mode)};
+  color: ${({ $outcome, theme }) =>
+    $outcome === 'VICTORY'
+      ? theme.mode === 'dark'
+        ? '#34d399'
+        : '#047857'
+      : $outcome === 'DEFEAT'
+        ? theme.mode === 'dark'
+          ? '#fb7185'
+          : '#be123c'
+        : $outcome
+          ? theme.mode === 'dark'
+            ? '#fcd34d'
+            : '#b45309'
+          : theme.colors.text.secondary};
 `
 
 export const SideQuickAddBtn = styled.button`
@@ -445,7 +459,7 @@ export const SideQuickAddBtn = styled.button`
   height: 26px;
   padding: 0 8px;
   border-radius: ${RADIUS.XS};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
@@ -455,13 +469,11 @@ export const SideQuickAddBtn = styled.button`
   cursor: pointer;
   transition:
     background ${MOTION.fast} ease,
-    border-color ${MOTION.fast} ease,
     color ${MOTION.fast} ease;
 
   &:hover {
-    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
-    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -471,13 +483,14 @@ export const SideCountryList = styled.ol<{ $restGrid?: boolean }>`
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 4px;
 
   ${SideGroup}[data-side-group='rest'] > & {
     @container eventdetail (min-width: 1180px) {
       &:has(> li:nth-child(2)) {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 28px;
+        gap: 6px 24px;
         align-items: start;
       }
     }
@@ -490,12 +503,13 @@ export const CountryList = styled.ol`
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 4px;
 
   @container eventdetail (min-width: 1280px) {
     &:not([data-manage]):has(> li:nth-child(2)) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 36px;
+      gap: 6px 28px;
       align-items: start;
     }
   }
@@ -507,12 +521,13 @@ export const PersonList = styled.ol`
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 4px;
 
   @container eventdetail (min-width: 1180px) {
     &:not([data-manage]):has(> li:nth-child(2)) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 36px;
+      gap: 6px 28px;
       align-items: start;
     }
   }
@@ -587,7 +602,7 @@ export const GhostRowBtn = styled.button`
   height: 26px;
   padding: 0 7px;
   border-radius: ${RADIUS.XS};
-  border: 1px solid transparent;
+  border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   font: inherit;
@@ -597,12 +612,10 @@ export const GhostRowBtn = styled.button`
   cursor: pointer;
   transition:
     background ${MOTION.fast} ease,
-    border-color ${MOTION.fast} ease,
     color ${MOTION.fast} ease;
 
   &:hover:not(:disabled) {
     background: ${({ theme }) => ledgerHoverFill(theme.mode)};
-    border-color: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
@@ -657,8 +670,8 @@ export const QuickSideAssignBtn = styled.button`
   height: 20px;
   padding: 0 7px;
   border-radius: ${RADIUS.PILL};
-  border: 1px dashed ${({ theme }) => ledgerAccentBorder(theme.mode)};
-  background: transparent;
+  border: none;
+  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   font: inherit;
   font-size: 11px;
@@ -667,11 +680,11 @@ export const QuickSideAssignBtn = styled.button`
   cursor: pointer;
 
   &:hover {
-    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+    opacity: 0.88;
   }
 `
 
-/* ─── Country Row (Flat Hairline Row + Indented Tree Delegation) ─── */
+/* ─── Country Row (Pure Typographic Open Row + Clean Indented Delegation) ─── */
 
 export const CountryRow = styled.li<{ $dragOver?: boolean; $editing?: boolean; $wide?: boolean }>`
   position: relative;
@@ -679,7 +692,7 @@ export const CountryRow = styled.li<{ $dragOver?: boolean; $editing?: boolean; $
   flex-direction: column;
   min-width: 0;
   ${({ $editing }) => ($editing ? 'grid-column: 1 / -1;' : '')}
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  border-radius: 10px;
   background: ${({ theme, $editing }) =>
     $editing ? ledgerSubtleFill(theme.mode) : 'transparent'};
   outline: ${({ $dragOver, theme }) =>
@@ -687,45 +700,25 @@ export const CountryRow = styled.li<{ $dragOver?: boolean; $editing?: boolean; $
   outline-offset: -2px;
   transition: background ${MOTION.fast} ease;
 
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 10px;
-    bottom: 10px;
-    width: 2px;
-    border-radius: 2px;
-    background: ${({ theme }) => ledgerAccent(theme.mode)};
-    opacity: 0;
-    transform: scaleY(0.4);
-    transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    pointer-events: none;
-  }
-
   &:hover {
     background: ${({ theme, $editing }) =>
       $editing ? ledgerSubtleFill(theme.mode) : ledgerHoverFill(theme.mode)};
-
-    &::before {
-      opacity: 0.75;
-      transform: scaleY(1);
-    }
   }
 
-  &[draggable='true'] {
+  &[data-manage='true'][draggable='true'] {
     cursor: grab;
   }
-  &[draggable='true']:active {
+  &[data-manage='true'][draggable='true']:active {
     cursor: grabbing;
   }
 `
 
-export const CountryCard = styled.div`
+export const CountryCard = styled.div<{ $hasDelegates?: boolean }>`
   position: relative;
-  padding: 13px 6px;
+  padding: ${({ $hasDelegates }) => ($hasDelegates ? '9px 6px 3px' : '9px 6px')};
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   ${revealRowControlsOnHover}
 `
@@ -733,7 +726,7 @@ export const CountryCard = styled.div`
 export const CountryBody = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
   min-width: 0;
 `
 
@@ -756,18 +749,12 @@ export const CountryFlag = styled.span<{ $monogram?: boolean }>`
   width: 24px;
   height: 24px;
   margin-right: 7px;
-  border-radius: 5px;
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  border-radius: 6px;
+  background: ${({ theme, $monogram }) =>
+    $monogram ? ledgerSubtleFill(theme.mode) : 'transparent'};
   font-style: normal;
   vertical-align: middle;
   flex-shrink: 0;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease;
-
-  ${CountryRow}:hover & {
-    transform: scale(1.06);
-    border-color: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  }
   ${({ $monogram, theme }) =>
     $monogram
       ? css`
@@ -776,7 +763,7 @@ export const CountryFlag = styled.span<{ $monogram?: boolean }>`
           color: ${theme.colors.text.secondary};
         `
       : css`
-          font-size: 15px;
+          font-size: 17px;
         `}
 `
 
@@ -894,28 +881,116 @@ export const CountryForceFill = styled.div<{ $color?: string | null }>`
   }
 `
 
-export const FigureChips = styled.div`
+export const CountryMetaFlow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  align-items: baseline;
+  gap: 2px 5px;
   padding-left: 31px;
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: ${({ theme }) => mutedTextColor(theme.mode)};
 `
 
-export const FigureChip = styled.span`
+export const CountryMetaSep = styled.span`
+  opacity: 0.42;
+  user-select: none;
+`
+
+export const SideInlineCue = styled.span<{ $color?: string }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 650;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  ${({ $color }) =>
+    $color
+      ? `&::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: ${$color}; }`
+      : ''}
+`
+
+export const FigureInlineSpan = styled.span`
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
-  padding: 1px 6px;
-  border-radius: ${RADIUS.XS};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-  font-size: 11px;
+  gap: 3.5px;
   color: ${({ theme }) => mutedTextColor(theme.mode)};
 
   strong {
     font-size: 11.5px;
-    font-weight: 750;
+    font-weight: 760;
     color: ${({ theme }) => theme.colors.text.primary};
     ${DIGIT_DISPLAY}
+  }
+`
+
+export const FigureInlineBtn = styled.button`
+  appearance: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3.5px;
+  margin: 0 -3px;
+  padding: 0 3px;
+  border: none;
+  border-radius: ${RADIUS.XS};
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  color: ${({ theme }) => mutedTextColor(theme.mode)};
+  cursor: pointer;
+  transition: background ${MOTION.fast} ease;
+
+  strong {
+    font-size: 11.5px;
+    font-weight: 760;
+    color: ${({ theme }) => theme.colors.text.primary};
+    ${DIGIT_DISPLAY}
+  }
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
+`
+
+export const HeadInlineGroup = styled.span`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+`
+
+export const HeadNameBtn = styled.button`
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+`
+
+export const HeadQuickLinkBtn = styled.button`
+  appearance: none;
+  margin: 0;
+  padding: 0 4px;
+  border: none;
+  border-radius: ${RADIUS.XS};
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 680;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
 `
 
@@ -938,11 +1013,10 @@ export const CountryNoteLine = styled.div<{ $hasContent: boolean }>`
   color: ${({ theme }) => mutedTextColor(theme.mode)};
 `
 
-/** 나라 행 아래에 상자 없이 들여쓰기 트리로 이어지는 소속 대표·인물 */
+/** 나라 행 아래에 선·상자 없이 순수 들여쓰기로 이어지는 소속 대표·인물 */
 export const DelegationSection = styled.div`
-  margin: 0 6px 8px 20px;
-  padding: 2px 0 2px 11px;
-  border-left: 1.5px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  margin: 0 6px 8px 31px;
+  padding: 0;
 `
 
 export const DelegationCaption = styled.div`
@@ -1007,10 +1081,8 @@ export const PersonRow = styled.li<{
   display: block;
   min-width: 0;
   ${({ $editing }) => ($editing ? 'grid-column: 1 / -1;' : '')}
-  padding: ${({ $compact }) => ($compact ? '5px 6px' : '13px 6px')};
-  border-radius: ${({ $compact }) => ($compact ? RADIUS.XS : '0')};
-  border-bottom: ${({ $compact, theme }) =>
-    $compact ? 'none' : `1px solid ${ledgerHairline(theme.mode)}`};
+  padding: ${({ $compact }) => ($compact ? '5px 8px' : '11px 10px')};
+  border-radius: ${({ $compact }) => ($compact ? RADIUS.XS : '10px')};
   background: ${({ theme, $editing }) =>
     $editing ? ledgerSubtleFill(theme.mode) : 'transparent'};
   outline: ${({ $dragOver, theme }) =>
@@ -1025,29 +1097,9 @@ export const PersonRow = styled.li<{
     cursor: grabbing;
   }
 
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: ${({ $compact }) => ($compact ? '6px' : '10px')};
-    bottom: ${({ $compact }) => ($compact ? '6px' : '10px')};
-    width: 2px;
-    border-radius: 2px;
-    background: ${({ theme }) => ledgerAccent(theme.mode)};
-    opacity: 0;
-    transform: scaleY(0.4);
-    transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    pointer-events: none;
-  }
-
   &:hover {
     background: ${({ theme, $editing }) =>
       $editing ? ledgerSubtleFill(theme.mode) : ledgerHoverFill(theme.mode)};
-
-    &::before {
-      opacity: 0.75;
-      transform: scaleY(1);
-    }
   }
 
   ${revealRowControlsOnHover}
@@ -1087,46 +1139,21 @@ export const PersonAvatar = styled.span<{ $hasImage: boolean; $compact?: boolean
   display: flex;
   align-items: center;
   justify-content: center;
-  width: ${({ $compact }) => ($compact ? '21px' : '24px')};
-  height: ${({ $compact }) => ($compact ? '21px' : '24px')};
+  width: ${({ $compact }) => ($compact ? '22px' : '28px')};
+  height: ${({ $compact }) => ($compact ? '22px' : '28px')};
   overflow: hidden;
-  border-radius: 5px;
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  border-radius: 50%;
   background: ${({ theme, $hasImage }) =>
     $hasImage ? 'transparent' : ledgerSubtleFill(theme.mode)};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11px;
   font-weight: 800;
   line-height: 1;
-  transition:
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.18s ease;
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: grayscale(0.18) contrast(1.02);
-    transition: filter 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  ${PersonRow}:hover &,
-  ${PersonAvatarBtn}:hover & {
-    transform: scale(1.07);
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
-  }
-
-  ${PersonRow}:hover & img,
-  ${PersonAvatarBtn}:hover & img {
-    filter: grayscale(0) contrast(1);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-    ${PersonRow}:hover &,
-    ${PersonAvatarBtn}:hover & {
-      transform: none;
-    }
   }
 `
 
@@ -1227,10 +1254,10 @@ export const ReplaceCountryBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 7px;
-  border: 1px dashed ${({ theme }) => ledgerAccent(theme.mode)};
+  padding: 2px 8px;
+  border: none;
   border-radius: ${RADIUS.PILL};
-  background: transparent;
+  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   font: inherit;
   font-size: 10.5px;
@@ -1239,7 +1266,7 @@ export const ReplaceCountryBtn = styled.button`
   cursor: pointer;
 
   &:hover {
-    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+    opacity: 0.88;
   }
 `
 
@@ -1265,8 +1292,7 @@ export const EditPanel = styled.div`
   flex-direction: column;
   gap: 10px;
   margin-top: 8px;
-  padding: 10px 2px 4px;
-  border-top: 1px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 8px 2px 4px;
   background: transparent;
 `
 
@@ -1526,7 +1552,7 @@ export const ShowAllToggle = styled.button`
   ${toolbarControlHeight}
   padding: 0 12px;
   border: none;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  border-radius: ${RADIUS.SM};
   background: transparent;
   cursor: pointer;
   font-family: inherit;
@@ -1541,76 +1567,47 @@ export const ShowAllToggle = styled.button`
   }
 `
 
-/* ─── Self-Explanatory Flat Add Rows for Secondary Institutional Links ─── */
+/* ─── Compact Ghost Add Chips for Secondary Institutional & Network Links ─── */
 
 export const CollapsedActorSlot = styled.div`
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px 18px;
-  width: 100%;
-  padding: 16px 4px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 0;
 `
 
 export const CollapsedActorInfo = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  min-width: 0;
-  flex: 1 1 240px;
-
-  strong {
-    font-size: 13px;
-    font-weight: 700;
-    color: ${({ theme }) => theme.colors.text.primary};
-    white-space: nowrap;
-  }
-
-  span {
-    font-size: 12px;
-    line-height: 1.45;
-    color: ${({ theme }) => mutedTextColor(theme.mode)};
-  }
+  display: none;
 `
 
 export const CollapsedActorChipBtn = styled.button`
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 11px;
+  gap: 4px;
+  padding: 4px 8px;
+  margin: 0 -4px;
+  border: none;
   border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
   transition:
-    border-color ${MOTION.fast} ease,
     background ${MOTION.fast} ease,
     color ${MOTION.fast} ease;
 
   svg {
-    color: ${({ theme }) => theme.colors.text.tertiary};
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
     flex-shrink: 0;
   }
 
   &:hover {
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     background: ${({ theme }) => ledgerHoverFill(theme.mode)};
-    color: ${({ theme }) => theme.colors.text.primary};
-
-    svg {
-      color: ${({ theme }) => ledgerAccent(theme.mode)};
-    }
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 
   &:focus-visible {

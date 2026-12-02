@@ -7,9 +7,7 @@ import {
   DIGIT_DISPLAY,
   RADIUS,
   ledgerAccent,
-  ledgerAccentSubtle,
   ledgerHoverFill,
-  ledgerSubtleFill,
   withAlpha,
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
@@ -170,13 +168,8 @@ const ChainPod = styled.nav`
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px 20px;
-  border-radius: ${RADIUS.MD};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-
-  @container eventdetail (max-width: 639px) {
-    padding: 14px;
-  }
+  padding: 0;
+  background: transparent;
 `
 
 const ChainHeader = styled.div`
@@ -283,12 +276,9 @@ const BridgeArrow = styled.span`
 `
 
 const CurrentAnchor = styled.span`
-  padding: 3px 8px;
-  border-radius: ${RADIUS.PILL};
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
-  color: ${({ theme }) => ledgerAccent(theme.mode)};
-  font-size: 10.5px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
+  color: ${metaText};
   white-space: nowrap;
 `
 
@@ -297,13 +287,13 @@ const CardArrow = styled.span`
   font-size: 13px;
   font-weight: 600;
   color: ${metaText};
-  opacity: 0.55;
+  opacity: 0.45;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, color 0.16s ease;
 `
 
 const CardTitle = styled.span`
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 650;
   line-height: 1.4;
   color: ${({ theme }) => theme.colors.text.primary};
   transition: color 0.16s ease;
@@ -317,17 +307,13 @@ const DominoCard = styled(Link)<{
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 11px 13px 11px 15px;
+  gap: 3px;
+  padding: 7px 10px 7px 12px;
   border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: transparent;
   text-decoration: none;
   color: inherit;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.3 : 0.05)});
-  transition:
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.16s ease,
-    box-shadow 0.2s ease;
+  transition: background 0.16s ease;
 
   &::before {
     content: '';
@@ -335,16 +321,14 @@ const DominoCard = styled(Link)<{
     left: 0;
     top: 8px;
     bottom: 8px;
-    width: 3px;
-    border-radius: 0 2px 2px 0;
+    width: 2.5px;
+    border-radius: 2px;
     background: ${({ theme, $accent, $accentDark }) =>
-      withAlpha(theme.mode === 'dark' ? $accentDark : $accent, 0.75)};
+      withAlpha(theme.mode === 'dark' ? $accentDark : $accent, 0.65)};
   }
 
   &:hover {
     background: ${({ theme }) => ledgerHoverFill(theme.mode)};
-    transform: translateY(-1.5px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.42 : 0.09)});
 
     ${CardTitle} {
       color: ${({ theme }) => ledgerAccent(theme.mode)};
@@ -367,9 +351,6 @@ const DominoCard = styled(Link)<{
     ${CardArrow} {
       transition: none;
     }
-    &:hover {
-      transform: none;
-    }
   }
 `
 
@@ -378,13 +359,10 @@ const CardMeta = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 11.5px;
 `
 
 const RelationPill = styled.span`
-  padding: 1px 6px;
-  border-radius: ${RADIUS.PILL};
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   font-weight: 700;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
 `

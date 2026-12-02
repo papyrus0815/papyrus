@@ -18,9 +18,8 @@ import styled from 'styled-components'
 
 import { eventTypeFeatures } from '@/entities/event/model'
 import {
-  ledgerHairline,
-  ledgerHairlineStrong,
   ledgerHoverFill,
+  RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
 import { type UpdateEventDto } from '@/shared/api/events'
@@ -32,7 +31,6 @@ import {
 } from '../use-event-detail'
 import {
   CollapsedActorChipBtn,
-  CollapsedActorInfo,
   CollapsedActorSlot,
 } from './actors/actors.styles'
 import { MODULE_COLOR } from './module-colors'
@@ -167,79 +165,46 @@ export function ModuleAdd({
   const orderedOptions = [...suggestedOptions, ...otherOptions]
 
   return (
-    <DirectorySection aria-label="추가 기록 모듈">
-      <DirectoryHeader>
-        <strong>추가 기록 모듈</strong>
-        <small>이 사건에 필요한 기록만 선택해 켭니다. 시작하면 위에 새 섹션이 열립니다.</small>
-      </DirectoryHeader>
-      <DirectoryList>
+    <DirectoryBar aria-label="추가 기록 모듈">
+      <DirectoryLabel>더 기록하기</DirectoryLabel>
+      <DirectoryChipList>
         {orderedOptions.map((opt) => (
           <CollapsedActorSlot key={opt.key}>
-            <CollapsedActorInfo>
-              <OptionTitleInline>
-                <Dot $color={MODULE_COLOR[opt.key]} />
-                <strong>{opt.label}</strong>
-                {suggestedOptions.includes(opt) && <CardBadge>권장</CardBadge>}
-              </OptionTitleInline>
-              <span>{MODULE_DESCRIPTION[opt.key]}</span>
-            </CollapsedActorInfo>
-            <CollapsedActorChipBtn type="button" onClick={() => apply(opt)}>
-              <FiPlus size={12} aria-hidden />
-              {opt.label} 시작
+            <CollapsedActorChipBtn
+              type="button"
+              title={MODULE_DESCRIPTION[opt.key]}
+              onClick={() => apply(opt)}
+            >
+              <FiPlus size={13} aria-hidden />
+              <span>{opt.label}</span>
             </CollapsedActorChipBtn>
           </CollapsedActorSlot>
         ))}
-      </DirectoryList>
-    </DirectorySection>
+      </DirectoryChipList>
+    </DirectoryBar>
   )
 }
 
-const DirectorySection = styled.section`
+const DirectoryBar = styled.section`
   display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding-top: 40px;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-`
-
-const DirectoryHeader = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-
-  strong {
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-
-  small {
-    font-size: 13px;
-    line-height: 1.55;
-    color: ${({ theme }) => theme.colors.text.secondary};
-  }
-`
-
-const DirectoryList = styled.div`
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-
-  @container eventdetail (min-width: 1180px) {
-    &:has(> :nth-child(2)) {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 40px;
-      align-items: stretch;
-    }
-  }
-`
-
-const OptionTitleInline = styled.span`
-  display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 8px 14px;
+  padding: 4px 0;
+`
+
+const DirectoryLabel = styled.span`
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  white-space: nowrap;
+`
+
+const DirectoryChipList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
 `
 
 const Dot = styled.span<{ $color?: string }>`
@@ -251,7 +216,7 @@ const Dot = styled.span<{ $color?: string }>`
   flex-shrink: 0;
 `
 
-/* ── 빈 '진영·수치' 탭 목록 (중첩 카드 없이 평면 원장 행) ── */
+/* ── 빈 '진영·수치' 탭 목록 (중첩 카드·가로줄 없이 여백과 호버 워시로만 정렬) ── */
 
 const MoreToggle = styled.button`
   align-self: flex-start;
@@ -285,14 +250,14 @@ const MoreToggle = styled.button`
 const CardList = styled.div`
   display: flex;
   flex-direction: column;
+  gap: 6px;
   width: 100%;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 
   @container eventdetail (min-width: 1180px) {
     &:has(> button:nth-child(2)) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 28px;
+      gap: 8px 28px;
     }
   }
 `
@@ -301,9 +266,10 @@ const OptionRow = styled.button`
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 13px 6px;
+  padding: 11px 8px;
+  margin: 0 -8px;
   border: 0;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  border-radius: ${RADIUS.SM};
   background: transparent;
   font: inherit;
   text-align: left;

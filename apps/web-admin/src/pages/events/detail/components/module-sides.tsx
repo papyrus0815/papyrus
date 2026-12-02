@@ -6,8 +6,6 @@ import styled from 'styled-components'
 
 import {
   DIGIT_DISPLAY,
-  ledgerHairline,
-  ledgerHairlineStrong,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
@@ -30,7 +28,6 @@ import { type PatchOptions } from '../use-undoable-patch'
 import { countrySideMapOf, effectivePersonSide } from './actors/actors.lib'
 import {
   HeaderControlBtn,
-  SectionHintText,
   SideQuickAddBtn,
 } from './actors/actors.styles'
 import { SIDE_PALETTE, withSideColors } from './side-colors'
@@ -185,9 +182,6 @@ export function ModuleSides({
             )}
           </S.SectionActions>
         </S.SectionHeader>
-        <SectionHintText>
-          각 진영에 투입된 군사 부대(전투서열), 병기·장비, 작전 목표·전술을 기록합니다. 참여 국가·인물 배정과 진영 이름·승패는 참여 탭에서 관리합니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       {sides.length === 0 ? (
@@ -339,9 +333,7 @@ const SideColumn = styled.section<{ $color: string }>`
   flex-direction: column;
   gap: 14px;
   min-width: 0;
-  padding: 14px 0 16px;
-  border-top: 2px solid ${({ $color }) => $color};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 6px 0 8px;
 `
 
 const SideColumnHead = styled.div`
@@ -350,8 +342,7 @@ const SideColumnHead = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 2px 8px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 0 2px 4px;
 `
 
 const SideIdentity = styled.div`

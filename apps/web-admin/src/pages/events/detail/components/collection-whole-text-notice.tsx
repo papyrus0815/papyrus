@@ -28,6 +28,7 @@ interface CollectionWholeTextNoticeProps {
   readOnly?: boolean
   onWriteSummary?: () => void
   onWriteBackground?: () => void
+  onWriteBackgroundWithAi?: () => void
   onWriteNarrative?: () => void
   onWriteAftermath?: () => void
   onGatherExisting?: () => void
@@ -44,6 +45,7 @@ export function CollectionWholeTextNotice({
   readOnly = false,
   onWriteSummary,
   onWriteBackground,
+  onWriteBackgroundWithAi,
   onWriteNarrative,
   onWriteAftermath,
   onGatherExisting,
@@ -63,6 +65,7 @@ export function CollectionWholeTextNotice({
       ? []
       : [
           ...(onGatherExisting ? [{ label: '기존 사건 모으기', onClick: onGatherExisting }] : []),
+          ...(onWriteBackgroundWithAi ? [{ label: '✦ AI로 배경 쓰기', onClick: onWriteBackgroundWithAi }] : []),
           ...(onWriteBackground ? [{ label: '배경 쓰기', onClick: onWriteBackground }] : []),
           ...(onWriteAftermath ? [{ label: '여파 쓰기', onClick: onWriteAftermath }] : []),
           ...(onAddTreaty ? [{ label: '조약 연결', onClick: onAddTreaty }] : []),
@@ -142,6 +145,7 @@ export function CollectionWholeTextNotice({
   const quietLinks: EventEmptyQuietLink[] = readOnly
     ? []
     : [
+        ...(onWriteBackgroundWithAi ? [{ label: '✦ AI로 배경 쓰기', onClick: onWriteBackgroundWithAi }] : []),
         ...(onWriteBackground ? [{ label: '배경부터 쓰기', onClick: onWriteBackground }] : []),
         ...(onWriteAftermath ? [{ label: '여파부터 쓰기', onClick: onWriteAftermath }] : []),
         ...(onAddTreaty ? [{ label: '체결 조약 연결', onClick: onAddTreaty }] : []),

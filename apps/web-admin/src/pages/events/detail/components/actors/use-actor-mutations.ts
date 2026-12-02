@@ -31,6 +31,7 @@ import {
   effectivePersonSide,
   type PersonPayload,
   personNameOf,
+  sortCountriesByImportance,
   toCountryPayload,
   toPersonPayload,
 } from './actors.lib'
@@ -463,6 +464,16 @@ export function useActorMutations({
     patchCountries(next)
   }
 
+  const sortCountriesByRole = () => {
+    if (countryRows.length < 2) return
+    const sorted = sortCountriesByImportance(countryRows)
+    const unchanged = sorted.every(
+      (row, index) => countryRowKey(row) === countryRowKey(countryRows[index]),
+    )
+    if (unchanged) return
+    patchCountries(sorted, { savedLabel: '참여 국가 역할 중요도순 정렬' })
+  }
+
   const addCountries = (picks: CountryPickerPick[], context?: AddCountriesContext) => {
     const currentBase = getMergedBaseCountries()
     const existingKeys = new Set(currentBase.map((entry) => entry.key))
@@ -621,6 +632,7 @@ export function useActorMutations({
     removeCountry,
     moveCountry,
     reorderCountry,
+    sortCountriesByRole,
     addCountries,
     upsertCountry,
   }

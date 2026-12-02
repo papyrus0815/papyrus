@@ -9,7 +9,7 @@ import {
   RADIUS,
   ledgerAccentSubtle,
   ledgerHairline,
-  ledgerHairlineStrong,
+  ledgerHoverFill,
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
 import { getEventOverview } from '@/shared/api/event-overview'
@@ -32,10 +32,8 @@ import * as S from '../styles'
 import { type EventDetail } from '../use-event-detail'
 import {
   CollapsedActorChipBtn,
-  CollapsedActorInfo,
   CollapsedActorSlot,
   HeaderControlBtn,
-  SectionHintText,
 } from './actors/actors.styles'
 import { InlineSelect } from './inline'
 import { LoadError } from './load-error'
@@ -279,12 +277,13 @@ export function DetailContextLinks({
     if (readOnly || hideCollapsedSlot) return null
     return (
       <CollapsedActorSlot id="context-links">
-        <CollapsedActorInfo>
-          <strong>배경 맥락 (지형·법령·기후·자원)</strong>
-          <span>이 사건에 작용한 지형·기반시설·법령·기후·자원·사회 현상을 연결합니다.</span>
-        </CollapsedActorInfo>
-        <CollapsedActorChipBtn type="button" onClick={() => setAdding(true)}>
-          <FiPlus size={12} aria-hidden /> 맥락 연결
+        <CollapsedActorChipBtn
+          type="button"
+          title="이 사건에 작용한 지형·기반시설·법령·기후·자원·사회 현상 연결"
+          onClick={() => setAdding(true)}
+        >
+          <FiPlus size={13} aria-hidden />
+          <span>맥락 연결</span>
         </CollapsedActorChipBtn>
       </CollapsedActorSlot>
     )
@@ -304,9 +303,6 @@ export function DetailContextLinks({
             </S.SectionActions>
           )}
         </S.SectionHeader>
-        <SectionHintText>
-          이 사건에 작용한 지형·기반시설·법령·기후·자원·사회 현상을 구실과 함께 기록합니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       {linksQuery.isError && (
@@ -483,14 +479,20 @@ export function DetailContextLinks({
 const LinksGrid = styled.div`
   display: flex;
   flex-direction: column;
-  margin-top: 4px;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  gap: 6px;
+  margin-top: 2px;
 `
 
 const LinkCard = styled.div`
-  padding: 10px 4px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 8px 8px;
+  margin: 0 -8px;
+  border-radius: ${RADIUS.SM};
   background: transparent;
+  transition: background 0.14s ease;
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
 `
 
 const CardTop = styled.div`
@@ -573,8 +575,7 @@ const SubRollupBox = styled.div`
   flex-direction: column;
   gap: 8px;
   margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px dashed ${({ theme }) => ledgerHairline(theme.mode)};
+  padding-top: 4px;
 `
 
 const SubRollupTitle = styled.div`
@@ -607,10 +608,8 @@ const AddFormBox = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 6px;
-  padding: 10px 0 4px;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  margin-top: 4px;
+  padding: 6px 0 4px;
 `
 
 const FormRow = styled.div`

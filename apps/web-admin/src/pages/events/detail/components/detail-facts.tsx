@@ -521,9 +521,10 @@ export function DetailFacts({
           const overflow = group.countries.length - shown.length
           return (
             <FactRow key={group.label} label={group.label} wide>
-              {shown.map((country, index) => (
-                <span key={`${country.historical ? 'h' : 'm'}:${country.id}`}>
+              <EntityChipGroup>
+                {shown.map((country) => (
                   <CountryLink
+                    key={`${country.historical ? 'h' : 'm'}:${country.id}`}
                     to={pathKeys.countryDetail(country.id)}
                     $historical={country.historical}
                     aria-haspopup="dialog"
@@ -543,16 +544,15 @@ export function DetailFacts({
                     }}
                   >
                     {country.flagEmoji && <FlagGlyph aria-hidden>{country.flagEmoji}</FlagGlyph>}
-                    {country.name}
+                    <span>{country.name}</span>
                   </CountryLink>
-                  {index < shown.length - 1 && <Sep>·</Sep>}
-                </span>
-              ))}
-              {overflow > 0 && (
-                <JumpButton type="button" onClick={() => jumpTo('actors')}>
-                  외 {overflow}
-                </JumpButton>
-              )}
+                ))}
+                {overflow > 0 && (
+                  <JumpButton type="button" onClick={() => jumpTo('actors')}>
+                    +{overflow}
+                  </JumpButton>
+                )}
+              </EntityChipGroup>
             </FactRow>
           )
         })}
@@ -562,70 +562,69 @@ export function DetailFacts({
           const personOverflow = relatedPersons.length - shownPersons.length
           return (
             <FactRow label="주요 인물" wide>
-              {shownPersons.map((entry, index) => {
-                const typedEntry = entry as EventPersonEntry
-                const displayName = personNameOf(typedEntry)
-                const rawAvatar = typedEntry.person?.profileImageUrl
-                const avatarSrc = rawAvatar ? getUploadImageUrl(rawAvatar) || rawAvatar : null
-                const initialChar = displayName.trim().slice(0, 1) || '·'
-                const personToken = (
-                  <>
-                    <MiniPersonAvatar aria-hidden>
-                      {avatarSrc ? (
-                        <img src={avatarSrc} alt="" loading="lazy" decoding="async" />
-                      ) : (
-                        <span>{initialChar}</span>
-                      )}
-                    </MiniPersonAvatar>
-                    <span>{displayName}</span>
-                  </>
-                )
-                return (
-                  <span key={typedEntry.personId}>
-                    {onPersonClick ? (
-                      <PersonButton
-                        type="button"
-                        aria-haspopup="dialog"
-                        onMouseEnter={(mouseEvent) =>
-                          schedulePeek(mouseEvent.currentTarget, {
-                            kind: 'person',
-                            entry: typedEntry,
-                            displayName,
-                            avatarSrc,
-                          })
-                        }
-                        onMouseLeave={clearPeek}
-                        onClick={() => {
-                          clearPeek()
-                          onPersonClick(typedEntry.personId)
-                        }}
-                      >
-                        {personToken}
-                      </PersonButton>
-                    ) : (
-                      <PersonStaticToken
-                        onMouseEnter={(mouseEvent) =>
-                          schedulePeek(mouseEvent.currentTarget, {
-                            kind: 'person',
-                            entry: typedEntry,
-                            displayName,
-                            avatarSrc,
-                          })
-                        }
-                        onMouseLeave={clearPeek}
-                      >
-                        {personToken}
-                      </PersonStaticToken>
-                    )}
-                    {index < shownPersons.length - 1 && <Sep>·</Sep>}
-                  </span>
-                )
-              })}
-              {personOverflow > 0 && (
-                <JumpButton type="button" onClick={() => jumpTo('actors')}>
-                  외 {personOverflow}
-                </JumpButton>
-              )}
+              <EntityChipGroup>
+                {shownPersons.map((entry) => {
+                  const typedEntry = entry as EventPersonEntry
+                  const displayName = personNameOf(typedEntry)
+                  const rawAvatar = typedEntry.person?.profileImageUrl
+                  const avatarSrc = rawAvatar ? getUploadImageUrl(rawAvatar) || rawAvatar : null
+                  const initialChar = displayName.trim().slice(0, 1) || '·'
+                  const personToken = (
+                    <>
+                      <MiniPersonAvatar aria-hidden>
+                        {avatarSrc ? (
+                          <img src={avatarSrc} alt="" loading="lazy" decoding="async" />
+                        ) : (
+                          <span>{initialChar}</span>
+                        )}
+                      </MiniPersonAvatar>
+                      <span>{displayName}</span>
+                    </>
+                  )
+                  return onPersonClick ? (
+                    <PersonButton
+                      key={typedEntry.personId}
+                      type="button"
+                      aria-haspopup="dialog"
+                      onMouseEnter={(mouseEvent) =>
+                        schedulePeek(mouseEvent.currentTarget, {
+                          kind: 'person',
+                          entry: typedEntry,
+                          displayName,
+                          avatarSrc,
+                        })
+                      }
+                      onMouseLeave={clearPeek}
+                      onClick={() => {
+                        clearPeek()
+                        onPersonClick(typedEntry.personId)
+                      }}
+                    >
+                      {personToken}
+                    </PersonButton>
+                  ) : (
+                    <PersonStaticToken
+                      key={typedEntry.personId}
+                      onMouseEnter={(mouseEvent) =>
+                        schedulePeek(mouseEvent.currentTarget, {
+                          kind: 'person',
+                          entry: typedEntry,
+                          displayName,
+                          avatarSrc,
+                        })
+                      }
+                      onMouseLeave={clearPeek}
+                    >
+                      {personToken}
+                    </PersonStaticToken>
+                  )
+                })}
+                {personOverflow > 0 && (
+                  <JumpButton type="button" onClick={() => jumpTo('actors')}>
+                    +{personOverflow}
+                  </JumpButton>
+                )}
+              </EntityChipGroup>
             </FactRow>
           )
         })()}
@@ -813,18 +812,15 @@ const Panel = styled.section`
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 0;
+  background: transparent;
 
-  /**
-   * 한 열 배치 — 이 패널은 히어로와 탭 사이에 끼어 **첫 화면을 탭 앞에서 막는다**(1280px에서
-   * 탭이 y≈750). 세로 장부를 가로 띠로 눕힌다: 위치·동시대 비교·빈 항목 안내가 한 줄,
-   * 그 아래 사실 띠 한 줄. 2열(옆 칼럼)일 때는 세로 장부 그대로다.
-   */
   @container eventdetail (max-width: 919px) {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 20px;
-    row-gap: 4px;
+    column-gap: 18px;
+    row-gap: 6px;
   }
 `
 
@@ -887,15 +883,17 @@ const DatePrimaryLine = styled(EditableLine)`
 const DurationBadge = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   color: ${metaText};
+
+  &::before {
+    content: '·';
+    margin-right: 6px;
+    opacity: 0.55;
+  }
 `
 
 /**
@@ -1043,34 +1041,33 @@ const ChildMapLink = styled(Link)`
   }
 `
 
-/** 작은 위치 지도 — 장부 칼럼 폭 그대로, 누르는 자리 전체 */
 const MiniMapButton = styled.button`
   display: block;
   width: 100%;
   margin: 2px 0 4px;
   padding: 0;
   overflow: hidden;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: ${RADIUS.MD};
+  border: none;
+  border-radius: 12px;
   background: transparent;
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'inset 0 0 0 1px rgba(255,255,255,0.08)'
+      : 'inset 0 0 0 1px rgba(15,23,42,0.06)'};
   cursor: zoom-in;
-  /* leaflet 내부 z-index(400~)가 sticky 칼럼 위로 뜨지 않게 이 상자 안에 가둔다 */
   isolation: isolate;
   transition:
-    border-color 0.2s ease,
     box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* 한 열 배치에선 장부가 탭 위에 끼므로 140px 지도가 본문을 첫 화면 밖으로 민다 — '지도' 버튼이 같은 모달을 연다 */
   @container eventdetail (max-width: 919px) {
     display: none;
   }
 
   &:hover,
   &:focus-visible {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
     transform: translateY(-1.5px);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.35 : 0.08)});
+    box-shadow: 0 8px 20px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.35 : 0.09)});
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1138,11 +1135,10 @@ const LocationExternal = styled.a`
 const Rows = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: 10px;
+  row-gap: 12px;
   margin-top: 8px;
-  padding: 13px 15px;
-  border-radius: ${RADIUS.MD};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  padding: 0;
+  background: transparent;
 
   &:empty {
     display: none;
@@ -1161,7 +1157,7 @@ const Rows = styled.div`
     flex-wrap: wrap;
     gap: 10px 28px;
     margin-top: 6px;
-    padding: 12px 14px;
+    padding: 0;
   }
 `
 
@@ -1213,9 +1209,11 @@ const StackedLines = styled.span`
   gap: 2px;
 `
 
-const Sep = styled.span`
-  margin: 0 5px;
-  color: ${metaText};
+const EntityChipGroup = styled.span`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 10px;
 `
 
 const focusRing = `
@@ -1231,16 +1229,19 @@ const NarrowOnlyFactRow = styled.div`
   }
 `
 
-/* 나라 이름 — 역사 국가는 기울임(히어로와 같은 규약), 누르면 국가 정보 모달. */
 const CountryLink = styled(Link)<{ $historical: boolean }>`
   display: inline-flex;
-  align-items: baseline;
-  gap: 3px;
+  align-items: center;
+  gap: 4px;
   color: inherit;
+  font-size: 13px;
+  font-weight: 500;
   font-style: ${({ $historical }) => ($historical ? 'italic' : 'normal')};
   text-decoration: none;
+  transition: color 0.14s ease;
 
   &:hover {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -1253,7 +1254,7 @@ const CountryLink = styled(Link)<{ $historical: boolean }>`
 
 const FlagGlyph = styled.span`
   font-style: normal;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1;
 `
 
@@ -1266,14 +1267,11 @@ const MiniPersonAvatar = styled.span`
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  vertical-align: -3px;
-  margin-right: 4px;
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   font-size: 9.5px;
   font-weight: 700;
   color: ${metaText};
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 
   img {
     width: 100%;
@@ -1284,22 +1282,31 @@ const MiniPersonAvatar = styled.span`
 `
 
 const PersonButton = styled.button`
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 0;
   border: none;
   background: transparent;
   font: inherit;
+  font-size: 13px;
+  font-weight: 500;
   color: inherit;
   cursor: pointer;
+  transition: color 0.14s ease;
 
   &:hover {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
     text-decoration: underline;
     text-underline-offset: 2px;
 
     ${MiniPersonAvatar} {
-      transform: scale(1.1);
-      border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+      transform: scale(1.08);
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 
   &:focus-visible {
@@ -1309,7 +1316,11 @@ const PersonButton = styled.button`
 `
 
 const PersonStaticToken = styled.span`
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
 `
 
 const peekInBelow = keyframes`

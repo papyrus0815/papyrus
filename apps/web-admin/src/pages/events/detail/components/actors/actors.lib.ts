@@ -81,6 +81,8 @@ export interface CountryRowData {
   name: string
   flagEmoji: string | null
   isHistorical: boolean
+  /** 역사 국가 존속 연대 표기 (예: '1871–1918') */
+  politySpanLabel?: string | null
   role: string | null
   roleDescription: string | null
   note: string | null
@@ -100,6 +102,225 @@ export interface CountryRowData {
 }
 
 /**
+ * 국가 역할 중요도 등급 — 숫자가 작을수록 진영·목록 상단에 선다.
+ * 같은 등급 안에서는 기존 sortOrder(수동 정렬 순서)를 그대로 유지한다.
+ */
+export function countryRolePriority(role: string | null | undefined): number {
+  switch (role) {
+    case 'INITIATOR':
+      return 0
+    case 'TARGET':
+    case 'VICTIM':
+    case 'FOUNDED':
+    case 'DISSOLVED':
+      return 1
+    case 'ADVERSARY':
+    case 'BENEFICIARY':
+      return 2
+    case 'PARTICIPANT':
+    case 'ALLY':
+    case null:
+    case undefined:
+    case '':
+      return 3
+    case 'MEDIATOR':
+    case 'OBSERVER':
+    case 'OTHER':
+      return 4
+    default:
+      return 3
+  }
+}
+
+/** 역할 중요도 우선 정렬 — 같은 중요도 등급 안에서는 sortOrder 순서를 보존한다 */
+export function sortCountriesByImportance<
+  Row extends { role?: string | null; sortOrder: number },
+>(rows: ReadonlyArray<Row>): Row[] {
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort(
+      (left, right) =>
+        countryRolePriority(left.row.role) - countryRolePriority(right.row.role) ||
+        left.row.sortOrder - right.row.sortOrder ||
+        left.index - right.index,
+    )
+    .map(({ row }) => row)
+}
+
+export interface HistoricalBridgeMeta {
+  id: string
+  startEra?: string | null
+  startYear?: number | null
+  endEra?: string | null
+  endYear?: number | null
+  parentModernCountryIds?: string[] | null
+}
+
+export interface ModernCountryFlagMeta {
+  id: string
+  flagEmoji?: string | null
+}
+
+function signedHistoricalYear(era: string | null | undefined, year: number | null | undefined): number | null {
+  if (year == null) return null
+  return era === 'BC' ? -Math.abs(year) : year
+}
+
+function formatHistoricalYearShort(era: string | null | undefined, year: number | null | undefined): string | null {
+  if (year == null) return null
+  return era === 'BC' ? `BC ${Math.abs(year)}` : String(year)
+}
+
+export function formatPolitySpan(meta: Pick<HistoricalBridgeMeta, 'startEra' | 'startYear' | 'endEra' | 'endYear'>): string | null {
+  const fromLabel = formatHistoricalYearShort(meta.startEra, meta.startYear)
+  const toLabel = formatHistoricalYearShort(meta.endEra, meta.endYear)
+  if (fromLabel && toLabel) return `${fromLabel}–${toLabel}`
+  if (fromLabel) return `${fromLabel}–`
+  if (toLabel) return `–${toLabel}`
+  return null
+}
+
+/**
+ * 역사 국가 행 보강 — 존속 연대(`politySpanLabel`)와 계승 현대국 국기 폴백을 채운다.
+ *
+ * 국기 폴백 규칙:
+ * - `parentModernCountryIds`가 정확히 1개인 역사 국가만 대상(오스트리아-헝가리처럼 다중 계승국은 제외).
+ * - 같은 사건 안에 같은 현대 국가로 이어지는 역사 국가가 **동시대에 공존**(예: 보오전쟁의 프로이센 왕국 vs 바이에른 왕국)하면
+ *   양쪽 모두 현대 독일 국기로 찍혀 구도가 헷갈리므로 폴백하지 않는다.
+ * - 반면 보불전쟁의 '프랑스 제2제국(1852–1870) → 프랑스 제3공화국(1870–1940)'처럼 존속 기간이 겹치지 않는 연속 정체는
+ *   같은 나라의 정체 변화이므로 국기를 자연스럽게 물려받는다.
+ */
+export function enrichHistoricalCountryRows(
+  rows: ReadonlyArray<CountryRowData>,
+  historicalCatalog: ReadonlyArray<HistoricalBridgeMeta>,
+  modernCatalog: ReadonlyArray<ModernCountryFlagMeta>,
+): CountryRowData[] {
+  if (rows.length === 0 || historicalCatalog.length === 0) return [...rows]
+
+  const historicalById = new Map(historicalCatalog.map((item) => [item.id, item]))
+  const flagByModernId = new Map<string, string>()
+  for (const modern of modernCatalog) {
+    if (modern.flagEmoji) flagByModernId.set(modern.id, modern.flagEmoji)
+  }
+  for (const row of rows) {
+    if (!row.isHistorical && row.flagEmoji) flagByModernId.set(row.id, row.flagEmoji)
+  }
+
+  const historicalRowsByParent = new Map<
+    string,
+    Array<{ id: string; sideId: string | null; from: number | null; to: number | null }>
+  >()
+  for (const row of rows) {
+    if (!row.isHistorical) continue
+    const meta = historicalById.get(row.id)
+    const parentId = meta?.parentModernCountryIds?.length === 1 ? meta.parentModernCountryIds[0] : null
+    if (!parentId) continue
+    const list = historicalRowsByParent.get(parentId) ?? []
+    list.push({
+      id: row.id,
+      sideId: row.sideId,
+      from: signedHistoricalYear(meta?.startEra, meta?.startYear),
+      to: signedHistoricalYear(meta?.endEra, meta?.endYear),
+    })
+    historicalRowsByParent.set(parentId, list)
+  }
+
+  const ambiguousParentIds = new Set<string>()
+  for (const [parentId, siblings] of historicalRowsByParent.entries()) {
+    if (siblings.length <= 1) continue
+    let hasCoexistingOrOpposing = false
+    for (let outerIdx = 0; outerIdx < siblings.length; outerIdx += 1) {
+      for (let innerIdx = outerIdx + 1; innerIdx < siblings.length; innerIdx += 1) {
+        const first = siblings[outerIdx]
+        const second = siblings[innerIdx]
+        if (first.sideId && second.sideId && first.sideId !== second.sideId) {
+          hasCoexistingOrOpposing = true
+          break
+        }
+        if (first.from == null || second.from == null) {
+          hasCoexistingOrOpposing = true
+          break
+        }
+        const firstEnd = first.to ?? Number.MAX_SAFE_INTEGER
+        const secondEnd = second.to ?? Number.MAX_SAFE_INTEGER
+        /* 끝 해와 시작 해가 맞닿는 정체 교체(예: 1870 제2제국 → 1870 제3공화국)는 공존이 아니다 */
+        if (first.from < secondEnd && second.from < firstEnd) {
+          hasCoexistingOrOpposing = true
+          break
+        }
+      }
+      if (hasCoexistingOrOpposing) break
+    }
+    if (hasCoexistingOrOpposing) ambiguousParentIds.add(parentId)
+  }
+
+  return rows.map((row) => {
+    if (!row.isHistorical) return row
+    const meta = historicalById.get(row.id)
+    if (!meta) return row
+    const politySpanLabel = formatPolitySpan(meta)
+    const parentId = meta.parentModernCountryIds?.length === 1 ? meta.parentModernCountryIds[0] : null
+    const inheritedFlag =
+      row.flagEmoji ??
+      (parentId && !ambiguousParentIds.has(parentId) ? (flagByModernId.get(parentId) ?? null) : null)
+    return {
+      ...row,
+      flagEmoji: inheritedFlag,
+      politySpanLabel,
+    }
+  })
+}
+
+/**
+ * 실질 국가 수 — 같은 나라의 연속 정체(프랑스 · 프랑스 제2제국 · 프랑스 제3공화국)는 1개국으로 세고,
+ * 같은 시기에 함께 존속한 별개 정체(프로이센 왕국 · 바이에른 왕국)는 각자 1개국으로 센다.
+ */
+export function countDistinctNations(
+  rows: ReadonlyArray<{ id: string; isHistorical: boolean }>,
+  historicalCatalog: ReadonlyArray<HistoricalBridgeMeta>,
+): number {
+  if (rows.length <= 1 || historicalCatalog.length === 0) return rows.length
+  const byId = new Map(historicalCatalog.map((country) => [country.id, country]))
+  const buckets = new Map<string, { modern: boolean; spans: Array<[number, number]> }>()
+  let unbridged = 0
+  for (const row of rows) {
+    if (!row.isHistorical) {
+      const bucket = buckets.get(row.id) ?? { modern: false, spans: [] }
+      bucket.modern = true
+      buckets.set(row.id, bucket)
+      continue
+    }
+    const bridge = byId.get(row.id)
+    const parent = bridge?.parentModernCountryIds?.length === 1 ? bridge.parentModernCountryIds[0] : null
+    const from = signedHistoricalYear(bridge?.startEra, bridge?.startYear)
+    if (!parent || from == null) {
+      unbridged += 1
+      continue
+    }
+    const to = signedHistoricalYear(bridge?.endEra, bridge?.endYear) ?? Number.MAX_SAFE_INTEGER
+    const bucket = buckets.get(parent) ?? { modern: false, spans: [] }
+    bucket.spans.push([from, to])
+    buckets.set(parent, bucket)
+  }
+  let total = unbridged
+  for (const bucket of buckets.values()) {
+    const edges = bucket.spans.flatMap(([from, to]) => [
+      [from, 1] as const,
+      [to, -1] as const,
+    ])
+    edges.sort((left, right) => left[0] - right[0] || left[1] - right[1])
+    let live = 0
+    let peak = 0
+    for (const [, delta] of edges) {
+      live += delta
+      peak = Math.max(peak, live)
+    }
+    total += Math.max(peak, bucket.modern ? 1 : 0)
+  }
+  return total
+}
+
+/**
  * 참여국 — 현대·역사를 **한 목록**으로 합친다. 서버가 표시 편의로 두 배열을 내려주지만
  * 순서(sortOrder)는 둘에 걸쳐 하나이므로, 편집은 언제나 합친 목록으로 한다.
  */
@@ -107,36 +328,51 @@ export function buildCountryRows(
   modern: NonNullable<EventDetail['relatedCountries']>,
   historical: NonNullable<EventDetail['relatedHistoricalCountries']>,
 ): CountryRowData[] {
-  const rows: CountryRowData[] = [
+  const combined = [
     ...modern.map((country, index) => ({
-      id: country.id,
-      name: country.name,
-      flagEmoji: country.flagEmoji ?? null,
-      isHistorical: false,
-      role: country.role ?? null,
-      roleDescription: country.roleDescription ?? null,
-      note: country.note ?? null,
-      sortOrder: country.sortOrder ?? index,
-      existenceWarning: null,
-      sideId: country.sideId ?? null,
-      ...membershipOf(country),
+      rawOrder: country.sortOrder,
+      originalIndex: index,
+      row: {
+        id: country.id,
+        name: country.name,
+        flagEmoji: country.flagEmoji ?? null,
+        isHistorical: false,
+        politySpanLabel: null,
+        role: country.role ?? null,
+        roleDescription: country.roleDescription ?? null,
+        note: country.note ?? null,
+        sortOrder: country.sortOrder ?? index,
+        existenceWarning: null,
+        sideId: country.sideId ?? null,
+        ...membershipOf(country),
+      } satisfies CountryRowData,
     })),
     ...historical.map((country, index) => ({
-      id: country.id,
-      name: country.name,
-      flagEmoji: null,
-      isHistorical: true,
-      role: country.role ?? null,
-      roleDescription: country.roleDescription ?? null,
-      note: country.note ?? null,
-      sortOrder: country.sortOrder ?? index,
-      existenceWarning: (country.existenceWarning ?? null) as string | null,
-      sideId: country.sideId ?? null,
-      ...membershipOf(country),
+      rawOrder: country.sortOrder,
+      originalIndex: modern.length + index,
+      row: {
+        id: country.id,
+        name: country.name,
+        flagEmoji: null,
+        isHistorical: true,
+        politySpanLabel: null,
+        role: country.role ?? null,
+        roleDescription: country.roleDescription ?? null,
+        note: country.note ?? null,
+        sortOrder: country.sortOrder ?? modern.length + index,
+        existenceWarning: (country.existenceWarning ?? null) as string | null,
+        sideId: country.sideId ?? null,
+        ...membershipOf(country),
+      } satisfies CountryRowData,
     })),
   ]
-  rows.sort((left, right) => left.sortOrder - right.sortOrder)
-  return rows
+  combined.sort(
+    (left, right) =>
+      (left.rawOrder ?? Number.MAX_SAFE_INTEGER) - (right.rawOrder ?? Number.MAX_SAFE_INTEGER) ||
+      countryRolePriority(left.row.role) - countryRolePriority(right.row.role) ||
+      left.originalIndex - right.originalIndex,
+  )
+  return combined.map(({ row }) => row)
 }
 
 /** 참여국 행의 신원 — 현대/역사가 같은 uuid를 쓰더라도 섞이지 않는다 */

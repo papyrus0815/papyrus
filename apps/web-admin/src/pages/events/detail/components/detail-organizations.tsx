@@ -17,7 +17,6 @@ import {
   toParticipants,
 } from '@/entities/event/model/country-participant'
 import {
-  ledgerHairline,
   ledgerHairlineStrong,
   ledgerHoverFill,
   RADIUS,
@@ -64,13 +63,11 @@ import {
 } from './actors/actor-relation-link-modal'
 import {
   CollapsedActorChipBtn,
-  CollapsedActorInfo,
   CollapsedActorSlot,
   FactTag,
   GhostRowBtn,
   HeaderControlBtn,
   RowControls,
-  SectionHintText,
 } from './actors/actors.styles'
 import { withSideColors } from './side-colors'
 
@@ -708,16 +705,13 @@ function DomainOrganizationSection({
     if (displayFilter === 'expanded-only') return null
     return (
       <CollapsedActorSlot id={anchorId}>
-        <CollapsedActorInfo>
-          <strong>{isCompanyMode ? '관련 기업' : '국제기구 · 협의체 · 민간조직'}</strong>
-          <span>
-            {isCompanyMode
-              ? '창립·상장·인수합병·특허·교역 등의 당사 기업'
-              : '유엔·NATO 등 국제기구(회원국 일괄 반영) 또는 노동·시민·학술단체'}
-          </span>
-        </CollapsedActorInfo>
         <CollapsedActorChipBtn
           type="button"
+          title={
+            isCompanyMode
+              ? '창립·상장·인수합병·특허·교역 등의 당사 기업 연결'
+              : '유엔·NATO 등 국제기구 또는 노동·시민·학술단체 연결'
+          }
           onClick={() => {
             setInitialDraft(null)
             setLinkModalOpen(true)
@@ -756,11 +750,6 @@ function DomainOrganizationSection({
             </S.SectionActions>
           )}
         </S.SectionHeader>
-        <SectionHintText>
-          {isCompanyMode
-            ? '이 사건의 당사·수혜·피해 기업과 주요 역할을 기록합니다.'
-            : '국제기구·다자협의체 및 민간·노동·학술단체의 역할을 기록합니다. 더보기(⋯)에서 회원국·소속 인물을 일괄 반영할 수 있습니다.'}
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       {relations.length > 0 ? (
@@ -991,12 +980,13 @@ const Rows = styled.ul`
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 6px;
 
   @container eventdetail (min-width: 1240px) {
     &:has(> li:nth-child(2)) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 36px;
+      gap: 8px 36px;
       align-items: start;
     }
   }
@@ -1007,8 +997,9 @@ const Row = styled.li`
   grid-template-columns: 30px minmax(0, 1fr) auto;
   align-items: start;
   gap: 10px;
-  padding: 10px 4px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 8px 8px;
+  margin: 0 -8px;
+  border-radius: ${RADIUS.SM};
 
   &:hover {
     background: ${({ theme }) => ledgerHoverFill(theme.mode)};

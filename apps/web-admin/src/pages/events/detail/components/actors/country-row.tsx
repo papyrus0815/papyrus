@@ -1,9 +1,10 @@
-import { type DragEvent, type ReactNode, useMemo } from 'react'
+import { type DragEvent, Fragment, type ReactNode, useMemo } from 'react'
 
 import {
   FiAlertTriangle,
   FiArrowDown,
   FiArrowUp,
+  FiBarChart2,
   FiChevronDown,
   FiEdit2,
   FiUserPlus,
@@ -22,6 +23,7 @@ import { confirm } from '@/shared/ui/confirm-dialog/confirm'
 import { PopoverMenu, type PopoverMenuEntry } from '@/shared/ui/popover-menu'
 import { shouldInterceptEntityClick } from '@/widgets/country/country-inline-modal'
 
+import { type HeadAtTime } from '../contemporary-heads.lib'
 import {
   type CountryRowData,
   countryRowKey,
@@ -31,9 +33,10 @@ import {
 import {
   CountryBody,
   CountryCard,
-  CountryFacts,
   CountryFlag,
   CountryLink,
+  CountryMetaFlow,
+  CountryMetaSep,
   CountryNameLine,
   CountryNoteLine,
   CountryRoleLine,
@@ -41,10 +44,12 @@ import {
   CountryRow,
   DelegationSection,
   DragGrip,
-  FactTag,
-  FigureChip,
-  FigureChips,
+  FigureInlineBtn,
+  FigureInlineSpan,
   GhostRowBtn,
+  HeadInlineGroup,
+  HeadNameBtn,
+  HeadQuickLinkBtn,
   HistoricalCountryName,
   MismatchNote,
   QuickSideAssignBtn,
@@ -53,6 +58,7 @@ import {
   RowControls,
   RowTopBar,
   SemanticRolePill,
+  SideInlineCue,
 } from './actors.styles'
 import { ClampedProse } from './clamped-prose'
 import { type CountryPatch } from './use-actor-mutations'
@@ -68,6 +74,13 @@ export function ActorCountryRow({
   sideOptions = [],
   groupSideId,
   replacement = null,
+  contemporaryHead = null,
+  contemporaryHeadTooltip,
+  canQuickLinkHead = false,
+  onQuickLinkHead,
+  onPersonClick,
+  onEditObservation,
+  onAddObservation,
   readOnly = false,
   onOpenEdit,
   manageMode,
@@ -94,6 +107,13 @@ export function ActorCountryRow({
   sideOptions?: Array<{ value: string; label: string; color?: string }>
   groupSideId?: string | null
   replacement?: { id: string; name: string; isHistorical: boolean } | null
+  contemporaryHead?: HeadAtTime | null
+  contemporaryHeadTooltip?: string
+  canQuickLinkHead?: boolean
+  onQuickLinkHead?: () => void
+  onPersonClick?: (personId: string) => void
+  onEditObservation?: (observation: Observation) => void
+  onAddObservation?: () => void
   readOnly?: boolean
   onOpenEdit: () => void
   manageMode: boolean
@@ -133,9 +153,125 @@ export function ActorCountryRow({
     groupSideId !== undefined && Boolean(row.sideId) && row.sideId === groupSideId
   const showSideFactTag = Boolean(side) && !sideImplied
   const showUnassignedSidePrompt = !readOnly && sideOptions.length > 1 && !row.sideId
-  const hasFacts = Boolean(period || participation || showSideFactTag)
+  const historicalCue = row.isHistorical ? (row.politySpanLabel ?? '역사정체') : null
+  const canDragAcrossSides = sideOptions.length > 1
 
   const summaryFigures = useMemo(() => figures.slice(0, 4), [figures])
+  const showContemporaryHead = !children && Boolean(contemporaryHead)
+
+  const metaSegments = useMemo(() => {
+    const items: Array<{ key: string; node: ReactNode }> = []
+    if (showSideFactTag && side) {
+      items.push({
+        key: 'side',
+        node: <SideInlineCue $color={side.color}>{side.name}</SideInlineCue>,
+      })
+    }
+    if (historicalCue) {
+      items.push({
+        key: 'polity',
+        node: <span title="역사 국가 정체">{historicalCue}</span>,
+      })
+    }
+    if (participation) {
+      items.push({
+        key: 'participation',
+        node: <span>{participation}</span>,
+      })
+    }
+    if (period) {
+      items.push({
+        key: 'period',
+        node: (
+          <span
+            title={
+              [row.joinReason, row.withdrawReason].filter(Boolean).join(' / ') || undefined
+            }
+          >
+            {period}
+          </span>
+        ),
+      })
+    }
+    for (const observation of summaryFigures) {
+      const tooltip = [
+        observation.metric.definition,
+        formatObservationExact(observation),
+        observation.qualifier,
+        !readOnly && onEditObservation ? '클릭하여 수치 편집' : null,
+      ]
+        .filter(Boolean)
+        .join(' — ')
+      items.push({
+        key: `obs-${observation.id}`,
+        node:
+          !readOnly && onEditObservation ? (
+            <FigureInlineBtn
+              type="button"
+              title={tooltip}
+              onClick={() => onEditObservation(observation)}
+            >
+              <span>{observation.metric.name}</span>
+              <strong>{formatObservationValue(observation)}</strong>
+            </FigureInlineBtn>
+          ) : (
+            <FigureInlineSpan title={tooltip}>
+              <span>{observation.metric.name}</span>
+              <strong>{formatObservationValue(observation)}</strong>
+            </FigureInlineSpan>
+          ),
+      })
+    }
+    if (showContemporaryHead && contemporaryHead) {
+      const headPrefix = contemporaryHead.title ? `당시 ${contemporaryHead.title}` : '당시 원수'
+      items.push({
+        key: 'contemporary-head',
+        node: (
+          <HeadInlineGroup title={contemporaryHeadTooltip || undefined}>
+            <span>{headPrefix}</span>
+            {onPersonClick ? (
+              <HeadNameBtn
+                type="button"
+                onClick={() => onPersonClick(contemporaryHead.personId)}
+              >
+                {contemporaryHead.name}
+              </HeadNameBtn>
+            ) : (
+              <span>{contemporaryHead.name}</span>
+            )}
+            {!readOnly && canQuickLinkHead && onQuickLinkHead && (
+              <HeadQuickLinkBtn
+                type="button"
+                title={`‘${contemporaryHead.name}’을(를) 이 사건의 ${row.name} 소속 인물로 바로 연결`}
+                onClick={onQuickLinkHead}
+              >
+                + 연결
+              </HeadQuickLinkBtn>
+            )}
+          </HeadInlineGroup>
+        ),
+      })
+    }
+    return items
+  }, [
+    showSideFactTag,
+    side,
+    historicalCue,
+    participation,
+    period,
+    row.joinReason,
+    row.withdrawReason,
+    row.name,
+    summaryFigures,
+    readOnly,
+    onEditObservation,
+    showContemporaryHead,
+    contemporaryHead,
+    contemporaryHeadTooltip,
+    onPersonClick,
+    canQuickLinkHead,
+    onQuickLinkHead,
+  ])
 
   const roleMenuItems = useMemo<PopoverMenuEntry[]>(() => {
     const visibleOptions = EVENT_COUNTRY_ROLE_OPTIONS.filter(
@@ -213,6 +349,16 @@ export function ActorCountryRow({
             },
           ] as PopoverMenuEntry[])
         : []),
+      ...(onAddObservation
+        ? ([
+            {
+              id: 'add-observation',
+              label: `‘${row.name}’ 수치 기록 · 추가`,
+              icon: <FiBarChart2 size={13} />,
+              onSelect: () => onAddObservation(),
+            },
+          ] as PopoverMenuEntry[])
+        : []),
       { type: 'divider', id: 'div-role' },
       { type: 'section', id: 'sec-role', label: '국가 역할 변경' },
       ...visibleRoleOptions.map((option) => ({
@@ -258,6 +404,7 @@ export function ActorCountryRow({
     currentRole,
     sideOptions,
     onAddDelegate,
+    onAddObservation,
     onOpenEdit,
     onUpdate,
     rowKey,
@@ -267,14 +414,15 @@ export function ActorCountryRow({
   return (
     <CountryRow
       $dragOver={isDragOver}
-      draggable={draggable && manageMode && !readOnly}
+      data-manage={manageMode || undefined}
+      draggable={draggable && !readOnly && (manageMode || canDragAcrossSides)}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
     >
-      <CountryCard>
+      <CountryCard $hasDelegates={Boolean(children)}>
         <CountryBody>
           <RowTopBar>
             <CountryNameLine>
@@ -285,6 +433,7 @@ export function ActorCountryRow({
               )}
               <NameLink
                 to={pathKeys.countryDetail(row.id)}
+                draggable={false}
                 aria-haspopup="dialog"
                 onClick={(clickEvent) => {
                   if (!shouldInterceptEntityClick(clickEvent)) return
@@ -397,46 +546,21 @@ export function ActorCountryRow({
                   size="sm"
                   items={combinedMenuItems}
                   ariaLabel={`${row.name} 더보기 메뉴`}
-                  title="역할 변경 · 진영 배정 · 소속 인물 잇기 · 제외"
+                  title="역할 변경 · 진영 배정 · 수치 추가 · 소속 인물 잇기 · 제외"
                 />
               </RowControls>
             )}
           </RowTopBar>
 
-          {hasFacts && (
-            <CountryFacts>
-              {showSideFactTag && side && <FactTag $color={side.color}>{side.name}</FactTag>}
-              {participation && <FactTag>{participation}</FactTag>}
-              {period && (
-                <span
-                  title={
-                    [row.joinReason, row.withdrawReason].filter(Boolean).join(' / ') || undefined
-                  }
-                >
-                  {period}
-                </span>
-              )}
-            </CountryFacts>
-          )}
-
-          {summaryFigures.length > 0 && (
-            <FigureChips aria-label={`${row.name} 주요 수치`}>
-              {summaryFigures.map((observation) => (
-                <FigureChip
-                  key={observation.id}
-                  title={[
-                    observation.metric.definition,
-                    formatObservationExact(observation),
-                    observation.qualifier,
-                  ]
-                    .filter(Boolean)
-                    .join(' — ')}
-                >
-                  {observation.metric.name}
-                  <strong>{formatObservationValue(observation)}</strong>
-                </FigureChip>
+          {metaSegments.length > 0 && (
+            <CountryMetaFlow aria-label={`${row.name} 참여 요약`}>
+              {metaSegments.map((segment, index) => (
+                <Fragment key={segment.key}>
+                  {index > 0 && <CountryMetaSep aria-hidden>·</CountryMetaSep>}
+                  {segment.node}
+                </Fragment>
               ))}
-            </FigureChips>
+            </CountryMetaFlow>
           )}
 
           {hasRoleDescription && (

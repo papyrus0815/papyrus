@@ -577,25 +577,20 @@ const seriesProgressGrow = keyframes`
 
 const Strip = styled.nav`
   position: relative;
-  margin: 12px 0 4px;
-  padding: 12px 15px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.035)'
-      : 'rgba(15, 23, 42, 0.032)'};
+  margin: 6px 0 2px;
+  padding: 6px 0 2px;
+  background: transparent;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 `
 
 const SeriesProgressTrack = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2.5px;
+  position: relative;
+  height: 2px;
+  border-radius: 2px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)'};
   pointer-events: none;
 `
 

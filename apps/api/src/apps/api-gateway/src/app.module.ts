@@ -42,6 +42,7 @@ import { WalletModule } from '../../../libs/wallet/wallet.module'
 import { ArtifactModule } from '../../../libs/artifact/artifact.module'
 import { CommentModule } from '../../../libs/comment/comment.module'
 import { EvidenceModule } from '../../../libs/evidence/evidence.module'
+import { AiModule } from '../../../libs/ai/ai.module'
 
 import {
   AppConfigModule,
@@ -65,6 +66,7 @@ import {
     ArtifactModule,
     CommentModule,
     EvidenceModule,
+    AiModule,
     AuthModule,
     CountryModule,
     ContinentModule,

@@ -52,7 +52,13 @@ import {
   PersonRegisterModalCancelBtn,
   PersonRegisterModalStickyFooter,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
-import { notify } from '@/shared/ui/toast'
+import {
+  AiAssistHeaderButton,
+  AiFormAssistPanel,
+  AiInlineQuickFillButton,
+} from '@/shared/ui/ai-form-assist-bar'
+import { assistLawForm } from '@/shared/api/ai-copilot'
+import { TOAST_DURATION, notify } from '@/shared/ui/toast'
 
 import * as FormS from './military-unit-form/styles'
 import {
@@ -294,6 +300,13 @@ export function LawFormModal({
 
   const [inlineTypeOpen, setInlineTypeOpen] = useState(false)
   const [newLawTypeName, setNewLawTypeName] = useState('')
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiOverwrite, setAiOverwrite] = useState(true)
+  const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiSuggestedMissingType, setAiSuggestedMissingType] = useState<
+    string | null
+  >(null)
 
   const [dateErrors, setDateErrors] = useState<Record<string, string | null>>(
     {},
@@ -345,6 +358,9 @@ export function LawFormModal({
       setDateInputKey((prev) => prev + 1)
       setInlineTypeOpen(false)
       setNewLawTypeName('')
+      setAiPanelOpen(false)
+      setAiLastSummary(null)
+      setAiSuggestedMissingType(null)
       setActiveSectionId(LAW_FORM_SECTION_ID.basic)
     },
     [],
@@ -647,6 +663,129 @@ export function LawFormModal({
     }
     setNewLawTypeName('')
     setInlineTypeOpen(false)
+    setAiSuggestedMissingType(null)
+  }
+
+  const runLawAiAssist = async (
+    promptOrText: string,
+    preferredModel?: string,
+    options?: { keepExisting?: boolean },
+  ) => {
+    const trimmedPrompt = promptOrText.trim()
+    if (!trimmedPrompt || aiLoading) return
+    setAiLoading(true)
+    try {
+      const res = await assistLawForm({
+        promptOrText: trimmedPrompt,
+        currentName: name.trim() || undefined,
+        countryId: lawScope.countryId ?? null,
+        historicalCountryId:
+          lawScope.historicalCountryId ?? (scopeHistoricalCountryId || null),
+        availableLawTypes: lawTypes.map((lt) => ({ id: lt.id, name: lt.name })),
+        availableHistoricalCountries: historicalCountryOptions.map((hc) => ({
+          id: hc.id,
+          name: hc.name,
+        })),
+        preferredModel,
+      })
+
+      const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
+      let filledCount = 0
+
+      if (res.name && (shouldOverwrite || !name.trim())) {
+        setName(res.name)
+        filledCount += 1
+      }
+      if (res.matchedLawTypeId && (shouldOverwrite || !lawTypeId)) {
+        setLawTypeId(res.matchedLawTypeId)
+        setAiSuggestedMissingType(null)
+        filledCount += 1
+      } else if (
+        !res.matchedLawTypeId &&
+        res.suggestedLawTypeName &&
+        onCreateLawType
+      ) {
+        setAiSuggestedMissingType(res.suggestedLawTypeName)
+      }
+      if (
+        res.matchedHistoricalCountryId &&
+        showHistoricalCountryPicker &&
+        (shouldOverwrite || !scopeHistoricalCountryId)
+      ) {
+        setScopeHistoricalCountryId(res.matchedHistoricalCountryId)
+        filledCount += 1
+      }
+
+      let dateChanged = false
+      if (res.startDate && (shouldOverwrite || !startDateInput)) {
+        setStartDateInput(res.startDate)
+        dateChanged = true
+        filledCount += 1
+      }
+      if (res.endDate && (shouldOverwrite || !endDateInput)) {
+        setEndDateInput(res.endDate)
+        dateChanged = true
+        filledCount += 1
+      }
+      if (dateChanged) {
+        setDateErrors({})
+        setDateInputKey((prev) => prev + 1)
+      }
+
+      if (
+        res.articleNumber != null &&
+        (shouldOverwrite || !articleInput.trim())
+      ) {
+        setArticleInput(String(res.articleNumber))
+        filledCount += 1
+      }
+      if (
+        res.paragraphNumber != null &&
+        (shouldOverwrite || !paragraphInput.trim())
+      ) {
+        setParagraphInput(String(res.paragraphNumber))
+        filledCount += 1
+      }
+      if (res.yeas != null && (shouldOverwrite || !yeasInput.trim())) {
+        setYeasInput(String(res.yeas))
+        filledCount += 1
+      }
+      if (res.nays != null && (shouldOverwrite || !naysInput.trim())) {
+        setNaysInput(String(res.nays))
+        filledCount += 1
+      }
+      if (
+        res.abstentions != null &&
+        (shouldOverwrite || !abstentionsInput.trim())
+      ) {
+        setAbstentionsInput(String(res.abstentions))
+        filledCount += 1
+      }
+      if (res.summary && (shouldOverwrite || !summary.trim())) {
+        setSummary(res.summary)
+        filledCount += 1
+      }
+      if (res.note && (shouldOverwrite || !noteInput.trim())) {
+        setNoteInput(res.note)
+        filledCount += 1
+      }
+
+      const summaryMsg = `${filledCount}개 항목 반영 (${(res.latencyMs / 1000).toFixed(1)}초)`
+      setAiLastSummary(summaryMsg)
+      setAiPanelOpen(false)
+      notify.success(`법령 초안을 채웠습니다 (${summaryMsg})`)
+      if (res.fallbackNotice) {
+        notify.info(res.fallbackNotice, { duration: TOAST_DURATION.long })
+      }
+    } catch (err) {
+      notify.error(
+        err instanceof Error
+          ? err.message
+          : 'AI 법령 초안 생성 중 오류가 발생했습니다.',
+      )
+    } finally {
+      setAiLoading(false)
+    }
   }
 
   const handleSubmit = useCallback(
@@ -799,6 +938,16 @@ export function LawFormModal({
             aria-required
             placeholder="예: 바이마르 헌법, 경국대전, 대헌장, 국가보안법"
           />
+          <AiInlineQuickFillButton
+            visible={!aiPanelOpen && name.trim().length >= 2}
+            loading={aiLoading}
+            subjectLabel={name.trim()}
+            onClick={() => {
+              void runLawAiAssist(name.trim(), undefined, {
+                keepExisting: true,
+              })
+            }}
+          />
         </EventFormS.FormField>
       </EventFormS.FormRow>
 
@@ -820,6 +969,31 @@ export function LawFormModal({
               등록된 법 분류가 없습니다. 아래 버튼으로 헌법·법률·칙령·율령 등을 바로 추가할 수 있습니다.
             </EventFormS.Hint>
           )}
+
+          {aiSuggestedMissingType && onCreateLawType && !lawTypeId ? (
+            <FormS.OptionalRevealRow>
+              <FormS.OptionalRevealBtn
+                type="button"
+                disabled={creatingLawType}
+                onClick={() => {
+                  void (async () => {
+                    const created = await onCreateLawType(
+                      aiSuggestedMissingType,
+                    )
+                    if (created?.id) {
+                      setLawTypeId(created.id)
+                      setAiSuggestedMissingType(null)
+                    }
+                  })()
+                }}
+              >
+                <FiPlus size={12} aria-hidden="true" />
+                <span>
+                  추천 분류 ‘{aiSuggestedMissingType}’ 바로 추가 후 선택
+                </span>
+              </FormS.OptionalRevealBtn>
+            </FormS.OptionalRevealRow>
+          ) : null}
 
           {onCreateLawType ? (
             <>
@@ -1169,6 +1343,11 @@ export function LawFormModal({
             activeId={activeSectionId}
             onJump={jumpToSection}
           />
+          <AiAssistHeaderButton
+            active={aiPanelOpen}
+            loading={aiLoading}
+            onClick={() => setAiPanelOpen((prev) => !prev)}
+          />
           {mode === 'create' && isDirty ? (
             <HeaderResetBtn
               type="button"
@@ -1223,6 +1402,37 @@ export function LawFormModal({
         ) : null}
 
         <EventFormS.FormSection>
+          <AiFormAssistPanel
+            isOpen={aiPanelOpen}
+            loading={aiLoading}
+            title="AI 법령 초안 도우미"
+            placeholder="법령명(예: 바이마르 헌법 제48조, 권리장전, 경국대전)이나 조문·제정 경위 원문을 붙여넣으세요..."
+            examples={[
+              {
+                label: '바이마르 헌법',
+                value:
+                  '1919년 8월 11일 제정·발효된 독일 바이마르 공화국 헌법과 제헌국민의회 가결 경위',
+              },
+              {
+                label: '권리장전 (1689)',
+                value:
+                  '1689년 명예혁명 직후 의회 권리와 왕권 제한을 규정한 영국 권리장전',
+              },
+              {
+                label: '조문 발췌 예시',
+                value:
+                  '바이마르 헌법 제48조 제2항 — 공공의 안녕과 질서가 중대하게 침해되거나 위협받을 때 제국대통령은 필요한 조치를 취할 수 있다.',
+              },
+            ]}
+            initialSeedText={name}
+            overwriteExisting={aiOverwrite}
+            onOverwriteChange={setAiOverwrite}
+            onRun={(promptText, modelId) => {
+              void runLawAiAssist(promptText, modelId)
+            }}
+            onClose={() => setAiPanelOpen(false)}
+            lastSummaryNote={aiLastSummary}
+          />
           {layoutMode === 'split' ? (
             <LawHalfSplitGrid>
               <FormS.SplitColumnLeft id={LAW_SPLIT_LEFT_ID}>

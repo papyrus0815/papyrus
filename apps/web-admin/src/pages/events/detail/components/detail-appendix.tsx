@@ -17,7 +17,7 @@ import { notify } from '@/shared/ui/toast'
 import { metaText } from '@/pages/events/styles/theme'
 import * as S from '../styles'
 import { type EventDetail } from '../use-event-detail'
-import { HeaderControlBtn, SectionHintText } from './actors/actors.styles'
+import { HeaderControlBtn } from './actors/actors.styles'
 import { EventImageLightbox } from './event-image-lightbox'
 import { EventTabEmptyState } from './event-tab-empty-state'
 import { InlineText } from './inline'
@@ -248,9 +248,6 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
               </S.SectionActions>
             )}
           </S.SectionHeader>
-          <SectionHintText>
-            사건과 관련된 지도·사진·사료 이미지를 등록하고 대표 이미지와 캡션·출처를 관리합니다.
-          </SectionHintText>
         </S.SectionHeaderGroup>
       )}
 
@@ -397,6 +394,7 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
         <Grid
           $dragOver={dragOver}
           $wide={images.length >= WIDE_GALLERY_MIN}
+          $count={images.length}
           onDragOver={(dragEvent) => {
             if (uploading) return
             dragEvent.preventDefault()
@@ -495,19 +493,23 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
  */
 const WIDE_GALLERY_MIN = 4
 
-const Grid = styled.div<{ $dragOver: boolean; $wide: boolean }>`
+const Grid = styled.div<{ $dragOver: boolean; $wide: boolean; $count: number }>`
   ${({ $wide }) => $wide && S.breakout}
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 20px;
+  grid-template-columns: ${({ $count }) =>
+    $count === 1
+      ? 'minmax(0, 560px)'
+      : $count === 2
+        ? 'repeat(2, minmax(0, 1fr))'
+        : 'repeat(auto-fill, minmax(240px, 1fr))'};
+  gap: ${({ $count }) => ($count <= 2 ? '24px' : '20px')};
   padding: 4px 0;
   border-radius: ${RADIUS.MD};
   border: 1px dashed transparent;
   transition: border-color 0.14s, background 0.14s;
 
-  /* 좁은 화면 — auto-fill이 1열로 떨어져 카드가 과대해지므로 2열 고정. */
-  @media (max-width: 480px) {
-    grid-template-columns: repeat(2, 1fr);
+  @media (max-width: 640px) {
+    grid-template-columns: ${({ $count }) => ($count === 1 ? 'minmax(0, 1fr)' : 'repeat(2, 1fr)')};
     gap: 12px;
   }
 
@@ -664,9 +666,7 @@ const AddForm = styled.div`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px 0;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 4px 0 8px;
   width: 100%;
 
   @container eventdetail (min-width: 960px) {

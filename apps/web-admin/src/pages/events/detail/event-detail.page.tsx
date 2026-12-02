@@ -37,7 +37,7 @@ import {
   participantKey,
   toParticipants,
 } from '@/entities/event/model'
-import { ledgerAccent, ledgerSubtleFill, RADIUS } from '@/entities/event/ui/ledger-tokens'
+import { ledgerAccent } from '@/entities/event/ui/ledger-tokens'
 import { EventPanelLoading } from '@/entities/event/ui/panel-loading'
 import { CommentSection } from '@/entities/comment'
 import { useDocumentTitle } from '@/shared/hooks/use-document-title.hook'
@@ -45,12 +45,11 @@ import { pathKeys } from '@/shared/router'
 import { SmartErrorBoundary } from '@/shared/ui/error-handler/smart-error-boundary'
 
 import { CollectionDevelopment } from './components/collection-development'
-import { SectionHintText } from './components/actors/actors.styles'
 import { CollectionWholeTextNotice } from './components/collection-whole-text-notice'
 import { CountryInfoModal } from './components/country-info-modal'
 import { DetailActors } from './components/detail-actors'
 import { DetailAppendix } from './components/detail-appendix'
-import { ContemporaryHeadsLink, DetailHero, DetailSummary } from './components/detail-hero'
+import { ContemporaryHeadsLink, DetailHero } from './components/detail-hero'
 import {
   EventDetailLoading,
   gateForEntry,
@@ -443,10 +442,9 @@ function EventDetailContent({
    */
   const features = eventTypeFeatures(event.type, event.domain)
   const promoteTreaties = features.promoteTreaties
-  /* 선전포고 — 선전포고(WAR_DECLARATION)·전쟁(WAR) 사건이거나 국가 정본 선전포고/최후통첩 결과가 걸려 있으면 보드를 세운다 */
+  /* 선전포고 — 선전포고(WAR_DECLARATION) 세부 유형이거나 실제 국가 정본 선전포고/최후통첩 결과가 걸려 있을 때만 세운다 */
   const showWarDeclaration =
     features.expectWarDeclaration ||
-    event.type === 'WAR' ||
     (event.warDeclarations?.length ?? 0) > 0 ||
     (event.warDeclarationsInWar?.length ?? 0) > 0 ||
     (event.warDeclarationsFromUltimatum?.length ?? 0) > 0
@@ -690,8 +688,8 @@ function EventDetailContent({
         return
       }
       setTabGlider({
-        left: selectedEl.offsetLeft + 10,
-        width: Math.max(16, selectedEl.offsetWidth - 20),
+        left: selectedEl.offsetLeft,
+        width: selectedEl.offsetWidth,
       })
     }
     measureGlider()
@@ -788,9 +786,10 @@ function EventDetailContent({
   const [narrativeAutoStart, setNarrativeAutoStart] = useState<{
     kind: 'background' | 'narrative' | 'aftermath'
     seq: number
+    openAi?: boolean
   } | null>(null)
   const revealSection = useCallback(
-    (id: FoldableSectionId) => {
+    (id: FoldableSectionId, options?: { openAi?: boolean }) => {
       if (id === 'treaties') {
         if (promoteTreaties) setOverviewTreatyOpened(true)
         else setLinksWorkspaceOpen(true)
@@ -799,7 +798,11 @@ function EventDetailContent({
       setPinned((prev) => new Set(prev).add(id))
       setRevealTarget(id)
       if (id === 'background' || id === 'narrative' || id === 'aftermath') {
-        setNarrativeAutoStart((prev) => ({ kind: id, seq: (prev?.seq ?? 0) + 1 }))
+        setNarrativeAutoStart((prev) => ({
+          kind: id,
+          seq: (prev?.seq ?? 0) + 1,
+          openAi: Boolean(options?.openAi),
+        }))
       }
     },
     [promoteTreaties, setActiveTab, tabOf],
@@ -1276,7 +1279,9 @@ function EventDetailContent({
             <DetailHero
               event={event}
               onPatch={onPatch}
-              withSummary={false}
+              withSummary
+              summaryAutoEdit={summaryOpen && !hasSummary}
+              showEmptySummaryPrompt={activeTab === 'overview' && !isOverviewTabEmpty && !trashedView}
               /* 휴지통 사건은 사진이 없으면 '대표 이미지 추가' 칸을 세우지 않는다 */
               onOpenMedia={
                 isTrashed && (event.eventImages?.length ?? 0) === 0 ? undefined : () => setActiveTab('media')
@@ -1393,6 +1398,9 @@ function EventDetailContent({
                       readOnly={trashedView}
                       onWriteSummary={() => setSummaryOpen(true)}
                       onWriteBackground={() => revealSection('background')}
+                      onWriteBackgroundWithAi={() =>
+                        revealSection('background', { openAi: true })
+                      }
                       onWriteNarrative={!isCollection ? () => revealSection('narrative') : undefined}
                       onWriteAftermath={() => revealSection('aftermath')}
                       onGatherExisting={isCollection ? () => setActiveTab('links') : undefined}
@@ -1408,11 +1416,6 @@ function EventDetailContent({
                     />
                   ) : (
                     <>
-                      <DetailSummary
-                        event={event}
-                        onPatch={onPatch}
-                        autoEdit={summaryOpen && !hasSummary}
-                      />
                       {showWarDeclaration && (
                         <DetailWarDeclaration
                           event={event}
@@ -1516,13 +1519,10 @@ function EventDetailContent({
                       )}
                       {(event.cabinetEvents?.length ?? 0) > 0 && <ModuleCabinets event={event} />}
 
-                      {/* 2단 보조: 아직 비어 있는 기관·단체 추가 연결 안내 (섹션과 뒤섞이지 않게 한곳에 모음) */}
+                      {/* 2단 보조: 아직 비어 있는 기관·단체 추가 연결 — 한 줄 고스트 바로 압축 */}
                       {!trashedView && (
                         <ActorLinkExtrasSection aria-label="기관·정당·기구·기업 참여 주체 연결">
-                          <ActorLinkExtrasHeader>
-                            <span>기관 · 정당 · 단체 추가 연결</span>
-                            <small>국가·인물 외에 이 사건에 직접 관여한 기관이나 단체가 있다면 선택해 연결합니다.</small>
-                          </ActorLinkExtrasHeader>
+                          <ActorLinkExtrasLabel>더 연결하기</ActorLinkExtrasLabel>
                           <ActorLinkExtras>
                             <DetailDepartments
                               event={event}
@@ -1547,12 +1547,11 @@ function EventDetailContent({
                         </ActorLinkExtrasSection>
                       )}
 
-                      {/* 3단: 사건으로 인한 국가 성립·영토·권력 변동 (참여 주체 목록과 명확히 구분) */}
+                      {/* 3단: 사건으로 인한 국가 성립·영토·권력 변동 */}
                       {(showStatehood || showTerritory || showPower) && (
                         <OutcomeChapterSection aria-label="사건 결과 및 제도 변동">
                           <OutcomeChapterHeader>
                             <strong>사건 결과 · 제도 변동</strong>
-                            <small>이 사건으로 성립·소멸한 국가, 이전된 영토, 교체된 권력·선거를 기록합니다.</small>
                           </OutcomeChapterHeader>
                           {showStatehood && (
                             <DetailStatehood
@@ -1644,6 +1643,7 @@ function EventDetailContent({
                     event={event}
                     onPatch={onPatch}
                     onRequestSplit={() => setSplitOpen(true)}
+                    onJumpToDevelopment={() => jumpToSection('narrative')}
                     onAddTreaty={
                       !promoteTreaties && !isVisible('treaties')
                         ? () => {
@@ -1688,9 +1688,6 @@ function EventDetailContent({
                     <S.SectionHeader>
                       <S.SectionTitle>댓글</S.SectionTitle>
                     </S.SectionHeader>
-                    <SectionHintText>
-                      이 사건 기록의 사료 출처, 보완 의견, 편집 논의를 남깁니다.
-                    </SectionHintText>
                   </S.SectionHeaderGroup>
                   {event.parentEvent ? (
                     // 하위 사건은 자체 댓글 스레드가 없다 — 논의가 이어지는 상위 사건 댓글로 유도.
@@ -1794,54 +1791,31 @@ const CommentsSection = styled(S.Section)`
 
 const ActorLinkExtrasSection = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 12px;
-  padding: 20px 22px;
-  border-radius: ${RADIUS.MD};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 4px 0;
 
   &:has(> div:empty) {
     display: none;
   }
 `
 
-const ActorLinkExtrasHeader = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-
-  span {
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-
-  small {
-    font-size: 12.5px;
-    line-height: 1.55;
-    color: ${({ theme }) => theme.colors.text.secondary};
-  }
+const ActorLinkExtrasLabel = styled.span`
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  white-space: nowrap;
 `
 
-/** 아직 연결하지 않은 기관·단체 항목 — 넓은 화면에서는 다단 원장 열로 나란히 배치 */
 const ActorLinkExtras = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
 
   &:empty {
     display: none;
-  }
-
-  @container eventdetail (min-width: 1180px) {
-    &:has(> :nth-child(2)) {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 12px 36px;
-      align-items: stretch;
-    }
   }
 `
 

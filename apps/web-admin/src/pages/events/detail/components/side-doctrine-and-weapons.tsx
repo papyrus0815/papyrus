@@ -705,9 +705,7 @@ export function SubEventSidesRollupPanel({
 }
 
 const DoctrineContainer = styled.div`
-  margin-bottom: 8px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  margin-bottom: 6px;
   background: transparent;
 `
 
@@ -716,8 +714,10 @@ const DoctrineHeaderButton = styled.button`
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 11px 4px;
+  padding: 8px 6px;
+  margin: 0 -6px;
   border: none;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 13px;
@@ -737,12 +737,12 @@ const DoctrineBadge = styled.span`
   font-size: 10.5px;
   font-weight: 500;
   color: ${metaText};
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: transparent;
 `
 
 const DoctrineTableWrap = styled.div`
   overflow-x: auto;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding-top: 4px;
 `
 
 const DoctrineTable = styled.table`
@@ -753,13 +753,21 @@ const DoctrineTable = styled.table`
   th,
   td {
     padding: 8px 10px;
-    border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
     vertical-align: top;
     text-align: left;
   }
 
-  tbody tr:last-child td {
-    border-bottom: none;
+  tbody tr:nth-child(odd) > * {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.022)' : 'rgba(15,23,42,0.022)'};
+  }
+
+  tbody tr > :first-child {
+    border-radius: 6px 0 0 6px;
+  }
+
+  tbody tr > :last-child {
+    border-radius: 0 6px 6px 0;
   }
 `
 
@@ -779,7 +787,6 @@ const DoctrineSideTh = styled.th<{ $color: string }>`
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) => theme.colors.background.primary};
-  border-top: 2px solid ${({ $color }) => $color};
 `
 
 const SideDot = styled.span<{ $color: string }>`
@@ -805,11 +812,8 @@ const DoctrineValueCell = styled.td`
 
 const WeaponsBox = styled.div<{ $color: string }>`
   margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-left: 2.5px solid ${({ $color }) => $color};
-  background: ${({ theme }) => theme.colors.background.primary};
+  padding: 2px 0;
+  background: transparent;
 `
 
 const WeaponsHead = styled.div`
@@ -832,7 +836,7 @@ const WeaponsCount = styled.span`
   padding: 0 5px;
   border-radius: 999px;
   font-size: 10.5px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
   color: ${metaText};
 `
 
@@ -843,13 +847,14 @@ const AddWeaponToggleBtn = styled.button`
   padding: 2px 7px;
   border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11px;
   cursor: pointer;
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
 `
 
@@ -866,10 +871,15 @@ const WeaponRow = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 6px 10px;
-  padding: 4px 6px;
+  padding: 3px 6px;
+  margin: 0 -6px;
   border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: transparent;
   font-size: 11.5px;
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
 `
 
 const WeaponMain = styled.div`
@@ -962,8 +972,7 @@ const AddWeaponForm = styled.div`
   flex-direction: column;
   gap: 6px;
   margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed ${({ theme }) => ledgerHairline(theme.mode)};
+  padding-top: 4px;
 `
 
 const FormRow = styled.div`
@@ -1021,8 +1030,7 @@ const SubmitWeaponBtn = styled.button`
 `
 
 const RollupWrap = styled.div`
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: transparent;
 `
 
 const RollupToggleBtn = styled.button`
@@ -1030,8 +1038,10 @@ const RollupToggleBtn = styled.button`
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 10px 4px;
+  padding: 8px 6px;
+  margin: 0 -6px;
   border: none;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
@@ -1046,8 +1056,7 @@ const RollupToggleBtn = styled.button`
 `
 
 const RollupBody = styled.div`
-  padding: 12px 2px 14px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 10px 2px 14px;
 `
 
 const RollupEmpty = styled.div`
@@ -1062,8 +1071,7 @@ const RollupGrid = styled.div`
 `
 
 const RollupSideCard = styled.div<{ $color: string | null }>`
-  padding: 10px 0 0;
-  border-top: 2.5px solid ${({ $color, theme }) => $color ?? ledgerHairlineStrong(theme.mode)};
+  padding: 4px 0 0;
 `
 
 const RollupSideTitle = styled.div`

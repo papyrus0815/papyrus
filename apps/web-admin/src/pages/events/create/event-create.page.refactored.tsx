@@ -23,6 +23,7 @@ import type { EventCountryParticipant } from '@/entities/event/model'
 import { useClickSound } from '@/shared/hooks/use-click-sound.hook'
 import { pathKeys, type ReturnToState } from '@/shared/router'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 import type { DatePickerPrecision } from '@/shared/ui/date-picker/date-picker-modal'
 import {
   EventBasicForm,
@@ -160,6 +161,13 @@ export const EventCreatePageRefactored: React.FC = () => {
           <S.FormAreaHeader>
             <S.FormAreaTitle>사건 등록</S.FormAreaTitle>
             <S.FormAreaActions>
+              <AiAssistHeaderButton
+                active={Boolean(formState.isAiAssistOpen)}
+                loading={Boolean(formState.isAiAssistLoading)}
+                onClick={() => {
+                  formRef.current?.toggleAiAssist?.()
+                }}
+              />
               <S.ActionButton
                 type="button"
                 $variant="secondary"

@@ -15,7 +15,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 
-import { FiMenu, FiMoon, FiSearch, FiSun } from 'react-icons/fi'
+import { FiCpu, FiMenu, FiMoon, FiSearch, FiSun } from 'react-icons/fi'
 import { useLocation, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
@@ -128,6 +128,16 @@ const NavRailBody = React.memo(function NavRailBody({ pathname }: { pathname: st
       <Divider />
 
       <Utilities>
+        <RailButton
+          label="사료 리서치"
+          active={pathname.startsWith('/ai-copilot')}
+          icon={<FiCpu size={19} />}
+          onClick={() => {
+            playClickSound()
+            navigate('/ai-copilot')
+          }}
+        />
+
         <RailButton
           label={`국가 검색 (${isMac ? '⌘' : 'Ctrl'}K)`}
           icon={<FiSearch size={19} />}

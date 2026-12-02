@@ -15,7 +15,6 @@ import styled from 'styled-components'
 import * as eventDepartmentsApi from '@api/functional/events/departments'
 import {
   ledgerAccent,
-  ledgerHairline,
   ledgerHoverFill,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
@@ -45,12 +44,10 @@ import {
 } from './actors/actor-relation-link-modal'
 import {
   CollapsedActorChipBtn,
-  CollapsedActorInfo,
   CollapsedActorSlot,
   GhostRowBtn,
   HeaderControlBtn,
   RowControls,
-  SectionHintText,
 } from './actors/actors.styles'
 import { LoadError } from './load-error'
 
@@ -454,12 +451,9 @@ export function DetailDepartments({
     if (readOnly || displayFilter === 'expanded-only') return null
     return (
       <CollapsedActorSlot id="departments">
-        <CollapsedActorInfo>
-          <strong>국가 기관 · 사령부</strong>
-          <span>내각 부처·참모본부·최고사령부 등 지령·법령을 발령하거나 집행한 기관</span>
-        </CollapsedActorInfo>
         <CollapsedActorChipBtn
           type="button"
+          title="내각 부처·참모본부·최고사령부 등 지령·법령을 발령하거나 집행한 기관 연결"
           onClick={() => {
             setInitialDraft(null)
             setLinkModalOpen(true)
@@ -496,9 +490,6 @@ export function DetailDepartments({
             </S.SectionActions>
           )}
         </S.SectionHeader>
-        <SectionHintText>
-          지령·명령·법령을 내린 기관(발령·주도)과 받아 집행한 기관(수령·관여)의 역할을 기록합니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       {relations.length > 0 && (
@@ -754,9 +745,7 @@ const DepartmentFlowBoard = styled.div`
   grid-template-columns: minmax(0, 1fr) auto minmax(120px, 0.8fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 14px;
-  padding: 4px 0 16px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 4px 0 8px;
 
   @media (max-width: 640px) {
     grid-template-columns: minmax(0, 1fr);
@@ -846,8 +835,6 @@ const DepartmentFlowCenter = styled.div`
   justify-content: center;
   gap: 2px;
   padding: 6px 8px;
-  border-top: 1.5px solid ${({ theme }) => ledgerAccent(theme.mode)};
-  border-bottom: 1.5px solid ${({ theme }) => ledgerAccent(theme.mode)};
   text-align: center;
   min-width: 0;
 `
@@ -883,13 +870,13 @@ const Rows = styled.ul`
   padding: 0;
   display: flex;
   flex-direction: column;
-  border-top: 1px solid ${({ theme }) => theme.colors.border};
+  gap: 6px;
 
   @container eventdetail (min-width: 1240px) {
     &:has(> li:nth-child(2)) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 28px;
+      gap: 8px 28px;
       align-items: start;
     }
   }
@@ -900,8 +887,13 @@ const Row = styled.li`
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+  padding: 8px 8px;
+  margin: 0 -8px;
+  border-radius: ${RADIUS.SM};
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
 `
 
 const Body = styled.div`

@@ -22,7 +22,6 @@ import styled from 'styled-components'
 import {
   ledgerAccent,
   ledgerAccentSubtle,
-  ledgerHairline,
   ledgerHairlineStrong,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
@@ -43,7 +42,6 @@ import { TRANSITION_EVENT_LABELS } from '@/widgets/country/country-detail/model/
 
 import * as S from '../styles'
 import { type EventDetail } from '../use-event-detail'
-import { SectionHintText } from './actors/actors.styles'
 import { scrollToAnchor } from './scroll-to-anchor'
 
 type StatehoodRole = 'FOUNDED' | 'DISSOLVED'
@@ -193,9 +191,6 @@ export function DetailStatehood({
           <S.SectionTitle $sub>국가 성립·소멸</S.SectionTitle>
           {entries.length > 1 && <S.SectionSubtitle>{entries.length}곳</S.SectionSubtitle>}
         </S.SectionHeader>
-        <SectionHintText>
-          이 사건으로 새로 세워진 나라(성립)와 사라진 구체제(소멸), 계승 관계를 기록합니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       {(entries.length > 0 || otherParticipants.length > 0) && (
@@ -618,22 +613,14 @@ const Rows = styled.ul`
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 16px;
 `
 
 const Row = styled.li`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 0;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-
-  &:first-child {
-    padding-top: 4px;
-  }
-
-  &:last-child {
-    border-bottom: none;
-  }
+  padding: 4px 0;
 `
 
 const Head = styled.div`
@@ -769,9 +756,7 @@ const TransitionBoard = styled.div`
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-bottom: 6px;
-  padding: 4px 0 18px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 4px 0 8px;
   background: transparent;
 `
 
@@ -790,16 +775,12 @@ const TransitionGrid = styled.div`
 const TransitionLane = styled.div<{ $dragOver?: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px;
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  gap: 10px;
+  padding: 6px 8px;
   border-radius: 8px;
-  border-left: 2.5px solid
-    ${({ theme, $dragOver }) =>
-      $dragOver ? ledgerAccent(theme.mode) : ledgerHairlineStrong(theme.mode)};
   background: ${({ theme, $dragOver }) =>
     $dragOver ? ledgerAccentSubtle(theme.mode) : 'transparent'};
-  transition: border-color 0.14s, background 0.14s;
+  transition: background 0.14s;
 `
 
 const TransitionLaneHead = styled.div<{ $founded: boolean }>`
@@ -897,14 +878,11 @@ const TransitionCenterNode = styled.div`
   justify-content: center;
   gap: 3px;
   padding: 4px 12px;
-  border-left: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-right: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   background: transparent;
   text-align: center;
 
   @media (max-width: 680px) {
-    border-left: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-    border-right: 0;
+    padding: 4px 8px;
     align-items: flex-start;
     text-align: left;
   }
@@ -928,8 +906,7 @@ const QuickAssignBar = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  padding-top: 10px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding-top: 4px;
 `
 
 const QuickAssignLabel = styled.span`

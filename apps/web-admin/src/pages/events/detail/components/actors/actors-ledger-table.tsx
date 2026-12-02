@@ -403,8 +403,7 @@ export function ActorsLedgerTable({
 }
 
 const TableWrap = styled.div`
-  border-top: 1.5px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  width: 100%;
 `
 
 const TableScroll = styled.div`
@@ -416,12 +415,28 @@ const Table = styled.table`
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
+
+  tbody tr:nth-child(odd) > * {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.025)'};
+  }
+
+  tbody tr > :first-child {
+    border-radius: 8px 0 0 8px;
+  }
+
+  tbody tr > :last-child {
+    border-radius: 0 8px 8px 0;
+  }
+
+  tbody tr:hover > * {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
 `
 
 const Th = styled.th`
-  padding: 9px 12px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  padding: 6px 12px 8px;
+  background: transparent;
   font-size: 11px;
   font-weight: 750;
   color: ${({ theme }) => theme.colors.text.tertiary};
@@ -430,16 +445,7 @@ const Th = styled.th`
 `
 
 const Tr = styled.tr`
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   background: transparent;
-
-  &:last-child {
-    border-bottom: none;
-  }
-
-  &:hover {
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
-  }
 `
 
 const Td = styled.td`
@@ -581,7 +587,6 @@ const MiniFigureBadge = styled.span`
   padding: 1.5px 7px;
   border-radius: ${RADIUS.SM};
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   font-size: 11px;
   color: ${({ theme }) => theme.colors.text.secondary};
 

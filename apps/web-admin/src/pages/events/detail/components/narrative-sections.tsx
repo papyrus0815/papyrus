@@ -645,7 +645,18 @@ const TimelineNode = styled.span<{ $dated?: boolean }>`
   box-shadow: 0 0 0 3px ${({ theme }) => ledgerBackground(theme.mode)};
   transition:
     background ${MOTION.fast},
-    border-color ${MOTION.fast};
+    border-color ${MOTION.fast},
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease;
+
+  ${SectionItem}[data-active='true'] > & {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => ledgerAccent(theme.mode)};
+    transform: scale(1.22);
+    box-shadow:
+      0 0 0 3px ${({ theme }) => ledgerBackground(theme.mode)},
+      0 0 0 6px ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+  }
 
   ${SectionItem}:hover > &,
   ${SectionItem}[data-open='true'] > & {
@@ -726,15 +737,13 @@ const CollapsedTail = styled.span`
   }
 `
 
-/** 시기 줄 — 연혁의 날짜 줄(TLDate)과 같은 크기·굵기. 노드와 같은 높이에서 시작한다. */
 const SectionPeriod = styled.div`
-  /* '1912년 2월'처럼 한글이 섞여 mono(DIGIT_DISPLAY)는 쓰지 않는다 — 숫자 폭만 맞춘다 */
   font-variant-numeric: tabular-nums;
   margin-top: 1px;
   font-size: 13px;
   font-weight: 700;
   line-height: 20px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
 
   /* 시기가 첫 줄이면 제목은 바로 아래에 붙는다 */
   & + * {

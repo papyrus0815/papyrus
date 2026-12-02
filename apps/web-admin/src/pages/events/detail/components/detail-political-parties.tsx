@@ -14,7 +14,6 @@ import styled from 'styled-components'
 import { eventTypeFeatures } from '@/entities/event/model'
 import {
   ledgerAccent,
-  ledgerHairline,
   ledgerHoverFill,
 } from '@/entities/event/ui/ledger-tokens'
 import { eventKeys } from '@/shared/api/event-query-keys'
@@ -48,13 +47,11 @@ import {
 } from './actors/actor-relation-link-modal'
 import {
   CollapsedActorChipBtn,
-  CollapsedActorInfo,
   CollapsedActorSlot,
   FactTag,
   GhostRowBtn,
   HeaderControlBtn,
   RowControls,
-  SectionHintText,
 } from './actors/actors.styles'
 import { withSideColors } from './side-colors'
 
@@ -400,12 +397,9 @@ export function DetailPoliticalParties({
     if (displayFilter === 'expanded-only') return null
     return (
       <CollapsedActorSlot id="political-parties">
-        <CollapsedActorInfo>
-          <strong>관련 정당</strong>
-          <span>혁명·선거·연정·쿠데타·창당·해산 등에 관여한 정당</span>
-        </CollapsedActorInfo>
         <CollapsedActorChipBtn
           type="button"
+          title="혁명·선거·연정·쿠데타·창당·해산 등에 관여한 정당 연결"
           onClick={() => {
             setInitialDraft(null)
             setLinkModalOpen(true)
@@ -444,9 +438,6 @@ export function DetailPoliticalParties({
             </S.SectionActions>
           )}
         </S.SectionHeader>
-        <SectionHintText>
-          사건을 주도·참여했거나 이 사건으로 창당·해산된 정당과 그 입장을 기록합니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       {relations.length > 0 ? (
@@ -604,21 +595,22 @@ const Rows = styled.ul`
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 8px;
 
   @container eventdetail (min-width: 1240px) {
     &:has(> li:nth-child(2)) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 36px;
+      gap: 10px 36px;
       align-items: start;
     }
   }
 `
 
 const PartyLedgerRow = styled.li<{ $brandColor: string }>`
-  padding: 10px 4px 10px 10px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-left: 3px solid ${({ $brandColor }) => $brandColor};
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: 6px;
   display: flex;
   flex-direction: column;
   gap: 5px;

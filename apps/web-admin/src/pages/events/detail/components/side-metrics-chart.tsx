@@ -1048,25 +1048,20 @@ const ButterflyAxisHead = styled.div`
 const Butterfly = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 `
 
 const ButterflyRow = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(104px, 156px) minmax(0, 1fr);
   align-items: stretch;
-  min-height: 46px;
+  min-height: 44px;
   border-radius: 8px;
-  transition: background 0.18s ease, opacity 0.2s ease;
+  transition: background 0.16s ease, opacity 0.2s ease;
 
   /* 휴대폰 폭 — 가운데 지표 칸을 줄여 막대 자리를 돌려준다 */
   @media (max-width: 639px) {
     grid-template-columns: minmax(0, 1fr) minmax(68px, 88px) minmax(0, 1fr);
-  }
-
-  &:nth-child(odd) {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.022)' : 'rgba(15,23,42,0.02)'};
   }
 
   &:hover {
@@ -1366,9 +1361,8 @@ const GroupBlock = styled.div`
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  padding: 2px 0;
+  background: transparent;
 `
 
 const GroupTitle = styled.div`
@@ -1400,9 +1394,8 @@ const Members = styled.section`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  padding: 4px 0 0;
+  background: transparent;
 `
 
 const MembersTitle = styled.h4`
@@ -1524,9 +1517,8 @@ const Composition = styled.section`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  padding: 4px 0 0;
+  background: transparent;
 `
 
 const CompositionHead = styled.div`

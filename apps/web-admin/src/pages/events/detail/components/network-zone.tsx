@@ -2,17 +2,8 @@ import { type ReactNode } from 'react'
 
 import styled from 'styled-components'
 
-import {
-  ledgerAccent,
-  ledgerHairline,
-  ledgerHairlineStrong,
-} from '@/entities/event/ui/ledger-tokens'
+import { ledgerAccent } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
-
-/**
- * 연관 탭의 구역 — **하위 사건**과 **관련 사건**(원인·결과로 이어진 다른 사건)을
- * 좌측 기준선 정렬과 하단 헤어라인 머리글로 깔끔하게 구분한다.
- */
 
 export type NetworkZoneKind = 'hierarchy' | 'related'
 
@@ -22,8 +13,8 @@ interface NetworkZoneProps {
   title: string
   /** 제목 요소 id — 안쪽 블록이 aria-labelledby로 가리킨다 */
   titleId: string
-  /** 한 줄 뜻 */
-  description: string
+  /** 선택적 보조 설명 */
+  description?: string
   /** 제목 옆 — 도움말 '?' 등 */
   extra?: ReactNode
   /** 구역 헤더 우측 실행 버튼 슬롯 */
@@ -53,7 +44,7 @@ export function NetworkZone({
               <Title id={titleId}>{title}</Title>
               {extra}
             </TitleRow>
-            <Description>{description}</Description>
+            {description && <Description>{description}</Description>}
           </HeadText>
         </HeadLeft>
         {actions && <HeadActions>{actions}</HeadActions>}
@@ -69,7 +60,7 @@ const neutralInk = ({ theme }: { theme: { mode: string } }) =>
 const Zone = styled.section<{ $kind: NetworkZoneKind }>`
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
 `
 
 const Head = styled.div`
@@ -78,8 +69,7 @@ const Head = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding-bottom: 4px;
 `
 
 const HeadLeft = styled.div`
@@ -143,13 +133,11 @@ const Body = styled.div`
   gap: 20px;
 `
 
-/** 구역 뒤 꼬리(키워드·연결 추가) — 앞 구역과 충분한 여백·헤어라인으로 분리 */
 export const ZoneTail = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 36px;
-  padding-top: 40px;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  gap: 24px;
+  padding-top: 8px;
 
   &:empty {
     display: none;

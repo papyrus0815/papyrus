@@ -133,6 +133,15 @@ export const pathKeys = {
   sources: (sourceId?: string) =>
     `/${ROUTES.SOURCES}/${sourceId ? `?id=${encodeURIComponent(sourceId)}` : ''}`,
 
+  /** AI 규범·조약·사료 인텔리전스 스튜디오 */
+  aiCopilot: (params?: { tab?: string; query?: string }) => {
+    const qs = new URLSearchParams()
+    if (params?.tab) qs.set('tab', params.tab)
+    if (params?.query?.trim()) qs.set('q', params.query.trim())
+    const suffix = qs.toString()
+    return `/${ROUTES.AI_COPILOT}${suffix ? `?${suffix}` : ''}`
+  },
+
   // --- Country (구 /history/country/*) ---
   country: () => `/${ROUTES.COUNTRY}/`,
   /** 국가 상세 고유 URL (경로 기반) */

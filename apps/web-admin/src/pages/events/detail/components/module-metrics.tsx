@@ -36,8 +36,8 @@ import {
 import { eventTypeFeatures } from '@/entities/event/model'
 import {
   ledgerAccent,
-  ledgerHairline,
   ledgerHairlineStrong,
+  ledgerHoverFill,
   ledgerSubtleFill,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
@@ -52,14 +52,10 @@ import { listEventSideUnits, type SideUnitView } from '@/shared/api/event-sides'
 import { pathKeys } from '@/shared/router'
 import { confirm } from '@/shared/ui/confirm-dialog/confirm'
 import { notify } from '@/shared/ui/toast'
-import {
-  LedgerViewSwitch,
-  LedgerViewSwitchItem,
-} from '@/widgets/country/country-detail/ui/country-ledger-primitives'
 
 import * as S from '../styles'
 import { type EventDetail, eventKeys, eventObservationsQueryOptions } from '../use-event-detail'
-import { HeaderControlBtn, SectionHintText } from './actors/actors.styles'
+import { HeaderControlBtn } from './actors/actors.styles'
 import { EventTabEmptyState } from './event-tab-empty-state'
 import { MODULE_COLOR } from './module-colors'
 import { ObservationFormModal, type ObservationSubjectOption } from './observation-form-modal'
@@ -574,9 +570,6 @@ export function ModuleMetrics({
             )}
           </S.SectionActions>
         </S.SectionHeader>
-        <SectionHintText>
-          병력·사상자·피해액 등 숫자로 남는 기록을 출처·추정 범위와 함께 비교합니다. 막대나 숫자를 누르면 수정할 수 있습니다.
-        </SectionHintText>
       </S.SectionHeaderGroup>
 
       {commentary.length > 0 && (
@@ -600,8 +593,8 @@ export function ModuleMetrics({
 
       {chartable && (
         <ViewSwitchRow>
-          <LedgerViewSwitch role="group" aria-label="비교 보기">
-            <LedgerViewSwitchItem
+          <S.InlineViewSwitch role="group" aria-label="비교 보기">
+            <S.InlineViewSwitchBtn
               type="button"
               $active={view === 'chart'}
               aria-pressed={view === 'chart'}
@@ -609,8 +602,8 @@ export function ModuleMetrics({
             >
               <FiBarChart2 size={13} aria-hidden />
               그래프
-            </LedgerViewSwitchItem>
-            <LedgerViewSwitchItem
+            </S.InlineViewSwitchBtn>
+            <S.InlineViewSwitchBtn
               type="button"
               $active={view === 'table'}
               aria-pressed={view === 'table'}
@@ -618,8 +611,8 @@ export function ModuleMetrics({
             >
               <FiList size={13} aria-hidden />
               표
-            </LedgerViewSwitchItem>
-          </LedgerViewSwitch>
+            </S.InlineViewSwitchBtn>
+          </S.InlineViewSwitch>
         </ViewSwitchRow>
       )}
 
@@ -1200,10 +1193,9 @@ const EventLevelFallbackBar = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 12px;
-  padding: 10px 12px;
-  margin-bottom: 16px;
-  border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  padding: 6px 0;
+  margin-bottom: 8px;
+  background: transparent;
   font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
@@ -1211,11 +1203,10 @@ const EventLevelFallbackBar = styled.div`
 const LibraryLink = styled(Link)`
   display: inline-flex;
   align-items: center;
-  height: 34px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 10px;
   border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: transparent;
   font-size: 12.5px;
   font-weight: 650;
   text-decoration: none;
@@ -1223,7 +1214,7 @@ const LibraryLink = styled(Link)`
   color: ${({ theme }) => theme.colors.text.secondary};
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
 `
 
@@ -1319,6 +1310,9 @@ const Rows = styled.ul`
   margin: 0;
   padding: 0;
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 `
 
 const RollupRow = styled.li`
@@ -1326,12 +1320,13 @@ const RollupRow = styled.li`
   grid-template-columns: minmax(130px, 28%) minmax(80px, 1fr) auto auto;
   align-items: center;
   gap: 6px 12px;
-  padding: 6px 4px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 5px 6px;
+  margin: 0 -6px;
+  border-radius: 6px;
   font-size: 13px;
 
-  &:last-child {
-    border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
 
   @media (max-width: 640px) {
@@ -1347,8 +1342,7 @@ const ComparisonGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 14px 28px;
-  padding: 8px 0 4px;
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 4px 0;
 `
 
 const ComparisonGroup = styled.div`
@@ -1421,12 +1415,13 @@ const Row = styled.li`
   grid-template-columns: minmax(110px, 24%) minmax(90px, auto) 1fr auto;
   align-items: baseline;
   gap: 4px 12px;
-  padding: 6px 4px;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 5px 6px;
+  margin: 0 -6px;
+  border-radius: 6px;
   font-size: 13px;
 
-  &:last-child {
-    border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
 
   @media (max-width: 640px) {
@@ -1704,26 +1699,25 @@ const DerivedHint = styled.span`
   font-weight: 600;
 `
 
-/** 해설 줄 — 카드 안의 카드 대신 왼쪽 악센트 선 + 헤어라인 원장 요약 */
+/** 해설 줄 — 선·카드 없이 타이포 대비와 여백만으로 핵심 판정을 부각 */
 const Commentary = styled.section`
-  margin: 0 0 16px;
-  padding: 8px 0 8px 12px;
-  border-left: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+  margin: 0 0 20px;
+  padding: 2px 0;
   ul {
-    margin: 6px 0 0;
+    margin: 8px 0 0;
     padding: 0;
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
   }
   li {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 2px 10px;
-    font-size: 13px;
-    line-height: 1.5;
+    gap: 2px 12px;
+    font-size: 13.5px;
+    line-height: 1.55;
   }
   .label {
     min-width: 88px;
@@ -1732,7 +1726,9 @@ const Commentary = styled.section`
     color: ${({ theme }) => theme.colors.text.secondary};
   }
   strong {
-    font-weight: 750;
+    font-size: 14px;
+    font-weight: 760;
+    letter-spacing: -0.01em;
     color: ${({ theme }) => theme.colors.text.primary};
   }
   .evidence {
@@ -1747,9 +1743,10 @@ const CommentaryTitle = styled.h3`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 750;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  letter-spacing: 0.01em;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
   svg {
     width: 13px;
     height: 13px;
@@ -1799,16 +1796,14 @@ const ObservationNote = styled.p`
   white-space: pre-line;
 `
 
-/** 진영 칸 아래 나라·부대 몫 — 중첩 카드 없이 헤어라인 들여쓰기 */
+/** 진영 칸 아래 나라·부대 몫 — 선·카드 없이 순수 들여쓰기만 사용 */
 const MemberFigures = styled.ul`
   margin: 8px 0 0;
-  padding: 6px 0 0 8px;
+  padding: 2px 0 2px 10px;
   list-style: none;
-  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-left: 2px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   li {
     position: relative;
     display: flex;
@@ -1824,9 +1819,7 @@ const MemberFigures = styled.ul`
     color: ${({ theme }) => theme.colors.text.primary};
   }
   .sum {
-    margin-top: 2px;
-    padding-top: 4px;
-    border-top: 1px dashed ${({ theme }) => ledgerHairline(theme.mode)};
+    margin-top: 3px;
     flex-wrap: wrap;
     font-weight: 650;
   }
@@ -1922,9 +1915,8 @@ const AlternativeToggle = styled.button`
 
 const AlternativeList = styled.ul`
   margin: 4px 0 0;
-  padding: 6px 0 0 8px;
+  padding: 4px 0 0 10px;
   list-style: none;
-  border-left: 2px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   display: flex;
   flex-direction: column;
   gap: 4px;

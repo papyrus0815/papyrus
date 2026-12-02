@@ -33,6 +33,7 @@ import { confirm } from '@/shared/ui/confirm-dialog'
 import { InlineText } from '@/shared/ui/inline-edit'
 import { notify } from '@/shared/ui/toast'
 
+import * as S from '../styles'
 import { usePrefetchEventDetail } from '../use-event-detail'
 import { eventRelationKeys, useEventRelations } from '../use-event-relations'
 import { REASON_MAX, compareEventStart } from './detail-network.lib'
@@ -567,8 +568,8 @@ export function RelatedBlock({
 
       {!isError && relations.length > 0 && (
         <ViewSwitchRow>
-          <ViewSwitchPill role="tablist" aria-label="관련 사건 보기 방식">
-            <ViewSwitchBtn
+          <S.InlineViewSwitch role="tablist" aria-label="관련 사건 보기 방식">
+            <S.InlineViewSwitchBtn
               type="button"
               role="tab"
               aria-selected={viewMode === 'board'}
@@ -576,8 +577,8 @@ export function RelatedBlock({
               onClick={() => setViewMode('board')}
             >
               인과 도미노 구도
-            </ViewSwitchBtn>
-            <ViewSwitchBtn
+            </S.InlineViewSwitchBtn>
+            <S.InlineViewSwitchBtn
               type="button"
               role="tab"
               aria-selected={viewMode === 'list'}
@@ -585,8 +586,8 @@ export function RelatedBlock({
               onClick={() => setViewMode('list')}
             >
               상세 · 사유 목록 ({relations.length})
-            </ViewSwitchBtn>
-          </ViewSwitchPill>
+            </S.InlineViewSwitchBtn>
+          </S.InlineViewSwitch>
         </ViewSwitchRow>
       )}
 
@@ -929,35 +930,6 @@ const ViewSwitchRow = styled.div`
   margin-bottom: 2px;
 `
 
-const ViewSwitchPill = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)'};
-`
-
-const ViewSwitchBtn = styled.button<{ $active: boolean }>`
-  padding: 4px 11px;
-  border: none;
-  border-radius: 999px;
-  background: ${({ theme, $active }) =>
-    $active ? theme.colors.background.primary : 'transparent'};
-  color: ${({ theme, $active }) =>
-    $active ? theme.colors.text.primary : metaText({ theme })};
-  box-shadow: ${({ theme, $active }) =>
-    $active
-      ? `0 1px 3px rgba(0, 0, 0, ${theme.mode === 'dark' ? 0.35 : 0.08})`
-      : 'none'};
-  font: inherit;
-  font-size: 12px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
-  cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
-`
-
 const CausalFlowBoard = styled.div<{ $hasRelations: boolean }>`
   display: flex;
   flex-direction: column;
@@ -980,19 +952,15 @@ const CausalFlowMainGrid = styled.div`
 const CausalFlowNode = styled.div<{ $dragOver?: boolean }>`
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
-  border-radius: 10px;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 4px 0;
+  border-radius: 8px;
   background: ${({ $dragOver, theme }) =>
-    $dragOver
-      ? ledgerAccentSubtle(theme.mode)
-      : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.04)'
-        : 'rgba(15,23,42,0.035)'};
+    $dragOver ? ledgerAccentSubtle(theme.mode) : 'transparent'};
   outline: ${({ $dragOver, theme }) =>
     $dragOver ? `1.5px dashed ${ledgerAccent(theme.mode)}` : 'none'};
-  outline-offset: 2px;
+  outline-offset: 4px;
   min-width: 0;
   transition: background 0.16s ease;
 `
@@ -1186,11 +1154,9 @@ const CausalFlowSelfNode = styled.div`
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 4px;
-  padding: 14px 16px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => ledgerAccent(theme.mode)};
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+  gap: 3px;
+  padding: 6px 12px;
+  background: transparent;
   text-align: center;
   min-width: 0;
 `
