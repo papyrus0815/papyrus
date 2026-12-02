@@ -39,6 +39,8 @@ import type {
   LawFormAssistResponseDto,
   RagQueryRequestDto,
   RagQueryResponseDto,
+  TreatyBatchParseRequestDto,
+  TreatyBatchParseResponseDto,
   VectorSyncResponseDto,
 } from '../domain/ai.types'
 import { QdrantVectorService } from '../infrastructure/qdrant-vector.service'
@@ -67,6 +69,24 @@ export class AiController {
   ): Promise<VectorSyncResponseDto> {
     return this.vectorService.syncAllFromDatabase({
       useCloudEmbedding: Boolean(body?.useCloudEmbedding),
+    })
+  }
+
+  @Post('index/sync-incremental')
+  async syncVectorsIncremental(
+    @Body()
+    body?: {
+      eventIds?: string[]
+      treatyIds?: string[]
+      lawIds?: string[]
+      sourceIds?: string[]
+    },
+  ): Promise<VectorSyncResponseDto> {
+    return this.vectorService.syncIncrementalEntities({
+      eventIds: body?.eventIds,
+      treatyIds: body?.treatyIds,
+      lawIds: body?.lawIds,
+      sourceIds: body?.sourceIds,
     })
   }
 
@@ -156,6 +176,16 @@ export class AiController {
     @Body() body: LawBatchParseRequestDto,
   ): Promise<LawBatchParseResponseDto> {
     return this.formAssistService.parseStatuteBatchDraft(
+      body,
+      getActorAccountId(),
+    )
+  }
+
+  @Post('treaties/parse-terms')
+  async parseTreatyTerms(
+    @Body() body: TreatyBatchParseRequestDto,
+  ): Promise<TreatyBatchParseResponseDto> {
+    return this.formAssistService.parseTreatyTermsBatch(
       body,
       getActorAccountId(),
     )

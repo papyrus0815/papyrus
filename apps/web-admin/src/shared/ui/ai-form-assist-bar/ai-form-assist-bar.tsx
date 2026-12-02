@@ -1,9 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react'
 
-import { FiCheck, FiCornerDownLeft, FiCpu, FiX, FiZap } from 'react-icons/fi'
+import {
+  FiCheck,
+  FiCornerDownLeft,
+  FiCpu,
+  FiRotateCcw,
+  FiX,
+  FiZap,
+} from 'react-icons/fi'
 import styled, { css, keyframes } from 'styled-components'
 
 import {
+  SHARED_AI_ASSIST_CHOICES,
   getSavedPreferredAiModel,
   savePreferredAiModel,
 } from './ai-model-preference'
@@ -13,13 +21,8 @@ export interface AiAssistModelChoice {
   label: string
 }
 
-export const AI_ASSIST_MODEL_CHOICES: ReadonlyArray<AiAssistModelChoice> = [
-  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash (빠른 응답)' },
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (추론 · 무료)' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite (초고속)' },
-  { id: 'gemini-4-neon', label: 'Gemini 4 Neon (결제 연동 시)' },
-  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (결제 연동 시)' },
-]
+export const AI_ASSIST_MODEL_CHOICES: ReadonlyArray<AiAssistModelChoice> =
+  SHARED_AI_ASSIST_CHOICES
 
 export interface AiAssistHeaderButtonProps {
   active: boolean
@@ -86,6 +89,7 @@ export interface AiFormAssistPanelProps {
   onRun: (promptOrText: string, modelId: string) => void
   onClose: () => void
   lastSummaryNote?: string | null
+  onUndo?: () => void
 }
 
 export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
@@ -100,6 +104,7 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
   onRun,
   onClose,
   lastSummaryNote,
+  onUndo,
 }) => {
   const [inputText, setInputText] = useState('')
   const [selectedModel, setSelectedModel] = useState<string>(
@@ -226,6 +231,12 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
               <FiCheck size={11.5} />
               <span>{lastSummaryNote}</span>
             </DoneBadge>
+          )}
+          {onUndo && !loading && (
+            <UndoBtn type="button" onClick={onUndo}>
+              <FiRotateCcw size={11.5} />
+              <span>이전 값으로 되돌리기</span>
+            </UndoBtn>
           )}
           <RunPrimaryBtn
             type="button"
@@ -589,5 +600,32 @@ const RunPrimaryBtn = styled.button`
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+`
+
+const UndoBtn = styled.button`
+  height: 29px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(148, 163, 184, 0.3)'
+        : 'rgba(100, 116, 139, 0.28)'};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
+
+  &:hover {
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#818cf8' : '#4f46e5'};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
   }
 `

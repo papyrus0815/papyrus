@@ -17,6 +17,14 @@ export const AVAILABLE_GEMINI_MODELS: AiModelOptionDto[] = [
     description: '빠른 응답과 안정적인 사료 요약 · 기본 추천',
   },
   {
+    id: 'gemini-3.5-flash',
+    label: 'Gemini 3.5 Flash',
+    series: 'GEMINI_3',
+    tierHint: 'FREE_AVAILABLE',
+    speedLabel: '약 2~6초',
+    description: '정교한 구조화 추출 · 서술 균형형 모델',
+  },
+  {
     id: 'gemini-4-hydrogen',
     label: 'Gemini 4 Hydrogen',
     series: 'GEMINI_4',
@@ -129,6 +137,46 @@ interface GeminiBatchEmbedResponse {
 
 @Injectable()
 export class GeminiClientService {
+  /**
+   * 404 또는 무료 등급 429(limit: 0) 등으로 실패가 확인된 모델의 불필요한 재호출 왕복 지연을 막는 서킷 브레이커 캐시
+   */
+  private readonly modelCooldownUntil = new Map<
+    string,
+    { status: number; message: string; until: number }
+  >()
+
+  private getModelCooldown(
+    modelId: string,
+  ): { status: number; message: string } | null {
+    const entry = this.modelCooldownUntil.get(modelId)
+    if (!entry) return null
+    if (entry.until <= Date.now()) {
+      this.modelCooldownUntil.delete(modelId)
+      return null
+    }
+    return { status: entry.status, message: entry.message }
+  }
+
+  private recordModelFailure(
+    modelId: string,
+    status: number,
+    message: string,
+  ): void {
+    if (status === 404 || (status === 429 && message.includes('limit: 0'))) {
+      this.modelCooldownUntil.set(modelId, {
+        status,
+        message,
+        until: Date.now() + 5 * 60_000,
+      })
+    } else if (status === 429 || status === 503) {
+      this.modelCooldownUntil.set(modelId, {
+        status,
+        message,
+        until: Date.now() + 45_000,
+      })
+    }
+  }
+
   /**
    * 서버 재시작 없이도 .env 또는 env.development에 추가된 GEMINI_API_KEY를 즉시 감지한다.
    */
@@ -303,6 +351,16 @@ export class GeminiClientService {
 
     for (let idx = 0; idx < chain.length; idx += 1) {
       const candidateModel = chain[idx]
+      const cooldown =
+        idx < chain.length - 1 ? this.getModelCooldown(candidateModel) : null
+      if (cooldown) {
+        if (idx === 0) {
+          primaryFailure = cooldown
+        }
+        lastErrorMsg = cooldown.message
+        continue
+      }
+
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
       const response = await fetch(url, {
         method: 'POST',
@@ -318,6 +376,7 @@ export class GeminiClientService {
 
       const payload = (await response.json()) as GeminiApiResponse
       if (response.ok && !payload.error) {
+        this.modelCooldownUntil.delete(candidateModel)
         const parts = payload.candidates?.[0]?.content?.parts ?? []
         const combinedText = parts
           .filter((part) => !part.thought)
@@ -343,6 +402,7 @@ export class GeminiClientService {
 
       lastErrorMsg =
         payload.error?.message || `Gemini API 오류 (HTTP ${response.status})`
+      this.recordModelFailure(candidateModel, response.status, lastErrorMsg)
       if (idx === 0) {
         primaryFailure = { status: response.status, message: lastErrorMsg }
       }
@@ -411,6 +471,16 @@ export class GeminiClientService {
 
       for (let idx = 0; idx < chain.length; idx += 1) {
         const candidateModel = chain[idx]
+        const cooldown =
+          idx < chain.length - 1 ? this.getModelCooldown(candidateModel) : null
+        if (cooldown) {
+          if (idx === 0) {
+            stepPrimaryFailure = cooldown
+          }
+          lastErr = cooldown.message
+          continue
+        }
+
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
         const response = await fetch(url, {
           method: 'POST',
@@ -426,6 +496,7 @@ export class GeminiClientService {
         })
         const jsonBody = (await response.json()) as GeminiApiResponse
         if (response.ok && !jsonBody.error) {
+          this.modelCooldownUntil.delete(candidateModel)
           payload = jsonBody
           activeModel = candidateModel
           if (idx > 0 && stepPrimaryFailure && !fallbackNotice) {
@@ -440,6 +511,7 @@ export class GeminiClientService {
         }
         lastErr =
           jsonBody.error?.message || `Gemini Agent 호출 실패 (${response.status})`
+        this.recordModelFailure(candidateModel, response.status, lastErr)
         if (idx === 0) {
           stepPrimaryFailure = { status: response.status, message: lastErr }
         }

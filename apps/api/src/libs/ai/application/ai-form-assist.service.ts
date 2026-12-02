@@ -18,12 +18,17 @@ import type {
   EventFormAssistTreatyDto,
   EventNarrativeAssistRequestDto,
   EventNarrativeAssistResponseDto,
+  EventNarrativeGroundedRefDto,
   EventNarrativeSectionItemDto,
   LawBatchDraftItemDto,
   LawBatchParseRequestDto,
   LawBatchParseResponseDto,
   LawFormAssistRequestDto,
   LawFormAssistResponseDto,
+  PiiCategory,
+  TreatyBatchParseRequestDto,
+  TreatyBatchParseResponseDto,
+  TreatyTermDraftItemDto,
 } from '../domain/ai.types'
 import { parseStructuredDocument } from '../domain/document-parser'
 import {
@@ -31,6 +36,10 @@ import {
   wrapUntrustedDocumentBoundary,
 } from '../domain/pii-security-guardrail'
 import { GeminiClientService } from '../infrastructure/gemini.service'
+import {
+  QdrantVectorService,
+  toSignedYear,
+} from '../infrastructure/qdrant-vector.service'
 import { AiSecurityAuditService } from './ai-security-audit.service'
 
 const VALID_DOMAINS = new Set<EventDomain>([
@@ -378,13 +387,89 @@ function tryParseJson<T>(text: string): T | null {
   }
 }
 
+function extractSearchTokens(rawMentions: string[]): string[] {
+  const tokens = new Set<string>()
+  for (const mention of rawMentions) {
+    const trimmed = mention.trim()
+    if (trimmed.length >= 2) {
+      tokens.add(trimmed)
+    }
+    const parts = trimmed
+      .replace(/[()[\]「」『』·,.:]/g, ' ')
+      .split(/\s+/)
+      .map((part) => part.trim())
+      .filter(
+        (part) =>
+          part.length >= 2 &&
+          !/^(제?\d+[차세조년]|조약|협정|전쟁|전투|사건|공화국|제국|왕국)$/.test(
+            part,
+          ),
+      )
+    for (const part of parts) {
+      tokens.add(part)
+      if (/^[가-힣]{3,5}$/.test(part)) {
+        tokens.add(part.slice(1))
+      }
+    }
+  }
+  return [...tokens].slice(0, 18)
+}
+
 @Injectable()
 export class AiFormAssistService {
+  private polityRefCache: {
+    expiresAt: number
+    modern: Array<{
+      id: string
+      name: string
+      fullName: string | null
+      localName: string | null
+    }>
+    historical: Array<{
+      id: string
+      name: string
+      enName: string | null
+      startEra: string | null
+      startYear: number | null
+      endEra: string | null
+      endYear: number | null
+    }>
+  } | null = null
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly geminiClient: GeminiClientService,
+    private readonly vectorService: QdrantVectorService,
     private readonly securityAudit: AiSecurityAuditService,
   ) {}
+
+  private async getPolityReferenceLists() {
+    if (this.polityRefCache && this.polityRefCache.expiresAt > Date.now()) {
+      return this.polityRefCache
+    }
+    const [modern, historical] = await Promise.all([
+      this.prisma.country.findMany({
+        select: { id: true, name: true, fullName: true, localName: true },
+      }),
+      this.prisma.historicalCountry.findMany({
+        select: {
+          id: true,
+          name: true,
+          enName: true,
+          startEra: true,
+          startYear: true,
+          endEra: true,
+          endYear: true,
+        },
+      }),
+    ])
+    this.polityRefCache = {
+      expiresAt: Date.now() + 5 * 60_000,
+      modern,
+      historical,
+    }
+    return this.polityRefCache
+  }
 
   /**
    * 사건 등록 모달·페이지 전용 AI 초안 채우기 도우미
@@ -899,22 +984,8 @@ export class AiFormAssistService {
   ): Promise<EventFormAssistParticipantDto[]> {
     if (rawItems.length === 0) return []
 
-    const [allModern, allHistorical] = await Promise.all([
-      this.prisma.country.findMany({
-        select: { id: true, name: true, fullName: true, localName: true },
-      }),
-      this.prisma.historicalCountry.findMany({
-        select: {
-          id: true,
-          name: true,
-          enName: true,
-          startEra: true,
-          startYear: true,
-          endEra: true,
-          endYear: true,
-        },
-      }),
-    ])
+    const { modern: allModern, historical: allHistorical } =
+      await this.getPolityReferenceLists()
 
     const seenKeys = new Set<string>()
     const results: EventFormAssistParticipantDto[] = []
@@ -1067,11 +1138,33 @@ export class AiFormAssistService {
     parentEvent: EventFormAssistParentEventDto | null
     relatedEvents: EventFormAssistRelatedEventDto[]
   }> {
-    const needPersons = params.rawPersons.length > 0
-    const needTreaties = Boolean(
-      params.rawTreatyName || params.eventType === 'TREATY',
+    const personTokens = extractSearchTokens(
+      params.rawPersons
+        .map((item) => (typeof item.name === 'string' ? item.name : ''))
+        .filter(Boolean),
     )
-    const needOrgs = params.rawOrganizations.length > 0
+    const treatyTokens = extractSearchTokens(
+      [params.rawTreatyName ?? '', params.title].filter(Boolean),
+    )
+    const orgTokens = extractSearchTokens(
+      params.rawOrganizations
+        .map((item) => (typeof item.name === 'string' ? item.name : ''))
+        .filter(Boolean),
+    )
+    const eventTokens = extractSearchTokens([
+      params.parentEventHint ?? '',
+      params.title,
+      ...params.relatedEventHints.map((item) =>
+        typeof item.title === 'string' ? item.title : '',
+      ),
+    ])
+
+    const needPersons = personTokens.length > 0
+    const needTreaties = Boolean(
+      (params.rawTreatyName || params.eventType === 'TREATY') &&
+        treatyTokens.length > 0,
+    )
+    const needOrgs = orgTokens.length > 0
     const needEvents = Boolean(
       params.parentEventHint ||
         params.relatedEventHints.length > 0 ||
@@ -1082,6 +1175,14 @@ export class AiFormAssistService {
       await Promise.all([
         needPersons
           ? this.prisma.person.findMany({
+              where: {
+                OR: personTokens.flatMap((tok) => [
+                  { name: { contains: tok } },
+                  { surname: { contains: tok } },
+                  { originalName: { contains: tok } },
+                  { nicknames: { some: { nickname: { contains: tok } } } },
+                ]),
+              },
               select: {
                 id: true,
                 name: true,
@@ -1100,40 +1201,88 @@ export class AiFormAssistService {
                 historicalCountryId: true,
                 nicknames: { select: { nickname: true } },
               },
+              take: 80,
             })
           : Promise.resolve([]),
         needTreaties
           ? this.prisma.treaty.findMany({
+              where: {
+                OR: treatyTokens.flatMap((tok) => [
+                  { name: { contains: tok } },
+                  { alias: { contains: tok } },
+                ]),
+              },
               select: {
                 id: true,
                 name: true,
                 alias: true,
                 signDate: true,
               },
+              take: 40,
             })
           : Promise.resolve([]),
         needOrgs
           ? this.prisma.organization.findMany({
+              where: {
+                OR: orgTokens.flatMap((tok) => [
+                  { name: { contains: tok } },
+                  { shortName: { contains: tok } },
+                  { localName: { contains: tok } },
+                ]),
+              },
               select: {
                 id: true,
                 name: true,
                 shortName: true,
                 localName: true,
               },
+              take: 40,
             })
           : Promise.resolve([]),
         needOrgs
           ? this.prisma.politicalParty.findMany({
+              where: {
+                OR: orgTokens.flatMap((tok) => [
+                  { name: { contains: tok } },
+                  { shortName: { contains: tok } },
+                  { localName: { contains: tok } },
+                ]),
+              },
               select: {
                 id: true,
                 name: true,
                 shortName: true,
                 localName: true,
               },
+              take: 40,
             })
           : Promise.resolve([]),
         needEvents
           ? this.prisma.event.findMany({
+              where: {
+                deletedAt: null,
+                ...(eventTokens.length > 0
+                  ? {
+                      OR: [
+                        ...eventTokens.flatMap((tok) => [
+                          { title: { contains: tok } },
+                          { subtitle: { contains: tok } },
+                        ]),
+                        ...(params.kind === 'SINGLE' &&
+                        params.signedEventYear != null
+                          ? [
+                              {
+                                kind: 'COLLECTION' as const,
+                                startYear: {
+                                  lte: Math.abs(params.signedEventYear) + 5,
+                                },
+                              },
+                            ]
+                          : []),
+                      ],
+                    }
+                  : {}),
+              },
               select: {
                 id: true,
                 title: true,
@@ -1146,6 +1295,7 @@ export class AiFormAssistService {
                 startDate: true,
                 endDate: true,
               },
+              take: 120,
             })
           : Promise.resolve([]),
       ])
@@ -1709,12 +1859,57 @@ export class AiFormAssistService {
     let modelName = 'papyrus-law-ledger-guard'
     let fallbackNotice: string | null = null
     let piiRedactedCount = 0
+    let piiCategories: PiiCategory[] = []
+    const hasSecretLawNote = scoredLaws.some(({ row }) =>
+      /(비밀\s*부칙|비밀\s*조항|기밀|대외비|secret\s+clause)/i.test(
+        `${row.summary ?? ''} ${row.note ?? ''}`,
+      ),
+    )
+    const containsSecretClause = Boolean(
+      parsedPrompt.containsSecretClause || hasSecretLawNote,
+    )
+    let externalCallBlocked = false
+
+    const buildLocalDeterministicLawAnswer = (secretBanner: boolean): string => {
+      const header = secretBanner
+        ? '🔒 **[보안 정책 안내]** 질의 또는 참조 법령에 **기밀·비밀부칙 표지**가 감지되어 외부 클라우드 LLM 전송을 차단하고 서버 내부 보안 합성 모드로 응답했습니다.\n\n'
+        : ''
+      const bullets = referencedLaws
+        .map(
+          (ref) =>
+            `• **${ref.name}**${ref.clauseLabel ? ` (${ref.clauseLabel})` : ''}${ref.dateLabel ? ` [${ref.dateLabel}]` : ''}: ${ref.summarySnippet} [${ref.refKey}]`,
+        )
+        .join('\n')
+      return `${header}${bullets}`
+    }
 
     if (referencedLaws.length === 0) {
       answer =
         effectiveYear != null
           ? `${effectiveYear}년 시점에 시행 중이던 등록 법령 중 질문과 일치하는 조문·법령을 찾지 못했습니다. 연도 제한을 해제하거나 먼저 관련 법령을 등록해 주세요.`
           : '현재 이 국가에 등록된 법령 중 질문과 관련된 항목이 없습니다.'
+    } else if (containsSecretClause) {
+      externalCallBlocked = true
+      const contextLines = scoredLaws.map(({ row }, idx) => {
+        const refKey = `L${idx + 1}`
+        const clause =
+          row.articleNumber != null
+            ? `제${row.articleNumber}조${row.paragraphNumber != null ? ` 제${row.paragraphNumber}항` : ''}`
+            : '전체'
+        return `[${refKey}] 법령명: ${row.name} | 조문: ${clause}\n요약: ${row.summary ?? '없음'}\n경위/비고: ${row.note ?? '없음'}`
+      })
+      const localRes = await this.geminiClient.generateConfidentialLocal({
+        systemInstruction:
+          '등록 법령 목록에 근거하여 한국어로 답변하고 각 문장 끝에 [L1] 형태의 근거 번호를 표기하십시오.',
+        userPrompt: `질문: ${parsedPrompt.normalizedText}\n\n${contextLines.join('\n\n')}`,
+      })
+      if (localRes) {
+        answer = localRes.text
+        modelName = localRes.modelName
+      } else {
+        answer = buildLocalDeterministicLawAnswer(true)
+        modelName = 'confidential-law-ledger-guard'
+      }
     } else if (this.geminiClient.isConfigured()) {
       const contextLines = scoredLaws.map(({ row }, idx) => {
         const refKey = `L${idx + 1}`
@@ -1744,6 +1939,7 @@ export class AiFormAssistService {
         actorAccountId,
       )
       piiRedactedCount = piiSession.redactedCount
+      piiCategories = piiSession.categories
 
       const systemInstruction = [
         '당신은 국가별 법제·헌정 아카이브의 법령 분석 도우미입니다.',
@@ -1770,37 +1966,30 @@ export class AiFormAssistService {
         modelName = cloudRes.modelName
         fallbackNotice = cloudRes.fallbackNotice
       } catch {
-        answer = referencedLaws
-          .map(
-            (ref) =>
-              `• **${ref.name}**${ref.clauseLabel ? ` (${ref.clauseLabel})` : ''}${ref.dateLabel ? ` [${ref.dateLabel}]` : ''}: ${ref.summarySnippet} [${ref.refKey}]`,
-          )
-          .join('\n')
+        answer = buildLocalDeterministicLawAnswer(false)
       }
     } else {
-      answer = referencedLaws
-        .map(
-          (ref) =>
-            `• **${ref.name}**${ref.clauseLabel ? ` (${ref.clauseLabel})` : ''}${ref.dateLabel ? ` [${ref.dateLabel}]` : ''}: ${ref.summarySnippet} [${ref.refKey}]`,
-        )
-        .join('\n')
+      answer = buildLocalDeterministicLawAnswer(false)
     }
 
     const latencyMs = Date.now() - startedAt
     await this.securityAudit.recordAudit({
       accountId: actorAccountId,
       operation: 'RAG_QUERY',
-      routeKind: modelName.startsWith('gemini')
-        ? 'GEMINI_CLOUD'
-        : 'DETERMINISTIC_GUARD',
+      routeKind: modelName.startsWith('local:')
+        ? 'LOCAL_CONFIDENTIAL_LLM'
+        : modelName.startsWith('gemini')
+          ? 'GEMINI_CLOUD'
+          : 'DETERMINISTIC_GUARD',
       modelName,
-      containsSecretClause: false,
-      externalCallBlocked: false,
+      containsSecretClause,
+      externalCallBlocked,
       piiRedactedCount,
-      piiCategories: [],
+      piiCategories,
       promptInjectionDetected: parsedPrompt.promptInjectionDetected,
       promptSourceForHash: `${question}::${referencedLaws.map((ref) => ref.lawId).join(',')}`,
       latencyMs,
+      referencedEntityIds: referencedLaws.map((ref) => ref.lawId),
       note: `[국가 법령 질의] 후보 ${filteredLaws.length}건 중 참조 ${referencedLaws.length}건${effectiveYear ? ` (${effectiveYear}년 기준)` : ''}`,
     })
 
@@ -1810,6 +1999,8 @@ export class AiFormAssistService {
       effectiveYearApplied: effectiveYear,
       totalCandidateCount: filteredLaws.length,
       piiRedactedCount,
+      containsSecretClause,
+      externalCallBlocked,
       modelName,
       fallbackNotice,
       latencyMs,
@@ -2225,6 +2416,94 @@ export class AiFormAssistService {
         : tl.treaty.name,
     )
 
+    // 내부 Hybrid RAG 코퍼스(사료 인용·조약 조항·선행/관련 사건 단락·정량 측정값) 검색 결합
+    const signedStartForCutoff = toSignedYear(
+      eventRecord.startEra,
+      eventRecord.startYear,
+    )
+    const ragQueryTerms = [
+      eventRecord.title,
+      targetKind === 'background'
+        ? eventRecord.relatedByEvents.map((rel) => rel.event.title).join(' ')
+        : targetKind === 'aftermath'
+          ? [
+              ...eventRecord.treatyLinks.map((tl) => tl.treaty.name),
+              ...eventRecord.relatedEvents.map(
+                (rel) => rel.relatedEvent.title,
+              ),
+            ].join(' ')
+          : eventRecord.childEvents.map((ch) => ch.title).join(' '),
+      focusRaw.slice(0, 200),
+    ]
+      .filter(Boolean)
+      .join(' ')
+
+    const [ragHits, eventObservations] = await Promise.all([
+      this.vectorService
+        .searchHybrid({
+          query: ragQueryTerms,
+          actorAccountId,
+          includeSecretClauses: false,
+          // 배경 작성 시에는 해당 사건 발발 연도 이후의 후대 스포일러 청크 유입 방지
+          signedCutoffYear:
+            targetKind === 'background' ? signedStartForCutoff : null,
+          topK: 6,
+          mode: 'v3',
+        })
+        .catch(() => []),
+      this.prisma.observation.findMany({
+        where: { subjectType: 'EVENT', subjectId: eventId },
+        include: { metric: { select: { name: true, unit: true } } },
+        take: 8,
+      }),
+    ])
+
+    const relevantRagHits = ragHits
+      .filter(
+        (hit) =>
+          !(hit.docKind === 'EVENT_SECTION' &&
+            hit.subjectId === eventId &&
+            hit.locator === '개요·배경'),
+      )
+      .slice(0, 5)
+
+    const groundedRefs: EventNarrativeGroundedRefDto[] = relevantRagHits.map(
+      (hit, idx) => ({
+        refKey: `C${idx + 1}`,
+        title: hit.title,
+        locator: hit.locator,
+        docKind: hit.docKind,
+      }),
+    )
+
+    const ragContextBlock =
+      relevantRagHits.length > 0
+        ? [
+            '[아카이브 등록 사료·조약·연관 기록 근거 (작성 시 최우선 반영)]',
+            ...relevantRagHits.map(
+              (hit, idx) =>
+                `- [C${idx + 1}] (${hit.docKind}) ${hit.title}${hit.locator ? ` · ${hit.locator}` : ''}: ${hit.snippet}`,
+            ),
+          ].join('\n')
+        : ''
+
+    const observationBlock =
+      eventObservations.length > 0
+        ? [
+            '[등록된 정량 지표 정본 (추측 대신 아래 수치만 인용)]',
+            ...eventObservations.map((obs) => {
+              const unitStr = obs.metric.unit ? ` ${obs.metric.unit}` : ''
+              const valStr =
+                obs.value != null
+                  ? `${obs.approx ? '약 ' : ''}${String(obs.value)}${unitStr}`
+                  : obs.low != null && obs.high != null
+                    ? `${String(obs.low)}~${String(obs.high)}${unitStr}`
+                    : '기록값'
+              return `- ${obs.metric.name}: ${valStr}${obs.estimateRole ? ` [${obs.estimateRole}]` : ''}${obs.qualifier ? ` (${obs.qualifier})` : ''}`
+            }),
+          ].join('\n')
+        : ''
+
     const toHtmlParagraphs = (rawText: string): string => {
       const blocks = rawText
         .split(/\n{2,}|\r\n\r\n/)
@@ -2329,6 +2608,8 @@ export class AiFormAssistService {
         eventRecord.childEvents.length > 0
           ? `하위 사건 목록: ${eventRecord.childEvents.map((ch) => ch.title).join(', ')}`
           : '',
+        ragContextBlock,
+        observationBlock,
         focusRaw
           ? `사용자 추가 작성 요청·참고 메모:\n${wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 8000))}`
           : '',
@@ -2423,6 +2704,176 @@ export class AiFormAssistService {
       targetKind,
       leadSummaryHtml,
       sections,
+      groundedRefs,
+      modelName,
+      fallbackNotice,
+      latencyMs,
+    }
+  }
+
+  /**
+   * 조약 상세 전용: 조약 전문·조항(제1조, 제2조, 비밀의정서/비밀부칙 등) 원문을 분리하여
+   * 일괄 등록 초안 배열(isSecret 자동 감지 포함)을 생성한다.
+   */
+  async parseTreatyTermsBatch(
+    dto: TreatyBatchParseRequestDto,
+    actorAccountId: string | undefined,
+  ): Promise<TreatyBatchParseResponseDto> {
+    const startedAt = Date.now()
+    const rawText = dto.rawText?.trim() ?? ''
+    if (!rawText) {
+      throw new BadRequestException('분석할 조약 원문을 입력해 주세요.')
+    }
+
+    const parsedDoc = parseStructuredDocument({
+      title: dto.treatyName,
+      rawText,
+      forceSecret: dto.forceLocalOnly,
+    })
+    const piiSession = await this.securityAudit.preparePiiSession(
+      parsedDoc.normalizedText,
+      actorAccountId,
+    )
+
+    const baseTitle =
+      dto.treatyName?.trim() || parsedDoc.documentTitle || '조약 조문'
+    let suggestedSummary: string | null = null
+
+    let items: TreatyTermDraftItemDto[] = parsedDoc.clauses
+      .slice(0, 20)
+      .map((clause, idx) => {
+        const defaultHeading =
+          clause.articleNumber != null
+            ? clause.title
+              ? `제${clause.articleNumber}조 (${clause.title})`
+              : `제${clause.articleNumber}조`
+            : clause.title || clause.clauseCode || `제${idx + 1}조`
+        return {
+          tempId: `term-${idx + 1}`,
+          order: idx,
+          title: defaultHeading.slice(0, 180),
+          content: clause.content.trim(),
+          isSecret: Boolean(clause.isSecret),
+        }
+      })
+      .filter((item) => item.content.length > 0)
+
+    let modelName = 'papyrus-ast-treaty-parser'
+    let fallbackNotice: string | null = null
+    const externalCallBlocked = Boolean(
+      parsedDoc.containsSecretClause || dto.forceLocalOnly,
+    )
+
+    if (!externalCallBlocked && this.geminiClient.isConfigured()) {
+      const treatySchema: Record<string, unknown> = {
+        type: 'OBJECT',
+        properties: {
+          treatyTitle: { type: 'STRING' },
+          summary: { type: 'STRING', nullable: true },
+          terms: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                title: { type: 'STRING' },
+                content: { type: 'STRING' },
+                isSecret: { type: 'BOOLEAN', nullable: true },
+              },
+              required: ['title', 'content'],
+            },
+          },
+        },
+        required: ['treatyTitle', 'terms'],
+      }
+
+      const systemInstruction = [
+        '당신은 국제 조약·협약·강화조약 원문을 조항(TreatyTerm) 단위로 정밀 분해하는 법률·외교 문서 파서입니다.',
+        '입력된 조약 원문에서 각 조항(제1조, 제2조, 부속 의정서 등)을 빠짐없이 분리하십시오.',
+        '규칙:',
+        '1. 각 조항의 title은 "제1조 (평화 회복)", "제2조 (영토 할양)", "비밀부칙 제1조"처럼 조항 번호와 핵심 표제를 함께 적으십시오.',
+        '2. content에는 원문 의미를 훼손하지 않고 조항 본문을 명확한 한국어 문장으로 정리하십시오.',
+        '3. 비밀의정서·비밀부칙·비공개 합의에 해당하는 조항은 isSecret=true로 표시하십시오.',
+        '4. summary에는 조약 전체의 핵심 약정 요지를 1~2문장(80~180자)으로 요약하십시오.',
+      ].join('\n')
+
+      try {
+        const cloudRes = await this.geminiClient.generateTextOrJson({
+          systemInstruction,
+          userPrompt: wrapUntrustedDocumentBoundary(
+            piiSession.maskedText.slice(0, 12000),
+          ),
+          responseJsonSchema: treatySchema,
+          temperature: 0.1,
+          preferredModel: dto.preferredModel,
+        })
+        const restored = restorePseudonymsInText(
+          cloudRes.text,
+          piiSession.restoreMap,
+        )
+        const parsedBatch = tryParseJson<{
+          treatyTitle?: string
+          summary?: string | null
+          terms?: Array<{
+            title?: string
+            content?: string
+            isSecret?: boolean | null
+          }>
+        }>(restored)
+
+        if (
+          parsedBatch &&
+          Array.isArray(parsedBatch.terms) &&
+          parsedBatch.terms.length > 0
+        ) {
+          suggestedSummary = parsedBatch.summary?.trim() || null
+          items = parsedBatch.terms
+            .slice(0, 20)
+            .map((termItem, idx) => ({
+              tempId: `term-${idx + 1}`,
+              order: idx,
+              title:
+                (termItem.title?.trim() || `제${idx + 1}조`).slice(0, 180),
+              content: (termItem.content ?? '').trim(),
+              isSecret: Boolean(
+                termItem.isSecret || parsedDoc.clauses[idx]?.isSecret,
+              ),
+            }))
+            .filter((item) => item.content.length > 0)
+          modelName = cloudRes.modelName
+          fallbackNotice = cloudRes.fallbackNotice
+        }
+      } catch {
+        // fallback to AST clauses already built above
+      }
+    }
+
+    const latencyMs = Date.now() - startedAt
+    await this.securityAudit.recordAudit({
+      accountId: actorAccountId,
+      operation: 'DOCUMENT_PARSE',
+      routeKind: externalCallBlocked
+        ? 'DETERMINISTIC_GUARD'
+        : modelName.startsWith('gemini')
+          ? 'GEMINI_CLOUD'
+          : 'DETERMINISTIC_GUARD',
+      modelName,
+      containsSecretClause: parsedDoc.containsSecretClause,
+      externalCallBlocked,
+      piiRedactedCount: piiSession.redactedCount,
+      piiCategories: piiSession.categories,
+      promptInjectionDetected: parsedDoc.promptInjectionDetected,
+      promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
+      latencyMs,
+      note: `[조약 원문 조항 파싱] ${baseTitle} · 조항 ${items.length}건`,
+    })
+
+    return {
+      detectedTitle: baseTitle,
+      suggestedSummary,
+      items,
+      piiRedactedCount: piiSession.redactedCount,
+      containsSecretClause: parsedDoc.containsSecretClause,
+      externalCallBlocked,
       modelName,
       fallbackNotice,
       latencyMs,

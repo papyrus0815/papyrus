@@ -283,6 +283,9 @@ export function CountryLawAiPanel({
             historicalCountryId ?? item.matchedHistoricalCountryId ?? null,
         }))
       await onBatchCommitLaws(payloads)
+      void import('@/shared/api/ai-copilot')
+        .then((mod) => mod.syncAiVectors(false))
+        .catch(() => {})
       notify.success(
         `선택한 조문 ${payloads.length}건을 법령 원장에 일괄 등록했습니다.`,
       )

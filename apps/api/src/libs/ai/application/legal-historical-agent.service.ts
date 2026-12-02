@@ -845,13 +845,59 @@ export class LegalHistoricalAgentService {
         }
       }
 
-      // 4) 법령(Law — 제N조·제M항·표결) 생성
+      // 4) 법령(Law — 제N조·제M항·표결·국가 및 법분류 귀속) 생성
       if (dto.includeLaws && dto.laws.length > 0) {
+        const primaryPolity =
+          dto.event.participantCountries.find(
+            (part) => part.matchedCountryId || part.matchedHistoricalCountryId,
+          ) ??
+          dto.treaty?.signatories.find(
+            (sig) => sig.matchedCountryId || sig.matchedHistoricalCountryId,
+          )
+        const lawTypesInDb = await tx.lawType.findMany({
+          select: { id: true, name: true },
+        })
+        const inferLawTypeId = (lawTitle: string): string | null => {
+          const targetKeyword = /헌법|기본법|장전/.test(lawTitle)
+            ? '헌법'
+            : /율령|대전|법전/.test(lawTitle)
+              ? '율령'
+              : /칙령|시행령|명령/.test(lawTitle)
+                ? '칙령'
+                : '법률'
+          const found = lawTypesInDb.find((row) =>
+            row.name.includes(targetKeyword),
+          )
+          return found?.id ?? null
+        }
+
         for (const lawItem of dto.laws) {
-          if (!lawItem.name.trim()) continue
+          const cleanLawName = lawItem.name.trim()
+          if (!cleanLawName) continue
+          let resolvedCountryId =
+            lawItem.matchedCountryId ?? primaryPolity?.matchedCountryId ?? null
+          const resolvedHistId =
+            lawItem.matchedHistoricalCountryId ??
+            primaryPolity?.matchedHistoricalCountryId ??
+            null
+          // 역사 국가가 연결되어 있고 현대 국가 ID가 비어 있으면 현대 계승국 연결 조회
+          if (!resolvedCountryId && resolvedHistId) {
+            const histRow = await tx.historicalCountry.findUnique({
+              where: { id: resolvedHistId },
+              select: {
+                modernConnections: {
+                  select: { modernCountryId: true },
+                  take: 1,
+                },
+              },
+            })
+            resolvedCountryId =
+              histRow?.modernConnections[0]?.modernCountryId ?? null
+          }
+
           const createdLaw = await tx.law.create({
             data: {
-              name: lawItem.name.trim().slice(0, 145),
+              name: cleanLawName.slice(0, 145),
               articleNumber: lawItem.articleNumber,
               paragraphNumber: lawItem.paragraphNumber,
               summary: lawItem.summary || null,
@@ -860,6 +906,9 @@ export class LegalHistoricalAgentService {
               yeas: lawItem.yeas,
               nays: lawItem.nays,
               abstentions: lawItem.abstentions,
+              lawTypeId: inferLawTypeId(cleanLawName),
+              countryId: resolvedCountryId,
+              historicalCountryId: resolvedHistId,
             },
           })
           committedLawIds.push(createdLaw.id)
@@ -976,9 +1025,12 @@ export class LegalHistoricalAgentService {
       }
     })
 
-    // 신규 등록 데이터를 벡터 인덱스에 즉시 동기화
-    const syncRes = await this.vectorService.syncAllFromDatabase({
-      useCloudEmbedding: false,
+    // 신규 등록 엔티티만 증분 색인(Incremental Upsert)하여 즉시 RAG 검색에 반영
+    const syncRes = await this.vectorService.syncIncrementalEntities({
+      eventIds: txResult.committedEventId ? [txResult.committedEventId] : [],
+      treatyIds: txResult.committedTreatyId ? [txResult.committedTreatyId] : [],
+      lawIds: txResult.committedLawIds,
+      sourceIds: [txResult.committedSourceId],
     })
 
     await this.securityAudit.recordAudit({

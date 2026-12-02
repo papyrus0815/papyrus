@@ -18,50 +18,18 @@ import {
   ledgerSubtleFill,
 } from '@/entities/event/ui/ledger-tokens'
 import type { AiModelOption } from '@/shared/api/ai-copilot'
+import { SHARED_AI_MODEL_CATALOG } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
 import { Z_INDEX } from '@/shared/styles/z-index'
 
-export const DEFAULT_MODEL_OPTIONS: AiModelOption[] = [
-  {
-    id: 'gemini-3-flash-preview',
-    label: 'Gemini 3 Flash',
-    series: 'GEMINI_3',
-    tierHint: 'FREE_AVAILABLE',
-    speedLabel: '약 2~5초',
-    description: '빠른 응답과 안정적인 사료 요약 · 기본 추천',
-  },
-  {
-    id: 'gemini-4-hydrogen',
-    label: 'Gemini 4 Hydrogen',
-    series: 'GEMINI_4',
-    tierHint: 'FREE_AVAILABLE',
-    speedLabel: '약 10~18초',
-    description: 'Gemini 4 경량 추론 모델 · 무료 키 사용 가능',
-  },
-  {
-    id: 'gemini-3.5-flash-lite',
-    label: 'Gemini 3.5 Flash Lite',
-    series: 'GEMINI_3',
-    tierHint: 'FREE_AVAILABLE',
-    speedLabel: '약 1~3초',
-    description: '초고속 경량 응답 · 빠른 초안 확인용',
-  },
-  {
-    id: 'gemini-4-neon',
-    label: 'Gemini 4 Neon',
-    series: 'GEMINI_4',
-    tierHint: 'PAID_ONLY',
-    speedLabel: '약 5~12초',
-    description: '고성능 추론 · 복합 사료 대조 특화 (유료 결제 연동 필요)',
-  },
-  {
-    id: 'gemini-4-carbon',
-    label: 'Gemini 4 Carbon',
-    series: 'GEMINI_4',
-    tierHint: 'PAID_ONLY',
-    speedLabel: '약 12~25초',
-    description: '최상위 심층 법률·조약 해석 모델 (유료 결제 연동 필요)',
-  },
-]
+export const DEFAULT_MODEL_OPTIONS: AiModelOption[] =
+  SHARED_AI_MODEL_CATALOG.map((spec) => ({
+    id: spec.id,
+    label: spec.label,
+    series: spec.series,
+    tierHint: spec.tierHint,
+    speedLabel: spec.speedLabel,
+    description: spec.description,
+  }))
 
 export function formatModelDisplayLabel(
   modelId: string | null | undefined,

@@ -179,6 +179,16 @@ export function DetailNarrative({
     setAftermathRows((prev) => syncRowsWithServer(prev, serverAftermath, nextKey))
   }, [serverAftermath, nextKey])
 
+  const triggerIncrementalEventSync = useCallback((targetEventId: string) => {
+    window.setTimeout(() => {
+      void import('@/shared/api/ai-copilot')
+        .then((mod) =>
+          mod.syncAiVectorsIncremental({ eventIds: [targetEventId] }),
+        )
+        .catch(() => {})
+    }, 650)
+  }, [])
+
   /**
    * 배경·전개·여파 세 묶음을 한 배열로 직렬화해 patch 호출.
    * 합치는 규칙(빈 row 제외·order 통산)은 mergeSectionPayload가 단일 출처.
@@ -456,6 +466,7 @@ export function DetailNarrative({
                   )
                 }
                 onPatch(patchPayload)
+                triggerIncrementalEventSync(event.id)
               }}
             />
           )}
@@ -660,6 +671,7 @@ export function DetailNarrative({
                       aftermathRows,
                     ),
                   })
+                  triggerIncrementalEventSync(event.id)
                 }
               }}
             />
@@ -804,6 +816,7 @@ export function DetailNarrative({
                   )
                 }
                 onPatch(patchPayload)
+                triggerIncrementalEventSync(event.id)
               }}
             />
           )}

@@ -34,6 +34,7 @@ export interface IndexedKnowledgeChunk {
   signedEndYear: number | null
   yearLabel: string | null
   vector: number[]
+  localVector: number[]
   naiveVector: number[]
   tokens: string[]
 }
@@ -50,6 +51,7 @@ export class QdrantVectorService implements OnModuleInit {
   private docFreq = new Map<string, number>()
   private avgDocLen = 1
   private qdrantAvailable = false
+  private indexUsesCloudEmbedding = false
 
   constructor(
     private readonly prisma: PrismaService,
@@ -236,7 +238,10 @@ export class QdrantVectorService implements OnModuleInit {
     }
 
     const draftChunks: Array<
-      Omit<IndexedKnowledgeChunk, 'vector' | 'naiveVector' | 'tokens'>
+      Omit<
+        IndexedKnowledgeChunk,
+        'vector' | 'localVector' | 'naiveVector' | 'tokens'
+      >
     > = []
 
     // 1) 사건 개요 및 단락(EventSection)
@@ -486,16 +491,18 @@ export class QdrantVectorService implements OnModuleInit {
       }
     }
 
+    this.indexUsesCloudEmbedding = Boolean(cloudVectors)
     this.chunksByUuid.clear()
     this.docFreq.clear()
     let totalTokenLen = 0
 
     const finalizedChunks: IndexedKnowledgeChunk[] = draftChunks.map(
       (draft, idx) => {
+        const localVec = computeLocalFeatureVector256(draft.contextualText)
         const denseVec =
           !draft.isSecret && cloudVectors && cloudVectors[idx]
             ? cloudVectors[idx]
-            : computeLocalFeatureVector256(draft.contextualText)
+            : localVec
         const naiveVec = computeLocalFeatureVector256(
           draft.rawBodyText.slice(0, 350),
         )
@@ -510,6 +517,7 @@ export class QdrantVectorService implements OnModuleInit {
         const fullChunk: IndexedKnowledgeChunk = {
           ...draft,
           vector: denseVec,
+          localVector: localVec,
           naiveVector: naiveVec,
           tokens,
         }
@@ -522,6 +530,482 @@ export class QdrantVectorService implements OnModuleInit {
       finalizedChunks.length > 0 ? totalTokenLen / finalizedChunks.length : 1
 
     const qdrantOk = await this.syncToQdrantServer(finalizedChunks)
+    const stats = this.getIndexStats()
+
+    return {
+      qdrantConnected: qdrantOk,
+      storageBackend: qdrantOk ? 'QDRANT_HYBRID' : 'LOCAL_MEMORY_HYBRID',
+      indexedTotal: stats.total,
+      breakdown: stats.breakdown,
+      durationMs: Date.now() - startedAt,
+    }
+  }
+
+  /**
+   * 단건·소량 변경 엔티티(사건·조약·법령·출처)만 골라 청크를 증분 갱신(Incremental Upsert)한다.
+   * 전체 DB 재색인(syncAllFromDatabase) 없이도 새로 생성·수정된 기록이 즉시 RAG 검색에 반영된다.
+   */
+  async syncIncrementalEntities(targets: {
+    eventIds?: string[]
+    treatyIds?: string[]
+    lawIds?: string[]
+    sourceIds?: string[]
+  }): Promise<VectorSyncResponseDto> {
+    if (this.chunksByUuid.size === 0) {
+      return this.syncAllFromDatabase({ useCloudEmbedding: false })
+    }
+
+    const startedAt = Date.now()
+    const eventIdSet = new Set((targets.eventIds ?? []).filter(Boolean))
+    const treatyIdSet = new Set((targets.treatyIds ?? []).filter(Boolean))
+    const lawIdSet = new Set((targets.lawIds ?? []).filter(Boolean))
+    const sourceIdSet = new Set((targets.sourceIds ?? []).filter(Boolean))
+
+    if (
+      eventIdSet.size === 0 &&
+      treatyIdSet.size === 0 &&
+      lawIdSet.size === 0 &&
+      sourceIdSet.size === 0
+    ) {
+      const stats = this.getIndexStats()
+      return {
+        qdrantConnected: this.qdrantAvailable,
+        storageBackend: this.qdrantAvailable
+          ? 'QDRANT_HYBRID'
+          : 'LOCAL_MEMORY_HYBRID',
+        indexedTotal: stats.total,
+        breakdown: stats.breakdown,
+        durationMs: 0,
+      }
+    }
+
+    // 1) 변경 대상 엔티티의 기존 청크 제거
+    for (const [uuid, existing] of this.chunksByUuid.entries()) {
+      if (
+        (existing.docKind === 'EVENT_SECTION' &&
+          eventIdSet.has(existing.subjectId)) ||
+        (existing.docKind === 'OBSERVATION_METRIC' &&
+          eventIdSet.has(existing.subjectId)) ||
+        (existing.docKind === 'TREATY_TERM' &&
+          treatyIdSet.has(existing.subjectId)) ||
+        (existing.docKind === 'LAW_ARTICLE' &&
+          lawIdSet.has(existing.subjectId)) ||
+        (existing.docKind === 'CITATION_QUOTE' &&
+          sourceIdSet.has(existing.subjectId))
+      ) {
+        this.chunksByUuid.delete(uuid)
+      }
+    }
+
+    // 2) 변경 대상 레코드만 타겟 조회
+    const [events, treaties, laws, citations, observations] = await Promise.all([
+      eventIdSet.size > 0
+        ? this.prisma.event.findMany({
+            where: { id: { in: [...eventIdSet] }, deletedAt: null },
+            select: {
+              id: true,
+              title: true,
+              subtitle: true,
+              description: true,
+              background: true,
+              aftermath: true,
+              domain: true,
+              startEra: true,
+              startYear: true,
+              endEra: true,
+              endYear: true,
+              createdById: true,
+              eventSections: {
+                select: { id: true, title: true, content: true, order: true },
+                orderBy: { order: 'asc' },
+              },
+            },
+          })
+        : Promise.resolve([]),
+      treatyIdSet.size > 0
+        ? this.prisma.treaty.findMany({
+            where: { id: { in: [...treatyIdSet] } },
+            select: {
+              id: true,
+              name: true,
+              alias: true,
+              type: true,
+              signDate: true,
+              effectiveDate: true,
+              expiryDate: true,
+              violationDate: true,
+              summary: true,
+              background: true,
+              accountId: true,
+              terms: {
+                select: {
+                  id: true,
+                  order: true,
+                  title: true,
+                  content: true,
+                  isSecret: true,
+                },
+                orderBy: { order: 'asc' },
+              },
+            },
+          })
+        : Promise.resolve([]),
+      lawIdSet.size > 0
+        ? this.prisma.law.findMany({
+            where: { id: { in: [...lawIdSet] } },
+            select: {
+              id: true,
+              name: true,
+              articleNumber: true,
+              paragraphNumber: true,
+              summary: true,
+              note: true,
+              startDate: true,
+              endDate: true,
+              lawType: { select: { name: true } },
+              country: { select: { name: true } },
+              historicalCountry: { select: { name: true } },
+            },
+          })
+        : Promise.resolve([]),
+      sourceIdSet.size > 0
+        ? this.prisma.citation.findMany({
+            where: { sourceId: { in: [...sourceIdSet] } },
+            select: {
+              id: true,
+              locator: true,
+              quote: true,
+              note: true,
+              source: {
+                select: {
+                  id: true,
+                  title: true,
+                  authors: true,
+                  publishedYear: true,
+                  tier: true,
+                },
+              },
+            },
+          })
+        : Promise.resolve([]),
+      eventIdSet.size > 0
+        ? this.prisma.observation.findMany({
+            where: {
+              subjectType: 'EVENT',
+              subjectId: { in: [...eventIdSet] },
+            },
+            select: {
+              id: true,
+              subjectType: true,
+              subjectId: true,
+              value: true,
+              low: true,
+              high: true,
+              approx: true,
+              qualifier: true,
+              estimateRole: true,
+              startEra: true,
+              startYear: true,
+              metric: { select: { name: true, unit: true, domain: true } },
+            },
+          })
+        : Promise.resolve([]),
+    ])
+
+    const draftChunks: Array<
+      Omit<
+        IndexedKnowledgeChunk,
+        'vector' | 'localVector' | 'naiveVector' | 'tokens'
+      >
+    > = []
+    const eventTitleMap = new Map<string, { title: string; owner: string }>()
+
+    for (const evt of events) {
+      const signedStart = toSignedYear(evt.startEra, evt.startYear)
+      const signedEnd = toSignedYear(evt.endEra, evt.endYear) ?? signedStart
+      const yearLabel = formatSignedYearRange(
+        evt.startEra,
+        evt.startYear,
+        evt.endEra,
+        evt.endYear,
+      )
+      const ownerScope = evt.createdById || 'PUBLIC'
+      eventTitleMap.set(evt.id, { title: evt.title, owner: ownerScope })
+
+      const overviewParts = [
+        evt.subtitle ? `부제: ${evt.subtitle}` : '',
+        stripHtml(evt.description ?? ''),
+        evt.background ? `배경: ${stripHtml(evt.background)}` : '',
+        evt.aftermath ? `여파: ${stripHtml(evt.aftermath)}` : '',
+      ]
+        .filter((part) => part.length > 0)
+        .join(' ')
+        .trim()
+
+      if (overviewParts.length > 0 || evt.eventSections.length === 0) {
+        const body = overviewParts || evt.title
+        const chunkId = `event_overview:${evt.id}`
+        const contextHeader = `[사건개요 | 사건:${evt.title} | 분야:${evt.domain} | 시점:${yearLabel ?? '미상'}]`
+        draftChunks.push({
+          pointUuid: deterministicUuid(chunkId),
+          chunkId,
+          docKind: 'EVENT_SECTION',
+          subjectId: evt.id,
+          title: evt.title,
+          locator: '개요·배경',
+          rawBodyText: body.slice(0, 1800),
+          contextualText: `${contextHeader}\n${body.slice(0, 1800)}`,
+          ownerScope,
+          domain: evt.domain,
+          sourceTier: 'SECONDARY',
+          isSecret: false,
+          signedStartYear: signedStart,
+          signedEndYear: signedEnd,
+          yearLabel,
+        })
+      }
+
+      for (const sec of evt.eventSections) {
+        const cleanSec = stripHtml(sec.content)
+        if (!cleanSec) continue
+        const chunkId = `event_section:${sec.id}`
+        const locator = sec.title || `단락 ${sec.order + 1}`
+        const contextHeader = `[사건단락 | 사건:${evt.title} | 단락:${locator} | 분야:${evt.domain} | 시점:${yearLabel ?? '미상'}]`
+        draftChunks.push({
+          pointUuid: deterministicUuid(chunkId),
+          chunkId,
+          docKind: 'EVENT_SECTION',
+          subjectId: evt.id,
+          title: evt.title,
+          locator,
+          rawBodyText: cleanSec.slice(0, 1800),
+          contextualText: `${contextHeader}\n${cleanSec.slice(0, 1800)}`,
+          ownerScope,
+          domain: evt.domain,
+          sourceTier: 'SECONDARY',
+          isSecret: false,
+          signedStartYear: signedStart,
+          signedEndYear: signedEnd,
+          yearLabel,
+        })
+      }
+    }
+
+    for (const tr of treaties) {
+      const signYear = tr.signDate ? tr.signDate.getUTCFullYear() : null
+      const endDateRef = tr.violationDate ?? tr.expiryDate
+      const endYear = endDateRef ? endDateRef.getUTCFullYear() : null
+      const yearLabel = signYear
+        ? `${signYear}${endYear ? `~${endYear}` : ''}`
+        : null
+      const ownerScope = tr.accountId || 'PUBLIC'
+      const overviewBody = [
+        tr.alias ? `별칭: ${tr.alias}` : '',
+        stripHtml(tr.summary ?? ''),
+        stripHtml(tr.background ?? ''),
+      ]
+        .filter((part) => part.length > 0)
+        .join(' ')
+        .trim()
+
+      if (overviewBody.length > 0 || tr.terms.length === 0) {
+        const chunkId = `treaty_overview:${tr.id}`
+        const contextHeader = `[조약전문 | 조약:${tr.name} | 유형:${tr.type} | 서명연도:${signYear ?? '미상'}]`
+        draftChunks.push({
+          pointUuid: deterministicUuid(chunkId),
+          chunkId,
+          docKind: 'TREATY_TERM',
+          subjectId: tr.id,
+          title: tr.name,
+          locator: '전문·개요',
+          rawBodyText: (overviewBody || tr.name).slice(0, 1800),
+          contextualText: `${contextHeader}\n${(overviewBody || tr.name).slice(0, 1800)}`,
+          ownerScope,
+          domain: 'DIPLOMACY',
+          sourceTier: 'PRIMARY',
+          isSecret: false,
+          signedStartYear: signYear,
+          signedEndYear: endYear,
+          yearLabel,
+        })
+      }
+
+      for (const term of tr.terms) {
+        const chunkId = `treaty_term:${term.id}`
+        const locator = term.title
+          ? `제${term.order + 1}조 (${term.title})`
+          : `제${term.order + 1}조`
+        const contextHeader = `[조약조항 | 조약:${tr.name} | 조항:${locator} | 서명:${signYear ?? '미상'} | 기밀:${term.isSecret ? '비밀조항' : '공개'}]`
+        draftChunks.push({
+          pointUuid: deterministicUuid(chunkId),
+          chunkId,
+          docKind: 'TREATY_TERM',
+          subjectId: tr.id,
+          title: tr.name,
+          locator,
+          rawBodyText: stripHtml(term.content).slice(0, 1800),
+          contextualText: `${contextHeader}\n${stripHtml(term.content).slice(0, 1800)}`,
+          ownerScope,
+          domain: 'DIPLOMACY',
+          sourceTier: 'PRIMARY',
+          isSecret: term.isSecret,
+          signedStartYear: signYear,
+          signedEndYear: endYear,
+          yearLabel,
+        })
+      }
+    }
+
+    for (const law of laws) {
+      const startYear = law.startDate ? law.startDate.getUTCFullYear() : null
+      const endYear = law.endDate ? law.endDate.getUTCFullYear() : null
+      const polity =
+        law.country?.name || law.historicalCountry?.name || '국가미상'
+      const articleLocator = [
+        law.articleNumber ? `제${law.articleNumber}조` : null,
+        law.paragraphNumber ? `제${law.paragraphNumber}항` : null,
+      ]
+        .filter(Boolean)
+        .join(' ')
+      const body = [stripHtml(law.summary ?? ''), stripHtml(law.note ?? '')]
+        .filter((part) => part.length > 0)
+        .join(' ')
+        .trim()
+      const chunkId = `law:${law.id}`
+      const contextHeader = `[법령규범 | 국가:${polity} | 법령:${law.name} | 분류:${law.lawType?.name ?? '법령'} | 조항:${articleLocator || '전문'} | 시행:${startYear ?? '미상'}]`
+      draftChunks.push({
+        pointUuid: deterministicUuid(chunkId),
+        chunkId,
+        docKind: 'LAW_ARTICLE',
+        subjectId: law.id,
+        title: law.name,
+        locator: articleLocator || '법령 본문',
+        rawBodyText: (body || law.name).slice(0, 1800),
+        contextualText: `${contextHeader}\n${(body || law.name).slice(0, 1800)}`,
+        ownerScope: 'PUBLIC',
+        domain: 'POLITICS',
+        sourceTier: 'PRIMARY',
+        isSecret: false,
+        signedStartYear: startYear,
+        signedEndYear: endYear,
+        yearLabel: startYear ? `${startYear}${endYear ? `~${endYear}` : ''}` : null,
+      })
+    }
+
+    for (const cit of citations) {
+      const quoteText = [cit.quote ?? '', cit.note ?? '']
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0)
+        .join(' — ')
+      if (!quoteText && !cit.source.title) continue
+      const chunkId = `citation:${cit.id}`
+      const contextHeader = `[사료인용 | 출처:${cit.source.title} | 저자:${cit.source.authors ?? '미상'} | 층위:${cit.source.tier ?? 'SECONDARY'} | 위치:${cit.locator ?? '본문'}]`
+      draftChunks.push({
+        pointUuid: deterministicUuid(chunkId),
+        chunkId,
+        docKind: 'CITATION_QUOTE',
+        subjectId: cit.source.id,
+        title: cit.source.title,
+        locator: cit.locator ?? '인용 구절',
+        rawBodyText: quoteText || `${cit.source.title} (${cit.locator ?? ''})`,
+        contextualText: `${contextHeader}\n${quoteText || cit.source.title}`,
+        ownerScope: 'PUBLIC',
+        domain: null,
+        sourceTier: cit.source.tier ?? 'SECONDARY',
+        isSecret: false,
+        signedStartYear: cit.source.publishedYear ?? null,
+        signedEndYear: cit.source.publishedYear ?? null,
+        yearLabel: cit.source.publishedYear
+          ? String(cit.source.publishedYear)
+          : null,
+      })
+    }
+
+    for (const obs of observations) {
+      const eventInfo = eventTitleMap.get(obs.subjectId)
+      const subjectTitle = eventInfo?.title ?? `${obs.subjectType}`
+      const ownerScope = eventInfo?.owner ?? 'PUBLIC'
+      const valText = formatObservationNumeric(obs)
+      const signedStart = toSignedYear(obs.startEra, obs.startYear)
+      const chunkId = `observation:${obs.id}`
+      const body = `${subjectTitle} — ${obs.metric.name}: ${valText}${obs.qualifier ? ` (${obs.qualifier})` : ''}${obs.estimateRole ? ` [${obs.estimateRole}]` : ''}`
+      const contextHeader = `[정량측정값 | 대상:${subjectTitle} | 지표:${obs.metric.name} | 학설지위:${obs.estimateRole ?? '단일'}]`
+      draftChunks.push({
+        pointUuid: deterministicUuid(chunkId),
+        chunkId,
+        docKind: 'OBSERVATION_METRIC',
+        subjectId: obs.subjectId,
+        title: `${subjectTitle} · ${obs.metric.name}`,
+        locator: obs.metric.name,
+        rawBodyText: body,
+        contextualText: `${contextHeader}\n${body}`,
+        ownerScope,
+        domain: obs.metric.domain.toUpperCase(),
+        sourceTier: 'SECONDARY',
+        isSecret: false,
+        signedStartYear: signedStart,
+        signedEndYear: signedStart,
+        yearLabel: obs.startYear
+          ? `${obs.startEra === 'BC' ? 'BC ' : ''}${obs.startYear}`
+          : null,
+      })
+    }
+
+    let cloudVectors: number[][] | null = null
+    if (
+      draftChunks.length > 0 &&
+      this.indexUsesCloudEmbedding &&
+      this.geminiClient.isConfigured()
+    ) {
+      const safeTexts = draftChunks.map((chunk) =>
+        chunk.isSecret ? '[CONFIDENTIAL_LOCAL_ONLY]' : chunk.contextualText,
+      )
+      const embedRes = await this.geminiClient.embedTexts(safeTexts)
+      if (embedRes.usedCloudEmbedding) {
+        cloudVectors = embedRes.vectors
+      }
+    }
+
+    const addedChunks: IndexedKnowledgeChunk[] = draftChunks.map(
+      (draft, idx) => {
+        const localVec = computeLocalFeatureVector256(draft.contextualText)
+        const denseVec =
+          !draft.isSecret && cloudVectors && cloudVectors[idx]
+            ? cloudVectors[idx]
+            : localVec
+        const naiveVec = computeLocalFeatureVector256(
+          draft.rawBodyText.slice(0, 350),
+        )
+        const tokens = tokenizeForBm25(draft.contextualText)
+        const fullChunk: IndexedKnowledgeChunk = {
+          ...draft,
+          vector: denseVec,
+          localVector: localVec,
+          naiveVector: naiveVec,
+          tokens,
+        }
+        this.chunksByUuid.set(draft.pointUuid, fullChunk)
+        return fullChunk
+      },
+    )
+
+    // BM25 역색인 빈도 재계산
+    this.docFreq.clear()
+    let totalTokenLen = 0
+    for (const chunk of this.chunksByUuid.values()) {
+      totalTokenLen += chunk.tokens.length
+      const uniq = new Set(chunk.tokens)
+      for (const tok of uniq) {
+        this.docFreq.set(tok, (this.docFreq.get(tok) ?? 0) + 1)
+      }
+    }
+    this.avgDocLen =
+      this.chunksByUuid.size > 0 ? totalTokenLen / this.chunksByUuid.size : 1
+
+    const qdrantOk =
+      addedChunks.length > 0
+        ? await this.syncToQdrantServer(addedChunks)
+        : this.qdrantAvailable
     const stats = this.getIndexStats()
 
     return {
@@ -639,13 +1123,34 @@ export class QdrantVectorService implements OnModuleInit {
 
     const queryTextForDense =
       mode === 'v3' ? expandQueryWithDomainHints(params.query) : params.query
-    const queryVec = computeLocalFeatureVector256(queryTextForDense)
+    const localQueryVec = computeLocalFeatureVector256(queryTextForDense)
 
-    // 1) Dense 점수 산출 (v1~v3는 Qdrant 서버사이드 ACL 필터 우선 호출, v0는 naiveVector 비교)
+    // 클라우드 임베딩으로 색인된 상태라면(기밀 조회가 아닐 때) 질의도 동일한 클라우드 임베딩 공간에서 계산해 벡터 공간 불일치를 막는다.
+    let cloudQueryVec: number[] | null = null
+    if (
+      mode !== 'v0' &&
+      this.indexUsesCloudEmbedding &&
+      !params.includeSecretClauses &&
+      this.geminiClient.isConfigured()
+    ) {
+      const embedRes = await this.geminiClient.embedTexts([queryTextForDense])
+      if (embedRes.usedCloudEmbedding && embedRes.vectors[0]) {
+        cloudQueryVec = embedRes.vectors[0]
+      }
+    }
+
+    const activeQdrantQueryVec = cloudQueryVec ?? localQueryVec
+
+    // 1) Dense 점수 산출 (v1~v3는 Qdrant 서버사이드 ACL 필터 우선 호출, v0 또는 벡터 공간 전환 시 인메모리 정합 비교)
     const denseScores = new Map<string, number>()
-    if (mode !== 'v0' && this.qdrantAvailable) {
+    const canUseQdrantDirectly =
+      mode !== 'v0' &&
+      this.qdrantAvailable &&
+      (!this.indexUsesCloudEmbedding || cloudQueryVec !== null)
+
+    if (canUseQdrantDirectly) {
       const qdrantHits = await this.queryQdrantWithAclFilter({
-        vector: queryVec,
+        vector: activeQdrantQueryVec,
         allowedScopes: [...allowedScopes],
         includeSecretClauses: params.includeSecretClauses,
         signedCutoffYear: params.signedCutoffYear,
@@ -655,7 +1160,11 @@ export class QdrantVectorService implements OnModuleInit {
         for (const hit of qdrantHits) {
           const chunk = this.chunksByUuid.get(hit.id)
           if (chunk && passesPreFilter(chunk)) {
-            denseScores.set(hit.id, hit.score)
+            const alignedScore =
+              chunk.isSecret && cloudQueryVec !== null
+                ? cosineSimilarity(localQueryVec, chunk.localVector)
+                : hit.score
+            denseScores.set(hit.id, alignedScore)
           }
         }
       }
@@ -664,8 +1173,22 @@ export class QdrantVectorService implements OnModuleInit {
     if (denseScores.size === 0) {
       for (const chunk of this.chunksByUuid.values()) {
         if (!passesPreFilter(chunk)) continue
-        const targetVec = mode === 'v0' ? chunk.naiveVector : chunk.vector
-        denseScores.set(chunk.pointUuid, cosineSimilarity(queryVec, targetVec))
+        if (mode === 'v0') {
+          denseScores.set(
+            chunk.pointUuid,
+            cosineSimilarity(localQueryVec, chunk.naiveVector),
+          )
+        } else if (cloudQueryVec !== null && !chunk.isSecret) {
+          denseScores.set(
+            chunk.pointUuid,
+            cosineSimilarity(cloudQueryVec, chunk.vector),
+          )
+        } else {
+          denseScores.set(
+            chunk.pointUuid,
+            cosineSimilarity(localQueryVec, chunk.localVector),
+          )
+        }
       }
     }
 

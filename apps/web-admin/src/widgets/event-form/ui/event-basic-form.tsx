@@ -446,6 +446,26 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const [aiLoading, setAiLoading] = useState(false)
   const [aiOverwrite, setAiOverwrite] = useState(true)
   const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
+    title: string
+    subtitle: string
+    description: string
+    startDate: string
+    startDatePrecision: DatePickerPrecision
+    endDate: string
+    endDatePrecision: DatePickerPrecision
+    location: string
+    locationLatitude: number | null
+    locationLongitude: number | null
+    locationNote: string
+    keywords: string[]
+    category: EventDomainKey | ''
+    eventType: EventTypeKey | null
+    relatedCountries: EventCountryParticipant[]
+    facetDrafts: ReturnType<typeof pruneFacetDraftsForType>
+    parentEvent: { id: string; title: string } | null
+    relatedEvents: EventRelatedDraft[]
+  } | null>(null)
   /** 날짜 칸에 직접 친 값이 날짜가 못 되는 동안의 문구 — 빈 값과 구분해 저장을 막는다 */
   const [dateInputErrors, setDateInputErrors] = useState<{ start: string | null; end: string | null }>({
     start: null,
@@ -699,7 +719,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           getOrganizationCountryMemberships(conn, targetOrgId),
         ])
         setFacetDrafts((prev) =>
-          prev.organizations.some((o) => o.id === org.id)
+          prev.organizations.some((orgItem) => orgItem.id === org.id)
             ? prev
             : {
                 ...prev,
@@ -713,9 +733,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           initialSeriesPrefill?.startDate || startDate,
         )
         const resolvedMembers = memberships
-          .map((m) => ({
-            membership: m,
-            resolvedRole: resolveOrganizationMembershipRoleAtYear(m, targetYear),
+          .map((memberItem) => ({
+            membership: memberItem,
+            resolvedRole: resolveOrganizationMembershipRoleAtYear(
+              memberItem,
+              targetYear,
+            ),
           }))
           .filter(
             (
@@ -731,23 +754,26 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           setRelatedCountries((prev) => {
             const seen = new Set(prev.map(participantKey))
             const additions: EventCountryParticipant[] = []
-            for (const { membership: m, resolvedRole } of resolvedMembers) {
+            for (const {
+              membership: memberRow,
+              resolvedRole,
+            } of resolvedMembers) {
               const mappedEventRole =
                 resolvedRole === 'OBSERVER' || resolvedRole === 'DIALOGUE_PARTNER'
                   ? 'OBSERVER'
                   : 'PARTICIPANT'
-              const row: EventCountryParticipant = m.historicalCountryId
+              const row: EventCountryParticipant = memberRow.historicalCountryId
                 ? {
-                    historicalCountryId: m.historicalCountryId,
+                    historicalCountryId: memberRow.historicalCountryId,
                     role: mappedEventRole,
                   }
                 : {
-                    countryId: m.countryId,
+                    countryId: memberRow.countryId,
                     role: mappedEventRole,
                   }
-              const k = participantKey(row)
-              if (!seen.has(k)) {
-                seen.add(k)
+              const rowKey = participantKey(row)
+              if (!seen.has(rowKey)) {
+                seen.add(rowKey)
                 additions.push(row)
               }
             }
@@ -1966,6 +1992,47 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     setAiPanelOpen((prev) => !prev)
   }, [])
 
+  const handleUndoAiAssist = useCallback(() => {
+    if (!aiUndoSnapshot) return
+    setTitle(aiUndoSnapshot.title)
+    setSubtitle(aiUndoSnapshot.subtitle)
+    setDescription(aiUndoSnapshot.description)
+    setStartDate(aiUndoSnapshot.startDate)
+    setStartDatePrecision(aiUndoSnapshot.startDatePrecision)
+    setEndDate(aiUndoSnapshot.endDate)
+    setEndDatePrecision(aiUndoSnapshot.endDatePrecision)
+    setLocation(aiUndoSnapshot.location)
+    setLocationLatitude(aiUndoSnapshot.locationLatitude)
+    setLocationLongitude(aiUndoSnapshot.locationLongitude)
+    setLocationNote(aiUndoSnapshot.locationNote)
+    setKeywords(aiUndoSnapshot.keywords)
+    setCategory(aiUndoSnapshot.category)
+    setEventType(aiUndoSnapshot.eventType)
+    setRelatedCountries(aiUndoSnapshot.relatedCountries)
+    setFacetDrafts(aiUndoSnapshot.facetDrafts)
+    setParentEvent(aiUndoSnapshot.parentEvent)
+    setRelatedEvents(aiUndoSnapshot.relatedEvents)
+    setAiUndoSnapshot(null)
+    setAiLastSummary(null)
+    notify.info('AI 초안 채우기 이전 입력 상태로 되돌렸습니다.')
+  }, [
+    aiUndoSnapshot,
+    setTitle,
+    setSubtitle,
+    setDescription,
+    setStartDate,
+    setStartDatePrecision,
+    setEndDate,
+    setEndDatePrecision,
+    setLocation,
+    setLocationLatitude,
+    setLocationLongitude,
+    setLocationNote,
+    setKeywords,
+    setCategory,
+    setRelatedCountries,
+  ])
+
   const runEventAiAssist = useCallback(
     async (
       promptOrText: string,
@@ -1981,6 +2048,27 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           currentTitle: title.trim() || undefined,
           currentDomain: category || undefined,
           preferredModel,
+        })
+
+        setAiUndoSnapshot({
+          title,
+          subtitle,
+          description,
+          startDate,
+          startDatePrecision,
+          endDate,
+          endDatePrecision,
+          location,
+          locationLatitude,
+          locationLongitude,
+          locationNote,
+          keywords: [...keywords],
+          category,
+          eventType,
+          relatedCountries: [...relatedCountries],
+          facetDrafts,
+          parentEvent,
+          relatedEvents: [...relatedEvents],
         })
 
         const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
@@ -2200,16 +2288,24 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             finalParticipants,
             baseCountryAssignment,
           )
-          const nextOutcomes = {
+          const slotKeyFirst: SideSlot = 'A'
+          const slotKeySecond: SideSlot = 'B'
+          const nextOutcomes: NonNullable<
+            ReturnType<typeof pruneFacetDraftsForType>['sides']['outcomes']
+          > = {
             ...(shouldOverwrite ? {} : (facetDrafts.sides.outcomes ?? {})),
-            ...(res.sides?.sideAOutcome &&
-            (shouldOverwrite || !facetDrafts.sides.outcomes?.A)
-              ? { A: res.sides.sideAOutcome }
-              : {}),
-            ...(res.sides?.sideBOutcome &&
-            (shouldOverwrite || !facetDrafts.sides.outcomes?.B)
-              ? { B: res.sides.sideBOutcome }
-              : {}),
+          }
+          if (
+            res.sides?.sideAOutcome &&
+            (shouldOverwrite || !facetDrafts.sides.outcomes?.[slotKeyFirst])
+          ) {
+            nextOutcomes[slotKeyFirst] = res.sides.sideAOutcome
+          }
+          if (
+            res.sides?.sideBOutcome &&
+            (shouldOverwrite || !facetDrafts.sides.outcomes?.[slotKeySecond])
+          ) {
+            nextOutcomes[slotKeySecond] = res.sides.sideBOutcome
           }
 
           const aiPersons = res.persons ?? []
@@ -2420,7 +2516,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       subtitle,
       description,
       startDate,
+      startDatePrecision,
       endDate,
+      endDatePrecision,
       location,
       locationLatitude,
       locationLongitude,
@@ -3078,8 +3176,28 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             }}
             onClose={() => setAiPanelOpen(false)}
             lastSummaryNote={aiLastSummary}
+            onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
           />
         </div>
+      )}
+      {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
+        <AiUndoInlineStrip role="status" aria-label="AI 초안 반영 안내">
+          <span>✓ AI 초안 반영됨 ({aiLastSummary})</span>
+          <div>
+            <button type="button" onClick={handleUndoAiAssist}>
+              <FiRotateCcw size={12} aria-hidden="true" />
+              이전 값으로 되돌리기
+            </button>
+            <button
+              type="button"
+              data-dismiss
+              aria-label="안내 닫기"
+              onClick={() => setAiLastSummary(null)}
+            >
+              닫기
+            </button>
+          </div>
+        </AiUndoInlineStrip>
       )}
       {!aiPanelOpen &&
         !isDomainIntroOpen &&
@@ -3993,5 +4111,60 @@ const WizardStep4Body = styled.div`
     padding-top: 0;
     font-size: 13px;
     font-weight: 750;
+  }
+`
+
+const AiUndoInlineStrip = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(52, 211, 153, 0.28)'
+        : 'rgba(16, 185, 129, 0.28)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(16, 185, 129, 0.09)'
+      : 'rgba(236, 253, 245, 0.85)'};
+  font-size: 12.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
+  font-weight: 600;
+
+  > div {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid
+      ${({ theme }) =>
+        theme.mode === 'dark'
+          ? 'rgba(148, 163, 184, 0.32)'
+          : 'rgba(15, 23, 42, 0.16)'};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.6)' : '#ffffff'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    font: inherit;
+    font-size: 11.8px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &[data-dismiss] {
+      border-color: transparent;
+      background: transparent;
+      color: ${({ theme }) => theme.colors.text.tertiary};
+    }
   }
 `

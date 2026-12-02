@@ -1,6 +1,12 @@
 import { useState } from 'react'
 
-import { FiCheck, FiCpu, FiRefreshCw, FiX } from 'react-icons/fi'
+import {
+  FiBookOpen,
+  FiCheck,
+  FiCpu,
+  FiRefreshCw,
+  FiX,
+} from 'react-icons/fi'
 import styled, { keyframes } from 'styled-components'
 
 import {
@@ -10,20 +16,16 @@ import {
   ledgerHairline,
   ledgerHairlineStrong,
 } from '@/entities/event/ui/ledger-tokens'
-import type { EventNarrativeSectionDraft } from '@/shared/api/ai-copilot'
+import type {
+  EventNarrativeGroundedRef,
+  EventNarrativeSectionDraft,
+} from '@/shared/api/ai-copilot'
 import {
+  SHARED_AI_ASSIST_CHOICES,
   getSavedPreferredAiModel,
   savePreferredAiModel,
 } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
 import { notify } from '@/shared/ui/toast'
-
-const MODEL_SELECT_OPTIONS = [
-  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash (빠른 초안)' },
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (추론)' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite (초고속)' },
-  { id: 'gemini-4-neon', label: 'Gemini 4 Neon (심층 서술)' },
-  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (최상위)' },
-] as const
 
 const FOCUS_PRESETS_BY_KIND: Record<
   'background' | 'narrative' | 'aftermath',
@@ -97,6 +99,31 @@ function stripHtmlTags(html: string): string {
     .trim()
 }
 
+function plainTextToHtmlParagraphs(rawText: string): string {
+  const blocks = rawText
+    .split(/\n{2,}|\r\n\r\n/)
+    .map((chunk) => chunk.trim())
+    .filter((chunk) => chunk.length > 0)
+  if (blocks.length === 0) return ''
+  return blocks
+    .map((block) => {
+      const escaped = block
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br/>')
+      return `<p>${escaped}</p>`
+    })
+    .join('')
+}
+
+interface EditableSectionDraft {
+  id: string
+  checked: boolean
+  title: string
+  contentText: string
+}
+
 export function EventNarrativeAiComposer({
   eventId,
   eventTitle,
@@ -111,10 +138,13 @@ export function EventNarrativeAiComposer({
     () => getSavedPreferredAiModel() || 'gemini-3-flash-preview',
   )
   const [loading, setLoading] = useState(false)
-  const [draftResult, setDraftResult] = useState<{
-    leadSummaryHtml: string
-    sections: EventNarrativeSectionDraft[]
+  const [leadDraftText, setLeadDraftText] = useState('')
+  const [editableSections, setEditableSections] = useState<
+    EditableSectionDraft[]
+  >([])
+  const [draftMeta, setDraftMeta] = useState<{
     latencyMs: number
+    groundedRefs: EventNarrativeGroundedRef[]
   } | null>(null)
 
   const kindLabel =
@@ -138,10 +168,18 @@ export function EventNarrativeAiComposer({
         focusPrompt: promptToSend || undefined,
         preferredModel: selectedModel,
       })
-      setDraftResult({
-        leadSummaryHtml: res.leadSummaryHtml,
-        sections: res.sections,
+      setLeadDraftText(stripHtmlTags(res.leadSummaryHtml))
+      setEditableSections(
+        res.sections.map((sec, idx) => ({
+          id: `sec-${idx}-${Date.now()}`,
+          checked: true,
+          title: sec.title,
+          contentText: stripHtmlTags(sec.contentHtml),
+        })),
+      )
+      setDraftMeta({
         latencyMs: res.latencyMs,
+        groundedRefs: res.groundedRefs ?? [],
       })
       if (res.fallbackNotice) {
         notify.info(res.fallbackNotice)
@@ -156,6 +194,15 @@ export function EventNarrativeAiComposer({
       setLoading(false)
     }
   }
+
+  const selectedSections: EventNarrativeSectionDraft[] = editableSections
+    .filter((item) => item.checked && item.contentText.trim().length > 0)
+    .map((item) => ({
+      title: item.title.trim() || `${kindLabel} 단락`,
+      contentHtml: plainTextToHtmlParagraphs(item.contentText),
+    }))
+
+  const builtLeadHtml = plainTextToHtmlParagraphs(leadDraftText)
 
   return (
     <ComposerCard role="region" aria-label={`AI ${kindLabel} 초안 도우미`}>
@@ -183,7 +230,7 @@ export function EventNarrativeAiComposer({
               savePreferredAiModel(nextModel)
             }}
           >
-            {MODEL_SELECT_OPTIONS.map((opt) => (
+            {SHARED_AI_ASSIST_CHOICES.map((opt) => (
               <option key={opt.id} value={opt.id}>
                 {opt.label}
               </option>
@@ -243,38 +290,102 @@ export function EventNarrativeAiComposer({
           ) : (
             <>
               <FiCpu size={13} aria-hidden />
-              <span>{draftResult ? '다시 생성' : `${kindLabel} 초안 생성`}</span>
+              <span>{draftMeta ? '다시 생성' : `${kindLabel} 초안 생성`}</span>
             </>
           )}
         </GenerateBtn>
       </InputActionRow>
 
-      {draftResult && (
+      {draftMeta && (
         <PreviewBox>
           <PreviewHeader>
             <strong>
-              생성된 {kindLabel} 초안 미리보기 · 단락 {draftResult.sections.length}개
-              <span>({(draftResult.latencyMs / 1000).toFixed(1)}초 소요)</span>
+              생성된 {kindLabel} 초안 미리보기 · 선택 단락 {selectedSections.length}/
+              {editableSections.length}개
+              <span>({(draftMeta.latencyMs / 1000).toFixed(1)}초 소요)</span>
             </strong>
-            <span>반영 후에도 본문에서 자유롭게 직접 다듬을 수 있습니다</span>
+            <span>반영 전 아래에서 문구를 다듬거나 원하는 단락만 체크해 반영할 수 있습니다</span>
           </PreviewHeader>
 
-          {targetKind !== 'narrative' && draftResult.leadSummaryHtml && (
+          {draftMeta.groundedRefs.length > 0 && (
+            <GroundedRefStrip role="note" aria-label="참조된 아카이브 근거">
+              <GroundedRefBadge>
+                <FiBookOpen size={11.5} aria-hidden />
+                <span>아카이브 사료·조약 근거 {draftMeta.groundedRefs.length}건 반영</span>
+              </GroundedRefBadge>
+              {draftMeta.groundedRefs.map((refItem) => (
+                <GroundedRefTag key={refItem.refKey}>
+                  [{refItem.refKey}] {refItem.title}
+                  {refItem.locator ? ` · ${refItem.locator}` : ''}
+                </GroundedRefTag>
+              ))}
+            </GroundedRefStrip>
+          )}
+
+          {targetKind !== 'narrative' && leadDraftText && (
             <PreviewLeadBlock>
-              <PreviewTag>{kindLabel} 개괄 요약</PreviewTag>
-              <p>{stripHtmlTags(draftResult.leadSummaryHtml)}</p>
+              <PreviewTag>{kindLabel} 개괄 요약 (편집 가능)</PreviewTag>
+              <PreviewEditTextarea
+                rows={3}
+                aria-label={`${kindLabel} 개괄 요약 편집`}
+                value={leadDraftText}
+                onChange={(ev) => setLeadDraftText(ev.target.value)}
+              />
             </PreviewLeadBlock>
           )}
 
-          {draftResult.sections.length > 0 && (
+          {editableSections.length > 0 && (
             <PreviewSectionStack>
-              {draftResult.sections.map((sec, idx) => (
-                <PreviewSectionItem key={`${sec.title}-${idx}`}>
+              {editableSections.map((sec, idx) => (
+                <PreviewSectionItem key={sec.id} $dimmed={!sec.checked}>
                   <div className="sec-head">
-                    <span className="sec-num">{idx + 1}</span>
-                    <strong>{sec.title}</strong>
+                    <label className="sec-check">
+                      <input
+                        type="checkbox"
+                        checked={sec.checked}
+                        onChange={() =>
+                          setEditableSections((prev) =>
+                            prev.map((row) =>
+                              row.id === sec.id
+                                ? { ...row, checked: !row.checked }
+                                : row,
+                            ),
+                          )
+                        }
+                      />
+                      <span className="sec-num">{idx + 1}</span>
+                    </label>
+                    <PreviewTitleInput
+                      type="text"
+                      aria-label={`단락 ${idx + 1} 제목 편집`}
+                      value={sec.title}
+                      onChange={(ev) => {
+                        const nextTitle = ev.target.value
+                        setEditableSections((prev) =>
+                          prev.map((row) =>
+                            row.id === sec.id
+                              ? { ...row, title: nextTitle }
+                              : row,
+                          ),
+                        )
+                      }}
+                    />
                   </div>
-                  <p>{stripHtmlTags(sec.contentHtml)}</p>
+                  <PreviewEditTextarea
+                    rows={4}
+                    aria-label={`단락 ${idx + 1} 본문 편집`}
+                    value={sec.contentText}
+                    onChange={(ev) => {
+                      const nextBody = ev.target.value
+                      setEditableSections((prev) =>
+                        prev.map((row) =>
+                          row.id === sec.id
+                            ? { ...row, contentText: nextBody }
+                            : row,
+                        ),
+                      )
+                    }}
+                  />
                 </PreviewSectionItem>
               ))}
             </PreviewSectionStack>
@@ -285,36 +396,37 @@ export function EventNarrativeAiComposer({
               <>
                 <ApplyPrimaryBtn
                   type="button"
+                  disabled={selectedSections.length === 0}
                   onClick={() => {
                     onApply({
                       mode: hasExistingSections
                         ? 'sections-append'
                         : 'sections-replace',
-                      leadSummaryHtml: draftResult.leadSummaryHtml,
-                      sections: draftResult.sections,
+                      leadSummaryHtml: builtLeadHtml,
+                      sections: selectedSections,
                     })
                     notify.success(
-                      `전개 단락 ${draftResult.sections.length}개를 반영했습니다.`,
+                      `선택한 전개 단락 ${selectedSections.length}개를 반영했습니다.`,
                     )
                   }}
                 >
                   <FiCheck size={13} aria-hidden />
                   <span>
                     {hasExistingSections
-                      ? `단락 ${draftResult.sections.length}개 뒤에 이어 추가`
-                      : `전개 단락 ${draftResult.sections.length}개 반영`}
+                      ? `선택 단락 ${selectedSections.length}개 이어 추가`
+                      : `선택 단락 ${selectedSections.length}개 반영`}
                   </span>
                 </ApplyPrimaryBtn>
-                {hasExistingSections && (
+                {hasExistingSections && selectedSections.length > 0 && (
                   <ApplySecondaryBtn
                     type="button"
                     onClick={() => {
                       onApply({
                         mode: 'sections-replace',
-                        leadSummaryHtml: draftResult.leadSummaryHtml,
-                        sections: draftResult.sections,
+                        leadSummaryHtml: builtLeadHtml,
+                        sections: selectedSections,
                       })
-                      notify.success('기존 전개 단락을 새 초안으로 교체했습니다.')
+                      notify.success('기존 전개 단락을 선택한 초안으로 교체했습니다.')
                     }}
                   >
                     기존 단락 덮어쓰기
@@ -325,51 +437,52 @@ export function EventNarrativeAiComposer({
               <>
                 <ApplyPrimaryBtn
                   type="button"
+                  disabled={!builtLeadHtml && selectedSections.length === 0}
                   onClick={() => {
                     onApply({
                       mode: 'both',
-                      leadSummaryHtml: draftResult.leadSummaryHtml,
-                      sections: draftResult.sections,
+                      leadSummaryHtml: builtLeadHtml,
+                      sections: selectedSections,
                     })
                     notify.success(
-                      `${kindLabel} 개괄 요약과 단락 ${draftResult.sections.length}개를 반영했습니다.`,
+                      `${kindLabel} 개괄 요약과 선택 단락 ${selectedSections.length}개를 반영했습니다.`,
                     )
                   }}
                 >
                   <FiCheck size={13} aria-hidden />
                   <span>
                     {hasExistingLead || hasExistingSections
-                      ? '개괄 요약 덮어쓰기 + 단락 이어 추가'
-                      : `개괄 요약 + 단락 ${draftResult.sections.length}개 한 번에 반영`}
+                      ? `개괄 요약 덮어쓰기 + 선택 단락 ${selectedSections.length}개 이어 추가`
+                      : `개괄 요약 + 선택 단락 ${selectedSections.length}개 한 번에 반영`}
                   </span>
                 </ApplyPrimaryBtn>
 
-                {draftResult.sections.length > 0 && (
+                {selectedSections.length > 0 && (
                   <ApplySecondaryBtn
                     type="button"
                     onClick={() => {
                       onApply({
                         mode: 'sections-append',
-                        leadSummaryHtml: draftResult.leadSummaryHtml,
-                        sections: draftResult.sections,
+                        leadSummaryHtml: builtLeadHtml,
+                        sections: selectedSections,
                       })
                       notify.success(
-                        `${kindLabel} 단락 ${draftResult.sections.length}개를 이어 추가했습니다.`,
+                        `${kindLabel} 단락 ${selectedSections.length}개를 이어 추가했습니다.`,
                       )
                     }}
                   >
-                    세부 단락만 추가
+                    선택 단락만 추가
                   </ApplySecondaryBtn>
                 )}
 
-                {draftResult.leadSummaryHtml && (
+                {builtLeadHtml && (
                   <ApplySecondaryBtn
                     type="button"
                     onClick={() => {
                       onApply({
                         mode: 'lead-only',
-                        leadSummaryHtml: draftResult.leadSummaryHtml,
-                        sections: draftResult.sections,
+                        leadSummaryHtml: builtLeadHtml,
+                        sections: selectedSections,
                       })
                       notify.success(`${kindLabel} 개괄 요약만 반영했습니다.`)
                     }}
@@ -614,19 +727,33 @@ const PreviewSectionStack = styled.div`
   gap: 8px;
 `
 
-const PreviewSectionItem = styled.div`
+const PreviewSectionItem = styled.div<{ $dimmed?: boolean }>`
   padding: 8px 11px;
   border-radius: ${RADIUS.SM};
   border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   font-size: 13px;
   line-height: 1.6;
   color: ${({ theme }) => theme.colors.text.primary};
+  opacity: ${({ $dimmed }) => ($dimmed ? 0.52 : 1)};
+  transition: opacity 0.14s ease;
 
   .sec-head {
     display: flex;
     align-items: center;
-    gap: 7px;
-    margin-bottom: 4px;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .sec-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+
+    input {
+      accent-color: #4f46e5;
+      cursor: pointer;
+    }
   }
 
   .sec-num {
@@ -641,11 +768,73 @@ const PreviewSectionItem = styled.div`
     font-size: 11px;
     font-weight: 700;
   }
+`
 
-  p {
-    margin: 0;
-    color: ${({ theme }) => theme.colors.text.secondary};
-    white-space: pre-line;
+const GroundedRefStrip = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: ${RADIUS.SM};
+  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+  font-size: 11.5px;
+`
+
+const GroundedRefBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+`
+
+const GroundedRefTag = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.55)' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const PreviewTitleInput = styled.input`
+  flex: 1 1 200px;
+  padding: 4px 8px;
+  border-radius: ${RADIUS.SM};
+  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.55)' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  outline: none;
+
+  &:focus {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
+`
+
+const PreviewEditTextarea = styled.textarea`
+  width: 100%;
+  resize: vertical;
+  padding: 7px 9px;
+  border-radius: ${RADIUS.SM};
+  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.45)' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12.8px;
+  line-height: 1.6;
+  outline: none;
+
+  &:focus {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 

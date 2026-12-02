@@ -169,6 +169,8 @@ export interface ExtractedLawDraft {
   yeas: number | null
   nays: number | null
   abstentions: number | null
+  matchedCountryId?: string | null
+  matchedHistoricalCountryId?: string | null
 }
 
 export interface ExtractedObservationDraft {
@@ -634,6 +636,8 @@ export interface CountryLawQaResponseDto {
   effectiveYearApplied: number | null
   totalCandidateCount: number
   piiRedactedCount: number
+  containsSecretClause?: boolean
+  externalCallBlocked?: boolean
   modelName: string
   fallbackNotice?: string | null
   latencyMs: number
@@ -688,10 +692,45 @@ export interface EventNarrativeSectionItemDto {
   contentHtml: string
 }
 
+export interface EventNarrativeGroundedRefDto {
+  refKey: string
+  title: string
+  locator: string | null
+  docKind: string
+}
+
 export interface EventNarrativeAssistResponseDto {
   targetKind: 'background' | 'narrative' | 'aftermath'
   leadSummaryHtml: string
   sections: EventNarrativeSectionItemDto[]
+  groundedRefs?: EventNarrativeGroundedRefDto[]
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export interface TreatyBatchParseRequestDto {
+  rawText: string
+  treatyName?: string
+  forceLocalOnly?: boolean
+  preferredModel?: string
+}
+
+export interface TreatyTermDraftItemDto {
+  tempId: string
+  order: number
+  title: string
+  content: string
+  isSecret: boolean
+}
+
+export interface TreatyBatchParseResponseDto {
+  detectedTitle: string
+  suggestedSummary: string | null
+  items: TreatyTermDraftItemDto[]
+  piiRedactedCount: number
+  containsSecretClause: boolean
+  externalCallBlocked: boolean
   modelName: string
   fallbackNotice?: string | null
   latencyMs: number

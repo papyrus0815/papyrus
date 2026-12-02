@@ -427,6 +427,20 @@ export const syncAiVectors = (useCloudEmbedding = false) =>
     durationMs: number
   }>('POST', '/ai/index/sync', { useCloudEmbedding })
 
+export const syncAiVectorsIncremental = (targets: {
+  eventIds?: string[]
+  treatyIds?: string[]
+  lawIds?: string[]
+  sourceIds?: string[]
+}) =>
+  request<{
+    qdrantConnected: boolean
+    storageBackend: string
+    indexedTotal: number
+    breakdown: Record<string, number>
+    durationMs: number
+  }>('POST', '/ai/index/sync-incremental', targets)
+
 export const extractAiDraft = (input: {
   title?: string
   rawText?: string
@@ -645,6 +659,8 @@ export interface CountryLawQaResponse {
   effectiveYearApplied: number | null
   totalCandidateCount: number
   piiRedactedCount: number
+  containsSecretClause?: boolean
+  externalCallBlocked?: boolean
   modelName: string
   fallbackNotice?: string | null
   latencyMs: number
@@ -709,10 +725,18 @@ export interface EventNarrativeSectionDraft {
   contentHtml: string
 }
 
+export interface EventNarrativeGroundedRef {
+  refKey: string
+  title: string
+  locator: string | null
+  docKind: string
+}
+
 export interface EventNarrativeAssistResponse {
   targetKind: 'background' | 'narrative' | 'aftermath'
   leadSummaryHtml: string
   sections: EventNarrativeSectionDraft[]
+  groundedRefs?: EventNarrativeGroundedRef[]
   modelName: string
   fallbackNotice?: string | null
   latencyMs: number
@@ -725,6 +749,37 @@ export const assistEventNarrative = (input: {
   preferredModel?: string
 }) =>
   request<EventNarrativeAssistResponse>('POST', '/ai/assist/event-narrative', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })
+
+export interface TreatyTermDraftItem {
+  tempId: string
+  order: number
+  title: string
+  content: string
+  isSecret: boolean
+}
+
+export interface TreatyBatchParseResponse {
+  detectedTitle: string
+  suggestedSummary: string | null
+  items: TreatyTermDraftItem[]
+  piiRedactedCount: number
+  containsSecretClause: boolean
+  externalCallBlocked: boolean
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export const parseTreatyTermsBatch = (input: {
+  rawText: string
+  treatyName?: string
+  forceLocalOnly?: boolean
+  preferredModel?: string
+}) =>
+  request<TreatyBatchParseResponse>('POST', '/ai/treaties/parse-terms', {
     ...input,
     preferredModel: input.preferredModel || getSavedPreferredAiModel(),
   })

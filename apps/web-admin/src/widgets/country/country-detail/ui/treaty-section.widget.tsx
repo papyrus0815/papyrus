@@ -1,4 +1,5 @@
 import { CountryTabEmptyState } from './country-tab-empty-state'
+import { TreatyAiTermsBatchPanel } from './treaty-ai-terms-panel'
 import React, {
   useCallback,
   useLayoutEffect,
@@ -16,6 +17,7 @@ import {
   FiBarChart2,
   FiCheck,
   FiChevronLeft,
+  FiCpu,
   FiEdit2,
   FiExternalLink,
   FiFileText,
@@ -1546,6 +1548,7 @@ export const TreatyDetail: React.FC<{
     null,
   )
   const [addTermOpen, setAddTermOpen] = useState(false)
+  const [aiTermsBatchOpen, setAiTermsBatchOpen] = useState(false)
   const [addEventLinkOpen, setAddEventLinkOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
@@ -1841,11 +1844,18 @@ export const TreatyDetail: React.FC<{
       label: '약정 요지',
       onFill: openEdit,
     },
-    treaty.terms.length === 0 && {
-      key: 'terms',
-      label: '조항',
-      onFill: () => setAddTermOpen(true),
-    },
+    treaty.terms.length === 0 &&
+      !aiTermsBatchOpen && {
+        key: 'terms',
+        label: '조항',
+        onFill: () => setAddTermOpen(true),
+      },
+    treaty.terms.length === 0 &&
+      !aiTermsBatchOpen && {
+        key: 'terms-ai',
+        label: 'AI 원문 조항 분리',
+        onFill: () => setAiTermsBatchOpen(true),
+      },
   ].filter(
     (item): item is { key: string; label: string; onFill: () => void } =>
       !!item,
@@ -2491,12 +2501,18 @@ export const TreatyDetail: React.FC<{
             </TD.Section>
           )}
 
-          {treaty.terms.length > 0 && (
+          {(treaty.terms.length > 0 || aiTermsBatchOpen) && (
             <TD.Section id={anchorId('terms')}>
               <TD.SectionHeader>
                 <TD.SectionTitle>조항</TD.SectionTitle>
                 <TD.SectionMeta>{treaty.terms.length}개</TD.SectionMeta>
                 <TD.SectionActions>
+                  <TD.QuietButton
+                    type="button"
+                    onClick={() => setAiTermsBatchOpen((prev) => !prev)}
+                  >
+                    <FiCpu size={12} aria-hidden /> AI 원문 조항 분리
+                  </TD.QuietButton>
                   <TD.QuietButton
                     type="button"
                     onClick={() => setAddTermOpen(true)}
@@ -2505,6 +2521,20 @@ export const TreatyDetail: React.FC<{
                   </TD.QuietButton>
                 </TD.SectionActions>
               </TD.SectionHeader>
+              {aiTermsBatchOpen && (
+                <TreatyAiTermsBatchPanel
+                  treatyId={treaty.id}
+                  treatyName={treaty.name}
+                  existingTermCount={treaty.terms.length}
+                  hasSummary={Boolean(treaty.summary?.trim())}
+                  onSaved={() => {
+                    setAiTermsBatchOpen(false)
+                    invalidateTreaty()
+                  }}
+                  onClose={() => setAiTermsBatchOpen(false)}
+                />
+              )}
+              {treaty.terms.length > 0 && (
               <TD.TermList>
                 {treaty.terms.map((term, index) => {
                   const termLabel = term.title?.trim() || `조항 ${index + 1}`
@@ -2548,6 +2578,7 @@ export const TreatyDetail: React.FC<{
                   )
                 })}
               </TD.TermList>
+              )}
             </TD.Section>
           )}
 
