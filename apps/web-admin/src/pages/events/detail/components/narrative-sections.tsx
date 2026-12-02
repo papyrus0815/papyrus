@@ -98,8 +98,10 @@ interface NarrativeSectionListProps {
    */
   moveTargets?: ReadonlyArray<{ kind: SectionKind; label: string }>
   onMoveToSection?: (index: number, kind: SectionKind) => void
-  /** 특정 단락에 대해 AI에게 심화 질문하고 보충 문단을 덧붙이는 진입점 */
+  /** 특정 단락에 대해 AI에게 심화 질문하고 그 단락을 업그레이드하는 인라인 진입점 */
   onAskRow?: (index: number) => void
+  /** 각 단락 본문 바로 아래에 붙는 단락 전용 인라인 보조 슬롯(AI 단락 질문·업그레이드 등) */
+  renderRowFooter?: (row: SectionRow, index: number) => ReactNode
   /** 전개 타임라인 — 번호 원(1·2·3) 대신 타임라인 점 노드를 세우고 접힌 줄의 글자수를 숨긴다 */
   timeline?: boolean
 }
@@ -122,6 +124,7 @@ export function NarrativeSectionList({
   moveTargets,
   onMoveToSection,
   onAskRow,
+  renderRowFooter,
   timeline = false,
 }: NarrativeSectionListProps) {
   /** 메뉴가 열리면 첫 항목으로 — 키보드 사용자가 바로 고를 수 있게(마운트 때 한 번) */
@@ -437,6 +440,7 @@ export function NarrativeSectionList({
                 />
               </SectionBodyHost>
             </UntilFound>
+            {rowOpen && renderRowFooter?.(row, index)}
           </SectionItem>
         )
       })}

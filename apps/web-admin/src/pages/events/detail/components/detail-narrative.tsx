@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { FiCpu, FiMessageSquare, FiPlus } from 'react-icons/fi'
+import { FiCpu, FiPlus } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -36,10 +36,8 @@ import {
   syncRowsWithServer,
 } from './narrative-sections'
 import { CollapseEndBar, CollapseHeaderToggle, useSectionCollapse } from './section-collapse'
-import {
-  EventNarrativeAiComposer,
-  type NarrativeInquirySeed,
-} from './event-background-ai-composer'
+import { EventNarrativeAiComposer } from './event-background-ai-composer'
+import { ParagraphAiUpgradePanel } from './paragraph-ai-upgrade-panel'
 
 interface DetailNarrativeProps {
   event: EventDetail
@@ -293,9 +291,11 @@ export function DetailNarrative({
    */
   const [autoEditKey, setAutoEditKey] = useState<string | null>(null)
   const [openAiKind, setOpenAiKind] = useState<SectionKind | null>(null)
-  const [activeInquiry, setActiveInquiry] = useState<{
+  const [paragraphSignal, setParagraphSignal] = useState<{
     kind: SectionKind
-    seed: NarrativeInquirySeed
+    sectionIndex: number | null
+    seq: number
+    excerpt?: string | null
   } | null>(null)
   const inquirySeqRef = useRef(0)
   const lastHandledStartSeqRef = useRef(0)
@@ -348,117 +348,25 @@ export function DetailNarrative({
     }
     lastHandledInquirySeqRef.current = inquiryRequest.seq
     foldOf[inquiryRequest.kind].setCollapsed(false)
-    setOpenAiKind(inquiryRequest.kind)
-    setActiveInquiry({
+    setParagraphSignal({
       kind: inquiryRequest.kind,
-      seed: {
-        seq: ++inquirySeqRef.current,
-        excerpt: inquiryRequest.excerpt ?? null,
-        sectionIndex: inquiryRequest.sectionIndex ?? null,
-      },
+      sectionIndex: inquiryRequest.sectionIndex ?? null,
+      seq: ++inquirySeqRef.current,
+      excerpt: inquiryRequest.excerpt ?? null,
     })
   }, [inquiryRequest, backgroundFold, narrativeFold, aftermathFold])
 
-  const openSectionInquiry = useCallback(
+  const openParagraphUpgrade = useCallback(
     (kind: SectionKind, sectionIndex: number | null = null) => {
       foldOf[kind].setCollapsed(false)
-      setOpenAiKind(kind)
-      setActiveInquiry({
+      setParagraphSignal({
         kind,
-        seed: {
-          seq: ++inquirySeqRef.current,
-          excerpt: null,
-          sectionIndex,
-        },
+        sectionIndex,
+        seq: ++inquirySeqRef.current,
+        excerpt: null,
       })
     },
     [backgroundFold, narrativeFold, aftermathFold],
-  )
-
-  const applyQaAppend = useCallback(
-    (
-      kind: SectionKind,
-      payload: {
-        appendKind: 'new-section' | 'append-to-target'
-        targetSectionIndex: number | null
-        title: string
-        contentHtml: string
-      },
-    ) => {
-      foldOf[kind].setCollapsed(false)
-      const currentRows = rowsOf[kind]
-
-      if (payload.appendKind === 'new-section') {
-        const createdRow: SectionRow = {
-          key: nextKey(),
-          title: payload.title,
-          content: payload.contentHtml,
-          sectionType: SECTION_TYPE_OF[kind],
-        }
-        const nextRows = currentRows.slice()
-        if (
-          payload.targetSectionIndex !== null &&
-          payload.targetSectionIndex >= 0 &&
-          payload.targetSectionIndex < nextRows.length
-        ) {
-          nextRows.splice(payload.targetSectionIndex + 1, 0, createdRow)
-        } else {
-          nextRows.push(createdRow)
-        }
-        commit(
-          kind === 'background' ? nextRows : backgroundRows,
-          kind === 'narrative' ? nextRows : narrativeRows,
-          kind === 'aftermath' ? nextRows : aftermathRows,
-        )
-        triggerIncrementalEventSync(event.id)
-        return
-      }
-
-      if (
-        payload.targetSectionIndex !== null &&
-        currentRows[payload.targetSectionIndex]
-      ) {
-        const nextRows = currentRows.map((rowItem, rowIdx) =>
-          rowIdx === payload.targetSectionIndex
-            ? { ...rowItem, content: `${rowItem.content}${payload.contentHtml}` }
-            : rowItem,
-        )
-        commit(
-          kind === 'background' ? nextRows : backgroundRows,
-          kind === 'narrative' ? nextRows : narrativeRows,
-          kind === 'aftermath' ? nextRows : aftermathRows,
-        )
-        triggerIncrementalEventSync(event.id)
-        return
-      }
-
-      if (kind === 'background') {
-        onPatch({
-          background: `${event.background ?? ''}${payload.contentHtml}`,
-        })
-        triggerIncrementalEventSync(event.id)
-      } else if (kind === 'aftermath') {
-        onPatch({
-          aftermath: `${event.aftermath ?? ''}${payload.contentHtml}`,
-        })
-        triggerIncrementalEventSync(event.id)
-      }
-    },
-    [
-      aftermathFold,
-      aftermathRows,
-      backgroundFold,
-      backgroundRows,
-      commit,
-      event.aftermath,
-      event.background,
-      event.id,
-      narrativeFold,
-      narrativeRows,
-      nextKey,
-      onPatch,
-      triggerIncrementalEventSync,
-    ],
   )
   const moveBetween = (from: SectionKind, index: number, to: SectionKind) => {
     const row = rowsOf[from][index]
@@ -551,18 +459,8 @@ export function DetailNarrative({
                       )
                     }}
                   >
-                    {Boolean(event.background?.trim()) ||
-                    backgroundRows.length > 0 ? (
-                      <>
-                        <FiMessageSquare size={13} aria-hidden />
-                        AI 질문 · 보충
-                      </>
-                    ) : (
-                      <>
-                        <FiCpu size={13} aria-hidden />
-                        AI 배경 작성
-                      </>
-                    )}
+                    <FiCpu size={13} aria-hidden />
+                    AI 배경 초안
                   </AiHeaderBtn>
                 )}
                 <HeaderControlBtn
@@ -585,17 +483,6 @@ export function DetailNarrative({
               targetKind="background"
               hasExistingLead={Boolean(event.background?.trim())}
               hasExistingSections={backgroundRows.length > 0}
-              currentLeadHtml={event.background}
-              currentSections={backgroundRows.map((rowItem) => ({
-                title: rowItem.title,
-                contentHtml: rowItem.content,
-              }))}
-              inquirySeed={
-                activeInquiry?.kind === 'background'
-                  ? activeInquiry.seed
-                  : null
-              }
-              onAppendFromQa={(payload) => applyQaAppend('background', payload)}
               onClose={() => setOpenAiKind(null)}
               onApply={({ mode, leadSummaryHtml, sections }) => {
                 const createdRows: SectionRow[] = sections.map((sec) => ({
@@ -680,7 +567,49 @@ export function DetailNarrative({
             onMoveToSection={(index, kind) => moveBetween('background', index, kind)}
             onAskRow={
               !event.deletedAt
-                ? (rowIndex) => openSectionInquiry('background', rowIndex)
+                ? (rowIndex) => openParagraphUpgrade('background', rowIndex)
+                : undefined
+            }
+            renderRowFooter={
+              !event.deletedAt
+                ? (rowItem, rowIndex) => (
+                    <ParagraphAiUpgradePanel
+                      eventId={event.id}
+                      targetKind="background"
+                      paragraphLabel={`배경 ${rowIndex + 1}단락`}
+                      paragraphIndex={rowIndex}
+                      paragraphTitle={rowItem.title}
+                      paragraphContentHtml={rowItem.content}
+                      allowTitleEdit
+                      currentLeadHtml={event.background}
+                      allSections={backgroundRows.map((secRow) => ({
+                        title: secRow.title,
+                        contentHtml: secRow.content,
+                      }))}
+                      externalOpenSignal={
+                        paragraphSignal?.kind === 'background' &&
+                        paragraphSignal.sectionIndex === rowIndex
+                          ? {
+                              seq: paragraphSignal.seq,
+                              excerpt: paragraphSignal.excerpt,
+                            }
+                          : null
+                      }
+                      onUpgradeParagraph={({ title: nextTitle, contentHtml }) => {
+                        background.change(rowIndex, {
+                          title: nextTitle,
+                          content: contentHtml,
+                        })
+                        triggerIncrementalEventSync(event.id)
+                      }}
+                      onAppendToParagraph={(appendHtml) => {
+                        background.change(rowIndex, {
+                          content: `${rowItem.content}${appendHtml}`,
+                        })
+                        triggerIncrementalEventSync(event.id)
+                      }}
+                    />
+                  )
                 : undefined
             }
             collapsed={backgroundFold.collapsed}
@@ -704,27 +633,45 @@ export function DetailNarrative({
                   onEntityLink={handleEntityLink}
                   transformReadHtml={readProseHtml}
                 />
+                {!event.deletedAt && Boolean(event.background?.trim()) && (
+                  <ParagraphAiUpgradePanel
+                    eventId={event.id}
+                    targetKind="background"
+                    paragraphLabel="배경 요약"
+                    paragraphIndex={null}
+                    paragraphTitle="배경 요약"
+                    paragraphContentHtml={event.background ?? ''}
+                    allowTitleEdit={false}
+                    currentLeadHtml={event.background}
+                    allSections={backgroundRows.map((secRow) => ({
+                      title: secRow.title,
+                      contentHtml: secRow.content,
+                    }))}
+                    externalOpenSignal={
+                      paragraphSignal?.kind === 'background' &&
+                      paragraphSignal.sectionIndex === null
+                        ? {
+                            seq: paragraphSignal.seq,
+                            excerpt: paragraphSignal.excerpt,
+                          }
+                        : null
+                    }
+                    onUpgradeParagraph={({ contentHtml }) => {
+                      onPatch({ background: contentHtml })
+                      triggerIncrementalEventSync(event.id)
+                    }}
+                    onAppendToParagraph={(appendHtml) => {
+                      onPatch({
+                        background: `${event.background ?? ''}${appendHtml}`,
+                      })
+                      triggerIncrementalEventSync(event.id)
+                    }}
+                  />
+                )}
               </S.SectionBody>
             }
           />
           </div>
-          {!event.deletedAt &&
-            !backgroundFold.collapsed &&
-            openAiKind !== 'background' &&
-            (Boolean(event.background?.trim()) || backgroundRows.length > 0) && (
-              <BackgroundAssistBar role="note">
-                <span>
-                  적혀 있는 배경에서 궁금한 구절을 드래그해 물어보거나, AI에게 심화 질문 후 보충 단락을 바로 이어 달 수 있습니다.
-                </span>
-                <AssistActionBtn
-                  type="button"
-                  onClick={() => openSectionInquiry('background', null)}
-                >
-                  <FiMessageSquare size={12} aria-hidden />
-                  배경에 질문 · 보충 달기
-                </AssistActionBtn>
-              </BackgroundAssistBar>
-            )}
           <CollapseEndBar
             label="배경"
             collapsed={backgroundFold.collapsed}
@@ -804,17 +751,8 @@ export function DetailNarrative({
                       )
                     }}
                   >
-                    {narrativeRows.length > 0 ? (
-                      <>
-                        <FiMessageSquare size={13} aria-hidden />
-                        AI 질문 · 보충
-                      </>
-                    ) : (
-                      <>
-                        <FiCpu size={13} aria-hidden />
-                        AI 전개 작성
-                      </>
-                    )}
+                    <FiCpu size={13} aria-hidden />
+                    AI 전개 초안
                   </AiHeaderBtn>
                 )}
                 {narrativeRows.length > 0 && (
@@ -839,14 +777,6 @@ export function DetailNarrative({
               targetKind="narrative"
               hasExistingLead={false}
               hasExistingSections={narrativeRows.length > 0}
-              currentSections={narrativeRows.map((rowItem) => ({
-                title: rowItem.title,
-                contentHtml: rowItem.content,
-              }))}
-              inquirySeed={
-                activeInquiry?.kind === 'narrative' ? activeInquiry.seed : null
-              }
-              onAppendFromQa={(payload) => applyQaAppend('narrative', payload)}
               onClose={() => setOpenAiKind(null)}
               onApply={({ mode, sections }) => {
                 const createdRows: SectionRow[] = sections.map((sec) => ({
@@ -907,7 +837,51 @@ export function DetailNarrative({
               onMoveToSection={(index, kind) => moveBetween('narrative', index, kind)}
               onAskRow={
                 !event.deletedAt
-                  ? (rowIndex) => openSectionInquiry('narrative', rowIndex)
+                  ? (rowIndex) => openParagraphUpgrade('narrative', rowIndex)
+                  : undefined
+              }
+              renderRowFooter={
+                !event.deletedAt
+                  ? (rowItem, rowIndex) => (
+                      <ParagraphAiUpgradePanel
+                        eventId={event.id}
+                        targetKind="narrative"
+                        paragraphLabel={`전개 ${rowIndex + 1}단락`}
+                        paragraphIndex={rowIndex}
+                        paragraphTitle={rowItem.title}
+                        paragraphContentHtml={rowItem.content}
+                        allowTitleEdit
+                        allSections={narrativeRows.map((secRow) => ({
+                          title: secRow.title,
+                          contentHtml: secRow.content,
+                        }))}
+                        externalOpenSignal={
+                          paragraphSignal?.kind === 'narrative' &&
+                          paragraphSignal.sectionIndex === rowIndex
+                            ? {
+                                seq: paragraphSignal.seq,
+                                excerpt: paragraphSignal.excerpt,
+                              }
+                            : null
+                        }
+                        onUpgradeParagraph={({
+                          title: nextTitle,
+                          contentHtml,
+                        }) => {
+                          narrative.change(rowIndex, {
+                            title: nextTitle,
+                            content: contentHtml,
+                          })
+                          triggerIncrementalEventSync(event.id)
+                        }}
+                        onAppendToParagraph={(appendHtml) => {
+                          narrative.change(rowIndex, {
+                            content: `${rowItem.content}${appendHtml}`,
+                          })
+                          triggerIncrementalEventSync(event.id)
+                        }}
+                      />
+                    )
                   : undefined
               }
               collapsed={narrativeFold.collapsed}
@@ -966,18 +940,8 @@ export function DetailNarrative({
                       )
                     }}
                   >
-                    {Boolean(event.aftermath?.trim()) ||
-                    aftermathRows.length > 0 ? (
-                      <>
-                        <FiMessageSquare size={13} aria-hidden />
-                        AI 질문 · 보충
-                      </>
-                    ) : (
-                      <>
-                        <FiCpu size={13} aria-hidden />
-                        AI 여파 작성
-                      </>
-                    )}
+                    <FiCpu size={13} aria-hidden />
+                    AI 여파 초안
                   </AiHeaderBtn>
                 )}
                 <HeaderControlBtn
@@ -1000,15 +964,6 @@ export function DetailNarrative({
               targetKind="aftermath"
               hasExistingLead={Boolean(event.aftermath?.trim())}
               hasExistingSections={aftermathRows.length > 0}
-              currentLeadHtml={event.aftermath}
-              currentSections={aftermathRows.map((rowItem) => ({
-                title: rowItem.title,
-                contentHtml: rowItem.content,
-              }))}
-              inquirySeed={
-                activeInquiry?.kind === 'aftermath' ? activeInquiry.seed : null
-              }
-              onAppendFromQa={(payload) => applyQaAppend('aftermath', payload)}
               onClose={() => setOpenAiKind(null)}
               onApply={({ mode, leadSummaryHtml, sections }) => {
                 const createdRows: SectionRow[] = sections.map((sec) => ({
@@ -1060,7 +1015,49 @@ export function DetailNarrative({
             onMoveToSection={(index, kind) => moveBetween('aftermath', index, kind)}
             onAskRow={
               !event.deletedAt
-                ? (rowIndex) => openSectionInquiry('aftermath', rowIndex)
+                ? (rowIndex) => openParagraphUpgrade('aftermath', rowIndex)
+                : undefined
+            }
+            renderRowFooter={
+              !event.deletedAt
+                ? (rowItem, rowIndex) => (
+                    <ParagraphAiUpgradePanel
+                      eventId={event.id}
+                      targetKind="aftermath"
+                      paragraphLabel={`여파 ${rowIndex + 1}단락`}
+                      paragraphIndex={rowIndex}
+                      paragraphTitle={rowItem.title}
+                      paragraphContentHtml={rowItem.content}
+                      allowTitleEdit
+                      currentLeadHtml={event.aftermath}
+                      allSections={aftermathRows.map((secRow) => ({
+                        title: secRow.title,
+                        contentHtml: secRow.content,
+                      }))}
+                      externalOpenSignal={
+                        paragraphSignal?.kind === 'aftermath' &&
+                        paragraphSignal.sectionIndex === rowIndex
+                          ? {
+                              seq: paragraphSignal.seq,
+                              excerpt: paragraphSignal.excerpt,
+                            }
+                          : null
+                      }
+                      onUpgradeParagraph={({ title: nextTitle, contentHtml }) => {
+                        aftermath.change(rowIndex, {
+                          title: nextTitle,
+                          content: contentHtml,
+                        })
+                        triggerIncrementalEventSync(event.id)
+                      }}
+                      onAppendToParagraph={(appendHtml) => {
+                        aftermath.change(rowIndex, {
+                          content: `${rowItem.content}${appendHtml}`,
+                        })
+                        triggerIncrementalEventSync(event.id)
+                      }}
+                    />
+                  )
                 : undefined
             }
             collapsed={aftermathFold.collapsed}
@@ -1081,6 +1078,41 @@ export function DetailNarrative({
                   onEntityLink={handleEntityLink}
                   transformReadHtml={readProseHtml}
                 />
+                {!event.deletedAt && Boolean(event.aftermath?.trim()) && (
+                  <ParagraphAiUpgradePanel
+                    eventId={event.id}
+                    targetKind="aftermath"
+                    paragraphLabel="여파 요약"
+                    paragraphIndex={null}
+                    paragraphTitle="여파 요약"
+                    paragraphContentHtml={event.aftermath ?? ''}
+                    allowTitleEdit={false}
+                    currentLeadHtml={event.aftermath}
+                    allSections={aftermathRows.map((secRow) => ({
+                      title: secRow.title,
+                      contentHtml: secRow.content,
+                    }))}
+                    externalOpenSignal={
+                      paragraphSignal?.kind === 'aftermath' &&
+                      paragraphSignal.sectionIndex === null
+                        ? {
+                            seq: paragraphSignal.seq,
+                            excerpt: paragraphSignal.excerpt,
+                          }
+                        : null
+                    }
+                    onUpgradeParagraph={({ contentHtml }) => {
+                      onPatch({ aftermath: contentHtml })
+                      triggerIncrementalEventSync(event.id)
+                    }}
+                    onAppendToParagraph={(appendHtml) => {
+                      onPatch({
+                        aftermath: `${event.aftermath ?? ''}${appendHtml}`,
+                      })
+                      triggerIncrementalEventSync(event.id)
+                    }}
+                  />
+                )}
               </S.SectionBody>
             }
           />

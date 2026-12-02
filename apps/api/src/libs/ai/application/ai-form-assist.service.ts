@@ -3110,9 +3110,25 @@ export class AiFormAssistService {
           ].join('\n')
         : ''
 
+    const focusParagraphRawTitle =
+      dto.paragraphTitle?.trim() ||
+      (dto.targetSectionIndex != null &&
+      effectiveSections[dto.targetSectionIndex]
+        ? effectiveSections[dto.targetSectionIndex].title.trim()
+        : '')
+    const focusParagraphPlain = stripTags(
+      dto.paragraphContentHtml ??
+        (dto.targetSectionIndex != null &&
+        effectiveSections[dto.targetSectionIndex]
+          ? effectiveSections[dto.targetSectionIndex].contentHtml
+          : leadSourceHtml),
+    )
+
     let modelName = 'papyrus-narrative-qa-guard'
     let fallbackNotice: string | null = null
     let answer = ''
+    let upgradedTitle = focusParagraphRawTitle || `${kindKorLabel} 단락`
+    let upgradedContentHtml = ''
     let appendTitle = `${kindKorLabel} 보충`
     let appendContentHtml = ''
     let followUpSuggestions: string[] = []
@@ -3122,7 +3138,8 @@ export class AiFormAssistService {
         type: 'OBJECT',
         properties: {
           answer: { type: 'STRING' },
-          appendTitle: { type: 'STRING' },
+          upgradedTitle: { type: 'STRING' },
+          upgradedContent: { type: 'STRING' },
           appendContent: { type: 'STRING' },
           followUpSuggestions: {
             type: 'ARRAY',
@@ -3131,27 +3148,30 @@ export class AiFormAssistService {
         },
         required: [
           'answer',
-          'appendTitle',
+          'upgradedTitle',
+          'upgradedContent',
           'appendContent',
           'followUpSuggestions',
         ],
       }
 
-      const targetHint =
-        dto.targetSectionIndex != null &&
-        dto.targetSectionIndex >= 0 &&
-        effectiveSections[dto.targetSectionIndex]
-          ? `사용자가 특히 주목한 단락: ${dto.targetSectionIndex + 1}단락 (${effectiveSections[dto.targetSectionIndex].title || '제목 없음'})`
-          : ''
+      const targetHint = focusParagraphPlain
+        ? [
+            `=== [업그레이드 대상 현재 단락 (기준 원문)] ===`,
+            `현재 단락 제목: ${focusParagraphRawTitle || '(제목 없음)'}`,
+            `현재 단락 본문:\n${focusParagraphPlain}`,
+          ].join('\n')
+        : ''
 
       const systemInstruction = [
-        '당신은 역사·국가·법제 지식 아카이브 Papyrus의 사건 서사 해설 및 편찬 어시스턴트입니다.',
-        `사용자가 사건 「${eventRecord.title}」의 이미 작성된 [${kindKorLabel}] 본문을 읽다가 궁금한 점을 질문했습니다.`,
-        '반드시 다음 두 가지 결과물을 명확히 구분하여 한국어 JSON으로 작성하십시오:',
-        '1. answer (독자 이해용 해설, 200~480자): 사용자의 질문과 선택한 구절의 역사적·제도적·외교적 맥락을 명쾌하게 설명하십시오. 아카이브 근거([C1] 등)가 부합하면 문장 끝에 [C1] 형태로 표시하고, 불확실한 수치는 추측하지 마십시오.',
-        `2. appendTitle + appendContent (본문 부착용 정제 단락): 방금 설명한 핵심 내용 중 **이미 적혀 있는 [${kindKorLabel}] 본문과 중복되지 않는 보충 사실만** 추려, 구어체("네, ~입니다")를 완전히 배제하고 기존 아카이브 문서에 그대로 이어 붙여도 자연스러운 객관적·백과사전식 한국어 산문(160~340자, 필요 시 문단 구분 \\n\\n)으로 작성하십시오.`,
-        '3. appendTitle에는 핵심 소제목과 해당 시기를 괄호로 적으십시오 (예: "광저우 공행 체제와 은 유출 심화 (1757-1838)").',
-        '4. followUpSuggestions에는 사용자가 이어서 물어볼 만한 짧은 심화 질문 2~3개를 작성하십시오.',
+        '당신은 역사·국가·법제 지식 아카이브 Papyrus의 단락 심화 해설 및 문장 업그레이드 어시스턴트입니다.',
+        `사용자가 사건 「${eventRecord.title}」의 [${kindKorLabel}] 내 특정 단락에 적혀 있는 내용을 읽다가 궁금한 점을 질문하고, 그 단락 자체를 더 탄탄하게 업그레이드하려 합니다.`,
+        '반드시 다음 결과물들을 한국어 JSON으로 작성하십시오:',
+        '1. answer (궁금증 해소용 해설, 180~450자): 이 단락에 적힌 내용 및 질문에 대해 구체적인 역사적·제도적·외교적 배경과 인과관계를 명쾌하게 설명하십시오. 아카이브 근거([C1] 등)가 부합하면 문장 끝에 [C1]을 표기하고, 불확실한 수치는 추측하지 마십시오.',
+        '2. upgradedTitle + upgradedContent (해당 단락 자체의 통합 업그레이드본 — 핵심!): **[업그레이드 대상 현재 단락]에 이미 적혀 있는 모든 핵심 사실·흐름을 빠뜨리지 않고 그대로 유지하면서**, 방금 질문·해설을 통해 보충된 구체적 원인·경위·제도·당사자 맥락을 문장 흐름 속에 매끄럽게 녹여 **이 단락 전체를 한 단계 더 깊이 있고 완성도 높은 백과사전식 아카이브 산문(240~520자, 필요 시 문단 구분 \\n\\n)으로 업그레이드**하십시오. 구어체("네, ~입니다")는 절대 쓰지 말고, 다른 인접 단락에 이미 있는 내용은 중복하지 마십시오.',
+        '3. upgradedTitle은 기존 단락 제목의 주제와 시기 표기(예: "광저우 공행 무역과 은 유출 위기 (1757-1838)")를 유지하거나 보강된 내용에 맞게 더 정확히 다듬으십시오.',
+        '4. appendContent (보충 문단만 따로 뗀 1~2문장 요약): 기존 단락 원문을 유지한 채 맨 끝에만 짧게 덧붙이고 싶을 때 쓸 수 있는 보충 문장(100~200자)을 작성하십시오.',
+        '5. followUpSuggestions: 이 단락을 읽는 사용자가 이어서 물어보거나 추가로 보강할 만한 짧은 심화 질문 2~3개를 작성하십시오.',
       ].join('\n')
 
       const userPrompt = [
@@ -3163,7 +3183,7 @@ export class AiFormAssistService {
         eventRecord.description ? `사건 요약: ${eventRecord.description}` : '',
         targetHint,
         selectedExcerpt
-          ? `사용자가 본문에서 드래그해 지목한 구절: “${selectedExcerpt}”`
+          ? `사용자가 이 단락에서 드래그해 지목한 구절: “${selectedExcerpt}”`
           : '',
         historyBlock,
         ragPromptLines,
@@ -3186,18 +3206,25 @@ export class AiFormAssistService {
         )
         const parsedQa = tryParseJson<{
           answer?: string
-          appendTitle?: string
+          upgradedTitle?: string
+          upgradedContent?: string
           appendContent?: string
           followUpSuggestions?: string[]
         }>(restored)
 
         if (parsedQa && parsedQa.answer?.trim()) {
           answer = parsedQa.answer.trim()
-          appendTitle =
-            parsedQa.appendTitle?.trim().slice(0, 120) ||
-            (selectedExcerpt
-              ? `${selectedExcerpt.slice(0, 22)} 맥락 보충`
-              : `${kindKorLabel} 심화 보충`)
+          upgradedTitle =
+            parsedQa.upgradedTitle?.trim().slice(0, 120) ||
+            focusParagraphRawTitle ||
+            `${kindKorLabel} 단락`
+          upgradedContentHtml = toHtmlParagraphs(
+            parsedQa.upgradedContent?.trim() ||
+              [focusParagraphPlain, parsedQa.appendContent?.trim() ?? '']
+                .filter(Boolean)
+                .join('\n\n'),
+          )
+          appendTitle = upgradedTitle
           appendContentHtml = toHtmlParagraphs(
             parsedQa.appendContent?.trim() || parsedQa.answer.trim(),
           )
@@ -3229,13 +3256,15 @@ export class AiFormAssistService {
       answer = selectedExcerpt
         ? `선택하신 구절(“${selectedExcerpt.slice(0, 60)}”)과 관련하여 등록된 아카이브 근거는 다음과 같습니다.\n${refSummary}`
         : `질문하신 내용과 관련된 아카이브 근거 요약입니다.\n${refSummary}`
-      appendTitle = selectedExcerpt
-        ? `${selectedExcerpt.slice(0, 20)} 관련 보충`
-        : `${kindKorLabel} 보충 기록`
-      appendContentHtml = toHtmlParagraphs(
+      const extraNote =
         ragHits[0]?.snippet ||
-          `${eventRecord.title}의 ${kindKorLabel} 맥락에서 ${questionRaw}에 관한 세부 경위가 함께 검토된다.`,
+        `${questionRaw}에 관한 세부 경위가 함께 검토된다.`
+      upgradedTitle = focusParagraphRawTitle || `${kindKorLabel} 단락`
+      upgradedContentHtml = toHtmlParagraphs(
+        [focusParagraphPlain, extraNote].filter(Boolean).join('\n\n'),
       )
+      appendTitle = upgradedTitle
+      appendContentHtml = toHtmlParagraphs(extraNote)
     }
 
     const latencyMs = Date.now() - startedAt
@@ -3257,12 +3286,16 @@ export class AiFormAssistService {
       ),
       latencyMs,
       referencedEntityIds: [eventId, ...ragHits.map((hit) => hit.subjectId)],
-      note: `[사건 ${kindKorLabel} 문답·보충] ${eventRecord.title} · 근거 ${groundedRefs.length}건`,
+      note: `[단락 질문·업그레이드] ${eventRecord.title} · 근거 ${groundedRefs.length}건`,
     })
 
     return {
       targetKind,
       answer,
+      upgradedParagraph: {
+        title: upgradedTitle,
+        contentHtml: upgradedContentHtml,
+      },
       appendDraft: {
         title: appendTitle,
         contentHtml: appendContentHtml,

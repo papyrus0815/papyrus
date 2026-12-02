@@ -1794,7 +1794,6 @@ function EventDetailContent({
                         ? 'background'
                         : sectionKind
                     setPinned((prev) => new Set(prev).add(effectiveKind))
-                    setRevealTarget(effectiveKind)
                     setNarrativeInquiry((prev) => ({
                       kind: effectiveKind,
                       seq: (prev?.seq ?? 0) + 1,

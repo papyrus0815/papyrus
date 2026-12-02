@@ -792,6 +792,10 @@ export interface EventNarrativeQaHistoryTurn {
 export interface EventNarrativeQaResponse {
   targetKind: 'background' | 'narrative' | 'aftermath'
   answer: string
+  upgradedParagraph: {
+    title: string
+    contentHtml: string
+  }
   appendDraft: {
     title: string
     contentHtml: string
@@ -809,6 +813,8 @@ export const askEventNarrativeQa = (input: {
   question: string
   selectedExcerpt?: string | null
   targetSectionIndex?: number | null
+  paragraphTitle?: string | null
+  paragraphContentHtml?: string | null
   currentLeadHtml?: string | null
   currentSections?: Array<{ title: string; contentHtml: string }>
   history?: EventNarrativeQaHistoryTurn[]
