@@ -1,8 +1,55 @@
 import {
   MAX_PERSON_TENURE_SUGGESTIONS,
   normalizePersonTenureSuggestions,
+  parseDateField,
   parsePartialDate,
 } from './person-tenure-suggestions'
+
+describe('parseDateField', () => {
+  const noLegacy = { year: null, month: null, day: null }
+
+  it('YYYY-MM-DD · YYYY-MM · YYYY 문자열을 아는 단위까지 읽는다', () => {
+    expect(parseDateField('AD', '1940-05-10', noLegacy)).toEqual({
+      era: 'AD',
+      year: 1940,
+      month: 5,
+      day: 10,
+    })
+    expect(parseDateField(null, '1940-05', noLegacy)).toMatchObject({
+      year: 1940,
+      month: 5,
+      day: null,
+    })
+    expect(parseDateField(null, '895', noLegacy)).toMatchObject({
+      year: 895,
+      month: null,
+    })
+  })
+
+  it('기원전 표시는 앞 글자로도 받는다', () => {
+    expect(parseDateField(null, '기원전 27', noLegacy)).toMatchObject({
+      era: 'BC',
+      year: 27,
+    })
+    expect(parseDateField('BC', '44-03-15', noLegacy)).toMatchObject({
+      era: 'BC',
+      year: 44,
+      month: 3,
+      day: 15,
+    })
+  })
+
+  it('폭주한 숫자·엉뚱한 문자열은 빈 날짜', () => {
+    expect(parseDateField('AD', '19400510100000', noLegacy).year).toBeNull()
+    expect(parseDateField('AD', '5월경', noLegacy).year).toBeNull()
+  })
+
+  it('문자열이 없으면 예전 정수 칸을 쓴다', () => {
+    expect(
+      parseDateField('AD', null, { year: 1621, month: 3, day: 31 }),
+    ).toMatchObject({ year: 1621, month: 3, day: 31 })
+  })
+})
 
 describe('parsePartialDate', () => {
   it('아는 단위까지만 — 월을 모르면 일도 버린다', () => {

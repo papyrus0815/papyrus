@@ -26,20 +26,39 @@ export const PERSON_TENURE_SUGGESTIONS_JSON_SCHEMA: Record<string, unknown> = {
       regnalName: { type: 'STRING', nullable: true },
       ordinal: { type: 'INTEGER', nullable: true },
       dynastyOrdinal: { type: 'INTEGER', nullable: true },
+      /*
+       * 날짜는 문자열 하나('1940-05-10'·'1940-05'·'1940') — 연·월·일을 정수 칸으로 따로 받으면
+       * 모델이 연도 칸에 날짜를 통째로 쓰려다 숫자가 끝없이 이어져(19400510100000…) 출력 한도에서 잘린다.
+       */
       startEra: { type: 'STRING', nullable: true },
-      startYear: { type: 'INTEGER', nullable: true },
-      startMonth: { type: 'INTEGER', nullable: true },
-      startDay: { type: 'INTEGER', nullable: true },
+      startDate: { type: 'STRING', nullable: true },
       endEra: { type: 'STRING', nullable: true },
-      endYear: { type: 'INTEGER', nullable: true },
-      endMonth: { type: 'INTEGER', nullable: true },
-      endDay: { type: 'INTEGER', nullable: true },
+      endDate: { type: 'STRING', nullable: true },
       isOngoing: { type: 'BOOLEAN', nullable: true },
       appointmentMethod: { type: 'STRING', nullable: true },
       endReason: { type: 'STRING', nullable: true },
       note: { type: 'STRING', nullable: true },
     },
-    required: ['positionTitle', 'positionType', 'isMonarchical'],
+    /*
+     * 모두 필수(모르면 null) — 선택 칸으로 두면 모델이 직위·시작일만 쓰고 종료일·설명·경위를 통째로 빼먹는다.
+     */
+    required: [
+      'positionTitle',
+      'positionType',
+      'isMonarchical',
+      'countryName',
+      'regnalName',
+      'ordinal',
+      'dynastyOrdinal',
+      'startEra',
+      'startDate',
+      'endEra',
+      'endDate',
+      'isOngoing',
+      'appointmentMethod',
+      'endReason',
+      'note',
+    ],
   },
 }
 
@@ -53,6 +72,10 @@ export interface RawPersonTenureSuggestion {
   ordinal?: unknown
   dynastyOrdinal?: unknown
   startEra?: unknown
+  /** 'YYYY-MM-DD' · 'YYYY-MM' · 'YYYY' */
+  startDate?: unknown
+  endDate?: unknown
+  /** 예전 형식(정수 칸) — 테스트·이전 응답 호환 */
   startYear?: unknown
   startMonth?: unknown
   startDay?: unknown
@@ -175,6 +198,35 @@ export function parsePartialDate(
   return { era, year, month, day }
 }
 
+/**
+ * 'YYYY-MM-DD' · 'YYYY-MM' · 'YYYY' 문자열 → 연·월·일. 앞의 '기원전'·'BC'·'-'는 기원전으로.
+ * 문자열이 없으면 예전 정수 칸(startYear…)을 쓴다.
+ */
+export function parseDateField(
+  eraRaw: unknown,
+  dateRaw: unknown,
+  legacy: { year: unknown; month: unknown; day: unknown },
+): TenureFormAssistDateDto {
+  if (typeof dateRaw === 'string' && dateRaw.trim()) {
+    let text = dateRaw.trim()
+    let era: unknown = eraRaw
+    const bcPrefix = /^(기원전|BC|B\.C\.|-)\s*/i
+    if (bcPrefix.test(text)) {
+      era = 'BC'
+      text = text.replace(bcPrefix, '')
+    }
+    const match = /^(\d{1,4})(?:[-./](\d{1,2})(?:[-./](\d{1,2}))?)?$/.exec(text)
+    if (!match) return { ...EMPTY_DATE }
+    return parsePartialDate(
+      era,
+      Number(match[1]),
+      match[2] != null ? Number(match[2]) : null,
+      match[3] != null ? Number(match[3]) : null,
+    )
+  }
+  return parsePartialDate(eraRaw, legacy.year, legacy.month, legacy.day)
+}
+
 /** 정렬 키 — 부호연도×10000 + 월×100 + 일 (모르는 월·일은 시작=1, 끝=12/31) */
 function sortKey(date: TenureFormAssistDateDto, side: 'start' | 'end'): number | null {
   if (date.year == null) return null
@@ -210,13 +262,16 @@ export function normalizePersonTenureSuggestions(
       : 'OTHER'
     const isMonarchical = item.isMonarchical === true
 
-    const start = parsePartialDate(
-      item.startEra,
-      item.startYear,
-      item.startMonth,
-      item.startDay,
-    )
-    let end = parsePartialDate(item.endEra, item.endYear, item.endMonth, item.endDay)
+    const start = parseDateField(item.startEra, item.startDate, {
+      year: item.startYear,
+      month: item.startMonth,
+      day: item.startDay,
+    })
+    let end = parseDateField(item.endEra, item.endDate, {
+      year: item.endYear,
+      month: item.endMonth,
+      day: item.endDay,
+    })
     const startKey = sortKey(start, 'start')
     const endKey = sortKey(end, 'end')
     if (startKey != null && endKey != null && endKey < startKey) end = { ...EMPTY_DATE }
@@ -255,7 +310,7 @@ export function normalizePersonTenureSuggestions(
       isOngoing,
       appointmentMethod,
       endReason,
-      note: cleanText(item.note, 300),
+      note: cleanText(item.note, 600),
       signedStartYear: signedYear(start),
       signedEndYear: signedYear(end),
     })

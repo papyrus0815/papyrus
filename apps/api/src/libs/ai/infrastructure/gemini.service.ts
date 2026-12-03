@@ -345,6 +345,11 @@ export class GeminiClientService {
     preferredModel?: string | null
     maxOutputTokens?: number
     timeoutMs?: number
+    /**
+     * 첫(요청한) 모델만 이만큼 기다린다 — 긴 서술을 쓰는 도우미가 기본 모델을 일찍 버리고
+     * 경량 모델로 넘어가지 않게. 대체 모델은 원래 제한 시간을 쓴다.
+     */
+    primaryTimeoutMs?: number
   }): Promise<{
     text: string
     modelName: string
@@ -404,6 +409,7 @@ export class GeminiClientService {
 
       const attemptTimeoutMs =
         params.timeoutMs ??
+        (idx === 0 && params.primaryTimeoutMs ? params.primaryTimeoutMs : null) ??
         (hasNextCandidate
           ? params.responseJsonSchema
             ? 24_000

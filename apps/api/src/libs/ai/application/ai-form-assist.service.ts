@@ -640,6 +640,8 @@ const PERSON_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
     'motherName',
     'spouses',
     'biography',
+    'sections',
+    'tenures',
   ],
 }
 
@@ -3938,7 +3940,7 @@ export class AiFormAssistService {
         '필수 규칙:',
         '1. [성명 분리] 동양권 성명 인물(예: 이순신, 도쿠가와 이에야스, 제갈량)은 surname("이", "도쿠가와", "제갈")과 name("순신", "이에야스", "량")으로 분리하고 nameDisplayOrder는 "korean"으로 지정하십시오. 서양권 근현대·일반 성명 인물(예: 나폴레옹 보나파르트, 프랭클린 델러노 루스벨트)은 name("나폴레옹", "프랭클린"), middleName(있으면 "델러노", 없으면 null), surname("보나파르트", "루스벨트"), nameDisplayOrder: "western"으로 지정하십시오. 유럽 군주 칭호(예: 펠리페 4세, 루이 14세, 카를 5세, 레오폴트 1세), 오스만·이슬람권 관직/별호 결합 인물(예: 카라 무스타파 파샤, 메르지폰루 카라 무스타파 파샤, 쉴레이만 1세), 고대 단일명 인물(예: 소크라테스, 알렉산드로스 3세, 클레오파트라 7세)은 억지로 호칭이나 관직어("파샤", "칸", "4세")를 surname으로 쪼개지 말고 surname을 null로 둔 채 가장 널리 쓰이는 대표 통칭을 name에 적고(예: "펠리페 4세", "카라 무스타파 파샤"), 가문은 dynastyName(예: "합스부르크 가문", "쾨프륄뤼 가문")에, 이칭·출신지 호칭은 nicknames에 넣으십시오(조선·중국 군주처럼 본명 성씨가 명확한 동양 군주는 예: 세종 이도 → surname: "이", name: "도", nicknames TEMPLE_NAME: "세종"). name은 절대 비우지 마십시오.',
         '2. [원어·뜻·성별] originalName에는 한자(예: 李舜臣) 또는 현지 원어 표기(예: Felipe IV, Merzifonlu Kara Mustafa Paşa, Napoléon Bonaparte)를 적고, 한자 뜻이나 어원이 명확할 때만 surnameMeaning·nameMeaning을 40자 이내로 적으십시오(확실치 않으면 null). gender는 반드시 MALE 또는 FEMALE(미상이면 null).',
-        '3. [국적·가문·종교] primaryCountryName에는 주 소속 국가(역사 인물이면 당대 역사국가명 우선, 예: 조선, 고려, 청나라, 프랑스 왕국, 프랑스 제1제국, 대영제국, 신성 로마 제국, 스페인 제국, 카스티야 왕국, 오스만 제국, 프로이센 왕국, 로마 제국; 현대 인물이면 대한민국, 미국 등)를 적으십시오. 왕실·귀족·명문가 출신이면 dynastyName(예: 전주 이씨, 합스부르크 가문, 부르봉-스파냐 가문, 보나파르트 가문, 오스만 왕조, 도쿠가와 가문), 종교가 명확하면 religionName(기독교, 가톨릭, 개신교, 정교회, 이슬람교, 불교, 유교, 유대교, 힌두교 등)을 적으십시오.' +
+        '3. [국적·가문·종교] primaryCountryName에는 주 소속 국가(역사 인물이면 당대 역사국가명 우선, 예: 조선, 고려, 청나라, 프랑스 왕국, 프랑스 제1제국, 대영제국, 신성 로마 제국, 스페인 제국, 카스티야 왕국, 오스만 제국, 프로이센 왕국, 로마 제국; 현대 인물이면 대한민국, 미국 등)를 적으십시오. 왕실·귀족·명문가 출신이면 dynastyName(예: 합스부르크 가문, 부르봉-스파냐 가문, 보나파르트 가문, 오스만 왕조, 도쿠가와 가문; 한국 인물은 그 인물의 실제 본관+성씨 — 예시나 가장 유명한 본관으로 짐작하지 말 것, 본관이 확실하지 않으면 null), 종교가 명확하면 religionName(기독교, 가톨릭, 개신교, 정교회, 이슬람교, 불교, 유교, 유대교, 힌두교 등)을 적으십시오.' +
           (dynastyCatalogNames.length > 0
             ? ` dynastyName이 다음 Papyrus 가문 목록의 가문과 같은 가문이면 표기가 조금 달라도(예: 아르파드/아르파트, 왕조/가문) 목록의 이름을 글자 그대로 쓰십시오: ${dynastyCatalogNames.join(', ')}.`
             : ''),
@@ -3947,8 +3949,8 @@ export class AiFormAssistService {
         '6. [공간·장소] 출생지·사망지·묘소/안장지는 현대 행정 지명(birthPlaceModern, deathPlaceModern, burialPlaceModern — 예: "스페인 바야돌리드", "세르비아 베오그라드", "서울특별시 중구 인현동")과 당대 역사 지명(birthPlaceHistorical, deathPlaceHistorical, burialPlaceHistorical — 예: "바야돌리드 왕궁", "엘에스코리알 수도원", "한성부 건천동")으로 나누어 적고, 위치가 명확하면 WGS84 위도·경도를 함께 적으십시오.',
         '7. [별칭·호칭] 자(COURTESY_NAME), 호(ART_NAME), 시호(POSTHUMOUS_NAME), 묘호(TEMPLE_NAME), 아명(CHILDHOOD_NAME), 출생명(BIRTH_NAME), 필명(PEN_NAME), 궁호·관명(COURT_TITLE), 세간의 별명·이칭(EPITHET, 예: "행성왕", "태양왕", "메르지폰루"), 존칭(HONORIFIC) 등 대표 별칭 1~4개를 nicknames에 유래(reason, 40자 이내)와 함께 넣으십시오.',
         '8. [추가 국가 소속·가족] 주 국적 외 겸임·통치·망명·타국 복무 이력이 있으면 countryAffiliations(최대 3개, startDateIso/endDateIso는 YYYY-MM-DD 형식만 허용)에 적으십시오. 부모(fatherName, motherName), 양부모(adoptiveFatherName, adoptiveMotherName), 배우자(spouses 최대 3명: name, 혼인 연/월/일, marriageRank, marriageEndReason), 출생 서열(birthOrder, genderBirthOrder), 서출 여부(illegitimate)는 역사적으로 명확할 때만 채우십시오.',
-        '9. [간결한 요약] 출력 토큰 절단을 막기 위해 biography는 핵심 생애 1~2문장(80~160자), sections는 최대 2개(각 1~2문장, 120자 이내)로 간결하게 작성하고, influence(0~100 정수)를 산정하십시오. 확실하지 않은 사실은 추측하지 마십시오.',
-        `10. [재위·재임] 이 인물이 군주(국왕·황제·대공·칸·술탄 등)로 다스렸거나 국가원수·정부수반·섭정·각료·총독·국가 단위 군 최고지휘관 같은 국가 공직을 맡은 것이 역사적으로 분명하면 tenures(최대 ${MAX_PERSON_TENURE_SUGGESTIONS}개, 비중 큰 순)에 적으십시오. 부족장·귀족 작위·교회 직분·지방 영주처럼 국가 공직이 아니면 넣지 마십시오. 해당 없으면 빈 배열. positionTitle은 가능하면 다음 Papyrus 직위 목록의 이름을 글자 그대로 쓰십시오: ${positionCatalogTitles.join(', ')}. 목록에 맞는 것이 없을 때만 당대 직함을 적으십시오. positionType은 HEAD_OF_STATE, HEAD_OF_GOVERNMENT, DEPUTY_HEAD_OF_STATE, HEIR_APPARENT, REGENT, CABINET_MINISTER, VICE_MINISTER, LEGISLATOR, JUDICIARY, LOCAL_GOVERNMENT, SPECIAL_POSITION, DIPLOMATIC_POST, MILITARY_COMMANDER, OTHER 중 하나, 군주직이면 isMonarchical true와 regnalName(재위명, 예: "루이 14세", "아르파드")·dynastyOrdinal(왕조 내 몇 번째)을 적으십시오. countryName은 그 직위를 맡은 당대 국가명(primaryCountryName과 같은 표기 규칙). ordinal은 그 나라에서 그 직위의 몇 대째인지가 확실할 때만. 재임 시작·종료는 startEra/startYear/startMonth/startDay, endEra/endYear/endMonth/endDay에 확실한 단위까지만 적고, 지금도 재임 중이면 isOngoing true. appointmentMethod(HEREDITARY, ELECTIVE_MONARCHY, APPOINTMENT, DIRECT_ELECTION, INDIRECT_ELECTION, PARLIAMENTARY_ELECTION, COUP, CONQUEST, RESTORATION, TREATY, OTHER)·endReason(DEATH_IN_OFFICE, ABDICATION, OVERTHROWN, RESIGNATION, REMOVAL, TERM_COMPLETED, SUCCESSION_TRANSFER, WAR_DEFEAT, STATE_DISSOLVED, IMPEACHMENT, OTHER)은 분명할 때만 적으십시오. 날짜나 대수를 지어내지 마십시오.`,
+        '9. [약력·단락] biography는 이 인물이 누구이며 왜 역사적으로 중요한지를 담은 4~6문장, 최소 350자(350~600자)의 객관적 백과사전 문체로 쓰십시오 — 출신·지위, 핵심 행적(연도 포함), 역사적 의의를 차례로. sections는 3~4개로, 생애를 시기·주제 흐름(예: "출생과 성장", "즉위와 권력 기반", "주요 업적·전쟁·정책", "말년과 평가")에 따라 나누고 각 단락은 구체적 사건·연도·인물·지명을 들어 3~5문장, 최소 250자(250~450자)로 쓰십시오. 한두 문장짜리 요약 단락은 쓰지 마십시오. 제목은 짧은 명사구, 단락끼리 내용이 겹치지 않게 하십시오. 정보가 적은 고대·전설적 인물은 확실한 만큼만 쓰고 단락 수를 줄이십시오. influence(0~100 정수)를 산정하십시오. 확실하지 않은 사실은 추측하지 말고 전승·추정은 그렇다고 밝히십시오.',
+        `10. [재위·재임] 이 인물이 군주(국왕·황제·대공·칸·술탄 등)로 다스렸거나 국가원수·정부수반·섭정·각료·총독·국가 단위 군 최고지휘관 같은 국가 공직을 맡은 것이 역사적으로 분명하면 tenures(최대 ${MAX_PERSON_TENURE_SUGGESTIONS}개, 비중 큰 순)에 적으십시오. 부족장·귀족 작위·교회 직분·지방 영주처럼 국가 공직이 아니면 넣지 마십시오. 해당 없으면 빈 배열. positionTitle은 가능하면 다음 Papyrus 직위 목록의 이름을 글자 그대로 쓰십시오: ${positionCatalogTitles.join(', ')}. 목록에 맞는 것이 없을 때만 당대 직함을 적으십시오. positionType은 HEAD_OF_STATE, HEAD_OF_GOVERNMENT, DEPUTY_HEAD_OF_STATE, HEIR_APPARENT, REGENT, CABINET_MINISTER, VICE_MINISTER, LEGISLATOR, JUDICIARY, LOCAL_GOVERNMENT, SPECIAL_POSITION, DIPLOMATIC_POST, MILITARY_COMMANDER, OTHER 중 하나, 군주직이면 isMonarchical true와 regnalName(재위명, 예: "루이 14세", "아르파드")·dynastyOrdinal(왕조 내 몇 번째)을 적으십시오. countryName은 그 직위를 맡은 당대 국가명(primaryCountryName과 같은 표기 규칙). ordinal은 그 나라에서 그 직위의 몇 대째인지가 확실할 때만. 재임 시작·종료는 startDate/endDate에 "YYYY-MM-DD"(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 문자열로 확실한 단위까지만 적고 기원전이면 startEra/endEra를 "BC"로 하며, 지금도 재임 중이면 isOngoing true. appointmentMethod(HEREDITARY, ELECTIVE_MONARCHY, APPOINTMENT, DIRECT_ELECTION, INDIRECT_ELECTION, PARLIAMENTARY_ELECTION, COUP, CONQUEST, RESTORATION, TREATY, OTHER)·endReason(DEATH_IN_OFFICE, ABDICATION, OVERTHROWN, RESIGNATION, REMOVAL, TERM_COMPLETED, SUCCESSION_TRANSFER, WAR_DEFEAT, STATE_DISSOLVED, IMPEACHMENT, OTHER)은 분명할 때만 적으십시오. 모든 칸을 빠짐없이 출력하고 모르는 값은 null로 두십시오. 끝난 재임이면 endDate를 반드시 적으십시오(예: "1945-07-26"). note에는 그 재위·재임 동안의 주요 정책·전쟁·업적을 구체적 연도와 함께 2~3문장(120~250자)으로 쓰십시오. 날짜나 대수를 지어내지 마십시오.`,
       ].join('\n')
 
       const userPrompt = [
@@ -3968,6 +3970,8 @@ export class AiFormAssistService {
           responseJsonSchema: PERSON_ASSIST_JSON_SCHEMA,
           temperature: 0.1,
           preferredModel: dto.preferredModel,
+          // 약력·단락을 길게 쓰므로 기본 모델을 24초에 버리지 않는다(프론트 제한 75초 안)
+          primaryTimeoutMs: 45_000,
         })
         const restored = restorePseudonymsInText(
           cloudRes.text,
@@ -5771,7 +5775,7 @@ export class AiFormAssistService {
         '3. [직위 분류(positionType) 및 명칭] positionType은 반드시 다음 중 하나만 사용: HEAD_OF_STATE, HEAD_OF_GOVERNMENT, DEPUTY_HEAD_OF_STATE, HEIR_APPARENT, REGENT, CABINET_MINISTER, VICE_MINISTER, LEGISLATOR, JUDICIARY, LOCAL_GOVERNMENT, SPECIAL_POSITION, DIPLOMATIC_POST, MILITARY_COMMANDER, ROYAL_NOBLE_TITLE, OTHER. positionTitle에는 표준 직위명(예: "국왕", "황제", "대통령", "내각총리대신", "국무총리", "영의정", "외무장관", "국방부 장관", "삼도수군통제사", "상원의원", "대사")을 적고, 대사·부대장처럼 주재지나 세부 보직 표기가 따로 필요할 때만 specificTitle(예: "주영국 대사")을 적으십시오.',
         '4. [국가·기관·정당·의회·사건 힌트] countryName에는 재임 당시의 역사국가명 우선(예: "조선", "고려", "프로이센 왕국", "독일 제국", "프랑스 제1제국", "소비에트 연방"; 현대면 "대한민국", "미국", "영국")으로 적으십시오. 해당 시 departmentName(소속 부처명, 나라 이름 제외, 예: "외무부", "병조", "국무부"), militaryUnitName(사령부·부대명, 예: "삼도수군통제영", "합동참모본부"), rankTitle(군사·관직 계급, 예: "원수", "육군 대장", "정1품"), partyName(재임 당시 소속 정당·붕당), chamberName(의원일 때 상원/하원/국회 명칭), cabinetName(각료일 때 소속 내각명; 수반은 null), accessionEventHint(즉위·취임과 직결된 정변·대관식·혁명 사건명, 확실할 때만)를 채우십시오.',
         '5. [기간 및 대수·기수] startEra/endEra는 "AD" 또는 "BC", startYear/startMonth/startDay와 endYear/endMonth/endDay를 역사적 사실대로 채우고(모르는 월·일은 null), 현직 재임·재위 중이면 isOngoing=true 및 endYear=null로 두십시오. 종료일은 반드시 시작일 이후여야 합니다. ordinal에는 통산 대수(예: 조선 제4대 국왕 → 4, 미국 제32대 대통령 → 32), subTermNumber에는 연임·기수 구분이 명확할 때만 기수(예: 1, 2)를 넣으십시오.',
-        '6. [취임·퇴임 경위 및 비고] appointmentMethod는 DIRECT_ELECTION, INDIRECT_ELECTION, APPOINTMENT, HEREDITARY, COUP, PARLIAMENTARY_ELECTION, CONQUEST, RESTORATION, ELECTIVE_MONARCHY, TREATY, OTHER 중 하나(모르면 null), endReason은 현직이 아닐 때 TERM_COMPLETED, RESIGNATION, ABDICATION, SUCCESSION_TRANSFER, REMOVAL, IMPEACHMENT, DEATH_IN_OFFICE, OVERTHROWN, WAR_DEFEAT, STATE_DISSOLVED, OTHER 중 하나를 선택하십시오. appointmentDetail(즉위·취임 경위 상세), endReasonDetail(퇴위·퇴임 경위 상세), notes(재임 핵심 업적·특이사항)는 각각 객관적 백과사전 문체로 1~3문장(60~220자)으로 작성하십시오.',
+        '6. [취임·퇴임 경위 및 비고] appointmentMethod는 DIRECT_ELECTION, INDIRECT_ELECTION, APPOINTMENT, HEREDITARY, COUP, PARLIAMENTARY_ELECTION, CONQUEST, RESTORATION, ELECTIVE_MONARCHY, TREATY, OTHER 중 하나(모르면 null), endReason은 현직이 아닐 때 TERM_COMPLETED, RESIGNATION, ABDICATION, SUCCESSION_TRANSFER, REMOVAL, IMPEACHMENT, DEATH_IN_OFFICE, OVERTHROWN, WAR_DEFEAT, STATE_DISSOLVED, OTHER 중 하나를 선택하십시오. appointmentDetail(즉위·취임 경위 상세), endReasonDetail(퇴위·퇴임 경위 상세), notes(재임 핵심 업적·특이사항)는 각각 객관적 백과사전 문체로 구체적 사건·연도·인물을 들어 2~4문장(150~400자)으로 작성하십시오. 경위는 누가 어떤 상황에서 어떻게 즉위·취임/퇴위·퇴임했는지, notes는 재임 중 주요 정책·전쟁·업적과 그 결과를 쓰십시오. 확실하지 않은 사실은 지어내지 마십시오.',
         '7. 사용자가 인물명만 입력했거나 짧은 설명만 준 경우, 주어진 대상 인물의 가장 대표적이고 역사적 비중이 큰 재임·재위 기록(이미 등록된 재임 목록과 겹치지 않는 대표 임기 우선, 등록 이력이 없으면 최우선 대표 직위)을 선택해 작성하십시오. 확실하지 않은 날짜나 대수는 절대 지어내지 말고 null로 두십시오.',
       ].join('\n')
 
@@ -5800,6 +5804,7 @@ export class AiFormAssistService {
           responseJsonSchema: TENURE_ASSIST_JSON_SCHEMA,
           temperature: 0.1,
           preferredModel: dto.preferredModel,
+          primaryTimeoutMs: 45_000,
         })
         const restored = restorePseudonymsInText(
           cloudRes.text,
