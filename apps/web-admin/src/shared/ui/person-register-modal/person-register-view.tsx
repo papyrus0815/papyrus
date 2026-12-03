@@ -66,6 +66,7 @@ import {
   partialPartsSortKey,
   partialPartsToDateInfo,
 } from '@/shared/lib/partial-date-string'
+import { findSimilarDynasty } from '@/shared/lib/korean-name-similarity'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import {
   AiFormAssistPanel,
@@ -2005,14 +2006,48 @@ export function PersonRegisterView({
     notify.info('AI 초안 적용 이전 상태로 되돌렸습니다.')
   }, [aiUndoSnapshot, historicalCountries, modernCountries])
 
+  /**
+   * 표기만 다른 기존 가문(아르파트 ↔ 아르파드 가문)이 있으면 새로 만들지 않고 그쪽에 연결할지 묻는다.
+   * true = 처리 끝(연결했거나 취소), false = 비슷한 가문이 없음 — 생성을 이어 간다.
+   */
+  const linkSimilarDynastyInstead = useCallback(
+    async (candidateName: string): Promise<boolean> => {
+      const similar = findSimilarDynasty(candidateName, dynasties)
+      if (!similar) return false
+      const linkExisting = await confirm({
+        title: '비슷한 가문이 이미 있습니다',
+        message: `‘${similar.name}’ 가문이 이미 등록돼 있습니다. ‘${candidateName}’와(과) 같은 가문이면 새로 만들지 않고 기존 가문에 연결합니다. 다른 가문이라면 취소한 뒤 가문 관리에서 직접 등록해 주세요.`,
+        confirmLabel: '기존 가문에 연결',
+        cancelLabel: '취소',
+      })
+      if (linkExisting) {
+        setDynastyId(similar.id)
+        setAiUnmatchedHints((prev) => ({ ...prev, dynastyName: null }))
+        markDirty()
+        notify.success(`기존 ‘${similar.name}’ 가문에 연결했습니다.`)
+      }
+      return true
+    },
+    [dynasties, markDirty],
+  )
+
   const handleQuickCreateUnmatchedDynasty = useCallback(
     async (targetDynastyName: string) => {
       if (quickCreatingKey) return
+      if (await linkSimilarDynastyInstead(targetDynastyName)) return
       setQuickCreatingKey('dynasty')
       try {
         const draft = await assistDynastyForm({
           promptOrText: targetDynastyName,
         }).catch(() => null)
+        // 가문 도우미가 이름을 다듬었으면(아르파드 가문 → 아르파드 왕조) 그 이름으로도 한 번 더 확인
+        if (
+          draft?.name &&
+          draft.name !== targetDynastyName &&
+          (await linkSimilarDynastyInstead(draft.name))
+        ) {
+          return
+        }
         const created = (await dynastyApi.create({
           name: draft?.name || targetDynastyName,
           ...(draft?.description ? { description: draft.description } : {}),
@@ -2059,7 +2094,7 @@ export function PersonRegisterView({
         setQuickCreatingKey(null)
       }
     },
-    [quickCreatingKey, markDirty],
+    [quickCreatingKey, markDirty, linkSimilarDynastyInstead],
   )
 
   const handleQuickCreateParent = useCallback(

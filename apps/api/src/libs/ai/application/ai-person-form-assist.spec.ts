@@ -94,6 +94,15 @@ describe('AiFormAssistService.assistPersonForm', () => {
             endYear: null,
           },
           {
+            id: 'dyn-arpad',
+            name: '아르파트',
+            originPlace: '헝가리',
+            startEra: null,
+            startYear: null,
+            endEra: null,
+            endYear: null,
+          },
+          {
             id: 'dyn-habsburg',
             name: '합스부르크 가문',
             originPlace: '아르가우',
@@ -532,6 +541,28 @@ describe('AiFormAssistService.assistPersonForm', () => {
       matchedCountryId: null,
       matchedHistoricalCountryId: null,
     })
+  })
+
+  it('가문 표기가 한 자모 다르면(아르파드 가문 ↔ 아르파트) 기존 가문에 맞추고, 가문 목록을 프롬프트에 준다', async () => {
+    const { service, geminiClient } = createMocks({
+      geminiConfigured: true,
+      geminiJsonText: JSON.stringify({
+        name: '바줄',
+        gender: 'MALE',
+        dynastyName: '아르파드 가문',
+        isAlive: false,
+      }),
+    })
+
+    const res = await service.assistPersonForm(
+      { promptOrText: '바줄', currentName: '바줄' },
+      'acc-1',
+    )
+
+    const prompt = geminiClient.generateTextOrJson.mock.calls[0][0]
+    expect(prompt.systemInstruction).toContain('아르파트')
+    expect(res.matchedDynastyId).toBe('dyn-arpad')
+    expect(res.matchedDynastyName).toBe('아르파트')
   })
 
   it('모델 응답 JSON이 잘려 파싱에 실패하면 errorDetail·fallbackNotice·감사로그 오류 내역을 남긴다', async () => {

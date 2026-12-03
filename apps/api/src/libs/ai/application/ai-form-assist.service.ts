@@ -57,6 +57,7 @@ import type {
   TreatyTermDraftItemDto,
 } from '../domain/ai.types'
 import { parseStructuredDocument } from '../domain/document-parser'
+import { isNearSpelling } from './korean-name-similarity'
 import {
   MAX_PERSON_TENURE_SUGGESTIONS,
   PERSON_TENURE_SUGGESTIONS_JSON_SCHEMA,
@@ -3926,7 +3927,10 @@ export class AiFormAssistService {
       const isBareQuery =
         parsedDoc.normalizedText.length <= 120 &&
         !parsedDoc.normalizedText.includes('\n')
-      const positionCatalogTitles = await this.getPositionCatalogTitles()
+      const [positionCatalogTitles, dynastyCatalogNames] = await Promise.all([
+        this.getPositionCatalogTitles(),
+        this.getDynastyCatalogNames(),
+      ])
       const systemInstruction = [
         '당신은 역사·국제관계·인물 아카이브 플랫폼 Papyrus의 인물 등록 전문 어시스턴트입니다.',
         '사용자가 입력한 인물명, 한 줄 설명, 또는 백과/사료 원문을 분석하여 인물 등록 양식 전체 JSON을 한국어로 정확히 작성하십시오.',
@@ -3934,7 +3938,10 @@ export class AiFormAssistService {
         '필수 규칙:',
         '1. [성명 분리] 동양권 성명 인물(예: 이순신, 도쿠가와 이에야스, 제갈량)은 surname("이", "도쿠가와", "제갈")과 name("순신", "이에야스", "량")으로 분리하고 nameDisplayOrder는 "korean"으로 지정하십시오. 서양권 근현대·일반 성명 인물(예: 나폴레옹 보나파르트, 프랭클린 델러노 루스벨트)은 name("나폴레옹", "프랭클린"), middleName(있으면 "델러노", 없으면 null), surname("보나파르트", "루스벨트"), nameDisplayOrder: "western"으로 지정하십시오. 유럽 군주 칭호(예: 펠리페 4세, 루이 14세, 카를 5세, 레오폴트 1세), 오스만·이슬람권 관직/별호 결합 인물(예: 카라 무스타파 파샤, 메르지폰루 카라 무스타파 파샤, 쉴레이만 1세), 고대 단일명 인물(예: 소크라테스, 알렉산드로스 3세, 클레오파트라 7세)은 억지로 호칭이나 관직어("파샤", "칸", "4세")를 surname으로 쪼개지 말고 surname을 null로 둔 채 가장 널리 쓰이는 대표 통칭을 name에 적고(예: "펠리페 4세", "카라 무스타파 파샤"), 가문은 dynastyName(예: "합스부르크 가문", "쾨프륄뤼 가문")에, 이칭·출신지 호칭은 nicknames에 넣으십시오(조선·중국 군주처럼 본명 성씨가 명확한 동양 군주는 예: 세종 이도 → surname: "이", name: "도", nicknames TEMPLE_NAME: "세종"). name은 절대 비우지 마십시오.',
         '2. [원어·뜻·성별] originalName에는 한자(예: 李舜臣) 또는 현지 원어 표기(예: Felipe IV, Merzifonlu Kara Mustafa Paşa, Napoléon Bonaparte)를 적고, 한자 뜻이나 어원이 명확할 때만 surnameMeaning·nameMeaning을 40자 이내로 적으십시오(확실치 않으면 null). gender는 반드시 MALE 또는 FEMALE(미상이면 null).',
-        '3. [국적·가문·종교] primaryCountryName에는 주 소속 국가(역사 인물이면 당대 역사국가명 우선, 예: 조선, 고려, 청나라, 프랑스 왕국, 프랑스 제1제국, 대영제국, 신성 로마 제국, 스페인 제국, 카스티야 왕국, 오스만 제국, 프로이센 왕국, 로마 제국; 현대 인물이면 대한민국, 미국 등)를 적으십시오. 왕실·귀족·명문가 출신이면 dynastyName(예: 전주 이씨, 합스부르크 가문, 부르봉-스파냐 가문, 보나파르트 가문, 오스만 왕조, 도쿠가와 가문), 종교가 명확하면 religionName(기독교, 가톨릭, 개신교, 정교회, 이슬람교, 불교, 유교, 유대교, 힌두교 등)을 적으십시오.',
+        '3. [국적·가문·종교] primaryCountryName에는 주 소속 국가(역사 인물이면 당대 역사국가명 우선, 예: 조선, 고려, 청나라, 프랑스 왕국, 프랑스 제1제국, 대영제국, 신성 로마 제국, 스페인 제국, 카스티야 왕국, 오스만 제국, 프로이센 왕국, 로마 제국; 현대 인물이면 대한민국, 미국 등)를 적으십시오. 왕실·귀족·명문가 출신이면 dynastyName(예: 전주 이씨, 합스부르크 가문, 부르봉-스파냐 가문, 보나파르트 가문, 오스만 왕조, 도쿠가와 가문), 종교가 명확하면 religionName(기독교, 가톨릭, 개신교, 정교회, 이슬람교, 불교, 유교, 유대교, 힌두교 등)을 적으십시오.' +
+          (dynastyCatalogNames.length > 0
+            ? ` dynastyName이 다음 Papyrus 가문 목록의 가문과 같은 가문이면 표기가 조금 달라도(예: 아르파드/아르파트, 왕조/가문) 목록의 이름을 글자 그대로 쓰십시오: ${dynastyCatalogNames.join(', ')}.`
+            : ''),
         '4. [생몰·활동시기] 출생일(birthEra: AD/BC, birthYear, birthMonth, birthDay)과 사망일(deathEra: AD/BC, deathYear, deathMonth, deathDay)은 역사적 사실이 확실한 단위까지만 채우고 모르는 월/일은 null로 두십시오. 약(circa) 연도면 isBirthDateApproximate/isDeathDateApproximate를 true로, 완전 미상이면 isBirthDateUnknown/isDeathDateUnknown을 true로 두십시오. 현재 생존 인물이면 isAlive: true로 두고 사망 필드는 모두 null/false로 두십시오. 생몰년이 모두 미상인 고대·중세 인물만 floruitEra, floruitStartYear, floruitEndYear를 채우십시오.',
         '5. [사망 상세] 사망 인물의 deathType은 NATURAL(자연사), ILLNESS(병사), ASSASSINATION(암살), EXECUTION(처형), BATTLE(전사), ACCIDENT(사고사), SUICIDE(자살), UNKNOWN, OTHER 중 하나를 고르고, 구체적 사인(deathCause, 예: "노량해전 유탄 피격", "이질", "교살 처형")과 핵심 맥락 메모(birthNote, deathNote, 각 1문장 80자 이내)를 간결히 채우십시오.',
         '6. [공간·장소] 출생지·사망지·묘소/안장지는 현대 행정 지명(birthPlaceModern, deathPlaceModern, burialPlaceModern — 예: "스페인 바야돌리드", "세르비아 베오그라드", "서울특별시 중구 인현동")과 당대 역사 지명(birthPlaceHistorical, deathPlaceHistorical, burialPlaceHistorical — 예: "바야돌리드 왕궁", "엘에스코리알 수도원", "한성부 건천동")으로 나누어 적고, 위치가 명확하면 WGS84 위도·경도를 함께 적으십시오.',
@@ -4664,6 +4671,22 @@ export class AiFormAssistService {
   }
 
   /**
+   * 모델에게 보여 줄 가문 이름 목록 — 같은 가문을 다른 표기로 적어 중복 생성되는 것을 막는다.
+   * 가문은 빠른 생성으로 수시로 늘어나므로 캐시하지 않는다(수십~수백 행).
+   */
+  private async getDynastyCatalogNames(): Promise<string[]> {
+    if (!this.prisma.dynasty?.findMany) return []
+    const rows = await this.prisma.dynasty
+      .findMany({ select: { name: true }, orderBy: { name: 'asc' }, take: 500 })
+      .catch(() => [] as Array<{ name: string }>)
+    return [
+      ...new Set(
+        rows.map((row) => (row.name ?? '').trim()).filter(Boolean),
+      ),
+    ]
+  }
+
+  /**
    * 인물 초안의 재위·재임 후보 → DB 정본 매칭.
    *
    * 국가는 후보가 적은 국가명으로만 맞춘다. 국가명을 아예 안 적었을 때만 인물의 주 국적으로 대신한다 —
@@ -4949,7 +4972,7 @@ export class AiFormAssistService {
     let matchedDynastyName: string | null = null
     if (params.dynastyHint && allDynasties.length > 0) {
       const stripDynastySuffix = (val: string) =>
-        normalizeLookupName(val).replace(/(왕실|왕조|가문|가|황실|씨족|씨)$/g, '')
+        normalizeLookupName(val).replace(/(왕실|왕조|왕가|가문|가|황실|씨족|씨)$/g, '')
       const hintNorm = normalizeLookupName(params.dynastyHint)
       const hintCore = stripDynastySuffix(params.dynastyHint)
 
@@ -4972,9 +4995,17 @@ export class AiFormAssistService {
             (dynNorm.includes(hintCore) || hintNorm.includes(dynCore))
           )
         })
-      if (partialDyn) {
-        matchedDynastyId = partialDyn.id
-        matchedDynastyName = partialDyn.name
+      // 표기 흔들림(아르파드/아르파트) — 자모 한 개 차이까지, 그런 가문이 하나뿐일 때만
+      const nearDyns = partialDyn
+        ? []
+        : allDynasties.filter((dyn) =>
+            isNearSpelling(stripDynastySuffix(dyn.name), hintCore),
+          )
+      const resolvedDyn =
+        partialDyn ?? (nearDyns.length === 1 ? nearDyns[0] : undefined)
+      if (resolvedDyn) {
+        matchedDynastyId = resolvedDyn.id
+        matchedDynastyName = resolvedDyn.name
       }
     }
 
