@@ -111,9 +111,22 @@ jest.mock('@/shared/api/city', () => ({
 
 // 3단계(재위·재임)는 저장된 인물의 재임 API·재임 등록 패널을 끌어온다 — 여기선 단계 전환만 본다
 jest.mock('@/shared/ui/person-register-modal/person-tenure-step', () => ({
-  PersonTenureStep: ({ person }: { person: { displayName: string } }) => (
-    <div data-testid="person-tenure-step">{person.displayName}</div>
+  PersonTenureStep: ({
+    person,
+    variant,
+  }: {
+    person: { id: string }
+    variant?: string
+  }) => (
+    <div data-testid="person-tenure-step">
+      {variant}:{person.id}
+    </div>
   ),
+}))
+jest.mock('@/shared/api/person-career', () => ({
+  personCareerApi: {
+    getTenuresByPersonId: jest.fn().mockResolvedValue([{ id: 't1' }, { id: 't2' }]),
+  },
 }))
 
 beforeAll(() => {
@@ -126,14 +139,18 @@ beforeEach(() => {
   window.localStorage.clear()
 })
 
-function renderPersonModal() {
+function renderPersonModal(editPersonId?: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   const onClose = jest.fn()
   return renderWithTheme(
     <QueryClientProvider client={queryClient}>
-      <PersonRegisterViewModal isOpen onClose={onClose} />
+      <PersonRegisterViewModal
+        isOpen
+        onClose={onClose}
+        editPersonId={editPersonId}
+      />
     </QueryClientProvider>,
   )
 }
@@ -381,5 +398,37 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
         document.getElementById('person-form-group-basic')?.closest('[hidden]'),
       ).toBeNull(),
     )
+  })
+
+  it('수정 모드는 잠금 없이 3단계(재위·재임)로 바로 가고, 기록 수가 알약에 붙는다', async () => {
+    const { getPersonDetailById } = jest.requireMock(
+      '@/shared/api/persons-detail',
+    ) as { getPersonDetailById: jest.Mock }
+    getPersonDetailById.mockResolvedValue({
+      id: 'person-1',
+      name: '순신',
+      surname: '이',
+      gender: 'MALE',
+      countryId: 'mod-kr',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    })
+    renderPersonModal('person-1')
+
+    const tenurePill = await screen.findByRole('button', {
+      name: /3 재위 · 재임/,
+    })
+    await waitFor(() => expect(tenurePill).toHaveTextContent('2'))
+    expect(tenurePill).toBeEnabled()
+
+    fireEvent.click(tenurePill)
+
+    expect(await screen.findByTestId('person-tenure-step')).toHaveTextContent(
+      'edit:person-1',
+    )
+    // 수정 모드 푸터는 단계와 상관없이 '수정 완료'
+    expect(screen.getByRole('button', { name: '수정 완료' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /다음 단계/ }),
+    ).not.toBeInTheDocument()
   })
 })

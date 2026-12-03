@@ -84,8 +84,14 @@ export function tenureRowTitle(row: PersonTenureRow): string {
 
 export function PersonTenureStep({
   person,
+  variant = 'created',
 }: {
   person: PersonRegisterCreatedSummary
+  /**
+   * created = 신규 등록 직후(등록 완료 안내), edit = 인물 수정 모달(기록이 바로 저장된다는 안내).
+   * 수정 모달은 폼의 주 국적을 모르므로 국가는 비워 두고, 재임 패널의 '인물 소속 국가' 빠른 선택에 맡긴다.
+   */
+  variant?: 'created' | 'edit'
 }) {
   const [panel, setPanel] = useState<{
     kind: TenureKind
@@ -112,20 +118,28 @@ export function PersonTenureStep({
         <StepTitleRow>
           <StepCounterText>3 / 3</StepCounterText>
           <StepHeading id="person-tenure-step-heading">재위 · 재임</StepHeading>
-          <OptionalPill>선택 사항</OptionalPill>
+          {variant === 'created' && <OptionalPill>선택 사항</OptionalPill>}
         </StepTitleRow>
       </StepTopBar>
 
-      <CreatedBanner role="status">
-        <CreatedCheck aria-hidden="true">
-          <FiCheck size={13} />
-        </CreatedCheck>
-        <span>
-          <strong>{person.displayName}</strong>을(를) 등록했습니다. 군주로
-          다스렸거나 공직을 맡았다면 이어서 기록하세요. 없으면{' '}
-          <strong>완료</strong>를 누르면 됩니다.
-        </span>
-      </CreatedBanner>
+      {variant === 'created' ? (
+        <CreatedBanner role="status">
+          <CreatedCheck aria-hidden="true">
+            <FiCheck size={13} />
+          </CreatedCheck>
+          <span>
+            <strong>{person.displayName}</strong>을(를) 등록했습니다. 군주로
+            다스렸거나 공직을 맡았다면 이어서 기록하세요. 없으면{' '}
+            <strong>완료</strong>를 누르면 됩니다.
+          </span>
+        </CreatedBanner>
+      ) : (
+        <EditNote>
+          재위·재임은 추가하거나 고칠 때마다 <strong>바로 저장</strong>됩니다.
+          1·2단계에서 고친 인물 정보는 <strong>수정 완료</strong>로 따로
+          저장하세요.
+        </EditNote>
+      )}
 
       <KindGrid>
         <KindCard
@@ -336,6 +350,25 @@ const CreatedBanner = styled.div`
       ? 'rgba(16, 185, 129, 0.1)'
       : 'rgba(16, 185, 129, 0.06)'};
   font-size: 13.5px;
+  line-height: 1.55;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  word-break: keep-all;
+
+  strong {
+    color: ${({ theme }) => theme.colors.text.primary};
+    font-weight: 700;
+  }
+`
+
+/** 수정 모달 안내 — 완료 배너(초록)와 달리 무채색 */
+const EditNote = styled.p`
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'};
+  font-size: 13px;
   line-height: 1.55;
   color: ${({ theme }) => theme.colors.text.secondary};
   word-break: keep-all;
