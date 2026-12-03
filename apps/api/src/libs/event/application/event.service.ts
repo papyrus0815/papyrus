@@ -277,10 +277,9 @@ export class EventService {
     }
 
     // 연결 사유(생성 동시 기입) — 같은 배열 내 중복 쌍 선차단(400). 유효 쌍(주·추가 상위)
-    // 검증도 본체 생성 *전*에 한 번 — tx 안 applyHierarchyReasons가 정본이지만, create는
-    // 본체 쓰기가 tx 밖이라 거기서 처음 걸리면 사건만 만들어진 채 400이 나가는 고아가
-    // 생긴다(update와 달리 사전 fail-fast 필요). 삭제 의미(null/공백) 항목은 신설 사건에
-    // 지울 행이 없어 no-op — 검증 대상에서 제외. childLinkReasons는 create 범위 외 —
+    // 검증도 본체 생성 *전*에 한 번 — tx 안 applyHierarchyReasons가 정본이고 이제 본체도 같은
+    // tx라 실패하면 통째로 되돌지만, 쓰기 전에 걸러 트랜잭션을 열지 않는 편이 싸다(fail-fast).
+    // 삭제 의미(null/공백) 항목은 신설 사건에 지울 행이 없어 no-op — 검증 대상에서 제외. childLinkReasons는 create 범위 외 —
     // 자식 연결 사유는 자식 쪽 편집(PUT parentLinkReasons)으로 단일화된 규약이라 받지 않는다.
     if (parentLinkReasons !== undefined) {
       assertNoDuplicateKey(
@@ -302,101 +301,177 @@ export class EventService {
       }
     }
 
-    // 사건 생성
-    const event = await this.events.create(data)
+    /*
+     * 사건 생성 — 본체·단락·이미지·참여국·참여 인물·계층 연결을 **한 트랜잭션**으로.
+     *
+     * 예전엔 본체를 먼저 커밋한 뒤 나머지를 따로 썼다. 그래서 참여 인물의 국가 FK가 틀리면(P2003)
+     * 요청은 400인데 사건·참여국은 이미 저장돼 있었고, 다시 누르면 '이미 있는 사건'(409)이 났다
+     * — 인물·진영 없는 사건만 남는 고아. 이제 하나라도 실패하면 사건까지 통째로 되돌린다.
+     * 하위 사건 자동 생성·점수·알림은 커밋 뒤에 한다(상위가 커밋돼 있어야 하고, 실패해도 상위는 유지).
+     */
+    const hasReasonWrites =
+      parentLinkReasons !== undefined && parentLinkReasons.length > 0
+    const event = await this.prisma.$transaction(
+      async (tx) => {
+        const created = await this.events.create(data, tx)
 
-    // EventSection 생성
-    if (eventSections && eventSections.length > 0) {
-      await Promise.all(
-        eventSections.map((section, index) =>
-          this.prisma.eventSection.create({
-            data: {
-              eventId: event.id,
-              title: section.title,
-              content: section.content,
-              order: section.order !== undefined ? section.order : index,
-              sectionType: section.sectionType || 'content',
-            },
-          }),
-        ),
-      )
-    }
-
-    // EventImage 생성
-    if (eventImages && eventImages.length > 0) {
-      await Promise.all(
-        eventImages.map((image, index) =>
-          this.prisma.eventImage.create({
-            data: {
-              eventId: event.id,
-              imageUrl: image.imageUrl,
-              caption: image.caption,
-              source: image.source,
-              order: image.order !== undefined ? image.order : index,
-              isPrimary: image.isPrimary !== undefined ? image.isPrimary : index === 0,
-            },
-          }),
-        ),
-      )
-    }
-
-    // 멘션된 인물 추출 (제거 - 복잡도 감소)
-    const allMentionedPersons = new Map<string, string>()
-
-    // 관련 인물 연결 (명시적으로 선택한 인물 + 멘션된 인물)
-    const allRelatedPersons = new Map<string, RelatedPersonInput>()
-
-    // 명시적으로 선택한 인물
-    if (relatedPersons) {
-      relatedPersons.forEach((person) => {
-        if (!allRelatedPersons.has(person.personId)) {
-          allRelatedPersons.set(person.personId, person)
+        // EventSection 생성
+        if (eventSections && eventSections.length > 0) {
+          await Promise.all(
+            eventSections.map((section, index) =>
+              tx.eventSection.create({
+                data: {
+                  eventId: created.id,
+                  title: section.title,
+                  content: section.content,
+                  order: section.order !== undefined ? section.order : index,
+                  sectionType: section.sectionType || 'content',
+                },
+              }),
+            ),
+          )
         }
-      })
-    }
 
-    // 멘션된 인물 추가 (중복 제거)
-    allMentionedPersons.forEach((role, personId) => {
-      if (!allRelatedPersons.has(personId)) {
-        allRelatedPersons.set(personId, { personId, role })
-      }
-    })
+        // EventImage 생성
+        if (eventImages && eventImages.length > 0) {
+          await Promise.all(
+            eventImages.map((image, index) =>
+              tx.eventImage.create({
+                data: {
+                  eventId: created.id,
+                  imageUrl: image.imageUrl,
+                  caption: image.caption,
+                  source: image.source,
+                  order: image.order !== undefined ? image.order : index,
+                  isPrimary: image.isPrimary !== undefined ? image.isPrimary : index === 0,
+                },
+              }),
+            ),
+          )
+        }
 
-    // 참여국 — 배열 순서가 표시 순서, 역할은 각 줄이 들고 온다(주도국=INITIATOR).
-    // 참여 인물보다 **먼저** 쓴다 — 인물의 참여 자격 국가를 이 참여국에서 추론하기 때문.
-    if (relatedCountries && relatedCountries.length > 0) {
-      await this.countryParticipants.createAll(
-        this.prisma,
-        event.id,
-        relatedCountries,
-      )
-    }
+        // 멘션된 인물 추출 (제거 - 복잡도 감소)
+        const allMentionedPersons = new Map<string, string>()
 
-    // PersonEvent 생성 — 배열 순서 = 표시 순서(sortOrder), 참여 자격 국가는 안 주면 추론
-    if (allRelatedPersons.size > 0) {
-      const entries = Array.from(allRelatedPersons.entries())
-      const inferred = await inferParticipationCountries(
-        this.prisma,
-        event.id,
-        entries.map(([personId]) => personId),
-      )
-      await this.prisma.personEvent.createMany({
-        data: entries.map(([personId, info], index) => ({
-          personId,
-          eventId: event.id,
-          role: info.role,
-          note: info.note,
-          sortOrder: index,
-          countryId:
-            info.countryId !== undefined
-              ? info.countryId
-              : (inferred.get(personId)?.countryId ?? null),
-          historicalCountryId:
-            info.historicalCountryId !== undefined
-              ? info.historicalCountryId
-              : (inferred.get(personId)?.historicalCountryId ?? null),
-        })),
-      })
+        // 관련 인물 연결 (명시적으로 선택한 인물 + 멘션된 인물)
+        const allRelatedPersons = new Map<string, RelatedPersonInput>()
+
+        // 명시적으로 선택한 인물
+        if (relatedPersons) {
+          relatedPersons.forEach((person) => {
+            if (!allRelatedPersons.has(person.personId)) {
+              allRelatedPersons.set(person.personId, person)
+            }
+          })
+        }
+
+        // 멘션된 인물 추가 (중복 제거)
+        allMentionedPersons.forEach((role, personId) => {
+          if (!allRelatedPersons.has(personId)) {
+            allRelatedPersons.set(personId, { personId, role })
+          }
+        })
+
+        // 참여국 — 배열 순서가 표시 순서, 역할은 각 줄이 들고 온다(주도국=INITIATOR).
+        // 참여 인물보다 **먼저** 쓴다 — 인물의 참여 자격 국가를 이 참여국에서 추론하기 때문.
+        if (relatedCountries && relatedCountries.length > 0) {
+          await this.countryParticipants.createAll(
+            tx,
+            created.id,
+            relatedCountries,
+          )
+        }
+
+        // PersonEvent 생성 — 배열 순서 = 표시 순서(sortOrder), 참여 자격 국가는 안 주면 추론
+        if (allRelatedPersons.size > 0) {
+          const entries = Array.from(allRelatedPersons.entries())
+          const inferred = await inferParticipationCountries(
+            tx,
+            created.id,
+            entries.map(([personId]) => personId),
+          )
+          await tx.personEvent.createMany({
+            data: entries.map(([personId, info], index) => ({
+              personId,
+              eventId: created.id,
+              role: info.role,
+              note: info.note,
+              sortOrder: index,
+              countryId:
+                info.countryId !== undefined
+                  ? info.countryId
+                  : (inferred.get(personId)?.countryId ?? null),
+              historicalCountryId:
+                info.historicalCountryId !== undefined
+                  ? info.historicalCountryId
+                  : (inferred.get(personId)?.historicalCountryId ?? null),
+            })),
+          })
+        }
+
+        // 기존 사건을 하위로 연결 + 추가 상위 엣지 + 연결 사유 — 같은 트랜잭션.
+        // 신설 사건을 가리키는 기존 엣지는 있을 수 없어 attach collapse는 자연 no-op — 생략.
+        if (
+          (childEventIds && childEventIds.length > 0) ||
+          extraIds.length > 0 ||
+          hasReasonWrites
+        ) {
+          if (childEventIds && childEventIds.length > 0) {
+            console.log(
+              `🔗 기존 사건 ${childEventIds.length}개를 하위 사건으로 연결...`,
+            )
+            await tx.event.updateMany({
+              where: { id: { in: childEventIds } },
+              data: { parentEventId: created.id },
+            })
+          }
+          if (extraIds.length > 0) {
+            await tx.eventParentLink.createMany({
+              data: extraIds.map((parentId) => ({
+                childEventId: created.id,
+                parentEventId: parentId,
+              })),
+              skipDuplicates: true,
+            })
+          }
+          // 순환 재검(HIER-W7) — updateEvent tx 재검의 거울. 사전 BFS와 동일 조건
+          // (위·아래 동시 연결일 때만 순환 가능)·동일 인자로, tx 클라이언트를 주입해
+          // 이 tx의 엣지·자식 쓰기가 보이는 상태에서 재실행한다. 위반 시 전체 롤백.
+          if (
+            (data.parentEventId || extraIds.length > 0) &&
+            childEventIds &&
+            childEventIds.length > 0
+          ) {
+            await this.assertNoHierarchyCycle(
+              EventService.CREATE_CYCLE_SENTINEL,
+              data.parentEventId ?? null,
+              childEventIds,
+              extraIds,
+              tx,
+            )
+          }
+          // 연결 사유 — update와 동일하게 엣지 쓰기 *후* 같은 tx에서 적용(방금 쓴 엣지가
+          // 유효 쌍으로 보인다). create의 effective 주 상위 = 같은 tx에서 방금 본체에 쓴 parentEventId
+          // (본체 쓰기가 이 tx 안에서 먼저 보이므로 update의 '구값 미반영' 문제가 없다).
+          if (hasReasonWrites) {
+            await this.applyHierarchyReasons(
+              tx,
+              created.id,
+              data.parentEventId ?? null,
+              parentLinkReasons,
+              undefined,
+            )
+          }
+        }
+
+        return created
+      },
+      // 본체·단락·이미지·참여국·인물을 한 번에 — 기본 5초는 단락·이미지가 많을 때 빠듯하다
+      { timeout: 30_000 },
+    )
+
+    if (childEventIds && childEventIds.length > 0) {
+      console.log(`✅ ${childEventIds.length}개 사건이 하위 사건으로 연결됨`)
     }
 
     // 🆕 하위 사건 자동 생성
@@ -426,69 +501,6 @@ export class EventService {
           console.error(`❌ 하위 사건 생성 실패: ${childData.title}`, error)
           // 하위 사건 생성 실패해도 상위 사건은 유지
         }
-      }
-    }
-
-    // 🆕 기존 사건을 하위로 연결 + 추가 상위 엣지 + 연결 사유 — 계층 쓰기를 한 $transaction으로
-    // (부분 실패 시 반쯤 연결된 상태 방지, 기존 비트랜잭션 Promise.all 대체).
-    // 신설 사건을 가리키는 기존 엣지는 있을 수 없어 attach collapse는 자연 no-op — 생략.
-    const hasReasonWrites =
-      parentLinkReasons !== undefined && parentLinkReasons.length > 0
-    if (
-      (childEventIds && childEventIds.length > 0) ||
-      extraIds.length > 0 ||
-      hasReasonWrites
-    ) {
-      await this.prisma.$transaction(async (tx) => {
-        if (childEventIds && childEventIds.length > 0) {
-          console.log(
-            `🔗 기존 사건 ${childEventIds.length}개를 하위 사건으로 연결...`,
-          )
-          await tx.event.updateMany({
-            where: { id: { in: childEventIds } },
-            data: { parentEventId: event.id },
-          })
-        }
-        if (extraIds.length > 0) {
-          await tx.eventParentLink.createMany({
-            data: extraIds.map((parentId) => ({
-              childEventId: event.id,
-              parentEventId: parentId,
-            })),
-            skipDuplicates: true,
-          })
-        }
-        // 순환 재검(HIER-W7) — updateEvent tx 재검의 거울. 사전 BFS와 동일 조건
-        // (위·아래 동시 연결일 때만 순환 가능)·동일 인자로, tx 클라이언트를 주입해
-        // 이 tx의 엣지·자식 쓰기가 보이는 상태에서 재실행한다. 위반 시 전체 롤백.
-        if (
-          (data.parentEventId || extraIds.length > 0) &&
-          childEventIds &&
-          childEventIds.length > 0
-        ) {
-          await this.assertNoHierarchyCycle(
-            EventService.CREATE_CYCLE_SENTINEL,
-            data.parentEventId ?? null,
-            childEventIds,
-            extraIds,
-            tx,
-          )
-        }
-        // 연결 사유 — update와 동일하게 엣지 쓰기 *후* 같은 tx에서 적용(방금 쓴 엣지가
-        // 유효 쌍으로 보인다). create의 effective 주 상위 = 방금 본체에 쓴 parentEventId
-        // (본체는 이미 커밋된 상태라 update의 '구값 미반영' 문제가 없다).
-        if (hasReasonWrites) {
-          await this.applyHierarchyReasons(
-            tx,
-            event.id,
-            data.parentEventId ?? null,
-            parentLinkReasons,
-            undefined,
-          )
-        }
-      })
-      if (childEventIds && childEventIds.length > 0) {
-        console.log(`✅ ${childEventIds.length}개 사건이 하위 사건으로 연결됨`)
       }
     }
 

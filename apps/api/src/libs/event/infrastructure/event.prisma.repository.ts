@@ -62,8 +62,11 @@ export class EventPrismaRepository implements EventRepository {
    * @param data 사건 생성 데이터
    * @returns 생성된 사건 엔티티
    */
-  async create(data: Omit<Event, 'id'>): Promise<Event> {
-    const event = await this.prisma.event.create({
+  async create(
+    data: Omit<Event, 'id'>,
+    tx?: Prisma.TransactionClient,
+  ): Promise<Event> {
+    const event = await (tx ?? this.prisma).event.create({
       data: {
         title: data.title,
         subtitle: data.subtitle,

@@ -243,7 +243,7 @@ function buildService(
     fakeCountryParticipants as never,
     new EventSectionService(),
   )
-  return { service, fakePrisma, fakeRepo, reasons }
+  return { service, fakePrisma, fakeRepo, reasons, fakePoint, fakeNotification }
 }
 
 /** updateEvent 헬퍼 — 계층 관련 옵션만 노출 */
@@ -891,5 +891,34 @@ describe('EventService 사건 종류(단일/묶음)', () => {
     await expect(
       service.createEvent({ title: '새 사건', createdById: OWNER, parentEventId: 'S' } as never),
     ).rejects.toThrow(/단일 사건이라/)
+  })
+})
+
+describe('EventService 사건 생성 원자성', () => {
+  it('본체·단락을 한 트랜잭션 클라이언트로 쓴다', async () => {
+    const { service, fakePrisma, fakeRepo } = buildService([], [])
+    await service.createEvent({ title: '새 사건', createdById: OWNER } as never, {
+      eventSections: [{ title: '배경', content: '<p>본문</p>' }] as never,
+    })
+    expect(fakePrisma.$transaction).toHaveBeenCalled()
+    // 저장소 create가 tx를 받아야 본체까지 함께 되돌릴 수 있다
+    expect(fakeRepo.create).toHaveBeenCalledWith(expect.anything(), fakePrisma)
+    expect(fakePrisma.eventSection.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ eventId: 'E-new' }) }),
+    )
+  })
+
+  it('중간 쓰기가 실패하면 요청이 실패하고, 커밋 뒤 단계(점수·알림)는 일어나지 않는다', async () => {
+    const { service, fakePrisma, fakePoint, fakeNotification } = buildService([], [])
+    fakePrisma.eventSection.create.mockImplementationOnce(() =>
+      Promise.reject(new Error('Invalid reference to related record')),
+    )
+    await expect(
+      service.createEvent({ title: '새 사건', createdById: OWNER } as never, {
+        eventSections: [{ title: '배경', content: '<p>본문</p>' }] as never,
+      }),
+    ).rejects.toThrow('Invalid reference')
+    expect(fakePoint.awardForCreate).not.toHaveBeenCalled()
+    expect(fakeNotification.notifyEvent).not.toHaveBeenCalled()
   })
 })
