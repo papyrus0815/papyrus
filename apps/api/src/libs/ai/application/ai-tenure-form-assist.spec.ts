@@ -370,6 +370,77 @@ describe('AiFormAssistService.assistTenureForm', () => {
     expect(milRes.rankTitle).toBe('정2품')
   })
 
+  it('시작·종료일을 문자열(YYYY-MM-DD)로 받고, 폭주한 숫자 날짜는 버리며, 스키마·지시문도 문자열 날짜를 요구한다', async () => {
+    const { service, geminiClient } = createMocks({
+      geminiConfigured: true,
+      geminiJsonText: JSON.stringify({
+        countryName: '조선',
+        affiliationTrack: 'HEAD',
+        isMonarchical: true,
+        positionTitle: '국왕',
+        positionType: 'HEAD_OF_STATE',
+        startEra: 'AD',
+        startDate: '1418-08-10',
+        isOngoing: false,
+        endEra: 'AD',
+        endDate: '14500217000000000000',
+        regnalName: '세종',
+      }),
+    })
+
+    const res = await service.assistTenureForm(
+      { promptOrText: '세종 조선 국왕', personName: '세종' },
+      'acc-1',
+    )
+
+    expect(res.start).toEqual({ era: 'AD', year: 1418, month: 8, day: 10 })
+    expect(res.end.year).toBeNull()
+
+    const call = geminiClient.generateTextOrJson.mock.calls[0][0]
+    const schema = call.responseJsonSchema as {
+      properties: Record<string, unknown>
+      required: string[]
+    }
+    expect(schema.properties).toHaveProperty('startDate')
+    expect(schema.properties).not.toHaveProperty('startYear')
+    expect(schema.required).toEqual(
+      expect.arrayContaining(['startDate', 'endDate', 'partyName', 'notes']),
+    )
+    expect(call.systemInstruction).toContain('"YYYY-MM-DD"')
+  })
+
+  it('정당이 이전 국가로 등록돼 있어도(영국 보수당 → 연합왕국) 이름이 정확히 같은 정당이 하나뿐이면 잇는다', async () => {
+    const { service, prisma } = createMocks({
+      geminiConfigured: true,
+      geminiJsonText: JSON.stringify({
+        countryName: '미국',
+        affiliationTrack: 'HEAD',
+        isMonarchical: false,
+        positionTitle: '대통령',
+        positionType: 'HEAD_OF_STATE',
+        partyName: '휘그당',
+        startEra: 'AD',
+        startDate: '1841-03-04',
+        isOngoing: false,
+        endEra: 'AD',
+        endDate: '1841-04-04',
+      }),
+    })
+    // 국가 범위 조회(where.countryId)는 비고, 이름 정확 일치 조회(where.OR)만 휘그당을 찾는다
+    prisma.politicalParty.findMany.mockImplementation(
+      async (args: { where?: { OR?: unknown } }) =>
+        args?.where?.OR ? [{ id: 'party-whig', name: '휘그당' }] : [],
+    )
+
+    const res = await service.assistTenureForm(
+      { promptOrText: '윌리엄 헨리 해리슨 대통령', personName: '윌리엄 헨리 해리슨' },
+      'acc-1',
+    )
+
+    expect(res.matchedPartyId).toBe('party-whig')
+    expect(res.matchedPartyName).toBe('휘그당')
+  })
+
   it('Gemini 미설정 시에도 정규식 폴백으로 연도·대수·직위를 안전하게 추출한다', async () => {
     const { service } = createMocks({ geminiConfigured: false })
 
