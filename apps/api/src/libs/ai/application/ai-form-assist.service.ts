@@ -62,6 +62,7 @@ import {
   MAX_PERSON_TENURE_SUGGESTIONS,
   PERSON_TENURE_SUGGESTIONS_JSON_SCHEMA,
   normalizePersonTenureSuggestions,
+  parseDateField,
 } from './person-tenure-suggestions'
 import {
   restorePseudonymsInText,
@@ -165,14 +166,11 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
     domain: { type: 'STRING' },
     eventType: { type: 'STRING', nullable: true },
     kind: { type: 'STRING' },
+    // 날짜는 문자열 하나('1597-10-26'·'1597-10'·'1597') — 정수 칸으로 나누면 연도 칸에서 숫자가 폭주한다
     startEra: { type: 'STRING', nullable: true },
-    startYear: { type: 'INTEGER', nullable: true },
-    startMonth: { type: 'INTEGER', nullable: true },
-    startDay: { type: 'INTEGER', nullable: true },
+    startDate: { type: 'STRING', nullable: true },
     endEra: { type: 'STRING', nullable: true },
-    endYear: { type: 'INTEGER', nullable: true },
-    endMonth: { type: 'INTEGER', nullable: true },
-    endDay: { type: 'INTEGER', nullable: true },
+    endDate: { type: 'STRING', nullable: true },
     location: { type: 'STRING', nullable: true },
     locationLatitude: { type: 'NUMBER', nullable: true },
     locationLongitude: { type: 'NUMBER', nullable: true },
@@ -236,13 +234,33 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
       },
     },
   },
+  // 모르면 null로라도 모두 출력하게 — 선택 칸은 모델이 통째로 빼먹는다(진영·인물·상위 사건 누락)
   required: [
     'title',
+    'subtitle',
     'domain',
+    'eventType',
     'kind',
+    'startEra',
+    'startDate',
+    'endEra',
+    'endDate',
+    'location',
+    'locationLatitude',
+    'locationLongitude',
+    'locationNote',
     'description',
     'keywords',
     'participants',
+    'sideAName',
+    'sideBName',
+    'sideAOutcome',
+    'sideBOutcome',
+    'persons',
+    'treatyName',
+    'organizations',
+    'parentEventHint',
+    'relatedEventHints',
   ],
 }
 
@@ -272,6 +290,10 @@ interface RawEventAssistJson {
   eventType?: unknown
   kind?: unknown
   startEra?: unknown
+  /** 'YYYY-MM-DD' · 'YYYY-MM' · 'YYYY' */
+  startDate?: unknown
+  endDate?: unknown
+  /** 예전 형식(정수 칸) — 이전 응답 호환 */
   startYear?: unknown
   startMonth?: unknown
   startDay?: unknown
@@ -1012,13 +1034,14 @@ export class AiFormAssistService {
         '1. domain은 반드시 다음 9개 중 하나만 사용: POLITICS, DIPLOMACY, MILITARY, ECONOMY, SOCIETY, CULTURE, RELIGION, SCIENCE, OTHER.',
         '2. eventType은 다음 중 가장 알맞은 하나를 선택(없으면 null): WAR, BATTLE, UPRISING, ATTACK, PROTEST_VIOLENCE, POLITICAL_VIOLENCE, MOBILIZATION, MILITARY_FORMATION, TREATY, SUMMIT, WAR_DECLARATION, DECLARATION, VISIT, CRISIS, EXPANSION, STATEHOOD, TERRITORY, POWER_CHANGE, POWER_STRUGGLE, ELECTION, LAW_POLICY, INSTITUTION, INCIDENT, MOVEMENT, PARTY_RALLY, JUSTICE, ARREST_DETENTION, CRIME, COMPANY, MARKET, PRODUCT, CONSTRUCTION, DISASTER, DISCOVERY, CREATION, PRESS_PUBLICATION, CONVERSION, MIGRATION, PERSONAL.',
         '3. kind는 전쟁·장기 위기·연속 캠페인처럼 하위 사건을 거느리는 큰 사건이면 COLLECTION, 단일 전투·조약·법령·회담·사건이면 SINGLE.',
-        '4. 날짜는 역사적 사실에 부합하는 연(startYear)·월(startMonth, 모르면 null)·일(startDay, 모르면 null)과 기원(startEra: AD 또는 BC)을 채우십시오. 당일 사건이면 endYear는 null로 두십시오.',
+        '4. 날짜는 역사적 사실에 부합하는 시작일을 startDate에 "YYYY-MM-DD" 문자열로(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 적고 기원은 startEra(AD 또는 BC)에 적으십시오. 여러 날에 걸친 사건이면 종료일을 endDate·endEra에 같은 형식으로 적고, 당일 사건이면 endDate는 null로 두십시오.',
         '5. participants에는 핵심 관련 국가(당대 역사 국가명 우선, 예: 청나라, 조선, 대영제국, 트란실바니아 공국, 신성 로마 제국, 스페인 제국, 오스만 제국, 스웨덴 제국, 바이마르 공화국 등; 현대 사건이면 대한민국, 미국 등)를 1~6개 넣고, role은 INITIATOR, TARGET, PARTICIPANT, ALLY, ADVERSARY, MEDIATOR, FOUNDED, DISSOLVED 중 하나, roleDescription에는 핵심 행동(20~50자), 대립 구도가 있는 사건이면 side에 A(주도·공격·동맹 제1진영) 또는 B(방어·대상·상대 제2진영)를 지정하십시오.',
         '6. [4단계 진영] 전쟁·전투·봉기·내분·위기 등 양측 대립 구도가 있는 사건이면 sideAName(1편 진영명, 예: 반합스부르크 동맹군)과 sideBName(2편 진영명, 예: 합스부르크 제국군), 그리고 역사적 결말이 명확할 때 sideAOutcome·sideBOutcome(VICTORY, DEFEAT, DRAW, WITHDRAWAL 중 하나, 미정이면 null)을 채우십시오.',
         '7. [4단계 인물·조약·조직] persons에는 사건의 핵심 인물 1~5명을 한국어 통용 표기(예: 라코치 죄르지 1세, 페르디난트 3세, 임칙서, 이순신)로 넣고 role(주도, 지휘관, 국가원수, 협상 대표, 집권, 반대파, 숙청·처형, 피살, 전사, 중재 중 하나), side(A/B/null), 즉위·취임·집권 당사자 여부(isPowerHolder)를 적으십시오. 체결된 조약·화약이 있으면 treatyName(예: 린츠 평화조약, 난징 조약)을 적고, 핵심 동맹·국제기구·정당·기업이 있으면 organizations(role은 PRINCIPAL, FOUNDED, DISSOLVED, PARTICIPANT, BENEFICIARY, VICTIM, OTHER 중 하나)에 적으십시오.',
         '8. [4단계 상위·연관 사건 및 위치 좌표] 이 사건을 포괄하는 상위 전쟁·대사건이 있으면 parentEventHint(예: 30년 전쟁, 제1차 아편전쟁, 제2차 세계 대전; 본 사건 자체가 최상위 대사건이면 null)에 적고, 직접 연결되는 선행 원인(CAUSE)·배경(BACKGROUND)·후속 결과(EFFECT)·동시대(CONCURRENT) 사건 1~4개를 relatedEventHints에 관계 설명(description, 20~50자)과 함께 적으십시오.',
         '9. location에는 대표 발생·체결 지명(예: 린츠, 난징, 베르사유 궁전)을 적고, 실제 지리 좌표가 명확한 도시·유적이면 WGS84 위도(locationLatitude)·경도(locationLongitude)와 현 행정구역·세부 장소 메모(locationNote, 15~50자)를 함께 채우십시오.',
-        '10. description은 백과사전처럼 객관적·중립적 문체로 2~4문장(120~260자)으로 요약하고, 확실하지 않은 수치는 추측하지 마십시오.',
+        '10. description은 백과사전처럼 객관적·중립적 문체로 3~5문장, 최소 250자(250~450자)로 쓰십시오 — 언제·어디서·누가 무엇을 했는지, 핵심 경과, 결과와 역사적 의의를 차례로 담고, 확실하지 않은 수치는 추측하지 마십시오.',
+        '11. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null(배열은 빈 배열)로 두십시오.',
       ].join('\n')
 
       const userPrompt = [
@@ -1036,6 +1059,7 @@ export class AiFormAssistService {
           systemInstruction,
           userPrompt,
           responseJsonSchema: EVENT_ASSIST_JSON_SCHEMA,
+          primaryTimeoutMs: 45_000,
           temperature: 0.1,
           preferredModel: dto.preferredModel,
         })
@@ -1100,23 +1124,37 @@ export class AiFormAssistService {
         ? 'COLLECTION'
         : 'SINGLE'
 
-    const startBuilt = rawJson
+    const startParts = rawJson
+      ? parseDateField(rawJson.startEra, rawJson.startDate, {
+          year: rawJson.startYear,
+          month: rawJson.startMonth,
+          day: rawJson.startDay,
+        })
+      : null
+    const endParts = rawJson
+      ? parseDateField(rawJson.endEra, rawJson.endDate, {
+          year: rawJson.endYear,
+          month: rawJson.endMonth,
+          day: rawJson.endDay,
+        })
+      : null
+    const startBuilt = startParts
       ? buildIsoFromParts(
-          rawJson.startEra,
-          rawJson.startYear,
-          rawJson.startMonth,
-          rawJson.startDay,
+          startParts.era,
+          startParts.year,
+          startParts.month,
+          startParts.day,
         )
       : fallbackYear
         ? buildIsoFromParts('AD', fallbackYear, null, null)
         : { date: null, precision: 'day' as const, signedYear: null }
 
-    const endBuilt = rawJson
+    const endBuilt = endParts
       ? buildIsoFromParts(
-          rawJson.endEra,
-          rawJson.endYear,
-          rawJson.endMonth,
-          rawJson.endDay,
+          endParts.era,
+          endParts.year,
+          endParts.month,
+          endParts.day,
         )
       : { date: null, precision: 'day' as const, signedYear: null }
 
@@ -3128,21 +3166,23 @@ export class AiFormAssistService {
         targetKind === 'background'
           ? [
               '작성 대상: 이 사건의 [배경 (Background)] 섹션입니다.',
-              '1. leadSummary(배경 개괄 요약, 150~260자 1문단): 이미 상단에 있는 사건 개요(description)의 첫 문장을 절대 그대로 반복하지 말고, 사건이 터지기 직전의 시대적·구조적 모순과 당사국 간 핵심 갈등 구도, 직접적 촉발 원인을 집약해 서술하십시오.',
-              '2. sections(세부 배경 단락, 2~3개): 시간·주제 흐름에 따라 (1) 구조적·제도적 배경 및 선행 갈등의 누적, (2) 당사국·세력 간 외교·군사·정치적 이해관계 충돌, (3) 사건 발발 직전의 직접적 도화선 순으로 나누어 작성하십시오.',
+              '1. leadSummary(배경 개괄 요약, 200~350자 1문단): 이미 상단에 있는 사건 개요(description)의 첫 문장을 절대 그대로 반복하지 말고, 사건이 터지기 직전의 시대적·구조적 모순과 당사국 간 핵심 갈등 구도, 직접적 촉발 원인을 집약해 서술하십시오.',
+              '2. sections(세부 배경 단락, 3개): 시간·주제 흐름에 따라 (1) 구조적·제도적 배경 및 선행 갈등의 누적, (2) 당사국·세력 간 외교·군사·정치적 이해관계 충돌, (3) 사건 발발 직전의 직접적 도화선 순으로 나누어 작성하십시오.',
               '3. 각 단락의 title에는 핵심 소제목과 해당 배경 시기를 괄호로 함께 적으면 타임라인에 자동 표시됩니다 (예: "제국 내 종교·영방 갈등의 심화 (1618-1635)", "동맹 교섭과 개전 직전의 위기 (1643)"). 시기가 불명확하면 제목만 깔끔하게 적으십시오.',
-              '4. 각 단락의 content는 백과사전·사학 개설서처럼 중립적이고 밀도 있는 한국어 산문(220~420자, 필요 시 문단 구분은 빈 줄 \\n\\n 사용)으로 작성하고, 확인되지 않은 추측 수치는 적지 마십시오.',
+              '4. 각 단락의 content는 백과사전·사학 개설서처럼 중립적이고 밀도 있는 한국어 산문(4~6문장, 최소 300자 — 300~500자, 필요 시 문단 구분은 빈 줄 \\n\\n 사용)으로 작성하고, 확인되지 않은 추측 수치는 적지 마십시오.',
             ].join('\n')
           : targetKind === 'narrative'
             ? [
                 '작성 대상: 이 사건의 [전개 (Development)] 번호 단락입니다.',
-                '1. leadSummary는 전체 전개 흐름을 한두 문장으로 요약하십시오.',
-                '2. sections(2~4개)는 발단 → 주요 국면 전환 → 결정적 분수령 및 결말 순으로 시간순 정리하고, title 끝에 시점/연도를 괄호로 표기하십시오.',
+                '1. leadSummary(200~350자 1문단)에는 사건이 어떻게 시작해 어떤 국면을 거쳐 어떻게 끝났는지 전체 흐름을 요약하십시오. 사건 개요(description)의 문장을 되풀이하지 마십시오.',
+                '2. sections(3~4개)는 발단 → 주요 국면 전환 → 결정적 분수령 및 결말 순으로 시간순 정리하고, title 끝에 시점/연도를 괄호로 표기하십시오(예: "도나우강 도하와 기습 (907년 7월 4일)").',
+                '3. 각 단락의 content는 누가·언제·어디서·어떻게 움직였는지 구체적 날짜·지명·인물·부대·수치를 들어 4~6문장, 최소 300자(300~500자)의 중립적 한국어 산문으로 쓰고, 확인되지 않은 수치는 적지 마십시오.',
               ].join('\n')
             : [
                 '작성 대상: 이 사건의 [여파 (Aftermath)] 섹션입니다.',
-                '1. leadSummary(150~260자 1문단)에는 사건 종결 직후의 직접적 결과와 세력 균형·제도 변화를 개괄하십시오.',
-                '2. sections(2~3개)에는 단기적 전후 처리·조약 이행과 중장기적 정치·외교·사회적 파장을 나누어 서술하십시오.',
+                '1. leadSummary(200~350자 1문단)에는 사건 종결 직후의 직접적 결과와 세력 균형·제도 변화를 개괄하십시오.',
+                '2. sections(3개)에는 (1) 단기적 전후 처리·조약 이행, (2) 중기적 정치·외교·군사적 재편, (3) 장기적 사회·문화적 파장과 역사적 평가를 나누어 서술하고, title 끝에 해당 시기를 괄호로 표기하십시오.',
+                '3. 각 단락의 content는 구체적 연도·인물·조약·제도를 들어 4~6문장, 최소 300자(300~500자)의 중립적 한국어 산문으로 쓰고, 확인되지 않은 추측은 적지 마십시오.',
               ].join('\n')
 
       const systemInstruction = [
@@ -3193,6 +3233,7 @@ export class AiFormAssistService {
           userPrompt: contextLines,
           responseJsonSchema: narrativeSchema,
           temperature: 0.2,
+          primaryTimeoutMs: 45_000,
           preferredModel: dto.preferredModel,
         })
         const restored = restorePseudonymsInText(
