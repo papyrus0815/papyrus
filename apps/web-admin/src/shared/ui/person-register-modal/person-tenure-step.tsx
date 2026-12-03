@@ -6,17 +6,37 @@
  * 기록을 목록으로 보여 준다. 패널이 저장하면 `person-tenures` 캐시를 무효화하므로 목록은 저절로 갱신된다.
  *
  * 국가는 인물의 주 국적으로 미리 채운다 — 재위는 대개 역사 국가(포르투갈 왕국)라 역사 국적이 있으면 그것을.
+ *
+ * 인물을 AI 초안으로 채웠다면 초안의 재위·재임 후보를 'AI 제안'으로 먼저 보여 준다. 직위·국가·시작 연도가
+ * 다 맞춰진 후보는 [추가]로 바로 저장하고, 모자라거나 고치고 싶으면 재임 패널을 후보 값으로 채워 연다.
  */
 import { useState } from 'react'
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { FiBriefcase, FiCheck, FiEdit2, FiPlus } from 'react-icons/fi'
+import { FiBriefcase, FiCheck, FiEdit2, FiPlus, FiZap } from 'react-icons/fi'
 import { LuCrown } from 'react-icons/lu'
 import styled from 'styled-components'
 
+import type {
+  PersonFormAssistTenure,
+  TenureFormAssistResponse,
+} from '@/shared/api/ai-copilot'
 import { personCareerApi } from '@/shared/api/person-career'
+import { getApiErrorMessage } from '@/shared/lib/get-api-error-message'
+import {
+  aiTenureBlockerText,
+  aiTenureBlockers,
+  aiTenureMatchesRow,
+  aiTenurePolityLabel,
+  aiTenurePositionTitle,
+  aiTenureTitle,
+  buildTenureCreateFromAiSuggestion,
+  formatAiTenurePeriod,
+  toTenureAssistResponse,
+} from '@/shared/lib/person-ai-tenure'
 import { TenureRegisterPanel } from '@/shared/ui/tenure-register-panel/tenure-register-panel'
+import { notify } from '@/shared/ui/toast'
 
 import type { PersonRegisterCreatedSummary } from './person-register-view'
 
@@ -93,10 +113,19 @@ export function PersonTenureStep({
    */
   variant?: 'created' | 'edit'
 }) {
+  const queryClient = useQueryClient()
   const [panel, setPanel] = useState<{
     kind: TenureKind
     tenureId: string | null
+    /** AI 후보로 채워 열 때 — 국가도 후보 값으로 */
+    aiDraft?: {
+      prompt: string
+      suggestion: PersonFormAssistTenure
+      response: TenureFormAssistResponse
+    }
   } | null>(null)
+  const [addingIndex, setAddingIndex] = useState<number | null>(null)
+  const aiSuggestions = variant === 'created' ? (person.aiTenures ?? []) : []
 
   const { data: tenures = [], isLoading } = useQuery({
     queryKey: ['person-tenures', person.id],
@@ -108,6 +137,54 @@ export function PersonTenureStep({
 
   const openPanel = (kind: TenureKind, tenureId: string | null = null) =>
     setPanel({ kind, tenureId })
+
+  const openPanelWithSuggestion = (suggestion: PersonFormAssistTenure) => {
+    const response = toTenureAssistResponse(suggestion)
+    setPanel({
+      kind: response.isMonarchical ? 'reign' : 'tenure',
+      tenureId: null,
+      aiDraft: {
+        prompt: `${person.displayName} ${aiTenureTitle(suggestion)}`,
+        suggestion,
+        response,
+      },
+    })
+  }
+
+  const addSuggestion = async (
+    suggestion: PersonFormAssistTenure,
+    index: number,
+  ) => {
+    const payload = buildTenureCreateFromAiSuggestion(person.id, suggestion)
+    if (!payload || addingIndex !== null) return
+    setAddingIndex(index)
+    try {
+      await personCareerApi.addGovernmentPositionTenure(payload)
+      await queryClient.invalidateQueries({
+        queryKey: ['person-tenures', person.id],
+      })
+      notify.success(`‘${aiTenureTitle(suggestion)}’ 기록을 추가했습니다.`)
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, '재위·재임 기록을 추가하지 못했습니다.'),
+      )
+    } finally {
+      setAddingIndex(null)
+    }
+  }
+
+  /** 패널을 AI 후보로 열면 국가도 후보 값 — 후보가 국가를 못 맞췄으면 비워 두고 고르게 한다 */
+  const panelDraft = panel?.aiDraft ?? null
+  const panelInitialCountryId = panel?.tenureId
+    ? undefined
+    : panelDraft
+      ? (panelDraft.response.matchedCountryId ?? undefined)
+      : person.countryId || undefined
+  const panelInitialHistoricalCountryId = panel?.tenureId
+    ? undefined
+    : panelDraft
+      ? (panelDraft.response.matchedHistoricalCountryId ?? undefined)
+      : person.historicalCountryId || undefined
 
   return (
     <StepRoot
@@ -139,6 +216,88 @@ export function PersonTenureStep({
           1·2단계에서 고친 인물 정보는 <strong>수정 완료</strong>로 따로
           저장하세요.
         </EditNote>
+      )}
+
+      {aiSuggestions.length > 0 && (
+        <ListSection aria-label="AI가 찾은 재위·재임 후보">
+          <ListHeading>
+            <AiMark aria-hidden="true">
+              <FiZap size={13} />
+            </AiMark>
+            AI가 찾은 후보
+            <ListCount>{aiSuggestions.length}</ListCount>
+          </ListHeading>
+          <AiHint>
+            인물 초안에서 나온 기록입니다. 직위·국가·시작 연도가 맞춰진 후보는
+            바로 추가하고, 나머지는 확인 창에서 고쳐서 추가하세요.
+          </AiHint>
+          <TenureList>
+            {aiSuggestions.map((suggestion, index) => {
+              const reign = suggestion.isMonarchical
+              const title = aiTenureTitle(suggestion)
+              const positionTitle = aiTenurePositionTitle(suggestion)
+              const blockers = aiTenureBlockers(suggestion)
+              const added = tenures.some((row) =>
+                aiTenureMatchesRow(suggestion, row),
+              )
+              const adding = addingIndex === index
+              return (
+                <TenureItem
+                  key={`${positionTitle}-${suggestion.start.year ?? 'x'}-${index}`}
+                >
+                  <KindTag $reign={reign}>{reign ? '재위' : '재임'}</KindTag>
+                  <TenureMain>
+                    <TenureTitle>{title}</TenureTitle>
+                    <TenureMeta>
+                      {[
+                        aiTenurePolityLabel(suggestion),
+                        positionTitle !== title ? positionTitle : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      {blockers.length > 0 && !added && (
+                        <BlockerText>
+                          {' '}
+                          · {aiTenureBlockerText(blockers)}
+                        </BlockerText>
+                      )}
+                    </TenureMeta>
+                  </TenureMain>
+                  <TenurePeriod>
+                    {formatAiTenurePeriod(suggestion)}
+                  </TenurePeriod>
+                  {added ? (
+                    <AddedMark>
+                      <FiCheck size={13} aria-hidden="true" />
+                      추가됨
+                    </AddedMark>
+                  ) : (
+                    <SuggestionActions>
+                      <TextActionBtn
+                        type="button"
+                        onClick={() => openPanelWithSuggestion(suggestion)}
+                        disabled={adding}
+                      >
+                        {blockers.length > 0 ? '확인 후 추가' : '고쳐서'}
+                      </TextActionBtn>
+                      {blockers.length === 0 && (
+                        <AddSuggestionBtn
+                          type="button"
+                          onClick={() => void addSuggestion(suggestion, index)}
+                          disabled={addingIndex !== null}
+                          aria-label={`${title} 추가`}
+                        >
+                          <FiPlus size={13} aria-hidden="true" />
+                          {adding ? '추가 중…' : '추가'}
+                        </AddSuggestionBtn>
+                      )}
+                    </SuggestionActions>
+                  )}
+                </TenureItem>
+              )
+            })}
+          </TenureList>
+        </ListSection>
       )}
 
       <KindGrid>
@@ -253,11 +412,12 @@ export function PersonTenureStep({
         open={panel !== null}
         tenureId={panel?.tenureId ?? null}
         defaultMonarchical={panel?.kind === 'reign'}
-        initialCountryId={
-          panel?.tenureId ? undefined : person.countryId || undefined
-        }
-        initialHistoricalCountryId={
-          panel?.tenureId ? undefined : person.historicalCountryId || undefined
+        initialCountryId={panelInitialCountryId}
+        initialHistoricalCountryId={panelInitialHistoricalCountryId}
+        initialAiDraft={
+          panelDraft
+            ? { prompt: panelDraft.prompt, response: panelDraft.response }
+            : null
         }
         onClose={() => setPanel(null)}
         onSuccess={() => setPanel(null)}
@@ -625,4 +785,83 @@ const EditBtn = styled.button`
     border-color: ${({ theme }) => theme.colors.border.default};
     outline: none;
   }
+`
+
+const AiMark = styled.span`
+  display: inline-flex;
+  color: ${({ theme }) => theme.colors.primary};
+`
+
+const AiHint = styled.p`
+  margin: -4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  word-break: keep-all;
+`
+
+const BlockerText = styled.span`
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#b45309')};
+`
+
+const SuggestionActions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+`
+
+const TextActionBtn = styled.button`
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    color: ${({ theme }) => theme.colors.primary};
+    outline: none;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`
+
+const AddSuggestionBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 7px;
+  background: ${({ theme }) => theme.colors.primary};
+  color: #ffffff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+`
+
+const AddedMark = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
 `

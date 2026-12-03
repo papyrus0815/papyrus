@@ -204,6 +204,34 @@ describe('AiFormAssistService.assistPersonForm', () => {
       aiAuditLog: {
         create: jest.fn().mockResolvedValue({ id: 'audit-1' }),
       },
+      governmentPositionDefinition: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'def-king',
+            title: '국왕',
+            titleEn: 'King',
+            titleLocal: null,
+            positionType: 'HEAD_OF_STATE',
+            isMonarchical: true,
+            isGeneric: false,
+            administrationDepartmentId: null,
+            militaryUnitId: null,
+            scopes: [],
+          },
+          {
+            id: 'def-pm',
+            title: '총리',
+            titleEn: 'Prime Minister',
+            titleLocal: null,
+            positionType: 'HEAD_OF_GOVERNMENT',
+            isMonarchical: false,
+            isGeneric: false,
+            administrationDepartmentId: null,
+            militaryUnitId: null,
+            scopes: [],
+          },
+        ]),
+      },
     }
 
     const geminiClient = {
@@ -429,6 +457,81 @@ describe('AiFormAssistService.assistPersonForm', () => {
     expect(res.matchedReligionId).toBe('rel-christianity')
     expect(res.nicknames).toHaveLength(1)
     expect(res.errorDetail).toBeNull()
+  })
+
+  it('재위·재임 후보를 직위 정의·당대 국가에 맞추고, 국가명을 못 맞춘 후보는 주 국적으로 메우지 않는다', async () => {
+    const { service, geminiClient } = createMocks({
+      geminiConfigured: true,
+      geminiJsonText: JSON.stringify({
+        name: '펠리페 4세',
+        gender: 'MALE',
+        primaryCountryName: '카스티야 왕국',
+        birthEra: 'AD',
+        birthYear: 1605,
+        isAlive: false,
+        deathEra: 'AD',
+        deathYear: 1665,
+        tenures: [
+          {
+            positionTitle: '국왕',
+            positionType: 'HEAD_OF_STATE',
+            isMonarchical: true,
+            countryName: '카스티야 왕국',
+            regnalName: '펠리페 4세',
+            ordinal: 4,
+            startEra: 'AD',
+            startYear: 1621,
+            startMonth: 3,
+            startDay: 31,
+            endEra: 'AD',
+            endYear: 1665,
+            endMonth: 9,
+            endDay: 17,
+            appointmentMethod: 'HEREDITARY',
+            endReason: 'DEATH_IN_OFFICE',
+          },
+          {
+            positionTitle: '국왕',
+            positionType: 'HEAD_OF_STATE',
+            isMonarchical: true,
+            countryName: '포르투갈 왕국',
+            regnalName: '펠리페 3세',
+            startEra: 'AD',
+            startYear: 1621,
+            endEra: 'AD',
+            endYear: 1640,
+          },
+        ],
+      }),
+    })
+
+    const res = await service.assistPersonForm(
+      { promptOrText: '펠리페 4세', currentName: '펠리페 4세' },
+      'acc-1',
+    )
+
+    const prompt = geminiClient.generateTextOrJson.mock.calls[0][0]
+    expect(prompt.systemInstruction).toContain('국왕, 총리')
+    expect(res.tenures).toHaveLength(2)
+    expect(res.tenures[0]).toMatchObject({
+      positionTitle: '국왕',
+      isMonarchical: true,
+      matchedPositionDefinition: { id: 'def-king', title: '국왕' },
+      matchedHistoricalCountryId: 'hist-castile',
+      matchedCountryId: null,
+      regnalName: '펠리페 4세',
+      ordinal: 4,
+      start: { era: 'AD', year: 1621, month: 3, day: 31 },
+      end: { era: 'AD', year: 1665, month: 9, day: 17 },
+      appointmentMethod: 'HEREDITARY',
+      endReason: 'DEATH_IN_OFFICE',
+    })
+    // DB에 없는 포르투갈 왕국 — 주 국적(카스티야)으로 대신하지 않는다
+    expect(res.tenures[1]).toMatchObject({
+      countryName: '포르투갈 왕국',
+      matchedCountryId: null,
+      matchedHistoricalCountryId: null,
+    })
   })
 
   it('모델 응답 JSON이 잘려 파싱에 실패하면 errorDetail·fallbackNotice·감사로그 오류 내역을 남긴다', async () => {

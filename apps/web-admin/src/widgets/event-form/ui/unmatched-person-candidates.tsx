@@ -27,6 +27,7 @@ import {
   type PersonFormAssistResponse,
   assistPersonForm,
 } from '@/shared/api/ai-copilot'
+import { personCareerApi } from '@/shared/api/person-career'
 import { createPerson, updatePerson } from '@/shared/api/persons'
 import { getPersonDetailById } from '@/shared/api/persons-detail'
 import { NICKNAME_TYPE_LABELS } from '@/shared/lib/nickname-type-labels'
@@ -37,6 +38,14 @@ import {
   pickPersonAiDraftExtras,
   resolvePersonAiDraftCountry,
 } from '@/shared/lib/person-ai-draft'
+import {
+  aiTenureBlockerText,
+  aiTenureBlockers,
+  aiTenurePolityLabel,
+  aiTenureTitle,
+  buildTenureCreateFromAiSuggestion,
+  formatAiTenurePeriod,
+} from '@/shared/lib/person-ai-tenure'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import {
   CountryPicker,
@@ -296,6 +305,21 @@ export function UnmatchedPersonCandidates({
         }),
       )
       const displayName = getPersonDisplayName(created)
+      // 재위·재임 — 직위·국가·시작 연도가 맞춰진 후보만. 하나가 실패해도 인물 연결은 그대로 간다
+      const tenurePayloads = (draft.tenures ?? [])
+        .map((suggestion) =>
+          buildTenureCreateFromAiSuggestion(created.id, suggestion),
+        )
+        .filter((payload) => payload !== null)
+      let tenureSaved = 0
+      for (const payload of tenurePayloads) {
+        try {
+          await personCareerApi.addGovernmentPositionTenure(payload)
+          tenureSaved += 1
+        } catch {
+          // 아래 안내에서 실패 건수로 알린다
+        }
+      }
       onLinked(
         {
           id: created.id,
@@ -305,8 +329,14 @@ export function UnmatchedPersonCandidates({
         },
         candidate,
       )
+      const tenureNote =
+        tenurePayloads.length === 0
+          ? ''
+          : tenureSaved === tenurePayloads.length
+            ? ` 재위·재임 ${tenureSaved}건도 함께 등록했습니다.`
+            : ` 재위·재임 ${tenurePayloads.length}건 중 ${tenurePayloads.length - tenureSaved}건은 등록하지 못했습니다 — 인물 상세에서 추가해 주세요.`
       notify.success(
-        `‘${displayName}’ 인물을 생성하고 사건 핵심 인물에 연결했습니다.`,
+        `‘${displayName}’ 인물을 생성하고 사건 핵심 인물에 연결했습니다.${tenureNote}`,
       )
       setOpenName(null)
     } catch (error) {
@@ -572,6 +602,10 @@ function CandidateCard({
   const sections = draft.sections.filter(
     (section) => section.title?.trim() && section.content?.trim(),
   )
+  const tenures = draft.tenures ?? []
+  const readyTenureCount = tenures.filter(
+    (suggestion) => aiTenureBlockers(suggestion).length === 0,
+  ).length
   const canCreate = Boolean(country) && Boolean(effectiveGender) && !creating
 
   return (
@@ -717,6 +751,36 @@ function CandidateCard({
             </dd>
           </>
         )}
+        {tenures.length > 0 && (
+          <>
+            <dt>재위·재임</dt>
+            <dd>
+              <TenureLines>
+                {tenures.map((suggestion, index) => {
+                  const blockers = aiTenureBlockers(suggestion)
+                  const line = [
+                    `${suggestion.isMonarchical ? '재위' : '재임'} ${aiTenureTitle(suggestion)}`,
+                    aiTenurePolityLabel(suggestion),
+                    formatAiTenurePeriod(suggestion),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                  return (
+                    <li key={`${line}-${index}`}>
+                      {blockers.length === 0 ? (
+                        line
+                      ) : (
+                        <Unlinked title="자세히 등록의 재위·재임 단계에서 고쳐 추가할 수 있습니다">
+                          {line} · {aiTenureBlockerText(blockers)}
+                        </Unlinked>
+                      )}
+                    </li>
+                  )
+                })}
+              </TenureLines>
+            </dd>
+          </>
+        )}
         {draft.biography?.trim() && (
           <>
             <dt>약력</dt>
@@ -737,7 +801,9 @@ function CandidateCard({
 
       <Actions>
         <ActionHint>
-          위 내용이 모두 저장되고 사건 핵심 인물로 연결됩니다
+          {readyTenureCount < tenures.length
+            ? `위 내용이 저장되고 사건 핵심 인물로 연결됩니다 — 재위·재임은 ${readyTenureCount}건만 함께 저장되고, 나머지는 자세히 등록에서 고칩니다`
+            : '위 내용이 모두 저장되고 사건 핵심 인물로 연결됩니다'}
         </ActionHint>
         <GhostBtn type="button" onClick={onOpenDetail} disabled={creating}>
           자세히 등록
@@ -770,6 +836,15 @@ function CandidateCard({
 
 const accent = css`
   color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+`
+
+const TenureLines = styled.ul`
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 `
 
 const Region = styled.div`

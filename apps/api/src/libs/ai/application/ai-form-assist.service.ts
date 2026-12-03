@@ -41,6 +41,7 @@ import type {
   PersonFormAssistResponseDto,
   PersonFormAssistSectionDto,
   PersonFormAssistSpouseDto,
+  PersonFormAssistTenureDto,
   PiiCategory,
   TenureFormAssistDateDto,
   TenureFormAssistEventDto,
@@ -56,6 +57,11 @@ import type {
   TreatyTermDraftItemDto,
 } from '../domain/ai.types'
 import { parseStructuredDocument } from '../domain/document-parser'
+import {
+  MAX_PERSON_TENURE_SUGGESTIONS,
+  PERSON_TENURE_SUGGESTIONS_JSON_SCHEMA,
+  normalizePersonTenureSuggestions,
+} from './person-tenure-suggestions'
 import {
   restorePseudonymsInText,
   wrapUntrustedDocumentBoundary,
@@ -601,6 +607,7 @@ const PERSON_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
         required: ['title', 'content'],
       },
     },
+    tenures: PERSON_TENURE_SUGGESTIONS_JSON_SCHEMA,
   },
   required: [
     'surname',
@@ -693,6 +700,8 @@ interface RawPersonAssistJson {
     endDateIso?: unknown
     note?: unknown
   }>
+  /** 재위·재임 후보 — person-tenure-suggestions.ts가 정리 */
+  tenures?: unknown
   fatherName?: unknown
   motherName?: unknown
   adoptiveFatherName?: unknown
@@ -3917,6 +3926,7 @@ export class AiFormAssistService {
       const isBareQuery =
         parsedDoc.normalizedText.length <= 120 &&
         !parsedDoc.normalizedText.includes('\n')
+      const positionCatalogTitles = await this.getPositionCatalogTitles()
       const systemInstruction = [
         '당신은 역사·국제관계·인물 아카이브 플랫폼 Papyrus의 인물 등록 전문 어시스턴트입니다.',
         '사용자가 입력한 인물명, 한 줄 설명, 또는 백과/사료 원문을 분석하여 인물 등록 양식 전체 JSON을 한국어로 정확히 작성하십시오.',
@@ -3931,6 +3941,7 @@ export class AiFormAssistService {
         '7. [별칭·호칭] 자(COURTESY_NAME), 호(ART_NAME), 시호(POSTHUMOUS_NAME), 묘호(TEMPLE_NAME), 아명(CHILDHOOD_NAME), 출생명(BIRTH_NAME), 필명(PEN_NAME), 궁호·관명(COURT_TITLE), 세간의 별명·이칭(EPITHET, 예: "행성왕", "태양왕", "메르지폰루"), 존칭(HONORIFIC) 등 대표 별칭 1~4개를 nicknames에 유래(reason, 40자 이내)와 함께 넣으십시오.',
         '8. [추가 국가 소속·가족] 주 국적 외 겸임·통치·망명·타국 복무 이력이 있으면 countryAffiliations(최대 3개, startDateIso/endDateIso는 YYYY-MM-DD 형식만 허용)에 적으십시오. 부모(fatherName, motherName), 양부모(adoptiveFatherName, adoptiveMotherName), 배우자(spouses 최대 3명: name, 혼인 연/월/일, marriageRank, marriageEndReason), 출생 서열(birthOrder, genderBirthOrder), 서출 여부(illegitimate)는 역사적으로 명확할 때만 채우십시오.',
         '9. [간결한 요약] 출력 토큰 절단을 막기 위해 biography는 핵심 생애 1~2문장(80~160자), sections는 최대 2개(각 1~2문장, 120자 이내)로 간결하게 작성하고, influence(0~100 정수)를 산정하십시오. 확실하지 않은 사실은 추측하지 마십시오.',
+        `10. [재위·재임] 이 인물이 군주(국왕·황제·대공·칸·술탄 등)로 다스렸거나 국가원수·정부수반·섭정·각료·총독·국가 단위 군 최고지휘관 같은 국가 공직을 맡은 것이 역사적으로 분명하면 tenures(최대 ${MAX_PERSON_TENURE_SUGGESTIONS}개, 비중 큰 순)에 적으십시오. 부족장·귀족 작위·교회 직분·지방 영주처럼 국가 공직이 아니면 넣지 마십시오. 해당 없으면 빈 배열. positionTitle은 가능하면 다음 Papyrus 직위 목록의 이름을 글자 그대로 쓰십시오: ${positionCatalogTitles.join(', ')}. 목록에 맞는 것이 없을 때만 당대 직함을 적으십시오. positionType은 HEAD_OF_STATE, HEAD_OF_GOVERNMENT, DEPUTY_HEAD_OF_STATE, HEIR_APPARENT, REGENT, CABINET_MINISTER, VICE_MINISTER, LEGISLATOR, JUDICIARY, LOCAL_GOVERNMENT, SPECIAL_POSITION, DIPLOMATIC_POST, MILITARY_COMMANDER, OTHER 중 하나, 군주직이면 isMonarchical true와 regnalName(재위명, 예: "루이 14세", "아르파드")·dynastyOrdinal(왕조 내 몇 번째)을 적으십시오. countryName은 그 직위를 맡은 당대 국가명(primaryCountryName과 같은 표기 규칙). ordinal은 그 나라에서 그 직위의 몇 대째인지가 확실할 때만. 재임 시작·종료는 startEra/startYear/startMonth/startDay, endEra/endYear/endMonth/endDay에 확실한 단위까지만 적고, 지금도 재임 중이면 isOngoing true. appointmentMethod(HEREDITARY, ELECTIVE_MONARCHY, APPOINTMENT, DIRECT_ELECTION, INDIRECT_ELECTION, PARLIAMENTARY_ELECTION, COUP, CONQUEST, RESTORATION, TREATY, OTHER)·endReason(DEATH_IN_OFFICE, ABDICATION, OVERTHROWN, RESIGNATION, REMOVAL, TERM_COMPLETED, SUCCESSION_TRANSFER, WAR_DEFEAT, STATE_DISSOLVED, IMPEACHMENT, OTHER)은 분명할 때만 적으십시오. 날짜나 대수를 지어내지 마십시오.`,
       ].join('\n')
 
       const userPrompt = [
@@ -4341,6 +4352,12 @@ export class AiFormAssistService {
 
     const burialNote = !isAlive ? cleanStr(rawJson?.burialNote, 500) : null
 
+    // 6) 재위·재임 후보 — 재임 도우미와 같은 매칭으로 직위 정의·국가를 DB 정본에 맞춘다
+    const tenures = await this.matchPersonTenureSuggestions(rawJson?.tenures, {
+      countryId: matchedEntities.matchedCountryId,
+      historicalCountryId: matchedEntities.matchedHistoricalCountryId,
+    })
+
     const suggestedCountryName = cleanStr(rawJson?.primaryCountryName, 100)
     const suggestedDynastyName = cleanStr(rawJson?.dynastyName, 100)
     const suggestedReligionName = cleanStr(rawJson?.religionName, 100)
@@ -4397,7 +4414,7 @@ export class AiFormAssistService {
       latencyMs,
       note: errorDetail
         ? `[인물 등록 도우미 · 오류 폴백] ${displayFullLabel} · ${errorDetail.slice(0, 140)}`
-        : `[인물 등록 도우미] ${displayFullLabel} · 국적:${matchedEntities.matchedCountryName ?? suggestedCountryName ?? '미상'} · 별칭 ${nicknames.length}건 · 가족 ${(matchedEntities.father ? 1 : 0) + (matchedEntities.mother ? 1 : 0) + matchedEntities.spouses.length}명`,
+        : `[인물 등록 도우미] ${displayFullLabel} · 국적:${matchedEntities.matchedCountryName ?? suggestedCountryName ?? '미상'} · 별칭 ${nicknames.length}건 · 가족 ${(matchedEntities.father ? 1 : 0) + (matchedEntities.mother ? 1 : 0) + matchedEntities.spouses.length}명 · 재위·재임 ${tenures.length}건`,
     })
 
     return {
@@ -4450,6 +4467,7 @@ export class AiFormAssistService {
       burialNote,
       nicknames,
       countryAffiliations: matchedEntities.countryAffiliations,
+      tenures,
       father: matchedEntities.father,
       mother: matchedEntities.mother,
       suggestedFatherName: fatherHintRaw,
@@ -4611,6 +4629,110 @@ export class AiFormAssistService {
     }
 
     return { countryId: null, historicalCountryId: null, countryName: null }
+  }
+
+  private positionCatalogCache: { expiresAt: number; titles: string[] } | null =
+    null
+
+  /**
+   * 모델에게 보여 줄 직위 이름 목록 — 고를 수 있는 구체 직책(일반 정의·부처·부대 전용 제외).
+   * 이 이름을 그대로 쓰게 하면 재임 매칭이 정확 일치로 끝난다. 10분 캐시.
+   */
+  private async getPositionCatalogTitles(): Promise<string[]> {
+    if (
+      this.positionCatalogCache &&
+      this.positionCatalogCache.expiresAt > Date.now()
+    ) {
+      return this.positionCatalogCache.titles
+    }
+    if (!this.prisma.governmentPositionDefinition?.findMany) return []
+    const rows = await this.prisma.governmentPositionDefinition
+      .findMany({
+        where: {
+          isGeneric: false,
+          administrationDepartmentId: null,
+          militaryUnitId: null,
+        },
+        select: { title: true },
+        orderBy: [{ rank: 'asc' }, { title: 'asc' }],
+        take: 400,
+      })
+      .catch(() => [] as Array<{ title: string }>)
+    const titles = [...new Set(rows.map((row) => row.title.trim()).filter(Boolean))]
+    this.positionCatalogCache = { expiresAt: Date.now() + 10 * 60 * 1000, titles }
+    return titles
+  }
+
+  /**
+   * 인물 초안의 재위·재임 후보 → DB 정본 매칭.
+   *
+   * 국가는 후보가 적은 국가명으로만 맞춘다. 국가명을 아예 안 적었을 때만 인물의 주 국적으로 대신한다 —
+   * 적었는데 못 맞춘 것을 주 국적으로 메우면 엉뚱한 나라의 직위가 된다(빈칸으로 두고 화면에서 고르게).
+   */
+  private async matchPersonTenureSuggestions(
+    raw: unknown,
+    personPolity: { countryId: string | null; historicalCountryId: string | null },
+  ): Promise<PersonFormAssistTenureDto[]> {
+    const normalized = normalizePersonTenureSuggestions(raw)
+    const result: PersonFormAssistTenureDto[] = []
+    for (const suggestion of normalized) {
+      const usePersonPolity = !suggestion.countryName
+      const matched = await this.matchTenureFormEntities({
+        countryHint: suggestion.countryName,
+        fallbackCountryId: usePersonPolity ? personPolity.countryId : null,
+        fallbackHistoricalCountryId: usePersonPolity
+          ? personPolity.historicalCountryId
+          : null,
+        positionTitle: suggestion.positionTitle,
+        positionTitleEn: suggestion.positionTitleEn,
+        requestedPositionType: suggestion.positionType,
+        requestedIsMonarchical: suggestion.isMonarchical,
+        departmentHint: null,
+        militaryUnitHint: null,
+        partyHint: null,
+        chamberHint: null,
+        cabinetHint: null,
+        accessionEventHint: null,
+        signedStartYear: suggestion.signedStartYear,
+        signedEndYear: suggestion.signedEndYear,
+      }).catch((error: unknown) => {
+        this.logger.warn(
+          `[assistPersonForm] 재위·재임 후보 매칭 실패: ${error instanceof Error ? error.message : String(error)}`,
+        )
+        return null
+      })
+      const definition =
+        matched?.matchedPositionDefinition &&
+        !matched.matchedPositionDefinition.isGeneric
+          ? matched.matchedPositionDefinition
+          : null
+      const isMonarchical = definition
+        ? definition.isMonarchical
+        : suggestion.isMonarchical
+      result.push({
+        positionTitle: suggestion.positionTitle,
+        positionType: (definition?.positionType ??
+          suggestion.positionType) as PersonFormAssistTenureDto['positionType'],
+        isMonarchical,
+        matchedPositionDefinition: definition,
+        countryName: suggestion.countryName,
+        matchedCountryId: matched?.matchedHistoricalCountryId
+          ? null
+          : (matched?.matchedCountryId ?? null),
+        matchedHistoricalCountryId: matched?.matchedHistoricalCountryId ?? null,
+        matchedCountryName: matched?.matchedCountryName ?? null,
+        regnalName: isMonarchical ? suggestion.regnalName : null,
+        ordinal: suggestion.ordinal,
+        dynastyOrdinal: isMonarchical ? suggestion.dynastyOrdinal : null,
+        start: suggestion.start,
+        end: suggestion.end,
+        isOngoing: suggestion.isOngoing,
+        appointmentMethod: suggestion.appointmentMethod,
+        endReason: suggestion.endReason,
+        note: suggestion.note,
+      })
+    }
+    return result
   }
 
   private async matchPersonFormEntities(params: {

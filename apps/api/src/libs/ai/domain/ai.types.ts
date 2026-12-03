@@ -922,6 +922,8 @@ export interface PersonFormAssistResponseDto {
   burialNote: string | null
   nicknames: PersonFormAssistNicknameDto[]
   countryAffiliations: PersonFormAssistAffiliationDto[]
+  /** 재위·재임 후보(최대 3) — 인물을 저장한 뒤 재임 기록으로 등록한다 */
+  tenures: PersonFormAssistTenureDto[]
   father: PersonFormAssistFamilyMemberDto | null
   mother: PersonFormAssistFamilyMemberDto | null
   suggestedFatherName?: string | null
@@ -940,6 +942,32 @@ export interface PersonFormAssistResponseDto {
   errorDetail?: string | null
   diagnostics?: string[]
   latencyMs: number
+}
+
+/**
+ * 인물 초안의 재위·재임 후보 한 건 — 재임 도우미(TenureFormAssistResponseDto)와 같은 매칭을 거친 값.
+ * matchedPositionDefinition·국가가 모두 맞으면 그대로 재임 기록을 만들 수 있다.
+ */
+export interface PersonFormAssistTenureDto {
+  /** 모델이 쓴 직위명 — 정의에 못 맞췄을 때 화면에 그대로 보인다 */
+  positionTitle: string
+  positionType: TenureFormAssistResponseDto['positionType']
+  isMonarchical: boolean
+  matchedPositionDefinition: TenureFormAssistPositionDefinitionDto | null
+  /** 모델이 쓴 국가명 */
+  countryName: string | null
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+  matchedCountryName: string | null
+  regnalName: string | null
+  ordinal: number | null
+  dynastyOrdinal: number | null
+  start: TenureFormAssistDateDto
+  end: TenureFormAssistDateDto
+  isOngoing: boolean
+  appointmentMethod: TenureFormAssistResponseDto['appointmentMethod']
+  endReason: TenureFormAssistResponseDto['endReason']
+  note: string | null
 }
 
 export interface TenureFormAssistRequestDto {

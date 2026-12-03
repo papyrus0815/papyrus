@@ -110,7 +110,10 @@ import {
   isPartialRangeInverted,
 } from '@/shared/lib/partial-date-string'
 import { CountryPicker } from '@/shared/ui/country-picker'
-import { assistTenureForm } from '@/shared/api/ai-copilot'
+import {
+  type TenureFormAssistResponse,
+  assistTenureForm,
+} from '@/shared/api/ai-copilot'
 import {
   AiAssistHeaderButton,
   AiFormAssistPanel,
@@ -1658,6 +1661,11 @@ export interface TenureRegisterPanelProps {
   defaultDefinitionTitle?: string
   /** 국가 없이도 저장 — 국가에 속하지 않는 직책(전역 수반) 지면. 재위는 원래 국가 선택 */
   countryOptional?: boolean
+  /**
+   * 신규 등록을 이미 받은 AI 초안으로 채워 연다 — 인물 AI 초안의 재위·재임 후보(person-ai-tenure.ts).
+   * 열릴 때 한 번, AI를 다시 부르지 않고 패널의 AI 적용과 같은 규칙으로 덮어 채운다.
+   */
+  initialAiDraft?: { prompt: string; response: TenureFormAssistResponse } | null
 }
 
 const FORM_ID = 'tenure-register-form'
@@ -1705,6 +1713,7 @@ export function TenureRegisterPanel({
   defaultMonarchical = false,
   defaultDefinitionTitle = '국왕',
   countryOptional = false,
+  initialAiDraft,
 }: TenureRegisterPanelProps) {
   const queryClient = useQueryClient()
   const isEdit = !!tenureId
@@ -4310,6 +4319,12 @@ export function TenureRegisterPanel({
   const runTenureAiAssist = async (
     promptOrText: string,
     preferredModel?: string,
+    options?: {
+      /** 이미 받은 초안 — 있으면 AI를 다시 부르지 않고 이걸 채운다 */
+      presetResponse?: TenureFormAssistResponse
+      /** 이미 채워진 칸(국가 프리필·기본 칭호)도 덮어쓴다 */
+      overwrite?: boolean
+    },
   ) => {
     const trimmed = promptOrText.trim()
     if (!trimmed) {
@@ -4319,7 +4334,7 @@ export function TenureRegisterPanel({
     setAiLoading(true)
     setAiErrorMessage(null)
     try {
-      const res = await assistTenureForm({
+      const res = options?.presetResponse ?? await assistTenureForm({
         promptOrText: trimmed,
         personId: personId || null,
         personName: personDisplayName || null,
@@ -4375,7 +4390,7 @@ export function TenureRegisterPanel({
         userTouchedChamber: userTouchedChamberRef.current,
       })
 
-      const overwrite = aiOverwriteExisting
+      const overwrite = options?.overwrite ?? aiOverwriteExisting
       const filledLabels: string[] = []
 
       // 1) 국가·역사국가 반영
@@ -4627,6 +4642,25 @@ export function TenureRegisterPanel({
       setAiLoading(false)
     }
   }
+
+  /*
+   * 받은 초안으로 채워 열기 — 열릴 때 한 번. 이 효과는 위의 '열 때 초기화·국가 프리필' 효과들보다 뒤에 선언돼
+   * 같은 커밋에서 나중에 돈다. 적용이 직위를 '사용자가 고름'으로 표시하므로 기본 칭호('국왕')가 덮지 않는다.
+   */
+  const initialAiDraftAppliedRef = useRef(false)
+  useEffect(() => {
+    if (!open) {
+      initialAiDraftAppliedRef.current = false
+      return
+    }
+    if (isEdit || !initialAiDraft || initialAiDraftAppliedRef.current) return
+    initialAiDraftAppliedRef.current = true
+    void runTenureAiAssist(initialAiDraft.prompt, undefined, {
+      presetResponse: initialAiDraft.response,
+      overwrite: true,
+    })
+    // runTenureAiAssist는 렌더마다 새로 만들어진다 — 의존성에서 빼고 열릴 때 한 번만 돌린다
+  }, [open, isEdit, initialAiDraft])
 
   return (
     <>

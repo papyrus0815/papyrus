@@ -28,6 +28,7 @@ import {
   type PersonFormAssistFamilyMember,
   type PersonFormAssistPlace,
   type PersonFormAssistResponse,
+  type PersonFormAssistTenure,
   assistDynastyForm,
   assistPersonForm,
 } from '@/shared/api/ai-copilot'
@@ -198,6 +199,8 @@ export interface PersonRegisterCreatedSummary {
   countryId: string
   /** 주 국적(역사) — 비어 있으면 '' */
   historicalCountryId: string
+  /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 3단계가 'AI 제안'으로 보여 준다 */
+  aiTenures?: PersonFormAssistTenure[]
 }
 
 export interface PersonRegisterFormState {
@@ -489,6 +492,8 @@ export function PersonRegisterView({
     motherName: string | null
   }>({ dynastyName: null, fatherName: null, motherName: null })
   const [quickCreatingKey, setQuickCreatingKey] = useState<string | null>(null)
+  /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 저장 뒤 3단계로 넘긴다(폼 칸이 아니라 ref) */
+  const aiTenureSuggestionsRef = useRef<PersonFormAssistTenure[]>([])
   const [aiUndoSnapshot, setAiUndoSnapshot] =
     useState<PersonDraftSnapshot | null>(null)
   /**
@@ -896,6 +901,7 @@ export function PersonRegisterView({
       motherName: null,
     })
     setAiUndoSnapshot(null)
+    aiTenureSuggestionsRef.current = []
 
     if (!editPersonId) {
       setEditLoadStatus('idle')
@@ -1991,6 +1997,7 @@ export function PersonRegisterView({
         : ''
     setCountryName(resolvedCountryLabel)
     setAiUndoSnapshot(null)
+    aiTenureSuggestionsRef.current = []
     setAiLastSummary(null)
     requestAnimationFrame(() => {
       dirtyTrackingEnabledRef.current = true
@@ -2254,6 +2261,7 @@ export function PersonRegisterView({
           preferredModel,
         })
 
+        aiTenureSuggestionsRef.current = res.tenures ?? []
         setAiDiagnostics(res.diagnostics ?? [])
         setAiUnmatchedHints({
           dynastyName:
@@ -4001,6 +4009,7 @@ export function PersonRegisterView({
             displayName: getPersonDisplayName(created),
             countryId,
             historicalCountryId,
+            aiTenures: aiTenureSuggestionsRef.current,
           })
           return
         }
