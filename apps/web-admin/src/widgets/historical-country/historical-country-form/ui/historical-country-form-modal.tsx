@@ -5,6 +5,7 @@ import React, { useState } from 'react'
 
 import type { HistoricalCountry } from '@/entities/historical-country/api'
 import type { TransitionEventType } from '@/shared/api/historical-countries'
+import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 import { CountryFormShell } from '@/widgets/country/country-form/ui/country-form-shell'
 import { HistoricalCountryForm } from './historical-country-form'
 
@@ -45,6 +46,8 @@ export function HistoricalCountryFormModal({
 }: HistoricalCountryFormModalProps) {
   const [submitting, setSubmitting] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
   const [filled, setFilled] = useState<{
     name?: boolean
     stateType?: boolean
@@ -104,6 +107,13 @@ export function HistoricalCountryFormModal({
       submitLabel={isEdit ? '수정 완료' : '국가 등록'}
       mode={isEdit ? 'edit' : 'create'}
       draftEnabled={!isEdit}
+      headerActions={
+        <AiAssistHeaderButton
+          active={aiPanelOpen}
+          loading={aiLoading}
+          onClick={() => setAiPanelOpen((prev) => !prev)}
+        />
+      }
       requiredFields={[
         { label: '국가명', done: !!filled.name, jumpTarget: 'name' },
         {
@@ -122,6 +132,9 @@ export function HistoricalCountryFormModal({
           onClose={onClose}
           onSave={handleSave}
           onDirtyChange={setIsDirty}
+          aiPanelOpen={aiPanelOpen}
+          onAiPanelOpenChange={setAiPanelOpen}
+          onAiLoadingChange={setAiLoading}
           onValuesChange={(values) =>
             setFilled({
               name: !!values.name?.trim(),

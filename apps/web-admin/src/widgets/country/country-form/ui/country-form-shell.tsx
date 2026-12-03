@@ -70,6 +70,8 @@ export interface CountryFormShellProps {
   manageErrorFocus?: boolean
   /** 폼 본문 */
   children: React.ReactNode
+  /** 헤더 우측 보조 액션 (예: AI 초안 버튼) */
+  headerActions?: React.ReactNode
   /** aria-labelledby용 id (기본: title-id) */
   titleId?: string
 }
@@ -394,6 +396,7 @@ export function CountryFormShell({
   fitContent = false,
   manageErrorFocus = true,
   children,
+  headerActions,
   titleId = 'country-form-shell-title',
 }: CountryFormShellProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -564,14 +567,17 @@ export function CountryFormShell({
                 <ModalTitle id={titleId}>{title}</ModalTitle>
                 {subtitle && <Subtitle>{subtitle}</Subtitle>}
               </TitleWrap>
-              <CloseBtn
-                type="button"
-                onClick={requestClose}
-                aria-label="닫기"
-                disabled={submitting}
-              >
-                <FiX size={18} />
-              </CloseBtn>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                {headerActions}
+                <CloseBtn
+                  type="button"
+                  onClick={requestClose}
+                  aria-label="닫기"
+                  disabled={submitting}
+                >
+                  <FiX size={18} />
+                </CloseBtn>
+              </div>
             </ModalHeader>
 
             <Body>

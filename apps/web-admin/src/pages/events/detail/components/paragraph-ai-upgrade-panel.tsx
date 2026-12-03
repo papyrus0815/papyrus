@@ -11,15 +11,13 @@ import {
 import styled, { keyframes } from 'styled-components'
 
 import {
-  RADIUS,
   ledgerAccent,
-  ledgerAccentSubtle,
   ledgerHairline,
   ledgerHairlineStrong,
 } from '@/entities/event/ui/ledger-tokens'
 import type { EventNarrativeGroundedRef } from '@/shared/api/ai-copilot'
+import { AiModelSelectDropdown } from '@/shared/ui/ai-form-assist-bar'
 import {
-  SHARED_AI_ASSIST_CHOICES,
   getSavedPreferredAiModel,
   savePreferredAiModel,
 } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
@@ -219,7 +217,7 @@ export function ParagraphAiUpgradePanel({
             window.setTimeout(() => inputRef.current?.focus(), 40)
           }}
         >
-          <FiMessageSquare size={12} aria-hidden />
+          <FiMessageSquare size={12} aria-hidden="true" />
           <span>질문 · {paragraphLabel} 업그레이드</span>
         </TriggerBtn>
       </TriggerRow>
@@ -227,31 +225,28 @@ export function ParagraphAiUpgradePanel({
   }
 
   return (
-    <DrawerCard role="region" aria-label={`${paragraphLabel} AI 질문 및 업그레이드`}>
+    <FlushDrawerSection
+      role="region"
+      aria-label={`${paragraphLabel} AI 질문 및 업그레이드`}
+    >
       <DrawerHeader>
         <HeaderTitleWrap>
-          <ParagraphBadge>{paragraphLabel}</ParagraphBadge>
+          <ParagraphTitle>{paragraphLabel} AI 보강</ParagraphTitle>
           <HeaderSubText>
-            이 단락에 적힌 내용에 대해 물어보고, 답변 맥락을 녹여 이 단락을 바로 업그레이드합니다
+            이 단락에 대해 질문하고 답변 맥락을 녹여 바로 보강합니다.
           </HeaderSubText>
         </HeaderTitleWrap>
 
         <HeaderRight>
-          <ModelSelect
-            aria-label="단락 업그레이드 AI 모델"
+          <AiModelSelectDropdown
+            ariaLabel="단락 업그레이드 AI 모델"
             value={selectedModel}
-            onChange={(ev) => {
-              const nextModel = ev.target.value
+            disabled={loading}
+            onChange={(nextModel) => {
               setSelectedModel(nextModel)
               savePreferredAiModel(nextModel)
             }}
-          >
-            {SHARED_AI_ASSIST_CHOICES.map((choice) => (
-              <option key={choice.id} value={choice.id}>
-                {choice.label}
-              </option>
-            ))}
-          </ModelSelect>
+          />
           <CloseBtn
             type="button"
             aria-label={`${paragraphLabel} 질문창 닫기`}
@@ -263,7 +258,7 @@ export function ParagraphAiUpgradePanel({
       </DrawerHeader>
 
       {activeExcerpt && (
-        <ExcerptRow>
+        <ExcerptLine>
           <span>
             선택 구절: “{activeExcerpt.slice(0, 100)}
             {activeExcerpt.length > 100 ? '…' : ''}”
@@ -275,12 +270,12 @@ export function ParagraphAiUpgradePanel({
           >
             <FiX size={11} />
           </button>
-        </ExcerptRow>
+        </ExcerptLine>
       )}
 
-      <QuickChipsRow>
+      <QuickLinksRow>
         {quickUpgradePrompts.map((promptItem) => (
-          <QuickChip
+          <QuickLinkBtn
             key={promptItem}
             type="button"
             disabled={loading}
@@ -289,10 +284,10 @@ export function ParagraphAiUpgradePanel({
               void runParagraphAsk(promptItem)
             }}
           >
-            ✦ {promptItem}
-          </QuickChip>
+            {promptItem}
+          </QuickLinkBtn>
         ))}
-      </QuickChipsRow>
+      </QuickLinksRow>
 
       <InputRow>
         <AskTextarea
@@ -310,7 +305,7 @@ export function ParagraphAiUpgradePanel({
               void runParagraphAsk()
             }
           }}
-          placeholder={`이 단락 내용 중 궁금한 점이나 더 보강하고 싶은 포인트를 적어 주세요 (⌘+Enter)`}
+          placeholder="이 단락 내용 중 궁금한 점이나 더 보강하고 싶은 포인트를 적어 주세요 (⌘+Enter)"
         />
         <AskSubmitBtn
           type="button"
@@ -319,20 +314,17 @@ export function ParagraphAiUpgradePanel({
         >
           {loading ? (
             <>
-              <SpinIcon size={13} aria-hidden />
+              <SpinIcon size={13} aria-hidden="true" />
               <span>분석 중…</span>
             </>
           ) : (
-            <>
-              <FiMessageSquare size={13} aria-hidden />
-              <span>물어보기</span>
-            </>
+            <span>물어보기</span>
           )}
         </AskSubmitBtn>
       </InputRow>
 
       {turns.length > 0 && (
-        <TurnList>
+        <TurnLedgerList>
           {turns.map((turnItem, turnIdx) => {
             const isLatestTurn = turnIdx === turns.length - 1
             const upgradedHtml = plainTextToHtmlParagraphs(
@@ -342,36 +334,36 @@ export function ParagraphAiUpgradePanel({
               turnItem.appendOnlyText,
             )
             return (
-              <TurnBox key={turnItem.id}>
+              <TurnLedgerRow key={turnItem.id}>
                 <QuestionLine>
-                  <span className="q-tag">질문</span>
+                  <span className="q-tag">Q.</span>
                   <strong>{turnItem.question}</strong>
                   <span className="q-ms">
                     {(turnItem.latencyMs / 1000).toFixed(1)}초
                   </span>
                 </QuestionLine>
 
-                <AnswerBody>{turnItem.answer}</AnswerBody>
+                <AnswerFlushText>{turnItem.answer}</AnswerFlushText>
 
                 {turnItem.groundedRefs.length > 0 && (
                   <RefStrip>
                     <RefLabel>
-                      <FiBookOpen size={11} aria-hidden />
-                      아카이브 근거
+                      <FiBookOpen size={11} aria-hidden="true" />
+                      아카이브 근거:
                     </RefLabel>
                     {turnItem.groundedRefs.map((refObj) => (
-                      <RefPill key={refObj.refKey}>
+                      <RefText key={refObj.refKey}>
                         [{refObj.refKey}] {refObj.title}
-                        {refObj.locator ? ` · ${refObj.locator}` : ''}
-                      </RefPill>
+                        {refObj.locator ? ` (${refObj.locator})` : ''}
+                      </RefText>
                     ))}
                   </RefStrip>
                 )}
 
                 {isLatestTurn && turnItem.followUpSuggestions.length > 0 && (
-                  <QuickChipsRow>
+                  <QuickLinksRow>
                     {turnItem.followUpSuggestions.map((followItem) => (
-                      <QuickChip
+                      <QuickLinkBtn
                         key={followItem}
                         type="button"
                         disabled={loading}
@@ -381,32 +373,32 @@ export function ParagraphAiUpgradePanel({
                         }}
                       >
                         ↳ {followItem}
-                      </QuickChip>
+                      </QuickLinkBtn>
                     ))}
-                  </QuickChipsRow>
+                  </QuickLinksRow>
                 )}
 
                 {isLatestTurn && (
-                  <UpgradePreviewCard>
+                  <UpgradeFlushSection>
                     <UpgradePreviewHead>
                       <span className="up-label">
-                        ✦ {paragraphLabel} 업그레이드 미리보기 (기존 내용 + 답변 맥락 통합 · 수정 가능)
+                        {paragraphLabel} 업그레이드 초안 (바로 다듬기 가능)
                       </span>
                       <div className="up-tools">
-                        <CompareToggleBtn
+                        <CompareLinkBtn
                           type="button"
                           onClick={() =>
                             setShowOriginalCompare((prev) => !prev)
                           }
                         >
-                          <FiEye size={11.5} aria-hidden />
+                          <FiEye size={11.5} aria-hidden="true" />
                           <span>
                             {showOriginalCompare ? '원문 접기' : '기존 원문 비교'}
                           </span>
-                        </CompareToggleBtn>
+                        </CompareLinkBtn>
                         {turnItem.applied && (
                           <AppliedBadge>
-                            <FiCheck size={11} aria-hidden />
+                            <FiCheck size={11} aria-hidden="true" />
                             업그레이드 반영됨
                           </AppliedBadge>
                         )}
@@ -414,14 +406,14 @@ export function ParagraphAiUpgradePanel({
                     </UpgradePreviewHead>
 
                     {showOriginalCompare && (
-                      <OriginalCompareBox>
+                      <OriginalCompareFlush>
                         <strong>기존 {paragraphLabel} 원문</strong>
                         <p>{plainOriginal}</p>
-                      </OriginalCompareBox>
+                      </OriginalCompareFlush>
                     )}
 
                     {allowTitleEdit && (
-                      <UpgradeTitleInput
+                      <FlushTitleInput
                         type="text"
                         aria-label={`${paragraphLabel} 업그레이드 제목 편집`}
                         value={turnItem.upgradedTitle}
@@ -438,7 +430,7 @@ export function ParagraphAiUpgradePanel({
                       />
                     )}
 
-                    <UpgradeBodyTextarea
+                    <FlushBodyTextarea
                       rows={4}
                       aria-label={`${paragraphLabel} 업그레이드 본문 편집`}
                       value={turnItem.upgradedText}
@@ -460,7 +452,8 @@ export function ParagraphAiUpgradePanel({
                         disabled={!upgradedHtml}
                         onClick={() => {
                           onUpgradeParagraph({
-                            title: turnItem.upgradedTitle.trim() || paragraphTitle,
+                            title:
+                              turnItem.upgradedTitle.trim() || paragraphTitle,
                             contentHtml: upgradedHtml,
                           })
                           setTurns((prev) =>
@@ -470,10 +463,12 @@ export function ParagraphAiUpgradePanel({
                                 : row,
                             ),
                           )
-                          notify.success(`${paragraphLabel} 내용을 업그레이드했습니다.`)
+                          notify.success(
+                            `${paragraphLabel} 내용을 업그레이드했습니다.`,
+                          )
                         }}
                       >
-                        <FiCheck size={13} aria-hidden />
+                        <FiCheck size={13} aria-hidden="true" />
                         <span>{paragraphLabel} 업그레이드 적용</span>
                       </ApplyUpgradePrimaryBtn>
 
@@ -498,14 +493,14 @@ export function ParagraphAiUpgradePanel({
                         </AppendOnlyBtn>
                       )}
                     </UpgradeActions>
-                  </UpgradePreviewCard>
+                  </UpgradeFlushSection>
                 )}
-              </TurnBox>
+              </TurnLedgerRow>
             )
           })}
-        </TurnList>
+        </TurnLedgerList>
       )}
-    </DrawerCard>
+    </FlushDrawerSection>
   )
 }
 
@@ -529,13 +524,8 @@ const TriggerBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.28)'
-        : 'rgba(79, 70, 229, 0.22)'};
+  padding: 2px 0;
+  border: none;
   background: transparent;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   font: inherit;
@@ -543,21 +533,21 @@ const TriggerBtn = styled.button`
   font-weight: 600;
   cursor: pointer;
   opacity: 0.86;
-  transition: opacity 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+  transition: opacity 0.14s ease;
 
   &:hover {
     opacity: 1;
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
-    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 `
 
-const DrawerCard = styled.div`
+// Zero outer card — flat left accent bar & bottom rule only
+const FlushDrawerSection = styled.div`
   margin-top: 8px;
-  padding: 12px 14px;
-  border-radius: ${RADIUS.MD};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+  padding: 10px 0 12px 12px;
+  border-left: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -572,43 +562,28 @@ const DrawerHeader = styled.div`
 `
 
 const HeaderTitleWrap = styled.div`
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  align-items: baseline;
+  gap: 7px;
 `
 
-const ParagraphBadge = styled.span`
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: #ffffff;
-  font-size: 11.5px;
+const ParagraphTitle = styled.span`
+  font-size: 12.8px;
   font-weight: 700;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
 `
 
 const HeaderSubText = styled.span`
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 11.8px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const HeaderRight = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-`
-
-const ModelSelect = styled.select`
-  padding: 3px 7px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.72)' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.text.primary};
-  font-size: 11.5px;
-  font-weight: 600;
+  gap: 4px;
+  margin-left: auto;
 `
 
 const CloseBtn = styled.button`
@@ -618,25 +593,24 @@ const CloseBtn = styled.button`
   width: 24px;
   height: 24px;
   border: none;
-  border-radius: ${RADIUS.SM};
+  border-radius: 5px;
   background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
 `
 
-const ExcerptRow = styled.div`
+const ExcerptLine = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  align-self: flex-start;
-  padding: 4px 10px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.72)' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.text.primary};
+  padding-left: 8px;
+  border-left: 2px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 12px;
-  font-weight: 600;
 
   button {
     display: inline-flex;
@@ -648,31 +622,30 @@ const ExcerptRow = styled.div`
   }
 `
 
-const QuickChipsRow = styled.div`
+const QuickLinksRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px 12px;
 `
 
-const QuickChip = styled.button`
-  padding: 4px 9px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.55)' : '#ffffff'};
+const QuickLinkBtn = styled.button`
+  padding: 2px 0;
+  border: none;
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
-  font-size: 11.8px;
-  font-weight: 500;
+  font-size: 12px;
+  text-align: left;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
@@ -691,11 +664,11 @@ const AskTextarea = styled.textarea`
   flex: 1 1 auto;
   min-height: 50px;
   resize: vertical;
-  padding: 7px 10px;
-  border-radius: ${RADIUS.SM};
+  padding: 8px 10px;
+  border-radius: 7px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.7)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#fafbfc'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12.8px;
@@ -703,6 +676,8 @@ const AskTextarea = styled.textarea`
   outline: none;
 
   &:focus {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
     border-color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `
@@ -714,35 +689,31 @@ const AskSubmitBtn = styled.button`
   justify-content: center;
   gap: 5px;
   padding: 0 14px;
-  min-height: 38px;
-  border-radius: ${RADIUS.SM};
+  min-height: 36px;
+  border-radius: 7px;
   border: none;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
   color: #ffffff;
   font: inherit;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
 
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
 
-const TurnList = styled.div`
+const TurnLedgerList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
 `
 
-const TurnBox = styled.div`
-  padding: 10px 12px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.72)' : '#ffffff'};
+const TurnLedgerRow = styled.div`
+  padding: 10px 0;
+  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -751,15 +722,11 @@ const TurnBox = styled.div`
 const QuestionLine = styled.div`
   display: flex;
   align-items: baseline;
-  gap: 7px;
+  gap: 6px;
 
   .q-tag {
-    flex: 0 0 auto;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
   }
 
@@ -775,14 +742,8 @@ const QuestionLine = styled.div`
   }
 `
 
-const AnswerBody = styled.div`
-  padding: 8px 10px;
-  border-radius: ${RADIUS.SM};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(30, 41, 59, 0.55)'
-      : 'rgba(248, 250, 252, 0.92)'};
-  color: ${({ theme }) => theme.colors.text.primary};
+const AnswerFlushText = styled.div`
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 12.8px;
   line-height: 1.66;
   white-space: pre-line;
@@ -792,7 +753,7 @@ const RefStrip = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 4px 8px;
   font-size: 11.2px;
 `
 
@@ -800,26 +761,21 @@ const RefLabel = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-weight: 700;
+  font-weight: 650;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
 `
 
-const RefPill = styled.span`
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  color: ${({ theme }) => theme.colors.text.secondary};
+const RefText = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
-const UpgradePreviewCard = styled.div`
-  padding: 10px 11px;
-  border-radius: ${RADIUS.SM};
-  border: 1px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.45)' : 'rgba(248, 250, 252, 0.65)'};
+const UpgradeFlushSection = styled.div`
+  margin-top: 2px;
+  padding-top: 9px;
+  border-top: 1px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 `
 
 const UpgradePreviewHead = styled.div`
@@ -838,23 +794,26 @@ const UpgradePreviewHead = styled.div`
   .up-tools {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
   }
 `
 
-const CompareToggleBtn = styled.button`
+const CompareLinkBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 0;
+  border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
-  font-size: 11.2px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 550;
   cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
 `
 
 const AppliedBadge = styled.span`
@@ -862,23 +821,20 @@ const AppliedBadge = styled.span`
   align-items: center;
   gap: 4px;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 650;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
 `
 
-const OriginalCompareBox = styled.div`
-  padding: 7px 9px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.4)' : '#ffffff'};
+const OriginalCompareFlush = styled.div`
+  padding-left: 8px;
+  border-left: 2px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   font-size: 12px;
   line-height: 1.55;
   color: ${({ theme }) => theme.colors.text.tertiary};
 
   strong {
     display: block;
-    margin-bottom: 3px;
+    margin-bottom: 2px;
     font-size: 11.2px;
     color: ${({ theme }) => theme.colors.text.secondary};
   }
@@ -889,13 +845,12 @@ const OriginalCompareBox = styled.div`
   }
 `
 
-const UpgradeTitleInput = styled.input`
+const FlushTitleInput = styled.input`
   width: 100%;
-  padding: 5px 8px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.55)' : '#ffffff'};
+  padding: 4px 0;
+  border: none;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13px;
@@ -903,18 +858,17 @@ const UpgradeTitleInput = styled.input`
   outline: none;
 
   &:focus {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    border-bottom-color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `
 
-const UpgradeBodyTextarea = styled.textarea`
+const FlushBodyTextarea = styled.textarea`
   width: 100%;
   resize: vertical;
-  padding: 7px 9px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.5)' : '#ffffff'};
+  padding: 5px 0;
+  border: none;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12.8px;
@@ -922,11 +876,12 @@ const UpgradeBodyTextarea = styled.textarea`
   outline: none;
 
   &:focus {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    border-bottom-color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `
 
 const UpgradeActions = styled.div`
+  padding-top: 2px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -934,30 +889,32 @@ const UpgradeActions = styled.div`
 `
 
 const ApplyUpgradePrimaryBtn = styled.button`
+  height: 31px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 13px;
-  border-radius: ${RADIUS.SM};
+  padding: 0 13px;
+  border-radius: 7px;
   border: none;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
   color: #ffffff;
   font: inherit;
-  font-size: 12.3px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 650;
   cursor: pointer;
 
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
 
 const AppendOnlyBtn = styled.button`
+  height: 31px;
   display: inline-flex;
   align-items: center;
-  padding: 6px 11px;
-  border-radius: ${RADIUS.SM};
+  padding: 0 10px;
+  border-radius: 7px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};

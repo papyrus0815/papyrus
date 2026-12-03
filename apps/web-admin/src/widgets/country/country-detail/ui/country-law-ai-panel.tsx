@@ -5,25 +5,22 @@ import {
   FiCheck,
   FiClock,
   FiCornerDownLeft,
-  FiCpu,
   FiFileText,
   FiLock,
+  FiRefreshCw,
   FiSearch,
   FiUpload,
   FiX,
 } from 'react-icons/fi'
-import styled from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 import {
   DIGIT_DISPLAY,
-  RADIUS,
   ledgerAccent,
   ledgerAccentBorder,
   ledgerAccentSubtle,
   ledgerHairline,
   ledgerHairlineStrong,
-  ledgerHoverFill,
-  ledgerSubtleFill,
 } from '@/entities/event/ui/ledger-tokens'
 import type {
   CountryLawQaResponse,
@@ -31,7 +28,7 @@ import type {
   LawBatchParseResponse,
 } from '@/shared/api/ai-copilot'
 import type { createLaw, LawRow, LawTypeRow } from '@/shared/api/election'
-import { AI_ASSIST_MODEL_CHOICES } from '@/shared/ui/ai-form-assist-bar'
+import { AiModelSelectDropdown } from '@/shared/ui/ai-form-assist-bar'
 import {
   getSavedPreferredAiModel,
   savePreferredAiModel,
@@ -146,8 +143,7 @@ export function CountryLawAiPanel({
     useState<LawBatchParseResponse | null>(null)
   const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({})
 
-  const handleModelChange = (ev: React.ChangeEvent<HTMLSelectElement>) => {
-    const next = ev.target.value
+  const handleModelChange = (next: string) => {
     setSelectedModel(next)
     savePreferredAiModel(next)
   }
@@ -216,6 +212,7 @@ export function CountryLawAiPanel({
       notify.success(`${file.name} 원문을 불러왔습니다.`)
     }
     reader.readAsText(file, 'utf-8')
+    ev.target.value = ''
   }
 
   const executeBatchParse = async () => {
@@ -264,6 +261,21 @@ export function CountryLawAiPanel({
     return batchResult.items.filter((item) => checkedIds[item.tempId])
   }, [batchResult, checkedIds])
 
+  const allBatchChecked = React.useMemo(() => {
+    if (!batchResult || batchResult.items.length === 0) return false
+    return batchResult.items.every((item) => Boolean(checkedIds[item.tempId]))
+  }, [batchResult, checkedIds])
+
+  const toggleAllBatchItems = () => {
+    if (!batchResult) return
+    const nextVal = !allBatchChecked
+    const nextMap: Record<string, boolean> = {}
+    for (const item of batchResult.items) {
+      nextMap[item.tempId] = nextVal
+    }
+    setCheckedIds(nextMap)
+  }
+
   const handleCommitSelected = async () => {
     if (selectedDraftItems.length === 0 || commitLoading) return
     setCommitLoading(true)
@@ -303,57 +315,64 @@ export function CountryLawAiPanel({
     }
   }
 
+  const isBusy = qaLoading || parseLoading || commitLoading
+
   return (
-    <PanelShell
+    <FlushSection
       role="region"
-      aria-label={mode === 'qa' ? '국가 법령 근거 질의' : '법령 원문 다중 조문 등록'}
+      aria-label={
+        mode === 'qa' ? '국가 법령 근거 질의' : '법령 원문 다중 조문 등록'
+      }
     >
-      <PanelHeader>
-        <HeaderLeft>
-          <HeaderBadge>
-            {mode === 'qa' ? <FiSearch size={12.5} /> : <FiFileText size={12.5} />}
-          </HeaderBadge>
-          <div>
-            <HeaderTitle>
-              {mode === 'qa'
-                ? '등록 법령 · 조문 근거 질의'
-                : '법령 원문 조·항 분리 및 일괄 등록'}
-            </HeaderTitle>
-            <HeaderSub>
-              {mode === 'qa'
-                ? `이 국가에 등록된 법령 ${existingLaws.length}건을 기준으로 답변하며, 각주(L1·L2)를 누르면 아래 원장의 해당 조문으로 바로 이동합니다.`
-                : '여러 조문(제1조, 제2조…)이 담긴 헌법·법령 원문을 붙여넣으면 조·항 단위로 나누어 법 분류·시행일과 함께 한 번에 등록합니다.'}
-            </HeaderSub>
-          </div>
-        </HeaderLeft>
+      <TopProgressLine $busy={isBusy} aria-hidden="true" />
+
+      <SectionHeaderRow>
+        <HeaderLeftInline>
+          <AccentIcon aria-hidden="true">
+            {isBusy ? (
+              <SpinIcon size={13} />
+            ) : mode === 'qa' ? (
+              <FiSearch size={13.5} />
+            ) : (
+              <FiFileText size={13.5} />
+            )}
+          </AccentIcon>
+          <HeaderTitle>
+            {mode === 'qa'
+              ? '등록 법령 · 조문 근거 질의'
+              : '법령 원문 조·항 분리 및 일괄 등록'}
+          </HeaderTitle>
+          <HeaderSub>
+            {mode === 'qa'
+              ? `등록 법령 ${existingLaws.length}건 기준 답변 · 각주(L1·L2) 클릭 시 원장 이동`
+              : '여러 조문(제1조, 제2조…) 원문을 조·항 단위로 분리해 한 번에 등록합니다.'}
+          </HeaderSub>
+        </HeaderLeftInline>
 
         <HeaderRight>
-          <ModelSelectBox title="분석 모델 선택">
-            <FiCpu size={11.5} />
-            <select
-              aria-label="법령 분석 모델 선택"
-              value={selectedModel}
-              onChange={handleModelChange}
-            >
-              {AI_ASSIST_MODEL_CHOICES.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </ModelSelectBox>
-          <CloseBtn type="button" onClick={onClose} aria-label="패널 닫기">
+          <AiModelSelectDropdown
+            ariaLabel="법령 분석 모델 선택"
+            value={selectedModel}
+            disabled={isBusy}
+            onChange={handleModelChange}
+          />
+          <CloseBtn
+            type="button"
+            onClick={onClose}
+            disabled={isBusy}
+            aria-label="패널 닫기"
+          >
             <FiX size={15} />
           </CloseBtn>
         </HeaderRight>
-      </PanelHeader>
+      </SectionHeaderRow>
 
       {mode === 'qa' ? (
         <QaBody>
-          <QuickChipRow>
-            <QuickLabel>예시 질문:</QuickLabel>
+          <QuickLinksRow>
+            <QuickLabel>예시 질문</QuickLabel>
             {quickQuestions.map((qText) => (
-              <QuickChip
+              <TextLinkBtn
                 key={qText}
                 type="button"
                 disabled={qaLoading}
@@ -362,9 +381,9 @@ export function CountryLawAiPanel({
                 }}
               >
                 {qText}
-              </QuickChip>
+              </TextLinkBtn>
             ))}
-          </QuickChipRow>
+          </QuickLinksRow>
 
           <QueryInputBar>
             <QueryInput
@@ -412,7 +431,10 @@ export function CountryLawAiPanel({
               }}
             >
               {qaLoading ? (
-                '조문 대조 중...'
+                <>
+                  <SpinIcon size={12.5} />
+                  <span>조문 대조 중…</span>
+                </>
               ) : (
                 <>
                   <span>질의</span>
@@ -423,8 +445,8 @@ export function CountryLawAiPanel({
           </QueryInputBar>
 
           {qaResult && (
-            <QaResultSplit>
-              <AnswerPane>
+            <QaResultLedgerSplit>
+              <AnswerFlushCol>
                 <ResultMetaRow>
                   <span>
                     검토 대상 {qaResult.totalCandidateCount}건 중 근거 조문{' '}
@@ -444,14 +466,14 @@ export function CountryLawAiPanel({
                 <AnswerContent>
                   {renderAnswerWithLawChips(qaResult.answer, handleClickRef)}
                 </AnswerContent>
-              </AnswerPane>
+              </AnswerFlushCol>
 
-              <RefListPane>
+              <RefListFlushCol>
                 <RefPaneTitle>
                   참조된 법령 · 조문 ({qaResult.referencedLaws.length})
                 </RefPaneTitle>
                 {qaResult.referencedLaws.map((ref) => (
-                  <RefLawCard
+                  <RefLawLedgerRow
                     key={ref.lawId}
                     type="button"
                     $active={activeRefKey === ref.refKey}
@@ -461,10 +483,10 @@ export function CountryLawAiPanel({
                     }}
                   >
                     <RefTopLine>
-                      <RefBadge>{ref.refKey}</RefBadge>
+                      <RefKeyText>{ref.refKey}</RefKeyText>
                       <RefLawTitle>{ref.name}</RefLawTitle>
                       {ref.clauseLabel && (
-                        <RefClauseTag>{ref.clauseLabel}</RefClauseTag>
+                        <RefClauseText>{ref.clauseLabel}</RefClauseText>
                       )}
                     </RefTopLine>
                     <RefMetaLine>
@@ -476,28 +498,30 @@ export function CountryLawAiPanel({
                         .filter(Boolean)
                         .join(' · ') || '분류·일자 미기재'}
                       <JumpHint>
-                        아래 원장에서 보기 <FiArrowDown size={10.5} />
+                        원장 보기 <FiArrowDown size={10.5} />
                       </JumpHint>
                     </RefMetaLine>
                     <RefSnippet>{ref.summarySnippet}</RefSnippet>
-                  </RefLawCard>
+                  </RefLawLedgerRow>
                 ))}
-              </RefListPane>
-            </QaResultSplit>
+              </RefListFlushCol>
+            </QaResultLedgerSplit>
           )}
         </QaBody>
       ) : (
         <BatchBody>
           <BatchTopToolbar>
-            <QuickChipRow>
-              <QuickChip
+            <QuickLinksRow>
+              <TextLinkBtn
                 type="button"
+                disabled={parseLoading || commitLoading}
                 onClick={() => setBatchRawText(SAMPLE_STATUTE_TEXT)}
               >
-                예시 원문 불러오기 (바이마르 헌법 제1·22·48조 발췌)
-              </QuickChip>
-              <FileUploadLabel>
-                <FiUpload size={12} />
+                예시 원문 불러오기 (바이마르 헌법 제1·22·48조)
+              </TextLinkBtn>
+              <DotSep aria-hidden="true">·</DotSep>
+              <FileUploadLink>
+                <FiUpload size={11.5} />
                 <span>원문 파일 열기 (.txt · .md)</span>
                 <input
                   type="file"
@@ -505,31 +529,54 @@ export function CountryLawAiPanel({
                   onChange={handleFileLoad}
                   hidden
                 />
-              </FileUploadLabel>
-            </QuickChipRow>
+              </FileUploadLink>
+              {batchRawText.trim().length > 0 && (
+                <>
+                  <DotSep aria-hidden="true">·</DotSep>
+                  <TextLinkBtn
+                    type="button"
+                    disabled={parseLoading || commitLoading}
+                    onClick={() => setBatchRawText('')}
+                  >
+                    비우기
+                  </TextLinkBtn>
+                </>
+              )}
+            </QuickLinksRow>
 
-            <SecurityCheckLabel>
-              <input
+            <SecuritySwitchLabel $checked={localOnlyMode}>
+              <HiddenCheckInput
                 type="checkbox"
                 checked={localOnlyMode}
+                disabled={parseLoading || commitLoading}
                 onChange={(ev) => setLocalOnlyMode(ev.target.checked)}
               />
+              <SwitchTrackMini $checked={localOnlyMode} aria-hidden="true">
+                <SwitchThumbMini $checked={localOnlyMode} />
+              </SwitchTrackMini>
               <FiLock size={11.5} />
-              <span>외부 전송 없이 내부 파서로만 분리</span>
-            </SecurityCheckLabel>
+              <span>내부 파서로만 분리</span>
+            </SecuritySwitchLabel>
           </BatchTopToolbar>
 
-          <BatchEditorGrid $hasResult={Boolean(batchResult)}>
+          <BatchLedgerSplit $hasResult={Boolean(batchResult)}>
             <RawEditorCol>
               <StatuteTextarea
                 rows={batchResult ? 7 : 5}
                 value={batchRawText}
+                disabled={parseLoading || commitLoading}
                 onChange={(ev) => setBatchRawText(ev.target.value)}
-                placeholder={`# 법령 제목 (제정 연월일)\n제1조(목적) 조문 본문...\n제2조(권한) 조문 본문...\n\n위와 같이 여러 조문이 담긴 원문을 붙여넣고 [조문 분리 · 초안 생성]을 누르세요.`}
+                onKeyDown={(ev) => {
+                  if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+                    ev.preventDefault()
+                    void executeBatchParse()
+                  }
+                }}
+                placeholder={`# 법령 제목 (제정 연월일)\n제1조(목적) 조문 본문...\n제2조(권한) 조문 본문...\n\n위와 같이 여러 조문이 담긴 원문을 붙여넣고 [조문 분리 · 초안 생성]을 누르세요 (⌘+Enter).`}
               />
               <EditorActionRow>
                 <CharCountText>
-                  {batchRawText.length.toLocaleString()}자 입력됨
+                  {batchRawText.length.toLocaleString()}자 입력됨 · ⌘+Enter 실행
                 </CharCountText>
                 <PrimaryBtn
                   type="button"
@@ -538,31 +585,48 @@ export function CountryLawAiPanel({
                     void executeBatchParse()
                   }}
                 >
-                  {parseLoading ? '조문 분리 중...' : '조문 분리 · 초안 생성'}
+                  {parseLoading ? (
+                    <>
+                      <SpinIcon size={12.5} />
+                      <span>조문 분리 중…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>조문 분리 · 초안 생성</span>
+                      <FiCornerDownLeft size={11.5} />
+                    </>
+                  )}
                 </PrimaryBtn>
               </EditorActionRow>
             </RawEditorCol>
 
             {batchResult && (
-              <ParsedResultCol>
-                <SecurityNoticeBar
+              <ParsedResultFlushCol>
+                <SecurityNoticeLine
                   $secret={batchResult.externalCallBlocked}
                   $hasPii={batchResult.piiRedactedCount > 0}
                 >
-                  <FiLock size={12.5} />
+                  <FiLock size={12} />
                   <span>
                     {batchResult.externalCallBlocked
                       ? '비공개·내부 전용 설정에 따라 외부 전송 없이 내부 조문 파서로 분리했습니다.'
                       : batchResult.piiRedactedCount > 0
-                        ? `원문 내 개인식별정보 ${batchResult.piiRedactedCount}건을 가명 마스킹한 뒤 조문 ${batchResult.items.length}건을 추출했습니다.`
-                        : `총 ${batchResult.items.length}개 조문 레코드를 분리했습니다. 등록할 조문을 확인하세요.`}
+                        ? `개인식별정보 ${batchResult.piiRedactedCount}건 가명 마스킹 후 조문 ${batchResult.items.length}건을 추출했습니다.`
+                        : `총 ${batchResult.items.length}개 조문 레코드를 분리했습니다.`}
                   </span>
-                </SecurityNoticeBar>
+                </SecurityNoticeLine>
 
                 <DraftClauseTable>
                   <thead>
                     <tr>
-                      <th style={{ width: 32 }}>선택</th>
+                      <th style={{ width: 34 }}>
+                        <input
+                          type="checkbox"
+                          aria-label="전체 조문 선택"
+                          checked={allBatchChecked}
+                          onChange={toggleAllBatchItems}
+                        />
+                      </th>
                       <th style={{ width: 140 }}>법령명 · 분류</th>
                       <th style={{ width: 88 }}>조 · 항</th>
                       <th style={{ width: 92 }}>시행일</th>
@@ -577,7 +641,10 @@ export function CountryLawAiPanel({
                           ? `제${item.articleNumber}조${item.paragraphNumber != null ? ` 제${item.paragraphNumber}항` : ''}`
                           : '전문·총칙'
                       return (
-                        <tr key={item.tempId}>
+                        <tr
+                          key={item.tempId}
+                          data-unchecked={!isChecked || undefined}
+                        >
                           <td>
                             <input
                               type="checkbox"
@@ -616,59 +683,101 @@ export function CountryLawAiPanel({
                     <FiCheck size={13} />
                     <span>
                       {commitLoading
-                        ? '일괄 등록 중...'
+                        ? '일괄 등록 중…'
                         : `선택 조문 ${selectedDraftItems.length}건 일괄 등록`}
                     </span>
                   </PrimaryBtn>
                 </CommitFooterRow>
-              </ParsedResultCol>
+              </ParsedResultFlushCol>
             )}
-          </BatchEditorGrid>
+          </BatchLedgerSplit>
         </BatchBody>
       )}
-    </PanelShell>
+    </FlushSection>
   )
 }
 
-const PanelShell = styled.section`
-  width: 100%;
-  margin: 4px 0 14px;
-  border-radius: ${RADIUS.MD};
-  border: 1px solid ${({ theme }) => ledgerAccentBorder(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(20, 23, 32, 0.9)' : '#f8fafc'};
-  overflow: hidden;
+const spin = keyframes`
+  to {
+    transform: rotate(360deg);
+  }
 `
 
-const PanelHeader = styled.div`
-  padding: 12px 16px;
+const sweep = keyframes`
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+`
+
+const SpinIcon = styled(FiRefreshCw)`
+  animation: ${spin} 0.9s linear infinite;
+`
+
+// Zero outer card — flat top & bottom ledger hairlines only
+const FlushSection = styled.section`
+  position: relative;
+  width: 100%;
+  margin: 4px 0 16px;
+  padding: 13px 0 15px;
+  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+`
+
+const TopProgressLine = styled.div<{ $busy?: boolean }>`
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+
+  ${({ $busy }) =>
+    $busy &&
+    css`
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 40%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          #6366f1,
+          #818cf8,
+          transparent
+        );
+        animation: ${sweep} 1.2s ease-in-out infinite;
+      }
+    `}
+`
+
+const SectionHeaderRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   flex-wrap: wrap;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#ffffff'};
 `
 
-const HeaderLeft = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-`
-
-const HeaderBadge = styled.span`
-  width: 26px;
-  height: 26px;
-  margin-top: 1px;
-  border-radius: 6px;
+const HeaderLeftInline = styled.div`
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+`
+
+const AccentIcon = styled.span`
+  display: inline-flex;
+  align-self: center;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
-  flex-shrink: 0;
 `
 
 const HeaderTitle = styled.h3`
@@ -678,72 +787,46 @@ const HeaderTitle = styled.h3`
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
-const HeaderSub = styled.p`
-  margin: 2px 0 0;
+const HeaderSub = styled.span`
   font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const HeaderRight = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-`
-
-const ModelSelectBox = styled.div`
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 17, 23, 0.8)' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-
-  select {
-    border: none;
-    background: transparent;
-    color: ${({ theme }) => theme.colors.text.primary};
-    font: inherit;
-    font-size: 11.5px;
-    font-weight: 600;
-    outline: none;
-    cursor: pointer;
-  }
+  gap: 4px;
+  margin-left: auto;
 `
 
 const CloseBtn = styled.button`
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => theme.colors.text.tertiary};
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 
-  &:hover {
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  &:hover:not(:disabled) {
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 const QaBody = styled.div`
-  padding: 13px 16px 15px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 `
 
-const QuickChipRow = styled.div`
+const QuickLinksRow = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 10px;
 `
 
 const QuickLabel = styled.span`
@@ -752,21 +835,30 @@ const QuickLabel = styled.span`
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
-const QuickChip = styled.button`
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#ffffff'};
+const DotSep = styled.span`
+  font-size: 11px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const TextLinkBtn = styled.button`
+  padding: 2px 0;
+  border: none;
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
+  text-align: left;
   cursor: pointer;
-  transition: all 0.13s ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 `
 
@@ -779,18 +871,20 @@ const QueryInputBar = styled.div`
 
 const QueryInput = styled.input`
   flex: 1 1 320px;
-  height: 36px;
+  height: 35px;
   padding: 0 12px;
   border-radius: 7px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(12, 14, 20, 0.85)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#fafbfc'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13px;
   outline: none;
 
   &:focus {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
     border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
   }
 `
@@ -802,18 +896,14 @@ const YearFilterGroup = styled.div`
 `
 
 const YearToggleBtn = styled.button<{ $active?: boolean }>`
-  height: 36px;
+  height: 35px;
   padding: 0 10px;
   border-radius: 7px;
   border: 1px solid
     ${({ theme, $active }) =>
       $active ? ledgerAccentBorder(theme.mode) : ledgerHairlineStrong(theme.mode)};
   background: ${({ theme, $active }) =>
-    $active
-      ? ledgerAccentSubtle(theme.mode)
-      : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.03)'
-        : '#ffffff'};
+    $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
   color: ${({ theme, $active }) =>
     $active ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
   font: inherit;
@@ -828,12 +918,11 @@ const YearToggleBtn = styled.button<{ $active?: boolean }>`
 const YearNumberInput = styled.input`
   ${DIGIT_DISPLAY}
   width: 68px;
-  height: 36px;
+  height: 35px;
   padding: 0 8px;
   border-radius: 7px;
   border: 1px solid ${({ theme }) => ledgerAccentBorder(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(12, 14, 20, 0.9)' : '#ffffff'};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 12.5px;
   text-align: center;
@@ -841,7 +930,7 @@ const YearNumberInput = styled.input`
 `
 
 const PrimaryBtn = styled.button`
-  height: 36px;
+  height: 35px;
   padding: 0 14px;
   border-radius: 7px;
   border: none;
@@ -849,7 +938,7 @@ const PrimaryBtn = styled.button`
   color: #ffffff;
   font: inherit;
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -857,31 +946,39 @@ const PrimaryBtn = styled.button`
   white-space: nowrap;
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
 
-const QaResultSplit = styled.div`
+// Flat ledger split — vertical hairline divider instead of AnswerPane/RefLawCard boxes!
+const QaResultLedgerSplit = styled.div`
   margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+  gap: 18px;
 
   @media (max-width: 960px) {
     grid-template-columns: 1fr;
+    gap: 14px;
   }
 `
 
-const AnswerPane = styled.div`
-  padding: 13px 15px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(14, 16, 22, 0.85)' : '#ffffff'};
+const AnswerFlushCol = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding-right: 18px;
+  border-right: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+
+  @media (max-width: 960px) {
+    padding-right: 0;
+    padding-bottom: 12px;
+    border-right: none;
+    border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  }
 `
 
 const ResultMetaRow = styled.div`
@@ -891,8 +988,6 @@ const ResultMetaRow = styled.div`
   gap: 6px;
   font-size: 11.5px;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  padding-bottom: 7px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
 const MetaHighlight = styled.span`
@@ -916,7 +1011,7 @@ const AnswerSubHead = styled.h4`
 const AnswerLine = styled.p<{ $bullet?: boolean }>`
   margin: 0;
   font-size: 13px;
-  line-height: 1.62;
+  line-height: 1.64;
   color: ${({ theme }) => theme.colors.text.primary};
   padding-left: ${({ $bullet }) => ($bullet ? '12px' : '0')};
   position: relative;
@@ -938,21 +1033,20 @@ const AnswerLine = styled.p<{ $bullet?: boolean }>`
 const InlineLawChip = styled.button`
   ${DIGIT_DISPLAY}
   margin: 0 2px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  border: 1px solid ${({ theme }) => ledgerAccentBorder(theme.mode)};
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+  padding: 0 4px;
+  border: none;
+  border-bottom: 1px solid ${({ theme }) => ledgerAccentBorder(theme.mode)};
+  background: transparent;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   vertical-align: baseline;
 `
 
-const RefListPane = styled.div`
+const RefListFlushCol = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 6px;
   max-height: 310px;
   overflow-y: auto;
 `
@@ -961,57 +1055,52 @@ const RefPaneTitle = styled.div`
   font-size: 11.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.secondary};
+  margin-bottom: 4px;
 `
 
-const RefLawCard = styled.button<{ $active?: boolean }>`
+const RefLawLedgerRow = styled.button<{ $active?: boolean }>`
   width: 100%;
   text-align: left;
-  padding: 9px 11px;
-  border-radius: 7px;
-  border: 1px solid
-    ${({ theme, $active }) =>
-      $active ? ledgerAccentBorder(theme.mode) : ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme, $active }) =>
-    $active
-      ? ledgerAccentSubtle(theme.mode)
-      : theme.mode === 'dark'
-        ? 'rgba(14, 16, 22, 0.8)'
-        : '#ffffff'};
+  padding: 8px 0 8px ${({ $active }) => ($active ? '8px' : '0')};
+  border: none;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  border-left: ${({ $active, theme }) =>
+    $active ? `2px solid ${ledgerAccent(theme.mode)}` : 'none'};
+  background: transparent;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
+
+  &:hover strong,
+  &:hover span:nth-child(2) {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
 `
 
 const RefTopLine = styled.div`
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
   flex-wrap: wrap;
 `
 
-const RefBadge = styled.span`
+const RefKeyText = styled.span`
   ${DIGIT_DISPLAY}
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   color: ${({ theme }) => ledgerAccent(theme.mode)};
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
 `
 
 const RefLawTitle = styled.span`
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
-const RefClauseTag = styled.span`
+const RefClauseText = styled.span`
   ${DIGIT_DISPLAY}
   font-size: 11px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -1042,8 +1131,9 @@ const RefSnippet = styled.div`
   overflow: hidden;
 `
 
+// ─── Batch Mode (Flat Split, Zero Nested Cards) ─────────────────────────────
+
 const BatchBody = styled.div`
-  padding: 13px 16px 15px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1053,46 +1143,83 @@ const BatchTopToolbar = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 12px;
   flex-wrap: wrap;
 `
 
-const FileUploadLabel = styled.label`
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff'};
+const FileUploadLink = styled.label`
   color: ${({ theme }) => theme.colors.text.secondary};
-  font-size: 11.5px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-`
-
-const SecurityCheckLabel = styled.label`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   cursor: pointer;
 
-  input {
-    accent-color: #4f46e5;
+  &:hover {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 `
 
-const BatchEditorGrid = styled.div<{ $hasResult?: boolean }>`
+const SecuritySwitchLabel = styled.label<{ $checked?: boolean }>`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  color: ${({ theme, $checked }) =>
+    $checked ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
+  cursor: pointer;
+  user-select: none;
+`
+
+const HiddenCheckInput = styled.input`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+`
+
+const SwitchTrackMini = styled.span<{ $checked: boolean }>`
+  width: 28px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 999px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  background: ${({ theme, $checked }) =>
+    $checked
+      ? ledgerAccent(theme.mode)
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.16)'
+        : 'rgba(15, 23, 42, 0.16)'};
+  transition: background-color 0.15s ease;
+`
+
+const SwitchThumbMini = styled.span<{ $checked: boolean }>`
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: ${({ $checked }) =>
+    $checked ? 'translateX(12px)' : 'translateX(0)'};
+  transition: transform 0.15s ease;
+`
+
+const BatchLedgerSplit = styled.div<{ $hasResult?: boolean }>`
   display: grid;
   grid-template-columns: ${({ $hasResult }) =>
     $hasResult ? 'minmax(280px, 0.9fr) minmax(0, 1.35fr)' : '1fr'};
-  gap: 12px;
+  gap: 18px;
 
   @media (max-width: 980px) {
     grid-template-columns: 1fr;
+    gap: 14px;
   }
 `
 
@@ -1103,25 +1230,33 @@ const RawEditorCol = styled.div`
 `
 
 const StatuteTextarea = styled.textarea`
+  display: block;
   width: 100%;
   min-height: 130px;
   padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(12, 14, 20, 0.85)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#fafbfc'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12.8px;
   line-height: 1.55;
   resize: vertical;
   outline: none;
+
+  &:focus {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
+    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
+  }
 `
 
 const EditorActionRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 `
 
 const CharCountText = styled.span`
@@ -1130,35 +1265,35 @@ const CharCountText = styled.span`
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
-const ParsedResultCol = styled.div`
-  padding: 11px 13px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(14, 16, 22, 0.85)' : '#ffffff'};
+const ParsedResultFlushCol = styled.div`
+  padding-left: 18px;
+  border-left: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
+
+  @media (max-width: 980px) {
+    padding-left: 0;
+    padding-top: 12px;
+    border-left: none;
+    border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  }
 `
 
-const SecurityNoticeBar = styled.div<{ $secret?: boolean; $hasPii?: boolean }>`
-  padding: 7px 10px;
-  border-radius: 6px;
+const SecurityNoticeLine = styled.div<{ $secret?: boolean; $hasPii?: boolean }>`
+  padding-left: 8px;
+  border-left: 2px solid
+    ${({ theme, $secret, $hasPii }) =>
+      $secret
+        ? '#ef4444'
+        : $hasPii
+          ? '#f59e0b'
+          : ledgerAccent(theme.mode)};
   font-size: 12px;
   font-weight: 550;
   display: flex;
   align-items: center;
-  gap: 7px;
-  background: ${({ theme, $secret, $hasPii }) =>
-    $secret
-      ? theme.mode === 'dark'
-        ? 'rgba(239, 68, 68, 0.14)'
-        : '#fef2f2'
-      : $hasPii
-        ? theme.mode === 'dark'
-          ? 'rgba(245, 158, 11, 0.14)'
-          : '#fffbeb'
-        : ledgerSubtleFill(theme.mode)};
+  gap: 6px;
   color: ${({ theme, $secret, $hasPii }) =>
     $secret
       ? theme.mode === 'dark'
@@ -1183,6 +1318,15 @@ const DraftClauseTable = styled.table`
     color: ${({ theme }) => theme.colors.text.tertiary};
     border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
     white-space: nowrap;
+
+    input[type='checkbox'] {
+      accent-color: #4f46e5;
+      cursor: pointer;
+    }
+  }
+
+  tr[data-unchecked] td {
+    opacity: 0.45;
   }
 
   td {
@@ -1191,6 +1335,11 @@ const DraftClauseTable = styled.table`
     color: ${({ theme }) => theme.colors.text.primary};
     vertical-align: top;
     line-height: 1.45;
+
+    input[type='checkbox'] {
+      accent-color: #4f46e5;
+      cursor: pointer;
+    }
   }
 
   td.mono {

@@ -14,42 +14,45 @@ import React, {
   useState,
 } from 'react'
 
+import { useQueryClient } from '@tanstack/react-query'
+
 import {
   FiAlertCircle,
   FiAlertTriangle,
   FiRotateCcw,
   FiX,
 } from 'react-icons/fi'
-import { useQueryClient } from '@tanstack/react-query'
 
-import { getAllCountries } from '@/shared/api/countries'
-import type { CountryResponseDto } from '@/shared/api/countries'
+import { onContentRegistered } from '@/entities/gamification'
 import {
-  assistPersonForm,
   type PersonFormAssistFamilyMember,
   type PersonFormAssistPlace,
+  type PersonFormAssistResponse,
+  assistDynastyForm,
+  assistPersonForm,
 } from '@/shared/api/ai-copilot'
+import { getAllCountries } from '@/shared/api/countries'
+import type { CountryResponseDto } from '@/shared/api/countries'
 import { dynastyApi } from '@/shared/api/dynasty'
 import { getAllHistoricalCountries } from '@/shared/api/historical-countries'
 import type { HistoricalCountryResponseDto } from '@/shared/api/historical-countries'
 import {
   type CreatePersonDto as CreatePersonInput,
-  type UpdatePersonDto as UpdatePersonInput,
-  type SpouseRelationInput,
   type Era,
+  type SpouseRelationInput,
+  type UpdatePersonDto as UpdatePersonInput,
   createPerson,
   updatePerson,
 } from '@/shared/api/persons'
 import { type PersonResponseDto, getAllPersons } from '@/shared/api/persons'
-import { onContentRegistered } from '@/entities/gamification'
 import { getPersonDetailById } from '@/shared/api/persons-detail'
-import { isoToDateInput, signedDateFromParts } from '@/shared/lib/iso-date'
 import { getAllReligions } from '@/shared/api/religions'
 import {
   getUploadImageUrl,
   uploadImage,
   validateImageFile,
 } from '@/shared/api/upload'
+import { isoToDateInput, signedDateFromParts } from '@/shared/lib/iso-date'
 import { marriageRankOrder } from '@/shared/lib/marriage-rank-labels'
 import { normalizeNicknameType } from '@/shared/lib/nickname-type-labels'
 import {
@@ -66,13 +69,16 @@ import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import {
   AiFormAssistPanel,
   AiInlineQuickFillButton,
+  AiUndoInlineStrip,
+  type AiUnmatchedActionItem,
+  AiUnmatchedActionStrip,
 } from '@/shared/ui/ai-form-assist-bar'
-import { ConfirmDialog } from '@/shared/ui/confirm-dialog/confirm-dialog'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog/confirm-dialog'
 import { DatePickerModal } from '@/shared/ui/date-picker/date-picker-modal'
 import { FormInput } from '@/shared/ui/form-input/form-input'
-import { SegmentControl } from '@/shared/ui/segment-control/segment-control'
 import { type PlaceResult } from '@/shared/ui/place-autocomplete/place-autocomplete'
+import { KitFormLoading } from '@/shared/ui/register-form-kit/register-form-kit'
 import {
   FieldControl,
   FieldLabel,
@@ -84,13 +90,19 @@ import {
   Required,
   SubmitButton,
 } from '@/shared/ui/register-form-layout/register-form-layout.styles'
-import { KitFormLoading } from '@/shared/ui/register-form-kit/register-form-kit'
+import { SegmentControl } from '@/shared/ui/segment-control/segment-control'
 import { notify } from '@/shared/ui/toast'
 
 import {
+  COUNTRY_OPTION_LIMIT,
+  buildCountrySearchOptions,
+  encodeCountryValue,
+  signedYearOf,
+} from './country-search-options'
+import {
   GENDER_OPTIONS,
-  REQUIRED_MESSAGES,
   type PersonDraftSnapshot,
+  REQUIRED_MESSAGES,
   buildInitialDate,
   calcLifespan,
   formatRelativeTime,
@@ -99,37 +111,6 @@ import {
   resolveNameRequiredError,
 } from './person-register-view.helpers'
 import {
-  buildCountrySearchOptions,
-  COUNTRY_OPTION_LIMIT,
-  encodeCountryValue,
-  signedYearOf,
-} from './country-search-options'
-import {
-  buildDynastySearchOptions,
-  estimateBirthAnchor,
-  type DynastyOptionSource,
-} from './relation-search-options'
-import { AffiliationSection } from './sections/affiliation-section'
-import {
-  CountryAffiliationsSection,
-  hasAffiliationDateError,
-  makeAffiliationRow,
-  type CountryAffiliationRow,
-} from './sections/country-affiliations-section'
-import {
-  FamilySection,
-  normalizeSpouseRow,
-  type SpouseFormRow,
-} from './sections/family-section'
-import { InlineSearchSelect } from './sections/inline-search-select'
-import { ProfilePhotoField } from './sections/profile-photo-field'
-import { LifeSection } from './sections/life-section'
-import { NicknameSection, type NicknameRow } from './sections/nickname-section'
-import { PlaceFields } from './sections/place-fields'
-import { usePersonDraft } from './use-person-draft.hook'
-
-import {
-  AiUndoInlineStrip,
   ConflictReloadBtn,
   DraftBanner,
   DraftBannerActions,
@@ -163,6 +144,29 @@ import {
   UndoToastBody,
   UndoToastButton,
 } from './person-register-view.styles'
+import {
+  type DynastyOptionSource,
+  buildDynastySearchOptions,
+  estimateBirthAnchor,
+} from './relation-search-options'
+import { AffiliationSection } from './sections/affiliation-section'
+import {
+  type CountryAffiliationRow,
+  CountryAffiliationsSection,
+  hasAffiliationDateError,
+  makeAffiliationRow,
+} from './sections/country-affiliations-section'
+import {
+  FamilySection,
+  type SpouseFormRow,
+  normalizeSpouseRow,
+} from './sections/family-section'
+import { InlineSearchSelect } from './sections/inline-search-select'
+import { LifeSection } from './sections/life-section'
+import { type NicknameRow, NicknameSection } from './sections/nickname-section'
+import { PlaceFields } from './sections/place-fields'
+import { ProfilePhotoField } from './sections/profile-photo-field'
+import { usePersonDraft } from './use-person-draft.hook'
 
 // 옵션·헬퍼·Draft 타입은 person-register-view.helpers.ts에서 import.
 
@@ -270,6 +274,11 @@ export interface PersonRegisterViewProps {
    * '등록 후 계속'(⇧⌘↵)은 지금처럼 바로 다음 인물로 이어 간다.
    */
   onCreatedAdvance?: (summary: PersonRegisterCreatedSummary) => void
+  /**
+   * 이미 받아 둔 AI 인물 초안 — 열리자마자 'AI 초안' 버튼과 같은 규칙으로 폼에 채운다(AI를 다시 부르지 않음).
+   * 사건 AI의 '미등록 연관 후보 → 자세히 등록'이 미리보기 카드에서 본 초안을 그대로 넘긴다.
+   */
+  initialAiDraft?: { prompt: string; response: PersonFormAssistResponse } | null
 }
 
 /**
@@ -324,6 +333,7 @@ export function PersonRegisterView({
   onWizardNext,
   onInvalidSubmit,
   onCreatedAdvance,
+  initialAiDraft,
 }: PersonRegisterViewProps) {
   const isEditMode = Boolean(editPersonId)
   // 기본 정보
@@ -471,6 +481,14 @@ export function PersonRegisterView({
   const [aiLoading, setAiLoading] = useState(false)
   const [aiOverwrite, setAiOverwrite] = useState(false)
   const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
+  const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
+  const [aiUnmatchedHints, setAiUnmatchedHints] = useState<{
+    dynastyName: string | null
+    fatherName: string | null
+    motherName: string | null
+  }>({ dynastyName: null, fatherName: null, motherName: null })
+  const [quickCreatingKey, setQuickCreatingKey] = useState<string | null>(null)
   const [aiUndoSnapshot, setAiUndoSnapshot] =
     useState<PersonDraftSnapshot | null>(null)
   /**
@@ -870,6 +888,13 @@ export function PersonRegisterView({
     setErrors({})
     setShowConflictReload(false)
     setAiLastSummary(null)
+    setAiErrorMessage(null)
+    setAiDiagnostics([])
+    setAiUnmatchedHints({
+      dynastyName: null,
+      fatherName: null,
+      motherName: null,
+    })
     setAiUndoSnapshot(null)
 
     if (!editPersonId) {
@@ -1973,17 +1998,253 @@ export function PersonRegisterView({
     notify.info('AI 초안 적용 이전 상태로 되돌렸습니다.')
   }, [aiUndoSnapshot, historicalCountries, modernCountries])
 
+  const handleQuickCreateUnmatchedDynasty = useCallback(
+    async (targetDynastyName: string) => {
+      if (quickCreatingKey) return
+      setQuickCreatingKey('dynasty')
+      try {
+        const draft = await assistDynastyForm({
+          promptOrText: targetDynastyName,
+        }).catch(() => null)
+        const created = (await dynastyApi.create({
+          name: draft?.name || targetDynastyName,
+          ...(draft?.description ? { description: draft.description } : {}),
+          ...(draft?.originPlace ? { originPlace: draft.originPlace } : {}),
+          ...(draft?.founderText ? { founderText: draft.founderText } : {}),
+          ...(draft?.motto ? { motto: draft.motto } : {}),
+          ...(draft?.startReason ? { startReason: draft.startReason } : {}),
+          ...(draft?.endReason ? { endReason: draft.endReason } : {}),
+          ...(draft?.start.year
+            ? {
+                startDateInfo: {
+                  era: draft.start.era,
+                  year: draft.start.year,
+                  ...(draft.start.month ? { month: draft.start.month } : {}),
+                  ...(draft.start.day ? { day: draft.start.day } : {}),
+                },
+              }
+            : {}),
+          ...(draft?.end.year
+            ? {
+                endDateInfo: {
+                  era: draft.end.era,
+                  year: draft.end.year,
+                  ...(draft.end.month ? { month: draft.end.month } : {}),
+                  ...(draft.end.day ? { day: draft.end.day } : {}),
+                },
+              }
+            : {}),
+        } as Parameters<
+          typeof dynastyApi.create
+        >[0])) as unknown as DynastyOptionSource
+        if (created?.id) {
+          setDynasties((prev) => [...prev, created])
+          setDynastyId(created.id)
+          setAiUnmatchedHints((prev) => ({ ...prev, dynastyName: null }))
+          markDirty()
+          notify.success(`‘${created.name}’ 가문을 생성하고 연결했습니다.`)
+        }
+      } catch (err) {
+        notify.error(
+          err instanceof Error ? err.message : '가문 빠른 생성에 실패했습니다.',
+        )
+      } finally {
+        setQuickCreatingKey(null)
+      }
+    },
+    [quickCreatingKey, markDirty],
+  )
+
+  const handleQuickCreateParent = useCallback(
+    async (slot: 'father' | 'mother', targetParentName: string) => {
+      if (quickCreatingKey) return
+      setQuickCreatingKey(slot)
+      try {
+        const aiDraft = await assistPersonForm({
+          promptOrText: targetParentName,
+          countryId: countryId || null,
+          historicalCountryId: historicalCountryId || null,
+        }).catch(() => null)
+
+        const resolvedCountryId =
+          aiDraft?.matchedCountryId || countryId || undefined
+        const resolvedHistCountryId =
+          aiDraft?.matchedHistoricalCountryId ||
+          historicalCountryId ||
+          undefined
+        if (!resolvedCountryId && !resolvedHistCountryId) {
+          notify.error(
+            '먼저 현재 인물의 국적을 선택한 뒤 부모 빠른 생성을 실행해 주세요.',
+          )
+          return
+        }
+
+        const selfBirthNum = birthYear.trim() ? parseInt(birthYear, 10) : null
+        const selfSigned =
+          selfBirthNum && !Number.isNaN(selfBirthNum)
+            ? (birthEra === 'BC' ? -1 : 1) * selfBirthNum
+            : null
+        const aiBirthSigned =
+          aiDraft?.birth.year != null
+            ? (aiDraft.birth.era === 'BC' ? -1 : 1) * aiDraft.birth.year
+            : null
+        const validParentBirth =
+          aiDraft?.birth.year != null &&
+          (selfSigned == null ||
+            (aiBirthSigned != null && aiBirthSigned < selfSigned))
+
+        const created = await createPerson({
+          name: aiDraft?.name || targetParentName,
+          ...(aiDraft?.surname ? { surname: aiDraft.surname } : {}),
+          ...(aiDraft?.middleName ? { middleName: aiDraft.middleName } : {}),
+          ...(aiDraft?.originalName
+            ? { originalName: aiDraft.originalName }
+            : {}),
+          gender: slot === 'father' ? 'MALE' : 'FEMALE',
+          ...(resolvedHistCountryId
+            ? { historicalCountryId: resolvedHistCountryId }
+            : resolvedCountryId
+              ? { countryId: resolvedCountryId }
+              : {}),
+          ...(aiDraft?.matchedDynastyId || (slot === 'father' && dynastyId)
+            ? {
+                dynastyId:
+                  aiDraft?.matchedDynastyId ||
+                  (slot === 'father' ? dynastyId : undefined),
+              }
+            : {}),
+          ...(aiDraft?.matchedReligionId
+            ? { religionId: aiDraft.matchedReligionId }
+            : {}),
+          ...(validParentBirth && aiDraft?.birth.year
+            ? {
+                birth: {
+                  era: aiDraft.birth.era,
+                  year: aiDraft.birth.year,
+                  ...(aiDraft.birth.month
+                    ? { month: aiDraft.birth.month }
+                    : {}),
+                  ...(aiDraft.birth.day ? { day: aiDraft.birth.day } : {}),
+                },
+              }
+            : { isBirthDateUnknown: true }),
+          ...(!aiDraft?.isAlive && aiDraft?.death.year
+            ? {
+                death: {
+                  era: aiDraft.death.era,
+                  year: aiDraft.death.year,
+                  ...(aiDraft.death.month
+                    ? { month: aiDraft.death.month }
+                    : {}),
+                  ...(aiDraft.death.day ? { day: aiDraft.death.day } : {}),
+                },
+              }
+            : { isDeathDateUnknown: true }),
+        } as Parameters<typeof createPerson>[0])
+
+        void queryClient.invalidateQueries({ queryKey: ['persons'] })
+        setPersons((prev) =>
+          prev.some((p) => p.id === created.id) ? prev : [...prev, created],
+        )
+        if (slot === 'father') {
+          setFatherId(created.id)
+          setAiUnmatchedHints((prev) => ({ ...prev, fatherName: null }))
+        } else {
+          setMotherId(created.id)
+          setAiUnmatchedHints((prev) => ({ ...prev, motherName: null }))
+        }
+        setFamilyOpen(true)
+        markDirty()
+        notify.success(
+          `${slot === 'father' ? '부친' : '모친'} ‘${getPersonDisplayName(created)}’ 인물을 생성하고 연결했습니다.`,
+        )
+      } catch (err) {
+        notify.error(
+          err instanceof Error
+            ? err.message
+            : '가족 인물 빠른 생성에 실패했습니다.',
+        )
+      } finally {
+        setQuickCreatingKey(null)
+      }
+    },
+    [
+      quickCreatingKey,
+      countryId,
+      historicalCountryId,
+      dynastyId,
+      birthYear,
+      birthEra,
+      queryClient,
+      markDirty,
+    ],
+  )
+
+  const unmatchedActionItems = useMemo<AiUnmatchedActionItem[]>(() => {
+    const list: AiUnmatchedActionItem[] = []
+    if (!dynastyId && aiUnmatchedHints.dynastyName) {
+      const dName = aiUnmatchedHints.dynastyName
+      list.push({
+        key: 'dynasty',
+        categoryLabel: '가문',
+        entityName: dName,
+        busy: quickCreatingKey === 'dynasty',
+        onQuickCreate: () => {
+          void handleQuickCreateUnmatchedDynasty(dName)
+        },
+      })
+    }
+    if (!fatherId && aiUnmatchedHints.fatherName) {
+      const fName = aiUnmatchedHints.fatherName
+      list.push({
+        key: 'father',
+        categoryLabel: '부친',
+        entityName: fName,
+        busy: quickCreatingKey === 'father',
+        onQuickCreate: () => {
+          void handleQuickCreateParent('father', fName)
+        },
+      })
+    }
+    if (!motherId && aiUnmatchedHints.motherName) {
+      const mName = aiUnmatchedHints.motherName
+      list.push({
+        key: 'mother',
+        categoryLabel: '모친',
+        entityName: mName,
+        busy: quickCreatingKey === 'mother',
+        onQuickCreate: () => {
+          void handleQuickCreateParent('mother', mName)
+        },
+      })
+    }
+    return list
+  }, [
+    dynastyId,
+    fatherId,
+    motherId,
+    aiUnmatchedHints,
+    quickCreatingKey,
+    handleQuickCreateUnmatchedDynasty,
+    handleQuickCreateParent,
+  ])
+
   const runPersonAiAssist = useCallback(
     async (
       promptOrText: string,
       preferredModel?: string,
-      options?: { keepExisting?: boolean },
+      options?: {
+        keepExisting?: boolean
+        /** 이미 받은 초안 — 있으면 AI를 다시 부르지 않고 이걸 채운다 */
+        presetResponse?: PersonFormAssistResponse
+      },
     ) => {
       const trimmedPrompt = promptOrText.trim()
       if (!trimmedPrompt || aiLoading) return
       setAiLoading(true)
+      setAiErrorMessage(null)
       try {
-        const res = await assistPersonForm({
+        const res = options?.presetResponse ?? await assistPersonForm({
           promptOrText: trimmedPrompt,
           currentName: name.trim() || undefined,
           currentSurname: surname.trim() || undefined,
@@ -1993,6 +2254,26 @@ export function PersonRegisterView({
           preferredModel,
         })
 
+        setAiDiagnostics(res.diagnostics ?? [])
+        setAiUnmatchedHints({
+          dynastyName:
+            !res.matchedDynastyId && res.suggestedDynastyName
+              ? res.suggestedDynastyName
+              : null,
+          fatherName:
+            !res.father && res.suggestedFatherName
+              ? res.suggestedFatherName
+              : null,
+          motherName:
+            !res.mother && res.suggestedMotherName
+              ? res.suggestedMotherName
+              : null,
+        })
+        if (res.errorDetail) {
+          setAiErrorMessage(res.fallbackNotice || res.errorDetail)
+          setAiPanelOpen(true)
+        }
+
         setAiUndoSnapshot(buildDraftSnapshot())
         const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
         let filledCount = 0
@@ -2000,22 +2281,34 @@ export function PersonRegisterView({
         const normCompact = (val: string) =>
           val.replace(/\s+/g, '').replace(/[·\-]/g, '').toLowerCase()
         const currentNameNorm = normCompact(name)
+        const promptNorm = normCompact(trimmedPrompt)
         const combinedKorNorm = normCompact(
           `${res.surname ?? ''}${res.name ?? ''}`,
         )
         const combinedWestNorm = normCompact(
           [res.name, res.middleName, res.surname].filter(Boolean).join(''),
         )
+        const matchesNickSeed = res.nicknames.some(
+          (nick) => normCompact(nick.nickname) === currentNameNorm,
+        )
         const typedCombinedIntoNameOnly =
           !surname.trim() &&
-          Boolean(res.surname && res.name) &&
           Boolean(currentNameNorm) &&
-          (currentNameNorm === combinedKorNorm ||
-            currentNameNorm === combinedWestNorm)
+          ((Boolean(res.surname && res.name) &&
+            (currentNameNorm === combinedKorNorm ||
+              currentNameNorm === combinedWestNorm)) ||
+            (Boolean(res.name) &&
+              (matchesNickSeed ||
+                (currentNameNorm === promptNorm &&
+                  normCompact(res.name) !== currentNameNorm))))
 
         if (
           res.surname &&
-          (shouldOverwrite || !surname.trim() || typedCombinedIntoNameOnly)
+          (shouldOverwrite ||
+            (!surname.trim() &&
+              (!name.trim() ||
+                typedCombinedIntoNameOnly ||
+                normCompact(res.name) === currentNameNorm)))
         ) {
           setSurname(res.surname)
           filledCount += 1
@@ -2514,19 +2807,37 @@ export function PersonRegisterView({
           summaryParts.push(`가족 ${familyMatchedCount}명 연결`)
         }
         const summaryNote = summaryParts.join(' · ')
-        setAiLastSummary(summaryNote)
-
-        if (res.fallbackNotice) {
-          notify.info(res.fallbackNotice)
+        if (res.errorDetail) {
+          setAiLastSummary(filledCount > 0 ? summaryNote : null)
+          notify.error(res.fallbackNotice || res.errorDetail)
+        } else if (filledCount === 0) {
+          const emptyReason = !shouldOverwrite
+            ? '새로 채운 빈 칸이 없습니다. 이미 입력된 칸을 갱신하려면 ‘이미 입력된 칸도 덮어쓰기’를 켜고 다시 실행해 주세요.'
+            : (res.fallbackNotice ??
+              'AI 응답에서 적용 가능한 인물 정보를 찾지 못했습니다. 인물 설명을 덧붙이거나 모델을 변경해 다시 시도해 주세요.')
+          setAiErrorMessage(emptyReason)
+          setAiPanelOpen(true)
+          setAiLastSummary(null)
+          notify.info(emptyReason)
+        } else if (res.fallbackNotice) {
+          setAiLastSummary(summaryNote)
+          notify.info(`${res.fallbackNotice} (${summaryNote})`)
         } else {
+          setAiLastSummary(summaryNote)
           notify.success(`AI 인물 초안 반영 완료 (${summaryNote})`)
         }
       } catch (err) {
-        notify.error(
+        const msg =
           err instanceof Error
             ? err.message
-            : 'AI 인물 초안 생성에 실패했습니다.',
-        )
+            : 'AI 인물 초안 생성에 실패했습니다.'
+        setAiErrorMessage(msg)
+        setAiDiagnostics([
+          `클라이언트 요청 실패 (${new Date().toLocaleTimeString('ko-KR')})`,
+          msg,
+        ])
+        setAiPanelOpen(true)
+        notify.error(msg)
       } finally {
         setAiLoading(false)
       }
@@ -2584,6 +2895,16 @@ export function PersonRegisterView({
       loadPersons,
     ],
   )
+
+  // 넘겨받은 AI 초안은 한 번만 채운다 — 신규 등록에서만
+  const initialAiDraftAppliedRef = useRef(false)
+  useEffect(() => {
+    if (!initialAiDraft || isEditMode || initialAiDraftAppliedRef.current) return
+    initialAiDraftAppliedRef.current = true
+    void runPersonAiAssist(initialAiDraft.prompt, undefined, {
+      presetResponse: initialAiDraft.response,
+    })
+  }, [initialAiDraft, isEditMode, runPersonAiAssist])
 
   const handleRemoveThumbnail = () => {
     if (pendingThumbnailFile) {
@@ -4470,12 +4791,21 @@ export function PersonRegisterView({
           isOpen={aiPanelOpen}
           loading={aiLoading}
           title="AI 인물 초안 도우미"
+          subtitle="인물 이름이나 약력 원문을 넣으면 생몰년·국적·가문·별칭·출생/사망지·가족·전기까지 정본과 대조해 채웁니다."
           placeholder="인물 이름(예: 이순신, 나폴레옹 보나파르트, 마리 퀴리, 라코치 죄르지 1세)이나 약력·백과·사료 원문을 붙여넣으세요..."
           examples={[
+            {
+              label: '펠리페 4세',
+              value: '펠리페 4세',
+            },
             {
               label: '충무공 이순신',
               value:
                 '1545년 한성부 건천동에서 태어나 임진왜란 중 한산도 대첩·명량 해전을 승리로 이끌고 1598년 노량 해전에서 전사한 조선의 무신 이순신(자 여해, 시호 충무)',
+            },
+            {
+              label: '카라 무스타파 파샤',
+              value: '메르지폰루 카라 무스타파 파샤',
             },
             {
               label: '나폴레옹 보나파르트',
@@ -4487,11 +4817,6 @@ export function PersonRegisterView({
               value:
                 '조선 제4대 국왕 세종(이도, 1397~1450). 태종과 원경왕후의 셋째 아들로 태어나 훈민정음을 창제하고 헌릉에 안장됨',
             },
-            {
-              label: '마리 퀴리',
-              value:
-                '1867년 폴란드 바르샤바 출생 물리학자·화학자 마리 스쿼도프스카 퀴리(1867~1934). 라듐·폴로늄 발견으로 노벨 물리학상·화학상 수상, 파리 팡테옹 안장',
-            },
           ]}
           initialSeedText={namePreview.trim() || name.trim()}
           overwriteExisting={aiOverwrite}
@@ -4501,27 +4826,29 @@ export function PersonRegisterView({
           }}
           onClose={() => setAiPanelOpen(false)}
           lastSummaryNote={aiLastSummary}
+          errorMessage={aiErrorMessage}
+          diagnosticNotes={aiDiagnostics}
           onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
         />
       )}
       {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
-        <AiUndoInlineStrip role="status" aria-label="AI 초안 반영 안내">
-          <span>✓ AI 초안 반영됨 ({aiLastSummary})</span>
-          <div>
-            <button type="button" onClick={handleUndoAiAssist}>
-              <FiRotateCcw size={12} aria-hidden="true" />
-              이전 값으로 되돌리기
-            </button>
-            <button
-              type="button"
-              data-dismiss
-              aria-label="안내 닫기"
-              onClick={() => setAiLastSummary(null)}
-            >
-              닫기
-            </button>
-          </div>
-        </AiUndoInlineStrip>
+        <AiUndoInlineStrip
+          summaryNote={aiLastSummary}
+          onUndo={handleUndoAiAssist}
+          onDismiss={() => setAiLastSummary(null)}
+        />
+      )}
+      {unmatchedActionItems.length > 0 && (
+        <AiUnmatchedActionStrip
+          items={unmatchedActionItems}
+          onDismiss={() =>
+            setAiUnmatchedHints({
+              dynastyName: null,
+              fatherName: null,
+              motherName: null,
+            })
+          }
+        />
       )}
       {errors._form && (
         <TopAlert role="alert" $tone="error">

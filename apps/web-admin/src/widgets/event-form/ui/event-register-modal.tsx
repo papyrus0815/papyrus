@@ -781,6 +781,12 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
               active={Boolean(formState.isAiAssistOpen)}
               loading={Boolean(formState.isAiAssistLoading)}
               onClick={() => {
+                if (!formState.isAiAssistOpen) {
+                  scrollContainerRef.current?.scrollTo?.({
+                    top: 0,
+                    behavior: 'smooth',
+                  })
+                }
                 formRef.current?.toggleAiAssist?.()
               }}
             />
@@ -1125,6 +1131,11 @@ const StyledRegisterModal = styled(RegisterModal)<{
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
         : 'rgba(15, 23, 42, 0.06)'};
+
+    @media (max-width: 768px) {
+      padding: 13px 16px 12px;
+      gap: 8px;
+    }
   }
 
   ${PersonRegisterModalStickyFooter} {
@@ -1134,6 +1145,10 @@ const StyledRegisterModal = styled(RegisterModal)<{
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
         : 'rgba(15, 23, 42, 0.06)'};
+
+    @media (max-width: 768px) {
+      padding: 11px 16px calc(11px + env(safe-area-inset-bottom, 0px));
+    }
   }
 `
 
@@ -1144,9 +1159,11 @@ const HeaderActionsBar = styled.div`
   gap: 8px;
   margin-left: auto;
   margin-right: 4px;
+  min-width: 0;
 
   @media (max-width: 768px) {
-    display: none;
+    gap: 6px;
+    margin-right: 2px;
   }
 `
 
@@ -1170,6 +1187,10 @@ const HeaderContextBadge = styled.button`
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 
   &:hover,
   &:focus-visible {
@@ -1205,9 +1226,22 @@ const HeaderDomainSwitchBtn = styled.button`
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  min-width: 0;
   transition:
     border-color 0.14s ease,
     background-color 0.14s ease;
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 768px) {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    max-width: 126px;
+  }
 
   &:hover {
     border-color: rgba(var(--dom-rgb, 99, 102, 241), 0.5);
@@ -1230,6 +1264,10 @@ const SectionJumpNav = styled.nav`
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.045)'};
   border: none;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 `
 
 const SectionJumpBtn = styled.button<{ $active?: boolean }>`
@@ -1370,6 +1408,10 @@ const HeaderResetBtn = styled.button`
   font-weight: 600;
   cursor: pointer;
   transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 
   &:hover,
   &:focus-visible {
@@ -1700,6 +1742,10 @@ const HeaderWizardSwitchGroup = styled.div`
   border-radius: 9px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 `
 
 const HeaderWizardStepBtn = styled.button<{ $active?: boolean }>`

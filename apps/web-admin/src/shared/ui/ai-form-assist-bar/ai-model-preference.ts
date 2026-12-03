@@ -1,4 +1,6 @@
 export const PREFERRED_AI_MODEL_STORAGE_KEY = 'papyrus:ai-preferred-model'
+export const PREFERRED_AI_FORM_MODEL_STORAGE_KEY =
+  'papyrus:ai-form-preferred-model'
 
 export interface SharedAiModelSpec {
   id: string
@@ -78,7 +80,40 @@ export const SHARED_AI_ASSIST_CHOICES: ReadonlyArray<{
   label: spec.assistLabel,
 }))
 
+/**
+ * 등록·편집 폼 자동 채우기 전용 선호 모델 조회
+ * (심층 사료 리서치 `/ai-copilot`의 고추론 모델 선택이 폼 응답 속도를 늦추지 않도록 분리 보관)
+ */
+export function getSavedPreferredAiFormModel(): string | undefined {
+  if (typeof window === 'undefined') return undefined
+  try {
+    const saved = window.localStorage.getItem(
+      PREFERRED_AI_FORM_MODEL_STORAGE_KEY,
+    )
+    return saved && saved.trim() ? saved.trim() : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function savePreferredAiFormModel(modelId: string): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(PREFERRED_AI_FORM_MODEL_STORAGE_KEY, modelId)
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function getSavedPreferredAiModel(): string | undefined {
+  return getSavedPreferredAiFormModel() || 'gemini-3-flash-preview'
+}
+
+export function savePreferredAiModel(modelId: string): void {
+  savePreferredAiFormModel(modelId)
+}
+
+export function getSavedResearchAiModel(): string | undefined {
   if (typeof window === 'undefined') return undefined
   try {
     const saved = window.localStorage.getItem(PREFERRED_AI_MODEL_STORAGE_KEY)
@@ -88,7 +123,7 @@ export function getSavedPreferredAiModel(): string | undefined {
   }
 }
 
-export function savePreferredAiModel(modelId: string): void {
+export function saveResearchAiModel(modelId: string): void {
   if (typeof window === 'undefined') return
   try {
     window.localStorage.setItem(PREFERRED_AI_MODEL_STORAGE_KEY, modelId)

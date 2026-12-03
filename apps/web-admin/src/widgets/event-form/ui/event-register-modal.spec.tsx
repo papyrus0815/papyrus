@@ -45,6 +45,7 @@ jest.mock('@/shared/ui/confirm-dialog', () => ({
 
 const resetSpy = jest.fn()
 const submitSpy = jest.fn()
+const toggleAiAssistSpy = jest.fn()
 let suppressInitialStateReport = false
 
 /**
@@ -56,7 +57,11 @@ jest.mock('./event-basic-form', () => ({
     const { formRef, onStateChange, onDirtyChange, onSaved } = props
     useEffect(() => {
       if (formRef) {
-        formRef.current = { submit: submitSpy, reset: resetSpy }
+        formRef.current = {
+          submit: submitSpy,
+          reset: resetSpy,
+          toggleAiAssist: toggleAiAssistSpy,
+        }
       }
       if (suppressInitialStateReport) return
       onStateChange?.({
@@ -657,4 +662,20 @@ it('STEP 3에서는 푸터에 "사건 등록" 대신 "다음 단계" 버튼만 �
   expect(
     screen.getByRole('button', { name: '등록 후 계속' }),
   ).toBeInTheDocument()
+})
+
+it('분야 선택 첫 단계와 STEP 3·4 모두에서 헤더 AI 초안 버튼을 노출하고 폼 본체 토글을 호출한다', async () => {
+  setup()
+  await waitForBody()
+
+  fireEvent.click(screen.getByText('_domainIntroStage'))
+  const introAiButton = screen.getByRole('button', { name: /AI 초안/ })
+  expect(introAiButton).toBeInTheDocument()
+  fireEvent.click(introAiButton)
+  expect(toggleAiAssistSpy).toHaveBeenCalledTimes(1)
+
+  fireEvent.click(screen.getByText('_wizardStep3'))
+  const step3AiButton = screen.getByRole('button', { name: /AI 초안/ })
+  fireEvent.click(step3AiButton)
+  expect(toggleAiAssistSpy).toHaveBeenCalledTimes(2)
 })

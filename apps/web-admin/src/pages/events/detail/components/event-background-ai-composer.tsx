@@ -1,27 +1,36 @@
-import { useState } from 'react'
+import {
+  type TextareaHTMLAttributes,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import {
   FiBookOpen,
   FiCheck,
-  FiCpu,
   FiRefreshCw,
   FiX,
+  FiZap,
 } from 'react-icons/fi'
-import styled, { keyframes } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 import {
-  RADIUS,
   ledgerAccent,
+  ledgerAccentBorder,
+  ledgerAccentHover,
   ledgerAccentSubtle,
+  ledgerBackground,
   ledgerHairline,
+  ledgerHairlineHover,
   ledgerHairlineStrong,
+  ledgerSubtleFill,
 } from '@/entities/event/ui/ledger-tokens'
 import type {
   EventNarrativeGroundedRef,
   EventNarrativeSectionDraft,
 } from '@/shared/api/ai-copilot'
+import { AiModelSelectDropdown } from '@/shared/ui/ai-form-assist-bar'
 import {
-  SHARED_AI_ASSIST_CHOICES,
   getSavedPreferredAiModel,
   savePreferredAiModel,
 } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
@@ -203,71 +212,83 @@ export function EventNarrativeAiComposer({
     }))
 
   const builtLeadHtml = plainTextToHtmlParagraphs(leadDraftText)
+  const allSectionsChecked =
+    editableSections.length > 0 &&
+    editableSections.every((item) => item.checked)
 
   return (
-    <ComposerCard role="region" aria-label={`AI ${kindLabel} 초안 도우미`}>
-      <ComposerTopRow>
-        <ComposerTitleGroup>
-          <AiBadge>
-            <FiCpu size={12} aria-hidden />
-            <span>AI {kindLabel} 초안 작성</span>
-          </AiBadge>
-          <ComposerHint>
-            이 사건에 등록된 시기·참여국·인물·연관 사건 맥락을 바탕으로{' '}
-            {targetKind === 'narrative'
-              ? '시간순 전개 단락 초안을 작성합니다.'
-              : `${kindLabel} 개괄 요약과 세부 단락 초안을 작성합니다.`}
-          </ComposerHint>
-        </ComposerTitleGroup>
+    <FlushSection
+      role="region"
+      aria-label={`AI ${kindLabel} 초안 도우미`}
+      aria-busy={loading}
+    >
+      <TopProgressLine $loading={loading} aria-hidden="true" />
+
+      <HeaderRow>
+        <TitleLine>
+          <AccentIcon aria-hidden="true">
+            {loading ? <SpinIcon size={13} /> : <FiZap size={13.5} />}
+          </AccentIcon>
+          <ComposerTitleText>AI {kindLabel} 초안</ComposerTitleText>
+        </TitleLine>
 
         <TopControls>
-          <ModelSelect
-            aria-label="AI 작성 모델 선택"
+          <AiModelSelectDropdown
+            ariaLabel="AI 작성 모델 선택"
             value={selectedModel}
-            onChange={(changeEvent) => {
-              const nextModel = changeEvent.target.value
+            disabled={loading}
+            onChange={(nextModel) => {
               setSelectedModel(nextModel)
               savePreferredAiModel(nextModel)
             }}
-          >
-            {SHARED_AI_ASSIST_CHOICES.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-          </ModelSelect>
+          />
           <CloseIconBtn
             type="button"
             onClick={onClose}
+            disabled={loading}
             aria-label={`AI ${kindLabel} 도우미 닫기`}
             title="닫기"
           >
             <FiX size={15} />
           </CloseIconBtn>
         </TopControls>
-      </ComposerTopRow>
+      </HeaderRow>
 
-      <PresetChipRow>
+      <ComposerHint>
+        등록된 시기·참여국·인물·연관 사건을 바탕으로{' '}
+        {targetKind === 'narrative'
+          ? '시간순 전개 단락을 씁니다.'
+          : `${kindLabel} 개괄 요약과 세부 단락을 씁니다.`}{' '}
+        관점을 고르면 바로 생성되고, 결과는 고친 뒤 원하는 단락만 반영할 수
+        있습니다.
+      </ComposerHint>
+
+      <PresetRow role="group" aria-label="관점 선택">
+        <FieldLabel>관점</FieldLabel>
         {presets.map((preset) => (
-          <PresetChip
+          <PresetPill
             key={preset.label}
             type="button"
             disabled={loading}
+            title={preset.prompt}
+            aria-pressed={focusPrompt.trim() === preset.prompt.trim()}
+            $active={focusPrompt.trim() === preset.prompt.trim()}
             onClick={() => {
               setFocusPrompt(preset.prompt)
               void handleGenerate(preset.prompt)
             }}
           >
-            ✦ {preset.label}
-          </PresetChip>
+            {preset.label}
+          </PresetPill>
         ))}
-      </PresetChipRow>
+      </PresetRow>
 
-      <InputActionRow>
+      <PromptBlock>
         <PromptTextarea
-          rows={2}
+          minRows={2}
           value={focusPrompt}
           disabled={loading}
+          aria-label={`${kindLabel} 초안 요청`}
           onChange={(changeEvent) => setFocusPrompt(changeEvent.target.value)}
           onKeyDown={(keyEvent) => {
             if (
@@ -278,91 +299,135 @@ export function EventNarrativeAiComposer({
               void handleGenerate()
             }
           }}
-          placeholder={`강조하고 싶은 ${kindLabel} 맥락이나 참고 원문을 적어 주세요 (비워두면 '${eventTitle}'의 등록 정보로 바로 작성 · ⌘+Enter)`}
+          placeholder={`강조할 ${kindLabel} 맥락이나 참고할 원문을 적어 주세요 (선택)`}
         />
-        <GenerateBtn
-          type="button"
-          disabled={loading}
-          onClick={() => void handleGenerate()}
-        >
-          {loading ? (
-            <>
-              <SpinIcon size={13} aria-hidden />
-              <span>작성 중…</span>
-            </>
-          ) : (
-            <>
-              <FiCpu size={13} aria-hidden />
-              <span>{draftMeta ? '다시 생성' : `${kindLabel} 초안 생성`}</span>
-            </>
-          )}
-        </GenerateBtn>
-      </InputActionRow>
+        <PromptFooter>
+          <PromptFootnote>
+            비워 두면 &lsquo;{eventTitle}&rsquo;의 등록 정보만으로 씁니다 ·{' '}
+            <Kbd>⌘/Ctrl</Kbd> <Kbd>Enter</Kbd>
+          </PromptFootnote>
+          <GenerateBtn
+            type="button"
+            disabled={loading}
+            onClick={() => void handleGenerate()}
+          >
+            {loading ? (
+              <>
+                <SpinIcon size={12.5} aria-hidden="true" />
+                <span>작성 중…</span>
+              </>
+            ) : draftMeta ? (
+              <>
+                <FiRefreshCw size={12.5} aria-hidden="true" />
+                <span>다시 생성</span>
+              </>
+            ) : (
+              <>
+                <FiZap size={12.5} aria-hidden="true" />
+                <span>초안 생성</span>
+              </>
+            )}
+          </GenerateBtn>
+        </PromptFooter>
+      </PromptBlock>
+
+      {loading && !draftMeta && (
+        <SkeletonBlock aria-live="polite">
+          <SkeletonCaption>
+            &lsquo;{eventTitle}&rsquo; {kindLabel}을 쓰는 중입니다 · 보통
+            10~30초 걸립니다
+          </SkeletonCaption>
+          <SkeletonLine $width="92%" />
+          <SkeletonLine $width="78%" />
+          <SkeletonLine $width="85%" />
+          <SkeletonLine $width="40%" />
+        </SkeletonBlock>
+      )}
 
       {draftMeta && (
-        <PreviewBox>
-          <PreviewHeader>
-            <strong>
-              생성된 {kindLabel} 초안 미리보기 · 선택 단락{' '}
-              {selectedSections.length}/{editableSections.length}개
-              <span>({(draftMeta.latencyMs / 1000).toFixed(1)}초 소요)</span>
-            </strong>
-            <span>
-              반영 전 아래에서 문구를 다듬거나 원하는 단락만 체크해 반영할 수 있습니다
-            </span>
-          </PreviewHeader>
+        <DraftSection $stale={loading}>
+          <DraftHeader>
+            <DraftTitle>
+              <strong>초안</strong>
+              <DraftMeta>
+                {editableSections.length > 0 &&
+                  `단락 ${selectedSections.length}/${editableSections.length} 선택 · `}
+                {(draftMeta.latencyMs / 1000).toFixed(1)}초
+              </DraftMeta>
+            </DraftTitle>
+            {editableSections.length > 1 && (
+              <TextLinkBtn
+                type="button"
+                onClick={() => {
+                  const next = !allSectionsChecked
+                  setEditableSections((prev) =>
+                    prev.map((row) => ({ ...row, checked: next })),
+                  )
+                }}
+              >
+                {allSectionsChecked ? '전체 해제' : '전체 선택'}
+              </TextLinkBtn>
+            )}
+          </DraftHeader>
 
           {draftMeta.groundedRefs.length > 0 && (
-            <GroundedRefStrip role="note" aria-label="참조된 아카이브 근거">
+            <GroundedRefLine role="note" aria-label="참조된 아카이브 근거">
               <GroundedRefBadge>
-                <FiBookOpen size={11.5} aria-hidden />
-                <span>
-                  아카이브 사료·조약 근거 {draftMeta.groundedRefs.length}건 반영
-                </span>
+                <FiBookOpen size={11.5} aria-hidden="true" />
+                <span>근거 {draftMeta.groundedRefs.length}</span>
               </GroundedRefBadge>
               {draftMeta.groundedRefs.map((refItem) => (
-                <GroundedRefTag key={refItem.refKey}>
-                  [{refItem.refKey}] {refItem.title}
+                <GroundedRefText key={refItem.refKey}>
+                  {refItem.title}
                   {refItem.locator ? ` · ${refItem.locator}` : ''}
-                </GroundedRefTag>
+                </GroundedRefText>
               ))}
-            </GroundedRefStrip>
+            </GroundedRefLine>
           )}
 
           {targetKind !== 'narrative' && leadDraftText && (
-            <PreviewLeadBlock>
-              <PreviewTag>{kindLabel} 개괄 요약 (편집 가능)</PreviewTag>
-              <PreviewEditTextarea
-                rows={3}
+            <LeadBlock>
+              <BlockLabelRow>
+                <PreviewTag>개괄 요약</PreviewTag>
+                {hasExistingLead && (
+                  <ReplaceNote>반영하면 지금 요약을 바꿉니다</ReplaceNote>
+                )}
+              </BlockLabelRow>
+              <BodyTextarea
+                minRows={1}
+                $lead
                 aria-label={`${kindLabel} 개괄 요약 편집`}
                 value={leadDraftText}
                 onChange={(ev) => setLeadDraftText(ev.target.value)}
               />
-            </PreviewLeadBlock>
+            </LeadBlock>
           )}
 
           {editableSections.length > 0 && (
-            <PreviewSectionStack>
+            <SectionList>
               {editableSections.map((sec, idx) => (
-                <PreviewSectionItem key={sec.id} $dimmed={!sec.checked}>
-                  <div className="sec-head">
-                    <label className="sec-check">
-                      <input
-                        type="checkbox"
-                        checked={sec.checked}
-                        onChange={() =>
-                          setEditableSections((prev) =>
-                            prev.map((row) =>
-                              row.id === sec.id
-                                ? { ...row, checked: !row.checked }
-                                : row,
-                            ),
-                          )
-                        }
-                      />
-                      <span className="sec-num">{idx + 1}</span>
-                    </label>
-                    <PreviewTitleInput
+                <SectionRow key={sec.id} $dimmed={!sec.checked}>
+                  <SectionCheck>
+                    <input
+                      type="checkbox"
+                      aria-label={`단락 ${idx + 1} 반영`}
+                      checked={sec.checked}
+                      onChange={() =>
+                        setEditableSections((prev) =>
+                          prev.map((row) =>
+                            row.id === sec.id
+                              ? { ...row, checked: !row.checked }
+                              : row,
+                          ),
+                        )
+                      }
+                    />
+                    <SectionNumber>
+                      {String(idx + 1).padStart(2, '0')}
+                    </SectionNumber>
+                  </SectionCheck>
+                  <SectionFields>
+                    <TitleInput
                       type="text"
                       aria-label={`단락 ${idx + 1} 제목 편집`}
                       value={sec.title}
@@ -377,135 +442,170 @@ export function EventNarrativeAiComposer({
                         )
                       }}
                     />
-                  </div>
-                  <PreviewEditTextarea
-                    rows={4}
-                    aria-label={`단락 ${idx + 1} 본문 편집`}
-                    value={sec.contentText}
-                    onChange={(ev) => {
-                      const nextBody = ev.target.value
-                      setEditableSections((prev) =>
-                        prev.map((row) =>
-                          row.id === sec.id
-                            ? { ...row, contentText: nextBody }
-                            : row,
-                        ),
-                      )
-                    }}
-                  />
-                </PreviewSectionItem>
+                    <BodyTextarea
+                      minRows={1}
+                      aria-label={`단락 ${idx + 1} 본문 편집`}
+                      value={sec.contentText}
+                      onChange={(ev) => {
+                        const nextBody = ev.target.value
+                        setEditableSections((prev) =>
+                          prev.map((row) =>
+                            row.id === sec.id
+                              ? { ...row, contentText: nextBody }
+                              : row,
+                          ),
+                        )
+                      }}
+                    />
+                  </SectionFields>
+                </SectionRow>
               ))}
-            </PreviewSectionStack>
+            </SectionList>
           )}
 
           <ApplyActionBar>
-            {targetKind === 'narrative' ? (
-              <>
-                <ApplyPrimaryBtn
-                  type="button"
-                  disabled={selectedSections.length === 0}
-                  onClick={() => {
-                    onApply({
-                      mode: hasExistingSections
-                        ? 'sections-append'
-                        : 'sections-replace',
-                      leadSummaryHtml: builtLeadHtml,
-                      sections: selectedSections,
-                    })
-                    notify.success(
-                      `선택한 전개 단락 ${selectedSections.length}개를 반영했습니다.`,
-                    )
-                  }}
-                >
-                  <FiCheck size={13} aria-hidden />
-                  <span>
-                    {hasExistingSections
-                      ? `선택 단락 ${selectedSections.length}개 이어 추가`
-                      : `선택 단락 ${selectedSections.length}개 반영`}
-                  </span>
-                </ApplyPrimaryBtn>
-                {hasExistingSections && selectedSections.length > 0 && (
-                  <ApplySecondaryBtn
+            <ApplyButtons>
+              {targetKind === 'narrative' ? (
+                <>
+                  <ApplyPrimaryBtn
                     type="button"
+                    disabled={loading || selectedSections.length === 0}
                     onClick={() => {
                       onApply({
-                        mode: 'sections-replace',
+                        mode: hasExistingSections
+                          ? 'sections-append'
+                          : 'sections-replace',
                         leadSummaryHtml: builtLeadHtml,
                         sections: selectedSections,
                       })
                       notify.success(
-                        '기존 전개 단락을 선택한 초안으로 교체했습니다.',
+                        `선택한 전개 단락 ${selectedSections.length}개를 반영했습니다.`,
                       )
                     }}
                   >
-                    기존 단락 덮어쓰기
-                  </ApplySecondaryBtn>
-                )}
-              </>
-            ) : (
-              <>
-                <ApplyPrimaryBtn
-                  type="button"
-                  disabled={!builtLeadHtml && selectedSections.length === 0}
-                  onClick={() => {
-                    onApply({
-                      mode: 'both',
-                      leadSummaryHtml: builtLeadHtml,
-                      sections: selectedSections,
-                    })
-                    notify.success(
-                      `${kindLabel} 개괄 요약과 선택 단락 ${selectedSections.length}개를 반영했습니다.`,
-                    )
-                  }}
-                >
-                  <FiCheck size={13} aria-hidden />
-                  <span>
-                    {hasExistingLead || hasExistingSections
-                      ? `개괄 요약 덮어쓰기 + 선택 단락 ${selectedSections.length}개 이어 추가`
-                      : `개괄 요약 + 선택 단락 ${selectedSections.length}개 한 번에 반영`}
-                  </span>
-                </ApplyPrimaryBtn>
-
-                {selectedSections.length > 0 && (
-                  <ApplySecondaryBtn
+                    <FiCheck size={13} aria-hidden="true" />
+                    <span>
+                      {hasExistingSections
+                        ? `단락 ${selectedSections.length}개 이어 추가`
+                        : `단락 ${selectedSections.length}개 반영`}
+                    </span>
+                  </ApplyPrimaryBtn>
+                  {hasExistingSections && selectedSections.length > 0 && (
+                    <ApplySecondaryBtn
+                      type="button"
+                      disabled={loading}
+                      $danger
+                      onClick={() => {
+                        onApply({
+                          mode: 'sections-replace',
+                          leadSummaryHtml: builtLeadHtml,
+                          sections: selectedSections,
+                        })
+                        notify.success(
+                          '기존 전개 단락을 선택한 초안으로 교체했습니다.',
+                        )
+                      }}
+                    >
+                      기존 단락 교체
+                    </ApplySecondaryBtn>
+                  )}
+                </>
+              ) : (
+                <>
+                  <ApplyPrimaryBtn
                     type="button"
+                    disabled={
+                      loading || (!builtLeadHtml && selectedSections.length === 0)
+                    }
                     onClick={() => {
                       onApply({
-                        mode: 'sections-append',
+                        mode: 'both',
                         leadSummaryHtml: builtLeadHtml,
                         sections: selectedSections,
                       })
                       notify.success(
-                        `${kindLabel} 단락 ${selectedSections.length}개를 이어 추가했습니다.`,
+                        `${kindLabel} 개괄 요약과 선택 단락 ${selectedSections.length}개를 반영했습니다.`,
                       )
                     }}
                   >
-                    선택 단락만 추가
-                  </ApplySecondaryBtn>
-                )}
+                    <FiCheck size={13} aria-hidden="true" />
+                    <span>
+                      {selectedSections.length > 0
+                        ? `요약 + 단락 ${selectedSections.length}개 반영`
+                        : '요약 반영'}
+                    </span>
+                  </ApplyPrimaryBtn>
 
-                {builtLeadHtml && (
-                  <ApplySecondaryBtn
-                    type="button"
-                    onClick={() => {
-                      onApply({
-                        mode: 'lead-only',
-                        leadSummaryHtml: builtLeadHtml,
-                        sections: selectedSections,
-                      })
-                      notify.success(`${kindLabel} 개괄 요약만 반영했습니다.`)
-                    }}
-                  >
-                    개괄 요약만 반영
-                  </ApplySecondaryBtn>
-                )}
-              </>
-            )}
+                  {selectedSections.length > 0 && (
+                    <ApplySecondaryBtn
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        onApply({
+                          mode: 'sections-append',
+                          leadSummaryHtml: builtLeadHtml,
+                          sections: selectedSections,
+                        })
+                        notify.success(
+                          `${kindLabel} 단락 ${selectedSections.length}개를 이어 추가했습니다.`,
+                        )
+                      }}
+                    >
+                      단락만 추가
+                    </ApplySecondaryBtn>
+                  )}
+
+                  {builtLeadHtml && (
+                    <ApplySecondaryBtn
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        onApply({
+                          mode: 'lead-only',
+                          leadSummaryHtml: builtLeadHtml,
+                          sections: selectedSections,
+                        })
+                        notify.success(`${kindLabel} 개괄 요약만 반영했습니다.`)
+                      }}
+                    >
+                      요약만 반영
+                    </ApplySecondaryBtn>
+                  )}
+                </>
+              )}
+            </ApplyButtons>
+            <ApplyFootnote>
+              {targetKind === 'narrative'
+                ? hasExistingSections
+                  ? '선택한 단락을 기존 전개 뒤에 이어 붙이고 바로 저장합니다.'
+                  : '선택한 단락을 전개에 채우고 바로 저장합니다.'
+                : hasExistingLead || hasExistingSections
+                  ? '요약은 새 초안으로 바꾸고 단락은 뒤에 이어 붙여, 바로 저장합니다.'
+                  : '요약과 선택한 단락을 채우고 바로 저장합니다.'}
+            </ApplyFootnote>
           </ApplyActionBar>
-        </PreviewBox>
+        </DraftSection>
       )}
-    </ComposerCard>
+    </FlushSection>
   )
+}
+
+/**
+ * 내용 높이에 맞춰 늘어나는 textarea — 고정 rows는 짧은 단락엔 빈칸을, 긴 단락엔 내부 스크롤을 만든다.
+ */
+function AutoGrowTextarea({
+  minRows = 2,
+  value,
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { minRows?: number }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+    element.style.height = 'auto'
+    element.style.height = `${element.scrollHeight}px`
+  }, [value])
+  return <textarea ref={ref} rows={minRows} value={value} {...rest} />
 }
 
 const spin = keyframes`
@@ -514,147 +614,254 @@ const spin = keyframes`
   }
 `
 
+const sweep = keyframes`
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+`
+
+const shimmer = keyframes`
+  0% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+  }
+`
+
 const SpinIcon = styled(FiRefreshCw)`
   animation: ${spin} 0.9s linear infinite;
 `
 
-const ComposerCard = styled.div`
-  margin: 0 0 18px;
-  padding: 14px 16px;
-  border-radius: ${RADIUS.MD};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+/* 카드 없이 평평하게 — 위아래 hairline과 간격으로만 영역을 나눈다(카드 안 카드 금지). */
+const FlushSection = styled.div`
+  position: relative;
+  margin: 0 0 20px;
+  padding: 14px 0 0;
+  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+
+  & > :last-child {
+    margin-bottom: 14px;
+  }
 `
 
-const ComposerTopRow = styled.div`
+const TopProgressLine = styled.div<{ $loading?: boolean }>`
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+
+  ${({ $loading, theme }) =>
+    $loading &&
+    css`
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 40%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          ${ledgerAccent(theme.mode)},
+          transparent
+        );
+        animation: ${sweep} 1.2s ease-in-out infinite;
+      }
+    `}
+`
+
+const HeaderRow = styled.div`
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 12px;
+  margin-bottom: -6px;
 `
 
-const ComposerTitleGroup = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-`
-
-const AiBadge = styled.span`
+const TitleLine = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 700;
+  gap: 7px;
+  min-width: 0;
 `
 
-const ComposerHint = styled.span`
-  font-size: 12.5px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+const AccentIcon = styled.span`
+  display: inline-flex;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+`
+
+const ComposerTitleText = styled.span`
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const ComposerHint = styled.p`
+  margin: 0;
+  max-width: 640px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const TopControls = styled.div`
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-`
-
-const ModelSelect = styled.select`
-  padding: 4px 8px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.72)' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.text.primary};
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+  gap: 4px;
 `
 
 const CloseIconBtn = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: ${RADIUS.SM};
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
   border: none;
   background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
-
-  &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-`
-
-const PresetChipRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-`
-
-const PresetChip = styled.button`
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.55)' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.14s ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
-    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.4;
     cursor: not-allowed;
   }
 `
 
-const InputActionRow = styled.div`
-  display: flex;
-  gap: 8px;
-  align-items: stretch;
+const FieldLabel = styled.span`
+  margin-right: 2px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
 
-  @media (max-width: 640px) {
-    flex-direction: column;
+const PresetRow = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+`
+
+const PresetPill = styled.button<{ $active?: boolean }>`
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ theme, $active }) =>
+      $active ? ledgerAccentBorder(theme.mode) : ledgerHairlineStrong(theme.mode)};
+  background: ${({ theme, $active }) =>
+    $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
+  color: ${({ theme, $active }) =>
+    $active ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? 650 : 500)};
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    color 0.12s ease,
+    background 0.12s ease;
+
+  &:hover:not(:disabled) {
+    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 `
 
-const PromptTextarea = styled.textarea`
-  flex: 1 1 auto;
-  min-height: 54px;
-  resize: vertical;
-  padding: 8px 11px;
-  border-radius: ${RADIUS.SM};
+/* 입력창과 그 아래 안내·버튼 줄을 한 덩어리로 — 테두리는 입력창 하나뿐 */
+const PromptBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`
+
+const PromptTextarea = styled(AutoGrowTextarea)`
+  width: 100%;
+  min-height: 60px;
+  max-height: 240px;
+  resize: none;
+  padding: 10px 12px;
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.68)' : '#ffffff'};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
   outline: none;
+  transition: border-color 0.12s ease;
+
+  &::placeholder {
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+
+  &:hover:not(:focus):not(:disabled) {
+    border-color: ${({ theme }) => ledgerHairlineHover(theme.mode)};
+  }
 
   &:focus {
     border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    box-shadow: 0 0 0 3px ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+`
+
+const PromptFooter = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+`
+
+const PromptFootnote = styled.span`
+  min-width: 0;
+  font-size: 11.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const Kbd = styled.kbd`
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 16px;
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const GenerateBtn = styled.button`
@@ -663,132 +870,108 @@ const GenerateBtn = styled.button`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0 15px;
-  min-height: 40px;
-  border-radius: ${RADIUS.SM};
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 7px;
   border: none;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
+  transition: background 0.12s ease;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => ledgerAccentHover(theme.mode)};
+  }
 
   &:disabled {
     opacity: 0.55;
-    cursor: not-allowed;
+    cursor: progress;
   }
 `
 
-const PreviewBox = styled.div`
-  margin-top: 2px;
-  padding: 12px 14px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.72)' : '#ffffff'};
+const SkeletonBlock = styled.div`
+  padding-top: 12px;
+  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 `
 
-const PreviewHeader = styled.div`
+const SkeletonCaption = styled.span`
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const SkeletonLine = styled.span<{ $width: string }>`
+  display: block;
+  width: ${({ $width }) => $width};
+  height: 10px;
+  border-radius: 5px;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  animation: ${shimmer} 1.4s ease-in-out infinite;
+`
+
+/* 다시 생성하는 동안 이전 초안은 흐리게 두고 손대지 못하게 */
+const DraftSection = styled.div<{ $stale?: boolean }>`
+  padding-top: 12px;
+  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  opacity: ${({ $stale }) => ($stale ? 0.45 : 1)};
+  pointer-events: ${({ $stale }) => ($stale ? 'none' : 'auto')};
+  transition: opacity 0.18s ease;
+`
+
+const DraftHeader = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+`
+
+const DraftTitle = styled.div`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+
+  strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const DraftMeta = styled.span`
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const TextLinkBtn = styled.button`
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
+`
+
+const GroundedRefLine = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
   gap: 4px 12px;
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-
-  strong {
-    font-size: 12.5px;
-    color: ${({ theme }) => theme.colors.text.primary};
-
-    span {
-      margin-left: 6px;
-      font-weight: 500;
-      color: ${({ theme }) => theme.colors.text.tertiary};
-    }
-  }
-`
-
-const PreviewLeadBlock = styled.div`
-  padding: 9px 11px;
-  border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
-  font-size: 13px;
-  line-height: 1.65;
-  color: ${({ theme }) => theme.colors.text.primary};
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-`
-
-const PreviewTag = styled.span`
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  color: ${({ theme }) => ledgerAccent(theme.mode)};
-`
-
-const PreviewSectionStack = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`
-
-const PreviewSectionItem = styled.div<{ $dimmed?: boolean }>`
-  padding: 8px 11px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  font-size: 13px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.colors.text.primary};
-  opacity: ${({ $dimmed }) => ($dimmed ? 0.52 : 1)};
-  transition: opacity 0.14s ease;
-
-  .sec-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
-  }
-
-  .sec-check {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-
-    input {
-      accent-color: #4f46e5;
-      cursor: pointer;
-    }
-  }
-
-  .sec-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
-    color: ${({ theme }) => ledgerAccent(theme.mode)};
-    font-size: 11px;
-    font-weight: 700;
-  }
-`
-
-const GroundedRefStrip = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 9px;
-  border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   font-size: 11.5px;
 `
 
@@ -796,106 +979,218 @@ const GroundedRefBadge = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  font-weight: 650;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+`
+
+const GroundedRefText = styled.span`
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const LeadBlock = styled.div`
+  padding-left: 12px;
+  border-left: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`
+
+const BlockLabelRow = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+`
+
+const PreviewTag = styled.span`
+  font-size: 11px;
   font-weight: 700;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
 `
 
-const GroundedRefTag = styled.span`
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.55)' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.text.secondary};
+const ReplaceNote = styled.span`
+  font-size: 11px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#b45309')};
 `
 
-const PreviewTitleInput = styled.input`
-  flex: 1 1 200px;
-  padding: 4px 8px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.55)' : '#ffffff'};
+const SectionList = styled.div`
+  display: flex;
+  flex-direction: column;
+`
+
+const SectionRow = styled.div<{ $dimmed?: boolean }>`
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  padding: 12px 0;
+  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  opacity: ${({ $dimmed }) => ($dimmed ? 0.45 : 1)};
+  transition: opacity 0.14s ease;
+
+  &:first-child {
+    border-top: none;
+    padding-top: 2px;
+  }
+`
+
+const SectionCheck = styled.label`
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 6px;
+  height: 26px;
+  cursor: pointer;
+
+  input {
+    margin: 0;
+    accent-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    cursor: pointer;
+  }
+`
+
+const SectionNumber = styled.span`
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+`
+
+const SectionFields = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+`
+
+const TitleInput = styled.input`
+  width: 100%;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-bottom: 1px dashed transparent;
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 650;
   outline: none;
 
+  &:hover:not(:focus) {
+    border-bottom-color: ${({ theme }) => ledgerHairlineHover(theme.mode)};
+  }
+
   &:focus {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    border-bottom: 1px solid ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `
 
-const PreviewEditTextarea = styled.textarea`
+/* 문서처럼 읽히는 편집칸 — 테두리 없이, 호버·포커스 때만 밑줄 */
+const BodyTextarea = styled(AutoGrowTextarea)<{ $lead?: boolean }>`
   width: 100%;
-  resize: vertical;
-  padding: 7px 9px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.45)' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.text.secondary};
+  resize: none;
+  overflow: hidden;
+  padding: 2px 0 4px;
+  border: none;
+  border-bottom: 1px dashed transparent;
+  background: transparent;
+  color: ${({ theme, $lead }) =>
+    $lead ? theme.colors.text.primary : theme.colors.text.secondary};
   font: inherit;
-  font-size: 12.8px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.7;
   outline: none;
 
+  &:hover:not(:focus) {
+    border-bottom-color: ${({ theme }) => ledgerHairlineHover(theme.mode)};
+  }
+
   &:focus {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
     color: ${({ theme }) => theme.colors.text.primary};
+    border-bottom: 1px solid ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `
 
+/* 초안이 길어도 반영 버튼이 손 닿는 곳에 — 페이지 스크롤에 붙는 하단 바(면 없이 배경만 덮음) */
 const ApplyActionBar = styled.div`
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 -2px;
+  padding: 10px 2px 12px;
+  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  background: ${({ theme }) => ledgerBackground(theme.mode)};
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding-top: 4px;
+  justify-content: space-between;
+  gap: 8px 16px;
+`
+
+const ApplyButtons = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+`
+
+const ApplyFootnote = styled.span`
+  font-size: 11.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const ApplyPrimaryBtn = styled.button`
+  height: 32px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 7px 13px;
-  border-radius: ${RADIUS.SM};
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: 7px;
   border: none;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: #ffffff;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  font: inherit;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 650;
   cursor: pointer;
+  transition: background 0.12s ease;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => ledgerAccentHover(theme.mode)};
+  }
 
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
 
-const ApplySecondaryBtn = styled.button`
+const ApplySecondaryBtn = styled.button<{ $danger?: boolean }>`
+  height: 32px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid transparent;
   background: transparent;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
-    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+    color: ${({ theme, $danger }) =>
+      $danger
+        ? theme.mode === 'dark'
+          ? '#fca5a5'
+          : '#b91c1c'
+        : theme.colors.text.primary};
   }
 
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `

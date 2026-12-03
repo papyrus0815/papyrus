@@ -399,20 +399,38 @@ async function request<T>(
 ): Promise<T> {
   const conn = getApiConnection()
   const fetchImpl = conn.fetch ?? fetch
-  const res = await fetchImpl(`${conn.host}${path}`, {
-    method,
-    headers: {
-      ...conn.headers,
-      Accept: 'application/json',
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-    } as HeadersInit,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    credentials: 'include',
-  })
-  if (!res.ok) throw await failure(res)
-  if (res.status === 204) return undefined as T
-  const data = (await res.json()) as { data?: T } & T
-  return (data?.data ?? data) as T
+  const controller =
+    typeof AbortController !== 'undefined' ? new AbortController() : null
+  const timer =
+    controller != null
+      ? globalThis.setTimeout(() => controller.abort(), 75_000)
+      : null
+  try {
+    const res = await fetchImpl(`${conn.host}${path}`, {
+      method,
+      headers: {
+        ...conn.headers,
+        Accept: 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      } as HeadersInit,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      credentials: 'include',
+      ...(controller ? { signal: controller.signal } : {}),
+    })
+    if (!res.ok) throw await failure(res)
+    if (res.status === 204) return undefined as T
+    const data = (await res.json()) as { data?: T } & T
+    return (data?.data ?? data) as T
+  } catch (err) {
+    if (controller?.signal.aborted) {
+      throw new Error(
+        'AI 서버 응답 시간이 초과되었습니다(75초). 상단 모델 선택에서 빠른 모델(Gemini 3 Flash)로 전환 후 다시 시도해 주세요.',
+      )
+    }
+    throw err
+  } finally {
+    if (timer != null) globalThis.clearTimeout(timer)
+  }
 }
 
 export const getAiSystemStatus = () =>
@@ -569,6 +587,13 @@ export interface EventFormAssistRelatedEvent {
   description: string
 }
 
+export interface EventFormAssistUnmatchedPerson {
+  name: string
+  role: string | null
+  side: 'A' | 'B' | null
+  isPowerHolder: boolean
+}
+
 export interface EventFormAssistResponse {
   title: string
   subtitle: string | null
@@ -588,12 +613,15 @@ export interface EventFormAssistResponse {
   participants: EventFormAssistParticipant[]
   sides?: EventFormAssistSides
   persons?: EventFormAssistPerson[]
+  unmatchedPersons?: EventFormAssistUnmatchedPerson[]
   treaty?: EventFormAssistTreaty
   organizations?: EventFormAssistOrganization[]
   parentEvent?: { id: string; title: string } | null
   relatedEvents?: EventFormAssistRelatedEvent[]
   modelName: string
   fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
   latencyMs: number
 }
 
@@ -624,6 +652,8 @@ export interface LawFormAssistResponse {
   note: string | null
   modelName: string
   fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
   latencyMs: number
 }
 
@@ -949,6 +979,8 @@ export interface PersonFormAssistResponse {
   countryAffiliations: PersonFormAssistAffiliation[]
   father: PersonFormAssistFamilyMember | null
   mother: PersonFormAssistFamilyMember | null
+  suggestedFatherName?: string | null
+  suggestedMotherName?: string | null
   adoptiveFather: PersonFormAssistFamilyMember | null
   adoptiveMother: PersonFormAssistFamilyMember | null
   spouses: PersonFormAssistSpouse[]
@@ -960,6 +992,8 @@ export interface PersonFormAssistResponse {
   sections: Array<{ title: string; content: string }>
   modelName: string
   fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
   latencyMs: number
 }
 
@@ -1071,6 +1105,8 @@ export interface TenureFormAssistResponse {
   notes: string | null
   modelName: string
   fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
   latencyMs: number
 }
 
@@ -1084,6 +1120,166 @@ export const assistTenureForm = (input: {
   preferredModel?: string
 }) =>
   request<TenureFormAssistResponse>('POST', '/ai/assist/tenure-form', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })
+
+export interface TreatyFormAssistParty {
+  countryId: string | null
+  historicalCountryId: string | null
+  countryName: string
+  isHistorical: boolean
+  participationType:
+    | 'BILATERAL_PARTY'
+    | 'DEPOSITARY'
+    | 'SIGNATORY'
+    | 'ACCEDING'
+    | 'OBSERVER'
+  role: string | null
+  note: string | null
+}
+
+export interface TreatyFormAssistEventLink {
+  eventId: string
+  title: string
+  yearLabel: string
+  linkType: 'SIGNING' | 'BACKGROUND' | 'RATIFICATION' | 'VIOLATION' | 'EXPIRY'
+  note: string | null
+}
+
+export interface TreatyFormAssistResponse {
+  name: string
+  alias: string | null
+  treatyType:
+    | 'PEACE'
+    | 'ALLIANCE'
+    | 'NON_AGGRESSION'
+    | 'TRADE'
+    | 'TERRITORIAL'
+    | 'BORDER'
+    | 'FRIENDSHIP'
+    | 'DISARMAMENT'
+    | 'MULTILATERAL'
+    | 'SECRET'
+    | 'OTHER'
+  location: string | null
+  signDate: string | null
+  effectiveDate: string | null
+  expiryDate: string | null
+  violationDate: string | null
+  violationReason: string | null
+  summary: string
+  parties: TreatyFormAssistParty[]
+  relatedEvents: TreatyFormAssistEventLink[]
+  modelName: string
+  fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
+  latencyMs: number
+}
+
+export const assistTreatyForm = (input: {
+  promptOrText: string
+  currentName?: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  preferredModel?: string
+}) =>
+  request<TreatyFormAssistResponse>('POST', '/ai/assist/treaty-form', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })
+
+export interface HistoricalCountryFormAssistResponse {
+  name: string
+  enName: string | null
+  stateType: string
+  entityKind: 'STATE' | 'REGIME' | 'PERIOD' | 'PEOPLE' | null
+  start: {
+    era: 'BC' | 'AD'
+    year: number | null
+    month: number | null
+    day: number | null
+  }
+  end: {
+    era: 'BC' | 'AD'
+    year: number | null
+    month: number | null
+    day: number | null
+  }
+  isOngoing: boolean
+  nameOrigin: string | null
+  description: string | null
+  history: string | null
+  matchedModernCountries: Array<{ id: string; name: string }>
+  matchedSuccessorHistoricalCountries: Array<{ id: string; name: string }>
+  transitionEventType:
+    | 'FOUNDED'
+    | 'CONQUEST'
+    | 'TREATY'
+    | 'INDEPENDENCE'
+    | 'UNIFICATION'
+    | 'UNION'
+    | 'DISSOLVED'
+    | 'SUCCESSION'
+    | 'SECULARIZATION'
+    | 'SPLIT'
+    | 'OTHER'
+  modelName: string
+  fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
+  latencyMs: number
+}
+
+export const assistHistoricalCountryForm = (input: {
+  promptOrText: string
+  currentName?: string
+  preferredModel?: string
+}) =>
+  request<HistoricalCountryFormAssistResponse>(
+    'POST',
+    '/ai/assist/historical-country-form',
+    {
+      ...input,
+      preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+    },
+  )
+
+export interface DynastyFormAssistResponse {
+  name: string
+  description: string
+  start: {
+    era: 'BC' | 'AD'
+    year: number | null
+    month: number | null
+    day: number | null
+  }
+  end: {
+    era: 'BC' | 'AD'
+    year: number | null
+    month: number | null
+    day: number | null
+  }
+  isOngoing: boolean
+  startReason: string | null
+  endReason: string | null
+  originPlace: string | null
+  founderText: string | null
+  motto: string | null
+  modelName: string
+  fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
+  latencyMs: number
+}
+
+export const assistDynastyForm = (input: {
+  promptOrText: string
+  currentName?: string
+  preferredModel?: string
+}) =>
+  request<DynastyFormAssistResponse>('POST', '/ai/assist/dynasty-form', {
     ...input,
     preferredModel: input.preferredModel || getSavedPreferredAiModel(),
   })

@@ -1835,6 +1835,8 @@ export function TenureRegisterPanel({
   const [aiLoading, setAiLoading] = useState(false)
   const [aiOverwriteExisting, setAiOverwriteExisting] = useState(false)
   const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
+  const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
   const [aiPinnedDefinition, setAiPinnedDefinition] =
     useState<PositionDefinitionLike | null>(null)
   const [aiPinnedDept, setAiPinnedDept] = useState<{
@@ -4315,6 +4317,7 @@ export function TenureRegisterPanel({
       return
     }
     setAiLoading(true)
+    setAiErrorMessage(null)
     try {
       const res = await assistTenureForm({
         promptOrText: trimmed,
@@ -4325,6 +4328,8 @@ export function TenureRegisterPanel({
         monarchicalHint: isReign,
         preferredModel,
       })
+
+      setAiDiagnostics(res.diagnostics ?? [])
 
       captureDirtyBaseline()
 
@@ -4601,12 +4606,23 @@ export function TenureRegisterPanel({
       setAiLastSummary(
         res.fallbackNotice ? `${summaryText} (${res.fallbackNotice})` : summaryText,
       )
-      setAiPanelOpen(false)
-      notify.success(summaryText)
+      if (res.errorDetail) {
+        setAiErrorMessage(res.fallbackNotice || res.errorDetail)
+        setAiPanelOpen(true)
+        notify.error(res.fallbackNotice || res.errorDetail)
+      } else {
+        setAiPanelOpen(false)
+        notify.success(summaryText)
+      }
     } catch (err: unknown) {
-      notify.error(
-        getApiErrorMessage(err, 'AI 재임·재위 초안 생성에 실패했습니다.'),
+      const msg = getApiErrorMessage(
+        err,
+        'AI 재임·재위 초안 생성에 실패했습니다.',
       )
+      setAiErrorMessage(msg)
+      setAiDiagnostics([msg])
+      setAiPanelOpen(true)
+      notify.error(msg)
     } finally {
       setAiLoading(false)
     }
@@ -4690,6 +4706,11 @@ export function TenureRegisterPanel({
                 isOpen={aiPanelOpen}
                 loading={aiLoading}
                 title={`AI ${recordNoun} 초안 채우기`}
+                subtitle={
+                  isReign
+                    ? '군주명·왕조·재위 연도나 사료 원문을 넣으면 국가·직위·왕호·서수·즉위/퇴위 경위·연관 사건을 채웁니다.'
+                    : '직책·재임 기간이나 사료 원문을 넣으면 국가·직위·부처/부대/정당·기간·대수·취임/퇴임 경위를 채웁니다.'
+                }
                 placeholder={
                   isReign
                     ? '군주명·왕조·재위 연도 또는 사료·백과 원문을 입력하세요 (예: 조선 제4대 국왕 세종, 1418~1450 태종의 선위로 즉위)'
@@ -4704,6 +4725,8 @@ export function TenureRegisterPanel({
                 }}
                 onClose={() => setAiPanelOpen(false)}
                 lastSummaryNote={aiLastSummary}
+                errorMessage={aiErrorMessage}
+                diagnosticNotes={aiDiagnostics}
                 onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
               />
 

@@ -1,17 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react'
 
 import {
+  FiAlertCircle,
+  FiArrowRight,
+  FiArrowUpRight,
   FiCheck,
+  FiChevronDown,
   FiCornerDownLeft,
   FiCpu,
+  FiPlus,
+  FiRefreshCw,
   FiRotateCcw,
+  FiUpload,
   FiX,
   FiZap,
 } from 'react-icons/fi'
 import styled, { css, keyframes } from 'styled-components'
 
+import { Z_INDEX } from '@/shared/styles/z-index'
+
 import {
   SHARED_AI_ASSIST_CHOICES,
+  SHARED_AI_MODEL_CATALOG,
+  type SharedAiModelSpec,
   getSavedPreferredAiModel,
   savePreferredAiModel,
 } from './ai-model-preference'
@@ -23,6 +34,112 @@ export interface AiAssistModelChoice {
 
 export const AI_ASSIST_MODEL_CHOICES: ReadonlyArray<AiAssistModelChoice> =
   SHARED_AI_ASSIST_CHOICES
+
+export interface AiModelSelectDropdownProps {
+  value: string
+  onChange: (nextModelId: string) => void
+  disabled?: boolean
+  ariaLabel?: string
+}
+
+export const AiModelSelectDropdown: React.FC<AiModelSelectDropdownProps> = ({
+  value,
+  onChange,
+  disabled = false,
+  ariaLabel = 'AI 모델 선택',
+}) => {
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement | null>(null)
+
+  const currentSpec: SharedAiModelSpec =
+    SHARED_AI_MODEL_CATALOG.find((item) => item.id === value) ??
+    SHARED_AI_MODEL_CATALOG[0]
+
+  useEffect(() => {
+    if (!open) return
+    const handlePointerDown = (event: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown, true)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown, true)
+    }
+  }, [open])
+
+  return (
+    <ModelDropdownRoot ref={wrapRef}>
+      <ModelTriggerButton
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled}
+        $open={open}
+        title={`초안 작성 모델: ${currentSpec.label} (${currentSpec.speedLabel})`}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <FiCpu size={12} aria-hidden="true" />
+        <ModelTriggerName>{currentSpec.label}</ModelTriggerName>
+        <ModelChevron size={12} $open={open} aria-hidden="true" />
+      </ModelTriggerButton>
+
+      {open && !disabled && (
+        <ModelPopoverMenu role="listbox" aria-label={ariaLabel}>
+          {SHARED_AI_MODEL_CATALOG.map((spec, idx) => {
+            const selected = spec.id === currentSpec.id
+            return (
+              <ModelOptionItem
+                key={spec.id}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                $selected={selected}
+                onClick={() => {
+                  onChange(spec.id)
+                  savePreferredAiModel(spec.id)
+                  setOpen(false)
+                }}
+              >
+                <ModelOptionTop>
+                  <ModelOptionTitleGroup>
+                    <ModelOptionName>{spec.label}</ModelOptionName>
+                    <ModelMetaDot aria-hidden="true">·</ModelMetaDot>
+                    <ModelTierText $paid={spec.tierHint === 'PAID_ONLY'}>
+                      {idx === 0
+                        ? '추천'
+                        : spec.tierHint === 'PAID_ONLY'
+                          ? '결제 연동'
+                          : '무료'}
+                    </ModelTierText>
+                  </ModelOptionTitleGroup>
+                  <ModelOptionMetaRight>
+                    <ModelSpeedText>{spec.speedLabel}</ModelSpeedText>
+                    {selected && (
+                      <ModelSelectedCheck aria-hidden="true">
+                        <FiCheck size={13} />
+                      </ModelSelectedCheck>
+                    )}
+                  </ModelOptionMetaRight>
+                </ModelOptionTop>
+                <ModelOptionDesc>{spec.description}</ModelOptionDesc>
+              </ModelOptionItem>
+            )
+          })}
+        </ModelPopoverMenu>
+      )}
+    </ModelDropdownRoot>
+  )
+}
 
 export interface AiAssistHeaderButtonProps {
   active: boolean
@@ -46,8 +163,12 @@ export const AiAssistHeaderButton: React.FC<AiAssistHeaderButtonProps> = ({
       title="사건명·인물명·재임/재위·법령명이나 참고 원문을 바탕으로 입력 칸을 자동으로 채웁니다"
       onClick={onClick}
     >
-      <FiZap size={12.5} aria-hidden="true" />
-      <span>{loading ? 'AI 작성 중...' : label}</span>
+      {loading ? (
+        <SpinRefreshIcon size={12} aria-hidden="true" />
+      ) : (
+        <FiZap size={12.5} aria-hidden="true" />
+      )}
+      <span>{loading ? 'AI 작성 중…' : label}</span>
     </HeaderTriggerBtn>
   )
 }
@@ -63,15 +184,22 @@ export const AiInlineQuickFillButton: React.FC<
   AiInlineQuickFillButtonProps
 > = ({ visible, loading, subjectLabel, onClick }) => {
   if (!visible) return null
+  const truncatedSubject =
+    subjectLabel.length > 24 ? `${subjectLabel.slice(0, 24)}…` : subjectLabel
   return (
     <QuickFillRow>
       <QuickFillBtn type="button" disabled={loading} onClick={onClick}>
-        <FiZap size={11.5} aria-hidden="true" />
+        {loading ? (
+          <SpinRefreshIcon size={12} aria-hidden="true" />
+        ) : (
+          <FiZap size={12} aria-hidden="true" />
+        )}
         <span>
           {loading
-            ? `‘${subjectLabel}’ 내용을 분석해 채우는 중...`
-            : `입력한 ‘${subjectLabel.length > 22 ? `${subjectLabel.slice(0, 22)}…` : subjectLabel}’ 기준으로 나머지 칸 자동 채우기`}
+            ? `‘${truncatedSubject}’ 관련 정본을 대조해 채우는 중…`
+            : `입력한 ‘${truncatedSubject}’ 기준으로 나머지 칸 자동 채우기`}
         </span>
+        {!loading && <FiArrowRight size={11.5} aria-hidden="true" />}
       </QuickFillBtn>
     </QuickFillRow>
   )
@@ -81,6 +209,7 @@ export interface AiFormAssistPanelProps {
   isOpen: boolean
   loading: boolean
   title: string
+  subtitle?: string
   placeholder: string
   examples?: ReadonlyArray<{ label: string; value: string }>
   initialSeedText?: string
@@ -89,6 +218,9 @@ export interface AiFormAssistPanelProps {
   onRun: (promptOrText: string, modelId: string) => void
   onClose: () => void
   lastSummaryNote?: string | null
+  errorMessage?: string | null
+  diagnosticNotes?: ReadonlyArray<string>
+  auditLogHref?: string
   onUndo?: () => void
 }
 
@@ -96,6 +228,7 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
   isOpen,
   loading,
   title,
+  subtitle = '키워드·한 줄 설명·사료 원문을 입력하면 정본 DB와 대조해 빈 칸을 채웁니다.',
   placeholder,
   examples = [],
   initialSeedText = '',
@@ -104,13 +237,18 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
   onRun,
   onClose,
   lastSummaryNote,
+  errorMessage,
+  diagnosticNotes = [],
+  auditLogHref = '/ai-copilot?tab=eval',
   onUndo,
 }) => {
   const [inputText, setInputText] = useState('')
+  const [diagExpanded, setDiagExpanded] = useState(false)
   const [selectedModel, setSelectedModel] = useState<string>(
     () => getSavedPreferredAiModel() || 'gemini-3-flash-preview',
   )
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     if (!isOpen) return
@@ -129,10 +267,24 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
 
   const effectiveText = inputText.trim() || initialSeedText.trim()
 
-  const handleModelChange = (ev: React.ChangeEvent<HTMLSelectElement>) => {
-    const next = ev.target.value
+  const handleModelChange = (next: string) => {
     setSelectedModel(next)
     savePreferredAiModel(next)
+  }
+
+  const handleFileLoad = (ev: React.ChangeEvent<HTMLInputElement>) => {
+    const file = ev.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const content = String(reader.result ?? '').trim()
+      if (content) {
+        setInputText(content)
+        textareaRef.current?.focus()
+      }
+    }
+    reader.readAsText(file, 'utf-8')
+    ev.target.value = ''
   }
 
   const triggerRun = () => {
@@ -141,60 +293,94 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
   }
 
   return (
-    <PanelContainer role="region" aria-label={title}>
-      <PanelTopBar>
-        <TitleRow>
-          <SparkBadge aria-hidden="true">
-            <FiZap size={12} />
-          </SparkBadge>
-          <PanelTitleText>{title}</PanelTitleText>
-        </TitleRow>
+    <FlushSection role="region" aria-label={title}>
+      <SectionTopRow>
+        <TitleInlineGroup>
+          <AccentIcon aria-hidden="true">
+            {loading ? <SpinRefreshIcon size={13} /> : <FiZap size={13.5} />}
+          </AccentIcon>
+          <SectionTitleText>{title}</SectionTitleText>
+          <SectionSubtitleText>{subtitle}</SectionSubtitleText>
+        </TitleInlineGroup>
 
         <TopRightControls>
-          <ModelSelectWrap title="초안 작성에 사용할 AI 모델">
-            <FiCpu size={11.5} aria-hidden="true" />
-            <ModelSelect
-              aria-label="AI 모델 선택"
-              value={selectedModel}
-              onChange={handleModelChange}
-              disabled={loading}
-            >
-              {AI_ASSIST_MODEL_CHOICES.map((choice) => (
-                <option key={choice.id} value={choice.id}>
-                  {choice.label}
-                </option>
-              ))}
-            </ModelSelect>
-          </ModelSelectWrap>
+          <AiModelSelectDropdown
+            value={selectedModel}
+            onChange={handleModelChange}
+            disabled={loading}
+            ariaLabel="AI 모델 선택"
+          />
 
           <CloseIconBtn
             type="button"
             onClick={onClose}
             disabled={loading}
             aria-label="AI 초안 도우미 닫기"
+            title="닫기"
           >
-            <FiX size={14} />
+            <FiX size={15} />
           </CloseIconBtn>
         </TopRightControls>
-      </PanelTopBar>
+      </SectionTopRow>
 
-      {examples.length > 0 && (
-        <ExampleChipsRow>
-          <ExamplePrefix>예시:</ExamplePrefix>
-          {examples.map((ex) => (
-            <ExampleChip
-              key={ex.label}
+      {(examples.length > 0 || inputText.trim().length > 0) && (
+        <QuickBarRow>
+          {examples.length > 0 ? (
+            <ExampleLinksRow>
+              <ExamplePrefix>예시</ExamplePrefix>
+              {examples.map((ex) => {
+                const isPicked = inputText.trim() === ex.value.trim()
+                return (
+                  <ExampleLinkBtn
+                    key={ex.label}
+                    type="button"
+                    disabled={loading}
+                    $active={isPicked}
+                    onClick={() => {
+                      setInputText(ex.value)
+                      textareaRef.current?.focus()
+                    }}
+                  >
+                    {ex.label}
+                  </ExampleLinkBtn>
+                )
+              })}
+            </ExampleLinksRow>
+          ) : (
+            <div />
+          )}
+
+          <InlineTextTools>
+            <TextToolBtn
               type="button"
               disabled={loading}
-              onClick={() => {
-                setInputText(ex.value)
-                textareaRef.current?.focus()
-              }}
+              title="텍스트(.txt, .md) 사료·원문 파일 불러오기"
+              onClick={() => fileInputRef.current?.click()}
             >
-              {ex.label}
-            </ExampleChip>
-          ))}
-        </ExampleChipsRow>
+              <FiUpload size={11.5} aria-hidden="true" />
+              <span>파일 불러오기</span>
+            </TextToolBtn>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".txt,.md,text/plain"
+              hidden
+              onChange={handleFileLoad}
+            />
+            {inputText.trim().length > 0 && (
+              <TextToolBtn
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setInputText('')
+                  textareaRef.current?.focus()
+                }}
+              >
+                <span>비우기</span>
+              </TextToolBtn>
+            )}
+          </InlineTextTools>
+        </QuickBarRow>
       )}
 
       <PromptTextarea
@@ -214,29 +400,56 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
         }}
       />
 
-      <PanelBottomBar>
-        <OverwriteToggleLabel>
-          <input
-            type="checkbox"
-            checked={overwriteExisting}
-            disabled={loading}
-            onChange={(ev) => onOverwriteChange(ev.target.checked)}
-          />
-          <span>이미 입력된 칸도 함께 덮어쓰기</span>
-        </OverwriteToggleLabel>
+      <SectionBottomRow>
+        <BottomLeftMeta>
+          <OverwriteSwitchLabel
+            $checked={overwriteExisting}
+            $disabled={loading}
+          >
+            <HiddenCheckbox
+              type="checkbox"
+              checked={overwriteExisting}
+              disabled={loading}
+              onChange={(ev) => onOverwriteChange(ev.target.checked)}
+            />
+            <SwitchTrack $checked={overwriteExisting} aria-hidden="true">
+              <SwitchThumb $checked={overwriteExisting} />
+            </SwitchTrack>
+            <span>이미 입력된 칸도 덮어쓰기</span>
+          </OverwriteSwitchLabel>
+
+          {loading ? (
+            <LoadingInlineText role="status" aria-live="polite">
+              정본 데이터와 대조 중…
+            </LoadingInlineText>
+          ) : (
+            <ShortcutInlineText aria-hidden="true">
+              ⌘+Enter 실행
+            </ShortcutInlineText>
+          )}
+        </BottomLeftMeta>
 
         <ActionRightGroup>
           {lastSummaryNote && !loading && (
-            <DoneBadge>
-              <FiCheck size={11.5} />
+            <DoneInlineText>
+              <FiCheck size={12} aria-hidden="true" />
               <span>{lastSummaryNote}</span>
-            </DoneBadge>
+            </DoneInlineText>
+          )}
+          {diagnosticNotes.length > 0 && !loading && (
+            <DiagToggleBtn
+              type="button"
+              onClick={() => setDiagExpanded((prev) => !prev)}
+              aria-expanded={diagExpanded}
+            >
+              <span>{diagExpanded ? '진단 로그 접기' : '진단·호출 로그'}</span>
+            </DiagToggleBtn>
           )}
           {onUndo && !loading && (
-            <UndoBtn type="button" onClick={onUndo}>
-              <FiRotateCcw size={11.5} />
+            <UndoGhostBtn type="button" onClick={onUndo}>
+              <FiRotateCcw size={11.5} aria-hidden="true" />
               <span>이전 값으로 되돌리기</span>
-            </UndoBtn>
+            </UndoGhostBtn>
           )}
           <RunPrimaryBtn
             type="button"
@@ -244,30 +457,376 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
             onClick={triggerRun}
           >
             {loading ? (
-              <span>내용 분석 및 양식 채우는 중...</span>
+              <>
+                <SpinRefreshIcon size={12.5} aria-hidden="true" />
+                <span>내용 분석 및 양식 채우는 중…</span>
+              </>
             ) : (
               <>
                 <span>양식 자동 채우기</span>
-                <FiCornerDownLeft size={12} />
+                <FiCornerDownLeft size={12} aria-hidden="true" />
               </>
             )}
           </RunPrimaryBtn>
         </ActionRightGroup>
-      </PanelBottomBar>
-    </PanelContainer>
+      </SectionBottomRow>
+
+      {!loading && (Boolean(errorMessage) || diagExpanded) && (
+        <DiagnosticFlushRegion
+          role={errorMessage ? 'alert' : 'region'}
+          aria-label="AI 호출 진단 및 오류 로그"
+          $hasError={Boolean(errorMessage)}
+        >
+          <DiagnosticHeaderLine>
+            {errorMessage ? (
+              <DiagnosticErrorHeadline>
+                <FiAlertCircle size={13} aria-hidden="true" />
+                <span>{errorMessage}</span>
+              </DiagnosticErrorHeadline>
+            ) : (
+              <DiagnosticNeutralHeadline>
+                최근 AI 실행 진단 내역
+              </DiagnosticNeutralHeadline>
+            )}
+            {auditLogHref && (
+              <AuditLogExternalLink
+                href={auditLogHref}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>전체 AI 호출 로그</span>
+                <FiArrowUpRight size={11.5} aria-hidden="true" />
+              </AuditLogExternalLink>
+            )}
+          </DiagnosticHeaderLine>
+          {diagnosticNotes.length > 0 && (
+            <DiagnosticList>
+              {diagnosticNotes.map((note, idx) => (
+                <li key={`${idx}-${note.slice(0, 24)}`}>{note}</li>
+              ))}
+            </DiagnosticList>
+          )}
+        </DiagnosticFlushRegion>
+      )}
+
+      <BottomDividerRule $loading={loading} aria-hidden="true" />
+    </FlushSection>
   )
 }
 
-const slideDown = keyframes`
+export interface AiUndoInlineStripProps {
+  summaryNote: string
+  onUndo: () => void
+  onDismiss: () => void
+}
+
+export const AiUndoInlineStrip: React.FC<AiUndoInlineStripProps> = ({
+  summaryNote,
+  onUndo,
+  onDismiss,
+}) => {
+  return (
+    <UndoFlushBar role="status" aria-label="AI 초안 반영 안내">
+      <UndoFlushLeft>
+        <FiCheck size={13} aria-hidden="true" />
+        <strong>AI 초안 반영됨</strong>
+        <span>{summaryNote}</span>
+      </UndoFlushLeft>
+      <UndoFlushRight>
+        <UndoLinkBtn type="button" onClick={onUndo}>
+          <FiRotateCcw size={11.5} aria-hidden="true" />
+          <span>이전 값으로 되돌리기</span>
+        </UndoLinkBtn>
+        <UndoDismissIconBtn
+          type="button"
+          data-dismiss
+          aria-label="안내 닫기"
+          title="안내 닫기"
+          onClick={onDismiss}
+        >
+          <FiX size={13.5} aria-hidden="true" />
+        </UndoDismissIconBtn>
+      </UndoFlushRight>
+    </UndoFlushBar>
+  )
+}
+
+export interface AiUnmatchedActionItem {
+  key: string
+  categoryLabel: string
+  entityName: string
+  subLabel?: string | null
+  busy?: boolean
+  onQuickCreate: () => void
+}
+
+export interface AiUnmatchedActionStripProps {
+  items: ReadonlyArray<AiUnmatchedActionItem>
+  onDismiss?: () => void
+}
+
+export const AiUnmatchedActionStrip: React.FC<AiUnmatchedActionStripProps> = ({
+  items,
+  onDismiss,
+}) => {
+  if (items.length === 0) return null
+  return (
+    <UnmatchedFlushBar role="region" aria-label="미등록 연관 항목 빠른 생성">
+      <UnmatchedItemsWrap>
+        <UnmatchedLeadLabel>미등록 연관 후보</UnmatchedLeadLabel>
+        {items.map((item) => (
+          <UnmatchedEntry key={item.key}>
+            <UnmatchedCategory>{item.categoryLabel}</UnmatchedCategory>
+            <UnmatchedEntityName>{item.entityName}</UnmatchedEntityName>
+            {item.subLabel && (
+              <UnmatchedSubLabel>({item.subLabel})</UnmatchedSubLabel>
+            )}
+            <UnmatchedCreateBtn
+              type="button"
+              disabled={item.busy}
+              onClick={item.onQuickCreate}
+            >
+              {item.busy ? (
+                <SpinRefreshIcon size={11} aria-hidden="true" />
+              ) : (
+                <FiPlus size={11.5} aria-hidden="true" />
+              )}
+              <span>{item.busy ? '생성 중…' : '빠른 생성·연결'}</span>
+            </UnmatchedCreateBtn>
+          </UnmatchedEntry>
+        ))}
+      </UnmatchedItemsWrap>
+      {onDismiss && (
+        <UndoDismissIconBtn
+          type="button"
+          aria-label="미등록 후보 안내 닫기"
+          title="닫기"
+          onClick={onDismiss}
+        >
+          <FiX size={13.5} aria-hidden="true" />
+        </UndoDismissIconBtn>
+      )}
+    </UnmatchedFlushBar>
+  )
+}
+
+// ─── Animations ─────────────────────────────────────────────────────────────
+
+const fadeSlideIn = keyframes`
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-3px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
 `
+
+const spinAnim = keyframes`
+  to {
+    transform: rotate(360deg);
+  }
+`
+
+const sweepLine = keyframes`
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+`
+
+const SpinRefreshIcon = styled(FiRefreshCw)`
+  animation: ${spinAnim} 0.85s linear infinite;
+`
+
+// ─── Model Dropdown (Ghost Trigger + Clean Menu, No Nested Badges) ──────────
+
+const ModelDropdownRoot = styled.div`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+`
+
+const ModelTriggerButton = styled.button<{ $open?: boolean }>`
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme, $open }) =>
+      $open
+        ? theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.18)'
+          : 'rgba(15, 23, 42, 0.16)'
+        : 'transparent'};
+  background: ${({ theme, $open }) =>
+    $open
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(15, 23, 42, 0.05)'
+      : 'transparent'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.045)'};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`
+
+const ModelTriggerName = styled.span`
+  max-width: 136px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`
+
+const ModelChevron = styled(FiChevronDown)<{ $open?: boolean }>`
+  opacity: 0.7;
+  flex-shrink: 0;
+  transform: ${({ $open }) => ($open ? 'rotate(180deg)' : 'rotate(0deg)')};
+  transition: transform 0.14s ease;
+`
+
+const ModelPopoverMenu = styled.div`
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  width: min(312px, calc(100vw - 32px));
+  padding: 4px;
+  z-index: ${Z_INDEX.DIALOG_OVERLAY + 10};
+  border-radius: 9px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.14)'
+        : 'rgba(15, 23, 42, 0.12)'};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1c23' : '#ffffff')};
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 14px 32px rgba(0, 0, 0, 0.55)'
+      : '0 12px 28px rgba(15, 23, 42, 0.12)'};
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  animation: ${fadeSlideIn} 0.12s ease-out;
+`
+
+const ModelOptionItem = styled.button<{ $selected?: boolean }>`
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: ${({ theme, $selected }) =>
+    $selected
+      ? theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.16)'
+        : 'rgba(99, 102, 241, 0.07)'
+      : 'transparent'};
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background-color 0.1s ease;
+
+  &:hover {
+    background: ${({ theme, $selected }) =>
+      $selected
+        ? theme.mode === 'dark'
+          ? 'rgba(99, 102, 241, 0.2)'
+          : 'rgba(99, 102, 241, 0.1)'
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.05)'
+          : 'rgba(15, 23, 42, 0.04)'};
+  }
+`
+
+const ModelOptionTop = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+`
+
+const ModelOptionTitleGroup = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+`
+
+const ModelOptionName = styled.span`
+  font-size: 12.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const ModelMetaDot = styled.span`
+  font-size: 11px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const ModelTierText = styled.span<{ $paid?: boolean }>`
+  font-size: 11px;
+  font-weight: 600;
+  color: ${({ theme, $paid }) =>
+    $paid
+      ? theme.mode === 'dark'
+        ? '#fbbf24'
+        : '#b45309'
+      : theme.mode === 'dark'
+        ? '#a5b4fc'
+        : '#4f46e5'};
+`
+
+const ModelOptionMetaRight = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+`
+
+const ModelSpeedText = styled.span`
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const ModelSelectedCheck = styled.span`
+  display: inline-flex;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+`
+
+const ModelOptionDesc = styled.span`
+  font-size: 11px;
+  line-height: 1.4;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+// ─── Header Trigger Button (Single Flat Layer) ──────────────────────────────
 
 const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
   display: inline-flex;
@@ -276,17 +835,20 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
   gap: 5px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: 8px;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
 
   @media (max-width: 768px) {
     height: 30px;
-    padding: 0 10px;
+    padding: 0 9px;
   }
 
   ${({ theme, $active }) =>
@@ -294,40 +856,42 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
       ? css`
           border: 1px solid
             ${theme.mode === 'dark'
-              ? 'rgba(129, 140, 248, 0.55)'
-              : 'rgba(79, 70, 229, 0.42)'};
+              ? 'rgba(129, 140, 248, 0.5)'
+              : 'rgba(79, 70, 229, 0.4)'};
           background: ${theme.mode === 'dark'
-            ? 'rgba(99, 102, 241, 0.2)'
-            : 'rgba(99, 102, 241, 0.1)'};
+            ? 'rgba(99, 102, 241, 0.18)'
+            : 'rgba(99, 102, 241, 0.08)'};
           color: ${theme.mode === 'dark' ? '#c7d2fe' : '#4338ca'};
         `
       : css`
-          border: 1px solid
-            ${theme.mode === 'dark'
-              ? 'rgba(129, 140, 248, 0.28)'
-              : 'rgba(99, 102, 241, 0.25)'};
-          background: ${theme.mode === 'dark'
-            ? 'rgba(99, 102, 241, 0.09)'
-            : 'rgba(99, 102, 241, 0.05)'};
+          border: 1px solid ${theme.colors.border.light};
+          background: transparent;
           color: ${theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'};
         `}
 
   &:hover:not(:disabled) {
     border-color: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.6)'
-        : 'rgba(79, 70, 229, 0.5)'};
+        ? 'rgba(129, 140, 248, 0.5)'
+        : 'rgba(79, 70, 229, 0.42)'};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(99, 102, 241, 0.11)'};
+        ? 'rgba(99, 102, 241, 0.14)'
+        : 'rgba(99, 102, 241, 0.06)'};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline-offset: 2px;
   }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.65;
     cursor: wait;
   }
 `
+
+// ─── Inline Quick Fill (Lightweight Text-Link Pill, Zero Card) ──────────────
 
 const QuickFillRow = styled.div`
   margin-top: 6px;
@@ -339,35 +903,26 @@ const QuickFillBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.28)'
-        : 'rgba(99, 102, 241, 0.24)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.1)'
-      : 'rgba(99, 102, 241, 0.05)'};
+  padding: 3px 2px;
+  border: none;
+  background: transparent;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
   font: inherit;
   font-size: 12px;
   font-weight: 550;
-  line-height: 1.35;
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition: color 0.12s ease, opacity 0.12s ease;
 
   > svg {
     flex-shrink: 0;
   }
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.1)'};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#3730a3')};
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   &:disabled {
@@ -376,97 +931,60 @@ const QuickFillBtn = styled.button`
   }
 `
 
-const PanelContainer = styled.div`
-  margin-bottom: 18px;
-  padding: 13px 15px;
-  border-radius: 10px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.32)'
-        : 'rgba(99, 102, 241, 0.26)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(30, 33, 48, 0.68)'
-      : 'rgba(248, 250, 255, 0.95)'};
+// ─── Flush Assist Section (Zero Outer Card / Zero Nested Box) ───────────────
+
+const FlushSection = styled.div`
+  position: relative;
+  margin-bottom: 20px;
   display: flex;
   flex-direction: column;
   gap: 9px;
-  animation: ${slideDown} 0.16s ease-out;
+  animation: ${fadeSlideIn} 0.14s ease-out;
 `
 
-const PanelTopBar = styled.div`
+const SectionTopRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 12px;
   flex-wrap: wrap;
 `
 
-const TitleRow = styled.div`
+const TitleInlineGroup = styled.div`
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
+  flex-wrap: wrap;
   gap: 7px;
+  min-width: 0;
 `
 
-const SparkBadge = styled.span`
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+const AccentIcon = styled.span`
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.22)'
-      : 'rgba(99, 102, 241, 0.12)'};
+  align-self: center;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
 `
 
-const PanelTitleText = styled.span`
-  font-size: 13px;
-  font-weight: 650;
+const SectionTitleText = styled.span`
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const SectionSubtitleText = styled.span`
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+
+  @media (max-width: 720px) {
+    display: none;
+  }
 `
 
 const TopRightControls = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-`
-
-const ModelSelectWrap = styled.div`
-  height: 26px;
-  padding: 0 7px;
-  border-radius: 6px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.12)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 17, 23, 0.65)' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-`
-
-const ModelSelect = styled.select`
-  border: none;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.primary};
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 550;
-  outline: none;
-  cursor: pointer;
-
-  @media (max-width: 640px) {
-    max-width: 146px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  gap: 2px;
+  margin-left: auto;
 `
 
 const CloseIconBtn = styled.button`
@@ -475,91 +993,166 @@ const CloseIconBtn = styled.button`
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => theme.colors.text.tertiary};
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
 
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.06)'};
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(15, 23, 42, 0.05)'};
     color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 `
 
-const ExampleChipsRow = styled.div`
+const QuickBarRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+`
+
+const ExampleLinksRow = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px 10px;
 `
 
 const ExamplePrefix = styled.span`
   font-size: 11.5px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
-const ExampleChip = styled.button`
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.11)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.text.secondary};
+const ExampleLinkBtn = styled.button<{ $active?: boolean }>`
+  padding: 2px 0;
+  border: none;
+  border-bottom: 1px solid
+    ${({ theme, $active }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#818cf8'
+          : '#4f46e5'
+        : 'transparent'};
+  background: transparent;
+  color: ${({ theme, $active }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? '#c7d2fe'
+        : '#4338ca'
+      : theme.colors.text.secondary};
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: color 0.12s ease, border-color 0.12s ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.45)'
-        : 'rgba(99, 102, 241, 0.4)'};
     color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+    border-bottom-color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(129, 140, 248, 0.55)'
+        : 'rgba(79, 70, 229, 0.45)'};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 `
 
+const InlineTextTools = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+`
+
+const TextToolBtn = styled.button`
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: color 0.12s ease;
+
+  &:hover:not(:disabled) {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+`
+
+// Only ONE bordered element in the entire section — matches standard modal FormInput!
 const PromptTextarea = styled.textarea`
+  display: block;
   width: 100%;
-  min-height: 68px;
-  max-height: 180px;
+  min-height: 76px;
+  max-height: 200px;
   resize: vertical;
-  padding: 9px 11px;
+  padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.14)'
-        : 'rgba(15, 23, 42, 0.14)'};
+      theme.mode === 'dark' ? '#2a2a2a' : '#e2e8f0'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(12, 14, 20, 0.78)' : '#ffffff'};
+    theme.mode === 'dark' ? '#1a1a1a' : '#fafbfc'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
   outline: none;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &::placeholder {
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+
+  &:hover:not(:disabled):not(:focus) {
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#3f3f46' : '#cbd5e1'};
+  }
+
+  &:focus {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#1f1f23' : '#ffffff'};
+    border-color: ${({ theme }) => theme.colors.primary};
+    box-shadow: 0 0 0 3px
+      ${({ theme }) =>
+        theme.mode === 'dark'
+          ? 'rgba(99, 106, 242, 0.2)'
+          : 'rgba(99, 102, 241, 0.12)'};
+  }
 
   @media (max-width: 768px) {
     font-size: 16px;
   }
-
-  &:focus {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.65)'
-        : 'rgba(79, 70, 229, 0.55)'};
-  }
 `
 
-const PanelBottomBar = styled.div`
+const SectionBottomRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -567,26 +1160,86 @@ const PanelBottomBar = styled.div`
   flex-wrap: wrap;
 `
 
-const OverwriteToggleLabel = styled.label`
+const BottomLeftMeta = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 12px;
+`
+
+const OverwriteSwitchLabel = styled.label<{
+  $checked: boolean
+  $disabled?: boolean
+}>`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.secondary};
-  cursor: pointer;
+  cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
+  opacity: ${({ $disabled }) => ($disabled ? 0.55 : 1)};
   user-select: none;
+`
 
-  input {
-    accent-color: #6366f1;
-    cursor: pointer;
+const HiddenCheckbox = styled.input`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+`
+
+const SwitchTrack = styled.span<{ $checked: boolean }>`
+  width: 28px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 999px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  background: ${({ theme, $checked }) =>
+    $checked
+      ? theme.mode === 'dark'
+        ? '#6366f1'
+        : '#4f46e5'
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.16)'
+        : 'rgba(15, 23, 42, 0.16)'};
+  transition: background-color 0.15s ease;
+`
+
+const SwitchThumb = styled.span<{ $checked: boolean }>`
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: ${({ $checked }) =>
+    $checked ? 'translateX(12px)' : 'translateX(0)'};
+  transition: transform 0.15s ease;
+`
+
+const ShortcutInlineText = styled.span`
+  font-size: 11.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+
+  @media (max-width: 640px) {
+    display: none;
   }
+`
+
+const LoadingInlineText = styled.span`
+  font-size: 12px;
+  font-weight: 550;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
 `
 
 const ActionRightGroup = styled.div`
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 10px;
+  gap: 10px;
+  margin-left: auto;
 
   @media (max-width: 640px) {
     width: 100%;
@@ -594,20 +1247,44 @@ const ActionRightGroup = styled.div`
   }
 `
 
-const DoneBadge = styled.span`
+const DoneInlineText = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
-  font-weight: 550;
+  font-size: 12px;
+  font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#34d399' : '#047857')};
 `
 
+const UndoGhostBtn = styled.button`
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: color 0.12s ease, background-color 0.12s ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.04)'};
+  }
+`
+
 const RunPrimaryBtn = styled.button`
-  height: 31px;
-  padding: 0 13px;
-  border-radius: 7px;
-  border: 1px solid transparent;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: none;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? '#6366f1' : '#4f46e5'};
   color: #ffffff;
@@ -632,121 +1309,295 @@ const RunPrimaryBtn = styled.button`
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
 
-const UndoBtn = styled.button`
-  height: 29px;
-  padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(148, 163, 184, 0.3)'
-        : 'rgba(100, 116, 139, 0.28)'};
+const DiagToggleBtn = styled.button`
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
   background: transparent;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+`
+
+const DiagnosticFlushRegion = styled.div<{ $hasError?: boolean }>`
+  padding: 8px 0 4px 10px;
+  border-left: 2px solid
+    ${({ theme, $hasError }) =>
+      $hasError
+        ? theme.mode === 'dark'
+          ? '#f87171'
+          : '#dc2626'
+        : theme.mode === 'dark'
+          ? 'rgba(148, 163, 184, 0.4)'
+          : 'rgba(100, 116, 139, 0.35)'};
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  animation: ${fadeSlideIn} 0.14s ease-out;
+`
+
+const DiagnosticHeaderLine = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+`
+
+const DiagnosticErrorHeadline = styled.div`
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fca5a5' : '#b91c1c')};
+  font-weight: 600;
+
+  > svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+`
+
+const DiagnosticNeutralHeadline = styled.span`
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const AuditLogExternalLink = styled.a`
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+`
+
+const DiagnosticList = styled.ul`
+  margin: 0;
+  padding: 0 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const BottomDividerRule = styled.div<{ $loading?: boolean }>`
+  position: relative;
+  margin-top: 6px;
+  height: 1px;
+  width: 100%;
+  overflow: hidden;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(15, 23, 42, 0.08)'};
+
+  ${({ $loading }) =>
+    $loading &&
+    css`
+      height: 2px;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 40%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          #6366f1,
+          #818cf8,
+          transparent
+        );
+        animation: ${sweepLine} 1.2s ease-in-out infinite;
+      }
+    `}
+`
+
+// ─── Flush Undo Inline Strip (Zero Card Box — Left Accent Rule Only) ────────
+
+const UndoFlushBar = styled.div`
+  margin-bottom: 14px;
+  padding: 3px 0 3px 10px;
+  border-left: 2px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#34d399' : '#10b981')};
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12px;
+  animation: ${fadeSlideIn} 0.14s ease-out;
+`
+
+const UndoFlushLeft = styled.div`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+
+  > svg {
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#34d399' : '#059669')};
+    flex-shrink: 0;
+  }
+
+  strong {
+    font-weight: 650;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
+  }
+
+  span {
+    color: ${({ theme }) => theme.colors.text.secondary};
+  }
+`
+
+const UndoFlushRight = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+`
+
+const UndoLinkBtn = styled.button`
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   cursor: pointer;
-  transition: border-color 0.14s ease, color 0.14s ease;
 
   &:hover {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#818cf8' : '#4f46e5'};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 `
 
-export interface AiUndoInlineStripProps {
-  summaryNote: string
-  onUndo: () => void
-  onDismiss: () => void
-}
+const UndoDismissIconBtn = styled.button`
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 
-export const AiUndoInlineStrip: React.FC<AiUndoInlineStripProps> = ({
-  summaryNote,
-  onUndo,
-  onDismiss,
-}) => {
-  return (
-    <UndoInlineStripWrap role="status" aria-label="AI 초안 반영 안내">
-      <span>✓ AI 초안 반영됨 ({summaryNote})</span>
-      <div>
-        <button type="button" onClick={onUndo}>
-          <FiRotateCcw size={12} aria-hidden="true" />
-          이전 값으로 되돌리기
-        </button>
-        <button
-          type="button"
-          data-dismiss
-          aria-label="안내 닫기"
-          onClick={onDismiss}
-        >
-          닫기
-        </button>
-      </div>
-    </UndoInlineStripWrap>
-  )
-}
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
 
-const UndoInlineStripWrap = styled.div`
+const UnmatchedFlushBar = styled.div`
   margin-bottom: 14px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(52, 211, 153, 0.28)'
-        : 'rgba(16, 185, 129, 0.26)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(16, 185, 129, 0.08)'
-      : 'rgba(236, 253, 245, 0.85)'};
+  padding: 4px 0 4px 10px;
+  border-left: 2px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#6366f1')};
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 12px;
   font-size: 12px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
-
-  > div {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 9px;
-    border-radius: 6px;
-    border: 1px solid
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(148, 163, 184, 0.28)'
-          : 'rgba(15, 23, 42, 0.16)'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.55)' : '#ffffff'};
-    color: ${({ theme }) => theme.colors.text.primary};
-    font: inherit;
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-
-    &[data-dismiss] {
-      border-color: transparent;
-      background: transparent;
-      color: ${({ theme }) => theme.colors.text.secondary};
-    }
-  }
+  animation: ${fadeSlideIn} 0.14s ease-out;
 `
 
+const UnmatchedItemsWrap = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  min-width: 0;
+`
+
+const UnmatchedLeadLabel = styled.strong`
+  font-weight: 650;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+`
+
+const UnmatchedEntry = styled.span`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+`
+
+const UnmatchedCategory = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 11.5px;
+`
+
+const UnmatchedEntityName = styled.span`
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const UnmatchedSubLabel = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 11.5px;
+`
+
+const UnmatchedCreateBtn = styled.button`
+  height: 23px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(129, 140, 248, 0.36)'
+        : 'rgba(79, 70, 229, 0.28)'};
+  background: transparent;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.16)'
+        : 'rgba(79, 70, 229, 0.07)'};
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+`

@@ -106,10 +106,14 @@ import {
 } from '@/shared/lib/iso-date'
 import { CountryPicker } from '@/shared/ui/country-picker'
 import type { DatePickerPrecision } from '@/shared/ui/date-picker/date-picker-modal'
-import { assistEventForm } from '@/shared/api/ai-copilot'
+import {
+  assistEventForm,
+  type EventFormAssistUnmatchedPerson,
+} from '@/shared/api/ai-copilot'
 import {
   AiFormAssistPanel,
   AiInlineQuickFillButton,
+  AiUndoInlineStrip,
 } from '@/shared/ui/ai-form-assist-bar'
 import {
   SelectModal,
@@ -125,6 +129,10 @@ import { BasicInfoSection } from '@/widgets/event-form/ui/basic-info-section'
 import { CoreRecordsGroup } from '@/widgets/event-form/ui/core-records-group'
 import { DomainEntryStage } from '@/widgets/event-form/ui/domain-entry-stage'
 import { EventTypeField } from '@/widgets/event-form/ui/event-type-field'
+import {
+  type LinkedPersonSummary,
+  UnmatchedPersonCandidates,
+} from '@/widgets/event-form/ui/unmatched-person-candidates'
 
 /** 편집 로드 시 서버에서 받은 이미지(보존 대상 — 캡션·출처·정렬 포함) */
 interface LoadedEventImage {
@@ -446,6 +454,11 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const [aiLoading, setAiLoading] = useState(false)
   const [aiOverwrite, setAiOverwrite] = useState(true)
   const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
+  const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
+  const [aiUnmatchedPersons, setAiUnmatchedPersons] = useState<
+    EventFormAssistUnmatchedPerson[]
+  >([])
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
     title: string
     subtitle: string
@@ -1992,6 +2005,90 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     setAiPanelOpen((prev) => !prev)
   }, [])
 
+  const countryNameOf = useCallback(
+    (ref: { countryId?: string | null; historicalCountryId?: string | null }) =>
+      (ref.historicalCountryId
+        ? availableHistoricalCountries.find((country) => country.id === ref.historicalCountryId)?.name
+        : ref.countryId
+          ? availableCountries.find((country) => country.id === ref.countryId)?.name
+          : null) ?? null,
+    [availableCountries, availableHistoricalCountries],
+  )
+
+  /**
+   * 미등록 후보 인물의 국적 힌트 — 진영(A·B)이 있으면 **같은 진영**의 참여국만, 진영이 없으면 첫 참여국.
+   * 같은 진영에 등록된 나라가 없을 때 첫 참여국으로 넘기면 상대 진영 나라가 국적이 된다
+   * (레히펠트: '마자르 연맹'이 DB 나라와 안 맞아 B가 비자, 마자르 지휘관이 동프랑크로 잡혔다).
+   */
+  const unmatchedPersonCountryFor = useCallback(
+    (candidate: EventFormAssistUnmatchedPerson) =>
+      candidate.side
+        ? (relatedCountries.find(
+            (row) => facetDrafts.sides.assignment[participantKey(row)] === candidate.side,
+          ) ?? null)
+        : (relatedCountries[0] ?? null),
+    [relatedCountries, facetDrafts.sides.assignment],
+  )
+
+  /** 미등록 후보로 만든 인물 — 사건 핵심 인물(권력자면 권력 축, 진영 있으면 진영)에 잇고 후보에서 뺀다 */
+  const handleUnmatchedPersonLinked = useCallback(
+    (created: LinkedPersonSummary, up: EventFormAssistUnmatchedPerson) => {
+      setFacetDrafts((prev) => {
+        const nextPersons = prev.persons.some(
+          (p) => p.personId === created.id,
+        )
+          ? prev.persons
+          : [
+              ...prev.persons,
+              {
+                personId: created.id,
+                name: created.displayName,
+                role: up.role ?? undefined,
+                countryId: created.countryId,
+                historicalCountryId:
+                  created.historicalCountryId,
+              },
+            ]
+        const nextPower =
+          up.isPowerHolder &&
+          !prev.power.some((pw) => pw.personId === created.id)
+            ? [
+                ...prev.power,
+                {
+                  personId: created.id,
+                  name: created.displayName,
+                  role: up.role ?? undefined,
+                  countryId: created.countryId,
+                  historicalCountryId:
+                    created.historicalCountryId,
+                },
+              ]
+            : prev.power
+        const nextPersonAssign =
+          up.side === 'A' || up.side === 'B'
+            ? {
+                ...(prev.sides.personAssignment ?? {}),
+                // 진영 배정은 'A'·'B' 키 — 예전 'first'/'second'는 진영 선택기가 읽지 못했다
+                [created.id]: up.side,
+              }
+            : prev.sides.personAssignment
+        return {
+          ...prev,
+          persons: nextPersons,
+          power: nextPower,
+          sides: {
+            ...prev.sides,
+            ...(nextPersonAssign
+              ? { personAssignment: nextPersonAssign }
+              : {}),
+          },
+        }
+      })
+      setAiUnmatchedPersons((prev) => prev.filter((item) => item.name !== up.name))
+    },
+    [],
+  )
+
   const handleUndoAiAssist = useCallback(() => {
     if (!aiUndoSnapshot) return
     setTitle(aiUndoSnapshot.title)
@@ -2042,6 +2139,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       const trimmedPrompt = promptOrText.trim()
       if (!trimmedPrompt || aiLoading) return
       setAiLoading(true)
+      setAiErrorMessage(null)
       try {
         const res = await assistEventForm({
           promptOrText: trimmedPrompt,
@@ -2049,6 +2147,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           currentDomain: category || undefined,
           preferredModel,
         })
+
+        setAiDiagnostics(res.diagnostics ?? [])
+        setAiUnmatchedPersons(res.unmatchedPersons ?? [])
 
         setAiUndoSnapshot({
           title,
@@ -2494,17 +2595,26 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           step4FilledCount > 0 ? ` · 4단계 진영·맥락 포함` : ''
         const summaryMsg = `${filledCount}개 항목 반영${step4Note} (${(res.latencyMs / 1000).toFixed(1)}초)`
         setAiLastSummary(summaryMsg)
-        setAiPanelOpen(false)
-        notify.success(`사건 초안을 채웠습니다 (${summaryMsg})`)
-        if (res.fallbackNotice) {
-          notify.info(res.fallbackNotice, { duration: TOAST_DURATION.long })
+        if (res.errorDetail) {
+          setAiErrorMessage(res.fallbackNotice || res.errorDetail)
+          setAiPanelOpen(true)
+          notify.error(res.fallbackNotice || res.errorDetail)
+        } else {
+          setAiPanelOpen(false)
+          notify.success(`사건 초안을 채웠습니다 (${summaryMsg})`)
+          if (res.fallbackNotice) {
+            notify.info(res.fallbackNotice, { duration: TOAST_DURATION.long })
+          }
         }
       } catch (err) {
-        notify.error(
+        const msg =
           err instanceof Error
             ? err.message
-            : 'AI 사건 초안 생성 중 오류가 발생했습니다.',
-        )
+            : 'AI 사건 초안 생성 중 오류가 발생했습니다.'
+        setAiErrorMessage(msg)
+        setAiDiagnostics([msg])
+        setAiPanelOpen(true)
+        notify.error(msg)
       } finally {
         setAiLoading(false)
       }
@@ -3141,15 +3251,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         )
       })()}
       {aiPanelOpen && (
-        <div
-          style={{
-            padding: !isEditMode && isDomainIntroOpen ? '16px 28px 0' : '0',
-          }}
-        >
+        <AiAssistStageHost $intro={!isEditMode && isDomainIntroOpen}>
           <AiFormAssistPanel
             isOpen={aiPanelOpen}
             loading={aiLoading}
             title="AI 사건 초안 도우미"
+            subtitle="사건명·한 줄 설명·사료 원문을 넣으면 분야·기간·참여국·진영·인물·조약·위치까지 한 번에 구성합니다."
             placeholder="사건명(예: 제1차 아편전쟁, 베르사유 강화 회의, 임진왜란)이나 설명·백과 원문을 붙여넣으세요..."
             examples={[
               {
@@ -3176,28 +3283,30 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             }}
             onClose={() => setAiPanelOpen(false)}
             lastSummaryNote={aiLastSummary}
+            errorMessage={aiErrorMessage}
+            diagnosticNotes={aiDiagnostics}
             onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
           />
-        </div>
+        </AiAssistStageHost>
       )}
       {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
-        <AiUndoInlineStrip role="status" aria-label="AI 초안 반영 안내">
-          <span>✓ AI 초안 반영됨 ({aiLastSummary})</span>
-          <div>
-            <button type="button" onClick={handleUndoAiAssist}>
-              <FiRotateCcw size={12} aria-hidden="true" />
-              이전 값으로 되돌리기
-            </button>
-            <button
-              type="button"
-              data-dismiss
-              aria-label="안내 닫기"
-              onClick={() => setAiLastSummary(null)}
-            >
-              닫기
-            </button>
-          </div>
-        </AiUndoInlineStrip>
+        <AiUndoInlineStrip
+          summaryNote={aiLastSummary}
+          onUndo={handleUndoAiAssist}
+          onDismiss={() => setAiLastSummary(null)}
+        />
+      )}
+      {!isEditMode && (
+        <UnmatchedPersonCandidates
+          candidates={aiUnmatchedPersons}
+          eventTitle={title}
+          fallbackCountryFor={unmatchedPersonCountryFor}
+          countryNameOf={countryNameOf}
+          modernCountries={availableCountries}
+          historicalCountries={availableHistoricalCountries}
+          onLinked={handleUnmatchedPersonLinked}
+          onDismiss={() => setAiUnmatchedPersons([])}
+        />
       )}
       {!aiPanelOpen &&
         !isDomainIntroOpen &&
@@ -4114,57 +4223,14 @@ const WizardStep4Body = styled.div`
   }
 `
 
-const AiUndoInlineStrip = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(52, 211, 153, 0.28)'
-        : 'rgba(16, 185, 129, 0.28)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(16, 185, 129, 0.09)'
-      : 'rgba(236, 253, 245, 0.85)'};
-  font-size: 12.5px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
-  font-weight: 600;
-
-  > div {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 9px;
-    border-radius: 6px;
-    border: 1px solid
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(148, 163, 184, 0.32)'
-          : 'rgba(15, 23, 42, 0.16)'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.6)' : '#ffffff'};
-    color: ${({ theme }) => theme.colors.text.primary};
-    font: inherit;
-    font-size: 11.8px;
-    font-weight: 600;
-    cursor: pointer;
-
-    &[data-dismiss] {
-      border-color: transparent;
-      background: transparent;
-      color: ${({ theme }) => theme.colors.text.tertiary};
-    }
-  }
+const AiAssistStageHost = styled.div<{ $intro?: boolean }>`
+  width: 100%;
+  ${({ $intro }) =>
+    $intro
+      ? `
+    max-width: 910px;
+    margin: 0 auto;
+    padding-top: 4px;
+  `
+      : ''}
 `

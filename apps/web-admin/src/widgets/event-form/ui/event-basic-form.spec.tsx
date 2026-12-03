@@ -41,6 +41,10 @@ jest.mock('@/shared/api/election', () => ({
 jest.mock('@/shared/api/person-career', () => ({
   personCareerApi: { updateGovernmentPositionTenure: jest.fn() },
 }))
+// 미등록 후보 카드는 인물 등록 모달까지 끌어온다 — 이 시험의 대상이 아니다
+jest.mock('@/widgets/event-form/ui/unmatched-person-candidates', () => ({
+  UnmatchedPersonCandidates: () => null,
+}))
 jest.mock('@/shared/api/treaty', () => ({
   treatyApi: { linkEvent: jest.fn(), create: jest.fn() },
 }))

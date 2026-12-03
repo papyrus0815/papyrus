@@ -23,6 +23,12 @@ describe('AiFormAssistService.assistPersonForm', () => {
             fullName: '프랑스 공화국',
             localName: 'France',
           },
+          {
+            id: 'mod-es',
+            name: '스페인',
+            fullName: '스페인 왕국',
+            localName: 'España',
+          },
         ]),
         findUnique: jest.fn().mockResolvedValue(null),
       },
@@ -46,6 +52,33 @@ describe('AiFormAssistService.assistPersonForm', () => {
             endEra: 'AD',
             endYear: 1815,
           },
+          {
+            id: 'hist-es-nl',
+            name: '스페인령 네덜란드',
+            enName: 'Spanish Netherlands',
+            startEra: 'AD',
+            startYear: 1581,
+            endEra: 'AD',
+            endYear: 1714,
+          },
+          {
+            id: 'hist-es-1975',
+            name: '스페인 왕국',
+            enName: 'Kingdom of Spain',
+            startEra: 'AD',
+            startYear: 1975,
+            endEra: null,
+            endYear: null,
+          },
+          {
+            id: 'hist-castile',
+            name: '카스티야 왕국',
+            enName: 'Kingdom of Castile',
+            startEra: 'AD',
+            startYear: 1230,
+            endEra: 'AD',
+            endYear: 1715,
+          },
         ]),
         findUnique: jest.fn().mockResolvedValue(null),
       },
@@ -60,12 +93,21 @@ describe('AiFormAssistService.assistPersonForm', () => {
             endEra: null,
             endYear: null,
           },
+          {
+            id: 'dyn-habsburg',
+            name: '합스부르크 가문',
+            originPlace: '아르가우',
+            startEra: 'AD',
+            startYear: 1020,
+            endEra: null,
+            endYear: null,
+          },
         ]),
       },
       religion: {
         findMany: jest.fn().mockResolvedValue([
           { id: 'rel-confucianism', name: '유교' },
-          { id: 'rel-catholic', name: '가톨릭' },
+          { id: 'rel-christianity', name: '기독교' },
         ]),
       },
       place: {
@@ -348,5 +390,70 @@ describe('AiFormAssistService.assistPersonForm', () => {
     expect(res.birth.year).toBe(1769)
     expect(res.death.year).toBe(1821)
     expect(res.modelName).toBe('papyrus-person-assist-fallback')
+  })
+
+  it('펠리페 4세(1605~1665, 스페인 제국·가톨릭) 입력 시 1975 스페인 왕국이나 스페인령 네덜란드가 아닌 당대 카스티야 왕국 및 기독교·합스부르크 가문을 정확히 매칭한다', async () => {
+    const { service } = createMocks({
+      geminiConfigured: true,
+      geminiJsonText: JSON.stringify({
+        surname: null,
+        name: '펠리페 4세',
+        originalName: 'Felipe IV',
+        gender: 'MALE',
+        primaryCountryName: '스페인 제국',
+        dynastyName: '합스부르크 가문',
+        religionName: '가톨릭',
+        birthEra: 'AD',
+        birthYear: 1605,
+        birthMonth: 4,
+        birthDay: 8,
+        isAlive: false,
+        deathEra: 'AD',
+        deathYear: 1665,
+        deathMonth: 9,
+        deathDay: 17,
+        nicknames: [{ nickname: '행성왕', type: 'EPITHET', reason: 'El Rey Planeta' }],
+      }),
+    })
+
+    const res = await service.assistPersonForm(
+      { promptOrText: '펠리페 4세', currentName: '펠리페 4세' },
+      'acc-1',
+    )
+
+    expect(res.name).toBe('펠리페 4세')
+    expect(res.surname).toBeNull()
+    expect(res.matchedHistoricalCountryId).toBe('hist-castile')
+    expect(res.matchedCountryName).toBe('카스티야 왕국')
+    expect(res.matchedDynastyId).toBe('dyn-habsburg')
+    expect(res.matchedReligionId).toBe('rel-christianity')
+    expect(res.nicknames).toHaveLength(1)
+    expect(res.errorDetail).toBeNull()
+  })
+
+  it('모델 응답 JSON이 잘려 파싱에 실패하면 errorDetail·fallbackNotice·감사로그 오류 내역을 남긴다', async () => {
+    const { service, prisma } = createMocks({
+      geminiConfigured: true,
+      geminiJsonText: '{"name": "펠리페 4세", "biography": "중간에 잘린 응답...',
+    })
+
+    const res = await service.assistPersonForm(
+      { promptOrText: '펠리페 4세' },
+      'acc-1',
+    )
+
+    expect(res.errorDetail).toContain('JSON 파싱 실패')
+    expect(res.fallbackNotice).toContain('중간에 잘리거나')
+    expect(res.diagnostics?.some((line) => line.includes('오류 상세:'))).toBe(
+      true,
+    )
+    expect(prisma.aiAuditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          routeKind: 'DETERMINISTIC_GUARD',
+          note: expect.stringContaining('오류 폴백'),
+        }),
+      }),
+    )
   })
 })

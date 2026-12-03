@@ -1,0 +1,1056 @@
+/**
+ * 사건 AI 초안의 '미등록 연관 후보' — 인물.
+ *
+ * 예전엔 '빠른 생성·연결'을 누르면 보이지 않는 곳에서 AI 인물 초안을 받아 이름·국적·생몰만 골라
+ * 바로 저장했다(약력·장소·별칭·가족은 버려지고, AI가 실패하면 이름·국가만, 성별은 말없이 남성).
+ *
+ * 지금은 후보를 누르면 그 자리에서 AI 초안을 받아 **저장될 내용 전체를 카드로 보여 주고**,
+ * - '생성·연결': 카드 내용 그대로(약력·단락·장소·별칭·가족 포함) 인물을 만들어 사건에 잇는다.
+ * - '자세히 등록': 같은 초안을 채운 인물 등록 모달을 열어 고친 뒤 저장한다(필요할 때만 모달 위 모달).
+ */
+import { useCallback, useState } from 'react'
+
+import {
+  FiChevronDown,
+  FiChevronRight,
+  FiPlus,
+  FiRefreshCw,
+  FiX,
+} from 'react-icons/fi'
+import styled, { css } from 'styled-components'
+
+import {
+  type EventFormAssistUnmatchedPerson,
+  type PersonFormAssistDate,
+  type PersonFormAssistFamilyMember,
+  type PersonFormAssistPlace,
+  type PersonFormAssistResponse,
+  assistPersonForm,
+} from '@/shared/api/ai-copilot'
+import { createPerson, updatePerson } from '@/shared/api/persons'
+import { getPersonDetailById } from '@/shared/api/persons-detail'
+import { NICKNAME_TYPE_LABELS } from '@/shared/lib/nickname-type-labels'
+import {
+  type PersonAiDraftCountry,
+  type PersonAiDraftGender,
+  buildPersonCreateFromAiDraft,
+  pickPersonAiDraftExtras,
+  resolvePersonAiDraftCountry,
+} from '@/shared/lib/person-ai-draft'
+import { getPersonDisplayName } from '@/shared/lib/person-display-name'
+import {
+  CountryPicker,
+  type CountryPickerPick,
+  type CountryPickerProps,
+} from '@/shared/ui/country-picker'
+import { notify } from '@/shared/ui/toast'
+import { PersonRegisterViewModal } from '@/widgets/country/country-list/ui/person-register-view-modal'
+
+export interface LinkedPersonSummary {
+  id: string
+  displayName: string
+  countryId: string | null
+  historicalCountryId: string | null
+}
+
+type CountryRef = {
+  countryId?: string | null
+  historicalCountryId?: string | null
+}
+
+export interface UnmatchedPersonCandidatesProps {
+  candidates: ReadonlyArray<EventFormAssistUnmatchedPerson>
+  /** AI에 함께 보내는 문맥(사건 제목) */
+  eventTitle: string
+  /**
+   * 후보의 국적 힌트이자 AI가 못 맞출 때의 대체 국적 — 같은 진영의 참여국, 없으면 첫 참여국.
+   * (첫 참여국만 넘기면 상대 진영 인물도 그 나라로 잡힌다: 레히펠트의 마자르 지휘관 → 동프랑크)
+   */
+  fallbackCountryFor: (
+    candidate: EventFormAssistUnmatchedPerson,
+  ) => CountryRef | null
+  countryNameOf: (ref: CountryRef) => string | null
+  /** 카드에서 국적을 직접 고를 때의 목록 — 사건 폼이 이미 받아 둔 것 */
+  modernCountries: CountryPickerProps['modernCountries']
+  historicalCountries: CountryPickerProps['historicalCountries']
+  /** 인물이 저장되면 — 사건 핵심 인물·진영에 잇는 건 호출부 몫 */
+  onLinked: (
+    person: LinkedPersonSummary,
+    candidate: EventFormAssistUnmatchedPerson,
+  ) => void
+  onDismiss: () => void
+}
+
+type ResolvedCountry = PersonAiDraftCountry & {
+  label: string
+  /** ai = AI가 등록된 나라와 맞춤, event = 사건 참여국으로 대체, manual = 카드에서 고름 */
+  source: 'ai' | 'event' | 'manual'
+}
+
+type DraftState =
+  | { status: 'loading' }
+  | { status: 'ready'; response: PersonFormAssistResponse }
+  | { status: 'error'; message: string }
+
+const DEATH_TYPE_LABELS: Record<string, string> = {
+  NATURAL: '자연사',
+  ILLNESS: '병사',
+  ASSASSINATION: '암살',
+  EXECUTION: '처형',
+  BATTLE: '전사',
+  ACCIDENT: '사고사',
+  SUICIDE: '자살',
+  UNKNOWN: '불명',
+  OTHER: '기타',
+}
+
+const AFFILIATION_LABELS: Record<string, string> = {
+  BIRTH_PLACE: '출생',
+  DEATH_PLACE: '사망',
+  CITIZENSHIP: '국적',
+  PRIMARY_RESIDENCE: '거주',
+  SERVED: '복무',
+  EXILE: '망명',
+  OTHER: '기타',
+}
+
+function formatDraftDate(
+  date: PersonFormAssistDate | null | undefined,
+): string {
+  if (!date || date.isUnknown || !date.year) return '?'
+  const parts = [date.era === 'BC' ? `기원전 ${date.year}` : String(date.year)]
+  if (date.month) parts.push(String(date.month))
+  if (date.month && date.day) parts.push(String(date.day))
+  return `${parts.join('.')}${date.isApproximate ? '경' : ''}`
+}
+
+export function formatDraftLifespan(
+  draft: PersonFormAssistResponse,
+): string | null {
+  const hasBirth = Boolean(draft.birth?.year) && !draft.birth.isUnknown
+  const hasDeath =
+    !draft.isAlive && Boolean(draft.death?.year) && !draft.death.isUnknown
+  if (hasBirth || hasDeath) {
+    return `${formatDraftDate(draft.birth)} – ${draft.isAlive ? '' : formatDraftDate(draft.death)}`.trim()
+  }
+  if (draft.floruitStartYear) {
+    const era = draft.floruitEra === 'BC' ? '기원전 ' : ''
+    return `활동 ${era}${draft.floruitStartYear}${draft.floruitEndYear ? `–${draft.floruitEndYear}` : ''}`
+  }
+  return null
+}
+
+function placeLabel(
+  place: PersonFormAssistPlace | null | undefined,
+): string | null {
+  if (!place) return null
+  const historical = place.historicalLabel?.trim()
+  const modern = place.modernName?.trim()
+  if (historical && modern && historical !== modern)
+    return `${historical} (${modern})`
+  return historical || modern || null
+}
+
+const familyName = (member: PersonFormAssistFamilyMember) =>
+  getPersonDisplayName({ name: member.name, surname: member.surname })
+
+const promptFor = (
+  candidate: EventFormAssistUnmatchedPerson,
+  eventTitle: string,
+) => `${candidate.name} (${eventTitle || ''})`.replace(/\s*\(\)$/, '').trim()
+
+export function UnmatchedPersonCandidates({
+  candidates,
+  eventTitle,
+  fallbackCountryFor,
+  countryNameOf,
+  modernCountries,
+  historicalCountries,
+  onLinked,
+  onDismiss,
+}: UnmatchedPersonCandidatesProps) {
+  const [openName, setOpenName] = useState<string | null>(null)
+  const [drafts, setDrafts] = useState<Record<string, DraftState>>({})
+  const [genderByName, setGenderByName] = useState<
+    Record<string, PersonAiDraftGender>
+  >({})
+  const [creatingName, setCreatingName] = useState<string | null>(null)
+  /** 카드에서 직접 고른 국적 — AI·사건 참여국보다 우선 */
+  const [pickedCountryByName, setPickedCountryByName] = useState<
+    Record<string, CountryPickerPick>
+  >({})
+  const [countryPickerFor, setCountryPickerFor] = useState<string | null>(null)
+  const [detailCandidate, setDetailCandidate] =
+    useState<EventFormAssistUnmatchedPerson | null>(null)
+
+  const loadDraft = useCallback(
+    (candidate: EventFormAssistUnmatchedPerson) => {
+      setDrafts((prev) => ({
+        ...prev,
+        [candidate.name]: { status: 'loading' },
+      }))
+      const fallbackCountry = fallbackCountryFor(candidate)
+      void assistPersonForm({
+        promptOrText: promptFor(candidate, eventTitle),
+        countryId: fallbackCountry?.countryId || null,
+        historicalCountryId: fallbackCountry?.historicalCountryId || null,
+      })
+        .then((response) => {
+          setDrafts((prev) => ({
+            ...prev,
+            [candidate.name]: { status: 'ready', response },
+          }))
+        })
+        .catch((error: unknown) => {
+          setDrafts((prev) => ({
+            ...prev,
+            [candidate.name]: {
+              status: 'error',
+              message:
+                error instanceof Error
+                  ? error.message
+                  : 'AI 인물 초안을 받지 못했습니다.',
+            },
+          }))
+        })
+    },
+    [eventTitle, fallbackCountryFor],
+  )
+
+  const toggle = (candidate: EventFormAssistUnmatchedPerson) => {
+    if (openName === candidate.name) {
+      setOpenName(null)
+      return
+    }
+    setOpenName(candidate.name)
+    if (!drafts[candidate.name]) loadDraft(candidate)
+  }
+
+  /** 후보의 국적 — 직접 고른 것 > AI 매칭 > 같은 진영 참여국 */
+  const countryFor = (
+    candidate: EventFormAssistUnmatchedPerson,
+  ): ResolvedCountry | null => {
+    const picked = pickedCountryByName[candidate.name]
+    if (picked) {
+      return {
+        countryId: picked.isHistorical ? null : picked.id,
+        historicalCountryId: picked.isHistorical ? picked.id : null,
+        fromFallback: false,
+        label: picked.name,
+        source: 'manual',
+      }
+    }
+    const state = drafts[candidate.name]
+    const draft = state?.status === 'ready' ? state.response : null
+    const resolved = resolvePersonAiDraftCountry(
+      draft,
+      fallbackCountryFor(candidate),
+    )
+    if (!resolved) return null
+    return {
+      ...resolved,
+      label:
+        (!resolved.fromFallback && draft?.matchedCountryName) ||
+        countryNameOf(resolved) ||
+        '선택됨',
+      source: resolved.fromFallback ? 'event' : 'ai',
+    }
+  }
+
+  const linkCreated = useCallback(
+    async (personId: string, candidate: EventFormAssistUnmatchedPerson) => {
+      const detail = await getPersonDetailById(personId)
+      const summary: LinkedPersonSummary = {
+        id: personId,
+        displayName: detail ? getPersonDisplayName(detail) : candidate.name,
+        // 응답의 countryId는 역사 국가만 있는 인물에도 역사 국가 id가 채워져 온다 — 주 국적은 하나만
+        countryId: detail?.historicalCountryId
+          ? null
+          : (detail?.countryId ?? null),
+        historicalCountryId: detail?.historicalCountryId ?? null,
+      }
+      onLinked(summary, candidate)
+      return { summary, detail }
+    },
+    [onLinked],
+  )
+
+  const quickCreate = async (candidate: EventFormAssistUnmatchedPerson) => {
+    const state = drafts[candidate.name]
+    if (creatingName || state?.status !== 'ready') return
+    const draft = state.response
+    const country = countryFor(candidate)
+    if (!country) {
+      notify.error(
+        '국적을 정할 수 없습니다. 참여 국가를 1개 이상 선택하거나 자세히 등록으로 지정해 주세요.',
+      )
+      return
+    }
+    setCreatingName(candidate.name)
+    try {
+      const created = await createPerson(
+        buildPersonCreateFromAiDraft(draft, {
+          candidateName: candidate.name,
+          country,
+          gender: genderByName[candidate.name] ?? null,
+        }),
+      )
+      const displayName = getPersonDisplayName(created)
+      onLinked(
+        {
+          id: created.id,
+          displayName,
+          countryId: country.countryId,
+          historicalCountryId: country.historicalCountryId,
+        },
+        candidate,
+      )
+      notify.success(
+        `‘${displayName}’ 인물을 생성하고 사건 핵심 인물에 연결했습니다.`,
+      )
+      setOpenName(null)
+    } catch (error) {
+      notify.error(
+        error instanceof Error ? error.message : '인물 생성에 실패했습니다.',
+      )
+    } finally {
+      setCreatingName(null)
+    }
+  }
+
+  /** '자세히 등록'으로 저장된 인물 — 폼에 칸이 없는 약력·단락은 여기서 붙이고 사건에 잇는다 */
+  const handleDetailCreated = async (personId: string) => {
+    const candidate = detailCandidate
+    if (!candidate || !personId) return
+    try {
+      const { summary, detail } = await linkCreated(personId, candidate)
+      const state = drafts[candidate.name]
+      const extras = pickPersonAiDraftExtras(
+        state?.status === 'ready' ? state.response : null,
+      )
+      if (extras) {
+        const missing: Record<string, unknown> = {}
+        if (extras.biography && !detail?.biography)
+          missing.biography = extras.biography
+        if (extras.sections && !(detail?.sections?.length > 0))
+          missing.sections = extras.sections
+        if (extras.influence !== undefined && detail?.influence == null) {
+          missing.influence = extras.influence
+        }
+        if (Object.keys(missing).length) await updatePerson(personId, missing)
+      }
+      notify.success(
+        `‘${summary.displayName}’ 인물을 사건 핵심 인물에 연결했습니다.`,
+      )
+    } catch (error) {
+      notify.error(
+        error instanceof Error
+          ? error.message
+          : '저장한 인물을 사건에 연결하지 못했습니다.',
+      )
+    }
+  }
+
+  /** 모달에 넘길 초안 — 카드에서 고른 성별과 대체 국적을 반영해, 모달도 카드와 같은 상태로 열린다 */
+  const draftForModal = (candidate: EventFormAssistUnmatchedPerson) => {
+    const state = drafts[candidate.name]
+    if (state?.status !== 'ready') return null
+    const country = countryFor(candidate)
+    const response: PersonFormAssistResponse = {
+      ...state.response,
+      gender: genderByName[candidate.name] ?? state.response.gender,
+      ...(country
+        ? {
+            matchedCountryId: country.countryId,
+            matchedHistoricalCountryId: country.historicalCountryId,
+            matchedCountryName: country.label,
+          }
+        : {}),
+    }
+    return { prompt: promptFor(candidate, eventTitle), response }
+  }
+
+  // 자세히 등록 모달은 후보가 다 연결돼 목록이 비어도(저장 → 재위·재임 단계) 열려 있어야 한다
+  const detailModal = detailCandidate && (
+    <PersonRegisterViewModal
+      isOpen
+      onClose={() => setDetailCandidate(null)}
+      onViewDetail={false}
+      initialAiDraft={draftForModal(detailCandidate)}
+      onPersonCreated={(personId) => void handleDetailCreated(personId)}
+    />
+  )
+
+  if (candidates.length === 0) return detailModal || null
+
+  return (
+    <Region role="region" aria-label="미등록 연관 후보 인물">
+      <Head>
+        <LeadLabel>미등록 연관 후보</LeadLabel>
+        <HeadHint>눌러서 AI 초안을 확인한 뒤 생성하세요</HeadHint>
+        <DismissBtn
+          type="button"
+          aria-label="미등록 후보 안내 닫기"
+          title="닫기"
+          onClick={onDismiss}
+        >
+          <FiX size={13.5} aria-hidden="true" />
+        </DismissBtn>
+      </Head>
+      <Chips>
+        {candidates.map((candidate) => {
+          const isOpen = openName === candidate.name
+          return (
+            <Chip
+              key={candidate.name}
+              type="button"
+              $active={isOpen}
+              aria-expanded={isOpen}
+              onClick={() => toggle(candidate)}
+            >
+              <ChipCategory>인물</ChipCategory>
+              <strong>{candidate.name}</strong>
+              {candidate.role && <ChipSub>{candidate.role}</ChipSub>}
+              {isOpen ? (
+                <FiChevronDown size={13} />
+              ) : (
+                <FiChevronRight size={13} />
+              )}
+            </Chip>
+          )
+        })}
+      </Chips>
+
+      {candidates
+        .filter((candidate) => candidate.name === openName)
+        .map((candidate) => (
+          <CandidateCard
+            key={candidate.name}
+            candidate={candidate}
+            state={drafts[candidate.name]}
+            gender={genderByName[candidate.name] ?? null}
+            onGenderChange={(gender) =>
+              setGenderByName((prev) => ({ ...prev, [candidate.name]: gender }))
+            }
+            country={countryFor(candidate)}
+            onPickCountry={() => setCountryPickerFor(candidate.name)}
+            creating={creatingName === candidate.name}
+            onRetry={() => loadDraft(candidate)}
+            onCreate={() => void quickCreate(candidate)}
+            onOpenDetail={() => setDetailCandidate(candidate)}
+          />
+        ))}
+
+      {countryPickerFor && (
+        <CountryPicker
+          isOpen
+          onClose={() => setCountryPickerFor(null)}
+          mode="single"
+          title={`‘${countryPickerFor}’ 국적 선택`}
+          modernCountries={modernCountries}
+          historicalCountries={historicalCountries}
+          initialKind="historical"
+          onSelect={(pick) => {
+            setPickedCountryByName((prev) => ({
+              ...prev,
+              [countryPickerFor]: pick,
+            }))
+            setCountryPickerFor(null)
+          }}
+        />
+      )}
+      {detailModal}
+    </Region>
+  )
+}
+
+interface CandidateCardProps {
+  candidate: EventFormAssistUnmatchedPerson
+  state: DraftState | undefined
+  gender: PersonAiDraftGender | null
+  onGenderChange: (gender: PersonAiDraftGender) => void
+  country: ResolvedCountry | null
+  onPickCountry: () => void
+  creating: boolean
+  onRetry: () => void
+  onCreate: () => void
+  onOpenDetail: () => void
+}
+
+function CandidateCard({
+  candidate,
+  state,
+  gender,
+  onGenderChange,
+  country,
+  onPickCountry,
+  creating,
+  onRetry,
+  onCreate,
+  onOpenDetail,
+}: CandidateCardProps) {
+  if (!state || state.status === 'loading') {
+    return (
+      <Card aria-busy="true">
+        <Muted>
+          <SpinIcon size={12} aria-hidden="true" /> ‘{candidate.name}’ AI 인물
+          초안을 받는 중…
+        </Muted>
+      </Card>
+    )
+  }
+  if (state.status === 'error') {
+    return (
+      <Card>
+        <WarnLine role="alert">
+          AI 인물 초안을 받지 못했습니다: {state.message}
+        </WarnLine>
+        <Actions>
+          <GhostBtn type="button" onClick={onOpenDetail}>
+            직접 등록
+          </GhostBtn>
+          <PrimaryBtn type="button" onClick={onRetry}>
+            <FiRefreshCw size={12} aria-hidden="true" /> 다시 시도
+          </PrimaryBtn>
+        </Actions>
+      </Card>
+    )
+  }
+
+  const draft = state.response
+  const effectiveGender = gender ?? draft.gender
+  const displayName = getPersonDisplayName({
+    name: draft.name || candidate.name,
+    surname: draft.surname,
+    middleName: draft.middleName,
+    nameDisplayOrder: draft.nameDisplayOrder,
+  })
+  const lifespan = formatDraftLifespan(draft)
+  const places = [
+    ['출생', placeLabel(draft.birthPlace)],
+    ['사망', draft.isAlive ? null : placeLabel(draft.deathPlace)],
+    ['묘소', draft.isAlive ? null : placeLabel(draft.burialPlace)],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]))
+  const family = [
+    [
+      '아버지',
+      draft.father ? familyName(draft.father) : null,
+      draft.suggestedFatherName,
+    ],
+    [
+      '어머니',
+      draft.mother ? familyName(draft.mother) : null,
+      draft.suggestedMotherName,
+    ],
+    [
+      '양부',
+      draft.adoptiveFather ? familyName(draft.adoptiveFather) : null,
+      null,
+    ],
+    [
+      '양모',
+      draft.adoptiveMother ? familyName(draft.adoptiveMother) : null,
+      null,
+    ],
+  ] as const
+  const familyLinked = family.filter(([, linked]) => linked)
+  const familyUnlinked = family.filter(
+    ([, linked, suggested]) => !linked && suggested,
+  )
+  const spouses = draft.spouses.filter((spouse) => spouse.person?.personId)
+  const affiliations = draft.countryAffiliations.filter(
+    (aff) => aff.matchedCountryId || aff.matchedHistoricalCountryId,
+  )
+  const deathLine = !draft.isAlive
+    ? [
+        draft.deathType ? DEATH_TYPE_LABELS[draft.deathType] : null,
+        draft.deathCause?.trim(),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : ''
+  const sections = draft.sections.filter(
+    (section) => section.title?.trim() && section.content?.trim(),
+  )
+  const canCreate = Boolean(country) && Boolean(effectiveGender) && !creating
+
+  return (
+    <Card>
+      <CardTitleRow>
+        <CardTitle>{displayName}</CardTitle>
+        {draft.originalName && <Muted>{draft.originalName}</Muted>}
+        {lifespan && <Lifespan>{lifespan}</Lifespan>}
+      </CardTitleRow>
+
+      {(draft.fallbackNotice || draft.errorDetail) && (
+        <WarnLine role="status">
+          {draft.fallbackNotice || draft.errorDetail}
+        </WarnLine>
+      )}
+
+      <Facts>
+        <dt>성별</dt>
+        <dd>
+          <GenderGroup role="radiogroup" aria-label="성별">
+            {(['MALE', 'FEMALE'] as const).map((value) => (
+              <GenderBtn
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={effectiveGender === value}
+                $active={effectiveGender === value}
+                onClick={() => onGenderChange(value)}
+              >
+                {value === 'MALE' ? '남성' : '여성'}
+              </GenderBtn>
+            ))}
+          </GenderGroup>
+          {!effectiveGender && (
+            <InlineWarn>AI가 정하지 못했습니다 — 골라 주세요</InlineWarn>
+          )}
+        </dd>
+
+        <dt>국적</dt>
+        <dd>
+          {country ? (
+            <>
+              {country.label}
+              {country.source === 'event' && <Tag>사건 참여국으로 대체</Tag>}
+            </>
+          ) : (
+            <InlineWarn>
+              {draft.suggestedCountryName
+                ? `AI 추천 ‘${draft.suggestedCountryName}’이(가) 등록된 나라와 맞지 않습니다`
+                : '정할 수 없습니다'}
+            </InlineWarn>
+          )}
+          <LinkBtn type="button" onClick={onPickCountry}>
+            {country ? '변경' : '국적 선택'}
+          </LinkBtn>
+        </dd>
+
+        {(draft.matchedDynastyName || draft.suggestedDynastyName) && (
+          <>
+            <dt>가문</dt>
+            <dd>
+              {draft.matchedDynastyName ?? (
+                <Unlinked title="DB에 없는 가문이라 연결되지 않습니다">
+                  {draft.suggestedDynastyName} · 미등록
+                </Unlinked>
+              )}
+            </dd>
+          </>
+        )}
+        {(draft.matchedReligionName || draft.suggestedReligionName) && (
+          <>
+            <dt>종교</dt>
+            <dd>
+              {draft.matchedReligionName ?? (
+                <Unlinked title="DB에 없는 종교라 연결되지 않습니다">
+                  {draft.suggestedReligionName} · 미등록
+                </Unlinked>
+              )}
+            </dd>
+          </>
+        )}
+        {places.length > 0 && (
+          <>
+            <dt>장소</dt>
+            <dd>
+              {places.map(([label, value]) => `${label} ${value}`).join(' · ')}
+            </dd>
+          </>
+        )}
+        {deathLine && (
+          <>
+            <dt>사망</dt>
+            <dd>{deathLine}</dd>
+          </>
+        )}
+        {draft.nicknames.length > 0 && (
+          <>
+            <dt>별칭</dt>
+            <dd>
+              {draft.nicknames
+                .map((nick) => {
+                  const typeLabel = NICKNAME_TYPE_LABELS[nick.type]
+                  return typeLabel
+                    ? `${nick.nickname}(${typeLabel})`
+                    : nick.nickname
+                })
+                .join(', ')}
+            </dd>
+          </>
+        )}
+        {(familyLinked.length > 0 ||
+          familyUnlinked.length > 0 ||
+          spouses.length > 0) && (
+          <>
+            <dt>가족</dt>
+            <dd>
+              {[
+                ...familyLinked.map(([label, linked]) => `${label} ${linked}`),
+                ...spouses.map(
+                  (spouse) => `배우자 ${familyName(spouse.person)}`,
+                ),
+              ].join(' · ')}
+              {familyUnlinked.map(([label, , suggested]) => (
+                <Unlinked
+                  key={label}
+                  title="DB에 없는 인물이라 연결되지 않습니다"
+                >
+                  {label} {suggested} · 미등록
+                </Unlinked>
+              ))}
+            </dd>
+          </>
+        )}
+        {affiliations.length > 0 && (
+          <>
+            <dt>추가 소속</dt>
+            <dd>
+              {affiliations
+                .map((aff) =>
+                  `${AFFILIATION_LABELS[aff.affiliationType] ?? ''} ${aff.countryName}`.trim(),
+                )
+                .join(' · ')}
+            </dd>
+          </>
+        )}
+        {draft.biography?.trim() && (
+          <>
+            <dt>약력</dt>
+            <dd>
+              <Biography>{draft.biography.trim()}</Biography>
+            </dd>
+          </>
+        )}
+        {sections.length > 0 && (
+          <>
+            <dt>단락</dt>
+            <dd>
+              {sections.map((section) => section.title.trim()).join(' · ')}
+            </dd>
+          </>
+        )}
+      </Facts>
+
+      <Actions>
+        <ActionHint>
+          위 내용이 모두 저장되고 사건 핵심 인물로 연결됩니다
+        </ActionHint>
+        <GhostBtn type="button" onClick={onOpenDetail} disabled={creating}>
+          자세히 등록
+        </GhostBtn>
+        <PrimaryBtn
+          type="button"
+          onClick={onCreate}
+          disabled={!canCreate}
+          title={
+            !country
+              ? '국적을 정할 수 없습니다'
+              : !effectiveGender
+                ? '성별을 골라 주세요'
+                : undefined
+          }
+        >
+          {creating ? (
+            <SpinIcon size={12} aria-hidden="true" />
+          ) : (
+            <FiPlus size={12.5} aria-hidden="true" />
+          )}
+          {creating ? '생성 중…' : '생성·연결'}
+        </PrimaryBtn>
+      </Actions>
+    </Card>
+  )
+}
+
+// ─── styles ────────────────────────────────────────────────────────────────
+
+const accent = css`
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+`
+
+const Region = styled.div`
+  margin-bottom: 14px;
+  padding: 4px 0 4px 10px;
+  border-left: 2px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#6366f1')};
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+`
+
+const Head = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+`
+
+const LeadLabel = styled.strong`
+  font-weight: 650;
+  ${accent}
+`
+
+const HeadHint = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 11.5px;
+`
+
+const DismissBtn = styled.button`
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const Chips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+`
+
+const Chip = styled.button<{ $active: boolean }>`
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? 'rgba(129, 140, 248, 0.6)'
+          : 'rgba(79, 70, 229, 0.45)'
+        : theme.mode === 'dark'
+          ? 'rgba(129, 140, 248, 0.28)'
+          : 'rgba(79, 70, 229, 0.2)'};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.16)'
+        : 'rgba(79, 70, 229, 0.07)'
+      : 'transparent'};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font: inherit;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+
+  strong {
+    font-weight: 600;
+  }
+
+  svg {
+    ${accent}
+  }
+`
+
+const ChipCategory = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 11px;
+`
+
+const ChipSub = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 11.5px;
+`
+
+const Card = styled.div`
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'};
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+`
+
+const CardTitleRow = styled.div`
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+`
+
+const CardTitle = styled.strong`
+  font-size: 14px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const Lifespan = styled.span`
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const Muted = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const Facts = styled.dl`
+  margin: 0;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 6px 10px;
+  line-height: 1.5;
+
+  dt {
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    color: ${({ theme }) => theme.colors.text.primary};
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    word-break: keep-all;
+  }
+`
+
+const Biography = styled.span`
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const Tag = styled.span`
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(245, 158, 11, 0.16)' : '#fef3c7'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#92400e')};
+`
+
+const Unlinked = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const InlineWarn = styled.span`
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fca5a5' : '#b91c1c')};
+`
+
+const WarnLine = styled.p`
+  margin: 0;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#92400e')};
+`
+
+const GenderGroup = styled.span`
+  display: inline-flex;
+  gap: 4px;
+`
+
+const GenderBtn = styled.button<{ $active: boolean }>`
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active ? theme.colors.primary : theme.colors.border.light};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.18)'
+        : 'rgba(79, 70, 229, 0.08)'
+      : 'transparent'};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.primary : theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? 650 : 500)};
+  cursor: pointer;
+`
+
+const LinkBtn = styled.button`
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.primary};
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`
+
+const Actions = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+`
+
+const ActionHint = styled.span`
+  margin-right: auto;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 11.5px;
+`
+
+const buttonBase = css`
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`
+
+const GhostBtn = styled.button`
+  ${buttonBase}
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const PrimaryBtn = styled.button`
+  ${buttonBase}
+  border: 1px solid transparent;
+  background: ${({ theme }) => theme.colors.primary};
+  color: #fff;
+`
+
+const SpinIcon = styled(FiRefreshCw)`
+  animation: unmatched-person-spin 0.9s linear infinite;
+
+  @keyframes unmatched-person-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+`

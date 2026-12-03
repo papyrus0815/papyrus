@@ -2,9 +2,13 @@
  * 가문 등록·수정 모달 — register-modal-shell 셸 + DynastyForm 본문.
  * 외부 sticky footer 의 저장 버튼은 `form` 속성으로 폼 submit 트리거.
  */
+import { useState } from 'react'
+
 import styled from 'styled-components'
 
 import type { Dynasty } from '@/shared/api/dynasty'
+import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
+import { HeaderActionsBar } from '@/shared/ui/register-modal-shell/register-modal-chrome'
 import { RegisterModal } from '@/shared/ui/register-modal-shell/register-modal'
 import {
   PersonRegisterModalFormScroll,
@@ -30,11 +34,23 @@ export function DynastyFormModal({
   onClose,
   onSubmit,
 }: Props) {
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+
   return (
     <RegisterModal
       isOpen={isOpen}
       onClose={onClose}
       title={editing ? '가문 수정' : '가문 등록'}
+      headerActions={
+        <HeaderActionsBar>
+          <AiAssistHeaderButton
+            active={aiPanelOpen}
+            loading={aiLoading}
+            onClick={() => setAiPanelOpen((prev) => !prev)}
+          />
+        </HeaderActionsBar>
+      }
       maxWidth="min(720px, 96vw)"
       minHeight="520px"
     >
@@ -44,6 +60,9 @@ export function DynastyFormModal({
           formId={FORM_ID}
           editing={editing}
           onSubmit={onSubmit}
+          aiPanelOpen={aiPanelOpen}
+          onAiPanelOpenChange={setAiPanelOpen}
+          onAiLoadingChange={setAiLoading}
         />
       </PersonRegisterModalFormScroll>
 

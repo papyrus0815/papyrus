@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, Logger } from '@nestjs/common'
 import * as dotenv from 'dotenv'
 import * as fs from 'fs'
 import * as path from 'path'
@@ -73,6 +73,16 @@ function formatFallbackNotice(
   statusCode: number,
   rawErrorMessage: string,
 ): string {
+  if (statusCode === 499 || rawErrorMessage.includes('TIMEOUT:')) {
+    return `선택한 ${requestedModel} 모델의 응답이 지연되어 ${actualModel} 모델로 자동 전환하여 응답했습니다.`
+  }
+  if (
+    statusCode === 422 ||
+    rawErrorMessage.includes('MAX_TOKENS') ||
+    rawErrorMessage.includes('JSON_TRUNCATED')
+  ) {
+    return `선택한 ${requestedModel} 모델의 구조화 응답이 출력 한도로 중간에 잘려 ${actualModel} 모델로 자동 재시도하여 전체 항목을 채웠습니다.`
+  }
   if (statusCode === 429 && rawErrorMessage.includes('limit: 0')) {
     return `선택한 ${requestedModel} 모델은 현재 API 키(무료 등급) 할당량이 0이어서 ${actualModel} 모델로 자동 전환하여 응답했습니다. (Google AI Studio 결제 연동 시 ${requestedModel} 직접 호출 가능)`
   }
@@ -82,7 +92,7 @@ function formatFallbackNotice(
   if (statusCode === 404) {
     return `선택한 모델(${requestedModel})을 찾을 수 없어 ${actualModel} 모델로 응답했습니다.`
   }
-  return `선택한 ${requestedModel} 모델이 일시 지연되어 ${actualModel} 모델로 자동 전환했습니다.`
+  return `선택한 ${requestedModel} 모델 오류(${rawErrorMessage.slice(0, 80)})로 ${actualModel} 모델로 자동 전환했습니다.`
 }
 
 export interface GeminiToolDeclaration {
@@ -118,6 +128,7 @@ interface GeminiContent {
 
 interface GeminiApiResponse {
   candidates?: Array<{
+    finishReason?: string
     content?: {
       role?: string
       parts?: GeminiPart[]
@@ -135,8 +146,25 @@ interface GeminiBatchEmbedResponse {
   }>
 }
 
+function isCompleteJsonText(raw: string): boolean {
+  const cleaned = raw
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim()
+  if (!cleaned) return false
+  try {
+    const parsed = JSON.parse(cleaned)
+    return parsed !== null && typeof parsed === 'object'
+  } catch {
+    return false
+  }
+}
+
 @Injectable()
 export class GeminiClientService {
+  private readonly logger = new Logger(GeminiClientService.name)
   /**
    * 404 또는 무료 등급 429(limit: 0) 등으로 실패가 확인된 모델의 불필요한 재호출 왕복 지연을 막는 서킷 브레이커 캐시
    */
@@ -168,11 +196,16 @@ export class GeminiClientService {
         message,
         until: Date.now() + 5 * 60_000,
       })
-    } else if (status === 429 || status === 503) {
+    } else if (
+      status === 429 ||
+      status === 503 ||
+      status === 499 ||
+      status === 422
+    ) {
       this.modelCooldownUntil.set(modelId, {
         status,
         message,
-        until: Date.now() + 45_000,
+        until: Date.now() + 90_000,
       })
     }
   }
@@ -310,6 +343,8 @@ export class GeminiClientService {
     pdfBase64?: string
     temperature?: number
     preferredModel?: string | null
+    maxOutputTokens?: number
+    timeoutMs?: number
   }): Promise<{
     text: string
     modelName: string
@@ -338,10 +373,14 @@ export class GeminiClientService {
 
     const generationConfig: Record<string, unknown> = {
       temperature: params.temperature ?? 0.1,
+      maxOutputTokens:
+        params.maxOutputTokens ?? (params.responseJsonSchema ? 16384 : 4096),
     }
     if (params.responseJsonSchema) {
       generationConfig.responseMimeType = 'application/json'
       generationConfig.responseSchema = params.responseJsonSchema
+      // 구조화 폼 추출 시 과도한 내부 사고(Chain-of-Thought)로 인한 30~45초 지연·출력 토큰 고갈 방지
+      generationConfig.thinkingConfig = { thinkingLevel: 'LOW' }
     }
 
     const chain = this.getFailoverModelChain(params.preferredModel)
@@ -351,8 +390,10 @@ export class GeminiClientService {
 
     for (let idx = 0; idx < chain.length; idx += 1) {
       const candidateModel = chain[idx]
-      const cooldown =
-        idx < chain.length - 1 ? this.getModelCooldown(candidateModel) : null
+      const hasNextCandidate = idx < chain.length - 1
+      const cooldown = hasNextCandidate
+        ? this.getModelCooldown(candidateModel)
+        : null
       if (cooldown) {
         if (idx === 0) {
           primaryFailure = cooldown
@@ -361,28 +402,97 @@ export class GeminiClientService {
         continue
       }
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: params.systemInstruction }],
-          },
-          contents: [{ role: 'user', parts: userParts }],
-          generationConfig,
-        }),
-      })
+      const attemptTimeoutMs =
+        params.timeoutMs ??
+        (hasNextCandidate
+          ? params.responseJsonSchema
+            ? 24_000
+            : 35_000
+          : 50_000)
+
+      const controller = new AbortController()
+      const timeoutHandle = setTimeout(() => {
+        controller.abort()
+      }, attemptTimeoutMs)
+      if (typeof timeoutHandle.unref === 'function') {
+        timeoutHandle.unref()
+      }
+
+      let response: Response
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
+        response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: params.systemInstruction }],
+            },
+            contents: [{ role: 'user', parts: userParts }],
+            generationConfig,
+          }),
+        })
+      } catch (fetchErr) {
+        clearTimeout(timeoutHandle)
+        const isAbort =
+          fetchErr instanceof Error &&
+          (fetchErr.name === 'AbortError' || controller.signal.aborted)
+        lastErrorMsg = isAbort
+          ? `TIMEOUT: ${candidateModel} 응답 시간 초과 (${Math.round(attemptTimeoutMs / 1000)}s)`
+          : fetchErr instanceof Error
+            ? fetchErr.message
+            : String(fetchErr)
+        this.logger.warn(
+          `[GeminiClient] ${candidateModel} 호출 실패: ${lastErrorMsg}`,
+        )
+        if (isAbort) {
+          this.recordModelFailure(candidateModel, 499, lastErrorMsg)
+        }
+        if (idx === 0) {
+          primaryFailure = { status: isAbort ? 499 : 503, message: lastErrorMsg }
+        }
+        if (hasNextCandidate) {
+          continue
+        }
+        throw new Error(lastErrorMsg)
+      } finally {
+        clearTimeout(timeoutHandle)
+      }
 
       const payload = (await response.json()) as GeminiApiResponse
       if (response.ok && !payload.error) {
         this.modelCooldownUntil.delete(candidateModel)
-        const parts = payload.candidates?.[0]?.content?.parts ?? []
+        const firstCandidate = payload.candidates?.[0]
+        const finishReason = firstCandidate?.finishReason ?? 'STOP'
+        const parts = firstCandidate?.content?.parts ?? []
         const combinedText = parts
           .filter((part) => !part.thought)
           .map((part) => part.text ?? '')
           .join('')
           .trim()
+
+        if (params.responseJsonSchema) {
+          const truncatedByMaxTokens = finishReason === 'MAX_TOKENS'
+          const jsonValid = isCompleteJsonText(combinedText)
+          if (truncatedByMaxTokens || !jsonValid) {
+            const reasonTag = truncatedByMaxTokens
+              ? `MAX_TOKENS (len=${combinedText.length})`
+              : `JSON_TRUNCATED (finishReason=${finishReason}, len=${combinedText.length})`
+            this.logger.warn(
+              `[GeminiClient] ${candidateModel} 구조화 JSON 절단/파싱불가 감지: ${reasonTag} | snippet=${combinedText.slice(0, 180)}`,
+            )
+            lastErrorMsg = `${candidateModel} 구조화 응답 절단 (${reasonTag})`
+            this.recordModelFailure(candidateModel, 422, lastErrorMsg)
+            if (idx === 0) {
+              primaryFailure = { status: 422, message: lastErrorMsg }
+            }
+            if (hasNextCandidate) {
+              continue
+            }
+          }
+        }
+
         const fallbackNotice =
           idx > 0 && primaryFailure
             ? formatFallbackNotice(
@@ -402,6 +512,9 @@ export class GeminiClientService {
 
       lastErrorMsg =
         payload.error?.message || `Gemini API 오류 (HTTP ${response.status})`
+      this.logger.warn(
+        `[GeminiClient] ${candidateModel} HTTP ${response.status}: ${lastErrorMsg}`,
+      )
       this.recordModelFailure(candidateModel, response.status, lastErrorMsg)
       if (idx === 0) {
         primaryFailure = { status: response.status, message: lastErrorMsg }
@@ -409,12 +522,15 @@ export class GeminiClientService {
       if (
         response.status !== 503 &&
         response.status !== 429 &&
-        response.status !== 404
+        response.status !== 404 &&
+        response.status !== 500 &&
+        response.status !== 504
       ) {
         break
       }
     }
 
+    this.logger.error(`[GeminiClient] 모든 후보 모델 호출 실패: ${lastErrorMsg}`)
     throw new Error(lastErrorMsg)
   }
 

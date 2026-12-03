@@ -552,6 +552,13 @@ export interface EventFormAssistRelatedEventDto {
   description: string
 }
 
+export interface EventFormAssistUnmatchedPersonDto {
+  name: string
+  role: string | null
+  side: 'A' | 'B' | null
+  isPowerHolder: boolean
+}
+
 export interface EventFormAssistResponseDto {
   title: string
   subtitle: string | null
@@ -571,12 +578,15 @@ export interface EventFormAssistResponseDto {
   participants: EventFormAssistParticipantDto[]
   sides: EventFormAssistSidesDto
   persons: EventFormAssistPersonDto[]
+  unmatchedPersons?: EventFormAssistUnmatchedPersonDto[]
   treaty: EventFormAssistTreatyDto
   organizations: EventFormAssistOrgDto[]
   parentEvent: EventFormAssistParentEventDto | null
   relatedEvents: EventFormAssistRelatedEventDto[]
   modelName: string
   fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
   latencyMs: number
 }
 
@@ -606,6 +616,8 @@ export interface LawFormAssistResponseDto {
   note: string | null
   modelName: string
   fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
   latencyMs: number
 }
 
@@ -912,6 +924,8 @@ export interface PersonFormAssistResponseDto {
   countryAffiliations: PersonFormAssistAffiliationDto[]
   father: PersonFormAssistFamilyMemberDto | null
   mother: PersonFormAssistFamilyMemberDto | null
+  suggestedFatherName?: string | null
+  suggestedMotherName?: string | null
   adoptiveFather: PersonFormAssistFamilyMemberDto | null
   adoptiveMother: PersonFormAssistFamilyMemberDto | null
   spouses: PersonFormAssistSpouseDto[]
@@ -923,6 +937,8 @@ export interface PersonFormAssistResponseDto {
   sections: PersonFormAssistSectionDto[]
   modelName: string
   fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
   latencyMs: number
 }
 
@@ -1035,6 +1051,152 @@ export interface TenureFormAssistResponseDto {
   notes: string | null
   modelName: string
   fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
+  latencyMs: number
+}
+
+export interface TreatyFormAssistRequestDto {
+  promptOrText: string
+  currentName?: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  preferredModel?: string
+}
+
+export interface TreatyFormAssistPartyDto {
+  countryId: string | null
+  historicalCountryId: string | null
+  countryName: string
+  isHistorical: boolean
+  participationType:
+    | 'BILATERAL_PARTY'
+    | 'DEPOSITARY'
+    | 'SIGNATORY'
+    | 'ACCEDING'
+    | 'OBSERVER'
+  role: string | null
+  note: string | null
+}
+
+export interface TreatyFormAssistEventLinkDto {
+  eventId: string
+  title: string
+  yearLabel: string
+  linkType: 'SIGNING' | 'BACKGROUND' | 'RATIFICATION' | 'VIOLATION' | 'EXPIRY'
+  note: string | null
+}
+
+export interface TreatyFormAssistResponseDto {
+  name: string
+  alias: string | null
+  treatyType:
+    | 'PEACE'
+    | 'ALLIANCE'
+    | 'NON_AGGRESSION'
+    | 'TRADE'
+    | 'TERRITORIAL'
+    | 'BORDER'
+    | 'FRIENDSHIP'
+    | 'DISARMAMENT'
+    | 'MULTILATERAL'
+    | 'SECRET'
+    | 'OTHER'
+  location: string | null
+  signDate: string | null
+  effectiveDate: string | null
+  expiryDate: string | null
+  violationDate: string | null
+  violationReason: string | null
+  summary: string
+  parties: TreatyFormAssistPartyDto[]
+  relatedEvents: TreatyFormAssistEventLinkDto[]
+  modelName: string
+  fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
+  latencyMs: number
+}
+
+export interface HistoricalCountryFormAssistRequestDto {
+  promptOrText: string
+  currentName?: string
+  preferredModel?: string
+}
+
+export interface HistoricalCountryFormAssistResponseDto {
+  name: string
+  enName: string | null
+  stateType: string
+  entityKind: 'STATE' | 'REGIME' | 'PERIOD' | 'PEOPLE' | null
+  start: {
+    era: 'BC' | 'AD'
+    year: number | null
+    month: number | null
+    day: number | null
+  }
+  end: {
+    era: 'BC' | 'AD'
+    year: number | null
+    month: number | null
+    day: number | null
+  }
+  isOngoing: boolean
+  nameOrigin: string | null
+  description: string | null
+  history: string | null
+  matchedModernCountries: Array<{ id: string; name: string }>
+  matchedSuccessorHistoricalCountries: Array<{ id: string; name: string }>
+  transitionEventType:
+    | 'FOUNDED'
+    | 'CONQUEST'
+    | 'TREATY'
+    | 'INDEPENDENCE'
+    | 'UNIFICATION'
+    | 'UNION'
+    | 'DISSOLVED'
+    | 'SUCCESSION'
+    | 'SECULARIZATION'
+    | 'SPLIT'
+    | 'OTHER'
+  modelName: string
+  fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
+  latencyMs: number
+}
+
+export interface DynastyFormAssistRequestDto {
+  promptOrText: string
+  currentName?: string
+  preferredModel?: string
+}
+
+export interface DynastyFormAssistResponseDto {
+  name: string
+  description: string
+  start: {
+    era: 'BC' | 'AD'
+    year: number | null
+    month: number | null
+    day: number | null
+  }
+  end: {
+    era: 'BC' | 'AD'
+    year: number | null
+    month: number | null
+    day: number | null
+  }
+  isOngoing: boolean
+  startReason: string | null
+  endReason: string | null
+  originPlace: string | null
+  founderText: string | null
+  motto: string | null
+  modelName: string
+  fallbackNotice?: string | null
+  errorDetail?: string | null
+  diagnostics?: string[]
   latencyMs: number
 }
 

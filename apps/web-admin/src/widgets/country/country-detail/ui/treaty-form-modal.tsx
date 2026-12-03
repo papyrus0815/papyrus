@@ -91,6 +91,13 @@ import { getApiErrorMessage } from '@/shared/lib/get-api-error-message'
 import { parseIsoDateParts } from '@/shared/lib/iso-date'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { richTextToMultilineText } from '@/shared/lib/rich-text-plain'
+import { assistTreatyForm } from '@/shared/api/ai-copilot'
+import {
+  AiAssistHeaderButton,
+  AiFormAssistPanel,
+  AiInlineQuickFillButton,
+  AiUndoInlineStrip,
+} from '@/shared/ui/ai-form-assist-bar'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { CountryPicker } from '@/shared/ui/country-picker'
 import { DatePickerModal } from '@/shared/ui/date-picker/date-picker-modal'
@@ -726,6 +733,26 @@ function TreatyFormModal({
       ? [makeDraftSignatoryFromUnified(initialCountry)]
       : [],
   )
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiOverwrite, setAiOverwrite] = useState(false)
+  const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
+  const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
+    name: string
+    alias: string
+    type: TreatyType
+    location: string
+    signDate: string
+    effectiveDate: string
+    expiryDate: string
+    violationDate: string
+    violationReason: string
+    summary: string
+    draftParties: DraftSignatoryItem[]
+    draftEventLinks: DraftEventLinkItem[]
+  } | null>(null)
   const [quickCountryQuery, setQuickCountryQuery] = useState('')
   const [quickDropdownOpen, setQuickDropdownOpen] = useState(false)
   const [countryPickerOpen, setCountryPickerOpen] = useState(false)
@@ -1588,6 +1615,180 @@ function TreatyFormModal({
     ],
   )
 
+  const handleUndoTreatyAi = useCallback(() => {
+    if (!aiUndoSnapshot) return
+    setName(aiUndoSnapshot.name)
+    setAlias(aiUndoSnapshot.alias)
+    setType(aiUndoSnapshot.type)
+    setLocation(aiUndoSnapshot.location)
+    setSignDate(aiUndoSnapshot.signDate)
+    setEffectiveDate(aiUndoSnapshot.effectiveDate)
+    setExpiryDate(aiUndoSnapshot.expiryDate)
+    setViolationDate(aiUndoSnapshot.violationDate)
+    setViolationReason(aiUndoSnapshot.violationReason)
+    setSummary(aiUndoSnapshot.summary)
+    setDraftParties(aiUndoSnapshot.draftParties)
+    setDraftEventLinks(aiUndoSnapshot.draftEventLinks)
+    setAiUndoSnapshot(null)
+    setAiLastSummary(null)
+    notify.info('AI 조약 초안 적용 전 상태로 되돌렸습니다.')
+  }, [aiUndoSnapshot])
+
+  const runTreatyAiAssist = async (
+    promptOrText: string,
+    preferredModel?: string,
+    options?: { keepExisting?: boolean },
+  ) => {
+    const trimmed = promptOrText.trim()
+    if (!trimmed || aiLoading) return
+    setAiLoading(true)
+    setAiErrorMessage(null)
+    try {
+      const res = await assistTreatyForm({
+        promptOrText: trimmed,
+        currentName: name.trim() || undefined,
+        countryId:
+          initialCountry?.type === 'modern' ? initialCountry.id : null,
+        historicalCountryId:
+          initialCountry?.type === 'historical' ? initialCountry.id : null,
+        preferredModel,
+      })
+      setAiDiagnostics(res.diagnostics ?? [])
+      setAiUndoSnapshot({
+        name,
+        alias,
+        type,
+        location,
+        signDate,
+        effectiveDate,
+        expiryDate,
+        violationDate,
+        violationReason,
+        summary,
+        draftParties: [...draftParties],
+        draftEventLinks: [...draftEventLinks],
+      })
+
+      const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
+      let filled = 0
+      if (res.name && (shouldOverwrite || !name.trim())) {
+        setName(res.name)
+        filled += 1
+      }
+      if (res.alias && (shouldOverwrite || !alias.trim())) {
+        setAlias(res.alias)
+        filled += 1
+      }
+      if (res.treatyType) {
+        setType(res.treatyType)
+        filled += 1
+      }
+      if (res.location && (shouldOverwrite || !location.trim())) {
+        setLocation(res.location)
+        filled += 1
+      }
+      if (res.signDate && (shouldOverwrite || !signDate.trim())) {
+        setSignDate(res.signDate)
+        filled += 1
+      }
+      if (res.effectiveDate && (shouldOverwrite || !effectiveDate.trim())) {
+        setEffectiveDate(res.effectiveDate)
+        filled += 1
+      }
+      if (res.expiryDate && (shouldOverwrite || !expiryDate.trim())) {
+        setExpiryDate(res.expiryDate)
+        filled += 1
+      }
+      if (res.violationDate && (shouldOverwrite || !violationDate.trim())) {
+        setViolationDate(res.violationDate)
+        filled += 1
+      }
+      if (res.violationReason && (shouldOverwrite || !violationReason.trim())) {
+        setViolationReason(res.violationReason)
+        filled += 1
+      }
+      if (res.summary && (shouldOverwrite || !summary.trim())) {
+        setSummary(res.summary)
+        filled += 1
+      }
+
+      if (mode === 'create' && res.parties.length > 0) {
+        const incomingParties: DraftSignatoryItem[] = res.parties.map((pt) => ({
+          localKey: pt.isHistorical
+            ? `historical:${pt.historicalCountryId}`
+            : `modern:${pt.countryId}`,
+          countryId: pt.countryId,
+          historicalCountryId: pt.historicalCountryId,
+          countryName: pt.countryName,
+          flagEmoji: null,
+          isHistorical: pt.isHistorical,
+          participationType: pt.participationType,
+          cabinetId: '',
+          role: pt.role ?? '',
+          note: pt.note ?? '',
+        }))
+        if (shouldOverwrite) {
+          setDraftParties(incomingParties)
+          filled += 1
+        } else {
+          const seenKeys = new Set(draftParties.map((dp) => dp.localKey))
+          const fresh = incomingParties.filter(
+            (ip) => !seenKeys.has(ip.localKey),
+          )
+          if (fresh.length > 0) {
+            setDraftParties([...draftParties, ...fresh])
+            filled += 1
+          }
+        }
+      }
+
+      if (res.relatedEvents.length > 0) {
+        const incomingLinks: DraftEventLinkItem[] = res.relatedEvents.map(
+          (ev) => ({
+            eventId: ev.eventId,
+            title: ev.title,
+            yearLabel: ev.yearLabel,
+            linkType: ev.linkType,
+            note: ev.note ?? '',
+          }),
+        )
+        if (shouldOverwrite || draftEventLinks.length === 0) {
+          setDraftEventLinks(incomingLinks)
+          filled += 1
+        } else {
+          const seenEv = new Set(draftEventLinks.map((el) => el.eventId))
+          const freshEv = incomingLinks.filter((el) => !seenEv.has(el.eventId))
+          if (freshEv.length > 0) {
+            setDraftEventLinks([...draftEventLinks, ...freshEv])
+            filled += 1
+          }
+        }
+      }
+
+      const summaryMsg = `${filled}개 항목 채움 · 당사국 ${res.parties.length}개국 (${(res.latencyMs / 1000).toFixed(1)}초)`
+      if (res.errorDetail) {
+        setAiErrorMessage(res.fallbackNotice || res.errorDetail)
+        setAiPanelOpen(true)
+        notify.error(res.fallbackNotice || res.errorDetail)
+      } else {
+        setAiLastSummary(summaryMsg)
+        setAiPanelOpen(false)
+        notify.success(`AI 조약 초안 반영 완료 (${summaryMsg})`)
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'AI 조약 초안 생성에 실패했습니다.'
+      setAiErrorMessage(msg)
+      setAiDiagnostics([msg])
+      setAiPanelOpen(true)
+      notify.error(msg)
+    } finally {
+      setAiLoading(false)
+    }
+  }
+
   const basicSectionNode = (
     <FormS.FormGroupSection
       id={TREATY_SECTION_ID.basic}
@@ -1610,6 +1811,20 @@ function TreatyFormModal({
             autoComplete="off"
             aria-required
             placeholder="예: 베르사유 조약, 독소 불가침 조약, 조일수호조규"
+          />
+          <AiInlineQuickFillButton
+            visible={
+              !aiPanelOpen &&
+              name.trim().length >= 2 &&
+              (!signDate.trim() || !summary.trim())
+            }
+            loading={aiLoading}
+            subjectLabel={name.trim()}
+            onClick={() => {
+              void runTreatyAiAssist(name.trim(), undefined, {
+                keepExisting: true,
+              })
+            }}
           />
         </EventFormS.FormField>
       </EventFormS.FormRow>
@@ -2216,6 +2431,11 @@ function TreatyFormModal({
               activeId={activeSectionId}
               onJump={jumpToSection}
             />
+            <AiAssistHeaderButton
+              active={aiPanelOpen}
+              loading={aiLoading}
+              onClick={() => setAiPanelOpen((prev) => !prev)}
+            />
             {mode === 'create' && isDirty ? (
               <HeaderResetBtn
                 type="button"
@@ -2270,6 +2490,36 @@ function TreatyFormModal({
           ) : null}
 
           <EventFormS.FormSection>
+            <AiFormAssistPanel
+              isOpen={aiPanelOpen}
+              loading={aiLoading}
+              title="AI 조약 초안 도우미"
+              subtitle="조약명이나 사료·설명 원문을 넣으면 유형·체결일/발효일·장소·체결 당사국·연관 사건·약정 요지를 채웁니다."
+              placeholder="예: 피레네 조약, 카를로비츠 조약, 베스트팔렌 조약, 난징 조약, 조일수호조규..."
+              examples={[
+                { label: '피레네 조약 (1659)', value: '피레네 조약' },
+                { label: '카를로비츠 조약 (1699)', value: '카를로비츠 조약' },
+                { label: '난징 조약 (1842)', value: '난징 조약' },
+              ]}
+              initialSeedText={name}
+              overwriteExisting={aiOverwrite}
+              onOverwriteChange={setAiOverwrite}
+              onRun={(promptText, modelId) => {
+                void runTreatyAiAssist(promptText, modelId)
+              }}
+              onClose={() => setAiPanelOpen(false)}
+              lastSummaryNote={aiLastSummary}
+              errorMessage={aiErrorMessage}
+              diagnosticNotes={aiDiagnostics}
+              onUndo={aiUndoSnapshot ? handleUndoTreatyAi : undefined}
+            />
+            {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
+              <AiUndoInlineStrip
+                summaryNote={aiLastSummary}
+                onUndo={handleUndoTreatyAi}
+                onDismiss={() => setAiLastSummary(null)}
+              />
+            )}
             {layoutMode === 'split' ? (
               <TreatyHalfSplitGrid>
                 <FormS.SplitColumnLeft id={TREATY_SPLIT_LEFT_ID}>

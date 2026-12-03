@@ -56,6 +56,7 @@ import {
   AiAssistHeaderButton,
   AiFormAssistPanel,
   AiInlineQuickFillButton,
+  AiUndoInlineStrip,
 } from '@/shared/ui/ai-form-assist-bar'
 import { assistLawForm } from '@/shared/api/ai-copilot'
 import { TOAST_DURATION, notify } from '@/shared/ui/toast'
@@ -304,6 +305,22 @@ export function LawFormModal({
   const [aiLoading, setAiLoading] = useState(false)
   const [aiOverwrite, setAiOverwrite] = useState(true)
   const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
+  const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
+    name: string
+    lawTypeId: string
+    scopeHistoricalCountryId: string
+    startDateInput: string
+    endDateInput: string
+    articleInput: string
+    paragraphInput: string
+    yeasInput: string
+    naysInput: string
+    abstentionsInput: string
+    summary: string
+    noteInput: string
+  } | null>(null)
   const [aiSuggestedMissingType, setAiSuggestedMissingType] = useState<
     string | null
   >(null)
@@ -360,6 +377,7 @@ export function LawFormModal({
       setNewLawTypeName('')
       setAiPanelOpen(false)
       setAiLastSummary(null)
+      setAiUndoSnapshot(null)
       setAiSuggestedMissingType(null)
       setActiveSectionId(LAW_FORM_SECTION_ID.basic)
     },
@@ -664,6 +682,29 @@ export function LawFormModal({
     setNewLawTypeName('')
     setInlineTypeOpen(false)
     setAiSuggestedMissingType(null)
+    setAiLastSummary(null)
+    setAiUndoSnapshot(null)
+  }
+
+  const handleUndoLawAiAssist = () => {
+    if (!aiUndoSnapshot) return
+    setName(aiUndoSnapshot.name)
+    setLawTypeId(aiUndoSnapshot.lawTypeId)
+    setScopeHistoricalCountryId(aiUndoSnapshot.scopeHistoricalCountryId)
+    setStartDateInput(aiUndoSnapshot.startDateInput)
+    setEndDateInput(aiUndoSnapshot.endDateInput)
+    setDateErrors({})
+    setDateInputKey((prev) => prev + 1)
+    setArticleInput(aiUndoSnapshot.articleInput)
+    setParagraphInput(aiUndoSnapshot.paragraphInput)
+    setYeasInput(aiUndoSnapshot.yeasInput)
+    setNaysInput(aiUndoSnapshot.naysInput)
+    setAbstentionsInput(aiUndoSnapshot.abstentionsInput)
+    setSummary(aiUndoSnapshot.summary)
+    setNoteInput(aiUndoSnapshot.noteInput)
+    setAiUndoSnapshot(null)
+    setAiLastSummary(null)
+    notify.info('AI 법령 초안 적용 전 상태로 되돌렸습니다.')
   }
 
   const runLawAiAssist = async (
@@ -674,6 +715,7 @@ export function LawFormModal({
     const trimmedPrompt = promptOrText.trim()
     if (!trimmedPrompt || aiLoading) return
     setAiLoading(true)
+    setAiErrorMessage(null)
     try {
       const res = await assistLawForm({
         promptOrText: trimmedPrompt,
@@ -689,7 +731,23 @@ export function LawFormModal({
         preferredModel,
       })
 
+      setAiDiagnostics(res.diagnostics ?? [])
+
       const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
+      setAiUndoSnapshot({
+        name,
+        lawTypeId,
+        scopeHistoricalCountryId,
+        startDateInput,
+        endDateInput,
+        articleInput,
+        paragraphInput,
+        yeasInput,
+        naysInput,
+        abstentionsInput,
+        summary,
+        noteInput,
+      })
       let filledCount = 0
 
       if (res.name && (shouldOverwrite || !name.trim())) {
@@ -772,17 +830,26 @@ export function LawFormModal({
 
       const summaryMsg = `${filledCount}개 항목 반영 (${(res.latencyMs / 1000).toFixed(1)}초)`
       setAiLastSummary(summaryMsg)
-      setAiPanelOpen(false)
-      notify.success(`법령 초안을 채웠습니다 (${summaryMsg})`)
-      if (res.fallbackNotice) {
-        notify.info(res.fallbackNotice, { duration: TOAST_DURATION.long })
+      if (res.errorDetail) {
+        setAiErrorMessage(res.fallbackNotice || res.errorDetail)
+        setAiPanelOpen(true)
+        notify.error(res.fallbackNotice || res.errorDetail)
+      } else {
+        setAiPanelOpen(false)
+        notify.success(`법령 초안을 채웠습니다 (${summaryMsg})`)
+        if (res.fallbackNotice) {
+          notify.info(res.fallbackNotice, { duration: TOAST_DURATION.long })
+        }
       }
     } catch (err) {
-      notify.error(
+      const msg =
         err instanceof Error
           ? err.message
-          : 'AI 법령 초안 생성 중 오류가 발생했습니다.',
-      )
+          : 'AI 법령 초안 생성 중 오류가 발생했습니다.'
+      setAiErrorMessage(msg)
+      setAiDiagnostics([msg])
+      setAiPanelOpen(true)
+      notify.error(msg)
     } finally {
       setAiLoading(false)
     }
@@ -1337,48 +1404,61 @@ export function LawFormModal({
       initialFocusRef={mode === 'create' ? nameInputRef : undefined}
       title={modalTitle}
       headerActions={
-        <HeaderActionsBar>
-          <RegisterSectionJumpNav
-            sections={lawSections}
-            activeId={activeSectionId}
-            onJump={jumpToSection}
-          />
+        <LawModalHeaderRight>
+          <HeaderActionsBar>
+            <RegisterSectionJumpNav
+              sections={lawSections}
+              activeId={activeSectionId}
+              onJump={jumpToSection}
+            />
+            {mode === 'create' && isDirty ? (
+              <HeaderResetBtn
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  void handleReset()
+                }}
+              >
+                초기화
+              </HeaderResetBtn>
+            ) : null}
+            <FormS.LayoutModeToggleBtn
+              type="button"
+              $active={layoutMode === 'split'}
+              aria-pressed={layoutMode === 'split'}
+              aria-label={
+                layoutMode === 'split'
+                  ? '1단 세로 보기로 전환'
+                  : '2단 좌우 분할 보기로 전환'
+              }
+              title={
+                layoutMode === 'split'
+                  ? '좌우 2단 분할 보기 중 (클릭 시 1단 세로 보기로 전환)'
+                  : '1단 세로 보기 중 (클릭 시 좌우 2단 분할 보기로 전환)'
+              }
+              onClick={toggleLayoutMode}
+            >
+              <FiColumns size={13} aria-hidden="true" />
+              <span>{layoutMode === 'split' ? '2단 분할' : '1단 보기'}</span>
+            </FormS.LayoutModeToggleBtn>
+          </HeaderActionsBar>
           <AiAssistHeaderButton
             active={aiPanelOpen}
             loading={aiLoading}
-            onClick={() => setAiPanelOpen((prev) => !prev)}
+            onClick={() => {
+              setAiPanelOpen((prev) => {
+                const nextOpen = !prev
+                if (nextOpen) {
+                  formScrollRef.current?.scrollTo?.({
+                    top: 0,
+                    behavior: 'smooth',
+                  })
+                }
+                return nextOpen
+              })
+            }}
           />
-          {mode === 'create' && isDirty ? (
-            <HeaderResetBtn
-              type="button"
-              disabled={saving}
-              onClick={() => {
-                void handleReset()
-              }}
-            >
-              초기화
-            </HeaderResetBtn>
-          ) : null}
-          <FormS.LayoutModeToggleBtn
-            type="button"
-            $active={layoutMode === 'split'}
-            aria-pressed={layoutMode === 'split'}
-            aria-label={
-              layoutMode === 'split'
-                ? '1단 세로 보기로 전환'
-                : '2단 좌우 분할 보기로 전환'
-            }
-            title={
-              layoutMode === 'split'
-                ? '좌우 2단 분할 보기 중 (클릭 시 1단 세로 보기로 전환)'
-                : '1단 세로 보기 중 (클릭 시 좌우 2단 분할 보기로 전환)'
-            }
-            onClick={toggleLayoutMode}
-          >
-            <FiColumns size={13} aria-hidden="true" />
-            <span>{layoutMode === 'split' ? '2단 분할' : '1단 보기'}</span>
-          </FormS.LayoutModeToggleBtn>
-        </HeaderActionsBar>
+        </LawModalHeaderRight>
       }
       maxWidth={
         layoutMode === 'split' ? 'min(1380px, 96vw)' : 'min(1000px, 96vw)'
@@ -1406,6 +1486,7 @@ export function LawFormModal({
             isOpen={aiPanelOpen}
             loading={aiLoading}
             title="AI 법령 초안 도우미"
+            subtitle="법령·헌법 명칭이나 조문 발췌문을 넣으면 법 분류·역사국가·시행/폐지일·조항 번호·표결·요약을 채웁니다."
             placeholder="법령명(예: 바이마르 헌법 제48조, 권리장전, 경국대전)이나 조문·제정 경위 원문을 붙여넣으세요..."
             examples={[
               {
@@ -1432,7 +1513,20 @@ export function LawFormModal({
             }}
             onClose={() => setAiPanelOpen(false)}
             lastSummaryNote={aiLastSummary}
+            errorMessage={aiErrorMessage}
+            diagnosticNotes={aiDiagnostics}
+            onUndo={aiUndoSnapshot ? handleUndoLawAiAssist : undefined}
           />
+          {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
+            <AiUndoInlineStrip
+              summaryNote={aiLastSummary}
+              onUndo={handleUndoLawAiAssist}
+              onDismiss={() => {
+                setAiLastSummary(null)
+                setAiUndoSnapshot(null)
+              }}
+            />
+          )}
           {layoutMode === 'split' ? (
             <LawHalfSplitGrid>
               <FormS.SplitColumnLeft id={LAW_SPLIT_LEFT_ID}>
@@ -1562,5 +1656,19 @@ const InlineLawTypeSaveBtn = styled.button`
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+`
+
+const LawModalHeaderRight = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  margin-right: 4px;
+  min-width: 0;
+
+  > ${HeaderActionsBar} {
+    margin-left: 0;
+    margin-right: 0;
   }
 `

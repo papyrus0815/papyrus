@@ -28,6 +28,7 @@ import {
   type PersonRegisterFormState,
   PersonRegisterView,
   type PersonRegisterViewHandle,
+  type PersonRegisterViewProps,
   type PersonRegisterWizardStep,
 } from '@/shared/ui/person-register-modal/person-register-view'
 import { PersonTenureStep } from '@/shared/ui/person-register-modal/person-tenure-step'
@@ -98,6 +99,13 @@ export interface PersonRegisterViewModalProps {
   title?: string
   /** 수정 모드 시 헤더 서브타이틀 (편집 중인 인물 이름) */
   editPersonName?: string
+  /** 신규 등록을 이미 받은 AI 인물 초안으로 채워 연다 — PersonRegisterView.initialAiDraft */
+  initialAiDraft?: PersonRegisterViewProps['initialAiDraft']
+  /**
+   * 인물이 저장된 순간마다(완료·등록 후 계속·다른 인물 등록 모두) — onSuccess는 모달을 닫을 때
+   * 마지막 인물만 알리므로, 저장한 인물을 바로 어딘가에 잇는 호출부(사건 연관 인물)는 이걸 쓴다.
+   */
+  onPersonCreated?: (personId: string) => void
 }
 
 export function PersonRegisterViewModal({
@@ -109,6 +117,8 @@ export function PersonRegisterViewModal({
   editPersonId,
   title,
   editPersonName,
+  initialAiDraft,
+  onPersonCreated,
 }: PersonRegisterViewModalProps) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -308,6 +318,7 @@ export function PersonRegisterViewModal({
    */
   const handleCreated = (personId: string) => {
     invalidatePersonCaches(queryClient, { personId })
+    onPersonCreated?.(personId)
   }
 
   const handleSuccess = (personId?: string) => {
@@ -503,6 +514,7 @@ export function PersonRegisterViewModal({
           <div hidden={isTenureStep}>
             <PersonRegisterView
               initialCountryId={initialCountryId}
+              initialAiDraft={initialAiDraft}
               editPersonId={editPersonId ?? undefined}
               layoutMode={layoutMode}
               formHandleRef={formHandleRef}

@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react'
 
+import { assistDynastyForm } from '@/shared/api/ai-copilot'
 import type { Dynasty } from '@/shared/api/dynasty'
 import type { DateInfoInput } from '@/shared/api/persons'
 import {
@@ -22,8 +23,14 @@ import {
   partialDateFromStructured,
   partialPartsToDateInfo,
 } from '@/shared/lib/partial-date-string'
+import {
+  AiFormAssistPanel,
+  AiInlineQuickFillButton,
+  AiUndoInlineStrip,
+} from '@/shared/ui/ai-form-assist-bar'
 import { DatePickerModal } from '@/shared/ui/date-picker/date-picker-modal'
 import { InlineDateField } from '@/shared/ui/person-register-modal/sections/inline-date-field'
+import { notify } from '@/shared/ui/toast'
 
 import {
   DangerButton,
@@ -75,6 +82,9 @@ interface Props {
   formId: string
   editing: Dynasty | null
   onSubmit: (data: DynastyFormPayload) => void | Promise<void>
+  aiPanelOpen?: boolean
+  onAiPanelOpenChange?: (next: boolean) => void
+  onAiLoadingChange?: (loading: boolean) => void
 }
 
 /** 저장/업로드 에러 메시지 추출 — Unique constraint는 친화적 메시지로 변환. */
@@ -93,7 +103,14 @@ function extractErrorMessage(err: unknown, fallback: string): string {
   return apiMsg || e?.message || fallback
 }
 
-export function DynastyForm({ formId, editing, onSubmit }: Props) {
+export function DynastyForm({
+  formId,
+  editing,
+  onSubmit,
+  aiPanelOpen = false,
+  onAiPanelOpenChange,
+  onAiLoadingChange,
+}: Props) {
   const reactId = useId()
   const fieldId = (suffix: string) => `${reactId}-${suffix}`
 
@@ -106,6 +123,16 @@ export function DynastyForm({ formId, editing, onSubmit }: Props) {
     founderText: '',
     motto: '',
   })
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiOverwrite, setAiOverwrite] = useState(false)
+  const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
+  const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
+    form: typeof form
+    start: PartialDateParts
+    end: PartialDateParts
+  } | null>(null)
   // 날짜는 BC·고대·연단위 지원 위해 구조화 파츠로 별도 보관(문자열 input[type=date] 대체).
   const [start, setStart] = useState<PartialDateParts>(emptyPartialDateParts())
   const [end, setEnd] = useState<PartialDateParts>(emptyPartialDateParts())
@@ -213,10 +240,160 @@ export function DynastyForm({ formId, editing, onSubmit }: Props) {
     }
   }
 
+  const setLoadingSync = (next: boolean) => {
+    setAiLoading(next)
+    onAiLoadingChange?.(next)
+  }
+
+  const handleUndoAiAssist = () => {
+    if (!aiUndoSnapshot) return
+    setForm(aiUndoSnapshot.form)
+    setStart(aiUndoSnapshot.start)
+    setEnd(aiUndoSnapshot.end)
+    setAiUndoSnapshot(null)
+    setAiLastSummary(null)
+    notify.info('AI 가문 초안 적용 전 상태로 되돌렸습니다.')
+  }
+
+  const runDynastyAiAssist = async (
+    promptOrText: string,
+    preferredModel?: string,
+    options?: { keepExisting?: boolean },
+  ) => {
+    const trimmed = promptOrText.trim()
+    if (!trimmed || aiLoading) return
+    setLoadingSync(true)
+    setAiErrorMessage(null)
+    try {
+      const res = await assistDynastyForm({
+        promptOrText: trimmed,
+        currentName: form.name.trim() || undefined,
+        preferredModel,
+      })
+      setAiDiagnostics(res.diagnostics ?? [])
+      setAiUndoSnapshot({
+        form: { ...form },
+        start: { ...start },
+        end: { ...end },
+      })
+
+      const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
+      let filled = 0
+      setForm((prev) => {
+        const next = { ...prev }
+        if (res.name && (shouldOverwrite || !prev.name.trim())) {
+          next.name = res.name
+          filled += 1
+        }
+        if (res.description && (shouldOverwrite || !prev.description.trim())) {
+          next.description = res.description
+          filled += 1
+        }
+        if (res.startReason && (shouldOverwrite || !prev.startReason.trim())) {
+          next.startReason = res.startReason
+          filled += 1
+        }
+        if (res.endReason && (shouldOverwrite || !prev.endReason.trim())) {
+          next.endReason = res.endReason
+          filled += 1
+        }
+        if (res.originPlace && (shouldOverwrite || !prev.originPlace.trim())) {
+          next.originPlace = res.originPlace
+          filled += 1
+        }
+        if (res.founderText && (shouldOverwrite || !prev.founderText.trim())) {
+          next.founderText = res.founderText
+          filled += 1
+        }
+        if (res.motto && (shouldOverwrite || !prev.motto.trim())) {
+          next.motto = res.motto
+          filled += 1
+        }
+        return next
+      })
+
+      if (res.start.year != null && (shouldOverwrite || !start.year.trim())) {
+        setStart({
+          era: res.start.era,
+          year: String(res.start.year),
+          month: res.start.month != null ? String(res.start.month) : '',
+          day: res.start.day != null ? String(res.start.day) : '',
+        })
+        filled += 1
+      }
+      if (
+        !res.isOngoing &&
+        res.end.year != null &&
+        (shouldOverwrite || !end.year.trim())
+      ) {
+        setEnd({
+          era: res.end.era,
+          year: String(res.end.year),
+          month: res.end.month != null ? String(res.end.month) : '',
+          day: res.end.day != null ? String(res.end.day) : '',
+        })
+        filled += 1
+      }
+
+      const summaryMsg = `${filled}개 항목 채움 (${(res.latencyMs / 1000).toFixed(1)}초)`
+      if (res.errorDetail) {
+        setAiErrorMessage(res.fallbackNotice || res.errorDetail)
+        onAiPanelOpenChange?.(true)
+        notify.error(res.fallbackNotice || res.errorDetail)
+      } else {
+        setAiLastSummary(summaryMsg)
+        onAiPanelOpenChange?.(false)
+        notify.success(`AI 가문 초안 반영 완료 (${summaryMsg})`)
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'AI 가문 초안 생성에 실패했습니다.'
+      setAiErrorMessage(msg)
+      setAiDiagnostics([msg])
+      onAiPanelOpenChange?.(true)
+      notify.error(msg)
+    } finally {
+      setLoadingSync(false)
+    }
+  }
+
   return (
     <>
       <form id={formId} onSubmit={handleSave} noValidate>
       {error && <FormError role="alert">{error}</FormError>}
+
+      <AiFormAssistPanel
+        isOpen={aiPanelOpen}
+        loading={aiLoading}
+        title="AI 가문·왕조 초안 도우미"
+        subtitle="가문·왕조·성씨 본관 이름을 넣으면 성립/단절 시기·발상지·시조·모토·설명을 채웁니다."
+        placeholder="예: 쾨프륄뤼 가문, 합스부르크 가문, 카페 왕조, 오스만 왕조, 전주 이씨..."
+        examples={[
+          { label: '쾨프륄뤼 가문', value: '쾨프륄뤼 가문' },
+          { label: '합스부르크 가문', value: '합스부르크 가문' },
+          { label: '카페 왕조', value: '카페 왕조' },
+        ]}
+        initialSeedText={form.name}
+        overwriteExisting={aiOverwrite}
+        onOverwriteChange={setAiOverwrite}
+        onRun={(promptText, modelId) => {
+          void runDynastyAiAssist(promptText, modelId)
+        }}
+        onClose={() => onAiPanelOpenChange?.(false)}
+        lastSummaryNote={aiLastSummary}
+        errorMessage={aiErrorMessage}
+        diagnosticNotes={aiDiagnostics}
+        onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+      />
+      {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
+        <AiUndoInlineStrip
+          summaryNote={aiLastSummary}
+          onUndo={handleUndoAiAssist}
+          onDismiss={() => setAiLastSummary(null)}
+        />
+      )}
 
       <FormGroupHeader>기본 정보</FormGroupHeader>
 
@@ -231,6 +408,20 @@ export function DynastyForm({ formId, editing, onSubmit }: Props) {
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             placeholder="예: 조선 왕조"
             required
+          />
+          <AiInlineQuickFillButton
+            visible={
+              !aiPanelOpen &&
+              form.name.trim().length >= 2 &&
+              (!form.description.trim() || !start.year.trim())
+            }
+            loading={aiLoading}
+            subjectLabel={form.name.trim()}
+            onClick={() => {
+              void runDynastyAiAssist(form.name.trim(), undefined, {
+                keepExisting: true,
+              })
+            }}
           />
         </FormRow>
 

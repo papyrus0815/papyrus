@@ -29,12 +29,16 @@ import type {
   DocumentParseResponseDto,
   DraftExtractRequestDto,
   DraftExtractResponseDto,
+  DynastyFormAssistRequestDto,
+  DynastyFormAssistResponseDto,
   EventFormAssistRequestDto,
   EventFormAssistResponseDto,
   EventNarrativeAssistRequestDto,
   EventNarrativeAssistResponseDto,
   EventNarrativeQaRequestDto,
   EventNarrativeQaResponseDto,
+  HistoricalCountryFormAssistRequestDto,
+  HistoricalCountryFormAssistResponseDto,
   LawBatchParseRequestDto,
   LawBatchParseResponseDto,
   LawFormAssistRequestDto,
@@ -47,6 +51,8 @@ import type {
   TenureFormAssistResponseDto,
   TreatyBatchParseRequestDto,
   TreatyBatchParseResponseDto,
+  TreatyFormAssistRequestDto,
+  TreatyFormAssistResponseDto,
   VectorSyncResponseDto,
 } from '../domain/ai.types'
 import { QdrantVectorService } from '../infrastructure/qdrant-vector.service'
@@ -192,6 +198,30 @@ export class AiController {
     @Body() body: TenureFormAssistRequestDto,
   ): Promise<TenureFormAssistResponseDto> {
     return this.formAssistService.assistTenureForm(body, getActorAccountId())
+  }
+
+  @Post('assist/treaty-form')
+  async assistTreatyForm(
+    @Body() body: TreatyFormAssistRequestDto,
+  ): Promise<TreatyFormAssistResponseDto> {
+    return this.formAssistService.assistTreatyForm(body, getActorAccountId())
+  }
+
+  @Post('assist/historical-country-form')
+  async assistHistoricalCountryForm(
+    @Body() body: HistoricalCountryFormAssistRequestDto,
+  ): Promise<HistoricalCountryFormAssistResponseDto> {
+    return this.formAssistService.assistHistoricalCountryForm(
+      body,
+      getActorAccountId(),
+    )
+  }
+
+  @Post('assist/dynasty-form')
+  async assistDynastyForm(
+    @Body() body: DynastyFormAssistRequestDto,
+  ): Promise<DynastyFormAssistResponseDto> {
+    return this.formAssistService.assistDynastyForm(body, getActorAccountId())
   }
 
   @Post('laws/country-qa')

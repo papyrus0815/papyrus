@@ -12,8 +12,15 @@ import type {
 import type { HistoricalStateType } from '@/shared/api/historical-countries'
 import { useHistoricalCountry } from '@/features/historical-country/use-historical-countries.hook'
 import { useFormDraft } from '@/shared/lib/use-form-draft'
+import { assistHistoricalCountryForm } from '@/shared/api/ai-copilot'
 import type { TransitionEventType } from '@/shared/api/historical-countries'
+import {
+  AiFormAssistPanel,
+  AiInlineQuickFillButton,
+  AiUndoInlineStrip,
+} from '@/shared/ui/ai-form-assist-bar'
 import { AlertBox } from '@/shared/ui/alert-box/alert-box'
+import { notify } from '@/shared/ui/toast'
 import { CountryPicker } from '@/shared/ui/country-picker'
 import { FormInput, FormTextarea } from '@/shared/ui/form-input/form-input'
 import {
@@ -253,6 +260,9 @@ interface HistoricalCountryFormProps {
   onDirtyChange?: (isDirty: boolean) => void
   /** RHF 값 변경 콜백 — 모달 헤더 인디케이터 갱신 */
   onValuesChange?: (values: Partial<HistoricalCountryFormData>) => void
+  aiPanelOpen?: boolean
+  onAiPanelOpenChange?: (next: boolean) => void
+  onAiLoadingChange?: (loading: boolean) => void
 }
 
 /**
@@ -333,7 +343,21 @@ export function HistoricalCountryForm({
   onSave,
   onDirtyChange,
   onValuesChange,
+  aiPanelOpen = false,
+  onAiPanelOpenChange,
+  onAiLoadingChange,
 }: HistoricalCountryFormProps) {
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiOverwrite, setAiOverwrite] = useState(false)
+  const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
+  const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
+    values: HistoricalCountryFormData
+    selectedModern: string[]
+    selectedSuccessorHist: string[]
+    transitionType: TransitionEventType
+  } | null>(null)
   // ==================== 상태 관리 ====================
 
   /** 썸네일 이미지 미리보기 URL (ThumbnailUploader가 업로드·진행률·삭제 모두 처리) */
@@ -608,6 +632,177 @@ export function HistoricalCountryForm({
   const selectedStateType = watch('stateType')
   /** 선택된 정치체 성격 (REGIME일 때 국가 형태 막부 권장 힌트 표시) */
   const selectedEntityKind = watch('entityKind')
+  const watchedName = watch('name') ?? ''
+
+  const setAiLoadingSync = (next: boolean) => {
+    setAiLoading(next)
+    onAiLoadingChange?.(next)
+  }
+
+  const handleUndoHistAi = () => {
+    if (!aiUndoSnapshot) return
+    reset(aiUndoSnapshot.values, { keepDirty: true })
+    setSelectedModernCountries(aiUndoSnapshot.selectedModern)
+    setSelectedParentHistoricalIds(aiUndoSnapshot.selectedSuccessorHist)
+    setTransitionEventType(aiUndoSnapshot.transitionType)
+    setAiUndoSnapshot(null)
+    setAiLastSummary(null)
+    notify.info('AI 역사국가 초안 적용 전 상태로 되돌렸습니다.')
+  }
+
+  const runHistoricalCountryAiAssist = async (
+    promptOrText: string,
+    preferredModel?: string,
+    options?: { keepExisting?: boolean },
+  ) => {
+    const trimmed = promptOrText.trim()
+    if (!trimmed || aiLoading) return
+    setAiLoadingSync(true)
+    setAiErrorMessage(null)
+    try {
+      const res = await assistHistoricalCountryForm({
+        promptOrText: trimmed,
+        currentName: watchedName.trim() || undefined,
+        preferredModel,
+      })
+      setAiDiagnostics(res.diagnostics ?? [])
+      setAiUndoSnapshot({
+        values: { ...watchedAll },
+        selectedModern: [...selectedModernCountries],
+        selectedSuccessorHist: [...selectedParentHistoricalIds],
+        transitionType: transitionEventType,
+      })
+
+      const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
+      let filled = 0
+
+      if (res.name && (shouldOverwrite || !watchedAll.name?.trim())) {
+        setValue('name', res.name, { shouldValidate: true, shouldDirty: true })
+        filled += 1
+      }
+      if (res.enName && (shouldOverwrite || !watchedAll.enName?.trim())) {
+        setValue('enName', res.enName, {
+          shouldValidate: true,
+          shouldDirty: true,
+        })
+        filled += 1
+      }
+      if (res.stateType && (shouldOverwrite || !watchedAll.stateType)) {
+        setValue('stateType', res.stateType, {
+          shouldValidate: true,
+          shouldDirty: true,
+        })
+        filled += 1
+      }
+      if (res.entityKind && (shouldOverwrite || !watchedAll.entityKind)) {
+        setValue('entityKind', res.entityKind, {
+          shouldValidate: true,
+          shouldDirty: true,
+        })
+        filled += 1
+      }
+      if (res.start.year != null && (shouldOverwrite || !watchedAll.startYear)) {
+        setValue('startEra', res.start.era, { shouldDirty: true })
+        setValue('startYear', res.start.year, {
+          shouldValidate: true,
+          shouldDirty: true,
+        })
+        setValue('startMonth', res.start.month ?? undefined, {
+          shouldDirty: true,
+        })
+        setValue('startDay', res.start.day ?? undefined, { shouldDirty: true })
+        filled += 1
+      }
+      if (
+        !res.isOngoing &&
+        res.end.year != null &&
+        (shouldOverwrite || !watchedAll.endYear)
+      ) {
+        setValue('endEra', res.end.era, { shouldDirty: true })
+        setValue('endYear', res.end.year, {
+          shouldValidate: true,
+          shouldDirty: true,
+        })
+        setValue('endMonth', res.end.month ?? undefined, { shouldDirty: true })
+        setValue('endDay', res.end.day ?? undefined, { shouldDirty: true })
+        filled += 1
+      }
+      if (
+        res.nameOrigin &&
+        (shouldOverwrite || !watchedAll.nameOrigin?.trim())
+      ) {
+        setValue('nameOrigin', res.nameOrigin, { shouldDirty: true })
+        filled += 1
+      }
+      if (
+        res.description &&
+        (shouldOverwrite || !watchedAll.description?.trim())
+      ) {
+        setValue('description', res.description, { shouldDirty: true })
+        setForcePlainDescriptionEdit(true)
+        filled += 1
+      }
+      if (res.history && (shouldOverwrite || !watchedAll.history?.trim())) {
+        setValue('history', res.history, { shouldDirty: true })
+        filled += 1
+      }
+
+      if (res.matchedModernCountries.length > 0) {
+        const validModIds = res.matchedModernCountries
+          .map((mc) => mc.id)
+          .filter((id) => modernCountries.some((opt) => opt.id === id))
+        if (
+          validModIds.length > 0 &&
+          (shouldOverwrite || selectedModernCountries.length === 0)
+        ) {
+          setSelectedModernCountries(validModIds)
+          setValue('parentModernCountryIds', validModIds, {
+            shouldDirty: true,
+          })
+          filled += 1
+        }
+      }
+
+      if (res.matchedSuccessorHistoricalCountries.length > 0) {
+        const validHistIds = res.matchedSuccessorHistoricalCountries
+          .map((hc) => hc.id)
+          .filter((id) => historicalCountries.some((opt) => opt.id === id))
+        if (
+          validHistIds.length > 0 &&
+          (shouldOverwrite || selectedParentHistoricalIds.length === 0)
+        ) {
+          setSelectedParentHistoricalIds(validHistIds)
+          setValue('parentHistoricalCountryIds', validHistIds, {
+            shouldDirty: true,
+          })
+          setTransitionEventType(res.transitionEventType)
+          filled += 1
+        }
+      }
+
+      const summaryMsg = `${filled}개 항목 채움 (${(res.latencyMs / 1000).toFixed(1)}초)`
+      if (res.errorDetail) {
+        setAiErrorMessage(res.fallbackNotice || res.errorDetail)
+        onAiPanelOpenChange?.(true)
+        notify.error(res.fallbackNotice || res.errorDetail)
+      } else {
+        setAiLastSummary(summaryMsg)
+        onAiPanelOpenChange?.(false)
+        notify.success(`AI 역사국가 초안 반영 완료 (${summaryMsg})`)
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'AI 역사국가 초안 생성에 실패했습니다.'
+      setAiErrorMessage(msg)
+      setAiDiagnostics([msg])
+      onAiPanelOpenChange?.(true)
+      notify.error(msg)
+    } finally {
+      setAiLoadingSync(false)
+    }
+  }
 
   // ==================== 조기 반환 ====================
 
@@ -623,6 +818,36 @@ export function HistoricalCountryForm({
 
   const formBody = (
     <>
+      <AiFormAssistPanel
+        isOpen={aiPanelOpen}
+        loading={aiLoading}
+        title="AI 역사국가 초안 도우미"
+        subtitle="역사적 국가·칸국·공국·막부 명칭이나 사료 원문을 넣으면 정체·존속 연대·국호 유래·연결 현대국가를 채웁니다."
+        placeholder="예: 하자르 카간국, 트란실바니아 공국, 카스티야 왕국, 에도 막부, 발해..."
+        examples={[
+          { label: '하자르 카간국', value: '하자르 카간국' },
+          { label: '트란실바니아 공국', value: '트란실바니아 공국' },
+          { label: '카스티야 왕국', value: '카스티야 왕국' },
+        ]}
+        initialSeedText={watchedName}
+        overwriteExisting={aiOverwrite}
+        onOverwriteChange={setAiOverwrite}
+        onRun={(promptText, modelId) => {
+          void runHistoricalCountryAiAssist(promptText, modelId)
+        }}
+        onClose={() => onAiPanelOpenChange?.(false)}
+        lastSummaryNote={aiLastSummary}
+        errorMessage={aiErrorMessage}
+        diagnosticNotes={aiDiagnostics}
+        onUndo={aiUndoSnapshot ? handleUndoHistAi : undefined}
+      />
+      {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
+        <AiUndoInlineStrip
+          summaryNote={aiLastSummary}
+          onUndo={handleUndoHistAi}
+          onDismiss={() => setAiLastSummary(null)}
+        />
+      )}
       {/* ─── 기본 정보 ─── */}
       <S.FormSection data-form-section="basic">
         <S.FormSectionHeader>
@@ -664,6 +889,20 @@ export function HistoricalCountryForm({
           {errors.name && (
             <S.ErrorMessage>{errors.name.message}</S.ErrorMessage>
           )}
+          <AiInlineQuickFillButton
+            visible={
+              !aiPanelOpen &&
+              watchedName.trim().length >= 2 &&
+              (!selectedStateType || !watchedAll.startYear)
+            }
+            loading={aiLoading}
+            subjectLabel={watchedName.trim()}
+            onClick={() => {
+              void runHistoricalCountryAiAssist(watchedName.trim(), undefined, {
+                keepExisting: true,
+              })
+            }}
+          />
         </S.FormField>
 
         <S.FormField>

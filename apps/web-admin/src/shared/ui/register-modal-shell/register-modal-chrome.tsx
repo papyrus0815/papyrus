@@ -21,9 +21,11 @@ export const HeaderActionsBar = styled.div`
   gap: 8px;
   margin-left: auto;
   margin-right: 4px;
+  min-width: 0;
 
   @media (max-width: 768px) {
-    display: none;
+    gap: 6px;
+    margin-right: 2px;
   }
 `
 
@@ -36,6 +38,10 @@ export const SectionJumpNav = styled.nav`
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.04)'};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 `
 
 export const SectionJumpBtn = styled.button<{ $active?: boolean }>`
@@ -75,6 +81,10 @@ export const HeaderResetBtn = styled.button`
   font-weight: 600;
   cursor: pointer;
   transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 
   &:hover,
   &:focus-visible {

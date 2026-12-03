@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common'
+import { BadRequestException, Injectable, Logger } from '@nestjs/common'
 import type { EventDomain, EventType } from '@prisma/client'
 import { PrismaService } from '../../../../prisma/prisma.service'
 
@@ -7,6 +7,8 @@ import type {
   CountryLawQaRequestDto,
   CountryLawQaResponseDto,
   CountryLawReferenceItemDto,
+  DynastyFormAssistRequestDto,
+  DynastyFormAssistResponseDto,
   EventFormAssistOrgDto,
   EventFormAssistParentEventDto,
   EventFormAssistParticipantDto,
@@ -16,12 +18,15 @@ import type {
   EventFormAssistResponseDto,
   EventFormAssistSidesDto,
   EventFormAssistTreatyDto,
+  EventFormAssistUnmatchedPersonDto,
   EventNarrativeAssistRequestDto,
   EventNarrativeAssistResponseDto,
   EventNarrativeGroundedRefDto,
   EventNarrativeQaRequestDto,
   EventNarrativeQaResponseDto,
   EventNarrativeSectionItemDto,
+  HistoricalCountryFormAssistRequestDto,
+  HistoricalCountryFormAssistResponseDto,
   LawBatchDraftItemDto,
   LawBatchParseRequestDto,
   LawBatchParseResponseDto,
@@ -44,6 +49,10 @@ import type {
   TenureFormAssistResponseDto,
   TreatyBatchParseRequestDto,
   TreatyBatchParseResponseDto,
+  TreatyFormAssistEventLinkDto,
+  TreatyFormAssistPartyDto,
+  TreatyFormAssistRequestDto,
+  TreatyFormAssistResponseDto,
   TreatyTermDraftItemDto,
 } from '../domain/ai.types'
 import { parseStructuredDocument } from '../domain/document-parser'
@@ -372,26 +381,52 @@ function normalizeLookupName(raw: string): string {
 }
 
 const COUNTRY_SYNONYM_FALLBACKS: Record<string, string[]> = {
-  대영제국: ['영국', '그레이트브리튼'],
-  영국제국: ['영국'],
+  대영제국: ['영국', '그레이트브리튼왕국', '그레이트브리튼', '잉글랜드왕국'],
+  영국제국: ['영국', '그레이트브리튼왕국'],
+  잉글랜드: ['잉글랜드왕국', '영국'],
+  영국왕국: ['잉글랜드왕국', '그레이트브리튼왕국', '영국'],
   대일본제국: ['일본제국', '일본'],
   일제: ['일본제국', '일본'],
   나치독일: ['독일제3제국', '독일'],
-  독일제국: ['프로이센', '독일'],
+  독일제국: ['프로이센왕국', '프로이센', '독일'],
   바이마르공화국: ['독일'],
   프랑스제3공화국: ['프랑스'],
   프랑스제1제국: ['프랑스'],
+  프랑스제국: ['프랑스제1제국', '프랑스제2제국', '프랑스'],
+  프랑스왕국: ['프랑스'],
+  스페인제국: ['합스부르크스페인', '카스티야왕국', '스페인왕국', '스페인'],
+  합스부르크스페인: ['스페인제국', '카스티야왕국', '스페인'],
+  에스파냐: ['스페인', '카스티야왕국', '스페인왕국'],
+  에스파냐왕국: ['스페인왕국', '카스티야왕국', '스페인'],
+  에스파냐제국: ['스페인제국', '카스티야왕국', '스페인'],
+  카스티야연합왕국: ['카스티야왕국', '스페인'],
+  포르투갈제국: ['포르투갈왕국', '포르투갈'],
+  오스만튀르크: ['오스만제국', '튀르키예'],
+  오스만투르크: ['오스만제국', '튀르키예'],
+  오스만: ['오스만제국', '튀르키예'],
+  터키: ['튀르키예', '오스만제국'],
+  합스부르크군주국: ['오스트리아대공국', '오스트리아제국', '신성로마제국', '오스트리아'],
+  합스부르크제국: ['오스트리아제국', '오스트리아대공국', '신성로마제국', '오스트리아'],
+  오스트리아합스부르크: ['오스트리아대공국', '신성로마제국', '오스트리아'],
+  신성로마: ['신성로마제국'],
   소련: ['소비에트연방', '소비에트사회주의공화국연방', '러시아'],
   소비에트연방: ['소련', '러시아'],
-  러시아제국: ['러시아'],
+  러시아제국: ['러시아차르국', '러시아'],
   미합중국: ['미국'],
   중화인민공화국: ['중국'],
   중화민국: ['대만', '중국'],
   조선왕조: ['조선'],
   이씨조선: ['조선'],
   고려왕조: ['고려'],
+  명나라: ['명', '대명'],
+  청나라: ['청', '대청'],
+  원나라: ['원', '대원'],
+  당나라: ['당'],
+  송나라: ['송', '북송', '남송'],
+  한나라: ['한', '전한', '후한'],
   로마제국: ['고대로마', '로마'],
-  프랑스제국: ['프랑스제1제국', '프랑스'],
+  동로마제국: ['비잔티움제국', '비잔틴제국'],
+  비잔틴제국: ['비잔티움제국', '동로마제국'],
 }
 
 const VALID_DEATH_TYPES = new Set([
@@ -567,7 +602,37 @@ const PERSON_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
       },
     },
   },
-  required: ['name'],
+  required: [
+    'surname',
+    'name',
+    'originalName',
+    'gender',
+    'primaryCountryName',
+    'dynastyName',
+    'religionName',
+    'birthEra',
+    'birthYear',
+    'birthMonth',
+    'birthDay',
+    'isAlive',
+    'deathEra',
+    'deathYear',
+    'deathMonth',
+    'deathDay',
+    'deathType',
+    'deathCause',
+    'birthPlaceModern',
+    'birthPlaceHistorical',
+    'deathPlaceModern',
+    'deathPlaceHistorical',
+    'burialPlaceModern',
+    'burialPlaceHistorical',
+    'nicknames',
+    'fatherName',
+    'motherName',
+    'spouses',
+    'biography',
+  ],
 }
 
 interface RawPersonAssistJson {
@@ -839,6 +904,7 @@ function extractSearchTokens(rawMentions: string[]): string[] {
 
 @Injectable()
 export class AiFormAssistService {
+  private readonly logger = new Logger(AiFormAssistService.name)
   private polityRefCache: {
     expiresAt: number
     modern: Array<{
@@ -919,29 +985,36 @@ export class AiFormAssistService {
 
     let modelName = 'papyrus-event-assist-fallback'
     let fallbackNotice: string | null = null
+    let errorDetail: string | null = null
     let rawJson: RawEventAssistJson | null = null
 
     if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
+      const isBareQuery =
+        parsedDoc.normalizedText.length <= 120 &&
+        !parsedDoc.normalizedText.includes('\n')
       const systemInstruction = [
         '당신은 역사·국제관계·법제 아카이브 플랫폼 Papyrus의 사건 등록 전문 어시스턴트입니다.',
         '사용자가 입력한 사건명, 한 줄 설명, 또는 사료/백과 원문을 분석하여 3단계(기본·참여국)와 4단계(진영·인물·조약·상위/연관 사건·위치 좌표) 전체 양식 JSON을 한국어로 정확히 작성하십시오.',
+        '사용자가 사건명만 단독으로 입력한 경우에도 검증된 역사·국제관계 지식을 적극 활용하여 연월일·참여국·진영·핵심 인물·위치·설명을 풍부하게 채우십시오.',
         '필수 규칙:',
         '1. domain은 반드시 다음 9개 중 하나만 사용: POLITICS, DIPLOMACY, MILITARY, ECONOMY, SOCIETY, CULTURE, RELIGION, SCIENCE, OTHER.',
         '2. eventType은 다음 중 가장 알맞은 하나를 선택(없으면 null): WAR, BATTLE, UPRISING, ATTACK, PROTEST_VIOLENCE, POLITICAL_VIOLENCE, MOBILIZATION, MILITARY_FORMATION, TREATY, SUMMIT, WAR_DECLARATION, DECLARATION, VISIT, CRISIS, EXPANSION, STATEHOOD, TERRITORY, POWER_CHANGE, POWER_STRUGGLE, ELECTION, LAW_POLICY, INSTITUTION, INCIDENT, MOVEMENT, PARTY_RALLY, JUSTICE, ARREST_DETENTION, CRIME, COMPANY, MARKET, PRODUCT, CONSTRUCTION, DISASTER, DISCOVERY, CREATION, PRESS_PUBLICATION, CONVERSION, MIGRATION, PERSONAL.',
         '3. kind는 전쟁·장기 위기·연속 캠페인처럼 하위 사건을 거느리는 큰 사건이면 COLLECTION, 단일 전투·조약·법령·회담·사건이면 SINGLE.',
         '4. 날짜는 역사적 사실에 부합하는 연(startYear)·월(startMonth, 모르면 null)·일(startDay, 모르면 null)과 기원(startEra: AD 또는 BC)을 채우십시오. 당일 사건이면 endYear는 null로 두십시오.',
-        '5. participants에는 핵심 관련 국가(당대 역사 국가명 우선, 예: 청나라, 조선, 대영제국, 트란실바니아 공국, 신성 로마 제국, 스웨덴 제국, 바이마르 공화국 등; 현대 사건이면 대한민국, 미국 등)를 1~6개 넣고, role은 INITIATOR, TARGET, PARTICIPANT, ALLY, ADVERSARY, MEDIATOR, FOUNDED, DISSOLVED 중 하나, roleDescription에는 핵심 행동(20~50자), 대립 구도가 있는 사건이면 side에 A(주도·공격·동맹 제1진영) 또는 B(방어·대상·상대 제2진영)를 지정하십시오.',
+        '5. participants에는 핵심 관련 국가(당대 역사 국가명 우선, 예: 청나라, 조선, 대영제국, 트란실바니아 공국, 신성 로마 제국, 스페인 제국, 오스만 제국, 스웨덴 제국, 바이마르 공화국 등; 현대 사건이면 대한민국, 미국 등)를 1~6개 넣고, role은 INITIATOR, TARGET, PARTICIPANT, ALLY, ADVERSARY, MEDIATOR, FOUNDED, DISSOLVED 중 하나, roleDescription에는 핵심 행동(20~50자), 대립 구도가 있는 사건이면 side에 A(주도·공격·동맹 제1진영) 또는 B(방어·대상·상대 제2진영)를 지정하십시오.',
         '6. [4단계 진영] 전쟁·전투·봉기·내분·위기 등 양측 대립 구도가 있는 사건이면 sideAName(1편 진영명, 예: 반합스부르크 동맹군)과 sideBName(2편 진영명, 예: 합스부르크 제국군), 그리고 역사적 결말이 명확할 때 sideAOutcome·sideBOutcome(VICTORY, DEFEAT, DRAW, WITHDRAWAL 중 하나, 미정이면 null)을 채우십시오.',
         '7. [4단계 인물·조약·조직] persons에는 사건의 핵심 인물 1~5명을 한국어 통용 표기(예: 라코치 죄르지 1세, 페르디난트 3세, 임칙서, 이순신)로 넣고 role(주도, 지휘관, 국가원수, 협상 대표, 집권, 반대파, 숙청·처형, 피살, 전사, 중재 중 하나), side(A/B/null), 즉위·취임·집권 당사자 여부(isPowerHolder)를 적으십시오. 체결된 조약·화약이 있으면 treatyName(예: 린츠 평화조약, 난징 조약)을 적고, 핵심 동맹·국제기구·정당·기업이 있으면 organizations(role은 PRINCIPAL, FOUNDED, DISSOLVED, PARTICIPANT, BENEFICIARY, VICTIM, OTHER 중 하나)에 적으십시오.',
         '8. [4단계 상위·연관 사건 및 위치 좌표] 이 사건을 포괄하는 상위 전쟁·대사건이 있으면 parentEventHint(예: 30년 전쟁, 제1차 아편전쟁, 제2차 세계 대전; 본 사건 자체가 최상위 대사건이면 null)에 적고, 직접 연결되는 선행 원인(CAUSE)·배경(BACKGROUND)·후속 결과(EFFECT)·동시대(CONCURRENT) 사건 1~4개를 relatedEventHints에 관계 설명(description, 20~50자)과 함께 적으십시오.',
         '9. location에는 대표 발생·체결 지명(예: 린츠, 난징, 베르사유 궁전)을 적고, 실제 지리 좌표가 명확한 도시·유적이면 WGS84 위도(locationLatitude)·경도(locationLongitude)와 현 행정구역·세부 장소 메모(locationNote, 15~50자)를 함께 채우십시오.',
-        '10. description은 백과사전처럼 객관적·중립적 문체로 2~4문장(120~280자)으로 요약하고, 확실하지 않은 수치는 추측하지 마십시오.',
+        '10. description은 백과사전처럼 객관적·중립적 문체로 2~4문장(120~260자)으로 요약하고, 확실하지 않은 수치는 추측하지 마십시오.',
       ].join('\n')
 
       const userPrompt = [
         dto.currentTitle ? `현재 입력된 사건명: ${dto.currentTitle}` : '',
         dto.currentDomain ? `현재 선택된 분야 힌트: ${dto.currentDomain}` : '',
-        wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
+        isBareQuery
+          ? `분석 대상 사건 키워드(검증된 역사 지식을 적극 활용하여 양식 전체를 채우시오): ${piiSession.maskedText.slice(0, 500)}`
+          : wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
       ]
         .filter(Boolean)
         .join('\n')
@@ -961,7 +1034,17 @@ export class AiFormAssistService {
         rawJson = tryParseJson<RawEventAssistJson>(restored)
         modelName = cloudRes.modelName
         fallbackNotice = cloudRes.fallbackNotice
-      } catch {
+        if (!rawJson) {
+          errorDetail = `모델(${cloudRes.modelName}) 응답 JSON 파싱 실패 (응답 길이 ${cloudRes.text.length}자)`
+          this.logger.warn(
+            `[assistEventForm] ${errorDetail} | snippet=${cloudRes.text.slice(0, 200)}`,
+          )
+          fallbackNotice = `AI 모델(${cloudRes.modelName}) 응답이 중간에 잘리거나 형식이 어긋나 기본값만 채웠습니다. Gemini 3 Flash 모델로 다시 시도해 주세요.`
+        }
+      } catch (err) {
+        errorDetail = err instanceof Error ? err.message : String(err)
+        this.logger.error(`[assistEventForm] Gemini 호출 실패: ${errorDetail}`)
+        fallbackNotice = `AI 모델 호출 실패로 규칙 기반 폴백만 적용했습니다: ${errorDetail}`
         rawJson = null
       }
     }
@@ -1132,6 +1215,17 @@ export class AiFormAssistService {
     ])
 
     const latencyMs = Date.now() - startedAt
+    const eventDiagnostics: string[] = [
+      `처리 모델: ${modelName} (${latencyMs}ms)`,
+    ]
+    if (fallbackNotice) eventDiagnostics.push(fallbackNotice)
+    if (errorDetail) eventDiagnostics.push(`오류 상세: ${errorDetail}`)
+    if (step4Matched.unmatchedPersons.length > 0) {
+      eventDiagnostics.push(
+        `DB 미등록 핵심 인물 후보 ${step4Matched.unmatchedPersons.length}명(${step4Matched.unmatchedPersons.map((up) => up.name).join(', ')}) — 하단 빠른 생성 버튼으로 즉시 등록·연결할 수 있습니다.`,
+      )
+    }
+
     await this.securityAudit.recordAudit({
       accountId: actorAccountId,
       operation: 'DRAFT_EXTRACT',
@@ -1144,7 +1238,9 @@ export class AiFormAssistService {
       promptInjectionDetected: parsedDoc.promptInjectionDetected,
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
-      note: `[사건 등록 도우미] ${title} · 참여국 ${participants.length}건 · 인물 ${step4Matched.persons.length}명`,
+      note: errorDetail
+        ? `[사건 등록 도우미 · 오류 폴백] ${title} · ${errorDetail.slice(0, 140)}`
+        : `[사건 등록 도우미] ${title} · 참여국 ${participants.length}건 · 인물 ${step4Matched.persons.length}명`,
     })
 
     return {
@@ -1166,12 +1262,15 @@ export class AiFormAssistService {
       participants,
       sides,
       persons: step4Matched.persons,
+      unmatchedPersons: step4Matched.unmatchedPersons,
       treaty: step4Matched.treaty,
       organizations: step4Matched.organizations,
       parentEvent: step4Matched.parentEvent,
       relatedEvents: step4Matched.relatedEvents,
       modelName,
       fallbackNotice,
+      errorDetail,
+      diagnostics: eventDiagnostics,
       latencyMs,
     }
   }
@@ -1220,6 +1319,7 @@ export class AiFormAssistService {
 
     let modelName = 'papyrus-law-assist-fallback'
     let fallbackNotice: string | null = null
+    let errorDetail: string | null = null
     let rawJson: RawLawAssistJson | null = null
 
     if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
@@ -1263,7 +1363,17 @@ export class AiFormAssistService {
         rawJson = tryParseJson<RawLawAssistJson>(restored)
         modelName = cloudRes.modelName
         fallbackNotice = cloudRes.fallbackNotice
-      } catch {
+        if (!rawJson) {
+          errorDetail = `모델(${cloudRes.modelName}) 응답 JSON 파싱 실패 (응답 길이 ${cloudRes.text.length}자)`
+          this.logger.warn(
+            `[assistLawForm] ${errorDetail} | snippet=${cloudRes.text.slice(0, 200)}`,
+          )
+          fallbackNotice = `AI 모델(${cloudRes.modelName}) 응답이 중간에 잘리거나 형식이 어긋나 기본값만 채웠습니다. Gemini 3 Flash 모델로 다시 시도해 주세요.`
+        }
+      } catch (err) {
+        errorDetail = err instanceof Error ? err.message : String(err)
+        this.logger.error(`[assistLawForm] Gemini 호출 실패: ${errorDetail}`)
+        fallbackNotice = `AI 모델 호출 실패로 규칙 기반 폴백만 적용했습니다: ${errorDetail}`
         rawJson = null
       }
     }
@@ -1360,6 +1470,12 @@ export class AiFormAssistService {
         : null
 
     const latencyMs = Date.now() - startedAt
+    const lawDiagnostics: string[] = [
+      `처리 모델: ${modelName} (${latencyMs}ms)`,
+    ]
+    if (fallbackNotice) lawDiagnostics.push(fallbackNotice)
+    if (errorDetail) lawDiagnostics.push(`오류 상세: ${errorDetail}`)
+
     await this.securityAudit.recordAudit({
       accountId: actorAccountId,
       operation: 'DRAFT_EXTRACT',
@@ -1372,7 +1488,9 @@ export class AiFormAssistService {
       promptInjectionDetected: parsedDoc.promptInjectionDetected,
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
-      note: `[법령 등록 도우미] ${name}`,
+      note: errorDetail
+        ? `[법령 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 140)}`
+        : `[법령 등록 도우미] ${name}`,
     })
 
     return {
@@ -1391,6 +1509,8 @@ export class AiFormAssistService {
       note,
       modelName,
       fallbackNotice,
+      errorDetail,
+      diagnostics: lawDiagnostics,
       latencyMs,
     }
   }
@@ -1555,6 +1675,7 @@ export class AiFormAssistService {
     }>
   }): Promise<{
     persons: EventFormAssistPersonDto[]
+    unmatchedPersons: EventFormAssistUnmatchedPersonDto[]
     treaty: EventFormAssistTreatyDto
     organizations: EventFormAssistOrgDto[]
     parentEvent: EventFormAssistParentEventDto | null
@@ -1727,9 +1848,11 @@ export class AiFormAssistService {
       return sideText === 'A' || sideText === 'B' ? sideText : null
     }
 
-    // 1) 인물 매칭 (생몰년·활동시기 시계열 검증 포함)
+    // 1) 인물 매칭 (생몰년·활동시기 시계열 검증 포함 + 미등록 후보 보존)
     const matchedPersons: EventFormAssistPersonDto[] = []
+    const unmatchedPersons: EventFormAssistUnmatchedPersonDto[] = []
     const seenPersonIds = new Set<string>()
+    const seenUnmatchedNames = new Set<string>()
     for (const rawP of params.rawPersons.slice(0, 6)) {
       const mention = typeof rawP.name === 'string' ? rawP.name.trim() : ''
       if (mention.length < 2) continue
@@ -1816,15 +1939,27 @@ export class AiFormAssistService {
         .sort((left, right) => right.score - left.score)
 
       const best = scoredCandidates[0]
-      if (!best) continue
+      const cleanRole =
+        typeof rawP.role === 'string' && rawP.role.trim()
+          ? rawP.role.trim().slice(0, 40)
+          : null
+      if (!best) {
+        if (!seenUnmatchedNames.has(targetNorm)) {
+          seenUnmatchedNames.add(targetNorm)
+          unmatchedPersons.push({
+            name: mention.slice(0, 60),
+            role: cleanRole,
+            side: parseSide(rawP.side),
+            isPowerHolder: Boolean(rawP.isPowerHolder),
+          })
+        }
+        continue
+      }
       seenPersonIds.add(best.person.id)
       matchedPersons.push({
         personId: best.person.id,
         name: best.displayName,
-        role:
-          typeof rawP.role === 'string' && rawP.role.trim()
-            ? rawP.role.trim().slice(0, 40)
-            : null,
+        role: cleanRole,
         side: parseSide(rawP.side),
         isPowerHolder: Boolean(rawP.isPowerHolder),
         countryId: best.person.countryId ?? null,
@@ -2128,6 +2263,7 @@ export class AiFormAssistService {
 
     return {
       persons: matchedPersons,
+      unmatchedPersons,
       treaty,
       organizations: matchedOrgs,
       parentEvent,
@@ -3774,28 +3910,35 @@ export class AiFormAssistService {
 
     let modelName = 'papyrus-person-assist-fallback'
     let fallbackNotice: string | null = null
+    let errorDetail: string | null = null
     let rawJson: RawPersonAssistJson | null = null
 
     if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
+      const isBareQuery =
+        parsedDoc.normalizedText.length <= 120 &&
+        !parsedDoc.normalizedText.includes('\n')
       const systemInstruction = [
         '당신은 역사·국제관계·인물 아카이브 플랫폼 Papyrus의 인물 등록 전문 어시스턴트입니다.',
         '사용자가 입력한 인물명, 한 줄 설명, 또는 백과/사료 원문을 분석하여 인물 등록 양식 전체 JSON을 한국어로 정확히 작성하십시오.',
+        '사용자가 인물 이름만 단독으로 입력한 경우(예: "펠리페 4세", "카라 무스타파 파샤", "이순신")에도 검증된 세계사·한국사·인명사전 지식을 적극 활용하여 성별·원어명·국적·왕조/가문·종교·출생 및 사망 연월일·사인·출생지/사망지/묘소·대표 별칭·가족 관계·핵심 약력을 빠짐없이 채우십시오.',
         '필수 규칙:',
-        '1. [성명 분리] 동양권 인물(예: 이순신, 도쿠가와 이에야스, 제갈량)은 surname("이", "도쿠가와", "제갈")과 name("순신", "이에야스", "량")으로 분리하고 nameDisplayOrder는 "korean"으로 지정하십시오. 서양권 인물(예: 나폴레옹 보나파르트, 프랭클린 델러노 루스벨트)은 name("나폴레옹", "프랭클린"), middleName(있으면 "델러노", 없으면 null), surname("보나파르트", "루스벨트"), nameDisplayOrder: "western"으로 지정하십시오. 고대 단일명 인물이나 군주 호칭만 통용되는 인물(예: 소크라테스, 알렉산드로스 3세, 클레오파트라 7세, 세종)은 surname을 null로 두고 name에 통칭을 적으십시오(예: 조선 왕조의 세종 이도는 surname: "이", name: "도"로 적고 묘호 "세종"은 nicknames의 TEMPLE_NAME에 넣거나, 본명이 미상이면 name에 호칭 기재). name은 절대 비우지 마십시오.',
-        '2. [원어·뜻·성별] originalName에는 한자(예: 李舜臣) 또는 현지 원어 표기(예: Napoléon Bonaparte)를 적고, 한자 뜻이나 어원이 명확할 때만 surnameMeaning(예: "李 = 오얏 이")과 nameMeaning(예: "舜 = 순임금 순, 臣 = 신하 신")을 적으십시오(확실치 않으면 null). gender는 MALE 또는 FEMALE(미상이면 null).',
-        '3. [국적·가문·종교] primaryCountryName에는 주 소속 국가(역사 인물이면 당대 역사국가명 우선, 예: 조선, 고려, 청나라, 프랑스 제1제국, 대영제국, 신성 로마 제국, 프로이센 왕국, 로마 제국; 현대 인물이면 대한민국, 미국 등)를 적으십시오. 왕실·귀족·명문가 출신이면 dynastyName(예: 전주 이씨, 보나파르트 가문, 합스부르크 가문, 호엔촐레른 가문, 로마노프 왕조, 도쿠가와 가문), 종교가 명확하면 religionName(예: 유교, 불교, 가톨릭, 개신교, 정교회, 이슬람교)을 적으십시오.',
+        '1. [성명 분리] 동양권 성명 인물(예: 이순신, 도쿠가와 이에야스, 제갈량)은 surname("이", "도쿠가와", "제갈")과 name("순신", "이에야스", "량")으로 분리하고 nameDisplayOrder는 "korean"으로 지정하십시오. 서양권 근현대·일반 성명 인물(예: 나폴레옹 보나파르트, 프랭클린 델러노 루스벨트)은 name("나폴레옹", "프랭클린"), middleName(있으면 "델러노", 없으면 null), surname("보나파르트", "루스벨트"), nameDisplayOrder: "western"으로 지정하십시오. 유럽 군주 칭호(예: 펠리페 4세, 루이 14세, 카를 5세, 레오폴트 1세), 오스만·이슬람권 관직/별호 결합 인물(예: 카라 무스타파 파샤, 메르지폰루 카라 무스타파 파샤, 쉴레이만 1세), 고대 단일명 인물(예: 소크라테스, 알렉산드로스 3세, 클레오파트라 7세)은 억지로 호칭이나 관직어("파샤", "칸", "4세")를 surname으로 쪼개지 말고 surname을 null로 둔 채 가장 널리 쓰이는 대표 통칭을 name에 적고(예: "펠리페 4세", "카라 무스타파 파샤"), 가문은 dynastyName(예: "합스부르크 가문", "쾨프륄뤼 가문")에, 이칭·출신지 호칭은 nicknames에 넣으십시오(조선·중국 군주처럼 본명 성씨가 명확한 동양 군주는 예: 세종 이도 → surname: "이", name: "도", nicknames TEMPLE_NAME: "세종"). name은 절대 비우지 마십시오.',
+        '2. [원어·뜻·성별] originalName에는 한자(예: 李舜臣) 또는 현지 원어 표기(예: Felipe IV, Merzifonlu Kara Mustafa Paşa, Napoléon Bonaparte)를 적고, 한자 뜻이나 어원이 명확할 때만 surnameMeaning·nameMeaning을 40자 이내로 적으십시오(확실치 않으면 null). gender는 반드시 MALE 또는 FEMALE(미상이면 null).',
+        '3. [국적·가문·종교] primaryCountryName에는 주 소속 국가(역사 인물이면 당대 역사국가명 우선, 예: 조선, 고려, 청나라, 프랑스 왕국, 프랑스 제1제국, 대영제국, 신성 로마 제국, 스페인 제국, 카스티야 왕국, 오스만 제국, 프로이센 왕국, 로마 제국; 현대 인물이면 대한민국, 미국 등)를 적으십시오. 왕실·귀족·명문가 출신이면 dynastyName(예: 전주 이씨, 합스부르크 가문, 부르봉-스파냐 가문, 보나파르트 가문, 오스만 왕조, 도쿠가와 가문), 종교가 명확하면 religionName(기독교, 가톨릭, 개신교, 정교회, 이슬람교, 불교, 유교, 유대교, 힌두교 등)을 적으십시오.',
         '4. [생몰·활동시기] 출생일(birthEra: AD/BC, birthYear, birthMonth, birthDay)과 사망일(deathEra: AD/BC, deathYear, deathMonth, deathDay)은 역사적 사실이 확실한 단위까지만 채우고 모르는 월/일은 null로 두십시오. 약(circa) 연도면 isBirthDateApproximate/isDeathDateApproximate를 true로, 완전 미상이면 isBirthDateUnknown/isDeathDateUnknown을 true로 두십시오. 현재 생존 인물이면 isAlive: true로 두고 사망 필드는 모두 null/false로 두십시오. 생몰년이 모두 미상인 고대·중세 인물만 floruitEra, floruitStartYear, floruitEndYear를 채우십시오.',
-        '5. [사망 상세] 사망 인물의 deathType은 NATURAL(자연사), ILLNESS(병사), ASSASSINATION(암살), EXECUTION(처형), BATTLE(전사), ACCIDENT(사고사), SUICIDE(자살), UNKNOWN, OTHER 중 하나를 고르고, 구체적 사인(deathCause, 예: "노량해전 유탄 피격", "위암", "단두대 처형")과 맥락 메모(birthNote, deathNote, 각 1~2문장)가 명확하면 채우십시오.',
-        '6. [공간·장소] 출생지·사망지·묘소/안장지는 현대 행정 지명(birthPlaceModern, deathPlaceModern, burialPlaceModern — 예: "서울특별시 중구 인현동", "세인트헬레나 롱우드", "파리 앵발리드", "서울특별시 서초구 헌릉")과 당대 역사 지명(birthPlaceHistorical, deathPlaceHistorical, burialPlaceHistorical — 예: "한성부 건천동", "헌릉")으로 나누어 적고, 위치가 명확한 도시·유적이면 WGS84 위도·경도를 함께 적으십시오. 이장 경위 등이 있으면 burialNote에 적으십시오.',
-        '7. [별칭·호칭] 자(COURTESY_NAME), 호(ART_NAME), 시호(POSTHUMOUS_NAME), 묘호(TEMPLE_NAME), 아명(CHILDHOOD_NAME), 출생명(BIRTH_NAME), 필명(PEN_NAME), 궁호·관명(COURT_TITLE), 세간의 별명·이칭(EPITHET), 존칭(HONORIFIC) 등 대표 별칭 1~5개를 nicknames에 유래(reason)와 함께 넣으십시오.',
-        '8. [추가 국가 소속·가족] 망명(EXILE)·타국 복무(SERVED)·이중국적(CITIZENSHIP)·주요 활동국(PRIMARY_RESIDENCE) 등 주 국적 외 국가 이력이 있으면 countryAffiliations에 적으십시오(startDateIso/endDateIso는 서기 YYYY-MM-DD 형식만 허용, 모르면 null). 부모(fatherName, motherName), 양부모(adoptiveFatherName, adoptiveMotherName), 배우자(spouses: name, 혼인 연/월/일, marriageRank는 PRIMARY/SECONDARY/CONCUBINE/MORGANATIC/COMMON_LAW/OTHER, marriageEndReason은 DEATH/DIVORCE/DEPOSED/ANNULMENT/SEPARATION/OTHER), 출생 서열(birthOrder, 성별 내 서열 genderBirthOrder), 서출 여부(illegitimate)는 역사적으로 명확한 경우에만 채우십시오.',
-        '9. [전기 요약] biography에는 백과사전처럼 객관적·중립적인 2~4문장(120~280자) 생애 요약을 작성하고, sections에는 핵심 생애 구분 2~3개(예: 초기 생애와 성장, 주요 활동과 업적, 말년과 역사적 평가)를 각 2~3문장으로 작성하며, 역사적 영향력 지수(influence, 0~100 정수)를 함께 산정하십시오. 확실하지 않은 사실은 추측하지 마십시오.',
+        '5. [사망 상세] 사망 인물의 deathType은 NATURAL(자연사), ILLNESS(병사), ASSASSINATION(암살), EXECUTION(처형), BATTLE(전사), ACCIDENT(사고사), SUICIDE(자살), UNKNOWN, OTHER 중 하나를 고르고, 구체적 사인(deathCause, 예: "노량해전 유탄 피격", "이질", "교살 처형")과 핵심 맥락 메모(birthNote, deathNote, 각 1문장 80자 이내)를 간결히 채우십시오.',
+        '6. [공간·장소] 출생지·사망지·묘소/안장지는 현대 행정 지명(birthPlaceModern, deathPlaceModern, burialPlaceModern — 예: "스페인 바야돌리드", "세르비아 베오그라드", "서울특별시 중구 인현동")과 당대 역사 지명(birthPlaceHistorical, deathPlaceHistorical, burialPlaceHistorical — 예: "바야돌리드 왕궁", "엘에스코리알 수도원", "한성부 건천동")으로 나누어 적고, 위치가 명확하면 WGS84 위도·경도를 함께 적으십시오.',
+        '7. [별칭·호칭] 자(COURTESY_NAME), 호(ART_NAME), 시호(POSTHUMOUS_NAME), 묘호(TEMPLE_NAME), 아명(CHILDHOOD_NAME), 출생명(BIRTH_NAME), 필명(PEN_NAME), 궁호·관명(COURT_TITLE), 세간의 별명·이칭(EPITHET, 예: "행성왕", "태양왕", "메르지폰루"), 존칭(HONORIFIC) 등 대표 별칭 1~4개를 nicknames에 유래(reason, 40자 이내)와 함께 넣으십시오.',
+        '8. [추가 국가 소속·가족] 주 국적 외 겸임·통치·망명·타국 복무 이력이 있으면 countryAffiliations(최대 3개, startDateIso/endDateIso는 YYYY-MM-DD 형식만 허용)에 적으십시오. 부모(fatherName, motherName), 양부모(adoptiveFatherName, adoptiveMotherName), 배우자(spouses 최대 3명: name, 혼인 연/월/일, marriageRank, marriageEndReason), 출생 서열(birthOrder, genderBirthOrder), 서출 여부(illegitimate)는 역사적으로 명확할 때만 채우십시오.',
+        '9. [간결한 요약] 출력 토큰 절단을 막기 위해 biography는 핵심 생애 1~2문장(80~160자), sections는 최대 2개(각 1~2문장, 120자 이내)로 간결하게 작성하고, influence(0~100 정수)를 산정하십시오. 확실하지 않은 사실은 추측하지 마십시오.',
       ].join('\n')
 
       const userPrompt = [
         seedFullName ? `현재 입력된 인물명: ${seedFullName}` : '',
         countryContextLabel ? `현재 선택된 소속 국가 컨텍스트: ${countryContextLabel}` : '',
-        wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
+        isBareQuery
+          ? `분석 대상 인물(검증된 역사·인명사전 지식을 적극 활용하여 양식 전체 JSON을 빠짐없이 작성하시오): ${piiSession.maskedText.slice(0, 500)}`
+          : wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
       ]
         .filter(Boolean)
         .join('\n')
@@ -3815,7 +3958,17 @@ export class AiFormAssistService {
         rawJson = tryParseJson<RawPersonAssistJson>(restored)
         modelName = cloudRes.modelName
         fallbackNotice = cloudRes.fallbackNotice
-      } catch {
+        if (!rawJson) {
+          errorDetail = `모델(${cloudRes.modelName}) 응답 JSON 파싱 실패 (응답 길이 ${cloudRes.text.length}자)`
+          this.logger.warn(
+            `[assistPersonForm] ${errorDetail} | snippet=${cloudRes.text.slice(0, 220)}`,
+          )
+          fallbackNotice = `AI 모델(${cloudRes.modelName}) 응답이 중간에 잘리거나 형식이 깨져 항목을 추출하지 못했습니다. Gemini 3 Flash 모델로 다시 시도해 주세요.`
+        }
+      } catch (err) {
+        errorDetail = err instanceof Error ? err.message : String(err)
+        this.logger.error(`[assistPersonForm] Gemini 호출 실패: ${errorDetail}`)
+        fallbackNotice = `AI 모델 호출 중 오류가 발생했습니다: ${errorDetail}`
         rawJson = null
       }
     }
@@ -4188,7 +4341,48 @@ export class AiFormAssistService {
 
     const burialNote = !isAlive ? cleanStr(rawJson?.burialNote, 500) : null
 
+    const suggestedCountryName = cleanStr(rawJson?.primaryCountryName, 100)
+    const suggestedDynastyName = cleanStr(rawJson?.dynastyName, 100)
+    const suggestedReligionName = cleanStr(rawJson?.religionName, 100)
+    const fatherHintRaw = cleanStr(rawJson?.fatherName, 80)
+    const motherHintRaw = cleanStr(rawJson?.motherName, 80)
+
     const latencyMs = Date.now() - startedAt
+    const personDiagnostics: string[] = [
+      `처리 모델: ${modelName} (${latencyMs}ms)`,
+    ]
+    if (!this.geminiClient.isConfigured()) {
+      personDiagnostics.push(
+        '서버에 GEMINI_API_KEY가 설정되지 않아 규칙 기반 폴백으로 동작했습니다.',
+      )
+    }
+    if (fallbackNotice) personDiagnostics.push(fallbackNotice)
+    if (errorDetail) personDiagnostics.push(`오류 상세: ${errorDetail}`)
+    if (
+      suggestedCountryName &&
+      !matchedEntities.matchedCountryId &&
+      !matchedEntities.matchedHistoricalCountryId
+    ) {
+      personDiagnostics.push(
+        `AI 추천 국적 ‘${suggestedCountryName}’이(가) DB 국가 목록과 자동 일치하지 않아 국적 직접 선택이 필요합니다.`,
+      )
+    }
+    if (suggestedDynastyName && !matchedEntities.matchedDynastyId) {
+      personDiagnostics.push(
+        `AI 추천 가문 ‘${suggestedDynastyName}’이(가) DB 가문 목록에 없어 자동 연결을 건너뛰었습니다.`,
+      )
+    }
+    if (fatherHintRaw && !matchedEntities.father) {
+      personDiagnostics.push(
+        `부친 ‘${fatherHintRaw}’이(가) 아직 인물 DB에 등록되어 있지 않아 가족 연결을 건너뛰었습니다.`,
+      )
+    }
+    if (motherHintRaw && !matchedEntities.mother) {
+      personDiagnostics.push(
+        `모친 ‘${motherHintRaw}’이(가) 아직 인물 DB에 등록되어 있지 않아 가족 연결을 건너뛰었습니다.`,
+      )
+    }
+
     await this.securityAudit.recordAudit({
       accountId: actorAccountId,
       operation: 'DRAFT_EXTRACT',
@@ -4201,7 +4395,9 @@ export class AiFormAssistService {
       promptInjectionDetected: parsedDoc.promptInjectionDetected,
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
-      note: `[인물 등록 도우미] ${displayFullLabel} · 별칭 ${nicknames.length}건 · 가족 ${(matchedEntities.father ? 1 : 0) + (matchedEntities.mother ? 1 : 0) + matchedEntities.spouses.length}명`,
+      note: errorDetail
+        ? `[인물 등록 도우미 · 오류 폴백] ${displayFullLabel} · ${errorDetail.slice(0, 140)}`
+        : `[인물 등록 도우미] ${displayFullLabel} · 국적:${matchedEntities.matchedCountryName ?? suggestedCountryName ?? '미상'} · 별칭 ${nicknames.length}건 · 가족 ${(matchedEntities.father ? 1 : 0) + (matchedEntities.mother ? 1 : 0) + matchedEntities.spouses.length}명`,
     })
 
     return {
@@ -4217,13 +4413,13 @@ export class AiFormAssistService {
       matchedCountryId: matchedEntities.matchedCountryId,
       matchedHistoricalCountryId: matchedEntities.matchedHistoricalCountryId,
       matchedCountryName: matchedEntities.matchedCountryName,
-      suggestedCountryName: cleanStr(rawJson?.primaryCountryName, 100),
+      suggestedCountryName,
       matchedDynastyId: matchedEntities.matchedDynastyId,
       matchedDynastyName: matchedEntities.matchedDynastyName,
-      suggestedDynastyName: cleanStr(rawJson?.dynastyName, 100),
+      suggestedDynastyName,
       matchedReligionId: matchedEntities.matchedReligionId,
       matchedReligionName: matchedEntities.matchedReligionName,
-      suggestedReligionName: cleanStr(rawJson?.religionName, 100),
+      suggestedReligionName,
       birth: {
         era: birthParsed.era,
         year: birthParsed.year,
@@ -4256,6 +4452,8 @@ export class AiFormAssistService {
       countryAffiliations: matchedEntities.countryAffiliations,
       father: matchedEntities.father,
       mother: matchedEntities.mother,
+      suggestedFatherName: fatherHintRaw,
+      suggestedMotherName: motherHintRaw,
       adoptiveFather: matchedEntities.adoptiveFather,
       adoptiveMother: matchedEntities.adoptiveMother,
       spouses: matchedEntities.spouses,
@@ -4267,6 +4465,8 @@ export class AiFormAssistService {
       sections,
       modelName,
       fallbackNotice,
+      errorDetail,
+      diagnostics: personDiagnostics,
       latencyMs,
     }
   }
@@ -4305,60 +4505,77 @@ export class AiFormAssistService {
     }
     const searchNorms = [norm, ...(COUNTRY_SYNONYM_FALLBACKS[norm] ?? [])]
     const anchorYear = signedEndYear ?? signedStartYear
+    const hasLifespanAnchor = signedStartYear != null || signedEndYear != null
+    const mentionHasDependencyToken = norm.includes('령')
 
     const histCandidates = allHistorical.filter((hist) => {
       const histNorm = normalizeLookupName(hist.name)
       const enNorm = hist.enName ? normalizeLookupName(hist.enName) : ''
-      return searchNorms.some(
-        (term) =>
-          histNorm === term ||
-          (enNorm && enNorm === term) ||
-          (term.length >= 2 &&
-            (histNorm.includes(term) || term.includes(histNorm))),
-      )
+      return searchNorms.some((term) => {
+        if (histNorm === term || (enNorm && enNorm === term)) return true
+        // '스페인'·'오스만' 검색어로 '스페인령 네덜란드'·'오스만령 이집트' 같은 속령이 부분 매칭되는 오류 차단
+        if (!mentionHasDependencyToken && histNorm.includes('령')) return false
+        return (
+          term.length >= 2 &&
+          (histNorm.includes(term) || term.includes(histNorm))
+        )
+      })
     })
 
+    const overlapsLifespan = (hist: (typeof allHistorical)[number]) => {
+      if (!hasLifespanAnchor) return false
+      const hStart =
+        hist.startYear != null
+          ? hist.startEra === 'BC'
+            ? -hist.startYear
+            : hist.startYear
+          : -99999
+      const hEnd =
+        hist.endYear != null
+          ? hist.endEra === 'BC'
+            ? -hist.endYear
+            : hist.endYear
+          : 99999
+      const pStart = signedStartYear ?? signedEndYear!
+      const pEnd = signedEndYear ?? signedStartYear!
+      return pEnd >= hStart - 10 && pStart <= hEnd + 10
+    }
+
     if (histCandidates.length > 0) {
-      const exactHist = histCandidates.find((hist) =>
-        searchNorms.includes(normalizeLookupName(hist.name)),
-      )
-      const overlapsLifespan = (hist: (typeof allHistorical)[number]) => {
-        if (signedStartYear == null && signedEndYear == null) return false
-        const hStart =
-          hist.startYear != null
-            ? hist.startEra === 'BC'
-              ? -hist.startYear
-              : hist.startYear
-            : -99999
-        const hEnd =
-          hist.endYear != null
-            ? hist.endEra === 'BC'
-              ? -hist.endYear
-              : hist.endYear
-            : 99999
-        const pStart = signedStartYear ?? signedEndYear!
-        const pEnd = signedEndYear ?? signedStartYear!
-        return pEnd >= hStart - 10 && pStart <= hEnd + 10
-      }
-
-      const eraHist =
-        (exactHist && overlapsLifespan(exactHist) ? exactHist : null) ??
-        histCandidates.find(overlapsLifespan) ??
-        null
-
-      if (exactHist && (anchorYear == null || anchorYear < 1948 || eraHist)) {
-        const picked = eraHist ?? exactHist
-        return {
-          countryId: null,
-          historicalCountryId: picked.id,
-          countryName: picked.name,
+      // searchNorms 배열 순서(원래 명칭 → 동의어 우선순위)대로 정확 일치 후보 탐색
+      const findBestExact = (pool: typeof allHistorical) => {
+        for (const term of searchNorms) {
+          const hit = pool.find(
+            (hist) =>
+              normalizeLookupName(hist.name) === term ||
+              (hist.enName ? normalizeLookupName(hist.enName) === term : false),
+          )
+          if (hit) return hit
         }
+        return null
       }
-      if (eraHist && (anchorYear == null || anchorYear < 1945)) {
+
+      const eraOverlappingPool = hasLifespanAnchor
+        ? histCandidates.filter(overlapsLifespan)
+        : []
+      const eraHist =
+        findBestExact(eraOverlappingPool) ?? eraOverlappingPool[0] ?? null
+      const exactHist = findBestExact(histCandidates)
+
+      // 연대 정보가 있으면 반드시 생몰년과 겹치는 역사국가를 최우선 선택 (1605~1665 인물에 1975 스페인 왕국이 매칭되는 오류 방지)
+      if (eraHist && (anchorYear == null || anchorYear < 1948)) {
         return {
           countryId: null,
           historicalCountryId: eraHist.id,
           countryName: eraHist.name,
+        }
+      }
+      // 연대 정보가 전혀 없을 때만 정확 일치 역사국가 허용
+      if (!hasLifespanAnchor && exactHist) {
+        return {
+          countryId: null,
+          historicalCountryId: exactHist.id,
+          countryName: exactHist.name,
         }
       }
     }
@@ -4385,7 +4602,7 @@ export class AiFormAssistService {
       }
     }
 
-    if (histCandidates.length > 0) {
+    if (!hasLifespanAnchor && histCandidates.length > 0) {
       return {
         countryId: null,
         historicalCountryId: histCandidates[0].id,
@@ -5388,6 +5605,7 @@ export class AiFormAssistService {
 
     let modelName = 'papyrus-tenure-assist-fallback'
     let fallbackNotice: string | null = null
+    let errorDetail: string | null = null
     let rawJson: RawTenureAssistJson | null = null
 
     if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
@@ -5437,7 +5655,17 @@ export class AiFormAssistService {
         rawJson = tryParseJson<RawTenureAssistJson>(restored)
         modelName = cloudRes.modelName
         fallbackNotice = cloudRes.fallbackNotice
-      } catch {
+        if (!rawJson) {
+          errorDetail = `모델(${cloudRes.modelName}) 응답 JSON 파싱 실패 (응답 길이 ${cloudRes.text.length}자)`
+          this.logger.warn(
+            `[assistTenureForm] ${errorDetail} | snippet=${cloudRes.text.slice(0, 220)}`,
+          )
+          fallbackNotice = `AI 모델(${cloudRes.modelName}) 응답이 중간에 잘리거나 형식이 깨져 규칙 기반 폴백만 적용했습니다. Gemini 3 Flash 모델로 다시 시도해 주세요.`
+        }
+      } catch (err) {
+        errorDetail = err instanceof Error ? err.message : String(err)
+        this.logger.error(`[assistTenureForm] Gemini 호출 실패: ${errorDetail}`)
+        fallbackNotice = `AI 모델 호출 중 오류가 발생했습니다: ${errorDetail}`
         rawJson = null
       }
     }
@@ -5833,6 +6061,12 @@ export class AiFormAssistService {
     const notes = cleanStr(rawJson?.notes, 1500)
 
     const latencyMs = Date.now() - startedAt
+    const tenureDiagnostics: string[] = [
+      `처리 모델: ${modelName} (${latencyMs}ms)`,
+    ]
+    if (fallbackNotice) tenureDiagnostics.push(fallbackNotice)
+    if (errorDetail) tenureDiagnostics.push(`오류 상세: ${errorDetail}`)
+
     await this.securityAudit.recordAudit({
       accountId: actorAccountId,
       operation: 'DRAFT_EXTRACT',
@@ -5845,7 +6079,9 @@ export class AiFormAssistService {
       promptInjectionDetected: parsedDoc.promptInjectionDetected,
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
-      note: `[재임·재위 등록 도우미] ${resolvedPersonName ?? '인물'} · ${matchedDef?.title ?? customTitle ?? effectivePositionType} (${effectiveIsMonarchical ? '재위' : '재임'})`,
+      note: errorDetail
+        ? `[재임·재위 등록 도우미 · 오류 폴백] ${resolvedPersonName ?? '인물'} · ${errorDetail.slice(0, 140)}`
+        : `[재임·재위 등록 도우미] ${resolvedPersonName ?? '인물'} · ${matchedDef?.title ?? customTitle ?? effectivePositionType} (${effectiveIsMonarchical ? '재위' : '재임'})`,
     })
 
     return {
@@ -5925,6 +6161,8 @@ export class AiFormAssistService {
       notes,
       modelName,
       fallbackNotice,
+      errorDetail,
+      diagnostics: tenureDiagnostics,
       latencyMs,
     }
   }
@@ -6505,6 +6743,954 @@ export class AiFormAssistService {
       matchedCabinetId,
       matchedCabinetName,
       matchedAccessionEvent,
+    }
+  }
+
+  /**
+   * 조약 등록·수정 모달 전용 AI 초안 채우기 도우미
+   */
+  async assistTreatyForm(
+    dto: TreatyFormAssistRequestDto,
+    actorAccountId: string | undefined,
+  ): Promise<TreatyFormAssistResponseDto> {
+    const startedAt = Date.now()
+    const baseText = (dto.promptOrText || dto.currentName || '').trim()
+    if (!baseText) {
+      throw new BadRequestException(
+        '조약명이나 참고할 설명·조문 원문을 입력해 주세요.',
+      )
+    }
+
+    const parsedDoc = parseStructuredDocument({
+      title: dto.currentName,
+      rawText: baseText,
+    })
+    const piiSession = await this.securityAudit.preparePiiSession(
+      parsedDoc.normalizedText,
+      actorAccountId,
+    )
+
+    const schema: Record<string, unknown> = {
+      type: 'OBJECT',
+      properties: {
+        name: { type: 'STRING' },
+        alias: { type: 'STRING', nullable: true },
+        treatyType: { type: 'STRING' },
+        location: { type: 'STRING', nullable: true },
+        signEra: { type: 'STRING', nullable: true },
+        signYear: { type: 'INTEGER', nullable: true },
+        signMonth: { type: 'INTEGER', nullable: true },
+        signDay: { type: 'INTEGER', nullable: true },
+        effectiveEra: { type: 'STRING', nullable: true },
+        effectiveYear: { type: 'INTEGER', nullable: true },
+        effectiveMonth: { type: 'INTEGER', nullable: true },
+        effectiveDay: { type: 'INTEGER', nullable: true },
+        expiryEra: { type: 'STRING', nullable: true },
+        expiryYear: { type: 'INTEGER', nullable: true },
+        expiryMonth: { type: 'INTEGER', nullable: true },
+        expiryDay: { type: 'INTEGER', nullable: true },
+        violationEra: { type: 'STRING', nullable: true },
+        violationYear: { type: 'INTEGER', nullable: true },
+        violationMonth: { type: 'INTEGER', nullable: true },
+        violationDay: { type: 'INTEGER', nullable: true },
+        violationReason: { type: 'STRING', nullable: true },
+        summary: { type: 'STRING' },
+        parties: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              countryName: { type: 'STRING' },
+              participationType: { type: 'STRING', nullable: true },
+              role: { type: 'STRING', nullable: true },
+              note: { type: 'STRING', nullable: true },
+            },
+            required: ['countryName'],
+          },
+        },
+        relatedEventHints: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              title: { type: 'STRING' },
+              linkType: { type: 'STRING', nullable: true },
+            },
+            required: ['title'],
+          },
+        },
+      },
+      required: [
+        'name',
+        'alias',
+        'treatyType',
+        'location',
+        'signEra',
+        'signYear',
+        'signMonth',
+        'signDay',
+        'effectiveYear',
+        'summary',
+        'parties',
+      ],
+    }
+
+    let modelName = 'papyrus-treaty-assist-fallback'
+    let fallbackNotice: string | null = null
+    let errorDetail: string | null = null
+    let rawJson: Record<string, unknown> | null = null
+
+    if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
+      const isBareQuery =
+        parsedDoc.normalizedText.length <= 120 &&
+        !parsedDoc.normalizedText.includes('\n')
+      const systemInstruction = [
+        '당신은 외교사·국제법 아카이브 플랫폼 Papyrus의 조약 등록 전문 어시스턴트입니다.',
+        '사용자가 입력한 조약명, 한 줄 설명, 또는 사료/조문 원문을 분석하여 조약 등록 양식 JSON을 한국어로 정확히 작성하십시오.',
+        '사용자가 조약명만 단독으로 입력한 경우(예: "베스트팔렌 조약", "피레네 조약", "난징 조약", "카를로비츠 조약")에도 검증된 외교사 지식을 활용하여 체결일·발효일·장소·체결 당사국·핵심 약정 요지·관련 전쟁/사건명을 풍부하게 채우십시오.',
+        '필수 규칙:',
+        '1. treatyType은 반드시 다음 중 하나만 선택: PEACE(강화·평화), ALLIANCE(동맹·상호방위), NON_AGGRESSION(불가침·중립), TRADE(통상·수호·경제), TERRITORIAL(영토 할양·병합), BORDER(국경 획정), FRIENDSHIP(우호·친선), DISARMAMENT(군축·비확산), MULTILATERAL(다자 협약·헌장), SECRET(비밀 협약·밀약), OTHER.',
+        '2. 날짜(sign/effective/expiry/violation): era는 "AD" 또는 "BC", 연·월·일은 확인된 단위까지만 양의 정수로 적고 미상이면 null로 두십시오. 파기·위반된 조약일 때만 violationYear와 violationReason(1~2문장)을 채우십시오.',
+        '3. parties에는 서명·체결 당사국 2~8개를 당대 역사국가명 우선(예: 스페인 제국, 프랑스 왕국, 신성 로마 제국, 오스만 제국, 청나라, 대영제국, 조선; 현대면 대한민국, 미국 등)으로 넣고, 양자 조약이면 participationType="BILATERAL_PARTY", 다자 조약이면 "SIGNATORY"(기탁국이면 "DEPOSITARY"), role에는 전권대표·입장 요약(예: "승전국 · 알자스 영유권 확보", "패전국 · 영토 할양")을 35자 이내로 적으십시오.',
+        '4. summary에는 조약의 핵심 약정 조항과 영토·배상·외교 질서 규율을 백과사전 문체로 2~4문장(120~260자)으로 명확히 요약하십시오.',
+        '5. relatedEventHints에는 체결 배경 전쟁·강화회의·파기 사건 1~3개를 linkType(SIGNING, BACKGROUND, RATIFICATION, VIOLATION, EXPIRY 중 하나)과 함께 적으십시오.',
+      ].join('\n')
+
+      const userPrompt = [
+        dto.currentName ? `현재 입력된 조약명: ${dto.currentName}` : '',
+        isBareQuery
+          ? `분석 대상 조약(검증된 외교사 지식을 적극 활용하여 전체 JSON을 작성하시오): ${piiSession.maskedText.slice(0, 500)}`
+          : wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      try {
+        const cloudRes = await this.geminiClient.generateTextOrJson({
+          systemInstruction,
+          userPrompt,
+          responseJsonSchema: schema,
+          temperature: 0.1,
+          preferredModel: dto.preferredModel,
+        })
+        const restored = restorePseudonymsInText(
+          cloudRes.text,
+          piiSession.restoreMap,
+        )
+        rawJson = tryParseJson<Record<string, unknown>>(restored)
+        modelName = cloudRes.modelName
+        fallbackNotice = cloudRes.fallbackNotice
+        if (!rawJson) {
+          errorDetail = `모델(${cloudRes.modelName}) 응답 JSON 파싱 실패`
+          fallbackNotice = `AI 모델(${cloudRes.modelName}) 응답 파싱에 실패했습니다.`
+        }
+      } catch (err) {
+        errorDetail = err instanceof Error ? err.message : String(err)
+        this.logger.error(`[assistTreatyForm] Gemini 호출 실패: ${errorDetail}`)
+        fallbackNotice = `AI 모델 호출 중 오류가 발생했습니다: ${errorDetail}`
+        rawJson = null
+      }
+    }
+
+    const cleanStr = (val: unknown, maxLen = 300): string | null => {
+      if (typeof val !== 'string') return null
+      const trimmed = val.trim()
+      return trimmed ? trimmed.slice(0, maxLen) : null
+    }
+
+    const VALID_TREATY_TYPES = new Set<TreatyFormAssistResponseDto['treatyType']>([
+      'PEACE',
+      'ALLIANCE',
+      'NON_AGGRESSION',
+      'TRADE',
+      'TERRITORIAL',
+      'BORDER',
+      'FRIENDSHIP',
+      'DISARMAMENT',
+      'MULTILATERAL',
+      'SECRET',
+      'OTHER',
+    ])
+    const VALID_PARTICIPATION = new Set<
+      TreatyFormAssistPartyDto['participationType']
+    >(['BILATERAL_PARTY', 'DEPOSITARY', 'SIGNATORY', 'ACCEDING', 'OBSERVER'])
+    const VALID_EVENT_LINK = new Set<TreatyFormAssistEventLinkDto['linkType']>([
+      'SIGNING',
+      'BACKGROUND',
+      'RATIFICATION',
+      'VIOLATION',
+      'EXPIRY',
+    ])
+
+    const name =
+      cleanStr(rawJson?.name, 160) ??
+      cleanStr(dto.currentName, 160) ??
+      parsedDoc.documentTitle
+    const alias = cleanStr(rawJson?.alias, 160)
+    const rawType = String(rawJson?.treatyType ?? '')
+      .trim()
+      .toUpperCase() as TreatyFormAssistResponseDto['treatyType']
+    const treatyType: TreatyFormAssistResponseDto['treatyType'] =
+      VALID_TREATY_TYPES.has(rawType) ? rawType : 'PEACE'
+    const location = cleanStr(rawJson?.location, 160)
+
+    const signBuilt = buildIsoFromParts(
+      rawJson?.signEra,
+      rawJson?.signYear,
+      rawJson?.signMonth,
+      rawJson?.signDay,
+    )
+    const effectiveBuilt = buildIsoFromParts(
+      rawJson?.effectiveEra ?? rawJson?.signEra,
+      rawJson?.effectiveYear,
+      rawJson?.effectiveMonth,
+      rawJson?.effectiveDay,
+    )
+    const expiryBuilt = buildIsoFromParts(
+      rawJson?.expiryEra,
+      rawJson?.expiryYear,
+      rawJson?.expiryMonth,
+      rawJson?.expiryDay,
+    )
+    const violationBuilt = buildIsoFromParts(
+      rawJson?.violationEra,
+      rawJson?.violationYear,
+      rawJson?.violationMonth,
+      rawJson?.violationDay,
+    )
+
+    const violationReason = violationBuilt.date
+      ? cleanStr(rawJson?.violationReason, 500)
+      : null
+    const summary =
+      cleanStr(rawJson?.summary, 1500) ?? `${name}의 주요 약정 요약입니다.`
+
+    const rawParties = Array.isArray(rawJson?.parties)
+      ? (rawJson.parties as Array<Record<string, unknown>>)
+      : []
+    const rawEvents = Array.isArray(rawJson?.relatedEventHints)
+      ? (rawJson.relatedEventHints as Array<Record<string, unknown>>)
+      : []
+
+    const eventTokens = extractSearchTokens([
+      name,
+      ...rawEvents.map((ev) => (typeof ev.title === 'string' ? ev.title : '')),
+    ])
+
+    const [polityRefs, candidateEvents] = await Promise.all([
+      this.getPolityReferenceLists(),
+      eventTokens.length > 0
+        ? this.prisma.event.findMany({
+            where: {
+              deletedAt: null,
+              OR: eventTokens.flatMap((tok) => [
+                { title: { contains: tok } },
+                { subtitle: { contains: tok } },
+              ]),
+            },
+            select: {
+              id: true,
+              title: true,
+              startEra: true,
+              startYear: true,
+              startDate: true,
+            },
+            take: 50,
+          })
+        : Promise.resolve([]),
+    ])
+
+    const parties: TreatyFormAssistPartyDto[] = []
+    const unmatchedPartyNames: string[] = []
+    const seenPartyKeys = new Set<string>()
+    const defaultParticipation: TreatyFormAssistPartyDto['participationType'] =
+      rawParties.length === 2 ? 'BILATERAL_PARTY' : 'SIGNATORY'
+
+    for (const rp of rawParties.slice(0, 8)) {
+      const cName = cleanStr(rp.countryName, 100)
+      if (!cName) continue
+      const matched = this.matchSinglePolity(
+        cName,
+        signBuilt.signedYear,
+        signBuilt.signedYear,
+        polityRefs.modern,
+        polityRefs.historical,
+      )
+      if (!matched.countryId && !matched.historicalCountryId) {
+        unmatchedPartyNames.push(cName)
+        continue
+      }
+      const key = matched.historicalCountryId
+        ? `h:${matched.historicalCountryId}`
+        : `m:${matched.countryId}`
+      if (seenPartyKeys.has(key)) continue
+      seenPartyKeys.add(key)
+      const pTypeRaw = String(rp.participationType ?? '')
+        .trim()
+        .toUpperCase() as TreatyFormAssistPartyDto['participationType']
+      parties.push({
+        countryId: matched.countryId,
+        historicalCountryId: matched.historicalCountryId,
+        countryName: matched.countryName ?? cName,
+        isHistorical: Boolean(matched.historicalCountryId),
+        participationType: VALID_PARTICIPATION.has(pTypeRaw)
+          ? pTypeRaw
+          : defaultParticipation,
+        role: cleanStr(rp.role, 120),
+        note: cleanStr(rp.note, 200),
+      })
+    }
+
+    const relatedEvents: TreatyFormAssistEventLinkDto[] = []
+    const seenEventIds = new Set<string>()
+    for (const re of rawEvents.slice(0, 4)) {
+      const evHint = cleanStr(re.title, 120)
+      if (!evHint) continue
+      const hNorm = normalizeLookupName(evHint)
+      const found = candidateEvents.find((ev) => {
+        if (seenEventIds.has(ev.id)) return false
+        const tNorm = normalizeLookupName(ev.title)
+        return (
+          tNorm === hNorm ||
+          (hNorm.length >= 3 && (tNorm.includes(hNorm) || hNorm.includes(tNorm)))
+        )
+      })
+      if (!found) continue
+      seenEventIds.add(found.id)
+      const evYear =
+        found.startYear ??
+        (found.startDate ? found.startDate.getUTCFullYear() : null)
+      const yearLabel =
+        evYear != null
+          ? `${found.startEra === 'BC' ? '기원전 ' : ''}${evYear}년`
+          : ''
+      const lTypeRaw = String(re.linkType ?? 'SIGNING')
+        .trim()
+        .toUpperCase() as TreatyFormAssistEventLinkDto['linkType']
+      relatedEvents.push({
+        eventId: found.id,
+        title: found.title,
+        yearLabel,
+        linkType: VALID_EVENT_LINK.has(lTypeRaw) ? lTypeRaw : 'SIGNING',
+        note: null,
+      })
+    }
+
+    const latencyMs = Date.now() - startedAt
+    const diagnostics: string[] = [`처리 모델: ${modelName} (${latencyMs}ms)`]
+    if (fallbackNotice) diagnostics.push(fallbackNotice)
+    if (errorDetail) diagnostics.push(`오류 상세: ${errorDetail}`)
+    if (unmatchedPartyNames.length > 0) {
+      diagnostics.push(
+        `DB 미매칭 당사국 후보: ${unmatchedPartyNames.join(', ')}`,
+      )
+    }
+
+    await this.securityAudit.recordAudit({
+      accountId: actorAccountId,
+      operation: 'DRAFT_EXTRACT',
+      routeKind: rawJson ? 'GEMINI_CLOUD' : 'DETERMINISTIC_GUARD',
+      modelName,
+      containsSecretClause: parsedDoc.containsSecretClause,
+      externalCallBlocked: parsedDoc.containsSecretClause,
+      piiRedactedCount: piiSession.redactedCount,
+      piiCategories: piiSession.categories,
+      promptInjectionDetected: parsedDoc.promptInjectionDetected,
+      promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
+      latencyMs,
+      note: errorDetail
+        ? `[조약 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 120)}`
+        : `[조약 등록 도우미] ${name} · 당사국 ${parties.length}개국`,
+    })
+
+    return {
+      name,
+      alias,
+      treatyType,
+      location,
+      signDate: signBuilt.date,
+      effectiveDate: effectiveBuilt.date,
+      expiryDate: expiryBuilt.date,
+      violationDate: violationBuilt.date,
+      violationReason,
+      summary,
+      parties,
+      relatedEvents,
+      modelName,
+      fallbackNotice,
+      errorDetail,
+      diagnostics,
+      latencyMs,
+    }
+  }
+
+  /**
+   * 역사적 국가 등록·수정 모달 전용 AI 초안 채우기 도우미
+   */
+  async assistHistoricalCountryForm(
+    dto: HistoricalCountryFormAssistRequestDto,
+    actorAccountId: string | undefined,
+  ): Promise<HistoricalCountryFormAssistResponseDto> {
+    const startedAt = Date.now()
+    const baseText = (dto.promptOrText || dto.currentName || '').trim()
+    if (!baseText) {
+      throw new BadRequestException(
+        '역사국가 명칭이나 참고할 설명을 입력해 주세요.',
+      )
+    }
+
+    const parsedDoc = parseStructuredDocument({
+      title: dto.currentName,
+      rawText: baseText,
+    })
+    const piiSession = await this.securityAudit.preparePiiSession(
+      parsedDoc.normalizedText,
+      actorAccountId,
+    )
+
+    const schema: Record<string, unknown> = {
+      type: 'OBJECT',
+      properties: {
+        name: { type: 'STRING' },
+        enName: { type: 'STRING', nullable: true },
+        stateType: { type: 'STRING' },
+        entityKind: { type: 'STRING', nullable: true },
+        startEra: { type: 'STRING', nullable: true },
+        startYear: { type: 'INTEGER', nullable: true },
+        startMonth: { type: 'INTEGER', nullable: true },
+        startDay: { type: 'INTEGER', nullable: true },
+        isOngoing: { type: 'BOOLEAN' },
+        endEra: { type: 'STRING', nullable: true },
+        endYear: { type: 'INTEGER', nullable: true },
+        endMonth: { type: 'INTEGER', nullable: true },
+        endDay: { type: 'INTEGER', nullable: true },
+        nameOrigin: { type: 'STRING', nullable: true },
+        description: { type: 'STRING', nullable: true },
+        history: { type: 'STRING', nullable: true },
+        modernCountryNames: { type: 'ARRAY', items: { type: 'STRING' } },
+        successorHistoricalCountryNames: {
+          type: 'ARRAY',
+          items: { type: 'STRING' },
+        },
+        transitionEventType: { type: 'STRING', nullable: true },
+      },
+      required: [
+        'name',
+        'enName',
+        'stateType',
+        'entityKind',
+        'startEra',
+        'startYear',
+        'isOngoing',
+        'endEra',
+        'endYear',
+        'nameOrigin',
+        'description',
+        'modernCountryNames',
+      ],
+    }
+
+    let modelName = 'papyrus-hist-country-assist-fallback'
+    let fallbackNotice: string | null = null
+    let errorDetail: string | null = null
+    let rawJson: Record<string, unknown> | null = null
+
+    if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
+      const isBareQuery =
+        parsedDoc.normalizedText.length <= 120 &&
+        !parsedDoc.normalizedText.includes('\n')
+      const systemInstruction = [
+        '당신은 세계사·정치체제 아카이브 플랫폼 Papyrus의 역사적 국가 등록 전문 어시스턴트입니다.',
+        '사용자가 입력한 역사적 국가/정권/유목제국 명칭이나 사료 설명을 바탕으로 등록 양식 JSON을 한국어로 정확히 작성하십시오.',
+        '필수 규칙:',
+        '1. stateType은 반드시 다음 중 하나만 선택: EMPIRE(제국), KINGDOM(왕국), DYNASTY(왕조), PRINCIPALITY(공국), ELECTORATE(선제후국), MARGRAVIATE(변경백령), CALIPHATE(칼리프국), SULTANATE(술탄국), PERSONAL_UNION(동군연합), REPUBLIC(공화국), FEDERATION(연방), CONFEDERATION(연합), CITY_STATE(도시국가), THEOCRACY(신정국가), SHOGUNATE(막부), HEREDITARY(세습정치체), KHANATE(칸국·카간국), NOMADIC_EMPIRE(유목제국), TRIBAL_STATE(부족국가/연맹), OTHER.',
+        '2. entityKind는 주권 국가이면 "STATE", 막부·군정처럼 정권 단위면 "REGIME", 시대 구분이면 "PERIOD", 이동기 부족·민족 집단이면 "PEOPLE" 중 하나를 선택하십시오.',
+        '3. 건국·성립 시점(startEra: AD/BC, startYear, startMonth, startDay)과 멸망·해체 시점(endEra: AD/BC, endYear, endMonth, endDay)은 확실한 단위까지만 정수로 채우고 모르는 월·일은 null로 두십시오. 현존 정체이면 isOngoing: true로 두십시오.',
+        '4. enName에는 학술 영문 표기(예: Khazar Khaganate, Kingdom of Castile, Joseon), nameOrigin에는 국호 유래(1~2문장), description에는 정체 개요·수도·영역·특징 요약(2~3문장, 120~240자), history에는 건국~전성기~쇠망 흐름 요약(2~3문장, 120~240자)을 작성하십시오.',
+        '5. modernCountryNames에는 이 역사국가의 핵심 영역에 해당하는 오늘날의 현대 국가 한국어 명칭 1~4개(예: ["러시아", "우크라이나"], ["스페인"], ["대한민국"], ["튀르키예"])를 적고, 직접 계승한 후임 역사국가가 명확하면 successorHistoricalCountryNames(예: ["고려"], ["스페인 왕국 (부르봉)"])와 transitionEventType(SUCCESSION, CONQUEST, UNIFICATION, UNION, SPLIT, DISSOLVED, TREATY 중 하나)을 적으십시오.',
+      ].join('\n')
+
+      const userPrompt = [
+        dto.currentName ? `현재 입력된 국가명: ${dto.currentName}` : '',
+        isBareQuery
+          ? `분석 대상 역사적 국가(검증된 세계사 지식을 적극 활용하여 전체 JSON을 작성하시오): ${piiSession.maskedText.slice(0, 500)}`
+          : wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      try {
+        const cloudRes = await this.geminiClient.generateTextOrJson({
+          systemInstruction,
+          userPrompt,
+          responseJsonSchema: schema,
+          temperature: 0.1,
+          preferredModel: dto.preferredModel,
+        })
+        const restored = restorePseudonymsInText(
+          cloudRes.text,
+          piiSession.restoreMap,
+        )
+        rawJson = tryParseJson<Record<string, unknown>>(restored)
+        modelName = cloudRes.modelName
+        fallbackNotice = cloudRes.fallbackNotice
+        if (!rawJson) {
+          errorDetail = `모델(${cloudRes.modelName}) 응답 JSON 파싱 실패`
+          fallbackNotice = `AI 모델(${cloudRes.modelName}) 응답 파싱에 실패했습니다.`
+        }
+      } catch (err) {
+        errorDetail = err instanceof Error ? err.message : String(err)
+        this.logger.error(
+          `[assistHistoricalCountryForm] Gemini 호출 실패: ${errorDetail}`,
+        )
+        fallbackNotice = `AI 모델 호출 중 오류가 발생했습니다: ${errorDetail}`
+        rawJson = null
+      }
+    }
+
+    const cleanStr = (val: unknown, maxLen = 300): string | null => {
+      if (typeof val !== 'string') return null
+      const trimmed = val.trim()
+      return trimmed ? trimmed.slice(0, maxLen) : null
+    }
+
+    const VALID_STATE_TYPES = new Set([
+      'EMPIRE',
+      'KINGDOM',
+      'DYNASTY',
+      'PRINCIPALITY',
+      'ELECTORATE',
+      'MARGRAVIATE',
+      'CALIPHATE',
+      'SULTANATE',
+      'PERSONAL_UNION',
+      'REPUBLIC',
+      'FEDERATION',
+      'CONFEDERATION',
+      'CITY_STATE',
+      'THEOCRACY',
+      'SHOGUNATE',
+      'HEREDITARY',
+      'KHANATE',
+      'NOMADIC_EMPIRE',
+      'TRIBAL_STATE',
+      'OTHER',
+    ])
+    const VALID_ENTITY_KINDS = new Set(['STATE', 'REGIME', 'PERIOD', 'PEOPLE'])
+    const VALID_TRANSITIONS = new Set<
+      HistoricalCountryFormAssistResponseDto['transitionEventType']
+    >([
+      'FOUNDED',
+      'CONQUEST',
+      'TREATY',
+      'INDEPENDENCE',
+      'UNIFICATION',
+      'UNION',
+      'DISSOLVED',
+      'SUCCESSION',
+      'SECULARIZATION',
+      'SPLIT',
+      'OTHER',
+    ])
+
+    const name =
+      cleanStr(rawJson?.name, 100) ??
+      cleanStr(dto.currentName, 100) ??
+      parsedDoc.documentTitle
+    const enName = cleanStr(rawJson?.enName, 140)
+    const rawStateType = String(rawJson?.stateType ?? '')
+      .trim()
+      .toUpperCase()
+    const stateType = VALID_STATE_TYPES.has(rawStateType)
+      ? rawStateType
+      : /제국/.test(name)
+        ? 'EMPIRE'
+        : /카간국|칸국/.test(name)
+          ? 'KHANATE'
+          : /공국/.test(name)
+            ? 'PRINCIPALITY'
+            : /공화국/.test(name)
+              ? 'REPUBLIC'
+              : /막부/.test(name)
+                ? 'SHOGUNATE'
+                : 'KINGDOM'
+
+    const rawKind = String(rawJson?.entityKind ?? '')
+      .trim()
+      .toUpperCase()
+    const entityKind = VALID_ENTITY_KINDS.has(rawKind)
+      ? (rawKind as 'STATE' | 'REGIME' | 'PERIOD' | 'PEOPLE')
+      : 'STATE'
+
+    const toDateStruct = (
+      eraRaw: unknown,
+      yRaw: unknown,
+      mRaw: unknown,
+      dRaw: unknown,
+    ) => {
+      const era: 'BC' | 'AD' =
+        String(eraRaw ?? 'AD').trim().toUpperCase() === 'BC' ? 'BC' : 'AD'
+      const year =
+        typeof yRaw === 'number' && yRaw >= 1 && yRaw <= 9999
+          ? Math.trunc(yRaw)
+          : null
+      const month =
+        year != null && typeof mRaw === 'number' && mRaw >= 1 && mRaw <= 12
+          ? Math.trunc(mRaw)
+          : null
+      const day =
+        month != null && typeof dRaw === 'number' && dRaw >= 1 && dRaw <= 31
+          ? Math.trunc(dRaw)
+          : null
+      return { era, year, month, day }
+    }
+
+    const start = toDateStruct(
+      rawJson?.startEra,
+      rawJson?.startYear,
+      rawJson?.startMonth,
+      rawJson?.startDay,
+    )
+    const isOngoing = Boolean(rawJson?.isOngoing)
+    let end = isOngoing
+      ? { era: 'AD' as const, year: null, month: null, day: null }
+      : toDateStruct(
+          rawJson?.endEra,
+          rawJson?.endYear,
+          rawJson?.endMonth,
+          rawJson?.endDay,
+        )
+
+    if (start.year != null && end.year != null) {
+      const sSigned = start.era === 'BC' ? -start.year : start.year
+      const eSigned = end.era === 'BC' ? -end.year : end.year
+      if (eSigned < sSigned) {
+        end = { era: 'AD', year: null, month: null, day: null }
+      }
+    }
+
+    const polityRefs = await this.getPolityReferenceLists()
+    const rawModNames = Array.isArray(rawJson?.modernCountryNames)
+      ? rawJson.modernCountryNames
+      : []
+    const matchedModernCountries: Array<{ id: string; name: string }> = []
+    const seenModIds = new Set<string>()
+    for (const mRaw of rawModNames.slice(0, 5)) {
+      const mText = cleanStr(mRaw, 80)
+      if (!mText) continue
+      const mNorm = normalizeLookupName(mText)
+      const searchTerms = [mNorm, ...(COUNTRY_SYNONYM_FALLBACKS[mNorm] ?? [])]
+      const foundMod =
+        polityRefs.modern.find((mod) => {
+          const n1 = normalizeLookupName(mod.name)
+          const n2 = mod.fullName ? normalizeLookupName(mod.fullName) : ''
+          return searchTerms.some((t) => n1 === t || n2 === t)
+        }) ??
+        polityRefs.modern.find((mod) => {
+          const n1 = normalizeLookupName(mod.name)
+          return searchTerms.some(
+            (t) => t.length >= 2 && (n1.includes(t) || t.includes(n1)),
+          )
+        })
+      if (foundMod && !seenModIds.has(foundMod.id)) {
+        seenModIds.add(foundMod.id)
+        matchedModernCountries.push({ id: foundMod.id, name: foundMod.name })
+      }
+    }
+
+    const selfNorm = normalizeLookupName(name)
+    const rawSuccNames = Array.isArray(rawJson?.successorHistoricalCountryNames)
+      ? rawJson.successorHistoricalCountryNames
+      : []
+    const matchedSuccessorHistoricalCountries: Array<{
+      id: string
+      name: string
+    }> = []
+    const seenHistIds = new Set<string>()
+    for (const sRaw of rawSuccNames.slice(0, 3)) {
+      const sText = cleanStr(sRaw, 100)
+      if (!sText) continue
+      const sNorm = normalizeLookupName(sText)
+      if (!sNorm || sNorm === selfNorm) continue
+      const foundHist = polityRefs.historical.find(
+        (hc) => normalizeLookupName(hc.name) === sNorm,
+      )
+      if (foundHist && !seenHistIds.has(foundHist.id)) {
+        seenHistIds.add(foundHist.id)
+        matchedSuccessorHistoricalCountries.push({
+          id: foundHist.id,
+          name: foundHist.name,
+        })
+      }
+    }
+
+    const rawTrans = String(rawJson?.transitionEventType ?? 'SUCCESSION')
+      .trim()
+      .toUpperCase() as HistoricalCountryFormAssistResponseDto['transitionEventType']
+    const transitionEventType = VALID_TRANSITIONS.has(rawTrans)
+      ? rawTrans
+      : 'SUCCESSION'
+
+    const latencyMs = Date.now() - startedAt
+    const diagnostics: string[] = [`처리 모델: ${modelName} (${latencyMs}ms)`]
+    if (fallbackNotice) diagnostics.push(fallbackNotice)
+    if (errorDetail) diagnostics.push(`오류 상세: ${errorDetail}`)
+
+    await this.securityAudit.recordAudit({
+      accountId: actorAccountId,
+      operation: 'DRAFT_EXTRACT',
+      routeKind: rawJson ? 'GEMINI_CLOUD' : 'DETERMINISTIC_GUARD',
+      modelName,
+      containsSecretClause: parsedDoc.containsSecretClause,
+      externalCallBlocked: parsedDoc.containsSecretClause,
+      piiRedactedCount: piiSession.redactedCount,
+      piiCategories: piiSession.categories,
+      promptInjectionDetected: parsedDoc.promptInjectionDetected,
+      promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
+      latencyMs,
+      note: errorDetail
+        ? `[역사국가 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 120)}`
+        : `[역사국가 등록 도우미] ${name} (${stateType}) · 현대국가 ${matchedModernCountries.length}개 연결`,
+    })
+
+    return {
+      name,
+      enName,
+      stateType,
+      entityKind,
+      start,
+      end,
+      isOngoing,
+      nameOrigin: cleanStr(rawJson?.nameOrigin, 500),
+      description: cleanStr(rawJson?.description, 1500),
+      history: cleanStr(rawJson?.history, 2000),
+      matchedModernCountries,
+      matchedSuccessorHistoricalCountries,
+      transitionEventType,
+      modelName,
+      fallbackNotice,
+      errorDetail,
+      diagnostics,
+      latencyMs,
+    }
+  }
+
+  /**
+   * 가문·왕조 등록·수정 모달 전용 AI 초안 채우기 도우미
+   */
+  async assistDynastyForm(
+    dto: DynastyFormAssistRequestDto,
+    actorAccountId: string | undefined,
+  ): Promise<DynastyFormAssistResponseDto> {
+    const startedAt = Date.now()
+    const baseText = (dto.promptOrText || dto.currentName || '').trim()
+    if (!baseText) {
+      throw new BadRequestException(
+        '가문·왕조 명칭이나 참고할 설명을 입력해 주세요.',
+      )
+    }
+
+    const parsedDoc = parseStructuredDocument({
+      title: dto.currentName,
+      rawText: baseText,
+    })
+    const piiSession = await this.securityAudit.preparePiiSession(
+      parsedDoc.normalizedText,
+      actorAccountId,
+    )
+
+    const schema: Record<string, unknown> = {
+      type: 'OBJECT',
+      properties: {
+        name: { type: 'STRING' },
+        description: { type: 'STRING' },
+        startEra: { type: 'STRING', nullable: true },
+        startYear: { type: 'INTEGER', nullable: true },
+        startMonth: { type: 'INTEGER', nullable: true },
+        startDay: { type: 'INTEGER', nullable: true },
+        isOngoing: { type: 'BOOLEAN' },
+        endEra: { type: 'STRING', nullable: true },
+        endYear: { type: 'INTEGER', nullable: true },
+        endMonth: { type: 'INTEGER', nullable: true },
+        endDay: { type: 'INTEGER', nullable: true },
+        startReason: { type: 'STRING', nullable: true },
+        endReason: { type: 'STRING', nullable: true },
+        originPlace: { type: 'STRING', nullable: true },
+        founderText: { type: 'STRING', nullable: true },
+        motto: { type: 'STRING', nullable: true },
+      },
+      required: [
+        'name',
+        'description',
+        'startEra',
+        'startYear',
+        'isOngoing',
+        'endEra',
+        'endYear',
+        'startReason',
+        'endReason',
+        'originPlace',
+        'founderText',
+        'motto',
+      ],
+    }
+
+    let modelName = 'papyrus-dynasty-assist-fallback'
+    let fallbackNotice: string | null = null
+    let errorDetail: string | null = null
+    let rawJson: Record<string, unknown> | null = null
+
+    if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
+      const isBareQuery =
+        parsedDoc.normalizedText.length <= 120 &&
+        !parsedDoc.normalizedText.includes('\n')
+      const systemInstruction = [
+        '당신은 세계 왕실·귀족·씨족 계보 아카이브 Papyrus의 가문(Dynasty) 등록 전문 어시스턴트입니다.',
+        '사용자가 입력한 가문·왕조·성씨 본관 명칭이나 사료 설명을 바탕으로 등록 양식 JSON을 한국어로 정확히 작성하십시오.',
+        '필수 규칙:',
+        '1. name에는 표준 한국어 가문·왕조 명칭(예: 합스부르크 가문, 쾨프륄뤼 가문, 카페 왕조, 오스만 왕조, 전주 이씨, 도쿠가와 가문)을 적으십시오.',
+        '2. 성립 시점(startEra: AD/BC, startYear, startMonth, startDay)과 단절 시점(endEra: AD/BC, endYear, endMonth, endDay)은 확인된 단위까지만 정수로 채우고, 현재까지 후손·가계가 존속 중이면 isOngoing: true 및 endYear: null로 두십시오.',
+        '3. startReason(성립 경위, 예: "합스부르크 성 축성 및 백작령 성립", "조선 건국")과 endReason(단절 경위, 존속 중이면 null, 단절 시 예: "카를로스 2세 무후 서거로 스페인 분가 단절", 60자 이내)을 간결히 적으십시오.',
+        '4. originPlace에는 발상지·본관(예: "스위스 아르가우주 합스부르크", "아나톨리아 메르지폰·쾨프뤼", "전라도 전주"), founderText에는 시조·창시자 이름(예: "라트보트", "쾨프륄뤼 메흐메트 파샤", "이한"), motto에는 공식 가훈·문장 표어가 실제로 전해질 때만(예: "A.E.I.O.U.", 없으면 null) 적으십시오.',
+        '5. description에는 가문의 기원, 배출한 주요 군주·재상·인물, 역사적 위상을 백과사전 문체로 2~3문장(100~220자)으로 요약하십시오.',
+      ].join('\n')
+
+      const userPrompt = [
+        dto.currentName ? `현재 입력된 가문명: ${dto.currentName}` : '',
+        isBareQuery
+          ? `분석 대상 가문·왕조(검증된 세계사·계보학 지식을 적극 활용하여 전체 JSON을 작성하시오): ${piiSession.maskedText.slice(0, 500)}`
+          : wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      try {
+        const cloudRes = await this.geminiClient.generateTextOrJson({
+          systemInstruction,
+          userPrompt,
+          responseJsonSchema: schema,
+          temperature: 0.1,
+          preferredModel: dto.preferredModel,
+        })
+        const restored = restorePseudonymsInText(
+          cloudRes.text,
+          piiSession.restoreMap,
+        )
+        rawJson = tryParseJson<Record<string, unknown>>(restored)
+        modelName = cloudRes.modelName
+        fallbackNotice = cloudRes.fallbackNotice
+        if (!rawJson) {
+          errorDetail = `모델(${cloudRes.modelName}) 응답 JSON 파싱 실패`
+          fallbackNotice = `AI 모델(${cloudRes.modelName}) 응답 파싱에 실패했습니다.`
+        }
+      } catch (err) {
+        errorDetail = err instanceof Error ? err.message : String(err)
+        this.logger.error(
+          `[assistDynastyForm] Gemini 호출 실패: ${errorDetail}`,
+        )
+        fallbackNotice = `AI 모델 호출 중 오류가 발생했습니다: ${errorDetail}`
+        rawJson = null
+      }
+    }
+
+    const cleanStr = (val: unknown, maxLen = 300): string | null => {
+      if (typeof val !== 'string') return null
+      const trimmed = val.trim()
+      return trimmed ? trimmed.slice(0, maxLen) : null
+    }
+
+    const toDateStruct = (
+      eraRaw: unknown,
+      yRaw: unknown,
+      mRaw: unknown,
+      dRaw: unknown,
+    ) => {
+      const era: 'BC' | 'AD' =
+        String(eraRaw ?? 'AD').trim().toUpperCase() === 'BC' ? 'BC' : 'AD'
+      const year =
+        typeof yRaw === 'number' && yRaw >= 1 && yRaw <= 9999
+          ? Math.trunc(yRaw)
+          : null
+      const month =
+        year != null && typeof mRaw === 'number' && mRaw >= 1 && mRaw <= 12
+          ? Math.trunc(mRaw)
+          : null
+      const day =
+        month != null && typeof dRaw === 'number' && dRaw >= 1 && dRaw <= 31
+          ? Math.trunc(dRaw)
+          : null
+      return { era, year, month, day }
+    }
+
+    const name =
+      cleanStr(rawJson?.name, 100) ??
+      cleanStr(dto.currentName, 100) ??
+      parsedDoc.documentTitle
+    const isOngoing = rawJson ? Boolean(rawJson.isOngoing) : true
+    const start = toDateStruct(
+      rawJson?.startEra,
+      rawJson?.startYear,
+      rawJson?.startMonth,
+      rawJson?.startDay,
+    )
+    let end = isOngoing
+      ? { era: 'AD' as const, year: null, month: null, day: null }
+      : toDateStruct(
+          rawJson?.endEra,
+          rawJson?.endYear,
+          rawJson?.endMonth,
+          rawJson?.endDay,
+        )
+
+    if (start.year != null && end.year != null) {
+      const sSigned = start.era === 'BC' ? -start.year : start.year
+      const eSigned = end.era === 'BC' ? -end.year : end.year
+      if (eSigned < sSigned) {
+        end = { era: 'AD', year: null, month: null, day: null }
+      }
+    }
+
+    const description =
+      cleanStr(rawJson?.description, 1500) ?? `${name}에 관한 가문 기록입니다.`
+
+    const latencyMs = Date.now() - startedAt
+    const diagnostics: string[] = [`처리 모델: ${modelName} (${latencyMs}ms)`]
+    if (fallbackNotice) diagnostics.push(fallbackNotice)
+    if (errorDetail) diagnostics.push(`오류 상세: ${errorDetail}`)
+
+    await this.securityAudit.recordAudit({
+      accountId: actorAccountId,
+      operation: 'DRAFT_EXTRACT',
+      routeKind: rawJson ? 'GEMINI_CLOUD' : 'DETERMINISTIC_GUARD',
+      modelName,
+      containsSecretClause: parsedDoc.containsSecretClause,
+      externalCallBlocked: parsedDoc.containsSecretClause,
+      piiRedactedCount: piiSession.redactedCount,
+      piiCategories: piiSession.categories,
+      promptInjectionDetected: parsedDoc.promptInjectionDetected,
+      promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
+      latencyMs,
+      note: errorDetail
+        ? `[가문 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 120)}`
+        : `[가문 등록 도우미] ${name} · 발상지:${cleanStr(rawJson?.originPlace, 40) ?? '미상'}`,
+    })
+
+    return {
+      name,
+      description,
+      start,
+      end,
+      isOngoing,
+      startReason: cleanStr(rawJson?.startReason, 200),
+      endReason: isOngoing ? null : cleanStr(rawJson?.endReason, 200),
+      originPlace: cleanStr(rawJson?.originPlace, 160),
+      founderText: cleanStr(rawJson?.founderText, 120),
+      motto: cleanStr(rawJson?.motto, 200),
+      modelName,
+      fallbackNotice,
+      errorDetail,
+      diagnostics,
+      latencyMs,
     }
   }
 }

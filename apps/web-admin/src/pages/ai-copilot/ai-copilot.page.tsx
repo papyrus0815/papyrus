@@ -1780,35 +1780,60 @@ export function AiCopilotPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {auditLogs.map((logItem) => (
-                        <tr key={logItem.id}>
-                          <td className="num">
-                            {new Date(logItem.createdAt).toLocaleTimeString(
-                              'ko-KR',
-                            )}
-                          </td>
-                          <td style={{ whiteSpace: 'nowrap' }}>
-                            {OP_LABEL_KO[logItem.operation] ??
-                              logItem.operation}
-                          </td>
-                          <td className="num">{logItem.modelName}</td>
-                          <td style={{ whiteSpace: 'nowrap' }}>
-                            {logItem.externalCallBlocked ? (
-                              <S.ToneText $tone="danger">
-                                비밀조항 내부 처리
-                              </S.ToneText>
-                            ) : logItem.piiRedactedCount > 0 ? (
-                              <S.ToneText $tone="warn">
-                                개인정보 {logItem.piiRedactedCount}건 마스킹
-                              </S.ToneText>
-                            ) : (
-                              <S.ToneText $tone="muted">일반</S.ToneText>
-                            )}
-                          </td>
-                          <td className="num">{logItem.latencyMs}ms</td>
-                          <td>{logItem.note ?? '-'}</td>
-                        </tr>
-                      ))}
+                      {auditLogs.map((logItem) => {
+                        const isErrorFallback =
+                          logItem.routeKind === 'DETERMINISTIC_GUARD' &&
+                          Boolean(logItem.note?.includes('오류'))
+                        return (
+                          <tr key={logItem.id}>
+                            <td className="num">
+                              {new Date(logItem.createdAt).toLocaleTimeString(
+                                'ko-KR',
+                              )}
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              {OP_LABEL_KO[logItem.operation] ??
+                                logItem.operation}
+                            </td>
+                            <td className="num">
+                              {isErrorFallback ? (
+                                <S.ToneText $tone="danger">
+                                  {logItem.modelName}
+                                </S.ToneText>
+                              ) : (
+                                logItem.modelName
+                              )}
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              {logItem.externalCallBlocked ? (
+                                <S.ToneText $tone="danger">
+                                  비밀조항 내부 처리
+                                </S.ToneText>
+                              ) : isErrorFallback ? (
+                                <S.ToneText $tone="danger">
+                                  호출 오류 · 폴백
+                                </S.ToneText>
+                              ) : logItem.piiRedactedCount > 0 ? (
+                                <S.ToneText $tone="warn">
+                                  개인정보 {logItem.piiRedactedCount}건 마스킹
+                                </S.ToneText>
+                              ) : (
+                                <S.ToneText $tone="muted">일반</S.ToneText>
+                              )}
+                            </td>
+                            <td className="num">{logItem.latencyMs}ms</td>
+                            <td>
+                              {isErrorFallback ? (
+                                <S.ToneText $tone="danger">
+                                  {logItem.note}
+                                </S.ToneText>
+                              ) : (
+                                (logItem.note ?? '-')
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </S.FlatLedgerTable>
                 </S.FieldGroup>
