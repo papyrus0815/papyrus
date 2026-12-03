@@ -109,6 +109,13 @@ jest.mock('@/shared/api/city', () => ({
   },
 }))
 
+// 3단계(재위·재임)는 저장된 인물의 재임 API·재임 등록 패널을 끌어온다 — 여기선 단계 전환만 본다
+jest.mock('@/shared/ui/person-register-modal/person-tenure-step', () => ({
+  PersonTenureStep: ({ person }: { person: { displayName: string } }) => (
+    <div data-testid="person-tenure-step">{person.displayName}</div>
+  ),
+}))
+
 beforeAll(() => {
   Element.prototype.scrollIntoView = jest.fn()
   HTMLElement.prototype.scrollTo = jest.fn()
@@ -331,5 +338,48 @@ describe('PersonRegisterViewModal — AI 인물 초안 도우미', () => {
     ) as HTMLInputElement
     expect(surnameInput.value).toBe('이')
     expect(nameInput.value).toBe('순신')
+  })
+})
+
+describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
+  it('1단계(기본·생애) → 2단계(소속·가족)로 넘어가고, 3단계는 저장 전엔 잠겨 있다', async () => {
+    renderPersonModal()
+
+    expect(
+      await screen.findByRole('button', { name: /3 재위 · 재임/ }),
+    ).toBeDisabled()
+    expect(
+      document.getElementById('person-form-group-basic')?.closest('[hidden]'),
+    ).toBeNull()
+    expect(
+      document
+        .getElementById('person-form-group-affiliation')
+        ?.closest('[hidden]'),
+    ).not.toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /다음 단계/ }))
+
+    await waitFor(() =>
+      expect(
+        document.getElementById('person-form-group-basic')?.closest('[hidden]'),
+      ).not.toBeNull(),
+    )
+    expect(
+      document
+        .getElementById('person-form-group-affiliation')
+        ?.closest('[hidden]'),
+    ).toBeNull()
+    expect(
+      screen.getByRole('button', { name: /이전 단계/ }),
+    ).toBeInTheDocument()
+    // 필수(이름·국적·성별)가 비어 있으면 등록 단추는 막히고 진행만 보인다
+    expect(screen.getByRole('button', { name: /^인물 등록/ })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: /이전 단계/ }))
+    await waitFor(() =>
+      expect(
+        document.getElementById('person-form-group-basic')?.closest('[hidden]'),
+      ).toBeNull(),
+    )
   })
 })

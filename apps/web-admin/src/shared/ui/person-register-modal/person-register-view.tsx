@@ -172,6 +172,28 @@ export interface PersonRegisterViewHandle {
   submit: (options?: { continueAfterSave?: boolean }) => void
   reset: () => void
   toggleAiAssist?: () => void
+  /**
+   * 방금 등록한 인물의 주 국적을 남긴 채 빈 폼으로 — 등록 완료 다이얼로그의 '다른 인물 등록'과 같다.
+   * 단계형 모달이 마지막 단계(재위·재임)에서 다음 인물로 넘어갈 때 쓴다.
+   */
+  registerAnother?: () => void
+}
+
+/**
+ * 단계형 등록 — 모달이 폼을 단계로 나눠 보여 줄 때(신규 등록 전용).
+ * 1 = 기본 정보·생애, 2 = 소속·가족, 3 = 저장 뒤 재위·재임(폼은 숨김).
+ * 모든 묶음은 마운트된 채 숨겨 두므로 단계를 오가도 입력·하위 상태가 남는다.
+ */
+export type PersonRegisterWizardStep = 1 | 2 | 3
+
+/** 단계형 등록에서 저장 직후 모달에 넘기는 요약 — 재위·재임 단계의 머리와 국가 미리 채우기용 */
+export interface PersonRegisterCreatedSummary {
+  id: string
+  displayName: string
+  /** 주 국적(현대) — 비어 있으면 '' */
+  countryId: string
+  /** 주 국적(역사) — 비어 있으면 '' */
+  historicalCountryId: string
 }
 
 export interface PersonRegisterFormState {
@@ -234,6 +256,20 @@ export interface PersonRegisterViewProps {
   formHandleRef?: React.MutableRefObject<PersonRegisterViewHandle | null>
   /** 모달 래퍼(헤더 섹션 배지·푸터 필수 안내/준비 완료 상태) 동기화 콜백 */
   onFormStateChange?: (state: PersonRegisterFormState) => void
+  /** 단계형 등록의 현재 단계 — 없으면 모든 묶음을 한 화면에(수정·페이지 모드) */
+  wizardStep?: PersonRegisterWizardStep
+  /** 단계형 1단계에서 ⌘↵ — 저장 대신 다음 단계로 */
+  onWizardNext?: () => void
+  /**
+   * 검증 실패 직후(첫 오류 칸으로 포커스하기 전) — 단계형 모달이 그 칸이 있는 단계로 먼저 넘긴다.
+   * `_form`은 칸이 없는 폼 단위 오류(배우자 등)라 단계를 옮기지 않는다.
+   */
+  onInvalidSubmit?: (firstErrorKey: string | undefined) => void
+  /**
+   * 있으면 신규 등록 성공 뒤 완료 다이얼로그 대신 이 콜백으로 넘긴다(단계형 모달의 재위·재임 단계).
+   * '등록 후 계속'(⇧⌘↵)은 지금처럼 바로 다음 인물로 이어 간다.
+   */
+  onCreatedAdvance?: (summary: PersonRegisterCreatedSummary) => void
 }
 
 /**
@@ -284,6 +320,10 @@ export function PersonRegisterView({
   layoutMode = 'single',
   formHandleRef,
   onFormStateChange,
+  wizardStep,
+  onWizardNext,
+  onInvalidSubmit,
+  onCreatedAdvance,
 }: PersonRegisterViewProps) {
   const isEditMode = Boolean(editPersonId)
   // 기본 정보
@@ -1450,6 +1490,10 @@ export function PersonRegisterView({
     })
   }
 
+  /** 핸들(registerAnother)이 늘 최신 국적을 읽도록 — 핸들 effect는 국적 변화에 다시 돌지 않는다 */
+  const registerAnotherRef = useRef(handleRegisterAnother)
+  registerAnotherRef.current = handleRegisterAnother
+
   /**
    * 등록 성공 다이얼로그 — "닫기" 선택 시 비로소 닫기/이동 실행.
    * onSuccess가 있으면 위임(모달=닫기, 페이지=목록 이동), 없으면 onCancel.
@@ -1857,7 +1901,13 @@ export function PersonRegisterView({
         ) {
           return
         }
+        // 단계형 3단계(저장 뒤 재위·재임)에선 폼이 숨어 있다 — 다시 제출하면 같은 인물이 또 생긴다.
+        if (wizardStep === 3) return
         e.preventDefault()
+        if (wizardStep === 1 && onWizardNext && !e.shiftKey) {
+          onWizardNext()
+          return
+        }
         continueAfterSaveRef.current = Boolean(e.shiftKey && !isEditMode)
         f.requestSubmit()
       }
@@ -1871,6 +1921,8 @@ export function PersonRegisterView({
     loadFailed,
     anyModalOpen,
     isEditMode,
+    wizardStep,
+    onWizardNext,
   ])
 
   useEffect(() => {
@@ -1892,6 +1944,7 @@ export function PersonRegisterView({
       toggleAiAssist: () => {
         setAiPanelOpen((prev) => !prev)
       },
+      registerAnother: () => registerAnotherRef.current(),
     }
     return () => {
       formHandleRef.current = null
@@ -3465,6 +3518,8 @@ export function PersonRegisterView({
       const firstErrorMessage =
         (firstErrorKey ? validationErrors[firstErrorKey] : undefined) ??
         Object.values(validationErrors)[0]
+      // 단계형 모달 — 오류 칸이 숨은 단계에 있으면 그 단계를 먼저 연다(아래 rAF 포커스가 닿게).
+      onInvalidSubmit?.(firstErrorKey)
 
       requestAnimationFrame(() => {
         const root = formRef.current
@@ -3615,6 +3670,16 @@ export function PersonRegisterView({
           setResetCounter((prev) => prev + 1)
           requestAnimationFrame(() => {
             document.getElementById(fid('surname'))?.focus()
+          })
+          return
+        }
+        if (onCreatedAdvance) {
+          // 단계형 모달 — 완료 다이얼로그 대신 재위·재임 단계로. 다음 인물 등록은 핸들(registerAnother)이 맡는다.
+          onCreatedAdvance({
+            id: created.id,
+            displayName: getPersonDisplayName(created),
+            countryId,
+            historicalCountryId,
           })
           return
         }
@@ -4505,7 +4570,33 @@ export function PersonRegisterView({
             aria-busy={isLoadingEdit}
             style={isLoadingEdit ? { display: 'none' } : undefined}
           >
-            {layoutMode === 'split' ? (
+            {wizardStep ? (
+              // 단계형 — 네 묶음을 늘 같은 자리에 마운트해 두고 단계 밖 묶음만 숨긴다
+              // (자리를 옮기면 React가 다시 마운트해 묶음 안의 검색어·펼침 상태가 사라진다).
+              layoutMode === 'split' ? (
+                <SplitColumnsGrid>
+                  <SplitColumnLeft id="person-form-split-left">
+                    <div hidden={wizardStep !== 1}>{basicGroup}</div>
+                    <div hidden={wizardStep !== 2}>{affiliationGroup}</div>
+                  </SplitColumnLeft>
+                  <SplitColumnRight id="person-form-split-right">
+                    <div hidden={wizardStep !== 1}>{lifeGroup}</div>
+                    <div hidden={wizardStep !== 2}>{familyGroup}</div>
+                  </SplitColumnRight>
+                </SplitColumnsGrid>
+              ) : (
+                <>
+                  <div hidden={wizardStep !== 1}>
+                    {basicGroup}
+                    {lifeGroup}
+                  </div>
+                  <div hidden={wizardStep !== 2}>
+                    {affiliationGroup}
+                    {familyGroup}
+                  </div>
+                </>
+              )
+            ) : layoutMode === 'split' ? (
               <SplitColumnsGrid>
                 <SplitColumnLeft id="person-form-split-left">
                   {basicGroup}
