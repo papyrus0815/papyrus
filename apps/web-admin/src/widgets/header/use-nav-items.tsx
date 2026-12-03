@@ -1,13 +1,14 @@
 /**
  * 전역 내비게이션 항목 정의 — 상단 헤더와 좌측 레일이 같은 목록을 쓰도록 분리했다.
  *
- * 항목은 13개: 국가·사건·인물·저원·군사·가문·민족·집단·대륙·수장 비교·수장 지도·조약·기업.
+ * 항목: 국가·사건·인물·저원·군사·가문·민족·집단·대륙·종교·수장 비교·수장 지도·정부·정당·국제기구·조약·기업.
  * 인물은 대시보드 메뉴에서 오지만 순서상 사건 다음이라 따로 끼워 넣는다.
  */
 import React, { useMemo } from 'react'
 
 import {
   FiAward,
+  FiBookOpen,
   FiBriefcase,
   FiColumns,
   FiCompass,
@@ -92,6 +93,13 @@ export function useNavItems(pathname: string): NavItemSpec[] {
         icon: <FiGlobe size={18} />,
         onClick: go(pathKeys.continents()),
         active: pathname.startsWith('/continents'),
+      },
+      {
+        key: 'religions',
+        label: '종교',
+        icon: <FiBookOpen size={18} />,
+        onClick: go(pathKeys.religions.list()),
+        active: pathname.startsWith('/religions'),
       },
       {
         key: 'heads-of-state',

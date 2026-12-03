@@ -22,6 +22,8 @@ export const ROUTES = {
   PERSONS_TIMELINE: 'persons-timeline',
   ETHNICITY: 'ethnicity',
   ETHNICITIES: 'ethnicities',
+  /** 종교 마스터 카탈로그 (CRUD) */
+  RELIGIONS: 'religions',
   LEGISLATURE: 'legislature',
   MILITARY: 'military',
   /** 전 국가 행정부·내각 및 중앙부처·국가기관 통합 허브 */

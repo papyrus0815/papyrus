@@ -15,6 +15,7 @@ import { dashboardRoute } from '@/pages/dashboard/dashboard.route'
 import { dynastyRoute } from '@/pages/dynasty/dynasty.route'
 import { personGroupsRoutes } from '@/pages/person-groups/person-groups.route'
 import { ethnicitiesRoutes } from '@/pages/ethnicities/ethnicities.route'
+import { religionsRoutes } from '@/pages/religions/religions.route'
 import {
   organizationFormRoutes,
   organizationsPageRoute,
@@ -200,6 +201,8 @@ const appRouterConfig = [
           ...organizationFormRoutes,
           // 민족 라우트 (CRUD)
           ...ethnicitiesRoutes,
+          // 종교 라우트 (CRUD)
+          ...religionsRoutes,
           // 기업 카테고리 라우트 (CRUD)
           ...companyCategoriesRoutes,
           /**

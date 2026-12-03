@@ -258,6 +258,13 @@ export const pathKeys = {
   ethnicityTimeline: () => `/${ROUTES.ETHNICITY}/`,
   /** 민족 마스터 카탈로그 (CRUD) */
   ethnicities: () => `/${ROUTES.ETHNICITIES}`,
+  /** 종교 마스터 카탈로그 (CRUD) */
+  religions: {
+    list: () => `/${ROUTES.RELIGIONS}`,
+    create: () => `/${ROUTES.RELIGIONS}/new`,
+    edit: (religionId: string) =>
+      `/${ROUTES.RELIGIONS}/${encodeURIComponent(religionId)}/edit`,
+  },
   /** 저원(입법) 타임라인 */
   legislatureTimeline: () => `/${ROUTES.LEGISLATURE}/`,
   /** 군사 카탈로그 총람 */
