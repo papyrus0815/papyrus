@@ -78,6 +78,11 @@ export type UseRichTextProseClickOptions = {
   }) => void
   /** 설정 시, 클릭한 정당 id가 이 값과 같으면 토스트만 (모달 안 중복 열기) */
   samePoliticalPartyId?: string | null
+  /**
+   * 설정 시 사건 엔티티 링크 클릭 시 라우팅 대신 콜백 (예: 사건 상세 본문에서 사건 미리보기 모달).
+   * 생략하면 사건 상세 페이지로 이동한다.
+   */
+  onEventClick?: (eventId: string) => void
 }
 
 /**
@@ -95,6 +100,7 @@ export function useRichTextProseClick(options: UseRichTextProseClickOptions): {
     setDynastyTooltip,
     onPoliticalPartyClick,
     samePoliticalPartyId,
+    onEventClick,
   } = options
 
   const handleProseClick = useCallback(
@@ -253,7 +259,8 @@ export function useRichTextProseClick(options: UseRichTextProseClickOptions): {
         const eventId = eventLinkEl.getAttribute('data-entity-id')
         if (eventId) {
           e.preventDefault()
-          navigate(pathKeys.events.detail(eventId))
+          if (onEventClick) onEventClick(eventId)
+          else navigate(pathKeys.events.detail(eventId))
         }
         return
       }
@@ -387,6 +394,7 @@ export function useRichTextProseClick(options: UseRichTextProseClickOptions): {
       setDynastyTooltip,
       onPoliticalPartyClick,
       samePoliticalPartyId,
+      onEventClick,
     ],
   )
 

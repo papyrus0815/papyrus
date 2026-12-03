@@ -48,6 +48,7 @@ import { CommentSection } from '@/entities/comment'
 import { useDocumentTitle } from '@/shared/hooks/use-document-title.hook'
 import { pathKeys } from '@/shared/router'
 import { SmartErrorBoundary } from '@/shared/ui/error-handler/smart-error-boundary'
+import { EventInlineModal } from '@/widgets/event/event-inline-modal/event-inline-modal'
 
 import { CollectionDevelopment } from './components/collection-development'
 import { CollectionWholeTextNotice } from './components/collection-whole-text-notice'
@@ -330,6 +331,23 @@ function EventDetailContent({
       setSearchParams(next, { replace: true })
     }
   }, [viewingPersonId, viewingCountryId, searchParams, setSearchParams])
+
+  /**
+   * 본문 속 사건 엔티티 링크 클릭 → 페이지를 떠나지 않고 사건 미리보기 모달.
+   * 읽는 흐름을 끊지 않고 연결된 사건을 확인한 뒤, 필요하면 '사건 상세로 이동'으로 들어간다.
+   * 지금 보고 있는 사건 자신을 링크한 경우는 모달 대신 안내만.
+   */
+  const [previewEventId, setPreviewEventId] = useState<string | null>(null)
+  const onEventClick = useCallback(
+    (linkedEventId: string) => {
+      if (linkedEventId === event.id) {
+        notify.show('현재 보고 있는 사건입니다.', { icon: 'ℹ️' })
+        return
+      }
+      setPreviewEventId(linkedEventId)
+    },
+    [event.id],
+  )
 
   /**
    * 본문에 *인물* 엔티티를 링크하면 참여 행위자로 자동 등록.
@@ -1467,6 +1485,7 @@ function EventDetailContent({
                         event={event}
                         onPatch={onPatch}
                         onPersonClick={onPersonClick}
+                        onEventClick={onEventClick}
                         onPersonEntityLink={onPersonEntityLink}
                         visible={{
                           background: isVisible('background'),
@@ -1833,6 +1852,14 @@ function EventDetailContent({
         }
       />
       <PersonDetailModal personId={viewingPersonId} onClose={onPersonModalClose} />
+      <EventInlineModal
+        eventId={previewEventId}
+        onClose={() => setPreviewEventId(null)}
+        onNavigate={(linkedEventId) => {
+          setPreviewEventId(null)
+          navigate(pathKeys.events.detail(linkedEventId))
+        }}
+      />
       <CountryInfoModal
         event={event}
         countryId={viewingCountryId}

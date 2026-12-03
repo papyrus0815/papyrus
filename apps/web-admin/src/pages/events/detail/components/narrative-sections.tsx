@@ -66,6 +66,8 @@ interface NarrativeSectionListProps {
   onMove: (index: number, direction: -1 | 1) => void
   onRemove: (index: number) => void
   onPersonClick?: (personId: string) => void
+  /** 본문 속 사건 엔티티 링크 클릭 → 페이지 레벨 사건 미리보기 모달. */
+  onEventClick?: (eventId: string) => void
   onEntityLink?: (item: MentionItem) => void
   /** 스크린리더 라벨 접두 — "배경 1단락 제목"처럼 읽히게. */
   labelPrefix: string
@@ -112,6 +114,7 @@ export function NarrativeSectionList({
   onMove,
   onRemove,
   onPersonClick,
+  onEventClick,
   onEntityLink,
   labelPrefix,
   bodyPlaceholder,
@@ -428,6 +431,7 @@ export function NarrativeSectionList({
                   placeholder={bodyPlaceholder}
                   label={`${labelPrefix} ${ordinal}단락 본문`}
                   onPersonClick={onPersonClick}
+                  onEventClick={onEventClick}
                   onEntityLink={onEntityLink}
                   transformReadHtml={(html) => readProseHtml(addHeadingAnchors(html, anchorId))}
                   autoOpen={row.key === bodyOpenKey}

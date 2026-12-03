@@ -44,6 +44,8 @@ interface DetailNarrativeProps {
   onPatch: (patch: UpdateEventDto) => void
   /** 본문 내 인물 멘션/엔티티 링크 클릭 → 페이지 레벨 인물 모달. */
   onPersonClick?: (personId: string) => void
+  /** 본문 내 사건 엔티티 링크 클릭 → 페이지 레벨 사건 미리보기 모달. */
+  onEventClick?: (eventId: string) => void
   /**
    * 본문에 *인물* 엔티티를 링크했을 때 호출 → 참여 행위자 자동 등록.
    * 페이지가 relatedPersons 병합(중복 무시)을 담당. 표시명·프로필 이미지를 함께
@@ -91,6 +93,7 @@ export function DetailNarrative({
   event,
   onPatch,
   onPersonClick,
+  onEventClick,
   onPersonEntityLink,
   visible = ALL_VISIBLE,
   developmentSlot,
@@ -558,6 +561,7 @@ export function DetailNarrative({
             onMove={background.move}
             onRemove={background.remove}
             onPersonClick={onPersonClick}
+            onEventClick={onEventClick}
             onEntityLink={handleEntityLink}
             labelPrefix="배경"
             bodyPlaceholder="이 배경 단락의 본문"
@@ -630,6 +634,7 @@ export function DetailNarrative({
                     !event.background?.trim()
                   }
                   onPersonClick={onPersonClick}
+                  onEventClick={onEventClick}
                   onEntityLink={handleEntityLink}
                   transformReadHtml={readProseHtml}
                 />
@@ -828,6 +833,7 @@ export function DetailNarrative({
               onMove={narrative.move}
               onRemove={narrative.remove}
               onPersonClick={onPersonClick}
+              onEventClick={onEventClick}
               onEntityLink={handleEntityLink}
               labelPrefix="전개"
               bodyPlaceholder="이 전개 단락의 본문"
@@ -1006,6 +1012,7 @@ export function DetailNarrative({
             onMove={aftermath.move}
             onRemove={aftermath.remove}
             onPersonClick={onPersonClick}
+            onEventClick={onEventClick}
             onEntityLink={handleEntityLink}
             labelPrefix="여파"
             bodyPlaceholder="이 여파 단락의 본문"
@@ -1075,6 +1082,7 @@ export function DetailNarrative({
                     autoStartTarget?.kind === 'aftermath' && !event.aftermath?.trim()
                   }
                   onPersonClick={onPersonClick}
+                  onEventClick={onEventClick}
                   onEntityLink={handleEntityLink}
                   transformReadHtml={readProseHtml}
                 />

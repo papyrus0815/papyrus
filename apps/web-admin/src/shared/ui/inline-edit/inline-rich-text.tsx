@@ -42,6 +42,10 @@ interface InlineRichTextProps {
    */
   onPersonClick?: (personId: string) => void
   /**
+   * 읽기 모드 본문의 사건 엔티티 링크 클릭 핸들러. 생략 시 사건 상세 페이지로 navigate.
+   */
+  onEventClick?: (eventId: string) => void
+  /**
    * 본문에 엔티티 링크를 삽입한 직후 호출. 타입 필터는 호출 측에서 처리.
    */
   onEntityLink?: (item: MentionItem) => void
@@ -80,6 +84,7 @@ export function InlineRichText({
   placeholder = '본문 작성',
   maxHeight,
   onPersonClick,
+  onEventClick,
   onEntityLink,
   stickyEditButton = true,
   label,
@@ -239,6 +244,7 @@ export function InlineRichText({
           <RichTextProseWithEntityClicks
             html={transformReadHtml ? transformReadHtml(value) : value}
             onPersonClick={handlePersonClick}
+            onEventClick={onEventClick}
             setTermTooltip={setTermTooltip}
             setDynastyTooltip={setDynastyTooltip}
           />

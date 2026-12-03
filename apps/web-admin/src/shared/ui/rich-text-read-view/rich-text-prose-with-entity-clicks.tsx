@@ -21,6 +21,7 @@ export type RichTextProseWithEntityClicksProps = RichTextReadViewProps &
     | 'setDynastyTooltip'
     | 'onPoliticalPartyClick'
     | 'samePoliticalPartyId'
+    | 'onEventClick'
   > & {
     /**
      * 기본은 `RichTextReadView`. 국가 상세 등에서는 `styled(RichTextReadView)`(예: HistoryArticleProse)를 넘김.
@@ -44,6 +45,7 @@ export function RichTextProseWithEntityClicks({
   setDynastyTooltip,
   onPoliticalPartyClick,
   samePoliticalPartyId,
+  onEventClick,
   ...readViewProps
 }: RichTextProseWithEntityClicksProps) {
   const navigate = useNavigate()
@@ -55,6 +57,7 @@ export function RichTextProseWithEntityClicks({
     setDynastyTooltip,
     onPoliticalPartyClick,
     samePoliticalPartyId,
+    onEventClick,
   })
   const hostRef = useRef<HTMLDivElement>(null)
 
