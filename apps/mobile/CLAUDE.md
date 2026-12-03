@@ -1,33 +1,40 @@
-# Papyrus Mobile — Claude 작업 가이드
+# Papyrus Mobile — 작업 가이드 (Native v2)
 
-## 정체성
-
-이 앱은 **web-admin을 띄우는 얇은 WebView 셸**이다. 화면 로직·디자인·데이터는 전부 `apps/web-admin`에 있고, 모바일은 그것을 네이티브 컨테이너로 감싸기만 한다.
-
-- 기능을 추가/수정하려면 **web-admin을 고친다.** mobile에 화면을 만들지 않는다.
-- mobile에서 손볼 일: WebView 동작(로딩/에러/뒤로가기/파일업로드/딥링크), 스플래시·아이콘, 빌드 설정.
-
-## 구조
+## 아키텍처 개요 (FSD 기반 React Native + Expo Router)
 
 ```
-app/_layout.tsx   Stack (headerShown:false) — index 한 화면만
-app/index.tsx     WebView 셸 (로딩 오버레이 · 에러+재시도 · Android back · 파일업로드)
-lib/web-url.ts    로드할 web-admin URL 결정 (lib/api.ts 패턴 재사용)
+apps/mobile/
+├── app/                          # Expo Router 화면 라우팅 계층
+│   ├── _layout.tsx               # QueryClient · ThemeProvider · AuthGuard · 모달 스택
+│   ├── login.tsx                 # 로그인 + API 서버 주소 실시간 전환
+│   ├── search.tsx                # 통합 엔티티 검색 모달 (/entity-link-search)
+│   ├── bookmarks.tsx             # 저장한 기록 보관함
+│   ├── (tabs)/                   # 5탭 메인 네비게이션
+│   │   ├── index.tsx             # 홈 (KPI · 빠른 등록 · 역사 속 오늘 · 주요 인물 · 최근 사건)
+│   │   ├── events.tsx            # 사건 아카이브 (분야/구조/하위포함 필터 · 페이징)
+│   │   ├── persons.tsx           # 인물 열전 (세기별 묶음 · 정렬/필터 시트)
+│   │   ├── atlas.tsx             # 현대국가 · 역사국가 · 왕조/가문 3단 탐색기
+│   │   └── profile.tsx           # 내 서재 · 테마 설정 · 서버 설정 · 로그아웃
+│   ├── event/[id].tsx            # 사건 상세 + 하위 사건/참여국/참여인물/조약 + 삭제
+│   ├── event/form.tsx            # 사건 생성 · 수정 풀 네이티브 폼 (BC/AD · 참여국/인물 · 이미지 업로드)
+│   ├── person/[id].tsx           # 인물 상세 + 네이티브 SVG 가계도 + 재위/직위/사건 연보 + 삭제
+│   ├── person/form.tsx           # 인물 생성 · 수정 풀 네이티브 폼 (BC/AD · 부모/국가/가문 피커 · 초상화 업로드)
+│   ├── country/[id].tsx          # 현대 국가 상세
+│   ├── historical-country/[id].tsx # 역사 국가 상세
+│   └── dynasty/[id].tsx          # 왕조 · 가문 상세
+└── src/
+    ├── shared/
+    │   ├── api/                  # fetch 기반 HTTP 클라이언트 · DTO 타입 · 도메인 API · Query Keys
+    │   ├── theme/                # Obsidian & Parchment 다크/라이트 토큰 + 9대 사건 분야 팔레트
+    │   ├── lib/                  # BC/AD 날짜 파서 · 성명 표기 · HTML 블록 파서 · SecureStore · 네비게이션 헬퍼
+    │   └── ui/                   # 공용 네이티브 프리미티브 · 엔티티 검색 피커 모달 · 역사 날짜 입력기
+    ├── entities/                 # 세션(Zustand) · 북마크(AsyncStorage) · 사건/인물 카드
+    └── widgets/                  # 네이티브 SVG 가계도 (react-native-svg)
 ```
 
-## URL 결정 (`lib/web-url.ts`)
+## 핵심 규칙
 
-1. `EXPO_PUBLIC_WEB_URL` 있으면 그대로 (staging/prod 배포 URL)
-2. `__DEV__`: Expo dev server 호스트 자동 감지 + `EXPO_PUBLIC_WEB_PORT`(기본 3000, web-admin vite 포트)
-
-dev에서 web-admin이 떠 있어야 한다: 루트에서 `npm run serve:web-admin` (포트 3000).
-
-## 주의
-
-- http dev 서버 로드를 위해 `app.json`의 android `usesCleartextTraffic:true`, WebView `mixedContentMode:"always"` 필요 — 빼지 말 것.
-- 외부 도메인 링크는 시스템 브라우저로 보내고, web-admin 내부 SPA 라우팅은 WebView가 처리.
-- **App Store 리젝 주의**: 순수 WebView 래퍼는 Apple 가이드라인 4.2에 걸릴 수 있음. 스토어 배포 시 네이티브 기능(푸시 등) 보강 검토.
-
-## SDK·API
-
-루트 `CLAUDE.md`의 Prisma·SDK 가이드도 함께 적용. 단, 모바일은 API를 직접 호출하지 않는다(web-admin이 호출).
+1. **디자인 토큰**: 하드코딩 색상 금지. 반드시 `useTheme()`의 `colors`와 `Space`, `Radii`, `Typography`, `EVENT_DOMAINS` 사용.
+2. **라우팅**: `src/shared/lib/nav.ts`의 `nav.*` 헬퍼를 통해서만 화면 이동.
+3. **데이터 동기화**: TanStack Query 키는 `src/shared/api/endpoints.ts`의 `qk`만 사용. 생성/수정/삭제 후 해당 도메인 키를 `invalidateQueries` 처리.
+4. **인증 및 호스트**: JWT 토큰은 `expo-secure-store`에 저장되며, 개발 환경에서는 Expo 호스트 IP + `:8000`으로 자동 연결됨 (로그인/설정 화면에서 수동 오버라이드 가능).

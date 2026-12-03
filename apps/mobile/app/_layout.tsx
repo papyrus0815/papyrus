@@ -1,16 +1,113 @@
-import { Stack } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
+import React, { useEffect } from 'react'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { Stack, useSegments } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
+import { useAuthStore } from '@/src/entities/session/auth-store'
+import { nav } from '@/src/shared/lib/nav'
+import { ThemeProvider, useTheme } from '@/src/shared/theme/theme-provider'
 
-// WebView 셸 — 화면 로직은 web-admin 한 곳에서만 관리.
-// 네이티브는 web-admin을 띄우는 얇은 컨테이너 역할만 한다.
-export default function RootLayout() {
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60 * 1000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+})
+
+function NavigationShell() {
+  const { colors, scheme } = useTheme()
+  const status = useAuthStore((s) => s.status)
+  const bootstrap = useAuthStore((s) => s.bootstrap)
+  const hydrateBookmarks = useBookmarkStore((s) => s.hydrate)
+  const segments = useSegments()
+
+  useEffect(() => {
+    void bootstrap()
+    void hydrateBookmarks()
+  }, [bootstrap, hydrateBookmarks])
+
+  useEffect(() => {
+    if (status === 'booting') return
+    const inLogin = segments[0] === 'login'
+
+    if (status === 'guest' && !inLogin) {
+      queryClient.clear()
+      nav.toLogin()
+    } else if (status === 'authenticated' && inLogin) {
+      nav.toHome()
+    }
+  }, [status, segments])
+
+  if (status === 'booting') {
+    return (
+      <View style={[styles.bootScreen, { backgroundColor: colors.bg.canvas }]}>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <ActivityIndicator size="large" color={colors.brand.primary} />
+      </View>
+    )
+  }
+
   return (
-    <SafeAreaProvider>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
+    <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg.canvas },
+          animation: 'slide_from_right',
+        }}
+      >
+        <Stack.Screen name="login" options={{ animation: 'fade' }} />
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="event/[id]" />
+        <Stack.Screen name="person/[id]" />
+        <Stack.Screen name="country/[id]" />
+        <Stack.Screen name="historical-country/[id]" />
+        <Stack.Screen name="dynasty/[id]" />
+        <Stack.Screen
+          name="event/form"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen
+          name="person/form"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen
+          name="search"
+          options={{ presentation: 'modal', animation: 'fade_from_bottom' }}
+        />
+        <Stack.Screen name="ai-copilot" />
+        <Stack.Screen name="bookmarks" />
       </Stack>
-      <StatusBar style="dark" />
-    </SafeAreaProvider>
+    </>
   )
 }
+
+export default function RootLayout() {
+  return (
+    <GestureHandlerRootView style={styles.flex}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <NavigationShell />
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  )
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  bootScreen: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+})
