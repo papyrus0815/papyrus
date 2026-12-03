@@ -36,6 +36,7 @@ import { personCareerApi } from '@/shared/api/person-career'
 import { treatyApi } from '@/shared/api/treaty'
 import { parseQuickObservationInput } from '@/entities/evidence/lib/parse-quick-observation'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
+import { relatedPersonCountryFields } from './related-person-country'
 
 import {
   findExistingMatchingTreaty,
@@ -612,10 +613,7 @@ export function relatedPersonsPayload(
       rows.set(person.personId, {
         personId: person.personId,
         role: person.role?.trim() || undefined,
-        ...(person.countryId ? { countryId: person.countryId } : {}),
-        ...(person.historicalCountryId
-          ? { historicalCountryId: person.historicalCountryId }
-          : {}),
+        ...relatedPersonCountryFields(person),
       })
     }
   }
