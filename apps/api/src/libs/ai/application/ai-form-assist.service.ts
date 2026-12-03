@@ -6976,22 +6976,15 @@ export class AiFormAssistService {
         alias: { type: 'STRING', nullable: true },
         treatyType: { type: 'STRING' },
         location: { type: 'STRING', nullable: true },
+        // 날짜는 문자열 하나('1648-10-24'·'1648-10'·'1648') — 정수 연·월·일 칸은 연도에서 숫자가 폭주한다
         signEra: { type: 'STRING', nullable: true },
-        signYear: { type: 'INTEGER', nullable: true },
-        signMonth: { type: 'INTEGER', nullable: true },
-        signDay: { type: 'INTEGER', nullable: true },
+        signDate: { type: 'STRING', nullable: true },
         effectiveEra: { type: 'STRING', nullable: true },
-        effectiveYear: { type: 'INTEGER', nullable: true },
-        effectiveMonth: { type: 'INTEGER', nullable: true },
-        effectiveDay: { type: 'INTEGER', nullable: true },
+        effectiveDate: { type: 'STRING', nullable: true },
         expiryEra: { type: 'STRING', nullable: true },
-        expiryYear: { type: 'INTEGER', nullable: true },
-        expiryMonth: { type: 'INTEGER', nullable: true },
-        expiryDay: { type: 'INTEGER', nullable: true },
+        expiryDate: { type: 'STRING', nullable: true },
         violationEra: { type: 'STRING', nullable: true },
-        violationYear: { type: 'INTEGER', nullable: true },
-        violationMonth: { type: 'INTEGER', nullable: true },
-        violationDay: { type: 'INTEGER', nullable: true },
+        violationDate: { type: 'STRING', nullable: true },
         violationReason: { type: 'STRING', nullable: true },
         summary: { type: 'STRING' },
         parties: {
@@ -7004,7 +6997,7 @@ export class AiFormAssistService {
               role: { type: 'STRING', nullable: true },
               note: { type: 'STRING', nullable: true },
             },
-            required: ['countryName'],
+            required: ['countryName', 'participationType', 'role', 'note'],
           },
         },
         relatedEventHints: {
@@ -7015,22 +7008,28 @@ export class AiFormAssistService {
               title: { type: 'STRING' },
               linkType: { type: 'STRING', nullable: true },
             },
-            required: ['title'],
+            required: ['title', 'linkType'],
           },
         },
       },
+      // 모르면 null로라도 모두 출력하게 — 선택 칸은 모델이 통째로 빼먹는다
       required: [
         'name',
         'alias',
         'treatyType',
         'location',
         'signEra',
-        'signYear',
-        'signMonth',
-        'signDay',
-        'effectiveYear',
+        'signDate',
+        'effectiveEra',
+        'effectiveDate',
+        'expiryEra',
+        'expiryDate',
+        'violationEra',
+        'violationDate',
+        'violationReason',
         'summary',
         'parties',
+        'relatedEventHints',
       ],
     }
 
@@ -7049,10 +7048,11 @@ export class AiFormAssistService {
         '사용자가 조약명만 단독으로 입력한 경우(예: "베스트팔렌 조약", "피레네 조약", "난징 조약", "카를로비츠 조약")에도 검증된 외교사 지식을 활용하여 체결일·발효일·장소·체결 당사국·핵심 약정 요지·관련 전쟁/사건명을 풍부하게 채우십시오.',
         '필수 규칙:',
         '1. treatyType은 반드시 다음 중 하나만 선택: PEACE(강화·평화), ALLIANCE(동맹·상호방위), NON_AGGRESSION(불가침·중립), TRADE(통상·수호·경제), TERRITORIAL(영토 할양·병합), BORDER(국경 획정), FRIENDSHIP(우호·친선), DISARMAMENT(군축·비확산), MULTILATERAL(다자 협약·헌장), SECRET(비밀 협약·밀약), OTHER.',
-        '2. 날짜(sign/effective/expiry/violation): era는 "AD" 또는 "BC", 연·월·일은 확인된 단위까지만 양의 정수로 적고 미상이면 null로 두십시오. 파기·위반된 조약일 때만 violationYear와 violationReason(1~2문장)을 채우십시오.',
-        '3. parties에는 서명·체결 당사국 2~8개를 당대 역사국가명 우선(예: 스페인 제국, 프랑스 왕국, 신성 로마 제국, 오스만 제국, 청나라, 대영제국, 조선; 현대면 대한민국, 미국 등)으로 넣고, 양자 조약이면 participationType="BILATERAL_PARTY", 다자 조약이면 "SIGNATORY"(기탁국이면 "DEPOSITARY"), role에는 전권대표·입장 요약(예: "승전국 · 알자스 영유권 확보", "패전국 · 영토 할양")을 35자 이내로 적으십시오.',
-        '4. summary에는 조약의 핵심 약정 조항과 영토·배상·외교 질서 규율을 백과사전 문체로 2~4문장(120~260자)으로 명확히 요약하십시오.',
+        '2. 날짜(signDate 체결·effectiveDate 발효·expiryDate 만료·violationDate 파기)는 "YYYY-MM-DD" 문자열로(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 확인된 단위까지만 적고 미상이면 null, 기원은 같은 접두의 Era 칸(signEra 등)에 "AD" 또는 "BC"로 적으십시오. 파기·위반·폐기된 조약일 때만 violationDate와 violationReason을 채우고, violationReason에는 누가 어떤 이유와 행동으로 조약을 깨뜨렸고 그 결과가 무엇이었는지를 2~3문장(120~250자)으로 쓰십시오.',
+        '3. parties에는 서명·체결 당사국 2~8개를 당대 역사국가명 우선(예: 스페인 제국, 프랑스 왕국, 신성 로마 제국, 오스만 제국, 청나라, 대영제국, 조선; 현대면 대한민국, 미국 등)으로 넣고, 양자 조약이면 participationType="BILATERAL_PARTY", 다자 조약이면 "SIGNATORY"(기탁국이면 "DEPOSITARY"), role에는 전권대표·입장 요약(예: "승전국 · 알자스 영유권 확보", "패전국 · 영토 할양")을 35자 이내로, note에는 그 당사국이 얻거나 잃은 것·서명한 전권대표·비준 여부를 1~2문장(40~120자)으로 적으십시오(확실하지 않으면 null).',
+        '4. summary는 백과사전 문체로 4~6문장, 최소 300자(300~500자)로 쓰십시오 — 체결 배경(어떤 전쟁·분쟁을 매듭지었는지), 핵심 약정 조항(영토·배상·통상·군사 제한 등 구체적으로), 당사국별 득실, 역사적 의의·영향을 차례로 담고, 확실하지 않은 수치는 추측하지 마십시오.',
         '5. relatedEventHints에는 체결 배경 전쟁·강화회의·파기 사건 1~3개를 linkType(SIGNING, BACKGROUND, RATIFICATION, VIOLATION, EXPIRY 중 하나)과 함께 적으십시오.',
+        '6. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null(배열은 빈 배열)로 두십시오.',
       ].join('\n')
 
       const userPrompt = [
@@ -7069,6 +7069,7 @@ export class AiFormAssistService {
           systemInstruction,
           userPrompt,
           responseJsonSchema: schema,
+          primaryTimeoutMs: 45_000,
           temperature: 0.1,
           preferredModel: dto.preferredModel,
         })
@@ -7133,30 +7134,23 @@ export class AiFormAssistService {
       VALID_TREATY_TYPES.has(rawType) ? rawType : 'PEACE'
     const location = cleanStr(rawJson?.location, 160)
 
-    const signBuilt = buildIsoFromParts(
-      rawJson?.signEra,
-      rawJson?.signYear,
-      rawJson?.signMonth,
-      rawJson?.signDay,
-    )
-    const effectiveBuilt = buildIsoFromParts(
-      rawJson?.effectiveEra ?? rawJson?.signEra,
-      rawJson?.effectiveYear,
-      rawJson?.effectiveMonth,
-      rawJson?.effectiveDay,
-    )
-    const expiryBuilt = buildIsoFromParts(
-      rawJson?.expiryEra,
-      rawJson?.expiryYear,
-      rawJson?.expiryMonth,
-      rawJson?.expiryDay,
-    )
-    const violationBuilt = buildIsoFromParts(
-      rawJson?.violationEra,
-      rawJson?.violationYear,
-      rawJson?.violationMonth,
-      rawJson?.violationDay,
-    )
+    /** 'YYYY-MM-DD' 문자열(없으면 예전 정수 칸) → ISO 날짜 */
+    const buildTreatyDate = (prefix: string, eraFallback?: unknown) => {
+      const parts = parseDateField(
+        rawJson?.[`${prefix}Era`] ?? eraFallback,
+        rawJson?.[`${prefix}Date`],
+        {
+          year: rawJson?.[`${prefix}Year`],
+          month: rawJson?.[`${prefix}Month`],
+          day: rawJson?.[`${prefix}Day`],
+        },
+      )
+      return buildIsoFromParts(parts.era, parts.year, parts.month, parts.day)
+    }
+    const signBuilt = buildTreatyDate('sign')
+    const effectiveBuilt = buildTreatyDate('effective', rawJson?.signEra)
+    const expiryBuilt = buildTreatyDate('expiry')
+    const violationBuilt = buildTreatyDate('violation')
 
     const violationReason = violationBuilt.date
       ? cleanStr(rawJson?.violationReason, 500)
