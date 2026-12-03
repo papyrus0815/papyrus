@@ -43,7 +43,7 @@ export const AiAssistHeaderButton: React.FC<AiAssistHeaderButtonProps> = ({
       $active={active}
       disabled={loading}
       aria-expanded={active}
-      title="사건명·인물명·법령명이나 참고 원문을 바탕으로 입력 칸을 자동으로 채웁니다"
+      title="사건명·인물명·재임/재위·법령명이나 참고 원문을 바탕으로 입력 칸을 자동으로 채웁니다"
       onClick={onClick}
     >
       <FiZap size={12.5} aria-hidden="true" />
@@ -663,3 +663,90 @@ const UndoBtn = styled.button`
     color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
   }
 `
+
+export interface AiUndoInlineStripProps {
+  summaryNote: string
+  onUndo: () => void
+  onDismiss: () => void
+}
+
+export const AiUndoInlineStrip: React.FC<AiUndoInlineStripProps> = ({
+  summaryNote,
+  onUndo,
+  onDismiss,
+}) => {
+  return (
+    <UndoInlineStripWrap role="status" aria-label="AI 초안 반영 안내">
+      <span>✓ AI 초안 반영됨 ({summaryNote})</span>
+      <div>
+        <button type="button" onClick={onUndo}>
+          <FiRotateCcw size={12} aria-hidden="true" />
+          이전 값으로 되돌리기
+        </button>
+        <button
+          type="button"
+          data-dismiss
+          aria-label="안내 닫기"
+          onClick={onDismiss}
+        >
+          닫기
+        </button>
+      </div>
+    </UndoInlineStripWrap>
+  )
+}
+
+const UndoInlineStripWrap = styled.div`
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(52, 211, 153, 0.28)'
+        : 'rgba(16, 185, 129, 0.26)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(16, 185, 129, 0.08)'
+      : 'rgba(236, 253, 245, 0.85)'};
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
+
+  > div {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    border: 1px solid
+      ${({ theme }) =>
+        theme.mode === 'dark'
+          ? 'rgba(148, 163, 184, 0.28)'
+          : 'rgba(15, 23, 42, 0.16)'};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.55)' : '#ffffff'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &[data-dismiss] {
+      border-color: transparent;
+      background: transparent;
+      color: ${({ theme }) => theme.colors.text.secondary};
+    }
+  }
+`
+

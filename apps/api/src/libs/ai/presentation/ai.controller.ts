@@ -43,6 +43,8 @@ import type {
   PersonFormAssistResponseDto,
   RagQueryRequestDto,
   RagQueryResponseDto,
+  TenureFormAssistRequestDto,
+  TenureFormAssistResponseDto,
   TreatyBatchParseRequestDto,
   TreatyBatchParseResponseDto,
   VectorSyncResponseDto,
@@ -183,6 +185,13 @@ export class AiController {
     @Body() body: PersonFormAssistRequestDto,
   ): Promise<PersonFormAssistResponseDto> {
     return this.formAssistService.assistPersonForm(body, getActorAccountId())
+  }
+
+  @Post('assist/tenure-form')
+  async assistTenureForm(
+    @Body() body: TenureFormAssistRequestDto,
+  ): Promise<TenureFormAssistResponseDto> {
+    return this.formAssistService.assistTenureForm(body, getActorAccountId())
   }
 
   @Post('laws/country-qa')

@@ -206,6 +206,11 @@ jest.mock('@/shared/ui/confirm-dialog', () => ({
   confirm: (...args: unknown[]) => mockConfirm(...args),
 }))
 
+const mockAssistTenureForm = jest.fn()
+jest.mock('@/shared/api/ai-copilot', () => ({
+  assistTenureForm: (...args: unknown[]) => mockAssistTenureForm(...args),
+}))
+
 function renderPanel(props: Partial<React.ComponentProps<typeof TenureRegisterPanel>> = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -452,5 +457,123 @@ describe('TenureRegisterPanel 셸 — 사건 등록 모달과 같은 닫기 확�
       'data-value',
       'DIRECT_ELECTION',
     )
+  })
+})
+
+describe('TenureRegisterPanel AI 재임·재위 초안 채우기 및 되돌리기', () => {
+  beforeEach(() => {
+    mockAssistTenureForm.mockReset()
+    mockUsePoliticalSystems.mockReturnValue({ data: [] })
+  })
+
+  it('헤더 AI 초안 버튼으로 군주 재위 초안을 채우고 되돌리기로 원복할 수 있다', async () => {
+    mockAssistTenureForm.mockResolvedValue({
+      matchedCountryId: null,
+      matchedHistoricalCountryId: 'joseon',
+      matchedCountryName: '조선',
+      suggestedCountryName: '조선',
+      affiliationTrack: 'HEAD',
+      isMonarchical: true,
+      matchedPositionDefinition: {
+        id: 'def-king',
+        title: '국왕',
+        titleEn: 'King',
+        positionType: 'HEAD_OF_STATE',
+        isMonarchical: true,
+        isGeneric: false,
+      },
+      positionType: 'HEAD_OF_STATE',
+      customTitle: null,
+      customTitleEn: 'King',
+      rankTitle: null,
+      matchedDepartmentId: null,
+      matchedDepartmentName: null,
+      suggestedDepartmentName: null,
+      matchedMilitaryUnitId: null,
+      matchedMilitaryUnitName: null,
+      suggestedMilitaryUnitName: null,
+      matchedPartyId: null,
+      matchedPartyName: null,
+      matchedChamberId: null,
+      matchedChamberName: null,
+      matchedCabinetId: null,
+      matchedCabinetName: null,
+      matchedAccessionEvent: {
+        id: 'ev-sejong-1418',
+        title: '태종의 양위와 세종 즉위',
+      },
+      start: { era: 'AD', year: 1418, month: 8, day: 10 },
+      end: { era: 'AD', year: 1450, month: 2, day: 17 },
+      isOngoing: false,
+      ordinal: 4,
+      subTermNumber: null,
+      regnalName: '세종',
+      dynastyOrdinal: 4,
+      appointmentMethod: 'HEREDITARY',
+      appointmentDetail: '태종의 선위를 받아 즉위하였다.',
+      endReason: 'DEATH_IN_OFFICE',
+      endReasonDetail: '재위 32년 만에 승하하였다.',
+      notes: '훈민정음 창제.',
+      modelName: 'gemini-3-flash-preview',
+      fallbackNotice: null,
+      latencyMs: 320,
+    })
+
+    renderPanel({ defaultMonarchical: true })
+
+    const aiHeaderBtn = screen.getByRole('button', { name: /AI 초안/ })
+    fireEvent.click(aiHeaderBtn)
+
+    const panelRegion = screen.getByRole('region', {
+      name: 'AI 재위 초안 채우기',
+    })
+    expect(panelRegion).toBeInTheDocument()
+
+    const promptTextarea = panelRegion.querySelector('textarea')
+    expect(promptTextarea).not.toBeNull()
+    fireEvent.change(promptTextarea!, {
+      target: { value: '조선 제4대 국왕 세종 (1418~1450)' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /양식 자동 채우기/ }))
+
+    await waitFor(() => {
+      expect(mockAssistTenureForm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          promptOrText: '조선 제4대 국왕 세종 (1418~1450)',
+          personId: 'person-1',
+          monarchicalHint: true,
+        }),
+      )
+      expect(
+        (document.getElementById('tenure-regnal-name') as HTMLInputElement)
+          .value,
+      ).toBe('세종')
+    })
+
+    expect(
+      (document.getElementById('tenure-ordinal') as HTMLInputElement).value,
+    ).toBe('4')
+    expect(
+      (document.getElementById('tenure-dynasty-ordinal') as HTMLInputElement)
+        .value,
+    ).toBe('4')
+    expect(screen.getByLabelText('즉위 상세')).toHaveValue(
+      '태종의 선위를 받아 즉위하였다.',
+    )
+    expect(screen.getByText('태종의 양위와 세종 즉위')).toBeInTheDocument()
+
+    // 인라인 되돌리기 클릭 시 AI 적용 이전 빈 상태로 복구 검증
+    fireEvent.click(screen.getByRole('button', { name: /되돌리기/ }))
+
+    await waitFor(() => {
+      expect(
+        (document.getElementById('tenure-regnal-name') as HTMLInputElement)
+          .value,
+      ).toBe('')
+    })
+    expect(
+      (document.getElementById('tenure-ordinal') as HTMLInputElement).value,
+    ).toBe('')
   })
 })

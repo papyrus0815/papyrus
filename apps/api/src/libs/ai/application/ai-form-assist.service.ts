@@ -37,6 +37,11 @@ import type {
   PersonFormAssistSectionDto,
   PersonFormAssistSpouseDto,
   PiiCategory,
+  TenureFormAssistDateDto,
+  TenureFormAssistEventDto,
+  TenureFormAssistPositionDefinitionDto,
+  TenureFormAssistRequestDto,
+  TenureFormAssistResponseDto,
   TreatyBatchParseRequestDto,
   TreatyBatchParseResponseDto,
   TreatyTermDraftItemDto,
@@ -650,6 +655,144 @@ interface RawPersonAssistJson {
     title?: unknown
     content?: unknown
   }>
+}
+
+const VALID_TENURE_POSITION_TYPES = new Set<
+  TenureFormAssistResponseDto['positionType']
+>([
+  'HEAD_OF_STATE',
+  'HEAD_OF_GOVERNMENT',
+  'DEPUTY_HEAD_OF_STATE',
+  'HEIR_APPARENT',
+  'REGENT',
+  'CABINET_MINISTER',
+  'VICE_MINISTER',
+  'LEGISLATOR',
+  'JUDICIARY',
+  'LOCAL_GOVERNMENT',
+  'SPECIAL_POSITION',
+  'DIPLOMATIC_POST',
+  'MILITARY_COMMANDER',
+  'ROYAL_NOBLE_TITLE',
+  'OTHER',
+])
+
+const VALID_TENURE_TRACKS = new Set<
+  TenureFormAssistResponseDto['affiliationTrack']
+>(['HEAD', 'DEPARTMENT', 'MILITARY', 'OTHER'])
+
+const VALID_APPOINTMENT_METHODS = new Set<
+  NonNullable<TenureFormAssistResponseDto['appointmentMethod']>
+>([
+  'DIRECT_ELECTION',
+  'INDIRECT_ELECTION',
+  'APPOINTMENT',
+  'HEREDITARY',
+  'COUP',
+  'PARLIAMENTARY_ELECTION',
+  'CONQUEST',
+  'RESTORATION',
+  'ELECTIVE_MONARCHY',
+  'TREATY',
+  'OTHER',
+])
+
+const VALID_TENURE_END_REASONS = new Set<
+  NonNullable<TenureFormAssistResponseDto['endReason']>
+>([
+  'TERM_COMPLETED',
+  'RESIGNATION',
+  'ABDICATION',
+  'SUCCESSION_TRANSFER',
+  'REMOVAL',
+  'IMPEACHMENT',
+  'DEATH_IN_OFFICE',
+  'OVERTHROWN',
+  'WAR_DEFEAT',
+  'STATE_DISSOLVED',
+  'OTHER',
+])
+
+const TENURE_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
+  type: 'OBJECT',
+  properties: {
+    countryName: { type: 'STRING', nullable: true },
+    affiliationTrack: { type: 'STRING' },
+    isMonarchical: { type: 'BOOLEAN' },
+    positionTitle: { type: 'STRING' },
+    positionTitleEn: { type: 'STRING', nullable: true },
+    specificTitle: { type: 'STRING', nullable: true },
+    positionType: { type: 'STRING' },
+    rankTitle: { type: 'STRING', nullable: true },
+    departmentName: { type: 'STRING', nullable: true },
+    militaryUnitName: { type: 'STRING', nullable: true },
+    partyName: { type: 'STRING', nullable: true },
+    chamberName: { type: 'STRING', nullable: true },
+    cabinetName: { type: 'STRING', nullable: true },
+    accessionEventHint: { type: 'STRING', nullable: true },
+    startEra: { type: 'STRING' },
+    startYear: { type: 'INTEGER', nullable: true },
+    startMonth: { type: 'INTEGER', nullable: true },
+    startDay: { type: 'INTEGER', nullable: true },
+    isOngoing: { type: 'BOOLEAN' },
+    endEra: { type: 'STRING' },
+    endYear: { type: 'INTEGER', nullable: true },
+    endMonth: { type: 'INTEGER', nullable: true },
+    endDay: { type: 'INTEGER', nullable: true },
+    ordinal: { type: 'INTEGER', nullable: true },
+    subTermNumber: { type: 'INTEGER', nullable: true },
+    regnalName: { type: 'STRING', nullable: true },
+    dynastyOrdinal: { type: 'INTEGER', nullable: true },
+    appointmentMethod: { type: 'STRING', nullable: true },
+    appointmentDetail: { type: 'STRING', nullable: true },
+    endReason: { type: 'STRING', nullable: true },
+    endReasonDetail: { type: 'STRING', nullable: true },
+    notes: { type: 'STRING', nullable: true },
+  },
+  required: [
+    'affiliationTrack',
+    'isMonarchical',
+    'positionTitle',
+    'positionType',
+    'startEra',
+    'isOngoing',
+    'endEra',
+  ],
+}
+
+interface RawTenureAssistJson {
+  countryName?: unknown
+  affiliationTrack?: unknown
+  isMonarchical?: unknown
+  positionTitle?: unknown
+  positionTitleEn?: unknown
+  specificTitle?: unknown
+  positionType?: unknown
+  rankTitle?: unknown
+  departmentName?: unknown
+  militaryUnitName?: unknown
+  partyName?: unknown
+  chamberName?: unknown
+  cabinetName?: unknown
+  accessionEventHint?: unknown
+  startEra?: unknown
+  startYear?: unknown
+  startMonth?: unknown
+  startDay?: unknown
+  isOngoing?: unknown
+  endEra?: unknown
+  endYear?: unknown
+  endMonth?: unknown
+  endDay?: unknown
+  ordinal?: unknown
+  subTermNumber?: unknown
+  regnalName?: unknown
+  dynastyOrdinal?: unknown
+  appointmentMethod?: unknown
+  appointmentDetail?: unknown
+  endReason?: unknown
+  endReasonDetail?: unknown
+  notes?: unknown
 }
 
 function tryParseJson<T>(text: string): T | null {
@@ -5082,6 +5225,1286 @@ export class AiFormAssistService {
       adoptiveFather: adoptiveFatherRow ? toFamilyDto(adoptiveFatherRow) : null,
       adoptiveMother: adoptiveMotherRow ? toFamilyDto(adoptiveMotherRow) : null,
       spouses,
+    }
+  }
+
+  /**
+   * 인물 재임·재위 등록 모달(TenureRegisterPanel) 전용 AI 초안 생성기
+   * - 공직 재임(국가원수·수반·각료·의원·외교관·군 지휘관 등) 및 군주 재위(국왕·황제·천황·교황 등) 전 영역 지원
+   * - 대상 인물 컨텍스트(생몰년·소속 국가·가문·기존 재임 이력)를 조회하여 정합성을 맞추고 DB 정본 엔티티와 연결
+   */
+  async assistTenureForm(
+    dto: TenureFormAssistRequestDto,
+    actorAccountId: string | undefined,
+  ): Promise<TenureFormAssistResponseDto> {
+    const startedAt = Date.now()
+
+    // 1) 대상 인물 컨텍스트 조회 (personId가 주어진 경우)
+    const personContext =
+      dto.personId && this.prisma.person?.findUnique
+        ? await this.prisma.person
+            .findUnique({
+              where: { id: dto.personId },
+              select: {
+                id: true,
+                name: true,
+                surname: true,
+                middleName: true,
+                originalName: true,
+                nameDisplayOrder: true,
+                birthEra: true,
+                birthDate: true,
+                deathEra: true,
+                deathDate: true,
+                isAlive: true,
+                countryId: true,
+                historicalCountryId: true,
+                country: { select: { name: true } },
+                historicalCountry: { select: { name: true } },
+                dynasty: { select: { name: true } },
+                GovernmentTenures: {
+                  select: {
+                    title: true,
+                    regnalName: true,
+                    ordinal: true,
+                    subTermNumber: true,
+                    startEra: true,
+                    startYear: true,
+                    endEra: true,
+                    endYear: true,
+                    positionDefinition: {
+                      select: { title: true, isMonarchical: true },
+                    },
+                  },
+                  orderBy: { startYear: 'asc' },
+                  take: 8,
+                },
+              },
+            })
+            .catch(() => null)
+        : null
+
+    const resolvedPersonName = (() => {
+      if (dto.personName?.trim()) return dto.personName.trim()
+      if (!personContext) return null
+      const western = [
+        personContext.name,
+        personContext.middleName,
+        personContext.surname,
+      ]
+        .filter(Boolean)
+        .join(' ')
+      const korean = `${personContext.surname ?? ''}${personContext.name}`
+      return personContext.nameDisplayOrder === 'western'
+        ? western || personContext.name
+        : korean || personContext.name
+    })()
+
+    const baseText = (
+      dto.promptOrText?.trim() ||
+      (resolvedPersonName
+        ? `${resolvedPersonName}${dto.monarchicalHint ? ' 재위' : ' 대표 재임·재위'}`
+        : '')
+    ).trim()
+    if (!baseText) {
+      throw new BadRequestException(
+        '재임·재위 키워드나 설명·참고 원문을 입력해 주세요.',
+      )
+    }
+
+    const parsedDoc = parseStructuredDocument({
+      title: resolvedPersonName ?? undefined,
+      rawText: baseText,
+    })
+    const piiSession = await this.securityAudit.preparePiiSession(
+      parsedDoc.normalizedText,
+      actorAccountId,
+      { skipLivingPersonNames: true },
+    )
+
+    // 현재 선택된 국가·역사국가 힌트 라벨 조회
+    let countryContextLabel = ''
+    if (dto.historicalCountryId) {
+      const hc = await this.prisma.historicalCountry
+        ?.findUnique?.({
+          where: { id: dto.historicalCountryId },
+          select: { name: true },
+        })
+        .catch(() => null)
+      if (hc?.name) countryContextLabel = hc.name
+    } else if (dto.countryId) {
+      const mc = await this.prisma.country
+        ?.findUnique?.({
+          where: { id: dto.countryId },
+          select: { name: true },
+        })
+        .catch(() => null)
+      if (mc?.name) countryContextLabel = mc.name
+    } else if (personContext?.historicalCountry?.name) {
+      countryContextLabel = personContext.historicalCountry.name
+    } else if (personContext?.country?.name) {
+      countryContextLabel = personContext.country.name
+    }
+
+    const personBirthYear = personContext?.birthDate
+      ? personContext.birthDate.getUTCFullYear()
+      : null
+    const personDeathYear = personContext?.deathDate
+      ? personContext.deathDate.getUTCFullYear()
+      : null
+    const personLifespanLabel = (() => {
+      if (personBirthYear == null && personDeathYear == null) return ''
+      const bStr =
+        personBirthYear != null
+          ? `${personContext?.birthEra === 'BC' ? 'BC ' : ''}${personBirthYear}`
+          : '?'
+      const dStr = personContext?.isAlive
+        ? '생존'
+        : personDeathYear != null
+          ? `${personContext?.deathEra === 'BC' ? 'BC ' : ''}${personDeathYear}`
+          : '?'
+      return `${bStr} ~ ${dStr}`
+    })()
+
+    const existingTenuresText =
+      personContext?.GovernmentTenures &&
+      personContext.GovernmentTenures.length > 0
+        ? personContext.GovernmentTenures.map((t) => {
+            const tTitle =
+              t.positionDefinition?.title || t.title || '직책 미상'
+            const sLabel =
+              t.startYear != null
+                ? `${t.startEra === 'BC' ? 'BC ' : ''}${t.startYear}`
+                : '?'
+            const eLabel =
+              t.endYear != null
+                ? `${t.endEra === 'BC' ? 'BC ' : ''}${t.endYear}`
+                : '현재/미상'
+            const ordLabel = t.ordinal != null ? ` 제${t.ordinal}대` : ''
+            const regLabel = t.regnalName ? ` (왕호:${t.regnalName})` : ''
+            return `${tTitle}${ordLabel}${regLabel} [${sLabel}~${eLabel}]`
+          }).join('; ')
+        : ''
+
+    let modelName = 'papyrus-tenure-assist-fallback'
+    let fallbackNotice: string | null = null
+    let rawJson: RawTenureAssistJson | null = null
+
+    if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
+      const systemInstruction = [
+        '당신은 역사·정치·군사 아카이브 플랫폼 Papyrus의 인물 재임·재위 등록 전문 어시스턴트입니다.',
+        '사용자가 입력한 재임·재위 키워드, 인물명+직책, 또는 사료·백과 원문을 분석하여 GovernmentPositionTenure 전체 양식 JSON을 한국어로 정확히 작성하십시오.',
+        '필수 규칙:',
+        '1. [군주 재위 vs 공직·군직 재임 구분] 국왕·황제·천황·여왕·차르·술탄·파라오·칸·교황 등 세습·주권 군주 재위이면 isMonarchical=true, affiliationTrack="HEAD", positionType="HEAD_OF_STATE"로 설정하고 regnalName(왕호·묘호·연호칭·교황명, 예: "세종", "루이 14세", "강희제", "요한 바오로 2세")과 dynastyOrdinal(왕조 내 대수, 확실할 때만 양의 정수)을 채우십시오. 대통령·총리·수상·영의정·장관·장군·의원 등 비군주 공직이면 isMonarchical=false로 두고 regnalName과 dynastyOrdinal은 null로 두십시오.',
+        '2. [소속 트랙(affiliationTrack)] 국가원수·정부수반·군주는 "HEAD", 중앙부처·행정기관 소속(장관·판서·차관·청장 등)은 "DEPARTMENT", 군사 사령부·부대 지휘관(참모총장·사령관·통제사·원수 등)은 "MILITARY", 의회 의원·외교관·법관·지방장관·왕족/귀족 작위·기타는 "OTHER"를 지정하십시오.',
+        '3. [직위 분류(positionType) 및 명칭] positionType은 반드시 다음 중 하나만 사용: HEAD_OF_STATE, HEAD_OF_GOVERNMENT, DEPUTY_HEAD_OF_STATE, HEIR_APPARENT, REGENT, CABINET_MINISTER, VICE_MINISTER, LEGISLATOR, JUDICIARY, LOCAL_GOVERNMENT, SPECIAL_POSITION, DIPLOMATIC_POST, MILITARY_COMMANDER, ROYAL_NOBLE_TITLE, OTHER. positionTitle에는 표준 직위명(예: "국왕", "황제", "대통령", "내각총리대신", "국무총리", "영의정", "외무장관", "국방부 장관", "삼도수군통제사", "상원의원", "대사")을 적고, 대사·부대장처럼 주재지나 세부 보직 표기가 따로 필요할 때만 specificTitle(예: "주영국 대사")을 적으십시오.',
+        '4. [국가·기관·정당·의회·사건 힌트] countryName에는 재임 당시의 역사국가명 우선(예: "조선", "고려", "프로이센 왕국", "독일 제국", "프랑스 제1제국", "소비에트 연방"; 현대면 "대한민국", "미국", "영국")으로 적으십시오. 해당 시 departmentName(소속 부처명, 나라 이름 제외, 예: "외무부", "병조", "국무부"), militaryUnitName(사령부·부대명, 예: "삼도수군통제영", "합동참모본부"), rankTitle(군사·관직 계급, 예: "원수", "육군 대장", "정1품"), partyName(재임 당시 소속 정당·붕당), chamberName(의원일 때 상원/하원/국회 명칭), cabinetName(각료일 때 소속 내각명; 수반은 null), accessionEventHint(즉위·취임과 직결된 정변·대관식·혁명 사건명, 확실할 때만)를 채우십시오.',
+        '5. [기간 및 대수·기수] startEra/endEra는 "AD" 또는 "BC", startYear/startMonth/startDay와 endYear/endMonth/endDay를 역사적 사실대로 채우고(모르는 월·일은 null), 현직 재임·재위 중이면 isOngoing=true 및 endYear=null로 두십시오. 종료일은 반드시 시작일 이후여야 합니다. ordinal에는 통산 대수(예: 조선 제4대 국왕 → 4, 미국 제32대 대통령 → 32), subTermNumber에는 연임·기수 구분이 명확할 때만 기수(예: 1, 2)를 넣으십시오.',
+        '6. [취임·퇴임 경위 및 비고] appointmentMethod는 DIRECT_ELECTION, INDIRECT_ELECTION, APPOINTMENT, HEREDITARY, COUP, PARLIAMENTARY_ELECTION, CONQUEST, RESTORATION, ELECTIVE_MONARCHY, TREATY, OTHER 중 하나(모르면 null), endReason은 현직이 아닐 때 TERM_COMPLETED, RESIGNATION, ABDICATION, SUCCESSION_TRANSFER, REMOVAL, IMPEACHMENT, DEATH_IN_OFFICE, OVERTHROWN, WAR_DEFEAT, STATE_DISSOLVED, OTHER 중 하나를 선택하십시오. appointmentDetail(즉위·취임 경위 상세), endReasonDetail(퇴위·퇴임 경위 상세), notes(재임 핵심 업적·특이사항)는 각각 객관적 백과사전 문체로 1~3문장(60~220자)으로 작성하십시오.',
+        '7. 사용자가 인물명만 입력했거나 짧은 설명만 준 경우, 주어진 대상 인물의 가장 대표적이고 역사적 비중이 큰 재임·재위 기록(이미 등록된 재임 목록과 겹치지 않는 대표 임기 우선, 등록 이력이 없으면 최우선 대표 직위)을 선택해 작성하십시오. 확실하지 않은 날짜나 대수는 절대 지어내지 말고 null로 두십시오.',
+      ].join('\n')
+
+      const userPrompt = [
+        resolvedPersonName ? `대상 인물: ${resolvedPersonName}` : '',
+        personLifespanLabel ? `대상 인물 생몰년: ${personLifespanLabel}` : '',
+        personContext?.dynasty?.name
+          ? `대상 인물 가문·왕조: ${personContext.dynasty.name}`
+          : '',
+        countryContextLabel ? `현재 국가 맥락 힌트: ${countryContextLabel}` : '',
+        dto.monarchicalHint != null
+          ? `등록 모드 힌트: ${dto.monarchicalHint ? '군주 재위(isMonarchical=true 우선)' : '관직·공직 재임'}`
+          : '',
+        existingTenuresText
+          ? `이미 등록된 재임·재위 이력(중복 참고용): ${existingTenuresText}`
+          : '',
+        wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      try {
+        const cloudRes = await this.geminiClient.generateTextOrJson({
+          systemInstruction,
+          userPrompt,
+          responseJsonSchema: TENURE_ASSIST_JSON_SCHEMA,
+          temperature: 0.1,
+          preferredModel: dto.preferredModel,
+        })
+        const restored = restorePseudonymsInText(
+          cloudRes.text,
+          piiSession.restoreMap,
+        )
+        rawJson = tryParseJson<RawTenureAssistJson>(restored)
+        modelName = cloudRes.modelName
+        fallbackNotice = cloudRes.fallbackNotice
+      } catch {
+        rawJson = null
+      }
+    }
+
+    const cleanStr = (val: unknown, maxLen = 300): string | null => {
+      if (typeof val !== 'string') return null
+      const trimmed = val.trim()
+      return trimmed ? trimmed.slice(0, maxLen) : null
+    }
+
+    // 2) 폴백 규칙 추출 (Gemini 미설정·실패·기밀 차단 시)
+    const fallbackRangeMatch =
+      /(\d{3,4})\s*(?:년\s*)?(?:\d{1,2}\s*[월.\-/]\s*(?:\d{1,2}\s*일?\s*)?)?[~∼–—\-]\s*(\d{3,4}|현재|현직)?/.exec(
+        parsedDoc.normalizedText,
+      )
+    const fallbackStartYear = fallbackRangeMatch
+      ? Number.parseInt(fallbackRangeMatch[1], 10)
+      : null
+    const fallbackOngoing =
+      fallbackRangeMatch?.[2] === '현재' || fallbackRangeMatch?.[2] === '현직'
+    const fallbackEndYear =
+      fallbackRangeMatch?.[2] && /^\d{3,4}$/.test(fallbackRangeMatch[2])
+        ? Number.parseInt(fallbackRangeMatch[2], 10)
+        : null
+    const fallbackOrdinalMatch = /제\s*(\d{1,3})\s*대/.exec(
+      parsedDoc.normalizedText,
+    )
+    const fallbackOrdinal = fallbackOrdinalMatch
+      ? Number.parseInt(fallbackOrdinalMatch[1], 10)
+      : null
+    const fallbackSubTermMatch = /(?:제\s*)?(\d{1,2})\s*기/.exec(
+      parsedDoc.normalizedText,
+    )
+    const fallbackSubTerm = fallbackSubTermMatch
+      ? Number.parseInt(fallbackSubTermMatch[1], 10)
+      : null
+
+    const monarchicalRegex =
+      /국왕|황제|천황|여왕|차르|술탄|파라오|칸|교황|태황|재위|즉위|묘호|시호/
+    const fallbackIsMonarchical =
+      Boolean(dto.monarchicalHint) ||
+      monarchicalRegex.test(parsedDoc.normalizedText)
+
+    const fallbackTitleDetect = (): {
+      title: string
+      type: TenureFormAssistResponseDto['positionType']
+      track: TenureFormAssistResponseDto['affiliationTrack']
+    } => {
+      const txt = parsedDoc.normalizedText
+      const patterns: Array<{
+        re: RegExp
+        title: string
+        type: TenureFormAssistResponseDto['positionType']
+        track: TenureFormAssistResponseDto['affiliationTrack']
+      }> = [
+        { re: /황제/, title: '황제', type: 'HEAD_OF_STATE', track: 'HEAD' },
+        { re: /천황/, title: '천황', type: 'HEAD_OF_STATE', track: 'HEAD' },
+        { re: /여왕/, title: '여왕', type: 'HEAD_OF_STATE', track: 'HEAD' },
+        { re: /교황/, title: '교황', type: 'HEAD_OF_STATE', track: 'HEAD' },
+        { re: /국왕|(?<![가-힣])왕(?![가-힣])/, title: '국왕', type: 'HEAD_OF_STATE', track: 'HEAD' },
+        { re: /부통령/, title: '부통령', type: 'DEPUTY_HEAD_OF_STATE', track: 'OTHER' },
+        { re: /대통령/, title: '대통령', type: 'HEAD_OF_STATE', track: 'HEAD' },
+        { re: /내각총리대신/, title: '내각총리대신', type: 'HEAD_OF_GOVERNMENT', track: 'HEAD' },
+        { re: /국무총리/, title: '국무총리', type: 'HEAD_OF_GOVERNMENT', track: 'HEAD' },
+        { re: /총리|수상/, title: '총리', type: 'HEAD_OF_GOVERNMENT', track: 'HEAD' },
+        { re: /영의정/, title: '영의정', type: 'HEAD_OF_GOVERNMENT', track: 'HEAD' },
+        { re: /삼도수군통제사/, title: '삼도수군통제사', type: 'MILITARY_COMMANDER', track: 'MILITARY' },
+        { re: /참모총장|사령관|통제사|제독|장군/, title: '군 지휘관', type: 'MILITARY_COMMANDER', track: 'MILITARY' },
+        { re: /장관|대신|판서/, title: '장관', type: 'CABINET_MINISTER', track: 'DEPARTMENT' },
+        { re: /차관|참판/, title: '차관', type: 'VICE_MINISTER', track: 'DEPARTMENT' },
+        { re: /상원의원/, title: '상원의원', type: 'LEGISLATOR', track: 'OTHER' },
+        { re: /하원의원/, title: '하원의원', type: 'LEGISLATOR', track: 'OTHER' },
+        { re: /국회의원|의원/, title: '국회의원', type: 'LEGISLATOR', track: 'OTHER' },
+        { re: /대사|공사|영사/, title: '대사', type: 'DIPLOMATIC_POST', track: 'OTHER' },
+        { re: /대법원장|대법관|법관/, title: '대법관', type: 'JUDICIARY', track: 'OTHER' },
+        { re: /도지사|시장|관찰사|총독/, title: '도지사', type: 'LOCAL_GOVERNMENT', track: 'OTHER' },
+        { re: /왕세자|황태자/, title: '왕세자', type: 'HEIR_APPARENT', track: 'OTHER' },
+        { re: /섭정/, title: '섭정', type: 'REGENT', track: 'OTHER' },
+      ]
+      for (const p of patterns) {
+        if (p.re.test(txt)) return { title: p.title, type: p.type, track: p.track }
+      }
+      if (fallbackIsMonarchical) {
+        return { title: '국왕', type: 'HEAD_OF_STATE', track: 'HEAD' }
+      }
+      return { title: '대통령', type: 'HEAD_OF_STATE', track: 'HEAD' }
+    }
+
+    const fallbackDetected = fallbackTitleDetect()
+
+    // 3) 날짜 파싱 및 정합성 검증 (end >= start 보장)
+    const nowUtc = new Date()
+    const todayYmdKey =
+      nowUtc.getUTCFullYear() * 10000 +
+      (nowUtc.getUTCMonth() + 1) * 100 +
+      nowUtc.getUTCDate()
+
+    const parseTenureDate = (
+      eraRaw: unknown,
+      yearRaw: unknown,
+      monthRaw: unknown,
+      dayRaw: unknown,
+    ): TenureFormAssistDateDto & {
+      signedYear: number | null
+      sortKey: number | null
+    } => {
+      const era: 'BC' | 'AD' =
+        String(eraRaw ?? 'AD').trim().toUpperCase() === 'BC' ? 'BC' : 'AD'
+      const yearNum =
+        typeof yearRaw === 'number' &&
+        Number.isFinite(yearRaw) &&
+        yearRaw >= 1 &&
+        yearRaw <= 9999
+          ? Math.trunc(yearRaw)
+          : null
+      if (yearNum == null) {
+        return {
+          era: 'AD',
+          year: null,
+          month: null,
+          day: null,
+          signedYear: null,
+          sortKey: null,
+        }
+      }
+      const monthNum =
+        typeof monthRaw === 'number' && monthRaw >= 1 && monthRaw <= 12
+          ? Math.trunc(monthRaw)
+          : null
+      const dayNum =
+        monthNum != null &&
+        typeof dayRaw === 'number' &&
+        dayRaw >= 1 &&
+        dayRaw <= 31
+          ? Math.trunc(dayRaw)
+          : null
+
+      const candidateYmd =
+        yearNum * 10000 + (monthNum ?? 1) * 100 + (dayNum ?? 1)
+      if (era === 'AD' && candidateYmd > todayYmdKey + 10000) {
+        // 명백히 미래로 환각된 연도(내년 이후)만 배제 (예정 임기 만료일과 구분 위해 시작일 검증은 별도 처리)
+      }
+
+      const signedYear = era === 'BC' ? -yearNum : yearNum
+      const sortKey =
+        signedYear * 10000 + (monthNum ?? 1) * 100 + (dayNum ?? 1)
+
+      return {
+        era,
+        year: yearNum,
+        month: monthNum,
+        day: dayNum,
+        signedYear,
+        sortKey,
+      }
+    }
+
+    let startParsed = rawJson
+      ? parseTenureDate(
+          rawJson.startEra,
+          rawJson.startYear,
+          rawJson.startMonth,
+          rawJson.startDay,
+        )
+      : parseTenureDate('AD', fallbackStartYear, null, null)
+
+    // 시작일이 오늘보다 미래이면 무효화
+    if (
+      startParsed.era === 'AD' &&
+      startParsed.year != null &&
+      startParsed.year * 10000 +
+        (startParsed.month ?? 1) * 100 +
+        (startParsed.day ?? 1) >
+        todayYmdKey
+    ) {
+      startParsed = {
+        era: 'AD',
+        year: null,
+        month: null,
+        day: null,
+        signedYear: null,
+        sortKey: null,
+      }
+    }
+
+    const isOngoing = rawJson ? Boolean(rawJson.isOngoing) : fallbackOngoing
+    let endParsed = isOngoing
+      ? {
+          era: 'AD' as const,
+          year: null,
+          month: null,
+          day: null,
+          signedYear: null,
+          sortKey: null,
+        }
+      : rawJson
+        ? parseTenureDate(
+            rawJson.endEra,
+            rawJson.endYear,
+            rawJson.endMonth,
+            rawJson.endDay,
+          )
+        : parseTenureDate('AD', fallbackEndYear, null, null)
+
+    // 종료일 < 시작일 역전 방지 (DB chk_gov_tenure_period_order 준수)
+    if (
+      startParsed.sortKey != null &&
+      endParsed.sortKey != null &&
+      endParsed.sortKey < startParsed.sortKey
+    ) {
+      endParsed = {
+        era: 'AD',
+        year: null,
+        month: null,
+        day: null,
+        signedYear: null,
+        sortKey: null,
+      }
+    }
+
+    const toPositiveInt = (val: unknown, max = 999): number | null =>
+      typeof val === 'number' &&
+      Number.isFinite(val) &&
+      val >= 1 &&
+      val <= max
+        ? Math.trunc(val)
+        : null
+
+    const ordinal = rawJson
+      ? toPositiveInt(rawJson.ordinal, 999)
+      : fallbackOrdinal
+    const subTermNumber = rawJson
+      ? toPositiveInt(rawJson.subTermNumber, 99)
+      : fallbackSubTerm
+
+    const rawPosTitle =
+      cleanStr(rawJson?.positionTitle, 100) || fallbackDetected.title
+    const rawPosTitleEn = cleanStr(rawJson?.positionTitleEn, 100)
+    const rawSpecificTitle = cleanStr(rawJson?.specificTitle, 120)
+
+    const rawPosTypeStr = String(rawJson?.positionType ?? '')
+      .trim()
+      .toUpperCase()
+    const requestedPositionType: TenureFormAssistResponseDto['positionType'] =
+      VALID_TENURE_POSITION_TYPES.has(
+        rawPosTypeStr as TenureFormAssistResponseDto['positionType'],
+      )
+        ? (rawPosTypeStr as TenureFormAssistResponseDto['positionType'])
+        : fallbackDetected.type
+
+    const requestedIsMonarchical = rawJson
+      ? Boolean(rawJson.isMonarchical)
+      : fallbackIsMonarchical
+
+    // 4) DB 정본 매칭 (국가·역사국가, 직위 정의, 중앙부처, 군부대, 정당, 의회 원, 내각, 즉위/취임 사건)
+    const matchedEntities = await this.matchTenureFormEntities({
+      countryHint:
+        cleanStr(rawJson?.countryName, 100) ||
+        (countryContextLabel ? countryContextLabel : null),
+      fallbackCountryId:
+        dto.countryId ?? personContext?.countryId ?? null,
+      fallbackHistoricalCountryId:
+        dto.historicalCountryId ?? personContext?.historicalCountryId ?? null,
+      positionTitle: rawPosTitle,
+      positionTitleEn: rawPosTitleEn,
+      requestedPositionType,
+      requestedIsMonarchical,
+      departmentHint: cleanStr(rawJson?.departmentName, 100),
+      militaryUnitHint: cleanStr(rawJson?.militaryUnitName, 100),
+      partyHint: cleanStr(rawJson?.partyName, 100),
+      chamberHint: cleanStr(rawJson?.chamberName, 100),
+      cabinetHint: cleanStr(rawJson?.cabinetName, 120),
+      accessionEventHint: cleanStr(rawJson?.accessionEventHint, 150),
+      signedStartYear: startParsed.signedYear,
+      signedEndYear: endParsed.signedYear ?? startParsed.signedYear,
+    })
+
+    const matchedDef = matchedEntities.matchedPositionDefinition
+    const effectiveIsMonarchical =
+      matchedDef && !matchedDef.isGeneric
+        ? matchedDef.isMonarchical
+        : requestedIsMonarchical
+
+    const effectivePositionType: TenureFormAssistResponseDto['positionType'] =
+      matchedDef &&
+      VALID_TENURE_POSITION_TYPES.has(
+        matchedDef.positionType as TenureFormAssistResponseDto['positionType'],
+      )
+        ? (matchedDef.positionType as TenureFormAssistResponseDto['positionType'])
+        : effectiveIsMonarchical
+          ? 'HEAD_OF_STATE'
+          : requestedPositionType
+
+    const rawTrackStr = String(rawJson?.affiliationTrack ?? '')
+      .trim()
+      .toUpperCase()
+    const requestedTrack: TenureFormAssistResponseDto['affiliationTrack'] =
+      VALID_TENURE_TRACKS.has(
+        rawTrackStr as TenureFormAssistResponseDto['affiliationTrack'],
+      )
+        ? (rawTrackStr as TenureFormAssistResponseDto['affiliationTrack'])
+        : fallbackDetected.track
+
+    const affiliationTrack: TenureFormAssistResponseDto['affiliationTrack'] =
+      effectiveIsMonarchical ||
+      effectivePositionType === 'HEAD_OF_STATE' ||
+      effectivePositionType === 'HEAD_OF_GOVERNMENT'
+        ? 'HEAD'
+        : effectivePositionType === 'MILITARY_COMMANDER' ||
+            Boolean(matchedEntities.matchedMilitaryUnitId)
+          ? 'MILITARY'
+          : effectivePositionType === 'CABINET_MINISTER' ||
+              effectivePositionType === 'VICE_MINISTER'
+            ? 'DEPARTMENT'
+            : requestedTrack === 'HEAD'
+              ? 'OTHER'
+              : requestedTrack
+
+    const isHeadType =
+      effectivePositionType === 'HEAD_OF_STATE' ||
+      effectivePositionType === 'HEAD_OF_GOVERNMENT'
+
+    // customTitle 결정: 정식 비일반 정의에 매칭됐으면 specificTitle이 별도로 있을 때만 오버라이드, 미매칭·일반 정의면 직함 텍스트 전달
+    const customTitle = (() => {
+      if (matchedDef && !matchedDef.isGeneric) {
+        if (
+          rawSpecificTitle &&
+          normalizeLookupName(rawSpecificTitle) !==
+            normalizeLookupName(matchedDef.title)
+        ) {
+          return rawSpecificTitle
+        }
+        return null
+      }
+      return rawSpecificTitle || rawPosTitle || null
+    })()
+
+    const customTitleEn =
+      matchedDef && !matchedDef.isGeneric
+        ? matchedDef.titleEn ?? rawPosTitleEn
+        : rawPosTitleEn
+
+    const regnalName = effectiveIsMonarchical
+      ? cleanStr(rawJson?.regnalName, 100) ||
+        (resolvedPersonName &&
+        /세종|태조|태종|세조|성종|중종|선조|광해군|인조|효종|숙종|영조|정조|고종|순종|\d+세|강희제|건륭제|옹정제|시황제/.test(
+          resolvedPersonName,
+        )
+          ? resolvedPersonName
+          : null)
+      : null
+
+    const dynastyOrdinal = effectiveIsMonarchical
+      ? toPositiveInt(rawJson?.dynastyOrdinal, 999)
+      : null
+
+    const rankTitle = !effectiveIsMonarchical
+      ? cleanStr(rawJson?.rankTitle, 80)
+      : null
+
+    const rawAppMethod = String(rawJson?.appointmentMethod ?? '')
+      .trim()
+      .toUpperCase()
+    const appointmentMethod = VALID_APPOINTMENT_METHODS.has(
+      rawAppMethod as NonNullable<
+        TenureFormAssistResponseDto['appointmentMethod']
+      >,
+    )
+      ? (rawAppMethod as NonNullable<
+          TenureFormAssistResponseDto['appointmentMethod']
+        >)
+      : effectiveIsMonarchical
+        ? 'HEREDITARY'
+        : null
+
+    const rawEndReason = String(rawJson?.endReason ?? '')
+      .trim()
+      .toUpperCase()
+    const endReason =
+      !isOngoing &&
+      VALID_TENURE_END_REASONS.has(
+        rawEndReason as NonNullable<TenureFormAssistResponseDto['endReason']>,
+      )
+        ? (rawEndReason as NonNullable<
+            TenureFormAssistResponseDto['endReason']
+          >)
+        : null
+
+    const appointmentDetail = cleanStr(rawJson?.appointmentDetail, 1000)
+    const endReasonDetail = !isOngoing
+      ? cleanStr(rawJson?.endReasonDetail, 1000)
+      : null
+    const notes = cleanStr(rawJson?.notes, 1500)
+
+    const latencyMs = Date.now() - startedAt
+    await this.securityAudit.recordAudit({
+      accountId: actorAccountId,
+      operation: 'DRAFT_EXTRACT',
+      routeKind: rawJson ? 'GEMINI_CLOUD' : 'DETERMINISTIC_GUARD',
+      modelName,
+      containsSecretClause: parsedDoc.containsSecretClause,
+      externalCallBlocked: parsedDoc.containsSecretClause,
+      piiRedactedCount: piiSession.redactedCount,
+      piiCategories: piiSession.categories,
+      promptInjectionDetected: parsedDoc.promptInjectionDetected,
+      promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
+      latencyMs,
+      note: `[재임·재위 등록 도우미] ${resolvedPersonName ?? '인물'} · ${matchedDef?.title ?? customTitle ?? effectivePositionType} (${effectiveIsMonarchical ? '재위' : '재임'})`,
+    })
+
+    return {
+      matchedCountryId: matchedEntities.matchedCountryId,
+      matchedHistoricalCountryId: matchedEntities.matchedHistoricalCountryId,
+      matchedCountryName: matchedEntities.matchedCountryName,
+      suggestedCountryName: cleanStr(rawJson?.countryName, 100),
+      affiliationTrack,
+      isMonarchical: effectiveIsMonarchical,
+      matchedPositionDefinition: matchedDef,
+      positionType: effectivePositionType,
+      customTitle,
+      customTitleEn,
+      rankTitle,
+      matchedDepartmentId: effectiveIsMonarchical
+        ? null
+        : matchedEntities.matchedDepartmentId,
+      matchedDepartmentName: effectiveIsMonarchical
+        ? null
+        : matchedEntities.matchedDepartmentName,
+      suggestedDepartmentName: effectiveIsMonarchical
+        ? null
+        : cleanStr(rawJson?.departmentName, 100),
+      matchedMilitaryUnitId: effectiveIsMonarchical
+        ? null
+        : matchedEntities.matchedMilitaryUnitId,
+      matchedMilitaryUnitName: effectiveIsMonarchical
+        ? null
+        : matchedEntities.matchedMilitaryUnitName,
+      suggestedMilitaryUnitName: effectiveIsMonarchical
+        ? null
+        : cleanStr(rawJson?.militaryUnitName, 100),
+      matchedPartyId: effectiveIsMonarchical
+        ? null
+        : matchedEntities.matchedPartyId,
+      matchedPartyName: effectiveIsMonarchical
+        ? null
+        : matchedEntities.matchedPartyName,
+      matchedChamberId:
+        !effectiveIsMonarchical && effectivePositionType === 'LEGISLATOR'
+          ? matchedEntities.matchedChamberId
+          : null,
+      matchedChamberName:
+        !effectiveIsMonarchical && effectivePositionType === 'LEGISLATOR'
+          ? matchedEntities.matchedChamberName
+          : null,
+      matchedCabinetId:
+        !effectiveIsMonarchical && !isHeadType
+          ? matchedEntities.matchedCabinetId
+          : null,
+      matchedCabinetName:
+        !effectiveIsMonarchical && !isHeadType
+          ? matchedEntities.matchedCabinetName
+          : null,
+      matchedAccessionEvent: matchedEntities.matchedAccessionEvent,
+      start: {
+        era: startParsed.era,
+        year: startParsed.year,
+        month: startParsed.month,
+        day: startParsed.day,
+      },
+      end: {
+        era: endParsed.era,
+        year: endParsed.year,
+        month: endParsed.month,
+        day: endParsed.day,
+      },
+      isOngoing,
+      ordinal,
+      subTermNumber,
+      regnalName,
+      dynastyOrdinal,
+      appointmentMethod,
+      appointmentDetail,
+      endReason,
+      endReasonDetail,
+      notes,
+      modelName,
+      fallbackNotice,
+      latencyMs,
+    }
+  }
+
+  private async matchTenureFormEntities(params: {
+    countryHint: string | null
+    fallbackCountryId: string | null
+    fallbackHistoricalCountryId: string | null
+    positionTitle: string
+    positionTitleEn: string | null
+    requestedPositionType: TenureFormAssistResponseDto['positionType']
+    requestedIsMonarchical: boolean
+    departmentHint: string | null
+    militaryUnitHint: string | null
+    partyHint: string | null
+    chamberHint: string | null
+    cabinetHint: string | null
+    accessionEventHint: string | null
+    signedStartYear: number | null
+    signedEndYear: number | null
+  }): Promise<{
+    matchedCountryId: string | null
+    matchedHistoricalCountryId: string | null
+    matchedCountryName: string | null
+    matchedPositionDefinition: TenureFormAssistPositionDefinitionDto | null
+    matchedDepartmentId: string | null
+    matchedDepartmentName: string | null
+    matchedMilitaryUnitId: string | null
+    matchedMilitaryUnitName: string | null
+    matchedPartyId: string | null
+    matchedPartyName: string | null
+    matchedChamberId: string | null
+    matchedChamberName: string | null
+    matchedCabinetId: string | null
+    matchedCabinetName: string | null
+    matchedAccessionEvent: TenureFormAssistEventDto | null
+  }> {
+    const polityRefs = await this.getPolityReferenceLists()
+
+    // 1) 국가·역사국가 정본 매칭
+    let polityMatched = this.matchSinglePolity(
+      params.countryHint,
+      params.signedStartYear,
+      params.signedEndYear,
+      polityRefs.modern,
+      polityRefs.historical,
+    )
+    if (
+      !polityMatched.countryId &&
+      !polityMatched.historicalCountryId &&
+      (params.fallbackHistoricalCountryId || params.fallbackCountryId)
+    ) {
+      if (params.fallbackHistoricalCountryId) {
+        const hc = polityRefs.historical.find(
+          (row) => row.id === params.fallbackHistoricalCountryId,
+        )
+        polityMatched = {
+          countryId: null,
+          historicalCountryId: params.fallbackHistoricalCountryId,
+          countryName: hc?.name ?? null,
+        }
+      } else if (params.fallbackCountryId) {
+        const mc = polityRefs.modern.find(
+          (row) => row.id === params.fallbackCountryId,
+        )
+        polityMatched = {
+          countryId: params.fallbackCountryId,
+          historicalCountryId: null,
+          countryName: mc?.name ?? null,
+        }
+      }
+    }
+
+    const resolvedCountryId = polityMatched.countryId
+    const resolvedHistoricalCountryId = polityMatched.historicalCountryId
+    const hasPolity = Boolean(resolvedCountryId || resolvedHistoricalCountryId)
+
+    const scopeWhere = resolvedHistoricalCountryId
+      ? { historicalCountryId: resolvedHistoricalCountryId }
+      : resolvedCountryId
+        ? { countryId: resolvedCountryId }
+        : undefined
+
+    const eventTokens = params.accessionEventHint
+      ? extractSearchTokens([params.accessionEventHint])
+      : []
+
+    const [
+      candidateDefs,
+      candidateDepts,
+      candidateUnits,
+      candidateParties,
+      candidateChambers,
+      candidateCabinets,
+      candidateEvents,
+    ] = await Promise.all([
+      this.prisma.governmentPositionDefinition?.findMany
+        ? this.prisma.governmentPositionDefinition
+            .findMany({
+              where: scopeWhere
+                ? {
+                    OR: [
+                      { scopes: { none: {} } },
+                      { scopes: { some: scopeWhere } },
+                    ],
+                  }
+                : { scopes: { none: {} } },
+              select: {
+                id: true,
+                title: true,
+                titleEn: true,
+                titleLocal: true,
+                positionType: true,
+                isMonarchical: true,
+                isGeneric: true,
+                administrationDepartmentId: true,
+                militaryUnitId: true,
+                scopes: {
+                  select: { countryId: true, historicalCountryId: true },
+                },
+              },
+              take: 300,
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      hasPolity && this.prisma.administrationDepartment?.findMany
+        ? this.prisma.administrationDepartment
+            .findMany({
+              where: resolvedHistoricalCountryId
+                ? { historicalCountryId: resolvedHistoricalCountryId }
+                : {
+                    countryId: resolvedCountryId!,
+                    historicalCountryId: null,
+                  },
+              select: {
+                id: true,
+                name: true,
+                nameLocal: true,
+                nameEn: true,
+                abbreviation: true,
+              },
+              take: 120,
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      hasPolity && this.prisma.militaryUnit?.findMany
+        ? this.prisma.militaryUnit
+            .findMany({
+              where: resolvedHistoricalCountryId
+                ? { historicalCountryId: resolvedHistoricalCountryId }
+                : {
+                    countryId: resolvedCountryId!,
+                    historicalCountryId: null,
+                  },
+              select: {
+                id: true,
+                name: true,
+                nameLocal: true,
+                nameEn: true,
+                abbreviation: true,
+              },
+              take: 120,
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      hasPolity && this.prisma.politicalParty?.findMany
+        ? this.prisma.politicalParty
+            .findMany({
+              where: resolvedHistoricalCountryId
+                ? { historicalCountryId: resolvedHistoricalCountryId }
+                : {
+                    countryId: resolvedCountryId!,
+                    historicalCountryId: null,
+                  },
+              select: {
+                id: true,
+                name: true,
+                shortName: true,
+                localName: true,
+              },
+              take: 120,
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      hasPolity && this.prisma.chamber?.findMany
+        ? this.prisma.chamber
+            .findMany({
+              where: resolvedHistoricalCountryId
+                ? { historicalCountryId: resolvedHistoricalCountryId }
+                : {
+                    countryId: resolvedCountryId!,
+                    historicalCountryId: null,
+                  },
+              select: {
+                id: true,
+                name: true,
+                shortName: true,
+                localName: true,
+                role: true,
+              },
+              take: 40,
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      hasPolity &&
+      !params.requestedIsMonarchical &&
+      params.requestedPositionType !== 'HEAD_OF_STATE' &&
+      params.requestedPositionType !== 'HEAD_OF_GOVERNMENT' &&
+      this.prisma.cabinet?.findMany
+        ? this.prisma.cabinet
+            .findMany({
+              where: resolvedHistoricalCountryId
+                ? { historicalCountryId: resolvedHistoricalCountryId }
+                : {
+                    countryId: resolvedCountryId!,
+                    historicalCountryId: null,
+                  },
+              select: {
+                id: true,
+                name: true,
+                startEra: true,
+                startYear: true,
+                endEra: true,
+                endYear: true,
+              },
+              take: 80,
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      eventTokens.length > 0 && this.prisma.event?.findMany
+        ? this.prisma.event
+            .findMany({
+              where: {
+                OR: eventTokens
+                  .slice(0, 5)
+                  .map((tok) => ({ title: { contains: tok } })),
+              },
+              select: {
+                id: true,
+                title: true,
+                startEra: true,
+                startDate: true,
+              },
+              take: 30,
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+    ])
+
+    // 2) 직위 정의(GovernmentPositionDefinition) 매칭
+    const POSITION_SYNONYMS: Record<string, string[]> = {
+      국왕: ['왕', '국왕'],
+      왕: ['국왕', '왕'],
+      수상: ['총리', '내각총리대신', '연방수상', '제국수상'],
+      총리: ['국무총리', '내각총리대신', '수상'],
+      국무총리: ['총리', '내각총리대신'],
+      외무장관: ['외교부장관', '외무대신', '외무성대신', '국무장관'],
+      외교부장관: ['외무장관', '외무대신'],
+      국방장관: ['국방부장관', '전쟁장관', '육군장관', '병조판서'],
+      국방부장관: ['국방장관'],
+      재무장관: ['재무부장관', '대장대신', '재무성대신'],
+    }
+    const targetPosNorm = normalizeLookupName(params.positionTitle)
+    const targetPosEnNorm = params.positionTitleEn
+      ? normalizeLookupName(params.positionTitleEn)
+      : ''
+    const posLookupTerms = Array.from(
+      new Set(
+        [
+          targetPosNorm,
+          ...(POSITION_SYNONYMS[targetPosNorm] ?? []).map(normalizeLookupName),
+        ].filter((t) => t.length >= 1),
+      ),
+    )
+
+    let matchedPositionDefinition: TenureFormAssistPositionDefinitionDto | null =
+      null
+    if (candidateDefs.length > 0 && posLookupTerms.length > 0) {
+      const scoredDefs = candidateDefs
+        .map((def) => {
+          if (def.isGeneric) return null
+          // 군주직 여부가 정반대이면 오매칭 차단
+          if (Boolean(def.isMonarchical) !== params.requestedIsMonarchical) {
+            return null
+          }
+          const defTerms = [
+            def.title,
+            def.titleLocal ?? '',
+            def.titleEn ?? '',
+          ]
+            .map(normalizeLookupName)
+            .filter((t) => t.length >= 1)
+
+          let score = 0
+          if (defTerms[0] === targetPosNorm) {
+            score = 100
+          } else if (
+            targetPosEnNorm &&
+            def.titleEn &&
+            normalizeLookupName(def.titleEn) === targetPosEnNorm
+          ) {
+            score = 94
+          } else if (
+            posLookupTerms.some((term) => defTerms.some((dt) => dt === term))
+          ) {
+            score = 88
+          } else if (
+            targetPosNorm.length >= 3 &&
+            defTerms[0].length >= 2 &&
+            (defTerms[0].includes(targetPosNorm) ||
+              targetPosNorm.includes(defTerms[0]))
+          ) {
+            score = 68
+          }
+          if (score === 0) return null
+
+          if (def.positionType === params.requestedPositionType) {
+            score += 12
+          }
+          const isCountryScoped =
+            Array.isArray(def.scopes) &&
+            def.scopes.some(
+              (sc) =>
+                (resolvedHistoricalCountryId &&
+                  sc.historicalCountryId === resolvedHistoricalCountryId) ||
+                (resolvedCountryId && sc.countryId === resolvedCountryId),
+            )
+          if (isCountryScoped) {
+            score += 15
+          }
+          return { def, score }
+        })
+        .filter(
+          (
+            item,
+          ): item is { def: (typeof candidateDefs)[number]; score: number } =>
+            item !== null,
+        )
+        .sort((a, b) => b.score - a.score)
+
+      const bestDef = scoredDefs[0]?.def ?? null
+      if (bestDef) {
+        matchedPositionDefinition = {
+          id: bestDef.id,
+          title: bestDef.title,
+          titleEn: bestDef.titleEn ?? null,
+          positionType: bestDef.positionType,
+          isMonarchical: Boolean(bestDef.isMonarchical),
+          isGeneric: Boolean(bestDef.isGeneric),
+        }
+      }
+    }
+
+    // 3) 중앙부처(AdministrationDepartment) 매칭
+    let matchedDepartmentId: string | null = null
+    let matchedDepartmentName: string | null = null
+    const defLinkedDeptId =
+      matchedPositionDefinition && candidateDefs.length > 0
+        ? (candidateDefs.find((d) => d.id === matchedPositionDefinition?.id)
+            ?.administrationDepartmentId ?? null)
+        : null
+    if (defLinkedDeptId) {
+      const linkedDept = candidateDepts.find((d) => d.id === defLinkedDeptId)
+      if (linkedDept) {
+        matchedDepartmentId = linkedDept.id
+        matchedDepartmentName = linkedDept.name
+      }
+    }
+    if (!matchedDepartmentId && params.departmentHint && candidateDepts.length > 0) {
+      const deptNorm = normalizeLookupName(params.departmentHint)
+      const foundDept =
+        candidateDepts.find((d) =>
+          [d.name, d.nameLocal ?? '', d.nameEn ?? '', d.abbreviation ?? '']
+            .map(normalizeLookupName)
+            .includes(deptNorm),
+        ) ??
+        candidateDepts.find((d) => {
+          const n = normalizeLookupName(d.name)
+          return (
+            deptNorm.length >= 2 &&
+            n.length >= 2 &&
+            (n.includes(deptNorm) || deptNorm.includes(n))
+          )
+        })
+      if (foundDept) {
+        matchedDepartmentId = foundDept.id
+        matchedDepartmentName = foundDept.name
+      }
+    }
+
+    // 4) 군사 사령부·부대(MilitaryUnit) 매칭
+    let matchedMilitaryUnitId: string | null = null
+    let matchedMilitaryUnitName: string | null = null
+    const defLinkedUnitId =
+      matchedPositionDefinition && candidateDefs.length > 0
+        ? (candidateDefs.find((d) => d.id === matchedPositionDefinition?.id)
+            ?.militaryUnitId ?? null)
+        : null
+    if (defLinkedUnitId) {
+      const linkedUnit = candidateUnits.find((u) => u.id === defLinkedUnitId)
+      if (linkedUnit) {
+        matchedMilitaryUnitId = linkedUnit.id
+        matchedMilitaryUnitName = linkedUnit.name
+      }
+    }
+    if (
+      !matchedMilitaryUnitId &&
+      params.militaryUnitHint &&
+      candidateUnits.length > 0
+    ) {
+      const unitNorm = normalizeLookupName(params.militaryUnitHint)
+      const foundUnit =
+        candidateUnits.find((u) =>
+          [u.name, u.nameLocal ?? '', u.nameEn ?? '', u.abbreviation ?? '']
+            .map(normalizeLookupName)
+            .includes(unitNorm),
+        ) ??
+        candidateUnits.find((u) => {
+          const n = normalizeLookupName(u.name)
+          return (
+            unitNorm.length >= 2 &&
+            n.length >= 2 &&
+            (n.includes(unitNorm) || unitNorm.includes(n))
+          )
+        })
+      if (foundUnit) {
+        matchedMilitaryUnitId = foundUnit.id
+        matchedMilitaryUnitName = foundUnit.name
+      }
+    }
+
+    // 5) 소속 정당(PoliticalParty) 매칭
+    let matchedPartyId: string | null = null
+    let matchedPartyName: string | null = null
+    if (params.partyHint && candidateParties.length > 0) {
+      const partyNorm = normalizeLookupName(params.partyHint)
+      const foundParty =
+        candidateParties.find((pt) =>
+          [pt.name, pt.shortName ?? '', pt.localName ?? '']
+            .map(normalizeLookupName)
+            .includes(partyNorm),
+        ) ??
+        candidateParties.find((pt) => {
+          const n = normalizeLookupName(pt.name)
+          return (
+            partyNorm.length >= 2 &&
+            n.length >= 2 &&
+            (n.includes(partyNorm) || partyNorm.includes(n))
+          )
+        })
+      if (foundParty) {
+        matchedPartyId = foundParty.id
+        matchedPartyName = foundParty.name
+      }
+    }
+
+    // 6) 소속 의회 원(Chamber) 매칭
+    let matchedChamberId: string | null = null
+    let matchedChamberName: string | null = null
+    if (candidateChambers.length > 0) {
+      const chamberTarget = params.chamberHint || params.positionTitle
+      const chNorm = normalizeLookupName(chamberTarget)
+      const wantUpper = /상원|참의원|귀족원|원로원/.test(chamberTarget)
+      const wantLower = /하원|중의원|서민원|대의원|민의원/.test(chamberTarget)
+      const foundChamber =
+        candidateChambers.find((ch) =>
+          [ch.name, ch.shortName ?? '', ch.localName ?? '']
+            .map(normalizeLookupName)
+            .includes(chNorm),
+        ) ??
+        (wantUpper
+          ? candidateChambers.find((ch) => ch.role === 'UPPER')
+          : wantLower
+            ? candidateChambers.find((ch) => ch.role === 'LOWER')
+            : candidateChambers.length === 1
+              ? candidateChambers[0]
+              : undefined)
+      if (foundChamber) {
+        matchedChamberId = foundChamber.id
+        matchedChamberName = foundChamber.name
+      }
+    }
+
+    // 7) 소속 내각(Cabinet) 매칭 (수반·군주는 제외)
+    let matchedCabinetId: string | null = null
+    let matchedCabinetName: string | null = null
+    if (params.cabinetHint && candidateCabinets.length > 0) {
+      const cabNorm = normalizeLookupName(params.cabinetHint)
+      const foundCab = candidateCabinets.find((cab) => {
+        const n = normalizeLookupName(cab.name ?? '')
+        if (!n) return false
+        return n === cabNorm || n.includes(cabNorm) || cabNorm.includes(n)
+      })
+      if (foundCab) {
+        matchedCabinetId = foundCab.id
+        matchedCabinetName = foundCab.name ?? null
+      }
+    } else if (
+      params.signedStartYear != null &&
+      params.signedStartYear >= 1000 &&
+      candidateCabinets.length > 0
+    ) {
+      // 시작 연도와 정확히 겹치는 단일 내각이 있을 때만 보수적으로 매칭
+      const overlapping = candidateCabinets.filter((cab) => {
+        const sy =
+          cab.startYear != null
+            ? (cab.startEra === 'BC' ? -1 : 1) * cab.startYear
+            : null
+        const ey =
+          cab.endYear != null
+            ? (cab.endEra === 'BC' ? -1 : 1) * cab.endYear
+            : 9999
+        return (
+          sy != null &&
+          sy <= params.signedStartYear! &&
+          params.signedStartYear! <= ey
+        )
+      })
+      if (overlapping.length === 1) {
+        matchedCabinetId = overlapping[0].id
+        matchedCabinetName = overlapping[0].name ?? null
+      }
+    }
+
+    // 8) 즉위·취임 사건(Event) 매칭
+    let matchedAccessionEvent: TenureFormAssistEventDto | null = null
+    if (params.accessionEventHint && candidateEvents.length > 0) {
+      const evNorm = normalizeLookupName(params.accessionEventHint)
+      const scoredEvents = candidateEvents
+        .map((ev) => {
+          const titleNorm = normalizeLookupName(ev.title)
+          let score = 0
+          if (titleNorm === evNorm) score = 100
+          else if (
+            evNorm.length >= 3 &&
+            (titleNorm.includes(evNorm) || evNorm.includes(titleNorm))
+          ) {
+            score = 75
+          }
+          if (score === 0) return null
+          if (params.signedStartYear != null && ev.startDate) {
+            const evYear =
+              (ev.startEra === 'BC' ? -1 : 1) * ev.startDate.getUTCFullYear()
+            const diff = Math.abs(evYear - params.signedStartYear)
+            if (diff > 5) return null
+            if (diff <= 1) score += 20
+          }
+          return { ev, score }
+        })
+        .filter(
+          (
+            row,
+          ): row is { ev: (typeof candidateEvents)[number]; score: number } =>
+            row !== null,
+        )
+        .sort((a, b) => b.score - a.score)
+      if (scoredEvents[0]) {
+        matchedAccessionEvent = {
+          id: scoredEvents[0].ev.id,
+          title: scoredEvents[0].ev.title,
+        }
+      }
+    }
+
+    return {
+      matchedCountryId: resolvedCountryId,
+      matchedHistoricalCountryId: resolvedHistoricalCountryId,
+      matchedCountryName: polityMatched.countryName,
+      matchedPositionDefinition,
+      matchedDepartmentId,
+      matchedDepartmentName,
+      matchedMilitaryUnitId,
+      matchedMilitaryUnitName,
+      matchedPartyId,
+      matchedPartyName,
+      matchedChamberId,
+      matchedChamberName,
+      matchedCabinetId,
+      matchedCabinetName,
+      matchedAccessionEvent,
     }
   }
 }

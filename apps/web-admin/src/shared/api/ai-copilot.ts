@@ -976,3 +976,115 @@ export const assistPersonForm = (input: {
     ...input,
     preferredModel: input.preferredModel || getSavedPreferredAiModel(),
   })
+
+export interface TenureFormAssistDate {
+  era: 'BC' | 'AD'
+  year: number | null
+  month: number | null
+  day: number | null
+}
+
+export interface TenureFormAssistPositionDefinition {
+  id: string
+  title: string
+  titleEn: string | null
+  positionType: string
+  isMonarchical: boolean
+  isGeneric: boolean
+}
+
+export interface TenureFormAssistResponse {
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+  matchedCountryName: string | null
+  suggestedCountryName: string | null
+  affiliationTrack: 'HEAD' | 'DEPARTMENT' | 'MILITARY' | 'OTHER'
+  isMonarchical: boolean
+  matchedPositionDefinition: TenureFormAssistPositionDefinition | null
+  positionType:
+    | 'HEAD_OF_STATE'
+    | 'HEAD_OF_GOVERNMENT'
+    | 'DEPUTY_HEAD_OF_STATE'
+    | 'HEIR_APPARENT'
+    | 'REGENT'
+    | 'CABINET_MINISTER'
+    | 'VICE_MINISTER'
+    | 'LEGISLATOR'
+    | 'JUDICIARY'
+    | 'LOCAL_GOVERNMENT'
+    | 'SPECIAL_POSITION'
+    | 'DIPLOMATIC_POST'
+    | 'MILITARY_COMMANDER'
+    | 'ROYAL_NOBLE_TITLE'
+    | 'OTHER'
+  customTitle: string | null
+  customTitleEn: string | null
+  rankTitle: string | null
+  matchedDepartmentId: string | null
+  matchedDepartmentName: string | null
+  suggestedDepartmentName: string | null
+  matchedMilitaryUnitId: string | null
+  matchedMilitaryUnitName: string | null
+  suggestedMilitaryUnitName: string | null
+  matchedPartyId: string | null
+  matchedPartyName: string | null
+  matchedChamberId: string | null
+  matchedChamberName: string | null
+  matchedCabinetId: string | null
+  matchedCabinetName: string | null
+  matchedAccessionEvent: { id: string; title: string } | null
+  start: TenureFormAssistDate
+  end: TenureFormAssistDate
+  isOngoing: boolean
+  ordinal: number | null
+  subTermNumber: number | null
+  regnalName: string | null
+  dynastyOrdinal: number | null
+  appointmentMethod:
+    | 'DIRECT_ELECTION'
+    | 'INDIRECT_ELECTION'
+    | 'APPOINTMENT'
+    | 'HEREDITARY'
+    | 'COUP'
+    | 'PARLIAMENTARY_ELECTION'
+    | 'CONQUEST'
+    | 'RESTORATION'
+    | 'ELECTIVE_MONARCHY'
+    | 'TREATY'
+    | 'OTHER'
+    | null
+  appointmentDetail: string | null
+  endReason:
+    | 'TERM_COMPLETED'
+    | 'RESIGNATION'
+    | 'ABDICATION'
+    | 'SUCCESSION_TRANSFER'
+    | 'REMOVAL'
+    | 'IMPEACHMENT'
+    | 'DEATH_IN_OFFICE'
+    | 'OVERTHROWN'
+    | 'WAR_DEFEAT'
+    | 'STATE_DISSOLVED'
+    | 'OTHER'
+    | null
+  endReasonDetail: string | null
+  notes: string | null
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export const assistTenureForm = (input: {
+  promptOrText: string
+  personId?: string | null
+  personName?: string | null
+  countryId?: string | null
+  historicalCountryId?: string | null
+  monarchicalHint?: boolean | null
+  preferredModel?: string
+}) =>
+  request<TenureFormAssistResponse>('POST', '/ai/assist/tenure-form', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })
+

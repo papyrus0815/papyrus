@@ -110,6 +110,13 @@ import {
   isPartialRangeInverted,
 } from '@/shared/lib/partial-date-string'
 import { CountryPicker } from '@/shared/ui/country-picker'
+import { assistTenureForm } from '@/shared/api/ai-copilot'
+import {
+  AiAssistHeaderButton,
+  AiFormAssistPanel,
+  AiInlineQuickFillButton,
+  AiUndoInlineStrip,
+} from '@/shared/ui/ai-form-assist-bar/ai-form-assist-bar'
 import { type SelectOption } from '@/shared/ui/select-modal/select-modal'
 import {
   buildPositionOptions,
@@ -1823,6 +1830,73 @@ export function TenureRegisterPanel({
   const userTouchedChamberRef = useRef(false)
   const [personImageError, setPersonImageError] = useState(false)
 
+  // ── AI 재임·재위 초안 채우기 상태 ──
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiOverwriteExisting, setAiOverwriteExisting] = useState(false)
+  const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiPinnedDefinition, setAiPinnedDefinition] =
+    useState<PositionDefinitionLike | null>(null)
+  const [aiPinnedDept, setAiPinnedDept] = useState<{
+    id: string
+    name: string
+  } | null>(null)
+  const [aiPinnedUnit, setAiPinnedUnit] = useState<{
+    id: string
+    name: string
+  } | null>(null)
+  const [aiPinnedParty, setAiPinnedParty] = useState<{
+    id: string
+    name: string
+  } | null>(null)
+  const [aiPinnedChamber, setAiPinnedChamber] = useState<{
+    id: string
+    name: string
+  } | null>(null)
+  const [aiPinnedCabinet, setAiPinnedCabinet] = useState<{
+    id: string
+    name: string
+  } | null>(null)
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
+    affiliationTrack: TenureAffiliationTrack
+    monarchicalMode: boolean
+    countryId: string
+    historicalCountryId: string | null
+    positionDefinitionId: string | null
+    aiPinnedDefinition: PositionDefinitionLike | null
+    aiPinnedDept: { id: string; name: string } | null
+    aiPinnedUnit: { id: string; name: string } | null
+    aiPinnedParty: { id: string; name: string } | null
+    aiPinnedChamber: { id: string; name: string } | null
+    aiPinnedCabinet: { id: string; name: string } | null
+    presetPositionType: string | null
+    title: string
+    titleEn: string
+    manualEntryOpen: boolean
+    specificTitleOpen: boolean
+    rankTitle: string
+    partyId: string | null
+    militaryUnitId: string | null
+    selectedCabinetIds: string[]
+    administrationDepartmentId: string | null
+    chamberId: string | null
+    start: PartialDateParts
+    end: PartialDateParts
+    regnalName: string
+    linkedAccessionEvent: EventPickerSelection | null
+    ordinalNumber: string
+    subTermNumber: string
+    dynastyOrdinal: string
+    appointmentMethod: string
+    appointmentDetail: string
+    endReason: string
+    endReasonDetail: string
+    notes: string
+    userTouchedPosition: boolean
+    userTouchedAppointment: boolean
+    userTouchedChamber: boolean
+  } | null>(null)
+
   useEffect(() => {
     if (!positionModalOpen) {
       setPositionQuery('')
@@ -2002,6 +2076,19 @@ export function TenureRegisterPanel({
     })
   }, [cabinets])
 
+  const effectiveCabinetOptions: SelectOption<string>[] = useMemo(() => {
+    if (
+      aiPinnedCabinet?.id &&
+      !cabinetOptions.some((opt) => opt.value === aiPinnedCabinet.id)
+    ) {
+      return [
+        ...cabinetOptions,
+        { value: aiPinnedCabinet.id, label: aiPinnedCabinet.name },
+      ]
+    }
+    return cabinetOptions
+  }, [cabinetOptions, aiPinnedCabinet])
+
   const { data: personDetail } = useQuery({
     queryKey: personKeys.detailFull(personId),
     queryFn: () => getPersonDetailById(personId),
@@ -2140,8 +2227,17 @@ export function TenureRegisterPanel({
         label: pinned.localName ? `${pinned.name} (${pinned.localName})` : pinned.name,
       })
     }
+    if (
+      aiPinnedChamber?.id &&
+      !opts.some((o) => o.value === aiPinnedChamber.id)
+    ) {
+      opts.push({
+        value: aiPinnedChamber.id,
+        label: aiPinnedChamber.name,
+      })
+    }
     return opts
-  }, [chambers, activePoliticalSystem, editingTenure])
+  }, [chambers, activePoliticalSystem, editingTenure, aiPinnedChamber])
 
   const electionCandidacyOptions: CustomDropboxOption[] = useMemo(() => {
     return candidacyOptionsRaw
@@ -2213,8 +2309,17 @@ export function TenureRegisterPanel({
         label: formatDeptLabel(pinnedDept),
       })
     }
+    if (
+      aiPinnedDept?.id &&
+      !opts.some((opt) => opt.value === aiPinnedDept.id)
+    ) {
+      opts.push({
+        value: aiPinnedDept.id,
+        label: aiPinnedDept.name,
+      })
+    }
     return opts
-  }, [departments, editingTenure, historicalCountryId])
+  }, [departments, editingTenure, historicalCountryId, aiPinnedDept])
 
   const militaryUnitOptions: CustomDropboxOption[] = useMemo(() => {
     const formatUnitOption = (unitItem: {
@@ -2272,6 +2377,15 @@ export function TenureRegisterPanel({
         label: initialMilitaryUnitName,
       })
     }
+    if (
+      aiPinnedUnit?.id &&
+      !unitOpts.some((option) => option.value === aiPinnedUnit.id)
+    ) {
+      unitOpts.push({
+        value: aiPinnedUnit.id,
+        label: aiPinnedUnit.name,
+      })
+    }
     return unitOpts
   }, [
     militaryUnits,
@@ -2279,6 +2393,7 @@ export function TenureRegisterPanel({
     historicalCountryId,
     initialMilitaryUnitId,
     initialMilitaryUnitName,
+    aiPinnedUnit,
   ])
 
   const politicalPartyOptions: CustomDropboxOption[] = useMemo(() => {
@@ -2299,8 +2414,17 @@ export function TenureRegisterPanel({
             : pinnedParty.name,
       })
     }
+    if (
+      aiPinnedParty?.id &&
+      !partyOpts.some((option) => option.value === aiPinnedParty.id)
+    ) {
+      partyOpts.push({
+        value: aiPinnedParty.id,
+        label: aiPinnedParty.name,
+      })
+    }
     return partyOpts
-  }, [politicalParties, editingTenure])
+  }, [politicalParties, editingTenure, aiPinnedParty])
 
   /** 재위로 연 경우(재위 추가·재위 수정) — 피커를 군주 칭호 우선으로 */
   const reignEntry = isEdit ? (editingTenure as any)?.isMonarchical === true : monarchicalMode
@@ -2312,7 +2436,7 @@ export function TenureRegisterPanel({
    * findTenuresByPersonId가 positionDefinition 객체를 통째로 내려주므로 추가 조회는 없다.
    */
   const pinnedDefinition: PositionDefinitionLike | null =
-    editingTenure?.positionDefinition ?? null
+    editingTenure?.positionDefinition ?? aiPinnedDefinition ?? null
 
   const definitionPool = useMemo(() => {
     const pool = [...(positionDefinitions as PositionDefinitionLike[])]
@@ -2995,6 +3119,16 @@ export function TenureRegisterPanel({
     setAdministrationDepartmentId(null)
     setChamberId(null)
     setElectionCandidacyId(null)
+    setAiPanelOpen(false)
+    setAiLoading(false)
+    setAiLastSummary(null)
+    setAiUndoSnapshot(null)
+    setAiPinnedDefinition(null)
+    setAiPinnedDept(null)
+    setAiPinnedUnit(null)
+    setAiPinnedParty(null)
+    setAiPinnedChamber(null)
+    setAiPinnedCabinet(null)
   }
 
   /**
@@ -3935,7 +4069,7 @@ export function TenureRegisterPanel({
     affiliationTrack !== 'MILITARY' &&
     ((!isHeadPositionType &&
       (countryId || historicalCountryId) &&
-      cabinetOptions.length > 0) ||
+      effectiveCabinetOptions.length > 0) ||
       Boolean(selectedCabinetIds.length > 0 || initialCabinetId))
 
   const showDepartmentField =
@@ -4058,6 +4192,426 @@ export function TenureRegisterPanel({
     setActiveSectionId((previous) => (previous === currentId ? previous : currentId))
   }
 
+  const personDisplayName = personDetail
+    ? getPersonDisplayName(personDetail)
+    : ''
+
+  const selectedPolityLabel =
+    selectedHistoricalCountry?.name ?? selectedModernCountry?.name ?? ''
+
+  const aiSeedText = useMemo(() => {
+    const posText =
+      selectedDef?.title?.trim() ||
+      (title.trim() ? title.trim() : isReign ? '군주 재위' : '')
+    return [personDisplayName, selectedPolityLabel, posText]
+      .filter(Boolean)
+      .join(' ')
+  }, [personDisplayName, selectedPolityLabel, selectedDef?.title, title, isReign])
+
+  const aiExamples = useMemo(() => {
+    const list: Array<{ label: string; value: string }> = []
+    if (personDisplayName) {
+      list.push({
+        label: `${personDisplayName} 대표 ${isReign ? '재위' : '재임'}`,
+        value: `${personDisplayName}${selectedPolityLabel ? ` (${selectedPolityLabel})` : ''} ${isReign ? '군주 재위 이력' : '대표 관직·재임 이력'}`,
+      })
+    }
+    if (isReign) {
+      list.push(
+        {
+          label: '세종 제4대 국왕',
+          value: '조선 제4대 국왕 세종 (1418~1450, 태종의 양위로 즉위)',
+        },
+        {
+          label: '루이 14세 국왕',
+          value: '프랑스 부르봉 왕조 루이 14세 국왕 재위 (1643~1715)',
+        },
+        {
+          label: '강희제 황제',
+          value: '청나라 제4대 황제 강희제 재위 (1661~1722)',
+        },
+      )
+    } else {
+      list.push(
+        {
+          label: '루스벨트 미 대통령',
+          value: '프랭클린 루스벨트 미국 제32대 대통령 (1933~1945, 민주당)',
+        },
+        {
+          label: '이순신 삼도수군통제사',
+          value: '이순신 조선 삼도수군통제사 재임 (1593~1597)',
+        },
+        {
+          label: '비스마르크 제국수상',
+          value: '오토 폰 비스마르크 독일 제국 초대 제국수상 재임 (1871~1890)',
+        },
+      )
+    }
+    return list.slice(0, 4)
+  }, [personDisplayName, selectedPolityLabel, isReign])
+
+  const toggleAiPanel = () => {
+    setAiPanelOpen((prev) => {
+      const next = !prev
+      if (next) {
+        scrollContainerRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' })
+      }
+      return next
+    })
+  }
+
+  const handleUndoAiAssist = () => {
+    if (!aiUndoSnapshot) return
+    const snap = aiUndoSnapshot
+    userTouchedPositionRef.current = snap.userTouchedPosition
+    userTouchedAppointmentRef.current = snap.userTouchedAppointment
+    userTouchedChamberRef.current = snap.userTouchedChamber
+    setAffiliationTrack(snap.affiliationTrack)
+    setMonarchicalMode(snap.monarchicalMode)
+    setCountryId(snap.countryId)
+    setHistoricalCountryId(snap.historicalCountryId)
+    setPositionDefinitionId(snap.positionDefinitionId)
+    setAiPinnedDefinition(snap.aiPinnedDefinition)
+    setAiPinnedDept(snap.aiPinnedDept)
+    setAiPinnedUnit(snap.aiPinnedUnit)
+    setAiPinnedParty(snap.aiPinnedParty)
+    setAiPinnedChamber(snap.aiPinnedChamber)
+    setAiPinnedCabinet(snap.aiPinnedCabinet)
+    setPresetPositionType(snap.presetPositionType)
+    setTitle(snap.title)
+    setTitleEn(snap.titleEn)
+    setManualEntryOpen(snap.manualEntryOpen)
+    setSpecificTitleOpen(snap.specificTitleOpen)
+    setRankTitle(snap.rankTitle)
+    setPartyId(snap.partyId)
+    setMilitaryUnitId(snap.militaryUnitId)
+    setSelectedCabinetIds(snap.selectedCabinetIds)
+    setAdministrationDepartmentId(snap.administrationDepartmentId)
+    setChamberId(snap.chamberId)
+    setStart(snap.start)
+    setEnd(snap.end)
+    setRegnalName(snap.regnalName)
+    setLinkedAccessionEvent(snap.linkedAccessionEvent)
+    setOrdinalNumber(snap.ordinalNumber)
+    setSubTermNumber(snap.subTermNumber)
+    setDynastyOrdinal(snap.dynastyOrdinal)
+    setAppointmentMethod(snap.appointmentMethod)
+    setAppointmentDetail(snap.appointmentDetail)
+    setEndReason(snap.endReason)
+    setEndReasonDetail(snap.endReasonDetail)
+    setNotes(snap.notes)
+    setAiUndoSnapshot(null)
+    setAiLastSummary(null)
+    notify.info('AI 초안 적용 전 상태로 되돌렸습니다.')
+  }
+
+  const runTenureAiAssist = async (
+    promptOrText: string,
+    preferredModel?: string,
+  ) => {
+    const trimmed = promptOrText.trim()
+    if (!trimmed) {
+      notify.error('재임·재위 키워드나 설명을 입력해 주세요.')
+      return
+    }
+    setAiLoading(true)
+    try {
+      const res = await assistTenureForm({
+        promptOrText: trimmed,
+        personId: personId || null,
+        personName: personDisplayName || null,
+        countryId: countryId || null,
+        historicalCountryId: historicalCountryId || null,
+        monarchicalHint: isReign,
+        preferredModel,
+      })
+
+      captureDirtyBaseline()
+
+      setAiUndoSnapshot({
+        affiliationTrack,
+        monarchicalMode,
+        countryId,
+        historicalCountryId,
+        positionDefinitionId,
+        aiPinnedDefinition,
+        aiPinnedDept,
+        aiPinnedUnit,
+        aiPinnedParty,
+        aiPinnedChamber,
+        aiPinnedCabinet,
+        presetPositionType,
+        title,
+        titleEn,
+        manualEntryOpen,
+        specificTitleOpen,
+        rankTitle,
+        partyId,
+        militaryUnitId,
+        selectedCabinetIds: [...selectedCabinetIds],
+        administrationDepartmentId,
+        chamberId,
+        start: { ...start },
+        end: { ...end },
+        regnalName,
+        linkedAccessionEvent: linkedAccessionEvent
+          ? { ...linkedAccessionEvent }
+          : null,
+        ordinalNumber,
+        subTermNumber,
+        dynastyOrdinal,
+        appointmentMethod,
+        appointmentDetail,
+        endReason,
+        endReasonDetail,
+        notes,
+        userTouchedPosition: userTouchedPositionRef.current,
+        userTouchedAppointment: userTouchedAppointmentRef.current,
+        userTouchedChamber: userTouchedChamberRef.current,
+      })
+
+      const overwrite = aiOverwriteExisting
+      const filledLabels: string[] = []
+
+      // 1) 국가·역사국가 반영
+      const hasExistingPolity = Boolean(countryId || historicalCountryId)
+      if (
+        (overwrite || !hasExistingPolity) &&
+        (res.matchedHistoricalCountryId || res.matchedCountryId)
+      ) {
+        if (res.matchedHistoricalCountryId) {
+          setCountryId('')
+          setHistoricalCountryId(res.matchedHistoricalCountryId)
+        } else if (res.matchedCountryId) {
+          setCountryId(res.matchedCountryId)
+          setHistoricalCountryId(null)
+        }
+        filledLabels.push(res.matchedCountryName || '국가')
+      }
+
+      // 2) 소속 트랙·군주 모드 및 직위 정의 반영
+      const hasExistingPosition = Boolean(positionDefinitionId || title.trim())
+      if (overwrite || !hasExistingPosition) {
+        userTouchedPositionRef.current = true
+        setAffiliationTrack(res.affiliationTrack)
+        setMonarchicalMode(res.isMonarchical)
+        setNewPosOpen(false)
+        setLocalTitleOpen(false)
+
+        if (res.matchedPositionDefinition) {
+          setAiPinnedDefinition({
+            id: res.matchedPositionDefinition.id,
+            title: res.matchedPositionDefinition.title,
+            titleEn: res.matchedPositionDefinition.titleEn,
+            positionType: res.matchedPositionDefinition.positionType,
+            isMonarchical: res.matchedPositionDefinition.isMonarchical,
+            isGeneric: res.matchedPositionDefinition.isGeneric,
+          })
+          setPositionDefinitionId(res.matchedPositionDefinition.id)
+          setPresetPositionType(null)
+          if (res.customTitle) {
+            setTitle(res.customTitle)
+            setSpecificTitleOpen(!res.matchedPositionDefinition.isGeneric)
+            setManualEntryOpen(res.matchedPositionDefinition.isGeneric)
+          } else {
+            setTitle('')
+            setSpecificTitleOpen(false)
+            setManualEntryOpen(false)
+          }
+          setTitleEn(
+            res.customTitleEn ?? res.matchedPositionDefinition.titleEn ?? '',
+          )
+          filledLabels.push(res.matchedPositionDefinition.title)
+        } else if (res.customTitle) {
+          setAiPinnedDefinition(null)
+          setPositionDefinitionId(null)
+          setPresetPositionType(res.positionType)
+          setTitle(res.customTitle)
+          setTitleEn(res.customTitleEn ?? '')
+          setManualEntryOpen(true)
+          setSpecificTitleOpen(false)
+          filledLabels.push(res.customTitle)
+        }
+      }
+
+      // 3) 기간 반영
+      if ((overwrite || !start.year.trim()) && res.start.year != null) {
+        setStart({
+          era: res.start.era,
+          year: String(res.start.year),
+          month: res.start.month != null ? String(res.start.month) : '',
+          day: res.start.day != null ? String(res.start.day) : '',
+        })
+        filledLabels.push(res.isMonarchical ? '즉위일' : '취임일')
+      }
+      if (overwrite || !end.year.trim()) {
+        if (res.isOngoing) {
+          if (overwrite) setEnd(emptyPartialDateParts())
+        } else if (res.end.year != null) {
+          setEnd({
+            era: res.end.era,
+            year: String(res.end.year),
+            month: res.end.month != null ? String(res.end.month) : '',
+            day: res.end.day != null ? String(res.end.day) : '',
+          })
+          filledLabels.push(res.isMonarchical ? '퇴위일' : '퇴임일')
+        }
+      }
+
+      // 4) 대수·기수·왕호·왕조 서수·계급 반영
+      if ((overwrite || !ordinalNumber.trim()) && res.ordinal != null) {
+        setOrdinalNumber(String(res.ordinal))
+        filledLabels.push(`제${res.ordinal}대`)
+      }
+      if ((overwrite || !subTermNumber.trim()) && res.subTermNumber != null) {
+        setSubTermNumber(String(res.subTermNumber))
+      }
+      if (res.isMonarchical) {
+        if ((overwrite || !regnalName.trim()) && res.regnalName) {
+          setRegnalName(res.regnalName)
+          filledLabels.push(`왕호(${res.regnalName})`)
+        }
+        if (
+          (overwrite || !dynastyOrdinal.trim()) &&
+          res.dynastyOrdinal != null
+        ) {
+          setDynastyOrdinal(String(res.dynastyOrdinal))
+        }
+      } else if ((overwrite || !rankTitle.trim()) && res.rankTitle) {
+        setRankTitle(res.rankTitle)
+        filledLabels.push('계급')
+      }
+
+      // 5) 소속 부처·군부대·정당·의회·내각·취임사건 반영
+      if (
+        !res.isMonarchical &&
+        (overwrite || !administrationDepartmentId) &&
+        res.matchedDepartmentId
+      ) {
+        if (res.matchedDepartmentName) {
+          setAiPinnedDept({
+            id: res.matchedDepartmentId,
+            name: res.matchedDepartmentName,
+          })
+        }
+        setAdministrationDepartmentId(res.matchedDepartmentId)
+        filledLabels.push('소속 부처')
+      }
+      if (
+        !res.isMonarchical &&
+        (overwrite || !militaryUnitId) &&
+        res.matchedMilitaryUnitId
+      ) {
+        if (res.matchedMilitaryUnitName) {
+          setAiPinnedUnit({
+            id: res.matchedMilitaryUnitId,
+            name: res.matchedMilitaryUnitName,
+          })
+        }
+        setMilitaryUnitId(res.matchedMilitaryUnitId)
+        filledLabels.push('소속 부대')
+      }
+      if (
+        !res.isMonarchical &&
+        (overwrite || !partyId) &&
+        res.matchedPartyId
+      ) {
+        if (res.matchedPartyName) {
+          setAiPinnedParty({
+            id: res.matchedPartyId,
+            name: res.matchedPartyName,
+          })
+        }
+        setPartyId(res.matchedPartyId)
+        filledLabels.push('소속 정당')
+      }
+      if (
+        !res.isMonarchical &&
+        res.positionType === 'LEGISLATOR' &&
+        (overwrite || !chamberId) &&
+        res.matchedChamberId
+      ) {
+        userTouchedChamberRef.current = true
+        if (res.matchedChamberName) {
+          setAiPinnedChamber({
+            id: res.matchedChamberId,
+            name: res.matchedChamberName,
+          })
+        }
+        setChamberId(res.matchedChamberId)
+        filledLabels.push('소속 의회')
+      }
+      if (
+        !res.isMonarchical &&
+        res.positionType !== 'HEAD_OF_STATE' &&
+        res.positionType !== 'HEAD_OF_GOVERNMENT' &&
+        (overwrite || selectedCabinetIds.length === 0) &&
+        res.matchedCabinetId
+      ) {
+        if (res.matchedCabinetName) {
+          setAiPinnedCabinet({
+            id: res.matchedCabinetId,
+            name: res.matchedCabinetName,
+          })
+        }
+        setSelectedCabinetIds([res.matchedCabinetId])
+        filledLabels.push('행정부')
+      }
+      if (
+        (overwrite || !linkedAccessionEvent) &&
+        res.matchedAccessionEvent
+      ) {
+        setLinkedAccessionEvent(res.matchedAccessionEvent)
+        filledLabels.push('즉위·취임 사건')
+      }
+
+      // 6) 취임·퇴임 경위 및 비고 반영
+      if ((overwrite || !appointmentMethod) && res.appointmentMethod) {
+        userTouchedAppointmentRef.current = true
+        setAppointmentMethod(res.appointmentMethod)
+      }
+      if (
+        (overwrite || !appointmentDetail.trim()) &&
+        res.appointmentDetail
+      ) {
+        setAppointmentDetail(res.appointmentDetail)
+        filledLabels.push(res.isMonarchical ? '즉위 경위' : '취임 경위')
+      }
+      if (!res.isOngoing) {
+        if ((overwrite || !endReason) && res.endReason) {
+          setEndReason(res.endReason)
+        }
+        if ((overwrite || !endReasonDetail.trim()) && res.endReasonDetail) {
+          setEndReasonDetail(res.endReasonDetail)
+          filledLabels.push(res.isMonarchical ? '퇴위 경위' : '퇴임 경위')
+        }
+      } else if (overwrite) {
+        setEndReason('')
+        setEndReasonDetail('')
+      }
+      if ((overwrite || !notes.trim()) && res.notes) {
+        setNotes(res.notes)
+        filledLabels.push('비고')
+      }
+
+      const summaryText =
+        filledLabels.length > 0
+          ? `${filledLabels.slice(0, 6).join(' · ')}${filledLabels.length > 6 ? ` 외 ${filledLabels.length - 6}개` : ''} 칸을 AI 초안으로 채웠습니다.`
+          : '분석 결과를 확인했습니다. (이미 입력된 칸은 보존됨)'
+      setAiLastSummary(
+        res.fallbackNotice ? `${summaryText} (${res.fallbackNotice})` : summaryText,
+      )
+      setAiPanelOpen(false)
+      notify.success(summaryText)
+    } catch (err: unknown) {
+      notify.error(
+        getApiErrorMessage(err, 'AI 재임·재위 초안 생성에 실패했습니다.'),
+      )
+    } finally {
+      setAiLoading(false)
+    }
+  }
+
   return (
     <>
       <RegisterModal
@@ -4084,6 +4638,11 @@ export function TenureRegisterPanel({
                 )
               })}
             </SectionJumpNav>
+            <AiAssistHeaderButton
+              active={aiPanelOpen}
+              loading={aiLoading}
+              onClick={toggleAiPanel}
+            />
             {!isEdit && isDirty && !submitting && (
               <HeaderResetBtn
                 type="button"
@@ -4125,6 +4684,38 @@ export function TenureRegisterPanel({
             <S.Form id={FORM_ID} onSubmit={handleSubmit}>
               {isEdit && tenureId && !editingTenure && !loadingTenures && (
                 <InlineMessage $variant="error">재임 기록을 찾을 수 없습니다.</InlineMessage>
+              )}
+
+              <AiFormAssistPanel
+                isOpen={aiPanelOpen}
+                loading={aiLoading}
+                title={`AI ${recordNoun} 초안 채우기`}
+                placeholder={
+                  isReign
+                    ? '군주명·왕조·재위 연도 또는 사료·백과 원문을 입력하세요 (예: 조선 제4대 국왕 세종, 1418~1450 태종의 선위로 즉위)'
+                    : '인물·직책·재임 기간 또는 사료·백과 원문을 입력하세요 (예: 프랭클린 루스벨트 미국 제32대 대통령, 1933~1945)'
+                }
+                examples={aiExamples}
+                initialSeedText={aiSeedText}
+                overwriteExisting={aiOverwriteExisting}
+                onOverwriteChange={setAiOverwriteExisting}
+                onRun={(text, modelId) => {
+                  void runTenureAiAssist(text, modelId)
+                }}
+                onClose={() => setAiPanelOpen(false)}
+                lastSummaryNote={aiLastSummary}
+                onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+              />
+
+              {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
+                <AiUndoInlineStrip
+                  summaryNote={aiLastSummary}
+                  onUndo={handleUndoAiAssist}
+                  onDismiss={() => {
+                    setAiLastSummary(null)
+                    setAiUndoSnapshot(null)
+                  }}
+                />
               )}
 
               <LabeledRowsWrap>
@@ -4192,6 +4783,21 @@ export function TenureRegisterPanel({
                             )}
                           </PersonMetaRight>
                         </PersonContextCard>
+                        <AiInlineQuickFillButton
+                          visible={
+                            !isEdit &&
+                            !aiPanelOpen &&
+                            Boolean(personDisplayName) &&
+                            !hasStartDate
+                          }
+                          loading={aiLoading}
+                          subjectLabel={personDisplayName}
+                          onClick={() => {
+                            void runTenureAiAssist(
+                              aiSeedText || `${personDisplayName} ${recordNoun}`,
+                            )
+                          }}
+                        />
                       </FieldControl>
                     </FieldRow>
                   )}
@@ -5727,9 +6333,11 @@ export function TenureRegisterPanel({
                       </FieldLabel>
                       <FieldControl>
                         {(() => {
-                          const availableCabinetOptions = cabinetOptions.filter(
-                            (optItem) => !selectedCabinetIds.includes(optItem.value),
-                          )
+                          const availableCabinetOptions =
+                            effectiveCabinetOptions.filter(
+                              (optItem) =>
+                                !selectedCabinetIds.includes(optItem.value),
+                            )
                           return (
                             <>
                               {!isHeadPositionType &&
@@ -5762,9 +6370,11 @@ export function TenureRegisterPanel({
                               {selectedCabinetIds.length > 0 && (
                                 <KitSelectedItems>
                                   {selectedCabinetIds.map((selectedCabId) => {
-                                    const matchedOpt = cabinetOptions.find(
-                                      (optItem) => optItem.value === selectedCabId,
-                                    )
+                                    const matchedOpt =
+                                      effectiveCabinetOptions.find(
+                                        (optItem) =>
+                                          optItem.value === selectedCabId,
+                                      )
                                     const fallbackMembership =
                                       editingTenure?.cabinetMemberships?.find(
                                         (membershipItem) =>
