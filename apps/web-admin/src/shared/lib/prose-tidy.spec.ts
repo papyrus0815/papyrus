@@ -18,6 +18,25 @@ describe('tidyProseHtml', () => {
     expect(tidyProseHtml('<p><font><font color="red"></font></font></p><p>x</p>')).toBe('<p>x</p>')
   })
 
+  it('글쓴이가 띄운 빈 줄은 한 줄로 남긴다', () => {
+    expect(tidyProseHtml('<p>앞</p><p><br></p><p>뒤</p>')).toBe('<p>앞</p><p><br></p><p>뒤</p>')
+  })
+
+  it('연달아 띄운 빈 줄은 한 줄로 줄이고, 빈 <p></p>도 한 줄 높이로 맞춘다', () => {
+    expect(tidyProseHtml('<p>앞</p><p><br></p><p>&nbsp;</p><p></p><p>뒤</p>')).toBe(
+      '<p>앞</p><p><br></p><p>뒤</p>',
+    )
+    expect(tidyProseHtml('<p>앞</p><p></p><p>뒤</p>')).toBe('<p>앞</p><p><br></p><p>뒤</p>')
+  })
+
+  it('본문 맨 앞·맨 끝과 목록·표·<hr> 옆의 빈 줄은 지운다', () => {
+    expect(tidyProseHtml('<p><br></p><p>본문</p><p><br></p><p><br></p>')).toBe('<p>본문</p>')
+    expect(tidyProseHtml('<p>앞</p><p><br></p><ul><li>항목</li></ul><p><br></p><p>뒤</p>')).toBe(
+      '<p>앞</p><ul><li>항목</li></ul><p>뒤</p>',
+    )
+    expect(tidyProseHtml('<p>앞</p><p><br></p><hr><p><br></p><p>뒤</p>')).toBe('<p>앞</p><hr><p>뒤</p>')
+  })
+
   it('빈 문자열은 그대로', () => {
     expect(tidyProseHtml('')).toBe('')
   })

@@ -1352,12 +1352,24 @@ export const proseHeadingRhythm = css`
 `
 
 /**
+ * 본문 문단 간격 — 공용 읽기 뷰 기본값(8px)은 이 본문의 줄 높이(15.5px × 1.78 ≈ 28px)에 비해 너무 좁아
+ * Enter로 나눈 문단이 한 덩어리처럼 붙어 보였다. 글자 크기에 비례한 간격으로 문단을 갈라 보이게 한다.
+ * `&&`로 공용 ReadBody 규칙(`[role='region'] p`)보다 우선한다.
+ */
+export const proseParagraphRhythm = css`
+  && [role='region'] p:not(:last-child) {
+    margin-bottom: 0.8em;
+  }
+`
+
+/**
  * SectionBody — 읽기 본문(배경·전개·여파). 좁은 가독폭과 넉넉한 line-height.
  */
 export const SectionBody = styled.div`
   ${longFormEditAffordance}
   ${proseTableBreakout}
   ${proseHeadingRhythm}
+  ${proseParagraphRhythm}
   font-size: 15.5px;
   line-height: 1.78;
   color: ${({ theme }) => theme.colors.text.primary};
