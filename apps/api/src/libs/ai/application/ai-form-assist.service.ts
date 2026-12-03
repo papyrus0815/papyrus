@@ -7417,15 +7417,12 @@ export class AiFormAssistService {
         enName: { type: 'STRING', nullable: true },
         stateType: { type: 'STRING' },
         entityKind: { type: 'STRING', nullable: true },
+        // 날짜는 문자열 하나('918-07-25'·'918-07'·'918') — 정수 연·월·일 칸은 연도에서 숫자가 폭주한다
         startEra: { type: 'STRING', nullable: true },
-        startYear: { type: 'INTEGER', nullable: true },
-        startMonth: { type: 'INTEGER', nullable: true },
-        startDay: { type: 'INTEGER', nullable: true },
+        startDate: { type: 'STRING', nullable: true },
         isOngoing: { type: 'BOOLEAN' },
         endEra: { type: 'STRING', nullable: true },
-        endYear: { type: 'INTEGER', nullable: true },
-        endMonth: { type: 'INTEGER', nullable: true },
-        endDay: { type: 'INTEGER', nullable: true },
+        endDate: { type: 'STRING', nullable: true },
         nameOrigin: { type: 'STRING', nullable: true },
         description: { type: 'STRING', nullable: true },
         history: { type: 'STRING', nullable: true },
@@ -7436,19 +7433,23 @@ export class AiFormAssistService {
         },
         transitionEventType: { type: 'STRING', nullable: true },
       },
+      // 모르면 null로라도 모두 출력하게 — 선택 칸은 모델이 통째로 빼먹는다
       required: [
         'name',
         'enName',
         'stateType',
         'entityKind',
         'startEra',
-        'startYear',
+        'startDate',
         'isOngoing',
         'endEra',
-        'endYear',
+        'endDate',
         'nameOrigin',
         'description',
+        'history',
         'modernCountryNames',
+        'successorHistoricalCountryNames',
+        'transitionEventType',
       ],
     }
 
@@ -7467,9 +7468,10 @@ export class AiFormAssistService {
         '필수 규칙:',
         '1. stateType은 반드시 다음 중 하나만 선택: EMPIRE(제국), KINGDOM(왕국), DYNASTY(왕조), PRINCIPALITY(공국), ELECTORATE(선제후국), MARGRAVIATE(변경백령), CALIPHATE(칼리프국), SULTANATE(술탄국), PERSONAL_UNION(동군연합), REPUBLIC(공화국), FEDERATION(연방), CONFEDERATION(연합), CITY_STATE(도시국가), THEOCRACY(신정국가), SHOGUNATE(막부), HEREDITARY(세습정치체), KHANATE(칸국·카간국), NOMADIC_EMPIRE(유목제국), TRIBAL_STATE(부족국가/연맹), OTHER.',
         '2. entityKind는 주권 국가이면 "STATE", 막부·군정처럼 정권 단위면 "REGIME", 시대 구분이면 "PERIOD", 이동기 부족·민족 집단이면 "PEOPLE" 중 하나를 선택하십시오.',
-        '3. 건국·성립 시점(startEra: AD/BC, startYear, startMonth, startDay)과 멸망·해체 시점(endEra: AD/BC, endYear, endMonth, endDay)은 확실한 단위까지만 정수로 채우고 모르는 월·일은 null로 두십시오. 현존 정체이면 isOngoing: true로 두십시오.',
-        '4. enName에는 학술 영문 표기(예: Khazar Khaganate, Kingdom of Castile, Joseon), nameOrigin에는 국호 유래(1~2문장), description에는 정체 개요·수도·영역·특징 요약(2~3문장, 120~240자), history에는 건국~전성기~쇠망 흐름 요약(2~3문장, 120~240자)을 작성하십시오.',
+        '3. 건국·성립 시점은 startDate, 멸망·해체 시점은 endDate에 "YYYY-MM-DD" 문자열로(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 확실한 단위까지만 적고, 기원은 startEra/endEra에 "AD" 또는 "BC"로 적으십시오. 현존 정체이면 isOngoing: true, endDate: null로 두십시오.',
+        '4. enName에는 학술 영문 표기(예: Khazar Khaganate, Kingdom of Castile, Joseon)를 적으십시오. 아래 서술은 모두 객관적 백과사전 문체로, 구체적 연도·인물·지명을 들어 쓰고 확실하지 않은 사실은 지어내지 마십시오. nameOrigin(국호 유래)은 국호의 어원·뜻과 그 이름이 붙은 경위를 2~3문장(80~200자)으로. description(개요)은 정체의 성격, 수도, 최대 영역, 통치 구조, 주민·언어·종교, 경제 기반을 4~6문장, 최소 300자(300~500자)로. history(역사)는 건국 배경 → 성장과 전성기 → 주요 전쟁·사건 → 쇠퇴와 멸망 → 역사적 유산을 시간 순서대로 6~10문장, 최소 600자(600~1000자)로 쓰십시오.',
         '5. modernCountryNames에는 이 역사국가의 핵심 영역에 해당하는 오늘날의 현대 국가 한국어 명칭 1~4개(예: ["러시아", "우크라이나"], ["스페인"], ["대한민국"], ["튀르키예"])를 적고, 직접 계승한 후임 역사국가가 명확하면 successorHistoricalCountryNames(예: ["고려"], ["스페인 왕국 (부르봉)"])와 transitionEventType(SUCCESSION, CONQUEST, UNIFICATION, UNION, SPLIT, DISSOLVED, TREATY 중 하나)을 적으십시오.',
+        '6. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null(배열은 빈 배열)로 두십시오.',
       ].join('\n')
 
       const userPrompt = [
@@ -7486,6 +7488,7 @@ export class AiFormAssistService {
           systemInstruction,
           userPrompt,
           responseJsonSchema: schema,
+          primaryTimeoutMs: 45_000,
           temperature: 0.1,
           preferredModel: dto.preferredModel,
         })
@@ -7607,20 +7610,31 @@ export class AiFormAssistService {
       return { era, year, month, day }
     }
 
+    // 'YYYY-MM-DD' 문자열(없으면 예전 정수 칸)을 연·월·일로 풀어 기존 검증에 넘긴다
+    const startPieces = parseDateField(rawJson?.startEra, rawJson?.startDate, {
+      year: rawJson?.startYear,
+      month: rawJson?.startMonth,
+      day: rawJson?.startDay,
+    })
+    const endPieces = parseDateField(rawJson?.endEra, rawJson?.endDate, {
+      year: rawJson?.endYear,
+      month: rawJson?.endMonth,
+      day: rawJson?.endDay,
+    })
     const start = toDateStruct(
-      rawJson?.startEra,
-      rawJson?.startYear,
-      rawJson?.startMonth,
-      rawJson?.startDay,
+      startPieces.era,
+      startPieces.year,
+      startPieces.month,
+      startPieces.day,
     )
     const isOngoing = Boolean(rawJson?.isOngoing)
     let end = isOngoing
       ? { era: 'AD' as const, year: null, month: null, day: null }
       : toDateStruct(
-          rawJson?.endEra,
-          rawJson?.endYear,
-          rawJson?.endMonth,
-          rawJson?.endDay,
+          endPieces.era,
+          endPieces.year,
+          endPieces.month,
+          endPieces.day,
         )
 
     if (start.year != null && end.year != null) {
