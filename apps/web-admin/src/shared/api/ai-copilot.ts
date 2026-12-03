@@ -824,3 +824,155 @@ export const askEventNarrativeQa = (input: {
     ...input,
     preferredModel: input.preferredModel || getSavedPreferredAiModel(),
   })
+
+export interface PersonFormAssistDate {
+  era: 'BC' | 'AD'
+  year: number | null
+  month: number | null
+  day: number | null
+  isUnknown: boolean
+  isApproximate: boolean
+}
+
+export interface PersonFormAssistPlace {
+  modernName: string | null
+  historicalLabel: string | null
+  latitude: number | null
+  longitude: number | null
+  modernAddress: string | null
+  matchedPlaceId: string | null
+  matchedCityId: string | null
+  matchedAdminDivisionId: string | null
+}
+
+export interface PersonFormAssistNickname {
+  nickname: string
+  type: string
+  reason: string | null
+}
+
+export interface PersonFormAssistAffiliation {
+  affiliationType:
+    | 'BIRTH_PLACE'
+    | 'DEATH_PLACE'
+    | 'CITIZENSHIP'
+    | 'PRIMARY_RESIDENCE'
+    | 'SERVED'
+    | 'EXILE'
+    | 'OTHER'
+  countryName: string
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+  startDate: string | null
+  endDate: string | null
+  note: string | null
+}
+
+export interface PersonFormAssistFamilyMember {
+  personId: string
+  name: string
+  surname: string | null
+  gender: string | null
+  birthEra: 'BC' | 'AD' | null
+  birthYear: number | null
+  deathEra: 'BC' | 'AD' | null
+  deathYear: number | null
+  dynastyId: string | null
+  countryId: string | null
+  historicalCountryId: string | null
+}
+
+export interface PersonFormAssistSpouse {
+  person: PersonFormAssistFamilyMember
+  marriageStart: {
+    era: 'BC' | 'AD'
+    year: number
+    month: number | null
+    day: number | null
+  } | null
+  marriageEnd: {
+    era: 'BC' | 'AD'
+    year: number
+    month: number | null
+    day: number | null
+  } | null
+  marriageRank: string | null
+  marriageEndReason: string | null
+  note: string | null
+}
+
+export interface PersonFormAssistResponse {
+  name: string
+  surname: string | null
+  middleName: string | null
+  nameDisplayOrder: 'korean' | 'western' | null
+  originalName: string | null
+  surnameMeaning: string | null
+  nameMeaning: string | null
+  middleNameMeaning: string | null
+  gender: 'MALE' | 'FEMALE' | null
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+  matchedCountryName: string | null
+  suggestedCountryName: string | null
+  matchedDynastyId: string | null
+  matchedDynastyName: string | null
+  suggestedDynastyName: string | null
+  matchedReligionId: string | null
+  matchedReligionName: string | null
+  suggestedReligionName: string | null
+  birth: PersonFormAssistDate
+  birthNote: string | null
+  isAlive: boolean
+  death: PersonFormAssistDate
+  deathType:
+    | 'NATURAL'
+    | 'ILLNESS'
+    | 'ASSASSINATION'
+    | 'EXECUTION'
+    | 'BATTLE'
+    | 'ACCIDENT'
+    | 'SUICIDE'
+    | 'UNKNOWN'
+    | 'OTHER'
+    | null
+  deathCause: string | null
+  deathNote: string | null
+  floruitEra: 'BC' | 'AD' | null
+  floruitStartYear: number | null
+  floruitEndYear: number | null
+  birthPlace: PersonFormAssistPlace | null
+  deathPlace: PersonFormAssistPlace | null
+  burialPlace: PersonFormAssistPlace | null
+  burialNote: string | null
+  nicknames: PersonFormAssistNickname[]
+  countryAffiliations: PersonFormAssistAffiliation[]
+  father: PersonFormAssistFamilyMember | null
+  mother: PersonFormAssistFamilyMember | null
+  adoptiveFather: PersonFormAssistFamilyMember | null
+  adoptiveMother: PersonFormAssistFamilyMember | null
+  spouses: PersonFormAssistSpouse[]
+  illegitimate: boolean
+  birthOrder: number | null
+  genderBirthOrder: number | null
+  influence: number | null
+  biography: string | null
+  sections: Array<{ title: string; content: string }>
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}
+
+export const assistPersonForm = (input: {
+  promptOrText: string
+  currentName?: string
+  currentSurname?: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  excludePersonId?: string | null
+  preferredModel?: string
+}) =>
+  request<PersonFormAssistResponse>('POST', '/ai/assist/person-form', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })

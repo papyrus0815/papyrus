@@ -1,0 +1,335 @@
+import React from 'react'
+
+import '@testing-library/jest-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+
+import { renderWithTheme } from '@/shared/test/render-with-theme'
+
+import { PersonRegisterViewModal } from './person-register-view-modal'
+
+const navigateMock = jest.fn()
+jest.mock('react-router-dom', () => ({
+  useNavigate: () => navigateMock,
+}))
+
+jest.mock('@/shared/hooks/use-click-sound.hook', () => ({
+  useClickSound: () => jest.fn(),
+}))
+
+jest.mock('@/shared/api/client', () => ({
+  getApiConnection: () => ({}),
+  apiConnection: {},
+}))
+jest.mock('@/shared/api/api.service', () => ({}))
+jest.mock('@/shared/api/upload', () => ({
+  getUploadImageUrl: (url: string) => url,
+  uploadImage: jest.fn(),
+  validateImageFile: jest.fn(),
+}))
+jest.mock('@/entities/gamification', () => ({
+  onContentRegistered: jest.fn(),
+}))
+jest.mock('@/entities/person/api', () => ({
+  invalidatePersonCaches: jest.fn(),
+}))
+jest.mock('@/shared/ui/headquarters-location-field', () => ({
+  HeadquartersMapPreview: () => null,
+  HeadquartersPinPickerModal: () => null,
+}))
+
+const mockAssistPersonForm = jest.fn()
+jest.mock('@/shared/api/ai-copilot', () => {
+  const actual = jest.requireActual('@/shared/api/ai-copilot')
+  return {
+    ...actual,
+    assistPersonForm: (...args: unknown[]) => mockAssistPersonForm(...args),
+  }
+})
+
+jest.mock('@/shared/api/countries', () => ({
+  getAllCountries: jest.fn().mockResolvedValue([
+    { id: 'mod-kr', name: '대한민국', defaultNameDisplayOrder: 'korean' },
+  ]),
+}))
+
+jest.mock('@/shared/api/historical-countries', () => ({
+  getAllHistoricalCountries: jest.fn().mockResolvedValue([
+    {
+      id: 'hist-joseon',
+      name: '조선',
+      enName: 'Joseon',
+      startEra: 'AD',
+      startYear: 1392,
+      endEra: 'AD',
+      endYear: 1897,
+      parentModernCountryIds: ['mod-kr'],
+    },
+  ]),
+}))
+
+jest.mock('@/shared/api/dynasty', () => ({
+  dynastyApi: {
+    getAll: jest.fn().mockResolvedValue([
+      { id: 'dyn-yi', name: '덕수 이씨', memberCount: 5 },
+    ]),
+  },
+}))
+
+jest.mock('@/shared/api/religions', () => ({
+  getAllReligions: jest.fn().mockResolvedValue([
+    { id: 'rel-conf', name: '유교' },
+  ]),
+}))
+
+jest.mock('@/shared/api/persons', () => ({
+  getAllPersons: jest.fn().mockResolvedValue([]),
+  createPerson: jest.fn(),
+  updatePerson: jest.fn(),
+}))
+
+jest.mock('@/shared/api/persons-detail', () => ({
+  getPersonDetailById: jest.fn(),
+}))
+
+jest.mock('@/shared/api/place', () => ({
+  placeApi: {
+    getConfig: jest.fn().mockResolvedValue({
+      googleMapsWebApiKey: null,
+      hasServerGooglePlacesKey: false,
+    }),
+    suggest: jest.fn().mockResolvedValue([]),
+    list: jest.fn().mockResolvedValue([]),
+  },
+}))
+
+jest.mock('@/shared/api/city', () => ({
+  cityApi: {
+    searchPlaces: jest.fn().mockResolvedValue([]),
+  },
+}))
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = jest.fn()
+  HTMLElement.prototype.scrollTo = jest.fn()
+})
+
+beforeEach(() => {
+  mockAssistPersonForm.mockReset()
+  window.localStorage.clear()
+})
+
+function renderPersonModal() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  const onClose = jest.fn()
+  return renderWithTheme(
+    <QueryClientProvider client={queryClient}>
+      <PersonRegisterViewModal isOpen onClose={onClose} />
+    </QueryClientProvider>,
+  )
+}
+
+describe('PersonRegisterViewModal — AI 인물 초안 도우미', () => {
+  it('헤더의 AI 초안 버튼으로 도우미 패널을 열고 초안을 반영한 뒤 이전 값으로 되돌릴 수 있다', async () => {
+    mockAssistPersonForm.mockResolvedValue({
+      surname: '이',
+      name: '순신',
+      middleName: null,
+      nameDisplayOrder: 'korean',
+      originalName: '李舜臣',
+      surnameMeaning: '李 = 오얏 이',
+      nameMeaning: '舜 = 순임금 순, 臣 = 신하 신',
+      middleNameMeaning: null,
+      gender: 'MALE',
+      matchedCountryId: null,
+      matchedHistoricalCountryId: 'hist-joseon',
+      matchedCountryName: '조선',
+      suggestedCountryName: '조선',
+      matchedDynastyId: 'dyn-yi',
+      matchedDynastyName: '덕수 이씨',
+      suggestedDynastyName: '덕수 이씨',
+      matchedReligionId: 'rel-conf',
+      matchedReligionName: '유교',
+      suggestedReligionName: '유교',
+      birth: {
+        era: 'AD',
+        year: 1545,
+        month: 4,
+        day: 28,
+        isUnknown: false,
+        isApproximate: false,
+      },
+      birthNote: null,
+      isAlive: false,
+      death: {
+        era: 'AD',
+        year: 1598,
+        month: 12,
+        day: 16,
+        isUnknown: false,
+        isApproximate: false,
+      },
+      deathType: 'BATTLE',
+      deathCause: '노량해전 유탄 피격',
+      deathNote: null,
+      floruitEra: null,
+      floruitStartYear: null,
+      floruitEndYear: null,
+      birthPlace: {
+        modernName: '서울 인현동',
+        historicalLabel: '한성부 건천동',
+        latitude: 37.5642,
+        longitude: 126.9942,
+        modernAddress: '서울특별시 중구 인현동',
+        matchedPlaceId: 'place-1',
+        matchedCityId: null,
+        matchedAdminDivisionId: null,
+      },
+      deathPlace: null,
+      burialPlace: null,
+      burialNote: null,
+      nicknames: [{ nickname: '충무', type: 'POSTHUMOUS_NAME', reason: '시호' }],
+      countryAffiliations: [],
+      father: null,
+      mother: null,
+      adoptiveFather: null,
+      adoptiveMother: null,
+      spouses: [],
+      illegitimate: false,
+      birthOrder: null,
+      genderBirthOrder: 3,
+      influence: 95,
+      biography: '조선 중기의 무신.',
+      sections: [],
+      modelName: 'gemini-3-flash-preview',
+      fallbackNotice: null,
+      latencyMs: 320,
+    })
+
+    renderPersonModal()
+
+    const headerBtn = screen.getByRole('button', { name: /AI 초안/ })
+    fireEvent.click(headerBtn)
+
+    expect(
+      screen.getByRole('region', { name: 'AI 인물 초안 도우미' }),
+    ).toBeInTheDocument()
+
+    const promptInput = screen.getByPlaceholderText(/인물 이름\(예: 이순신/)
+    fireEvent.change(promptInput, {
+      target: { value: '충무공 이순신 (1545~1598)' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /양식 자동 채우기/ }))
+
+    const surnameInput = screen.getByPlaceholderText(
+      '홍 (없으면 비움)',
+    ) as HTMLInputElement
+    const nameInput = screen.getByPlaceholderText('길동') as HTMLInputElement
+
+    await waitFor(() => {
+      expect(mockAssistPersonForm).toHaveBeenCalledTimes(1)
+      expect(surnameInput.value).toBe('이')
+      expect(nameInput.value).toBe('순신')
+    })
+    expect(screen.getByDisplayValue('李舜臣')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('충무')).toBeInTheDocument()
+
+    // 되돌리기 버튼 클릭 시 초기 빈 상태로 복원
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /이전 값으로 되돌리기/ })[0],
+    )
+    expect(surnameInput.value).toBe('')
+    expect(nameInput.value).toBe('')
+  })
+
+  it('이름 칸에만 풀네임(이순신)을 입력하고 인라인 빠른 채우기를 누르면 성(이)과 이름(순신)으로 중복 없이 분리한다', async () => {
+    mockAssistPersonForm.mockResolvedValue({
+      surname: '이',
+      name: '순신',
+      middleName: null,
+      nameDisplayOrder: 'korean',
+      originalName: '李舜臣',
+      surnameMeaning: null,
+      nameMeaning: null,
+      middleNameMeaning: null,
+      gender: 'MALE',
+      matchedCountryId: null,
+      matchedHistoricalCountryId: 'hist-joseon',
+      matchedCountryName: '조선',
+      suggestedCountryName: '조선',
+      matchedDynastyId: null,
+      matchedDynastyName: null,
+      suggestedDynastyName: null,
+      matchedReligionId: null,
+      matchedReligionName: null,
+      suggestedReligionName: null,
+      birth: {
+        era: 'AD',
+        year: 1545,
+        month: null,
+        day: null,
+        isUnknown: false,
+        isApproximate: false,
+      },
+      birthNote: null,
+      isAlive: false,
+      death: {
+        era: 'AD',
+        year: 1598,
+        month: null,
+        day: null,
+        isUnknown: false,
+        isApproximate: false,
+      },
+      deathType: 'BATTLE',
+      deathCause: null,
+      deathNote: null,
+      floruitEra: null,
+      floruitStartYear: null,
+      floruitEndYear: null,
+      birthPlace: null,
+      deathPlace: null,
+      burialPlace: null,
+      burialNote: null,
+      nicknames: [],
+      countryAffiliations: [],
+      father: null,
+      mother: null,
+      adoptiveFather: null,
+      adoptiveMother: null,
+      spouses: [],
+      illegitimate: false,
+      birthOrder: null,
+      genderBirthOrder: null,
+      influence: null,
+      biography: null,
+      sections: [],
+      modelName: 'gemini-3-flash-preview',
+      fallbackNotice: null,
+      latencyMs: 210,
+    })
+
+    renderPersonModal()
+
+    const nameInput = screen.getByPlaceholderText('길동') as HTMLInputElement
+    fireEvent.change(nameInput, { target: { value: '이순신' } })
+
+    const quickFillBtn = await screen.findByRole('button', {
+      name: /입력한 ‘이순신’ 기준으로 나머지 칸 자동 채우기/,
+    })
+    fireEvent.click(quickFillBtn)
+
+    await waitFor(() => {
+      expect(mockAssistPersonForm).toHaveBeenCalledTimes(1)
+    })
+
+    const surnameInput = screen.getByPlaceholderText(
+      '홍 (없으면 비움)',
+    ) as HTMLInputElement
+    expect(surnameInput.value).toBe('이')
+    expect(nameInput.value).toBe('순신')
+  })
+})

@@ -11,6 +11,7 @@ import styled from 'styled-components'
 
 import { invalidatePersonCaches } from '@/entities/person/api'
 import { pathKeys } from '@/shared/router'
+import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import {
   PersonRegisterView,
@@ -351,6 +352,23 @@ export function PersonRegisterViewModal({
               )
             })}
           </SectionJumpNav>
+          <AiAssistHeaderButton
+            active={Boolean(formState.isAiAssistOpen)}
+            loading={Boolean(formState.isAiAssistLoading)}
+            onClick={() => {
+              if (!formState.isAiAssistOpen) {
+                scrollContainerRef.current?.scrollTo?.({
+                  top: 0,
+                  behavior: 'smooth',
+                })
+                const leftPane = document.getElementById(
+                  'person-form-split-left',
+                )
+                leftPane?.scrollTo?.({ top: 0, behavior: 'smooth' })
+              }
+              formHandleRef.current?.toggleAiAssist?.()
+            }}
+          />
           <LayoutModeToggleBtn
             type="button"
             $active={layoutMode === 'split'}
@@ -528,10 +546,6 @@ const HeaderActionsBar = styled.div`
   gap: 8px;
   margin-left: auto;
   margin-right: 4px;
-
-  @media (max-width: 768px) {
-    display: none;
-  }
 `
 
 const HeaderContextBadge = styled.span`
@@ -555,6 +569,10 @@ const HeaderContextBadge = styled.span`
     theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
   font-size: 11.5px;
   font-weight: 600;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 `
 
 const HeaderContextBadgeText = styled.span`
@@ -574,6 +592,10 @@ const SectionJumpNav = styled.nav`
       ? 'rgba(255, 255, 255, 0.04)'
       : 'rgba(15, 23, 42, 0.04)'};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 `
 
 const SectionJumpBtn = styled.button<{ $active?: boolean }>`

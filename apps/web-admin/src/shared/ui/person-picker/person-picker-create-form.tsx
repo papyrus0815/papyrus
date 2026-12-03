@@ -6,8 +6,10 @@ import { useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
 
+import { assistPersonForm } from '@/shared/api/ai-copilot'
 import { createPerson, type PersonResponseDto } from '@/shared/api/persons'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
+import { AiInlineQuickFillButton } from '@/shared/ui/ai-form-assist-bar'
 import { notify } from '@/shared/ui/toast'
 
 import * as S from './person-picker.styles'
@@ -34,6 +36,39 @@ export function PersonPickerCreateForm({
   const [deathYear, setDeathYear] = useState('')
   const [era, setEra] = useState<'AD' | 'BC'>('AD')
   const [creating, setCreating] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+
+  const runQuickAiFill = async () => {
+    const seed = [surname.trim(), name.trim()].filter(Boolean).join(' ').trim()
+    if (!seed || aiLoading) return
+    setAiLoading(true)
+    try {
+      const res = await assistPersonForm({
+        promptOrText: seed,
+        currentName: name.trim() || undefined,
+        currentSurname: surname.trim() || undefined,
+        countryId: defaultCountryId ?? null,
+        historicalCountryId: defaultHistoricalCountryId ?? null,
+      })
+      if (res.surname) setSurname(res.surname)
+      if (res.name) setName(res.name)
+      if (res.gender) setGender(res.gender)
+      if (res.birth.year != null) {
+        setEra(res.birth.era)
+        setBirthYear(String(res.birth.year))
+      }
+      if (!res.isAlive && res.death.year != null && res.death.era === (res.birth.year != null ? res.birth.era : era)) {
+        setDeathYear(String(res.death.year))
+      }
+      notify.success('AI로 기본 신상·생몰 연도를 채웠습니다.')
+    } catch (err) {
+      notify.error(
+        err instanceof Error ? err.message : 'AI 자동 채우기에 실패했습니다.',
+      )
+    } finally {
+      setAiLoading(false)
+    }
+  }
 
   const toYear = (raw: string) => {
     const year = parseInt(raw, 10)
@@ -80,6 +115,14 @@ export function PersonPickerCreateForm({
       <S.CreateHint>
         필요한 것만 적어 바로 등록합니다. 생몰지·가족·약력은 인물 페이지에서 보강할 수 있습니다.
       </S.CreateHint>
+      <AiInlineQuickFillButton
+        visible={name.trim().length >= 2 && (!gender || !birthYear.trim())}
+        loading={aiLoading}
+        subjectLabel={[surname.trim(), name.trim()].filter(Boolean).join(' ')}
+        onClick={() => {
+          void runQuickAiFill()
+        }}
+      />
       <S.CreateGrid>
         <S.CreateField>
           <S.CreateLabel htmlFor="person-picker-surname">성 (선택)</S.CreateLabel>

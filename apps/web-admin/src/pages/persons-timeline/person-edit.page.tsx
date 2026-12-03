@@ -14,8 +14,13 @@ import { useBlocker, useNavigate, useParams } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { invalidatePersonCaches } from '@/entities/person/api'
+import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 import { confirm } from '@/shared/ui/confirm-dialog'
-import { PersonRegisterView } from '@/shared/ui/person-register-modal/person-register-view'
+import {
+  PersonRegisterView,
+  type PersonRegisterFormState,
+  type PersonRegisterViewHandle,
+} from '@/shared/ui/person-register-modal/person-register-view'
 import {
   AutoSaveStatus,
   StickyFooter,
@@ -33,6 +38,13 @@ export default function PersonEditPage() {
   const { personId } = useParams<{ personId: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const formHandleRef = useRef<PersonRegisterViewHandle | null>(null)
+  const [formState, setFormState] = useState<PersonRegisterFormState>({
+    isEditMode: Boolean(personId),
+    isLoading: false,
+    isSubmitting: false,
+    isValid: false,
+  })
   const [isSubmitting, setIsSubmitting] = useState(false)
   // 제출 라벨은 뷰(onSubmitLabelChange)가 단일 출처로 갱신 — 초기값도 모달과 동일 세트로.
   const [submitLabel, setSubmitLabel] = useState(
@@ -168,10 +180,24 @@ export default function PersonEditPage() {
           </BackButton>
           {/* 페이지 최상위 랜드마크 — 모달의 ModalTitle(h2) 미러링(헤딩 레벨 건너뜀 방지). */}
           <FormHeaderTitle>{personId ? '인물 수정' : '인물 등록'}</FormHeaderTitle>
+          <HeaderRightSlot>
+            <AiAssistHeaderButton
+              active={Boolean(formState.isAiAssistOpen)}
+              loading={Boolean(formState.isAiAssistLoading)}
+              onClick={() => {
+                if (!formState.isAiAssistOpen) {
+                  window.scrollTo?.({ top: 0, behavior: 'smooth' })
+                }
+                formHandleRef.current?.toggleAiAssist?.()
+              }}
+            />
+          </HeaderRightSlot>
         </FormHeader>
         <FormBody>
           <PersonRegisterView
             editPersonId={personId ?? null}
+            formHandleRef={formHandleRef}
+            onFormStateChange={setFormState}
             onCancel={handleCancel}
             onSuccess={handleSuccess}
             onCreated={handleCreated}
@@ -237,6 +263,12 @@ const Root = styled.div`
  */
 const FormBody = styled.div`
   padding: 8px clamp(16px, 4vw, 40px) 0;
+`
+
+const HeaderRightSlot = styled.div`
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
 `
 
 // 페이지 모드 sticky 푸터의 필수 진척칩 — 모달 셸의 ProgressLabel과 동형(색·톤 일치).

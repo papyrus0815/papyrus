@@ -772,3 +772,156 @@ export interface EventNarrativeQaResponseDto {
   fallbackNotice?: string | null
   latencyMs: number
 }
+
+export interface PersonFormAssistRequestDto {
+  promptOrText: string
+  currentName?: string
+  currentSurname?: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  excludePersonId?: string | null
+  preferredModel?: string
+}
+
+export interface PersonFormAssistDateDto {
+  era: 'BC' | 'AD'
+  year: number | null
+  month: number | null
+  day: number | null
+  isUnknown: boolean
+  isApproximate: boolean
+}
+
+export interface PersonFormAssistPlaceDto {
+  modernName: string | null
+  historicalLabel: string | null
+  latitude: number | null
+  longitude: number | null
+  modernAddress: string | null
+  matchedPlaceId: string | null
+  matchedCityId: string | null
+  matchedAdminDivisionId: string | null
+}
+
+export interface PersonFormAssistNicknameDto {
+  nickname: string
+  type: string
+  reason: string | null
+}
+
+export interface PersonFormAssistAffiliationDto {
+  affiliationType:
+    | 'BIRTH_PLACE'
+    | 'DEATH_PLACE'
+    | 'CITIZENSHIP'
+    | 'PRIMARY_RESIDENCE'
+    | 'SERVED'
+    | 'EXILE'
+    | 'OTHER'
+  countryName: string
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+  startDate: string | null
+  endDate: string | null
+  note: string | null
+}
+
+export interface PersonFormAssistFamilyMemberDto {
+  personId: string
+  name: string
+  surname: string | null
+  gender: string | null
+  birthEra: 'BC' | 'AD' | null
+  birthYear: number | null
+  deathEra: 'BC' | 'AD' | null
+  deathYear: number | null
+  dynastyId: string | null
+  countryId: string | null
+  historicalCountryId: string | null
+}
+
+export interface PersonFormAssistSpouseDto {
+  person: PersonFormAssistFamilyMemberDto
+  marriageStart: {
+    era: 'BC' | 'AD'
+    year: number
+    month: number | null
+    day: number | null
+  } | null
+  marriageEnd: {
+    era: 'BC' | 'AD'
+    year: number
+    month: number | null
+    day: number | null
+  } | null
+  marriageRank: string | null
+  marriageEndReason: string | null
+  note: string | null
+}
+
+export interface PersonFormAssistSectionDto {
+  title: string
+  content: string
+}
+
+export interface PersonFormAssistResponseDto {
+  name: string
+  surname: string | null
+  middleName: string | null
+  nameDisplayOrder: 'korean' | 'western' | null
+  originalName: string | null
+  surnameMeaning: string | null
+  nameMeaning: string | null
+  middleNameMeaning: string | null
+  gender: 'MALE' | 'FEMALE' | null
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+  matchedCountryName: string | null
+  suggestedCountryName: string | null
+  matchedDynastyId: string | null
+  matchedDynastyName: string | null
+  suggestedDynastyName: string | null
+  matchedReligionId: string | null
+  matchedReligionName: string | null
+  suggestedReligionName: string | null
+  birth: PersonFormAssistDateDto
+  birthNote: string | null
+  isAlive: boolean
+  death: PersonFormAssistDateDto
+  deathType:
+    | 'NATURAL'
+    | 'ILLNESS'
+    | 'ASSASSINATION'
+    | 'EXECUTION'
+    | 'BATTLE'
+    | 'ACCIDENT'
+    | 'SUICIDE'
+    | 'UNKNOWN'
+    | 'OTHER'
+    | null
+  deathCause: string | null
+  deathNote: string | null
+  floruitEra: 'BC' | 'AD' | null
+  floruitStartYear: number | null
+  floruitEndYear: number | null
+  birthPlace: PersonFormAssistPlaceDto | null
+  deathPlace: PersonFormAssistPlaceDto | null
+  burialPlace: PersonFormAssistPlaceDto | null
+  burialNote: string | null
+  nicknames: PersonFormAssistNicknameDto[]
+  countryAffiliations: PersonFormAssistAffiliationDto[]
+  father: PersonFormAssistFamilyMemberDto | null
+  mother: PersonFormAssistFamilyMemberDto | null
+  adoptiveFather: PersonFormAssistFamilyMemberDto | null
+  adoptiveMother: PersonFormAssistFamilyMemberDto | null
+  spouses: PersonFormAssistSpouseDto[]
+  illegitimate: boolean
+  birthOrder: number | null
+  genderBirthOrder: number | null
+  influence: number | null
+  biography: string | null
+  sections: PersonFormAssistSectionDto[]
+  modelName: string
+  fallbackNotice?: string | null
+  latencyMs: number
+}

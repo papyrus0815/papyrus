@@ -24,6 +24,11 @@ import { useQueryClient } from '@tanstack/react-query'
 
 import { getAllCountries } from '@/shared/api/countries'
 import type { CountryResponseDto } from '@/shared/api/countries'
+import {
+  assistPersonForm,
+  type PersonFormAssistFamilyMember,
+  type PersonFormAssistPlace,
+} from '@/shared/api/ai-copilot'
 import { dynastyApi } from '@/shared/api/dynasty'
 import { getAllHistoricalCountries } from '@/shared/api/historical-countries'
 import type { HistoricalCountryResponseDto } from '@/shared/api/historical-countries'
@@ -48,6 +53,7 @@ import {
 import { marriageRankOrder } from '@/shared/lib/marriage-rank-labels'
 import { normalizeNicknameType } from '@/shared/lib/nickname-type-labels'
 import {
+  emptyPartialDateParts,
   hasAnyPartialDateInput,
   isPartialRangeInverted,
   parsePartialDateString,
@@ -57,6 +63,10 @@ import {
   partialPartsToDateInfo,
 } from '@/shared/lib/partial-date-string'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
+import {
+  AiFormAssistPanel,
+  AiInlineQuickFillButton,
+} from '@/shared/ui/ai-form-assist-bar'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog/confirm-dialog'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { DatePickerModal } from '@/shared/ui/date-picker/date-picker-modal'
@@ -119,6 +129,7 @@ import { PlaceFields } from './sections/place-fields'
 import { usePersonDraft } from './use-person-draft.hook'
 
 import {
+  AiUndoInlineStrip,
   ConflictReloadBtn,
   DraftBanner,
   DraftBannerActions,
@@ -160,6 +171,7 @@ import {
 export interface PersonRegisterViewHandle {
   submit: (options?: { continueAfterSave?: boolean }) => void
   reset: () => void
+  toggleAiAssist?: () => void
 }
 
 export interface PersonRegisterFormState {
@@ -174,6 +186,8 @@ export interface PersonRegisterFormState {
   lifeFilled?: boolean
   affiliationSectionCount?: number
   familySectionCount?: number
+  isAiAssistOpen?: boolean
+  isAiAssistLoading?: boolean
 }
 
 export interface PersonRegisterViewProps {
@@ -240,15 +254,18 @@ type FormFieldDesc = {
 /** 타입세이프 필드 디스크립터 팩토리 — 키별 값 타입을 setter와 묶어 캡처. */
 function makeFormField<K extends keyof PersonDraftSnapshot>(
   key: K,
-  get: () => PersonDraftSnapshot[K],
-  set: (v: PersonDraftSnapshot[K]) => void,
-  def: PersonDraftSnapshot[K],
+  get: () => Exclude<PersonDraftSnapshot[K], undefined>,
+  set: (v: Exclude<PersonDraftSnapshot[K], undefined>) => void,
+  def: Exclude<PersonDraftSnapshot[K], undefined>,
 ): FormFieldDesc {
   return {
     key,
     get,
     reset: () => set(def),
-    restore: (raw) => set((raw as PersonDraftSnapshot[K] | undefined) ?? def),
+    restore: (raw) =>
+      set(
+        (raw as Exclude<PersonDraftSnapshot[K], undefined> | undefined) ?? def,
+      ),
   }
 }
 
@@ -409,6 +426,13 @@ export function PersonRegisterView({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isDirty, setIsDirty] = useState(false)
+  // AI 초안 도우미 상태
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiOverwrite, setAiOverwrite] = useState(false)
+  const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiUndoSnapshot, setAiUndoSnapshot] =
+    useState<PersonDraftSnapshot | null>(null)
   /**
    * 409(CC1) 충돌 후 '최신 내용 불러오기' 배너 노출 여부.
    * 충돌 시 토큰을 자동 갱신하지 않으므로, 사용자가 이 액션으로 재하이드레이션하기 전까지
@@ -805,6 +829,8 @@ export function PersonRegisterView({
     setIsDirty(false)
     setErrors({})
     setShowConflictReload(false)
+    setAiLastSummary(null)
+    setAiUndoSnapshot(null)
 
     if (!editPersonId) {
       setEditLoadStatus('idle')
@@ -1118,8 +1144,10 @@ export function PersonRegisterView({
         const detailChildren = ((p as any).children ?? []).filter(
           (c: any): c is PersonResponseDto => Boolean(c?.id),
         )
-        const detailDescendantIds = detailChildren.map((c: any) => c.id)
-        const detailSiblingIds = ((p as any).siblings ?? [])
+        const detailDescendantIds: string[] = detailChildren.map((c: any) =>
+          String(c.id),
+        )
+        const detailSiblingIds: string[] = ((p as any).siblings ?? [])
           .map((s: any) => s?.id)
           .filter((sid: any): sid is string => Boolean(sid))
         setEditFamilyCache({
@@ -1472,6 +1500,15 @@ export function PersonRegisterView({
     setResetCounter((prev) => prev + 1)
   }
 
+  const clearFieldError = useCallback((key: string) => {
+    setErrors((prev) => {
+      if (!prev[key]) return prev
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+  }, [])
+
   const handleCountrySelect = (c: {
     id: string
     name: string
@@ -1794,6 +1831,7 @@ export function PersonRegisterView({
   // 날짜·국가·인물·가문·종교 선택 모달 또는 등록완료 다이얼로그가 떠 있으면
   // ⌘Enter가 그 모달의 입력 중 폼을 제출해버리지 않도록 단축키를 막는다.
   const anyModalOpen =
+    aiLoading ||
     showBirthDateModal ||
     showDeathDateModal ||
     showFatherModal ||
@@ -1851,11 +1889,648 @@ export function PersonRegisterView({
           document.getElementById(fid('surname'))?.focus()
         })
       },
+      toggleAiAssist: () => {
+        setAiPanelOpen((prev) => !prev)
+      },
     }
     return () => {
       formHandleRef.current = null
     }
   }, [formHandleRef, isEditMode, fid])
+
+  const handleUndoAiAssist = useCallback(() => {
+    if (!aiUndoSnapshot) return
+    dirtyTrackingEnabledRef.current = false
+    formFieldsRef.current.forEach((field) =>
+      field.restore((aiUndoSnapshot as Record<string, unknown>)[field.key]),
+    )
+    const snapCountryId = aiUndoSnapshot.countryId || ''
+    const snapHistId = aiUndoSnapshot.historicalCountryId || ''
+    const resolvedCountryLabel = snapHistId
+      ? (historicalCountries.find((hc) => hc.id === snapHistId)?.name ?? '')
+      : snapCountryId
+        ? (modernCountries.find((mc) => mc.id === snapCountryId)?.name ?? '')
+        : ''
+    setCountryName(resolvedCountryLabel)
+    setAiUndoSnapshot(null)
+    setAiLastSummary(null)
+    requestAnimationFrame(() => {
+      dirtyTrackingEnabledRef.current = true
+    })
+    notify.info('AI 초안 적용 이전 상태로 되돌렸습니다.')
+  }, [aiUndoSnapshot, historicalCountries, modernCountries])
+
+  const runPersonAiAssist = useCallback(
+    async (
+      promptOrText: string,
+      preferredModel?: string,
+      options?: { keepExisting?: boolean },
+    ) => {
+      const trimmedPrompt = promptOrText.trim()
+      if (!trimmedPrompt || aiLoading) return
+      setAiLoading(true)
+      try {
+        const res = await assistPersonForm({
+          promptOrText: trimmedPrompt,
+          currentName: name.trim() || undefined,
+          currentSurname: surname.trim() || undefined,
+          countryId: countryId || null,
+          historicalCountryId: historicalCountryId || null,
+          excludePersonId: editPersonId ?? null,
+          preferredModel,
+        })
+
+        setAiUndoSnapshot(buildDraftSnapshot())
+        const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
+        let filledCount = 0
+
+        const normCompact = (val: string) =>
+          val.replace(/\s+/g, '').replace(/[·\-]/g, '').toLowerCase()
+        const currentNameNorm = normCompact(name)
+        const combinedKorNorm = normCompact(
+          `${res.surname ?? ''}${res.name ?? ''}`,
+        )
+        const combinedWestNorm = normCompact(
+          [res.name, res.middleName, res.surname].filter(Boolean).join(''),
+        )
+        const typedCombinedIntoNameOnly =
+          !surname.trim() &&
+          Boolean(res.surname && res.name) &&
+          Boolean(currentNameNorm) &&
+          (currentNameNorm === combinedKorNorm ||
+            currentNameNorm === combinedWestNorm)
+
+        if (
+          res.surname &&
+          (shouldOverwrite || !surname.trim() || typedCombinedIntoNameOnly)
+        ) {
+          setSurname(res.surname)
+          filledCount += 1
+        }
+        if (
+          res.name &&
+          (shouldOverwrite || !name.trim() || typedCombinedIntoNameOnly)
+        ) {
+          setName(res.name)
+          clearFieldError('name')
+          filledCount += 1
+        }
+        if (res.middleName && (shouldOverwrite || !middleName.trim())) {
+          setMiddleName(res.middleName)
+          filledCount += 1
+        }
+        if (
+          res.nameDisplayOrder &&
+          (shouldOverwrite || nameFormat === 'auto' || typedCombinedIntoNameOnly)
+        ) {
+          setNameFormat(res.nameDisplayOrder)
+        }
+
+        if (
+          (res.matchedHistoricalCountryId || res.matchedCountryId) &&
+          (shouldOverwrite || !primaryCountryId)
+        ) {
+          if (res.matchedHistoricalCountryId) {
+            setHistoricalCountryId(res.matchedHistoricalCountryId)
+            setCountryId('')
+            setCountryName(
+              res.matchedCountryName ??
+                historicalCountries.find(
+                  (hc) => hc.id === res.matchedHistoricalCountryId,
+                )?.name ??
+                '',
+            )
+          } else if (res.matchedCountryId) {
+            setCountryId(res.matchedCountryId)
+            setHistoricalCountryId('')
+            setCountryName(
+              res.matchedCountryName ??
+                modernCountries.find((mc) => mc.id === res.matchedCountryId)
+                  ?.name ??
+                '',
+            )
+          }
+          clearFieldError('countryId')
+          filledCount += 1
+        }
+
+        if (res.gender && (shouldOverwrite || !gender)) {
+          setGender(res.gender)
+          clearFieldError('gender')
+          filledCount += 1
+        }
+
+        if (res.originalName && (shouldOverwrite || !originalName.trim())) {
+          setOriginalName(res.originalName)
+          setNameMeaningsOpen(true)
+          filledCount += 1
+        }
+        if (res.surnameMeaning && (shouldOverwrite || !surnameMeaning.trim())) {
+          setSurnameMeaning(res.surnameMeaning)
+          setNameMeaningsOpen(true)
+          filledCount += 1
+        }
+        if (res.nameMeaning && (shouldOverwrite || !nameMeaning.trim())) {
+          setNameMeaning(res.nameMeaning)
+          setNameMeaningsOpen(true)
+          filledCount += 1
+        }
+        if (
+          res.middleNameMeaning &&
+          (shouldOverwrite || !middleNameMeaning.trim())
+        ) {
+          setMiddleNameMeaning(res.middleNameMeaning)
+          setNameMeaningsOpen(true)
+          filledCount += 1
+        }
+
+        if (res.nicknames.length > 0) {
+          const incomingNicks: NicknameRow[] = res.nicknames.map((nick) => ({
+            nickname: nick.nickname,
+            type: normalizeNicknameType(nick.type),
+            reason: nick.reason ?? '',
+          }))
+          if (shouldOverwrite || nicknameRows.length === 0) {
+            setNicknameRows(incomingNicks)
+            setNameMeaningsOpen(true)
+            filledCount += 1
+          } else {
+            const existingSet = new Set(
+              nicknameRows.map((r) => normCompact(r.nickname)),
+            )
+            const freshNicks = incomingNicks.filter(
+              (r) => !existingSet.has(normCompact(r.nickname)),
+            )
+            if (freshNicks.length > 0) {
+              setNicknameRows([...nicknameRows, ...freshNicks])
+              setNameMeaningsOpen(true)
+              filledCount += 1
+            }
+          }
+        }
+
+        // 생몰 · 활동시기
+        const birthEmpty = !birthYear.trim() && !isBirthDateUnknown
+        if (
+          (res.birth.year != null || res.birth.isUnknown) &&
+          (shouldOverwrite || birthEmpty)
+        ) {
+          if (res.birth.year != null) {
+            setBirthEra(res.birth.era)
+            setBirthYear(String(res.birth.year))
+            setBirthMonth(
+              res.birth.month != null ? String(res.birth.month) : '',
+            )
+            setBirthDay(res.birth.day != null ? String(res.birth.day) : '')
+            setIsBirthDateUnknown(false)
+            setIsBirthDateApproximate(Boolean(res.birth.isApproximate))
+          } else {
+            setBirthYear('')
+            setBirthMonth('')
+            setBirthDay('')
+            setIsBirthDateUnknown(true)
+            setIsBirthDateApproximate(false)
+          }
+          setErrors((prev) => {
+            if (!prev.birth) return prev
+            const next = { ...prev }
+            delete next.birth
+            return next
+          })
+          filledCount += 1
+        }
+
+        const deathEmpty =
+          !deathYear.trim() && !isAlive && !isDeathDateUnknown
+        if (
+          (res.isAlive || res.death.year != null || res.death.isUnknown) &&
+          (shouldOverwrite || deathEmpty)
+        ) {
+          if (res.isAlive) {
+            setIsAlive(true)
+            setIsDeathDateUnknown(false)
+            setIsDeathDateApproximate(false)
+            setDeathYear('')
+            setDeathMonth('')
+            setDeathDay('')
+          } else if (res.death.year != null) {
+            setIsAlive(false)
+            setIsDeathDateUnknown(false)
+            setIsDeathDateApproximate(Boolean(res.death.isApproximate))
+            setDeathEra(res.death.era)
+            setDeathYear(String(res.death.year))
+            setDeathMonth(
+              res.death.month != null ? String(res.death.month) : '',
+            )
+            setDeathDay(res.death.day != null ? String(res.death.day) : '')
+          } else {
+            setIsAlive(false)
+            setIsDeathDateUnknown(true)
+            setIsDeathDateApproximate(false)
+            setDeathYear('')
+            setDeathMonth('')
+            setDeathDay('')
+          }
+          setErrors((prev) => {
+            if (!prev.death) return prev
+            const next = { ...prev }
+            delete next.death
+            return next
+          })
+          filledCount += 1
+        }
+
+        if (
+          (res.floruitStartYear != null || res.floruitEndYear != null) &&
+          (shouldOverwrite ||
+            (!floruitStartYear.trim() &&
+              !floruitEndYear.trim() &&
+              !birthYear.trim() &&
+              !res.birth.year))
+        ) {
+          setFloruitEra(res.floruitEra ?? 'AD')
+          setFloruitStartYear(
+            res.floruitStartYear != null ? String(res.floruitStartYear) : '',
+          )
+          setFloruitEndYear(
+            res.floruitEndYear != null ? String(res.floruitEndYear) : '',
+          )
+          filledCount += 1
+        }
+
+        if (res.birthNote && (shouldOverwrite || !birthNote.trim())) {
+          setBirthNote(res.birthNote)
+          setLifeDetailsOpen(true)
+          filledCount += 1
+        }
+        if (!res.isAlive) {
+          if (res.deathType && (shouldOverwrite || !deathType)) {
+            setDeathType(res.deathType)
+            setLifeDetailsOpen(true)
+            filledCount += 1
+          }
+          if (res.deathCause && (shouldOverwrite || !deathCause.trim())) {
+            setDeathCause(res.deathCause)
+            setLifeDetailsOpen(true)
+            filledCount += 1
+          }
+          if (res.deathNote && (shouldOverwrite || !deathNote.trim())) {
+            setDeathNote(res.deathNote)
+            setLifeDetailsOpen(true)
+            filledCount += 1
+          }
+        }
+
+        // 장소 (출생지 · 사망지 · 묘소/안장지)
+        const toPlaceResult = (
+          pl: PersonFormAssistPlace | null,
+        ): PlaceResult | null => {
+          if (!pl) return null
+          const label = pl.modernName || pl.historicalLabel
+          if (!label) return null
+          return {
+            placeId: pl.matchedPlaceId ?? undefined,
+            cityId: pl.matchedCityId ?? undefined,
+            adminDivisionId: pl.matchedAdminDivisionId ?? undefined,
+            shortName: label,
+            displayName:
+              pl.modernAddress && pl.modernAddress !== label
+                ? `${label} (${pl.modernAddress})`
+                : label,
+            latitude: pl.latitude ?? null,
+            longitude: pl.longitude ?? null,
+            modernAddress: pl.modernAddress ?? null,
+            isManual: !pl.matchedPlaceId && pl.latitude == null,
+          }
+        }
+
+        if (res.birthPlace) {
+          const nextBp = toPlaceResult(res.birthPlace)
+          if (nextBp && (shouldOverwrite || !birthPlace)) {
+            setBirthPlace(nextBp)
+            setBirthCityId(nextBp.cityId ?? '')
+            setLifeDetailsOpen(true)
+            filledCount += 1
+          }
+          if (
+            res.birthPlace.historicalLabel &&
+            (shouldOverwrite || !birthHistoricalLabel.trim())
+          ) {
+            setBirthHistoricalLabel(res.birthPlace.historicalLabel)
+            setLifeDetailsOpen(true)
+          }
+        }
+
+        if (!res.isAlive && res.deathPlace) {
+          const nextDp = toPlaceResult(res.deathPlace)
+          if (nextDp && (shouldOverwrite || !deathPlace)) {
+            setDeathPlace(nextDp)
+            setDeathCityId(nextDp.cityId ?? '')
+            setLifeDetailsOpen(true)
+            filledCount += 1
+          }
+          if (
+            res.deathPlace.historicalLabel &&
+            (shouldOverwrite || !deathHistoricalLabel.trim())
+          ) {
+            setDeathHistoricalLabel(res.deathPlace.historicalLabel)
+            setLifeDetailsOpen(true)
+          }
+        }
+
+        if (!res.isAlive && res.burialPlace) {
+          const nextBrp = toPlaceResult(res.burialPlace)
+          if (nextBrp && (shouldOverwrite || !burialPlace)) {
+            setBurialPlace(nextBrp)
+            setLifeDetailsOpen(true)
+            filledCount += 1
+          }
+          if (
+            res.burialPlace.historicalLabel &&
+            (shouldOverwrite || !burialHistoricalLabel.trim())
+          ) {
+            setBurialHistoricalLabel(res.burialPlace.historicalLabel)
+            setLifeDetailsOpen(true)
+          }
+        }
+        if (
+          !res.isAlive &&
+          res.burialNote &&
+          (shouldOverwrite || !burialNote.trim())
+        ) {
+          setBurialNote(res.burialNote)
+          setLifeDetailsOpen(true)
+          filledCount += 1
+        }
+
+        // 가문 · 종교 · 추가 국가 소속
+        if (res.matchedDynastyId && (shouldOverwrite || !dynastyId)) {
+          setDynastyId(res.matchedDynastyId)
+          filledCount += 1
+        }
+        if (res.matchedReligionId && (shouldOverwrite || !religionId)) {
+          setReligionId(res.matchedReligionId)
+          filledCount += 1
+        }
+
+        if (res.countryAffiliations.length > 0) {
+          const incomingAffs = res.countryAffiliations
+            .filter((aff) => aff.matchedCountryId || aff.matchedHistoricalCountryId)
+            .map((aff) =>
+              makeAffiliationRow({
+                affiliationType: aff.affiliationType,
+                countryId: aff.matchedCountryId ?? undefined,
+                historicalCountryId: aff.matchedHistoricalCountryId ?? undefined,
+                countryLabel: aff.countryName,
+                startDate: aff.startDate ?? undefined,
+                endDate: aff.endDate ?? undefined,
+                note: aff.note ?? undefined,
+              }),
+            )
+          if (incomingAffs.length > 0) {
+            if (shouldOverwrite || countryAffiliations.length === 0) {
+              setCountryAffiliations(incomingAffs)
+              setExtraAffiliationsOpen(true)
+              filledCount += 1
+            } else {
+              const existingAffKeys = new Set(
+                countryAffiliations.map(
+                  (r) =>
+                    `${r.historicalCountryId || r.countryId}:${r.affiliationType}`,
+                ),
+              )
+              const freshAffs = incomingAffs.filter(
+                (r) =>
+                  !existingAffKeys.has(
+                    `${r.historicalCountryId || r.countryId}:${r.affiliationType}`,
+                  ),
+              )
+              if (freshAffs.length > 0) {
+                setCountryAffiliations([...countryAffiliations, ...freshAffs])
+                setExtraAffiliationsOpen(true)
+                filledCount += 1
+              }
+            }
+          }
+        }
+
+        // 가족 인물 DB 정본 주입 및 매칭 반영
+        const matchedFamilyMembers: PersonFormAssistFamilyMember[] = [
+          res.father,
+          res.mother,
+          res.adoptiveFather,
+          res.adoptiveMother,
+          ...res.spouses.map((sp) => sp.person),
+        ].filter((m): m is PersonFormAssistFamilyMember => Boolean(m))
+
+        if (matchedFamilyMembers.length > 0) {
+          loadPersons()
+          setPersons((prev) => {
+            const seen = new Set(prev.map((p) => p.id))
+            const stubs: PersonResponseDto[] = []
+            for (const fm of matchedFamilyMembers) {
+              if (seen.has(fm.personId)) continue
+              seen.add(fm.personId)
+              stubs.push({
+                id: fm.personId,
+                name: fm.name,
+                surname: fm.surname,
+                gender: fm.gender,
+                birthEra: fm.birthEra,
+                birthYear: fm.birthYear,
+                deathEra: fm.deathEra,
+                deathYear: fm.deathYear,
+                dynastyId: fm.dynastyId,
+                countryId: fm.countryId,
+                historicalCountryId: fm.historicalCountryId,
+              } as unknown as PersonResponseDto)
+            }
+            return stubs.length > 0 ? [...prev, ...stubs] : prev
+          })
+        }
+
+        let familyMatchedCount = 0
+        if (res.father && (shouldOverwrite || !fatherId)) {
+          setFatherId(res.father.personId)
+          setFamilyOpen(true)
+          filledCount += 1
+          familyMatchedCount += 1
+        }
+        if (res.mother && (shouldOverwrite || !motherId)) {
+          setMotherId(res.mother.personId)
+          setFamilyOpen(true)
+          filledCount += 1
+          familyMatchedCount += 1
+        }
+        if (res.adoptiveFather && (shouldOverwrite || !adoptiveFatherId)) {
+          setAdoptiveFatherId(res.adoptiveFather.personId)
+          setFamilyOpen(true)
+          filledCount += 1
+          familyMatchedCount += 1
+        }
+        if (res.adoptiveMother && (shouldOverwrite || !adoptiveMotherId)) {
+          setAdoptiveMotherId(res.adoptiveMother.personId)
+          setFamilyOpen(true)
+          filledCount += 1
+          familyMatchedCount += 1
+        }
+        if (res.illegitimate && (shouldOverwrite || !illegitimate)) {
+          setIllegitimate(true)
+          setFamilyOpen(true)
+          filledCount += 1
+        }
+        if (
+          res.birthOrder != null &&
+          (shouldOverwrite || !birthOrder.trim())
+        ) {
+          setBirthOrder(String(res.birthOrder))
+          setFamilyOpen(true)
+          filledCount += 1
+        }
+        if (
+          res.genderBirthOrder != null &&
+          (shouldOverwrite || !genderBirthOrder.trim())
+        ) {
+          setGenderBirthOrder(String(res.genderBirthOrder))
+          setFamilyOpen(true)
+          filledCount += 1
+        }
+        if (res.spouses.length > 0) {
+          const incomingSpouses: SpouseFormRow[] = res.spouses.map((sp) => ({
+            spouseId: sp.person.personId,
+            start: sp.marriageStart
+              ? {
+                  era: sp.marriageStart.era,
+                  year: String(sp.marriageStart.year),
+                  month:
+                    sp.marriageStart.month != null
+                      ? String(sp.marriageStart.month)
+                      : '',
+                  day:
+                    sp.marriageStart.day != null
+                      ? String(sp.marriageStart.day)
+                      : '',
+                }
+              : emptyPartialDateParts(),
+            end: sp.marriageEnd
+              ? {
+                  era: sp.marriageEnd.era,
+                  year: String(sp.marriageEnd.year),
+                  month:
+                    sp.marriageEnd.month != null
+                      ? String(sp.marriageEnd.month)
+                      : '',
+                  day:
+                    sp.marriageEnd.day != null
+                      ? String(sp.marriageEnd.day)
+                      : '',
+                }
+              : emptyPartialDateParts(),
+            rank: sp.marriageRank ?? '',
+            endReason: sp.marriageEndReason ?? '',
+            rankHolderId: null,
+            note: sp.note ?? null,
+          }))
+          if (shouldOverwrite || spouseRows.length === 0) {
+            setSpouseRows(incomingSpouses)
+            setFamilyOpen(true)
+            filledCount += 1
+            familyMatchedCount += incomingSpouses.length
+          } else {
+            const seenSp = new Set(spouseRows.map((r) => r.spouseId))
+            const freshSp = incomingSpouses.filter(
+              (r) => !seenSp.has(r.spouseId),
+            )
+            if (freshSp.length > 0) {
+              setSpouseRows([...spouseRows, ...freshSp])
+              setFamilyOpen(true)
+              filledCount += 1
+              familyMatchedCount += freshSp.length
+            }
+          }
+        }
+
+        dirtyTrackingEnabledRef.current = true
+        setIsDirty(true)
+
+        const summaryParts = [`${filledCount}개 항목 채움`]
+        if (res.nicknames.length > 0) {
+          summaryParts.push(`별칭 ${res.nicknames.length}건`)
+        }
+        if (familyMatchedCount > 0) {
+          summaryParts.push(`가족 ${familyMatchedCount}명 연결`)
+        }
+        const summaryNote = summaryParts.join(' · ')
+        setAiLastSummary(summaryNote)
+
+        if (res.fallbackNotice) {
+          notify.info(res.fallbackNotice)
+        } else {
+          notify.success(`AI 인물 초안 반영 완료 (${summaryNote})`)
+        }
+      } catch (err) {
+        notify.error(
+          err instanceof Error
+            ? err.message
+            : 'AI 인물 초안 생성에 실패했습니다.',
+        )
+      } finally {
+        setAiLoading(false)
+      }
+    },
+    [
+      aiLoading,
+      aiOverwrite,
+      name,
+      surname,
+      middleName,
+      nameFormat,
+      countryId,
+      historicalCountryId,
+      primaryCountryId,
+      editPersonId,
+      gender,
+      originalName,
+      surnameMeaning,
+      nameMeaning,
+      middleNameMeaning,
+      nicknameRows,
+      birthYear,
+      isBirthDateUnknown,
+      deathYear,
+      isAlive,
+      isDeathDateUnknown,
+      floruitStartYear,
+      floruitEndYear,
+      birthNote,
+      deathType,
+      deathCause,
+      deathNote,
+      birthPlace,
+      deathPlace,
+      burialPlace,
+      birthHistoricalLabel,
+      deathHistoricalLabel,
+      burialHistoricalLabel,
+      burialNote,
+      dynastyId,
+      religionId,
+      countryAffiliations,
+      fatherId,
+      motherId,
+      adoptiveFatherId,
+      adoptiveMotherId,
+      illegitimate,
+      birthOrder,
+      genderBirthOrder,
+      spouseRows,
+      historicalCountries,
+      modernCountries,
+      buildDraftSnapshot,
+      clearFieldError,
+      loadPersons,
+    ],
+  )
 
   const handleRemoveThumbnail = () => {
     if (pendingThumbnailFile) {
@@ -2116,8 +2791,9 @@ export function PersonRegisterView({
         const mag = Math.abs(p.birthYear)
         return p.birthEra === 'BC' ? -mag : mag
       }
-      if (p.birthDate) {
-        const parsed = parseDateString(p.birthDate)
+      const legacyBirthDate = (p as PersonResponseDto & { birthDate?: string | null }).birthDate
+      if (legacyBirthDate) {
+        const parsed = parseDateString(legacyBirthDate)
         if (parsed.year > 0) {
           return (p.birthEra ?? parsed.era) === 'BC'
             ? -parsed.year
@@ -2132,8 +2808,9 @@ export function PersonRegisterView({
         const mag = Math.abs(p.deathYear)
         return p.deathEra === 'BC' ? -mag : mag
       }
-      if (p.deathDate) {
-        const parsed = parseDateString(p.deathDate)
+      const legacyDeathDate = (p as PersonResponseDto & { deathDate?: string | null }).deathDate
+      if (legacyDeathDate) {
+        const parsed = parseDateString(legacyDeathDate)
         if (parsed.year > 0) {
           return (p.deathEra ?? parsed.era) === 'BC'
             ? -parsed.year
@@ -2469,15 +3146,6 @@ export function PersonRegisterView({
     setErrors(e)
     return e
   }
-
-  const clearFieldError = useCallback((key: string) => {
-    setErrors((prev) => {
-      if (!prev[key]) return prev
-      const next = { ...prev }
-      delete next[key]
-      return next
-    })
-  }, [])
 
   // ─── Payload ───────────────────────────────────────────────────────────────
   /**
@@ -3158,10 +3826,12 @@ export function PersonRegisterView({
       firstError: missingItems[0]?.label,
       firstErrorTarget: missingItems[0]?.target,
       missingCount: missingItems.length,
-      draftSavedAt: draft.lastSavedAt ?? pendingDraftSavedAt,
+      draftSavedAt: draft.savedAt ?? pendingDraftSavedAt,
       lifeFilled,
       affiliationSectionCount,
       familySectionCount,
+      isAiAssistOpen: aiPanelOpen,
+      isAiAssistLoading: aiLoading,
     })
   }, [
     isEditMode,
@@ -3171,11 +3841,13 @@ export function PersonRegisterView({
     name,
     primaryCountryId,
     gender,
-    draft.lastSavedAt,
+    draft.savedAt,
     pendingDraftSavedAt,
     lifeFilled,
     affiliationSectionCount,
     familySectionCount,
+    aiPanelOpen,
+    aiLoading,
   ])
 
   const showSurnameMeaning = Boolean(surname.trim() || surnameMeaning.trim())
@@ -3389,6 +4061,25 @@ export function PersonRegisterView({
               </NameCell>
             </InlineFields>
           </ProfileIdentityBlock>
+          {!aiPanelOpen &&
+            (namePreview.trim().length >= 2 || name.trim().length >= 2) &&
+            (!primaryCountryId ||
+              !gender ||
+              (!birthYear.trim() &&
+                !isBirthDateUnknown &&
+                !floruitStartYear.trim())) && (
+              <AiInlineQuickFillButton
+                visible
+                loading={aiLoading}
+                subjectLabel={namePreview.trim() || name.trim()}
+                onClick={() => {
+                  const seed = namePreview.trim() || name.trim()
+                  void runPersonAiAssist(seed, undefined, {
+                    keepExisting: true,
+                  })
+                }}
+              />
+            )}
         </ProfileIdentity>
       </ProfileHeader>
 
@@ -3708,6 +4399,64 @@ export function PersonRegisterView({
             </DraftRestoreBtn>
           </DraftBannerActions>
         </DraftBanner>
+      )}
+      {aiPanelOpen && (
+        <AiFormAssistPanel
+          isOpen={aiPanelOpen}
+          loading={aiLoading}
+          title="AI 인물 초안 도우미"
+          placeholder="인물 이름(예: 이순신, 나폴레옹 보나파르트, 마리 퀴리, 라코치 죄르지 1세)이나 약력·백과·사료 원문을 붙여넣으세요..."
+          examples={[
+            {
+              label: '충무공 이순신',
+              value:
+                '1545년 한성부 건천동에서 태어나 임진왜란 중 한산도 대첩·명량 해전을 승리로 이끌고 1598년 노량 해전에서 전사한 조선의 무신 이순신(자 여해, 시호 충무)',
+            },
+            {
+              label: '나폴레옹 보나파르트',
+              value:
+                '1769년 코르시카 아작시오 출생, 프랑스 대혁명기 장군을 거쳐 프랑스 제1제국 황제에 즉위하고 1821년 세인트헬레나에서 사망한 나폴레옹 보나파르트',
+            },
+            {
+              label: '세종 (이도)',
+              value:
+                '조선 제4대 국왕 세종(이도, 1397~1450). 태종과 원경왕후의 셋째 아들로 태어나 훈민정음을 창제하고 헌릉에 안장됨',
+            },
+            {
+              label: '마리 퀴리',
+              value:
+                '1867년 폴란드 바르샤바 출생 물리학자·화학자 마리 스쿼도프스카 퀴리(1867~1934). 라듐·폴로늄 발견으로 노벨 물리학상·화학상 수상, 파리 팡테옹 안장',
+            },
+          ]}
+          initialSeedText={namePreview.trim() || name.trim()}
+          overwriteExisting={aiOverwrite}
+          onOverwriteChange={setAiOverwrite}
+          onRun={(promptText, modelId) => {
+            void runPersonAiAssist(promptText, modelId)
+          }}
+          onClose={() => setAiPanelOpen(false)}
+          lastSummaryNote={aiLastSummary}
+          onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+        />
+      )}
+      {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
+        <AiUndoInlineStrip role="status" aria-label="AI 초안 반영 안내">
+          <span>✓ AI 초안 반영됨 ({aiLastSummary})</span>
+          <div>
+            <button type="button" onClick={handleUndoAiAssist}>
+              <FiRotateCcw size={12} aria-hidden="true" />
+              이전 값으로 되돌리기
+            </button>
+            <button
+              type="button"
+              data-dismiss
+              aria-label="안내 닫기"
+              onClick={() => setAiLastSummary(null)}
+            >
+              닫기
+            </button>
+          </div>
+        </AiUndoInlineStrip>
       )}
       {errors._form && (
         <TopAlert role="alert" $tone="error">

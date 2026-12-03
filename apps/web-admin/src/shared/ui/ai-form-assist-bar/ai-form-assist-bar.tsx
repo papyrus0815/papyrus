@@ -43,7 +43,7 @@ export const AiAssistHeaderButton: React.FC<AiAssistHeaderButtonProps> = ({
       $active={active}
       disabled={loading}
       aria-expanded={active}
-      title="사건명·법령명이나 참고 원문을 바탕으로 입력 칸을 자동으로 채웁니다"
+      title="사건명·인물명·법령명이나 참고 원문을 바탕으로 입력 칸을 자동으로 채웁니다"
       onClick={onClick}
     >
       <FiZap size={12.5} aria-hidden="true" />
@@ -272,6 +272,7 @@ const slideDown = keyframes`
 const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 5px;
   height: 28px;
   padding: 0 10px;
@@ -282,6 +283,11 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
   white-space: nowrap;
   cursor: pointer;
   transition: all 0.14s ease;
+
+  @media (max-width: 768px) {
+    height: 30px;
+    padding: 0 10px;
+  }
 
   ${({ theme, $active }) =>
     $active
@@ -348,8 +354,14 @@ const QuickFillBtn = styled.button`
   font: inherit;
   font-size: 12px;
   font-weight: 550;
+  line-height: 1.35;
+  text-align: left;
   cursor: pointer;
   transition: all 0.14s ease;
+
+  > svg {
+    flex-shrink: 0;
+  }
 
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
@@ -449,6 +461,12 @@ const ModelSelect = styled.select`
   font-weight: 550;
   outline: none;
   cursor: pointer;
+
+  @media (max-width: 640px) {
+    max-width: 146px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 `
 
 const CloseIconBtn = styled.button`
@@ -529,6 +547,10 @@ const PromptTextarea = styled.textarea`
   line-height: 1.5;
   outline: none;
 
+  @media (max-width: 768px) {
+    font-size: 16px;
+  }
+
   &:focus {
     border-color: ${({ theme }) =>
       theme.mode === 'dark'
@@ -563,7 +585,13 @@ const OverwriteToggleLabel = styled.label`
 const ActionRightGroup = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+
+  @media (max-width: 640px) {
+    width: 100%;
+    justify-content: flex-end;
+  }
 `
 
 const DoneBadge = styled.span`
@@ -588,9 +616,15 @@ const RunPrimaryBtn = styled.button`
   font-weight: 600;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   cursor: pointer;
   transition: opacity 0.14s ease, background-color 0.14s ease;
+
+  @media (max-width: 640px) {
+    min-height: 36px;
+    padding: 0 15px;
+  }
 
   &:hover:not(:disabled) {
     background: ${({ theme }) =>

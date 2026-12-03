@@ -27,6 +27,15 @@ import type {
   LawBatchParseResponseDto,
   LawFormAssistRequestDto,
   LawFormAssistResponseDto,
+  PersonFormAssistAffiliationDto,
+  PersonFormAssistDateDto,
+  PersonFormAssistFamilyMemberDto,
+  PersonFormAssistNicknameDto,
+  PersonFormAssistPlaceDto,
+  PersonFormAssistRequestDto,
+  PersonFormAssistResponseDto,
+  PersonFormAssistSectionDto,
+  PersonFormAssistSpouseDto,
   PiiCategory,
   TreatyBatchParseRequestDto,
   TreatyBatchParseResponseDto,
@@ -373,6 +382,274 @@ const COUNTRY_SYNONYM_FALLBACKS: Record<string, string[]> = {
   미합중국: ['미국'],
   중화인민공화국: ['중국'],
   중화민국: ['대만', '중국'],
+  조선왕조: ['조선'],
+  이씨조선: ['조선'],
+  고려왕조: ['고려'],
+  로마제국: ['고대로마', '로마'],
+  프랑스제국: ['프랑스제1제국', '프랑스'],
+}
+
+const VALID_DEATH_TYPES = new Set([
+  'NATURAL',
+  'ILLNESS',
+  'ASSASSINATION',
+  'EXECUTION',
+  'BATTLE',
+  'ACCIDENT',
+  'SUICIDE',
+  'UNKNOWN',
+  'OTHER',
+] as const)
+
+const VALID_NICKNAME_TYPES = new Set([
+  'EPITHET',
+  'PET_NAME',
+  'HONORIFIC',
+  'PEJORATIVE',
+  'BIRTH_NAME',
+  'CHILDHOOD_NAME',
+  'COURTESY_NAME',
+  'ART_NAME',
+  'PEN_NAME',
+  'POSTHUMOUS_NAME',
+  'TEMPLE_NAME',
+  'COURT_TITLE',
+  'PSEUDONYM',
+  'OTHER',
+] as const)
+
+const VALID_PERSON_AFFILIATION_TYPES = new Set([
+  'BIRTH_PLACE',
+  'DEATH_PLACE',
+  'CITIZENSHIP',
+  'PRIMARY_RESIDENCE',
+  'SERVED',
+  'EXILE',
+  'OTHER',
+] as const)
+
+const VALID_MARRIAGE_RANKS = new Set([
+  'PRIMARY',
+  'SECONDARY',
+  'CONCUBINE',
+  'MORGANATIC',
+  'COMMON_LAW',
+  'OTHER',
+] as const)
+
+const VALID_MARRIAGE_END_REASONS = new Set([
+  'DEATH',
+  'DIVORCE',
+  'DEPOSED',
+  'ANNULMENT',
+  'SEPARATION',
+  'OTHER',
+] as const)
+
+const PERSON_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
+  type: 'OBJECT',
+  properties: {
+    surname: { type: 'STRING', nullable: true },
+    name: { type: 'STRING' },
+    middleName: { type: 'STRING', nullable: true },
+    nameDisplayOrder: { type: 'STRING', nullable: true },
+    originalName: { type: 'STRING', nullable: true },
+    surnameMeaning: { type: 'STRING', nullable: true },
+    nameMeaning: { type: 'STRING', nullable: true },
+    middleNameMeaning: { type: 'STRING', nullable: true },
+    gender: { type: 'STRING', nullable: true },
+    primaryCountryName: { type: 'STRING', nullable: true },
+    dynastyName: { type: 'STRING', nullable: true },
+    religionName: { type: 'STRING', nullable: true },
+    birthEra: { type: 'STRING', nullable: true },
+    birthYear: { type: 'INTEGER', nullable: true },
+    birthMonth: { type: 'INTEGER', nullable: true },
+    birthDay: { type: 'INTEGER', nullable: true },
+    isBirthDateUnknown: { type: 'BOOLEAN', nullable: true },
+    isBirthDateApproximate: { type: 'BOOLEAN', nullable: true },
+    birthNote: { type: 'STRING', nullable: true },
+    isAlive: { type: 'BOOLEAN', nullable: true },
+    deathEra: { type: 'STRING', nullable: true },
+    deathYear: { type: 'INTEGER', nullable: true },
+    deathMonth: { type: 'INTEGER', nullable: true },
+    deathDay: { type: 'INTEGER', nullable: true },
+    isDeathDateUnknown: { type: 'BOOLEAN', nullable: true },
+    isDeathDateApproximate: { type: 'BOOLEAN', nullable: true },
+    deathType: { type: 'STRING', nullable: true },
+    deathCause: { type: 'STRING', nullable: true },
+    deathNote: { type: 'STRING', nullable: true },
+    floruitEra: { type: 'STRING', nullable: true },
+    floruitStartYear: { type: 'INTEGER', nullable: true },
+    floruitEndYear: { type: 'INTEGER', nullable: true },
+    birthPlaceModern: { type: 'STRING', nullable: true },
+    birthPlaceHistorical: { type: 'STRING', nullable: true },
+    birthPlaceLatitude: { type: 'NUMBER', nullable: true },
+    birthPlaceLongitude: { type: 'NUMBER', nullable: true },
+    deathPlaceModern: { type: 'STRING', nullable: true },
+    deathPlaceHistorical: { type: 'STRING', nullable: true },
+    deathPlaceLatitude: { type: 'NUMBER', nullable: true },
+    deathPlaceLongitude: { type: 'NUMBER', nullable: true },
+    burialPlaceModern: { type: 'STRING', nullable: true },
+    burialPlaceHistorical: { type: 'STRING', nullable: true },
+    burialPlaceLatitude: { type: 'NUMBER', nullable: true },
+    burialPlaceLongitude: { type: 'NUMBER', nullable: true },
+    burialNote: { type: 'STRING', nullable: true },
+    nicknames: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          nickname: { type: 'STRING' },
+          type: { type: 'STRING' },
+          reason: { type: 'STRING', nullable: true },
+        },
+        required: ['nickname', 'type'],
+      },
+    },
+    countryAffiliations: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          countryName: { type: 'STRING' },
+          affiliationType: { type: 'STRING' },
+          startDateIso: { type: 'STRING', nullable: true },
+          endDateIso: { type: 'STRING', nullable: true },
+          note: { type: 'STRING', nullable: true },
+        },
+        required: ['countryName', 'affiliationType'],
+      },
+    },
+    fatherName: { type: 'STRING', nullable: true },
+    motherName: { type: 'STRING', nullable: true },
+    adoptiveFatherName: { type: 'STRING', nullable: true },
+    adoptiveMotherName: { type: 'STRING', nullable: true },
+    spouses: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          name: { type: 'STRING' },
+          marriageStartEra: { type: 'STRING', nullable: true },
+          marriageStartYear: { type: 'INTEGER', nullable: true },
+          marriageStartMonth: { type: 'INTEGER', nullable: true },
+          marriageStartDay: { type: 'INTEGER', nullable: true },
+          marriageEndEra: { type: 'STRING', nullable: true },
+          marriageEndYear: { type: 'INTEGER', nullable: true },
+          marriageEndMonth: { type: 'INTEGER', nullable: true },
+          marriageEndDay: { type: 'INTEGER', nullable: true },
+          marriageRank: { type: 'STRING', nullable: true },
+          marriageEndReason: { type: 'STRING', nullable: true },
+          note: { type: 'STRING', nullable: true },
+        },
+        required: ['name'],
+      },
+    },
+    illegitimate: { type: 'BOOLEAN', nullable: true },
+    birthOrder: { type: 'INTEGER', nullable: true },
+    genderBirthOrder: { type: 'INTEGER', nullable: true },
+    influence: { type: 'INTEGER', nullable: true },
+    biography: { type: 'STRING', nullable: true },
+    sections: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          title: { type: 'STRING' },
+          content: { type: 'STRING' },
+        },
+        required: ['title', 'content'],
+      },
+    },
+  },
+  required: ['name'],
+}
+
+interface RawPersonAssistJson {
+  surname?: unknown
+  name?: unknown
+  middleName?: unknown
+  nameDisplayOrder?: unknown
+  originalName?: unknown
+  surnameMeaning?: unknown
+  nameMeaning?: unknown
+  middleNameMeaning?: unknown
+  gender?: unknown
+  primaryCountryName?: unknown
+  dynastyName?: unknown
+  religionName?: unknown
+  birthEra?: unknown
+  birthYear?: unknown
+  birthMonth?: unknown
+  birthDay?: unknown
+  isBirthDateUnknown?: unknown
+  isBirthDateApproximate?: unknown
+  birthNote?: unknown
+  isAlive?: unknown
+  deathEra?: unknown
+  deathYear?: unknown
+  deathMonth?: unknown
+  deathDay?: unknown
+  isDeathDateUnknown?: unknown
+  isDeathDateApproximate?: unknown
+  deathType?: unknown
+  deathCause?: unknown
+  deathNote?: unknown
+  floruitEra?: unknown
+  floruitStartYear?: unknown
+  floruitEndYear?: unknown
+  birthPlaceModern?: unknown
+  birthPlaceHistorical?: unknown
+  birthPlaceLatitude?: unknown
+  birthPlaceLongitude?: unknown
+  deathPlaceModern?: unknown
+  deathPlaceHistorical?: unknown
+  deathPlaceLatitude?: unknown
+  deathPlaceLongitude?: unknown
+  burialPlaceModern?: unknown
+  burialPlaceHistorical?: unknown
+  burialPlaceLatitude?: unknown
+  burialPlaceLongitude?: unknown
+  burialNote?: unknown
+  nicknames?: Array<{
+    nickname?: unknown
+    type?: unknown
+    reason?: unknown
+  }>
+  countryAffiliations?: Array<{
+    countryName?: unknown
+    affiliationType?: unknown
+    startDateIso?: unknown
+    endDateIso?: unknown
+    note?: unknown
+  }>
+  fatherName?: unknown
+  motherName?: unknown
+  adoptiveFatherName?: unknown
+  adoptiveMotherName?: unknown
+  spouses?: Array<{
+    name?: unknown
+    marriageStartEra?: unknown
+    marriageStartYear?: unknown
+    marriageStartMonth?: unknown
+    marriageStartDay?: unknown
+    marriageEndEra?: unknown
+    marriageEndYear?: unknown
+    marriageEndMonth?: unknown
+    marriageEndDay?: unknown
+    marriageRank?: unknown
+    marriageEndReason?: unknown
+    note?: unknown
+  }>
+  illegitimate?: unknown
+  birthOrder?: unknown
+  genderBirthOrder?: unknown
+  influence?: unknown
+  biography?: unknown
+  sections?: Array<{
+    title?: unknown
+    content?: unknown
+  }>
 }
 
 function tryParseJson<T>(text: string): T | null {
@@ -3305,6 +3582,1506 @@ export class AiFormAssistService {
       modelName,
       fallbackNotice,
       latencyMs,
+    }
+  }
+
+  /**
+   * 인물 등록·수정 모달/페이지/모바일 전용 AI 초안 채우기 도우미
+   */
+  async assistPersonForm(
+    dto: PersonFormAssistRequestDto,
+    actorAccountId: string | undefined,
+  ): Promise<PersonFormAssistResponseDto> {
+    const startedAt = Date.now()
+    const seedFullName = [dto.currentSurname, dto.currentName]
+      .map((part) => (part ?? '').trim())
+      .filter(Boolean)
+      .join(' ')
+    const baseText = (dto.promptOrText || seedFullName || '').trim()
+    if (!baseText) {
+      throw new BadRequestException(
+        '인물 이름이나 참고할 약력·사료 원문을 입력해 주세요.',
+      )
+    }
+
+    const parsedDoc = parseStructuredDocument({
+      title: seedFullName || undefined,
+      rawText: baseText,
+    })
+    const piiSession = await this.securityAudit.preparePiiSession(
+      parsedDoc.normalizedText,
+      actorAccountId,
+      { skipLivingPersonNames: true },
+    )
+
+    let countryContextLabel = ''
+    if (dto.historicalCountryId) {
+      const hist = await this.prisma.historicalCountry.findUnique({
+        where: { id: dto.historicalCountryId },
+        select: { name: true },
+      })
+      if (hist) countryContextLabel = hist.name
+    } else if (dto.countryId) {
+      const modern = await this.prisma.country.findUnique({
+        where: { id: dto.countryId },
+        select: { name: true, fullName: true },
+      })
+      if (modern) countryContextLabel = modern.fullName || modern.name
+    }
+
+    let modelName = 'papyrus-person-assist-fallback'
+    let fallbackNotice: string | null = null
+    let rawJson: RawPersonAssistJson | null = null
+
+    if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
+      const systemInstruction = [
+        '당신은 역사·국제관계·인물 아카이브 플랫폼 Papyrus의 인물 등록 전문 어시스턴트입니다.',
+        '사용자가 입력한 인물명, 한 줄 설명, 또는 백과/사료 원문을 분석하여 인물 등록 양식 전체 JSON을 한국어로 정확히 작성하십시오.',
+        '필수 규칙:',
+        '1. [성명 분리] 동양권 인물(예: 이순신, 도쿠가와 이에야스, 제갈량)은 surname("이", "도쿠가와", "제갈")과 name("순신", "이에야스", "량")으로 분리하고 nameDisplayOrder는 "korean"으로 지정하십시오. 서양권 인물(예: 나폴레옹 보나파르트, 프랭클린 델러노 루스벨트)은 name("나폴레옹", "프랭클린"), middleName(있으면 "델러노", 없으면 null), surname("보나파르트", "루스벨트"), nameDisplayOrder: "western"으로 지정하십시오. 고대 단일명 인물이나 군주 호칭만 통용되는 인물(예: 소크라테스, 알렉산드로스 3세, 클레오파트라 7세, 세종)은 surname을 null로 두고 name에 통칭을 적으십시오(예: 조선 왕조의 세종 이도는 surname: "이", name: "도"로 적고 묘호 "세종"은 nicknames의 TEMPLE_NAME에 넣거나, 본명이 미상이면 name에 호칭 기재). name은 절대 비우지 마십시오.',
+        '2. [원어·뜻·성별] originalName에는 한자(예: 李舜臣) 또는 현지 원어 표기(예: Napoléon Bonaparte)를 적고, 한자 뜻이나 어원이 명확할 때만 surnameMeaning(예: "李 = 오얏 이")과 nameMeaning(예: "舜 = 순임금 순, 臣 = 신하 신")을 적으십시오(확실치 않으면 null). gender는 MALE 또는 FEMALE(미상이면 null).',
+        '3. [국적·가문·종교] primaryCountryName에는 주 소속 국가(역사 인물이면 당대 역사국가명 우선, 예: 조선, 고려, 청나라, 프랑스 제1제국, 대영제국, 신성 로마 제국, 프로이센 왕국, 로마 제국; 현대 인물이면 대한민국, 미국 등)를 적으십시오. 왕실·귀족·명문가 출신이면 dynastyName(예: 전주 이씨, 보나파르트 가문, 합스부르크 가문, 호엔촐레른 가문, 로마노프 왕조, 도쿠가와 가문), 종교가 명확하면 religionName(예: 유교, 불교, 가톨릭, 개신교, 정교회, 이슬람교)을 적으십시오.',
+        '4. [생몰·활동시기] 출생일(birthEra: AD/BC, birthYear, birthMonth, birthDay)과 사망일(deathEra: AD/BC, deathYear, deathMonth, deathDay)은 역사적 사실이 확실한 단위까지만 채우고 모르는 월/일은 null로 두십시오. 약(circa) 연도면 isBirthDateApproximate/isDeathDateApproximate를 true로, 완전 미상이면 isBirthDateUnknown/isDeathDateUnknown을 true로 두십시오. 현재 생존 인물이면 isAlive: true로 두고 사망 필드는 모두 null/false로 두십시오. 생몰년이 모두 미상인 고대·중세 인물만 floruitEra, floruitStartYear, floruitEndYear를 채우십시오.',
+        '5. [사망 상세] 사망 인물의 deathType은 NATURAL(자연사), ILLNESS(병사), ASSASSINATION(암살), EXECUTION(처형), BATTLE(전사), ACCIDENT(사고사), SUICIDE(자살), UNKNOWN, OTHER 중 하나를 고르고, 구체적 사인(deathCause, 예: "노량해전 유탄 피격", "위암", "단두대 처형")과 맥락 메모(birthNote, deathNote, 각 1~2문장)가 명확하면 채우십시오.',
+        '6. [공간·장소] 출생지·사망지·묘소/안장지는 현대 행정 지명(birthPlaceModern, deathPlaceModern, burialPlaceModern — 예: "서울특별시 중구 인현동", "세인트헬레나 롱우드", "파리 앵발리드", "서울특별시 서초구 헌릉")과 당대 역사 지명(birthPlaceHistorical, deathPlaceHistorical, burialPlaceHistorical — 예: "한성부 건천동", "헌릉")으로 나누어 적고, 위치가 명확한 도시·유적이면 WGS84 위도·경도를 함께 적으십시오. 이장 경위 등이 있으면 burialNote에 적으십시오.',
+        '7. [별칭·호칭] 자(COURTESY_NAME), 호(ART_NAME), 시호(POSTHUMOUS_NAME), 묘호(TEMPLE_NAME), 아명(CHILDHOOD_NAME), 출생명(BIRTH_NAME), 필명(PEN_NAME), 궁호·관명(COURT_TITLE), 세간의 별명·이칭(EPITHET), 존칭(HONORIFIC) 등 대표 별칭 1~5개를 nicknames에 유래(reason)와 함께 넣으십시오.',
+        '8. [추가 국가 소속·가족] 망명(EXILE)·타국 복무(SERVED)·이중국적(CITIZENSHIP)·주요 활동국(PRIMARY_RESIDENCE) 등 주 국적 외 국가 이력이 있으면 countryAffiliations에 적으십시오(startDateIso/endDateIso는 서기 YYYY-MM-DD 형식만 허용, 모르면 null). 부모(fatherName, motherName), 양부모(adoptiveFatherName, adoptiveMotherName), 배우자(spouses: name, 혼인 연/월/일, marriageRank는 PRIMARY/SECONDARY/CONCUBINE/MORGANATIC/COMMON_LAW/OTHER, marriageEndReason은 DEATH/DIVORCE/DEPOSED/ANNULMENT/SEPARATION/OTHER), 출생 서열(birthOrder, 성별 내 서열 genderBirthOrder), 서출 여부(illegitimate)는 역사적으로 명확한 경우에만 채우십시오.',
+        '9. [전기 요약] biography에는 백과사전처럼 객관적·중립적인 2~4문장(120~280자) 생애 요약을 작성하고, sections에는 핵심 생애 구분 2~3개(예: 초기 생애와 성장, 주요 활동과 업적, 말년과 역사적 평가)를 각 2~3문장으로 작성하며, 역사적 영향력 지수(influence, 0~100 정수)를 함께 산정하십시오. 확실하지 않은 사실은 추측하지 마십시오.',
+      ].join('\n')
+
+      const userPrompt = [
+        seedFullName ? `현재 입력된 인물명: ${seedFullName}` : '',
+        countryContextLabel ? `현재 선택된 소속 국가 컨텍스트: ${countryContextLabel}` : '',
+        wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      try {
+        const cloudRes = await this.geminiClient.generateTextOrJson({
+          systemInstruction,
+          userPrompt,
+          responseJsonSchema: PERSON_ASSIST_JSON_SCHEMA,
+          temperature: 0.1,
+          preferredModel: dto.preferredModel,
+        })
+        const restored = restorePseudonymsInText(
+          cloudRes.text,
+          piiSession.restoreMap,
+        )
+        rawJson = tryParseJson<RawPersonAssistJson>(restored)
+        modelName = cloudRes.modelName
+        fallbackNotice = cloudRes.fallbackNotice
+      } catch {
+        rawJson = null
+      }
+    }
+
+    // 1) 성명 정규화 (name 필수 보장)
+    const cleanStr = (val: unknown, maxLen = 300): string | null => {
+      if (typeof val !== 'string') return null
+      const trimmed = val.trim()
+      return trimmed ? trimmed.slice(0, maxLen) : null
+    }
+
+    let surname = cleanStr(rawJson?.surname, 30) ?? cleanStr(dto.currentSurname, 30)
+    let name =
+      cleanStr(rawJson?.name, 30) ??
+      cleanStr(dto.currentName, 30) ??
+      cleanStr(parsedDoc.documentTitle, 30) ??
+      baseText.slice(0, 30)
+    const middleName = cleanStr(rawJson?.middleName, 50)
+
+    if (!name && surname) {
+      name = surname
+      surname = null
+    }
+    if (surname && name === surname) {
+      surname = null
+    }
+
+    const rawOrder = String(rawJson?.nameDisplayOrder ?? '').trim().toLowerCase()
+    const nameDisplayOrder: 'korean' | 'western' | null =
+      !surname && !middleName
+        ? null
+        : rawOrder === 'western'
+          ? 'western'
+          : rawOrder === 'korean'
+            ? 'korean'
+            : null
+
+    const originalName = cleanStr(rawJson?.originalName, 100)
+    const surnameMeaning = surname ? cleanStr(rawJson?.surnameMeaning, 300) : null
+    const nameMeaning = cleanStr(rawJson?.nameMeaning, 300)
+    const middleNameMeaning = middleName
+      ? cleanStr(rawJson?.middleNameMeaning, 300)
+      : null
+
+    const rawGender = String(rawJson?.gender ?? '').trim().toUpperCase()
+    const gender: 'MALE' | 'FEMALE' | null =
+      rawGender === 'MALE' || rawGender === 'FEMALE' ? rawGender : null
+
+    // 2) 생몰·활동시기 정규화 및 시계열 무결성 검증
+    const now = new Date()
+    const todayYmdKey =
+      now.getUTCFullYear() * 10000 +
+      (now.getUTCMonth() + 1) * 100 +
+      now.getUTCDate()
+
+    const parseLifeDate = (
+      eraRaw: unknown,
+      yearRaw: unknown,
+      monthRaw: unknown,
+      dayRaw: unknown,
+      unknownRaw: unknown,
+      approxRaw: unknown,
+    ): PersonFormAssistDateDto & { signedYear: number | null; sortKey: number | null } => {
+      const era: 'BC' | 'AD' =
+        String(eraRaw ?? 'AD').trim().toUpperCase() === 'BC' ? 'BC' : 'AD'
+      const yearNum =
+        typeof yearRaw === 'number' &&
+        Number.isFinite(yearRaw) &&
+        yearRaw >= 1 &&
+        yearRaw <= 9999
+          ? Math.trunc(yearRaw)
+          : null
+      if (Boolean(unknownRaw) || yearNum == null) {
+        return {
+          era: 'AD',
+          year: null,
+          month: null,
+          day: null,
+          isUnknown: Boolean(unknownRaw) && yearNum == null,
+          isApproximate: false,
+          signedYear: null,
+          sortKey: null,
+        }
+      }
+      const monthNum =
+        typeof monthRaw === 'number' && monthRaw >= 1 && monthRaw <= 12
+          ? Math.trunc(monthRaw)
+          : null
+      const dayNum =
+        monthNum != null &&
+        typeof dayRaw === 'number' &&
+        dayRaw >= 1 &&
+        dayRaw <= 31
+          ? Math.trunc(dayRaw)
+          : null
+
+      const candidateYmd =
+        yearNum * 10000 + (monthNum ?? 1) * 100 + (dayNum ?? 1)
+      if (era === 'AD' && candidateYmd > todayYmdKey) {
+        return {
+          era: 'AD',
+          year: null,
+          month: null,
+          day: null,
+          isUnknown: false,
+          isApproximate: false,
+          signedYear: null,
+          sortKey: null,
+        }
+      }
+
+      const signedYear = era === 'BC' ? -yearNum : yearNum
+      const sortKey =
+        signedYear * 10000 + (monthNum ?? 1) * 100 + (dayNum ?? 1)
+
+      return {
+        era,
+        year: yearNum,
+        month: monthNum,
+        day: dayNum,
+        isUnknown: false,
+        isApproximate: Boolean(approxRaw),
+        signedYear,
+        sortKey,
+      }
+    }
+
+    // 폴백 정규식 연도 추출 (예: "1545년 ~ 1598년", "1545.4.28~1598.12.16", "(1769-1821)")
+    const lifespanRegexMatch =
+      /(\d{3,4})\s*(?:년\s*)?(?:\d{1,2}\s*[월.\-/]\s*(?:\d{1,2}\s*일?\s*)?)?[~∼–—\-]\s*(\d{3,4})/.exec(
+        parsedDoc.normalizedText,
+      )
+    const fallbackBirthYear = lifespanRegexMatch
+      ? Number.parseInt(lifespanRegexMatch[1], 10)
+      : null
+    const fallbackDeathYear = lifespanRegexMatch
+      ? Number.parseInt(lifespanRegexMatch[2], 10)
+      : null
+
+    const birthParsed = rawJson
+      ? parseLifeDate(
+          rawJson.birthEra,
+          rawJson.birthYear,
+          rawJson.birthMonth,
+          rawJson.birthDay,
+          rawJson.isBirthDateUnknown,
+          rawJson.isBirthDateApproximate,
+        )
+      : parseLifeDate('AD', fallbackBirthYear, null, null, false, false)
+
+    const isAlive = Boolean(rawJson?.isAlive)
+    let deathParsed = isAlive
+      ? {
+          era: 'AD' as const,
+          year: null,
+          month: null,
+          day: null,
+          isUnknown: false,
+          isApproximate: false,
+          signedYear: null,
+          sortKey: null,
+        }
+      : rawJson
+        ? parseLifeDate(
+            rawJson.deathEra,
+            rawJson.deathYear,
+            rawJson.deathMonth,
+            rawJson.deathDay,
+            rawJson.isDeathDateUnknown,
+            rawJson.isDeathDateApproximate,
+          )
+        : parseLifeDate('AD', fallbackDeathYear, null, null, false, false)
+
+    // 사망일 < 출생일 역전 시 사망일 무효화
+    if (
+      birthParsed.signedYear != null &&
+      deathParsed.signedYear != null &&
+      (deathParsed.signedYear < birthParsed.signedYear ||
+        (deathParsed.signedYear === birthParsed.signedYear &&
+          birthParsed.month != null &&
+          deathParsed.month != null &&
+          (deathParsed.month < birthParsed.month ||
+            (deathParsed.month === birthParsed.month &&
+              birthParsed.day != null &&
+              deathParsed.day != null &&
+              deathParsed.day < birthParsed.day))))
+    ) {
+      deathParsed = {
+        era: 'AD',
+        year: null,
+        month: null,
+        day: null,
+        isUnknown: false,
+        isApproximate: false,
+        signedYear: null,
+        sortKey: null,
+      }
+    }
+
+    const rawDeathType = String(rawJson?.deathType ?? '').trim().toUpperCase()
+    const deathType =
+      !isAlive &&
+      VALID_DEATH_TYPES.has(
+        rawDeathType as PersonFormAssistResponseDto['deathType'] & string,
+      )
+        ? (rawDeathType as PersonFormAssistResponseDto['deathType'])
+        : null
+    const deathCause = !isAlive ? cleanStr(rawJson?.deathCause, 300) : null
+    const deathNote = !isAlive ? cleanStr(rawJson?.deathNote, 1000) : null
+    const birthNote = cleanStr(rawJson?.birthNote, 1000)
+
+    // floruit (생몰 모두 미상일 때 활동시기)
+    const rawFloruitEra: 'BC' | 'AD' =
+      String(rawJson?.floruitEra ?? 'AD').trim().toUpperCase() === 'BC'
+        ? 'BC'
+        : 'AD'
+    const rawFloruitStart =
+      typeof rawJson?.floruitStartYear === 'number' &&
+      rawJson.floruitStartYear >= 1 &&
+      rawJson.floruitStartYear <= 9999
+        ? Math.trunc(rawJson.floruitStartYear)
+        : null
+    let rawFloruitEnd =
+      typeof rawJson?.floruitEndYear === 'number' &&
+      rawJson.floruitEndYear >= 1 &&
+      rawJson.floruitEndYear <= 9999
+        ? Math.trunc(rawJson.floruitEndYear)
+        : null
+    if (
+      rawFloruitStart != null &&
+      rawFloruitEnd != null &&
+      ((rawFloruitEra === 'AD' && rawFloruitEnd < rawFloruitStart) ||
+        (rawFloruitEra === 'BC' && rawFloruitEnd > rawFloruitStart))
+    ) {
+      rawFloruitEnd = null
+    }
+    const useFloruit =
+      birthParsed.year == null &&
+      deathParsed.year == null &&
+      !isAlive &&
+      (rawFloruitStart != null || rawFloruitEnd != null)
+    const floruitEra: 'BC' | 'AD' | null = useFloruit ? rawFloruitEra : null
+    const floruitStartYear = useFloruit ? rawFloruitStart : null
+    const floruitEndYear = useFloruit ? rawFloruitEnd : null
+
+    const effectiveSignedStartYear =
+      birthParsed.signedYear ??
+      (floruitStartYear != null
+        ? (floruitEra === 'BC' ? -1 : 1) * floruitStartYear
+        : null)
+    const effectiveSignedEndYear =
+      deathParsed.signedYear ??
+      (floruitEndYear != null
+        ? (floruitEra === 'BC' ? -1 : 1) * floruitEndYear
+        : null)
+
+    // 3) 별칭 정규화
+    const seenNicknames = new Set<string>()
+    const nicknames: PersonFormAssistNicknameDto[] = Array.isArray(
+      rawJson?.nicknames,
+    )
+      ? rawJson.nicknames
+          .map((item) => {
+            const nick = cleanStr(item?.nickname, 80)
+            if (!nick) return null
+            const key = normalizeLookupName(nick)
+            if (!key || seenNicknames.has(key)) return null
+            seenNicknames.add(key)
+            const rawType = String(item?.type ?? 'OTHER').trim().toUpperCase()
+            const type = VALID_NICKNAME_TYPES.has(rawType as 'EPITHET')
+              ? rawType
+              : 'OTHER'
+            return {
+              nickname: nick,
+              type,
+              reason: cleanStr(item?.reason, 300),
+            }
+          })
+          .filter((item): item is PersonFormAssistNicknameDto => item !== null)
+          .slice(0, 6)
+      : []
+
+    // 4) 서열·영향력·전기 단락 정규화
+    const toPositiveOrder = (val: unknown): number | null =>
+      typeof val === 'number' &&
+      Number.isFinite(val) &&
+      val >= 1 &&
+      val <= 99
+        ? Math.trunc(val)
+        : null
+
+    const birthOrder = toPositiveOrder(rawJson?.birthOrder)
+    const genderBirthOrder = toPositiveOrder(rawJson?.genderBirthOrder)
+    const illegitimate = Boolean(rawJson?.illegitimate)
+
+    const influence =
+      typeof rawJson?.influence === 'number' && Number.isFinite(rawJson.influence)
+        ? Math.min(100, Math.max(0, Math.round(rawJson.influence)))
+        : null
+
+    const displayFullLabel =
+      nameDisplayOrder === 'western'
+        ? [name, middleName, surname].filter(Boolean).join(' ')
+        : `${surname ?? ''}${name}`
+
+    const biography =
+      cleanStr(rawJson?.biography, 2000) ||
+      parsedDoc.clauses
+        .slice(0, 2)
+        .map((clause) => clause.content)
+        .join(' ')
+        .slice(0, 360) ||
+      `${displayFullLabel}에 관한 인물 기록 초안입니다.`
+
+    const sections: PersonFormAssistSectionDto[] = Array.isArray(
+      rawJson?.sections,
+    )
+      ? rawJson.sections
+          .map((sec) => {
+            const secTitle = cleanStr(sec?.title, 120)
+            const secContent = cleanStr(sec?.content, 4000)
+            if (!secTitle || !secContent) return null
+            return { title: secTitle, content: secContent }
+          })
+          .filter((sec): sec is PersonFormAssistSectionDto => sec !== null)
+          .slice(0, 5)
+      : []
+
+    // 5) DB 정본 매칭 (국적 · 추가 국가 소속 · 가문 · 종교 · 장소 · 가족)
+    const matchedEntities = await this.matchPersonFormEntities({
+      primaryCountryHint:
+        cleanStr(rawJson?.primaryCountryName, 100) ||
+        (countryContextLabel ? countryContextLabel : null),
+      fallbackCountryId: dto.countryId ?? null,
+      fallbackHistoricalCountryId: dto.historicalCountryId ?? null,
+      dynastyHint: cleanStr(rawJson?.dynastyName, 100),
+      religionHint: cleanStr(rawJson?.religionName, 100),
+      rawAffiliations: Array.isArray(rawJson?.countryAffiliations)
+        ? rawJson.countryAffiliations
+        : [],
+      rawPlaces: {
+        birthModern: cleanStr(rawJson?.birthPlaceModern, 200),
+        birthHistorical: cleanStr(rawJson?.birthPlaceHistorical, 200),
+        birthLat: rawJson?.birthPlaceLatitude,
+        birthLng: rawJson?.birthPlaceLongitude,
+        deathModern: !isAlive ? cleanStr(rawJson?.deathPlaceModern, 200) : null,
+        deathHistorical: !isAlive
+          ? cleanStr(rawJson?.deathPlaceHistorical, 200)
+          : null,
+        deathLat: !isAlive ? rawJson?.deathPlaceLatitude : null,
+        deathLng: !isAlive ? rawJson?.deathPlaceLongitude : null,
+        burialModern: !isAlive ? cleanStr(rawJson?.burialPlaceModern, 200) : null,
+        burialHistorical: !isAlive
+          ? cleanStr(rawJson?.burialPlaceHistorical, 200)
+          : null,
+        burialLat: !isAlive ? rawJson?.burialPlaceLatitude : null,
+        burialLng: !isAlive ? rawJson?.burialPlaceLongitude : null,
+      },
+      fatherHint: cleanStr(rawJson?.fatherName, 80),
+      motherHint: cleanStr(rawJson?.motherName, 80),
+      adoptiveFatherHint: cleanStr(rawJson?.adoptiveFatherName, 80),
+      adoptiveMotherHint: cleanStr(rawJson?.adoptiveMotherName, 80),
+      rawSpouses: Array.isArray(rawJson?.spouses) ? rawJson.spouses : [],
+      excludePersonId: dto.excludePersonId ?? null,
+      selfBirthSigned: birthParsed.signedYear,
+      selfDeathSigned: deathParsed.signedYear,
+      effectiveSignedStartYear,
+      effectiveSignedEndYear,
+    })
+
+    const burialNote = !isAlive ? cleanStr(rawJson?.burialNote, 500) : null
+
+    const latencyMs = Date.now() - startedAt
+    await this.securityAudit.recordAudit({
+      accountId: actorAccountId,
+      operation: 'DRAFT_EXTRACT',
+      routeKind: rawJson ? 'GEMINI_CLOUD' : 'DETERMINISTIC_GUARD',
+      modelName,
+      containsSecretClause: parsedDoc.containsSecretClause,
+      externalCallBlocked: parsedDoc.containsSecretClause,
+      piiRedactedCount: piiSession.redactedCount,
+      piiCategories: piiSession.categories,
+      promptInjectionDetected: parsedDoc.promptInjectionDetected,
+      promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
+      latencyMs,
+      note: `[인물 등록 도우미] ${displayFullLabel} · 별칭 ${nicknames.length}건 · 가족 ${(matchedEntities.father ? 1 : 0) + (matchedEntities.mother ? 1 : 0) + matchedEntities.spouses.length}명`,
+    })
+
+    return {
+      name,
+      surname,
+      middleName,
+      nameDisplayOrder,
+      originalName,
+      surnameMeaning,
+      nameMeaning,
+      middleNameMeaning,
+      gender,
+      matchedCountryId: matchedEntities.matchedCountryId,
+      matchedHistoricalCountryId: matchedEntities.matchedHistoricalCountryId,
+      matchedCountryName: matchedEntities.matchedCountryName,
+      suggestedCountryName: cleanStr(rawJson?.primaryCountryName, 100),
+      matchedDynastyId: matchedEntities.matchedDynastyId,
+      matchedDynastyName: matchedEntities.matchedDynastyName,
+      suggestedDynastyName: cleanStr(rawJson?.dynastyName, 100),
+      matchedReligionId: matchedEntities.matchedReligionId,
+      matchedReligionName: matchedEntities.matchedReligionName,
+      suggestedReligionName: cleanStr(rawJson?.religionName, 100),
+      birth: {
+        era: birthParsed.era,
+        year: birthParsed.year,
+        month: birthParsed.month,
+        day: birthParsed.day,
+        isUnknown: birthParsed.isUnknown,
+        isApproximate: birthParsed.isApproximate,
+      },
+      birthNote,
+      isAlive,
+      death: {
+        era: deathParsed.era,
+        year: deathParsed.year,
+        month: deathParsed.month,
+        day: deathParsed.day,
+        isUnknown: deathParsed.isUnknown,
+        isApproximate: deathParsed.isApproximate,
+      },
+      deathType,
+      deathCause,
+      deathNote,
+      floruitEra,
+      floruitStartYear,
+      floruitEndYear,
+      birthPlace: matchedEntities.birthPlace,
+      deathPlace: matchedEntities.deathPlace,
+      burialPlace: matchedEntities.burialPlace,
+      burialNote,
+      nicknames,
+      countryAffiliations: matchedEntities.countryAffiliations,
+      father: matchedEntities.father,
+      mother: matchedEntities.mother,
+      adoptiveFather: matchedEntities.adoptiveFather,
+      adoptiveMother: matchedEntities.adoptiveMother,
+      spouses: matchedEntities.spouses,
+      illegitimate,
+      birthOrder,
+      genderBirthOrder,
+      influence,
+      biography,
+      sections,
+      modelName,
+      fallbackNotice,
+      latencyMs,
+    }
+  }
+
+  private matchSinglePolity(
+    mentionRaw: string | null,
+    signedStartYear: number | null,
+    signedEndYear: number | null,
+    allModern: Array<{
+      id: string
+      name: string
+      fullName: string | null
+      localName: string | null
+    }>,
+    allHistorical: Array<{
+      id: string
+      name: string
+      enName: string | null
+      startEra: string | null
+      startYear: number | null
+      endEra: string | null
+      endYear: number | null
+    }>,
+  ): {
+    countryId: string | null
+    historicalCountryId: string | null
+    countryName: string | null
+  } {
+    const mention = (mentionRaw ?? '').trim()
+    if (!mention) {
+      return { countryId: null, historicalCountryId: null, countryName: null }
+    }
+    const norm = normalizeLookupName(mention)
+    if (!norm) {
+      return { countryId: null, historicalCountryId: null, countryName: null }
+    }
+    const searchNorms = [norm, ...(COUNTRY_SYNONYM_FALLBACKS[norm] ?? [])]
+    const anchorYear = signedEndYear ?? signedStartYear
+
+    const histCandidates = allHistorical.filter((hist) => {
+      const histNorm = normalizeLookupName(hist.name)
+      const enNorm = hist.enName ? normalizeLookupName(hist.enName) : ''
+      return searchNorms.some(
+        (term) =>
+          histNorm === term ||
+          (enNorm && enNorm === term) ||
+          (term.length >= 2 &&
+            (histNorm.includes(term) || term.includes(histNorm))),
+      )
+    })
+
+    if (histCandidates.length > 0) {
+      const exactHist = histCandidates.find((hist) =>
+        searchNorms.includes(normalizeLookupName(hist.name)),
+      )
+      const overlapsLifespan = (hist: (typeof allHistorical)[number]) => {
+        if (signedStartYear == null && signedEndYear == null) return false
+        const hStart =
+          hist.startYear != null
+            ? hist.startEra === 'BC'
+              ? -hist.startYear
+              : hist.startYear
+            : -99999
+        const hEnd =
+          hist.endYear != null
+            ? hist.endEra === 'BC'
+              ? -hist.endYear
+              : hist.endYear
+            : 99999
+        const pStart = signedStartYear ?? signedEndYear!
+        const pEnd = signedEndYear ?? signedStartYear!
+        return pEnd >= hStart - 10 && pStart <= hEnd + 10
+      }
+
+      const eraHist =
+        (exactHist && overlapsLifespan(exactHist) ? exactHist : null) ??
+        histCandidates.find(overlapsLifespan) ??
+        null
+
+      if (exactHist && (anchorYear == null || anchorYear < 1948 || eraHist)) {
+        const picked = eraHist ?? exactHist
+        return {
+          countryId: null,
+          historicalCountryId: picked.id,
+          countryName: picked.name,
+        }
+      }
+      if (eraHist && (anchorYear == null || anchorYear < 1945)) {
+        return {
+          countryId: null,
+          historicalCountryId: eraHist.id,
+          countryName: eraHist.name,
+        }
+      }
+    }
+
+    const modernExact = allModern.find((mod) => {
+      const n1 = normalizeLookupName(mod.name)
+      const n2 = mod.fullName ? normalizeLookupName(mod.fullName) : ''
+      const n3 = mod.localName ? normalizeLookupName(mod.localName) : ''
+      return searchNorms.some((term) => n1 === term || n2 === term || n3 === term)
+    })
+    const modernPartial =
+      modernExact ??
+      allModern.find((mod) => {
+        const n1 = normalizeLookupName(mod.name)
+        return searchNorms.some(
+          (term) => term.length >= 2 && (n1.includes(term) || term.includes(n1)),
+        )
+      })
+    if (modernPartial) {
+      return {
+        countryId: modernPartial.id,
+        historicalCountryId: null,
+        countryName: modernPartial.name,
+      }
+    }
+
+    if (histCandidates.length > 0) {
+      return {
+        countryId: null,
+        historicalCountryId: histCandidates[0].id,
+        countryName: histCandidates[0].name,
+      }
+    }
+
+    return { countryId: null, historicalCountryId: null, countryName: null }
+  }
+
+  private async matchPersonFormEntities(params: {
+    primaryCountryHint: string | null
+    fallbackCountryId: string | null
+    fallbackHistoricalCountryId: string | null
+    dynastyHint: string | null
+    religionHint: string | null
+    rawAffiliations: Array<{
+      countryName?: unknown
+      affiliationType?: unknown
+      startDateIso?: unknown
+      endDateIso?: unknown
+      note?: unknown
+    }>
+    rawPlaces: {
+      birthModern: string | null
+      birthHistorical: string | null
+      birthLat: unknown
+      birthLng: unknown
+      deathModern: string | null
+      deathHistorical: string | null
+      deathLat: unknown
+      deathLng: unknown
+      burialModern: string | null
+      burialHistorical: string | null
+      burialLat: unknown
+      burialLng: unknown
+    }
+    fatherHint: string | null
+    motherHint: string | null
+    adoptiveFatherHint: string | null
+    adoptiveMotherHint: string | null
+    rawSpouses: Array<{
+      name?: unknown
+      marriageStartEra?: unknown
+      marriageStartYear?: unknown
+      marriageStartMonth?: unknown
+      marriageStartDay?: unknown
+      marriageEndEra?: unknown
+      marriageEndYear?: unknown
+      marriageEndMonth?: unknown
+      marriageEndDay?: unknown
+      marriageRank?: unknown
+      marriageEndReason?: unknown
+      note?: unknown
+    }>
+    excludePersonId: string | null
+    selfBirthSigned: number | null
+    selfDeathSigned: number | null
+    effectiveSignedStartYear: number | null
+    effectiveSignedEndYear: number | null
+  }): Promise<{
+    matchedCountryId: string | null
+    matchedHistoricalCountryId: string | null
+    matchedCountryName: string | null
+    matchedDynastyId: string | null
+    matchedDynastyName: string | null
+    matchedReligionId: string | null
+    matchedReligionName: string | null
+    countryAffiliations: PersonFormAssistAffiliationDto[]
+    birthPlace: PersonFormAssistPlaceDto | null
+    deathPlace: PersonFormAssistPlaceDto | null
+    burialPlace: PersonFormAssistPlaceDto | null
+    father: PersonFormAssistFamilyMemberDto | null
+    mother: PersonFormAssistFamilyMemberDto | null
+    adoptiveFather: PersonFormAssistFamilyMemberDto | null
+    adoptiveMother: PersonFormAssistFamilyMemberDto | null
+    spouses: PersonFormAssistSpouseDto[]
+  }> {
+    const familyMentions = [
+      params.fatherHint ?? '',
+      params.motherHint ?? '',
+      params.adoptiveFatherHint ?? '',
+      params.adoptiveMotherHint ?? '',
+      ...params.rawSpouses.map((sp) =>
+        typeof sp.name === 'string' ? sp.name : '',
+      ),
+    ].filter(Boolean)
+    const familyTokens = extractSearchTokens(familyMentions)
+
+    const placeMentions = [
+      params.rawPlaces.birthModern ?? '',
+      params.rawPlaces.birthHistorical ?? '',
+      params.rawPlaces.deathModern ?? '',
+      params.rawPlaces.deathHistorical ?? '',
+      params.rawPlaces.burialModern ?? '',
+      params.rawPlaces.burialHistorical ?? '',
+    ].filter(Boolean)
+    const placeTokens = extractSearchTokens(placeMentions)
+
+    const [polityRefs, allDynasties, allReligions, candidatePlaces, candidatePersons] =
+      await Promise.all([
+        this.getPolityReferenceLists(),
+        params.dynastyHint
+          ? this.prisma.dynasty.findMany({
+              select: {
+                id: true,
+                name: true,
+                originPlace: true,
+                startEra: true,
+                startYear: true,
+                endEra: true,
+                endYear: true,
+              },
+            })
+          : Promise.resolve([]),
+        params.religionHint
+          ? this.prisma.religion.findMany({
+              select: { id: true, name: true },
+            })
+          : Promise.resolve([]),
+        placeTokens.length > 0
+          ? this.prisma.place.findMany({
+              where: {
+                OR: placeTokens.flatMap((tok) => [
+                  { name: { contains: tok } },
+                  { localName: { contains: tok } },
+                  { names: { some: { name: { contains: tok } } } },
+                ]),
+              },
+              select: {
+                id: true,
+                name: true,
+                localName: true,
+                modernAddress: true,
+                latitude: true,
+                longitude: true,
+                legacyCityId: true,
+                administrativeDivisionId: true,
+                names: { select: { name: true } },
+              },
+              take: 60,
+            })
+          : Promise.resolve([]),
+        familyTokens.length > 0
+          ? this.prisma.person.findMany({
+              where: {
+                ...(params.excludePersonId
+                  ? { id: { not: params.excludePersonId } }
+                  : {}),
+                OR: familyTokens.flatMap((tok) => [
+                  { name: { contains: tok } },
+                  { surname: { contains: tok } },
+                  { originalName: { contains: tok } },
+                  { nicknames: { some: { nickname: { contains: tok } } } },
+                ]),
+              },
+              select: {
+                id: true,
+                name: true,
+                middleName: true,
+                surname: true,
+                originalName: true,
+                nameDisplayOrder: true,
+                gender: true,
+                birthEra: true,
+                birthDate: true,
+                deathEra: true,
+                deathDate: true,
+                floruitEra: true,
+                floruitStartYear: true,
+                floruitEndYear: true,
+                dynastyId: true,
+                countryId: true,
+                historicalCountryId: true,
+                fatherId: true,
+                motherId: true,
+                adoptiveFatherId: true,
+                adoptiveMotherId: true,
+                nicknames: { select: { nickname: true } },
+              },
+              take: 100,
+            })
+          : Promise.resolve([]),
+      ])
+
+    // 1) 주 국적 매칭
+    let primaryMatched = this.matchSinglePolity(
+      params.primaryCountryHint,
+      params.effectiveSignedStartYear,
+      params.effectiveSignedEndYear,
+      polityRefs.modern,
+      polityRefs.historical,
+    )
+    if (!primaryMatched.countryId && !primaryMatched.historicalCountryId) {
+      if (params.fallbackHistoricalCountryId) {
+        const foundHist = polityRefs.historical.find(
+          (h) => h.id === params.fallbackHistoricalCountryId,
+        )
+        if (foundHist) {
+          primaryMatched = {
+            countryId: null,
+            historicalCountryId: foundHist.id,
+            countryName: foundHist.name,
+          }
+        }
+      } else if (params.fallbackCountryId) {
+        const foundMod = polityRefs.modern.find(
+          (m) => m.id === params.fallbackCountryId,
+        )
+        if (foundMod) {
+          primaryMatched = {
+            countryId: foundMod.id,
+            historicalCountryId: null,
+            countryName: foundMod.name,
+          }
+        }
+      }
+    }
+
+    // 2) 가문(Dynasty) 매칭
+    let matchedDynastyId: string | null = null
+    let matchedDynastyName: string | null = null
+    if (params.dynastyHint && allDynasties.length > 0) {
+      const stripDynastySuffix = (val: string) =>
+        normalizeLookupName(val).replace(/(왕실|왕조|가문|가|황실|씨족|씨)$/g, '')
+      const hintNorm = normalizeLookupName(params.dynastyHint)
+      const hintCore = stripDynastySuffix(params.dynastyHint)
+
+      const exactDyn = allDynasties.find((dyn) => {
+        const dynNorm = normalizeLookupName(dyn.name)
+        const dynCore = stripDynastySuffix(dyn.name)
+        return (
+          dynNorm === hintNorm ||
+          (hintCore.length >= 2 && dynCore === hintCore)
+        )
+      })
+      const partialDyn =
+        exactDyn ??
+        allDynasties.find((dyn) => {
+          const dynNorm = normalizeLookupName(dyn.name)
+          const dynCore = stripDynastySuffix(dyn.name)
+          return (
+            hintCore.length >= 2 &&
+            dynCore.length >= 2 &&
+            (dynNorm.includes(hintCore) || hintNorm.includes(dynCore))
+          )
+        })
+      if (partialDyn) {
+        matchedDynastyId = partialDyn.id
+        matchedDynastyName = partialDyn.name
+      }
+    }
+
+    // 3) 종교(Religion) 매칭
+    let matchedReligionId: string | null = null
+    let matchedReligionName: string | null = null
+    if (params.religionHint && allReligions.length > 0) {
+      const REL_SYNONYMS: Record<string, string[]> = {
+        천주교: ['가톨릭', '로마가톨릭', '기독교'],
+        가톨릭: ['천주교', '로마가톨릭', '기독교'],
+        로마가톨릭: ['가톨릭', '천주교', '기독교'],
+        개신교: ['프로테스탄트', '기독교'],
+        정교회: ['동방정교회', '기독교'],
+        이슬람: ['이슬람교'],
+        회교: ['이슬람교', '이슬람'],
+        유학: ['유교', '성리학'],
+        성리학: ['유교'],
+      }
+      const relNorm = normalizeLookupName(params.religionHint)
+      const relTerms = [relNorm, ...(REL_SYNONYMS[relNorm] ?? [])]
+      const foundRel =
+        allReligions.find((rel) =>
+          relTerms.includes(normalizeLookupName(rel.name)),
+        ) ??
+        allReligions.find((rel) => {
+          const rNorm = normalizeLookupName(rel.name)
+          return relTerms.some(
+            (term) =>
+              term.length >= 2 &&
+              (rNorm.includes(term) || term.includes(rNorm)),
+          )
+        })
+      if (foundRel) {
+        matchedReligionId = foundRel.id
+        matchedReligionName = foundRel.name
+      }
+    }
+
+    // 4) 추가 국가 소속(countryAffiliations) 매칭
+    const primaryKey = primaryMatched.historicalCountryId
+      ? `h:${primaryMatched.historicalCountryId}`
+      : primaryMatched.countryId
+        ? `m:${primaryMatched.countryId}`
+        : ''
+    const seenAffKeys = new Set<string>()
+    const countryAffiliations: PersonFormAssistAffiliationDto[] = []
+    for (const rawAff of params.rawAffiliations.slice(0, 5)) {
+      const cName =
+        typeof rawAff.countryName === 'string' ? rawAff.countryName.trim() : ''
+      if (!cName) continue
+      const rawType = String(
+        rawAff.affiliationType ?? 'OTHER',
+      ).trim().toUpperCase()
+      const affiliationType = VALID_PERSON_AFFILIATION_TYPES.has(
+        rawType as PersonFormAssistAffiliationDto['affiliationType'],
+      )
+        ? (rawType as PersonFormAssistAffiliationDto['affiliationType'])
+        : 'OTHER'
+
+      const startDate = normalizeYmd(rawAff.startDateIso)
+      const rawEndDate = normalizeYmd(rawAff.endDateIso)
+      const endDate =
+        startDate && rawEndDate && rawEndDate < startDate ? null : rawEndDate
+
+      const affStartYear = startDate
+        ? Number.parseInt(startDate.slice(0, 4), 10)
+        : params.effectiveSignedStartYear
+      const affEndYear = endDate
+        ? Number.parseInt(endDate.slice(0, 4), 10)
+        : params.effectiveSignedEndYear
+
+      const matched = this.matchSinglePolity(
+        cName,
+        affStartYear,
+        affEndYear,
+        polityRefs.modern,
+        polityRefs.historical,
+      )
+      if (!matched.countryId && !matched.historicalCountryId) continue
+
+      const polKey = matched.historicalCountryId
+        ? `h:${matched.historicalCountryId}`
+        : `m:${matched.countryId}`
+      if (
+        affiliationType === 'CITIZENSHIP' &&
+        polKey === primaryKey &&
+        !startDate &&
+        !endDate
+      ) {
+        continue
+      }
+      const dedupeKey = `${polKey}:${affiliationType}:${startDate ?? ''}`
+      if (seenAffKeys.has(dedupeKey)) continue
+      seenAffKeys.add(dedupeKey)
+
+      countryAffiliations.push({
+        affiliationType,
+        countryName: matched.countryName ?? cName,
+        matchedCountryId: matched.countryId,
+        matchedHistoricalCountryId: matched.historicalCountryId,
+        startDate,
+        endDate,
+        note:
+          typeof rawAff.note === 'string' && rawAff.note.trim()
+            ? rawAff.note.trim().slice(0, 200)
+            : null,
+      })
+    }
+
+    // 5) 출생지·사망지·묘소 정본 Place 매칭
+    const buildPlaceDto = (
+      modernRaw: string | null,
+      histRaw: string | null,
+      latRaw: unknown,
+      lngRaw: unknown,
+    ): PersonFormAssistPlaceDto | null => {
+      if (!modernRaw && !histRaw) return null
+      const latNum =
+        typeof latRaw === 'number' && Number.isFinite(latRaw) ? latRaw : null
+      const lngNum =
+        typeof lngRaw === 'number' && Number.isFinite(lngRaw) ? lngRaw : null
+      const validCoords =
+        latNum != null &&
+        lngNum != null &&
+        latNum >= -90 &&
+        latNum <= 90 &&
+        lngNum >= -180 &&
+        lngNum <= 180 &&
+        !(Math.abs(latNum) < 0.001 && Math.abs(lngNum) < 0.001)
+
+      const lookupTargets = [modernRaw, histRaw]
+        .filter((v): v is string => Boolean(v))
+        .map(normalizeLookupName)
+        .filter((v) => v.length >= 2)
+
+      let bestPlace: (typeof candidatePlaces)[number] | null = null
+      let bestScore = 0
+      for (const placeRow of candidatePlaces) {
+        const placeNames = [
+          placeRow.name,
+          placeRow.localName ?? '',
+          ...placeRow.names.map((n) => n.name),
+        ]
+          .map(normalizeLookupName)
+          .filter((n) => n.length >= 2)
+        let score = 0
+        if (
+          lookupTargets.some((target) =>
+            placeNames.some((pName) => pName === target),
+          )
+        ) {
+          score = 100
+        } else if (
+          lookupTargets.some(
+            (target) =>
+              target.length >= 3 &&
+              placeNames.some(
+                (pName) =>
+                  pName.length >= 3 &&
+                  (pName.includes(target) || target.includes(pName)),
+              ),
+          )
+        ) {
+          score = 65
+        }
+        if (score > bestScore) {
+          bestScore = score
+          bestPlace = placeRow
+        }
+      }
+
+      const dbLat =
+        bestPlace?.latitude != null ? Number(bestPlace.latitude) : null
+      const dbLng =
+        bestPlace?.longitude != null ? Number(bestPlace.longitude) : null
+
+      return {
+        modernName: bestPlace?.name ?? modernRaw ?? histRaw,
+        historicalLabel: histRaw,
+        latitude:
+          dbLat ?? (validCoords ? Number(latNum.toFixed(6)) : null),
+        longitude:
+          dbLng ?? (validCoords ? Number(lngNum.toFixed(6)) : null),
+        modernAddress: bestPlace?.modernAddress ?? modernRaw ?? null,
+        matchedPlaceId: bestPlace?.id ?? null,
+        matchedCityId: bestPlace?.legacyCityId ?? null,
+        matchedAdminDivisionId: bestPlace?.administrativeDivisionId ?? null,
+      }
+    }
+
+    const birthPlace = buildPlaceDto(
+      params.rawPlaces.birthModern,
+      params.rawPlaces.birthHistorical,
+      params.rawPlaces.birthLat,
+      params.rawPlaces.birthLng,
+    )
+    const deathPlace = buildPlaceDto(
+      params.rawPlaces.deathModern,
+      params.rawPlaces.deathHistorical,
+      params.rawPlaces.deathLat,
+      params.rawPlaces.deathLng,
+    )
+    const burialPlace = buildPlaceDto(
+      params.rawPlaces.burialModern,
+      params.rawPlaces.burialHistorical,
+      params.rawPlaces.burialLat,
+      params.rawPlaces.burialLng,
+    )
+
+    // 6) 가족 인물 매칭 (생몰년·성별·직계/형제 충돌 검증 포함)
+    const getCandidateLifespan = (
+      p: (typeof candidatePersons)[number],
+    ): {
+      birthYear: number | null
+      deathYear: number | null
+      signedBirth: number | null
+      signedDeath: number | null
+    } => {
+      const bYear = p.birthDate ? p.birthDate.getUTCFullYear() : null
+      const dYear = p.deathDate ? p.deathDate.getUTCFullYear() : null
+      const signedBirth =
+        bYear != null ? (p.birthEra === 'BC' ? -bYear : bYear) : null
+      const signedDeath =
+        dYear != null ? (p.deathEra === 'BC' ? -dYear : dYear) : null
+      return { birthYear: bYear, deathYear: dYear, signedBirth, signedDeath }
+    }
+
+    const toFamilyDto = (
+      p: (typeof candidatePersons)[number],
+    ): PersonFormAssistFamilyMemberDto => {
+      const life = getCandidateLifespan(p)
+      const westernFull = [p.name, p.middleName, p.surname]
+        .filter(Boolean)
+        .join(' ')
+      const koreanFull = `${p.surname ?? ''}${p.name}`
+      const displayName =
+        p.nameDisplayOrder === 'western'
+          ? westernFull || p.name
+          : koreanFull || p.name
+      return {
+        personId: p.id,
+        name: displayName,
+        surname: p.surname ?? null,
+        gender: p.gender ?? null,
+        birthEra: p.birthEra === 'BC' ? 'BC' : p.birthDate ? 'AD' : null,
+        birthYear: life.birthYear,
+        deathEra: p.deathEra === 'BC' ? 'BC' : p.deathDate ? 'AD' : null,
+        deathYear: life.deathYear,
+        dynastyId: p.dynastyId ?? null,
+        countryId: p.countryId ?? null,
+        historicalCountryId: p.historicalCountryId ?? null,
+      }
+    }
+
+    const usedFamilyIds = new Set<string>(
+      params.excludePersonId ? [params.excludePersonId] : [],
+    )
+
+    const findBestPerson = (
+      mentionRaw: string | null,
+      roleKind:
+        | 'bioFather'
+        | 'bioMother'
+        | 'adoptiveFather'
+        | 'adoptiveMother'
+        | 'spouse',
+      parentIdSetForSpouse?: Set<string>,
+    ): (typeof candidatePersons)[number] | null => {
+      const mention = (mentionRaw ?? '').trim()
+      if (mention.length < 2 || candidatePersons.length === 0) return null
+      const targetNorm = normalizeLookupName(mention)
+      if (!targetNorm) return null
+
+      const scored = candidatePersons
+        .map((p) => {
+          if (usedFamilyIds.has(p.id)) return null
+
+          // 성별 정합성 검증
+          const pGender = (p.gender ?? '').toUpperCase()
+          if (
+            (roleKind === 'bioFather' || roleKind === 'adoptiveFather') &&
+            pGender === 'FEMALE'
+          ) {
+            return null
+          }
+          if (
+            (roleKind === 'bioMother' || roleKind === 'adoptiveMother') &&
+            pGender === 'MALE'
+          ) {
+            return null
+          }
+
+          const life = getCandidateLifespan(p)
+
+          // 친부모 출생·사망 연도 무결성 검증 (PersonRegisterView 검증 규칙과 동일)
+          if (
+            (roleKind === 'bioFather' || roleKind === 'bioMother') &&
+            params.selfBirthSigned != null
+          ) {
+            if (
+              life.signedBirth != null &&
+              life.signedBirth >= params.selfBirthSigned
+            ) {
+              return null
+            }
+            if (
+              roleKind === 'bioMother' &&
+              life.signedDeath != null &&
+              life.signedDeath < params.selfBirthSigned
+            ) {
+              return null
+            }
+            if (
+              roleKind === 'bioFather' &&
+              life.signedDeath != null &&
+              life.signedDeath + 1 < params.selfBirthSigned
+            ) {
+              return null
+            }
+            // 너무 먼 고대/후대 동명이인 배제 (120년 초과 격차)
+            if (
+              life.signedBirth != null &&
+              params.selfBirthSigned - life.signedBirth > 110
+            ) {
+              return null
+            }
+          }
+
+          if (roleKind === 'spouse') {
+            // 형제자매(부모 공유) 배우자 배제
+            if (parentIdSetForSpouse && parentIdSetForSpouse.size > 0) {
+              const pParents = [
+                p.fatherId,
+                p.motherId,
+                p.adoptiveFatherId,
+                p.adoptiveMotherId,
+              ].filter((pid): pid is string => Boolean(pid))
+              if (pParents.some((pid) => parentIdSetForSpouse.has(pid))) {
+                return null
+              }
+            }
+            if (
+              params.selfBirthSigned != null &&
+              life.signedBirth != null &&
+              Math.abs(params.selfBirthSigned - life.signedBirth) > 85
+            ) {
+              return null
+            }
+            if (
+              params.selfBirthSigned != null &&
+              life.signedDeath != null &&
+              life.signedDeath < params.selfBirthSigned + 10
+            ) {
+              return null
+            }
+            if (
+              params.selfDeathSigned != null &&
+              life.signedBirth != null &&
+              life.signedBirth > params.selfDeathSigned - 10
+            ) {
+              return null
+            }
+          }
+
+          const westernFull = [p.name, p.middleName, p.surname]
+            .filter(Boolean)
+            .join(' ')
+          const koreanFull = `${p.surname ?? ''}${p.name}`
+          const candidateNames = [
+            koreanFull,
+            westernFull,
+            `${p.surname ?? ''} ${p.name}`.trim(),
+            `${p.name} ${p.surname ?? ''}`.trim(),
+            !p.surname ? p.name : '',
+            p.originalName ?? '',
+            ...p.nicknames.map((n) => n.nickname),
+          ]
+            .map(normalizeLookupName)
+            .filter((s) => s.length >= 2)
+
+          let score = 0
+          if (candidateNames.some((cn) => cn === targetNorm)) {
+            score = 100
+          } else if (
+            targetNorm.length >= 3 &&
+            candidateNames.some(
+              (cn) =>
+                cn.length >= 3 &&
+                (cn.includes(targetNorm) || targetNorm.includes(cn)),
+            )
+          ) {
+            score = 72
+          }
+          if (score === 0) return null
+
+          // 같은 가문·국적 가산점
+          if (matchedDynastyId && p.dynastyId === matchedDynastyId) {
+            score += 20
+          }
+          if (
+            (primaryMatched.historicalCountryId &&
+              p.historicalCountryId === primaryMatched.historicalCountryId) ||
+            (primaryMatched.countryId && p.countryId === primaryMatched.countryId)
+          ) {
+            score += 12
+          }
+
+          return { p, score }
+        })
+        .filter(
+          (entry): entry is { p: (typeof candidatePersons)[number]; score: number } =>
+            entry !== null,
+        )
+        .sort((a, b) => b.score - a.score)
+
+      const picked = scored[0]?.p ?? null
+      if (picked) usedFamilyIds.add(picked.id)
+      return picked
+    }
+
+    const fatherRow = findBestPerson(params.fatherHint, 'bioFather')
+    const motherRow = findBestPerson(params.motherHint, 'bioMother')
+    const adoptiveFatherRow = findBestPerson(
+      params.adoptiveFatherHint,
+      'adoptiveFather',
+    )
+    const adoptiveMotherRow = findBestPerson(
+      params.adoptiveMotherHint,
+      'adoptiveMother',
+    )
+
+    // 아버지 가문이 있고 아직 가문 매칭이 안 된 경우 가문 자동 보완
+    if (!matchedDynastyId && fatherRow?.dynastyId) {
+      matchedDynastyId = fatherRow.dynastyId
+    }
+
+    const parentIds = new Set<string>(
+      [
+        fatherRow?.id,
+        motherRow?.id,
+        adoptiveFatherRow?.id,
+        adoptiveMotherRow?.id,
+      ].filter((id): id is string => Boolean(id)),
+    )
+
+    const parseMarriageBound = (
+      eraRaw: unknown,
+      yearRaw: unknown,
+      monthRaw: unknown,
+      dayRaw: unknown,
+    ): {
+      era: 'BC' | 'AD'
+      year: number
+      month: number | null
+      day: number | null
+      signedYear: number
+    } | null => {
+      if (
+        typeof yearRaw !== 'number' ||
+        !Number.isFinite(yearRaw) ||
+        yearRaw < 1 ||
+        yearRaw > 9999
+      ) {
+        return null
+      }
+      const era: 'BC' | 'AD' =
+        String(eraRaw ?? 'AD').trim().toUpperCase() === 'BC' ? 'BC' : 'AD'
+      const year = Math.trunc(yearRaw)
+      const month =
+        typeof monthRaw === 'number' && monthRaw >= 1 && monthRaw <= 12
+          ? Math.trunc(monthRaw)
+          : null
+      const day =
+        month != null &&
+        typeof dayRaw === 'number' &&
+        dayRaw >= 1 &&
+        dayRaw <= 31
+          ? Math.trunc(dayRaw)
+          : null
+      return {
+        era,
+        year,
+        month,
+        day,
+        signedYear: era === 'BC' ? -year : year,
+      }
+    }
+
+    const spouses: PersonFormAssistSpouseDto[] = []
+    for (const rawSp of params.rawSpouses.slice(0, 5)) {
+      const spName = typeof rawSp.name === 'string' ? rawSp.name.trim() : ''
+      if (!spName) continue
+      const spRow = findBestPerson(spName, 'spouse', parentIds)
+      if (!spRow) continue
+      const spLife = getCandidateLifespan(spRow)
+
+      let mStart = parseMarriageBound(
+        rawSp.marriageStartEra,
+        rawSp.marriageStartYear,
+        rawSp.marriageStartMonth,
+        rawSp.marriageStartDay,
+      )
+      let mEnd = parseMarriageBound(
+        rawSp.marriageEndEra,
+        rawSp.marriageEndYear,
+        rawSp.marriageEndMonth,
+        rawSp.marriageEndDay,
+      )
+
+      const minAllowedYear = Math.max(
+        params.selfBirthSigned ?? -99999,
+        spLife.signedBirth ?? -99999,
+      )
+      const maxAllowedYear = Math.min(
+        params.selfDeathSigned ?? 99999,
+        spLife.signedDeath ?? 99999,
+      )
+      if (
+        mStart &&
+        (mStart.signedYear < minAllowedYear || mStart.signedYear > maxAllowedYear)
+      ) {
+        mStart = null
+      }
+      if (
+        mEnd &&
+        (mEnd.signedYear < minAllowedYear ||
+          mEnd.signedYear > maxAllowedYear ||
+          (mStart && mEnd.signedYear < mStart.signedYear))
+      ) {
+        mEnd = null
+      }
+
+      const rawRank = String(rawSp.marriageRank ?? '').trim().toUpperCase()
+      const marriageRank = VALID_MARRIAGE_RANKS.has(rawRank as 'PRIMARY')
+        ? rawRank
+        : null
+      const rawEndReason = String(
+        rawSp.marriageEndReason ?? '',
+      ).trim().toUpperCase()
+      const marriageEndReason = VALID_MARRIAGE_END_REASONS.has(
+        rawEndReason as 'DEATH',
+      )
+        ? rawEndReason
+        : null
+
+      spouses.push({
+        person: toFamilyDto(spRow),
+        marriageStart: mStart
+          ? {
+              era: mStart.era,
+              year: mStart.year,
+              month: mStart.month,
+              day: mStart.day,
+            }
+          : null,
+        marriageEnd: mEnd
+          ? {
+              era: mEnd.era,
+              year: mEnd.year,
+              month: mEnd.month,
+              day: mEnd.day,
+            }
+          : null,
+        marriageRank,
+        marriageEndReason,
+        note:
+          typeof rawSp.note === 'string' && rawSp.note.trim()
+            ? rawSp.note.trim().slice(0, 300)
+            : null,
+      })
+    }
+
+    return {
+      matchedCountryId: primaryMatched.countryId,
+      matchedHistoricalCountryId: primaryMatched.historicalCountryId,
+      matchedCountryName: primaryMatched.countryName,
+      matchedDynastyId,
+      matchedDynastyName,
+      matchedReligionId,
+      matchedReligionName,
+      countryAffiliations,
+      birthPlace,
+      deathPlace,
+      burialPlace,
+      father: fatherRow ? toFamilyDto(fatherRow) : null,
+      mother: motherRow ? toFamilyDto(motherRow) : null,
+      adoptiveFather: adoptiveFatherRow ? toFamilyDto(adoptiveFatherRow) : null,
+      adoptiveMother: adoptiveMotherRow ? toFamilyDto(adoptiveMotherRow) : null,
+      spouses,
     }
   }
 }

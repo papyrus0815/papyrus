@@ -39,6 +39,8 @@ import type {
   LawBatchParseResponseDto,
   LawFormAssistRequestDto,
   LawFormAssistResponseDto,
+  PersonFormAssistRequestDto,
+  PersonFormAssistResponseDto,
   RagQueryRequestDto,
   RagQueryResponseDto,
   TreatyBatchParseRequestDto,
@@ -174,6 +176,13 @@ export class AiController {
     @Body() body: LawFormAssistRequestDto,
   ): Promise<LawFormAssistResponseDto> {
     return this.formAssistService.assistLawForm(body, getActorAccountId())
+  }
+
+  @Post('assist/person-form')
+  async assistPersonForm(
+    @Body() body: PersonFormAssistRequestDto,
+  ): Promise<PersonFormAssistResponseDto> {
+    return this.formAssistService.assistPersonForm(body, getActorAccountId())
   }
 
   @Post('laws/country-qa')

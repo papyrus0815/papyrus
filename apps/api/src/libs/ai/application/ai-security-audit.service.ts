@@ -27,8 +27,11 @@ export class AiSecurityAuditService {
   async preparePiiSession(
     rawText: string,
     actorAccountId: string | undefined,
+    options?: { skipLivingPersonNames?: boolean },
   ): Promise<PiiRedactionSession> {
-    const livingNames = await this.getLivingPersonNames(actorAccountId)
+    const livingNames = options?.skipLivingPersonNames
+      ? []
+      : await this.getLivingPersonNames(actorAccountId)
     return redactPiiWithPseudonyms(rawText, livingNames)
   }
 
