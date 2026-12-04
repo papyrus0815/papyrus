@@ -441,6 +441,39 @@ describe('AiFormAssistService.assistTenureForm', () => {
     expect(res.matchedPartyName).toBe('휘그당')
   })
 
+  it('사용자가 고른 국가는 AI가 다른 국가를 골라도 유지하고, 버린 판단을 진단 메시지로 알린다', async () => {
+    const { service, prisma } = createMocks({
+      geminiConfigured: true,
+      geminiJsonText: JSON.stringify({
+        countryName: '미국',
+        affiliationTrack: 'HEAD',
+        isMonarchical: true,
+        positionTitle: '국왕',
+        positionType: 'HEAD_OF_STATE',
+        startEra: 'AD',
+        startDate: '1418-08-10',
+        isOngoing: false,
+        endEra: 'AD',
+        endDate: '1450-03-30',
+      }),
+    })
+    prisma.historicalCountry.findUnique.mockResolvedValue({ name: '조선' })
+
+    const res = await service.assistTenureForm(
+      {
+        promptOrText: '세종 조선 국왕',
+        personName: '세종',
+        historicalCountryId: 'hist-joseon',
+        monarchicalHint: true,
+      },
+      'acc-1',
+    )
+
+    expect(res.matchedHistoricalCountryId).toBe('hist-joseon')
+    expect(res.matchedCountryId).toBeNull()
+    expect((res.diagnostics ?? []).join(' ')).toContain("AI는 이 재임을 '미국'")
+  })
+
   it('Gemini 미설정 시에도 정규식 폴백으로 연도·대수·직위를 안전하게 추출한다', async () => {
     const { service } = createMocks({ geminiConfigured: false })
 

@@ -6181,7 +6181,11 @@ export class AiFormAssistService {
         personContext?.dynasty?.name
           ? `대상 인물 가문·왕조: ${personContext.dynasty.name}`
           : '',
-        countryContextLabel ? `현재 국가 맥락 힌트: ${countryContextLabel}` : '',
+        countryContextLabel
+          ? dto.historicalCountryId || dto.countryId
+            ? `사용자가 선택한 국가(고정): ${countryContextLabel} — countryName은 이 국가로 쓰고 이 국가의 직위 기준으로 작성하십시오. 대상 인물이 이 국가에서 그 직위에 오른 적이 없다고 판단되면 다른 국가로 바꾸지 말고 notes 첫 문장에 그 사실을 분명히 밝히십시오.`
+            : `현재 국가 맥락 힌트: ${countryContextLabel}`
+          : '',
         dto.monarchicalHint != null
           ? `등록 모드 힌트: ${dto.monarchicalHint ? '군주 재위(isMonarchical=true 우선)' : '관직·공직 재임'}`
           : '',
@@ -6498,6 +6502,8 @@ export class AiFormAssistService {
         dto.countryId ?? personContext?.countryId ?? null,
       fallbackHistoricalCountryId:
         dto.historicalCountryId ?? personContext?.historicalCountryId ?? null,
+      pinnedCountryId: dto.countryId ?? null,
+      pinnedHistoricalCountryId: dto.historicalCountryId ?? null,
       positionTitle: rawPosTitle,
       positionTitleEn: rawPosTitleEn,
       requestedPositionType,
@@ -6635,6 +6641,11 @@ export class AiFormAssistService {
     ]
     if (fallbackNotice) tenureDiagnostics.push(fallbackNotice)
     if (errorDetail) tenureDiagnostics.push(`오류 상세: ${errorDetail}`)
+    if (matchedEntities.overriddenAiPolityName) {
+      tenureDiagnostics.push(
+        `AI는 이 재임을 '${matchedEntities.overriddenAiPolityName}' 소속으로 판단했지만, 선택한 '${matchedEntities.matchedCountryName ?? '국가'}'를 유지했습니다 — 이 인물이 실제로 이 국가에서 재임했는지 확인해 주세요.`,
+      )
+    }
 
     await this.securityAudit.recordAudit({
       accountId: actorAccountId,
@@ -6740,6 +6751,9 @@ export class AiFormAssistService {
     countryHint: string | null
     fallbackCountryId: string | null
     fallbackHistoricalCountryId: string | null
+    /** 사용자가 모달에서 고른 국가·역사국가 — 있으면 AI 판단보다 우선한다 */
+    pinnedCountryId?: string | null
+    pinnedHistoricalCountryId?: string | null
     positionTitle: string
     positionTitleEn: string | null
     requestedPositionType: TenureFormAssistResponseDto['positionType']
@@ -6768,6 +6782,8 @@ export class AiFormAssistService {
     matchedCabinetId: string | null
     matchedCabinetName: string | null
     matchedAccessionEvent: TenureFormAssistEventDto | null
+    /** 선택한 국가를 지키느라 버린 AI 판단 국가 이름 — 진단 메시지로 알린다 */
+    overriddenAiPolityName: string | null
   }> {
     const polityRefs = await this.getPolityReferenceLists()
 
@@ -6802,6 +6818,31 @@ export class AiFormAssistService {
           historicalCountryId: null,
           countryName: mc?.name ?? null,
         }
+      }
+    }
+
+    // 사용자가 고른 국가가 있으면 그대로 쓴다 — AI가 자기 지식으로 다른 국가(예: 오토네 오르세올로 → 베네치아)를 골라도
+    // 조용히 바꾸지 않고, 버린 판단은 진단 메시지로 알린다
+    let overriddenAiPolityName: string | null = null
+    if (params.pinnedHistoricalCountryId || params.pinnedCountryId) {
+      const pinnedHc = params.pinnedHistoricalCountryId
+        ? polityRefs.historical.find(
+            (row) => row.id === params.pinnedHistoricalCountryId,
+          )
+        : undefined
+      const pinnedMc =
+        !pinnedHc && params.pinnedCountryId
+          ? polityRefs.modern.find((row) => row.id === params.pinnedCountryId)
+          : undefined
+      if (pinnedHc || pinnedMc) {
+        const aiDisagrees =
+          (polityMatched.historicalCountryId || polityMatched.countryId) &&
+          (polityMatched.historicalCountryId ?? null) !== (pinnedHc?.id ?? null) &&
+          (polityMatched.countryId ?? null) !== (pinnedMc?.id ?? null)
+        if (aiDisagrees) overriddenAiPolityName = polityMatched.countryName
+        polityMatched = pinnedHc
+          ? { countryId: null, historicalCountryId: pinnedHc.id, countryName: pinnedHc.name }
+          : { countryId: pinnedMc!.id, historicalCountryId: null, countryName: pinnedMc!.name }
       }
     }
 
@@ -7339,6 +7380,7 @@ export class AiFormAssistService {
       matchedCabinetId,
       matchedCabinetName,
       matchedAccessionEvent,
+      overriddenAiPolityName,
     }
   }
 
