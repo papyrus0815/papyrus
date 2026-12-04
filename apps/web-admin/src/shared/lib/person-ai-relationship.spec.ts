@@ -15,6 +15,8 @@ import {
   buildRelationshipCreateFromAiSuggestion,
   formatAiRelationshipPeriod,
   toRelationshipCreatePreset,
+  aiRelationshipPersonPrompt,
+  matchedPersonFromAiDraft,
 } from './person-ai-relationship'
 
 const matchedPerson = {
@@ -187,5 +189,47 @@ describe('표시·비교 헬퍼', () => {
       endDate: '',
       note: '1591년 류성룡의 천거로 전라좌수사가 되었다.',
     })
+  })
+
+  it('미등록 상대 등록 — 관계 맥락을 붙인 초안 입력, 초안으로 만든 연결 인물', () => {
+    expect(aiRelationshipPersonPrompt({ personName: '원균' }, '이순신')).toBe(
+      '원균 (이순신와(과) 관계가 있는 인물)',
+    )
+    expect(aiRelationshipPersonPrompt({ personName: '원균' }, ' ')).toBe('원균')
+    const draft = {
+      name: '균',
+      surname: '원',
+      middleName: null,
+      nameDisplayOrder: 'korean',
+      gender: 'MALE',
+      birth: { era: 'AD', year: 1540, month: null, day: null, isUnknown: false, isApproximate: false },
+      isAlive: false,
+      death: { era: 'AD', year: 1597, month: null, day: null, isUnknown: false, isApproximate: false },
+      matchedDynastyId: null,
+      matchedCountryId: null,
+      matchedHistoricalCountryId: 'hist-joseon',
+    }
+    expect(matchedPersonFromAiDraft('p-won', draft as never)).toEqual({
+      personId: 'p-won',
+      name: '원균',
+      surname: '원',
+      gender: 'MALE',
+      birthEra: 'AD',
+      birthYear: 1540,
+      deathEra: 'AD',
+      deathYear: 1597,
+      dynastyId: null,
+      countryId: null,
+      historicalCountryId: 'hist-joseon',
+    })
+    expect(
+      matchedPersonFromAiDraft('p-n', {
+        ...draft,
+        name: 'Napoléon',
+        surname: 'Bonaparte',
+        nameDisplayOrder: 'western',
+        isAlive: true,
+      } as never),
+    ).toMatchObject({ name: 'Napoléon Bonaparte', deathEra: null, deathYear: null })
   })
 })

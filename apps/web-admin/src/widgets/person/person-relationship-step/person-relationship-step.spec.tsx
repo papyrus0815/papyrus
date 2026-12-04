@@ -12,6 +12,11 @@ jest.mock('@/shared/api/client', () => ({
   apiConnection: { host: 'http://localhost:8000', headers: {} },
 }))
 
+const mockAssistPersonForm = jest.fn()
+jest.mock('@/shared/api/ai-copilot', () => ({
+  assistPersonForm: (...args: unknown[]) => mockAssistPersonForm(...args),
+}))
+
 const mockNotify = { success: jest.fn(), error: jest.fn() }
 jest.mock('@/shared/ui/toast', () => ({
   notify: {
@@ -105,9 +110,32 @@ const suggestions: PersonFormAssistRelationship[] = [
   },
 ]
 
+/** 미등록 상대 등록 창 대역 — 받은 초안 이름을 보이고, 저장 버튼은 onPersonCreated를 부른다 */
+const FakeRegisterModal = ({
+  initialAiDraft,
+  onPersonCreated,
+  onClose,
+}: {
+  isOpen: boolean
+  onClose: () => void
+  initialAiDraft?: { prompt: string; response: { name: string } } | null
+  onPersonCreated?: (personId: string) => void
+}) => (
+  <div data-testid="register-modal">
+    {initialAiDraft?.prompt}
+    <button type="button" onClick={() => onPersonCreated?.('p-won')}>
+      가짜 저장
+    </button>
+    <button type="button" onClick={onClose}>
+      가짜 닫기
+    </button>
+  </div>
+)
+
 function renderStep(
   variant: 'created' | 'edit' = 'created',
   aiRelationships: PersonFormAssistRelationship[] = suggestions,
+  withRegister = false,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -117,6 +145,7 @@ function renderStep(
       <PersonRelationshipStep
         variant={variant}
         person={{ id: 'p-yi', displayName: '이순신', aiRelationships }}
+        PersonRegisterModal={withRegister ? FakeRegisterModal : undefined}
       />
     </QueryClientProvider>,
   )
@@ -244,10 +273,74 @@ describe('PersonRelationshipStep', () => {
     expect(screen.queryByRole('button', { name: /모두 추가/ })).toBeNull()
   })
 
-  it('수정 모달(edit)에선 AI 후보 없이 목록만', async () => {
-    renderStep('edit')
+  it('수정 모달(edit)도 넘어온 AI 후보를 보여 주고, 후보가 없으면 목록만', async () => {
+    const { unmount } = renderStep('edit')
+    await screen.findByTestId('relationships-section')
+    expect(screen.getAllByTestId('relationship-suggestion')).toHaveLength(3)
+    expect(screen.getByText(/바로 저장/)).toBeInTheDocument()
+    unmount()
+
+    renderStep('edit', [])
     await screen.findByTestId('relationships-section')
     expect(screen.queryAllByTestId('relationship-suggestion')).toHaveLength(0)
-    expect(screen.getByText(/바로 저장/)).toBeInTheDocument()
+  })
+
+  it('미등록 상대는 [인물 등록]으로 AI 초안을 받아 등록 창을 열고, 저장하면 관계까지 잇는다', async () => {
+    mockAssistPersonForm.mockResolvedValue({
+      name: '균',
+      surname: '원',
+      middleName: null,
+      nameDisplayOrder: 'korean',
+      gender: 'MALE',
+      birth: { era: 'AD', year: 1540, month: null, day: null, isUnknown: false, isApproximate: false },
+      isAlive: false,
+      death: { era: 'AD', year: 1597, month: null, day: null, isUnknown: false, isApproximate: false },
+      matchedDynastyId: null,
+      matchedCountryId: null,
+      matchedHistoricalCountryId: 'hist-joseon',
+    })
+    renderStep('created', suggestions, true)
+    await screen.findByTestId('relationships-section')
+    // 찾은 상대에는 [인물 등록]이 없다
+    expect(
+      within(rowOf('류성룡')).queryByRole('button', { name: /인물 등록/ }),
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(within(rowOf('원균')).getByRole('button', { name: '원균 인물 등록' }))
+    const modal = await screen.findByTestId('register-modal')
+    expect(mockAssistPersonForm).toHaveBeenCalledWith({
+      promptOrText: '원균 (이순신와(과) 관계가 있는 인물)',
+    })
+    expect(modal).toHaveTextContent('원균 (이순신')
+
+    fireEvent.click(within(modal).getByRole('button', { name: '가짜 저장' }))
+    await waitFor(() => expect(mockCreateHumanRelationship).toHaveBeenCalledTimes(1))
+    expect(mockCreateHumanRelationship.mock.calls[0][0]).toBe('p-yi')
+    expect(mockCreateHumanRelationship.mock.calls[0][1]).toMatchObject({
+      relatedPersonId: 'p-won',
+      relationshipType: 'GENERAL',
+      affinityLevel: -2,
+      isMutual: true,
+      tags: ['RIVAL'],
+    })
+    // 같은 창에서 또 저장해도(다른 인물 등록) 이 관계를 다시 잇지 않는다
+    fireEvent.click(within(modal).getByRole('button', { name: '가짜 저장' }))
+    expect(mockCreateHumanRelationship).toHaveBeenCalledTimes(1)
+    // 후보는 이제 찾은 상대 — 생몰이 보이고 미등록 표시는 사라진다
+    await waitFor(() => expect(rowOf('원균')).toHaveTextContent('1540–1597'))
+    expect(rowOf('원균')).not.toHaveTextContent('미등록')
+  })
+
+  it('[인물 등록]의 AI 초안이 실패하면 알리고 창을 열지 않는다', async () => {
+    mockAssistPersonForm.mockRejectedValue(new Error('시간 초과'))
+    renderStep('created', suggestions, true)
+    await screen.findByTestId('relationships-section')
+    fireEvent.click(within(rowOf('원균')).getByRole('button', { name: '원균 인물 등록' }))
+    await waitFor(() =>
+      expect(mockNotify.error).toHaveBeenCalledWith(
+        'AI 인물 초안을 받지 못했습니다: 시간 초과',
+      ),
+    )
+    expect(screen.queryByTestId('register-modal')).not.toBeInTheDocument()
   })
 })

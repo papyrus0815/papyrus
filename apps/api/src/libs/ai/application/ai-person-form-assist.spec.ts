@@ -159,6 +159,7 @@ describe('AiFormAssistService.assistPersonForm', () => {
             adoptiveFatherId: null,
             adoptiveMotherId: null,
             nicknames: [],
+            GovernmentTenures: [],
           },
           {
             id: 'p-mother-invalid-younger',
@@ -183,6 +184,7 @@ describe('AiFormAssistService.assistPersonForm', () => {
             adoptiveFatherId: null,
             adoptiveMotherId: null,
             nicknames: [],
+            GovernmentTenures: [],
           },
           {
             id: 'p-spouse-valid',
@@ -207,6 +209,7 @@ describe('AiFormAssistService.assistPersonForm', () => {
             adoptiveFatherId: null,
             adoptiveMotherId: null,
             nicknames: [{ nickname: '정경부인 상주 방씨' }],
+            GovernmentTenures: [],
           },
         ]),
       },
@@ -705,6 +708,71 @@ describe('AiFormAssistService.assistPersonForm', () => {
         (line) => line.includes('‘원균’') && line.includes('인간관계'),
       ),
     ).toBe(true)
+  })
+
+  it('가족: 왕호로만 등록된 군주 부모(선조)와 두음법칙 표기가 다른 부모(유씨 ↔ 류씨)도 맞춘다', async () => {
+    const { service, prisma } = createMocks({
+      geminiConfigured: true,
+      geminiJsonText: JSON.stringify({
+        name: '광해군',
+        gender: 'MALE',
+        primaryCountryName: '조선',
+        birthEra: 'AD',
+        birthYear: 1575,
+        isAlive: false,
+        deathEra: 'AD',
+        deathYear: 1641,
+        fatherName: '선조',
+        motherName: '유씨',
+      }),
+    })
+    const row = (overrides: Record<string, unknown>) => ({
+      middleName: null,
+      originalName: null,
+      nameDisplayOrder: 'korean',
+      birthEra: 'AD',
+      deathEra: 'AD',
+      floruitEra: null,
+      floruitStartYear: null,
+      floruitEndYear: null,
+      dynastyId: null,
+      countryId: null,
+      historicalCountryId: 'hist-joseon',
+      fatherId: null,
+      motherId: null,
+      adoptiveFatherId: null,
+      adoptiveMotherId: null,
+      nicknames: [],
+      GovernmentTenures: [],
+      ...overrides,
+    })
+    prisma.person.findMany.mockResolvedValue([
+      row({
+        id: 'p-seonjo',
+        name: '연',
+        surname: '이',
+        gender: 'MALE',
+        birthDate: new Date(Date.UTC(1552, 10, 26)),
+        deathDate: new Date(Date.UTC(1608, 2, 16)),
+        GovernmentTenures: [{ regnalName: '선조' }],
+      }),
+      row({
+        id: 'p-mother',
+        name: '씨',
+        surname: '류',
+        gender: 'FEMALE',
+        birthDate: new Date(Date.UTC(1553, 0, 1)),
+        deathDate: new Date(Date.UTC(1577, 0, 1)),
+      }),
+    ])
+
+    const res = await service.assistPersonForm(
+      { promptOrText: '광해군', currentName: '광해군' },
+      'acc-1',
+    )
+
+    expect(res.father?.personId).toBe('p-seonjo')
+    expect(res.mother?.personId).toBe('p-mother')
   })
 
   it('가문 표기가 한 자모 다르면(아르파드 가문 ↔ 아르파트) 기존 가문에 맞추고, 가문 목록을 프롬프트에 준다', async () => {

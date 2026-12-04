@@ -184,6 +184,14 @@ export interface PersonRegisterViewHandle {
    * 단계형 모달이 마지막 단계(재위·재임)에서 다음 인물로 넘어갈 때 쓴다.
    */
   registerAnother?: () => void
+  /**
+   * 마지막으로 적용한 AI 초안의 재위·재임·인간관계 후보 — 수정 모달이 3·4단계로 넘어갈 때 읽는다
+   * (신규 등록은 저장 직후 onCreatedAdvance 요약으로 받는다).
+   */
+  getAiSuggestions?: () => {
+    tenures: PersonFormAssistTenure[]
+    relationships: PersonFormAssistRelationship[]
+  }
 }
 
 /**
@@ -1985,6 +1993,10 @@ export function PersonRegisterView({
         setAiPanelOpen((prev) => !prev)
       },
       registerAnother: () => registerAnotherRef.current(),
+      getAiSuggestions: () => ({
+        tenures: aiTenureSuggestionsRef.current,
+        relationships: aiRelationshipSuggestionsRef.current,
+      }),
     }
     return () => {
       formHandleRef.current = null

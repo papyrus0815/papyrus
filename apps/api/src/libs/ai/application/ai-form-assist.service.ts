@@ -69,6 +69,7 @@ import {
   MAX_PERSON_RELATIONSHIP_SUGGESTIONS,
   PERSON_RELATIONSHIP_SUGGESTIONS_JSON_SCHEMA,
   type RelationshipCandidatePerson,
+  normalizeInitialSound,
   normalizePersonRelationshipSuggestions,
   pickRelationshipCandidate,
 } from './person-relationship-suggestions'
@@ -5282,6 +5283,8 @@ export class AiFormAssistService {
                   { surname: { contains: tok } },
                   { originalName: { contains: tok } },
                   { nicknames: { some: { nickname: { contains: tok } } } },
+                  // 군주 부모·배우자는 왕호로 불린다(선조 = 이|연) — 재위 기록의 왕호로도 찾는다
+                  { GovernmentTenures: { some: { regnalName: { contains: tok } } } },
                 ]),
               },
               select: {
@@ -5307,6 +5310,10 @@ export class AiFormAssistService {
                 adoptiveFatherId: true,
                 adoptiveMotherId: true,
                 nicknames: { select: { nickname: true } },
+                GovernmentTenures: {
+                  where: { regnalName: { not: null } },
+                  select: { regnalName: true },
+                },
               },
               take: 100,
             })
@@ -5762,6 +5769,7 @@ export class AiFormAssistService {
             !p.surname ? p.name : '',
             p.originalName ?? '',
             ...p.nicknames.map((n) => n.nickname),
+            ...p.GovernmentTenures.map((tenure) => tenure.regnalName ?? ''),
           ]
             .map(normalizeLookupName)
             .filter((s) => s.length >= 2)
@@ -5769,6 +5777,13 @@ export class AiFormAssistService {
           let score = 0
           if (candidateNames.some((cn) => cn === targetNorm)) {
             score = 100
+          } else if (
+            candidateNames.some(
+              (cn) => normalizeInitialSound(cn) === normalizeInitialSound(targetNorm),
+            )
+          ) {
+            // 류성룡 ↔ 유성룡 — 같은 사람의 두음법칙 표기
+            score = 90
           } else if (
             targetNorm.length >= 3 &&
             candidateNames.some(

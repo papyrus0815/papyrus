@@ -8,8 +8,10 @@
  * 월·일을 모르면 1일로 채운다(관계 칸에는 정밀도 칸이 없다) — 메모의 근거 문장이 연도를 함께 적는다.
  */
 import type {
+  PersonFormAssistFamilyMember,
   PersonFormAssistRelationship,
   PersonFormAssistRelationshipDate,
+  PersonFormAssistResponse,
 } from '@/shared/api/ai-copilot'
 import {
   type CreatePersonHumanRelationshipBody,
@@ -197,5 +199,43 @@ export function toRelationshipCreatePreset(
     startDate: aiRelationshipDateToIso(suggestion.start) ?? '',
     endDate: aiRelationshipDateToIso(suggestion.end) ?? '',
     note: aiRelationshipNote(suggestion),
+  }
+}
+
+/**
+ * 미등록 상대를 등록할 때 AI 인물 초안에 줄 입력 — 이름만 주면 동명이인을 고를 수 있어 관계 맥락을 붙인다
+ * (사건 미등록 후보의 '이름 (사건 제목)'과 같은 꼴).
+ */
+export function aiRelationshipPersonPrompt(
+  suggestion: Pick<PersonFormAssistRelationship, 'personName'>,
+  subjectName: string,
+): string {
+  const context = subjectName.trim()
+  return context
+    ? `${suggestion.personName} (${context}와(과) 관계가 있는 인물)`
+    : suggestion.personName
+}
+
+/** 방금 AI 초안으로 등록한 인물 → 관계 후보의 matchedPerson(이름·생몰은 초안 값) */
+export function matchedPersonFromAiDraft(
+  personId: string,
+  draft: PersonFormAssistResponse,
+): PersonFormAssistFamilyMember {
+  const name =
+    draft.nameDisplayOrder === 'western'
+      ? [draft.name, draft.middleName, draft.surname].filter(Boolean).join(' ')
+      : `${draft.surname ?? ''}${draft.name}`
+  return {
+    personId,
+    name: name || draft.name,
+    surname: draft.surname ?? null,
+    gender: draft.gender ?? null,
+    birthEra: draft.birth?.year != null ? draft.birth.era : null,
+    birthYear: draft.birth?.year ?? null,
+    deathEra: !draft.isAlive && draft.death?.year != null ? draft.death.era : null,
+    deathYear: !draft.isAlive ? (draft.death?.year ?? null) : null,
+    dynastyId: draft.matchedDynastyId ?? null,
+    countryId: draft.matchedCountryId ?? null,
+    historicalCountryId: draft.matchedHistoricalCountryId ?? null,
   }
 }

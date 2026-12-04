@@ -115,11 +115,11 @@ jest.mock('@/shared/ui/person-register-modal/person-tenure-step', () => ({
     person,
     variant,
   }: {
-    person: { id: string }
+    person: { id: string; aiTenures?: unknown[] }
     variant?: string
   }) => (
     <div data-testid="person-tenure-step">
-      {variant}:{person.id}
+      {variant}:{person.id} ai:{person.aiTenures?.length ?? 0}
     </div>
   ),
 }))
@@ -134,11 +134,11 @@ jest.mock('@/widgets/person/person-relationship-step/person-relationship-step', 
     person,
     variant,
   }: {
-    person: { id: string }
+    person: { id: string; aiRelationships?: unknown[] }
     variant?: string
   }) => (
     <div data-testid="person-relationship-step">
-      {variant}:{person.id}
+      {variant}:{person.id} ai:{person.aiRelationships?.length ?? 0}
     </div>
   ),
 }))
@@ -156,6 +156,82 @@ jest.mock('@/shared/api/person-career', () => ({
     getTenuresByPersonId: jest.fn().mockResolvedValue([{ id: 't1' }, { id: 't2' }]),
   },
 }))
+
+/** AI 인물 초안 응답(이순신) — 신규·수정 테스트가 같이 쓴다 */
+const yiSunSinDraft = {
+  surname: '이',
+  name: '순신',
+  middleName: null,
+  nameDisplayOrder: 'korean',
+  originalName: '李舜臣',
+  surnameMeaning: '李 = 오얏 이',
+  nameMeaning: '舜 = 순임금 순, 臣 = 신하 신',
+  middleNameMeaning: null,
+  gender: 'MALE',
+  matchedCountryId: null,
+  matchedHistoricalCountryId: 'hist-joseon',
+  matchedCountryName: '조선',
+  suggestedCountryName: '조선',
+  matchedDynastyId: 'dyn-yi',
+  matchedDynastyName: '덕수 이씨',
+  suggestedDynastyName: '덕수 이씨',
+  matchedReligionId: 'rel-conf',
+  matchedReligionName: '유교',
+  suggestedReligionName: '유교',
+  birth: {
+    era: 'AD',
+    year: 1545,
+    month: 4,
+    day: 28,
+    isUnknown: false,
+    isApproximate: false,
+  },
+  birthNote: null,
+  isAlive: false,
+  death: {
+    era: 'AD',
+    year: 1598,
+    month: 12,
+    day: 16,
+    isUnknown: false,
+    isApproximate: false,
+  },
+  deathType: 'BATTLE',
+  deathCause: '노량해전 유탄 피격',
+  deathNote: null,
+  floruitEra: null,
+  floruitStartYear: null,
+  floruitEndYear: null,
+  birthPlace: {
+    modernName: '서울 인현동',
+    historicalLabel: '한성부 건천동',
+    latitude: 37.5642,
+    longitude: 126.9942,
+    modernAddress: '서울특별시 중구 인현동',
+    matchedPlaceId: 'place-1',
+    matchedCityId: null,
+    matchedAdminDivisionId: null,
+  },
+  deathPlace: null,
+  burialPlace: null,
+  burialNote: null,
+  nicknames: [{ nickname: '충무', type: 'POSTHUMOUS_NAME', reason: '시호' }],
+  countryAffiliations: [],
+  father: null,
+  mother: null,
+  adoptiveFather: null,
+  adoptiveMother: null,
+  spouses: [],
+  illegitimate: false,
+  birthOrder: null,
+  genderBirthOrder: 3,
+  influence: 95,
+  biography: '조선 중기의 무신.',
+  sections: [],
+  modelName: 'gemini-3-flash-preview',
+  fallbackNotice: null,
+  latencyMs: 320,
+}
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = jest.fn()
@@ -185,80 +261,7 @@ function renderPersonModal(editPersonId?: string) {
 
 describe('PersonRegisterViewModal — AI 인물 초안 도우미', () => {
   it('헤더의 AI 초안 버튼으로 도우미 패널을 열고 초안을 반영한 뒤 이전 값으로 되돌릴 수 있다', async () => {
-    mockAssistPersonForm.mockResolvedValue({
-      surname: '이',
-      name: '순신',
-      middleName: null,
-      nameDisplayOrder: 'korean',
-      originalName: '李舜臣',
-      surnameMeaning: '李 = 오얏 이',
-      nameMeaning: '舜 = 순임금 순, 臣 = 신하 신',
-      middleNameMeaning: null,
-      gender: 'MALE',
-      matchedCountryId: null,
-      matchedHistoricalCountryId: 'hist-joseon',
-      matchedCountryName: '조선',
-      suggestedCountryName: '조선',
-      matchedDynastyId: 'dyn-yi',
-      matchedDynastyName: '덕수 이씨',
-      suggestedDynastyName: '덕수 이씨',
-      matchedReligionId: 'rel-conf',
-      matchedReligionName: '유교',
-      suggestedReligionName: '유교',
-      birth: {
-        era: 'AD',
-        year: 1545,
-        month: 4,
-        day: 28,
-        isUnknown: false,
-        isApproximate: false,
-      },
-      birthNote: null,
-      isAlive: false,
-      death: {
-        era: 'AD',
-        year: 1598,
-        month: 12,
-        day: 16,
-        isUnknown: false,
-        isApproximate: false,
-      },
-      deathType: 'BATTLE',
-      deathCause: '노량해전 유탄 피격',
-      deathNote: null,
-      floruitEra: null,
-      floruitStartYear: null,
-      floruitEndYear: null,
-      birthPlace: {
-        modernName: '서울 인현동',
-        historicalLabel: '한성부 건천동',
-        latitude: 37.5642,
-        longitude: 126.9942,
-        modernAddress: '서울특별시 중구 인현동',
-        matchedPlaceId: 'place-1',
-        matchedCityId: null,
-        matchedAdminDivisionId: null,
-      },
-      deathPlace: null,
-      burialPlace: null,
-      burialNote: null,
-      nicknames: [{ nickname: '충무', type: 'POSTHUMOUS_NAME', reason: '시호' }],
-      countryAffiliations: [],
-      father: null,
-      mother: null,
-      adoptiveFather: null,
-      adoptiveMother: null,
-      spouses: [],
-      illegitimate: false,
-      birthOrder: null,
-      genderBirthOrder: 3,
-      influence: 95,
-      biography: '조선 중기의 무신.',
-      sections: [],
-      modelName: 'gemini-3-flash-preview',
-      fallbackNotice: null,
-      latencyMs: 320,
-    })
+    mockAssistPersonForm.mockResolvedValue(yiSunSinDraft)
 
     renderPersonModal()
 
@@ -452,7 +455,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     fireEvent.click(tenurePill)
 
     expect(await screen.findByTestId('person-tenure-step')).toHaveTextContent(
-      'edit:person-1',
+      'edit:person-1 ai:0',
     )
     // 수정 모드 푸터는 단계와 상관없이 '수정 완료'
     expect(screen.getByRole('button', { name: '수정 완료' })).toBeInTheDocument()
@@ -485,9 +488,49 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
 
     expect(
       await screen.findByTestId('person-relationship-step'),
-    ).toHaveTextContent('edit:person-1')
+    ).toHaveTextContent('edit:person-1 ai:0')
     expect(screen.queryByTestId('person-tenure-step')).not.toBeInTheDocument()
     expect(screen.getByText(/인간관계는 추가·수정할/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '수정 완료' })).toBeInTheDocument()
+  })
+
+  it('수정 모드에서 1단계에 AI 초안을 적용하면 그 재위·재임·인간관계 후보가 3·4단계로 넘어간다', async () => {
+    const { getPersonDetailById } = jest.requireMock(
+      '@/shared/api/persons-detail',
+    ) as { getPersonDetailById: jest.Mock }
+    getPersonDetailById.mockResolvedValue({
+      id: 'person-1',
+      name: '순신',
+      surname: '이',
+      gender: 'MALE',
+      countryId: 'mod-kr',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    })
+    mockAssistPersonForm.mockResolvedValue({
+      ...yiSunSinDraft,
+      tenures: [{ positionTitle: '삼도수군통제사' }],
+      relationships: [{ personName: '류성룡' }, { personName: '원균' }],
+    })
+    renderPersonModal('person-1')
+    await screen.findByRole('button', { name: /4 인간관계/ })
+
+    fireEvent.click(screen.getByRole('button', { name: /AI 초안/ }))
+    fireEvent.change(screen.getByPlaceholderText(/인물 이름\(예: 이순신/), {
+      target: { value: '이순신' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /양식 자동 채우기/ }))
+    await waitFor(() => expect(mockAssistPersonForm).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(screen.getByDisplayValue('李舜臣')).toBeInTheDocument(),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /3 재위 · 재임/ }))
+    expect(await screen.findByTestId('person-tenure-step')).toHaveTextContent(
+      'edit:person-1 ai:1',
+    )
+    fireEvent.click(screen.getByRole('button', { name: /4 인간관계/ }))
+    expect(
+      await screen.findByTestId('person-relationship-step'),
+    ).toHaveTextContent('edit:person-1 ai:2')
   })
 })

@@ -125,7 +125,8 @@ export function PersonTenureStep({
     }
   } | null>(null)
   const [addingIndex, setAddingIndex] = useState<number | null>(null)
-  const aiSuggestions = variant === 'created' ? (person.aiTenures ?? []) : []
+  // 수정 모달에서도 1단계에 AI 초안을 적용했으면 그 후보를 보여 준다(이미 있는 기록은 '추가됨')
+  const aiSuggestions = person.aiTenures ?? []
 
   const { data: tenures = [], isLoading } = useQuery({
     queryKey: ['person-tenures', person.id],

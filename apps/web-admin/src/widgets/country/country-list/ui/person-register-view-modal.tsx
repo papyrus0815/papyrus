@@ -20,6 +20,10 @@ import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { invalidatePersonCaches } from '@/entities/person/api'
+import type {
+  PersonFormAssistRelationship,
+  PersonFormAssistTenure,
+} from '@/shared/api/ai-copilot'
 import { personCareerApi } from '@/shared/api/person-career'
 import { pathKeys } from '@/shared/router'
 import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
@@ -198,11 +202,24 @@ export function PersonRegisterViewModal({
       markDirty(false)
       setWizardStep(1)
       setCreatedPerson(null)
+      setEditAiSuggestions(null)
     }
   }, [isOpen, markDirty])
 
+  /**
+   * 수정 모달에서 1단계에 AI 초안을 적용했다면 그 재위·재임·인간관계 후보 — 3·4단계로 갈 때 폼에서 읽어 둔다.
+   * (신규 등록은 저장 요약 createdPerson에 실려 온다)
+   */
+  const [editAiSuggestions, setEditAiSuggestions] = useState<{
+    tenures: PersonFormAssistTenure[]
+    relationships: PersonFormAssistRelationship[]
+  } | null>(null)
+
   /** 단계를 바꾸면 스크롤을 맨 위로 — 2단 분할은 좌우 칸이 따로 스크롤된다 */
   const goToWizardStep = useCallback((step: PersonRegisterWizardStep) => {
+    if (step >= 3) {
+      setEditAiSuggestions(formHandleRef.current?.getAiSuggestions?.() ?? null)
+    }
     setWizardStep(step)
     requestAnimationFrame(() => {
       for (const element of [
@@ -531,6 +548,7 @@ export function PersonRegisterViewModal({
                 displayName: editPersonName ?? '',
                 countryId: '',
                 historicalCountryId: '',
+                aiTenures: editAiSuggestions?.tenures,
               }
             }
           />
@@ -538,10 +556,13 @@ export function PersonRegisterViewModal({
         {isRelationshipStep && tenurePersonId && (
           <PersonRelationshipStep
             variant={isEdit ? 'edit' : 'created'}
+            // 미등록 상대를 등록할 창 — 이 모달 자신(모달 위 모달)
+            PersonRegisterModal={PersonRegisterViewModal}
             person={
               createdPerson ?? {
                 id: tenurePersonId,
                 displayName: editPersonName ?? '',
+                aiRelationships: editAiSuggestions?.relationships,
               }
             }
           />

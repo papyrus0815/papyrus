@@ -5,20 +5,26 @@
  * - 친밀도는 줄 안의 점(−2…+2)을 눌러 바로 조정한다. 같은 점을 다시 누르면 '기록 없음'.
  * - 상대를 인물 DB에서 찾은 후보는 [추가]로 바로 저장(찾은 후보가 둘 이상이면 [모두 추가]),
  *   신뢰·권력·격식까지 정하려면 [고쳐서]로 등록 창을 연다. 찾은 인물의 생몰을 이름 옆에 보여 동명이인을 가린다.
- * - 상대를 못 찾은 후보는 '미등록' — [직접 고르기]로 등록 창에서 상대를 찾는다.
+ * - 상대를 못 찾은 후보는 '미등록' — [인물 등록]으로 그 사람의 AI 인물 초안을 받아 인물 등록 창(모달 위 모달)에서
+ *   등록하면 곧바로 이 관계까지 잇는다. 이미 다른 이름으로 있으면 [직접 고르기]로 등록 창에서 상대를 찾는다.
  *
  * 아래는 인물 상세의 인간관계 섹션을 그대로 쓴다(목록·추가·수정·삭제가 상세와 같다).
  * 목록 캐시 키는 ['person-detail', id, 'human-relationships'] — 섹션이 저장 뒤 ['person-detail', id]를
  * 무효화하므로 접두 일치로 함께 갱신된다.
  */
-import { useMemo, useState } from 'react'
+import { type ComponentType, useMemo, useRef, useState } from 'react'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { FiCheck, FiPlus, FiZap } from 'react-icons/fi'
 import styled from 'styled-components'
 
-import type { PersonFormAssistRelationship } from '@/shared/api/ai-copilot'
+import {
+  type PersonFormAssistFamilyMember,
+  type PersonFormAssistRelationship,
+  type PersonFormAssistResponse,
+  assistPersonForm,
+} from '@/shared/api/ai-copilot'
 import {
   AFFINITY_LEVELS,
   AFFINITY_SPECTRUM,
@@ -32,11 +38,13 @@ import {
   type RelationshipCreatePreset,
   aiRelationshipMatchesRow,
   aiRelationshipPersonName,
+  aiRelationshipPersonPrompt,
   aiRelationshipRoleLabel,
   aiRelationshipTagLabels,
   buildRelationshipCreateFromAiSuggestion,
   formatAiMatchedLifespan,
   formatAiRelationshipPeriod,
+  matchedPersonFromAiDraft,
   toRelationshipCreatePreset,
 } from '@/shared/lib/person-ai-relationship'
 import { notify } from '@/shared/ui/toast'
@@ -55,22 +63,56 @@ export interface PersonRelationshipStepPerson {
   aiRelationships?: PersonFormAssistRelationship[]
 }
 
+/**
+ * 미등록 상대를 등록할 인물 등록 창 — 인물 등록 모달이 자기 자신을 넘긴다
+ * (이 단계가 그 모달 안에 있어서 직접 import하면 순환이 된다).
+ */
+export type PersonRegisterModalComponent = ComponentType<{
+  isOpen: boolean
+  onClose: () => void
+  onViewDetail?: false
+  initialAiDraft?: { prompt: string; response: PersonFormAssistResponse } | null
+  onPersonCreated?: (personId: string) => void
+}>
+
 /** 아무것도 하지 않는 인물 클릭 — 등록 창 안에서 인물 링크가 다른 페이지로 넘어가지 않게(⌘클릭 새 탭은 그대로) */
 const keepInModal = () => {}
 
 export function PersonRelationshipStep({
   person,
   variant = 'created',
+  PersonRegisterModal,
 }: {
   person: PersonRelationshipStepPerson
-  /** created = 신규 등록 직후, edit = 인물 수정 모달(AI 후보 없이 목록만) */
+  /** 있으면 미등록 상대에 [인물 등록]이 생긴다 */
+  PersonRegisterModal?: PersonRegisterModalComponent
+  /** created = 신규 등록 직후, edit = 인물 수정 모달(안내 문구만 다르다 — AI 후보는 넘어오면 둘 다 보인다) */
   variant?: 'created' | 'edit'
 }) {
   const queryClient = useQueryClient()
+  /** 이 단계에서 새로 등록한 상대 — 후보 번호 → 연결할 인물(미등록이 '찾음'으로 바뀐다) */
+  const [registeredPeople, setRegisteredPeople] = useState<
+    Record<number, PersonFormAssistFamilyMember>
+  >({})
+  // 수정 모달에서도 1단계에 AI 초안을 적용했으면 그 후보를 보여 준다(이미 있는 관계는 '추가됨')
   const aiSuggestions = useMemo(
-    () => (variant === 'created' ? (person.aiRelationships ?? []) : []),
-    [person.aiRelationships, variant],
+    () =>
+      (person.aiRelationships ?? []).map((suggestion, index) =>
+        registeredPeople[index]
+          ? { ...suggestion, matchedPerson: registeredPeople[index] }
+          : suggestion,
+      ),
+    [person.aiRelationships, registeredPeople],
   )
+  /** [인물 등록] — 초안을 받는 중인 후보, 초안을 채워 연 등록 창 */
+  const [draftLoadingIndex, setDraftLoadingIndex] = useState<number | null>(null)
+  const [registerTarget, setRegisterTarget] = useState<{
+    index: number
+    prompt: string
+    response: PersonFormAssistResponse
+  } | null>(null)
+  /** 등록 창 하나에서 첫 저장만 잇는다(같은 창에서 '다른 인물 등록'으로 만든 사람은 이 관계와 무관) */
+  const registerLinkedRef = useRef(false)
   /** 후보별 친밀도 조정값 — 키가 없으면 AI 값 */
   const [affinityOverrides, setAffinityOverrides] = useState<
     Record<number, number | null>
@@ -165,6 +207,54 @@ export function PersonRelationshipStep({
     setBulkAdding(false)
     if (addedCount > 0) notify.success(`관계 ${addedCount}건을 추가했습니다.`)
     if (failures.length > 0) notify.error(failures.join('\n'))
+  }
+
+  const startRegisterPerson = async (
+    suggestion: PersonFormAssistRelationship,
+    index: number,
+  ) => {
+    if (draftLoadingIndex !== null) return
+    setDraftLoadingIndex(index)
+    const prompt = aiRelationshipPersonPrompt(suggestion, person.displayName)
+    try {
+      const response = await assistPersonForm({ promptOrText: prompt })
+      registerLinkedRef.current = false
+      setRegisterTarget({ index, prompt, response })
+    } catch (error) {
+      notify.error(
+        error instanceof Error && error.message
+          ? `AI 인물 초안을 받지 못했습니다: ${error.message}`
+          : 'AI 인물 초안을 받지 못했습니다.',
+      )
+    } finally {
+      setDraftLoadingIndex(null)
+    }
+  }
+
+  /** 등록 창에서 인물이 저장되면 — 후보를 그 인물로 바꾸고 관계까지 바로 잇는다 */
+  const handleRegisteredPerson = async (personId: string) => {
+    const target = registerTarget
+    if (!target || !personId || registerLinkedRef.current) return
+    registerLinkedRef.current = true
+    const matchedPerson = matchedPersonFromAiDraft(personId, target.response)
+    setRegisteredPeople((prev) => ({ ...prev, [target.index]: matchedPerson }))
+    const source = person.aiRelationships?.[target.index]
+    if (!source) return
+    const suggestion = { ...source, matchedPerson }
+    setAddingIndex(target.index)
+    try {
+      await createFromSuggestion(suggestion, target.index)
+      await refreshList()
+      notify.success(
+        `‘${matchedPerson.name}’을(를) 등록하고 관계까지 이었습니다.`,
+      )
+    } catch (error) {
+      notify.error(
+        `인물은 등록했지만 관계를 잇지 못했습니다: ${formatRelationshipApiError(error)}`,
+      )
+    } finally {
+      setAddingIndex(null)
+    }
   }
 
   const openWithSuggestion = (
@@ -308,6 +398,18 @@ export function PersonRelationshipStep({
                       >
                         {unmatched ? '직접 고르기' : '고쳐서'}
                       </TextActionBtn>
+                      {unmatched && PersonRegisterModal && (
+                        <AddSuggestionBtn
+                          type="button"
+                          onClick={() => void startRegisterPerson(suggestion, index)}
+                          disabled={draftLoadingIndex !== null || bulkAdding}
+                          aria-label={`${displayName} 인물 등록`}
+                          title="이 사람의 AI 인물 초안을 받아 등록 창을 엽니다. 저장하면 관계까지 잇습니다"
+                        >
+                          <FiPlus size={13} aria-hidden="true" />
+                          {draftLoadingIndex === index ? '초안 받는 중…' : '인물 등록'}
+                        </AddSuggestionBtn>
+                      )}
                       {!unmatched && (
                         <AddSuggestionBtn
                           type="button"
@@ -337,6 +439,19 @@ export function PersonRelationshipStep({
           createPreset={createPreset}
           onPersonClick={keepInModal}
           embedded
+        />
+      )}
+
+      {PersonRegisterModal && registerTarget && (
+        <PersonRegisterModal
+          isOpen
+          onClose={() => setRegisterTarget(null)}
+          onViewDetail={false}
+          initialAiDraft={{
+            prompt: registerTarget.prompt,
+            response: registerTarget.response,
+          }}
+          onPersonCreated={(personId) => void handleRegisteredPerson(personId)}
         />
       )}
     </StepRoot>
