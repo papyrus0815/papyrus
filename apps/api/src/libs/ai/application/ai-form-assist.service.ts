@@ -280,7 +280,21 @@ const LAW_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
     summary: { type: 'STRING' },
     note: { type: 'STRING', nullable: true },
   },
-  required: ['name', 'summary'],
+  // 모르면 null로라도 모두 출력하게 — 선택 칸은 모델이 통째로 빼먹는다
+  required: [
+    'name',
+    'lawTypeName',
+    'historicalCountryName',
+    'startDateIso',
+    'endDateIso',
+    'articleNumber',
+    'paragraphNumber',
+    'yeas',
+    'nays',
+    'abstentions',
+    'summary',
+    'note',
+  ],
 }
 
 interface RawEventAssistJson {
@@ -403,6 +417,23 @@ function normalizeYmd(raw: unknown): string | null {
     ? Math.min(31, Math.max(1, Number.parseInt(match[3], 10)))
     : 1
   return `${String(yearNum).padStart(4, '0')}-${String(monthNum).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`
+}
+
+/**
+ * DB 칸 길이(VARCHAR) 안으로 — 넘치면 한도 안의 마지막 문장 끝에서 자르고, 문장 끝이 없으면 글자 수로 자른다.
+ * AI 서술을 늘리면서 법령 비고(191)·가문 경위(200) 저장이 길이 초과로 실패하지 않게.
+ */
+export function clipToSentence(text: string | null, max: number): string | null {
+  if (!text) return text
+  const trimmed = text.trim()
+  if (trimmed.length <= max) return trimmed
+  const head = trimmed.slice(0, max)
+  const lastEnd = Math.max(
+    head.lastIndexOf('다.'),
+    head.lastIndexOf('. '),
+    head.lastIndexOf('요.'),
+  )
+  return lastEnd >= max * 0.5 ? head.slice(0, lastEnd + 2).trim() : head.trim()
 }
 
 function normalizeLookupName(raw: string): string {
@@ -1409,7 +1440,8 @@ export class AiFormAssistService {
         '4. startDateIso(제정·시행일)와 endDateIso(폐지·실효일, 현행이거나 미상이면 null)는 YYYY-MM-DD 형식(1000년 이후만, 월·일 미상이면 YYYY-01-01)으로 작성하십시오.',
         '5. 특정 조·항을 다룰 때만 articleNumber(1 이상 정수), paragraphNumber(조 번호가 있을 때만 1 이상 정수)를 채우고, 법령 전체 등록이면 둘 다 null로 두십시오.',
         '6. 의회 표결 찬성(yeas)·반대(nays)·기권(abstentions) 의석수는 원문에 명시되었거나 역사적으로 명확히 확인된 경우에만 정수로 적고, 불확실하면 절대 추측하지 말고 null로 두십시오.',
-        '7. summary에는 제정 취지·규율 대상·핵심 조항 내용을 2~4문장으로 정리하고, note에는 제헌/입법 경위·가결 의회·역사적 영향을 1~3문장으로 적으십시오.',
+        '7. summary는 백과사전 문체로 4~6문장, 최소 300자(300~500자)로 쓰십시오 — 제정 배경과 취지, 규율 대상, 구성(편·장·조 수 등 알려진 경우), 핵심 조항의 구체적 내용, 시행 후 영향을 차례로 담으십시오. note에는 제헌·입법 경위, 가결·반포 주체, 폐지·개정 경위를 2~3문장, 120~180자로 적으십시오(180자를 넘기지 마십시오). 확실하지 않은 사실은 지어내지 마십시오.',
+        '8. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null로 두십시오.',
       ].join('\n')
 
       const userPrompt = [
@@ -1425,6 +1457,7 @@ export class AiFormAssistService {
           systemInstruction,
           userPrompt,
           responseJsonSchema: LAW_ASSIST_JSON_SCHEMA,
+          primaryTimeoutMs: 45_000,
           temperature: 0.1,
           preferredModel: dto.preferredModel,
         })
@@ -1536,9 +1569,10 @@ export class AiFormAssistService {
         .slice(0, 600) ||
       `${name}의 주요 내용 요약입니다.`
 
+    // law.note는 VARCHAR(191)
     const note =
       typeof rawJson?.note === 'string' && rawJson.note.trim()
-        ? rawJson.note.trim()
+        ? clipToSentence(rawJson.note, 190)
         : null
 
     const latencyMs = Date.now() - startedAt
@@ -2578,8 +2612,9 @@ export class AiFormAssistService {
         '1. 핵심 설명 문장 끝마다 근거가 된 법령 번호를 [L1], [L1][L2] 형태로 반드시 표기하십시오.',
         '2. 법령의 시행일·폐지일·조문 번호·제정 경위 및 헌정 체제상 의미를 구분해 서술하십시오.',
         '3. 등록된 법령 목록에 없는 조문이나 수치는 추측하지 말고 등록 기록 기준으로만 설명하십시오.',
+        '4. 답변은 결론을 먼저 한두 문장으로 밝힌 뒤, 근거 법령별 내용과 서로의 관계(개정·대체·충돌)를 4~8문장, 300~700자로 구체적으로 설명하십시오. 근거가 부족하면 그 사실을 분명히 밝히십시오.',
         effectiveYear != null
-          ? `4. 현재 ${effectiveYear}년 기준 유효 법령 필터가 켜져 있으므로 해당 시점의 규범 효력을 중심으로 서술하십시오.`
+          ? `5. 현재 ${effectiveYear}년 기준 유효 법령 필터가 켜져 있으므로 해당 시점의 규범 효력을 중심으로 서술하십시오.`
           : '',
       ]
         .filter(Boolean)
@@ -2590,6 +2625,7 @@ export class AiFormAssistService {
           systemInstruction,
           userPrompt: piiSession.maskedText,
           temperature: 0.1,
+          primaryTimeoutMs: 45_000,
           preferredModel: dto.preferredModel,
         })
         answer = restorePseudonymsInText(cloudRes.text, piiSession.restoreMap)
@@ -3829,6 +3865,7 @@ export class AiFormAssistService {
           userPrompt,
           responseJsonSchema: qaSchema,
           temperature: 0.15,
+          primaryTimeoutMs: 45_000,
           preferredModel: dto.preferredModel,
         })
         const restored = restorePseudonymsInText(
@@ -7780,15 +7817,12 @@ export class AiFormAssistService {
       properties: {
         name: { type: 'STRING' },
         description: { type: 'STRING' },
+        // 날짜는 문자열 하나('1613-02-21'·'1613-02'·'1613') — 정수 연·월·일 칸은 연도에서 숫자가 폭주한다
         startEra: { type: 'STRING', nullable: true },
-        startYear: { type: 'INTEGER', nullable: true },
-        startMonth: { type: 'INTEGER', nullable: true },
-        startDay: { type: 'INTEGER', nullable: true },
+        startDate: { type: 'STRING', nullable: true },
         isOngoing: { type: 'BOOLEAN' },
         endEra: { type: 'STRING', nullable: true },
-        endYear: { type: 'INTEGER', nullable: true },
-        endMonth: { type: 'INTEGER', nullable: true },
-        endDay: { type: 'INTEGER', nullable: true },
+        endDate: { type: 'STRING', nullable: true },
         startReason: { type: 'STRING', nullable: true },
         endReason: { type: 'STRING', nullable: true },
         originPlace: { type: 'STRING', nullable: true },
@@ -7799,10 +7833,10 @@ export class AiFormAssistService {
         'name',
         'description',
         'startEra',
-        'startYear',
+        'startDate',
         'isOngoing',
         'endEra',
-        'endYear',
+        'endDate',
         'startReason',
         'endReason',
         'originPlace',
@@ -7825,10 +7859,11 @@ export class AiFormAssistService {
         '사용자가 입력한 가문·왕조·성씨 본관 명칭이나 사료 설명을 바탕으로 등록 양식 JSON을 한국어로 정확히 작성하십시오.',
         '필수 규칙:',
         '1. name에는 표준 한국어 가문·왕조 명칭(예: 합스부르크 가문, 쾨프륄뤼 가문, 카페 왕조, 오스만 왕조, 전주 이씨, 도쿠가와 가문)을 적으십시오.',
-        '2. 성립 시점(startEra: AD/BC, startYear, startMonth, startDay)과 단절 시점(endEra: AD/BC, endYear, endMonth, endDay)은 확인된 단위까지만 정수로 채우고, 현재까지 후손·가계가 존속 중이면 isOngoing: true 및 endYear: null로 두십시오.',
-        '3. startReason(성립 경위, 예: "합스부르크 성 축성 및 백작령 성립", "조선 건국")과 endReason(단절 경위, 존속 중이면 null, 단절 시 예: "카를로스 2세 무후 서거로 스페인 분가 단절", 60자 이내)을 간결히 적으십시오.',
+        '2. 성립 시점은 startDate, 단절 시점은 endDate에 "YYYY-MM-DD" 문자열로(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 확인된 단위까지만 적고, 기원은 startEra/endEra에 "AD" 또는 "BC"로 적으십시오. 현재까지 후손·가계가 존속 중이면 isOngoing: true 및 endDate: null로 두십시오.',
+        '3. startReason(성립 경위)에는 누가 언제 어떤 계기로 가문·왕조를 일으켰는지, endReason(단절 경위, 존속 중이면 null)에는 언제 어떤 사건으로 가계·왕통이 끊겼는지를 각각 1~2문장, 60~180자로 적으십시오(예: "1613년 젬스키 소보르가 미하일 로마노프를 차르로 선출하며 왕조가 시작되었다.").',
         '4. originPlace에는 발상지·본관(예: "스위스 아르가우주 합스부르크", "아나톨리아 메르지폰·쾨프뤼", "전라도 전주"), founderText에는 시조·창시자 이름(예: "라트보트", "쾨프륄뤼 메흐메트 파샤", "이한"), motto에는 공식 가훈·문장 표어가 실제로 전해질 때만(예: "A.E.I.O.U.", 없으면 null) 적으십시오.',
-        '5. description에는 가문의 기원, 배출한 주요 군주·재상·인물, 역사적 위상을 백과사전 문체로 2~3문장(100~220자)으로 요약하십시오.',
+        '5. description은 백과사전 문체로 4~6문장, 최소 300자(300~500자)로 쓰십시오 — 기원과 발상지, 시조, 배출한 주요 군주·재상·인물(연도 포함), 분가와 통치 영역, 역사적 위상, 단절 경위 또는 현재 상황을 차례로 담고, 확실하지 않은 사실은 지어내지 마십시오.',
+        '6. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null로 두십시오.',
       ].join('\n')
 
       const userPrompt = [
@@ -7845,6 +7880,7 @@ export class AiFormAssistService {
           systemInstruction,
           userPrompt,
           responseJsonSchema: schema,
+          primaryTimeoutMs: 45_000,
           temperature: 0.1,
           preferredModel: dto.preferredModel,
         })
@@ -7903,19 +7939,30 @@ export class AiFormAssistService {
       cleanStr(dto.currentName, 100) ??
       parsedDoc.documentTitle
     const isOngoing = rawJson ? Boolean(rawJson.isOngoing) : true
+    // 'YYYY-MM-DD' 문자열(없으면 예전 정수 칸)을 연·월·일로 풀어 기존 검증에 넘긴다
+    const startPieces = parseDateField(rawJson?.startEra, rawJson?.startDate, {
+      year: rawJson?.startYear,
+      month: rawJson?.startMonth,
+      day: rawJson?.startDay,
+    })
+    const endPieces = parseDateField(rawJson?.endEra, rawJson?.endDate, {
+      year: rawJson?.endYear,
+      month: rawJson?.endMonth,
+      day: rawJson?.endDay,
+    })
     const start = toDateStruct(
-      rawJson?.startEra,
-      rawJson?.startYear,
-      rawJson?.startMonth,
-      rawJson?.startDay,
+      startPieces.era,
+      startPieces.year,
+      startPieces.month,
+      startPieces.day,
     )
     let end = isOngoing
       ? { era: 'AD' as const, year: null, month: null, day: null }
       : toDateStruct(
-          rawJson?.endEra,
-          rawJson?.endYear,
-          rawJson?.endMonth,
-          rawJson?.endDay,
+          endPieces.era,
+          endPieces.year,
+          endPieces.month,
+          endPieces.day,
         )
 
     if (start.year != null && end.year != null) {
@@ -7957,8 +8004,11 @@ export class AiFormAssistService {
       start,
       end,
       isOngoing,
-      startReason: cleanStr(rawJson?.startReason, 200),
-      endReason: isOngoing ? null : cleanStr(rawJson?.endReason, 200),
+      // start_reason·end_reason은 VARCHAR(200)
+      startReason: clipToSentence(cleanStr(rawJson?.startReason, 400), 200),
+      endReason: isOngoing
+        ? null
+        : clipToSentence(cleanStr(rawJson?.endReason, 400), 200),
       originPlace: cleanStr(rawJson?.originPlace, 160),
       founderText: cleanStr(rawJson?.founderText, 120),
       motto: cleanStr(rawJson?.motto, 200),
