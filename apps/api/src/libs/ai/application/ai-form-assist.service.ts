@@ -38,6 +38,7 @@ import type {
   PersonFormAssistNicknameDto,
   PersonFormAssistPlaceDto,
   PersonFormAssistRequestDto,
+  PersonFormAssistRelationshipDto,
   PersonFormAssistResponseDto,
   PersonFormAssistSectionDto,
   PersonFormAssistSpouseDto,
@@ -64,6 +65,13 @@ import {
   normalizePersonTenureSuggestions,
   parseDateField,
 } from './person-tenure-suggestions'
+import {
+  MAX_PERSON_RELATIONSHIP_SUGGESTIONS,
+  PERSON_RELATIONSHIP_SUGGESTIONS_JSON_SCHEMA,
+  type RelationshipCandidatePerson,
+  normalizePersonRelationshipSuggestions,
+  pickRelationshipCandidate,
+} from './person-relationship-suggestions'
 import {
   restorePseudonymsInText,
   wrapUntrustedDocumentBoundary,
@@ -662,6 +670,7 @@ const PERSON_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
       },
     },
     tenures: PERSON_TENURE_SUGGESTIONS_JSON_SCHEMA,
+    relationships: PERSON_RELATIONSHIP_SUGGESTIONS_JSON_SCHEMA,
   },
   required: [
     'surname',
@@ -695,6 +704,7 @@ const PERSON_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
     'biography',
     'sections',
     'tenures',
+    'relationships',
   ],
 }
 
@@ -758,6 +768,8 @@ interface RawPersonAssistJson {
   }>
   /** 재위·재임 후보 — person-tenure-suggestions.ts가 정리 */
   tenures?: unknown
+  /** 인간관계 후보 — person-relationship-suggestions.ts가 정리 */
+  relationships?: unknown
   fatherName?: unknown
   motherName?: unknown
   adoptiveFatherName?: unknown
@@ -4107,6 +4119,7 @@ export class AiFormAssistService {
         '8. [추가 국가 소속·가족] 주 국적 외 겸임·통치·망명·타국 복무 이력이 있으면 countryAffiliations(최대 3개, startDateIso/endDateIso는 YYYY-MM-DD 형식만 허용)에 적으십시오. 부모(fatherName, motherName), 양부모(adoptiveFatherName, adoptiveMotherName), 배우자(spouses 최대 3명: name, 혼인 연/월/일, marriageRank, marriageEndReason), 출생 서열(birthOrder, genderBirthOrder), 서출 여부(illegitimate)는 역사적으로 명확할 때만 채우십시오.',
         '9. [약력·단락] biography는 이 인물이 누구이며 왜 역사적으로 중요한지를 담은 4~6문장, 최소 350자(350~600자)의 객관적 백과사전 문체로 쓰십시오 — 출신·지위, 핵심 행적(연도 포함), 역사적 의의를 차례로. sections는 3~4개로, 생애를 시기·주제 흐름(예: "출생과 성장", "즉위와 권력 기반", "주요 업적·전쟁·정책", "말년과 평가")에 따라 나누고 각 단락은 구체적 사건·연도·인물·지명을 들어 3~5문장, 최소 250자(250~450자)로 쓰십시오. 한두 문장짜리 요약 단락은 쓰지 마십시오. 제목은 짧은 명사구, 단락끼리 내용이 겹치지 않게 하십시오. 정보가 적은 고대·전설적 인물은 확실한 만큼만 쓰고 단락 수를 줄이십시오. influence(0~100 정수)를 산정하십시오. 확실하지 않은 사실은 추측하지 말고 전승·추정은 그렇다고 밝히십시오.',
         `10. [재위·재임] 이 인물이 군주(국왕·황제·대공·칸·술탄 등)로 다스렸거나 국가원수·정부수반·섭정·각료·총독·국가 단위 군 최고지휘관 같은 국가 공직을 맡은 것이 역사적으로 분명하면 tenures(최대 ${MAX_PERSON_TENURE_SUGGESTIONS}개, 비중 큰 순)에 적으십시오. 부족장·귀족 작위·교회 직분·지방 영주처럼 국가 공직이 아니면 넣지 마십시오. 해당 없으면 빈 배열. positionTitle은 가능하면 다음 Papyrus 직위 목록의 이름을 글자 그대로 쓰십시오: ${positionCatalogTitles.join(', ')}. 목록에 맞는 것이 없을 때만 당대 직함을 적으십시오. positionType은 HEAD_OF_STATE, HEAD_OF_GOVERNMENT, DEPUTY_HEAD_OF_STATE, HEIR_APPARENT, REGENT, CABINET_MINISTER, VICE_MINISTER, LEGISLATOR, JUDICIARY, LOCAL_GOVERNMENT, SPECIAL_POSITION, DIPLOMATIC_POST, MILITARY_COMMANDER, OTHER 중 하나, 군주직이면 isMonarchical true와 regnalName(재위명, 예: "루이 14세", "아르파드")·dynastyOrdinal(왕조 내 몇 번째)을 적으십시오. countryName은 그 직위를 맡은 당대 국가명(primaryCountryName과 같은 표기 규칙). ordinal은 그 나라에서 그 직위의 몇 대째인지가 확실할 때만. 재임 시작·종료는 startDate/endDate에 "YYYY-MM-DD"(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 문자열로 확실한 단위까지만 적고 기원전이면 startEra/endEra를 "BC"로 하며, 지금도 재임 중이면 isOngoing true. appointmentMethod(HEREDITARY, ELECTIVE_MONARCHY, APPOINTMENT, DIRECT_ELECTION, INDIRECT_ELECTION, PARLIAMENTARY_ELECTION, COUP, CONQUEST, RESTORATION, TREATY, OTHER)·endReason(DEATH_IN_OFFICE, ABDICATION, OVERTHROWN, RESIGNATION, REMOVAL, TERM_COMPLETED, SUCCESSION_TRANSFER, WAR_DEFEAT, STATE_DISSOLVED, IMPEACHMENT, OTHER)은 분명할 때만 적으십시오. 모든 칸을 빠짐없이 출력하고 모르는 값은 null로 두십시오. 끝난 재임이면 endDate를 반드시 적으십시오(예: "1945-07-26"). note에는 그 재위·재임 동안의 주요 정책·전쟁·업적을 구체적 연도와 함께 2~3문장(120~250자)으로 쓰십시오. 날짜나 대수를 지어내지 마십시오.`,
+        `11. [인간관계] 가족(부모·양부모·배우자·자녀·형제자매·이복형제)과 사촌·숙질 같은 혈족을 뺀 사람 중, 이 인물과 생전에 직접 교류한 관계가 역사적으로 분명히 기록된 인물을 relationships(최대 ${MAX_PERSON_RELATIONSHIP_SUGGESTIONS}명, 비중 큰 순)에 적으십시오 — 스승·제자, 맹우·협력자, 후원자, 정적·원수, 라이벌, 절친, 연인 등. 해당 없으면 빈 배열. personName은 그 인물의 가장 널리 쓰이는 한국어 통칭(가족 이름과 같은 표기 규칙). 사제 관계는 생전에 직접 가르치고 배운 경우에만 relationshipType "MENTOR"와 subjectRole(이 인물이 가르친 쪽이면 "MENTOR", 배운 쪽이면 "STUDENT")로 적고, 저작을 통한 영향·사숙(私淑)·사후 계승은 사제로도 일반 관계로도 넣지 마십시오(만난 적 없는 선대 인물은 제외). 그 밖에는 relationshipType "GENERAL"과 subjectRole null. tags는 FRIEND(친구), CLOSE_FRIEND(절친), LOVER(연인), RIVAL(라이벌), ENEMY(정적·원수), ALLY(협력자·맹우), COLLEAGUE(동료), PATRON(이 인물을 후원한 사람), CLIENT(이 인물이 후원한 사람), RELATIVE(사돈·외척처럼 혼인으로 맺은 친척), OTHER 중 맞는 것 1~2개(사제 관계에는 PATRON·CLIENT를 쓰지 마십시오). affinityLevel은 관계의 우호도(-2 매우 적대, -1 적대, 0 중립, 1 우호, 2 매우 우호)로 사료상 분명할 때만, 모르면 null. 관계 시작·끝은 startDate/endDate에 "YYYY"(확실하면 "YYYY-MM")로, 기원전이면 startEra/endEra "BC". note에는 관계의 근거가 되는 사실을 연도와 함께 1~2문장(60~150자)으로 쓰십시오. 신뢰도나 권력 관계는 적지 마십시오. 관계를 지어내지 마십시오.`,
       ].join('\n')
 
       const userPrompt = [
@@ -4525,6 +4538,44 @@ export class AiFormAssistService {
       historicalCountryId: matchedEntities.matchedHistoricalCountryId,
     })
 
+    // 7) 인간관계 후보 — 상대 인물을 DB에서 찾고(생애가 겹치는 사람만), 가족으로 이미 맞춘 사람은 뺀다
+    const relationships = await this.matchPersonRelationshipSuggestions(
+      rawJson?.relationships,
+      {
+        selfNames: [displayFullLabel, name, originalName ?? ''],
+        familyNames: [
+          cleanStr(rawJson?.fatherName, 80) ?? '',
+          cleanStr(rawJson?.motherName, 80) ?? '',
+          cleanStr(rawJson?.adoptiveFatherName, 80) ?? '',
+          cleanStr(rawJson?.adoptiveMotherName, 80) ?? '',
+          ...(Array.isArray(rawJson?.spouses) ? rawJson.spouses : []).map(
+            (spouse) => cleanStr(spouse?.name, 80) ?? '',
+          ),
+        ],
+        familyPersonIds: [
+          matchedEntities.father?.personId,
+          matchedEntities.mother?.personId,
+          matchedEntities.adoptiveFather?.personId,
+          matchedEntities.adoptiveMother?.personId,
+          ...matchedEntities.spouses.map((spouse) => spouse.person.personId),
+        ].filter((id): id is string => Boolean(id)),
+        parentPersonIds: [
+          matchedEntities.father?.personId,
+          matchedEntities.mother?.personId,
+          matchedEntities.adoptiveFather?.personId,
+          matchedEntities.adoptiveMother?.personId,
+        ].filter((id): id is string => Boolean(id)),
+        excludePersonId: dto.excludePersonId ?? null,
+        selfStartSigned: birthParsed.signedYear ?? effectiveSignedStartYear,
+        selfEndSigned:
+          deathParsed.signedYear ??
+          (isAlive ? new Date().getUTCFullYear() : effectiveSignedEndYear),
+        dynastyId: matchedEntities.matchedDynastyId,
+        countryId: matchedEntities.matchedCountryId,
+        historicalCountryId: matchedEntities.matchedHistoricalCountryId,
+      },
+    )
+
     const suggestedCountryName = cleanStr(rawJson?.primaryCountryName, 100)
     const suggestedDynastyName = cleanStr(rawJson?.dynastyName, 100)
     const suggestedReligionName = cleanStr(rawJson?.religionName, 100)
@@ -4566,6 +4617,14 @@ export class AiFormAssistService {
         `모친 ‘${motherHintRaw}’이(가) 아직 인물 DB에 등록되어 있지 않아 가족 연결을 건너뛰었습니다.`,
       )
     }
+    const unmatchedRelationNames = relationships
+      .filter((relationship) => !relationship.matchedPerson)
+      .map((relationship) => `‘${relationship.personName}’`)
+    if (unmatchedRelationNames.length > 0) {
+      personDiagnostics.push(
+        `인간관계 후보 ${unmatchedRelationNames.join(', ')}은(는) 아직 인물 DB에 없어 바로 연결할 수 없습니다(등록 4단계에서 직접 고를 수 있습니다).`,
+      )
+    }
 
     await this.securityAudit.recordAudit({
       accountId: actorAccountId,
@@ -4581,7 +4640,7 @@ export class AiFormAssistService {
       latencyMs,
       note: errorDetail
         ? `[인물 등록 도우미 · 오류 폴백] ${displayFullLabel} · ${errorDetail.slice(0, 140)}`
-        : `[인물 등록 도우미] ${displayFullLabel} · 국적:${matchedEntities.matchedCountryName ?? suggestedCountryName ?? '미상'} · 별칭 ${nicknames.length}건 · 가족 ${(matchedEntities.father ? 1 : 0) + (matchedEntities.mother ? 1 : 0) + matchedEntities.spouses.length}명 · 재위·재임 ${tenures.length}건`,
+        : `[인물 등록 도우미] ${displayFullLabel} · 국적:${matchedEntities.matchedCountryName ?? suggestedCountryName ?? '미상'} · 별칭 ${nicknames.length}건 · 가족 ${(matchedEntities.father ? 1 : 0) + (matchedEntities.mother ? 1 : 0) + matchedEntities.spouses.length}명 · 재위·재임 ${tenures.length}건 · 인간관계 ${relationships.length}건`,
     })
 
     return {
@@ -4635,6 +4694,7 @@ export class AiFormAssistService {
       nicknames,
       countryAffiliations: matchedEntities.countryAffiliations,
       tenures,
+      relationships,
       father: matchedEntities.father,
       mother: matchedEntities.mother,
       suggestedFatherName: fatherHintRaw,
@@ -4916,6 +4976,166 @@ export class AiFormAssistService {
       })
     }
     return result
+  }
+
+  /**
+   * 인물 초안의 인간관계 후보 → 상대 인물을 DB에서 찾아 붙인다. 못 찾은 후보도 버리지 않는다(화면에 '미등록').
+   * 가족 매칭(findBestPerson)과 같은 이름 점수를 쓰되, 부모·배우자 규칙 대신 '생애가 겹치는가'만 본다.
+   */
+  private async matchPersonRelationshipSuggestions(
+    raw: unknown,
+    context: {
+      selfNames: string[]
+      familyNames: string[]
+      familyPersonIds: string[]
+      /** 등록 대상의 부모(가족 매칭 결과) — 부모가 같은 인물은 형제자매라 뺀다 */
+      parentPersonIds: string[]
+      excludePersonId: string | null
+      selfStartSigned: number | null
+      selfEndSigned: number | null
+      dynastyId: string | null
+      countryId: string | null
+      historicalCountryId: string | null
+    },
+  ): Promise<PersonFormAssistRelationshipDto[]> {
+    const normalized = normalizePersonRelationshipSuggestions(raw, {
+      selfNames: context.selfNames,
+      excludeNames: context.familyNames,
+    })
+    if (normalized.length === 0) return []
+
+    const blockedIds = [
+      ...context.familyPersonIds,
+      ...(context.excludePersonId ? [context.excludePersonId] : []),
+    ]
+    const tokens = extractSearchTokens(
+      normalized.map((suggestion) => suggestion.personName),
+    )
+    const rows =
+      tokens.length > 0
+        ? await this.prisma.person
+            .findMany({
+              where: {
+                ...(blockedIds.length > 0 ? { id: { notIn: blockedIds } } : {}),
+                OR: tokens.flatMap((token) => [
+                  { name: { contains: token } },
+                  { surname: { contains: token } },
+                  { originalName: { contains: token } },
+                  { nicknames: { some: { nickname: { contains: token } } } },
+                  // 군주는 왕호로 불린다(알렉산드르 1세 = 로마노프|알렉산드르) — 재위 기록의 왕호로도 찾는다
+                  { GovernmentTenures: { some: { regnalName: { contains: token } } } },
+                ]),
+              },
+              select: {
+                id: true,
+                name: true,
+                middleName: true,
+                surname: true,
+                originalName: true,
+                nameDisplayOrder: true,
+                gender: true,
+                birthEra: true,
+                birthDate: true,
+                deathEra: true,
+                deathDate: true,
+                dynastyId: true,
+                countryId: true,
+                historicalCountryId: true,
+                fatherId: true,
+                motherId: true,
+                adoptiveFatherId: true,
+                adoptiveMotherId: true,
+                nicknames: { select: { nickname: true } },
+                GovernmentTenures: {
+                  where: { regnalName: { not: null } },
+                  select: { regnalName: true },
+                },
+              },
+              take: 100,
+            })
+            .catch((error: unknown) => {
+              this.logger.warn(
+                `[assistPersonForm] 인간관계 후보 인물 조회 실패: ${error instanceof Error ? error.message : String(error)}`,
+              )
+              return []
+            })
+        : []
+
+    const signedYearOf = (date: Date | null, era: string | null) => {
+      if (!date) return null
+      const year = date.getUTCFullYear()
+      return era === 'BC' ? -year : year
+    }
+    const rowsById = new Map(rows.map((row) => [row.id, row]))
+    const candidates: RelationshipCandidatePerson[] = rows.map((row) => ({
+      id: row.id,
+      names: [
+        `${row.surname ?? ''}${row.name}`,
+        [row.name, row.middleName, row.surname].filter(Boolean).join(' '),
+        `${row.surname ?? ''} ${row.name}`.trim(),
+        !row.surname ? row.name : '',
+        row.originalName ?? '',
+        ...row.nicknames.map((nickname) => nickname.nickname),
+        ...row.GovernmentTenures.map((tenure) => tenure.regnalName ?? ''),
+      ],
+      parentIds: [
+        row.fatherId,
+        row.motherId,
+        row.adoptiveFatherId,
+        row.adoptiveMotherId,
+      ].filter((id): id is string => Boolean(id)),
+      signedBirth: signedYearOf(row.birthDate, row.birthEra),
+      signedDeath: signedYearOf(row.deathDate, row.deathEra),
+      dynastyId: row.dynastyId ?? null,
+      countryId: row.countryId ?? null,
+      historicalCountryId: row.historicalCountryId ?? null,
+    }))
+
+    const usedIds = new Set<string>(blockedIds)
+    return normalized.map((suggestion) => {
+      const picked = pickRelationshipCandidate(suggestion.personName, candidates, {
+        selfStartSigned: context.selfStartSigned,
+        selfEndSigned: context.selfEndSigned,
+        dynastyId: context.dynastyId,
+        countryId: context.countryId,
+        historicalCountryId: context.historicalCountryId,
+        usedIds,
+        selfId: context.excludePersonId,
+        selfParentIds: new Set(context.parentPersonIds),
+      })
+      const row = picked ? rowsById.get(picked.id) : undefined
+      if (row) usedIds.add(row.id)
+      const matchedPerson: PersonFormAssistFamilyMemberDto | null = row
+        ? {
+            personId: row.id,
+            name:
+              row.nameDisplayOrder === 'western'
+                ? [row.name, row.middleName, row.surname].filter(Boolean).join(' ') ||
+                  row.name
+                : `${row.surname ?? ''}${row.name}` || row.name,
+            surname: row.surname ?? null,
+            gender: row.gender ?? null,
+            birthEra: row.birthEra === 'BC' ? 'BC' : row.birthDate ? 'AD' : null,
+            birthYear: row.birthDate ? row.birthDate.getUTCFullYear() : null,
+            deathEra: row.deathEra === 'BC' ? 'BC' : row.deathDate ? 'AD' : null,
+            deathYear: row.deathDate ? row.deathDate.getUTCFullYear() : null,
+            dynastyId: row.dynastyId ?? null,
+            countryId: row.countryId ?? null,
+            historicalCountryId: row.historicalCountryId ?? null,
+          }
+        : null
+      return {
+        personName: suggestion.personName,
+        matchedPerson,
+        relationshipType: suggestion.relationshipType,
+        subjectIsMentor: suggestion.subjectIsMentor,
+        tags: suggestion.tags,
+        affinityLevel: suggestion.affinityLevel,
+        start: suggestion.start,
+        end: suggestion.end,
+        note: suggestion.note,
+      }
+    })
   }
 
   private async matchPersonFormEntities(params: {

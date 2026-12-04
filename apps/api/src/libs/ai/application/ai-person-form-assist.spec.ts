@@ -543,6 +543,170 @@ describe('AiFormAssistService.assistPersonForm', () => {
     })
   })
 
+  it('인간관계 후보: 상대를 생애가 겹치는 인물로 맞추고, 자신·가족은 빼고, 못 찾은 사람은 미등록으로 남긴다', async () => {
+    const personRow = (overrides: Record<string, unknown>) => ({
+      middleName: null,
+      originalName: null,
+      nameDisplayOrder: 'korean',
+      gender: 'MALE',
+      birthEra: 'AD',
+      deathEra: 'AD',
+      floruitEra: null,
+      floruitStartYear: null,
+      floruitEndYear: null,
+      dynastyId: null,
+      countryId: null,
+      historicalCountryId: 'hist-joseon',
+      fatherId: null,
+      motherId: null,
+      adoptiveFatherId: null,
+      adoptiveMotherId: null,
+      nicknames: [],
+      GovernmentTenures: [],
+      ...overrides,
+    })
+    const { service, prisma, geminiClient } = createMocks({
+      geminiConfigured: true,
+      geminiJsonText: JSON.stringify({
+        surname: '이',
+        name: '순신',
+        gender: 'MALE',
+        primaryCountryName: '조선',
+        birthEra: 'AD',
+        birthYear: 1545,
+        isAlive: false,
+        deathEra: 'AD',
+        deathYear: 1598,
+        fatherName: '이정',
+        relationships: [
+          {
+            personName: '류성룡',
+            relationshipType: 'GENERAL',
+            subjectRole: null,
+            tags: ['PATRON', 'ally', 'BOGUS', 'PATRON'],
+            affinityLevel: 2,
+            startEra: null,
+            startDate: '1591',
+            endEra: null,
+            endDate: null,
+            note: '1591년 류성룡의 천거로 전라좌수사가 되었다.',
+          },
+          {
+            personName: '원균',
+            relationshipType: 'GENERAL',
+            subjectRole: null,
+            tags: ['RIVAL', 'ENEMY'],
+            affinityLevel: -2,
+            startDate: '1592',
+            endDate: '1597',
+            note: null,
+          },
+          { personName: '이정', relationshipType: 'GENERAL', tags: ['RELATIVE'] },
+          // 왕호로만 등록된 군주
+          { personName: '선조', relationshipType: 'GENERAL', tags: ['OTHER'], affinityLevel: -1 },
+          // 부모가 같은 형제 — 가족이라 연결하지 않는다
+          { personName: '이요신', relationshipType: 'GENERAL', tags: ['CLOSE_FRIEND'] },
+          { personName: '이 순신', relationshipType: 'GENERAL', tags: ['OTHER'] },
+          {
+            personName: '정걸',
+            relationshipType: 'MENTOR',
+            subjectRole: null,
+            tags: ['COLLEAGUE'],
+            affinityLevel: 7,
+          },
+        ],
+      }),
+    })
+    prisma.person.findMany.mockResolvedValue([
+      personRow({
+        id: 'p-ryu',
+        name: '성룡',
+        surname: '류',
+        birthDate: new Date(Date.UTC(1542, 9, 1)),
+        deathDate: new Date(Date.UTC(1607, 4, 6)),
+        nicknames: [{ nickname: '서애' }],
+      }),
+      personRow({
+        id: 'p-seonjo',
+        name: '연',
+        surname: '이',
+        birthDate: new Date(Date.UTC(1552, 10, 26)),
+        deathDate: new Date(Date.UTC(1608, 2, 16)),
+        GovernmentTenures: [{ regnalName: '선조' }],
+      }),
+      personRow({
+        id: 'p-father',
+        name: '정',
+        surname: '이',
+        birthDate: new Date(Date.UTC(1511, 6, 5)),
+        deathDate: new Date(Date.UTC(1583, 10, 15)),
+      }),
+      personRow({
+        id: 'p-brother',
+        name: '요신',
+        surname: '이',
+        fatherId: 'p-father',
+        birthDate: new Date(Date.UTC(1554, 0, 1)),
+        deathDate: new Date(Date.UTC(1580, 0, 1)),
+      }),
+      // 동명이인 — 생애가 겹치지 않는다
+      personRow({
+        id: 'p-ryu-modern',
+        name: '성룡',
+        surname: '류',
+        birthDate: new Date(Date.UTC(1950, 0, 1)),
+        deathDate: null,
+      }),
+    ])
+
+    const res = await service.assistPersonForm(
+      { promptOrText: '이순신', currentName: '이순신' },
+      'acc-1',
+    )
+
+    const prompt = geminiClient.generateTextOrJson.mock.calls[0][0]
+    expect(prompt.systemInstruction).toContain('11. [인간관계]')
+    expect(prompt.responseJsonSchema.required).toContain('relationships')
+
+    expect(res.relationships.map((item) => item.personName)).toEqual([
+      '류성룡',
+      '원균',
+      '선조',
+      '이요신',
+      '정걸',
+    ])
+    expect(res.relationships[0]).toMatchObject({
+      matchedPerson: { personId: 'p-ryu', name: '류성룡', birthYear: 1542 },
+      relationshipType: 'GENERAL',
+      subjectIsMentor: null,
+      tags: ['PATRON', 'ALLY'],
+      affinityLevel: 2,
+      start: { era: 'AD', year: 1591, month: null, day: null },
+      end: null,
+      note: '1591년 류성룡의 천거로 전라좌수사가 되었다.',
+    })
+    expect(res.relationships[1]).toMatchObject({
+      matchedPerson: null,
+      tags: ['RIVAL', 'ENEMY'],
+      affinityLevel: -2,
+      start: { year: 1592 },
+      end: { year: 1597 },
+    })
+    expect(res.relationships[2].matchedPerson?.personId).toBe('p-seonjo')
+    expect(res.relationships[3].matchedPerson).toBeNull()
+    // 방향 없는 사제 관계는 일반 관계로, 범위 밖 친밀도는 버린다
+    expect(res.relationships[4]).toMatchObject({
+      relationshipType: 'GENERAL',
+      subjectIsMentor: null,
+      affinityLevel: null,
+    })
+    expect(
+      res.diagnostics?.some(
+        (line) => line.includes('‘원균’') && line.includes('인간관계'),
+      ),
+    ).toBe(true)
+  })
+
   it('가문 표기가 한 자모 다르면(아르파드 가문 ↔ 아르파트) 기존 가문에 맞추고, 가문 목록을 프롬프트에 준다', async () => {
     const { service, geminiClient } = createMocks({
       geminiConfigured: true,

@@ -123,6 +123,34 @@ jest.mock('@/shared/ui/person-register-modal/person-tenure-step', () => ({
     </div>
   ),
 }))
+// 4단계(인간관계)는 인물 상세의 관계 섹션을 끌어온다 — 여기선 단계 전환·배지만 본다
+jest.mock('@/widgets/person/person-relationship-step/person-relationship-step', () => ({
+  personRelationshipsQueryKey: (personId: string) => [
+    'person-detail',
+    personId,
+    'human-relationships',
+  ],
+  PersonRelationshipStep: ({
+    person,
+    variant,
+  }: {
+    person: { id: string }
+    variant?: string
+  }) => (
+    <div data-testid="person-relationship-step">
+      {variant}:{person.id}
+    </div>
+  ),
+}))
+jest.mock('@/shared/api/person-human-relationships', () => {
+  const actual = jest.requireActual('@/shared/api/person-human-relationships')
+  return {
+    ...actual,
+    getHumanRelationships: jest
+      .fn()
+      .mockResolvedValue([{ id: 'r1' }, { id: 'r2' }, { id: 'r3' }]),
+  }
+})
 jest.mock('@/shared/api/person-career', () => ({
   personCareerApi: {
     getTenuresByPersonId: jest.fn().mockResolvedValue([{ id: 't1' }, { id: 't2' }]),
@@ -359,12 +387,13 @@ describe('PersonRegisterViewModal — AI 인물 초안 도우미', () => {
 })
 
 describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
-  it('1단계(기본·생애) → 2단계(소속·가족)로 넘어가고, 3단계는 저장 전엔 잠겨 있다', async () => {
+  it('1단계(기본·생애) → 2단계(소속·가족)로 넘어가고, 3·4단계는 저장 전엔 잠겨 있다', async () => {
     renderPersonModal()
 
     expect(
       await screen.findByRole('button', { name: /3 재위 · 재임/ }),
     ).toBeDisabled()
+    expect(screen.getByRole('button', { name: /4 인간관계/ })).toBeDisabled()
     expect(
       document.getElementById('person-form-group-basic')?.closest('[hidden]'),
     ).toBeNull()
@@ -430,5 +459,35 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     expect(
       screen.queryByRole('button', { name: /다음 단계/ }),
     ).not.toBeInTheDocument()
+  })
+
+  it('수정 모드는 4단계(인간관계)로도 바로 가고, 관계 수가 알약에 붙는다', async () => {
+    const { getPersonDetailById } = jest.requireMock(
+      '@/shared/api/persons-detail',
+    ) as { getPersonDetailById: jest.Mock }
+    getPersonDetailById.mockResolvedValue({
+      id: 'person-1',
+      name: '순신',
+      surname: '이',
+      gender: 'MALE',
+      countryId: 'mod-kr',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    })
+    renderPersonModal('person-1')
+
+    const relationshipPill = await screen.findByRole('button', {
+      name: /4 인간관계/,
+    })
+    await waitFor(() => expect(relationshipPill).toHaveTextContent('3'))
+    expect(relationshipPill).toBeEnabled()
+
+    fireEvent.click(relationshipPill)
+
+    expect(
+      await screen.findByTestId('person-relationship-step'),
+    ).toHaveTextContent('edit:person-1')
+    expect(screen.queryByTestId('person-tenure-step')).not.toBeInTheDocument()
+    expect(screen.getByText(/인간관계는 추가·수정할/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '수정 완료' })).toBeInTheDocument()
   })
 })

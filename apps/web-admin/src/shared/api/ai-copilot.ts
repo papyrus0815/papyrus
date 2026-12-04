@@ -1,4 +1,5 @@
 import { getApiConnection } from './client'
+import type { PersonRelationshipTag } from './person-human-relationships'
 
 export type DetectedDocumentKind = 'TREATY' | 'LAW' | 'HISTORICAL_SOURCE' | 'MIXED'
 
@@ -979,6 +980,8 @@ export interface PersonFormAssistResponse {
   countryAffiliations: PersonFormAssistAffiliation[]
   /** 재위·재임 후보(최대 3) — 인물 저장 뒤 재임 기록으로 등록. 예전 서버 응답엔 없을 수 있다 */
   tenures?: PersonFormAssistTenure[]
+  /** 인간관계 후보(최대 5, 가족 제외) — 인물을 저장한 뒤 등록 4단계에서 확인·조정해 등록한다 */
+  relationships?: PersonFormAssistRelationship[]
   father: PersonFormAssistFamilyMember | null
   mother: PersonFormAssistFamilyMember | null
   suggestedFatherName?: string | null
@@ -1033,6 +1036,33 @@ export interface TenureFormAssistPositionDefinition {
  * 인물 초안의 재위·재임 후보 — 서버가 재임 도우미와 같은 매칭으로 직위 정의·국가를 맞춘 값.
  * 직위 정의·국가·시작 연도가 다 있으면 그대로 재임 기록을 만들 수 있다(person-ai-draft.ts).
  */
+export interface PersonFormAssistRelationshipDate {
+  era: 'BC' | 'AD'
+  year: number
+  month: number | null
+  day: number | null
+}
+
+/**
+ * 인물 초안의 인간관계 후보 한 건. 상대를 인물 DB에서 찾았으면 matchedPerson, 못 찾았으면 null('미등록').
+ * AI는 태그·친밀도·사제 방향까지만 채운다 — 신뢰도·권력·격식은 사람이 조정한다.
+ */
+export interface PersonFormAssistRelationship {
+  /** 모델이 쓴 상대 이름 */
+  personName: string
+  matchedPerson: PersonFormAssistFamilyMember | null
+  relationshipType: 'MENTOR' | 'GENERAL'
+  /** MENTOR 전용 — true면 등록 대상이 스승 */
+  subjectIsMentor: boolean | null
+  tags: PersonRelationshipTag[]
+  /** 친밀도 -2..+2, 모르면 null */
+  affinityLevel: number | null
+  start: PersonFormAssistRelationshipDate | null
+  end: PersonFormAssistRelationshipDate | null
+  /** 관계의 근거 한두 문장 */
+  note: string | null
+}
+
 export interface PersonFormAssistTenure {
   /** 모델이 쓴 직위명 — 정의에 못 맞췄을 때 그대로 보인다 */
   positionTitle: string

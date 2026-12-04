@@ -28,6 +28,7 @@ import {
   type PersonFormAssistFamilyMember,
   type PersonFormAssistPlace,
   type PersonFormAssistResponse,
+  type PersonFormAssistRelationship,
   type PersonFormAssistTenure,
   assistDynastyForm,
   assistPersonForm,
@@ -190,7 +191,7 @@ export interface PersonRegisterViewHandle {
  * 1 = 기본 정보·생애, 2 = 소속·가족, 3 = 저장 뒤 재위·재임(폼은 숨김).
  * 모든 묶음은 마운트된 채 숨겨 두므로 단계를 오가도 입력·하위 상태가 남는다.
  */
-export type PersonRegisterWizardStep = 1 | 2 | 3
+export type PersonRegisterWizardStep = 1 | 2 | 3 | 4
 
 /** 단계형 등록에서 저장 직후 모달에 넘기는 요약 — 재위·재임 단계의 머리와 국가 미리 채우기용 */
 export interface PersonRegisterCreatedSummary {
@@ -202,6 +203,8 @@ export interface PersonRegisterCreatedSummary {
   historicalCountryId: string
   /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 3단계가 'AI 제안'으로 보여 준다 */
   aiTenures?: PersonFormAssistTenure[]
+  /** 마지막으로 적용한 AI 초안의 인간관계 후보 — 4단계가 'AI 제안'으로 보여 준다 */
+  aiRelationships?: PersonFormAssistRelationship[]
 }
 
 export interface PersonRegisterFormState {
@@ -495,6 +498,10 @@ export function PersonRegisterView({
   const [quickCreatingKey, setQuickCreatingKey] = useState<string | null>(null)
   /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 저장 뒤 3단계로 넘긴다(폼 칸이 아니라 ref) */
   const aiTenureSuggestionsRef = useRef<PersonFormAssistTenure[]>([])
+  /** 같은 초안의 인간관계 후보 — 저장 뒤 4단계로 넘긴다 */
+  const aiRelationshipSuggestionsRef = useRef<PersonFormAssistRelationship[]>(
+    [],
+  )
   const [aiUndoSnapshot, setAiUndoSnapshot] =
     useState<PersonDraftSnapshot | null>(null)
   /**
@@ -903,6 +910,7 @@ export function PersonRegisterView({
     })
     setAiUndoSnapshot(null)
     aiTenureSuggestionsRef.current = []
+    aiRelationshipSuggestionsRef.current = []
 
     if (!editPersonId) {
       setEditLoadStatus('idle')
@@ -1933,8 +1941,8 @@ export function PersonRegisterView({
         ) {
           return
         }
-        // 단계형 3단계(저장 뒤 재위·재임)에선 폼이 숨어 있다 — 다시 제출하면 같은 인물이 또 생긴다.
-        if (wizardStep === 3) return
+        // 단계형 3·4단계(저장 뒤 재위·재임·인간관계)에선 폼이 숨어 있다 — 다시 제출하면 같은 인물이 또 생긴다.
+        if (wizardStep === 3 || wizardStep === 4) return
         e.preventDefault()
         if (wizardStep === 1 && onWizardNext && !e.shiftKey) {
           onWizardNext()
@@ -1999,6 +2007,7 @@ export function PersonRegisterView({
     setCountryName(resolvedCountryLabel)
     setAiUndoSnapshot(null)
     aiTenureSuggestionsRef.current = []
+    aiRelationshipSuggestionsRef.current = []
     setAiLastSummary(null)
     requestAnimationFrame(() => {
       dirtyTrackingEnabledRef.current = true
@@ -2297,6 +2306,7 @@ export function PersonRegisterView({
         })
 
         aiTenureSuggestionsRef.current = res.tenures ?? []
+        aiRelationshipSuggestionsRef.current = res.relationships ?? []
         setAiDiagnostics(res.diagnostics ?? [])
         setAiUnmatchedHints({
           dynastyName:
@@ -4045,6 +4055,7 @@ export function PersonRegisterView({
             countryId,
             historicalCountryId,
             aiTenures: aiTenureSuggestionsRef.current,
+            aiRelationships: aiRelationshipSuggestionsRef.current,
           })
           return
         }

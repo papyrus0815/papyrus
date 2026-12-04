@@ -924,6 +924,8 @@ export interface PersonFormAssistResponseDto {
   countryAffiliations: PersonFormAssistAffiliationDto[]
   /** 재위·재임 후보(최대 3) — 인물을 저장한 뒤 재임 기록으로 등록한다 */
   tenures: PersonFormAssistTenureDto[]
+  /** 인간관계 후보(최대 5, 가족 제외) — 인물을 저장한 뒤 등록 4단계에서 확인·조정해 등록한다 */
+  relationships: PersonFormAssistRelationshipDto[]
   father: PersonFormAssistFamilyMemberDto | null
   mother: PersonFormAssistFamilyMemberDto | null
   suggestedFatherName?: string | null
@@ -942,6 +944,47 @@ export interface PersonFormAssistResponseDto {
   errorDetail?: string | null
   diagnostics?: string[]
   latencyMs: number
+}
+
+/** 인간관계 세분화 태그 — Prisma PersonRelationshipTag와 같은 값 */
+export type PersonFormAssistRelationshipTag =
+  | 'FRIEND'
+  | 'CLOSE_FRIEND'
+  | 'LOVER'
+  | 'RIVAL'
+  | 'ENEMY'
+  | 'ALLY'
+  | 'COLLEAGUE'
+  | 'PATRON'
+  | 'CLIENT'
+  | 'RELATIVE'
+  | 'OTHER'
+
+export interface PersonFormAssistRelationshipDateDto {
+  era: 'BC' | 'AD'
+  year: number
+  month: number | null
+  day: number | null
+}
+
+/**
+ * 인물 초안의 인간관계 후보 한 건. 상대 인물을 DB에서 찾았으면 matchedPerson, 못 찾았으면 null(화면에 '미등록').
+ * AI는 태그·친밀도·사제 방향까지만 채운다 — 신뢰도·권력·격식은 사람이 조정한다.
+ */
+export interface PersonFormAssistRelationshipDto {
+  /** 모델이 쓴 상대 이름 */
+  personName: string
+  matchedPerson: PersonFormAssistFamilyMemberDto | null
+  relationshipType: 'MENTOR' | 'GENERAL'
+  /** MENTOR 전용 — true면 등록 대상이 스승. GENERAL이면 null */
+  subjectIsMentor: boolean | null
+  tags: PersonFormAssistRelationshipTag[]
+  /** 친밀도 -2..+2, 모르면 null */
+  affinityLevel: number | null
+  start: PersonFormAssistRelationshipDateDto | null
+  end: PersonFormAssistRelationshipDateDto | null
+  /** 관계의 근거 한두 문장 */
+  note: string | null
 }
 
 /**

@@ -63,6 +63,7 @@ import { type PersonResponseDto, getAllPersons } from '@/shared/api/persons'
 import { getUploadImageUrl } from '@/shared/api/upload'
 import { compareByDate, signedDateFromParts } from '@/shared/lib/iso-date'
 import { formatLifespan as formatLifespanText } from '@/shared/lib/lifespan-text'
+import type { RelationshipCreatePreset } from '@/shared/lib/person-ai-relationship'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { DatePickerModal } from '@/shared/ui/date-picker/date-picker-modal'
 import { FormTextarea } from '@/shared/ui/form-input/form-input'
@@ -89,6 +90,13 @@ type Props = {
   onPersonClick?: (personId: string) => void
   /** 읽기 전용(모달 임베드 등) — 관계 추가·수정·삭제·시기 추가/편집 액션을 숨김 */
   readOnly?: boolean
+  /**
+   * 등록 창을 이 값으로 채워 연다 — 인물 등록 4단계 AI 후보의 '고쳐서'. 객체가 바뀔 때마다 한 번 연다.
+   * 상대를 못 찾은 후보(relatedPersonId null)는 창에서 인물을 고르게 한다.
+   */
+  createPreset?: RelationshipCreatePreset | null
+  /** 다른 화면(인물 등록 4단계)에 넣을 때 — 그 화면 제목과 겹치는 '인간관계' 제목을 숨기고 단추만 둔다 */
+  embedded?: boolean
 }
 
 function normalizeRelationshipType(
@@ -103,7 +111,7 @@ function normalizeRelationshipType(
 type RelRowModel = PersonHumanRelationshipItem
 
 /** API/네트워크 에러 메시지를 사용자 친화적으로 */
-function formatRelationshipApiError(error: unknown): string {
+export function formatRelationshipApiError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error)
   const lower = raw.toLowerCase()
   if (
@@ -123,6 +131,8 @@ export function PersonHumanRelationshipsSection({
   relationships,
   onPersonClick,
   readOnly = false,
+  createPreset = null,
+  embedded = false,
 }: Props) {
   const queryClient = useQueryClient()
   const rawList = relationships ?? []
@@ -721,6 +731,23 @@ export function PersonHumanRelationshipsSection({
     setNewType(presetType)
     setCreateModalOpen(true)
   }
+
+  // 외부(AI 후보)가 준 초기값으로 등록 창 열기 — 고급 차원(신뢰·권력·격식)은 비워 두고 사람이 정한다
+  useEffect(() => {
+    if (!createPreset || readOnly) return
+    resetNewForm()
+    setNewRelatedId(createPreset.relatedPersonId ?? '')
+    setNewType(createPreset.relationshipType)
+    setNewAffinity(createPreset.affinity as AffinityLevel | null)
+    setNewSubjectIsMentor(createPreset.subjectIsMentor)
+    setNewIsMutual(createPreset.isMutual)
+    setNewTags(createPreset.tags)
+    setNewStartDate(createPreset.startDate)
+    setNewEndDate(createPreset.endDate)
+    setNewNote(createPreset.note)
+    setNewAdvancedOpen(true)
+    setCreateModalOpen(true)
+  }, [createPreset, readOnly, resetNewForm])
 
   // ── 공유 폼(RelationshipFormFields)용 values/patch 어댑터 ──
   // 개별 useState는 그대로 두고, 단일 객체 + patch로 묶어 등록/수정이 같은 입력 UI를
@@ -1400,11 +1427,15 @@ export function PersonHumanRelationshipsSection({
       </RelModal>
 
       <Root>
-        <HeaderRow>
-          <SectionTitle>
-            <FiUsers aria-hidden />
-            인간관계
-          </SectionTitle>
+        <HeaderRow $embedded={embedded}>
+          {embedded ? (
+            <EmbeddedListTitle>등록한 관계</EmbeddedListTitle>
+          ) : (
+            <SectionTitle>
+              <FiUsers aria-hidden />
+              인간관계
+            </SectionTitle>
+          )}
           <HeaderActionGroup>
             <HeaderBtn
               type="button"
@@ -2480,12 +2511,20 @@ const Root = styled.section`
   margin-top: 0;
 `
 
-const HeaderRow = styled.div`
+const HeaderRow = styled.div<{ $embedded?: boolean }>`
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: ${({ $embedded }) => ($embedded ? '10px' : '14px')};
+`
+
+/** 등록 4단계 안 — 'AI가 찾은 후보'와 같은 목록 제목 크기 */
+const EmbeddedListTitle = styled.h3`
+  margin: 0;
+  font-size: 14px;
+  font-weight: 750;
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 /** 부모 패널의 SectionLabel과 동일 톤(11px upper, indigo) */

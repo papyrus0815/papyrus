@@ -193,7 +193,7 @@ export function PersonTenureStep({
     >
       <StepTopBar>
         <StepTitleRow>
-          <StepCounterText>3 / 3</StepCounterText>
+          <StepCounterText>3 / 4</StepCounterText>
           <StepHeading id="person-tenure-step-heading">재위 · 재임</StepHeading>
           {variant === 'created' && <OptionalPill>선택 사항</OptionalPill>}
         </StepTitleRow>
@@ -207,7 +207,7 @@ export function PersonTenureStep({
           <span>
             <strong>{person.displayName}</strong>을(를) 등록했습니다. 군주로
             다스렸거나 공직을 맡았다면 이어서 기록하세요. 없으면{' '}
-            <strong>완료</strong>를 누르면 됩니다.
+            <strong>다음 단계</strong>(인간관계)로 넘어가세요.
           </span>
         </CreatedBanner>
       ) : (
