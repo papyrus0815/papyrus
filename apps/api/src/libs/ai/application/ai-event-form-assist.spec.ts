@@ -1,4 +1,4 @@
-import { AiFormAssistService } from './ai-form-assist.service'
+import { AiFormAssistService, scoreEventTitleMatch } from './ai-form-assist.service'
 import { AiSecurityAuditService } from './ai-security-audit.service'
 
 /**
@@ -36,6 +36,7 @@ describe('AiFormAssistService.assistEventForm — 날짜', () => {
       organizations: [],
       parentEvent: null,
       relatedEvents: [],
+      unmatchedRelatedHints: [],
     })
     return { service, geminiClient, internals }
   }
@@ -125,5 +126,31 @@ describe('AiFormAssistService.assistEventForm — 날짜', () => {
       'acc-1',
     )
     expect(res.startDate).toBeNull()
+  })
+})
+
+describe('scoreEventTitleMatch — AI 연관 사건 이름과 DB 사건 제목', () => {
+  it('일반어(사건·체결)를 빼고 핵심 낱말이 모두 있으면 잇는다', () => {
+    expect(scoreEventTitleMatch('사라예보 사건', '사라예보 암살 사건')).toBeGreaterThan(60)
+    expect(scoreEventTitleMatch('베르사유 조약', '베르사유 강화조약 체결')).toBeGreaterThan(60)
+    expect(scoreEventTitleMatch('30년 전쟁', '30년 전쟁')).toBe(100)
+    expect(scoreEventTitleMatch('러시아의 총동원령', '러시아 총동원령 (1914)')).toBeGreaterThan(60)
+    expect(
+      scoreEventTitleMatch('국제 연맹 창설', '국제연맹(League of Nations) 공식 출범'),
+    ).toBeGreaterThan(60)
+  })
+
+  it('짧은 이름이 긴 제목 한구석에 들어 있으면, 길이가 비슷한 제목보다 낮게 본다', () => {
+    const close = scoreEventTitleMatch('베르사유 조약', '베르사유 강화조약 체결')
+    const buried = scoreEventTitleMatch(
+      '베르사유 조약',
+      '독일 샤이데만 내각 총사퇴(베르사유 조약 수용 거부)',
+    )
+    expect(close).toBeGreaterThan(buried)
+  })
+
+  it('핵심 낱말이 하나라도 없으면 잇지 않는다', () => {
+    expect(scoreEventTitleMatch('사라예보 사건', '베르사유 강화조약 체결')).toBe(0)
+    expect(scoreEventTitleMatch('사건', '사라예보 암살 사건')).toBe(0)
   })
 })

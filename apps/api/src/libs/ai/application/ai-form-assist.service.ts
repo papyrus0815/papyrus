@@ -961,6 +961,57 @@ function tryParseJson<T>(text: string): T | null {
   }
 }
 
+/** 사건 제목 비교에서 뺄 일반어 — '사라예보 사건'이 '사라예보 암살 사건'에, '베르사유 조약'이 '베르사유 강화조약 체결'에 닿게 */
+const EVENT_TITLE_GENERIC_WORDS = new Set([
+  '사건',
+  '체결',
+  '발발',
+  '및',
+  '의',
+  // 같은 일을 달리 부르는 동작어 — '국제 연맹 창설'이 '국제연맹 공식 출범'에 닿게
+  '창설',
+  '출범',
+  '공식',
+  '선포',
+  '수립',
+  '개최',
+  '성립',
+  '발생',
+])
+
+/**
+ * AI가 쓴 연관 사건 이름(hint)과 DB 사건 제목이 얼마나 같은지 0~100.
+ * 100: 정규화한 제목이 같음. 그 밖에는 hint의 핵심 낱말이 모두 제목에 들어 있을 때(또는 그 반대)만 점수를 주고,
+ * 두 제목 길이가 비슷할수록 높게(60~90) — 짧은 이름이 긴 제목 한구석에 들어 있는 것만으로는 낮게 본다.
+ */
+export function scoreEventTitleMatch(hint: string, title: string): number {
+  const hintNorm = normalizeLookupName(hint)
+  const titleNorm = normalizeLookupName(title)
+  if (!hintNorm || !titleNorm) return 0
+  if (hintNorm === titleNorm) return 100
+  const coreTokens = (raw: string) =>
+    raw
+      .replace(/[()[\]「」『』‘’“”'"·,.:~-]/g, ' ')
+      .split(/\s+/)
+      .map((part) => normalizeLookupName(part))
+      // 소유격 '의'를 뗀다 — '러시아의 총동원령'이 '러시아 총동원령 (1914)'에 닿게
+      .map((part) => (part.length >= 3 && part.endsWith('의') ? part.slice(0, -1) : part))
+      .filter((part) => part.length >= 1 && !EVENT_TITLE_GENERIC_WORDS.has(part))
+  const covers = (tokens: string[], targetNorm: string) =>
+    tokens.length > 0 &&
+    tokens.join('').length >= 3 &&
+    tokens.every((tok) => targetNorm.includes(tok))
+  const hintTokens = coreTokens(hint)
+  const titleTokens = coreTokens(title)
+  if (covers(hintTokens, titleNorm)) {
+    return 60 + Math.round((30 * Math.min(hintNorm.length, titleNorm.length)) / Math.max(hintNorm.length, titleNorm.length))
+  }
+  if (covers(titleTokens, hintNorm)) {
+    return 60 + Math.round((30 * Math.min(hintNorm.length, titleNorm.length)) / Math.max(hintNorm.length, titleNorm.length))
+  }
+  return 0
+}
+
 function extractSearchTokens(rawMentions: string[]): string[] {
   const tokens = new Set<string>()
   for (const mention of rawMentions) {
@@ -1323,6 +1374,11 @@ export class AiFormAssistService {
     ]
     if (fallbackNotice) eventDiagnostics.push(fallbackNotice)
     if (errorDetail) eventDiagnostics.push(`오류 상세: ${errorDetail}`)
+    if (step4Matched.unmatchedRelatedHints.length > 0) {
+      eventDiagnostics.push(
+        `DB에서 못 찾은 연관 사건 ${step4Matched.unmatchedRelatedHints.length}건(${step4Matched.unmatchedRelatedHints.join(', ')}) — 먼저 등록하면 다음부터 연결됩니다.`,
+      )
+    }
     if (step4Matched.unmatchedPersons.length > 0) {
       eventDiagnostics.push(
         `DB 미등록 핵심 인물 후보 ${step4Matched.unmatchedPersons.length}명(${step4Matched.unmatchedPersons.map((up) => up.name).join(', ')}) — 하단 빠른 생성 버튼으로 즉시 등록·연결할 수 있습니다.`,
@@ -1786,6 +1842,8 @@ export class AiFormAssistService {
     organizations: EventFormAssistOrgDto[]
     parentEvent: EventFormAssistParentEventDto | null
     relatedEvents: EventFormAssistRelatedEventDto[]
+    /** DB에서 못 찾은 연관 사건 이름 — 진단 메시지로 보여 준다 */
+    unmatchedRelatedHints: string[]
   }> {
     const personTokens = extractSearchTokens(
       params.rawPersons
@@ -2286,6 +2344,7 @@ export class AiFormAssistService {
     }
 
     const relatedEvents: EventFormAssistRelatedEventDto[] = []
+    const unmatchedRelatedHints: string[] = []
     const seenRelatedIds = new Set<string>(
       parentEvent ? [parentEvent.id] : [],
     )
@@ -2302,17 +2361,10 @@ export class AiFormAssistService {
           if (seenRelatedIds.has(ev.id)) return null
           const evNorm = normalizeLookupName(ev.title)
           if (evNorm === selfNorm) return null
-          const subNorm = ev.subtitle ? normalizeLookupName(ev.subtitle) : ''
-          let score = 0
-          if (evNorm === rNorm || (subNorm && subNorm === rNorm)) {
-            score = 100
-          } else if (
-            rNorm.length >= 4 &&
-            evNorm.length >= 4 &&
-            (evNorm.includes(rNorm) || rNorm.includes(evNorm))
-          ) {
-            score = 76
-          }
+          let score = Math.max(
+            scoreEventTitleMatch(relTitle, ev.title),
+            ev.subtitle ? scoreEventTitleMatch(relTitle, ev.subtitle) : 0,
+          )
           if (score === 0) return null
 
           const sy = eventSignedStart(ev)
@@ -2326,7 +2378,10 @@ export class AiFormAssistService {
         .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
         .sort((left, right) => right.score - left.score)[0]
 
-      if (!bestRel) continue
+      if (!bestRel) {
+        unmatchedRelatedHints.push(relTitle)
+        continue
+      }
       seenRelatedIds.add(bestRel.ev.id)
 
       const roleUpper = String(rawRel.relationRole ?? 'CAUSE')
@@ -2374,6 +2429,7 @@ export class AiFormAssistService {
       organizations: matchedOrgs,
       parentEvent,
       relatedEvents,
+      unmatchedRelatedHints,
     }
   }
 
