@@ -4,7 +4,7 @@
  * 사건 AI 초안의 '미등록 연관 후보 빠른 생성'이 쓴다. 예전엔 이름·국적·생몰만 골라 저장해서
  * 약력·장소·별칭·가족이 버려졌다. 여기서는 인물 등록 폼이 AI 초안을 받아 저장할 때와 같은
  * 규칙(장소 라벨·별칭 유형·배우자 서열 귀속)으로 **응답 전체**를 한 번의 생성 요청에 싣는다.
- * 폼에 칸이 없는 약력·단락도 생성 API가 받으므로 함께 넣는다.
+ * 약력과, 폼에 칸이 없는 단락·영향력도 생성 API가 받으므로 함께 넣는다.
  */
 import type {
   PersonFormAssistDate,
@@ -314,7 +314,10 @@ export function buildPersonCreateFromAiDraft(
   return payload as unknown as CreatePersonDto
 }
 
-/** 인물 폼에 칸이 없어 '자세히 등록' 뒤 따로 붙이는 부분 — 약력·단락·영향력 */
+/**
+ * 인물 폼에 칸이 없어 '자세히 등록' 뒤 따로 붙이는 부분 — 단락·영향력.
+ * 약력은 폼에 칸이 생겨 폼이 직접 저장한다(사용자가 비운 약력을 여기서 되살리지 않는다).
+ */
 export function pickPersonAiDraftExtras(
   draft: PersonFormAssistResponse | null,
 ) {
@@ -328,7 +331,7 @@ export function pickPersonAiDraftExtras(
     },
   }) as unknown as Record<string, unknown>
   const extras: Record<string, unknown> = {}
-  for (const key of ['biography', 'sections', 'influence'] as const) {
+  for (const key of ['sections', 'influence'] as const) {
     if (full[key] !== undefined) extras[key] = full[key]
   }
   return Object.keys(extras).length ? extras : null

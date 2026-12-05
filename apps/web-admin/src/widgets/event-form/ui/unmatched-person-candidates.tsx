@@ -395,7 +395,7 @@ export function UnmatchedPersonCandidates({
     }
   }
 
-  /** '자세히 등록'으로 저장된 인물 — 폼에 칸이 없는 약력·단락은 여기서 붙이고 사건에 잇는다 */
+  /** '자세히 등록'으로 저장된 인물 — 폼에 칸이 없는 단락·영향력은 여기서 붙이고 사건에 잇는다 */
   const handleDetailCreated = async (personId: string) => {
     const candidate = detailCandidate
     if (!candidate || !personId) return
@@ -407,8 +407,6 @@ export function UnmatchedPersonCandidates({
       )
       if (extras) {
         const missing: Record<string, unknown> = {}
-        if (extras.biography && !detail?.biography)
-          missing.biography = extras.biography
         if (extras.sections && !(detail?.sections?.length > 0))
           missing.sections = extras.sections
         if (extras.influence !== undefined && detail?.influence == null) {

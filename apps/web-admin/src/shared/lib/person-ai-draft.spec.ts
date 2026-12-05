@@ -263,13 +263,9 @@ describe('buildPersonCreateFromAiDraft', () => {
 })
 
 describe('pickPersonAiDraftExtras', () => {
-  it('인물 폼에 칸이 없는 약력·단락·영향력만 고른다', () => {
+  it('인물 폼에 칸이 없는 단락·영향력만 고른다 — 약력은 폼이 저장한다', () => {
     const extras = pickPersonAiDraftExtras(makeDraft())
-    expect(Object.keys(extras ?? {}).sort()).toEqual([
-      'biography',
-      'influence',
-      'sections',
-    ])
+    expect(Object.keys(extras ?? {}).sort()).toEqual(['influence', 'sections'])
   })
 
   it('없으면 null', () => {

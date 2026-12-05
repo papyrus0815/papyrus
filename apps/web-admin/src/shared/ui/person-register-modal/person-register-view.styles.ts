@@ -11,6 +11,7 @@ import {
   FieldRow,
   FormSectionInner,
   Required,
+  Textarea,
 } from '@/shared/ui/register-form-layout/register-form-layout.styles'
 
 import {
@@ -888,4 +889,20 @@ export const AiUndoInlineStrip = styled.div`
       color: ${({ theme }) => theme.colors.text.secondary};
     }
   }
+`
+
+/** 약력 — 쓰는 만큼 늘어나되(field-sizing 미지원 브라우저는 손잡이) 폼을 다 덮지 않게 상한 */
+export const BiographyArea = styled(Textarea)`
+  min-height: 96px;
+  max-height: 360px;
+  field-sizing: content;
+  line-height: 1.65;
+`
+
+export const BiographyLockedNote = styled.p`
+  margin: 0;
+  padding: 8px 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `

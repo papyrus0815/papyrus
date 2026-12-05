@@ -123,6 +123,8 @@ import {
   DraftRestoreBtn,
   FieldError,
   FieldErrorActionBtn,
+  BiographyArea,
+  BiographyLockedNote,
   FormGroup,
   FormGroupSummaryBadge,
   FormGroupTitle,
@@ -311,6 +313,11 @@ type FormFieldDesc = {
   restore: (raw: unknown) => void
 }
 
+/** 서식(HTML)이 든 약력 — 예전 편집기로 쓴 것. 이 폼의 일반 텍스트 칸에서는 고치지 않는다 */
+function biographyHasMarkup(text: string): boolean {
+  return /<[a-z][^>]*>/i.test(text)
+}
+
 /** 타입세이프 필드 디스크립터 팩토리 — 키별 값 타입을 setter와 묶어 캡처. */
 function makeFormField<K extends keyof PersonDraftSnapshot>(
   key: K,
@@ -379,6 +386,10 @@ export function PersonRegisterView({
   const [deathCause, setDeathCause] = useState<string>('')
   const [deathNote, setDeathNote] = useState<string>('')
   const [birthNote, setBirthNote] = useState<string>('')
+  /** 약력(인물 요약) — AI 초안이 채우고 저장 시 함께 보낸다 */
+  const [biography, setBiography] = useState<string>('')
+  /** 수정 모드에서 불러온 약력 원본 — 바뀌었을 때만 보내고, 서식(HTML) 약력은 여기서 고치지 않는다 */
+  const loadedBiographyRef = useRef<string>('')
   const [deathYear, setDeathYear] = useState('')
   const [deathMonth, setDeathMonth] = useState('')
   const [deathDay, setDeathDay] = useState('')
@@ -862,6 +873,7 @@ export function PersonRegisterView({
     makeFormField('deathCause', () => deathCause, setDeathCause, ''),
     makeFormField('deathNote', () => deathNote, setDeathNote, ''),
     makeFormField('birthNote', () => birthNote, setBirthNote, ''),
+    makeFormField('biography', () => biography, setBiography, ''),
     makeFormField('deathYear', () => deathYear, setDeathYear, ''),
     makeFormField('deathMonth', () => deathMonth, setDeathMonth, ''),
     makeFormField('deathDay', () => deathDay, setDeathDay, ''),
@@ -921,6 +933,7 @@ export function PersonRegisterView({
     aiRelationshipSuggestionsRef.current = []
 
     if (!editPersonId) {
+      loadedBiographyRef.current = ''
       setEditLoadStatus('idle')
       // 등록 모드 전환 시 폼 초기화
       setNameMeaningsOpen(false)
@@ -1289,6 +1302,8 @@ export function PersonRegisterView({
         setDeathCause((p as any).deathCause ?? '')
         setDeathNote((p as any).deathNote ?? '')
         setBirthNote((p as any).birthNote ?? '')
+        loadedBiographyRef.current = typeof p.biography === 'string' ? p.biography : ''
+        setBiography(loadedBiographyRef.current)
         setIsBirthDateApproximate((p as any).isBirthDateApproximate ?? false)
         setIsDeathDateApproximate((p as any).isDeathDateApproximate ?? false)
         // 활동시기(floruit)
@@ -2574,6 +2589,15 @@ export function PersonRegisterView({
           setLifeDetailsOpen(true)
           filledCount += 1
         }
+        // 약력 — 서식(HTML) 약력은 이 폼에서 고치지 않으므로 덮어쓰지 않는다
+        if (
+          res.biography?.trim() &&
+          !biographyHasMarkup(loadedBiographyRef.current) &&
+          (shouldOverwrite || !biography.trim())
+        ) {
+          setBiography(res.biography.trim())
+          filledCount += 1
+        }
         if (!res.isAlive) {
           if (res.deathType && (shouldOverwrite || !deathType)) {
             setDeathType(res.deathType)
@@ -2932,6 +2956,7 @@ export function PersonRegisterView({
       floruitStartYear,
       floruitEndYear,
       birthNote,
+      biography,
       deathType,
       deathCause,
       deathNote,
@@ -3825,6 +3850,15 @@ export function PersonRegisterView({
       deathCause: isAlive ? null : (deathCause.trim() || null),
       deathNote: isAlive ? null : (deathNote.trim() || null),
       birthNote: birthNote.trim() || null,
+      // 약력 — 신규는 채웠을 때만, 수정은 바뀌었을 때만(서식 약력·손대지 않은 약력은 그대로 둔다)
+      ...(isEditMode
+        ? biography !== loadedBiographyRef.current &&
+          !biographyHasMarkup(loadedBiographyRef.current)
+          ? { biography: biography.trim() } // 비우면 빈 문자열로 지운다
+          : {}
+        : biography.trim()
+          ? { biography: biography.trim() }
+          : {}),
     }
     if (!isBirthDateUnknown && birthYear.trim()) {
       const y = parseInt(birthYear, 10)
@@ -4151,6 +4185,11 @@ export function PersonRegisterView({
           !!deathPlace ||
           !!deathCause ||
           !!deathNote,
+      },
+      {
+        id: 'biography',
+        label: '약력',
+        filled: !!biography.trim(),
       },
       {
         id: 'affiliation',
@@ -4738,6 +4777,44 @@ export function PersonRegisterView({
     </FormGroup>
   )
 
+  const biographyLocked = isEditMode && biographyHasMarkup(biography)
+  const biographyGroup = (
+    <FormGroup id="person-form-group-biography" data-form-section="biography">
+      <FormGroupTitle>
+        약력
+        {biography.trim() && !biographyLocked && (
+          <FormGroupSummaryBadge aria-live="polite">
+            {biography.trim().length.toLocaleString()}자
+          </FormGroupSummaryBadge>
+        )}
+      </FormGroupTitle>
+      <FormRows>
+        <FieldRow>
+          <FieldLabel htmlFor={fid('biography')}>인물 요약</FieldLabel>
+          <FieldControl>
+            {biographyLocked ? (
+              <BiographyLockedNote>
+                서식이 있는 약력이라 여기서는 고칠 수 없습니다. 인물 상세의
+                전기에서 편집하세요.
+              </BiographyLockedNote>
+            ) : (
+              <BiographyArea
+                id={fid('biography')}
+                value={biography}
+                onChange={(event) => {
+                  setBiography(event.target.value)
+                  markDirty()
+                }}
+                placeholder="누구이며 왜 중요한지 — 출신·지위, 핵심 행적(연도), 역사적 의의. AI 초안을 쓰면 채워집니다."
+                rows={4}
+              />
+            )}
+          </FieldControl>
+        </FieldRow>
+      </FormRows>
+    </FormGroup>
+  )
+
   const affiliationGroup = (
     <FormGroup
       id="person-form-group-affiliation"
@@ -4974,7 +5051,10 @@ export function PersonRegisterView({
                     <div hidden={wizardStep !== 2}>{affiliationGroup}</div>
                   </SplitColumnLeft>
                   <SplitColumnRight id="person-form-split-right">
-                    <div hidden={wizardStep !== 1}>{lifeGroup}</div>
+                    <div hidden={wizardStep !== 1}>
+                      {lifeGroup}
+                      {biographyGroup}
+                    </div>
                     <div hidden={wizardStep !== 2}>{familyGroup}</div>
                   </SplitColumnRight>
                 </SplitColumnsGrid>
@@ -4983,6 +5063,7 @@ export function PersonRegisterView({
                   <div hidden={wizardStep !== 1}>
                     {basicGroup}
                     {lifeGroup}
+                    {biographyGroup}
                   </div>
                   <div hidden={wizardStep !== 2}>
                     {affiliationGroup}
@@ -4995,6 +5076,7 @@ export function PersonRegisterView({
                 <SplitColumnLeft id="person-form-split-left">
                   {basicGroup}
                   {lifeGroup}
+                  {biographyGroup}
                 </SplitColumnLeft>
                 <SplitColumnRight id="person-form-split-right">
                   {affiliationGroup}
@@ -5005,6 +5087,7 @@ export function PersonRegisterView({
               <>
                 {basicGroup}
                 {lifeGroup}
+                {biographyGroup}
                 {affiliationGroup}
                 {familyGroup}
               </>

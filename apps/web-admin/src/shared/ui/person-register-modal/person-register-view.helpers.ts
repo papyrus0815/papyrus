@@ -277,6 +277,8 @@ export interface PersonDraftSnapshot extends Record<string, unknown> {
   deathCause: string
   deathNote: string
   birthNote: string
+  /** 약력 — 예전 임시 저장본엔 없을 수 있다 */
+  biography?: string
   deathYear: string
   deathMonth: string
   deathDay: string
