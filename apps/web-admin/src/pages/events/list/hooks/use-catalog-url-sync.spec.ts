@@ -41,6 +41,7 @@ const makeArgs = (
   selectedCountry: FILTER_ALL,
   selectedContinent: FILTER_ALL,
   selectedCentury: FILTER_ALL,
+  selectedCenturyTo: null,
   sortBy: 'recent',
   sortDirection: 'desc',
   showFlatView: false,
@@ -55,6 +56,7 @@ const makeArgs = (
   setSelectedCountry: noopSetter,
   setSelectedContinent: noopSetter,
   setSelectedCentury: noopSetter,
+  setSelectedCenturyTo: noopSetter,
   setSortBy: noopSetter,
   setSortDirection: noopSetter,
   setShowFlatView: noopSetter,
@@ -188,6 +190,7 @@ describe('useCatalogUrlSync — 마운트 왕복(검토 URL-5)', () => {
       selectedCountry: seed.selectedCountry,
       selectedContinent: seed.selectedContinent,
       selectedCentury: seed.selectedCentury,
+      selectedCenturyTo: seed.selectedCenturyTo,
       sortBy: seed.sortBy,
       sortDirection: seed.sortDirection,
       showFlatView: seed.showFlatView,
@@ -197,7 +200,7 @@ describe('useCatalogUrlSync — 마운트 왕복(검토 URL-5)', () => {
 
   it('완전한 딥링크는 첫 커밋에서 URL을 한 번도 쓰지 않는다', () => {
     const search =
-      'q=foo&event=e1&bookmarks=1&cat=c1&country=k1&continent=eu&century=17' +
+      'q=foo&event=e1&bookmarks=1&cat=c1&country=k1&continent=eu&century=15&centuryTo=17' +
       '&size=50&sort=duration&dir=asc&flat=1'
     const setSearchParams = renderSync(search, seedFromUrl(search))
     expect(setSearchParams).not.toHaveBeenCalled()

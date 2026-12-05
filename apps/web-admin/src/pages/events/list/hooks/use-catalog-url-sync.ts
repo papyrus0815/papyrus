@@ -58,6 +58,8 @@ interface CatalogUrlSyncArgs {
   selectedCountry: string
   selectedContinent: string
   selectedCentury: CenturyFilter
+  /** 세기 범위의 끝 — `centuryTo=<세기>` */
+  selectedCenturyTo: number | null
   sortBy: SortOption
   sortDirection: 'asc' | 'desc'
   showFlatView: boolean
@@ -75,6 +77,7 @@ interface CatalogUrlSyncArgs {
   setSelectedCountry: (value: string) => void
   setSelectedContinent: (value: string) => void
   setSelectedCentury: (value: CenturyFilter) => void
+  setSelectedCenturyTo: (value: number | null) => void
   setSortBy: (value: SortOption) => void
   setSortDirection: (value: 'asc' | 'desc') => void
   setShowFlatView: (value: boolean) => void
@@ -96,6 +99,7 @@ export function useCatalogUrlSync(args: CatalogUrlSyncArgs) {
     selectedCountry,
     selectedContinent,
     selectedCentury,
+    selectedCenturyTo,
     sortBy,
     sortDirection,
     showFlatView,
@@ -110,6 +114,7 @@ export function useCatalogUrlSync(args: CatalogUrlSyncArgs) {
     setSelectedCountry,
     setSelectedContinent,
     setSelectedCentury,
+    setSelectedCenturyTo,
     setSortBy,
     setSortDirection,
     setShowFlatView,
@@ -187,6 +192,9 @@ export function useCatalogUrlSync(args: CatalogUrlSyncArgs) {
     if (next.selectedCentury !== selectedCentury)
       setSelectedCentury(next.selectedCentury)
 
+    if (next.selectedCenturyTo !== selectedCenturyTo)
+      setSelectedCenturyTo(next.selectedCenturyTo)
+
     if (next.pageSize !== pageSize) setPageSize(next.pageSize)
 
     if (next.sortBy !== sortBy) setSortBy(next.sortBy)
@@ -235,6 +243,10 @@ export function useCatalogUrlSync(args: CatalogUrlSyncArgs) {
       'century',
       selectedCentury !== FILTER_ALL ? String(selectedCentury) : null,
     )
+    setOrDel(
+      'centuryTo',
+      selectedCenturyTo != null ? String(selectedCenturyTo) : null,
+    )
     setOrDel('size', serializePageSizeParam(pageSize))
     setOrDel('sort', sortBy, DEFAULT_SORT)
     setOrDel('dir', sortDirection, DEFAULT_SORT_DIRECTION)
@@ -270,6 +282,7 @@ export function useCatalogUrlSync(args: CatalogUrlSyncArgs) {
     selectedCountry,
     selectedContinent,
     selectedCentury,
+    selectedCenturyTo,
     sortBy,
     sortDirection,
     showFlatView,

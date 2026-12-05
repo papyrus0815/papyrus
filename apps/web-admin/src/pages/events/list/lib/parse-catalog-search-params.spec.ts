@@ -15,6 +15,7 @@ import {
   DEFAULT_PAGE_SIZE,
   parseCatalogSearchParams,
   parseCenturyParam,
+  parseCenturyToParam,
   parseSortParam,
   serializePageSizeParam,
 } from './parse-catalog-search-params'
@@ -56,6 +57,23 @@ describe('parseCenturyParam', () => {
     expect(parseCenturyParam('22')).toBe(FILTER_ALL)
     expect(parseCenturyParam('-99')).toBe(FILTER_ALL)
     expect(parseCenturyParam('999999999999999999999')).toBe(FILTER_ALL)
+  })
+})
+
+describe('parseCenturyToParam — 세기 범위의 끝', () => {
+  it('숫자 세기만 받고 나머지는 null', () => {
+    expect(parseCenturyToParam('17')).toBe(17)
+    expect(parseCenturyToParam('-3')).toBe(-3)
+    expect(parseCenturyToParam('unknown')).toBeNull()
+    expect(parseCenturyToParam('0')).toBeNull()
+    expect(parseCenturyToParam(null)).toBeNull()
+  })
+
+  it('URL에서 century와 함께 읽힌다', () => {
+    const state = parse('century=15&centuryTo=17')
+    expect(state.selectedCentury).toBe(15)
+    expect(state.selectedCenturyTo).toBe(17)
+    expect(parse('century=15').selectedCenturyTo).toBeNull()
   })
 })
 

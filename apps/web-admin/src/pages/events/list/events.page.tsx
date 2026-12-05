@@ -550,6 +550,7 @@ export const EventsCatalogPage: React.FC = () => {
     sortBy,
     sortDirection,
     selectedCentury,
+    selectedCenturyTo,
     selectedCountry,
     selectedContinent,
     showFlatView,
@@ -559,6 +560,7 @@ export const EventsCatalogPage: React.FC = () => {
     setSortBy,
     setSortDirection,
     setSelectedCentury,
+    setSelectedCenturyTo,
     setSelectedCountry,
     setSelectedContinent,
     setShowFlatView,
@@ -591,6 +593,7 @@ export const EventsCatalogPage: React.FC = () => {
         selectedCountry: initialUrlState.selectedCountry,
         selectedContinent: initialUrlState.selectedContinent,
         selectedCentury: initialUrlState.selectedCentury,
+        selectedCenturyTo: initialUrlState.selectedCenturyTo,
         keyword: initialUrlState.keyword,
         sortBy: initialUrlState.sortBy,
         sortDirection: initialUrlState.sortDirection,
@@ -778,6 +781,7 @@ export const EventsCatalogPage: React.FC = () => {
     selectedCountry,
     selectedContinent,
     selectedCentury,
+    selectedCenturyTo,
     sortBy,
     sortDirection,
     showFlatView,
@@ -792,6 +796,7 @@ export const EventsCatalogPage: React.FC = () => {
     setSelectedCountry,
     setSelectedContinent,
     setSelectedCentury,
+    setSelectedCenturyTo,
     setSortBy,
     setSortDirection,
     setShowFlatView,
@@ -1648,6 +1653,7 @@ export const EventsCatalogPage: React.FC = () => {
       selectedCountry,
       selectedContinent,
       selectedCentury,
+      selectedCenturyTo,
       keywordInput,
       bookmarksOnly,
       anchorsOnly,
@@ -1696,6 +1702,7 @@ export const EventsCatalogPage: React.FC = () => {
           setSelectedCountry(snapshot.selectedCountry)
           setSelectedContinent(snapshot.selectedContinent)
           setSelectedCentury(snapshot.selectedCentury)
+          setSelectedCenturyTo(snapshot.selectedCenturyTo)
           if (snapshot.period)
             setPeriodParams({
               period: snapshot.period,
@@ -1726,6 +1733,7 @@ export const EventsCatalogPage: React.FC = () => {
     selectedCountry,
     selectedContinent,
     selectedCentury,
+    selectedCenturyTo,
     keywordInput,
     bookmarksOnly,
     anchorsOnly,
@@ -1741,6 +1749,7 @@ export const EventsCatalogPage: React.FC = () => {
     setSelectedCountry,
     setSelectedContinent,
     setSelectedCentury,
+    setSelectedCenturyTo,
     setExpandedEventIds,
   ])
 
@@ -2159,6 +2168,7 @@ export const EventsCatalogPage: React.FC = () => {
     selectedCountry,
     selectedContinent,
     selectedCentury,
+    selectedCenturyTo,
     showFlatView,
     dbCategories,
     availableCenturies,
@@ -2176,6 +2186,7 @@ export const EventsCatalogPage: React.FC = () => {
     setShowCategoryModal,
     setShowCountryModal,
     setSelectedCentury,
+    setSelectedCenturyTo,
     onSelectCategory: setSelectedCategory,
     onSelectSubtype: setSelectedSubtype,
     onSelectCountry: setSelectedCountry,

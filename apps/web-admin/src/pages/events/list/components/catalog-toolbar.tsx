@@ -75,6 +75,8 @@ interface Props {
   selectedCountry: string
   selectedContinent: string
   selectedCentury: CenturyFilter
+  /** 세기 범위의 끝 — 시작 세기보다 늦을 때만 값이 있다 */
+  selectedCenturyTo: number | null
   showFlatView: boolean
   dbCategories: EventDomainOption[]
   availableCenturies: number[]
@@ -93,6 +95,7 @@ interface Props {
   setShowCategoryModal: (v: boolean) => void
   setShowCountryModal: (v: boolean) => void
   setSelectedCentury: (v: CenturyFilter) => void
+  setSelectedCenturyTo: (value: number | null) => void
 
   /** 인라인 팝오버에서 직접 선택 — FILTER_ALL 또는 id */
   onSelectCategory?: (id: string) => void
@@ -160,6 +163,7 @@ export const CatalogToolbar: React.FC<Props> = ({
   selectedCountry,
   selectedContinent,
   selectedCentury,
+  selectedCenturyTo,
   showFlatView,
   dbCategories,
   availableCenturies,
@@ -172,6 +176,7 @@ export const CatalogToolbar: React.FC<Props> = ({
   setShowCategoryModal,
   setShowCountryModal,
   setSelectedCentury,
+  setSelectedCenturyTo,
   onSelectCategory,
   onSelectSubtype,
   onSelectCountry,
@@ -265,6 +270,7 @@ export const CatalogToolbar: React.FC<Props> = ({
           selectedCountry={selectedCountry}
           selectedContinent={selectedContinent}
           selectedCentury={selectedCentury}
+          selectedCenturyTo={selectedCenturyTo}
           dbCategories={dbCategories}
           availableCenturies={availableCenturies}
           countries={countries}
@@ -280,6 +286,7 @@ export const CatalogToolbar: React.FC<Props> = ({
           onShowCategoryModal={() => setShowCategoryModal(true)}
           onShowCountryModal={() => setShowCountryModal(true)}
           onSelectCentury={setSelectedCentury}
+          onSelectCenturyTo={setSelectedCenturyTo}
         />
 
         <ToolbarStyles.ToolbarActions>

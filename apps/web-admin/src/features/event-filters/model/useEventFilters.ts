@@ -2,7 +2,7 @@
  * Event Filters Feature - Filter Logic Hook
  * FSD: features/event-filters/model
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import type { CenturyFilter, FilterChip } from '@/entities/event/model'
 // 값(런타임) import는 배럴이 아니라 types 모듈에서 직접 — 배럴은 useEvents → api.service를
@@ -67,6 +67,8 @@ export interface EventFilterInitialState {
   selectedCountry?: string
   selectedContinent?: string
   selectedCentury?: CenturyFilter
+  /** 세기 범위의 끝 세기 — 시작 세기보다 늦을 때만 쓰인다 */
+  selectedCenturyTo?: number | null
   keyword?: string
   sortBy?: SortOption
   sortDirection?: 'asc' | 'desc'
@@ -186,6 +188,24 @@ export const useEventFilters = (
   const [selectedCentury, setSelectedCentury] = useState<CenturyFilter>(
     () => initial?.selectedCentury ?? FILTER_ALL,
   )
+  const [rawCenturyTo, setSelectedCenturyTo] = useState<number | null>(
+    () => initial?.selectedCenturyTo ?? null,
+  )
+  /**
+   * 세기 범위의 끝 — 시작이 숫자 세기이고 끝이 그보다 늦을 때만 유효하다.
+   * 시작을 '전체'·'연도 미상'으로 바꾸거나 끝보다 늦은 세기로 바꾸면 범위는 저절로 풀린다
+   * (끝 값을 따로 지우지 않아도 술어·칩·URL이 모두 이 파생값만 보므로 어긋날 수 없다).
+   */
+  const selectedCenturyTo =
+    typeof selectedCentury === 'number' &&
+    rawCenturyTo != null &&
+    rawCenturyTo > selectedCentury
+      ? rawCenturyTo
+      : null
+  // 무효가 된 끝 값은 바로 비운다 — 남겨 두면 시작을 다시 이른 세기로 돌렸을 때 옛 범위가 되살아난다
+  useEffect(() => {
+    if (rawCenturyTo != null && selectedCenturyTo == null) setSelectedCenturyTo(null)
+  }, [rawCenturyTo, selectedCenturyTo])
   const [selectedCountry, setSelectedCountry] = useState<
     typeof FILTER_ALL | string
   >(() => initial?.selectedCountry ?? FILTER_ALL)
@@ -345,6 +365,7 @@ export const useEventFilters = (
       selectedCountry,
       selectedContinent,
       selectedCentury,
+      selectedCenturyTo,
       normalizedKeyword,
       bookmarkGate,
       countryContinentMap,
@@ -365,6 +386,7 @@ export const useEventFilters = (
       selectedCountry,
       selectedContinent,
       selectedCentury,
+      selectedCenturyTo,
       normalizedKeyword,
       bookmarkGate,
       countryContinentMap,
@@ -611,9 +633,14 @@ export const useEventFilters = (
         label: `세기 · ${
           selectedCentury === CENTURY_UNKNOWN
             ? '연도 미상'
-            : formatCenturyLabel(selectedCentury)
+            : selectedCenturyTo != null
+              ? `${formatCenturyLabel(selectedCentury)} ~ ${formatCenturyLabel(selectedCenturyTo)}`
+              : formatCenturyLabel(selectedCentury)
         }`,
-        onClear: () => setSelectedCentury(FILTER_ALL),
+        onClear: () => {
+          setSelectedCentury(FILTER_ALL)
+          setSelectedCenturyTo(null)
+        },
       })
     }
 
@@ -656,6 +683,7 @@ export const useEventFilters = (
     selectedCountry,
     selectedContinent,
     selectedCentury,
+    selectedCenturyTo,
     trimmedKeyword,
     dbCategories,
     countries,
@@ -685,6 +713,7 @@ export const useEventFilters = (
     setKeyword('')
     onClearKeyword?.()
     setSelectedCentury(FILTER_ALL)
+    setSelectedCenturyTo(null)
     setSelectedCountry(FILTER_ALL)
     setSelectedContinent(FILTER_ALL)
   }
@@ -697,6 +726,8 @@ export const useEventFilters = (
     sortBy,
     sortDirection,
     selectedCentury,
+    /** 세기 범위의 끝(유효할 때만, 아니면 null) */
+    selectedCenturyTo,
     selectedCountry,
     selectedContinent,
     showFlatView,
@@ -708,6 +739,7 @@ export const useEventFilters = (
     setSortBy,
     setSortDirection,
     setSelectedCentury,
+    setSelectedCenturyTo,
     setSelectedCountry,
     setSelectedContinent,
     setShowFlatView,

@@ -78,6 +78,8 @@ interface FiltersPanelProps {
   selectedCountry: typeof FILTER_ALL | string
   selectedContinent: typeof FILTER_ALL | string
   selectedCentury: CenturyFilter
+  /** 세기 범위의 끝 — 시작 세기보다 늦을 때만 값이 있다(없으면 한 세기만 본다) */
+  selectedCenturyTo?: number | null
 
   dbCategories: EventDomainOption[]
   availableCenturies: number[]
@@ -124,6 +126,8 @@ interface FiltersPanelProps {
   onShowCategoryModal: () => void
   onShowCountryModal: () => void
   onSelectCentury: (century: CenturyFilter) => void
+  /** 세기 범위의 끝을 고른다 — null이면 범위를 풀고 시작 세기 하나만 본다 */
+  onSelectCenturyTo?: (century: number | null) => void
 }
 
 /** 세기 옵션·값 라벨의 단일 표기 — BC는 '기원전 N세기' */
@@ -158,6 +162,7 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
   selectedCountry,
   selectedContinent,
   selectedCentury,
+  selectedCenturyTo = null,
   dbCategories,
   availableCenturies,
   countries = [],
@@ -173,6 +178,7 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
   onShowCategoryModal,
   onShowCountryModal,
   onSelectCentury,
+  onSelectCenturyTo,
 }) => {
   /**
    * 트리거는 이제 `필드명 · 값` **2요소**라, 여기서 만드는 건 '값'뿐이다(검토 VIS-4).
@@ -223,6 +229,31 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
       : selectedCentury === CENTURY_UNKNOWN
         ? '연도 미상'
         : formatCenturyOptionLabel(selectedCentury)
+
+  /**
+   * 세기 범위의 끝 옵션 — 시작 세기보다 늦은 세기만. 맨 위 '이 세기만'은 범위를 푼다.
+   * 건수는 붙이지 않는다 — 세기별 건수(optionCounts.century)를 더하면 여러 세기에 걸친 사건이
+   * 중복으로 세어져 실제 결과보다 커진다(거짓 숫자보다 숫자 없음이 낫다).
+   */
+  const centuryToOptions = useMemo<InlineFilterOption[]>(() => {
+    if (typeof selectedCentury !== 'number') return []
+    const options: InlineFilterOption[] = [
+      { id: FILTER_ALL, name: `${formatCenturyOptionLabel(selectedCentury)}만` },
+    ]
+    const later = new Set(
+      availableCenturies.filter((century) => century > selectedCentury),
+    )
+    if (selectedCenturyTo != null) later.add(selectedCenturyTo)
+    ;[...later]
+      .sort((left, right) => left - right)
+      .forEach((century) => {
+        options.push({
+          id: String(century),
+          name: `${formatCenturyOptionLabel(century)}까지`,
+        })
+      })
+    return options
+  }, [availableCenturies, selectedCentury, selectedCenturyTo])
 
   /**
    * 건수를 **붙일 자격이 있는가**(검토 IA-13 + GAP-3의 정신).
@@ -634,6 +665,33 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
           // 세기는 목록이 길어질 수 있다(BC 포함 최대 40여 종) — 다른 축과 같은 임계.
           searchable={centuryOptions.length > 12}
         />
+        {/*
+         * 세기 범위의 끝 — 시작 세기를 숫자로 골랐을 때만 나타난다(15세기 ~ 17세기).
+         * 별도 '기간' 컨트롤을 새로 두지 않고 세기 축 바로 옆에 붙여, 한 세기 → 여러 세기로
+         * 자연스럽게 넓히는 흐름이 되게 했다. 끝을 고르지 않으면 지금처럼 한 세기만 본다.
+         */}
+        {typeof selectedCentury === 'number' && onSelectCenturyTo && (
+          <InlineFilterPopover
+            icon={<FiCalendar size={13} />}
+            axisLabel="~ 까지"
+            valueLabel={
+              selectedCenturyTo != null
+                ? formatCenturyOptionLabel(selectedCenturyTo)
+                : undefined
+            }
+            isActive={selectedCenturyTo != null}
+            options={centuryToOptions}
+            selectedId={
+              selectedCenturyTo != null ? String(selectedCenturyTo) : FILTER_ALL
+            }
+            onSelect={(id) => {
+              onSelectCenturyTo(
+                id === FILTER_ALL ? null : Number.parseInt(id, 10),
+              )
+            }}
+            searchable={centuryToOptions.length > 12}
+          />
+        )}
       </Filter.FilterGroup>
 
       {/*

@@ -79,6 +79,23 @@ export function eventSpansCentury(
   return century >= span.from && century <= span.to
 }
 
+/**
+ * 이 사건이 세기 범위 [fromCentury, toCentury]에 조금이라도 걸쳐 있는가(양 끝 포함).
+ * 15~17세기를 고르면 14세기에 시작해 15세기에 끝난 사건도, 17세기에 시작한 사건도 나온다.
+ * 순서가 뒤집혀 들어와도 정렬해서 본다. 날짜 미상이면 항상 false.
+ */
+export function eventSpansCenturyRange(
+  event: CenturySpannable,
+  fromCentury: number,
+  toCentury: number,
+): boolean {
+  const span = getEventCenturySpan(event)
+  if (!span) return false
+  const low = Math.min(fromCentury, toCentury)
+  const high = Math.max(fromCentury, toCentury)
+  return span.from <= high && span.to >= low
+}
+
 /** 날짜를 전혀 해석할 수 없는 사건인가 — 세기 축의 '연도 미상' 판정. */
 export function isCenturyUnknown(event: CenturySpannable): boolean {
   return getEventCenturySpan(event) === null

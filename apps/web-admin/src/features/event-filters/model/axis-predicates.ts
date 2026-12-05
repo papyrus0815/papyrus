@@ -26,7 +26,11 @@ import { FILTER_ALL } from '@/features/event-list/lib'
 
 import { parseIsoDateParts } from '@/shared/lib/iso-date'
 
-import { eventSpansCentury, isCenturyUnknown } from './century-span'
+import {
+  eventSpansCentury,
+  eventSpansCenturyRange,
+  isCenturyUnknown,
+} from './century-span'
 
 /**
  * 술어가 실제로 읽는 필드만 구조적으로 좁힌 표면.
@@ -97,6 +101,11 @@ export interface FilterAxisContext {
   selectedCountry: typeof FILTER_ALL | string
   selectedContinent: typeof FILTER_ALL | string
   selectedCentury: CenturyFilter
+  /**
+   * 세기 범위의 끝 — `selectedCentury`(시작)가 숫자이고 이 값이 그보다 늦은 세기일 때만 범위가 된다.
+   * 없으면(null·undefined) 지금처럼 한 세기만 본다.
+   */
+  selectedCenturyTo?: number | null
   /** 이미 trim + 소문자화된 검색어. 빈 문자열이면 축이 꺼진 것. */
   normalizedKeyword: string
   /** null이면 '북마크만'이 꺼진 상태 */
@@ -187,7 +196,13 @@ export function matchesFilterAxis(
         context.selectedCentury === FILTER_ALL ||
         (context.selectedCentury === CENTURY_UNKNOWN
           ? isCenturyUnknown(event)
-          : eventSpansCentury(event, context.selectedCentury))
+          : context.selectedCenturyTo != null
+            ? eventSpansCenturyRange(
+                event,
+                context.selectedCentury,
+                context.selectedCenturyTo,
+              )
+            : eventSpansCentury(event, context.selectedCentury))
       )
 
     /**

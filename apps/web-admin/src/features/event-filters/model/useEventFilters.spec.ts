@@ -169,6 +169,64 @@ describe('useEventFilters — 세기 술어는 구간 겹침이다', () => {
 // availableCenturies — 술어와 같은 판정을 공유해야 한다
 // ─────────────────────────────────────────────────────────────────────────────
 
+describe('useEventFilters — 세기 범위(시작 ~ 끝)', () => {
+  const crusade = event('crusade', { startDate: '1095-11-27', endDate: '1099-07-15' }) // 11세기
+  const renaissance = event('renaissance', { startDate: '1450-01-01', endDate: '1520-01-01' }) // 15~16세기
+  const reformation = event('reformation', { startDate: '1517-10-31' }) // 16세기
+  const thirtyYears = event('thirty-years', { startDate: '1618-05-23', endDate: '1648-10-24' }) // 17세기
+  const napoleon = event('napoleon', { startDate: '1803-05-18', endDate: '1815-11-20' }) // 19세기
+  const all = [crusade, renaissance, reformation, thirtyYears, napoleon]
+
+  it('범위에 걸친 사건을 모두 보여 준다 (15~17세기)', () => {
+    const { result } = renderFilters({ events: all })
+    act(() => {
+      result.current.setSelectedCentury(15)
+      result.current.setSelectedCenturyTo(17)
+    })
+    expect(result.current.selectedCenturyTo).toBe(17)
+    expect(result.current.filteredEvents.map((item) => item.id).sort()).toEqual(
+      ['reformation', 'renaissance', 'thirty-years'].sort(),
+    )
+  })
+
+  it('범위 칩은 "시작 ~ 끝"으로 쓰고, 지우면 시작·끝을 함께 푼다', () => {
+    const { result } = renderFilters({ events: all })
+    act(() => {
+      result.current.setSelectedCentury(15)
+      result.current.setSelectedCenturyTo(17)
+    })
+    const chip = result.current.filterSummaryChips.find((item) => item.key === 'century')!
+    expect(chip.label).toContain('~')
+    act(() => chip.onClear())
+    expect(result.current.selectedCentury).toBe(FILTER_ALL)
+    expect(result.current.selectedCenturyTo).toBeNull()
+    expect(result.current.filteredEvents).toHaveLength(all.length)
+  })
+
+  it('시작을 끝보다 늦은 세기로 바꾸면 범위가 풀리고, 다시 이른 세기로 돌려도 옛 범위가 살아나지 않는다', () => {
+    const { result } = renderFilters({ events: all })
+    act(() => {
+      result.current.setSelectedCentury(15)
+      result.current.setSelectedCenturyTo(17)
+    })
+    act(() => result.current.setSelectedCentury(19))
+    expect(result.current.selectedCenturyTo).toBeNull()
+    expect(result.current.filteredEvents.map((item) => item.id)).toEqual(['napoleon'])
+    act(() => result.current.setSelectedCentury(15))
+    expect(result.current.selectedCenturyTo).toBeNull()
+  })
+
+  it('초기화는 범위 끝도 지운다', () => {
+    const { result } = renderFilters({
+      events: all,
+      initial: { selectedCentury: 15, selectedCenturyTo: 17 },
+    })
+    expect(result.current.selectedCenturyTo).toBe(17)
+    act(() => result.current.handleResetFilters())
+    expect(result.current.selectedCenturyTo).toBeNull()
+  })
+})
+
 describe('useEventFilters — availableCenturies', () => {
   it('걸친 중간 세기까지 옵션으로 만든다 (술어와 같은 헬퍼)', () => {
     const { result } = renderFilters({

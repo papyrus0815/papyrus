@@ -84,6 +84,8 @@ export interface CatalogUrlState {
   selectedCountry: string
   selectedContinent: string
   selectedCentury: CenturyFilter
+  /** `centuryTo` — 세기 범위의 끝 세기. 숫자 세기만, 아니면 null */
+  selectedCenturyTo: number | null
   /** `size` — 20·50·100 또는 `EVENTS_PAGE_SIZE_ALL`(0, '모두 가져오기') */
   pageSize: number
   sortBy: SortOption
@@ -138,6 +140,15 @@ export const parseCenturyParam = (raw: string | null): CenturyFilter => {
   return century
 }
 
+/**
+ * 세기 범위 끝 파라미터 — 세기 파라미터와 같은 규칙인데 숫자 세기만 받는다('unknown'은 범위 끝이 될 수 없다).
+ * 시작보다 늦은지는 여기서 보지 않는다 — 필터 훅이 시작과 함께 판정한다(한 곳에서만).
+ */
+export const parseCenturyToParam = (raw: string | null): number | null => {
+  const parsed = parseCenturyParam(raw)
+  return typeof parsed === 'number' ? parsed : null
+}
+
 /** 정렬 파라미터 — `Object.values(SORT_OPTIONS)` 화이트리스트(검토 URL-3) */
 export const parseSortParam = (raw: string | null): SortOption => {
   if (raw === null) return DEFAULT_SORT
@@ -185,6 +196,7 @@ export function parseCatalogSearchParams(
     selectedCountry: readIdFilter(searchParams, 'country'),
     selectedContinent: readIdFilter(searchParams, 'continent'),
     selectedCentury: parseCenturyParam(searchParams.get('century')),
+    selectedCenturyTo: parseCenturyToParam(searchParams.get('centuryTo')),
     pageSize: parsePageSizeParam(searchParams.get('size')),
     sortBy: parseSortParam(searchParams.get('sort')),
     sortDirection:
