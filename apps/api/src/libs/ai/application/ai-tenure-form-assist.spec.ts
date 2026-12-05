@@ -474,6 +474,43 @@ describe('AiFormAssistService.assistTenureForm', () => {
     expect((res.diagnostics ?? []).join(' ')).toContain("AI는 이 재임을 '미국'")
   })
 
+  it('기관 이름이 길게 붙은 직함(관영 야하타 제철소 장관)은 내각 "장관" 정의에 붙이지 않고, 나라 이름만 붙은 직함은 붙인다', async () => {
+    const minister = {
+      id: 'def-minister',
+      title: '장관',
+      titleEn: 'Minister',
+      titleLocal: null,
+      positionType: 'CABINET_MINISTER',
+      isMonarchical: false,
+      isGeneric: false,
+      administrationDepartmentId: null,
+      militaryUnitId: null,
+      scopes: [],
+    }
+    const run = async (positionTitle: string) => {
+      const { service, prisma } = createMocks({
+        geminiConfigured: true,
+        geminiJsonText: JSON.stringify({
+          countryName: '대한민국',
+          affiliationTrack: 'EXECUTIVE',
+          isMonarchical: false,
+          positionTitle,
+          positionType: 'OTHER',
+          startEra: 'AD',
+          startDate: '1897',
+          isOngoing: false,
+          endEra: 'AD',
+          endDate: '1902',
+        }),
+      })
+      prisma.governmentPositionDefinition.findMany.mockResolvedValue([minister])
+      return service.assistTenureForm({ promptOrText: positionTitle }, 'acc-1')
+    }
+
+    expect((await run('관영 야하타 제철소 장관')).matchedPositionDefinition).toBeNull()
+    expect((await run('한국 장관')).matchedPositionDefinition?.id).toBe('def-minister')
+  })
+
   it('Gemini 미설정 시에도 정규식 폴백으로 연도·대수·직위를 안전하게 추출한다', async () => {
     const { service } = createMocks({ geminiConfigured: false })
 
