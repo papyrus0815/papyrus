@@ -8,7 +8,11 @@ import { renderWithTheme } from '@/shared/test/render-with-theme'
 import type { EventDetail } from '../use-event-detail'
 import { DetailRail } from './detail-rail'
 import { ProseEntityHoverPeek } from './prose-entity-peek'
-import { estimateReadingMinutes, ProseSelectionQuote } from './prose-selection-quote'
+import {
+  estimateReadingMinutes,
+  locateSelectionSection,
+  ProseSelectionQuote,
+} from './prose-selection-quote'
 import { scrollToAnchor } from './scroll-to-anchor'
 
 jest.mock('@/shared/api/upload', () => ({
@@ -49,6 +53,43 @@ describe('estimateReadingMinutes — 서사 예상 읽기 시간 계산', () => 
     expect(result).not.toBeNull()
     expect(result!.totalChars).toBeGreaterThan(1500)
     expect(result!.minutes).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('locateSelectionSection — 드래그한 구절이 몇 번째 단락인지', () => {
+  function mount(html: string) {
+    const host = document.createElement('div')
+    host.innerHTML = html
+    document.body.appendChild(host)
+    return host
+  }
+
+  it('단락 본문 래퍼(narrative-2-body)·소제목(aftermath-1-h1) 안의 구절도 단락 번호를 읽는다', () => {
+    const host = mount(`
+      <section id="narrative"><div id="narrative-body">
+        <div id="narrative-2"><div id="narrative-2-body"><p id="t1">사라예보에서 총성이 울렸다.</p></div></div>
+      </div></section>
+      <section id="aftermath"><div id="aftermath-body">
+        <div id="aftermath-1"><div id="aftermath-1-body"><h3 id="aftermath-1-h1"><b id="t2">여파</b></h3></div></div>
+      </div></section>`)
+    expect(locateSelectionSection(host.querySelector('#t1'))).toEqual({
+      sectionKind: 'narrative',
+      sectionIndex: 1,
+    })
+    expect(locateSelectionSection(host.querySelector('#t2'))).toEqual({
+      sectionKind: 'aftermath',
+      sectionIndex: 0,
+    })
+    host.remove()
+  })
+
+  it('번호 단락 밖 배경 요약 줄은 sectionIndex null', () => {
+    const host = mount(`<section id="background"><p id="t3">요약 한 문단</p><div id="background-body"></div></section>`)
+    expect(locateSelectionSection(host.querySelector('#t3'))).toEqual({
+      sectionKind: 'background',
+      sectionIndex: null,
+    })
+    host.remove()
   })
 })
 

@@ -47,6 +47,39 @@ export function estimateReadingMinutes(
   }
 }
 
+type ProseSectionKind = 'background' | 'narrative' | 'aftermath'
+
+/** 단락 행 id('narrative-2')와 그 안쪽 id('narrative-2-body', 'narrative-2-h1') — 앞의 번호가 단락 순번이다 */
+const ROW_ID_PATTERN = /^(?:background|narrative|aftermath)-(\d+)(?:-|$)/
+
+/**
+ * 선택이 시작된 요소가 어느 서사 섹션의 몇 번째 단락인지 읽는다(단락 밖 요약 줄이면 sectionIndex null).
+ * 가장 가까운 '섹션-' id만 보면 단락 본문 래퍼('narrative-2-body')나 소제목('narrative-2-h1')에 먼저 걸려
+ * 번호를 못 읽고 null이 되어, '이 구절 물어보기'가 열 AI 패널을 찾지 못했다 — 조상을 거슬러 올라가며 읽는다.
+ */
+export function locateSelectionSection(element: Element | null | undefined): {
+  sectionKind: ProseSectionKind
+  sectionIndex: number | null
+} {
+  const sectionRoot = element?.closest('#background, #narrative, #aftermath')
+  const sectionKind: ProseSectionKind =
+    sectionRoot?.id === 'narrative'
+      ? 'narrative'
+      : sectionRoot?.id === 'aftermath'
+        ? 'aftermath'
+        : 'background'
+  let cursor: Element | null = element ?? null
+  while (cursor && cursor !== sectionRoot) {
+    const match = ROW_ID_PATTERN.exec(cursor.id)
+    if (match) {
+      const ordinal = Number.parseInt(match[1], 10)
+      if (Number.isFinite(ordinal) && ordinal >= 1) return { sectionKind, sectionIndex: ordinal - 1 }
+    }
+    cursor = cursor.parentElement
+  }
+  return { sectionKind, sectionIndex: null }
+}
+
 interface ProseSelectionQuoteProps {
   containerRef: RefObject<HTMLElement | null>
   event: Pick<
@@ -140,26 +173,7 @@ export function ProseSelectionQuote({
     const placeAbove = rect.top > 56
     const topPosition = placeAbove ? rect.top - 10 : rect.bottom + 10
 
-    let sectionKind: 'background' | 'narrative' | 'aftermath' = 'background'
-    let sectionIndex: number | null = null
-    const sectionRoot = anchorElement?.closest('#background, #narrative, #aftermath')
-    if (sectionRoot?.id === 'narrative') sectionKind = 'narrative'
-    else if (sectionRoot?.id === 'aftermath') sectionKind = 'aftermath'
-
-    const numberedRow = anchorElement?.closest<HTMLElement>(
-      '[id^="background-"], [id^="narrative-"], [id^="aftermath-"]',
-    )
-    if (numberedRow?.id) {
-      const ordMatch = /^(?:background|narrative|aftermath)-(\d+)$/.exec(
-        numberedRow.id,
-      )
-      if (ordMatch) {
-        const parsedOrd = Number.parseInt(ordMatch[1], 10)
-        if (Number.isFinite(parsedOrd) && parsedOrd >= 1) {
-          sectionIndex = parsedOrd - 1
-        }
-      }
-    }
+    const { sectionKind, sectionIndex } = locateSelectionSection(anchorElement)
 
     setCopied(false)
     setQuoteState({
