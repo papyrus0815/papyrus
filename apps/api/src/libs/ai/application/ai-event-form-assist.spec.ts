@@ -37,6 +37,7 @@ describe('AiFormAssistService.assistEventForm — 날짜', () => {
       parentEvent: null,
       relatedEvents: [],
       unmatchedRelatedHints: [],
+      unmatchedOrganizations: [],
     })
     return { service, geminiClient, internals }
   }
@@ -251,5 +252,142 @@ describe('AiFormAssistService.matchEventStep4Entities — 핵심 인물 매칭',
     )
     expect(result.persons.map((person) => person.personId)).toEqual(['spytihnev-1'])
     expect(result.unmatchedPersons).toEqual([])
+  })
+})
+
+describe('AiFormAssistService — 못 찾은 참여국·조직', () => {
+  function createService(prismaOverrides: Record<string, unknown> = {}) {
+    const prisma = {
+      person: { findMany: jest.fn().mockResolvedValue([]) },
+      treaty: { findMany: jest.fn().mockResolvedValue([]) },
+      organization: { findMany: jest.fn().mockResolvedValue([]) },
+      politicalParty: { findMany: jest.fn().mockResolvedValue([]) },
+      event: { findMany: jest.fn().mockResolvedValue([]) },
+      country: { findMany: jest.fn().mockResolvedValue([]) },
+      historicalCountry: { findMany: jest.fn().mockResolvedValue([]) },
+      ...prismaOverrides,
+    }
+    return new AiFormAssistService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    ) as unknown as {
+      matchParticipantCountries: (
+        raw: unknown[],
+        year: number | null,
+      ) => Promise<
+        Array<{
+          name: string
+          matchedHistoricalCountryId: string | null
+          possibleMatches?: Array<{ id: string; periodLabel: string | null }>
+        }>
+      >
+      matchEventStep4Entities: (params: unknown) => Promise<{
+        organizations: Array<{ id: string }>
+        unmatchedOrganizations: Array<{
+          name: string
+          possibleMatches: Array<{ id: string }>
+        }>
+      }>
+    }
+  }
+
+  it('DB에 없는 참여국은 버리지 않고, 표기만 비슷한 나라를 후보로 붙인다(사건 연도에 존속한 나라 먼저)', async () => {
+    const service = createService({
+      historicalCountry: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'nitra-late',
+            name: '니트라 후국',
+            enName: null,
+            startEra: 'AD',
+            startYear: 1050,
+            endEra: 'AD',
+            endYear: 1110,
+          },
+          {
+            id: 'nitra',
+            name: '니트라 후국',
+            enName: 'Principality of Nitra',
+            startEra: 'AD',
+            startYear: 800,
+            endEra: 'AD',
+            endYear: 833,
+          },
+        ]),
+      },
+    })
+    const result = await service.matchParticipantCountries(
+      [{ name: '니트라 공국', role: 'TARGET' }],
+      830,
+    )
+    expect(result).toHaveLength(1)
+    // 꼬리 말만 다른 나라는 자동으로 잇지 않고 후보로 — 사건 연도(830)에 존속한 쪽이 먼저
+    expect(result[0].matchedHistoricalCountryId).toBeNull()
+    expect(result[0].possibleMatches?.map((match) => match.id)).toEqual([
+      'nitra',
+      'nitra-late',
+    ])
+  })
+
+  it('정확·포함 일치가 없을 때만 후보로 돌린다', async () => {
+    const service = createService({
+      historicalCountry: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'great-moravia',
+            name: '대모라비아',
+            enName: 'Great Moravia',
+            startEra: 'AD',
+            startYear: 833,
+            endEra: 'AD',
+            endYear: 906,
+          },
+        ]),
+      },
+    })
+    const result = await service.matchParticipantCountries(
+      [{ name: '대모라비야 공국', role: 'TARGET' }],
+      870,
+    )
+    expect(result[0].matchedHistoricalCountryId).toBeNull()
+    expect(result[0].possibleMatches).toEqual([
+      expect.objectContaining({ id: 'great-moravia', periodLabel: '833–906' }),
+    ])
+  })
+
+  it('DB에 없는 조직은 unmatchedOrganizations로 돌리고, 비슷한 조직을 후보로 붙인다', async () => {
+    const service = createService({
+      organization: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'hansa', name: '한자 동맹', shortName: null, localName: null },
+        ]),
+      },
+    })
+    const result = await service.matchEventStep4Entities({
+      title: '슈트랄준트 조약',
+      description: '',
+      kind: 'SINGLE',
+      eventType: null,
+      signedEventYear: 1370,
+      rawPersons: [],
+      rawTreatyName: null,
+      rawOrganizations: [
+        { name: '한사 동맹', role: 'PRINCIPAL', side: 'A' },
+        { name: '칼마르 연합', role: 'PARTICIPANT' },
+      ],
+      parentEventHint: null,
+      relatedEventHints: [],
+    })
+    expect(result.organizations).toEqual([])
+    expect(result.unmatchedOrganizations.map((org) => org.name)).toEqual([
+      '한사 동맹',
+      '칼마르 연합',
+    ])
+    expect(result.unmatchedOrganizations[0].possibleMatches).toEqual([
+      expect.objectContaining({ id: 'hansa' }),
+    ])
+    expect(result.unmatchedOrganizations[1].possibleMatches).toEqual([])
   })
 })

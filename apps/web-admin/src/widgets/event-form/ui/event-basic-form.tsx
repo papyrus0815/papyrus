@@ -108,6 +108,8 @@ import { CountryPicker } from '@/shared/ui/country-picker'
 import type { DatePickerPrecision } from '@/shared/ui/date-picker/date-picker-modal'
 import {
   assistEventForm,
+  type EventFormAssistParticipant,
+  type EventFormAssistUnmatchedOrganization,
   type EventFormAssistUnmatchedPerson,
 } from '@/shared/api/ai-copilot'
 import {
@@ -129,6 +131,10 @@ import { BasicInfoSection } from '@/widgets/event-form/ui/basic-info-section'
 import { CoreRecordsGroup } from '@/widgets/event-form/ui/core-records-group'
 import { DomainEntryStage } from '@/widgets/event-form/ui/domain-entry-stage'
 import { EventTypeField } from '@/widgets/event-form/ui/event-type-field'
+import {
+  UnmatchedEntityCandidates,
+  type UnmatchedOrganizationMatch,
+} from '@/widgets/event-form/ui/unmatched-entity-candidates'
 import {
   type LinkedPersonSummary,
   UnmatchedPersonCandidates,
@@ -467,6 +473,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const [aiGroundingInput, setAiGroundingInput] = useState<ReturnType<
     typeof groundingInputFromDraft
   >>(null)
+  /** AI가 든 참여국·조직 중 DB와 못 맞춘 것 — 버리지 않고 안내해 잇거나 등록하게 한다 */
+  const [aiUnmatchedParticipants, setAiUnmatchedParticipants] = useState<
+    EventFormAssistParticipant[]
+  >([])
+  const [aiUnmatchedOrganizations, setAiUnmatchedOrganizations] = useState<
+    EventFormAssistUnmatchedOrganization[]
+  >([])
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
     title: string
     subtitle: string
@@ -2097,6 +2110,102 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     [],
   )
 
+  /** 못 맞춘 참여국을 고른(또는 방금 등록한) 나라로 참여국에 붙인다 — AI가 준 역할·설명·진영 그대로 */
+  const handleLinkUnmatchedParticipant = useCallback(
+    (
+      participant: EventFormAssistParticipant,
+      country: { id: string; isHistorical: boolean },
+    ) => {
+      const row: EventCountryParticipant = country.isHistorical
+        ? {
+            historicalCountryId: country.id,
+            role: participant.role,
+            roleDescription: participant.roleDescription,
+          }
+        : {
+            countryId: country.id,
+            role: participant.role,
+            roleDescription: participant.roleDescription,
+          }
+      const rowKey = participantKey(row)
+      setRelatedCountries((prev) =>
+        prev.some((existing) => participantKey(existing) === rowKey)
+          ? prev
+          : [...prev, row],
+      )
+      const side = participant.side
+      if (side === 'A' || side === 'B') {
+        setFacetDrafts((prev) =>
+          prev.sides.assignment[rowKey]
+            ? prev
+            : {
+                ...prev,
+                sides: {
+                  ...prev.sides,
+                  assignment: { ...prev.sides.assignment, [rowKey]: side },
+                },
+              },
+        )
+      }
+      setAiUnmatchedParticipants((prev) =>
+        prev.filter((item) => item.name !== participant.name),
+      )
+    },
+    [],
+  )
+
+  /** 못 맞춘 조직을 고른 기존 조직·정당으로 붙인다 */
+  const handleLinkUnmatchedOrganization = useCallback(
+    (
+      organization: EventFormAssistUnmatchedOrganization,
+      match: UnmatchedOrganizationMatch,
+    ) => {
+      const side = organization.side
+      setFacetDrafts((prev) => {
+        const entry = { id: match.id, name: match.name, role: organization.role }
+        if (match.isPoliticalParty) {
+          const parties = prev.politicalParties ?? []
+          return {
+            ...prev,
+            politicalParties: parties.some((party) => party.id === match.id)
+              ? parties
+              : [...parties, entry],
+            sides:
+              side && !prev.sides.politicalPartyAssignment?.[match.id]
+                ? {
+                    ...prev.sides,
+                    politicalPartyAssignment: {
+                      ...(prev.sides.politicalPartyAssignment ?? {}),
+                      [match.id]: side,
+                    },
+                  }
+                : prev.sides,
+          }
+        }
+        return {
+          ...prev,
+          organizations: prev.organizations.some((org) => org.id === match.id)
+            ? prev.organizations
+            : [...prev.organizations, entry],
+          sides:
+            side && !prev.sides.organizationAssignment?.[match.id]
+              ? {
+                  ...prev.sides,
+                  organizationAssignment: {
+                    ...(prev.sides.organizationAssignment ?? {}),
+                    [match.id]: side,
+                  },
+                }
+              : prev.sides,
+        }
+      })
+      setAiUnmatchedOrganizations((prev) =>
+        prev.filter((item) => item.name !== organization.name),
+      )
+    },
+    [],
+  )
+
   const handleUndoAiAssist = useCallback(() => {
     if (!aiUndoSnapshot) return
     setTitle(aiUndoSnapshot.title)
@@ -2159,6 +2268,10 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         setAiDiagnostics(res.diagnostics ?? [])
         setAiUnmatchedPersons(res.unmatchedPersons ?? [])
         setAiGroundingInput(groundingInputFromDraft(res))
+        // 편집 모드에서는 조직을 채우지 않으므로 못 찾은 조직 안내도 하지 않는다
+        setAiUnmatchedOrganizations(
+          isEditMode ? [] : (res.unmatchedOrganizations ?? []),
+        )
 
         setAiUndoSnapshot({
           title,
@@ -2268,6 +2381,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         }
 
         const mappedParticipants: EventCountryParticipant[] = []
+        const unmatchedParticipants: EventFormAssistParticipant[] = []
         const aiCountrySideHints: Record<string, SideSlot> = {}
         const seenKeys = new Set<string>()
         for (const part of res.participants) {
@@ -2286,7 +2400,15 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               if (foundMod) modId = foundMod.id
             }
           }
-          if (!histId && !modId) continue
+          if (!histId && !modId) {
+            if (
+              part.name &&
+              !unmatchedParticipants.some((item) => item.name === part.name)
+            ) {
+              unmatchedParticipants.push(part)
+            }
+            continue
+          }
           const row: EventCountryParticipant = histId
             ? {
                 historicalCountryId: histId,
@@ -2306,6 +2428,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             aiCountrySideHints[pKey] = part.side
           }
         }
+
+        setAiUnmatchedParticipants(unmatchedParticipants)
 
         let finalParticipants = relatedCountries
         if (mappedParticipants.length > 0) {
@@ -3323,6 +3447,28 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           onDismiss={() => setAiGroundingInput(null)}
         />
       )}
+      <UnmatchedEntityCandidates
+        participants={aiUnmatchedParticipants}
+        organizations={aiUnmatchedOrganizations}
+        modernCountries={availableCountries}
+        historicalCountries={availableHistoricalCountries}
+        onLinkParticipant={handleLinkUnmatchedParticipant}
+        onLinkOrganization={handleLinkUnmatchedOrganization}
+        onSkipParticipant={(participant) =>
+          setAiUnmatchedParticipants((prev) =>
+            prev.filter((item) => item.name !== participant.name),
+          )
+        }
+        onSkipOrganization={(organization) =>
+          setAiUnmatchedOrganizations((prev) =>
+            prev.filter((item) => item.name !== organization.name),
+          )
+        }
+        onDismiss={() => {
+          setAiUnmatchedParticipants([])
+          setAiUnmatchedOrganizations([])
+        }}
+      />
       {!aiPanelOpen &&
         !isDomainIntroOpen &&
         title.trim().length >= 2 &&

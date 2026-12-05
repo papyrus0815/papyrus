@@ -19,6 +19,8 @@ import type {
   EventFormAssistSidesDto,
   EventFormAssistTreatyDto,
   EventFormAssistUnmatchedPersonDto,
+  EventFormAssistUnmatchedOrgDto,
+  EventFormAssistPossibleCountryMatchDto,
   EventNarrativeAssistRequestDto,
   EventNarrativeAssistResponseDto,
   EventNarrativeGroundedRefDto,
@@ -58,6 +60,10 @@ import type {
   TreatyTermDraftItemDto,
 } from '../domain/ai.types'
 import { parseStructuredDocument } from '../domain/document-parser'
+import {
+  formatPolityPeriod,
+  looseEntityNameDistance,
+} from './entity-name-matching'
 import {
   type EventPersonMatchRow,
   formatLifeLabel,
@@ -1400,6 +1406,19 @@ export class AiFormAssistService {
         `DB에서 못 찾은 연관 사건 ${step4Matched.unmatchedRelatedHints.length}건(${step4Matched.unmatchedRelatedHints.join(', ')}) — 먼저 등록하면 다음부터 연결됩니다.`,
       )
     }
+    const unmatchedParticipants = participants.filter(
+      (part) => !part.matchedCountryId && !part.matchedHistoricalCountryId,
+    )
+    if (unmatchedParticipants.length > 0) {
+      eventDiagnostics.push(
+        `DB에서 못 찾은 참여국 ${unmatchedParticipants.length}건(${unmatchedParticipants.map((part) => part.name).join(', ')}) — 아래 미등록 후보에서 비슷한 나라에 잇거나 역사 국가로 등록할 수 있습니다.`,
+      )
+    }
+    if (step4Matched.unmatchedOrganizations.length > 0) {
+      eventDiagnostics.push(
+        `DB에서 못 찾은 조직·정당 ${step4Matched.unmatchedOrganizations.length}건(${step4Matched.unmatchedOrganizations.map((org) => org.name).join(', ')}) — 비슷한 조직이 있으면 아래에서 잇고, 없으면 조직 메뉴에서 먼저 등록하세요.`,
+      )
+    }
     if (step4Matched.unmatchedPersons.length > 0) {
       eventDiagnostics.push(
         `DB 미등록 핵심 인물 후보 ${step4Matched.unmatchedPersons.length}명(${step4Matched.unmatchedPersons.map((up) => up.name).join(', ')}) — 하단 빠른 생성 버튼으로 즉시 등록·연결할 수 있습니다.`,
@@ -1445,6 +1464,7 @@ export class AiFormAssistService {
       unmatchedPersons: step4Matched.unmatchedPersons,
       treaty: step4Matched.treaty,
       organizations: step4Matched.organizations,
+      unmatchedOrganizations: step4Matched.unmatchedOrganizations,
       parentEvent: step4Matched.parentEvent,
       relatedEvents: step4Matched.relatedEvents,
       modelName,
@@ -1816,6 +1836,17 @@ export class AiFormAssistService {
       if (seenKeys.has(dedupeKey)) continue
       seenKeys.add(dedupeKey)
 
+      // 못 맞춘 참여국 — 표기만 비슷한 기존 나라를 '이미 등록된 나라일 수 있음'으로 붙인다(자동 연결은 안 함)
+      const possibleMatches =
+        pickedHistId || pickedModernId
+          ? undefined
+          : this.findPossibleCountryMatches(
+              mention,
+              allModern,
+              allHistorical,
+              signedEventYear,
+            )
+
       results.push({
         name: mention,
         role,
@@ -1823,10 +1854,93 @@ export class AiFormAssistService {
         side,
         matchedCountryId: pickedModernId,
         matchedHistoricalCountryId: pickedHistId,
+        ...(possibleMatches ? { possibleMatches } : {}),
       })
     }
 
     return results
+  }
+
+  /** 못 맞춘 참여국과 표기만 비슷한 기존 나라(최대 3개) — 사건 연도에 존속한 역사 국가를 앞에 */
+  private findPossibleCountryMatches(
+    mention: string,
+    allModern: Array<{
+      id: string
+      name: string
+      fullName: string | null
+      localName: string | null
+    }>,
+    allHistorical: Array<{
+      id: string
+      name: string
+      enName: string | null
+      startEra: string | null
+      startYear: number | null
+      endEra: string | null
+      endYear: number | null
+    }>,
+    signedEventYear: number | null,
+  ): EventFormAssistPossibleCountryMatchDto[] {
+    const bestDistance = (names: Array<string | null>) => {
+      let best: number | null = null
+      for (const name of names) {
+        if (!name) continue
+        const distance = looseEntityNameDistance(mention, name)
+        if (distance != null && (best == null || distance < best)) best = distance
+      }
+      return best
+    }
+    const signedYear = (era: string | null, year: number | null) =>
+      year == null ? null : era === 'BC' ? -year : year
+
+    const candidates: Array<
+      EventFormAssistPossibleCountryMatchDto & { rank: number }
+    > = []
+    for (const hist of allHistorical) {
+      const distance = bestDistance([hist.name, hist.enName])
+      if (distance == null) continue
+      const start = signedYear(hist.startEra, hist.startYear)
+      const end = signedYear(hist.endEra, hist.endYear)
+      const outOfEra =
+        signedEventYear != null &&
+        ((start != null && signedEventYear < start - 5) ||
+          (end != null && signedEventYear > end + 5))
+      candidates.push({
+        id: hist.id,
+        name: hist.name,
+        isHistorical: true,
+        periodLabel: formatPolityPeriod(
+          { era: hist.startEra, year: hist.startYear },
+          { era: hist.endEra, year: hist.endYear },
+        ),
+        rank: distance + (outOfEra ? 10 : 0),
+      })
+    }
+    for (const modern of allModern) {
+      const distance = bestDistance([
+        modern.name,
+        modern.fullName,
+        modern.localName,
+      ])
+      if (distance == null) continue
+      candidates.push({
+        id: modern.id,
+        name: modern.name,
+        isHistorical: false,
+        periodLabel: null,
+        // 1945년 이전 사건이면 현대 국가는 뒤로
+        rank: distance + (signedEventYear != null && signedEventYear < 1945 ? 5 : 0),
+      })
+    }
+    return candidates
+      .sort((left, right) => left.rank - right.rank)
+      .slice(0, 3)
+      .map((candidate) => ({
+        id: candidate.id,
+        name: candidate.name,
+        isHistorical: candidate.isHistorical,
+        periodLabel: candidate.periodLabel,
+      }))
   }
 
   /**
@@ -1862,6 +1976,7 @@ export class AiFormAssistService {
     unmatchedPersons: EventFormAssistUnmatchedPersonDto[]
     treaty: EventFormAssistTreatyDto
     organizations: EventFormAssistOrgDto[]
+    unmatchedOrganizations: EventFormAssistUnmatchedOrgDto[]
     parentEvent: EventFormAssistParentEventDto | null
     relatedEvents: EventFormAssistRelatedEventDto[]
     /** DB에서 못 찾은 연관 사건 이름 — 진단 메시지로 보여 준다 */
@@ -2229,8 +2344,9 @@ export class AiFormAssistService {
       }
     }
 
-    // 3) 조직 · 정당 매칭
+    // 3) 조직 · 정당 매칭 — 못 찾은 것은 버리지 않고 unmatchedOrganizations로(비슷한 기존 조직이 있으면 함께)
     const matchedOrgs: EventFormAssistOrgDto[] = []
+    const unmatchedOrganizations: EventFormAssistUnmatchedOrgDto[] = []
     const seenOrgKeys = new Set<string>()
     for (const rawOrg of params.rawOrganizations.slice(0, 5)) {
       const mention = typeof rawOrg.name === 'string' ? rawOrg.name.trim() : ''
@@ -2295,6 +2411,64 @@ export class AiFormAssistService {
             isPoliticalParty: true,
           })
         }
+        continue
+      }
+
+      const unmatchedKey = `raw:${oNorm}`
+      if (seenOrgKeys.has(unmatchedKey)) continue
+      seenOrgKeys.add(unmatchedKey)
+      unmatchedOrganizations.push({
+        name: mention.slice(0, 80),
+        role,
+        side,
+        possibleMatches: [],
+      })
+    }
+
+    // 못 찾은 조직 — 표기만 비슷한 기존 조직·정당을 후보로. 검색어 포함 검색으로는 표기 흔들림이
+    // 안 걸리므로 전체 목록(수십 건)을 받아 비교한다
+    if (unmatchedOrganizations.length > 0) {
+      const [everyOrg, everyParty] = await Promise.all([
+        this.prisma.organization.findMany({
+          select: { id: true, name: true, shortName: true, localName: true },
+          take: 3000,
+        }),
+        this.prisma.politicalParty.findMany({
+          select: { id: true, name: true, shortName: true, localName: true },
+          take: 3000,
+        }),
+      ])
+      for (const unmatched of unmatchedOrganizations) {
+        const nearest = (names: Array<string | null>) =>
+          names.reduce<number | null>((best, name) => {
+            if (!name) return best
+            const distance = looseEntityNameDistance(unmatched.name, name)
+            return distance != null && (best == null || distance < best)
+              ? distance
+              : best
+          }, null)
+        unmatched.possibleMatches = [
+          ...everyOrg.map((org) => ({
+            id: org.id,
+            name: org.name,
+            isPoliticalParty: false,
+            distance: nearest([org.name, org.shortName, org.localName]),
+          })),
+          ...everyParty.map((party) => ({
+            id: party.id,
+            name: party.name,
+            isPoliticalParty: true,
+            distance: nearest([party.name, party.shortName, party.localName]),
+          })),
+        ]
+          .filter((candidate) => candidate.distance != null)
+          .sort((left, right) => (left.distance ?? 0) - (right.distance ?? 0))
+          .slice(0, 3)
+          .map((candidate) => ({
+            id: candidate.id,
+            name: candidate.name,
+            isPoliticalParty: candidate.isPoliticalParty,
+          }))
       }
     }
 
@@ -2471,6 +2645,7 @@ export class AiFormAssistService {
       unmatchedPersons,
       treaty,
       organizations: matchedOrgs,
+      unmatchedOrganizations,
       parentEvent,
       relatedEvents,
       unmatchedRelatedHints,

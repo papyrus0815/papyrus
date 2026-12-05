@@ -483,6 +483,15 @@ export interface EventFormAssistRequestDto {
   preferredModel?: string
 }
 
+/** DB와 바로 맞지 않은 참여국과 표기만 비슷한 기존 국가 — 같은 나라인지 사용자가 고른다 */
+export interface EventFormAssistPossibleCountryMatchDto {
+  id: string
+  name: string
+  isHistorical: boolean
+  /** 역사 국가 존속 기간('833–906') */
+  periodLabel: string | null
+}
+
 export interface EventFormAssistParticipantDto {
   name: string
   role: AssistParticipantRole
@@ -490,6 +499,8 @@ export interface EventFormAssistParticipantDto {
   side?: 'A' | 'B' | null
   matchedCountryId: string | null
   matchedHistoricalCountryId: string | null
+  /** 못 맞춘 참여국일 때만 — 이미 등록된 나라일 수 있는 후보(최대 3개) */
+  possibleMatches?: EventFormAssistPossibleCountryMatchDto[]
 }
 
 export interface EventFormAssistSidesDto {
@@ -563,6 +574,18 @@ export interface EventFormAssistPossiblePersonMatchDto {
   historicalCountryId: string | null
 }
 
+/** DB에서 못 찾은 조직·정당 — 표기만 비슷한 기존 조직이 있으면 함께 */
+export interface EventFormAssistUnmatchedOrgDto {
+  name: string
+  role: EventFormAssistOrgDto['role']
+  side: 'A' | 'B' | null
+  possibleMatches: Array<{
+    id: string
+    name: string
+    isPoliticalParty: boolean
+  }>
+}
+
 export interface EventFormAssistUnmatchedPersonDto {
   name: string
   /** AI가 준 원어(라틴 문자) 이름 */
@@ -596,6 +619,8 @@ export interface EventFormAssistResponseDto {
   unmatchedPersons?: EventFormAssistUnmatchedPersonDto[]
   treaty: EventFormAssistTreatyDto
   organizations: EventFormAssistOrgDto[]
+  /** DB에서 못 찾은 조직·정당 */
+  unmatchedOrganizations?: EventFormAssistUnmatchedOrgDto[]
   parentEvent: EventFormAssistParentEventDto | null
   relatedEvents: EventFormAssistRelatedEventDto[]
   modelName: string

@@ -531,6 +531,17 @@ export interface EventFormAssistParticipant {
   side?: 'A' | 'B' | null
   matchedCountryId: string | null
   matchedHistoricalCountryId: string | null
+  /** 못 맞춘 참여국일 때만 — 이미 등록된 나라일 수 있는 후보(최대 3개) */
+  possibleMatches?: EventFormAssistPossibleCountryMatch[]
+}
+
+/** 못 맞춘 참여국과 표기만 비슷한 기존 나라 */
+export interface EventFormAssistPossibleCountryMatch {
+  id: string
+  name: string
+  isHistorical: boolean
+  /** 역사 국가 존속 기간('833–906') */
+  periodLabel: string | null
 }
 
 export interface EventFormAssistSides {
@@ -571,6 +582,18 @@ export interface EventFormAssistOrganization {
     | 'OTHER'
   side: 'A' | 'B' | null
   isPoliticalParty: boolean
+}
+
+/** DB에서 못 찾은 조직·정당 — 표기만 비슷한 기존 조직이 있으면 함께 */
+export interface EventFormAssistUnmatchedOrganization {
+  name: string
+  role: EventFormAssistOrganization['role']
+  side: 'A' | 'B' | null
+  possibleMatches: Array<{
+    id: string
+    name: string
+    isPoliticalParty: boolean
+  }>
 }
 
 export interface EventFormAssistRelatedEvent {
@@ -632,6 +655,7 @@ export interface EventFormAssistResponse {
   unmatchedPersons?: EventFormAssistUnmatchedPerson[]
   treaty?: EventFormAssistTreaty
   organizations?: EventFormAssistOrganization[]
+  unmatchedOrganizations?: EventFormAssistUnmatchedOrganization[]
   parentEvent?: { id: string; title: string } | null
   relatedEvents?: EventFormAssistRelatedEvent[]
   modelName: string
