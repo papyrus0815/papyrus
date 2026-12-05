@@ -154,3 +154,102 @@ describe('scoreEventTitleMatch — AI 연관 사건 이름과 DB 사건 제목',
     expect(scoreEventTitleMatch('사건', '사라예보 암살 사건')).toBe(0)
   })
 })
+
+describe('AiFormAssistService.matchEventStep4Entities — 핵심 인물 매칭', () => {
+  function personRow(overrides: Record<string, unknown>) {
+    return {
+      id: 'person-x',
+      name: '',
+      middleName: null,
+      surname: null,
+      originalName: null,
+      nameDisplayOrder: 'western',
+      birthEra: 'AD',
+      birthDate: null,
+      deathEra: 'AD',
+      deathDate: null,
+      floruitEra: null,
+      floruitStartYear: null,
+      floruitEndYear: null,
+      countryId: null,
+      historicalCountryId: 'bohemia',
+      nicknames: [],
+      GovernmentTenures: [],
+      ...overrides,
+    }
+  }
+
+  async function match(persons: unknown[], rawPersons: unknown[]) {
+    const prisma = {
+      person: { findMany: jest.fn().mockResolvedValue(persons) },
+      treaty: { findMany: jest.fn().mockResolvedValue([]) },
+      organization: { findMany: jest.fn().mockResolvedValue([]) },
+      politicalParty: { findMany: jest.fn().mockResolvedValue([]) },
+      event: { findMany: jest.fn().mockResolvedValue([]) },
+    }
+    const service = new AiFormAssistService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    )
+    const internals = service as unknown as {
+      matchEventStep4Entities: (params: unknown) => Promise<{
+        persons: Array<{ personId: string }>
+        unmatchedPersons: Array<{
+          name: string
+          possibleMatches?: Array<{ personId: string; lifeLabel: string | null }>
+        }>
+      }>
+    }
+    return internals.matchEventStep4Entities({
+      title: '스피티흐네프 1세의 레겐스부르크 제국회의 출석',
+      description: '',
+      kind: 'SINGLE',
+      eventType: null,
+      signedEventYear: 895,
+      rawPersons,
+      rawTreatyName: null,
+      rawOrganizations: [],
+      parentEventHint: null,
+      relatedEventHints: [],
+    })
+  }
+
+  it('성이 왕조 이름인 기존 인물은 새로 만들라 하지 않고 "이미 등록된 인물일 수 있음"으로 붙인다', async () => {
+    const result = await match(
+      [
+        personRow({
+          id: 'premyslid-spytihnev',
+          surname: '프르셰미슬',
+          name: '스피티흐네',
+          birthDate: new Date(Date.UTC(875, 5, 1)),
+          deathDate: new Date(Date.UTC(915, 5, 1)),
+        }),
+      ],
+      [{ name: '스피티흐네프 1세', originalName: 'Spytihněv I', role: '국가원수' }],
+    )
+    expect(result.persons).toEqual([])
+    expect(result.unmatchedPersons).toHaveLength(1)
+    expect(result.unmatchedPersons[0].possibleMatches).toEqual([
+      expect.objectContaining({ personId: 'premyslid-spytihnev', lifeLabel: '875–915' }),
+    ])
+  })
+
+  it('원어 이름이 같으면 표기가 달라도 바로 잇는다', async () => {
+    const result = await match(
+      [
+        personRow({
+          id: 'spytihnev-1',
+          name: '스피티흐네프 1세',
+          originalName: 'Spytihněv I.',
+          birthDate: new Date(Date.UTC(875, 5, 1)),
+          deathDate: new Date(Date.UTC(915, 5, 1)),
+        }),
+      ],
+      [{ name: '스피티흐네 1세', originalName: 'Spytihněv I', role: '국가원수' }],
+    )
+    expect(result.persons.map((person) => person.personId)).toEqual(['spytihnev-1'])
+    expect(result.unmatchedPersons).toEqual([])
+  })
+})

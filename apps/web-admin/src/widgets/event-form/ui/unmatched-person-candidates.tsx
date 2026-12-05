@@ -7,6 +7,9 @@
  * 지금은 후보를 누르면 그 자리에서 AI 초안을 받아 **저장될 내용 전체를 카드로 보여 주고**,
  * - '생성·연결': 카드 내용 그대로(약력·단락·장소·별칭·가족 포함) 인물을 만들어 사건에 잇는다.
  * - '자세히 등록': 같은 초안을 채운 인물 등록 모달을 열어 고친 뒤 저장한다(필요할 때만 모달 위 모달).
+ *
+ * 서버가 표기만 비슷한 기존 인물(possibleMatches)을 함께 주면 — '스피티흐네 1세' ↔ 등록된 '프르셰미슬 스피티흐네' —
+ * 초안부터 받지 않고 그 인물들을 먼저 보여 '이 인물로 연결'을 고르게 한다. 다른 사람이면 '그래도 새로 등록'.
  */
 import { useCallback, useState } from 'react'
 
@@ -20,6 +23,7 @@ import {
 import styled, { css } from 'styled-components'
 
 import {
+  type EventFormAssistPossiblePersonMatch,
   type EventFormAssistUnmatchedPerson,
   type PersonFormAssistDate,
   type PersonFormAssistFamilyMember,
@@ -166,7 +170,13 @@ const familyName = (member: PersonFormAssistFamilyMember) =>
 const promptFor = (
   candidate: EventFormAssistUnmatchedPerson,
   eventTitle: string,
-) => `${candidate.name} (${eventTitle || ''})`.replace(/\s*\(\)$/, '').trim()
+) =>
+  `${candidate.name}${candidate.originalName ? ` [${candidate.originalName}]` : ''} (${eventTitle || ''})`
+    .replace(/\s*\(\)$/, '')
+    .trim()
+
+const hasPossibleMatches = (candidate: EventFormAssistUnmatchedPerson) =>
+  (candidate.possibleMatches?.length ?? 0) > 0
 
 export function UnmatchedPersonCandidates({
   candidates,
@@ -191,6 +201,11 @@ export function UnmatchedPersonCandidates({
   const [countryPickerFor, setCountryPickerFor] = useState<string | null>(null)
   const [detailCandidate, setDetailCandidate] =
     useState<EventFormAssistUnmatchedPerson | null>(null)
+  /** 기존 인물 후보가 있었지만 '그래도 새로 등록'을 고른 후보 이름 */
+  const [createNewNames, setCreateNewNames] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  )
+  const [linkingPersonId, setLinkingPersonId] = useState<string | null>(null)
 
   const loadDraft = useCallback(
     (candidate: EventFormAssistUnmatchedPerson) => {
@@ -232,6 +247,15 @@ export function UnmatchedPersonCandidates({
       return
     }
     setOpenName(candidate.name)
+    // 이미 등록된 인물일 수 있으면 초안(AI 호출)은 '그래도 새로 등록'을 고른 뒤에 받는다
+    if (hasPossibleMatches(candidate) && !createNewNames.has(candidate.name)) {
+      return
+    }
+    if (!drafts[candidate.name]) loadDraft(candidate)
+  }
+
+  const chooseCreateNew = (candidate: EventFormAssistUnmatchedPerson) => {
+    setCreateNewNames((prev) => new Set(prev).add(candidate.name))
     if (!drafts[candidate.name]) loadDraft(candidate)
   }
 
@@ -283,6 +307,29 @@ export function UnmatchedPersonCandidates({
     },
     [onLinked],
   )
+
+  const linkExisting = async (
+    match: EventFormAssistPossiblePersonMatch,
+    candidate: EventFormAssistUnmatchedPerson,
+  ) => {
+    if (linkingPersonId) return
+    setLinkingPersonId(match.personId)
+    try {
+      const { summary } = await linkCreated(match.personId, candidate)
+      notify.success(
+        `이미 등록된 ‘${summary.displayName}’ 인물을 사건 핵심 인물에 연결했습니다.`,
+      )
+      setOpenName(null)
+    } catch (error) {
+      notify.error(
+        error instanceof Error
+          ? error.message
+          : '기존 인물을 사건에 연결하지 못했습니다.',
+      )
+    } finally {
+      setLinkingPersonId(null)
+    }
+  }
 
   const quickCreate = async (candidate: EventFormAssistUnmatchedPerson) => {
     const state = drafts[candidate.name]
@@ -441,6 +488,10 @@ export function UnmatchedPersonCandidates({
               <ChipCategory>인물</ChipCategory>
               <strong>{candidate.name}</strong>
               {candidate.role && <ChipSub>{candidate.role}</ChipSub>}
+              {hasPossibleMatches(candidate) &&
+                !createNewNames.has(candidate.name) && (
+                  <Tag title="이미 등록된 인물일 수 있습니다">등록됨?</Tag>
+                )}
               {isOpen ? (
                 <FiChevronDown size={13} />
               ) : (
@@ -453,23 +504,37 @@ export function UnmatchedPersonCandidates({
 
       {candidates
         .filter((candidate) => candidate.name === openName)
-        .map((candidate) => (
-          <CandidateCard
-            key={candidate.name}
-            candidate={candidate}
-            state={drafts[candidate.name]}
-            gender={genderByName[candidate.name] ?? null}
-            onGenderChange={(gender) =>
-              setGenderByName((prev) => ({ ...prev, [candidate.name]: gender }))
-            }
-            country={countryFor(candidate)}
-            onPickCountry={() => setCountryPickerFor(candidate.name)}
-            creating={creatingName === candidate.name}
-            onRetry={() => loadDraft(candidate)}
-            onCreate={() => void quickCreate(candidate)}
-            onOpenDetail={() => setDetailCandidate(candidate)}
-          />
-        ))}
+        .map((candidate) =>
+          hasPossibleMatches(candidate) &&
+          !createNewNames.has(candidate.name) ? (
+            <ExistingMatchCard
+              key={candidate.name}
+              candidate={candidate}
+              linkingPersonId={linkingPersonId}
+              onLink={(match) => void linkExisting(match, candidate)}
+              onCreateNew={() => chooseCreateNew(candidate)}
+            />
+          ) : (
+            <CandidateCard
+              key={candidate.name}
+              candidate={candidate}
+              state={drafts[candidate.name]}
+              gender={genderByName[candidate.name] ?? null}
+              onGenderChange={(gender) =>
+                setGenderByName((prev) => ({
+                  ...prev,
+                  [candidate.name]: gender,
+                }))
+              }
+              country={countryFor(candidate)}
+              onPickCountry={() => setCountryPickerFor(candidate.name)}
+              creating={creatingName === candidate.name}
+              onRetry={() => loadDraft(candidate)}
+              onCreate={() => void quickCreate(candidate)}
+              onOpenDetail={() => setDetailCandidate(candidate)}
+            />
+          ),
+        )}
 
       {countryPickerFor && (
         <CountryPicker
@@ -491,6 +556,64 @@ export function UnmatchedPersonCandidates({
       )}
       {detailModal}
     </Region>
+  )
+}
+
+interface ExistingMatchCardProps {
+  candidate: EventFormAssistUnmatchedPerson
+  linkingPersonId: string | null
+  onLink: (match: EventFormAssistPossiblePersonMatch) => void
+  onCreateNew: () => void
+}
+
+/** 표기만 비슷한 기존 인물 — 같은 사람이면 연결, 아니면 새로 등록 */
+function ExistingMatchCard({
+  candidate,
+  linkingPersonId,
+  onLink,
+  onCreateNew,
+}: ExistingMatchCardProps) {
+  const matches = candidate.possibleMatches ?? []
+  return (
+    <Card>
+      <WarnLine>
+        ‘{candidate.name}’은(는) 이미 등록된 인물일 수 있습니다. 같은 사람이면
+        연결하세요.
+      </WarnLine>
+      <MatchList>
+        {matches.map((match) => (
+          <MatchRow key={match.personId}>
+            <MatchName>
+              <strong>{match.name}</strong>
+              {match.originalName && (
+                <OriginalName>{match.originalName}</OriginalName>
+              )}
+              {match.lifeLabel && <Lifespan>{match.lifeLabel}</Lifespan>}
+            </MatchName>
+            <GhostBtn
+              type="button"
+              disabled={linkingPersonId !== null}
+              onClick={() => onLink(match)}
+            >
+              {linkingPersonId === match.personId ? (
+                <SpinIcon size={12} aria-hidden="true" />
+              ) : null}
+              이 인물로 연결
+            </GhostBtn>
+          </MatchRow>
+        ))}
+      </MatchList>
+      <Actions>
+        <ActionHint>다른 사람이면 AI 초안을 받아 새로 등록합니다.</ActionHint>
+        <GhostBtn
+          type="button"
+          disabled={linkingPersonId !== null}
+          onClick={onCreateNew}
+        >
+          <FiPlus size={12} aria-hidden="true" /> 그래도 새로 등록
+        </GhostBtn>
+      </Actions>
+    </Card>
   )
 }
 
@@ -1019,6 +1142,42 @@ const Tag = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(245, 158, 11, 0.16)' : '#fef3c7'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#92400e')};
+`
+
+const MatchList = styled.div`
+  display: flex;
+  flex-direction: column;
+`
+
+const MatchRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+
+  & + & {
+    border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  }
+`
+
+const MatchName = styled.span`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+
+  strong {
+    font-size: 13px;
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const OriginalName = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 11.5px;
 `
 
 const Unlinked = styled.span`

@@ -58,6 +58,12 @@ import type {
   TreatyTermDraftItemDto,
 } from '../domain/ai.types'
 import { parseStructuredDocument } from '../domain/document-parser'
+import {
+  type EventPersonMatchRow,
+  formatLifeLabel,
+  matchEventPersonCandidate,
+  personSearchTokens,
+} from './event-person-matching'
 import { isNearSpelling } from './korean-name-similarity'
 import {
   MAX_PERSON_TENURE_SUGGESTIONS,
@@ -209,6 +215,7 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
         type: 'OBJECT',
         properties: {
           name: { type: 'STRING' },
+          originalName: { type: 'STRING', nullable: true },
           role: { type: 'STRING', nullable: true },
           side: { type: 'STRING', nullable: true },
           isPowerHolder: { type: 'BOOLEAN', nullable: true },
@@ -1154,7 +1161,7 @@ export class AiFormAssistService {
         '4. 날짜는 역사적 사실에 부합하는 시작일을 startDate에 "YYYY-MM-DD" 문자열로(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 적고 기원은 startEra(AD 또는 BC)에 적으십시오. 여러 날에 걸친 사건이면 종료일을 endDate·endEra에 같은 형식으로 적고, 당일 사건이면 endDate는 null로 두십시오.',
         '5. participants에는 핵심 관련 국가(당대 역사 국가명 우선, 예: 청나라, 조선, 대영제국, 트란실바니아 공국, 신성 로마 제국, 스페인 제국, 오스만 제국, 스웨덴 제국, 바이마르 공화국 등; 현대 사건이면 대한민국, 미국 등)를 1~6개 넣고, role은 INITIATOR, TARGET, PARTICIPANT, ALLY, ADVERSARY, MEDIATOR, FOUNDED, DISSOLVED 중 하나, roleDescription에는 핵심 행동(20~50자), 대립 구도가 있는 사건이면 side에 A(주도·공격·동맹 제1진영) 또는 B(방어·대상·상대 제2진영)를 지정하십시오.',
         '6. [4단계 진영] 전쟁·전투·봉기·내분·위기 등 양측 대립 구도가 있는 사건이면 sideAName(1편 진영명, 예: 반합스부르크 동맹군)과 sideBName(2편 진영명, 예: 합스부르크 제국군), 그리고 역사적 결말이 명확할 때 sideAOutcome·sideBOutcome(VICTORY, DEFEAT, DRAW, WITHDRAWAL 중 하나, 미정이면 null)을 채우십시오.',
-        '7. [4단계 인물·조약·조직] persons에는 사건의 핵심 인물 1~5명을 한국어 통용 표기(예: 라코치 죄르지 1세, 페르디난트 3세, 임칙서, 이순신)로 넣고 role(주도, 지휘관, 국가원수, 협상 대표, 집권, 반대파, 숙청·처형, 피살, 전사, 중재 중 하나), side(A/B/null), 즉위·취임·집권 당사자 여부(isPowerHolder)를 적으십시오. 체결된 조약·화약이 있으면 treatyName(예: 린츠 평화조약, 난징 조약)을 적고, 핵심 동맹·국제기구·정당·기업이 있으면 organizations(role은 PRINCIPAL, FOUNDED, DISSOLVED, PARTICIPANT, BENEFICIARY, VICTIM, OTHER 중 하나)에 적으십시오.',
+        '7. [4단계 인물·조약·조직] persons에는 사건의 핵심 인물 1~5명을 한국어 통용 표기(예: 라코치 죄르지 1세, 페르디난트 3세, 임칙서, 이순신)로 넣고, originalName에는 그 인물의 원어 이름을 라틴 문자 표기로(예: Rákóczi György I, Ferdinand III, Spytihněv I; 한자권 인물은 null) 적은 뒤 role(주도, 지휘관, 국가원수, 협상 대표, 집권, 반대파, 숙청·처형, 피살, 전사, 중재 중 하나), side(A/B/null), 즉위·취임·집권 당사자 여부(isPowerHolder)를 적으십시오. 체결된 조약·화약이 있으면 treatyName(예: 린츠 평화조약, 난징 조약)을 적고, 핵심 동맹·국제기구·정당·기업이 있으면 organizations(role은 PRINCIPAL, FOUNDED, DISSOLVED, PARTICIPANT, BENEFICIARY, VICTIM, OTHER 중 하나)에 적으십시오.',
         '8. [4단계 상위·연관 사건 및 위치 좌표] 이 사건을 포괄하는 상위 전쟁·대사건이 있으면 parentEventHint(예: 30년 전쟁, 제1차 아편전쟁, 제2차 세계 대전; 본 사건 자체가 최상위 대사건이면 null)에 적고, 직접 연결되는 선행 원인(CAUSE)·배경(BACKGROUND)·후속 결과(EFFECT)·동시대(CONCURRENT) 사건 1~4개를 relatedEventHints에 관계 설명(description, 20~50자)과 함께 적으십시오.',
         '9. location에는 대표 발생·체결 지명(예: 린츠, 난징, 베르사유 궁전)을 적고, 실제 지리 좌표가 명확한 도시·유적이면 WGS84 위도(locationLatitude)·경도(locationLongitude)와 현 행정구역·세부 장소 메모(locationNote, 15~50자)를 함께 채우십시오.',
         '10. description은 백과사전처럼 객관적·중립적 문체로 3~5문장, 최소 250자(250~450자)로 쓰십시오 — 언제·어디서·누가 무엇을 했는지, 핵심 경과, 결과와 역사적 의의를 차례로 담고, 확실하지 않은 수치는 추측하지 마십시오.',
@@ -1832,6 +1839,7 @@ export class AiFormAssistService {
     signedEventYear: number | null
     rawPersons: Array<{
       name?: unknown
+      originalName?: unknown
       role?: unknown
       side?: unknown
       isPowerHolder?: unknown
@@ -1858,11 +1866,17 @@ export class AiFormAssistService {
     /** DB에서 못 찾은 연관 사건 이름 — 진단 메시지로 보여 준다 */
     unmatchedRelatedHints: string[]
   }> {
-    const personTokens = extractSearchTokens(
-      params.rawPersons
-        .map((item) => (typeof item.name === 'string' ? item.name : ''))
-        .filter(Boolean),
-    )
+    const personMentions = params.rawPersons
+      .slice(0, 6)
+      .map((item) => ({
+        name: typeof item.name === 'string' ? item.name.trim() : '',
+        originalName:
+          typeof item.originalName === 'string' && item.originalName.trim()
+            ? item.originalName.trim().slice(0, 100)
+            : null,
+      }))
+      .filter((mention) => mention.name.length >= 2)
+    const personTokens = personSearchTokens(personMentions)
     const treatyTokens = extractSearchTokens(
       [params.rawTreatyName ?? '', params.title].filter(Boolean),
     )
@@ -1901,6 +1915,12 @@ export class AiFormAssistService {
                   { surname: { contains: tok } },
                   { originalName: { contains: tok } },
                   { nicknames: { some: { nickname: { contains: tok } } } },
+                  // 재위 왕호('스피티흐네프 1세')로만 불리는 인물
+                  {
+                    GovernmentTenures: {
+                      some: { regnalName: { contains: tok } },
+                    },
+                  },
                 ]),
               },
               select: {
@@ -1920,8 +1940,12 @@ export class AiFormAssistService {
                 countryId: true,
                 historicalCountryId: true,
                 nicknames: { select: { nickname: true } },
+                GovernmentTenures: {
+                  where: { regnalName: { not: null } },
+                  select: { regnalName: true },
+                },
               },
-              take: 80,
+              take: 150,
             })
           : Promise.resolve([]),
         needTreaties
@@ -2025,7 +2049,53 @@ export class AiFormAssistService {
       return sideText === 'A' || sideText === 'B' ? sideText : null
     }
 
-    // 1) 인물 매칭 (생몰년·활동시기 시계열 검증 포함 + 미등록 후보 보존)
+    // 1) 인물 매칭 — 확실하면 잇고, 표기만 비슷한 기존 인물은 미등록 후보에 '이미 등록된 인물일 수 있음'으로 붙인다
+    //    (규칙은 event-person-matching.ts: 서수 분리·이름만·별칭·재위 왕호·원어 이름·표기 흔들림)
+    const signedYearOf = (
+      era: string | null,
+      date: Date | null,
+      fallbackYear: number | null,
+      fallbackEra: string | null,
+    ): number | null => {
+      if (date) return (era === 'BC' ? -1 : 1) * date.getUTCFullYear()
+      if (fallbackYear != null) return (fallbackEra === 'BC' ? -1 : 1) * fallbackYear
+      return null
+    }
+    const personPool = allPersons.map((personRow) => {
+      const westernFull = [personRow.name, personRow.middleName, personRow.surname]
+        .filter(Boolean)
+        .join(' ')
+      const koreanFull = `${personRow.surname ?? ''}${personRow.name}`
+      const displayName =
+        personRow.nameDisplayOrder === 'western'
+          ? westernFull || personRow.name
+          : koreanFull || personRow.name
+      const matchRow: EventPersonMatchRow = {
+        name: personRow.name,
+        middleName: personRow.middleName,
+        surname: personRow.surname,
+        originalName: personRow.originalName,
+        nameDisplayOrder: personRow.nameDisplayOrder,
+        nicknames: personRow.nicknames.map((nickRow) => nickRow.nickname),
+        regnalNames: personRow.GovernmentTenures.map(
+          (tenureRow) => tenureRow.regnalName ?? '',
+        ).filter(Boolean),
+        birthYear: signedYearOf(
+          personRow.birthEra,
+          personRow.birthDate,
+          personRow.floruitStartYear,
+          personRow.floruitEra,
+        ),
+        deathYear: signedYearOf(
+          personRow.deathEra,
+          personRow.deathDate,
+          personRow.floruitEndYear,
+          personRow.floruitEra,
+        ),
+      }
+      return { person: personRow, displayName, matchRow }
+    })
+
     const matchedPersons: EventFormAssistPersonDto[] = []
     const unmatchedPersons: EventFormAssistUnmatchedPersonDto[] = []
     const seenPersonIds = new Set<string>()
@@ -2035,87 +2105,31 @@ export class AiFormAssistService {
       if (mention.length < 2) continue
       const targetNorm = normalizeLookupName(mention)
       if (!targetNorm) continue
+      const mentionOriginalName =
+        typeof rawP.originalName === 'string' && rawP.originalName.trim()
+          ? rawP.originalName.trim().slice(0, 100)
+          : null
 
-      const scoredCandidates = allPersons
-        .map((personRow) => {
-          const westernFull = [
-            personRow.name,
-            personRow.middleName,
-            personRow.surname,
-          ]
-            .filter(Boolean)
-            .join(' ')
-          const koreanFull = `${personRow.surname ?? ''}${personRow.name}`
-          const displayName =
-            personRow.nameDisplayOrder === 'western'
-              ? westernFull || personRow.name
-              : koreanFull || personRow.name
-
-          const candidateStrings = [
-            displayName,
-            koreanFull,
-            westernFull,
-            `${personRow.surname ?? ''} ${personRow.name}`.trim(),
-            `${personRow.name} ${personRow.surname ?? ''}`.trim(),
-            !personRow.surname ? personRow.name : '',
-            personRow.originalName ?? '',
-            ...personRow.nicknames.map((nickRow) => nickRow.nickname),
-          ]
-            .map((rawStr) => normalizeLookupName(rawStr))
-            .filter((normStr) => normStr.length >= 2)
-
-          let nameScore = 0
-          if (candidateStrings.some((candNorm) => candNorm === targetNorm)) {
-            nameScore = 100
-          } else if (
-            targetNorm.length >= 3 &&
-            candidateStrings.some(
-              (candNorm) =>
-                candNorm.length >= 3 &&
-                (candNorm.includes(targetNorm) || targetNorm.includes(candNorm)),
-            )
-          ) {
-            nameScore = 70
-          }
-          if (nameScore === 0) return null
-
-          // 시계열 생몰년 호환성 점수
-          const birthYear = personRow.birthDate
-            ? (personRow.birthEra === 'BC' ? -1 : 1) *
-              personRow.birthDate.getUTCFullYear()
-            : personRow.floruitStartYear != null
-              ? (personRow.floruitEra === 'BC' ? -1 : 1) *
-                personRow.floruitStartYear
-              : null
-          const deathYear = personRow.deathDate
-            ? (personRow.deathEra === 'BC' ? -1 : 1) *
-              personRow.deathDate.getUTCFullYear()
-            : personRow.floruitEndYear != null
-              ? (personRow.floruitEra === 'BC' ? -1 : 1) *
-                personRow.floruitEndYear
-              : null
-
-          if (params.signedEventYear != null) {
-            const ey = params.signedEventYear
-            if (birthYear != null && birthYear > ey + 2) return null
-            if (deathYear != null && deathYear < ey - 25) return null
-            if (
-              (birthYear != null && ey >= birthYear) ||
-              (deathYear != null && ey <= deathYear)
-            ) {
-              nameScore += 25
-            }
-          }
-
-          return { person: personRow, displayName, score: nameScore }
-        })
+      const scoredCandidates = personPool
+        .filter((entry) => !seenPersonIds.has(entry.person.id))
+        .map((entry) => ({
+          ...entry,
+          verdict: matchEventPersonCandidate(
+            { name: mention, originalName: mentionOriginalName },
+            entry.matchRow,
+            params.signedEventYear,
+          ),
+        }))
         .filter(
-          (item): item is NonNullable<typeof item> =>
-            item !== null && !seenPersonIds.has(item.person.id),
+          (entry): entry is typeof entry & {
+            verdict: NonNullable<typeof entry.verdict>
+          } => entry.verdict !== null,
         )
-        .sort((left, right) => right.score - left.score)
+        .sort((left, right) => right.verdict.score - left.verdict.score)
 
-      const best = scoredCandidates[0]
+      const best = scoredCandidates.find(
+        (entry) => entry.verdict.kind === 'confident',
+      )
       const cleanRole =
         typeof rawP.role === 'string' && rawP.role.trim()
           ? rawP.role.trim().slice(0, 40)
@@ -2123,11 +2137,27 @@ export class AiFormAssistService {
       if (!best) {
         if (!seenUnmatchedNames.has(targetNorm)) {
           seenUnmatchedNames.add(targetNorm)
+          const possibleMatches = scoredCandidates
+            .filter((entry) => entry.verdict.kind === 'possible')
+            .slice(0, 3)
+            .map((entry) => ({
+              personId: entry.person.id,
+              name: entry.displayName,
+              originalName: entry.person.originalName ?? null,
+              lifeLabel: formatLifeLabel(
+                entry.matchRow.birthYear,
+                entry.matchRow.deathYear,
+              ),
+              countryId: entry.person.countryId ?? null,
+              historicalCountryId: entry.person.historicalCountryId ?? null,
+            }))
           unmatchedPersons.push({
             name: mention.slice(0, 60),
+            originalName: mentionOriginalName,
             role: cleanRole,
             side: parseSide(rawP.side),
             isPowerHolder: Boolean(rawP.isPowerHolder),
+            possibleMatches,
           })
         }
         continue

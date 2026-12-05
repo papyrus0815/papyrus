@@ -588,11 +588,26 @@ export interface EventFormAssistRelatedEvent {
   description: string
 }
 
+/** 미등록 후보와 표기만 비슷한 기존 인물 — 같은 사람인지 사용자가 고른다 */
+export interface EventFormAssistPossiblePersonMatch {
+  personId: string
+  name: string
+  originalName: string | null
+  /** '875–915' 같은 생몰(활동) 표시 */
+  lifeLabel: string | null
+  countryId: string | null
+  historicalCountryId: string | null
+}
+
 export interface EventFormAssistUnmatchedPerson {
   name: string
+  /** AI가 준 원어(라틴 문자) 이름 */
+  originalName?: string | null
   role: string | null
   side: 'A' | 'B' | null
   isPowerHolder: boolean
+  /** 이미 등록된 인물일 수 있는 후보(최대 3명) */
+  possibleMatches?: EventFormAssistPossiblePersonMatch[]
 }
 
 export interface EventFormAssistResponse {
