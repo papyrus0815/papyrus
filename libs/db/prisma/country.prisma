@@ -140,6 +140,7 @@ model Country {
   /// 자연 지리(산·강·호수·해안) 및 인프라(고속도로·철도·공항·항구) · 범용 장소 정본(Place)
   naturalFeatures NaturalFeature[]
   infrastructures Infrastructure[]
+  resourceDeposits ResourceDeposit[]
   places          Place[]          @relation("CountryPlaces")
   personPlaces    PersonPlace[]    @relation("PersonPlaceCountry")
 

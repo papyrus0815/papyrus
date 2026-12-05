@@ -23,6 +23,7 @@ import {
   useEconomicIndicators,
 } from '@/entities/country/api.indicators'
 import { useInfrastructures } from '@/entities/country/api.infrastructure'
+import { useResourceDeposits } from '@/entities/country/api.resource-deposit'
 import { useNaturalFeatures } from '@/entities/country/api.natural-feature'
 import { useExportImports } from '@/entities/country/api.trade'
 import type { UnifiedCountry } from '@/entities/country/model/unified-types'
@@ -201,6 +202,8 @@ function CountryDetailInner({
     useNaturalFeatures(modernCountry?.id)
   const { data: infrastructureItems = [], isLoading: infrastructuresLoading } =
     useInfrastructures(modernCountry?.id)
+  const { data: resourceDepositItems = [], isLoading: resourceDepositsLoading } =
+    useResourceDeposits(modernCountry?.id)
   const { data: allCompanies = [], isLoading: companiesLoading } = useQuery({
     queryKey: ['companies', 'all'],
     queryFn: () => companyApi.getAll(),
@@ -248,11 +251,13 @@ function CountryDetailInner({
     const regionsTotal =
       countDivisions(adminDivisionRoots) +
       naturalFeatureItems.length +
-      infrastructureItems.length
+      infrastructureItems.length +
+      resourceDepositItems.length
     const regionsLoading =
       adminDivisionsLoading &&
       naturalFeaturesLoading &&
-      infrastructuresLoading
+      infrastructuresLoading &&
+      resourceDepositsLoading
 
     return {
       persons: dashboardStats.loading.persons
@@ -314,9 +319,11 @@ function CountryDetailInner({
     adminDivisionRoots,
     naturalFeatureItems.length,
     infrastructureItems.length,
+    resourceDepositItems.length,
     adminDivisionsLoading,
     naturalFeaturesLoading,
     infrastructuresLoading,
+    resourceDepositsLoading,
     dashboardStats,
   ])
 

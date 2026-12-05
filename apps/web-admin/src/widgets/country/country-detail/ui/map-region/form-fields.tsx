@@ -68,6 +68,14 @@ export const Input = styled.input`
   ${inputBase}
 `
 
+export const Textarea = styled.textarea`
+  ${inputBase}
+  min-height: 76px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+`
+
 export const Select = styled.select`
   ${inputBase}
   cursor: pointer;

@@ -132,6 +132,7 @@ const COUNTRY_TAB_SUBMENUS: Partial<Record<OverviewSubTab, SubmenuSpec>> = {
       { value: null, label: '행정구역', hint: '행정구역 계층 편제와 시기별 개편 체계' },
       { value: 'nature', label: '자연 지리', hint: '산·강·호수 등 자연 지형' },
       { value: 'infrastructure', label: '인프라', hint: '철도·항만·발전소 등 국가 기간시설' },
+      { value: 'resources', label: '자원', hint: '탄전·유전·가스전·광산 등 자원 매장지' },
     ],
   },
   statistics: {

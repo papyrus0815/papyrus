@@ -9,19 +9,22 @@ import {
 } from '@/entities/country/api.administrative-divisions'
 import { useInfrastructures } from '@/entities/country/api.infrastructure'
 import { useNaturalFeatures } from '@/entities/country/api.natural-feature'
+import { useResourceDeposits } from '@/entities/country/api.resource-deposit'
 import { SectionSubNav } from '@/shared/ui/section-sub-nav/section-sub-nav'
 
 import { countryTabCanvasPadding } from './country-ledger-primitives'
 import { MapRegionAdministrativeView } from './map-region-administrative-view'
 import { MapRegionInfrastructureView } from './map-region-infrastructure-view'
 import { MapRegionNatureView } from './map-region-nature-view'
+import { MapRegionResourceView } from './map-region-resource-view'
 
-type ViewMode = 'administrative' | 'nature' | 'infrastructure'
+type ViewMode = 'administrative' | 'nature' | 'infrastructure' | 'resources'
 
 const VIEW_MODES: ReadonlyArray<ViewMode> = [
   'administrative',
   'nature',
   'infrastructure',
+  'resources',
 ]
 
 interface MapRegionSectionProps {
@@ -97,6 +100,7 @@ export function MapRegionSection({
   const { data: divisions = [] } = useAdministrativeDivisions(country.id, null)
   const { data: natureItems = [] } = useNaturalFeatures(country.id)
   const { data: infraItems = [] } = useInfrastructures(country.id)
+  const { data: depositItems = [] } = useResourceDeposits(country.id)
 
   const divisionTotal = useMemo(
     () => countDivisionTree(divisions),
@@ -126,6 +130,12 @@ export function MapRegionSection({
             count: infraItems.length > 0 ? infraItems.length : null,
             title: '철도·항만·발전소 등 국가 기간시설',
           },
+          {
+            key: 'resources',
+            label: '자원',
+            count: depositItems.length > 0 ? depositItems.length : null,
+            title: '탄전·유전·가스전·광산 등 자원 매장지',
+          },
         ]}
         activeTab={viewMode}
         onTabChange={setViewMode}
@@ -142,6 +152,7 @@ export function MapRegionSection({
       {viewMode === 'infrastructure' && (
         <MapRegionInfrastructureView country={country} />
       )}
+      {viewMode === 'resources' && <MapRegionResourceView country={country} />}
     </SectionCanvas>
   )
 }

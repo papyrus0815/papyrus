@@ -17,6 +17,7 @@ export { ListToolbarRow, SearchInput, SortSelect } from './list-toolbar'
 export { MapCard } from './map-card'
 export { MetaCard } from './meta-card'
 export { NaturalFeatureFormModal } from './natural-feature-form-modal'
+export { ResourceDepositFormModal } from './resource-deposit-form-modal'
 export {
   BentoLegendChip,
   BentoLegendWrap,

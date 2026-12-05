@@ -19,6 +19,7 @@ import {
   useAdministrativeDivisions,
 } from '@/entities/country/api.administrative-divisions'
 import { useInfrastructures } from '@/entities/country/api.infrastructure'
+import { useResourceDeposits } from '@/entities/country/api.resource-deposit'
 import { useNaturalFeatures } from '@/entities/country/api.natural-feature'
 import type { ExportImport } from '@/entities/country/api.trade'
 import { toPyramidRows } from '@/entities/country/model/population-pyramid'
@@ -2823,6 +2824,9 @@ export function CompactGeoBentoCard({
   const { data: infrastructures = [] } = useInfrastructures(
     country.type === 'modern' ? country.id : undefined,
   )
+  const { data: resourceDeposits = [] } = useResourceDeposits(
+    country.type === 'modern' ? country.id : undefined,
+  )
 
   const { topDivisions, totalDivisionCount } = useMemo(() => {
     const raw = divisionsQuery.data ?? []
@@ -2855,7 +2859,10 @@ export function CompactGeoBentoCard({
 
   const resolvedGeoCount =
     country.type === 'modern'
-      ? totalDivisionCount + naturalFeatures.length + infrastructures.length ||
+      ? totalDivisionCount +
+          naturalFeatures.length +
+          infrastructures.length +
+          resourceDeposits.length ||
         cityCount
       : totalDivisionCount || cityCount
 
@@ -3177,6 +3184,9 @@ export function CompactGeoBentoCard({
                 : null,
               naturalFeatures.length + infrastructures.length > 0
                 ? `자연지리·시설 ${naturalFeatures.length + infrastructures.length}건`
+                : null,
+              resourceDeposits.length > 0
+                ? `자원 매장지 ${resourceDeposits.length}곳`
                 : null,
             ]
               .filter(Boolean)

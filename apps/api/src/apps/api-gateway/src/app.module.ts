@@ -37,6 +37,7 @@ import { EntityLinkSearchModule } from '../../../libs/entity-link-search/entity-
 import { EntityGraphModule } from '../../../libs/entity-graph/entity-graph.module'
 import { NaturalFeatureModule } from '../../../libs/natural-feature/natural-feature.module'
 import { InfrastructureModule } from '../../../libs/infrastructure/infrastructure.module'
+import { ResourceDepositModule } from '../../../libs/resource-deposit/resource-deposit.module'
 import { GamificationModule } from '../../../libs/gamification/gamification.module'
 import { WalletModule } from '../../../libs/wallet/wallet.module'
 import { ArtifactModule } from '../../../libs/artifact/artifact.module'
@@ -99,6 +100,7 @@ import {
     EntityGraphModule,
     NaturalFeatureModule,
     InfrastructureModule,
+    ResourceDepositModule,
     HealthModule,
   ],
   controllers: [AppController],
