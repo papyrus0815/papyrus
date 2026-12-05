@@ -387,7 +387,11 @@ export function PersonRegisterViewModal({
     else navigate(pathKeys.personsTimelineDetail(personId))
   }
 
-  const resolvedTitle = title ?? (isEdit ? '인물 수정' : '인물 등록')
+  // 저장 뒤 3·4단계는 같은 모달이 이어지는 것 — 제목이 계속 '인물 등록'이면 새 등록창이 또 뜬 것처럼 보였다
+  const resolvedTitle =
+    !isEdit && createdPerson && isAfterSaveStep
+      ? `‘${createdPerson.displayName}’ 등록 완료`
+      : (title ?? (isEdit ? '인물 수정' : '인물 등록'))
 
   return (
     <RegisterModal
@@ -739,6 +743,15 @@ export function PersonRegisterViewModal({
                   상세 보기
                 </WizardFooterStepBtn>
               )}
+              {isTenureStep && (
+                <WizardFooterStepBtn
+                  type="button"
+                  onClick={() => handleSuccess(createdPerson.id)}
+                  title="인물 등록은 끝났습니다 — 재위·재임·인간관계 없이 창을 닫습니다"
+                >
+                  완료하고 닫기
+                </WizardFooterStepBtn>
+              )}
               {isTenureStep ? (
                 <WizardPrimaryNextBtn
                   type="button"
@@ -753,7 +766,7 @@ export function PersonRegisterViewModal({
                   type="button"
                   onClick={() => handleSuccess(createdPerson.id)}
                 >
-                  완료
+                  완료하고 닫기
                 </WizardPrimaryNextBtn>
               )}
             </>

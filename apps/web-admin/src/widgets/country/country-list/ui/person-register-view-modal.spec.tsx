@@ -390,6 +390,55 @@ describe('PersonRegisterViewModal — AI 인물 초안 도우미', () => {
 })
 
 describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
+  it('AI 초안의 약력을 약력 칸에 채우고, 저장 뒤 3단계는 "등록 완료" 제목과 [완료하고 닫기]로 끝낼 수 있다', async () => {
+    mockAssistPersonForm.mockResolvedValue(yiSunSinDraft)
+    const { createPerson } = jest.requireMock('@/shared/api/persons') as {
+      createPerson: jest.Mock
+    }
+    createPerson.mockResolvedValue({
+      id: 'person-yi',
+      surname: '이',
+      name: '순신',
+      nameDisplayOrder: 'korean',
+      biography: '조선 중기의 무신.',
+    })
+
+    const onClose = jest.fn()
+    renderWithTheme(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <PersonRegisterViewModal isOpen onClose={onClose} />
+      </QueryClientProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /AI 초안/ }))
+    fireEvent.change(screen.getByPlaceholderText(/인물 이름\(예: 이순신/), {
+      target: { value: '이순신' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /양식 자동 채우기/ }))
+
+    expect(
+      await screen.findByDisplayValue('조선 중기의 무신.'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /다음 단계/ }))
+    const submitBtn = await screen.findByRole('button', { name: /^인물 등록/ })
+    await waitFor(() => expect(submitBtn).toBeEnabled())
+    fireEvent.click(submitBtn)
+
+    await waitFor(() => expect(createPerson).toHaveBeenCalledTimes(1))
+    expect(createPerson.mock.calls[0][0]).toMatchObject({
+      biography: '조선 중기의 무신.',
+    })
+
+    // 같은 모달이 3단계로 이어진다 — 제목이 '등록 완료'로 바뀌어 새 등록창처럼 보이지 않는다
+    expect(await screen.findByTestId('person-tenure-step')).toBeInTheDocument()
+    expect(screen.getByText(/등록 완료/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '완료하고 닫기' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+
   it('1단계(기본·생애) → 2단계(소속·가족)로 넘어가고, 3·4단계는 저장 전엔 잠겨 있다', async () => {
     renderPersonModal()
 
