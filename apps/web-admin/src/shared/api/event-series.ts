@@ -369,41 +369,6 @@ export function buildSeriesModalLaunchPayload(
   }
 }
 
-/** 차기 회차 원클릭 사건 등록 URL 생성 (`/events/create/?seriesId=...`) */
-export function buildCreateNextEditionUrl(series: {
-  id: string
-  title: string
-  organizationId?: string | null
-  defaultDomain?: string | null
-  defaultEventType?: string | null
-  forecast: EventSeriesForecast
-}): string {
-  const payload = buildSeriesModalLaunchPayload(series)
-  const prefill = payload.initialSeriesPrefill
-  const sp = new URLSearchParams()
-  sp.set('seriesId', prefill.seriesId)
-  if (prefill.seriesEdition != null) {
-    sp.set('seriesEdition', String(prefill.seriesEdition))
-  }
-  if (prefill.title) sp.set('title', prefill.title)
-  if (prefill.startDate) sp.set('startDate', prefill.startDate)
-  if (prefill.startDatePrecision) {
-    sp.set('startDatePrecision', prefill.startDatePrecision)
-  }
-  if (prefill.location) sp.set('location', prefill.location)
-  if (payload.initialCountries[0]?.countryId) {
-    sp.set('hostCountryId', payload.initialCountries[0].countryId)
-  }
-  sp.set('domain', payload.initialDomain)
-  if (payload.initialEventType) {
-    sp.set('type', payload.initialEventType)
-  }
-  if (prefill.organizationId) {
-    sp.set('organizationId', prefill.organizationId)
-  }
-  return `/events/create/?${sp.toString()}`
-}
-
 async function requestSeriesJson<T>(
   path: string,
   init?: RequestInit,

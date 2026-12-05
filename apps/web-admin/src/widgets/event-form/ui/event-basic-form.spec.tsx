@@ -57,7 +57,6 @@ jest.mock('@/shared/api/events', () => ({
 jest.mock('@/shared/api/event-series', () => ({
   listEventSeries: jest.fn().mockResolvedValue([]),
   getEventSeriesById: jest.fn().mockResolvedValue(null),
-  buildCreateNextEditionUrl: jest.fn(() => '/events/create/'),
   FORECAST_KIND_BADGE: {},
   CADENCE_PRESETS: [],
 }))

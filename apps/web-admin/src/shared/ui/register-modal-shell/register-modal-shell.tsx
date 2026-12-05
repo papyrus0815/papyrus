@@ -81,6 +81,15 @@ export const PersonRegisterModalBox = styled(motion.div)<{
   flex-direction: column;
   overflow: hidden;
 
+  /*
+   * 안에서 다른 등록 폼을 열었을 때(RegisterModal의 nestChildRegisterModals) — 자기 내용은 자리만
+   * 지키고(스크롤·입력값 유지) 가린다. visibility라 레이아웃이 그대로 남아 돌아오면 보던 자리다.
+   * 속성은 RegisterModal이 DOM에 직접 단다(닫히는 순간 포커스 복원보다 먼저 풀려야 해서).
+   */
+  &[data-nested-open='true'] > *:not([data-register-modal-slot]) {
+    visibility: hidden;
+  }
+
   ${({ $fullBleedOnMobile }) =>
     $fullBleedOnMobile
       ? `
@@ -141,6 +150,59 @@ export const PersonRegisterModalCloseBtn = styled.button`
   svg {
     width: 18px;
     height: 18px;
+  }
+`
+
+/** 안쪽 등록 폼을 그려 넣는 자리 — 바깥 등록 모달 박스를 꽉 덮는다. 비어 있으면 자리도 없다. */
+export const RegisterModalNestedSlot = styled.div`
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+
+  &:empty {
+    display: none;
+  }
+
+  > * {
+    pointer-events: auto;
+  }
+`
+
+/** 안쪽 등록 폼 머리의 '← 바깥 폼으로' — 닫기(X) 대신. 닫으면 바깥 폼이 작성하던 그대로 돌아온다. */
+export const RegisterModalNestedHeaderLead = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+`
+
+export const RegisterModalNestedBackBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 11px 0 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 8px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.background.tertiary};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
   }
 `
 

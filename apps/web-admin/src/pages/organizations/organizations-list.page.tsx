@@ -110,9 +110,18 @@ import { CountryPicker } from '@/shared/ui/country-picker'
 import { PersonSelectModal } from '@/shared/ui/person-select-modal/person-select-modal'
 import { notify } from '@/shared/ui/toast'
 import { PositionDefinitionsSection } from '@/widgets/country/country-detail/ui/position-definitions-section.widget'
-import { EventRegisterModal } from '@/widgets/event-form/ui/event-register-modal'
+import {
+  EventRegisterModal,
+  type EventRegisterModalProps,
+} from '@/widgets/event-form/ui/event-register-modal'
 import { EventSeriesFormModal } from '@/widgets/event-series/event-series-quick-create-modal'
 import { OrganizationQuickCreateModal } from '@/widgets/organization/organization-quick-create-modal'
+
+/** 사건 등록 모달 프리필 (시리즈 회차 런치 페이로드도 이 모양에 맞는다) */
+type EventRegisterPrefill = Pick<
+  EventRegisterModalProps,
+  'initialDomain' | 'initialEventType' | 'initialCountries' | 'initialSeriesPrefill'
+>
 
 type HubViewTab = 'international' | 'series' | 'domestic' | 'all'
 type SeriesRadarFilter = 'ALL' | 'UPCOMING' | 'OVERDUE' | 'PENDING'
@@ -642,8 +651,9 @@ export const OrganizationsListPage: React.FC = () => {
     defaultOrgId: string | null
     defaultTitle: string
   }>({ open: false, initial: null, defaultOrgId: null, defaultTitle: '' })
+  /** 사건 등록 모달 프리필 — 시리즈 차기·결번 회차, 또는 '역대 사건' 탭의 새 사건(이 기구 주관 회의) */
   const [seriesRegisterPayload, setSeriesRegisterPayload] =
-    useState<SeriesModalLaunchPayload | null>(null)
+    useState<EventRegisterPrefill | null>(null)
   const [seriesRadarFilter, setSeriesRadarFilter] =
     useState<SeriesRadarFilter>('ALL')
   const [seriesSortMode, setSeriesSortMode] =
@@ -2623,9 +2633,11 @@ export const OrganizationsListPage: React.FC = () => {
                     <SolidActionBtn
                       type="button"
                       onClick={() =>
-                        navigate(
-                          `/events/create/?domain=DIPLOMACY&type=SUMMIT&organizationId=${encodeURIComponent(selectedOrg.id)}`,
-                        )
+                        setSeriesRegisterPayload({
+                          initialDomain: 'DIPLOMACY',
+                          initialEventType: 'SUMMIT',
+                          initialSeriesPrefill: { organizationId: selectedOrg.id },
+                        })
                       }
                     >
                       <FiPlus size={13} /> 새 사건 등록
@@ -3053,7 +3065,7 @@ export const OrganizationsListPage: React.FC = () => {
         />
       )}
 
-      {/* 차기 회차·결번 회차 인라인 사건 등록 모달 */}
+      {/* 차기 회차·결번 회차·'역대 사건' 탭의 새 사건 — 사건 등록 모달 */}
       {seriesRegisterPayload && (
         <EventRegisterModal
           isOpen={Boolean(seriesRegisterPayload)}

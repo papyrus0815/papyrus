@@ -146,7 +146,7 @@ export default function PersonEditPage() {
     navigate(pathKeys.personsTimelineDetail(savedId), { replace: true })
   }
 
-  // 새로고침/탭 닫기 경고 — 앱 공통 패턴(event-create.page와 동일).
+  // 새로고침/탭 닫기 경고 — 앱 공통 패턴.
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
       if (!isDirtyRef.current) return

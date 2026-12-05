@@ -4,7 +4,6 @@ jest.mock('./client', () => ({
 }))
 
 import {
-  buildCreateNextEditionUrl,
   buildSeriesModalLaunchPayload,
   type EventSeriesForecast,
 } from './event-series'
@@ -86,7 +85,7 @@ describe('multilateral organizations & event-series helpers', () => {
     })
   })
 
-  describe('buildSeriesModalLaunchPayload & buildCreateNextEditionUrl', () => {
+  describe('buildSeriesModalLaunchPayload', () => {
     const sampleForecast: EventSeriesForecast = {
       kind: 'ESTIMATED',
       cadenceLabel: '2년마다',
@@ -137,17 +136,6 @@ describe('multilateral organizations & event-series helpers', () => {
         },
       })
 
-      const url = buildCreateNextEditionUrl({
-        id: 'series-asem',
-        title: 'ASEM 정상회의',
-        organizationId: 'org-asem',
-        defaultDomain: 'DIPLOMACY',
-        defaultEventType: 'SUMMIT',
-        forecast: sampleForecast,
-      })
-      expect(url).toContain('seriesId=series-asem')
-      expect(url).toContain('seriesEdition=16')
-      expect(url).toContain('hostCountryId=country-sg')
     })
 
     it('builds missing-edition override payload without copying future date or host country', () => {

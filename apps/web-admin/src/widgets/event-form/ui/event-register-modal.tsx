@@ -1,10 +1,14 @@
 /**
  * 사건 등록 모달 — 목록·대시보드에서 흐름을 끊지 않고 사건을 추가하는 표면.
  *
- * 페이지(`/events/create`) 대신 이걸 쓰는 이유는 "목록을 보면서 입력"이 아니다. 오버레이가
- * 화면 대부분을 가리므로 병행 참조는 못 준다. **사는 것은 복귀 충실도** — 목록의 스크롤·
- * 필터·정렬·접힘·선택이 아무것도 언마운트되지 않고 그대로 남는다. 페이지로 나갔다 오면
- * URL에 없는 UI 상태(접힘·펼침)는 소멸하고, 돌아오는 URL도 필터가 빠진 `/events`였다.
+ * 사건 등록의 **유일한 표면**이다 — 예전 등록 페이지(`/events/create`)는 없앴고 그 주소는
+ * `/events?eventForm=new`로 넘긴다(event-route.ts). 모달인 이유는 "목록을 보면서 입력"이 아니다.
+ * 오버레이가 화면 대부분을 가리므로 병행 참조는 못 준다. **사는 것은 복귀 충실도** — 목록의
+ * 스크롤·필터·정렬·접힘·선택이 아무것도 언마운트되지 않고 그대로 남는다.
+ *
+ * 안에서 여는 등록 폼(AI 미등록 인물의 '자세히 등록', 조직·기업·정당 등록 등)은 겹창을 띄우지
+ * 않고 이 박스 안을 바꿔 그린다(`nestChildRegisterModals`) — 사건 폼은 가려 둘 뿐이라, 안쪽 폼
+ * 머리의 '← 사건 등록'으로 돌아오면 작성하던 그대로다.
  *
  * 폭: `min(1040px, 96vw)` — 폼 설계폭이 라벨 200 + gap 24 + 필드 680 = 904px이고
  * FormScroll padding이 32×2라 콘텐츠 976px > 904px. 즉 **페이지 대비 가로 손실 0**.
@@ -649,6 +653,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
         onClose={() => {
           void requestClose()
         }}
+        nestChildRegisterModals
         title={isEditMode ? '사건 수정' : '사건 등록'}
         headerActions={
           <HeaderActionsBar>
@@ -1124,7 +1129,8 @@ const StyledRegisterModal = styled(RegisterModal)<{
     }
   }
 
-  ${PersonRegisterModalHeader} {
+  /* 자식 결합자 — 안에 바꿔 그린 인물 등록 등(nestChildRegisterModals)의 머리·발에는 번지지 않게 */
+  > ${PersonRegisterModalHeader} {
     padding: ${({ $stageIntro }) =>
       $stageIntro ? '18px 28px 16px' : '18px 32px 16px'};
     border-bottom-color: ${({ theme }) =>
@@ -1138,7 +1144,7 @@ const StyledRegisterModal = styled(RegisterModal)<{
     }
   }
 
-  ${PersonRegisterModalStickyFooter} {
+  > ${PersonRegisterModalStickyFooter} {
     padding: ${({ $stageIntro }) =>
       $stageIntro ? '13px 28px' : '14px 32px'};
     border-top-color: ${({ theme }) =>

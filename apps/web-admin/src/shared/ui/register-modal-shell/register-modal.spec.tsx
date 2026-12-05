@@ -1,6 +1,7 @@
 import { renderWithTheme } from '@/shared/test/render-with-theme'
 import '@testing-library/jest-dom'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 
 import { RegisterModal } from './register-modal'
 
@@ -67,5 +68,95 @@ describe('RegisterModal', () => {
     expect(document.body.style.overflow).toBe('hidden')
     unmount()
     expect(document.body.style.overflow).toBe('')
+  })
+
+  describe('안쪽 등록 폼 (nestChildRegisterModals)', () => {
+    function NestedHarness({
+      onOuterClose,
+      nest = true,
+    }: {
+      onOuterClose: () => void
+      nest?: boolean
+    }) {
+      const [innerOpen, setInnerOpen] = useState(false)
+      return (
+        <RegisterModal
+          isOpen
+          onClose={onOuterClose}
+          title="사건 등록"
+          nestChildRegisterModals={nest}
+        >
+          <input aria-label="사건 제목" defaultValue="작성 중" />
+          <button type="button" onClick={() => setInnerOpen(true)}>
+            인물 자세히 등록
+          </button>
+          <RegisterModal
+            isOpen={innerOpen}
+            onClose={() => setInnerOpen(false)}
+            title="인물 등록"
+          >
+            <input aria-label="인물 이름" />
+          </RegisterModal>
+        </RegisterModal>
+      )
+    }
+
+    function outerDialog() {
+      return screen
+        .getAllByRole('dialog')
+        .find((dialog) => dialog.getAttribute('aria-labelledby') &&
+          document.getElementById(dialog.getAttribute('aria-labelledby') as string)
+            ?.textContent === '사건 등록') as HTMLElement
+    }
+
+    it('겹창(오버레이) 없이 바깥 박스 안에 그리고, 바깥 내용은 가려 둔다', () => {
+      renderWithTheme(<NestedHarness onOuterClose={jest.fn()} />)
+      fireEvent.click(screen.getByRole('button', { name: '인물 자세히 등록' }))
+
+      const inner = screen.getByLabelText('인물 이름').closest('[role="dialog"]')
+      const outer = outerDialog()
+      expect(inner).not.toBe(outer)
+      expect(outer.contains(inner)).toBe(true)
+      expect(outer).toHaveAttribute('data-nested-open', 'true')
+      // 바깥 폼은 언마운트하지 않는다 — 입력값이 그대로 남는다
+      expect(screen.getByLabelText('사건 제목')).toHaveValue('작성 중')
+    })
+
+    it("안쪽 폼은 닫기(X) 대신 '← 바깥 제목'으로 돌아가고, 돌아오면 가림이 풀린다", async () => {
+      const onOuterClose = jest.fn()
+      renderWithTheme(<NestedHarness onOuterClose={onOuterClose} />)
+      fireEvent.click(screen.getByRole('button', { name: '인물 자세히 등록' }))
+
+      expect(screen.getAllByLabelText('닫기')).toHaveLength(1) // 바깥 것만
+      fireEvent.click(screen.getByRole('button', { name: '사건 등록 화면으로 돌아가기' }))
+
+      // 가림은 닫는 즉시(포커스 복원 전에) 풀린다 — 안쪽 박스는 퇴장 애니메이션 뒤에 빠진다
+      expect(outerDialog()).not.toHaveAttribute('data-nested-open')
+      await waitFor(() =>
+        expect(screen.queryByLabelText('인물 이름')).not.toBeInTheDocument(),
+      )
+      expect(onOuterClose).not.toHaveBeenCalled()
+    })
+
+    it('안쪽 폼의 Esc는 안쪽만 닫는다', async () => {
+      const onOuterClose = jest.fn()
+      renderWithTheme(<NestedHarness onOuterClose={onOuterClose} />)
+      fireEvent.click(screen.getByRole('button', { name: '인물 자세히 등록' }))
+
+      fireEvent.keyDown(screen.getByLabelText('인물 이름'), { key: 'Escape' })
+      await waitFor(() =>
+        expect(screen.queryByLabelText('인물 이름')).not.toBeInTheDocument(),
+      )
+      expect(onOuterClose).not.toHaveBeenCalled()
+    })
+
+    it('끄면 예전처럼 따로 뜬다', () => {
+      renderWithTheme(<NestedHarness onOuterClose={jest.fn()} nest={false} />)
+      fireEvent.click(screen.getByRole('button', { name: '인물 자세히 등록' }))
+
+      const inner = screen.getByLabelText('인물 이름').closest('[role="dialog"]')
+      expect(outerDialog().contains(inner)).toBe(false)
+      expect(screen.queryByRole('button', { name: '사건 등록 화면으로 돌아가기' })).not.toBeInTheDocument()
+    })
   })
 })

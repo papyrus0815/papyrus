@@ -1,5 +1,5 @@
 /**
- * EventCreatePage 유틸리티 함수
+ * 사건 등록 폼 유틸리티 함수 (이미지 주소 등)
  */
 import { parseIsoDateParts } from '@/shared/lib/iso-date'
 

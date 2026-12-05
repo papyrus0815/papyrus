@@ -1,5 +1,6 @@
 /**
- * 사건 등록 폼 스타일 — 페이지 셸과 `EventBasicForm`(모달·페이지 공용 본체)이 함께 쓴다.
+ * 사건 등록 폼 스타일 — `EventBasicForm`(사건 등록 모달의 본체)과 이 폼 행 규격을 빌려 쓰는 다른 등록 모달이 쓴다.
+ * (예전 등록 페이지 `/events/create`는 없앴다 — 페이지 셸 스타일도 함께 정리. 폴더 이름만 남았다.)
  *
  * ## `shared/ui/register-form-layout`으로 합치지 않는 이유 (실측 근거, 2026-08-02)
  *
@@ -168,113 +169,6 @@ export const getC = (theme: DefaultTheme) => {
 /** 라이트/다크 분기 단축 헬퍼 */
 export const pickC = (theme: DefaultTheme, light: string, dark: string) =>
   theme.mode === 'dark' ? dark : light
-
-/**
- * padding-top이 0인 이유 — CSS sticky의 고정 위치는 스크롤 컨테이너의 **패딩만큼 안쪽으로**
- * 잡힌다. 여기에 padding-top: 32px가 있으면 sticky 헤더가 스크롤포트 상단(64px)이 아니라
- * 96px에 붙고, 그 32px 띠로 스크롤되는 폼 내용이 헤더 위에 비쳐 보인다.
- * 상단 여백은 ContentWrapper가 대신 갖는다(헤더보다 위에 있으므로 그냥 스크롤돼 나간다).
- */
-export const PageWrapper = styled.div`
-  position: fixed;
-  top: var(--header-height);
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: calc(100vh - var(--header-height));
-  padding: 0 32px 32px;
-  overflow-y: auto;
-  background: transparent;
-`
-
-export const ContentWrapper = styled.div`
-  width: 100%;
-  padding-top: 32px;
-`
-
-export const FormArea = styled.div`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-`
-
-/**
- * 제목 + 저장/이전 버튼 줄. **sticky** — 폼 전체 높이가 1300px대라 예전엔 조금만
- * 스크롤해도 저장 버튼이 화면 밖으로 사라졌다.
- * 배경은 셸 표면(content-shell과 동일 토큰)이라야 스크롤한 필드가 비쳐 보이지 않는다.
- */
-export const FormAreaHeader = styled.div`
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 0 18px;
-  background: ${({ theme }) => theme.colors.background.primary};
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-`
-
-/** 헤더 우측 액션 묶음 (이전 / 저장) */
-export const FormAreaActions = styled.div`
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-`
-
-export const FormAreaTitle = styled.h2`
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
-  letter-spacing: -0.02em;
-`
-
-/**
- * 폼 위에 떠있는 로딩 오버레이 (편집 모드 데이터 로드, 저장 중).
- *
- * 뷰포트 고정 — 예전엔 `position: absolute; inset: 0`이라 1300px대 폼 **전체**를 기준으로
- * 중앙 정렬됐고, 아래쪽까지 스크롤한 상태에서 저장하면 스피너가 화면 밖에 그려졌다.
- * (`PageWrapper`가 `position: fixed`로 헤더 아래를 차지하므로 같은 인셋을 쓴다.)
- */
-export const FormOverlay = styled.div`
-  position: fixed;
-  top: var(--header-height);
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 14px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(15, 15, 15, 0.72)'
-      : 'rgba(255, 255, 255, 0.78)'};
-  backdrop-filter: blur(2px);
-  z-index: 10;
-  font-size: 14px;
-  font-weight: 600;
-  color: ${({ theme }) => getC(theme).text.primary};
-`
-
-export const OverlaySpinner = styled.div`
-  width: 32px;
-  height: 32px;
-  border: 3px solid ${({ theme }) => getC(theme).border.default};
-  border-top-color: ${({ theme }) => getC(theme).primary.main};
-  border-radius: 50%;
-  animation: form-spinner-rotate 0.8s linear infinite;
-
-  @keyframes form-spinner-rotate {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-`
 
 export const FormSection = styled.div`
   display: flex;
@@ -594,45 +488,6 @@ export const ErrorMessage = styled.div`
   &::before {
     content: '⚠';
     font-size: 14px;
-  }
-`
-
-// 플랫 모던 버튼 — primary(솔리드)/secondary(아웃라인) 동일 크기
-export const ActionButton = styled.button<{
-  $variant: 'primary' | 'secondary'
-}>`
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: ${({ $variant, theme }) =>
-    $variant === 'primary'
-      ? getC(theme).primary.main
-      : getC(theme).background.content};
-  color: ${({ $variant, theme }) =>
-    $variant === 'primary' ? '#ffffff' : getC(theme).text.secondary};
-  border: 1px solid
-    ${({ $variant, theme }) =>
-      $variant === 'primary' ? 'transparent' : getC(theme).border.default};
-
-  &:hover:not(:disabled) {
-    background: ${({ $variant, theme }) =>
-      $variant === 'primary'
-        ? getC(theme).primary.dark
-        : getC(theme).background.hover};
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 `
 

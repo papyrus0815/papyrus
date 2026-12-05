@@ -9,18 +9,35 @@
  * 흡수한다. 본문은 `PersonRegisterModalFormScroll`, 하단 고정은 `PersonRegisterModalStickyFooter`를
  * children으로 그대로 사용.
  *
+ * **안쪽 등록 폼은 겹창을 만들지 않는다** — `nestChildRegisterModals`를 켠 모달(사건 등록) 안에서
+ * 또 다른 RegisterModal(인물 등록 등)이 열리면, 새 오버레이를 띄우지 않고 바깥 모달 박스를 꽉 덮어
+ * 그린다. 바깥 폼은 언마운트하지 않고 가리기만 해서 입력값·스크롤이 남고, 안쪽 폼 머리의
+ * '← 바깥 폼 제목'(또는 Esc)으로 닫으면 작성하던 그대로 돌아온다. 안쪽 폼도 같은 자리를 다시
+ * 제공하므로 몇 겹이든 한 박스 안에서 쌓인다. 고르기 창(국가·날짜 등 `<Modal>`)은 그대로 위에 뜬다.
+ *
  * @example
  *   <RegisterModal isOpen={open} onClose={onClose} title="가문 등록" maxWidth="min(720px,96vw)" minHeight="520px">
  *     <PersonRegisterModalFormScroll>…</PersonRegisterModalFormScroll>
  *     <PersonRegisterModalStickyFooter>…</PersonRegisterModalStickyFooter>
  *   </RegisterModal>
  */
-import { type ReactNode, type RefObject, useId, useRef } from 'react'
+import {
+  type ReactNode,
+  type RefObject,
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import { createPortal } from 'react-dom'
 
 import { AnimatePresence } from 'framer-motion'
-import { FiX } from 'react-icons/fi'
+import { FiArrowLeft, FiX } from 'react-icons/fi'
 
 import { useModalBehavior } from '@/shared/ui/modal'
 
@@ -30,7 +47,38 @@ import {
   PersonRegisterModalHeader,
   PersonRegisterModalOverlay,
   PersonRegisterModalTitle,
+  RegisterModalNestedBackBtn,
+  RegisterModalNestedHeaderLead,
+  RegisterModalNestedSlot,
 } from './register-modal-shell'
+
+interface RegisterModalNestingValue {
+  /** 안쪽 등록 폼을 그려 넣을 자리 (바깥 박스 안) */
+  slot: HTMLElement | null
+  /** 안쪽 폼 머리의 '← …' 단추 문구 — 바깥 모달 제목 */
+  backLabel: string
+  /** 안쪽 폼이 열리고 닫힐 때 바깥 모달에 알린다 */
+  setChildOpen: (childId: string, open: boolean) => void
+}
+
+const RegisterModalNestingContext =
+  createContext<RegisterModalNestingValue | null>(null)
+
+/** 안쪽 폼은 자기 폭·높이 지정 대신 바깥 박스를 꽉 채운다 — 바깥 박스가 이미 큰 작업 창이다 */
+const EMBEDDED_BOX_STYLE = {
+  position: 'absolute',
+  inset: 0,
+  width: 'auto',
+  maxWidth: 'none',
+  height: 'auto',
+  minHeight: 0,
+  maxHeight: 'none',
+  margin: 0,
+  borderRadius: 'inherit',
+  boxShadow: 'none',
+} as const
+
+const HOST_BOX_STYLE = { position: 'relative' } as const
 
 export interface RegisterModalProps {
   isOpen: boolean
@@ -70,6 +118,11 @@ export interface RegisterModalProps {
   headerActions?: ReactNode
   /** 기본 헤더 대신 직접 렌더할 헤더 (지정 시 title 무시) */
   header?: ReactNode
+  /**
+   * 안에서 열리는 다른 등록 모달을 겹창 대신 이 박스 안에 바꿔 그린다(파일 머리 주석).
+   * 큰 작업 모달(사건 등록)이 켠다 — 바깥 폼을 잃지 않고 인물·조직 등을 등록하고 돌아온다.
+   */
+  nestChildRegisterModals?: boolean
   className?: string
   children: ReactNode
 }
@@ -93,6 +146,7 @@ export function RegisterModal({
   showCloseButton = true,
   headerActions,
   header,
+  nestChildRegisterModals = false,
   className,
   children,
 }: RegisterModalProps) {
@@ -100,18 +154,141 @@ export function RegisterModal({
   const generatedId = useId()
   const titleId = `register-modal-title-${generatedId}`
 
+  const parentNesting = useContext(RegisterModalNestingContext)
+  /** 바깥 등록 모달 안에서 열렸다 — 겹창 대신 바깥 박스 안에 그린다 */
+  const isEmbedded = Boolean(parentNesting?.slot)
+  /** 안쪽 폼도 자리를 다시 내준다 — 몇 겹이든 한 박스 안에서 쌓이게 */
+  const isNestingHost = nestChildRegisterModals || isEmbedded
+
+  const [slotElement, setSlotElement] = useState<HTMLDivElement | null>(null)
+  const openChildIdsRef = useRef<Set<string>>(new Set())
+  /**
+   * 가림 속성은 렌더 대신 DOM에 바로 단다. 안쪽 폼이 닫힐 때 useModalBehavior가 포커스를
+   * 바깥 폼의 단추로 되돌리는데, 상태로 다루면 그 순간 단추가 아직 가려져 있어 포커스가 빠진다.
+   */
+  const setChildOpen = useCallback((childId: string, open: boolean) => {
+    const openIds = openChildIdsRef.current
+    if (open) openIds.add(childId)
+    else openIds.delete(childId)
+    const box = containerRef.current
+    if (!box) return
+    if (openIds.size > 0) box.setAttribute('data-nested-open', 'true')
+    else box.removeAttribute('data-nested-open')
+  }, [])
+  const backLabel = typeof title === 'string' && title ? title : '이전 화면'
+  const nestingValue = useMemo<RegisterModalNestingValue>(
+    () => ({ slot: slotElement, backLabel, setChildOpen }),
+    [slotElement, backLabel, setChildOpen],
+  )
+
+  useLayoutEffect(() => {
+    if (!isEmbedded || !isOpen || !parentNesting) return
+    parentNesting.setChildOpen(generatedId, true)
+    return () => parentNesting.setChildOpen(generatedId, false)
+  }, [isEmbedded, isOpen, parentNesting, generatedId])
+
   useModalBehavior({
     isOpen,
     onClose,
     containerRef,
     closeOnEsc,
-    lockScroll,
+    // 바깥 모달이 이미 잠갔다
+    lockScroll: lockScroll && !isEmbedded,
     trapFocus,
     autoFocus,
     initialFocusRef,
   })
 
   if (typeof document === 'undefined') return null
+
+  const box = (
+    <PersonRegisterModalBox
+      ref={containerRef}
+      className={className}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title != null ? titleId : ariaLabelledBy}
+      aria-label={
+        title == null && ariaLabelledBy == null ? ariaLabel : undefined
+      }
+      tabIndex={-1}
+      $maxWidth={maxWidth}
+      $minHeight={minHeight}
+      $height={height}
+      $fullBleedOnMobile={fullBleedOnMobile}
+      style={
+        isEmbedded
+          ? EMBEDDED_BOX_STYLE
+          : isNestingHost
+            ? HOST_BOX_STYLE
+            : undefined
+      }
+      initial={
+        isEmbedded ? { opacity: 0, x: 24 } : { opacity: 0, scale: 0.96, y: 16 }
+      }
+      animate={isEmbedded ? { opacity: 1, x: 0 } : { opacity: 1, scale: 1, y: 0 }}
+      exit={
+        isEmbedded ? { opacity: 0, x: 24 } : { opacity: 0, scale: 0.96, y: 16 }
+      }
+      transition={{ duration: 0.2 }}
+    >
+      {header ??
+        (title != null && (
+          <PersonRegisterModalHeader>
+            {isEmbedded && parentNesting ? (
+              <RegisterModalNestedHeaderLead>
+                <RegisterModalNestedBackBtn
+                  type="button"
+                  onClick={onClose}
+                  aria-label={`${parentNesting.backLabel} 화면으로 돌아가기`}
+                  title={`작성하던 ${parentNesting.backLabel} 화면으로 돌아갑니다`}
+                >
+                  <FiArrowLeft aria-hidden="true" />
+                  {parentNesting.backLabel}
+                </RegisterModalNestedBackBtn>
+                <PersonRegisterModalTitle id={titleId}>
+                  {title}
+                </PersonRegisterModalTitle>
+              </RegisterModalNestedHeaderLead>
+            ) : (
+              <PersonRegisterModalTitle id={titleId}>
+                {title}
+              </PersonRegisterModalTitle>
+            )}
+            {headerActions}
+            {showCloseButton && !isEmbedded && (
+              <PersonRegisterModalCloseBtn
+                type="button"
+                onClick={onClose}
+                aria-label="닫기"
+              >
+                <FiX size={20} />
+              </PersonRegisterModalCloseBtn>
+            )}
+          </PersonRegisterModalHeader>
+        ))}
+      {isNestingHost ? (
+        <RegisterModalNestingContext.Provider value={nestingValue}>
+          {children}
+        </RegisterModalNestingContext.Provider>
+      ) : (
+        children
+      )}
+      {isNestingHost && (
+        <RegisterModalNestedSlot
+          ref={setSlotElement}
+          data-register-modal-slot=""
+        />
+      )}
+    </PersonRegisterModalBox>
+  )
+
+  if (isEmbedded && parentNesting?.slot) {
+    return createPortal(
+      <AnimatePresence>{isOpen && box}</AnimatePresence>,
+      parentNesting.slot,
+    )
+  }
 
   return createPortal(
     <AnimatePresence>
@@ -124,50 +301,15 @@ export function RegisterModal({
           onMouseDown={
             closeOnOverlayClick
               ? (event) => {
-                  if (event.target === event.currentTarget) onClose()
+                  if (event.target !== event.currentTarget) return
+                  // 안쪽 폼이 떠 있을 때 바깥을 눌러 작성하던 큰 폼이 통째로 닫히지 않게
+                  if (openChildIdsRef.current.size > 0) return
+                  onClose()
                 }
               : undefined
           }
         >
-          <PersonRegisterModalBox
-            ref={containerRef}
-            className={className}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={title != null ? titleId : ariaLabelledBy}
-            aria-label={
-              title == null && ariaLabelledBy == null ? ariaLabel : undefined
-            }
-            tabIndex={-1}
-            $maxWidth={maxWidth}
-            $minHeight={minHeight}
-            $height={height}
-            $fullBleedOnMobile={fullBleedOnMobile}
-            initial={{ opacity: 0, scale: 0.96, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 16 }}
-            transition={{ duration: 0.2 }}
-          >
-            {header ??
-              (title != null && (
-                <PersonRegisterModalHeader>
-                  <PersonRegisterModalTitle id={titleId}>
-                    {title}
-                  </PersonRegisterModalTitle>
-                  {headerActions}
-                  {showCloseButton && (
-                    <PersonRegisterModalCloseBtn
-                      type="button"
-                      onClick={onClose}
-                      aria-label="닫기"
-                    >
-                      <FiX size={20} />
-                    </PersonRegisterModalCloseBtn>
-                  )}
-                </PersonRegisterModalHeader>
-              ))}
-            {children}
-          </PersonRegisterModalBox>
+          {box}
         </PersonRegisterModalOverlay>
       )}
     </AnimatePresence>,

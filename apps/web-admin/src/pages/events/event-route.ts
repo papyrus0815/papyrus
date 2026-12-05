@@ -5,6 +5,7 @@ import {
 } from 'react-router-dom'
 
 import { pathKeys } from '@/shared/router'
+import { EVENT_FORM_PARAM } from '@/widgets/event-form/model/use-event-register-modal-url'
 
 /**
  * `/events/:eventId/edit` → `/events/:eventId` 흡수.
@@ -26,7 +27,7 @@ const editRedirect = ({ params }: LoaderFunctionArgs) =>
  *
  * 목록·상세는 콘텐츠 영역(ContentLayout) 안에 있고, 좌측 사건 목록 사이드바는
  * 레이아웃(ContentAreaShell)이 소유한다 — 목록↔상세를 오가도 사이드바가 유지된다.
- * 등록 폼은 전체 폭을 쓰므로 콘텐츠 영역 밖(eventFormRoutes)에 둔다.
+ * 등록은 페이지가 아니라 모달(EventRegisterModal)이다.
  */
 export const eventPageRoute: RouteObject = {
   path: 'events',
@@ -51,15 +52,21 @@ export const eventPageRoute: RouteObject = {
   ],
 }
 
-/** 콘텐츠 영역 밖(좌측 목록 없음)에 두는 사건 라우트 */
+/**
+ * 예전 등록 페이지 주소 → 사건 목록 위의 등록 모달(`?eventForm=new`).
+ *
+ * 등록 페이지는 없앴다 — 앱 안의 진입점은 모두 `EventRegisterModal`을 연다. 주소만 남겨 외부
+ * 링크·북마크가 404가 되지 않게 한다. 예전 쿼리 프리필(seriesId·domain 등)은 넘기지 않는다
+ * — 목록 호스트는 열림만 URL에 싣는다(useEventRegisterModalUrl).
+ */
+const createRedirect = () =>
+  redirect(`${pathKeys.events.root()}?${EVENT_FORM_PARAM}=new`)
+
+/** 콘텐츠 영역 밖(좌측 목록 없음)에 두는 사건 라우트 — 지금은 옛 주소를 넘기는 것뿐 */
 export const eventFormRoutes: RouteObject[] = [
   {
     path: 'events/create',
-    lazy: async () => {
-      const { default: EventCreatePage } =
-        await import('./create/event-create.page.refactored')
-      return { Component: EventCreatePage }
-    },
+    loader: createRedirect,
   },
   {
     // 수정은 상세 인라인 편집으로 흡수 — 위 editRedirect 주석 참고.
