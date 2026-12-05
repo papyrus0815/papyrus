@@ -59,6 +59,45 @@ interface RegisterModalNestingValue {
   backLabel: string
   /** 안쪽 폼이 열리고 닫힐 때 바깥 모달에 알린다 */
   setChildOpen: (childId: string, open: boolean) => void
+  /**
+   * 안쪽 폼이 원하는 상자 크기(null = 닫힘). 바깥 상자가 그 크기로 바뀐다 —
+   * 인물 등록(2단 1440px·90vh)이 사건 등록 상자(1480/1200px)에 그대로 끼워져 늘어나거나 눌리던 문제.
+   */
+  setChildSize: (childId: string, size: NestedBoxSize | null) => void
+}
+
+interface NestedBoxSize {
+  width: string
+  /** 고정 높이를 주지 않은 폼이면 null — 바깥 상자 높이를 그대로 쓴다 */
+  height: string | null
+}
+
+const NESTED_RESIZE_TRANSITION =
+  'width 0.22s cubic-bezier(0.22, 1, 0.36, 1), height 0.22s cubic-bezier(0.22, 1, 0.36, 1), min-height 0.22s cubic-bezier(0.22, 1, 0.36, 1)'
+
+function matchesMedia(query: string, fallback: boolean): boolean {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.matchMedia !== 'function'
+  ) {
+    return fallback
+  }
+  return window.matchMedia(query).matches
+}
+
+/**
+ * 바깥 상자를 안쪽 폼 크기로 맞춘다(인라인 스타일이라 바깥 모달의 styled 폭·높이보다 우선).
+ * 모바일 풀블리드(≤768px)에서는 이미 화면을 꽉 채우므로 손대지 않는다.
+ */
+function applyNestedBoxSize(box: HTMLElement, size: NestedBoxSize | undefined) {
+  const canResize = matchesMedia('(min-width: 769px)', true)
+  const next = size && canResize ? size : undefined
+  if (!matchesMedia('(prefers-reduced-motion: reduce)', false)) {
+    box.style.transition = NESTED_RESIZE_TRANSITION
+  }
+  box.style.width = next?.width ?? ''
+  box.style.height = next?.height ?? ''
+  box.style.minHeight = next?.height ?? ''
 }
 
 const RegisterModalNestingContext =
@@ -162,6 +201,9 @@ export function RegisterModal({
 
   const [slotElement, setSlotElement] = useState<HTMLDivElement | null>(null)
   const openChildIdsRef = useRef<Set<string>>(new Set())
+  /** 열린 안쪽 폼들이 원하는 크기 — 맨 나중에 연 것을 따른다(Map은 넣은 순서를 지킨다) */
+  const childSizesRef = useRef<Map<string, NestedBoxSize>>(new Map())
+  const transitionResetRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   /**
    * 가림 속성은 렌더 대신 DOM에 바로 단다. 안쪽 폼이 닫힐 때 useModalBehavior가 포커스를
    * 바깥 폼의 단추로 되돌리는데, 상태로 다루면 그 순간 단추가 아직 가려져 있어 포커스가 빠진다.
@@ -175,17 +217,71 @@ export function RegisterModal({
     if (openIds.size > 0) box.setAttribute('data-nested-open', 'true')
     else box.removeAttribute('data-nested-open')
   }, [])
+  const setChildSize = useCallback(
+    (childId: string, size: NestedBoxSize | null) => {
+      // 이 상자도 안쪽 폼이면(몇 겹 중첩) 크기는 맨 바깥 상자가 정한다 — 그대로 위로 넘긴다
+      if (isEmbedded && parentNesting) {
+        parentNesting.setChildSize(childId, size)
+        return
+      }
+      const sizes = childSizesRef.current
+      if (size) sizes.set(childId, size)
+      else sizes.delete(childId)
+      const box = containerRef.current
+      if (!box) return
+      if (transitionResetRef.current) clearTimeout(transitionResetRef.current)
+      const openSizes = Array.from(sizes.values())
+      const latest = openSizes[openSizes.length - 1]
+      applyNestedBoxSize(box, latest)
+      if (!latest) {
+        // 원래 크기로 돌아간 뒤에는 바깥 모달 자체의 크기 전환(단계 이동 등)에 끼어들지 않게 뗀다
+        transitionResetRef.current = setTimeout(() => {
+          if (childSizesRef.current.size === 0) box.style.transition = ''
+        }, 300)
+      }
+    },
+    [isEmbedded, parentNesting],
+  )
+
+  useLayoutEffect(
+    () => () => {
+      if (transitionResetRef.current) clearTimeout(transitionResetRef.current)
+    },
+    [],
+  )
+
   const backLabel = typeof title === 'string' && title ? title : '이전 화면'
   const nestingValue = useMemo<RegisterModalNestingValue>(
-    () => ({ slot: slotElement, backLabel, setChildOpen }),
-    [slotElement, backLabel, setChildOpen],
+    () => ({ slot: slotElement, backLabel, setChildOpen, setChildSize }),
+    [slotElement, backLabel, setChildOpen, setChildSize],
   )
 
   useLayoutEffect(() => {
     if (!isEmbedded || !isOpen || !parentNesting) return
     parentNesting.setChildOpen(generatedId, true)
-    return () => parentNesting.setChildOpen(generatedId, false)
+    return () => {
+      parentNesting.setChildOpen(generatedId, false)
+      parentNesting.setChildSize(generatedId, null)
+    }
   }, [isEmbedded, isOpen, parentNesting, generatedId])
+
+  // 안쪽 폼으로 열렸을 때, 혼자 떴다면 가졌을 크기를 바깥 상자에 알린다(보기 전환 등으로 바뀌면 다시)
+  const embeddedWidth = maxWidth ?? 'min(960px, 96vw)'
+  const embeddedHeight = height ? `min(${height}, 90vh)` : null
+  useLayoutEffect(() => {
+    if (!isEmbedded || !isOpen || !parentNesting) return
+    parentNesting.setChildSize(generatedId, {
+      width: embeddedWidth,
+      height: embeddedHeight,
+    })
+  }, [
+    isEmbedded,
+    isOpen,
+    parentNesting,
+    generatedId,
+    embeddedWidth,
+    embeddedHeight,
+  ])
 
   useModalBehavior({
     isOpen,
@@ -226,7 +322,9 @@ export function RegisterModal({
       initial={
         isEmbedded ? { opacity: 0, x: 24 } : { opacity: 0, scale: 0.96, y: 16 }
       }
-      animate={isEmbedded ? { opacity: 1, x: 0 } : { opacity: 1, scale: 1, y: 0 }}
+      animate={
+        isEmbedded ? { opacity: 1, x: 0 } : { opacity: 1, scale: 1, y: 0 }
+      }
       exit={
         isEmbedded ? { opacity: 0, x: 24 } : { opacity: 0, scale: 0.96, y: 16 }
       }
