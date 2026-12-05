@@ -236,22 +236,12 @@ export function ParagraphAiUpgradePanel({
     }
   }
 
-  if (!isOpen) {
-    return (
-      <TriggerRow>
-        <TriggerBtn
-          type="button"
-          onClick={() => {
-            setIsOpen(true)
-            window.setTimeout(() => inputRef.current?.focus(), 40)
-          }}
-        >
-          <FiMessageSquare size={12} aria-hidden="true" />
-          <span>질문 · {paragraphLabel} 업그레이드</span>
-        </TriggerBtn>
-      </TriggerRow>
-    )
-  }
+  /*
+   * 닫혀 있을 때는 아무것도 세우지 않는다 — 예전엔 단락마다 '질문 · ○○ n단락 업그레이드' 줄이 붙어
+   * 긴 본문(맥아더 SCAP 임명 11줄)의 읽기를 끊었다. 여는 길은 단락·개괄의 마우스 오버 도구(질문 아이콘)와
+   * 본문 선택 '이 구절 질문'이 externalOpenSignal로 맡는다.
+   */
+  if (!isOpen) return null
 
   return (
     <FlushDrawerSection
@@ -570,33 +560,6 @@ const SpinIcon = styled(FiRefreshCw)`
   animation: ${spin} 0.9s linear infinite;
 `
 
-const TriggerRow = styled.div`
-  display: flex;
-  align-items: center;
-  margin-top: 2px;
-`
-
-const TriggerBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 0;
-  border: none;
-  background: transparent;
-  color: ${({ theme }) => ledgerAccent(theme.mode)};
-  font: inherit;
-  font-size: 11.8px;
-  font-weight: 600;
-  cursor: pointer;
-  opacity: 0.86;
-  transition: opacity 0.14s ease;
-
-  &:hover {
-    opacity: 1;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-`
 
 // Zero outer card — flat left accent bar & bottom rule only
 const FlushDrawerSection = styled.div`

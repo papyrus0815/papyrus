@@ -133,6 +133,10 @@ import {
   type LinkedPersonSummary,
   UnmatchedPersonCandidates,
 } from '@/widgets/event-form/ui/unmatched-person-candidates'
+import {
+  EventFormGroundingStrip,
+  groundingInputFromDraft,
+} from '@/widgets/event-form/ui/event-form-grounding-strip'
 
 /** 편집 로드 시 서버에서 받은 이미지(보존 대상 — 캡션·출처·정렬 포함) */
 interface LoadedEventImage {
@@ -459,6 +463,10 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const [aiUnmatchedPersons, setAiUnmatchedPersons] = useState<
     EventFormAssistUnmatchedPerson[]
   >([])
+  /** 마지막 AI 초안의 근거 찾기 입력 — 초안의 시기·인물·참여국이 아카이브 어디에 나오는지 띠로 보인다 */
+  const [aiGroundingInput, setAiGroundingInput] = useState<ReturnType<
+    typeof groundingInputFromDraft
+  >>(null)
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
     title: string
     subtitle: string
@@ -2150,6 +2158,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
 
         setAiDiagnostics(res.diagnostics ?? [])
         setAiUnmatchedPersons(res.unmatchedPersons ?? [])
+        setAiGroundingInput(groundingInputFromDraft(res))
 
         setAiUndoSnapshot({
           title,
@@ -3306,6 +3315,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           historicalCountries={availableHistoricalCountries}
           onLinked={handleUnmatchedPersonLinked}
           onDismiss={() => setAiUnmatchedPersons([])}
+        />
+      )}
+      {aiGroundingInput && (
+        <EventFormGroundingStrip
+          input={aiGroundingInput}
+          onDismiss={() => setAiGroundingInput(null)}
         />
       )}
       {!aiPanelOpen &&

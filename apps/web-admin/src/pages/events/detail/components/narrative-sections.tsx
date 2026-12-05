@@ -102,6 +102,8 @@ interface NarrativeSectionListProps {
   onMoveToSection?: (index: number, kind: SectionKind) => void
   /** 특정 단락에 대해 AI에게 심화 질문하고 그 단락을 업그레이드하는 인라인 진입점 */
   onAskRow?: (index: number) => void
+  /** 개괄(요약)에 대해 AI에게 질문하는 진입점 — 단락처럼 마우스를 올리면 질문 아이콘이 뜬다 */
+  onAskLead?: () => void
   /** 각 단락 본문 바로 아래에 붙는 단락 전용 인라인 보조 슬롯(AI 단락 질문·업그레이드 등) */
   renderRowFooter?: (row: SectionRow, index: number) => ReactNode
   /** 전개 타임라인 — 번호 원(1·2·3) 대신 타임라인 점 노드를 세우고 접힌 줄의 글자수를 숨긴다 */
@@ -127,9 +129,22 @@ export function NarrativeSectionList({
   moveTargets,
   onMoveToSection,
   onAskRow,
+  onAskLead,
   renderRowFooter,
   timeline = false,
 }: NarrativeSectionListProps) {
+  const leadAskAction = onAskLead ? (
+    <RowActions>
+      <RowActionBtn
+        type="button"
+        onClick={onAskLead}
+        aria-label={`${labelPrefix} 요약에 대해 AI에게 질문하고 보충 달기`}
+        title="이 요약에 질문 · 보충 달기"
+      >
+        <FiMessageSquare />
+      </RowActionBtn>
+    </RowActions>
+  ) : null
   /** 메뉴가 열리면 첫 항목으로 — 키보드 사용자가 바로 고를 수 있게(마운트 때 한 번) */
   const focusFirstMenuItem = useCallback((menu: HTMLDivElement | null) => {
     menu?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
@@ -244,10 +259,12 @@ export function NarrativeSectionList({
           <SectionItem>
             <LeadNode aria-hidden />
             <SectionPeriod>개괄</SectionPeriod>
+            {leadAskAction}
             {collapsed && clampLead ? <LeadClamp>{lead}</LeadClamp> : lead}
           </SectionItem>
         ) : (
           <PlainLeadItem>
+            {leadAskAction}
             {collapsed && clampLead ? <LeadClamp>{lead}</LeadClamp> : lead}
           </PlainLeadItem>
         ))}
@@ -899,7 +916,9 @@ const RowActions = styled.div`
   transition: opacity ${MOTION.fast};
 
   ${SectionItem}:hover &,
-  ${SectionItem}:focus-within & {
+  ${SectionItem}:focus-within &,
+  ${PlainLeadItem}:hover &,
+  ${PlainLeadItem}:focus-within & {
     opacity: 1;
   }
 

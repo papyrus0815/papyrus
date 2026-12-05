@@ -574,6 +574,11 @@ export function DetailNarrative({
                 ? (rowIndex) => openParagraphUpgrade('background', rowIndex)
                 : undefined
             }
+            onAskLead={
+              !event.deletedAt && Boolean(event.background?.trim())
+                ? () => openParagraphUpgrade('background', null)
+                : undefined
+            }
             renderRowFooter={
               !event.deletedAt
                 ? (rowItem, rowIndex) => (
@@ -1023,6 +1028,11 @@ export function DetailNarrative({
             onAskRow={
               !event.deletedAt
                 ? (rowIndex) => openParagraphUpgrade('aftermath', rowIndex)
+                : undefined
+            }
+            onAskLead={
+              !event.deletedAt && Boolean(event.aftermath?.trim())
+                ? () => openParagraphUpgrade('aftermath', null)
                 : undefined
             }
             renderRowFooter={
