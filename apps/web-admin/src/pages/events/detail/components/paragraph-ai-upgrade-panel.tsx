@@ -65,6 +65,19 @@ interface ParagraphQaTurn {
   groundedRefs: EventNarrativeGroundedRef[]
   latencyMs: number
   applied: boolean
+  /** AI 해설을 받지 못해 서버가 아카이브 근거 목록으로 대신 답한 경우 */
+  isFallback: boolean
+}
+
+/** 서버가 AI 응답 없이 근거 목록으로 대신 답했을 때 돌려주는 모델명 */
+const QA_FALLBACK_MODEL_NAME = 'papyrus-narrative-qa-guard'
+
+/** 해설을 빈 줄 기준 문단으로 나눈다 — 한 덩어리로 뭉쳐 보이지 않게 */
+function splitAnswerParagraphs(answer: string): string[] {
+  return answer
+    .split(/\n{2,}/)
+    .map((chunk) => chunk.trim())
+    .filter((chunk) => chunk.length > 0)
 }
 
 export interface ParagraphAiUpgradePanelProps {
@@ -143,26 +156,35 @@ export function ParagraphAiUpgradePanel({
         '연도·제도·핵심 용어 설명을 보강해 이 단락의 완성도를 높여줘',
       ]
 
-  const runParagraphAsk = async (overrideQuestion?: string) => {
+  const runParagraphAsk = async (
+    overrideQuestion?: string,
+    retry?: { turnId: string; excerpt: string | null },
+  ) => {
     const query = (overrideQuestion ?? questionText).trim()
     if (!query || loading) return
+    // 다시 시도면 실패한 문답은 맥락·기준 원문에서 빼고, 그때 지목했던 구절로 다시 묻는다
+    const baseTurns = retry
+      ? turns.filter((turnItem) => turnItem.id !== retry.turnId)
+      : turns
+    const excerptForQuery = retry ? retry.excerpt : activeExcerpt
     setLoading(true)
     try {
       const { askEventNarrativeQa } = await import('@/shared/api/ai-copilot')
+      const lastTurn = baseTurns.length > 0 ? baseTurns[baseTurns.length - 1] : null
       const latestBaseText =
-        turns.length > 0 && !turns[turns.length - 1].applied
-          ? plainTextToHtmlParagraphs(turns[turns.length - 1].upgradedText)
+        lastTurn && !lastTurn.applied && !lastTurn.isFallback
+          ? plainTextToHtmlParagraphs(lastTurn.upgradedText)
           : paragraphContentHtml
       const latestBaseTitle =
-        turns.length > 0 && !turns[turns.length - 1].applied
-          ? turns[turns.length - 1].upgradedTitle
+        lastTurn && !lastTurn.applied && !lastTurn.isFallback
+          ? lastTurn.upgradedTitle
           : paragraphTitle
 
       const res = await askEventNarrativeQa({
         eventId,
         targetKind,
         question: query,
-        selectedExcerpt: activeExcerpt,
+        selectedExcerpt: excerptForQuery,
         targetSectionIndex: paragraphIndex,
         paragraphTitle: latestBaseTitle,
         paragraphContentHtml: latestBaseText,
@@ -171,7 +193,10 @@ export function ParagraphAiUpgradePanel({
           title: sec.title,
           contentHtml: sec.contentHtml,
         })),
-        history: turns.slice(-3).map((turnItem) => ({
+        history: baseTurns
+          .filter((turnItem) => !turnItem.isFallback)
+          .slice(-3)
+          .map((turnItem) => ({
           question: turnItem.question,
           answer: turnItem.answer,
         })),
@@ -181,7 +206,7 @@ export function ParagraphAiUpgradePanel({
       const nextTurn: ParagraphQaTurn = {
         id: `pqa-${Date.now()}`,
         question: query,
-        excerpt: activeExcerpt,
+        excerpt: excerptForQuery,
         answer: res.answer,
         upgradedTitle: res.upgradedParagraph.title || paragraphTitle,
         upgradedText: stripHtmlTags(res.upgradedParagraph.contentHtml),
@@ -190,8 +215,12 @@ export function ParagraphAiUpgradePanel({
         groundedRefs: res.groundedRefs ?? [],
         latencyMs: res.latencyMs,
         applied: false,
+        isFallback: res.modelName === QA_FALLBACK_MODEL_NAME,
       }
-      setTurns((prev) => [...prev, nextTurn])
+      setTurns((prev) => [
+        ...(retry ? prev.filter((turnItem) => turnItem.id !== retry.turnId) : prev),
+        nextTurn,
+      ])
       setQuestionText('')
       if (res.fallbackNotice) {
         notify.info(res.fallbackNotice)
@@ -343,7 +372,34 @@ export function ParagraphAiUpgradePanel({
                   </span>
                 </QuestionLine>
 
-                <AnswerFlushText>{turnItem.answer}</AnswerFlushText>
+                {turnItem.isFallback && (
+                  <FallbackLine role="status">
+                    <span>
+                      AI 해설을 받지 못해 아카이브 근거만 표시했습니다.
+                    </span>
+                    <RetryLinkBtn
+                      type="button"
+                      disabled={loading}
+                      onClick={() =>
+                        void runParagraphAsk(turnItem.question, {
+                          turnId: turnItem.id,
+                          excerpt: turnItem.excerpt,
+                        })
+                      }
+                    >
+                      <FiRefreshCw size={11} aria-hidden="true" />
+                      <span>다시 시도</span>
+                    </RetryLinkBtn>
+                  </FallbackLine>
+                )}
+
+                <AnswerFlushText $muted={turnItem.isFallback}>
+                  {splitAnswerParagraphs(turnItem.answer).map(
+                    (paragraphText, paragraphIdx) => (
+                      <p key={paragraphIdx}>{paragraphText}</p>
+                    ),
+                  )}
+                </AnswerFlushText>
 
                 {turnItem.groundedRefs.length > 0 && (
                   <RefStrip>
@@ -378,7 +434,7 @@ export function ParagraphAiUpgradePanel({
                   </QuickLinksRow>
                 )}
 
-                {isLatestTurn && (
+                {isLatestTurn && !turnItem.isFallback && (
                   <UpgradeFlushSection>
                     <UpgradePreviewHead>
                       <span className="up-label">
@@ -742,11 +798,56 @@ const QuestionLine = styled.div`
   }
 `
 
-const AnswerFlushText = styled.div`
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font-size: 12.8px;
-  line-height: 1.66;
+const AnswerFlushText = styled.div<{ $muted: boolean }>`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: ${({ theme, $muted }) =>
+    $muted ? theme.colors.text.secondary : theme.colors.text.primary};
+  font-size: ${({ $muted }) => ($muted ? '12.8px' : '14px')};
+  line-height: 1.78;
   white-space: pre-line;
+  word-break: keep-all;
+
+  p {
+    margin: 0;
+  }
+`
+
+const FallbackLine = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-left: 8px;
+  border-left: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#b45309')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#92400e')};
+  font-size: 12px;
+  font-weight: 550;
+`
+
+const RetryLinkBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
 `
 
 const RefStrip = styled.div`
