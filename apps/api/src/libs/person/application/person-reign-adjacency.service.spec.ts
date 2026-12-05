@@ -505,8 +505,8 @@ describe('PersonReignAdjacencyService', () => {
       ).toEqual(['clemenceau-p'])
     })
 
-    it('직위 정의가 없는 재위(군주)는 국가원수 축에 남는다 — 관계 NULL을 조용히 떨구면 승계선이 점프한다', async () => {
-      const { service } = createService({
+    it('국가원수 축 이웃 조회는 필수 칸(positionDefinitionId)에 null 조건을 걸지 않는다 — 걸면 Prisma 검증 오류(500)', async () => {
+      const { service, calls } = createService({
         subject: { id: 'philippe' },
         anchorReigns: [
           anchorReign({
@@ -517,22 +517,20 @@ describe('PersonReignAdjacencyService', () => {
           }),
         ],
         worldReigns: [
-          // 정의 미기입 군주 — Prisma 중첩 조건만 쓰면 배제돼 후대가 다음 세기로 점프한다
           worldReign({
-            id: 'charles-5',
-            startDate: utc(1364, 3, 8),
-            endDate: utc(1380, 8, 16),
+            id: 'jean-2',
+            startDate: utc(1350, 8, 22),
+            endDate: utc(1364, 4, 8),
             historicalCountry: { id: 'france-k', name: '프랑스 왕국' },
-            positionDefinition: null,
-            person: rulerPerson({ id: 'charles-5-p', deathDate: utc(1380) }),
+            person: rulerPerson({ id: 'jean-2-p', deathDate: utc(1364) }),
           }),
         ],
       })
       const result = await service.getReignAdjacency(BASE_PARAMS)
-      const successors = result.entries[0]!.successors
-      expect(successors.map((neighbor) => neighbor.person.id)).toEqual(['charles-5-p'])
-      // 정의가 없으면 응답 positionType은 국가원수 폴백
-      expect(successors[0]!.record.positionType).toBe('HEAD_OF_STATE')
+      expect(result.entries[0]!.successors.map((neighbor) => neighbor.person.id)).toEqual([
+        'jean-2-p',
+      ])
+      expect(JSON.stringify(calls.neighborReignWheres)).not.toContain('"positionDefinitionId":null')
     })
 
     it('정부수반 앵커의 이웃은 같은 축(HEAD_OF_GOVERNMENT) 재임 — 전임·후임 총리로 이어진다', async () => {

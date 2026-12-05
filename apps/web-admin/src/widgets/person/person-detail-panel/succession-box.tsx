@@ -53,38 +53,84 @@ export function SuccessionBox({
     <Box aria-label={`${anchorLabel} 승계`}>
       <Column>
         <ColumnHead aria-hidden>← {vocabulary.predecessor}</ColumnHead>
-        {entry.predecessors.length > 0 ? (
-          entry.predecessors.map((neighbor) => (
-            <NeighborChip
-              key={neighbor.record.recordId}
-              neighbor={neighbor}
-              directionLabel={vocabulary.predecessor}
-              anchorPolity={anchorPolity}
-              onPersonClick={onPersonClick}
-            />
-          ))
-        ) : (
-          <EmptyNote>이전 {vocabulary.recordNoun} 기록 없음</EmptyNote>
-        )}
+        <NeighborGroups
+          neighbors={entry.predecessors}
+          directionLabel={vocabulary.predecessor}
+          anchorPolity={anchorPolity}
+          onPersonClick={onPersonClick}
+          emptyText={`이전 ${vocabulary.recordNoun} 기록 없음`}
+        />
       </Column>
       <Divider aria-hidden />
       <Column>
         <ColumnHead aria-hidden>{vocabulary.successor} →</ColumnHead>
-        {entry.successors.length > 0 ? (
-          entry.successors.map((neighbor) => (
-            <NeighborChip
-              key={neighbor.record.recordId}
-              neighbor={neighbor}
-              directionLabel={vocabulary.successor}
-              anchorPolity={anchorPolity}
-              onPersonClick={onPersonClick}
-            />
-          ))
-        ) : (
-          <EmptyNote>다음 {vocabulary.recordNoun} 기록 없음</EmptyNote>
-        )}
+        <NeighborGroups
+          neighbors={entry.successors}
+          directionLabel={vocabulary.successor}
+          anchorPolity={anchorPolity}
+          onPersonClick={onPersonClick}
+          emptyText={`다음 ${vocabulary.recordNoun} 기록 없음`}
+        />
       </Column>
     </Box>
+  )
+}
+
+/** 이웃 정체가 앵커와 다르면 그 정체명(왕정→공화정 전환 등), 같으면 null */
+function crossPolityOf(
+  neighbor: AdjacencyNeighbor,
+  anchorPolity: string | null,
+): string | null {
+  const polity = neighborPolity(neighbor.record)
+  return polity && polity !== anchorPolity ? polity : null
+}
+
+/**
+ * 한 칼럼의 이웃 — 같은 국가 이웃을 먼저, 다른 국가(정체 전환)로 이어지는 이웃은 그 아래
+ * '다른 국가로 이어짐' 구분선 뒤에 따로 모은다. 같은 국가 승계선이 본선이고, 국경을 넘는
+ * 연결은 맥락이라 한눈에 갈라 보이게.
+ */
+function NeighborGroups({
+  neighbors,
+  directionLabel,
+  anchorPolity,
+  onPersonClick,
+  emptyText,
+}: {
+  neighbors: AdjacencyNeighbor[]
+  directionLabel: string
+  anchorPolity: string | null
+  onPersonClick: (personId: string) => void
+  emptyText: string
+}) {
+  if (neighbors.length === 0) return <EmptyNote>{emptyText}</EmptyNote>
+  const sameCountry = neighbors.filter(
+    (neighbor) => crossPolityOf(neighbor, anchorPolity) == null,
+  )
+  const otherCountry = neighbors.filter(
+    (neighbor) => crossPolityOf(neighbor, anchorPolity) != null,
+  )
+  const renderChip = (neighbor: AdjacencyNeighbor) => (
+    <NeighborChip
+      key={neighbor.record.recordId}
+      neighbor={neighbor}
+      directionLabel={directionLabel}
+      anchorPolity={anchorPolity}
+      onPersonClick={onPersonClick}
+    />
+  )
+  return (
+    <>
+      {sameCountry.map(renderChip)}
+      {otherCountry.length > 0 && (
+        <>
+          <CrossCountryLabel $leading={sameCountry.length > 0}>
+            <span aria-hidden>⇄</span> 다른 국가로 이어짐
+          </CrossCountryLabel>
+          {otherCountry.map(renderChip)}
+        </>
+      )}
+    </>
   )
 }
 
@@ -102,25 +148,33 @@ function NeighborChip({
   const category = neighborCategory(neighbor.record)
   const label = neighborLabel(neighbor)
   const span = neighborSpan(neighbor)
-  const polity = neighborPolity(neighbor.record)
-  // 이웃 정체가 앵커와 다르면(왕정→공화정 전환 등) 정체 태그로 명시
-  const crossPolity = polity && polity !== anchorPolity ? polity : null
+  // 이웃 정체가 앵커와 다르면(왕정→공화정 전환 등) 정체 태그로 명시하고 칩 전체를 '다른 국가' 톤으로
+  const crossPolity = crossPolityOf(neighbor, anchorPolity)
+  const isCross = crossPolity != null
 
-  const ariaBase = `${label} — ${directionLabel} ${CATEGORY_TOKENS[category].label} ${span}`
+  const ariaBase = `${label} — ${directionLabel} ${CATEGORY_TOKENS[category].label} ${span}${
+    isCross ? ` (다른 국가: ${crossPolity})` : ''
+  }`
   const body = (
     <>
       <ChipAvatarOrGlyph
         profileImageUrl={neighbor.person.profileImageUrl}
         category={category}
+        isCross={isCross}
       />
       <ChipText>
         <ChipNameRow>
-          <ChipName>{label}</ChipName>
+          <ChipName $cross={isCross}>{label}</ChipName>
           {neighbor.isSelf && <SelfTag>본인</SelfTag>}
           {neighbor.overlapsAnchor && <OverlapTag>공동·중첩</OverlapTag>}
         </ChipNameRow>
         <ChipMetaRow>
-          {crossPolity && <PolityTag>{crossPolity}</PolityTag>}
+          {crossPolity && (
+            <PolityTag>
+              <span aria-hidden>⇄ </span>
+              {crossPolity}
+            </PolityTag>
+          )}
           <ChipSpan>{span}</ChipSpan>
         </ChipMetaRow>
       </ChipText>
@@ -162,9 +216,12 @@ function NeighborChip({
 function ChipAvatarOrGlyph({
   profileImageUrl,
   category,
+  isCross,
 }: {
   profileImageUrl: string | null
   category: PositionCategory
+  /** 다른 국가 이웃 — 아바타 고리를 점선으로 */
+  isCross: boolean
 }) {
   const resolvedSrc = profileImageUrl
     ? getUploadImageUrl(profileImageUrl) || profileImageUrl
@@ -176,7 +233,7 @@ function ChipAvatarOrGlyph({
 
   if (!resolvedSrc || imageBroken) {
     return (
-      <ChipGlyph $category={category} aria-hidden>
+      <ChipGlyph $category={category} $cross={isCross} aria-hidden>
         {CATEGORY_TOKENS[category].glyph}
       </ChipGlyph>
     )
@@ -185,6 +242,7 @@ function ChipAvatarOrGlyph({
     <ChipAvatar
       src={resolvedSrc}
       alt=""
+      $cross={isCross}
       aria-hidden
       onError={() => setImageBroken(true)}
     />
@@ -276,20 +334,29 @@ const ChipStatic = styled.span`
   opacity: 0.72;
 `
 
-const ChipAvatar = styled.img`
+/**
+ * 아바타 고리 — 같은 국가는 실선(본선 승계), 다른 국가는 점선 인디고(국경을 넘는 연결).
+ * outline이라 크기가 변하지 않아 두 종류가 한 칼럼에 섞여도 행 높이가 같다.
+ */
+const avatarRingCss = css<{ $cross: boolean }>`
+  outline: ${({ theme, $cross }) =>
+    $cross
+      ? `1.5px dashed ${theme.mode === 'dark' ? 'rgba(165, 180, 252, 0.75)' : 'rgba(79, 70, 229, 0.6)'}`
+      : `1.5px solid ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.28)' : 'rgba(15, 23, 42, 0.18)'}`};
+  outline-offset: 1.5px;
+`
+
+const ChipAvatar = styled.img<{ $cross: boolean }>`
   width: 26px;
   height: 26px;
   border-radius: 50%;
   object-fit: cover;
   flex: 0 0 auto;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.08)'};
+  ${avatarRingCss}
 `
 
-const ChipGlyph = styled.span<{ $category: PositionCategory }>`
+const ChipGlyph = styled.span<{ $category: PositionCategory; $cross: boolean }>`
+  ${avatarRingCss}
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -322,9 +389,11 @@ const ChipNameRow = styled.span`
   gap: 5px;
 `
 
-const ChipName = styled.span`
+/** 다른 국가 이웃은 이름을 한 단계 가라앉혀 같은 국가 승계선이 먼저 읽히게 */
+const ChipName = styled.span<{ $cross: boolean }>`
   font-size: 12px;
-  font-weight: 600;
+  font-weight: ${({ $cross }) => ($cross ? 500 : 600)};
+  ${({ theme, $cross }) => ($cross ? `color: ${theme.colors.text.secondary};` : '')}
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -375,6 +444,24 @@ const SelfTag = styled.span`
     theme.mode === 'dark'
       ? 'background: rgba(255, 255, 255, 0.1); color: #d1d5db;'
       : 'background: rgba(0, 0, 0, 0.06); color: #4b5563;'}
+`
+
+/** 같은 국가 이웃과 다른 국가 이웃 사이의 구분 라벨 — 점선 위쪽 경계 + 인디고 소문자 라벨 */
+const CrossCountryLabel = styled.div<{ $leading: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: stretch;
+  margin-top: ${({ $leading }) => ($leading ? '4px' : '0')};
+  padding-top: ${({ $leading }) => ($leading ? '6px' : '0')};
+  border-top: ${({ theme, $leading }) =>
+    $leading
+      ? `1px dashed ${theme.mode === 'dark' ? 'rgba(165, 180, 252, 0.28)' : 'rgba(79, 70, 229, 0.22)'}`
+      : 'none'};
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
 `
 
 const EmptyNote = styled.p`

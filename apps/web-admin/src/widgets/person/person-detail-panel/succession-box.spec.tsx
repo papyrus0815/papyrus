@@ -190,6 +190,44 @@ describe('SuccessionBox', () => {
     expect(screen.getByText('프랑스 제3공화국')).toBeInTheDocument()
   })
 
+  it('같은 국가 이웃을 먼저, 다른 국가 이웃은 "다른 국가로 이어짐" 아래에 따로 모은다', () => {
+    renderWithTheme(
+      <SuccessionBox
+        entry={entry({
+          successors: [
+            neighbor({ relation: 'SUCCESSOR', id: 'pres', name: '초대 대통령', startYear: 1871, endYear: 1873, polity: '프랑스 제3공화국' }),
+            neighbor({ relation: 'SUCCESSOR', id: 'heir', name: '왕세자', startYear: 1870, endYear: 1870, polity: '프랑스 제2제국' }),
+          ],
+        })}
+        anchorLabel="마지막 왕"
+        anchorPolity="프랑스 제2제국"
+        onPersonClick={jest.fn()}
+      />,
+    )
+    const label = screen.getByText(/다른 국가로 이어짐/)
+    const same = screen.getByRole('button', { name: /왕세자/ })
+    const cross = screen.getByRole('button', { name: /초대 대통령.*다른 국가: 프랑스 제3공화국/ })
+    // 문서 순서: 같은 국가 칩 → 구분 라벨 → 다른 국가 칩
+    expect(same.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(label.compareDocumentPosition(cross) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('같은 국가 이웃만 있으면 구분 라벨을 그리지 않는다', () => {
+    renderWithTheme(
+      <SuccessionBox
+        entry={entry({
+          successors: [
+            neighbor({ relation: 'SUCCESSOR', id: 'heir', name: '왕세자', startYear: 1870, endYear: 1870, polity: '프랑스 제2제국' }),
+          ],
+        })}
+        anchorLabel="마지막 왕"
+        anchorPolity="프랑스 제2제국"
+        onPersonClick={jest.fn()}
+      />,
+    )
+    expect(screen.queryByText(/다른 국가로 이어짐/)).not.toBeInTheDocument()
+  })
+
   it('재임(TENURE) 앵커는 전임/후임 어휘 — 초대 총리 카드가 군주 말투로 말하지 않는다', () => {
     renderWithTheme(
       <SuccessionBox

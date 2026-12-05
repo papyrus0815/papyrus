@@ -668,7 +668,7 @@ export function TenureReignList({
                 onPlayClick={onPlayClick}
                 onChanged={onAchievementChanged}
               />
-              {/* 같은 국가 전/후 재위(승계) — head-level record에만 엔트리가 오므로
+              {/* 같은 국가 전/후 재위·재임(승계) — 서버가 승계 축이 있는 record에만 엔트리를 주므로
                   맵에 있으면(=수장급) 렌더. 양쪽 이웃 0이면 박스가 스스로 null. */}
               {onPersonClick &&
                 (() => {

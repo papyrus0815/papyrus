@@ -173,20 +173,15 @@ function axisOfAnchor(isMonarchical: boolean, row: AxisSource): SuccessionAxis {
  * 이웃 재위(SovereignReign)의 축 게이트 절. TITLED 축은 호출되지 않는다 — SovereignReign은
  * 군주 전용이라 참모총장·장관 같은 TITLED 자리를 가질 수 없다(fetchNeighbors가 가드).
  *
- * ⚠️ Prisma의 선택적 to-one 중첩 조건(`positionDefinition: { is: ... }`)은 **관계가
- * NULL인 행을 배제**한다. 국가원수 축에 그대로 쓰면 정의 미기입 군주가 조용히 사라진다 —
- * 실측으로 샤를 5세(프랑스 왕국 1364)가 필리프 6세 재위와 루이 12세 재임 사이에 실재해,
- * 떨어뜨리면 선대/후대가 134년 점프한다. 그래서 `positionDefinitionId: null`을 명시 OR로 살린다.
+ * 직위 정의는 필수(eb767f57d 직위 정의 필수화)라 정의 없는 재위는 없다 — 예전의
+ * `positionDefinitionId: null` OR 절은 필수 칸에 null 조건을 걸어 Prisma 검증 오류(500)를 냈다.
  */
 function reignAxisWhere(axis: { kind: 'HEAD_OF_STATE' } | { kind: 'HEAD_OF_GOVERNMENT' }): object {
   if (axis.kind === 'HEAD_OF_GOVERNMENT') {
     return { positionDefinition: { is: { positionType: HEAD_OF_GOVERNMENT_TYPE } } }
   }
   return {
-    OR: [
-      { positionDefinitionId: null },
-      { positionDefinition: { is: { positionType: { not: HEAD_OF_GOVERNMENT_TYPE } } } },
-    ],
+    positionDefinition: { is: { positionType: { not: HEAD_OF_GOVERNMENT_TYPE } } },
   }
 }
 

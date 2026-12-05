@@ -1114,16 +1114,20 @@ export function PersonDetailPanel({
   }, [person])
 
   /**
-   * 같은 국가 전/후 재위(승계) — 대상의 모든 수장급 record별 선대/후대를 한 번에.
-   * 게이트는 동시대 수장 스트립과 동일(수장급 재임·재위 있을 때만). 응답을
-   * recordId로 조인할 수 있게 Map으로 변환해 재임·재위 카드에 주입한다.
+   * 같은 국가 전/후 재위·재임(승계) — 대상의 record별 선대/후대(전임/후임)를 한 번에.
+   * 서버는 국가원수·정부수반에 더해 군 지휘관·장관(같은 직함)도 계산하므로, 재임·재위가
+   * 하나라도 있으면 받는다(수장급만 받던 때는 이순신 같은 군직 인물에 전임·후임이 안 나왔다).
+   * 응답을 recordId로 조인할 수 있게 Map으로 변환해 재임·재위 카드에 주입한다.
    */
+  const hasAnyOfficeRecord =
+    pickGovernmentTenures(person).length > 0 ||
+    (person?.sovereignReigns?.length ?? 0) > 0
   // scope=succession: 전이 그래프로 정체 경계(왕국→공화국, 차르국→제국)를 잇는다
   // (D1 결정 = 인스턴스 출시 → 크로스 가산). 전이 미시드 국가는 서버가 instance로 자동 강등.
   const reignAdjacencyQuery = useQuery({
     queryKey: personReignAdjacencyKeys.byPerson(personId, { scope: 'succession' }),
     queryFn: () => getPersonReignAdjacency(personId, { scope: 'succession' }),
-    enabled: contemporaryHeadsTarget != null && activeTab === 'career',
+    enabled: hasAnyOfficeRecord && activeTab === 'career',
   })
   const adjacencyByRecordId = useMemo(() => {
     const map = new Map<string, ReignAdjacencyEntry>()
