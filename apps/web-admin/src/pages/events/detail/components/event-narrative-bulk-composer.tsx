@@ -26,7 +26,14 @@ import { notify } from '@/shared/ui/toast'
 
 import type { EventDetail } from '../use-event-detail'
 import type { PatchOptions } from '../use-undoable-patch'
+import { htmlToNarrativeText } from './narrative-text-html'
 import * as S from './ai-panel.styles'
+import {
+  getSavedNarrativeFormat,
+  NARRATIVE_FORMAT_OPTIONS,
+  type NarrativeFormat,
+  saveNarrativeFormat,
+} from './narrative-format'
 import {
   AFTERMATH_TYPE,
   BACKGROUND_TYPE,
@@ -110,15 +117,21 @@ export function EventNarrativeBulkComposer({
   )
   const [states, setStates] = useState<Partial<Record<SectionKind, KindState>>>({})
   const [picked, setPicked] = useState<Set<SectionKind>>(new Set())
+  /** 작성 양식 — 산문 / 요약+항목(브라우저에 기억, 단락 AI와 같은 값) */
+  const [format, setFormat] = useState<NarrativeFormat>(getSavedNarrativeFormat)
   const startedRef = useRef(false)
   const startedAtRef = useRef(Date.now())
   const [elapsedMs, setElapsedMs] = useState<number | null>(null)
 
   const runKind = useCallback(
-    async (kind: SectionKind) => {
+    async (kind: SectionKind, runFormat: NarrativeFormat) => {
       setStates((prev) => ({ ...prev, [kind]: { status: 'loading' } }))
       try {
-        const draft = await assistEventNarrative({ eventId: event.id, targetKind: kind })
+        const draft = await assistEventNarrative({
+          eventId: event.id,
+          targetKind: kind,
+          format: runFormat,
+        })
         if (draft.fallbackNotice) notify.info(draft.fallbackNotice)
         setStates((prev) => ({ ...prev, [kind]: { status: 'done', draft } }))
         setPicked((prev) => {
@@ -147,11 +160,23 @@ export function EventNarrativeBulkComposer({
     if (startedRef.current) return
     startedRef.current = true
     startedAtRef.current = Date.now()
-    void Promise.allSettled(kinds.map((kind) => runKind(kind))).then(() =>
+    void Promise.allSettled(kinds.map((kind) => runKind(kind, format))).then(() =>
       setElapsedMs(Date.now() - startedAtRef.current),
     )
-    // 열린 동안 한 번만(startedRef) — 다시 만들기는 갈래별 버튼이 맡는다
-  }, [runKind, kinds])
+    // 열린 동안 한 번만(startedRef) — 다시 만들기는 갈래별 버튼·양식 바꾸기가 맡는다
+  }, [runKind, kinds, format])
+
+  const changeFormat = (next: NarrativeFormat) => {
+    if (next === format) return
+    setFormat(next)
+    saveNarrativeFormat(next)
+    setPicked(new Set())
+    startedAtRef.current = Date.now()
+    setElapsedMs(null)
+    void Promise.allSettled(kinds.map((kind) => runKind(kind, next))).then(() =>
+      setElapsedMs(Date.now() - startedAtRef.current),
+    )
+  }
 
   const loadingCount = kinds.filter((kind) => states[kind]?.status === 'loading' || !states[kind])
     .length
@@ -240,6 +265,22 @@ export function EventNarrativeBulkComposer({
         사건 요약·참여국·연관 사건과 참고 자료를 바탕으로 갈래마다 요약과 시간순 단락 초안을 동시에
         만듭니다. 체크한 갈래만 넣고, 넣은 뒤에도 단락마다 고치거나 지울 수 있습니다.
       </S.Hint>
+      <S.ChipWrap role="group" aria-label="작성 양식">
+        <S.RowSub>양식</S.RowSub>
+        {NARRATIVE_FORMAT_OPTIONS.map((option) => (
+          <FormatPill
+            key={option.value}
+            type="button"
+            $on={format === option.value}
+            aria-pressed={format === option.value}
+            title={option.hint}
+            disabled={anyLoading}
+            onClick={() => changeFormat(option.value)}
+          >
+            {option.label}
+          </FormatPill>
+        ))}
+      </S.ChipWrap>
 
       {kinds.map((kind) => {
         const state = states[kind]
@@ -263,7 +304,7 @@ export function EventNarrativeBulkComposer({
               <S.GroupBody>
                 <ErrorLine role="alert">{state.message}</ErrorLine>
                 <div>
-                  <S.TextLinkBtn type="button" onClick={() => void runKind(kind)}>
+                  <S.TextLinkBtn type="button" onClick={() => void runKind(kind, format)}>
                     {label} 다시 만들기
                   </S.TextLinkBtn>
                 </div>
@@ -304,14 +345,14 @@ export function EventNarrativeBulkComposer({
                   {draft.sections.map((section, index) => (
                     <li key={`${kind}-${index}`}>
                       <SectionPreviewTitle>{section.title}</SectionPreviewTitle>
-                      <SectionPreviewBody>{toPlainText(section.contentHtml)}</SectionPreviewBody>
+                      <SectionPreview contentHtml={section.contentHtml} />
                     </li>
                   ))}
                 </SectionPreviewList>
               )}
               {hasContent && (
                 <div>
-                  <S.TextLinkBtn type="button" onClick={() => void runKind(kind)}>
+                  <S.TextLinkBtn type="button" onClick={() => void runKind(kind, format)}>
                     {label} 다시 만들기
                   </S.TextLinkBtn>
                 </div>
@@ -342,6 +383,54 @@ export function EventNarrativeBulkComposer({
     </S.Panel>
   )
 }
+
+/** 단락 미리보기 — 요약 문단은 두 줄로 줄이고, '항목: 내용' 목록은 줄마다 굵은 항목으로 보인다 */
+function SectionPreview({ contentHtml }: { contentHtml: string }) {
+  const lines = htmlToNarrativeText(contentHtml).split('\n').filter((line) => line.trim())
+  const prose = lines.filter((line) => !line.startsWith('* ')).join(' ')
+  const items = lines
+    .filter((line) => line.startsWith('* '))
+    .map((line) => {
+      const text = line.slice(2)
+      const labeled = /^([^:：]{1,40}?)\s*[:：]\s+(.+)$/.exec(text)
+      return labeled ? { label: labeled[1], body: labeled[2] } : { label: null, body: text }
+    })
+  return (
+    <>
+      {prose && <SectionPreviewBody>{prose}</SectionPreviewBody>}
+      {items.length > 0 && (
+        <PreviewItems>
+          {items.map((item, index) => (
+            <li key={index}>
+              {item.label && <strong>{item.label}</strong>}
+              {item.label ? `: ${item.body}` : item.body}
+            </li>
+          ))}
+        </PreviewItems>
+      )}
+    </>
+  )
+}
+
+const PreviewItems = styled.ul`
+  margin: 2px 0 0;
+  padding-left: 16px;
+  list-style: disc;
+  font-size: 12px;
+  line-height: 1.55;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+
+  li {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  strong {
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.secondary};
+  }
+`
 
 const ErrorLine = styled.p`
   margin: 0;
@@ -378,6 +467,16 @@ const SectionPreviewTitle = styled.span`
   font-size: 12.5px;
   font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
+`
+
+/* 양식 고르기 — 빈 칸 채우기의 키워드 칩과 같은 모양, 꺼진 쪽에 취소선만 없다 */
+const FormatPill = styled(S.ToggleChip)`
+  text-decoration: none;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 `
 
 const SectionPreviewBody = styled.span`

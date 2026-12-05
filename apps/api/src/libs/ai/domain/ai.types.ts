@@ -712,6 +712,8 @@ export interface EventNarrativeAssistRequestDto {
   targetKind?: 'background' | 'narrative' | 'aftermath'
   focusPrompt?: string
   preferredModel?: string
+  /** 작성 양식 — prose(산문, 기본) | outline(요약 문단 + '항목: 내용' 목록) */
+  format?: 'prose' | 'outline'
 }
 
 export interface EventNarrativeSectionItemDto {

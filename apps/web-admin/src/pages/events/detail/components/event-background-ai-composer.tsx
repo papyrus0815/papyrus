@@ -36,6 +36,14 @@ import {
 } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
 import { notify } from '@/shared/ui/toast'
 
+import {
+  getSavedNarrativeFormat,
+  NARRATIVE_FORMAT_OPTIONS,
+  type NarrativeFormat,
+  saveNarrativeFormat,
+} from './narrative-format'
+import { htmlToNarrativeText, narrativeTextToHtml } from './narrative-text-html'
+
 const FOCUS_PRESETS_BY_KIND: Record<
   'background' | 'narrative' | 'aftermath',
   ReadonlyArray<{ label: string; prompt: string }>
@@ -97,35 +105,6 @@ export interface EventNarrativeAiComposerProps {
   onClose: () => void
 }
 
-function stripHtmlTags(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .trim()
-}
-
-function plainTextToHtmlParagraphs(rawText: string): string {
-  const blocks = rawText
-    .split(/\n{2,}|\r\n\r\n/)
-    .map((chunk) => chunk.trim())
-    .filter((chunk) => chunk.length > 0)
-  if (blocks.length === 0) return ''
-  return blocks
-    .map((block) => {
-      const escaped = block
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/\n/g, '<br/>')
-      return `<p>${escaped}</p>`
-    })
-    .join('')
-}
-
 interface EditableSectionDraft {
   id: string
   checked: boolean
@@ -143,6 +122,8 @@ export function EventNarrativeAiComposer({
   onClose,
 }: EventNarrativeAiComposerProps) {
   const [focusPrompt, setFocusPrompt] = useState('')
+  /** 작성 양식 — 산문 / 요약+항목(브라우저에 기억) */
+  const [format, setFormat] = useState<NarrativeFormat>(getSavedNarrativeFormat)
   const [selectedModel, setSelectedModel] = useState<string>(
     () => getSavedPreferredAiModel() || 'gemini-3-flash-preview',
   )
@@ -165,7 +146,10 @@ export function EventNarrativeAiComposer({
 
   const presets = FOCUS_PRESETS_BY_KIND[targetKind]
 
-  const handleGenerate = async (overridePrompt?: string) => {
+  const handleGenerate = async (
+    overridePrompt?: string,
+    overrideFormat?: NarrativeFormat,
+  ) => {
     if (loading) return
     const promptToSend = (overridePrompt ?? focusPrompt).trim()
     setLoading(true)
@@ -176,14 +160,15 @@ export function EventNarrativeAiComposer({
         targetKind,
         focusPrompt: promptToSend || undefined,
         preferredModel: selectedModel,
+        format: overrideFormat ?? format,
       })
-      setLeadDraftText(stripHtmlTags(res.leadSummaryHtml))
+      setLeadDraftText(htmlToNarrativeText(res.leadSummaryHtml))
       setEditableSections(
         res.sections.map((sec, idx) => ({
           id: `sec-${idx}-${Date.now()}`,
           checked: true,
           title: sec.title,
-          contentText: stripHtmlTags(sec.contentHtml),
+          contentText: htmlToNarrativeText(sec.contentHtml),
         })),
       )
       setDraftMeta({
@@ -208,10 +193,10 @@ export function EventNarrativeAiComposer({
     .filter((item) => item.checked && item.contentText.trim().length > 0)
     .map((item) => ({
       title: item.title.trim() || `${kindLabel} 단락`,
-      contentHtml: plainTextToHtmlParagraphs(item.contentText),
+      contentHtml: narrativeTextToHtml(item.contentText),
     }))
 
-  const builtLeadHtml = plainTextToHtmlParagraphs(leadDraftText)
+  const builtLeadHtml = narrativeTextToHtml(leadDraftText)
   const allSectionsChecked =
     editableSections.length > 0 &&
     editableSections.every((item) => item.checked)
@@ -279,6 +264,29 @@ export function EventNarrativeAiComposer({
             }}
           >
             {preset.label}
+          </PresetPill>
+        ))}
+      </PresetRow>
+
+      <PresetRow role="group" aria-label="작성 양식">
+        <FieldLabel>양식</FieldLabel>
+        {NARRATIVE_FORMAT_OPTIONS.map((option) => (
+          <PresetPill
+            key={option.value}
+            type="button"
+            disabled={loading}
+            title={option.hint}
+            aria-pressed={format === option.value}
+            $active={format === option.value}
+            onClick={() => {
+              if (format === option.value) return
+              setFormat(option.value)
+              saveNarrativeFormat(option.value)
+              // 이미 초안이 있으면 고른 양식으로 다시 쓴다
+              if (draftMeta) void handleGenerate(undefined, option.value)
+            }}
+          >
+            {option.label}
           </PresetPill>
         ))}
       </PresetRow>

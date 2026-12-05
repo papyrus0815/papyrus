@@ -120,7 +120,7 @@ describe('EventNarrativeBulkComposer', () => {
     mockAssist.mockResolvedValueOnce(draft('narrative'))
     fireEvent.click(screen.getByRole('button', { name: '전개 다시 만들기' }))
     await waitFor(() => expect(screen.getByText('고른 3갈래 넣기')).toBeInTheDocument())
-    expect(mockAssist).toHaveBeenLastCalledWith({ eventId: 'ev-1', targetKind: 'narrative' })
+    expect(mockAssist).toHaveBeenLastCalledWith({ eventId: 'ev-1', targetKind: 'narrative', format: 'prose' })
   })
 
   it('이미 있는 단락은 id째 두고 뒤에 붙이며, 이미 쓴 요약은 덮지 않는다', async () => {
@@ -153,5 +153,26 @@ describe('EventNarrativeBulkComposer', () => {
       'background 단락',
       'aftermath 단락',
     ])
+  })
+
+  it('양식을 요약+항목으로 바꾸면 기억하고 세 갈래를 그 양식으로 다시 쓴다', async () => {
+    window.localStorage.removeItem('papyrus.eventNarrativeFormat')
+    mockAssist.mockImplementation(({ targetKind }: { targetKind: string }) =>
+      Promise.resolve(draft(targetKind)),
+    )
+    renderWithTheme(
+      <EventNarrativeBulkComposer
+        event={baseEvent}
+        isCollection={false}
+        onPatch={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    )
+    await screen.findByText('고른 3갈래 넣기')
+    mockAssist.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: '요약+항목' }))
+    expect(mockAssist.mock.calls.map(([input]) => input.format)).toEqual(['outline', 'outline', 'outline'])
+    expect(window.localStorage.getItem('papyrus.eventNarrativeFormat')).toBe('outline')
+    await screen.findByText('고른 3갈래 넣기')
   })
 })

@@ -89,6 +89,7 @@ import {
   toSignedYear,
 } from '../infrastructure/qdrant-vector.service'
 import { AiSecurityAuditService } from './ai-security-audit.service'
+import { htmlToNarrativeText, narrativeTextToHtml } from './narrative-text-html'
 
 const VALID_DOMAINS = new Set<EventDomain>([
   'POLITICS',
@@ -3269,23 +3270,8 @@ export class AiFormAssistService {
           ].join('\n')
         : ''
 
-    const toHtmlParagraphs = (rawText: string): string => {
-      const blocks = rawText
-        .split(/\n{2,}|\r\n\r\n/)
-        .map((chunk) => chunk.trim())
-        .filter((chunk) => chunk.length > 0)
-      if (blocks.length === 0) return ''
-      return blocks
-        .map((block) => {
-          const escaped = block
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/\n/g, '<br/>')
-          return `<p>${escaped}</p>`
-        })
-        .join('')
-    }
+    /* 줄 맨 앞 '* 항목: 내용'은 굵은 항목 목록으로, 나머지는 빈 줄로 문단을 나눈다(narrative-text-html) */
+    const toHtmlParagraphs = narrativeTextToHtml
 
     const kindKorLabel =
       targetKind === 'background'
@@ -3342,11 +3328,25 @@ export class AiFormAssistService {
                 '3. 각 단락의 content는 구체적 연도·인물·조약·제도를 들어 4~6문장, 최소 300자(300~500자)의 중립적 한국어 산문으로 쓰고, 확인되지 않은 추측은 적지 마십시오.',
               ].join('\n')
 
+      /* 사용자가 고른 작성 양식 — '요약+항목'이면 단락 본문을 요약 문단 + '* 항목: 내용' 목록으로 */
+      const outlineGuide =
+        dto.format === 'outline'
+          ? [
+              '[작성 양식: 요약+항목 — 위의 "4~6문장 산문" 지시보다 이 양식을 우선합니다]',
+              '각 단락의 content는 다음 순서로 쓰십시오: (1) 그 단락의 핵심을 2~3문장(120~250자)으로 요약한 문단 하나, (2) 이어서 줄마다 "* 항목명: 내용" 형식의 목록 3~5줄.',
+              '항목명은 2~12자의 명사구(예: "묵살 표기", "소련 참전")로 쓰고, 내용은 구체적 날짜·인물·지명·수치를 담은 1~2문장으로 쓰십시오. 목록 줄은 반드시 줄 맨 앞 "* "로 시작하고 항목명 뒤에 ": "를 붙이십시오.',
+              'leadSummary는 목록 없이 한 문단 산문으로 쓰십시오.',
+            ].join('\n')
+          : ''
+
       const systemInstruction = [
         '당신은 역사·국가·법제 지식 아카이브 플랫폼 Papyrus의 사건 서사 편찬 어시스턴트입니다.',
         '등록된 사건 메타데이터와 연결된 국가·인물·상위/선행 사건 맥락을 바탕으로 정확하고 품격 있는 한국어 아카이브 본문을 작성하십시오.',
         roleSpecificGuide,
-      ].join('\n')
+        outlineGuide,
+      ]
+        .filter(Boolean)
+        .join('\n')
 
       const contextLines = [
         `사건명: ${eventRecord.title}${eventRecord.subtitle ? ` (${eventRecord.subtitle})` : ''}`,
@@ -3733,23 +3733,8 @@ export class AiFormAssistService {
         .replace(/\s+/g, ' ')
         .trim()
 
-    const toHtmlParagraphs = (rawText: string): string => {
-      const blocks = rawText
-        .split(/\n{2,}|\r\n\r\n/)
-        .map((chunk) => chunk.trim())
-        .filter((chunk) => chunk.length > 0)
-      if (blocks.length === 0) return ''
-      return blocks
-        .map((block) => {
-          const escaped = block
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/\n/g, '<br/>')
-          return `<p>${escaped}</p>`
-        })
-        .join('')
-    }
+    /* 줄 맨 앞 '* 항목: 내용'은 굵은 항목 목록으로, 나머지는 빈 줄로 문단을 나눈다(narrative-text-html) */
+    const toHtmlParagraphs = narrativeTextToHtml
 
     const kindKorLabel =
       targetKind === 'background'
@@ -3882,7 +3867,8 @@ export class AiFormAssistService {
       effectiveSections[dto.targetSectionIndex]
         ? effectiveSections[dto.targetSectionIndex].title.trim()
         : '')
-    const focusParagraphPlain = stripTags(
+    // 목록은 '* 항목: 내용' 줄로 남겨 보여 준다 — 업그레이드본이 같은 양식을 이어 쓰게
+    const focusParagraphPlain = htmlToNarrativeText(
       dto.paragraphContentHtml ??
         (dto.targetSectionIndex != null &&
         effectiveSections[dto.targetSectionIndex]
@@ -3934,7 +3920,7 @@ export class AiFormAssistService {
         `사용자가 사건 「${eventRecord.title}」의 [${kindKorLabel}] 내 특정 단락에 적혀 있는 내용을 읽다가 궁금한 점을 질문하고, 그 단락 자체를 더 탄탄하게 업그레이드하려 합니다. 가장 중요한 결과물은 사용자의 궁금증을 충분히 풀어 주는 해설(answer)입니다 — 짧게 요약하고 넘어가지 마십시오.`,
         '반드시 다음 결과물들을 한국어 JSON으로 작성하십시오:',
         '1. answer (궁금증 해소용 해설 — 핵심!, 최소 500자 · 500~1000자, 6~12문장): 질문(과 지목 구절)에 대해 역사 개설서를 처음 읽는 사람도 이해할 수 있게 충분히 풀어 설명하십시오. 다음 흐름을 따르되 각 덩어리 사이는 빈 줄(\\n\\n)로 나누어 2~4문단으로 쓰십시오: ① 질문에 대한 결론을 첫 한두 문장에서 바로 밝히고, ② 그렇게 된 배경·구조적 원인(제도·경제·종교·외교 등)을, ③ 구체적 경위(누가·언제·어디서·무엇을 했는지, 연도·인물·지명·조약 등)를, ④ 그 결과와 이 사건 흐름 속에서의 의미를 설명하십시오. 단락이나 질문에 나오는 낯선 제도·관직·용어가 있으면 한 문장으로 뜻을 풀어 주십시오. 단락 원문을 그대로 되풀이하지 말고 원문에 없는 설명을 보태십시오. 아카이브 근거([C1] 등)가 부합하면 해당 문장 끝에 [C1]을 표기하고, 불확실한 수치·날짜는 추측하지 말고 학계 견해가 갈리면 그렇다고 밝히십시오. 해설체(~이다/~였다)로 쓰고 "네," 같은 맞장구로 시작하지 마십시오.',
-        '2. upgradedTitle + upgradedContent (해당 단락 자체의 통합 업그레이드본): **[업그레이드 대상 현재 단락]에 이미 적혀 있는 모든 핵심 사실·흐름을 빠뜨리지 않고 그대로 유지하면서**, 방금 질문·해설을 통해 보충된 구체적 원인·경위·제도·당사자 맥락을 문장 흐름 속에 매끄럽게 녹여 **이 단락 전체를 한 단계 더 깊이 있고 완성도 높은 백과사전식 아카이브 산문(240~520자, 필요 시 문단 구분 \\n\\n)으로 업그레이드**하십시오. 구어체("네, ~입니다")는 절대 쓰지 말고, 다른 인접 단락에 이미 있는 내용은 중복하지 마십시오.',
+        '2. upgradedTitle + upgradedContent (해당 단락 자체의 통합 업그레이드본): **[업그레이드 대상 현재 단락]에 이미 적혀 있는 모든 핵심 사실·흐름을 빠뜨리지 않고 그대로 유지하면서**, 방금 질문·해설을 통해 보충된 구체적 원인·경위·제도·당사자 맥락을 문장 흐름 속에 매끄럽게 녹여 **이 단락 전체를 한 단계 더 깊이 있고 완성도 높은 백과사전식 아카이브 산문(240~520자, 필요 시 문단 구분 \\n\\n)으로 업그레이드**하십시오. 현재 단락에 "* 항목: 내용" 목록 줄이 있으면 산문으로 풀지 말고 같은 목록 양식(줄 맨 앞 "* ", 항목명 뒤 ": ")을 그대로 유지하며 항목을 보강하십시오. 구어체("네, ~입니다")는 절대 쓰지 말고, 다른 인접 단락에 이미 있는 내용은 중복하지 마십시오.',
         '3. upgradedTitle은 기존 단락 제목의 주제와 시기 표기(예: "광저우 공행 무역과 은 유출 위기 (1757-1838)")를 유지하거나 보강된 내용에 맞게 더 정확히 다듬으십시오.',
         '4. appendContent (보충 문단만 따로 뗀 1~2문장 요약): 기존 단락 원문을 유지한 채 맨 끝에만 짧게 덧붙이고 싶을 때 쓸 수 있는 보충 문장(100~200자)을 작성하십시오.',
         '5. followUpSuggestions: 이 단락을 읽는 사용자가 이어서 물어보거나 추가로 보강할 만한 짧은 심화 질문 2~3개를 작성하십시오.',

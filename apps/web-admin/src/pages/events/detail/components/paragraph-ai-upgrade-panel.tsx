@@ -23,35 +23,8 @@ import {
 } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
 import { notify } from '@/shared/ui/toast'
 
-function stripHtmlTags(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .trim()
-}
+import { htmlToNarrativeText, narrativeTextToHtml } from './narrative-text-html'
 
-function plainTextToHtmlParagraphs(rawText: string): string {
-  const blocks = rawText
-    .split(/\n{2,}|\r\n\r\n/)
-    .map((chunk) => chunk.trim())
-    .filter((chunk) => chunk.length > 0)
-  if (blocks.length === 0) return ''
-  return blocks
-    .map((block) => {
-      const escaped = block
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/\n/g, '<br/>')
-      return `<p>${escaped}</p>`
-    })
-    .join('')
-}
 
 interface ParagraphQaTurn {
   id: string
@@ -140,7 +113,7 @@ export function ParagraphAiUpgradePanel({
     }, 40)
   }, [externalOpenSignal])
 
-  const plainOriginal = stripHtmlTags(paragraphContentHtml)
+  const plainOriginal = htmlToNarrativeText(paragraphContentHtml)
   if (!plainOriginal && !isOpen) {
     return null
   }
@@ -173,7 +146,7 @@ export function ParagraphAiUpgradePanel({
       const lastTurn = baseTurns.length > 0 ? baseTurns[baseTurns.length - 1] : null
       const latestBaseText =
         lastTurn && !lastTurn.applied && !lastTurn.isFallback
-          ? plainTextToHtmlParagraphs(lastTurn.upgradedText)
+          ? narrativeTextToHtml(lastTurn.upgradedText)
           : paragraphContentHtml
       const latestBaseTitle =
         lastTurn && !lastTurn.applied && !lastTurn.isFallback
@@ -209,8 +182,8 @@ export function ParagraphAiUpgradePanel({
         excerpt: excerptForQuery,
         answer: res.answer,
         upgradedTitle: res.upgradedParagraph.title || paragraphTitle,
-        upgradedText: stripHtmlTags(res.upgradedParagraph.contentHtml),
-        appendOnlyText: stripHtmlTags(res.appendDraft.contentHtml),
+        upgradedText: htmlToNarrativeText(res.upgradedParagraph.contentHtml),
+        appendOnlyText: htmlToNarrativeText(res.appendDraft.contentHtml),
         followUpSuggestions: res.followUpSuggestions ?? [],
         groundedRefs: res.groundedRefs ?? [],
         latencyMs: res.latencyMs,
@@ -346,10 +319,10 @@ export function ParagraphAiUpgradePanel({
         <TurnLedgerList>
           {turns.map((turnItem, turnIdx) => {
             const isLatestTurn = turnIdx === turns.length - 1
-            const upgradedHtml = plainTextToHtmlParagraphs(
+            const upgradedHtml = narrativeTextToHtml(
               turnItem.upgradedText,
             )
-            const appendOnlyHtml = plainTextToHtmlParagraphs(
+            const appendOnlyHtml = narrativeTextToHtml(
               turnItem.appendOnlyText,
             )
             return (
