@@ -4,6 +4,7 @@ import {
   FiBookOpen,
   FiClock,
   FiCompass,
+  FiCpu,
   FiEdit3,
   FiFileText,
   FiGitCommit,
@@ -29,6 +30,11 @@ interface CollectionWholeTextNoticeProps {
   onWriteSummary?: () => void
   onWriteBackground?: () => void
   onWriteBackgroundWithAi?: () => void
+  /**
+   * 서술이 통째로 빌 때 배경·전개·여파(묶음은 배경·여파)를 AI로 한 번에 — 있으면 'AI로 배경 쓰기'를 대신한다.
+   * 일반 사건에서는 두 번째 버튼 자리에 선다(가장 빨리 본문을 세우는 길이라).
+   */
+  onWriteAllWithAi?: { label: string; onClick: () => void }
   onWriteNarrative?: () => void
   onWriteAftermath?: () => void
   onGatherExisting?: () => void
@@ -46,11 +52,18 @@ export function CollectionWholeTextNotice({
   onWriteSummary,
   onWriteBackground,
   onWriteBackgroundWithAi,
+  onWriteAllWithAi,
   onWriteNarrative,
   onWriteAftermath,
   onGatherExisting,
   onAddTreaty,
 }: CollectionWholeTextNoticeProps) {
+  /* AI 진입점은 하나만 — 한 번에 쓰기가 있으면 배경만 쓰기 링크는 세우지 않는다 */
+  const aiQuietLink: EventEmptyQuietLink[] = onWriteAllWithAi
+    ? [{ label: `✦ ${onWriteAllWithAi.label}`, onClick: onWriteAllWithAi.onClick }]
+    : onWriteBackgroundWithAi
+      ? [{ label: '✦ AI로 배경 쓰기', onClick: onWriteBackgroundWithAi }]
+      : []
   const queryClient = useQueryClient()
   const [createChildOpen, setCreateChildOpen] = useState(false)
   const isCollection = event.kind === 'COLLECTION'
@@ -65,7 +78,7 @@ export function CollectionWholeTextNotice({
       ? []
       : [
           ...(onGatherExisting ? [{ label: '기존 사건 모으기', onClick: onGatherExisting }] : []),
-          ...(onWriteBackgroundWithAi ? [{ label: '✦ AI로 배경 쓰기', onClick: onWriteBackgroundWithAi }] : []),
+          ...aiQuietLink,
           ...(onWriteBackground ? [{ label: '배경 쓰기', onClick: onWriteBackground }] : []),
           ...(onWriteAftermath ? [{ label: '여파 쓰기', onClick: onWriteAftermath }] : []),
           ...(onAddTreaty ? [{ label: '조약 연결', onClick: onAddTreaty }] : []),
@@ -145,7 +158,11 @@ export function CollectionWholeTextNotice({
   const quietLinks: EventEmptyQuietLink[] = readOnly
     ? []
     : [
-        ...(onWriteBackgroundWithAi ? [{ label: '✦ AI로 배경 쓰기', onClick: onWriteBackgroundWithAi }] : []),
+        ...(onWriteAllWithAi
+          ? onWriteNarrative
+            ? [{ label: '전개 단락 쓰기', onClick: onWriteNarrative }]
+            : []
+          : aiQuietLink),
         ...(onWriteBackground ? [{ label: '배경부터 쓰기', onClick: onWriteBackground }] : []),
         ...(onWriteAftermath ? [{ label: '여파부터 쓰기', onClick: onWriteAftermath }] : []),
         ...(onAddTreaty ? [{ label: '체결 조약 연결', onClick: onAddTreaty }] : []),
@@ -171,13 +188,21 @@ export function CollectionWholeTextNotice({
           : undefined
       }
       secondaryAction={
-        !readOnly && onWriteNarrative
-          ? {
-              label: '전개 단락 쓰기',
-              Icon: FiPlus,
-              onClick: onWriteNarrative,
-            }
-          : undefined
+        readOnly
+          ? undefined
+          : onWriteAllWithAi
+            ? {
+                label: onWriteAllWithAi.label,
+                Icon: FiCpu,
+                onClick: onWriteAllWithAi.onClick,
+              }
+            : onWriteNarrative
+              ? {
+                  label: '전개 단락 쓰기',
+                  Icon: FiPlus,
+                  onClick: onWriteNarrative,
+                }
+              : undefined
       }
       quietLinks={quietLinks}
       features={

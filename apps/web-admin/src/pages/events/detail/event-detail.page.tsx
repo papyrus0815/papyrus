@@ -28,7 +28,7 @@ import {
   useDeleteEventToTrash,
 } from '@/widgets/event/event-trash/event-trash'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { FiCpu, FiPlus } from 'react-icons/fi'
+import { FiCpu, FiPlus, FiZap } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -63,6 +63,9 @@ import {
 } from './components/detail-loading'
 import { DetailNarrative } from './components/detail-narrative'
 import { EventActionsMenu } from './components/event-actions-menu'
+import * as AiPanel from './components/ai-panel.styles'
+import { EventGapFillPanel } from './components/event-gap-fill-panel'
+import { EventNarrativeBulkComposer } from './components/event-narrative-bulk-composer'
 import { DetailNetwork } from './components/detail-network'
 import { DetailContextLinks } from './components/detail-context-links'
 import { DetailTreaties } from './components/detail-treaties'
@@ -444,6 +447,12 @@ function EventDetailContent({
   const [openSeriesSeq, setOpenSeriesSeq] = useState(0)
   /** 히어로 ⋯ 메뉴 '+ 부제 · 이칭'으로 연 히어로 부제 입력 */
   const [subtitleOpen, setSubtitleOpen] = useState(false)
+  /** 'AI로 빈 칸 채우기' 패널 — 열 때마다 새로 찾도록 열림 횟수를 key로 쓴다 */
+  const [gapFillSeq, setGapFillSeq] = useState(0)
+  const [gapFillOpen, setGapFillOpen] = useState(false)
+  /** 'AI로 배경·전개·여파 쓰기' — 서술이 통째로 빌 때 세 갈래를 한 번에 */
+  const [bulkNarrativeSeq, setBulkNarrativeSeq] = useState(0)
+  const [bulkNarrativeOpen, setBulkNarrativeOpen] = useState(false)
   /** 히어로 ⋯ 메뉴 '+ 원어 사건명'으로 연 히어로 입력 */
   const [originalTitleOpen, setOriginalTitleOpen] = useState(false)
   /** 휴지통 사건 — 읽기만 한다. 쓰기 안내·댓글은 세우지 않는다(댓글 API는 지운 사건에 404) */
@@ -530,6 +539,18 @@ function EventDetailContent({
     !filled.aftermath &&
     !pinned.has('aftermath') &&
     (isCollection ? childCount === 0 : !filled.narrative && !pinned.has('narrative'))
+  /** 배경·전개·여파 서술이 통째로 비었나 — 그때만 세 갈래 한 번에 쓰기를 내민다 */
+  const isNarrativeAllEmpty =
+    !event.background?.trim() &&
+    !event.aftermath?.trim() &&
+    (event.eventSections?.length ?? 0) === 0
+  const bulkNarrativeLabel = isCollection ? 'AI로 배경·여파 쓰기' : 'AI로 배경·전개·여파 쓰기'
+  const openBulkNarrative = () => {
+    setBulkNarrativeSeq((seq) => seq + 1)
+    setBulkNarrativeOpen(true)
+  }
+  /** 개요의 '배경이 비어 있습니다' 줄이 떠 있나 — 아래 '더 기록하기'의 배경 칩과 겹치지 않게 */
+  const showsBackgroundPrompt = !trashedView && !isOverviewTabEmpty && !isVisible('background')
 
   /* 탭 — URL(?tab=)이 정본(replace: 탭을 오가도 '뒤로'가 탭을 되감지 않는다). 개요는 파라미터 없음 */
   const tabParam = searchParams.get('tab')
@@ -1148,6 +1169,7 @@ function EventDetailContent({
     : folded.filter(
         (section) =>
           tabOf(section.id) === activeTab &&
+          !(activeTab === 'overview' && section.id === 'background' && showsBackgroundPrompt) &&
           !(activeTab === 'actors' && section.id === 'actors') &&
           !(activeTab === 'links' && (section.id === 'treaties' || section.id === 'network')) &&
           !(activeTab === 'media' && section.id === 'appendix'),
@@ -1318,25 +1340,44 @@ function EventDetailContent({
               onOpenKindGuide={() => setKindGuideOpen(true)}
               menu={
                 isTrashed ? undefined : (
-                  <EventActionsMenu
-                    onDelete={() => setDeleteOpen(true)}
-                    parentTitle={event.parentEvent?.title ?? null}
-                    onDetachFromParent={() => void detachFromParent()}
-                    kindLabel={kindLabel}
-                    onOpenKindGuide={() => setKindGuideOpen(true)}
-                    onOpenShortcuts={() => setShortcutsOpen(true)}
-                    onAddSubtitle={!event.subtitle?.trim() ? () => setSubtitleOpen(true) : undefined}
-                    onAddOriginalTitle={
-                      !event.originalTitle?.trim() ? () => setOriginalTitleOpen(true) : undefined
-                    }
-                    onAddOriginalDate={
-                      !hasOriginalDate ? () => setOpenOriginalDateSeq((seq) => seq + 1) : undefined
-                    }
-                    onAddSeries={!event.seriesId ? () => setOpenSeriesSeq((seq) => seq + 1) : undefined}
-                    onAddPrimaryImage={
-                      (event.eventImages?.length ?? 0) === 0 ? () => revealSection('appendix') : undefined
-                    }
-                  />
+                  <>
+                    <AiPanel.HeroAiTrigger
+                      type="button"
+                      $active={gapFillOpen}
+                      aria-expanded={gapFillOpen}
+                      onClick={() => {
+                        if (gapFillOpen) {
+                          setGapFillOpen(false)
+                          return
+                        }
+                        setGapFillSeq((seq) => seq + 1)
+                        setGapFillOpen(true)
+                      }}
+                      title="비어 있는 부제·장소·키워드·참여국·인물·조직·연관 사건을 AI가 찾아 제안합니다"
+                    >
+                      <FiZap aria-hidden />
+                      <span>AI로 빈 칸 채우기</span>
+                    </AiPanel.HeroAiTrigger>
+                    <EventActionsMenu
+                      onDelete={() => setDeleteOpen(true)}
+                      parentTitle={event.parentEvent?.title ?? null}
+                      onDetachFromParent={() => void detachFromParent()}
+                      kindLabel={kindLabel}
+                      onOpenKindGuide={() => setKindGuideOpen(true)}
+                      onOpenShortcuts={() => setShortcutsOpen(true)}
+                      onAddSubtitle={!event.subtitle?.trim() ? () => setSubtitleOpen(true) : undefined}
+                      onAddOriginalTitle={
+                        !event.originalTitle?.trim() ? () => setOriginalTitleOpen(true) : undefined
+                      }
+                      onAddOriginalDate={
+                        !hasOriginalDate ? () => setOpenOriginalDateSeq((seq) => seq + 1) : undefined
+                      }
+                      onAddSeries={!event.seriesId ? () => setOpenSeriesSeq((seq) => seq + 1) : undefined}
+                      onAddPrimaryImage={
+                        (event.eventImages?.length ?? 0) === 0 ? () => revealSection('appendix') : undefined
+                      }
+                    />
+                  </>
                 )
               }
               subtitleOpen={subtitleOpen}
@@ -1344,6 +1385,15 @@ function EventDetailContent({
               originalTitleOpen={originalTitleOpen}
               onOriginalTitleClose={() => setOriginalTitleOpen(false)}
             />
+
+            {gapFillOpen && !isTrashed && (
+              <EventGapFillPanel
+                key={gapFillSeq}
+                event={event}
+                onPatch={onPatch}
+                onClose={() => setGapFillOpen(false)}
+              />
+            )}
 
             <S.TabsArea data-stuck={tabsStuck ? 'true' : undefined}>
               <div ref={tabsAnchorRef} />
@@ -1421,10 +1471,23 @@ function EventDetailContent({
               <S.TabStage key={activeTab}>
               {activeTab === 'overview' && (
                 <>
-                  {isOverviewTabEmpty ? (
+                  {isOverviewTabEmpty && bulkNarrativeOpen && !trashedView ? (
+                    <EventNarrativeBulkComposer
+                      key={bulkNarrativeSeq}
+                      event={event}
+                      isCollection={isCollection}
+                      onPatch={onPatch}
+                      onClose={() => setBulkNarrativeOpen(false)}
+                    />
+                  ) : isOverviewTabEmpty ? (
                     <CollectionWholeTextNotice
                       event={event}
                       readOnly={trashedView}
+                      onWriteAllWithAi={
+                        isNarrativeAllEmpty
+                          ? { label: bulkNarrativeLabel, onClick: openBulkNarrative }
+                          : undefined
+                      }
                       onWriteSummary={() => setSummaryOpen(true)}
                       onWriteBackground={() => revealSection('background')}
                       onWriteBackgroundWithAi={() =>
@@ -1454,7 +1517,16 @@ function EventDetailContent({
                           onJumpToActors={() => jumpToSection('actors')}
                         />
                       )}
-                      {!trashedView && !isVisible('background') && (
+                      {bulkNarrativeOpen && !trashedView && (
+                        <EventNarrativeBulkComposer
+                          key={bulkNarrativeSeq}
+                          event={event}
+                          isCollection={isCollection}
+                          onPatch={onPatch}
+                          onClose={() => setBulkNarrativeOpen(false)}
+                        />
+                      )}
+                      {showsBackgroundPrompt && !bulkNarrativeOpen && (
                         <OverviewBackgroundPrompt aria-label="배경 작성 시작">
                           <OverviewBackgroundPromptMeta>
                             <strong>배경</strong>
@@ -1472,11 +1544,13 @@ function EventDetailContent({
                               type="button"
                               $ai
                               onClick={() =>
-                                revealSection('background', { openAi: true })
+                                isNarrativeAllEmpty
+                                  ? openBulkNarrative()
+                                  : revealSection('background', { openAi: true })
                               }
                             >
                               <FiCpu size={13} aria-hidden />
-                              AI로 배경 쓰기
+                              {isNarrativeAllEmpty ? bulkNarrativeLabel : 'AI로 배경 쓰기'}
                             </OverviewBackgroundBtn>
                           </OverviewBackgroundPromptActions>
                         </OverviewBackgroundPrompt>

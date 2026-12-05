@@ -1,0 +1,157 @@
+import React from 'react'
+
+import '@testing-library/jest-dom'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+
+import { renderWithTheme } from '@/shared/test/render-with-theme'
+
+import type { EventDetail } from '../use-event-detail'
+import { EventNarrativeBulkComposer } from './event-narrative-bulk-composer'
+
+jest.mock('@/shared/api/client', () => ({ getApiConnection: () => ({}) }))
+jest.mock('@/shared/api/api.service', () => ({}))
+jest.mock('@/shared/ui/toast', () => ({
+  notify: { info: jest.fn(), success: jest.fn(), error: jest.fn() },
+}))
+
+const mockAssist = jest.fn()
+const mockSync = jest.fn()
+jest.mock('@/shared/api/ai-copilot', () => ({
+  assistEventNarrative: (...args: unknown[]) => mockAssist(...args),
+  syncAiVectorsIncremental: (...args: unknown[]) => mockSync(...args),
+}))
+
+function draft(kind: string, overrides: Record<string, unknown> = {}) {
+  return {
+    targetKind: kind,
+    leadSummaryHtml: `<p>${kind} 요약</p>`,
+    sections: [{ title: `${kind} 단락`, contentHtml: `<p>${kind} 본문</p>` }],
+    modelName: 'm',
+    latencyMs: 1,
+    ...overrides,
+  }
+}
+
+const baseEvent = {
+  id: 'ev-1',
+  title: '강화도 조약',
+  background: null,
+  aftermath: null,
+  eventSections: [],
+} as unknown as EventDetail
+
+beforeEach(() => {
+  mockAssist.mockReset()
+  mockSync.mockReset().mockResolvedValue(undefined)
+})
+
+describe('EventNarrativeBulkComposer', () => {
+  it('배경·전개·여파를 동시에 만들고 고른 갈래를 patch 한 번으로 넣는다', async () => {
+    mockAssist.mockImplementation(({ targetKind }: { targetKind: string }) =>
+      Promise.resolve(draft(targetKind)),
+    )
+    const onPatch = jest.fn()
+    const onClose = jest.fn()
+    renderWithTheme(
+      <EventNarrativeBulkComposer
+        event={baseEvent}
+        isCollection={false}
+        onPatch={onPatch}
+        onClose={onClose}
+      />,
+    )
+    expect(mockAssist).toHaveBeenCalledTimes(3)
+    expect(mockAssist.mock.calls.map(([input]) => input.targetKind)).toEqual([
+      'background',
+      'narrative',
+      'aftermath',
+    ])
+
+    await screen.findByText('고른 3갈래 넣기')
+    // 전개는 빼고 넣는다
+    fireEvent.click(screen.getByRole('checkbox', { name: /전개 넣기/ }))
+    fireEvent.click(screen.getByRole('button', { name: /고른 2갈래 넣기/ }))
+
+    expect(onPatch).toHaveBeenCalledTimes(1)
+    const [patch] = onPatch.mock.calls[0]
+    expect(patch.background).toBe('<p>background 요약</p>')
+    expect(patch.aftermath).toBe('<p>aftermath 요약</p>')
+    expect(patch.eventSections).toEqual([
+      { title: 'background 단락', content: '<p>background 본문</p>', sectionType: 'background', order: 0 },
+      { title: 'aftermath 단락', content: '<p>aftermath 본문</p>', sectionType: 'aftermath', order: 1 },
+    ])
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('묶음 사건은 배경·여파만 만든다', () => {
+    mockAssist.mockImplementation(() => new Promise(() => {}))
+    renderWithTheme(
+      <EventNarrativeBulkComposer
+        event={baseEvent}
+        isCollection
+        onPatch={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    )
+    expect(mockAssist.mock.calls.map(([input]) => input.targetKind)).toEqual([
+      'background',
+      'aftermath',
+    ])
+    expect(screen.getByText('AI로 배경·여파 쓰기')).toBeInTheDocument()
+  })
+
+  it('한 갈래가 실패해도 나머지는 넣을 수 있고, 실패한 갈래만 다시 만든다', async () => {
+    mockAssist.mockImplementation(({ targetKind }: { targetKind: string }) =>
+      targetKind === 'narrative'
+        ? Promise.reject(new Error('시간 초과'))
+        : Promise.resolve(draft(targetKind)),
+    )
+    renderWithTheme(
+      <EventNarrativeBulkComposer
+        event={baseEvent}
+        isCollection={false}
+        onPatch={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('시간 초과')
+    expect(await screen.findByText('고른 2갈래 넣기')).toBeInTheDocument()
+
+    mockAssist.mockResolvedValueOnce(draft('narrative'))
+    fireEvent.click(screen.getByRole('button', { name: '전개 다시 만들기' }))
+    await waitFor(() => expect(screen.getByText('고른 3갈래 넣기')).toBeInTheDocument())
+    expect(mockAssist).toHaveBeenLastCalledWith({ eventId: 'ev-1', targetKind: 'narrative' })
+  })
+
+  it('이미 있는 단락은 id째 두고 뒤에 붙이며, 이미 쓴 요약은 덮지 않는다', async () => {
+    mockAssist.mockImplementation(({ targetKind }: { targetKind: string }) =>
+      Promise.resolve(draft(targetKind)),
+    )
+    const onPatch = jest.fn()
+    renderWithTheme(
+      <EventNarrativeBulkComposer
+        event={
+          {
+            ...baseEvent,
+            background: '<p>기존 배경</p>',
+            eventSections: [
+              { id: 's-1', title: '기존', content: '<p>x</p>', order: 0, sectionType: 'background' },
+            ],
+          } as unknown as EventDetail
+        }
+        isCollection
+        onPatch={onPatch}
+        onClose={jest.fn()}
+      />,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /고른 2갈래 넣기/ }))
+    const [patch] = onPatch.mock.calls[0]
+    expect(patch.background).toBeUndefined()
+    expect(patch.aftermath).toBe('<p>aftermath 요약</p>')
+    expect(patch.eventSections.map((section: { id?: string; title: string }) => section.id ?? section.title)).toEqual([
+      's-1',
+      'background 단락',
+      'aftermath 단락',
+    ])
+  })
+})
