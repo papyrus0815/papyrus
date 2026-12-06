@@ -81,6 +81,23 @@ export function useModalBehavior({
     onCloseRef.current = onClose
   }, [onClose])
 
+  /*
+   * Esc·트랩·첫 포커스 설정도 ref로 읽는다 — 열려 있는 동안 바뀌어도(저장 중 closeOnEsc={!saving})
+   * 아래 effect가 다시 돌면 안 된다. 다시 돌면 정리 단계의 포커스 복원과 첫 포커스가 또 실행돼,
+   * 저장 버튼이 비활성화되며 포커스가 빠진 순간 그 단계의 첫 칸(인물 등록 2단계의 가문 칸)으로
+   * 포커스가 가서 검색 목록이 저절로 열렸다.
+   */
+  const closeOnEscRef = useRef(closeOnEsc)
+  const trapFocusRef = useRef(trapFocus)
+  const autoFocusRef = useRef(autoFocus)
+  const initialFocusRefRef = useRef(initialFocusRef)
+  useEffect(() => {
+    closeOnEscRef.current = closeOnEsc
+    trapFocusRef.current = trapFocus
+    autoFocusRef.current = autoFocus
+    initialFocusRefRef.current = initialFocusRef
+  }, [closeOnEsc, trapFocus, autoFocus, initialFocusRef])
+
   useEffect(() => {
     if (!isOpen) return
     const root = containerRef.current
@@ -93,7 +110,7 @@ export function useModalBehavior({
 
     // 초기 포커스 — 마운트 직후 DOM 정리 후 다음 프레임에 실행
     let frame = 0
-    if (autoFocus) {
+    if (autoFocusRef.current) {
       frame = window.requestAnimationFrame(() => {
         // 이미 모달 내부로 포커스가 들어와 있으면(autoFocus 등) 가로채지 않음
         if (
@@ -102,7 +119,7 @@ export function useModalBehavior({
         )
           return
         const target =
-          initialFocusRef?.current ??
+          initialFocusRefRef.current?.current ??
           // React의 autoFocus prop은 DOM에 autofocus 속성을 남기지 않는다 — 폼이 첫 입력을
           // 지목하려면 data-autofocus를 단다.
           root.querySelector<HTMLElement>('[autofocus], [data-autofocus]') ??
@@ -118,7 +135,7 @@ export function useModalBehavior({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (closeOnEsc && event.key === 'Escape') {
+      if (closeOnEscRef.current && event.key === 'Escape') {
         /*
          * 열린 콤보박스(검색 드롭다운)의 Esc는 그 목록만 닫게 둔다. 이 리스너는 모달 루트에 직접 걸려
          * React 위임(포털 컨테이너)보다 먼저 받기 때문에, 칸이 stopPropagation해도 늦어 모달이 통째로
@@ -132,7 +149,7 @@ export function useModalBehavior({
         onCloseRef.current()
         return
       }
-      if (!trapFocus || event.key !== 'Tab') return
+      if (!trapFocusRef.current || event.key !== 'Tab') return
       const focusables = getFocusable(root)
       if (focusables.length === 0) {
         event.preventDefault()
@@ -160,5 +177,5 @@ export function useModalBehavior({
       // 모달을 연 트리거로 포커스 복원 — 키보드/스크린리더 컨텍스트 유지
       previouslyFocused?.focus?.({ preventScroll: true })
     }
-  }, [isOpen, containerRef, initialFocusRef, autoFocus, trapFocus, closeOnEsc])
+  }, [isOpen, containerRef])
 }
