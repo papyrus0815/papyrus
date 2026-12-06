@@ -339,6 +339,22 @@ interface EntryContext {
  * 병렬 재직인 군주와 총리가 한 시간축에 섞여, 자기 축에 선대가 없는 앵커의 빈자리를
  * 다른 축이 메운다(러시아 제국 초대 총리 비테의 '선대'로 니콜라이 2세가 잡히던 결함).
  */
+/** 이웃 record의 '알려진' 종료 연도 — 종료 기록, 없으면 사망 연도. 둘 다 없으면 null */
+function knownEndYearOf(row: {
+  endEra?: string | null
+  endYear?: number | null
+  endDate?: Date | null
+  person: Parameters<typeof deathInfoOf>[0]
+}): number | null {
+  const recordedEnd = signedYearFromStructuredOrDate(
+    row.endEra,
+    row.endYear ?? null,
+    row.endDate ?? null,
+  )
+  if (recordedEnd != null) return recordedEnd
+  return deathInfoOf(row.person).deathSignedYear
+}
+
 @Injectable()
 export class PersonReignAdjacencyService {
   constructor(private readonly prisma: PrismaService) {}
@@ -420,7 +436,6 @@ export class PersonReignAdjacencyService {
         noCountryCount++
         continue
       }
-      const scopeWhere = resolved.where
 
       const anchorEndYear = effectiveEndYear({
         startYear: anchorStartYear,
@@ -445,8 +460,8 @@ export class PersonReignAdjacencyService {
       const axis = axisOfAnchor(anchor.isMonarchical, anchor.row as AxisSource)
 
       const [predRows, succRows] = await Promise.all([
-        this.fetchNeighbors(scopeWhere, anchor.row, anchorStartKey, 'PREDECESSOR', axis),
-        this.fetchNeighbors(scopeWhere, anchor.row, anchorStartKey, 'SUCCESSOR', axis),
+        this.fetchNeighbors(resolved.predecessorWhere, anchor.row, anchorStartKey, 'PREDECESSOR', axis),
+        this.fetchNeighbors(resolved.successorWhere, anchor.row, anchorStartKey, 'SUCCESSOR', axis),
       ])
       const predecessors = this.nearestGroup(predRows, 'PREDECESSOR', context)
       const successors = this.nearestGroup(succRows, 'SUCCESSOR', context)
@@ -477,16 +492,21 @@ export class PersonReignAdjacencyService {
   }
 
   /**
-   * 앵커 record의 「같은 국가」 스코프.
+   * 앵커 record의 「같은 국가」 스코프 — 선대·후대 방향별로 따로.
    *
-   * - `instance`(기본): 앵커의 **정확한 국가 인스턴스** 하나(역사국가 우선). 확장 0.
+   * - `instance`(기본): 앵커의 **정확한 국가 인스턴스** 하나(역사국가 우선). 확장 0. 두 방향 같다.
    * - `succession`(B4): 역사 정체 앵커면 `HistoricalCountryTransition`(방향성
    *   predecessor/successor) **1-hop** 그래프로 직전/직후 정체를 가산 —
    *   STATE_SUCCESSION(주권 계승)·REGIME_CHANGE(정권 교체, 예 차르국→제국) 모두 승계 축.
-   *   병렬 공존 정체는 전이 엣지가 없어 유입되지 않는다. 확장된 역사 정체 집합에 한해
-   *   historical→modern(linkedModern)만 허용해 왕국→공화국(초대 대통령) 크로스를 잇는다
+   *   병렬 공존 정체는 전이 엣지가 없어 유입되지 않는다. 전이 미시드 국가는 instance-only로
+   *   강등(degradedToStrict, 체인 단절 감수 > 가짜 이웃).
+   *   - **방향을 지킨다**: 선대는 앵커·직전 정체에서만, 후대는 앵커·직후 정체에서만 찾는다.
+   *     섞으면 '프랑크 왕국에 정복된 아바르 칸국' 쪽 국가가 루트비히 1세의 후대 후보가 된다.
+   *   - historical→modern(linkedModern)은 왕국→공화국(초대 대통령) 크로스를 잇는 장치라
+   *     **역사 정체가 비어 있는 현대-filed 재임**만 들인다. 다른 역사 정체 재위가 현대 국가
+   *     이름만으로 들어오면 안 된다(니트라 공국 프리비나 — 현대 국가 '슬로바키아'가 아바르
+   *     칸국 연결과 겹쳐 루트비히 1세의 후대로 잡히던 결함).
    *   (현대→역사 역방향은 금지 — 현대 깃발 하나에 매달린 모든 역사 정체를 끌어와 오염).
-   *   전이 미시드 국가는 instance-only로 강등(degradedToStrict, 체인 단절 감수 > 가짜 이웃).
    *
    * ⚠️ 어느 모드든 buildSameCountryWhere(m:n 브리지) 재사용 금지 — 창이 없는 adjacency에선
    * 병렬 정체가 날짜순으로 섞여 가짜 선/후대를 만든다(검토서 §2.2).
@@ -494,7 +514,11 @@ export class PersonReignAdjacencyService {
   private async resolveScope(
     anchorRow: { countryId: string | null; historicalCountryId: string | null },
     scope: 'instance' | 'succession',
-  ): Promise<{ where: object; degradedToStrict: boolean } | null> {
+  ): Promise<{
+    predecessorWhere: object
+    successorWhere: object
+    degradedToStrict: boolean
+  } | null> {
     const primaryHistorical = anchorRow.historicalCountryId
     const primaryModern = anchorRow.countryId
     if (!primaryHistorical && !primaryModern) return null
@@ -505,7 +529,7 @@ export class PersonReignAdjacencyService {
       const where = primaryHistorical
         ? { historicalCountryId: primaryHistorical }
         : { countryId: primaryModern as string }
-      return { where, degradedToStrict: false }
+      return { predecessorWhere: where, successorWhere: where, degradedToStrict: false }
     }
 
     // succession + 역사 정체: 전이 그래프 1-hop 확장
@@ -520,27 +544,41 @@ export class PersonReignAdjacencyService {
     })
     if (edges.length === 0) {
       // 전이 미시드 → instance-only 폴백(가짜로 채우지 않음)
-      return { where: { historicalCountryId: primaryHistorical }, degradedToStrict: true }
+      const where = { historicalCountryId: primaryHistorical }
+      return { predecessorWhere: where, successorWhere: where, degradedToStrict: true }
     }
 
-    const historicalIds = new Set<string>([primaryHistorical])
+    const earlierStates = new Set<string>([primaryHistorical])
+    const laterStates = new Set<string>([primaryHistorical])
     for (const edge of edges) {
-      historicalIds.add(edge.predecessorId)
-      historicalIds.add(edge.successorId)
+      if (edge.successorId === primaryHistorical) earlierStates.add(edge.predecessorId)
+      if (edge.predecessorId === primaryHistorical) laterStates.add(edge.successorId)
     }
-    const modernIds = new Set<string>()
-    if (primaryModern) modernIds.add(primaryModern)
     // historical→modern: 확장된 역사 정체 체인이 현대-filed 수반(초대 대통령 등)에 닿게 한다
     const links = await this.prisma.historicalCountryModernCountry.findMany({
-      where: { historicalCountryId: { in: [...historicalIds] } },
-      select: { modernCountryId: true },
+      where: {
+        historicalCountryId: { in: [...new Set([...earlierStates, ...laterStates])] },
+      },
+      select: { historicalCountryId: true, modernCountryId: true },
     })
-    for (const link of links) modernIds.add(link.modernCountryId)
 
-    const clauses: object[] = []
-    if (modernIds.size > 0) clauses.push({ countryId: { in: [...modernIds] } })
-    clauses.push({ historicalCountryId: { in: [...historicalIds] } })
-    return { where: { OR: clauses }, degradedToStrict: false }
+    const scopeWhereFor = (states: Set<string>): object => {
+      const modernIds = new Set<string>()
+      if (primaryModern) modernIds.add(primaryModern)
+      for (const link of links) {
+        if (states.has(link.historicalCountryId)) modernIds.add(link.modernCountryId)
+      }
+      const clauses: object[] = [{ historicalCountryId: { in: [...states] } }]
+      if (modernIds.size > 0) {
+        clauses.push({ countryId: { in: [...modernIds] }, historicalCountryId: null })
+      }
+      return { OR: clauses }
+    }
+    return {
+      predecessorWhere: scopeWhereFor(earlierStates),
+      successorWhere: scopeWhereFor(laterStates),
+      degradedToStrict: false,
+    }
   }
 
   /**
@@ -696,12 +734,25 @@ export class PersonReignAdjacencyService {
     relation: AdjacencyRelation,
     context: EntryContext,
   ): { neighbors: AdjacencyNeighborDto[]; omitted: number } {
-    if (candidates.length === 0) return { neighbors: [], omitted: 0 }
+    // 후대는 앵커보다 먼저 끝난 사람이 될 수 없다 — 앵커 재위 중에 시작해 그 안에서 끝난
+    // 동시대 군주(다른 나라·대립왕 등)를 거른다. 끝을 모르면(종료·사망 연도 미상) 남긴다.
+    const eligible =
+      relation === 'SUCCESSOR'
+        ? candidates.filter((candidate) => {
+            const knownEnd = knownEndYearOf(candidate.row)
+            // 종료가 시작보다 이르게 적힌 행은 시작 연도로 본다(effectiveEndYear와 같은 클램프)
+            return (
+              knownEnd == null ||
+              Math.max(candidate.startYear, knownEnd) >= context.anchorEndYear
+            )
+          })
+        : candidates
+    if (eligible.length === 0) return { neighbors: [], omitted: 0 }
 
     // dedup: 같은 인물·같은 UTC 날짜는 한 번만 — 연결된 정체 범위에서 같은 날 두 왕위에 오른
     // 군주(동군연합)가 선대로 두 번 서지 않게. (재위·재임 이중 입력은 한 테이블이 된 뒤 없다.)
     const byDedup = new Map<string, NeighborCandidate>()
-    for (const candidate of candidates) {
+    for (const candidate of eligible) {
       const key = `${candidate.personId}:${candidate.startIsoDay}`
       if (!byDedup.has(key)) byDedup.set(key, candidate)
     }

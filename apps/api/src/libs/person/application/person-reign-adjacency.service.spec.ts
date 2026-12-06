@@ -135,6 +135,10 @@ function rowMatchesScope(row: any, andClauses: any[]): boolean {
     if (clause.countryId) {
       const value = clause.countryId
       const ids = value.in ?? [value]
+      // { countryId, historicalCountryId: null } — 역사 정체가 비어 있는 현대-filed 행만
+      if ('historicalCountryId' in clause && clause.historicalCountryId === null && rowHist != null) {
+        return false
+      }
       return rowModern != null && ids.includes(rowModern)
     }
     return false
@@ -229,8 +233,8 @@ function createService(fixture: {
   worldReigns?: any[]
   /** 전이 그래프 엣지 (B4 succession) — {predecessorId, successorId} */
   transitions?: Array<{ predecessorId: string; successorId: string }>
-  /** historical→modern 링크 (B4) — {modernCountryId} */
-  modernLinks?: Array<{ modernCountryId: string }>
+  /** historical→modern 링크 (B4) — 어느 역사 정체의 링크인지까지 */
+  modernLinks?: Array<{ historicalCountryId: string; modernCountryId: string }>
 }) {
   const calls: {
     anchorTenureWheres: any[]
@@ -288,9 +292,12 @@ function createService(fixture: {
       }),
     },
     historicalCountryModernCountry: {
-      findMany: jest.fn(async () => {
+      findMany: jest.fn(async (args?: { where?: { historicalCountryId?: { in?: string[] } } }) => {
         calls.bridgeCalls++
-        return fixture.modernLinks ?? []
+        const wanted = args?.where?.historicalCountryId?.in
+        return (fixture.modernLinks ?? []).filter(
+          (link) => !wanted || wanted.includes(link.historicalCountryId),
+        )
       }),
     },
   }
@@ -880,6 +887,32 @@ describe('PersonReignAdjacencyService', () => {
     expect(entry.successors[0]!.overlapsAnchor).toBe(false)
   })
 
+  it('앵커 재위 안에서 시작해 먼저 끝난 이웃은 후대가 아니다 — 끝을 모르면 남긴다', async () => {
+    const { service } = createService({
+      subject: { id: 'subject-1' },
+      anchorReigns: [anchorReign({ startDate: utc(1500), endDate: utc(1540) })],
+      worldReigns: [
+        // 1510–1520 대립왕: 앵커보다 늦게 시작했지만 먼저 끝났다 → 후대 아님
+        worldReign({ id: 'antiking', startDate: utc(1510), endDate: utc(1520), person: rulerPerson({ id: 'antiking-p', deathDate: utc(1520) }) }),
+        worldReign({ id: 'heir', startDate: utc(1540), endDate: utc(1560), person: rulerPerson({ id: 'heir-p', deathDate: utc(1560) }) }),
+      ],
+    })
+    const result = await service.getReignAdjacency(BASE_PARAMS)
+    expect(result.entries[0]!.successors.map((neighbor) => neighbor.person.id)).toEqual(['heir-p'])
+
+    const unknownEnd = createService({
+      subject: { id: 'subject-1' },
+      anchorReigns: [anchorReign({ startDate: utc(1500), endDate: utc(1540) })],
+      worldReigns: [
+        // 종료·사망 연도를 모르면 먼저 끝났는지 알 수 없으니 거르지 않는다
+        worldReign({ id: 'unknown', startDate: utc(1510), endDate: null, person: rulerPerson({ id: 'unknown-p' }) }),
+        worldReign({ id: 'heir', startDate: utc(1540), endDate: utc(1560), person: rulerPerson({ id: 'heir-p', deathDate: utc(1560) }) }),
+      ],
+    })
+    const unknownResult = await unknownEnd.service.getReignAdjacency(BASE_PARAMS)
+    expect(unknownResult.entries[0]!.successors.map((neighbor) => neighbor.person.id)).toEqual(['unknown-p'])
+  })
+
   it('tenure↔reign 크로스 — 왕(재위) 후대로 초대 대통령(재임)이 자연 인접', async () => {
     const { service } = createService({
       subject: { id: 'subject-1' },
@@ -917,7 +950,7 @@ describe('PersonReignAdjacencyService', () => {
       anchorReigns: [anchorReign({ startDate: utc(1450) })],
       worldReigns: [
         worldReign({ id: 'mine', startDate: utc(1440), person: rulerPerson({ id: 'mine-p', accountId: 'acc-1' }) }),
-        worldReign({ id: 'next-foreign', startDate: utc(1470), person: rulerPerson({ id: 'foreign-p', accountId: 'acc-2' }) }),
+        worldReign({ id: 'next-foreign', startDate: utc(1480), endDate: utc(1490), person: rulerPerson({ id: 'foreign-p', accountId: 'acc-2' }) }),
       ],
     })
     const result = await service.getReignAdjacency(BASE_PARAMS)
@@ -1155,7 +1188,7 @@ describe('PersonReignAdjacencyService', () => {
         subject: { id: 'subject-1' },
         anchorReigns: [anchorReign({ id: 'last-king', startDate: utc(1900), endDate: utc(1917), historicalCountryId: 'empire', countryId: null })],
         transitions: [{ predecessorId: 'empire', successorId: 'republic-hc' }],
-        modernLinks: [{ modernCountryId: 'ru' }],
+        modernLinks: [{ historicalCountryId: 'republic-hc', modernCountryId: 'ru' }],
         worldTenures: [
           // 현대 국가(countryId=ru)로 filed된 초대 대통령
           worldTenure({ id: 'first-pres', startDate: utc(1918), endDate: utc(1922), country: { id: 'ru', name: '러시아', flagEmoji: '🇷🇺' }, historicalCountry: null, person: rulerPerson({ id: 'pres-p' }) }),
@@ -1165,6 +1198,50 @@ describe('PersonReignAdjacencyService', () => {
       const successors = result.entries[0]!.successors
       expect(successors.map((neighbor) => neighbor.person.id)).toEqual(['pres-p'])
       expect(successors[0]!.record.isMonarchical).toBe(false)
+    })
+
+    it('후대는 직후 정체 쪽에서만 — 직전 정체(정복된 아바르 칸국)의 현대 국가 연결로 다른 나라 군주가 끼지 않는다', async () => {
+      const { service } = createService({
+        subject: { id: 'ludwig-1' },
+        // 루트비히 1세 — 프랑크 왕국 814–840 (현대 국가 독일)
+        anchorReigns: [anchorReign({ id: 'ludwig-1-frank', startDate: utc(814), endDate: utc(840), historicalCountryId: 'frank', countryId: 'de' })],
+        transitions: [
+          { predecessorId: 'avar', successorId: 'frank' },
+          { predecessorId: 'frank', successorId: 'east-frank' },
+        ],
+        modernLinks: [
+          { historicalCountryId: 'frank', modernCountryId: 'de' },
+          { historicalCountryId: 'avar', modernCountryId: 'sk' },
+        ],
+        worldTenures: [
+          // 슬로바키아로만 filed된 재임 — 아바르 칸국(직전 정체)의 연결로만 닿는다
+          worldTenure({ id: 'sk-modern', startDate: utc(825), endDate: utc(900), country: { id: 'sk', name: '슬로바키아', flagEmoji: '🇸🇰' }, historicalCountry: null, person: rulerPerson({ id: 'sk-p' }) }),
+        ],
+        worldReigns: [
+          worldReign({ id: 'ludwig-2', startDate: utc(843), endDate: utc(876), historicalCountry: { id: 'east-frank', name: '동프랑크 왕국' }, person: rulerPerson({ id: 'ludwig-2-p' }) }),
+        ],
+      })
+      const result = await service.getReignAdjacency(SUCCESSION_PARAMS)
+      expect(result.entries[0]!.successors.map((neighbor) => neighbor.person.id)).toEqual(['ludwig-2-p'])
+    })
+
+    it('현대 국가 연결로는 역사 정체가 비어 있는 재임만 — 다른 역사 정체 재위(니트라 공국 프리비나)는 현대 국가가 같아도 미유입', async () => {
+      const { service } = createService({
+        subject: { id: 'ludwig-1' },
+        anchorReigns: [anchorReign({ id: 'ludwig-1-frank', startDate: utc(814), endDate: utc(840), historicalCountryId: 'frank', countryId: 'de' })],
+        transitions: [{ predecessorId: 'frank', successorId: 'east-frank' }],
+        modernLinks: [
+          { historicalCountryId: 'frank', modernCountryId: 'de' },
+          { historicalCountryId: 'east-frank', modernCountryId: 'sk' },
+        ],
+        worldReigns: [
+          // 니트라 공국 재위 — 현대 국가가 '슬로바키아'로도 적혀 있다(종료를 늦춰 후대 조건과 무관하게)
+          worldReign({ id: 'pribina', startDate: utc(825), endDate: utc(861), country: { id: 'sk', name: '슬로바키아', flagEmoji: '🇸🇰' }, historicalCountry: { id: 'nitra', name: '니트라 공국' }, person: rulerPerson({ id: 'pribina-p' }) }),
+          worldReign({ id: 'ludwig-2', startDate: utc(843), endDate: utc(876), historicalCountry: { id: 'east-frank', name: '동프랑크 왕국' }, person: rulerPerson({ id: 'ludwig-2-p' }) }),
+        ],
+      })
+      const result = await service.getReignAdjacency(SUCCESSION_PARAMS)
+      expect(result.entries[0]!.successors.map((neighbor) => neighbor.person.id)).toEqual(['ludwig-2-p'])
     })
   })
 })
