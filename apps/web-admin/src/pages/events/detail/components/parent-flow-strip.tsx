@@ -132,9 +132,13 @@ export function ParentFlowStrip({ event }: { event: EventDetail }) {
       ? `${pathKeys.events.detail(parent.id)}#narrative`
       : `${pathKeys.events.detail(parent.id)}?tab=survey`
 
-  /* 마디가 너무 많을 때(> 36건)는 현재 사건 주변 32개 창을 보여 주고 양끝 생략 표시 */
+  /*
+   * 마디가 너무 많을 때(> 36건)는 현재 사건 주변 36개 창을 보여 주고 양끝 생략 표시.
+   * 위 early return 뒤라 훅(useMemo)을 쓰면 상위 사건이 늦게 오는 순간 훅 수가 바뀌어 페이지가 깨진다
+   * ('Rendered more hooks') — 가벼운 계산이라 그냥 매번 계산한다.
+   */
   const MAX_VISIBLE_NODES = 36
-  const windowedSteps = useMemo(() => {
+  const windowedSteps = (() => {
     if (layout.steps.length <= MAX_VISIBLE_NODES) {
       return { items: layout.steps, clippedStart: false, clippedEnd: false }
     }
@@ -149,7 +153,7 @@ export function ParentFlowStrip({ event }: { event: EventDetail }) {
       clippedStart: startIdx > 0,
       clippedEnd: endIdx < layout.steps.length,
     }
-  }, [layout.steps, layout.position])
+  })()
 
   return (
     <Pod aria-label={`상위 사건 ${parent.title}의 하위 사건 흐름`}>
