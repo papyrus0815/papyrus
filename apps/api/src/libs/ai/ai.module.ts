@@ -7,6 +7,7 @@ import { AiBenchmarkService } from './application/ai-benchmark.service'
 import { AiFormAssistService } from './application/ai-form-assist.service'
 import { AiResourceDepositAssistService } from './application/ai-resource-deposit-assist.service'
 import { AiEventGapFillService } from './application/ai-event-gap-fill.service'
+import { AiEventSidesAssistService } from './application/ai-event-sides-assist.service'
 import { AiEventFormGroundingService } from './application/ai-event-form-grounding.service'
 import { AiParagraphReformatService } from './application/ai-paragraph-reformat.service'
 import { AiSecurityAuditService } from './application/ai-security-audit.service'
@@ -17,6 +18,7 @@ import { QdrantVectorService } from './infrastructure/qdrant-vector.service'
 import { AiController } from './presentation/ai.controller'
 import { AiResourceDepositController } from './presentation/ai-resource-deposit.controller'
 import { AiEventGapFillController } from './presentation/ai-event-gap-fill.controller'
+import { AiEventSidesAssistController } from './presentation/ai-event-sides-assist.controller'
 import { AiEventFormGroundingController } from './presentation/ai-event-form-grounding.controller'
 import { AiParagraphReformatController } from './presentation/ai-paragraph-reformat.controller'
 
@@ -26,6 +28,7 @@ import { AiParagraphReformatController } from './presentation/ai-paragraph-refor
     AiController,
     AiResourceDepositController,
     AiEventGapFillController,
+    AiEventSidesAssistController,
     AiEventFormGroundingController,
     AiParagraphReformatController,
   ],
@@ -39,6 +42,7 @@ import { AiParagraphReformatController } from './presentation/ai-paragraph-refor
     AiFormAssistService,
     AiResourceDepositAssistService,
     AiEventGapFillService,
+    AiEventSidesAssistService,
     AiEventFormGroundingService,
     AiParagraphReformatService,
   ],

@@ -16,6 +16,7 @@ import {
   FiSliders,
   FiUserPlus,
   FiUsers,
+  FiZap,
 } from 'react-icons/fi'
 import styled from 'styled-components'
 
@@ -86,6 +87,7 @@ import {
 import { CountryLinkModal } from './actors/country-link-modal'
 import { ActorCountryRow } from './actors/country-row'
 import { PersonLinkModal } from './actors/person-link-modal'
+import { SidesAiPanel } from './actors/sides-ai-panel'
 import { ActorPersonRow } from './actors/person-row'
 import { SideColumnHeader } from './actors/side-column-header'
 import { useActorMutations } from './actors/use-actor-mutations'
@@ -157,6 +159,8 @@ export function DetailActors({
     open: false,
   })
   const [manageMode, setManageMode] = useState(false)
+  /** 'AI로 진영 정리' 패널 — 참여 판 위에 펼친다 */
+  const [sidesAiOpen, setSidesAiOpen] = useState(false)
   const [showAllPersons, setShowAllPersons] = useState(false)
   const [openDelegations, setOpenDelegations] = useState<Set<string>>(() => new Set())
   const [editingObservation, setEditingObservation] = useState<
@@ -1037,6 +1041,18 @@ export function DetailActors({
                           진영 나누기
                         </HeaderControlBtn>
                       )}
+                      {countryRows.length + persons.length + institutionalCount > 0 && (
+                        <HeaderControlBtn
+                          type="button"
+                          $active={sidesAiOpen}
+                          aria-pressed={sidesAiOpen}
+                          onClick={() => setSidesAiOpen((open) => !open)}
+                          title="이어진 참여자를 바탕으로 진영 이름·결과와 배정을 AI가 제안합니다"
+                        >
+                          <FiZap size={12} aria-hidden />
+                          AI로 진영 정리
+                        </HeaderControlBtn>
+                      )}
                       <HeaderControlBtn
                         type="button"
                         onClick={() => setCountryLinkTarget({ open: true })}
@@ -1085,6 +1101,10 @@ export function DetailActors({
                   />
                 </ActorsHeaderRight>
               </ActorsHeader>
+            )}
+
+            {sidesAiOpen && !readOnly && (
+              <SidesAiPanel event={event} onPatch={onPatch} onClose={() => setSidesAiOpen(false)} />
             )}
 
             <ActorsCanvas>
