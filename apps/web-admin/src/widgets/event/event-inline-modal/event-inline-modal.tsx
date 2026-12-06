@@ -1,5 +1,8 @@
 /**
- * 사건 인라인 상세 모달 — 연보(인물 상세 페이지)에서 사건 카드 클릭 시 띄우는 공용 모달.
+ * 사건 인라인 상세 모달 — 연보·전개·국가·인물 화면에서 사건 이름을 누르면 띄우는 공용 미리보기.
+ *
+ * 조판은 사건 상세 페이지 결(무보더 장부) — 카드·칩 테두리 대신 글자 크기와 간격으로 위계를 세우고,
+ * 이미 받아 온 사건 데이터에서 대표 사진·참여국·주요 인물까지 보여 준다(예전엔 날짜와 요약뿐).
  *
  * 동작: 카드 클릭 → 모달 오픈 → 사용자가 내용 확인 → "사건 상세로 이동" 버튼으로 페이지 진입.
  * 페이지로 바로 이동하지 않는 이유: 연보는 *훑어보기* 컨텍스트이므로 작은 사건은 빠르게 보고
@@ -13,25 +16,32 @@ import { useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import { createPortal } from 'react-dom'
-import { FiArrowRight, FiCalendar, FiChevronLeft, FiChevronRight, FiMapPin, FiUsers, FiX } from 'react-icons/fi'
+import { FiArrowRight, FiChevronLeft, FiChevronRight, FiX } from 'react-icons/fi'
 import styled from 'styled-components'
 
-import { LoadingBar } from '@/shared/ui/loading-bar'
-import { eventKeys } from '@/shared/api/event-query-keys'
-import { formatDateWithPrecision } from '@/shared/lib/iso-date'
-import { getEventById } from '@/shared/api/events'
-import { Z_INDEX } from '@/shared/styles/z-index'
-import { glassCardMixin } from '@/shared/styles/mixins'
-import { useModalBehavior } from '@/shared/ui/modal/use-modal-behavior.hook'
-import {
-  ModalBody,
-  ModalCloseButton,
-  ModalFooter,
-  ModalHeader,
-  ModalTitle,
-} from '@/shared/ui/modal/modal.styles'
-import { eventDomainDef } from '@/entities/event/model/event-domain'
+import { domainAccent, eventDomainDef } from '@/entities/event/model/event-domain'
 import { formatDomainPath } from '@/entities/event/model/event-type-registry'
+import {
+  ledgerAccent,
+  ledgerAccentBorder,
+  ledgerAccentHover,
+  ledgerHairline,
+  ledgerHoverFill,
+  ledgerSubtleFill,
+} from '@/entities/event/ui/ledger-tokens'
+import { eventKeys } from '@/shared/api/event-query-keys'
+import { getEventById } from '@/shared/api/events'
+import { getUploadImageUrl } from '@/shared/api/upload'
+import { eventDateLabel } from '@/shared/lib/event-date-label'
+import { getPersonDisplayName } from '@/shared/lib/person-display-name'
+import { glassCardMixin } from '@/shared/styles/mixins'
+import { Z_INDEX } from '@/shared/styles/z-index'
+import { LoadingBar } from '@/shared/ui/loading-bar'
+import { useModalBehavior } from '@/shared/ui/modal/use-modal-behavior.hook'
+
+/** 미리보기에 이름을 다 늘어놓지 않는다 — 나머지는 '외 n' */
+const MAX_COUNTRIES = 8
+const MAX_PERSONS = 5
 
 export interface EventInlineModalProps {
   /** 열려 있는 사건 id. null이면 모달 닫힘. */
@@ -73,11 +83,15 @@ export function EventInlineModal({
   personContext,
   sequence,
 }: EventInlineModalProps) {
-  // 공용 모달 동작 — Esc 닫기·포커스 트랩·바디 스크롤락·초기 포커스·트리거 복원·
-  // aria-modal 일괄. (이전엔 Esc만 수동 구현해 Tab이 배경으로 새고 닫은 뒤 포커스가
-  // 안 돌아왔다.)
+  // 공용 모달 동작 — Esc 닫기·포커스 트랩·바디 스크롤락·트리거 복원·aria-modal 일괄.
+  // 처음 포커스는 대화상자 자체에 — 첫 버튼('다음 사건')에 주면 굵은 포커스 테두리가 강조처럼 보였다
   const panelRef = useRef<HTMLDivElement>(null)
-  useModalBehavior({ isOpen: !!eventId, onClose, containerRef: panelRef })
+  useModalBehavior({
+    isOpen: !!eventId,
+    onClose,
+    containerRef: panelRef,
+    initialFocusRef: panelRef,
+  })
 
   const { data: event, isLoading } = useQuery({
     // 꺼져 있을 땐(eventId null) enabled:false라 빈 id 키는 조회되지 않는다
@@ -87,15 +101,47 @@ export function EventInlineModal({
   })
 
   const category = eventDomainDef(event?.domain)
-  const dateLabel = event
-    ? formatRange(
-        event.startDate,
-        event.endDate,
-        event.startDatePrecision,
-        event.endDatePrecision,
-      )
-    : ''
-  const relatedPersonCount = event?.relatedPersons?.length ?? 0
+  const dateLabel = event ? eventDateLabel(event) : null
+  const subtitle = [event?.subtitle, event?.originalTitle]
+    .map((text) => text?.trim())
+    .filter((text): text is string => Boolean(text) && text !== event?.title)
+    .join(' · ')
+  const childCount = event?.kind === 'COLLECTION' ? (event.childEvents?.length ?? 0) : 0
+  const imageUrl = event?.thumbnail
+    ? getUploadImageUrl(event.thumbnail) || event.thumbnail
+    : null
+
+  const countries = event
+    ? [
+        ...(event.relatedCountries ?? []).map((country) => ({
+          key: `c-${country.id}`,
+          name: country.name,
+          flag: country.flagEmoji ?? null,
+          initiator: country.role === 'INITIATOR',
+          order: country.sortOrder ?? 0,
+        })),
+        ...(event.relatedHistoricalCountries ?? []).map((country) => ({
+          key: `h-${country.id}`,
+          name: country.name,
+          flag: null,
+          initiator: country.role === 'INITIATOR',
+          order: country.sortOrder ?? 0,
+        })),
+      ].sort((left, right) => Number(right.initiator) - Number(left.initiator) || left.order - right.order)
+    : []
+  const persons = (event?.relatedPersons ?? [])
+    .filter((link) => link.person)
+    .map((link) => ({
+      key: link.id,
+      name: getPersonDisplayName({
+        name: link.person?.name ?? '',
+        surname: link.person?.surname,
+        middleName: link.person?.middleName,
+        nameDisplayOrder: link.person?.nameDisplayOrder,
+        country: link.person?.country ?? undefined,
+      }),
+      role: link.role?.trim() || null,
+    }))
 
   if (typeof document === 'undefined') return null
 
@@ -114,6 +160,7 @@ export function EventInlineModal({
           <Box
             key="event-inline-modal-panel"
             ref={panelRef}
+            tabIndex={-1}
             initial={{ opacity: 0, y: 20, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -133,68 +180,92 @@ export function EventInlineModal({
             aria-modal="true"
             aria-label="사건 상세 미리보기"
           >
-            <ModalHeader>
-              <HeaderInner>
-                {event && (
-                  <CategoryChip $color={category.color}>
-                    <category.Icon aria-hidden size={12} />
-                    {formatDomainPath(event.domain, event.type)}
-                  </CategoryChip>
-                )}
-                <ModalTitle title={event?.title ?? ''}>
-                  {event?.title ?? (isLoading ? '불러오는 중…' : '사건')}
-                </ModalTitle>
-              </HeaderInner>
-              <ModalCloseButton type="button" onClick={onClose} aria-label="닫기">
-                <FiX size={20} strokeWidth={2.5} />
-              </ModalCloseButton>
-            </ModalHeader>
+            <Head>
+              <KickerRow>
+                <Kicker $accent={domainAccent(event?.domain, 'light')} $accentDark={domainAccent(event?.domain, 'dark')}>
+                  {event && (
+                    <>
+                      <category.Icon aria-hidden size={12} />
+                      <span>{formatDomainPath(event.domain, event.type)}</span>
+                    </>
+                  )}
+                </Kicker>
+                <CloseBtn type="button" onClick={onClose} aria-label="닫기" title="닫기 (Esc)">
+                  <FiX size={18} strokeWidth={2.2} />
+                </CloseBtn>
+              </KickerRow>
+              <Title title={event?.title ?? ''}>
+                {event?.title ?? (isLoading ? '불러오는 중…' : '사건')}
+              </Title>
+              {subtitle && <Subtitle>{subtitle}</Subtitle>}
+              {event && (dateLabel || event.location || childCount > 0) && (
+                <FactLine>
+                  {dateLabel && <DateText>{dateLabel}</DateText>}
+                  {event.location && <span>{event.location}</span>}
+                  {childCount > 0 && <span>하위 사건 {childCount}건</span>}
+                </FactLine>
+              )}
+            </Head>
 
             <Body>
               {isLoading && !event && <LoadingBar label="사건 정보를 불러오는 중" minHeight={160} />}
               {event && (
                 <>
-                  <MetaRow>
-                    {dateLabel && (
-                      <MetaItem>
-                        <FiCalendar size={14} strokeWidth={2} aria-hidden />
-                        <span>{dateLabel}</span>
-                      </MetaItem>
-                    )}
-                    {event.location && (
-                      <MetaItem>
-                        <FiMapPin size={14} strokeWidth={2} aria-hidden />
-                        <span>{event.location}</span>
-                      </MetaItem>
-                    )}
-                    {relatedPersonCount > 0 && (
-                      <MetaItem>
-                        <FiUsers size={14} strokeWidth={2} aria-hidden />
-                        <span>참여 인물 {relatedPersonCount}명</span>
-                      </MetaItem>
-                    )}
-                  </MetaRow>
+                  {imageUrl && (
+                    <Figure>
+                      <img src={imageUrl} alt="" loading="lazy" />
+                    </Figure>
+                  )}
 
                   {personContext && (personContext.role || personContext.note) && (
-                    <PersonContextBlock>
-                      <PersonContextLabel>
-                        {personContext.label ?? '이 인물의 사건 기록'}
-                      </PersonContextLabel>
-                      {personContext.role && (
-                        <PersonContextRole>역할 — {personContext.role}</PersonContextRole>
-                      )}
-                      {personContext.note && (
-                        <PersonContextNote>{personContext.note}</PersonContextNote>
-                      )}
-                    </PersonContextBlock>
+                    <PersonContextStrip>
+                      <SmallLabel>{personContext.label ?? '이 인물의 사건 기록'}</SmallLabel>
+                      {personContext.role && <PersonContextRole>{personContext.role}</PersonContextRole>}
+                      {personContext.note && <PersonContextNote>{personContext.note}</PersonContextNote>}
+                    </PersonContextStrip>
                   )}
 
                   {event.description ? (
                     <Description>{event.description}</Description>
                   ) : (
-                    <EmptyDescription>
-                      이 사건의 본문 설명이 아직 작성되지 않았습니다.
-                    </EmptyDescription>
+                    <EmptyDescription>아직 사건 요약이 없습니다.</EmptyDescription>
+                  )}
+
+                  {(countries.length > 0 || persons.length > 0) && (
+                    <FactGrid>
+                      {countries.length > 0 && (
+                        <>
+                          <SmallLabel as="dt">참여국</SmallLabel>
+                          <dd>
+                            {countries.slice(0, MAX_COUNTRIES).map((country) => (
+                              <FactItem key={country.key} title={country.initiator ? '주도국' : undefined}>
+                                {country.flag && <span aria-hidden>{country.flag}</span>}
+                                <span className={country.initiator ? 'strong' : undefined}>{country.name}</span>
+                              </FactItem>
+                            ))}
+                            {countries.length > MAX_COUNTRIES && (
+                              <MoreText>외 {countries.length - MAX_COUNTRIES}</MoreText>
+                            )}
+                          </dd>
+                        </>
+                      )}
+                      {persons.length > 0 && (
+                        <>
+                          <SmallLabel as="dt">인물</SmallLabel>
+                          <dd>
+                            {persons.slice(0, MAX_PERSONS).map((person) => (
+                              <FactItem key={person.key}>
+                                <span>{person.name}</span>
+                                {person.role && <RoleText>{person.role}</RoleText>}
+                              </FactItem>
+                            ))}
+                            {persons.length > MAX_PERSONS && (
+                              <MoreText>외 {persons.length - MAX_PERSONS}명</MoreText>
+                            )}
+                          </dd>
+                        </>
+                      )}
+                    </FactGrid>
                   )}
                 </>
               )}
@@ -203,35 +274,43 @@ export function EventInlineModal({
             {sequence && (
               <SequenceBar aria-label="앞뒤 사건">
                 {sequence.context && <SequenceContext title={sequence.context}>{sequence.context}</SequenceContext>}
-                <SequenceButton
-                  type="button"
-                  disabled={!sequence.previous}
-                  onClick={() => sequence.previous && sequence.onGo(sequence.previous.id)}
-                  title={sequence.previous ? `앞 사건 — ${sequence.previous.title} (←)` : undefined}
-                >
-                  <FiChevronLeft aria-hidden size={14} />
-                  <span>{sequence.previous?.title ?? '처음'}</span>
-                </SequenceButton>
-                <SequencePosition>
-                  {sequence.position} / {sequence.total}
-                </SequencePosition>
-                <SequenceButton
-                  type="button"
-                  $end
-                  disabled={!sequence.next}
-                  onClick={() => sequence.next && sequence.onGo(sequence.next.id)}
-                  title={sequence.next ? `다음 사건 — ${sequence.next.title} (→)` : undefined}
-                >
-                  <span>{sequence.next?.title ?? '끝'}</span>
-                  <FiChevronRight aria-hidden size={14} />
-                </SequenceButton>
+                <SequenceRow>
+                  {sequence.previous ? (
+                    <SequenceButton
+                      type="button"
+                      onClick={() => sequence.previous && sequence.onGo(sequence.previous.id)}
+                      title={`앞 사건 — ${sequence.previous.title} (←)`}
+                      aria-keyshortcuts="ArrowLeft"
+                    >
+                      <FiChevronLeft aria-hidden size={14} />
+                      <span>{sequence.previous.title}</span>
+                    </SequenceButton>
+                  ) : (
+                    <span />
+                  )}
+                  <SequencePosition title="← → 키로 앞뒤 사건을 넘길 수 있어요">
+                    {sequence.position} / {sequence.total}
+                  </SequencePosition>
+                  {sequence.next ? (
+                    <SequenceButton
+                      type="button"
+                      $end
+                      onClick={() => sequence.next && sequence.onGo(sequence.next.id)}
+                      title={`다음 사건 — ${sequence.next.title} (→)`}
+                      aria-keyshortcuts="ArrowRight"
+                    >
+                      <span>{sequence.next.title}</span>
+                      <FiChevronRight aria-hidden size={14} />
+                    </SequenceButton>
+                  ) : (
+                    <span />
+                  )}
+                </SequenceRow>
               </SequenceBar>
             )}
 
-            <ModalFooter>
-              <SecondaryButton type="button" onClick={onClose}>
-                닫기
-              </SecondaryButton>
+            <Foot $divided={!sequence}>
+              {sequence && <KeyHint>← → 앞뒤 사건 · Esc 닫기</KeyHint>}
               <PrimaryButton
                 type="button"
                 onClick={() => {
@@ -244,39 +323,13 @@ export function EventInlineModal({
                 사건 상세로 이동
                 <FiArrowRight size={14} strokeWidth={2.4} aria-hidden />
               </PrimaryButton>
-            </ModalFooter>
+            </Foot>
           </Box>
         </Overlay>
       )}
     </AnimatePresence>,
     document.body,
   )
-}
-
-// ─── date helpers ─────────────────────────────────────────────────────
-/**
- * 날짜 라벨 — 문자열에서 연·월·일을 그대로 읽는다(공용 formatDateWithPrecision, BC 안전).
- * 예전엔 new Date(iso).getDate()로 **현지 시각**에서 읽어, UTC 자정으로 오는 날짜
- * ('1989-08-08T00:00:00.000Z')가 UTC보다 늦은 시간대(미주 등)에서 하루 앞(8월 7일)으로 보였다.
- */
-function formatWithPrecision(iso: string | null | undefined, precision?: string | null): string {
-  if (!iso) return ''
-  return formatDateWithPrecision(iso, precision)
-}
-
-function formatRange(
-  start: string | null | undefined,
-  end: string | null | undefined,
-  startPrecision?: string | null,
-  endPrecision?: string | null,
-): string {
-  const startText = formatWithPrecision(start, startPrecision)
-  const endText = formatWithPrecision(end, endPrecision)
-  if (!startText && !endText) return ''
-  if (startText && !endText) return startText
-  if (!startText && endText) return `~ ${endText}`
-  if (startText === endText) return startText
-  return `${startText} ~ ${endText}`
 }
 
 // ─── styled ──────────────────────────────────────────────────────────
@@ -300,88 +353,157 @@ const Box = styled(motion.div)`
   max-width: 640px;
   width: 100%;
   max-height: 88vh;
-  border-radius: 20px;
+  border-radius: 16px;
   z-index: ${Z_INDEX.MODAL_CONTENT};
   display: flex;
   flex-direction: column;
   overflow: hidden;
-`
 
-const Body = styled(ModalBody)`
-  overflow-y: auto;
-  flex: 1;
-  gap: 14px;
-`
-
-const HeaderInner = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  flex: 1;
-`
-
-const CategoryChip = styled.span<{ $color: string }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  background: ${({ $color }) => $color}1f;
-  color: ${({ $color }) => $color};
-  border: 1px solid ${({ $color }) => $color}40;
-  & > span {
-    font-size: 12px;
-    line-height: 1;
+  /* 처음 포커스를 받는 대화상자 자체 — 테두리는 그리지 않는다(안의 버튼은 각자 포커스 링) */
+  &:focus {
+    outline: none;
   }
 `
 
-const MetaRow = styled.div`
+const Head = styled.header`
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  font-size: 12.5px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px 14px 24px;
 `
 
-const MetaItem = styled.span`
+const KickerRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+`
+
+/* 분야 경로 — 테두리 칩 대신 분야색 작은 글자 */
+const Kicker = styled.span<{ $accent: string; $accentDark: string }>`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  & > svg {
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: ${({ theme, $accent, $accentDark }) => (theme.mode === 'dark' ? $accentDark : $accent)};
+
+  span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  svg {
     flex-shrink: 0;
+  }
+`
+
+const CloseBtn = styled.button`
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-right: -4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const Title = styled.h2`
+  margin: 0;
+  padding-right: 8px;
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: ${({ theme }) => theme.colors.text.primary};
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+`
+
+const Subtitle = styled.p`
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+/* 날짜 · 장소 · 하위 사건 — 아이콘 없이 가운뎃점으로 */
+const FactLine = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0;
+  margin-top: 4px;
+  font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  & > * + *::before {
+    content: '·';
+    margin: 0 7px;
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
 `
 
-const PersonContextBlock = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.10)' : 'rgba(99, 102, 241, 0.06)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.28)' : 'rgba(99, 102, 241, 0.18)'};
+const DateText = styled.span`
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
-const PersonContextLabel = styled.div`
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #6366f1;
-  text-transform: uppercase;
+const Body = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 24px 20px;
+`
+
+const Figure = styled.figure`
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+
+  img {
+    display: block;
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+  }
+`
+
+const SmallLabel = styled.span`
+  font-size: 11.5px;
+  font-weight: 650;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+/* 인물·기업 맥락 — 카드 대신 왼쪽 강조선 띠 */
+const PersonContextStrip = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
 `
 
 const PersonContextRole = styled.div`
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -396,7 +518,7 @@ const PersonContextNote = styled.div`
 
 const Description = styled.div`
   font-size: 14px;
-  line-height: 1.7;
+  line-height: 1.75;
   color: ${({ theme }) => theme.colors.text.primary};
   white-space: pre-wrap;
   word-break: keep-all;
@@ -406,17 +528,75 @@ const Description = styled.div`
 const EmptyDescription = styled.div`
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  font-style: italic;
 `
 
-/** 앞뒤 사건 줄 — 본문과 꼬리 사이. 양 끝은 사건 이름(넘치면 말줄임), 가운데 차례 */
+/* 참여국·인물 — 왼쪽 이름 칸 + 오른쪽 값. 칸 사이 hairline 한 줄 */
+const FactGrid = styled.dl`
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 8px 14px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+
+  dt {
+    padding-top: 1px;
+  }
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 0;
+    min-width: 0;
+  }
+`
+
+const FactItem = styled.span`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.primary};
+
+  .strong {
+    font-weight: 650;
+  }
+`
+
+const RoleText = styled.span`
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const MoreText = styled.span`
+  font-size: 12.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+/** 앞뒤 사건 줄 — 국면 경로 한 줄 + 양 끝 사건 이름(넘치면 말줄임), 가운데 차례 */
 const SequenceBar = styled.nav`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 16px 6px;
+  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+`
+
+const SequenceContext = styled.span`
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const SequenceRow = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  padding: 8px 20px;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.default};
 `
 
 const SequenceButton = styled.button<{ $end?: boolean }>`
@@ -443,71 +623,58 @@ const SequenceButton = styled.button<{ $end?: boolean }>`
   svg {
     flex-shrink: 0;
   }
-  &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.colors.background.tertiary};
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
     color: ${({ theme }) => theme.colors.text.primary};
   }
-  &:disabled {
-    cursor: default;
-    color: ${({ theme }) => theme.colors.text.tertiary};
-  }
-`
-
-const SequenceContext = styled.span`
-  grid-column: 1 / -1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  text-align: center;
 `
 
 const SequencePosition = styled.span`
-  font-size: 12px;
   font-variant-numeric: tabular-nums;
+  font-size: 12px;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
-const SecondaryButton = styled.button`
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  border: 1px solid ${({ theme }) => theme.colors.border.medium};
-  transition: background 0.15s ease, color 0.15s ease;
-  &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
+const Foot = styled.footer<{ $divided: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: ${({ $divided }) => ($divided ? '14px 24px' : '6px 24px 16px')};
+  border-top: ${({ theme, $divided }) => ($divided ? `1px solid ${ledgerHairline(theme.mode)}` : 'none')};
+`
+
+const KeyHint = styled.span`
+  margin-right: auto;
+  font-size: 11.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const PrimaryButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
   border-radius: 8px;
+  background: ${({ theme }) => ledgerAccent(theme.mode)};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  font: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 650;
   cursor: pointer;
-  background: #6366f1;
-  color: #fff;
-  border: 1px solid #6366f1;
-  transition: background 0.15s ease, transform 0.15s ease;
-  &:hover {
-    background: #4f46e5;
+  transition: background 0.12s ease;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => ledgerAccentHover(theme.mode)};
   }
-  &:active {
-    transform: translateY(1px);
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccentBorder(theme.mode)};
+    outline-offset: 2px;
   }
   &:disabled {
-    background: ${({ theme }) => theme.colors.text.tertiary};
-    border-color: ${({ theme }) => theme.colors.text.tertiary};
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
