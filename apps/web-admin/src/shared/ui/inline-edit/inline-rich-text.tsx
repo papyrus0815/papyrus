@@ -67,6 +67,11 @@ interface InlineRichTextProps {
    * 이어지게 하는 용도. 값이 false→true로 바뀔 때만 동작한다(열린 뒤 닫는 건 사용자 몫).
    */
   autoOpen?: boolean
+  /**
+   * 값이 바뀌는 순간 열린 편집기를 닫는다 — **고친 것이 없을 때만**(쓰던 글은 버리지 않는다).
+   * 예: 'AI 여파 초안'을 열면 '여파 쓰기'로 저절로 열렸던 빈 요약 편집기를 접는다.
+   */
+  closeSignal?: number
 }
 
 /**
@@ -90,6 +95,7 @@ export function InlineRichText({
   label,
   transformReadHtml,
   autoOpen = false,
+  closeSignal,
 }: InlineRichTextProps) {
   const editorId = useId()
   const { editing, open, close } = useInlineEditCoordinator(editorId)
@@ -142,6 +148,16 @@ export function InlineRichText({
     if (autoOpen) open()
     // autoOpen의 전이만 본다 — open은 coordinator가 매 렌더 새로 만든다.
   }, [autoOpen])
+
+  const lastCloseSignalRef = useRef(closeSignal)
+  useEffect(() => {
+    if (closeSignal === lastCloseSignalRef.current) return
+    lastCloseSignalRef.current = closeSignal
+    if (!editing) return
+    const latest = editorFlushRef.current?.() ?? draft
+    if (latest === value || (isVisuallyEmptyRichText(latest) && isVisuallyEmptyRichText(value))) close()
+    // closeSignal의 전이만 본다 — 열려 있고 고친 것이 없을 때만 닫는다.
+  }, [closeSignal])
 
   const commit = () => {
     // 디바운스로 아직 emit되지 않은 마지막 입력까지 즉시 반영(반환값 = 최신 html).

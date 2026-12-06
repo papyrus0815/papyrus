@@ -295,6 +295,21 @@ export function DetailNarrative({
    */
   const [autoEditKey, setAutoEditKey] = useState<string | null>(null)
   const [openAiKind, setOpenAiKind] = useState<SectionKind | null>(null)
+  /**
+   * AI 초안을 열 때 그 섹션의 요약 편집기를 접는 신호 — '배경·여파 쓰기'로 저절로 열린 빈 편집기가
+   * AI 초안 패널 아래 그대로 떠 있지 않게. 고친 것이 있으면 편집기가 스스로 남는다.
+   */
+  const [leadCloseSignal, setLeadCloseSignal] = useState<Record<SectionKind, number>>({
+    background: 0,
+    narrative: 0,
+    aftermath: 0,
+  })
+  const toggleAiComposer = (kind: SectionKind) => {
+    if (openAiKind !== kind) {
+      setLeadCloseSignal((prev) => ({ ...prev, [kind]: prev[kind] + 1 }))
+    }
+    setOpenAiKind((prev) => (prev === kind ? null : kind))
+  }
   const [paragraphSignal, setParagraphSignal] = useState<{
     kind: SectionKind
     sectionIndex: number | null
@@ -484,9 +499,7 @@ export function DetailNarrative({
                     $active={openAiKind === 'background'}
                     onClick={() => {
                       backgroundFold.setCollapsed(false)
-                      setOpenAiKind((prev) =>
-                        prev === 'background' ? null : 'background',
-                      )
+                      toggleAiComposer('background')
                     }}
                   >
                     <FiCpu size={13} aria-hidden />
@@ -671,6 +684,7 @@ export function DetailNarrative({
                   /* 아래 번호 단락이 본론이고 이 줄은 그 앞에 두는 요약 — 선택이라고 적는다. */
                   placeholder="사건 직전의 정세·도화선 — 요약 한 문단(선택)"
                   label="배경 요약"
+                  closeSignal={leadCloseSignal.background}
                   autoOpen={
                     autoStartTarget?.kind === 'background' &&
                     !autoStartTarget?.openAi &&
@@ -794,9 +808,7 @@ export function DetailNarrative({
                     $active={openAiKind === 'narrative'}
                     onClick={() => {
                       narrativeFold.setCollapsed(false)
-                      setOpenAiKind((prev) =>
-                        prev === 'narrative' ? null : 'narrative',
-                      )
+                      toggleAiComposer('narrative')
                     }}
                   >
                     <FiCpu size={13} aria-hidden />
@@ -995,9 +1007,7 @@ export function DetailNarrative({
                     $active={openAiKind === 'aftermath'}
                     onClick={() => {
                       aftermathFold.setCollapsed(false)
-                      setOpenAiKind((prev) =>
-                        prev === 'aftermath' ? null : 'aftermath',
-                      )
+                      toggleAiComposer('aftermath')
                     }}
                   >
                     <FiCpu size={13} aria-hidden />
@@ -1148,6 +1158,7 @@ export function DetailNarrative({
                   onSave={(next) => onPatch({ aftermath: next })}
                   placeholder="사건 직후의 결과·후속 영향 — 요약 한 문단(선택)"
                   label="여파 요약"
+                  closeSignal={leadCloseSignal.aftermath}
                   autoOpen={
                     autoStartTarget?.kind === 'aftermath' && !event.aftermath?.trim()
                   }
