@@ -38,6 +38,7 @@ import {
 import { CollapseEndBar, CollapseHeaderToggle, useSectionCollapse } from './section-collapse'
 import { EventNarrativeAiComposer } from './event-background-ai-composer'
 import { ParagraphAiUpgradePanel } from './paragraph-ai-upgrade-panel'
+import { ParagraphReformatPanel } from './paragraph-reformat-panel'
 
 interface DetailNarrativeProps {
   event: EventDetail
@@ -359,6 +360,32 @@ export function DetailNarrative({
     })
   }, [inquiryRequest, backgroundFold, narrativeFold, aftermathFold])
 
+  /** '요약+항목으로 바꾸기'를 연 단락 — 한 번에 하나만. 단락을 옮겨도 따라가게 위치 대신 key로 */
+  const [reformatTarget, setReformatTarget] = useState<{
+    kind: SectionKind
+    rowKey: string
+  } | null>(null)
+  const renderReformat = (
+    kind: SectionKind,
+    label: string,
+    rowItem: SectionRow,
+    rowIndex: number,
+    change: (index: number, patch: Partial<SectionRow>) => void,
+  ) =>
+    reformatTarget?.kind === kind && reformatTarget.rowKey === rowItem.key ? (
+      <ParagraphReformatPanel
+        eventId={event.id}
+        paragraphLabel={`${label} ${rowIndex + 1}단락`}
+        paragraphTitle={rowItem.title}
+        paragraphContentHtml={rowItem.content}
+        onApply={(contentHtml) => {
+          change(rowIndex, { content: contentHtml })
+          triggerIncrementalEventSync(event.id)
+        }}
+        onClose={() => setReformatTarget(null)}
+      />
+    ) : null
+
   const openParagraphUpgrade = useCallback(
     (kind: SectionKind, sectionIndex: number | null = null) => {
       foldOf[kind].setCollapsed(false)
@@ -574,6 +601,14 @@ export function DetailNarrative({
                 ? (rowIndex) => openParagraphUpgrade('background', rowIndex)
                 : undefined
             }
+            onReformatRow={
+              !event.deletedAt
+                ? (rowIndex) => {
+                    const rowKey = rowsOf.background[rowIndex]?.key
+                    if (rowKey) setReformatTarget({ kind: 'background', rowKey })
+                  }
+                : undefined
+            }
             onAskLead={
               !event.deletedAt && Boolean(event.background?.trim())
                 ? () => openParagraphUpgrade('background', null)
@@ -582,6 +617,7 @@ export function DetailNarrative({
             renderRowFooter={
               !event.deletedAt
                 ? (rowItem, rowIndex) => (
+                    <>
                     <ParagraphAiUpgradePanel
                       eventId={event.id}
                       targetKind="background"
@@ -618,6 +654,8 @@ export function DetailNarrative({
                         triggerIncrementalEventSync(event.id)
                       }}
                     />
+                      {renderReformat('background', '배경', rowItem, rowIndex, background.change)}
+                    </>
                   )
                 : undefined
             }
@@ -851,9 +889,18 @@ export function DetailNarrative({
                   ? (rowIndex) => openParagraphUpgrade('narrative', rowIndex)
                   : undefined
               }
+              onReformatRow={
+                !event.deletedAt
+                  ? (rowIndex) => {
+                    const rowKey = rowsOf.narrative[rowIndex]?.key
+                    if (rowKey) setReformatTarget({ kind: 'narrative', rowKey })
+                  }
+                  : undefined
+              }
               renderRowFooter={
                 !event.deletedAt
                   ? (rowItem, rowIndex) => (
+                      <>
                       <ParagraphAiUpgradePanel
                         eventId={event.id}
                         targetKind="narrative"
@@ -892,6 +939,8 @@ export function DetailNarrative({
                           triggerIncrementalEventSync(event.id)
                         }}
                       />
+                        {renderReformat('narrative', '전개', rowItem, rowIndex, narrative.change)}
+                      </>
                     )
                   : undefined
               }
@@ -1030,6 +1079,14 @@ export function DetailNarrative({
                 ? (rowIndex) => openParagraphUpgrade('aftermath', rowIndex)
                 : undefined
             }
+            onReformatRow={
+              !event.deletedAt
+                ? (rowIndex) => {
+                    const rowKey = rowsOf.aftermath[rowIndex]?.key
+                    if (rowKey) setReformatTarget({ kind: 'aftermath', rowKey })
+                  }
+                : undefined
+            }
             onAskLead={
               !event.deletedAt && Boolean(event.aftermath?.trim())
                 ? () => openParagraphUpgrade('aftermath', null)
@@ -1038,6 +1095,7 @@ export function DetailNarrative({
             renderRowFooter={
               !event.deletedAt
                 ? (rowItem, rowIndex) => (
+                    <>
                     <ParagraphAiUpgradePanel
                       eventId={event.id}
                       targetKind="aftermath"
@@ -1074,6 +1132,8 @@ export function DetailNarrative({
                         triggerIncrementalEventSync(event.id)
                       }}
                     />
+                      {renderReformat('aftermath', '여파', rowItem, rowIndex, aftermath.change)}
+                    </>
                   )
                 : undefined
             }

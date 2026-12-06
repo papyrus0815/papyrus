@@ -19,6 +19,7 @@ import {
   FiArrowUp,
   FiChevronDown,
   FiCornerUpRight,
+  FiList,
   FiMessageSquare,
   FiPlus,
   FiTrash2,
@@ -50,6 +51,7 @@ import {
   type SectionRow,
   splitTitlePeriod,
 } from './narrative-sections.lib'
+import { reformatBlockReason } from './paragraph-reformat-panel'
 import { REVEAL_ANCHOR_EVENT, revealAnchor } from './scroll-to-anchor'
 
 export * from './narrative-sections.lib'
@@ -104,6 +106,8 @@ interface NarrativeSectionListProps {
   onAskRow?: (index: number) => void
   /** 개괄(요약)에 대해 AI에게 질문하는 진입점 — 단락처럼 마우스를 올리면 질문 아이콘이 뜬다 */
   onAskLead?: () => void
+  /** 단락을 '요약+항목' 양식으로 바꾸기 — 링크·사진이 든 단락은 버튼을 막고 이유를 보인다 */
+  onReformatRow?: (index: number) => void
   /** 각 단락 본문 바로 아래에 붙는 단락 전용 인라인 보조 슬롯(AI 단락 질문·업그레이드 등) */
   renderRowFooter?: (row: SectionRow, index: number) => ReactNode
   /** 전개 타임라인 — 번호 원(1·2·3) 대신 타임라인 점 노드를 세우고 접힌 줄의 글자수를 숨긴다 */
@@ -130,6 +134,7 @@ export function NarrativeSectionList({
   onMoveToSection,
   onAskRow,
   onAskLead,
+  onReformatRow,
   renderRowFooter,
   timeline = false,
 }: NarrativeSectionListProps) {
@@ -358,6 +363,20 @@ export function NarrativeSectionList({
                       <FiMessageSquare />
                     </RowActionBtn>
                   )}
+                  {onReformatRow && (() => {
+                    const blockReason = reformatBlockReason(row.content)
+                    return (
+                      <RowActionBtn
+                        type="button"
+                        onClick={() => onReformatRow(index)}
+                        disabled={Boolean(blockReason)}
+                        aria-label={`${ordinal}단락 요약+항목 양식으로 바꾸기`}
+                        title={blockReason ? `요약+항목으로 바꿀 수 없어요 — ${blockReason}` : '요약+항목으로 바꾸기'}
+                      >
+                        <FiList />
+                      </RowActionBtn>
+                    )
+                  })()}
                   <RowActionBtn
                     type="button"
                     onClick={() => onMove(index, -1)}

@@ -8,6 +8,7 @@ import { AiFormAssistService } from './application/ai-form-assist.service'
 import { AiResourceDepositAssistService } from './application/ai-resource-deposit-assist.service'
 import { AiEventGapFillService } from './application/ai-event-gap-fill.service'
 import { AiEventFormGroundingService } from './application/ai-event-form-grounding.service'
+import { AiParagraphReformatService } from './application/ai-paragraph-reformat.service'
 import { AiSecurityAuditService } from './application/ai-security-audit.service'
 import { CitationRagService } from './application/citation-rag.service'
 import { LegalHistoricalAgentService } from './application/legal-historical-agent.service'
@@ -17,6 +18,7 @@ import { AiController } from './presentation/ai.controller'
 import { AiResourceDepositController } from './presentation/ai-resource-deposit.controller'
 import { AiEventGapFillController } from './presentation/ai-event-gap-fill.controller'
 import { AiEventFormGroundingController } from './presentation/ai-event-form-grounding.controller'
+import { AiParagraphReformatController } from './presentation/ai-paragraph-reformat.controller'
 
 @Module({
   imports: [PrismaModule, EvidenceModule, EntityGraphModule],
@@ -25,6 +27,7 @@ import { AiEventFormGroundingController } from './presentation/ai-event-form-gro
     AiResourceDepositController,
     AiEventGapFillController,
     AiEventFormGroundingController,
+    AiParagraphReformatController,
   ],
   providers: [
     GeminiClientService,
@@ -37,6 +40,7 @@ import { AiEventFormGroundingController } from './presentation/ai-event-form-gro
     AiResourceDepositAssistService,
     AiEventGapFillService,
     AiEventFormGroundingService,
+    AiParagraphReformatService,
   ],
   exports: [
     CitationRagService,
