@@ -8,7 +8,7 @@
  *
  * 받은 값은 초안(RegisterFacetDrafts)이고, 저장은 사건이 생긴 뒤 commitRegisterFacets가 각 정본 API로 한다.
  */
-import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
@@ -195,6 +195,11 @@ interface CoreRecordsGroupProps {
     organizationName: string,
   ) => void
   playClickSound: () => void
+  /**
+   * 참여 인물 바로 아래 — AI 초안이 찾은 미등록 인물·조직과 인물 근거. 참여 인물 칸이 아직 접혀 있어도
+   * 보인다(AI가 찾은 인물이 있는데 칸이 숨어 있으면 놓친다).
+   */
+  personsAside?: ReactNode
 }
 
 export function CoreRecordsGroup({
@@ -217,6 +222,7 @@ export function CoreRecordsGroup({
   parentRecordsSlot,
   onImportCountriesFromOrganization,
   playClickSound,
+  personsAside,
 }: CoreRecordsGroupProps) {
   const facets = typeFacets(type, domain)
   const [picker, setPicker] = useState<PickerKind | null>(null)
@@ -1726,6 +1732,8 @@ export function CoreRecordsGroup({
           }
         />
       )}
+
+      {personsAside}
 
       {(canExpandOrganizations || canExpandPersons) && (
         <S.FormRow>

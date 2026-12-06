@@ -115,7 +115,6 @@ import {
 import {
   AiFormAssistPanel,
   AiInlineQuickFillButton,
-  AiUndoInlineStrip,
 } from '@/shared/ui/ai-form-assist-bar'
 import {
   SelectModal,
@@ -139,9 +138,13 @@ import {
   type LinkedPersonSummary,
   UnmatchedPersonCandidates,
 } from '@/widgets/event-form/ui/unmatched-person-candidates'
+import { AiFoundBlock } from '@/widgets/event-form/ui/ai-found-block'
 import {
-  EventFormGroundingStrip,
+  AiDraftReviewBar,
+  EventFormGroundingChecks,
   groundingInputFromDraft,
+  personGroundingOf,
+  useEventFormGrounding,
 } from '@/widgets/event-form/ui/event-form-grounding-strip'
 
 /** 편집 로드 시 서버에서 받은 이미지(보존 대상 — 캡션·출처·정렬 포함) */
@@ -473,6 +476,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const [aiGroundingInput, setAiGroundingInput] = useState<ReturnType<
     typeof groundingInputFromDraft
   >>(null)
+  /** 근거는 한 번 찾아 기간·참여국·인물 칸 옆과 맨 위 요약 줄이 나눠 쓴다 */
+  const aiGrounding = useEventFormGrounding(aiGroundingInput)
+  /** 맨 위 'AI 초안 반영됨' 줄을 닫았나 — 새 초안이 오면 다시 연다. 칸 옆 할 일은 그대로 남는다 */
+  const [aiReviewBarHidden, setAiReviewBarHidden] = useState(false)
+  useEffect(() => {
+    setAiReviewBarHidden(false)
+  }, [aiGroundingInput])
   /** AI가 든 참여국·조직 중 DB와 못 맞춘 것 — 버리지 않고 안내해 잇거나 등록하게 한다 */
   const [aiUnmatchedParticipants, setAiUnmatchedParticipants] = useState<
     EventFormAssistParticipant[]
@@ -2815,6 +2825,104 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
 
   const isWizardMode = Boolean(enableDomainIntro && !isEditMode)
 
+  /*
+   * AI 초안의 할 일을 그 칸 옆에 둔다 — 기간(시기 근거), 참여 국가(못 찾은 참여국·참여국 근거),
+   * 참여 인물(미등록 인물·조직·인물 근거). 예전엔 모두 모달 맨 위 띠였다.
+   */
+  const jumpToAiFound = (step: 3 | 4, targetId: string) => {
+    if (isWizardMode && contentWizardStep !== step) handleGoToContentStep(step)
+    window.setTimeout(() => {
+      const target = document.getElementById(targetId)
+      target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      target?.focus({ preventScroll: true })
+    }, 160)
+  }
+  const unmatchedPersonNames = aiUnmatchedPersons.map((candidate) => candidate.name)
+  const aiPeriodAside = <EventFormGroundingChecks grounding={aiGrounding} kinds={['date']} />
+  const aiParticipantsAside =
+    !isEditMode && (aiUnmatchedParticipants.length > 0 || aiGroundingInput) ? (
+      aiUnmatchedParticipants.length > 0 ? (
+        <AiFoundBlock
+          id="ai-found-participants"
+          title="AI가 찾은 참여국"
+          hint="DB에 없는 나라 — 비슷한 나라에 잇거나 등록하세요"
+          onDismiss={() => setAiUnmatchedParticipants([])}
+        >
+          <UnmatchedEntityCandidates
+            embedded
+            participants={aiUnmatchedParticipants}
+            organizations={[]}
+            modernCountries={availableCountries}
+            historicalCountries={availableHistoricalCountries}
+            onLinkParticipant={handleLinkUnmatchedParticipant}
+            onLinkOrganization={handleLinkUnmatchedOrganization}
+            onSkipParticipant={(participant) =>
+              setAiUnmatchedParticipants((prev) =>
+                prev.filter((item) => item.name !== participant.name),
+              )
+            }
+            onSkipOrganization={() => undefined}
+            onDismiss={() => setAiUnmatchedParticipants([])}
+          />
+          <EventFormGroundingChecks grounding={aiGrounding} kinds={['country']} />
+        </AiFoundBlock>
+      ) : (
+        <EventFormGroundingChecks grounding={aiGrounding} kinds={['country']} />
+      )
+    ) : null
+  const hasAiFoundPeople = aiUnmatchedPersons.length > 0 || aiUnmatchedOrganizations.length > 0
+  const aiPersonsAside = !isEditMode ? (
+    hasAiFoundPeople ? (
+      <AiFoundBlock
+        id="ai-found-persons"
+        title={aiUnmatchedOrganizations.length > 0 ? 'AI가 찾은 인물·조직' : 'AI가 찾은 인물'}
+        hint="아직 등록되지 않았습니다 — 눌러서 AI 초안을 확인한 뒤 등록·연결하세요"
+        onDismiss={() => {
+          setAiUnmatchedPersons([])
+          setAiUnmatchedOrganizations([])
+        }}
+      >
+        <UnmatchedPersonCandidates
+          embedded
+          candidates={aiUnmatchedPersons}
+          eventTitle={title}
+          fallbackCountryFor={unmatchedPersonCountryFor}
+          countryNameOf={countryNameOf}
+          modernCountries={availableCountries}
+          historicalCountries={availableHistoricalCountries}
+          onLinked={handleUnmatchedPersonLinked}
+          onDismiss={() => setAiUnmatchedPersons([])}
+          groundingFor={
+            aiGrounding.result ? (name) => personGroundingOf(aiGrounding, name) ?? [] : undefined
+          }
+        />
+        <UnmatchedEntityCandidates
+          embedded
+          participants={[]}
+          organizations={aiUnmatchedOrganizations}
+          modernCountries={availableCountries}
+          historicalCountries={availableHistoricalCountries}
+          onLinkParticipant={handleLinkUnmatchedParticipant}
+          onLinkOrganization={handleLinkUnmatchedOrganization}
+          onSkipParticipant={() => undefined}
+          onSkipOrganization={(organization) =>
+            setAiUnmatchedOrganizations((prev) =>
+              prev.filter((item) => item.name !== organization.name),
+            )
+          }
+          onDismiss={() => setAiUnmatchedOrganizations([])}
+        />
+        <EventFormGroundingChecks
+          grounding={aiGrounding}
+          kinds={['person']}
+          excludeLabels={unmatchedPersonNames}
+        />
+      </AiFoundBlock>
+    ) : (
+      <EventFormGroundingChecks grounding={aiGrounding} kinds={['person']} />
+    )
+  ) : null
+
   const coreRecordsGroupElement = !isEditMode ? (
     <CoreRecordsGroup
       type={eventType}
@@ -2880,6 +2988,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       startDate={startDate}
       endDate={endDate}
       parentRecordsSlot={parentRecordsSlot}
+      personsAside={aiPersonsAside}
       onImportCountriesFromOrganization={(incoming, orgName) => {
         const existingKeys = new Set(relatedCountries.map(participantKey))
         const fresh = incoming.filter(
@@ -2949,6 +3058,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   ) => (
     <BasicInfoSection
       wizardViewMode={viewMode}
+      periodAside={aiPeriodAside}
+      participantsAside={aiParticipantsAside}
       title={title}
       setTitle={setTitle}
       subtitle={subtitle}
@@ -3422,53 +3533,38 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           />
         </AiAssistStageHost>
       )}
-      {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
-        <AiUndoInlineStrip
+      {!aiPanelOpen && !aiReviewBarHidden && (aiLastSummary || aiGroundingInput) && (
+        <AiDraftReviewBar
           summaryNote={aiLastSummary}
-          onUndo={handleUndoAiAssist}
-          onDismiss={() => setAiLastSummary(null)}
+          onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+          onDismiss={() => setAiReviewBarHidden(true)}
+          grounding={aiGrounding}
+          items={
+            isEditMode
+              ? []
+              : [
+                  {
+                    key: 'participants',
+                    label: '미등록 참여국',
+                    count: aiUnmatchedParticipants.length,
+                    onJump: () => jumpToAiFound(3, 'ai-found-participants'),
+                  },
+                  {
+                    key: 'persons',
+                    label: '미등록 인물',
+                    count: aiUnmatchedPersons.length,
+                    onJump: () => jumpToAiFound(4, 'ai-found-persons'),
+                  },
+                  {
+                    key: 'organizations',
+                    label: '미등록 조직',
+                    count: aiUnmatchedOrganizations.length,
+                    onJump: () => jumpToAiFound(4, 'ai-found-persons'),
+                  },
+                ]
+          }
         />
       )}
-      {!isEditMode && (
-        <UnmatchedPersonCandidates
-          candidates={aiUnmatchedPersons}
-          eventTitle={title}
-          fallbackCountryFor={unmatchedPersonCountryFor}
-          countryNameOf={countryNameOf}
-          modernCountries={availableCountries}
-          historicalCountries={availableHistoricalCountries}
-          onLinked={handleUnmatchedPersonLinked}
-          onDismiss={() => setAiUnmatchedPersons([])}
-        />
-      )}
-      {aiGroundingInput && (
-        <EventFormGroundingStrip
-          input={aiGroundingInput}
-          onDismiss={() => setAiGroundingInput(null)}
-        />
-      )}
-      <UnmatchedEntityCandidates
-        participants={aiUnmatchedParticipants}
-        organizations={aiUnmatchedOrganizations}
-        modernCountries={availableCountries}
-        historicalCountries={availableHistoricalCountries}
-        onLinkParticipant={handleLinkUnmatchedParticipant}
-        onLinkOrganization={handleLinkUnmatchedOrganization}
-        onSkipParticipant={(participant) =>
-          setAiUnmatchedParticipants((prev) =>
-            prev.filter((item) => item.name !== participant.name),
-          )
-        }
-        onSkipOrganization={(organization) =>
-          setAiUnmatchedOrganizations((prev) =>
-            prev.filter((item) => item.name !== organization.name),
-          )
-        }
-        onDismiss={() => {
-          setAiUnmatchedParticipants([])
-          setAiUnmatchedOrganizations([])
-        }}
-      />
       {!aiPanelOpen &&
         !isDomainIntroOpen &&
         title.trim().length >= 2 &&

@@ -11,7 +11,7 @@
  * 서버가 표기만 비슷한 기존 인물(possibleMatches)을 함께 주면 — '스피티흐네 1세' ↔ 등록된 '프르셰미슬 스피티흐네' —
  * 초안부터 받지 않고 그 인물들을 먼저 보여 '이 인물로 연결'을 고르게 한다. 다른 사람이면 '그래도 새로 등록'.
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   FiChevronDown,
@@ -92,6 +92,13 @@ export interface UnmatchedPersonCandidatesProps {
     candidate: EventFormAssistUnmatchedPerson,
   ) => void
   onDismiss: () => void
+  /**
+   * 참여 인물 칸 안에 끼울 때 — 머리줄(제목·닫기)과 왼쪽 선을 빼고 칩부터 그린다.
+   * 감싸는 'AI가 찾은 인물' 블록이 제목·닫기를 가진다.
+   */
+  embedded?: boolean
+  /** 이름 → 아카이브 근거 번호(없으면 빈 배열 = 근거 없음). 칩에 근거 여부를 붙인다 */
+  groundingFor?: (name: string) => string[] | undefined
 }
 
 type ResolvedCountry = PersonAiDraftCountry & {
@@ -187,8 +194,32 @@ export function UnmatchedPersonCandidates({
   historicalCountries,
   onLinked,
   onDismiss,
+  embedded = false,
+  groundingFor,
 }: UnmatchedPersonCandidatesProps) {
   const [openName, setOpenName] = useState<string | null>(null)
+  const regionRef = useRef<HTMLDivElement>(null)
+
+  /*
+   * 펼친 후보 카드의 Esc는 카드만 접는다. 등록 모달의 Esc 리스너는 모달 루트에 직접 걸려
+   * React보다 먼저 받으므로(버블 단계), 여기서는 캡처 단계에서 먼저 받아 멈춘다.
+   * 예전엔 카드를 펼친 채 Esc를 누르면 등록창 전체를 닫을지 물었다.
+   */
+  useEffect(() => {
+    const region = regionRef.current
+    if (!region || !openName) return
+    const handleEscape = (keyEvent: KeyboardEvent) => {
+      if (keyEvent.key !== 'Escape') return
+      const target = keyEvent.target as HTMLElement | null
+      if (target?.getAttribute?.('role') === 'combobox' && target.getAttribute('aria-expanded') === 'true') return
+      keyEvent.stopPropagation()
+      keyEvent.preventDefault()
+      setOpenName(null)
+      region.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus()
+    }
+    region.addEventListener('keydown', handleEscape, true)
+    return () => region.removeEventListener('keydown', handleEscape, true)
+  }, [openName])
   const [drafts, setDrafts] = useState<Record<string, DraftState>>({})
   const [genderByName, setGenderByName] = useState<
     Record<string, PersonAiDraftGender>
@@ -459,19 +490,21 @@ export function UnmatchedPersonCandidates({
   if (candidates.length === 0) return detailModal || null
 
   return (
-    <Region role="region" aria-label="미등록 연관 후보 인물">
-      <Head>
-        <LeadLabel>미등록 연관 후보</LeadLabel>
-        <HeadHint>눌러서 AI 초안을 확인한 뒤 생성하세요</HeadHint>
-        <DismissBtn
-          type="button"
-          aria-label="미등록 후보 안내 닫기"
-          title="닫기"
-          onClick={onDismiss}
-        >
-          <FiX size={13.5} aria-hidden="true" />
-        </DismissBtn>
-      </Head>
+    <Region ref={regionRef} role="region" aria-label="미등록 연관 후보 인물" $embedded={embedded}>
+      {!embedded && (
+        <Head>
+          <LeadLabel>미등록 연관 후보</LeadLabel>
+          <HeadHint>눌러서 AI 초안을 확인한 뒤 생성하세요</HeadHint>
+          <DismissBtn
+            type="button"
+            aria-label="미등록 후보 안내 닫기"
+            title="닫기"
+            onClick={onDismiss}
+          >
+            <FiX size={13.5} aria-hidden="true" />
+          </DismissBtn>
+        </Head>
+      )}
       <Chips>
         {candidates.map((candidate) => {
           const isOpen = openName === candidate.name
@@ -486,6 +519,22 @@ export function UnmatchedPersonCandidates({
               <ChipCategory>인물</ChipCategory>
               <strong>{candidate.name}</strong>
               {candidate.role && <ChipSub>{candidate.role}</ChipSub>}
+              {(() => {
+                const refKeys = groundingFor?.(candidate.name)
+                if (!refKeys) return null
+                return refKeys.length > 0 ? (
+                  <ChipGround title={`아카이브 기록 ${refKeys.join(', ')}에 나옵니다`}>
+                    근거 {refKeys.join('·')}
+                  </ChipGround>
+                ) : (
+                  <ChipGround
+                    $missing
+                    title="아카이브에서 이 인물이 나오는 기록을 찾지 못했습니다 — 직접 확인해 주세요"
+                  >
+                    확인 필요
+                  </ChipGround>
+                )
+              })()}
               {hasPossibleMatches(candidate) &&
                 !createNewNames.has(candidate.name) && (
                   <Tag title="이미 등록된 인물일 수 있습니다">등록됨?</Tag>
@@ -968,11 +1017,11 @@ const TenureLines = styled.ul`
   gap: 2px;
 `
 
-const Region = styled.div`
-  margin-bottom: 14px;
-  padding: 4px 0 4px 10px;
-  border-left: 2px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#6366f1')};
+const Region = styled.div<{ $embedded?: boolean }>`
+  margin-bottom: ${({ $embedded }) => ($embedded ? '0' : '14px')};
+  padding: ${({ $embedded }) => ($embedded ? '0' : '4px 0 4px 10px')};
+  border-left: ${({ $embedded, theme }) =>
+    $embedded ? 'none' : `2px solid ${theme.mode === 'dark' ? '#818cf8' : '#6366f1'}`};
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1060,6 +1109,18 @@ const ChipCategory = styled.span`
   font-size: 11px;
 `
 
+/* 칩 안 근거 표시 — 근거 띠에 같은 인물이 또 나오지 않게 여기로 모았다 */
+const ChipGround = styled.span<{ $missing?: boolean }>`
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: ${({ $missing, theme }) =>
+    $missing
+      ? theme.mode === 'dark'
+        ? '#fbbf24'
+        : '#b45309'
+      : theme.colors.text.tertiary};
+`
+
 const ChipSub = styled.span`
   color: ${({ theme }) => theme.colors.text.tertiary};
   font-size: 11.5px;
@@ -1126,6 +1187,8 @@ const Facts = styled.dl`
 `
 
 const Biography = styled.span`
+  /* 넓은 칸에서도 한 줄이 끝없이 길어지지 않게 — 읽기 좋은 길이 */
+  max-width: 68ch;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -1232,20 +1295,26 @@ const LinkBtn = styled.button`
   }
 `
 
+/* 좁은 칸(참여 인물 열)에서는 안내가 위 줄로 올라가고 버튼은 글자가 꺾이지 않는다 */
 const Actions = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
 `
 
 const ActionHint = styled.span`
+  flex: 1 1 240px;
   margin-right: auto;
+  line-height: 1.5;
   color: ${({ theme }) => theme.colors.text.tertiary};
   font-size: 11.5px;
 `
 
 const buttonBase = css`
+  flex: 0 0 auto;
+  white-space: nowrap;
   height: 30px;
   padding: 0 12px;
   border-radius: 7px;

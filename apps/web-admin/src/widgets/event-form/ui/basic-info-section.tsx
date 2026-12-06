@@ -353,6 +353,10 @@ interface BasicInfoSectionProps {
   }
   /** 세부 분야 칸 — 분야 바로 아래, 분야 › 세부의 2단계(붙는 기록을 정한다) */
   typeSlot?: React.ReactNode
+  /** 기간 칸 아래 — AI 초안의 시기 근거 줄 */
+  periodAside?: React.ReactNode
+  /** 선택된 참여국 아래 — AI 초안이 DB에서 못 찾은 참여국·참여국 근거 */
+  participantsAside?: React.ReactNode
   /** 세부의 핵심 기록 묶음 — '연결' 묶음 뒤 */
   recordsSlot?: {
     title: string
@@ -639,6 +643,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   typeSlot,
   recordsSlot,
   quickRecordTypesSlot,
+  periodAside,
+  participantsAside,
   participantsCoreOf,
   roleDescriptionPlaceholder = '이 나라가 한 일 (선택)',
   recentParticipants,
@@ -2633,6 +2639,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 {parentPeriodMismatchWarning} 전조·후속 사건 등 정당한 경우라면 그대로 저장하세요.
               </AlertBox>
             )}
+            {periodAside}
           </S.FormField>
         </S.FormRow>
 
@@ -3740,6 +3747,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   )}
                 </AlertBox>
               ))}
+
+              {participantsAside}
 
               {/* 4. 빠른 추가 국가 팔레트 (가벼운 3열 디렉터리 타일) */}
               {!(countryQuickQuery.trim() && !isCountryQuickDismissed) &&

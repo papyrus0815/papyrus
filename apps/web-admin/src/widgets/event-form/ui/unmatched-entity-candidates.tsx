@@ -45,6 +45,8 @@ export interface UnmatchedEntityCandidatesProps {
     organization: EventFormAssistUnmatchedOrganization,
   ) => void
   onDismiss: () => void
+  /** 참여국 칸·인물 칸 안에 끼울 때 — 머리줄과 왼쪽 선을 빼고 줄부터 그린다 */
+  embedded?: boolean
 }
 
 function sideLabel(side: 'A' | 'B'): string {
@@ -66,6 +68,7 @@ export function UnmatchedEntityCandidates({
   onSkipParticipant,
   onSkipOrganization,
   onDismiss,
+  embedded = false,
 }: UnmatchedEntityCandidatesProps) {
   const canCreateHistorical = useCanCreateHistoricalCountry()
   const [creatingFor, setCreatingFor] =
@@ -74,7 +77,8 @@ export function UnmatchedEntityCandidates({
   if (participants.length === 0 && organizations.length === 0) return null
 
   return (
-    <Region role="region" aria-label="DB에서 못 찾은 참여국·조직">
+    <Region role="region" aria-label="DB에서 못 찾은 참여국·조직" $embedded={embedded}>
+      {!embedded && (
       <Head>
         <LeadLabel>DB에서 못 찾은 참여국·조직</LeadLabel>
         <HeadHint>비슷한 항목이 있으면 잇고, 없으면 등록하거나 빼세요</HeadHint>
@@ -87,6 +91,7 @@ export function UnmatchedEntityCandidates({
           <FiX size={13.5} aria-hidden="true" />
         </DismissBtn>
       </Head>
+      )}
 
       <Rows>
         {participants.map((participant) => {
@@ -205,11 +210,11 @@ const accent = css`
   color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#92400e')};
 `
 
-const Region = styled.div`
-  margin-bottom: 14px;
-  padding: 4px 0 4px 10px;
-  border-left: 2px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#f59e0b' : '#d97706')};
+const Region = styled.div<{ $embedded?: boolean }>`
+  margin-bottom: ${({ $embedded }) => ($embedded ? '0' : '14px')};
+  padding: ${({ $embedded }) => ($embedded ? '0' : '4px 0 4px 10px')};
+  border-left: ${({ $embedded, theme }) =>
+    $embedded ? 'none' : `2px solid ${theme.mode === 'dark' ? '#f59e0b' : '#d97706'}`};
   display: flex;
   flex-direction: column;
   gap: 6px;
