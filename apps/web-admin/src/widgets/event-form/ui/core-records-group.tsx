@@ -8,7 +8,7 @@
  *
  * 받은 값은 초안(RegisterFacetDrafts)이고, 저장은 사건이 생긴 뒤 commitRegisterFacets가 각 정본 API로 한다.
  */
-import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
@@ -81,6 +81,7 @@ import {
   KitSelectedItem,
   KitSelectedItems,
 } from '@/shared/ui/register-form-kit/register-form-kit'
+import { PopoverMenu, type PopoverMenuEntry } from '@/shared/ui/popover-menu'
 import { PersonPickerModal, type PersonPickerContext } from '@/shared/ui/person-picker'
 import {
   comparePersons,
@@ -97,6 +98,7 @@ import { OrganizationQuickCreateModal } from '@/widgets/organization/organizatio
 import { PersonGroupCreateModal } from '@/widgets/person/person-group-create-modal/person-group-create-modal'
 
 import { IdentityMeta, IdentityText, PersonFace } from './participant-identity'
+import * as SF from './sides-field.styles'
 
 /* 새로 더해진 행·칩이 내려앉는 움직임(움직임 줄이기 설정이면 끔) — basic-info-section과 같은 곡선 */
 const rowEnter = keyframes`
@@ -150,6 +152,13 @@ export const SIDE_OUTCOME_OPTIONS: ReadonlyArray<{
   { value: 'DRAW', label: '무승부·타협', shortBadge: '무승부' },
   { value: 'WITHDRAWAL', label: '철수', shortBadge: '철수' },
 ] as const
+
+/** 진영 칸의 참여자 종류 아이콘 */
+const SIDE_MEMBER_ICON = {
+  country: FiFlag,
+  person: FiUser,
+  organization: FiBriefcase,
+} as const
 
 interface CoreRecordsGroupProps {
   type: EventTypeKey | null
@@ -1982,6 +1991,10 @@ function SidesField({
     Partial<Record<SideSlot, string>>
   >({})
   const [openSlotQuick, setOpenSlotQuick] = useState<SideSlot | null>(null)
+  /** '+ 추가'를 눌러 빠른 검색 칸을 편 진영 */
+  const [addingSlot, setAddingSlot] = useState<SideSlot | null>(null)
+  /** ⋯ 메뉴 '계파 불러오기'로 계파 고르기 칸을 편 진영 */
+  const [factionPickerSlot, setFactionPickerSlot] = useState<SideSlot | null>(null)
   const [activeSlotResultIndex, setActiveSlotResultIndex] = useState(0)
 
   const allPersonsQuery = useQuery({
@@ -2547,45 +2560,89 @@ function SidesField({
   const defaultHistoricalCountryId =
     participants.find((row) => row.historicalCountryId)?.historicalCountryId ?? undefined
 
-  const sideStats = activeSlots.map((slot, index) => {
-    const countryCount = participants.filter(
-      (row) => assignment[participantKey(row)] === slot,
-    ).length
-    const personCount = drafts.persons.filter(
-      (person) => personAssignment?.[person.personId] === slot,
-    ).length
-    const orgCount = drafts.organizations.filter(
-      (org) => organizationAssignment?.[org.id] === slot,
-    ).length
-    const total = countryCount + personCount + orgCount
-    const displayName =
-      (names[index] ?? '').trim() ||
-      placeholderOf(slot).replace(/\s*\(.*\)$/, '')
-    const breakdownParts = [
-      countryCount > 0 ? `국가 ${countryCount}` : '',
-      personCount > 0 ? `인물 ${personCount}` : '',
-      orgCount > 0 ? `조직 ${orgCount}` : '',
-    ].filter(Boolean)
-    return {
-      slot,
-      index,
-      displayName,
-      countryCount,
-      personCount,
-      orgCount,
-      total,
-      breakdownLabel:
-        breakdownParts.length > 0 ? breakdownParts.join(' · ') : '미배정',
-    }
+  const sideNameOf = (slot: SideSlot, index: number) =>
+    (names[index] ?? '').trim() || placeholderOf(slot).replace(/\s*\(.*\)$/, '')
+  const unassignedCount =
+    unassigned.length + unassignedPersons.length + unassignedOrgs.length
+  const totalAssigned =
+    participants.length -
+    unassigned.length +
+    drafts.persons.length -
+    unassignedPersons.length +
+    drafts.organizations.length -
+    unassignedOrgs.length
+
+  const memberDragProps = (payload: DraggedSideMember) => ({
+    draggable: true,
+    onDragStart: (dragEvent: React.DragEvent<HTMLElement>) => {
+      setDraggedMember(payload)
+      dragEvent.dataTransfer?.setData('text/plain', encodeDragPayload(payload))
+    },
+    onDragEnd: () => {
+      setDraggedMember(null)
+      setDragOverTarget(null)
+    },
   })
-  const totalAssignedAcrossSides = sideStats.reduce(
-    (acc, stat) => acc + stat.total,
-    0,
-  )
-  const hasAnySideContent =
-    totalAssignedAcrossSides > 0 ||
-    names.some((name) => Boolean(name?.trim())) ||
-    Object.values(outcomes ?? {}).some(Boolean)
+  const dropTargetProps = (target: SideSlot | 'UNASSIGNED') => ({
+    onDragOver: (dragEvent: React.DragEvent<HTMLElement>) => {
+      dragEvent.preventDefault()
+      if (dragOverTarget !== target) setDragOverTarget(target)
+    },
+    onDragLeave: (dragEvent: React.DragEvent<HTMLElement>) => {
+      if (!dragEvent.currentTarget.contains(dragEvent.relatedTarget as Node | null)) {
+        setDragOverTarget((current) => (current === target ? null : current))
+      }
+    },
+    onDrop: (dragEvent: React.DragEvent<HTMLElement>) =>
+      handleDropToTarget(dragEvent, target === 'UNASSIGNED' ? null : target),
+  })
+
+  const trayItems: Array<{ kind: DraggedSideMember['kind']; key: string; name: string }> = [
+    ...unassigned.map((row) => ({
+      kind: 'country' as const,
+      key: participantKey(row),
+      name: participantName(row),
+    })),
+    ...unassignedPersons.map((person) => ({
+      kind: 'person' as const,
+      key: person.personId,
+      name: person.name,
+    })),
+    ...unassignedOrgs.map((org) => ({
+      kind: 'organization' as const,
+      key: org.id,
+      name: org.name,
+    })),
+  ]
+
+  const suggestFromRoles = () => {
+    playClickSound()
+    update({
+      sides: buildNextSides({
+        assignment: suggestSideAssignment(participants, assignment),
+      }),
+    })
+  }
+
+  const boardMenuItems: PopoverMenuEntry[] = [
+    {
+      id: 'swap',
+      label: '1편 ↔ 2편 맞바꾸기',
+      onSelect: () => {
+        playClickSound()
+        swapFirstTwoSides()
+      },
+    },
+    ...(canSuggest
+      ? [
+          {
+            id: 'suggest',
+            label: '참여국 역할로 나누기 (주도·동맹 / 대상·적대·피해)',
+            onSelect: suggestFromRoles,
+          },
+        ]
+      : []),
+  ]
 
   return (
     <S.FormRow data-core-record="sides">
@@ -2593,236 +2650,85 @@ function SidesField({
         진영<RecordOptionalTag>(선택)</RecordOptionalTag>
       </S.FormLabel>
       <S.FormField>
-        {activeSlots.length >= 2 && hasAnySideContent && (
-          <SidesVsBanner role="region" aria-label="진영 대결 구도 인포그래픽">
-            <SidesVsTopRow>
-              <SidesVsTeamsWrap>
-                {sideStats.map((stat, statIndex) => (
-                  <Fragment key={stat.slot}>
-                    {statIndex > 0 && <SidesVsBadge aria-hidden>VS</SidesVsBadge>}
-                    <SidesVsTeamItem>
-                      <SidesVsTeamDot $slot={stat.slot} />
-                      <SidesVsTeamName>{stat.displayName}</SidesVsTeamName>
-                      {outcomes?.[stat.slot] && (
-                        <SideVsOutcomeBadge $outcome={outcomes[stat.slot]!}>
-                          {
-                            SIDE_OUTCOME_OPTIONS.find(
-                              (opt) => opt.value === outcomes[stat.slot],
-                            )?.shortBadge
-                          }
-                        </SideVsOutcomeBadge>
-                      )}
-                      <SidesVsTeamMeta>({stat.breakdownLabel})</SidesVsTeamMeta>
-                    </SidesVsTeamItem>
-                  </Fragment>
-                ))}
-              </SidesVsTeamsWrap>
-              <SidesVsDragHint>
-                드래그하여 진영 이동
-              </SidesVsDragHint>
-            </SidesVsTopRow>
-            <SidesVsGaugeTrack aria-hidden>
-              {sideStats.map((stat) => {
-                const weight =
-                  totalAssignedAcrossSides > 0 ? Math.max(stat.total, 0.25) : 1
-                return (
-                  <SidesVsGaugeSegment
-                    key={stat.slot}
-                    $slot={stat.slot}
-                    $empty={stat.total === 0}
-                    style={{ flexGrow: weight }}
-                  />
-                )
-              })}
-            </SidesVsGaugeTrack>
-          </SidesVsBanner>
-        )}
-
-        {unassigned.length +
-          unassignedPersons.length +
-          unassignedOrgs.length >
-          0 && (
-          <UnassignedBar
-            $dragOver={dragOverTarget === 'UNASSIGNED'}
-            onDragOver={(dragEvent) => {
-              dragEvent.preventDefault()
-              if (dragOverTarget !== 'UNASSIGNED') {
-                setDragOverTarget('UNASSIGNED')
-              }
-            }}
-            onDragLeave={(dragEvent) => {
-              if (
-                !dragEvent.currentTarget.contains(
-                  dragEvent.relatedTarget as Node | null,
-                )
-              ) {
-                setDragOverTarget((current) =>
-                  current === 'UNASSIGNED' ? null : current,
-                )
-              }
-            }}
-            onDrop={(dragEvent) => handleDropToTarget(dragEvent, null)}
-          >
-            {unassigned.length > 0 && (
-              <UnassignedSubgroup role="group" aria-label="미배정 참여국">
-                <UnassignedLabel>미배정 ({unassigned.length})</UnassignedLabel>
-                {unassigned.map((row) => {
-                  const key = participantKey(row)
-                  const name = participantName(row)
-                  const dragPayload: DraggedSideMember = {
-                    kind: 'country',
-                    key,
+        <SF.BoardTopRow
+          $dragOver={dragOverTarget === 'UNASSIGNED'}
+          {...(unassignedCount > 0 ? dropTargetProps('UNASSIGNED') : {})}
+        >
+          <SF.Tray role="group" aria-label="미배정">
+            {unassignedCount > 0 ? (
+              <>
+                <SF.TrayLabel>미배정 {unassignedCount}</SF.TrayLabel>
+                {trayItems.map((item) => {
+                  const KindIcon = SIDE_MEMBER_ICON[item.kind]
+                  const payload: DraggedSideMember = {
+                    kind: item.kind,
+                    key: item.key,
                     fromSlot: null,
                   }
                   return (
-                    <UnassignedChip
-                      key={key}
-                      draggable
-                      title="원하는 진영 카드로 드래그하여 배정"
-                      onDragStart={(dragEvent) => {
-                        setDraggedMember(dragPayload)
-                        dragEvent.dataTransfer?.setData(
-                          'text/plain',
-                          encodeDragPayload(dragPayload),
-                        )
-                      }}
-                      onDragEnd={() => {
-                        setDraggedMember(null)
-                        setDragOverTarget(null)
-                      }}
+                    <SF.TrayChip
+                      key={`${item.kind}:${item.key}`}
+                      title="진영 열로 끌어 놓거나, 끝의 색 점을 눌러 배정"
+                      {...memberDragProps(payload)}
                     >
-                      <UnassignedName>{name}</UnassignedName>
+                      {item.kind !== 'country' && <KindIcon size={12} aria-hidden />}
+                      {item.name}
                       {activeSlots.map((slot, slotIdx) => (
-                        <UnassignedAssignButton
+                        <SF.SlotDot
                           key={slot}
                           type="button"
-                          aria-label={`${name} ${slotIdx + 1}번 진영 배정`}
-                          onClick={() => {
-                            playClickSound()
-                            setSlot(key, slot)
-                          }}
-                        >
-                          +{slotIdx + 1}편
-                        </UnassignedAssignButton>
-                      ))}
-                    </UnassignedChip>
-                  )
-                })}
-              </UnassignedSubgroup>
-            )}
-            {unassignedPersons.length > 0 && (
-              <UnassignedSubgroup role="group" aria-label="미배정 인물">
-                <UnassignedLabel>
-                  미배정 인물 ({unassignedPersons.length})
-                </UnassignedLabel>
-                {unassignedPersons.map((person) => {
-                  const dragPayload: DraggedSideMember = {
-                    kind: 'person',
-                    key: person.personId,
-                    fromSlot: null,
-                  }
-                  return (
-                    <UnassignedChip
-                      key={person.personId}
-                      draggable
-                      title="원하는 진영 카드로 드래그하여 배정"
-                      onDragStart={(dragEvent) => {
-                        setDraggedMember(dragPayload)
-                        dragEvent.dataTransfer?.setData(
-                          'text/plain',
-                          encodeDragPayload(dragPayload),
-                        )
-                      }}
-                      onDragEnd={() => {
-                        setDraggedMember(null)
-                        setDragOverTarget(null)
-                      }}
-                    >
-                      <UnassignedName>
-                        <FiUser
-                          size={12}
-                          aria-hidden
-                          style={{ marginRight: 4, verticalAlign: -1 }}
+                          $color={sideSlotAccentColor(slot)}
+                          aria-label={`${item.name} ${slotIdx + 1}번 진영 배정`}
+                          title={`${sideNameOf(slot, slotIdx)}에 배정`}
+                          onClick={() => applyMemberDrop(payload, slot)}
                         />
-                        {person.name}
-                      </UnassignedName>
-                      {activeSlots.map((slot, slotIdx) => (
-                        <UnassignedAssignButton
-                          key={slot}
-                          type="button"
-                          aria-label={`${person.name} ${slotIdx + 1}번 진영 배정`}
-                          onClick={() => {
-                            playClickSound()
-                            setPersonSlot(person.personId, slot)
-                          }}
-                        >
-                          +{slotIdx + 1}편
-                        </UnassignedAssignButton>
                       ))}
-                    </UnassignedChip>
+                    </SF.TrayChip>
                   )
                 })}
-              </UnassignedSubgroup>
+                {canSuggest && unassigned.length > 0 && (
+                  <SF.QuietLinkBtn type="button" onClick={suggestFromRoles}>
+                    역할로 나누기
+                  </SF.QuietLinkBtn>
+                )}
+              </>
+            ) : (
+              <SF.TrayHint>
+                {totalAssigned === 0
+                  ? '참여국·인물·조직을 각 진영 열에서 추가하세요'
+                  : activeSlots.length === 2
+                    ? '칩을 누르면 반대편 진영으로, 끌면 원하는 진영으로 옮겨집니다'
+                    : '칩을 누르면 다음 진영으로, 끌면 원하는 진영으로 옮겨집니다'}
+              </SF.TrayHint>
             )}
-            {unassignedOrgs.length > 0 && (
-              <UnassignedSubgroup role="group" aria-label="미배정 조직">
-                <UnassignedLabel>
-                  미배정 조직 ({unassignedOrgs.length})
-                </UnassignedLabel>
-                {unassignedOrgs.map((org) => {
-                  const dragPayload: DraggedSideMember = {
-                    kind: 'organization',
-                    key: org.id,
-                    fromSlot: null,
-                  }
-                  return (
-                    <UnassignedChip
-                      key={org.id}
-                      draggable
-                      title="원하는 진영 카드로 드래그하여 배정"
-                      onDragStart={(dragEvent) => {
-                        setDraggedMember(dragPayload)
-                        dragEvent.dataTransfer?.setData(
-                          'text/plain',
-                          encodeDragPayload(dragPayload),
-                        )
-                      }}
-                      onDragEnd={() => {
-                        setDraggedMember(null)
-                        setDragOverTarget(null)
-                      }}
-                    >
-                      <UnassignedName>
-                        <FiBriefcase
-                          size={12}
-                          aria-hidden
-                          style={{ marginRight: 4, verticalAlign: -1 }}
-                        />
-                        {org.name}
-                      </UnassignedName>
-                      {activeSlots.map((slot, slotIdx) => (
-                        <UnassignedAssignButton
-                          key={slot}
-                          type="button"
-                          aria-label={`${org.name} ${slotIdx + 1}번 진영 배정`}
-                          onClick={() => {
-                            playClickSound()
-                            setOrgSlot(org.id, slot)
-                          }}
-                        >
-                          +{slotIdx + 1}편
-                        </UnassignedAssignButton>
-                      ))}
-                    </UnassignedChip>
-                  )
-                })}
-              </UnassignedSubgroup>
+          </SF.Tray>
+          <SF.TopControls>
+            {activeSlots.length < SIDE_SLOTS.length && (
+              <SF.QuietLinkBtn
+                type="button"
+                aria-label={`${activeSlots.length + 1}번 진영 추가`}
+                title={`${activeSlots.length + 1}번째 진영 추가 — 다자 구도`}
+                onClick={() => {
+                  playClickSound()
+                  addSideSlot()
+                }}
+              >
+                + 진영
+              </SF.QuietLinkBtn>
             )}
-          </UnassignedBar>
-        )}
+            <PopoverMenu
+              size="sm"
+              align="right"
+              ariaLabel="진영 설정"
+              title="진영 맞바꾸기 · 역할로 나누기"
+              items={boardMenuItems}
+            />
+          </SF.TopControls>
+        </SF.BoardTopRow>
 
-        <SideBoardGrid>
+        <SF.SideColumns>
           {activeSlots.map((slot, index) => {
+            const color = sideSlotAccentColor(slot)
             const members = participants.filter(
               (row) => assignment[participantKey(row)] === slot,
             )
@@ -2837,38 +2743,97 @@ function SidesField({
             const nextIdx = (index + 1) % activeSlots.length
             const otherSlot: SideSlot = activeSlots[nextIdx] ?? 'A'
             const otherNumber = nextIdx + 1
-            const totalAssigned =
-              members.length + personMembers.length + orgMembers.length
+            const autoName =
+              !(names[index] ?? '').trim() && members.length > 0 && participants.length >= 2
+            const chips: Array<{
+              kind: DraggedSideMember['kind']
+              key: string
+              name: string
+              note?: string
+            }> = [
+              ...members.map((row) => ({
+                kind: 'country' as const,
+                key: participantKey(row),
+                name: participantName(row),
+              })),
+              ...personMembers.map((person) => ({
+                kind: 'person' as const,
+                key: person.personId,
+                name: person.name,
+                note: person.role?.trim() || undefined,
+              })),
+              ...orgMembers.map((org) => ({
+                kind: 'organization' as const,
+                key: org.id,
+                name: org.name,
+              })),
+            ]
+            const sideMenuItems: PopoverMenuEntry[] = [
+              ...(linkedGroupId
+                ? [
+                    {
+                      id: 'unlink-faction',
+                      label: '계파 연결 해제',
+                      onSelect: () => {
+                        playClickSound()
+                        void applyPersonGroupToSlot(slot, null)
+                      },
+                    },
+                  ]
+                : [
+                    {
+                      id: 'load-faction',
+                      label: '영구 집단·계파 불러오기…',
+                      onSelect: () => setFactionPickerSlot(slot),
+                    },
+                    {
+                      id: 'new-faction',
+                      label: '새 계파 등록',
+                      onSelect: () => {
+                        playClickSound()
+                        setCreatingGroupSlot(slot)
+                      },
+                    },
+                  ]),
+              ...(index >= 2
+                ? [
+                    { type: 'divider' as const, id: 'remove-divider' },
+                    {
+                      id: 'remove-side',
+                      label: '이 진영 빼기',
+                      danger: true,
+                      onSelect: () => {
+                        playClickSound()
+                        removeSideSlot(slot)
+                      },
+                    },
+                  ]
+                : []),
+            ]
+            const adding =
+              addingSlot === slot || Boolean((slotQuickQueries[slot] ?? '').trim())
 
             return (
-              <SideCard
+              <SF.SideColumn
                 key={slot}
-                $slot={slot}
+                $color={color}
                 $dragOver={dragOverTarget === slot}
                 data-side-dropzone={slot}
-                onDragOver={(dragEvent) => {
-                  dragEvent.preventDefault()
-                  if (dragOverTarget !== slot) setDragOverTarget(slot)
-                }}
-                onDragLeave={(dragEvent) => {
-                  if (
-                    !dragEvent.currentTarget.contains(
-                      dragEvent.relatedTarget as Node | null,
-                    )
-                  ) {
-                    setDragOverTarget((current) =>
-                      current === slot ? null : current,
-                    )
-                  }
-                }}
-                onDrop={(dragEvent) => handleDropToTarget(dragEvent, slot)}
+                role="group"
+                aria-label={`${index + 1}번 진영 ${sideNameOf(slot, index)}`}
+                {...dropTargetProps(slot)}
               >
-                <SideCardHeaderRow>
-                  <SideSlotBadge $slot={slot}>{index + 1}편</SideSlotBadge>
-                  <SideNameInput
-                    style={{ flex: 1, minWidth: 0 }}
+                <SF.SideHead>
+                  <SF.SideNameField
+                    $color={color}
+                    $autoName={autoName}
                     aria-label={`${index + 1}번 진영 이름`}
                     placeholder={placeholderOf(slot)}
+                    title={
+                      autoName
+                        ? `비워 두면 '${placeholderOf(slot)}'(으)로 저장됩니다`
+                        : undefined
+                    }
                     value={names[index] ?? ''}
                     onChange={(change) => {
                       const next: string[] = [...names]
@@ -2877,38 +2842,52 @@ function SidesField({
                       update({ sides: buildNextSides({ names: next }) })
                     }}
                   />
-                  {index >= 2 && (
-                    <KitRemoveButton
+                  <SF.OutcomeSelect
+                    $outcome={outcomes?.[slot] ?? ''}
+                    aria-label={`${index + 1}번 진영 결과`}
+                    value={outcomes?.[slot] ?? ''}
+                    onChange={(change) => {
+                      playClickSound()
+                      setSideOutcome(
+                        slot,
+                        (change.target.value || null) as SideOutcome | null,
+                      )
+                    }}
+                  >
+                    <option value="">결과</option>
+                    {SIDE_OUTCOME_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </SF.OutcomeSelect>
+                  <PopoverMenu
+                    size="sm"
+                    align="right"
+                    ariaLabel={`${index + 1}번 진영 설정`}
+                    title="계파 불러오기·등록"
+                    items={sideMenuItems}
+                  />
+                </SF.SideHead>
+
+                {linkedGroupId ? (
+                  <SF.FactionLine>
+                    <span>계파 · {linkedGroup?.name ?? names[index]}</span>
+                    <SF.QuietLinkBtn
                       type="button"
-                      title={`${index + 1}번 진영 제거`}
-                      aria-label={`${index + 1}번 진영 제거`}
+                      aria-label={`${index + 1}번 진영 계파 연결 해제`}
                       onClick={() => {
                         playClickSound()
-                        removeSideSlot(slot)
+                        void applyPersonGroupToSlot(slot, null)
                       }}
                     >
-                      <FiX size={14} />
-                    </KitRemoveButton>
-                  )}
-                </SideCardHeaderRow>
-                <SideFactionRow>
-                  {linkedGroupId ? (
-                    <LinkedFactionBadge>
-                      <span>계파: {linkedGroup?.name ?? names[index]}</span>
-                      <KitRemoveButton
-                        type="button"
-                        aria-label={`${index + 1}번 진영 계파 연결 해제`}
-                        onClick={() => {
-                          playClickSound()
-                          void applyPersonGroupToSlot(slot, null)
-                        }}
-                      >
-                        <FiX size={12} />
-                      </KitRemoveButton>
-                    </LinkedFactionBadge>
-                  ) : (
-                    <>
-                      <SideGroupSelect
+                      해제
+                    </SF.QuietLinkBtn>
+                  </SF.FactionLine>
+                ) : (
+                  factionPickerSlot === slot && (
+                    <SF.FactionLine>
+                      <select
                         aria-label={`${index + 1}번 진영 계파 불러오기`}
                         value=""
                         onChange={(change) => {
@@ -2917,11 +2896,12 @@ function SidesField({
                           )
                           if (picked) {
                             playClickSound()
+                            setFactionPickerSlot(null)
                             void applyPersonGroupToSlot(slot, picked)
                           }
                         }}
                       >
-                        <option value="">영구 집단·계파 불러오기…</option>
+                        <option value="">영구 집단·계파 고르기…</option>
                         {sortedGroups.map((group) => (
                           <option key={group.id} value={group.id}>
                             {group.name}
@@ -2932,310 +2912,141 @@ function SidesField({
                                 : ''}
                           </option>
                         ))}
-                      </SideGroupSelect>
-                      <SideNewGroupBtn
-                        type="button"
-                        aria-label={`${index + 1}번 진영 새 계파 등록`}
-                        onClick={() => {
-                          playClickSound()
-                          setCreatingGroupSlot(slot)
-                        }}
-                      >
-                        <FiPlus size={12} /> 새 계파 등록
-                      </SideNewGroupBtn>
-                    </>
-                  )}
-                </SideFactionRow>
-                <SideOutcomeRow
-                  role="group"
-                  aria-label={`${index + 1}번 진영 결과`}
-                >
-                  <SideOutcomeLabel>결과</SideOutcomeLabel>
-                  {SIDE_OUTCOME_OPTIONS.map((option) => {
-                    const currentOutcome = outcomes?.[slot] ?? null
-                    const isActive = currentOutcome === option.value
-                    return (
-                      <SideOutcomeChip
-                        key={option.value}
-                        type="button"
-                        aria-pressed={isActive}
-                        aria-label={`${index + 1}번 진영 ${option.label}`}
-                        $active={isActive}
-                        $outcome={option.value}
-                        onClick={() => {
-                          playClickSound()
-                          setSideOutcome(slot, option.value)
-                        }}
-                      >
-                        {option.label}
-                      </SideOutcomeChip>
-                    )
-                  })}
-                </SideOutcomeRow>
-                <SideMemberWrap aria-label={`${index + 1}번 진영 소속 국가`}>
-                  {totalAssigned === 0 ? (
-                    <SideEmptyHint>
-                      {unassigned.length +
-                        unassignedPersons.length +
-                        unassignedOrgs.length >
-                      0
-                        ? `위 미배정 목록에서 +${index + 1}편 클릭 또는 드래그`
-                        : `진영 이름을 입력하거나 계파·인물·국가를 배정하세요`}
-                    </SideEmptyHint>
-                  ) : (
-                    <>
-                      {members.map((row) => {
-                        const key = participantKey(row)
-                        const name = participantName(row)
-                        const dragPayload: DraggedSideMember = {
-                          kind: 'country',
-                          key,
-                          fromSlot: slot,
-                        }
-                        return (
-                          <SideMemberChip
-                            key={key}
-                            draggable
-                            title="드래그하여 다른 진영이나 미배정으로 이동"
-                            onDragStart={(dragEvent) => {
-                              setDraggedMember(dragPayload)
-                              dragEvent.dataTransfer?.setData(
-                                'text/plain',
-                                encodeDragPayload(dragPayload),
-                              )
-                            }}
-                            onDragEnd={() => {
-                              setDraggedMember(null)
-                              setDragOverTarget(null)
-                            }}
-                          >
-                            <SideMemberName>{name}</SideMemberName>
-                            <SideMemberSwitch
-                              type="button"
-                              title={`${otherNumber}번 진영으로 이동`}
-                              aria-label={`${name} ${otherNumber}번 진영으로 이동`}
-                              onClick={() => {
-                                playClickSound()
-                                setSlot(key, otherSlot)
-                              }}
-                            >
-                              →{otherNumber}편
-                            </SideMemberSwitch>
-                            <KitRemoveButton
-                              type="button"
-                              aria-label={`${name} 진영 배정 해제`}
-                              onClick={() => {
-                                playClickSound()
-                                setSlot(key, null)
-                              }}
-                            >
-                              <FiX size={13} />
-                            </KitRemoveButton>
-                          </SideMemberChip>
-                        )
-                      })}
-                      {personMembers.map((person) => {
-                        const dragPayload: DraggedSideMember = {
-                          kind: 'person',
-                          key: person.personId,
-                          fromSlot: slot,
-                        }
-                        return (
-                          <SideMemberChip
-                            key={`p:${person.personId}`}
-                            draggable
-                            title="드래그하여 다른 진영이나 미배정으로 이동"
-                            onDragStart={(dragEvent) => {
-                              setDraggedMember(dragPayload)
-                              dragEvent.dataTransfer?.setData(
-                                'text/plain',
-                                encodeDragPayload(dragPayload),
-                              )
-                            }}
-                            onDragEnd={() => {
-                              setDraggedMember(null)
-                              setDragOverTarget(null)
-                            }}
-                          >
-                            <SideMemberName>
-                              <FiUser
-                                size={12}
-                                aria-hidden
-                                style={{ marginRight: 4, verticalAlign: -1 }}
-                              />
-                              {person.name}
-                              {person.role?.trim()
-                                ? ` · ${person.role.trim()}`
-                                : ''}
-                            </SideMemberName>
-                            <SideMemberSwitch
-                              type="button"
-                              title={`${otherNumber}번 진영으로 이동`}
-                              aria-label={`${person.name} ${otherNumber}번 진영으로 이동`}
-                              onClick={() => {
-                                playClickSound()
-                                setPersonSlot(person.personId, otherSlot)
-                              }}
-                            >
-                              →{otherNumber}편
-                            </SideMemberSwitch>
-                            <KitRemoveButton
-                              type="button"
-                              aria-label={`${person.name} 진영 배정 해제`}
-                              onClick={() => {
-                                playClickSound()
-                                setPersonSlot(person.personId, null)
-                              }}
-                            >
-                              <FiX size={13} />
-                            </KitRemoveButton>
-                          </SideMemberChip>
-                        )
-                      })}
-                      {orgMembers.map((org) => {
-                        const dragPayload: DraggedSideMember = {
-                          kind: 'organization',
-                          key: org.id,
-                          fromSlot: slot,
-                        }
-                        return (
-                          <SideMemberChip
-                            key={`o:${org.id}`}
-                            draggable
-                            title="드래그하여 다른 진영이나 미배정으로 이동"
-                            onDragStart={(dragEvent) => {
-                              setDraggedMember(dragPayload)
-                              dragEvent.dataTransfer?.setData(
-                                'text/plain',
-                                encodeDragPayload(dragPayload),
-                              )
-                            }}
-                            onDragEnd={() => {
-                              setDraggedMember(null)
-                              setDragOverTarget(null)
-                            }}
-                          >
-                            <SideMemberName>
-                              <FiBriefcase
-                                size={12}
-                                aria-hidden
-                                style={{ marginRight: 4, verticalAlign: -1 }}
-                              />
-                              {org.name}
-                            </SideMemberName>
-                            <SideMemberSwitch
-                              type="button"
-                              title={`${org.name} 소속 인물(위원·역할)을 이 진영으로 불러오기`}
-                              aria-label={`${org.name} 소속 인물 불러오기`}
-                              onClick={() => {
-                                playClickSound()
-                                void onImportOrgMembers(org.id, org.name, slot)
-                              }}
-                            >
-                              +인물
-                            </SideMemberSwitch>
-                            <SideMemberSwitch
-                              type="button"
-                              title={`${otherNumber}번 진영으로 이동`}
-                              aria-label={`${org.name} ${otherNumber}번 진영으로 이동`}
-                              onClick={() => {
-                                playClickSound()
-                                setOrgSlot(org.id, otherSlot)
-                              }}
-                            >
-                              →{otherNumber}편
-                            </SideMemberSwitch>
-                            <KitRemoveButton
-                              type="button"
-                              aria-label={`${org.name} 진영 배정 해제`}
-                              onClick={() => {
-                                playClickSound()
-                                setOrgSlot(org.id, null)
-                              }}
-                            >
-                              <FiX size={13} />
-                            </KitRemoveButton>
-                          </SideMemberChip>
-                        )
-                      })}
-                    </>
-                  )}
-                </SideMemberWrap>
-                <SideQuickSearchWrap>
-                  <SideQuickInput
-                    type="text"
-                    aria-label={`${index + 1}번 진영 인물·조직 빠른 추가`}
-                    placeholder={`+ ${index + 1}편에 국가·인물·조직 바로 검색·추가…`}
-                    value={slotQuickQueries[slot] ?? ''}
-                    onFocus={() => {
-                      setOpenSlotQuick(slot)
-                      setActiveSlotResultIndex(0)
-                    }}
-                    onBlur={() => {
-                      window.setTimeout(() => {
-                        setOpenSlotQuick((current) =>
-                          current === slot ? null : current,
-                        )
-                      }, 120)
-                    }}
-                    onChange={(change) => {
-                      setSlotQuickQueries((prev) => ({
-                        ...prev,
-                        [slot]: change.target.value,
-                      }))
-                      setOpenSlotQuick(slot)
-                      setActiveSlotResultIndex(0)
-                    }}
-                    onKeyDown={(keyEvent) => {
-                      const candidates = getSlotQuickCandidates(slot)
-                      if (keyEvent.key === 'ArrowDown') {
-                        if (candidates.length === 0) return
-                        keyEvent.preventDefault()
-                        setActiveSlotResultIndex(
-                          (prev) => (prev + 1) % candidates.length,
-                        )
-                      } else if (keyEvent.key === 'ArrowUp') {
-                        if (candidates.length === 0) return
-                        keyEvent.preventDefault()
-                        setActiveSlotResultIndex(
-                          (prev) =>
-                            (prev - 1 + candidates.length) % candidates.length,
-                        )
-                      } else if (
-                        keyEvent.key === 'Enter' &&
-                        !keyEvent.nativeEvent.isComposing
-                      ) {
-                        const target =
-                          candidates[activeSlotResultIndex] ?? candidates[0]
-                        if (target) {
-                          keyEvent.preventDefault()
-                          assignQuickCandidateToSlot(slot, target)
-                        }
-                      } else if (keyEvent.key === 'Escape') {
-                        setOpenSlotQuick(null)
+                      </select>
+                      <SF.QuietLinkBtn type="button" onClick={() => setFactionPickerSlot(null)}>
+                        닫기
+                      </SF.QuietLinkBtn>
+                    </SF.FactionLine>
+                  )
+                )}
+
+                {chips.length > 0 ? (
+                  <SF.MemberList aria-label={`${index + 1}번 진영 소속`}>
+                    {chips.map((chip) => {
+                      const KindIcon = SIDE_MEMBER_ICON[chip.kind]
+                      const payload: DraggedSideMember = {
+                        kind: chip.kind,
+                        key: chip.key,
+                        fromSlot: slot,
                       }
-                    }}
-                  />
-                  {openSlotQuick === slot &&
-                    Boolean((slotQuickQueries[slot] ?? '').trim()) && (
-                      <QuickResultBox
-                        role="listbox"
-                        aria-label={`${index + 1}번 진영 빠른 추가 후보`}
-                      >
+                      return (
+                        <SF.MemberChip
+                          key={`${chip.kind}:${chip.key}`}
+                          $color={color}
+                          {...memberDragProps(payload)}
+                        >
+                          <SF.MemberMain
+                            type="button"
+                            aria-label={`${chip.name} ${otherNumber}번 진영으로 이동`}
+                            title={`눌러서 ${sideNameOf(otherSlot, nextIdx)}(으)로 옮기기 · 끌어서 다른 진영으로`}
+                            onClick={() => applyMemberDrop(payload, otherSlot)}
+                          >
+                            {chip.kind !== 'country' && <KindIcon size={12} aria-hidden />}
+                            <span>
+                              {chip.name}
+                              {chip.note ? ` · ${chip.note}` : ''}
+                            </span>
+                          </SF.MemberMain>
+                          {chip.kind === 'organization' && (
+                            <SF.ChipAction
+                              type="button"
+                              aria-label={`${chip.name} 소속 인물 불러오기`}
+                              title={`${chip.name} 소속 인물(위원·역할)을 이 진영으로 불러오기`}
+                              onClick={() => {
+                                playClickSound()
+                                void onImportOrgMembers(chip.key, chip.name, slot)
+                              }}
+                            >
+                              <FiUserPlus size={12} />
+                            </SF.ChipAction>
+                          )}
+                          <SF.ChipAction
+                            type="button"
+                            aria-label={`${chip.name} 진영 배정 해제`}
+                            title="진영에서 빼기(미배정으로)"
+                            onClick={() => applyMemberDrop(payload, null)}
+                          >
+                            <FiX size={12} />
+                          </SF.ChipAction>
+                        </SF.MemberChip>
+                      )
+                    })}
+                  </SF.MemberList>
+                ) : (
+                  <SF.ColumnHint>
+                    {unassignedCount > 0
+                      ? '위 미배정에서 끌어 놓거나 색 점을 누르세요'
+                      : '아래 + 추가로 국가·인물·조직을 넣으세요'}
+                  </SF.ColumnHint>
+                )}
+
+                {adding ? (
+                  <SF.QuickWrap>
+                    <SF.QuickInput
+                      type="text"
+                      autoFocus
+                      aria-label={`${index + 1}번 진영 인물·조직 빠른 추가`}
+                      placeholder={`${sideNameOf(slot, index)}에 국가·인물·조직 검색…`}
+                      value={slotQuickQueries[slot] ?? ''}
+                      onFocus={() => {
+                        setOpenSlotQuick(slot)
+                        setActiveSlotResultIndex(0)
+                      }}
+                      onBlur={(blurEvent) => {
+                        const emptyNow = !blurEvent.currentTarget.value.trim()
+                        window.setTimeout(() => {
+                          setOpenSlotQuick((current) => (current === slot ? null : current))
+                          if (emptyNow) {
+                            setAddingSlot((current) => (current === slot ? null : current))
+                          }
+                        }, 120)
+                      }}
+                      onChange={(change) => {
+                        setSlotQuickQueries((prev) => ({
+                          ...prev,
+                          [slot]: change.target.value,
+                        }))
+                        setOpenSlotQuick(slot)
+                        setActiveSlotResultIndex(0)
+                      }}
+                      onKeyDown={(keyEvent) => {
+                        const candidates = getSlotQuickCandidates(slot)
+                        if (keyEvent.key === 'ArrowDown') {
+                          if (candidates.length === 0) return
+                          keyEvent.preventDefault()
+                          setActiveSlotResultIndex((prev) => (prev + 1) % candidates.length)
+                        } else if (keyEvent.key === 'ArrowUp') {
+                          if (candidates.length === 0) return
+                          keyEvent.preventDefault()
+                          setActiveSlotResultIndex(
+                            (prev) => (prev - 1 + candidates.length) % candidates.length,
+                          )
+                        } else if (keyEvent.key === 'Enter' && !keyEvent.nativeEvent.isComposing) {
+                          const target = candidates[activeSlotResultIndex] ?? candidates[0]
+                          if (target) {
+                            keyEvent.preventDefault()
+                            assignQuickCandidateToSlot(slot, target)
+                          }
+                        } else if (keyEvent.key === 'Escape') {
+                          setOpenSlotQuick(null)
+                          setAddingSlot(null)
+                          setSlotQuickQueries((prev) => ({ ...prev, [slot]: '' }))
+                        }
+                      }}
+                    />
+                    {openSlotQuick === slot && Boolean((slotQuickQueries[slot] ?? '').trim()) && (
+                      <QuickResultBox role="listbox" aria-label={`${index + 1}번 진영 빠른 추가 후보`}>
                         {getSlotQuickCandidates(slot).length === 0 ? (
-                          <QuickResultEmpty>
-                            일치하는 국가·인물·조직이 없습니다
-                          </QuickResultEmpty>
+                          <QuickResultEmpty>일치하는 국가·인물·조직이 없습니다</QuickResultEmpty>
                         ) : (
-                          getSlotQuickCandidates(slot).map(
-                            (candidate, candIdx) => (
+                          getSlotQuickCandidates(slot).map((candidate, candIdx) => {
+                            const CandidateIcon = SIDE_MEMBER_ICON[candidate.kind]
+                            return (
                               <QuickResultButton
                                 key={`${candidate.kind}:${candidate.id}`}
                                 type="button"
                                 role="option"
-                                aria-selected={
-                                  candIdx === activeSlotResultIndex
-                                }
+                                aria-selected={candIdx === activeSlotResultIndex}
                                 $active={candIdx === activeSlotResultIndex}
                                 onMouseDown={(mouseEvent) => {
                                   mouseEvent.preventDefault()
@@ -3243,115 +3054,51 @@ function SidesField({
                                 }}
                               >
                                 <QuickResultName>
-                                  {candidate.kind === 'country' ? (
-                                    <FiFlag
-                                      size={12}
-                                      aria-hidden
-                                      style={{ marginRight: 5, verticalAlign: -1 }}
-                                    />
-                                  ) : candidate.kind === 'person' ? (
-                                    <FiUser
-                                      size={12}
-                                      aria-hidden
-                                      style={{ marginRight: 5, verticalAlign: -1 }}
-                                    />
-                                  ) : (
-                                    <FiBriefcase
-                                      size={12}
-                                      aria-hidden
-                                      style={{ marginRight: 5, verticalAlign: -1 }}
-                                    />
-                                  )}
+                                  <CandidateIcon
+                                    size={12}
+                                    aria-hidden
+                                    style={{ marginRight: 5, verticalAlign: -1 }}
+                                  />
                                   {candidate.name}
                                 </QuickResultName>
                                 {candidate.subtitle && (
-                                  <QuickResultMeta>
-                                    {candidate.subtitle}
-                                  </QuickResultMeta>
+                                  <QuickResultMeta>{candidate.subtitle}</QuickResultMeta>
                                 )}
                               </QuickResultButton>
-                            ),
-                          )
+                            )
+                          })
                         )}
                       </QuickResultBox>
                     )}
-                </SideQuickSearchWrap>
-              </SideCard>
+                  </SF.QuickWrap>
+                ) : (
+                  <SF.AddLink
+                    type="button"
+                    aria-label={`${index + 1}번 진영에 국가·인물·조직 추가`}
+                    onClick={() => {
+                      setAddingSlot(slot)
+                      setOpenSlotQuick(slot)
+                    }}
+                  >
+                    + 추가
+                  </SF.AddLink>
+                )}
+              </SF.SideColumn>
             )
           })}
-        </SideBoardGrid>
-        {draggedMember &&
-          draggedMember.fromSlot !== null &&
-          unassigned.length +
-            unassignedPersons.length +
-            unassignedOrgs.length ===
-            0 && (
-            <UnassignedBar
-              role="group"
-              aria-label="진영 배정 해제 드롭 영역"
-              $dragOver={dragOverTarget === 'UNASSIGNED'}
-              onDragOver={(dragEvent) => {
-                dragEvent.preventDefault()
-                if (dragOverTarget !== 'UNASSIGNED') {
-                  setDragOverTarget('UNASSIGNED')
-                }
-              }}
-              onDragLeave={(dragEvent) => {
-                if (
-                  !dragEvent.currentTarget.contains(
-                    dragEvent.relatedTarget as Node | null,
-                  )
-                ) {
-                  setDragOverTarget((current) =>
-                    current === 'UNASSIGNED' ? null : current,
-                  )
-                }
-              }}
-              onDrop={(dragEvent) => handleDropToTarget(dragEvent, null)}
-            >
-              <UnassignedLabel>
-                여기에 놓으면 진영 배정이 해제됩니다
-              </UnassignedLabel>
-            </UnassignedBar>
-          )}
-        <SidesFooterRow>
-          {activeSlots.length < SIDE_SLOTS.length && (
-            <TextButton
-              type="button"
-              aria-label={`${activeSlots.length + 1}번 진영 추가`}
-              onClick={() => {
-                playClickSound()
-                addSideSlot()
-              }}
-            >
-              + 진영 추가 ({activeSlots.length + 1}편 — 다자 구도)
-            </TextButton>
-          )}
-          <TextButton
-            type="button"
-            aria-label="1번·2번 진영 맞바꾸기"
-            onClick={() => {
-              playClickSound()
-              swapFirstTwoSides()
-            }}
+        </SF.SideColumns>
+
+        {draggedMember && draggedMember.fromSlot !== null && unassignedCount === 0 && (
+          <SF.UnassignDrop
+            role="group"
+            aria-label="진영 배정 해제 드롭 영역"
+            $dragOver={dragOverTarget === 'UNASSIGNED'}
+            {...dropTargetProps('UNASSIGNED')}
           >
-            ⇄ 1편 ↔ 2편 맞바꾸기
-          </TextButton>
-          {canSuggest && (
-            <TextButton
-              type="button"
-              onClick={() =>
-                update({
-                  sides: buildNextSides({
-                    assignment: suggestSideAssignment(participants, assignment),
-                  }),
-                })
-              }
-            >
-              참여국 역할로 나누기 (주도·동맹 / 대상·적대·피해)
-            </TextButton>
-          )}
-        </SidesFooterRow>
+            여기에 놓으면 진영 배정이 풀립니다
+          </SF.UnassignDrop>
+        )}
+
         {creatingGroupSlot && (
           <PersonGroupCreateModal
             defaultType="FACTION"
@@ -5197,6 +4944,130 @@ const QuickSearchInput = styled.input`
   }
 `
 
+/* 진영 칸 밖(인물·조직 빠른 검색)에서도 쓰는 부품 */
+const SideNewGroupBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.primary};
+  }
+`
+
+const SideQuickSearchWrap = styled.div`
+  position: relative;
+  min-width: 0;
+  margin-top: 2px;
+`
+
+const SideQuickInput = styled.input`
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+  background: ${({ theme }) => S.getC(theme).background.content};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font-family: inherit;
+  font-size: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &::placeholder {
+    color: ${({ theme }) => S.getC(theme).text.muted};
+  }
+
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    border-style: solid;
+    border-color: ${({ theme }) => theme.colors.primary};
+    box-shadow: none;
+  }
+`
+
+
+/* 성립·소멸 칸의 '참여국에서 지정' 줄 */
+const UnassignedBar = styled.div<{ $dragOver?: boolean }>`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px dashed
+    ${({ $dragOver, theme }) =>
+      $dragOver ? theme.colors.primary : S.getC(theme).border.default};
+  background: ${({ $dragOver, theme }) =>
+    $dragOver
+      ? `${theme.colors.primary}12`
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.02)'
+        : '#f8fafc'};
+  transition: border-color 0.14s ease, background 0.14s ease;
+`
+
+const UnassignedLabel = styled.span`
+  font-size: 11.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  margin-right: 2px;
+`
+
+const UnassignedChip = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 5px 3px 9px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+  background: ${({ theme }) => S.getC(theme).background.content};
+  font-size: 12px;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+`
+
+const UnassignedName = styled.span`
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const UnassignedAssignButton = styled.button`
+  padding: 2px 7px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
+  border-radius: 999px;
+  background: ${({ theme }) => S.getC(theme).background.section};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => `${theme.colors.primary}12`};
+  }
+`
+
 const QuickResultBox = styled.div`
   position: absolute;
   top: calc(100% + 6px);
@@ -5367,119 +5238,6 @@ const RowSelect = styled.select<{ $highlighted?: boolean }>`
   }
 `
 
-const SidesVsBanner = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.03)'
-      : 'rgba(248, 250, 252, 0.9)'};
-`
-
-const SidesVsTopRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-`
-
-const SidesVsTeamsWrap = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  min-width: 0;
-`
-
-const SidesVsTeamItem = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
-  min-width: 0;
-`
-
-const SidesVsTeamDot = styled.span<{ $slot?: SideSlot }>`
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: ${({ $slot }) => sideSlotAccentColor($slot)};
-  flex-shrink: 0;
-`
-
-const SidesVsTeamName = styled.span`
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`
-
-const SidesVsTeamMeta = styled.span`
-  font-size: 11.5px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  white-space: nowrap;
-`
-
-const SidesVsBadge = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)'};
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
-
-const SidesVsDragHint = styled.span`
-  font-size: 11px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-const SidesVsGaugeTrack = styled.div`
-  display: flex;
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  overflow: hidden;
-  gap: 2px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)'};
-`
-
-const SidesVsGaugeSegment = styled.div<{ $slot?: SideSlot; $empty?: boolean }>`
-  height: 100%;
-  border-radius: 999px;
-  background: ${({ $slot }) => sideSlotAccentColor($slot)};
-  opacity: ${({ $empty }) => ($empty ? 0.25 : 0.88)};
-  transition: flex-grow 0.22s ease, opacity 0.18s ease;
-`
-
-/*
- * 카드 한 장이 280px 아래로 내려가면 세로로 쌓는다 — 2단 5:5 오른쪽 판(약 540px)에선 카드가 260px에
- * 끼어 '영구 집단·계파 불러오기'가 잘리고 안내문 끝 글자 하나가 다음 줄로 떨어졌다.
- * 뷰포트가 아니라 판 폭을 따라야 해서 미디어쿼리 대신 auto-fit.
- */
-const SideBoardGrid = styled.div`
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(276px, 100%), 1fr));
-  gap: 14px;
-  min-width: 0;
-`
-
 const sideSlotAccentColor = (slot: SideSlot | undefined): string => {
   switch (slot) {
     case 'A':
@@ -5492,458 +5250,6 @@ const sideSlotAccentColor = (slot: SideSlot | undefined): string => {
       return '#f59e0b'
   }
 }
-
-/*
- * 진영 카드 = 깃발. 위쪽은 진영 색이 번지는 머리(색 띠 3px 대신), 이름은 칸이 아니라 제목,
- * 소속 자리는 끌어 놓는 점선 판. 카드 사이엔 'VS' 패 — 쌓이면 사이 위, 나란하면 사이 옆.
- */
-const SideCard = styled.div<{ $slot?: SideSlot; $dragOver?: boolean }>`
-  --side-accent: ${({ $slot }) => sideSlotAccentColor($slot)};
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ $dragOver, $slot, theme }) =>
-      $dragOver ? sideSlotAccentColor($slot) : S.getC(theme).border.default};
-  border-top: 3px solid var(--side-accent);
-  background: ${({ $dragOver, $slot, theme }) =>
-    $dragOver
-      ? `${sideSlotAccentColor($slot)}10`
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.025)'
-        : '#ffffff'};
-  box-shadow: none;
-  transition: border-color 0.14s ease, background 0.14s ease;
-  min-width: 0;
-`
-
-const SideCardHeaderRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-`
-
-const SideSlotBadge = styled.span<{ $slot?: SideSlot }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  min-width: 24px;
-  padding: 0 8px;
-  border-radius: 6px;
-  background: ${({ $slot }) => sideSlotAccentColor($slot)};
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  box-shadow: none;
-  flex-shrink: 0;
-`
-
-/** 진영 이름 — 깃발의 제목(테 없이 밑줄, 포커스 땐 진영 색 밑줄) */
-const SideNameInput = styled.input`
-  height: 36px;
-  border-radius: 0;
-  font-family: inherit;
-  font-size: 15px;
-  letter-spacing: -0.015em;
-  padding: 0 2px;
-  border: none;
-  border-bottom: 1.5px solid ${({ theme }) => S.getC(theme).border.default};
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.primary};
-  font-weight: 700;
-  transition: border-color 0.15s ease;
-
-  &::placeholder {
-    color: ${({ theme }) => S.getC(theme).text.muted};
-    font-weight: 600;
-  }
-
-  &:hover {
-    border-bottom-color: ${({ theme }) => S.getC(theme).border.hover};
-  }
-
-  &:focus,
-  &:focus-visible {
-    outline: none;
-    border-bottom-color: var(--side-accent);
-  }
-`
-
-const SideFactionRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-`
-
-const SideGroupSelect = styled.select`
-  flex: 1;
-  min-width: 120px;
-  height: 28px;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 12px;
-  padding: 0 8px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
-  background: ${({ theme }) => S.getC(theme).background.content};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  cursor: pointer;
-
-  &:focus {
-    outline: none;
-    border-color: ${({ theme }) => S.getC(theme).border.focus};
-  }
-`
-
-const SideNewGroupBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
-  }
-`
-
-const LinkedFactionBadge = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: ${({ theme }) => `${theme.colors.primary}15`};
-  color: ${({ theme }) => theme.colors.primary};
-  border: 1px solid ${({ theme }) => `${theme.colors.primary}35`};
-  font-size: 11.5px;
-  font-weight: 700;
-`
-
-const SideOutcomeRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-`
-
-const SideOutcomeLabel = styled.span`
-  font-size: 11px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  margin-right: 2px;
-`
-
-const SideOutcomeChip = styled.button<{
-  $active: boolean
-  $outcome: SideOutcome
-}>`
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 11px;
-  font-weight: ${({ $active }) => ($active ? 700 : 600)};
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-  border: 1px solid
-    ${({ $active, $outcome, theme }) => {
-      if (!$active) return S.getC(theme).border.light
-      if ($outcome === 'VICTORY') return '#10b981'
-      if ($outcome === 'DEFEAT') return '#ef4444'
-      if ($outcome === 'DRAW') return '#f59e0b'
-      return theme.colors.primary
-    }};
-  background: ${({ $active, $outcome, theme }) => {
-    if (!$active) return 'transparent'
-    if ($outcome === 'VICTORY')
-      return theme.mode === 'dark'
-        ? 'rgba(16, 185, 129, 0.2)'
-        : 'rgba(16, 185, 129, 0.12)'
-    if ($outcome === 'DEFEAT')
-      return theme.mode === 'dark'
-        ? 'rgba(239, 68, 68, 0.2)'
-        : 'rgba(239, 68, 68, 0.1)'
-    if ($outcome === 'DRAW')
-      return theme.mode === 'dark'
-        ? 'rgba(245, 158, 11, 0.2)'
-        : 'rgba(245, 158, 11, 0.12)'
-    return `${theme.colors.primary}18`
-  }};
-  color: ${({ $active, $outcome, theme }) => {
-    if (!$active) return theme.colors.text.tertiary
-    if ($outcome === 'VICTORY')
-      return theme.mode === 'dark' ? '#34d399' : '#047857'
-    if ($outcome === 'DEFEAT')
-      return theme.mode === 'dark' ? '#f87171' : '#b91c1c'
-    if ($outcome === 'DRAW')
-      return theme.mode === 'dark' ? '#fbbf24' : '#b45309'
-    return theme.colors.primary
-  }};
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => S.getC(theme).border.default};
-  }
-`
-
-const SideVsOutcomeBadge = styled.span<{ $outcome: SideOutcome }>`
-  display: inline-flex;
-  align-items: center;
-  height: 19px;
-  padding: 0 6px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  background: ${({ $outcome, theme }) => {
-    if ($outcome === 'VICTORY')
-      return theme.mode === 'dark'
-        ? 'rgba(16, 185, 129, 0.22)'
-        : 'rgba(16, 185, 129, 0.14)'
-    if ($outcome === 'DEFEAT')
-      return theme.mode === 'dark'
-        ? 'rgba(239, 68, 68, 0.2)'
-        : 'rgba(239, 68, 68, 0.1)'
-    return theme.mode === 'dark'
-      ? 'rgba(148, 163, 184, 0.18)'
-      : 'rgba(148, 163, 184, 0.16)'
-  }};
-  color: ${({ $outcome, theme }) => {
-    if ($outcome === 'VICTORY')
-      return theme.mode === 'dark' ? '#34d399' : '#047857'
-    if ($outcome === 'DEFEAT')
-      return theme.mode === 'dark' ? '#f87171' : '#b91c1c'
-    return theme.colors.text.secondary
-  }};
-`
-
-/** 소속 자리 — 국가·인물·조직 칩을 끌어 놓는 판(점선 = 놓는 자리) */
-const SideMemberWrap = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-height: 46px;
-  padding: 8px 10px;
-  box-sizing: border-box;
-  border-radius: 9px;
-  border: 1px dashed ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc'};
-`
-
-const SideEmptyHint = styled.span`
-  flex: 1;
-  font-size: 12px;
-  text-align: center;
-  word-break: keep-all;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-const SideMemberChip = styled.span`
-  @media (prefers-reduced-motion: no-preference) {
-    animation: ${rowEnter} 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 4px 2px 8px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) => S.getC(theme).background.content};
-  font-size: 12.5px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.primary};
-  cursor: grab;
-
-  &:active {
-    cursor: grabbing;
-  }
-`
-
-const SideMemberName = styled.span`
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`
-
-const SideMemberSwitch = styled.button`
-  padding: 1px 5px;
-  border: none;
-  border-radius: 999px;
-  background: ${({ theme }) => theme.colors.background.secondary};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-  }
-`
-
-const SideQuickSearchWrap = styled.div`
-  position: relative;
-  min-width: 0;
-  margin-top: 2px;
-`
-
-const SideQuickInput = styled.input`
-  width: 100%;
-  min-width: 0;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) => S.getC(theme).background.content};
-  color: ${({ theme }) => theme.colors.text.primary};
-  font-family: inherit;
-  font-size: 12px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-
-  &::placeholder {
-    color: ${({ theme }) => S.getC(theme).text.muted};
-  }
-
-  &:focus,
-  &:focus-visible {
-    outline: none;
-    border-style: solid;
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: none;
-  }
-`
-
-const UnassignedBar = styled.div<{ $dragOver?: boolean }>`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 10px;
-  padding: 8px 11px;
-  border-radius: 10px;
-  border: 1px dashed
-    ${({ $dragOver, theme }) =>
-      $dragOver ? theme.colors.primary : S.getC(theme).border.default};
-  background: ${({ $dragOver, theme }) =>
-    $dragOver
-      ? `${theme.colors.primary}12`
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.02)'
-        : '#f8fafc'};
-  transition: border-color 0.14s ease, background 0.14s ease;
-`
-
-const UnassignedSubgroup = styled.div`
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-
-  & + & {
-    padding-left: 10px;
-    border-left: 1px solid ${({ theme }) => S.getC(theme).border.light};
-  }
-`
-
-const UnassignedLabel = styled.span`
-  font-size: 11.5px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  margin-right: 2px;
-`
-
-const UnassignedChip = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 5px 3px 9px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) => S.getC(theme).background.content};
-  font-size: 12px;
-  cursor: grab;
-
-  &:active {
-    cursor: grabbing;
-  }
-`
-
-const UnassignedName = styled.span`
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.primary};
-`
-
-const UnassignedAssignButton = styled.button`
-  padding: 2px 7px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
-  border-radius: 999px;
-  background: ${({ theme }) => S.getC(theme).background.section};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => `${theme.colors.primary}12`};
-  }
-`
-
-const SidesFooterRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-top: 4px;
-`
-
-const TextButton = styled.button`
-  height: 27px;
-  padding: 0 11px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  border-radius: 999px;
-  background: ${({ theme }) => S.getC(theme).background.content};
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  cursor: pointer;
-  transition: border-color 0.14s ease, color 0.14s ease;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
-  }
-`
 
 const StatehoodGrid = styled.div`
   display: grid;

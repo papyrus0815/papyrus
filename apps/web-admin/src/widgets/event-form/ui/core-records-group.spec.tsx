@@ -75,7 +75,7 @@ const NAMES: Record<string, string> = {
 }
 
 describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸(StatehoodField)', () => {
-  it('참여국들을 미배정 칩 바에 표시하고, +1편/+2편 클릭으로 각 진영 보드에 배정·이동·해제할 수 있다', () => {
+  it('참여국들을 미배정 줄에 표시하고, 색 점·칩 클릭으로 각 진영 열에 배정·이동·해제할 수 있다', () => {
     const onDraftsChange = jest.fn()
     const drafts = emptyRegisterFacetDrafts()
     const participants = [
@@ -99,8 +99,9 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
       />,
     )
 
-    const unassignedGroup = screen.getByRole('group', { name: '미배정 참여국' })
-    expect(within(unassignedGroup).getByText('미배정 (3)')).toBeInTheDocument()
+    // 미배정 줄 — 국가·인물·조직을 한 줄에 모아 센다
+    const unassignedGroup = screen.getByRole('group', { name: '미배정' })
+    expect(within(unassignedGroup).getByText('미배정 3')).toBeInTheDocument()
 
     // 프랑스를 1번 진영에 배정
     fireEvent.click(screen.getByRole('button', { name: '프랑스 1번 진영 배정' }))
@@ -142,9 +143,7 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     )
 
     expect(
-      within(screen.getByRole('group', { name: '미배정 참여국' })).getByText(
-        '미배정 (1)',
-      ),
+      within(screen.getByRole('group', { name: '미배정' })).getByText('미배정 1'),
     ).toBeInTheDocument()
 
     // 프랑스를 2번 진영으로 이동
@@ -228,10 +227,8 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     expect(suggestSideAssignment(participants, {})).toEqual({})
 
     // 미배정 인물 그룹에서 로베스피에르를 1번 진영에 배정
-    const unassignedPersons = screen.getByRole('group', { name: '미배정 인물' })
-    expect(
-      within(unassignedPersons).getByText('미배정 인물 (2)'),
-    ).toBeInTheDocument()
+    const unassignedPersons = screen.getByRole('group', { name: '미배정' })
+    expect(within(unassignedPersons).getByText(/로베스피에르/)).toBeInTheDocument()
 
     fireEvent.click(
       screen.getByRole('button', { name: '로베스피에르 1번 진영 배정' }),
@@ -770,6 +767,9 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     )
 
     // 1. 1번 진영 내부 인라인 빠른 검색으로 인물 추가 + 1편 즉시 배정
+    fireEvent.click(
+      await screen.findByRole('button', { name: '1번 진영에 국가·인물·조직 추가' }),
+    )
     const side1QuickInput = await screen.findByLabelText(
       '1번 진영 인물·조직 빠른 추가',
     )
@@ -810,9 +810,8 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     )
 
     // 2. 1번·2번 진영 맞바꾸기 버튼 클릭 시 이름·계파·국가·인물·조직 배정이 서로 교환됨
-    fireEvent.click(
-      screen.getByRole('button', { name: '1번·2번 진영 맞바꾸기' }),
-    )
+    fireEvent.click(screen.getByRole('button', { name: '진영 설정' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: /1편 ↔ 2편 맞바꾸기/ }))
     expect(drafts.sides.names).toEqual(['지롱드파', '산악파'])
     expect(drafts.sides.personGroupIds).toEqual(['grp-2', 'grp-1'])
     expect(drafts.sides.assignment).toEqual({
@@ -1158,7 +1157,7 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     ])
   })
 
-  it('진영 대결 구도(VS) 인포그래픽을 표시하고 국가·인물 칩을 드래그 앤 드롭하여 진영을 이동할 수 있다', () => {
+  it('진영 열을 이름과 함께 표시하고 국가·인물 칩을 드래그 앤 드롭하여 진영을 이동할 수 있다', () => {
     const onDraftsChange = jest.fn()
     renderGroup(
       <CoreRecordsGroup
@@ -1188,9 +1187,9 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
       />,
     )
 
-    expect(
-      screen.getByRole('region', { name: '진영 대결 구도 인포그래픽' }),
-    ).toBeInTheDocument()
+    // 진영 열 — 이름이 머리에 선다(예전 VS 막대 대신)
+    expect(screen.getByRole('group', { name: '1번 진영 연합국' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '2번 진영 추축국' })).toBeInTheDocument()
 
     const side2Dropzone = document.querySelector('[data-side-dropzone="B"]')!
     expect(side2Dropzone).toBeTruthy()
@@ -1345,6 +1344,9 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
       />,
     )
 
+    fireEvent.click(
+      screen.getByRole('button', { name: '2번 진영에 국가·인물·조직 추가' }),
+    )
     const side2QuickInput = screen.getByLabelText(
       '2번 진영 인물·조직 빠른 추가',
     )
@@ -1469,9 +1471,9 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     )
 
     // 1. 1번 진영에서 '승리·성공' 클릭 시 2번 진영은 자동으로 '패배·실패(DEFEAT)'로 대칭 지정됨
-    fireEvent.click(
-      screen.getByRole('button', { name: '1번 진영 승리·성공' }),
-    )
+    fireEvent.change(screen.getByRole('combobox', { name: '1번 진영 결과' }), {
+      target: { value: 'VICTORY' },
+    })
     expect(drafts.sides.outcomes).toEqual({
       A: 'VICTORY',
       B: 'DEFEAT',
@@ -1515,12 +1517,9 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
       />,
     )
 
-    // VS 배너에 승리·패배 배지가 표시됨
-    const vsBanner = screen.getByRole('region', {
-      name: '진영 대결 구도 인포그래픽',
-    })
-    expect(within(vsBanner).getByText('🏆 승리')).toBeInTheDocument()
-    expect(within(vsBanner).getByText('패배')).toBeInTheDocument()
+    // 각 진영 머리의 결과 칸에 승리·패배가 보임
+    expect(screen.getByRole('combobox', { name: '1번 진영 결과' })).toHaveValue('VICTORY')
+    expect(screen.getByRole('combobox', { name: '2번 진영 결과' })).toHaveValue('DEFEAT')
 
     // 3. commitRegisterFacets 실행 시 진영 outcome과 조직 roleDescription이 각각 API로 전달됨
     await commitRegisterFacets({
