@@ -2,7 +2,7 @@ import React from 'react'
 
 import '@testing-library/jest-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/shared/test/render-with-theme'
 
@@ -88,13 +88,23 @@ describe('SidesAiPanel', () => {
     mockUpdateParty.mockReset()
   })
 
-  it('열리면 바로 정리를 요청하고, 제안을 체크된 채로 보여 준다', async () => {
+  it('열리면 바로 정리를 요청하고, 진영별로 참여자를 묶어 체크된 채로 보여 준다', async () => {
     mockAssist.mockResolvedValue(response())
     renderPanel()
     expect(mockAssist).toHaveBeenCalledWith({ eventId: 'ev-1' })
-    expect(await screen.findByText('진영 1 → 프로이센 측')).toBeInTheDocument()
-    expect(screen.getByText('새 진영 ‘오스트리아 측’')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /고른 7개 반영/ })).toBeEnabled()
+    const prussiaSide = await screen.findByRole('group', { name: '진영 프로이센 측' })
+    expect(within(prussiaSide).getByText('‘진영 1’에서 이름 바꿈')).toBeInTheDocument()
+    expect(within(prussiaSide).getByText('승리')).toBeInTheDocument()
+    expect(within(prussiaSide).getByRole('button', { name: /프로이센/ })).toHaveAttribute('aria-pressed', 'true')
+    // 소속국 프로이센을 따라 서는 인물 — 표시만 하고 개수에선 뺀다
+    expect(within(prussiaSide).getByRole('button', { name: /비스마르크/ })).toHaveTextContent('소속국 따라감')
+
+    const austriaSide = screen.getByRole('group', { name: '진영 오스트리아 측' })
+    expect(within(austriaSide).getByText('새 진영')).toBeInTheDocument()
+    expect(within(austriaSide).getByText('결정적 패배')).toBeInTheDocument()
+    expect(within(austriaSide).getByRole('button', { name: /독일 연방/ })).toBeInTheDocument()
+    // 진영 2 + 배정 4(비스마르크 제외)
+    expect(screen.getByRole('button', { name: /고른 6개 반영/ })).toBeEnabled()
   })
 
   it('반영하면 진영을 먼저 저장하고, 새 진영 id로 국가·인물·조직을 배정한다', async () => {
@@ -105,12 +115,13 @@ describe('SidesAiPanel', () => {
     ])
     mockUpdateOrg.mockResolvedValue({})
     const { onPatch, onClose } = renderPanel()
-    fireEvent.click(await screen.findByRole('button', { name: /고른 7개 반영/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /고른 6개 반영/ }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(mockSync).toHaveBeenCalledWith('ev-1', [
       expect.objectContaining({ id: 'side-1', name: '프로이센 측', outcome: 'VICTORY' }),
-      expect.objectContaining({ name: '오스트리아 측', outcome: 'DEFEAT', outcomeNote: '결정적 패배' }),
+      // 미리 본 색 그대로 — 기존 진영(#1d4ed8)이 안 쓴 팔레트 첫 색
+      expect.objectContaining({ name: '오스트리아 측', outcome: 'DEFEAT', outcomeNote: '결정적 패배', color: '#4d7c0f' }),
     ])
     expect(onPatch).toHaveBeenCalledTimes(1)
     expect(onPatch).toHaveBeenCalledWith(
@@ -131,10 +142,11 @@ describe('SidesAiPanel', () => {
     mockAssist.mockResolvedValue(response())
     mockSync.mockResolvedValue([{ id: 'side-1', name: '프로이센 측' }])
     const { onPatch, onClose } = renderPanel()
-    const newSideRow = await screen.findByText('새 진영 ‘오스트리아 측’')
-    fireEvent.click(newSideRow.closest('label')?.querySelector('input') as HTMLInputElement)
-    // 진영 1 + 프로이센 + 비스마르크
-    fireEvent.click(screen.getByRole('button', { name: /고른 3개 반영/ }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: '오스트리아 측 진영 반영' }))
+    // 그 진영의 참여자 칩은 잠긴다
+    expect(screen.getByRole('button', { name: /독일 연방/ })).toBeDisabled()
+    // 진영 1 + 프로이센(비스마르크는 소속국 따라감)
+    fireEvent.click(screen.getByRole('button', { name: /고른 2개 반영/ }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(mockSync).toHaveBeenCalledWith('ev-1', [
@@ -145,5 +157,30 @@ describe('SidesAiPanel', () => {
       { savedLabel: 'AI 진영 배정' },
     )
     expect(mockUpdateOrg).not.toHaveBeenCalled()
+  })
+
+  it('소속국 배정을 빼면 그 인물은 따로 배정한다', async () => {
+    mockAssist.mockResolvedValue(response())
+    mockSync.mockResolvedValue([
+      { id: 'side-1', name: '프로이센 측' },
+      { id: 'side-new', name: '오스트리아 측' },
+    ])
+    mockUpdateOrg.mockResolvedValue({})
+    const { onPatch, onClose } = renderPanel()
+    const prussiaSide = await screen.findByRole('group', { name: '진영 프로이센 측' })
+    fireEvent.click(within(prussiaSide).getByRole('button', { name: '국가 프로이센' }))
+    expect(within(prussiaSide).getByRole('button', { name: /비스마르크/ })).not.toHaveTextContent('소속국 따라감')
+    // 진영 2 + 오스트리아·비스마르크·베네데크·독일 연방
+    fireEvent.click(screen.getByRole('button', { name: /고른 6개 반영/ }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onPatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        relatedPersonsPatch: [
+          { personId: 'p-bismarck', sideId: 'side-1' },
+          { personId: 'p-benedek', sideId: 'side-new' },
+        ],
+      }),
+      { savedLabel: 'AI 진영 배정' },
+    )
   })
 })

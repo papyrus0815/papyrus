@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { FiCheck, FiUsers, FiX } from 'react-icons/fi'
+import { FiBriefcase, FiCheck, FiFlag, FiUser, FiUsers, FiX } from 'react-icons/fi'
 
 import {
   assistEventSides,
@@ -32,9 +32,11 @@ import { notify } from '@/shared/ui/toast'
 import { type EventDetail, eventKeys } from '../../use-event-detail'
 import { type PatchOptions } from '../../use-undoable-patch'
 import * as S from '../ai-panel.styles'
-import { SIDE_PALETTE } from '../side-colors'
+import { SIDE_PALETTE, withSideColors } from '../side-colors'
 import { SIDE_OUTCOME_LABEL } from '../side-outcome'
 import { countrySideMapOf, delegationKeyOf } from './actors.lib'
+import { SideOutcomeTag } from './actors.styles'
+import * as SP from './sides-ai-panel.styles'
 
 const KIND_LABEL: Record<EventSidesAssistActorKind, string> = {
   COUNTRY: '국가',
@@ -43,37 +45,47 @@ const KIND_LABEL: Record<EventSidesAssistActorKind, string> = {
   POLITICAL_PARTY: '정당',
 }
 
+const KIND_ICON: Record<EventSidesAssistActorKind, typeof FiFlag> = {
+  COUNTRY: FiFlag,
+  PERSON: FiUser,
+  ORGANIZATION: FiBriefcase,
+  POLITICAL_PARTY: FiUsers,
+}
+
+/** 칩 순서 — 판과 같이 국가 → 인물 → 조직 → 정당 */
+const KIND_ORDER: Record<EventSidesAssistActorKind, number> = {
+  COUNTRY: 0,
+  PERSON: 1,
+  ORGANIZATION: 2,
+  POLITICAL_PARTY: 3,
+}
+
 const sideSelectionKey = (side: EventSidesAssistSide) => `side:${side.sideKey}`
 const assignmentSelectionKey = (assignment: { kind: string; targetId: string }) =>
   `assign:${assignment.kind}:${assignment.targetId}`
 
+/** 진영 자체에 반영할 것이 있나 — 새 진영이거나, 이름·결과·설명 중 하나라도 채우면 */
+function hasSideChanges(side: EventSidesAssistSide): boolean {
+  return Boolean(
+    !side.existingSideId || side.name || side.outcome || side.outcomeNote || side.description,
+  )
+}
+
 function allKeysOf(response: EventSidesAssistResponse): Set<string> {
   return new Set([
-    ...response.sides.map(sideSelectionKey),
+    ...response.sides.filter(hasSideChanges).map(sideSelectionKey),
     ...response.assignments.map(assignmentSelectionKey),
   ])
 }
 
-/** 진영 제안을 한 줄로 — 새 진영이면 '새 진영 …', 기존이면 지금 이름(→ 새 이름) */
-function sideTitle(side: EventSidesAssistSide): string {
-  if (!side.existingSideId) return `새 진영 ‘${side.name ?? ''}’`
-  return side.name ? `${side.currentName} → ${side.name}` : (side.currentName ?? '')
-}
-
-function sideDetail(side: EventSidesAssistSide): string {
+/** 진영 머리 아래 작은 줄 — 이름이 바뀌면 옛 이름, 그리고 소개 */
+function sideMetaLine(side: EventSidesAssistSide): string {
   return [
-    side.outcome ? `결과 ${SIDE_OUTCOME_LABEL[side.outcome]}` : null,
-    side.outcomeNote,
+    side.existingSideId && side.name ? `‘${side.currentName}’에서 이름 바꿈` : null,
     side.description,
   ]
     .filter(Boolean)
     .join(' · ')
-}
-
-/** 배정 줄에 쓰는 진영 이름 — 반영 뒤의 이름 */
-function sideLabel(side: EventSidesAssistSide | undefined): string {
-  if (!side) return ''
-  return side.name ?? side.currentName ?? ''
 }
 
 export interface SidesAiPanelProps {
@@ -137,12 +149,73 @@ export function SidesAiPanel({ event, onPatch, onClose }: SidesAiPanelProps) {
     })
   }
 
-  const chosenSides = (result?.sides ?? []).filter((side) => selected.has(sideSelectionKey(side)))
+  /**
+   * 반영 뒤 진영 색 — 기존 진영은 판과 같은 색(저장색 또는 순번 팔레트), 새 진영은 기존 진영이
+   * 아직 안 쓴 팔레트 색부터. 반영할 때도 이 색을 그대로 저장한다(미리 본 색 = 저장될 색).
+   */
+  const sideColorByKey = useMemo(() => {
+    const colors = new Map<string, string>()
+    const existingColors = new Map(withSideColors(event.sides ?? []).map((side) => [side.id, side.color]))
+    const taken = new Set(existingColors.values())
+    const freePalette: string[] = SIDE_PALETTE.filter((color) => !taken.has(color))
+    let newIndex = 0
+    for (const side of result?.sides ?? []) {
+      if (side.existingSideId) {
+        colors.set(side.sideKey, existingColors.get(side.existingSideId) ?? SIDE_PALETTE[0])
+        continue
+      }
+      const pool = freePalette.length > 0 ? freePalette : [...SIDE_PALETTE]
+      colors.set(side.sideKey, pool[newIndex % pool.length])
+      newIndex += 1
+    }
+    return colors
+  }, [event.sides, result])
+
+  const chosenSides = (result?.sides ?? []).filter(
+    (side) => hasSideChanges(side) && selected.has(sideSelectionKey(side)),
+  )
   const chosenAssignments = (result?.assignments ?? []).filter(
     (assignment) =>
       selected.has(assignmentSelectionKey(assignment)) && !isAssignmentBlocked(assignment.sideKey),
   )
-  const selectedCount = chosenSides.length + chosenAssignments.length
+
+  /**
+   * 소속국을 따라 저절로 그 진영에 서는 인물 — 소속국이 (이번 배정까지 포함해) 같은 진영이면
+   * 인물 진영을 따로 적지 않는다(반영 단계와 같은 규칙). 화면엔 '소속국 따라감'으로 두고 개수에서 뺀다.
+   */
+  const inheritedPersonIds = (() => {
+    const sideKeyBySideId = new Map<string, string>()
+    for (const side of result?.sides ?? []) {
+      if (side.existingSideId) sideKeyBySideId.set(side.existingSideId, side.sideKey)
+    }
+    const countrySideKey = new Map<string, string>()
+    for (const [rowKey, sideId] of countrySideMapOf(
+      event.relatedCountries,
+      event.relatedHistoricalCountries,
+    )) {
+      if (sideId) countrySideKey.set(rowKey, sideKeyBySideId.get(sideId) ?? `id:${sideId}`)
+    }
+    for (const assignment of chosenAssignments) {
+      if (assignment.kind === 'COUNTRY') countrySideKey.set(assignment.targetId, assignment.sideKey)
+    }
+    const inherited = new Set<string>()
+    for (const assignment of result?.assignments ?? []) {
+      if (assignment.kind !== 'PERSON') continue
+      const person = (event.relatedPersons ?? []).find(
+        (candidate) => candidate.personId === assignment.targetId,
+      )
+      const delegationKey = person ? delegationKeyOf(person) : null
+      if (delegationKey && countrySideKey.get(delegationKey) === assignment.sideKey) {
+        inherited.add(assignment.targetId)
+      }
+    }
+    return inherited
+  })()
+
+  const countedAssignments = chosenAssignments.filter(
+    (assignment) => !(assignment.kind === 'PERSON' && inheritedPersonIds.has(assignment.targetId)),
+  )
+  const selectedCount = chosenSides.length + countedAssignments.length
   const hasSuggestions = Boolean(result && !result.isEmpty)
   const nothingFound = Boolean(result && result.isEmpty && !loading && !error)
 
@@ -186,7 +259,7 @@ export function SidesAiPanel({ event, onPatch, onClose }: SidesAiPanelProps) {
         inputs.push({
           name: side.name,
           level: 'COALITION',
-          color: SIDE_PALETTE[inputs.length % SIDE_PALETTE.length],
+          color: sideColorByKey.get(side.sideKey) ?? SIDE_PALETTE[0],
           outcome: side.outcome,
           outcomeNote: side.outcomeNote,
           description: side.description,
@@ -268,7 +341,7 @@ export function SidesAiPanel({ event, onPatch, onClose }: SidesAiPanelProps) {
       notify.success(
         [
           chosenSides.length > 0 ? `진영 ${chosenSides.length}개` : null,
-          chosenAssignments.length > 0 ? `배정 ${chosenAssignments.length}건` : null,
+          countedAssignments.length > 0 ? `배정 ${countedAssignments.length}건` : null,
         ]
           .filter(Boolean)
           .join(' · ') + '을 반영했습니다',
@@ -281,8 +354,10 @@ export function SidesAiPanel({ event, onPatch, onClose }: SidesAiPanelProps) {
     }
   }
 
-  const assignmentsByKind = (kind: EventSidesAssistActorKind) =>
-    (result?.assignments ?? []).filter((assignment) => assignment.kind === kind)
+  const membersOf = (sideKey: string) =>
+    (result?.assignments ?? [])
+      .filter((assignment) => assignment.sideKey === sideKey)
+      .sort((left, right) => KIND_ORDER[left.kind] - KIND_ORDER[right.kind])
 
   return (
     <S.Panel aria-label="AI로 진영 정리" aria-busy={loading || applying}>
@@ -295,7 +370,7 @@ export function SidesAiPanel({ event, onPatch, onClose }: SidesAiPanelProps) {
           <S.TitleText>AI로 진영 정리</S.TitleText>
           {result && !loading && (
             <S.Meta>
-              {hasSuggestions && `제안 ${result.sides.length + result.assignments.length}개 · `}
+              {hasSuggestions && `진영 ${result.sides.length}개 · 배정 ${result.assignments.length}건 · `}
               {(result.latencyMs / 1000).toFixed(1)}초
             </S.Meta>
           )}
@@ -340,67 +415,86 @@ export function SidesAiPanel({ event, onPatch, onClose }: SidesAiPanelProps) {
       )}
 
       {!loading && result && hasSuggestions && (
-        <>
-          {result.sides.length > 0 && (
-            <S.Group>
-              <S.GroupLabel>진영</S.GroupLabel>
-              <S.GroupBody>
-                {result.sides.map((side) => {
-                  const key = sideSelectionKey(side)
-                  const detail = sideDetail(side)
-                  const onlyTarget = Boolean(side.existingSideId) && !side.name && !detail
-                  if (onlyTarget) return null
-                  return (
-                    <S.CheckRow key={key} $dimmed={!selected.has(key)}>
-                      <input
-                        type="checkbox"
-                        checked={selected.has(key)}
-                        onChange={() => toggle(key)}
-                      />
-                      <span>
-                        <S.RowMain>{sideTitle(side)}</S.RowMain>
-                        {detail ? <S.RowSub> · {detail}</S.RowSub> : null}
-                      </span>
-                    </S.CheckRow>
-                  )
-                })}
-              </S.GroupBody>
-            </S.Group>
-          )}
-          {(['COUNTRY', 'PERSON', 'ORGANIZATION', 'POLITICAL_PARTY'] as const).map((kind) => {
-            const rows = assignmentsByKind(kind)
-            if (rows.length === 0) return null
+        <SP.SideList>
+          {result.sides.map((side) => {
+            const color = sideColorByKey.get(side.sideKey) ?? SIDE_PALETTE[0]
+            const changes = hasSideChanges(side)
+            const sideKey = sideSelectionKey(side)
+            const sideOn = !changes || selected.has(sideKey)
+            const blocked = isAssignmentBlocked(side.sideKey)
+            const meta = sideMetaLine(side)
+            const members = membersOf(side.sideKey)
+            const displayName = side.name ?? side.currentName ?? ''
             return (
-              <S.Group key={kind}>
-                <S.GroupLabel>{KIND_LABEL[kind]} 배정</S.GroupLabel>
-                <S.GroupBody>
-                  {rows.map((assignment) => {
-                    const key = assignmentSelectionKey(assignment)
-                    const blocked = isAssignmentBlocked(assignment.sideKey)
-                    return (
-                      <S.CheckRow key={key} $dimmed={blocked || !selected.has(key)}>
-                        <input
-                          type="checkbox"
-                          checked={selected.has(key) && !blocked}
-                          disabled={blocked}
-                          onChange={() => toggle(key)}
-                        />
-                        <span>
-                          <S.RowMain>{assignment.name}</S.RowMain>
-                          <S.RowSub>
-                            {' '}
-                            → {sideLabel(sideByKey.get(assignment.sideKey))}
-                            {blocked ? ' (새 진영을 골라야 반영됩니다)' : ''}
-                          </S.RowSub>
-                        </span>
-                      </S.CheckRow>
-                    )
-                  })}
-                </S.GroupBody>
-              </S.Group>
+              <SP.SideBlock
+                key={side.sideKey}
+                $color={color}
+                $dimmed={blocked}
+                role="group"
+                aria-label={`진영 ${displayName}`}
+              >
+                <SP.SideHead as={changes ? 'label' : 'div'} $interactive={changes}>
+                  {changes && (
+                    <input
+                      type="checkbox"
+                      checked={sideOn}
+                      onChange={() => toggle(sideKey)}
+                      aria-label={`${displayName} 진영 반영`}
+                    />
+                  )}
+                  <SP.ColorDot $color={color} aria-hidden="true" />
+                  <SP.SideName $dimmed={!sideOn}>{displayName}</SP.SideName>
+                  {!side.existingSideId && <SP.NewBadge $color={color}>새 진영</SP.NewBadge>}
+                  {side.outcome && (
+                    <SideOutcomeTag $outcome={side.outcome}>
+                      {SIDE_OUTCOME_LABEL[side.outcome]}
+                    </SideOutcomeTag>
+                  )}
+                  {side.outcomeNote && <SP.OutcomeNote>{side.outcomeNote}</SP.OutcomeNote>}
+                </SP.SideHead>
+                {(meta || members.length > 0) && (
+                  <SP.SideBody $dimmed={blocked}>
+                    {meta && <SP.SideMeta>{meta}</SP.SideMeta>}
+                    {members.length > 0 && (
+                      <SP.MemberWrap>
+                        {members.map((assignment) => {
+                          const key = assignmentSelectionKey(assignment)
+                          const Icon = KIND_ICON[assignment.kind]
+                          const inherited =
+                            assignment.kind === 'PERSON' && inheritedPersonIds.has(assignment.targetId)
+                          const on = selected.has(key) && !blocked
+                          return (
+                            <SP.MemberChip
+                              key={key}
+                              type="button"
+                              $color={color}
+                              $on={on}
+                              $static={inherited && on}
+                              aria-pressed={on}
+                              disabled={blocked || applying}
+                              onClick={() => toggle(key)}
+                              title={
+                                blocked
+                                  ? '새 진영을 골라야 반영됩니다'
+                                  : inherited
+                                    ? '소속국이 이 진영이라 따로 적지 않아도 이 진영에 섭니다'
+                                    : `${KIND_LABEL[assignment.kind]} · 눌러서 빼기/넣기`
+                              }
+                            >
+                              <Icon size={11} aria-label={KIND_LABEL[assignment.kind]} />
+                              {assignment.name}
+                              {inherited && on && <SP.ChipNote>소속국 따라감</SP.ChipNote>}
+                            </SP.MemberChip>
+                          )
+                        })}
+                      </SP.MemberWrap>
+                    )}
+                  </SP.SideBody>
+                )}
+              </SP.SideBlock>
             )
           })}
-        </>
+        </SP.SideList>
       )}
 
       {!loading && (
