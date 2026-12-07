@@ -424,6 +424,8 @@ export interface LinkPersonFamilyInput {
   genderBirthOrder?: number | null
   siblingLineage?: SiblingLineageKind
   explicitParentSlot?: 'fatherId' | 'motherId' | 'adoptiveFatherId' | 'adoptiveMotherId'
+  /** child 전용 — 이 인물이 들어갈 부모 자리(서버 DTO와 같은 값) */
+  parentSlot?: 'father' | 'mother'
 }
 
 export interface UpdatePersonSpouseRelationInput {

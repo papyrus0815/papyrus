@@ -27,6 +27,7 @@ import {
   FiFileText,
   FiFlag,
   FiGitBranch,
+  FiZap,
   FiLink,
   FiMapPin,
   FiPlus,
@@ -120,6 +121,7 @@ import {
   expandCollapsibleSectionForRecordKey,
 } from './collapsible-section'
 import { PersonBiographySections } from './person-biography-sections'
+import { PersonFamilyAiPanel } from './person-family-ai-panel'
 import { SpouseDetailSection } from './spouse-detail-section'
 import { getRecordFamily } from '@/entities/government-position/model/record-family'
 import { TenureReignList } from './tenure-reign-list'
@@ -1421,6 +1423,12 @@ export function PersonDetailPanel({
       }),
     [personId, queryClient],
   )
+
+  /** 가족 관계 'AI로 가족 찾기' 패널 — 다른 인물로 넘어가면 닫는다 */
+  const [familyAiOpen, setFamilyAiOpen] = useState(false)
+  useEffect(() => {
+    setFamilyAiOpen(false)
+  }, [personId])
 
   // ─── 가계도 하향 저작 — ego 기준 자녀/부모/양부모/형제/배우자 추가·기존 인물 연결 ──────────
   const [familyAddMode, setFamilyAddMode] = useState<
@@ -4879,6 +4887,15 @@ export function PersonDetailPanel({
                   <SectionLabel>가족 관계</SectionLabel>
                   {!embedInModal && (
                     <FamilyActionRow>
+                      <FamilyActionBtn
+                        type="button"
+                        aria-expanded={familyAiOpen}
+                        onClick={() => setFamilyAiOpen((open) => !open)}
+                        title="AI가 기록에서 부모·배우자·자녀·형제자매를 찾아 DB 인물과 맞춰 줍니다"
+                      >
+                        <FiZap size={12} aria-hidden />
+                        AI로 가족 찾기
+                      </FamilyActionBtn>
                       <FamilyActionBtn type="button" onClick={() => setFamilyAddMode('child')}>
                         + 자녀 추가
                       </FamilyActionBtn>
@@ -4940,6 +4957,14 @@ export function PersonDetailPanel({
                         </FamilyActionBtn>
                       )}
                     </FamilyActionRow>
+                  )}
+                  {!embedInModal && familyAiOpen && (
+                    <PersonFamilyAiPanel
+                      personId={person.id}
+                      personGender={person.gender}
+                      onClose={() => setFamilyAiOpen(false)}
+                      onApplied={() => invalidatePersonCaches(true)}
+                    />
                   )}
                   {genealogyCount === 0 &&
                   (!familyTreeData || familyTreeData.nodes.length <= 1) ? (
