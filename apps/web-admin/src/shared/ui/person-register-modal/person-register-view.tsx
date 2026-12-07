@@ -72,9 +72,6 @@ import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import {
   AiFormAssistPanel,
   AiInlineQuickFillButton,
-  AiUndoInlineStrip,
-  type AiUnmatchedActionItem,
-  AiUnmatchedActionStrip,
 } from '@/shared/ui/ai-form-assist-bar'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog/confirm-dialog'
@@ -154,6 +151,8 @@ import {
   buildDynastySearchOptions,
   estimateBirthAnchor,
 } from './relation-search-options'
+import { AiDraftSummaryLine } from './ai-draft-summary-line'
+import { AiFoundDynasty, type AiFoundParentItem, AiFoundParents } from './ai-found-family'
 import { AffiliationSection } from './sections/affiliation-section'
 import {
   type CountryAffiliationRow,
@@ -296,6 +295,8 @@ export interface PersonRegisterViewProps {
    * 사건 AI의 '미등록 연관 후보 → 자세히 등록'이 미리보기 카드에서 본 초안을 그대로 넘긴다.
    */
   initialAiDraft?: { prompt: string; response: PersonFormAssistResponse } | null
+  /** 단계형 모달에서 다른 단계로 넘겨 달라고 할 때 — AI 초안 요약 줄의 '미등록 가문·부모'가 2단계로 간다 */
+  onRequestWizardStep?: (step: PersonRegisterWizardStep) => void
 }
 
 /**
@@ -356,6 +357,7 @@ export function PersonRegisterView({
   onInvalidSubmit,
   onCreatedAdvance,
   initialAiDraft,
+  onRequestWizardStep,
 }: PersonRegisterViewProps) {
   const isEditMode = Boolean(editPersonId)
   // 기본 정보
@@ -2134,15 +2136,23 @@ export function PersonRegisterView({
   )
 
   const handleQuickCreateParent = useCallback(
-    async (slot: 'father' | 'mother', targetParentName: string) => {
+    async (
+      slot: 'father' | 'mother',
+      targetParentName: string,
+      /** 'AI가 찾은 부모'에서 미리 보여 준 초안 — 있으면 다시 부르지 않는다(null = 초안 없이 이름만) */
+      presetDraft?: PersonFormAssistResponse | null,
+    ) => {
       if (quickCreatingKey) return
       setQuickCreatingKey(slot)
       try {
-        const aiDraft = await assistPersonForm({
-          promptOrText: targetParentName,
-          countryId: countryId || null,
-          historicalCountryId: historicalCountryId || null,
-        }).catch(() => null)
+        const aiDraft =
+          presetDraft !== undefined
+            ? presetDraft
+            : await assistPersonForm({
+                promptOrText: targetParentName,
+                countryId: countryId || null,
+                historicalCountryId: historicalCountryId || null,
+              }).catch(() => null)
 
         const resolvedCountryId =
           aiDraft?.matchedCountryId || countryId || undefined
@@ -2258,54 +2268,48 @@ export function PersonRegisterView({
     ],
   )
 
-  const unmatchedActionItems = useMemo<AiUnmatchedActionItem[]>(() => {
-    const list: AiUnmatchedActionItem[] = []
-    if (!dynastyId && aiUnmatchedHints.dynastyName) {
-      const dName = aiUnmatchedHints.dynastyName
-      list.push({
-        key: 'dynasty',
-        categoryLabel: '가문',
-        entityName: dName,
-        busy: quickCreatingKey === 'dynasty',
-        onQuickCreate: () => {
-          void handleQuickCreateUnmatchedDynasty(dName)
-        },
-      })
-    }
-    if (!fatherId && aiUnmatchedHints.fatherName) {
-      const fName = aiUnmatchedHints.fatherName
-      list.push({
-        key: 'father',
-        categoryLabel: '부친',
-        entityName: fName,
-        busy: quickCreatingKey === 'father',
-        onQuickCreate: () => {
-          void handleQuickCreateParent('father', fName)
-        },
-      })
-    }
-    if (!motherId && aiUnmatchedHints.motherName) {
-      const mName = aiUnmatchedHints.motherName
-      list.push({
-        key: 'mother',
-        categoryLabel: '모친',
-        entityName: mName,
-        busy: quickCreatingKey === 'mother',
-        onQuickCreate: () => {
-          void handleQuickCreateParent('mother', mName)
-        },
-      })
-    }
-    return list
-  }, [
-    dynastyId,
-    fatherId,
-    motherId,
-    aiUnmatchedHints,
-    quickCreatingKey,
-    handleQuickCreateUnmatchedDynasty,
-    handleQuickCreateParent,
-  ])
+  /** AI가 찾았지만 DB에 없는 부모 — 2단계 가족 관계 칸 위 'AI가 찾은 부모' */
+  const aiFoundParents = useMemo<AiFoundParentItem[]>(
+    () =>
+      [
+        !fatherId && aiUnmatchedHints.fatherName
+          ? { slot: 'father' as const, name: aiUnmatchedHints.fatherName }
+          : null,
+        !motherId && aiUnmatchedHints.motherName
+          ? { slot: 'mother' as const, name: aiUnmatchedHints.motherName }
+          : null,
+      ].filter((item): item is AiFoundParentItem => item !== null),
+    [fatherId, motherId, aiUnmatchedHints],
+  )
+  const aiFoundDynastyName = !dynastyId ? aiUnmatchedHints.dynastyName : null
+
+  /** 부모 초안 — 누구의 부모인지 함께 적어 동명이인을 줄인다 */
+  const loadAiParentDraft = useCallback(
+    (item: AiFoundParentItem) => {
+      const childName = namePreview.trim() || name.trim()
+      return assistPersonForm({
+        promptOrText: childName
+          ? `${item.name} — ${childName}의 ${item.slot === 'father' ? '아버지' : '어머니'}`
+          : item.name,
+        countryId: countryId || null,
+        historicalCountryId: historicalCountryId || null,
+      }).catch(() => null)
+    },
+    [namePreview, name, countryId, historicalCountryId],
+  )
+
+  /** 요약 줄에서 '미등록 가문·부모'를 누르면 — 단계형이면 2단계로 넘긴 뒤 그 블록으로 */
+  const jumpToAiFound = useCallback(
+    (targetId: string) => {
+      if (wizardStep && wizardStep !== 2) onRequestWizardStep?.(2)
+      window.setTimeout(() => {
+        const target = document.getElementById(targetId)
+        target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        target?.focus({ preventScroll: true })
+      }, 180)
+    },
+    [wizardStep, onRequestWizardStep],
+  )
 
   const runPersonAiAssist = useCallback(
     async (
@@ -2910,9 +2914,12 @@ export function PersonRegisterView({
           notify.info(emptyReason)
         } else if (res.fallbackNotice) {
           setAiLastSummary(summaryNote)
+          setAiPanelOpen(false)
           notify.info(`${res.fallbackNotice} (${summaryNote})`)
         } else {
+          // 채웠으면 패널(입력칸·예시·실행 줄)을 접고 맨 위 한 줄만 남긴다 — '다시 쓰기'로 다시 연다
           setAiLastSummary(summaryNote)
+          setAiPanelOpen(false)
           notify.success(`AI 인물 초안 반영 완료 (${summaryNote})`)
         }
       } catch (err) {
@@ -4839,6 +4846,16 @@ export function PersonRegisterView({
         onReligionChange={setReligionId}
         markDirty={markDirty}
       />
+      {aiFoundDynastyName && (
+        <AiFoundDynasty
+          name={aiFoundDynastyName}
+          busy={quickCreatingKey === 'dynasty'}
+          onCreate={() => {
+            void handleQuickCreateUnmatchedDynasty(aiFoundDynastyName)
+          }}
+          onDismiss={() => setAiUnmatchedHints((prev) => ({ ...prev, dynastyName: null }))}
+        />
+      )}
       <CountryAffiliationsSection
         fid={fid}
         rows={countryAffiliations}
@@ -4863,6 +4880,27 @@ export function PersonRegisterView({
           </FormGroupSummaryBadge>
         )}
       </FormGroupTitle>
+      {aiFoundParents.length > 0 && (
+        <AiFoundParents
+          items={aiFoundParents}
+          loadDraft={loadAiParentDraft}
+          creatingSlot={
+            quickCreatingKey === 'father' || quickCreatingKey === 'mother' ? quickCreatingKey : null
+          }
+          onCreate={(item, draft) => {
+            void handleQuickCreateParent(item.slot, item.name, draft)
+          }}
+          onSkip={(slot) =>
+            setAiUnmatchedHints((prev) => ({
+              ...prev,
+              ...(slot === 'father' ? { fatherName: null } : { motherName: null }),
+            }))
+          }
+          onDismiss={() =>
+            setAiUnmatchedHints((prev) => ({ ...prev, fatherName: null, motherName: null }))
+          }
+        />
+      )}
       <FamilySection
         fid={fid}
         fatherId={fatherId}
@@ -4975,23 +5013,37 @@ export function PersonRegisterView({
           onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
         />
       )}
-      {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
-        <AiUndoInlineStrip
+      {!aiPanelOpen && aiLastSummary && (
+        <AiDraftSummaryLine
           summaryNote={aiLastSummary}
-          onUndo={handleUndoAiAssist}
+          items={[
+            {
+              key: 'dynasty',
+              label: '미등록 가문',
+              count: aiFoundDynastyName ? 1 : 0,
+              onJump: () => jumpToAiFound('ai-found-dynasty'),
+            },
+            {
+              key: 'parents',
+              label: '미등록 부모',
+              count: aiFoundParents.length,
+              onJump: () => jumpToAiFound('ai-found-parents'),
+            },
+          ]}
+          laterNote={(() => {
+            const tenureCount = aiTenureSuggestionsRef.current.length
+            const relationshipCount = aiRelationshipSuggestionsRef.current.length
+            if (editPersonId || (tenureCount === 0 && relationshipCount === 0)) return null
+            return `저장 뒤 확인: ${[
+              tenureCount > 0 ? `재위·재임 ${tenureCount}` : null,
+              relationshipCount > 0 ? `인간관계 ${relationshipCount}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}`
+          })()}
+          onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+          onReopen={() => setAiPanelOpen(true)}
           onDismiss={() => setAiLastSummary(null)}
-        />
-      )}
-      {unmatchedActionItems.length > 0 && (
-        <AiUnmatchedActionStrip
-          items={unmatchedActionItems}
-          onDismiss={() =>
-            setAiUnmatchedHints({
-              dynastyName: null,
-              fatherName: null,
-              motherName: null,
-            })
-          }
         />
       )}
       {errors._form && (

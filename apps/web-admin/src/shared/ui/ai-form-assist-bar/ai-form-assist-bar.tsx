@@ -325,7 +325,8 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
 
       {(examples.length > 0 || inputText.trim().length > 0) && (
         <QuickBarRow>
-          {examples.length > 0 ? (
+          {/* 예시는 입력칸이 비었을 때만 — 쓰는 중엔 자리만 차지한다(비우기로 다시 볼 수 있다) */}
+          {examples.length > 0 && !inputText.trim() ? (
             <ExampleLinksRow>
               <ExamplePrefix>예시</ExamplePrefix>
               {examples.map((ex) => {

@@ -598,6 +598,7 @@ export function PersonRegisterViewModal({
               // 수정 모드의 ⌘↵은 어느 단계에서든 바로 저장(예전과 같다)
               onWizardNext={isEdit ? undefined : handleWizardNext}
               onInvalidSubmit={handleInvalidSubmit}
+              onRequestWizardStep={goToWizardStep}
               onCreatedAdvance={isEdit ? undefined : handleCreatedAdvance}
             />
           </div>
