@@ -33,7 +33,6 @@ import {
   PersonGroupListSidebar,
   TreatyListSidebar,
 } from '@/widgets/domain-sidebars'
-import { EventListSidebar } from '@/widgets/event/event-list-sidebar'
 
 interface SidebarContext {
   collapsed: boolean
@@ -78,26 +77,12 @@ function specFor(pathname: string): DomainSpec | null {
     return null
   }
   if (pathname.startsWith('/events')) {
-    const selectedEventId = idFromPath(pathname, 'events', ['create'])
     /*
-     * 목록(/events)에는 사이드바를 두지 않는다(2026-09-26). 본문이 이미 전체 사건 목록이라
-     * 좌측에 같은 목록이 한 벌 더 서는 것이었고(검색창도 둘), 기본 접힘이라도 48px 띠가
-     * 상시 남았다. 사건 사이를 오가는 길이 필요한 상세(/events/:id)에만 둔다.
+     * 사건 지면에는 목록 사이드바를 두지 않는다. 목록(/events)은 본문이 이미 전체 목록이고(2026-09-26),
+     * 상세(/events/:id)도 2026-12-07 사용자 요청으로 뺐다 — 본문이 읽는 폭을 다 쓰게.
+     * 상세 사이를 오가는 길은 상단 목록 링크·검색·연관 사건 링크가 맡는다.
      */
-    if (!selectedEventId) return null
-    /*
-     * 상세에는 목록이 없고 본문은 읽는 폭으로 묶여 있다 — 이 사이드바가 사건 사이를 오가는
-     * **유일한 길**이자 '334개 중 지금 어디인가'를 말하는 자리라 기본 펼침.
-     * (접힘 키가 상세 전용인 이유: 예전엔 목록에도 같은 사이드바가 있어 키를 나눴다 —
-     *  사용자가 저장해 둔 값을 그대로 이어받도록 키 이름은 유지한다.)
-     */
-    return {
-      storageKey: 'events-detail-collapsed',
-      defaultCollapsed: false,
-      render: (context) => (
-        <EventListSidebar selectedId={selectedEventId} {...context} />
-      ),
-    }
+    return null
   }
   if (pathname.startsWith('/companies')) {
     const selectedCompanyId = idFromPath(pathname, 'companies')
