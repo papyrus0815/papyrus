@@ -1,12 +1,12 @@
 /**
  * 사건 상세 'AI로 배경·전개·여파 한 번에 쓰기'.
  *
- * 단락 AI(EventNarrativeAiComposer)는 배경·전개·여파를 하나씩 따로 열어 세 번 돌려야 했고, 빈 상태에서는
- * 배경에만 AI 진입점이 있었다. 서술이 통째로 빈 사건(실측 77%)에서는 이 패널이 세 갈래를 **동시에** 만들고,
- * 미리 본 뒤 고른 갈래만 `onPatch` 한 번(되돌리기 토스트 한 번)으로 넣는다.
+ * 세 갈래를 **한 요청**에서 나눠 쓴다(POST /ai/assist/event-narrative-compose). 예전에는 갈래마다 서로 모르는
+ * 요청 세 개를 동시에 보내, 같은 사실이 세 갈래에 다 나오고 갈래마다 긴 요약이 붙었다. 서버가 앞 갈래·이미 써 둔
+ * 서술과 겹치는 문장, 오늘 이후 시기의 단락을 걸러서 준다. 미리 본 뒤 고른 갈래만 `onPatch` 한 번으로 넣는다.
  *
  * - 묶음 사건은 전개 자리가 하위 사건이라 배경·여파만 만든다.
- * - 갈래마다 따로 실패·재시도한다(한 갈래 실패가 나머지를 막지 않게).
+ * - 한 갈래만 다시 만들 때는 화면에 떠 있는 다른 갈래 초안을 함께 보내 겹치지 않게 한다.
  * - 이미 있는 서술 단락은 id째 그대로 두고 새 단락을 뒤에 붙인다 — 이미 쓴 배경·여파 요약은 덮지 않는다.
  * - 미리보기는 글자만(태그를 걷어 React 텍스트로) — 저장은 AI가 준 HTML 그대로.
  */
@@ -16,12 +16,19 @@ import { FiCheck, FiCpu, FiX } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import { ledgerHairline } from '@/entities/event/ui/ledger-tokens'
+import { syncAiVectorsIncremental } from '@/shared/api/ai-copilot'
 import {
-  assistEventNarrative,
-  syncAiVectorsIncremental,
-  type EventNarrativeAssistResponse,
-} from '@/shared/api/ai-copilot'
+  composeEventNarrative,
+  type NarrativeComposeKindDraft,
+  type NarrativeComposeRef,
+  type NarrativeComposeResponse,
+} from '@/shared/api/event-narrative-compose'
 import type { UpdateEventDto } from '@/shared/api/events'
+import { AiModelSelectDropdown } from '@/shared/ui/ai-form-assist-bar'
+import {
+  getSavedPreferredAiFormModel,
+  savePreferredAiModel,
+} from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
 import { notify } from '@/shared/ui/toast'
 
 import type { EventDetail } from '../use-event-detail'
@@ -58,7 +65,7 @@ const KIND_TYPE: Record<SectionKind, string> = {
 
 type KindState =
   | { status: 'loading' }
-  | { status: 'done'; draft: EventNarrativeAssistResponse }
+  | { status: 'done'; draft: NarrativeComposeKindDraft }
   | { status: 'error'; message: string }
 
 function toPlainText(html: string | null | undefined): string {
@@ -77,7 +84,7 @@ function toPlainText(html: string | null | undefined): string {
 }
 
 /** 넣을 것이 있나 — 전개는 요약 칸이 없어 단락만 센다 */
-function hasDraftContent(kind: SectionKind, draft: EventNarrativeAssistResponse): boolean {
+function hasDraftContent(kind: SectionKind, draft: NarrativeComposeKindDraft): boolean {
   if (draft.sections.length > 0) return true
   return kind !== 'narrative' && Boolean(toPlainText(draft.leadSummaryHtml))
 }
@@ -119,63 +126,134 @@ export function EventNarrativeBulkComposer({
   const [picked, setPicked] = useState<Set<SectionKind>>(new Set())
   /** 작성 양식 — 산문 / 요약+항목(브라우저에 기억, 단락 AI와 같은 값) */
   const [format, setFormat] = useState<NarrativeFormat>(getSavedNarrativeFormat)
+  const [selectedModel, setSelectedModel] = useState<string>(
+    () => getSavedPreferredAiFormModel() ?? '',
+  )
+  const [groundedRefs, setGroundedRefs] = useState<NarrativeComposeRef[]>([])
   const startedRef = useRef(false)
   const startedAtRef = useRef(Date.now())
   const [elapsedMs, setElapsedMs] = useState<number | null>(null)
 
-  const runKind = useCallback(
-    async (kind: SectionKind, runFormat: NarrativeFormat) => {
-      setStates((prev) => ({ ...prev, [kind]: { status: 'loading' } }))
-      try {
-        const draft = await assistEventNarrative({
-          eventId: event.id,
-          targetKind: kind,
-          format: runFormat,
-        })
-        if (draft.fallbackNotice) notify.info(draft.fallbackNotice)
-        setStates((prev) => ({ ...prev, [kind]: { status: 'done', draft } }))
-        setPicked((prev) => {
-          const next = new Set(prev)
-          if (hasDraftContent(kind, draft)) next.add(kind)
-          return next
-        })
-      } catch (caught) {
-        setStates((prev) => ({
-          ...prev,
-          [kind]: {
-            status: 'error',
-            message:
-              caught instanceof Error && caught.message
-                ? caught.message
-                : `${KIND_LABEL[kind]} 초안을 만들지 못했습니다.`,
-          },
-        }))
+  /** 서버가 걸러 낸 것 — 겹친 문장·미래 시기 단락 */
+  const [filterNote, setFilterNote] = useState<string | null>(null)
+  const statesRef = useRef(states)
+  useEffect(() => {
+    statesRef.current = states
+  }, [states])
+
+  const applyResponse = useCallback(
+    (runKinds: SectionKind[], response: NarrativeComposeResponse) => {
+      if (response.fallbackNotice) notify.info(response.fallbackNotice)
+      if (Array.isArray(response.groundedRefs) && response.groundedRefs.length > 0) {
+        setGroundedRefs(response.groundedRefs)
       }
+      const notes = [
+        response.removedRepeats > 0 ? `겹치는 문장 ${response.removedRepeats}개를 뺐습니다` : null,
+        response.droppedFutureSections > 0
+          ? `오늘 이후 시기의 단락 ${response.droppedFutureSections}개를 뺐습니다`
+          : null,
+      ].filter(Boolean)
+      setFilterNote(notes.length > 0 ? notes.join(' · ') : null)
+      setStates((prev) => {
+        const next = { ...prev }
+        for (const kind of runKinds) {
+          const draft = response.drafts.find((item) => item.targetKind === kind)
+          next[kind] = response.errorDetail
+            ? { status: 'error', message: response.errorDetail }
+            : { status: 'done', draft: draft ?? { targetKind: kind, leadSummaryHtml: '', sections: [] } }
+        }
+        return next
+      })
+      setPicked((prev) => {
+        const next = new Set(prev)
+        for (const kind of runKinds) {
+          const draft = response.drafts.find((item) => item.targetKind === kind)
+          if (!response.errorDetail && draft && hasDraftContent(kind, draft)) next.add(kind)
+          else next.delete(kind)
+        }
+        return next
+      })
     },
-    [event.id],
+    [],
   )
 
-  // 열리자마자 갈래마다 동시에 — 순서대로 돌리면 세 배를 기다린다
+  /** runKinds를 한 요청으로 — 한 갈래만이면 화면의 다른 갈래 초안을 '겹치지 말 것'으로 보낸다 */
+  const runKinds = useCallback(
+    async (
+      runKindsList: SectionKind[],
+      runFormat: NarrativeFormat,
+      overrideModel?: string,
+    ) => {
+      setStates((prev) => {
+        const next = { ...prev }
+        for (const kind of runKindsList) next[kind] = { status: 'loading' }
+        return next
+      })
+      const avoidTexts = kinds
+        .filter((kind) => !runKindsList.includes(kind))
+        .flatMap((kind) => {
+          const state = statesRef.current[kind]
+          if (state?.status !== 'done') return []
+          return [
+            toPlainText(state.draft.leadSummaryHtml),
+            ...state.draft.sections.map((section) => toPlainText(section.contentHtml)),
+          ].filter(Boolean)
+        })
+      const modelToSend = (overrideModel ?? selectedModel).trim()
+      try {
+        const response = await composeEventNarrative({
+          eventId: event.id,
+          kinds: runKindsList,
+          format: runFormat,
+          ...(modelToSend ? { preferredModel: modelToSend } : {}),
+          ...(avoidTexts.length > 0 ? { avoidTexts } : {}),
+        })
+        applyResponse(runKindsList, response)
+      } catch (caught) {
+        const message =
+          caught instanceof Error && caught.message ? caught.message : '서술 초안을 만들지 못했습니다.'
+        setStates((prev) => {
+          const next = { ...prev }
+          for (const kind of runKindsList) next[kind] = { status: 'error', message }
+          return next
+        })
+      }
+    },
+    [event.id, kinds, applyResponse, selectedModel],
+  )
+
+  const runAll = useCallback(
+    (runFormat: NarrativeFormat, overrideModel?: string) => {
+      startedAtRef.current = Date.now()
+      setElapsedMs(null)
+      void runKinds(kinds, runFormat, overrideModel).then(() =>
+        setElapsedMs(Date.now() - startedAtRef.current),
+      )
+    },
+    [runKinds, kinds],
+  )
+  const runKind = (kind: SectionKind, runFormat: NarrativeFormat) => runKinds([kind], runFormat)
+
+  // 열리자마자 한 번 — 다시 만들기는 갈래별 버튼·양식 바꾸기가 맡는다
   useEffect(() => {
     if (startedRef.current) return
     startedRef.current = true
-    startedAtRef.current = Date.now()
-    void Promise.allSettled(kinds.map((kind) => runKind(kind, format))).then(() =>
-      setElapsedMs(Date.now() - startedAtRef.current),
-    )
-    // 열린 동안 한 번만(startedRef) — 다시 만들기는 갈래별 버튼·양식 바꾸기가 맡는다
-  }, [runKind, kinds, format])
+    runAll(format)
+  }, [runAll, format])
 
   const changeFormat = (next: NarrativeFormat) => {
     if (next === format) return
     setFormat(next)
     saveNarrativeFormat(next)
     setPicked(new Set())
-    startedAtRef.current = Date.now()
-    setElapsedMs(null)
-    void Promise.allSettled(kinds.map((kind) => runKind(kind, next))).then(() =>
-      setElapsedMs(Date.now() - startedAtRef.current),
-    )
+    runAll(next)
+  }
+
+  const changeModel = (nextModel: string) => {
+    setSelectedModel(nextModel)
+    savePreferredAiModel(nextModel)
+    setPicked(new Set())
+    runAll(format, nextModel)
   }
 
   const loadingCount = kinds.filter((kind) => states[kind]?.status === 'loading' || !states[kind])
@@ -249,22 +327,39 @@ export function EventNarrativeBulkComposer({
           <S.TitleText>{title}</S.TitleText>
           <S.Meta>
             {anyLoading
-              ? `${kinds.length - loadingCount}/${kinds.length} 완료`
+              ? '쓰는 중…'
               : elapsedMs != null
                 ? `${(elapsedMs / 1000).toFixed(1)}초`
                 : ''}
           </S.Meta>
         </S.TitleLine>
         <S.Controls>
+          <AiModelSelectDropdown
+            ariaLabel="AI 서술 모델 선택"
+            value={selectedModel || 'gemini-3-flash-preview'}
+            disabled={anyLoading}
+            onChange={changeModel}
+          />
           <S.CloseIconBtn type="button" onClick={onClose} aria-label={`${title} 닫기`} title="닫기">
             <FiX size={15} />
           </S.CloseIconBtn>
         </S.Controls>
       </S.HeaderRow>
       <S.Hint>
-        사건 요약·참여국·연관 사건과 참고 자료를 바탕으로 갈래마다 요약과 시간순 단락 초안을 동시에
-        만듭니다. 체크한 갈래만 넣고, 넣은 뒤에도 단락마다 고치거나 지울 수 있습니다.
+        사건 정본 기록과 아카이브·웹 검색 근거를 바탕으로 갈래마다 심층 서술을 나눠 씁니다. 같은 사실은
+        한 갈래에만 두고, 이미 써 둔 단락과 겹치는 문장은 뺍니다. 체크한 갈래만 넣고, 넣은 뒤에도
+        단락마다 고치거나 지울 수 있습니다.
       </S.Hint>
+      {groundedRefs.length > 0 && !anyLoading && (
+        <S.Meta>
+          참고 근거 {groundedRefs.length}건:{' '}
+          {groundedRefs
+            .slice(0, 4)
+            .map((refItem) => refItem.title)
+            .join(' · ')}
+        </S.Meta>
+      )}
+      {filterNote && !anyLoading && <S.Meta role="status">{filterNote}</S.Meta>}
       <S.ChipWrap role="group" aria-label="작성 양식">
         <S.RowSub>양식</S.RowSub>
         {NARRATIVE_FORMAT_OPTIONS.map((option) => (
@@ -365,7 +460,10 @@ export function EventNarrativeBulkComposer({
       <S.Footer>
         <S.Meta>
           {pickedKinds.length > 0
-            ? `${pickedKinds.map((kind) => KIND_LABEL[kind]).join('·')}을 넣습니다`
+            ? `${pickedKinds.map((kind) => KIND_LABEL[kind]).join('·')}${
+                // 마지막 갈래 이름의 받침 — 배경을 / 전개를 / 여파를
+                pickedKinds[pickedKinds.length - 1] === 'background' ? '을' : '를'
+              } 넣습니다`
             : anyLoading
               ? '초안이 오는 대로 여기에 보입니다'
               : '넣을 갈래를 골라 주세요'}
@@ -446,7 +544,7 @@ const LeadPreview = styled.p`
   line-height: 1.6;
   color: ${({ theme }) => theme.colors.text.secondary};
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
 `
@@ -484,7 +582,7 @@ const SectionPreviewBody = styled.span`
   font-size: 12px;
   line-height: 1.55;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
 `

@@ -11,6 +11,7 @@ import { AiEventSidesAssistService } from './application/ai-event-sides-assist.s
 import { AiEventFormGroundingService } from './application/ai-event-form-grounding.service'
 import { AiParagraphReformatService } from './application/ai-paragraph-reformat.service'
 import { AiPersonFamilyService } from './application/ai-person-family.service'
+import { AiEventNarrativeComposeService } from './application/ai-event-narrative-compose.service'
 import { AiSecurityAuditService } from './application/ai-security-audit.service'
 import { CitationRagService } from './application/citation-rag.service'
 import { LegalHistoricalAgentService } from './application/legal-historical-agent.service'
@@ -23,6 +24,7 @@ import { AiEventSidesAssistController } from './presentation/ai-event-sides-assi
 import { AiEventFormGroundingController } from './presentation/ai-event-form-grounding.controller'
 import { AiParagraphReformatController } from './presentation/ai-paragraph-reformat.controller'
 import { AiPersonFamilyController } from './presentation/ai-person-family.controller'
+import { AiEventNarrativeComposeController } from './presentation/ai-event-narrative-compose.controller'
 
 @Module({
   imports: [PrismaModule, EvidenceModule, EntityGraphModule],
@@ -34,6 +36,7 @@ import { AiPersonFamilyController } from './presentation/ai-person-family.contro
     AiEventFormGroundingController,
     AiParagraphReformatController,
     AiPersonFamilyController,
+    AiEventNarrativeComposeController,
   ],
   providers: [
     GeminiClientService,
@@ -49,6 +52,7 @@ import { AiPersonFamilyController } from './presentation/ai-person-family.contro
     AiEventFormGroundingService,
     AiParagraphReformatService,
     AiPersonFamilyService,
+    AiEventNarrativeComposeService,
   ],
   exports: [
     CitationRagService,

@@ -154,14 +154,26 @@ export function EventNarrativeAiComposer({
     const promptToSend = (overridePrompt ?? focusPrompt).trim()
     setLoading(true)
     try {
-      const { assistEventNarrative } = await import('@/shared/api/ai-copilot')
-      const res = await assistEventNarrative({
+      // 서술 한 번에와 같은 경로 — 이미 써 둔 다른 단락·개요와 겹치는 문장, 오늘 이후 시기의 단락은 서버가 거른다
+      const { composeEventNarrative } = await import('@/shared/api/event-narrative-compose')
+      const composed = await composeEventNarrative({
         eventId,
-        targetKind,
+        kinds: [targetKind],
         focusPrompt: promptToSend || undefined,
         preferredModel: selectedModel,
         format: overrideFormat ?? format,
       })
+      if (composed.errorDetail) throw new Error(composed.errorDetail)
+      const res = {
+        leadSummaryHtml: composed.drafts[0]?.leadSummaryHtml ?? '',
+        sections: composed.drafts[0]?.sections ?? [],
+        latencyMs: composed.latencyMs,
+        groundedRefs: composed.groundedRefs,
+        fallbackNotice: composed.fallbackNotice,
+      }
+      if (composed.removedRepeats > 0) {
+        notify.info(`이미 써 둔 서술과 겹치는 문장 ${composed.removedRepeats}개를 뺐습니다.`)
+      }
       setLeadDraftText(htmlToNarrativeText(res.leadSummaryHtml))
       setEditableSections(
         res.sections.map((sec, idx) => ({
