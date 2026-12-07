@@ -264,7 +264,7 @@ export const ProfileIdentityBlock = styled.div`
 `
 
 // ─── Layout wrapper — 사건 등록 폼(event-create.styles)과 동일한 옆 라벨 행 ──────
-// 라벨 열 148px(13/600 secondary, 2단 분할 시 104px) | 간격 24 | 필드 열(상한 680px).
+// 라벨 열 148px(13/600 secondary, 2단 분할의 오른쪽 열은 112px) | 간격 24 | 필드 열(상한 680px).
 // 격자 규칙 — 라벨(또는 라벨을 품은 머리 줄)은 1열 1행에 못박고, 나머지 자식은 전부 2열.
 
 const SIDE_LABEL_COLUMN = '148px'
@@ -279,16 +279,6 @@ export const SplitColumnsGrid = styled.div`
   min-width: 0;
   overflow-x: hidden;
 
-  @media (min-width: 1180px) {
-    ${FieldRow},
-    ${CoreFieldCell} {
-      grid-template-columns: 104px minmax(0, 1fr);
-      gap: 8px 16px;
-    }
-    ${AdvancedSection} > button {
-      margin-left: 120px;
-    }
-  }
 
   @media (max-width: 1179px) {
     grid-template-columns: minmax(0, 1fr);
@@ -333,6 +323,18 @@ export const SplitColumnRight = styled.div`
     padding-right: 3px;
     padding-bottom: 56px;
     border-left: 1px solid ${({ theme }) => theme.colors.border.light};
+
+    /* 좁은 오른쪽 열만 라벨 칸을 줄인다. '&&' — 폼 래퍼의 기본 행 규칙(라벨 148px)과 우선순위가 같아
+       나중에 주입된 그쪽이 이겨, 줄인 값이 적용되지 않고 출생지·묘소 칸 안내 글자가 잘렸다.
+       왼쪽 열은 프로필 묶음과 줄을 맞추려 148px 그대로 둔다. */
+    && ${FieldRow},
+    && ${CoreFieldCell} {
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 8px 16px;
+    }
+    && ${AdvancedSection} > button {
+      margin-left: 128px;
+    }
 
     &::-webkit-scrollbar {
       width: 4px;
@@ -414,6 +416,8 @@ export const PersonFormLayoutWrap = styled.div`
   ${FieldRow} > ${FieldLabel}:not([data-no-optional]):not(:has(${Required}))::after,
   ${FieldRow} > :has(> ${FieldLabel}) > ${FieldLabel}:not([data-no-optional]):not(:has(${Required}))::after {
     content: '(선택)';
+    display: inline-block;
+    white-space: nowrap;
     margin-left: 4px;
     font-size: 11.5px;
     font-weight: 500;
