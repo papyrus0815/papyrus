@@ -61,7 +61,8 @@ interface RegisterModalNestingValue {
   setChildOpen: (childId: string, open: boolean) => void
   /**
    * 안쪽 폼이 원하는 상자 크기(null = 닫힘). 바깥 상자가 그 크기로 바뀐다 —
-   * 인물 등록(2단 1440px·90vh)이 사건 등록 상자(1480/1200px)에 그대로 끼워져 늘어나거나 눌리던 문제.
+   * 인물 등록이 사건 등록 상자에 그대로 끼워져 늘어나거나 눌리던 문제. 둘 다 WORKSPACE_REGISTER_MODAL_SIZE를
+   * 쓰면 크기가 같아 바뀌지 않는다.
    */
   setChildSize: (childId: string, size: NestedBoxSize | null) => void
 }
@@ -132,8 +133,10 @@ export interface RegisterModalProps {
   maxWidth?: string
   /** 박스 min-height (기본 560px) */
   minHeight?: string
-  /** 지정 시 height: min(값, 90vh)로 바깥 박스 높이 고정 (탭 전환 등) */
+  /** 지정 시 height: min(값, maxHeight)로 바깥 박스 높이 고정 (탭 전환 등) */
   height?: string
+  /** 최대 높이 (기본 90vh) */
+  maxHeight?: string
   /**
    * ≤768px에서 화면을 꽉 채운다. 긴 폼은 켜는 편이 낫다 — 기본 박스는 390×844에서
    * 본문 세로가 같은 폼의 페이지 판보다 좁아진다.
@@ -175,6 +178,7 @@ export function RegisterModal({
   maxWidth,
   minHeight,
   height,
+  maxHeight,
   fullBleedOnMobile = false,
   closeOnOverlayClick = true,
   closeOnEsc = true,
@@ -267,7 +271,7 @@ export function RegisterModal({
 
   // 안쪽 폼으로 열렸을 때, 혼자 떴다면 가졌을 크기를 바깥 상자에 알린다(보기 전환 등으로 바뀌면 다시)
   const embeddedWidth = maxWidth ?? 'min(960px, 96vw)'
-  const embeddedHeight = height ? `min(${height}, 90vh)` : null
+  const embeddedHeight = height ? `min(${height}, ${maxHeight ?? '90vh'})` : null
   useLayoutEffect(() => {
     if (!isEmbedded || !isOpen || !parentNesting) return
     parentNesting.setChildSize(generatedId, {
@@ -311,6 +315,7 @@ export function RegisterModal({
       $maxWidth={maxWidth}
       $minHeight={minHeight}
       $height={height}
+      $maxHeight={maxHeight}
       $fullBleedOnMobile={fullBleedOnMobile}
       style={
         isEmbedded

@@ -43,16 +43,30 @@ export const PersonRegisterModalOverlay = styled(motion.div)<{
       : ''}
 `
 
+/**
+ * 큰 작업 창(사건 등록·인물 등록) 크기 — 두 모달이 같은 값을 쓴다. 따로 적어 두었더니 사건 1480/1200px·92vh,
+ * 인물 1440/1040px·90vh로 어긋나, 사건 등록 안에서 인물 등록을 열 때마다 상자가 줄었다 늘었다.
+ */
+export const WORKSPACE_REGISTER_MODAL_SIZE = {
+  /** 2단 분할 */
+  splitWidth: 'min(1480px, 96vw)',
+  /** 1단 보기 */
+  singleWidth: 'min(1200px, 96vw)',
+  height: '92vh',
+} as const
+
 export const PersonRegisterModalBox = styled(motion.div)<{
   /** 기본: min(960px, 96vw) — 좁은 폼은 min(520px, 96vw) 등 */
   $maxWidth?: string
   /** 기본 560px — 짧은 폼은 auto */
   $minHeight?: string
   /**
-   * 지정 시 `height: min(값, 90vh)` 로 바깥 박스 높이 고정(탭 전환 등).
+   * 지정 시 `height: min(값, 최대 높이)` 로 바깥 박스 높이 고정(탭 전환 등).
    * 콘텐츠는 `PersonRegisterModalFormScroll` 안에서만 스크롤.
    */
   $height?: string
+  /** 최대 높이 — 기본 90vh. 큰 작업 창은 WORKSPACE_REGISTER_MODAL_SIZE.height */
+  $maxHeight?: string
   /**
    * ≤768px에서 화면을 꽉 채운다(opt-in).
    *
@@ -65,12 +79,12 @@ export const PersonRegisterModalBox = styled(motion.div)<{
 }>`
   ${({ theme }) => glassCardMixin(theme)}
   width: ${({ $maxWidth }) => $maxWidth ?? 'min(960px, 96vw)'};
-  max-height: 90vh;
-  ${({ $height, $minHeight }) =>
+  max-height: ${({ $maxHeight }) => $maxHeight ?? '90vh'};
+  ${({ $height, $minHeight, $maxHeight }) =>
     $height
       ? `
-    height: min(${$height}, 90vh);
-    min-height: min(${$height}, 90vh);
+    height: min(${$height}, ${$maxHeight ?? '90vh'});
+    min-height: min(${$height}, ${$maxHeight ?? '90vh'});
   `
       : `
     min-height: ${$minHeight ?? '560px'};

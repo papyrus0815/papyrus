@@ -58,6 +58,7 @@ import {
   PersonRegisterModalFormScroll,
   PersonRegisterModalPrimaryBtn,
   PersonRegisterModalStickyFooter,
+  WORKSPACE_REGISTER_MODAL_SIZE,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
 
 const CREATE_LEAVE_MESSAGE =
@@ -524,11 +525,14 @@ export function PersonRegisterViewModal({
           )}
         </HeaderActionsBar>
       }
+      // 사건 등록 모달과 같은 크기 — 사건 등록 안에서 열려도 상자가 줄었다 늘었다 하지 않는다
       maxWidth={
-        layoutMode === 'split' ? 'min(1440px, 96vw)' : 'min(1040px, 96vw)'
+        layoutMode === 'split'
+          ? WORKSPACE_REGISTER_MODAL_SIZE.splitWidth
+          : WORKSPACE_REGISTER_MODAL_SIZE.singleWidth
       }
-      minHeight="90vh"
-      height={layoutMode === 'split' ? '90vh' : undefined}
+      height={WORKSPACE_REGISTER_MODAL_SIZE.height}
+      maxHeight={WORKSPACE_REGISTER_MODAL_SIZE.height}
       fullBleedOnMobile
       closeOnEsc={!isSubmitting}
       closeOnOverlayClick={!isSubmitting}

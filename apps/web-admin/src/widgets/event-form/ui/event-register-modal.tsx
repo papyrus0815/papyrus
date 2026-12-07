@@ -10,9 +10,8 @@
  * 않고 이 박스 안을 바꿔 그린다(`nestChildRegisterModals`) — 사건 폼은 가려 둘 뿐이라, 안쪽 폼
  * 머리의 '← 사건 등록'으로 돌아오면 작성하던 그대로다.
  *
- * 폭: `min(1040px, 96vw)` — 폼 설계폭이 라벨 200 + gap 24 + 필드 680 = 904px이고
- * FormScroll padding이 32×2라 콘텐츠 976px > 904px. 즉 **페이지 대비 가로 손실 0**.
- * 기본 셸 폭(960px)이면 콘텐츠가 896px로 904px에 못 미쳐 라벨/필드가 눌린다.
+ * 크기: 인물 등록과 같은 WORKSPACE_REGISTER_MODAL_SIZE(2단 1480px · 1단 1200px · 높이 92vh), 분야 선택은 980px.
+ * 1단 폼 설계폭은 라벨 200 + gap 24 + 필드 680 = 904px라 1200px이면 가로 손실이 없다.
  *
  * 본문은 `React.lazy` — 이 모달이 목록·대시보드에 정적으로 딸려가면 두 진입 화면의
  * 초기 번들에 폼 청크(gzip 약 19KB)가 상시 얹힌다. 이 앱의 다른 등록 모달은 정적 import가
@@ -38,6 +37,7 @@ import {
   PersonRegisterModalHeader,
   PersonRegisterModalPrimaryBtn,
   PersonRegisterModalStickyFooter,
+  WORKSPACE_REGISTER_MODAL_SIZE,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
 import { RegisterModal } from '@/shared/ui/register-modal-shell/register-modal'
 import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
@@ -1099,18 +1099,22 @@ const StyledRegisterModal = styled(RegisterModal)<{
   $morphDir?: 'expand' | 'shrink' | null
 }>`
   && {
-    border-radius: 18px;
     box-shadow: none;
 
     @media (min-width: 769px) {
       width: ${({ $stageIntro, $singleStudio }) =>
-        $stageIntro ? '980px' : $singleStudio ? '1200px' : '1480px'};
+        $stageIntro
+          ? '980px'
+          : $singleStudio
+            ? WORKSPACE_REGISTER_MODAL_SIZE.singleWidth
+            : WORKSPACE_REGISTER_MODAL_SIZE.splitWidth};
       max-width: ${({ $stageIntro }) => ($stageIntro ? '94vw' : '96vw')};
       height: ${({ $stageIntro }) =>
-        $stageIntro ? 'min(940px, 93vh)' : 'calc(92vh + 0px)'};
+        $stageIntro ? 'min(940px, 93vh)' : WORKSPACE_REGISTER_MODAL_SIZE.height};
       min-height: ${({ $stageIntro }) =>
-        $stageIntro ? 'min(920px, 93vh)' : 'calc(90vh + 0px)'};
-      max-height: ${({ $stageIntro }) => ($stageIntro ? '93vh' : '92vh')};
+        $stageIntro ? 'min(920px, 93vh)' : WORKSPACE_REGISTER_MODAL_SIZE.height};
+      max-height: ${({ $stageIntro }) =>
+        $stageIntro ? '93vh' : WORKSPACE_REGISTER_MODAL_SIZE.height};
       transform-origin: center center;
       will-change: transform, opacity;
 
