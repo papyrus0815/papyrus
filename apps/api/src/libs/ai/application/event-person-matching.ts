@@ -326,3 +326,223 @@ export function formatLifeLabel(
     year == null ? '?' : year < 0 ? `기원전 ${-year}` : String(year)
   return `${format(birthYear)}–${format(deathYear)}`
 }
+
+export interface EventDatePoint {
+  signedYear: number
+  month: number | null
+  day: number | null
+}
+
+export interface PersonRoleContextSnapshot {
+  deathPoint: EventDatePoint | null
+  deathType: string | null
+  tenures?: ReadonlyArray<{
+    signedEndYear: number | null
+    endReason: string | null
+  }>
+}
+
+const STEP_DOWN_END_REASONS = new Set([
+  'ABDICATION',
+  'OVERTHROWN',
+  'RESIGNATION',
+  'REMOVAL',
+])
+
+const SUCCESSION_TITLE_RE = /즉위|대관|취임|옹립|계승|승계|선위|양위/
+const DEATH_OR_VIOLENT_EVENT_TITLE_RE =
+  /사망|서거|붕어|승하|병사|급사|암살|피살|처형|전사/
+
+function deathRoleFromDeathType(deathType: string | null | undefined): string {
+  switch (deathType) {
+    case 'ASSASSINATION':
+      return '피살'
+    case 'EXECUTION':
+      return '숙청·처형'
+    case 'BATTLE':
+      return '전사'
+    default:
+      return '사망'
+  }
+}
+
+/** 두 시점이 공통으로 아는 정밀도 범위 안에서 left가 right보다 확실히 앞서는가 */
+function isStrictlyBeforeAtSharedPrecision(
+  left: EventDatePoint,
+  right: EventDatePoint,
+): boolean {
+  if (left.signedYear !== right.signedYear) {
+    return left.signedYear < right.signedYear
+  }
+  if (left.month == null || right.month == null) return false
+  if (left.month !== right.month) {
+    return left.month < right.month
+  }
+  if (left.day == null || right.day == null) return false
+  return left.day < right.day
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * 요약·제목 문장에서 해당 인물의 사망(붕어·서거·승하·병사 등)이 직접 서술됐는지 검사한다.
+ * 다른 주어/소유격('카롤루스 1세는 피핀 3세의 사망 이후…')이 끼어 오탐하지 않도록
+ * 이름과 사망 서술어 사이에 다른 주격·보조사·관형격('이/가/은/는/의 ')을 허용하지 않는다.
+ */
+function hasExplicitDeathClauseForPerson(
+  names: ReadonlyArray<string>,
+  narrative: string,
+): boolean {
+  if (!narrative.trim()) return false
+  for (const rawName of names) {
+    const trimmed = rawName.trim()
+    if (trimmed.length < 2) continue
+    const namePat = trimmed
+      .split(/\s+/)
+      .map(escapeRegExp)
+      .join('\\s*')
+    // 1) '피핀 3세의 사망/서거/붕어/병사' 관형격 구문
+    const possessiveRe = new RegExp(
+      `${namePat}의\\s*(?:갑작스러운\\s*|급작스러운\\s*)?(?:사망|서거|붕어|승하|병사|급사|죽음)`,
+    )
+    if (possessiveRe.test(narrative)) return true
+
+    // 2) '피핀 3세가 (768년 생드니에서) 사망/병사…' 주어-서술어 구문
+    const subjectClauseRe = new RegExp(
+      `${namePat}(?:이|가|은|는)\\s*(?:(?!(?:[가-힣0-9)]+\\s*(?:이|가|은|는|의)\\s))[^.!?;\n]){0,28}?(?:사망|서거|붕어|승하|병사|급사|숨졌|숨지|세상을\\s*떠)`,
+    )
+    if (subjectClauseRe.test(narrative)) return true
+  }
+  return false
+}
+
+/**
+ * AI가 제안한 사건 참여 인물 배역(role)을 사건 성격·날짜·DB 생몰/재임 종료 사유·본문 맥락으로 교정한다.
+ *
+ * 대표 사례: '카롤루스 1세 즉위'(768-10-09)에서 선왕 피핀 3세(768-09-24 사망)는 이미 사망하여
+ * 승계의 원인이 된 인물인데도 모델이 평생 신분만 보고 '국가원수'로 적는 경우 → '사망'으로 교정한다.
+ */
+export function refineEventPersonRole(params: {
+  rawRole: string | null
+  isPowerHolder: boolean
+  mentionName: string
+  matchedDisplayName?: string | null
+  eventTitle: string
+  eventDescription: string
+  eventType: string | null
+  eventStart: EventDatePoint | null
+  eventEnd: EventDatePoint | null
+  personSnapshot?: PersonRoleContextSnapshot | null
+}): string | null {
+  const {
+    rawRole,
+    isPowerHolder,
+    mentionName,
+    matchedDisplayName,
+    eventTitle,
+    eventDescription,
+    eventType,
+    eventStart,
+    eventEnd,
+    personSnapshot,
+  } = params
+
+  const isSuccessionEvent =
+    eventType === 'POWER_CHANGE' || SUCCESSION_TITLE_RE.test(eventTitle)
+
+  // 즉위·취임 당사자(isPowerHolder)에게 '국가원수'나 빈 값이 오면 폼 미리보기에서도 '취임·즉위'로 맞춘다
+  if (isPowerHolder) {
+    if (isSuccessionEvent && (rawRole === '국가원수' || rawRole === null)) {
+      return '취임·즉위'
+    }
+    return rawRole
+  }
+
+  // 이미 구체적 배역(사망·피살·전사·지휘관·주도·협상 대표 등)이 적혀 있으면 그대로 존중한다
+  if (rawRole !== '국가원수' && rawRole !== null) {
+    return rawRole
+  }
+
+  const deathPoint = personSnapshot?.deathPoint ?? null
+  const effectiveEnd = eventEnd ?? eventStart
+  const hasStepDownTenureInEventYear = Boolean(
+    eventStart &&
+      personSnapshot?.tenures?.some(
+        (tenure) =>
+          tenure.signedEndYear != null &&
+          (tenure.signedEndYear === eventStart.signedYear ||
+            tenure.signedEndYear === eventStart.signedYear - 1) &&
+          tenure.endReason != null &&
+          STEP_DOWN_END_REASONS.has(tenure.endReason),
+      ),
+  )
+
+  if (deathPoint && eventStart) {
+    // 1) 사건 시작 시점에 이미 사망한 인물(직전 2년 이내 사망한 선왕·전임자 등)은 현직 '국가원수'일 수 없다
+    if (
+      (rawRole === '국가원수' || isSuccessionEvent) &&
+      isStrictlyBeforeAtSharedPrecision(deathPoint, eventStart) &&
+      eventStart.signedYear - deathPoint.signedYear <= 2
+    ) {
+      return deathRoleFromDeathType(personSnapshot?.deathType)
+    }
+
+    const diedAfterEventEnd =
+      effectiveEnd != null &&
+      isStrictlyBeforeAtSharedPrecision(effectiveEnd, deathPoint)
+
+    // 2) 즉위·취임·권력 교체 사건과 같은 해(그리고 사건 종료 이후가 아닌 시점)에 사망한 비집권 전임자
+    if (
+      isSuccessionEvent &&
+      deathPoint.signedYear === eventStart.signedYear &&
+      !diedAfterEventEnd &&
+      !hasStepDownTenureInEventYear
+    ) {
+      return deathRoleFromDeathType(personSnapshot?.deathType)
+    }
+
+    // 3) 단일 일자 사망·암살·처형·전투 사건 당일에 정확히 사망한 인물
+    if (
+      eventEnd == null &&
+      deathPoint.signedYear === eventStart.signedYear &&
+      deathPoint.month != null &&
+      deathPoint.month === eventStart.month &&
+      deathPoint.day != null &&
+      deathPoint.day === eventStart.day &&
+      (eventType === 'ATTACK' ||
+        eventType === 'BATTLE' ||
+        eventType === 'JUSTICE' ||
+        DEATH_OR_VIOLENT_EVENT_TITLE_RE.test(eventTitle))
+    ) {
+      return deathRoleFromDeathType(personSnapshot?.deathType)
+    }
+  }
+
+  // 4) 즉위·권력 교체 사건에서 사망이 아니라 양위·퇴위·폐위·사임으로 물러난 전임자
+  if (isSuccessionEvent && hasStepDownTenureInEventYear && rawRole === '국가원수') {
+    return '퇴위·실각'
+  }
+
+  // 5) 미등록 인물이거나 DB 사망일이 비어 있어도, 즉위·사망 사건 본문에 해당 인물의 사망이 명시된 경우
+  if (
+    rawRole === '국가원수' &&
+    (isSuccessionEvent || /사망|서거|붕어|승하|병사/.test(eventTitle))
+  ) {
+    const candidateNames = [mentionName, matchedDisplayName ?? ''].filter(
+      Boolean,
+    )
+    if (
+      hasExplicitDeathClauseForPerson(
+        candidateNames,
+        `${eventTitle}. ${eventDescription}`,
+      )
+    ) {
+      return '사망'
+    }
+  }
+
+  return rawRole
+}
+

@@ -12,6 +12,7 @@ import { ApiTags } from '@nestjs/swagger'
 import { getActorAccountId } from '../../shared/actor-context'
 import { AiBenchmarkService } from '../application/ai-benchmark.service'
 import { AiFormAssistService } from '../application/ai-form-assist.service'
+import { AiPersonBiographyService } from '../application/ai-person-biography.service'
 import { AiSecurityAuditService } from '../application/ai-security-audit.service'
 import { CitationRagService } from '../application/citation-rag.service'
 import { LegalHistoricalAgentService } from '../application/legal-historical-agent.service'
@@ -36,6 +37,8 @@ import type {
   EventNarrativeAssistRequestDto,
   EventNarrativeAssistResponseDto,
   EventNarrativeQaRequestDto,
+  PersonBiographyAssistRequestDto,
+  PersonBiographyAssistResponseDto,
   EventNarrativeQaResponseDto,
   HistoricalCountryFormAssistRequestDto,
   HistoricalCountryFormAssistResponseDto,
@@ -66,6 +69,7 @@ export class AiController {
     private readonly agentService: LegalHistoricalAgentService,
     private readonly benchmarkService: AiBenchmarkService,
     private readonly formAssistService: AiFormAssistService,
+    private readonly personBiographyService: AiPersonBiographyService,
     private readonly vectorService: QdrantVectorService,
     private readonly securityAudit: AiSecurityAuditService,
   ) {}
@@ -164,6 +168,16 @@ export class AiController {
     @Body() body: EventNarrativeAssistRequestDto,
   ): Promise<EventNarrativeAssistResponseDto> {
     return this.formAssistService.assistEventNarrative(
+      body,
+      getActorAccountId(),
+    )
+  }
+
+  @Post('assist/person-biography')
+  async assistPersonBiography(
+    @Body() body: PersonBiographyAssistRequestDto,
+  ): Promise<PersonBiographyAssistResponseDto> {
+    return this.personBiographyService.assistPersonBiography(
       body,
       getActorAccountId(),
     )

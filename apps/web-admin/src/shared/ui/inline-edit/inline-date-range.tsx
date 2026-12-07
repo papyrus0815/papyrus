@@ -41,6 +41,8 @@ interface InlineDateRangeProps {
    * 켜면 달력에서 월·일을 비울 수 있고, 고른 정밀도를 그대로 저장한다.
    */
   allowPartial?: boolean
+  /** `allowPartial`일 때 일 단위 날짜에 시각 칸을 붙일지. 기본 true — 기업 설립일처럼 시각이 없는 날짜는 끈다. */
+  withTime?: boolean
 }
 
 /** 서버 정밀도 문자열 → 3종. null·미지정은 서버 규약대로 day */
@@ -67,6 +69,7 @@ export function InlineDateRange({
   label,
   blockBc = false,
   allowPartial = false,
+  withTime = true,
 }: InlineDateRangeProps) {
   const [editing, setEditing] = useState(false)
   // 편집은 로컬 draft에 모았다가 '완료' 시 한 번의 onSave로 커밋한다.
@@ -122,8 +125,8 @@ export function InlineDateRange({
   const commit = () => {
     const patch: DateRangePatch = {}
     if (allowPartial) {
-      const effectiveStartTime = draftStartPrecision === 'day' ? draftStartTime : ''
-      const effectiveEndTime = draftEndPrecision === 'day' ? draftEndTime : ''
+      const effectiveStartTime = withTime && draftStartPrecision === 'day' ? draftStartTime : ''
+      const effectiveEndTime = withTime && draftEndPrecision === 'day' ? draftEndTime : ''
       const startTimeChanged = effectiveStartTime !== savedStartTime
       const endTimeChanged = effectiveEndTime !== savedEndTime
       // 정밀도·시각을 사용자가 직접 고른다 — 고른 값 그대로. 날짜가 같아도 정밀도나 시각만 바뀌면
@@ -217,6 +220,7 @@ export function InlineDateRange({
           })}
         />
         {allowPartial &&
+          withTime &&
           ((draftStart && draftStartPrecision === 'day') ||
             (draftEnd && draftEndPrecision === 'day')) && (
             /* 시각 — 날짜처럼 칸에서 바로 친다(시 : 분). 시작·종료 날짜 칸 아래 같은 두 열 */

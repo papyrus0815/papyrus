@@ -208,8 +208,15 @@ model Organization {
   /// 설립일
   foundedDate DateTime? @map("founded_date")
 
+  /// 설립일 정밀도: 'year'|'month'|'day'. 서버 파생(기업 API가 '1851'·'1851-03'·'1851-03-01' 입력 모양에서 판정).
+  /// '연도만 앎'을 01-01 채움과 구별한다. null=레거시(완전일자로 취급, 소급 판정 금지). Person.birthDatePrecision 관례.
+  foundedDatePrecision String? @map("founded_date_precision") @db.VarChar(10)
+
   /// 해산일
   dissolvedDate DateTime? @map("dissolved_date")
+
+  /// 해산일 정밀도: 'year'|'month'|'day'. foundedDatePrecision 대칭 — 서버 파생.
+  dissolvedDatePrecision String? @map("dissolved_date_precision") @db.VarChar(10)
 
   /// 공식 웹사이트
   websiteUrl String? @map("website_url") @db.VarChar(255)

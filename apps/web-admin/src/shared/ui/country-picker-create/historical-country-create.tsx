@@ -47,6 +47,8 @@ export function useCanCreateHistoricalCountry(): boolean {
 export interface HistoricalCountryCreateHostProps {
   isOpen: boolean
   onClose: () => void
+  /** 신규 생성 시 미리 채울 국가명 */
+  initialName?: string
   /** 등록 폼의 '연결 현대 국가' 선택지 */
   modernCountries: Array<{ id: string; name: string }>
   /** 등록 폼의 '전임/후임 역사국가' 선택지 */
@@ -63,6 +65,7 @@ export interface HistoricalCountryCreateHostProps {
 export function HistoricalCountryCreateHost({
   isOpen,
   onClose,
+  initialName,
   modernCountries,
   historicalCountries = [],
   onCreated,
@@ -120,6 +123,7 @@ export function HistoricalCountryCreateHost({
           isOpen={isOpen}
           onClose={onClose}
           editing={{}}
+          initialName={initialName}
           modernCountries={modernCountries}
           historicalCountries={historicalCountries}
           onSave={handleSave}

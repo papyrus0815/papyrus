@@ -1,55 +1,131 @@
 /**
- * AI 사건 채우기에서 DB와 맞지 않은 참여국·조직 안내.
+ * AI 사건 채우기에서 DB와 맞지 않은 참여국·조직·연관 사건 안내.
  *
- * 예전에는 못 맞춘 참여국·조직을 말없이 버려, '니트라 공국'처럼 DB에 다른 표기로 있는 나라가
- * 참여국에서 조용히 빠졌다. 이제 이름을 남기고
+ * 예전에는 못 맞춘 참여국·조직·연관 사건을 말없이 버리거나 메뉴로 나가 등록하라고만 안내했다.
+ * 이제 이름을 남기고 각 칸 옆에서:
  * - 표기만 비슷한 기존 항목이 있으면 [잇기]로 바로 붙이고
- * - 참여국은 역사 국가로 등록해 바로 붙일 수 있다(조직은 조직 메뉴에서 등록).
+ * - 참여국은 인라인 AI 역사국가 초안으로 원클릭 생성·잇기하거나 국가명이 채워진 폼으로 등록하고
+ * - 조직·정당·기업은 같은 모달 안에서 바로 등록해 잇고
+ * - 미등록 연관 사건은 저장 직후 '다음 사건으로 이어 작성'하도록 예약할 수 있다.
  * 미등록 인물 후보와 같은 평평한 띠 — 카드 안 카드를 만들지 않는다.
  */
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 
-import { FiPlus, FiX } from 'react-icons/fi'
+import { FiCheck, FiPlus, FiRefreshCw, FiX } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
 import { eventCountryRoleLabel } from '@/entities/event/model'
-import type {
-  EventFormAssistParticipant,
-  EventFormAssistPossibleCountryMatch,
-  EventFormAssistUnmatchedOrganization,
+import {
+  assistHistoricalCountryForm,
+  type EventFormAssistParticipant,
+  type EventFormAssistPossibleCountryMatch,
+  type EventFormAssistSideSlot,
+  type EventFormAssistUnmatchedOrganization,
+  type EventFormAssistUnmatchedRelatedEvent,
+  type HistoricalCountryFormAssistResponse,
 } from '@/shared/api/ai-copilot'
+import {
+  createHistoricalCountry,
+  type HistoricalStateType,
+} from '@/shared/api/historical-countries'
 import {
   HistoricalCountryCreateHost,
   useCanCreateHistoricalCountry,
 } from '@/shared/ui/country-picker-create/historical-country-create'
+import { notify } from '@/shared/ui/toast'
+
+const LazyOrganizationQuickCreateModal = lazy(() =>
+  import('@/widgets/organization/organization-quick-create-modal').then(
+    (m) => ({ default: m.OrganizationQuickCreateModal }),
+  ),
+)
+
+const LazyCompanyRegisterModal = lazy(() =>
+  import('@/widgets/company-form').then((m) => ({
+    default: m.CompanyRegisterModal,
+  })),
+)
+
+const LazyPartyRegisterModal = lazy(() =>
+  import('@/widgets/political-party/party-register-modal').then((m) => ({
+    default: m.PartyRegisterModal,
+  })),
+)
 
 export type UnmatchedOrganizationMatch =
   EventFormAssistUnmatchedOrganization['possibleMatches'][number]
 
+export type UnmatchedRelatedEventMatch = NonNullable<
+  EventFormAssistUnmatchedRelatedEvent['possibleMatches']
+>[number]
+
 export interface UnmatchedEntityCandidatesProps {
   participants: EventFormAssistParticipant[]
   organizations: EventFormAssistUnmatchedOrganization[]
+  relatedEvents?: EventFormAssistUnmatchedRelatedEvent[]
+  /** AI 초안 보강에 함께 보낼 사건명 문맥 */
+  eventTitle?: string
+  defaultCountryId?: string
+  defaultHistoricalCountryId?: string
   modernCountries: Array<{ id: string; name: string }>
   historicalCountries: Array<{ id: string; name: string }>
   /** 참여국을 기존(또는 방금 등록한) 나라에 잇는다 */
   onLinkParticipant: (
     participant: EventFormAssistParticipant,
-    country: { id: string; isHistorical: boolean },
+    country: { id: string; isHistorical: boolean; name?: string },
   ) => void
   onLinkOrganization: (
     organization: EventFormAssistUnmatchedOrganization,
     match: UnmatchedOrganizationMatch,
   ) => void
+  onLinkRelatedEvent?: (
+    related: EventFormAssistUnmatchedRelatedEvent,
+    match: UnmatchedRelatedEventMatch,
+  ) => void
+  /** 저장 직후 이어서 작성할 다음 사건으로 예약 */
+  onQueueNextRelatedEvent?: (
+    related: EventFormAssistUnmatchedRelatedEvent | null,
+  ) => void
+  queuedNextRelatedTitle?: string | null
   onSkipParticipant: (participant: EventFormAssistParticipant) => void
   onSkipOrganization: (
     organization: EventFormAssistUnmatchedOrganization,
   ) => void
+  onSkipRelatedEvent?: (related: EventFormAssistUnmatchedRelatedEvent) => void
   onDismiss: () => void
-  /** 참여국 칸·인물 칸 안에 끼울 때 — 머리줄과 왼쪽 선을 빼고 줄부터 그린다 */
+  /** 참여국 칸·인물 칸·연관 사건 칸 안에 끼울 때 — 머리줄과 왼쪽 선을 빼고 줄부터 그린다 */
   embedded?: boolean
 }
 
-function sideLabel(side: 'A' | 'B'): string {
+type CountryDraftState =
+  | { status: 'loading' }
+  | { status: 'ready'; response: HistoricalCountryFormAssistResponse }
+  | { status: 'error'; message: string }
+
+const STATE_TYPE_LABEL_KO: Record<string, string> = {
+  EMPIRE: '제국',
+  KINGDOM: '왕국',
+  DYNASTY: '왕조',
+  PRINCIPALITY: '공국',
+  ELECTORATE: '선제후국',
+  MARGRAVIATE: '변경백령',
+  CALIPHATE: '칼리프국',
+  SULTANATE: '술탄국',
+  PERSONAL_UNION: '동군연합',
+  REPUBLIC: '공화국',
+  FEDERATION: '연방',
+  CONFEDERATION: '연합',
+  CITY_STATE: '도시국가',
+  THEOCRACY: '신정 국가',
+  SHOGUNATE: '막부',
+  HEREDITARY: '세습 정권',
+  KHANATE: '칸국',
+  NOMADIC_EMPIRE: '유목 제국',
+  TRIBAL_STATE: '부족 국가·연맹',
+  OTHER: '기타',
+}
+
+function sideLabel(side: EventFormAssistSideSlot): string {
   return `진영 ${side}`
 }
 
@@ -58,45 +134,186 @@ function countryMatchLabel(match: EventFormAssistPossibleCountryMatch): string {
   return match.periodLabel ? `역사 국가 · ${match.periodLabel}` : '역사 국가'
 }
 
+function formatDraftSpan(draft: HistoricalCountryFormAssistResponse): string | null {
+  const fmt = (era: 'BC' | 'AD', year: number | null) =>
+    year == null ? null : era === 'BC' ? `기원전 ${year}` : String(year)
+  const s = fmt(draft.start.era, draft.start.year)
+  const e = draft.isOngoing ? '현재' : fmt(draft.end.era, draft.end.year)
+  if (!s && !e) return null
+  return `${s ?? '?'}–${e ?? '?'}`
+}
+
+function relationLabelKo(item: EventFormAssistUnmatchedRelatedEvent): string {
+  if (item.relationType === 'CONCURRENT') return '동시대 사건'
+  if (item.relationType === 'INFLUENCED' && item.direction === 'incoming') {
+    return '배경 사건'
+  }
+  return item.direction === 'outgoing' ? '후속 결과 사건' : '선행 원인 사건'
+}
+
 export function UnmatchedEntityCandidates({
   participants,
   organizations,
+  relatedEvents = [],
+  eventTitle = '',
+  defaultCountryId,
+  defaultHistoricalCountryId,
   modernCountries,
   historicalCountries,
   onLinkParticipant,
   onLinkOrganization,
+  onLinkRelatedEvent,
+  onQueueNextRelatedEvent,
+  queuedNextRelatedTitle,
   onSkipParticipant,
   onSkipOrganization,
+  onSkipRelatedEvent,
   onDismiss,
   embedded = false,
 }: UnmatchedEntityCandidatesProps) {
   const canCreateHistorical = useCanCreateHistoricalCountry()
   const [creatingFor, setCreatingFor] =
     useState<EventFormAssistParticipant | null>(null)
+  const [openCountryDraftFor, setOpenCountryDraftFor] = useState<string | null>(
+    null,
+  )
+  const [countryDrafts, setCountryDrafts] = useState<
+    Record<string, CountryDraftState>
+  >({})
+  const [creatingQuickCountryName, setCreatingQuickCountryName] = useState<
+    string | null
+  >(null)
+  const [creatingOrgTarget, setCreatingOrgTarget] = useState<{
+    org: EventFormAssistUnmatchedOrganization
+    modal: 'ORGANIZATION' | 'POLITICAL_PARTY' | 'COMPANY'
+  } | null>(null)
 
-  if (participants.length === 0 && organizations.length === 0) return null
+  if (
+    participants.length === 0 &&
+    organizations.length === 0 &&
+    relatedEvents.length === 0
+  ) {
+    return null
+  }
+
+  const loadCountryDraft = (participant: EventFormAssistParticipant) => {
+    setCountryDrafts((prev) => ({
+      ...prev,
+      [participant.name]: { status: 'loading' },
+    }))
+    const prompt = eventTitle.trim()
+      ? `${participant.name} (${eventTitle.trim()})`
+      : participant.name
+    void assistHistoricalCountryForm({
+      promptOrText: prompt,
+      currentName: participant.name,
+    })
+      .then((response) => {
+        setCountryDrafts((prev) => ({
+          ...prev,
+          [participant.name]: { status: 'ready', response },
+        }))
+      })
+      .catch((error: unknown) => {
+        setCountryDrafts((prev) => ({
+          ...prev,
+          [participant.name]: {
+            status: 'error',
+            message:
+              error instanceof Error
+                ? error.message
+                : 'AI 역사국가 초안을 받지 못했습니다.',
+          },
+        }))
+      })
+  }
+
+  const toggleCountryAiDraft = (participant: EventFormAssistParticipant) => {
+    if (openCountryDraftFor === participant.name) {
+      setOpenCountryDraftFor(null)
+      return
+    }
+    setOpenCountryDraftFor(participant.name)
+    if (!countryDrafts[participant.name]) {
+      loadCountryDraft(participant)
+    }
+  }
+
+  const handleQuickCreateCountry = async (
+    participant: EventFormAssistParticipant,
+    draft: HistoricalCountryFormAssistResponse,
+  ) => {
+    if (creatingQuickCountryName) return
+    setCreatingQuickCountryName(participant.name)
+    try {
+      const created = await createHistoricalCountry({
+        name: draft.name?.trim() || participant.name,
+        enName: draft.enName ?? undefined,
+        nameOrigin: draft.nameOrigin ?? undefined,
+        description: draft.description ?? undefined,
+        history: draft.history ?? undefined,
+        startEra: draft.start.year != null ? draft.start.era : undefined,
+        startYear: draft.start.year ?? undefined,
+        startMonth: draft.start.month ?? undefined,
+        startDay: draft.start.day ?? undefined,
+        endEra:
+          !draft.isOngoing && draft.end.year != null
+            ? draft.end.era
+            : undefined,
+        endYear: !draft.isOngoing ? (draft.end.year ?? undefined) : undefined,
+        endMonth: !draft.isOngoing ? (draft.end.month ?? undefined) : undefined,
+        endDay: !draft.isOngoing ? (draft.end.day ?? undefined) : undefined,
+        stateType: (draft.stateType || 'OTHER') as HistoricalStateType,
+        entityKind: draft.entityKind ?? null,
+        parentModernCountryIds: draft.matchedModernCountries.map((mc) => mc.id),
+        parentHistoricalCountryIds:
+          draft.matchedSuccessorHistoricalCountries.map((hc) => hc.id),
+        transitionEventType: draft.transitionEventType || 'SUCCESSION',
+      })
+      notify.success(`역사 국가 ‘${created.name}’을(를) 등록해 참여국에 이었습니다.`)
+      setOpenCountryDraftFor(null)
+      onLinkParticipant(participant, {
+        id: created.id,
+        isHistorical: true,
+      })
+    } catch (error) {
+      notify.error(
+        `역사 국가 등록 실패: ${error instanceof Error ? error.message : '알 수 없는 오류'}`,
+      )
+    } finally {
+      setCreatingQuickCountryName(null)
+    }
+  }
 
   return (
-    <Region role="region" aria-label="DB에서 못 찾은 참여국·조직" $embedded={embedded}>
+    <Region
+      role="region"
+      aria-label="DB에서 못 찾은 참여국·조직"
+      $embedded={embedded}
+    >
       {!embedded && (
-      <Head>
-        <LeadLabel>DB에서 못 찾은 참여국·조직</LeadLabel>
-        <HeadHint>비슷한 항목이 있으면 잇고, 없으면 등록하거나 빼세요</HeadHint>
-        <DismissBtn
-          type="button"
-          aria-label="못 찾은 참여국·조직 안내 닫기"
-          title="닫기"
-          onClick={onDismiss}
-        >
-          <FiX size={13.5} aria-hidden="true" />
-        </DismissBtn>
-      </Head>
+        <Head>
+          <LeadLabel>DB에서 못 찾은 참여국·조직</LeadLabel>
+          <HeadHint>비슷한 항목이 있으면 잇고, 없으면 등록하거나 빼세요</HeadHint>
+          <DismissBtn
+            type="button"
+            aria-label="못 찾은 참여국·조직 안내 닫기"
+            title="닫기"
+            onClick={onDismiss}
+          >
+            <FiX size={13.5} aria-hidden="true" />
+          </DismissBtn>
+        </Head>
       )}
 
       <Rows>
         {participants.map((participant) => {
           const matches = participant.possibleMatches ?? []
           const roleLabel = eventCountryRoleLabel(participant.role)
+          const isDraftOpen = openCountryDraftFor === participant.name
+          const draftState = countryDrafts[participant.name]
+          const isSavingThis = creatingQuickCountryName === participant.name
+
           return (
             <Row key={`country:${participant.name}`}>
               <RowHead>
@@ -136,60 +353,288 @@ export function UnmatchedEntityCandidates({
                 <CreateLine>
                   <TextBtn
                     type="button"
-                    onClick={() => setCreatingFor(participant)}
+                    onClick={() => toggleCountryAiDraft(participant)}
                   >
                     <FiPlus size={12} aria-hidden="true" />
+                    {isDraftOpen
+                      ? 'AI 초안 접기'
+                      : 'AI 초안으로 바로 등록·잇기'}
+                  </TextBtn>
+                  <ActionDot aria-hidden="true">·</ActionDot>
+                  <SecondaryTextBtn
+                    type="button"
+                    onClick={() => setCreatingFor(participant)}
+                  >
                     {matches.length > 0
                       ? '다른 나라면 역사 국가로 등록'
-                      : '역사 국가로 등록하고 잇기'}
+                      : '역사 국가로 직접 등록하고 잇기'}
+                  </SecondaryTextBtn>
+                </CreateLine>
+              )}
+              {isDraftOpen && draftState && (
+                <InlineDraftPane>
+                  {draftState.status === 'loading' && (
+                    <Note>‘{participant.name}’ 역사 국가 초안을 작성하는 중…</Note>
+                  )}
+                  {draftState.status === 'error' && (
+                    <InlineDraftErrorRow>
+                      <Note>{draftState.message}</Note>
+                      <SecondaryTextBtn
+                        type="button"
+                        onClick={() => loadCountryDraft(participant)}
+                      >
+                        <FiRefreshCw size={11} aria-hidden="true" />
+                        다시 시도
+                      </SecondaryTextBtn>
+                    </InlineDraftErrorRow>
+                  )}
+                  {draftState.status === 'ready' && (
+                    <>
+                      <InlineDraftMeta>
+                        <strong>
+                          {draftState.response.name || participant.name}
+                        </strong>
+                        {draftState.response.enName && (
+                          <span>{draftState.response.enName}</span>
+                        )}
+                        <span>
+                          {STATE_TYPE_LABEL_KO[draftState.response.stateType] ??
+                            draftState.response.stateType}
+                        </span>
+                        {formatDraftSpan(draftState.response) && (
+                          <span>{formatDraftSpan(draftState.response)}</span>
+                        )}
+                        {draftState.response.matchedModernCountries.length >
+                          0 && (
+                          <span>
+                            현 영역:{' '}
+                            {draftState.response.matchedModernCountries
+                              .map((mc) => mc.name)
+                              .join('·')}
+                          </span>
+                        )}
+                      </InlineDraftMeta>
+                      {draftState.response.description && (
+                        <InlineDraftSummary>
+                          {draftState.response.description}
+                        </InlineDraftSummary>
+                      )}
+                      <CreateLine>
+                        <PrimaryInlineActionBtn
+                          type="button"
+                          disabled={isSavingThis}
+                          onClick={() => {
+                            void handleQuickCreateCountry(
+                              participant,
+                              draftState.response,
+                            )
+                          }}
+                        >
+                          <FiCheck size={12} aria-hidden="true" />
+                          {isSavingThis
+                            ? '등록·연결 중…'
+                            : '이 초안으로 등록·잇기'}
+                        </PrimaryInlineActionBtn>
+                        <SecondaryTextBtn
+                          type="button"
+                          onClick={() => setCreatingFor(participant)}
+                        >
+                          자세히 편집 후 등록
+                        </SecondaryTextBtn>
+                      </CreateLine>
+                    </>
+                  )}
+                </InlineDraftPane>
+              )}
+            </Row>
+          )
+        })}
+
+        {organizations.map((organization) => {
+          const kind = organization.kindHint ?? 'ORGANIZATION'
+          const primaryModal: 'ORGANIZATION' | 'POLITICAL_PARTY' | 'COMPANY' =
+            kind === 'COMPANY'
+              ? 'COMPANY'
+              : kind === 'POLITICAL_PARTY'
+                ? 'POLITICAL_PARTY'
+                : 'ORGANIZATION'
+          const primaryLabel =
+            primaryModal === 'COMPANY'
+              ? '기업으로 등록하고 잇기'
+              : primaryModal === 'POLITICAL_PARTY'
+                ? '정당으로 등록하고 잇기'
+                : '조직·기구로 등록하고 잇기'
+
+          return (
+            <Row key={`org:${organization.name}`}>
+              <RowHead>
+                <Category>
+                  {primaryModal === 'COMPANY'
+                    ? '기업'
+                    : primaryModal === 'POLITICAL_PARTY'
+                      ? '정당'
+                      : '조직'}
+                </Category>
+                <strong>{organization.name}</strong>
+                {organization.side && <Sub>{sideLabel(organization.side)}</Sub>}
+                <SkipBtn
+                  type="button"
+                  onClick={() => onSkipOrganization(organization)}
+                >
+                  빼기
+                </SkipBtn>
+              </RowHead>
+              {organization.possibleMatches.length > 0 ? (
+                <Matches>
+                  <MatchLead>이미 등록된 조직일 수 있음</MatchLead>
+                  {organization.possibleMatches.map((match) => (
+                    <MatchBtn
+                      key={`${match.isPoliticalParty ? 'party' : 'org'}:${match.id}`}
+                      type="button"
+                      title={`‘${organization.name}’을(를) ‘${match.name}’에 잇습니다`}
+                      onClick={() => onLinkOrganization(organization, match)}
+                    >
+                      <strong>{match.name}</strong>
+                      <span>{match.isPoliticalParty ? '정당' : '조직'}</span>
+                    </MatchBtn>
+                  ))}
+                </Matches>
+              ) : (
+                <Note>
+                  비슷한 기존 항목이 없습니다. 아래에서 바로 등록해 이 사건에 연결하거나 조직 메뉴에서 먼저 등록할 수 있습니다.
+                </Note>
+              )}
+              <CreateLine>
+                <TextBtn
+                  type="button"
+                  onClick={() =>
+                    setCreatingOrgTarget({
+                      org: organization,
+                      modal: primaryModal,
+                    })
+                  }
+                >
+                  <FiPlus size={12} aria-hidden="true" />
+                  {primaryLabel}
+                </TextBtn>
+                {primaryModal !== 'ORGANIZATION' && (
+                  <>
+                    <ActionDot aria-hidden="true">·</ActionDot>
+                    <SecondaryTextBtn
+                      type="button"
+                      onClick={() =>
+                        setCreatingOrgTarget({
+                          org: organization,
+                          modal: 'ORGANIZATION',
+                        })
+                      }
+                    >
+                      조직·기구로 등록
+                    </SecondaryTextBtn>
+                  </>
+                )}
+                {primaryModal !== 'POLITICAL_PARTY' && (
+                  <>
+                    <ActionDot aria-hidden="true">·</ActionDot>
+                    <SecondaryTextBtn
+                      type="button"
+                      onClick={() =>
+                        setCreatingOrgTarget({
+                          org: organization,
+                          modal: 'POLITICAL_PARTY',
+                        })
+                      }
+                    >
+                      정당으로 등록
+                    </SecondaryTextBtn>
+                  </>
+                )}
+                {primaryModal !== 'COMPANY' && (
+                  <>
+                    <ActionDot aria-hidden="true">·</ActionDot>
+                    <SecondaryTextBtn
+                      type="button"
+                      onClick={() =>
+                        setCreatingOrgTarget({
+                          org: organization,
+                          modal: 'COMPANY',
+                        })
+                      }
+                    >
+                      기업으로 등록
+                    </SecondaryTextBtn>
+                  </>
+                )}
+              </CreateLine>
+            </Row>
+          )
+        })}
+
+        {relatedEvents.map((rel) => {
+          const matches = rel.possibleMatches ?? []
+          const isQueued = queuedNextRelatedTitle === rel.title
+          return (
+            <Row key={`rel:${rel.title}`}>
+              <RowHead>
+                <Category>{relationLabelKo(rel)}</Category>
+                <strong>{rel.title}</strong>
+                {rel.description && <Sub>{rel.description}</Sub>}
+                {onSkipRelatedEvent && (
+                  <SkipBtn
+                    type="button"
+                    onClick={() => onSkipRelatedEvent(rel)}
+                  >
+                    빼기
+                  </SkipBtn>
+                )}
+              </RowHead>
+              {matches.length > 0 && onLinkRelatedEvent && (
+                <Matches>
+                  <MatchLead>이미 등록된 사건일 수 있음</MatchLead>
+                  {matches.map((match) => (
+                    <MatchBtn
+                      key={match.id}
+                      type="button"
+                      title={`‘${match.title}’ 사건을 연관 사건으로 잇습니다`}
+                      onClick={() => onLinkRelatedEvent(rel, match)}
+                    >
+                      <strong>{match.title}</strong>
+                      {match.dateLabel && <span>{match.dateLabel}</span>}
+                    </MatchBtn>
+                  ))}
+                </Matches>
+              )}
+              {onQueueNextRelatedEvent && (
+                <CreateLine>
+                  <TextBtn
+                    type="button"
+                    onClick={() =>
+                      onQueueNextRelatedEvent(isQueued ? null : rel)
+                    }
+                  >
+                    {isQueued ? (
+                      <>
+                        <FiCheck size={12} aria-hidden="true" />
+                        저장 후 다음 사건으로 이어 작성 예약됨 (해제)
+                      </>
+                    ) : (
+                      <>
+                        <FiPlus size={12} aria-hidden="true" />
+                        이 사건 등록 직후 다음 사건으로 이어 작성
+                      </>
+                    )}
                   </TextBtn>
                 </CreateLine>
               )}
             </Row>
           )
         })}
-
-        {organizations.map((organization) => (
-          <Row key={`org:${organization.name}`}>
-            <RowHead>
-              <Category>조직</Category>
-              <strong>{organization.name}</strong>
-              {organization.side && <Sub>{sideLabel(organization.side)}</Sub>}
-              <SkipBtn
-                type="button"
-                onClick={() => onSkipOrganization(organization)}
-              >
-                빼기
-              </SkipBtn>
-            </RowHead>
-            {organization.possibleMatches.length > 0 ? (
-              <Matches>
-                <MatchLead>이미 등록된 조직일 수 있음</MatchLead>
-                {organization.possibleMatches.map((match) => (
-                  <MatchBtn
-                    key={`${match.isPoliticalParty ? 'party' : 'org'}:${match.id}`}
-                    type="button"
-                    title={`‘${organization.name}’을(를) ‘${match.name}’에 잇습니다`}
-                    onClick={() => onLinkOrganization(organization, match)}
-                  >
-                    <strong>{match.name}</strong>
-                    <span>{match.isPoliticalParty ? '정당' : '조직'}</span>
-                  </MatchBtn>
-                ))}
-              </Matches>
-            ) : (
-              <Note>
-                비슷한 조직이 없습니다. 조직 메뉴에서 먼저 등록하면 다음부터
-                바로 연결됩니다.
-              </Note>
-            )}
-          </Row>
-        ))}
       </Rows>
 
       <HistoricalCountryCreateHost
         isOpen={creatingFor !== null}
         onClose={() => setCreatingFor(null)}
+        initialName={creatingFor?.name}
         modernCountries={modernCountries}
         historicalCountries={historicalCountries}
         onCreated={(country) => {
@@ -202,6 +647,68 @@ export function UnmatchedEntityCandidates({
           setCreatingFor(null)
         }}
       />
+
+      {creatingOrgTarget?.modal === 'ORGANIZATION' && (
+        <Suspense fallback={null}>
+          <LazyOrganizationQuickCreateModal
+            defaultName={creatingOrgTarget.org.name}
+            defaultCountryId={defaultCountryId}
+            defaultHistoricalCountryId={defaultHistoricalCountryId}
+            onClose={() => setCreatingOrgTarget(null)}
+            onCreated={(created) => {
+              const targetOrg = creatingOrgTarget.org
+              setCreatingOrgTarget(null)
+              onLinkOrganization(targetOrg, {
+                id: created.id,
+                name: created.name,
+                isPoliticalParty: false,
+              })
+            }}
+          />
+        </Suspense>
+      )}
+
+      {creatingOrgTarget?.modal === 'COMPANY' && (
+        <Suspense fallback={null}>
+          <LazyCompanyRegisterModal
+            isOpen
+            defaultName={creatingOrgTarget.org.name}
+            defaultCountryId={defaultCountryId}
+            defaultHistoricalCountryId={defaultHistoricalCountryId}
+            onClose={() => setCreatingOrgTarget(null)}
+            onSaved={(created) => {
+              const targetOrg = creatingOrgTarget.org
+              setCreatingOrgTarget(null)
+              if (!created.organizationId) return
+              onLinkOrganization(targetOrg, {
+                id: created.organizationId,
+                name: created.name,
+                isPoliticalParty: false,
+              })
+            }}
+          />
+        </Suspense>
+      )}
+
+      {creatingOrgTarget?.modal === 'POLITICAL_PARTY' && (
+        <Suspense fallback={null}>
+          <LazyPartyRegisterModal
+            defaultName={creatingOrgTarget.org.name}
+            defaultCountryId={defaultCountryId}
+            defaultHistoricalCountryId={defaultHistoricalCountryId}
+            onClose={() => setCreatingOrgTarget(null)}
+            onSaved={(saved) => {
+              const targetOrg = creatingOrgTarget.org
+              setCreatingOrgTarget(null)
+              onLinkOrganization(targetOrg, {
+                id: saved.id,
+                name: saved.name,
+                isPoliticalParty: true,
+              })
+            }}
+          />
+        </Suspense>
+      )}
     </Region>
   )
 }
@@ -322,6 +829,17 @@ const TextBtn = styled.button`
   color: ${({ theme }) => theme.colors.primary};
 `
 
+const SecondaryTextBtn = styled.button`
+  ${textButton}
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const ActionDot = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 11px;
+`
+
 const Matches = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -364,6 +882,65 @@ const MatchBtn = styled.button`
 
 const CreateLine = styled.div`
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+`
+
+const InlineDraftPane = styled.div`
+  padding: 6px 0 2px 10px;
+  border-left: 2px solid ${({ theme }) => theme.colors.border.default};
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+`
+
+const InlineDraftErrorRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+`
+
+const InlineDraftMeta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  strong {
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const InlineDraftSummary = styled.p`
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const PrimaryInlineActionBtn = styled.button`
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) => theme.colors.primary};
+  color: #ffffff;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: wait;
+  }
 `
 
 const Note = styled.p`

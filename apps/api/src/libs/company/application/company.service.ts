@@ -27,13 +27,37 @@ import type {
   CompanyStockPointInputDto,
 } from '../presentation/dto'
 
-/** ISO 문자열 → Date. undefined는 미지정(skip), null은 해제. */
-function toDateInput(
+export type CompanyDatePrecision = 'year' | 'month' | 'day'
+
+/**
+ * 설립·해산일 입력 → (DATETIME 값, 정밀도). 정밀도는 **입력 모양에서 서버가 파생**한다:
+ * '1851' → year(1851-01-01), '1851-03' → month(1851-03-01), '1851-03-01'·ISO datetime → day.
+ * 연도만 아는 기업이 01-01 채움 때문에 '1월 1일 설립'으로 보이지 않게 한다.
+ * undefined는 미지정(skip), null·빈 값은 해제.
+ */
+export function toPartialDateInput(
   value: string | null | undefined,
-): Date | null | undefined {
+): { date: Date | null; precision: CompanyDatePrecision | null } | undefined {
   if (value === undefined) return undefined
-  if (value === null) return null
-  return new Date(value)
+  const raw = value?.trim()
+  if (!raw) return { date: null, precision: null }
+  const partial = /^(\d{4})(?:-(\d{2}))?$/.exec(raw)
+  if (partial) {
+    const year = Number(partial[1])
+    const month = partial[2] ? Number(partial[2]) : null
+    if (month != null && (month < 1 || month > 12)) {
+      throw new BadRequestException(`날짜 형식이 올바르지 않습니다: ${raw}`)
+    }
+    const date = new Date(Date.UTC(year, (month ?? 1) - 1, 1))
+    // Date.UTC는 0~99년을 1900년대로 바꾼다 — 연도를 다시 고정한다.
+    date.setUTCFullYear(year)
+    return { date, precision: month == null ? 'year' : 'month' }
+  }
+  const date = new Date(raw)
+  if (Number.isNaN(date.getTime())) {
+    throw new BadRequestException(`날짜 형식이 올바르지 않습니다: ${raw}`)
+  }
+  return { date, precision: 'day' }
 }
 
 /** 선택 스칼라 → undefined는 skip, null은 그대로 전달. */
@@ -679,14 +703,28 @@ export class CompanyService {
       description: dto.description,
       // CompanyStatusValue·OrganizationStatus 는 동형(ACTIVE/DISSOLVED/MERGED/SUSPENDED/OTHER)
       status: (dto.status ?? undefined) as OrganizationStatus | undefined,
-      foundedDate: dto.foundedAt ? new Date(dto.foundedAt) : undefined,
-      dissolvedDate: dto.dissolvedAt ? new Date(dto.dissolvedAt) : undefined,
+      ...this.orgDateData(dto.foundedAt || undefined, dto.dissolvedAt || undefined),
       websiteUrl: dto.websiteUrl,
       logoUrl: dto.logoUrl,
       extra: toJsonInput(dto.extra),
       countryId: dto.countryId,
       historicalCountryId: dto.historicalCountryId,
       headquartersCityId: dto.headquartersCityId,
+    }
+  }
+
+  /** 설립·해산일 + 서버 파생 정밀도(undefined=skip / null=해제). 날짜와 정밀도는 늘 함께 쓴다. */
+  private orgDateData(
+    foundedAt: string | null | undefined,
+    dissolvedAt: string | null | undefined,
+  ) {
+    const founded = toPartialDateInput(foundedAt)
+    const dissolved = toPartialDateInput(dissolvedAt)
+    return {
+      foundedDate: founded?.date,
+      foundedDatePrecision: founded?.precision,
+      dissolvedDate: dissolved?.date,
+      dissolvedDatePrecision: dissolved?.precision,
     }
   }
 
@@ -698,8 +736,7 @@ export class CompanyService {
       localName: passthrough(dto.localName),
       description: passthrough(dto.description),
       status: passthrough(dto.status) as OrganizationStatus | null | undefined,
-      foundedDate: toDateInput(dto.foundedAt),
-      dissolvedDate: toDateInput(dto.dissolvedAt),
+      ...this.orgDateData(dto.foundedAt, dto.dissolvedAt),
       websiteUrl: passthrough(dto.websiteUrl),
       logoUrl: passthrough(dto.logoUrl),
       extra: toJsonInput(dto.extra),

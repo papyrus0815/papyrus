@@ -476,10 +476,24 @@ export type AssistParticipantRole =
   | 'DISSOLVED'
   | 'OTHER'
 
+export type EventFormAssistSideSlot = 'A' | 'B' | 'C' | 'D'
+
 export interface EventFormAssistRequestDto {
   promptOrText: string
   currentTitle?: string
   currentDomain?: string
+  currentEventType?: string | null
+  parentEventContext?: {
+    id?: string
+    title: string
+    dateLabel?: string | null
+  } | null
+  participantHints?: string[]
+  seriesContext?: {
+    title: string
+    edition?: number | null
+    editionLabel?: string | null
+  } | null
   preferredModel?: string
 }
 
@@ -496,7 +510,7 @@ export interface EventFormAssistParticipantDto {
   name: string
   role: AssistParticipantRole
   roleDescription: string | null
-  side?: 'A' | 'B' | null
+  side?: EventFormAssistSideSlot | null
   matchedCountryId: string | null
   matchedHistoricalCountryId: string | null
   /** 못 맞춘 참여국일 때만 — 이미 등록된 나라일 수 있는 후보(최대 3개) */
@@ -506,15 +520,19 @@ export interface EventFormAssistParticipantDto {
 export interface EventFormAssistSidesDto {
   sideAName: string | null
   sideBName: string | null
+  sideCName?: string | null
+  sideDName?: string | null
   sideAOutcome: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
   sideBOutcome: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
+  sideCOutcome?: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
+  sideDOutcome?: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
 }
 
 export interface EventFormAssistPersonDto {
   personId: string
   name: string
   role: string | null
-  side: 'A' | 'B' | null
+  side: EventFormAssistSideSlot | null
   isPowerHolder: boolean
   countryId: string | null
   historicalCountryId: string | null
@@ -523,7 +541,7 @@ export interface EventFormAssistPersonDto {
 export type EventFormAssistTreatyDto =
   | { mode: 'none' }
   | { mode: 'link'; treatyId: string; treatyName: string }
-  | { mode: 'create'; name: string }
+  | { mode: 'create'; name: string; summary?: string | null }
 
 export interface EventFormAssistOrgDto {
   id: string
@@ -539,7 +557,7 @@ export interface EventFormAssistOrgDto {
     | 'BENEFICIARY'
     | 'VICTIM'
     | 'OTHER'
-  side: 'A' | 'B' | null
+  side: EventFormAssistSideSlot | null
   isPoliticalParty: boolean
 }
 
@@ -563,6 +581,18 @@ export interface EventFormAssistRelatedEventDto {
   description: string
 }
 
+export interface EventFormAssistUnmatchedRelatedEventDto {
+  title: string
+  relationType: EventFormAssistRelatedEventDto['relationType']
+  direction: EventFormAssistRelatedEventDto['direction']
+  description: string
+  possibleMatches?: Array<{
+    id: string
+    title: string
+    dateLabel?: string
+  }>
+}
+
 /** 미등록 후보와 표기만 비슷한 기존 인물 — 같은 사람인지 사용자가 고른다 */
 export interface EventFormAssistPossiblePersonMatchDto {
   personId: string
@@ -574,11 +604,12 @@ export interface EventFormAssistPossiblePersonMatchDto {
   historicalCountryId: string | null
 }
 
-/** DB에서 못 찾은 조직·정당 — 표기만 비슷한 기존 조직이 있으면 함께 */
+/** DB에서 못 찾은 조직·정당·기업 — 표기만 비슷한 기존 조직이 있으면 함께 */
 export interface EventFormAssistUnmatchedOrgDto {
   name: string
   role: EventFormAssistOrgDto['role']
-  side: 'A' | 'B' | null
+  side: EventFormAssistSideSlot | null
+  kindHint?: 'ORGANIZATION' | 'POLITICAL_PARTY' | 'COMPANY'
   possibleMatches: Array<{
     id: string
     name: string
@@ -591,7 +622,7 @@ export interface EventFormAssistUnmatchedPersonDto {
   /** AI가 준 원어(라틴 문자) 이름 */
   originalName?: string | null
   role: string | null
-  side: 'A' | 'B' | null
+  side: EventFormAssistSideSlot | null
   isPowerHolder: boolean
   /** 이미 등록된 인물일 수 있는 후보(최대 3명) — 비어 있으면 새 인물로 보인다 */
   possibleMatches?: EventFormAssistPossiblePersonMatchDto[]
@@ -600,6 +631,7 @@ export interface EventFormAssistUnmatchedPersonDto {
 export interface EventFormAssistResponseDto {
   title: string
   subtitle: string | null
+  originalTitle?: string | null
   domain: EventDomain
   eventType: EventType | null
   kind: 'SINGLE' | 'COLLECTION'
@@ -619,10 +651,12 @@ export interface EventFormAssistResponseDto {
   unmatchedPersons?: EventFormAssistUnmatchedPersonDto[]
   treaty: EventFormAssistTreatyDto
   organizations: EventFormAssistOrgDto[]
-  /** DB에서 못 찾은 조직·정당 */
+  /** DB에서 못 찾은 조직·정당·기업 */
   unmatchedOrganizations?: EventFormAssistUnmatchedOrgDto[]
+  election?: { id: string; name: string } | null
   parentEvent: EventFormAssistParentEventDto | null
   relatedEvents: EventFormAssistRelatedEventDto[]
+  unmatchedRelatedEvents?: EventFormAssistUnmatchedRelatedEventDto[]
   modelName: string
   fallbackNotice?: string | null
   errorDetail?: string | null
@@ -760,6 +794,32 @@ export interface EventNarrativeAssistResponseDto {
   groundedRefs?: EventNarrativeGroundedRefDto[]
   modelName: string
   fallbackNotice?: string | null
+  latencyMs: number
+}
+
+/** 인물 상세 '전기' AI — write = 전기 전체를 새로, enrich = 기존 단락에 없는 측면만 새 단락으로 */
+export interface PersonBiographyAssistRequestDto {
+  personId: string
+  mode?: 'write' | 'enrich'
+  /** 더 다룰 내용(예: '임진왜란 시기를 자세히') */
+  focusPrompt?: string
+  preferredModel?: string
+}
+
+export interface PersonBiographyAssistSectionDto {
+  title: string
+  /** 문단 HTML(<p>…</p>) — 전기 단락 본문에 그대로 넣는다 */
+  contentHtml: string
+  sectionType: 'life' | 'achievement' | 'evaluation' | 'anecdote' | 'narrative'
+}
+
+export interface PersonBiographyAssistResponseDto {
+  mode: 'write' | 'enrich'
+  sections: PersonBiographyAssistSectionDto[]
+  modelName: string
+  fallbackNotice?: string | null
+  /** 단락을 못 받았을 때 그 까닭(호출 실패·해석 실패·덧붙일 것 없음) */
+  errorDetail?: string | null
   latencyMs: number
 }
 

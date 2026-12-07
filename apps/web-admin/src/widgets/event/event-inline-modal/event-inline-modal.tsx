@@ -11,12 +11,12 @@
  * 사건 데이터는 `getEventById`로 별도 fetch — 연보 데이터(`PersonEventInput`)는 카드 표시용
  * 최소 필드만 들고 있어서 카테고리/장소/설명 등 모달에 필요한 풍부한 정보가 없다.
  */
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import { createPortal } from 'react-dom'
-import { FiArrowRight, FiChevronLeft, FiChevronRight, FiX } from 'react-icons/fi'
+import { FiArrowRight, FiChevronLeft, FiChevronRight, FiX, FiZap } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import { domainAccent, eventDomainDef } from '@/entities/event/model/event-domain'
@@ -29,8 +29,9 @@ import {
   ledgerHoverFill,
   ledgerSubtleFill,
 } from '@/entities/event/ui/ledger-tokens'
+import { assistEventForm } from '@/shared/api/ai-copilot'
 import { eventKeys } from '@/shared/api/event-query-keys'
-import { getEventById } from '@/shared/api/events'
+import { getEventById, updateEvent } from '@/shared/api/events'
 import { getUploadImageUrl } from '@/shared/api/upload'
 import { eventDateLabel } from '@/shared/lib/event-date-label'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
@@ -38,6 +39,7 @@ import { glassCardMixin } from '@/shared/styles/mixins'
 import { Z_INDEX } from '@/shared/styles/z-index'
 import { LoadingBar } from '@/shared/ui/loading-bar'
 import { useModalBehavior } from '@/shared/ui/modal/use-modal-behavior.hook'
+import { notify } from '@/shared/ui/toast'
 
 /** 미리보기에 이름을 다 늘어놓지 않는다 — 나머지는 '외 n' */
 const MAX_COUNTRIES = 8
@@ -86,6 +88,8 @@ export function EventInlineModal({
   // 공용 모달 동작 — Esc 닫기·포커스 트랩·바디 스크롤락·트리거 복원·aria-modal 일괄.
   // 처음 포커스는 대화상자 자체에 — 첫 버튼('다음 사건')에 주면 굵은 포커스 테두리가 강조처럼 보였다
   const panelRef = useRef<HTMLDivElement>(null)
+  const queryClient = useQueryClient()
+  const [aiFillingId, setAiFillingId] = useState<string | null>(null)
   useModalBehavior({
     isOpen: !!eventId,
     onClose,
@@ -228,7 +232,52 @@ export function EventInlineModal({
                   {event.description ? (
                     <Description>{event.description}</Description>
                   ) : (
-                    <EmptyDescription>아직 사건 요약이 없습니다.</EmptyDescription>
+                    <EmptySummaryRow>
+                      <EmptyDescription>아직 사건 요약이 없습니다.</EmptyDescription>
+                      <AiSummaryBtn
+                        type="button"
+                        disabled={aiFillingId === event.id}
+                        onClick={() => {
+                          const targetId = event.id
+                          setAiFillingId(targetId)
+                          void assistEventForm({
+                            promptOrText: event.title,
+                            currentTitle: event.title,
+                            currentDomain: event.domain,
+                            currentEventType: event.type ?? null,
+                            participantHints: countries.map((c) => c.name),
+                          })
+                            .then(async (res) => {
+                              const nextDesc = res.description?.trim()
+                              if (!nextDesc) return
+                              await updateEvent(targetId, { description: nextDesc })
+                              await queryClient.invalidateQueries({
+                                queryKey: eventKeys.detail(targetId),
+                              })
+                              notify.success('AI 사건 요약을 채웠습니다.')
+                            })
+                            .catch((err: unknown) => {
+                              notify.error(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'AI 요약을 생성하지 못했습니다.',
+                              )
+                            })
+                            .finally(() => {
+                              setAiFillingId((cur) =>
+                                cur === targetId ? null : cur,
+                              )
+                            })
+                        }}
+                      >
+                        <FiZap size={12} aria-hidden />
+                        <span>
+                          {aiFillingId === event.id
+                            ? 'AI 요약 작성 중…'
+                            : 'AI로 요약 채우기'}
+                        </span>
+                      </AiSummaryBtn>
+                    </EmptySummaryRow>
                   )}
 
                   {(countries.length > 0 || persons.length > 0) && (
@@ -566,6 +615,37 @@ const FactItem = styled.span`
 const RoleText = styled.span`
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const EmptySummaryRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+`
+
+const AiSummaryBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: none;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
 `
 
 const MoreText = styled.span`

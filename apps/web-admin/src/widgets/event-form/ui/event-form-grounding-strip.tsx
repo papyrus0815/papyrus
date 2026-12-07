@@ -27,6 +27,8 @@ const DOC_KIND_LABEL: Record<string, string> = {
   LAW_ARTICLE: '법 조문',
   CITATION_QUOTE: '사료 인용',
   OBSERVATION_METRIC: '수치',
+  PERSON_RECORD: '인물 기록',
+  POLITY_RECORD: '국가 기록',
 }
 
 const CHECK_KIND_LABEL: Record<EventFormGroundingCheck['kind'], string> = {

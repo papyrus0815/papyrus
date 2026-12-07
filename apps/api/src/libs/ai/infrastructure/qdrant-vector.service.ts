@@ -52,6 +52,9 @@ export class QdrantVectorService implements OnModuleInit {
   private avgDocLen = 1
   private qdrantAvailable = false
   private indexUsesCloudEmbedding = false
+  private lastSyncedAt: Date | null = null
+  private lastFreshCheckMs = 0
+  private syncInFlight: Promise<VectorSyncResponseDto> | null = null
 
   constructor(
     private readonly prisma: PrismaService,
@@ -110,9 +113,56 @@ export class QdrantVectorService implements OnModuleInit {
   }
 
   async ensureReady(): Promise<void> {
-    if (this.chunksByUuid.size === 0) {
-      await this.syncAllFromDatabase({ useCloudEmbedding: false })
+    if (this.chunksByUuid.size === 0 || !this.lastSyncedAt) {
+      await this.runDedupedSync({ useCloudEmbedding: false })
+      return
     }
+    const now = Date.now()
+    if (now - this.lastFreshCheckMs < 2500) return
+    this.lastFreshCheckMs = now
+    const since = this.lastSyncedAt
+    try {
+      const [freshEvent, freshTreaty, freshLaw] = await Promise.all([
+        typeof this.prisma.event?.findFirst === 'function'
+          ? this.prisma.event.findFirst({
+              where: { deletedAt: null, updatedAt: { gt: since } },
+              select: { id: true },
+            })
+          : null,
+        typeof this.prisma.treaty?.findFirst === 'function'
+          ? this.prisma.treaty.findFirst({
+              where: { updatedAt: { gt: since } },
+              select: { id: true },
+            })
+          : null,
+        typeof this.prisma.law?.findFirst === 'function'
+          ? this.prisma.law.findFirst({
+              where: { updatedAt: { gt: since } },
+              select: { id: true },
+            })
+          : null,
+      ])
+      if (freshEvent || freshTreaty || freshLaw) {
+        await this.runDedupedSync({
+          useCloudEmbedding: this.indexUsesCloudEmbedding,
+        })
+      }
+    } catch {
+      // 변경 감지 실패 시 기존 메모리 색인으로 계속 응답
+    }
+  }
+
+  private async runDedupedSync(options?: {
+    useCloudEmbedding?: boolean
+  }): Promise<VectorSyncResponseDto> {
+    if (this.syncInFlight) return this.syncInFlight
+    const promise = this.syncAllFromDatabase(options).finally(() => {
+      if (this.syncInFlight === promise) {
+        this.syncInFlight = null
+      }
+    })
+    this.syncInFlight = promise
+    return promise
   }
 
   /**
@@ -1006,6 +1056,8 @@ export class QdrantVectorService implements OnModuleInit {
       addedChunks.length > 0
         ? await this.syncToQdrantServer(addedChunks)
         : this.qdrantAvailable
+    this.lastSyncedAt = new Date(startedAt)
+    this.lastFreshCheckMs = Date.now()
     const stats = this.getIndexStats()
 
     return {

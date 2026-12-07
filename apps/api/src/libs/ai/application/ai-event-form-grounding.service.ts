@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, Optional } from '@nestjs/common'
+import { PrismaService } from '../../../../prisma/prisma.service'
 
 import type {
   EventFormGroundingCheckDto,
@@ -9,7 +10,7 @@ import type {
 import type { RagCitationItem } from '../domain/ai.types'
 import { QdrantVectorService } from '../infrastructure/qdrant-vector.service'
 
-const MAX_REFS = 6
+const MAX_REFS = 8
 const MAX_PERSONS = 12
 const MAX_COUNTRIES = 8
 const SNIPPET_CHARS = 220
@@ -78,9 +79,45 @@ function mentionsYear(text: string, year: number): boolean {
   return new RegExp(`(^|[^0-9])${year}([^0-9]|$)`).test(text)
 }
 
+function stripHtmlTags(raw: string | null | undefined): string {
+  if (!raw) return ''
+  return raw
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function formatSignedSpan(
+  startSigned: number | null,
+  endSigned: number | null,
+): string | null {
+  const fmt = (val: number) => (val < 0 ? `기원전 ${Math.abs(val)}` : `${val}`)
+  if (startSigned == null && endSigned == null) return null
+  if (startSigned != null && endSigned != null && startSigned !== endSigned) {
+    return `${fmt(startSigned)}–${fmt(endSigned)}`
+  }
+  return fmt(startSigned ?? endSigned!)
+}
+
+interface CandidateGroundingSource {
+  dedupeId: string
+  title: string
+  locator: string | null
+  docKind: string
+  snippet: string
+  yearLabel: string | null
+  sourceTier: string | null
+  /** 구조화된 생몰·존속 범위가 초안 연도를 포괄하는지(인물·역사국가 정본 보조 판정) */
+  coversDraftYear?: boolean
+}
+
 @Injectable()
 export class AiEventFormGroundingService {
-  constructor(private readonly vectorService: QdrantVectorService) {}
+  constructor(
+    private readonly vectorService: QdrantVectorService,
+    @Optional() private readonly prisma?: PrismaService,
+  ) {}
 
   async findGrounding(
     dto: EventFormGroundingRequestDto,
@@ -102,18 +139,49 @@ export class AiEventFormGroundingService {
       .filter(Boolean)
       .join(' ')
 
-    const hits: RagCitationItem[] = await this.vectorService
-      .searchHybrid({
-        query,
-        actorAccountId,
-        includeSecretClauses: false,
-        // 등록 단계라 후대 기록도 근거가 된다(조약 이후 연구·평가 등) — 연도 컷오프 없음
-        signedCutoffYear: null,
-        // 검색은 낱말 겹침에 기대 느슨한 결과가 섞인다 — 넉넉히 받아 초안 항목이 실제로 나오는 것만 남긴다
-        topK: MAX_REFS * 2,
-        mode: 'v3',
+    const [hits, dbSupplements] = await Promise.all([
+      this.vectorService
+        .searchHybrid({
+          query,
+          actorAccountId,
+          includeSecretClauses: false,
+          // 등록 단계라 후대 기록도 근거가 된다(조약 이후 연구·평가 등) — 연도 컷오프 없음
+          signedCutoffYear: null,
+          // 검색은 낱말 겹침에 기대 느슨한 결과가 섞인다 — 넉넉히 받아 초안 항목이 실제로 나오는 것만 남긴다
+          topK: MAX_REFS * 2,
+          mode: 'v3',
+        })
+        .catch((): RagCitationItem[] => []),
+      this.loadDirectArchiveRecords({
+        persons,
+        countries,
+        draftSignedYear: draftYear
+          ? (draftYear.isBc ? -1 : 1) * draftYear.year
+          : null,
+      }),
+    ])
+
+    const seenSourceIds = new Set<string>()
+    const mergedSources: CandidateGroundingSource[] = []
+    for (let idx = 0; idx < hits.length; idx++) {
+      const hit = hits[idx]
+      const dedupeId = `${hit.docKind}:${hit.subjectId}:${hit.chunkId}:${hit.title}:${idx}`
+      seenSourceIds.add(`${hit.docKind}:${hit.subjectId}`)
+      mergedSources.push({
+        dedupeId,
+        title: hit.title,
+        locator: hit.locator,
+        docKind: hit.docKind,
+        snippet: hit.snippet,
+        yearLabel: hit.yearLabel,
+        sourceTier: hit.sourceTier ?? null,
       })
-      .catch(() => [])
+    }
+    for (const sup of dbSupplements) {
+      if (seenSourceIds.has(sup.dedupeId)) continue
+      seenSourceIds.add(sup.dedupeId)
+      mergedSources.push(sup)
+    }
 
     const personKeys = persons.map((person) => ({ person, keys: nameKeys(person) }))
     const countryKeys = countries.map((country) => ({ country, keys: nameKeys(country) }))
@@ -122,12 +190,13 @@ export class AiEventFormGroundingService {
 
     /*
      * 초안 항목이 실제로 나오는 기록만 근거로 친다 — 제목(전체 또는 낱말 둘 이상)·인물이 나오거나,
-     * 연도와 참여국이 함께 나올 때. 참여국 이름 하나('미국')만으로는 근거가 되지 않는다.
+     * 연도와 참여국이 함께 나올 때(역사국가 정본의 존속 연대가 사건 연도를 포괄하는 경우 포함).
+     * 참여국 이름 하나('미국')만으로는 근거가 되지 않는다.
      */
-    const relevant = hits
-      .map((hit) => {
-        const raw = `${hit.title} ${hit.locator ?? ''} ${hit.yearLabel ?? ''} ${hit.snippet}`
-        const key = nameKey(`${hit.title} ${hit.locator ?? ''} ${hit.snippet}`)
+    const relevant = mergedSources
+      .map((source) => {
+        const raw = `${source.title} ${source.locator ?? ''} ${source.yearLabel ?? ''} ${source.snippet}`
+        const key = nameKey(`${source.title} ${source.locator ?? ''} ${source.snippet}`)
         const matchedTitleTokens = tokens.filter((token) => key.includes(token)).length
         const mentionsTitle =
           key.includes(titleKey) ||
@@ -138,25 +207,33 @@ export class AiEventFormGroundingService {
         const mentionedCountries = countryKeys
           .filter((entry) => entry.keys.some((candidate) => key.includes(candidate)))
           .map((entry) => entry.country)
-        const mentionsDate = draftYear ? mentionsYear(raw, draftYear.year) : false
+        const mentionsDate = draftYear
+          ? mentionsYear(raw, draftYear.year) || Boolean(source.coversDraftYear)
+          : false
         const isRelevant =
           mentionsTitle ||
           mentionedPersons.length > 0 ||
           (mentionsDate && mentionedCountries.length > 0)
-        return { hit, mentionedPersons, mentionedCountries, mentionsDate, isRelevant }
+        return {
+          source,
+          mentionedPersons,
+          mentionedCountries,
+          mentionsDate,
+          isRelevant,
+        }
       })
       .filter((entry) => entry.isRelevant)
       .slice(0, MAX_REFS)
       .map((entry, index) => ({ ...entry, refKey: `G${index + 1}` }))
 
-    const refs: EventFormGroundingRefDto[] = relevant.map(({ hit, refKey }) => ({
+    const refs: EventFormGroundingRefDto[] = relevant.map(({ source, refKey }) => ({
       refKey,
-      title: hit.title,
-      locator: hit.locator,
-      docKind: hit.docKind,
-      snippet: hit.snippet.replace(/\s+/g, ' ').trim().slice(0, SNIPPET_CHARS),
-      yearLabel: hit.yearLabel,
-      sourceTier: hit.sourceTier ?? null,
+      title: source.title,
+      locator: source.locator,
+      docKind: source.docKind,
+      snippet: source.snippet.replace(/\s+/g, ' ').trim().slice(0, SNIPPET_CHARS),
+      yearLabel: source.yearLabel,
+      sourceTier: source.sourceTier,
     }))
 
     const checks: EventFormGroundingCheckDto[] = []
@@ -187,5 +264,184 @@ export class AiEventFormGroundingService {
     }
 
     return { refs, checks, latencyMs: Date.now() - startedAt }
+  }
+
+  /**
+   * Qdrant 코퍼스에 포함되지 않는 인물 전기(Person) 및 역사국가 정본(HistoricalCountry)을
+   * 직접 대조해, 방금 등록한 인물·역사국가도 거짓 '근거 확인 필요'로 뜨지 않게 보완한다.
+   */
+  private async loadDirectArchiveRecords(params: {
+    persons: string[]
+    countries: string[]
+    draftSignedYear: number | null
+  }): Promise<CandidateGroundingSource[]> {
+    if (!this.prisma) return []
+    const personSearchTerms = [
+      ...new Set(
+        params.persons
+          .flatMap((person) =>
+            person
+              .replace(/\([^)]*\)/g, '')
+              .split(/[\s·・]+/)
+              .map((tok) => tok.trim())
+              .filter((tok) => tok.length >= 2 && !/^\d/.test(tok)),
+          )
+          .slice(0, 12),
+      ),
+    ]
+    const countrySearchTerms = [
+      ...new Set(
+        params.countries
+          .map((country) => country.replace(/\([^)]*\)/g, '').trim())
+          .filter((tok) => tok.length >= 2)
+          .slice(0, 8),
+      ),
+    ]
+
+    try {
+      const [dbPersons, dbHistCountries] = await Promise.all([
+        personSearchTerms.length > 0 &&
+        typeof this.prisma.person?.findMany === 'function'
+          ? this.prisma.person.findMany({
+              where: {
+                OR: personSearchTerms.flatMap((tok) => [
+                  { name: { contains: tok } },
+                  { surname: { contains: tok } },
+                  { originalName: { contains: tok } },
+                ]),
+              },
+              select: {
+                id: true,
+                name: true,
+                surname: true,
+                middleName: true,
+                originalName: true,
+                nameDisplayOrder: true,
+                biography: true,
+                birthEra: true,
+                birthDate: true,
+                deathEra: true,
+                deathDate: true,
+                floruitEra: true,
+                floruitStartYear: true,
+                floruitEndYear: true,
+              },
+              take: 24,
+            })
+          : Promise.resolve([]),
+        countrySearchTerms.length > 0 &&
+        typeof this.prisma.historicalCountry?.findMany === 'function'
+          ? this.prisma.historicalCountry.findMany({
+              where: {
+                OR: countrySearchTerms.flatMap((tok) => [
+                  { name: { contains: tok } },
+                  { enName: { contains: tok } },
+                ]),
+              },
+              select: {
+                id: true,
+                name: true,
+                enName: true,
+                description: true,
+                history: true,
+                startEra: true,
+                startYear: true,
+                endEra: true,
+                endYear: true,
+              },
+              take: 16,
+            })
+          : Promise.resolve([]),
+      ])
+
+      const results: CandidateGroundingSource[] = []
+
+      for (const p of dbPersons) {
+        const displayName =
+          p.nameDisplayOrder === 'western'
+            ? [p.name, p.middleName, p.surname].filter(Boolean).join(' ')
+            : `${p.surname ?? ''}${p.name}`.trim() || p.name
+        const birthSigned = p.birthDate
+          ? (p.birthEra === 'BC' ? -1 : 1) * p.birthDate.getUTCFullYear()
+          : p.floruitStartYear != null
+            ? (p.floruitEra === 'BC' ? -1 : 1) * p.floruitStartYear
+            : null
+        const deathSigned = p.deathDate
+          ? (p.deathEra === 'BC' ? -1 : 1) * p.deathDate.getUTCFullYear()
+          : p.floruitEndYear != null
+            ? (p.floruitEra === 'BC' ? -1 : 1) * p.floruitEndYear
+            : null
+        if (params.draftSignedYear != null) {
+          if (birthSigned != null && params.draftSignedYear < birthSigned - 5) {
+            continue
+          }
+          if (deathSigned != null && params.draftSignedYear > deathSigned + 30) {
+            continue
+          }
+        }
+        const bioClean = stripHtmlTags(p.biography)
+        const spanLabel = formatSignedSpan(birthSigned, deathSigned)
+        const snippet =
+          bioClean ||
+          [displayName, p.originalName, spanLabel ? `생몰·활동 ${spanLabel}` : null]
+            .filter(Boolean)
+            .join(' · ')
+        const coversDraftYear = Boolean(
+          params.draftSignedYear != null &&
+            birthSigned != null &&
+            params.draftSignedYear >= birthSigned &&
+            (deathSigned == null || params.draftSignedYear <= deathSigned),
+        )
+        results.push({
+          dedupeId: `PERSON_RECORD:${p.id}`,
+          title: displayName,
+          locator: p.originalName || null,
+          docKind: 'PERSON_RECORD',
+          snippet,
+          yearLabel: spanLabel,
+          sourceTier: null,
+          coversDraftYear,
+        })
+      }
+
+      for (const hc of dbHistCountries) {
+        const startSigned =
+          hc.startYear != null
+            ? (hc.startEra === 'BC' ? -1 : 1) * hc.startYear
+            : null
+        const endSigned =
+          hc.endYear != null ? (hc.endEra === 'BC' ? -1 : 1) * hc.endYear : null
+        const coversDraftYear = Boolean(
+          params.draftSignedYear != null &&
+            (startSigned != null || endSigned != null) &&
+            (startSigned == null || params.draftSignedYear >= startSigned - 5) &&
+            (endSigned == null || params.draftSignedYear <= endSigned + 5),
+        )
+        if (params.draftSignedYear != null && !coversDraftYear) {
+          continue
+        }
+        const descClean =
+          stripHtmlTags(hc.description) || stripHtmlTags(hc.history)
+        const spanLabel = formatSignedSpan(startSigned, endSigned)
+        results.push({
+          dedupeId: `POLITY_RECORD:${hc.id}`,
+          title: hc.name,
+          locator: hc.enName || null,
+          docKind: 'POLITY_RECORD',
+          snippet:
+            descClean ||
+            [hc.name, hc.enName, spanLabel ? `존속 ${spanLabel}` : null]
+              .filter(Boolean)
+              .join(' · '),
+          yearLabel: spanLabel,
+          sourceTier: null,
+          coversDraftYear,
+        })
+      }
+
+      return results
+    } catch {
+      return []
+    }
   }
 }

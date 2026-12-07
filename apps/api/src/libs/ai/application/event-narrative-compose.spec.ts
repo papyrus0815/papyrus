@@ -1,3 +1,4 @@
+import { AiEventNarrativeComposeService } from './ai-event-narrative-compose.service'
 import {
   buildComposeInstruction,
   type ComposedDraft,
@@ -15,15 +16,34 @@ describe('사건 서술 한 번에 — 갈래·응답', () => {
     expect(normalizeKinds(['narrative', 'bogus'], false)).toEqual(['narrative'])
   })
 
-  it('응답을 읽을 때 빈 단락은 버리고 전개의 요약은 받지 않는다', () => {
+  it('응답을 읽을 때 빈 단락과 [C5]·[C1, C6]·[1] 같은 참고 번호 찌꺼기를 걷어 내고 전개의 요약은 받지 않는다', () => {
     const draft = parseComposeResponse(
       JSON.stringify({
-        background: { lead: ' 도입 ', sections: [{ title: '원인', content: '내용' }, { title: '', content: 'x' }] },
+        background: {
+          lead: ' 도입 설명이다 [C2]. ',
+          sections: [
+            {
+              title: '원인 [C1]',
+              content:
+                '거대한 유목 제국을 건설하였다 [C5]. 막대한 금은보화를 그곳에 축적하였다 [C1, C6]. 또한 동맹을 맺었다 [1, 3].',
+            },
+            { title: '', content: 'x' },
+          ],
+        },
         narrative: { lead: '쓰면 안 됨', sections: [{ title: '개전', content: '내용' }] },
       }),
       ['background', 'narrative'],
     )
-    expect(draft?.background).toEqual({ lead: '도입', sections: [{ title: '원인', content: '내용' }] })
+    expect(draft?.background).toEqual({
+      lead: '도입 설명이다.',
+      sections: [
+        {
+          title: '원인',
+          content:
+            '거대한 유목 제국을 건설하였다. 막대한 금은보화를 그곳에 축적하였다. 또한 동맹을 맺었다.',
+        },
+      ],
+    })
     expect(draft?.narrative?.lead).toBe('')
     expect(parseComposeResponse('not json', ['background'])).toBeNull()
   })
@@ -33,6 +53,20 @@ describe('사건 서술 한 번에 — 갈래·응답', () => {
     expect(recent).toContain('오늘은 2026-12-07')
     expect(recent).toContain("'역사적 평가'")
     expect(recent).not.toContain('최소 300자')
+  })
+
+  it('역사 사건(비어 있는 갈래)은 검증된 역사 지식과 밀도 있는 다문장(280~550자) 서술을 요구하고, 이미 단락이 있는 갈래만 보충 모드로 전환한다', () => {
+    const historicalFresh = buildComposeInstruction({
+      kinds: ['background', 'narrative', 'aftermath'],
+      format: 'prose',
+      todayIso: '2026-12-07',
+      isRecent: false,
+      existingSectionKinds: ['background'],
+    })
+    expect(historicalFresh).toContain('검증된 세계사·한국사·외교사·제도사·군사사 지식')
+    expect(historicalFresh).toContain('600~1,100자')
+    expect(historicalFresh).toContain('background(배경): 사건 시작 **전**의 일만(사건 당일 이후의 경과·사후 여파 침범 금지). [이미 써 둔 서술]에 없는')
+    expect(historicalFresh).toContain('narrative(전개): 사건 개막부터 종결까지의 기간 **안**에 일어난 일만 시간순으로')
   })
 })
 
@@ -76,6 +110,48 @@ describe('사건 서술 한 번에 — 걸러내기', () => {
     expect(draft.aftermath?.lead).toBe('')
   })
 
+  it('여러 앞선 문장에 흩어진 고유명사·연도·어미가 누적되더라도 새로운 사실을 담은 후반 문장은 오탐 삭제하지 않는다', () => {
+    const existingOverview =
+      '768년 9월 24일 프랑크 왕국의 국왕 피핀 3세가 생드니에서 병사하였다. 이에 따라 두 아들인 카롤루스 1세와 칼로만 1세가 프랑크 왕국을 분할 상속받았다.'
+    const draft: ComposedDraft = {
+      background: {
+        lead: '',
+        sections: [
+          {
+            title: '분할 상속 관습 (768년)',
+            content:
+              '메로빙거 왕조 이래 프랑크 왕국은 국왕이 사망하면 적자들에게 영토를 나누어 물려주는 분할 상속 전통을 유지하였다.',
+          },
+        ],
+      },
+      narrative: {
+        lead: '',
+        sections: [
+          {
+            title: '노용과 수아송의 대관식 (768년 10월 9일)',
+            content:
+              '768년 10월 9일 카롤루스 1세는 노용에서, 칼로만 1세는 수아송에서 각각 귀족들의 추대를 받아 프랑크 왕국의 국왕으로 즉위하였다.',
+          },
+        ],
+      },
+      aftermath: {
+        lead: '',
+        sections: [
+          {
+            title: '공동 통치의 갈등과 단독 왕권 수립 (769–771년)',
+            content:
+              '즉위 직후 아키텐 반란 진압을 둘러싸고 카롤루스 1세와 칼로만 1세의 갈등이 깊어졌으나, 771년 칼로만 1세가 사망하면서 카롤루스 1세가 프랑크 왕국 전체를 통합하였다.',
+          },
+        ],
+      },
+    }
+
+    const result = removeRepeatedSentences(draft, [existingOverview])
+    expect(result.removed).toBe(0)
+    expect(draft.narrative?.sections).toHaveLength(1)
+    expect(draft.aftermath?.sections).toHaveLength(1)
+  })
+
   it('짧은 연결문과 목록 줄의 다른 내용은 그대로 둔다', () => {
     const draft: ComposedDraft = {
       background: { lead: '', sections: [{ title: 'a', content: '전투가 끝났다.' }] },
@@ -86,5 +162,143 @@ describe('사건 서술 한 번에 — 걸러내기', () => {
     }
     expect(removeRepeatedSentences(draft, []).removed).toBe(0)
     expect(draft.narrative?.sections[0].content.split('\n')).toHaveLength(3)
+  })
+})
+
+describe('AiEventNarrativeComposeService — 갈래별 병렬 추론 및 검색 근거 결합', () => {
+  it('세 갈래를 병렬 개별 호출(thinkingLevel: AUTO, useGoogleSearch: true)로 생성해 분량 압축을 막고 웹 출처를 groundedRefs에 모은다', async () => {
+    const prisma = {
+      event: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'ev-768',
+          title: '카롤루스 1세 즉위',
+          subtitle: null,
+          originalTitle: null,
+          domain: 'POLITICS',
+          type: 'POWER_CHANGE',
+          kind: 'SINGLE',
+          startEra: 'AD',
+          startYear: 768,
+          startMonth: 10,
+          startDay: 9,
+          endEra: null,
+          endYear: null,
+          endMonth: null,
+          endDay: null,
+          location: '노용',
+          locationNote: null,
+          description: '피핀 3세 사후 카롤루스 1세가 즉위하였다.',
+          background: null,
+          aftermath: null,
+          parentEvent: null,
+          childEvents: [],
+          countryRelations: [],
+          persons: [],
+          organizationRelations: [],
+          politicalPartyRelations: [],
+          territoryTransfers: [],
+          tenureAccessions: [],
+          treatyLinks: [],
+          relatedByEvents: [],
+          relatedEvents: [],
+          sides: [],
+          eventSections: [],
+        }),
+      },
+      observation: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    }
+    const generateTextOrJson = jest
+      .fn()
+      .mockImplementation(async (callParams: { responseJsonSchema: { required: string[] } }) => {
+        const targetKind = callParams.responseJsonSchema.required[0]
+        const payloadByKind: Record<string, unknown> = {
+          background: {
+            background: {
+              lead: '프랑크 왕국의 분할 상속 전통이 배경이 되었다.',
+              sections: [{ title: '선왕 피핀 3세의 서거 (768년 9월)', content: '피핀 3세가 생드니에서 병사하며 왕국이 두 아들에게 분할되었다.' }],
+            },
+          },
+          narrative: {
+            narrative: {
+              sections: [{ title: '노용 대관식 (768년 10월 9일)', content: '카롤루스 1세가 노용에서 귀족들의 추대를 받아 국왕으로 즉위하였다.' }],
+            },
+          },
+          aftermath: {
+            aftermath: {
+              lead: '이후 단독 통치 체제로 나아갔다.',
+              sections: [{ title: '프랑크 왕국 재통합 (771년)', content: '칼로만 1세 사망 뒤 카롤루스 1세가 전 왕국을 통합하였다.' }],
+            },
+          },
+        }
+        return {
+          text: JSON.stringify(payloadByKind[targetKind]),
+          modelName: 'gemini-3.5-flash',
+          requestedModel: 'gemini-3.5-flash',
+          fallbackNotice: null,
+          groundingSources: [
+            { title: 'Charlemagne - Britannica', uri: 'https://www.britannica.com/biography/Charlemagne' },
+          ],
+        }
+      })
+    const geminiClient = {
+      isConfigured: () => true,
+      generateTextOrJson,
+    }
+    const securityAudit = {
+      preparePiiSession: jest.fn(async (rawText: string) => ({
+        maskedText: rawText,
+        redactedCount: 0,
+        categories: [],
+        restoreMap: new Map(),
+      })),
+      recordAudit: jest.fn().mockResolvedValue(undefined),
+    }
+    const vectorService = {
+      searchHybrid: jest.fn().mockResolvedValue([]),
+    }
+
+    const service = new AiEventNarrativeComposeService(
+      prisma as never,
+      geminiClient as never,
+      securityAudit as never,
+      vectorService as never,
+    )
+
+    const response = await service.compose(
+      {
+        eventId: 'ev-768',
+        kinds: ['background', 'narrative', 'aftermath'],
+        preferredModel: 'gemini-3.5-flash',
+      },
+      'acc-1',
+    )
+
+    expect(generateTextOrJson).toHaveBeenCalledTimes(3)
+    for (const [callArg] of generateTextOrJson.mock.calls) {
+      expect(callArg).toEqual(
+        expect.objectContaining({
+          thinkingLevel: 'AUTO',
+          useGoogleSearch: true,
+          maxOutputTokens: 32768,
+          preferredModel: 'gemini-3.5-flash',
+        }),
+      )
+    }
+    expect(response.errorDetail).toBeNull()
+    expect(response.drafts.map((item) => [item.targetKind, item.sections.length])).toEqual([
+      ['background', 1],
+      ['narrative', 1],
+      ['aftermath', 1],
+    ])
+    expect(response.groundedRefs).toEqual([
+      {
+        refKey: 'W1',
+        title: 'Charlemagne - Britannica',
+        locator: 'https://www.britannica.com/biography/Charlemagne',
+        docKind: 'WEB_SEARCH',
+      },
+    ])
   })
 })

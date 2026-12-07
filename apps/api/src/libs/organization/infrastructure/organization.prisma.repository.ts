@@ -505,6 +505,10 @@ export class OrganizationPrismaRepository implements IOrganizationRepository {
         description: data.description,
         foundedDate: data.foundedDate,
         dissolvedDate: data.dissolvedDate,
+        // 조직 폼은 정밀도를 모른다 — 날짜를 바꾸면 기업 API가 남긴 정밀도를 지워(null=완전일자)
+        // 옛 '연도만' 표시가 새 날짜에 붙지 않게 한다.
+        ...(data.foundedDate !== undefined ? { foundedDatePrecision: null } : {}),
+        ...(data.dissolvedDate !== undefined ? { dissolvedDatePrecision: null } : {}),
         websiteUrl: data.websiteUrl,
         logoUrl: data.logoUrl,
         ideology: data.ideology,

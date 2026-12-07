@@ -91,7 +91,11 @@ export type Company = {
   description: string | null
   status: CompanyStatus | null
   foundedAt: string | null
+  /** 설립일 정밀도: 'year'|'month'|'day'. null=레거시(완전일자로 취급) */
+  foundedAtPrecision?: string | null
   dissolvedAt: string | null
+  /** 해산일 정밀도 — foundedAtPrecision 대칭 */
+  dissolvedAtPrecision?: string | null
   websiteUrl: string | null
   logoUrl: string | null
   extra: unknown | null
@@ -259,6 +263,7 @@ export type CreateCompanyInput = {
   localName?: string | null
   description?: string | null
   status?: CompanyStatus
+  /** 'YYYY'(연도만)·'YYYY-MM'(연월)·'YYYY-MM-DD'(일) — 정밀도는 서버가 모양에서 파생 */
   foundedAt?: string | null
   dissolvedAt?: string | null
   websiteUrl?: string | null

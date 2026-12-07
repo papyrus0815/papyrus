@@ -237,6 +237,8 @@ interface HistoricalCountryOption {
 
 interface HistoricalCountryFormProps {
   editing: HistoricalCountry | null
+  /** 신규 생성 시 미리 채울 국가명(사건 미등록 참여국 등에서 진입 시) */
+  initialName?: string
   /** 등록 모달에서 "막부" 선택 시 폼에 미리 채울 값 */
   initialPreset?: { stateType: 'SHOGUNATE'; entityKind: 'REGIME' }
   modernCountries: ModernCountryOption[]
@@ -336,6 +338,7 @@ const ENTITY_KIND_OPTIONS: {
 
 export function HistoricalCountryForm({
   editing,
+  initialName,
   initialPreset,
   modernCountries,
   historicalCountries = [],
@@ -484,9 +487,9 @@ export function HistoricalCountryForm({
         setTransitionScope(raw?.transitionScope ?? '')
         setForcePlainDescriptionEdit(false)
       } else {
-        // 생성 모드: 빈 값으로 초기화 (막부 등록 시 initialPreset으로 국가 형태·정치체 성격 미리 채움)
+        // 생성 모드: 빈 값으로 초기화 (막부 등록 시 initialPreset, 외부 진입 시 initialName 미리 채움)
         reset({
-          name: '',
+          name: initialName?.trim() ?? '',
           enName: '',
           nameOrigin: '',
           description: '',
@@ -516,15 +519,23 @@ export function HistoricalCountryForm({
     // 의존성은 **정체성**만 — 편집 대상 id(신규는 고정 키)와 수정 모드의 서버 원본.
     // `editing` 객체 참조에 걸면 호출부가 렌더마다 `{}`를 새로 넘길 때 타이핑할 때마다
     // reset()이 돌아 입력이 지워진다.
-  }, [editingKey, editSource, reset, initialPreset?.stateType, initialPreset?.entityKind])
+  }, [
+    editingKey,
+    editSource,
+    reset,
+    initialName,
+    initialPreset?.stateType,
+    initialPreset?.entityKind,
+  ])
 
   // create 모드 자동 저장 (localStorage draft) — 위 초기화 effect **뒤에** 둔다. effect는
   // 선언 순서대로 돌므로, 앞에 있으면 복원한 draft를 빈 값 reset이 곧바로 덮어썼다.
+  // 외부에서 특정 국가명(initialName)으로 연 경우에는 무관한 이전 임시 저장본을 덮어쓰지 않는다.
   const watchedAll = watch()
   const isCreateMode = !editing?.id
   const { clear: clearDraft } = useFormDraft({
     key: 'historical-country-create',
-    enabled: isCreateMode,
+    enabled: isCreateMode && !initialName?.trim(),
     values: watchedAll,
     onRestore: (data) => {
       reset(data)

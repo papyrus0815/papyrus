@@ -14,6 +14,8 @@ export interface HistoricalCountryFormModalProps {
   onClose: () => void
   /** 수정 시에는 해당 국가, 등록 시에는 빈 객체 {} 등 */
   editing: HistoricalCountry | Record<string, never> | null
+  /** 신규 생성 시 미리 채울 국가명 */
+  initialName?: string
   /** 등록 모달에서 "막부" 선택 시 폼에 미리 채울 값 */
   initialPreset?: { stateType: 'SHOGUNATE'; entityKind: 'REGIME' }
   modernCountries: Array<{ id: string; name: string }>
@@ -38,6 +40,7 @@ export function HistoricalCountryFormModal({
   isOpen,
   onClose,
   editing,
+  initialName,
   initialPreset,
   modernCountries,
   historicalCountries = [],
@@ -126,6 +129,7 @@ export function HistoricalCountryFormModal({
       {effectiveEditing && (
         <HistoricalCountryForm
           editing={effectiveEditing}
+          initialName={initialName}
           initialPreset={initialPreset}
           modernCountries={modernCountries}
           historicalCountries={historicalCountries}

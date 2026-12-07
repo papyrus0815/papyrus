@@ -201,7 +201,7 @@ export interface RegisterFacetDrafts {
   treaty:
     | { mode: 'none' }
     | { mode: 'link'; treatyId: string; treatyName: string }
-    | { mode: 'create'; name: string }
+    | { mode: 'create'; name: string; summary?: string | null }
   /** 기업·조직 */
   organizations: Array<{
     id: string
@@ -791,13 +791,13 @@ export async function commitRegisterFacets(input: CommitInput): Promise<CommitRe
         await treatyApi.linkEvent(existing.id, { eventId, linkType: 'SIGNING' })
         return `기존 조약 「${existing.name}」에 자동 연결`
       }
-      // 사건 본문(description)은 Event가 정본이므로 조약 summary에 중복 복제하지 않는다
+      // AI가 조약 전용 약정 요지(treaty.summary)를 함께 준 경우에만 채우고, 사건 본문(description)은 복제하지 않는다
       const created = await treatyApi.create({
         name,
         type: guessTreatyType(name),
         signDate: input.startDate || new Date().toISOString(),
         location: input.location ?? null,
-        summary: null,
+        summary: treaty.summary?.trim() || null,
         signatories: signatoriesFromParticipants(input.participants),
       })
       await treatyApi.linkEvent(created.id, { eventId, linkType: 'SIGNING' })

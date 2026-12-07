@@ -2182,6 +2182,7 @@ export class PersonPrismaRepository implements IPersonRepository {
               select: {
                 name: true,
                 foundedDate: true,
+                foundedDatePrecision: true,
                 description: true,
               },
             },

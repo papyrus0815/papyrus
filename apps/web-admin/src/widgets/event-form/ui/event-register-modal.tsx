@@ -632,6 +632,21 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     }
   }, [navigate, onClose, savedEventId])
 
+  /** 상세 화면으로 이동하면서 서술 일괄 작성 또는 AI 빈칸 채우기 패널을 즉시 연다 */
+  const handleViewDetailWithAi = useCallback(
+    (mode: 'narrative' | 'gap-fill') => {
+      const targetId = savedEventId
+      setSavedEventId(null)
+      onClose()
+      if (targetId) {
+        navigate(`${pathKeys.events.detail(targetId)}?ai=${mode}`, {
+          viewTransition: true,
+        })
+      }
+    },
+    [navigate, onClose, savedEventId],
+  )
+
   /** 계속 등록 — 연속 입력은 대개 같은 카테고리·같은 국가 묶음이라 그 둘은 남긴다 */
   const handleRegisterAnother = useCallback(() => {
     setSavedEventId(null)
@@ -1056,9 +1071,27 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
         isOpen={savedEventId !== null}
         title={isEditMode ? '사건 수정 완료' : '사건 등록 완료'}
         message={
-          isEditMode
-            ? '수정했습니다. 상세로 이동해 나머지 기록을 이어서 편집할 수 있습니다.'
-            : '등록했습니다. 상세로 이동해 본문·인물·군사 기록을 이어서 채우거나, 사건을 계속 등록할 수 있습니다.'
+          isEditMode ? (
+            '수정했습니다. 상세로 이동해 나머지 기록을 이어서 편집할 수 있습니다.'
+          ) : (
+            <>
+              등록했습니다. 상세로 이동해 본문·인물·군사 기록을 이어서 채우거나, 사건을 계속 등록할 수 있습니다.
+              <SavedAiShortcuts>
+                <SavedAiShortcutBtn
+                  type="button"
+                  onClick={() => handleViewDetailWithAi('narrative')}
+                >
+                  ✨ 상세에서 배경·전개·여파 AI 바로 쓰기 →
+                </SavedAiShortcutBtn>
+                <SavedAiShortcutBtn
+                  type="button"
+                  onClick={() => handleViewDetailWithAi('gap-fill')}
+                >
+                  ⚡ 상세에서 AI로 빈 칸 채우기 →
+                </SavedAiShortcutBtn>
+              </SavedAiShortcuts>
+            </>
+          )
         }
         confirmLabel="상세 보기"
         altLabel={isEditMode ? undefined : '사건 계속 등록'}
@@ -1070,6 +1103,31 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     </>
   )
 }
+
+const SavedAiShortcuts = styled.span`
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+`
+
+const SavedAiShortcutBtn = styled.button`
+  padding: 0;
+  border: none;
+  background: none;
+  color: ${({ theme }) => theme.colors.primary};
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`
 
 const shellMorphExpand = keyframes`
   from {

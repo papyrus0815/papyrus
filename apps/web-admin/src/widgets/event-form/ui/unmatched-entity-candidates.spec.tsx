@@ -144,4 +144,38 @@ describe('UnmatchedEntityCandidates', () => {
     )
     expect(props.onDismiss).toHaveBeenCalled()
   })
+
+  it('미등록 연관 사건이 있으면 기존 사건 연결과 다음 사건 이어쓰기 예약을 지원한다', () => {
+    const onLinkRelatedEvent = jest.fn()
+    const onQueueNextRelatedEvent = jest.fn()
+    const rel = {
+      title: '레히펠트 전투',
+      relationType: 'LED_TO' as const,
+      direction: 'outgoing' as const,
+      description: '마자르 원정이 종식됨',
+      possibleMatches: [
+        { id: 'evt-lechfeld', title: '레히펠트 회전', dateLabel: '955' },
+      ],
+    }
+    renderPanel({
+      participants: [],
+      organizations: [],
+      relatedEvents: [rel],
+      onLinkRelatedEvent,
+      onQueueNextRelatedEvent,
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /레히펠트 회전/ }))
+    expect(onLinkRelatedEvent).toHaveBeenCalledWith(
+      rel,
+      rel.possibleMatches[0],
+    )
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /이 사건 등록 직후 다음 사건으로 이어 작성/,
+      }),
+    )
+    expect(onQueueNextRelatedEvent).toHaveBeenCalledWith(rel)
+  })
 })

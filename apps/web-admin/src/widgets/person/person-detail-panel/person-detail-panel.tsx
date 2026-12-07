@@ -335,7 +335,7 @@ import {
   pickGovernmentTenures,
 } from './helpers'
 import { formatFloruit } from '@/shared/lib/lifespan-text'
-import { parseIsoDateParts } from '@/shared/lib/iso-date'
+import { formatDateWithPrecision, parseIsoDateParts } from '@/shared/lib/iso-date'
 import { deriveContemporaryHeadsTarget } from './contemporary-heads-target'
 import { ContemporariesStrip } from './contemporaries-strip'
 import {
@@ -4333,9 +4333,10 @@ export function PersonDetailPanel({
                                     return ta - tb
                                   })
                                   .map((c, foundedIdx) => {
-                                    const foundedDateStr = formatIsoDateKo(
-                                      c.foundedAt,
-                                    )
+                                    const foundedDateStr = c.foundedAt
+                                      ? formatDateWithPrecision(c.foundedAt, c.foundedAtPrecision)
+                                      : ''
+
                                     return (
                                       <SimpleEntryItem
                                         key={c.id ?? `founded-${foundedIdx}`}

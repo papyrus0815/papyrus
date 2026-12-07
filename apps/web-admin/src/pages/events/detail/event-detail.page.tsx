@@ -549,6 +549,22 @@ function EventDetailContent({
     setBulkNarrativeSeq((seq) => seq + 1)
     setBulkNarrativeOpen(true)
   }
+
+  /** 등록 완료 모달 등에서 `?ai=narrative` · `?ai=gap-fill`로 진입했을 때 해당 AI 패널을 자동 오픈 */
+  const aiLaunchParam = searchParams.get('ai')
+  useEffect(() => {
+    if (!aiLaunchParam || trashedView) return
+    if (aiLaunchParam === 'narrative') {
+      setBulkNarrativeSeq((seq) => seq + 1)
+      setBulkNarrativeOpen(true)
+    } else if (aiLaunchParam === 'gap-fill') {
+      setGapFillSeq((seq) => seq + 1)
+      setGapFillOpen(true)
+    }
+    const next = new URLSearchParams(searchParams)
+    next.delete('ai')
+    setSearchParams(next, { replace: true })
+  }, [aiLaunchParam, trashedView, searchParams, setSearchParams])
   /** 개요의 '배경이 비어 있습니다' 줄이 떠 있나 — 아래 '더 기록하기'의 배경 칩과 겹치지 않게 */
   const showsBackgroundPrompt = !trashedView && !isOverviewTabEmpty && !isVisible('background')
 

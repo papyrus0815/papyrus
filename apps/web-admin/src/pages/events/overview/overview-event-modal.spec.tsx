@@ -96,3 +96,20 @@ it('걸러 둔 상태에선 표 번호와 걸린 집합 안 순서를 함께 말
   setup({ number: '7', position: 2, total: 5, filtered: true })
   expect(screen.getByText('7번 · 걸린 5건 중 2')).toBeInTheDocument()
 })
+
+it('개요가 비어 있을 때 AI로 개요 바로 채우기를 누르면 생성된 개요를 저장한다', async () => {
+  const onGenerateAiDescription = jest
+    .fn()
+    .mockResolvedValue('1914년 9월 영·불 연합군이 마른강에서 독일군의 파리 진격을 저지한 회전이다.')
+  const props = setup({
+    event: { ...event, description: null },
+    onGenerateAiDescription,
+  })
+  fireEvent.click(screen.getByRole('button', { name: /AI로 개요 바로 채우기/ }))
+  await waitFor(() =>
+    expect(props.onSaveDescription).toHaveBeenCalledWith(
+      'marne',
+      '1914년 9월 영·불 연합군이 마른강에서 독일군의 파리 진격을 저지한 회전이다.',
+    ),
+  )
+})

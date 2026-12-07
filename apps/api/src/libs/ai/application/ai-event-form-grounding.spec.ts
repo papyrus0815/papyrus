@@ -134,4 +134,72 @@ describe('AiEventFormGroundingService.findGrounding', () => {
     expect(result).toMatchObject({ refs: [], checks: [] })
     expect(vectorService.searchHybrid).not.toHaveBeenCalled()
   })
+
+  it('Qdrant 색인에 아직 없더라도 DB에 등록된 인물·역사국가 정본이 사건 연대를 포괄하면 근거로 보완한다', async () => {
+    const vectorService = {
+      searchHybrid: jest.fn().mockResolvedValue([]),
+    }
+    const prisma = {
+      person: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'p-arnulf',
+            name: '아르눌프',
+            surname: null,
+            middleName: null,
+            originalName: 'Arnulf von Kärnten',
+            nameDisplayOrder: null,
+            biography: '동프랑크 왕국의 국왕이자 신성 로마 황제.',
+            birthEra: 'AD',
+            birthDate: new Date('0850-01-01T00:00:00.000Z'),
+            deathEra: 'AD',
+            deathDate: new Date('0899-12-08T00:00:00.000Z'),
+            floruitEra: null,
+            floruitStartYear: null,
+            floruitEndYear: null,
+          },
+        ]),
+      },
+      historicalCountry: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'hc-east-francia',
+            name: '동프랑크 왕국',
+            enName: 'East Francia',
+            description: '베르됭 조약 이후 성립한 카롤루스 왕조 왕국.',
+            history: null,
+            startEra: 'AD',
+            startYear: 843,
+            endEra: 'AD',
+            endYear: 962,
+          },
+        ]),
+      },
+    }
+    const service = new AiEventFormGroundingService(
+      vectorService as never,
+      prisma as never,
+    )
+    const result = await service.findGrounding(
+      {
+        title: '동프랑크-마자르 동맹',
+        startDate: '0892-07-01',
+        personNames: ['아르눌프', '쿠르산'],
+        countryNames: ['동프랑크 왕국', '마자르 연맹'],
+      },
+      'acc-1',
+    )
+
+    expect(result.refs.map((r) => r.docKind)).toEqual([
+      'PERSON_RECORD',
+      'POLITY_RECORD',
+    ])
+    expect(result.checks).toEqual([
+      { kind: 'date', label: '892년', refKeys: ['G1', 'G2'] },
+      { kind: 'person', label: '아르눌프', refKeys: ['G1'] },
+      { kind: 'person', label: '쿠르산', refKeys: [] },
+      { kind: 'country', label: '동프랑크 왕국', refKeys: ['G1', 'G2'] },
+      { kind: 'country', label: '마자르 연맹', refKeys: [] },
+    ])
+  })
 })

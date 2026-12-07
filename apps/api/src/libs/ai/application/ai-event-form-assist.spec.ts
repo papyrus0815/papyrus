@@ -287,8 +287,13 @@ describe('AiFormAssistService — 못 찾은 참여국·조직', () => {
         organizations: Array<{ id: string }>
         unmatchedOrganizations: Array<{
           name: string
+          kindHint?: string
+          side?: string | null
           possibleMatches: Array<{ id: string }>
         }>
+        election: { id: string; name: string } | null
+        treaty: Record<string, unknown>
+        unmatchedRelatedEvents: Array<Record<string, unknown>>
       }>
     }
   }
@@ -390,4 +395,304 @@ describe('AiFormAssistService — 못 찾은 참여국·조직', () => {
     ])
     expect(result.unmatchedOrganizations[1].possibleMatches).toEqual([])
   })
+
+  it('미등록 조직의 기업·정당 성격(kindHint)을 추론하고, 미등록 연관 사건 후보(possibleMatches)와 선거·조약 요지를 매칭한다', async () => {
+    const service = createService({
+      organization: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      election: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'elec-1932',
+            name: '1932년 7월 독일 국가의회 선거',
+            shortName: '1932년 7월 총선',
+            pollDate: new Date('1932-07-31T00:00:00.000Z'),
+            countryId: null,
+            historicalCountryId: 'weimar',
+          },
+        ]),
+      },
+      event: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'evt-bruning',
+            title: '브뤼닝 내각 붕괴',
+            subtitle: null,
+            kind: 'SINGLE',
+            startEra: 'AD',
+            startYear: 1932,
+            endEra: null,
+            endYear: null,
+            startDate: new Date('1932-05-30T00:00:00.000Z'),
+            endDate: null,
+          },
+        ]),
+      },
+    })
+    const result = await service.matchEventStep4Entities({
+      title: '1932년 7월 독일 총선',
+      description: '',
+      kind: 'SINGLE',
+      eventType: 'ELECTION',
+      signedEventYear: 1932,
+      matchedCountryIds: [],
+      matchedHistoricalCountryIds: ['weimar'],
+      rawPersons: [],
+      rawTreatyName: '로잔 배상 협정',
+      rawTreatySummary: '제1차 세계대전 독일 배상금을 사실상 종결한 협정.',
+      rawElectionHint: '1932년 7월 독일 국가의회 선거',
+      rawOrganizations: [
+        { name: '영국 동인도회사', role: 'PRINCIPAL', side: 'C' },
+        { name: '독일 사회민주당', role: 'PARTICIPANT', side: 'B' },
+      ],
+      parentEventHint: null,
+      relatedEventHints: [
+        {
+          title: '히틀러 내각 출범',
+          relationRole: 'EFFECT',
+          description: '총선 약진 이후 정권 장악으로 이어짐',
+        },
+      ],
+    })
+
+    expect(result.election).toEqual({
+      id: 'elec-1932',
+      name: '1932년 7월 독일 국가의회 선거',
+    })
+    expect(result.treaty).toEqual({
+      mode: 'create',
+      name: '로잔 배상 협정',
+      summary: '제1차 세계대전 독일 배상금을 사실상 종결한 협정.',
+    })
+    expect(result.unmatchedOrganizations).toEqual([
+      expect.objectContaining({
+        name: '영국 동인도회사',
+        kindHint: 'COMPANY',
+        side: 'C',
+      }),
+      expect.objectContaining({
+        name: '독일 사회민주당',
+        kindHint: 'POLITICAL_PARTY',
+        side: 'B',
+      }),
+    ])
+    expect(result.unmatchedRelatedEvents).toEqual([
+      expect.objectContaining({
+        title: '히틀러 내각 출범',
+        relationType: 'LED_TO',
+        direction: 'outgoing',
+        description: '총선 약진 이후 정권 장악으로 이어짐',
+      }),
+    ])
+  })
 })
+
+describe('AiFormAssistService — 즉위·권력 승계 사건의 인물 배역(사망·취임·퇴위) 보정', () => {
+  function buildPerson(overrides: Record<string, unknown>) {
+    return {
+      id: 'person-default',
+      name: '',
+      middleName: null,
+      surname: null,
+      originalName: null,
+      nameDisplayOrder: 'western',
+      birthEra: 'AD',
+      birthDate: null,
+      deathEra: 'AD',
+      deathDate: null,
+      deathDatePrecision: 'day',
+      deathType: null,
+      floruitEra: null,
+      floruitStartYear: null,
+      floruitEndYear: null,
+      countryId: null,
+      historicalCountryId: 'francia',
+      nicknames: [],
+      GovernmentTenures: [],
+      ...overrides,
+    }
+  }
+
+  function createMatchService(persons: unknown[]) {
+    const prisma = {
+      person: { findMany: jest.fn().mockResolvedValue(persons) },
+      treaty: { findMany: jest.fn().mockResolvedValue([]) },
+      organization: { findMany: jest.fn().mockResolvedValue([]) },
+      politicalParty: { findMany: jest.fn().mockResolvedValue([]) },
+      event: { findMany: jest.fn().mockResolvedValue([]) },
+    }
+    return new AiFormAssistService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    ) as unknown as {
+      matchEventStep4Entities: (params: Record<string, unknown>) => Promise<{
+        persons: Array<{
+          personId: string
+          name: string
+          role: string | null
+          isPowerHolder: boolean
+        }>
+        unmatchedPersons: Array<{
+          name: string
+          role: string | null
+          isPowerHolder: boolean
+        }>
+      }>
+    }
+  }
+
+  it('카롤루스 1세 즉위처럼 선왕(피핀 3세)이 이미 사망해 승계가 일어난 사건에서 AI가 국가원수로 잘못 적어도 사망으로 교정한다', async () => {
+    const pepinDeath = new Date(0)
+    pepinDeath.setUTCFullYear(768, 8, 24) // 768-09-24
+    const charlemagneDeath = new Date(0)
+    charlemagneDeath.setUTCFullYear(814, 0, 28) // 814-01-28
+
+    const service = createMatchService([
+      buildPerson({
+        id: 'charlemagne',
+        name: '카롤루스 1세',
+        originalName: 'Carolus Magnus',
+        deathDate: charlemagneDeath,
+      }),
+      buildPerson({
+        id: 'pepin-3',
+        name: '피핀 3세',
+        originalName: 'Pepin the Short',
+        deathDate: pepinDeath,
+        deathType: 'ILLNESS',
+      }),
+    ])
+
+    const result = await service.matchEventStep4Entities({
+      title: '카롤루스 1세 즉위',
+      description:
+        '768년 9월 24일 프랑크 국왕 피핀 3세가 사망하자 아들 카롤루스 1세가 노용에서 국왕으로 즉위하였다.',
+      kind: 'SINGLE',
+      eventType: 'POWER_CHANGE',
+      signedEventYear: 768,
+      startPoint: { signedYear: 768, month: 10, day: 9 },
+      endPoint: null,
+      rawPersons: [
+        {
+          name: '카롤루스 1세',
+          originalName: 'Carolus Magnus',
+          role: '국가원수',
+          isPowerHolder: true,
+        },
+        {
+          name: '피핀 3세',
+          originalName: 'Pepin the Short',
+          role: '국가원수',
+          isPowerHolder: false,
+        },
+      ],
+      rawTreatyName: null,
+      rawOrganizations: [],
+      parentEventHint: null,
+      relatedEventHints: [],
+    })
+
+    expect(result.persons).toEqual([
+      expect.objectContaining({
+        personId: 'charlemagne',
+        role: '취임·즉위',
+        isPowerHolder: true,
+      }),
+      expect.objectContaining({
+        personId: 'pepin-3',
+        role: '사망',
+        isPowerHolder: false,
+      }),
+    ])
+  })
+
+  it('DB 미등록 인물이어도 즉위 사건 본문에 선왕의 사망이 명시되어 있으면 국가원수를 사망으로 교정하되 다른 주어는 건드리지 않는다', async () => {
+    const service = createMatchService([])
+
+    const result = await service.matchEventStep4Entities({
+      title: '카롤루스 1세 즉위',
+      description:
+        '교황 스테파누스 3세는 피핀 3세의 사망 이후 즉위한 프랑크 국왕들과 외교 관계를 조율하였다.',
+      kind: 'SINGLE',
+      eventType: 'POWER_CHANGE',
+      signedEventYear: 768,
+      startPoint: { signedYear: 768, month: 10, day: 9 },
+      endPoint: null,
+      rawPersons: [
+        {
+          name: '피핀 3세',
+          role: '국가원수',
+          isPowerHolder: false,
+        },
+        {
+          name: '스테파누스 3세',
+          role: '국가원수',
+          isPowerHolder: false,
+        },
+      ],
+      rawTreatyName: null,
+      rawOrganizations: [],
+      parentEventHint: null,
+      relatedEventHints: [],
+    })
+
+    expect(result.unmatchedPersons).toEqual([
+      expect.objectContaining({ name: '피핀 3세', role: '사망' }),
+      expect.objectContaining({ name: '스테파누스 3세', role: '국가원수' }),
+    ])
+  })
+
+  it('양위·퇴위로 물러난 전임 군주(사망 연도는 훨씬 뒤)는 즉위 사건에서 퇴위·실각으로 교정한다', async () => {
+    const edwardDeath = new Date(Date.UTC(1972, 4, 28))
+    const service = createMatchService([
+      buildPerson({
+        id: 'edward-8',
+        name: '에드워드 8세',
+        originalName: 'Edward VIII',
+        deathDate: edwardDeath,
+        GovernmentTenures: [
+          {
+            regnalName: '에드워드 8세',
+            endEra: 'AD',
+            endYear: 1936,
+            endReason: 'ABDICATION',
+          },
+        ],
+      }),
+    ])
+
+    const result = await service.matchEventStep4Entities({
+      title: '조지 6세 즉위',
+      description:
+        '에드워드 8세가 양위 문서에 서명함에 따라 동생 조지 6세가 영국 국왕으로 즉위하였다.',
+      kind: 'SINGLE',
+      eventType: 'POWER_CHANGE',
+      signedEventYear: 1936,
+      startPoint: { signedYear: 1936, month: 12, day: 11 },
+      endPoint: null,
+      rawPersons: [
+        {
+          name: '에드워드 8세',
+          originalName: 'Edward VIII',
+          role: '국가원수',
+          isPowerHolder: false,
+        },
+      ],
+      rawTreatyName: null,
+      rawOrganizations: [],
+      parentEventHint: null,
+      relatedEventHints: [],
+    })
+
+    expect(result.persons).toEqual([
+      expect.objectContaining({
+        personId: 'edward-8',
+        role: '퇴위·실각',
+      }),
+    ])
+  })
+})
+

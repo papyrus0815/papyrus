@@ -68,23 +68,55 @@ export class AiEventNarrativeComposeService {
     const eventRecord = await this.prisma.event.findUnique({
       where: { id: eventId },
       include: {
-        parentEvent: { select: { title: true } },
+        parentEvent: { select: { title: true, description: true } },
         childEvents: { select: { title: true, startYear: true }, orderBy: { startYear: 'asc' }, take: 12 },
         countryRelations: {
           include: {
             country: { select: { name: true } },
             historicalCountry: { select: { name: true } },
           },
-          take: 10,
+          orderBy: { sortOrder: 'asc' },
+          take: 12,
         },
         persons: {
           include: { person: { select: { surname: true, middleName: true, name: true, nameDisplayOrder: true } } },
-          take: 10,
+          orderBy: { sortOrder: 'asc' },
+          take: 14,
+        },
+        organizationRelations: {
+          include: { organization: { select: { name: true } } },
+          take: 8,
+        },
+        politicalPartyRelations: {
+          include: { party: { select: { name: true } } },
+          orderBy: { sortOrder: 'asc' },
+          take: 8,
+        },
+        territoryTransfers: {
+          include: {
+            fromCountry: { select: { name: true } },
+            fromHistoricalCountry: { select: { name: true } },
+            toCountry: { select: { name: true } },
+            toHistoricalCountry: { select: { name: true } },
+          },
+          orderBy: { sortOrder: 'asc' },
+          take: 8,
+        },
+        tenureAccessions: {
+          include: {
+            person: { select: { surname: true, middleName: true, name: true, nameDisplayOrder: true } },
+            positionDefinition: { select: { title: true } },
+          },
+          take: 8,
         },
         treatyLinks: { include: { treaty: { select: { name: true, summary: true } } }, take: 5 },
-        relatedByEvents: { include: { event: { select: { title: true } } }, take: 6 },
-        relatedEvents: { include: { relatedEvent: { select: { title: true } } }, take: 6 },
-        sides: { select: { name: true, outcome: true }, orderBy: { sortOrder: 'asc' }, take: 4 },
+        relatedByEvents: { include: { event: { select: { title: true } } }, take: 8 },
+        relatedEvents: { include: { relatedEvent: { select: { title: true } } }, take: 8 },
+        sides: {
+          select: { name: true, outcome: true, outcomeNote: true, description: true },
+          orderBy: { sortOrder: 'asc' },
+          take: 4,
+        },
         eventSections: { select: { title: true, content: true, sectionType: true }, orderBy: { order: 'asc' } },
       },
     })
@@ -112,10 +144,13 @@ export class AiEventNarrativeComposeService {
     const aftermathLead = htmlToNarrativeText(eventRecord.aftermath ?? '').trim()
     if (backgroundLead) existingByKind.background.push(`(요약) ${backgroundLead}`)
     if (aftermathLead) existingByKind.aftermath.push(`(요약) ${aftermathLead}`)
+    const existingSectionKindSet = new Set<NarrativeKind>()
     for (const section of eventRecord.eventSections) {
       const text = htmlToNarrativeText(section.content).trim()
       if (!text) continue
-      existingByKind[kindOfSectionType(section.sectionType)].push(
+      const sectionKind = kindOfSectionType(section.sectionType)
+      existingSectionKindSet.add(sectionKind)
+      existingByKind[sectionKind].push(
         `「${section.title}」 ${text.slice(0, EXISTING_SECTION_CHARS)}`,
       )
     }
@@ -181,12 +216,20 @@ export class AiEventNarrativeComposeService {
         ? [person.name, person.middleName, person.surname].filter(Boolean).join(' ')
         : `${person.surname ?? ''}${person.name}`
 
+    const parentDesc = htmlToNarrativeText(eventRecord.parentEvent?.description ?? '').trim()
     const userPrompt = [
-      `사건명: ${eventRecord.title}${eventRecord.subtitle ? ` (${eventRecord.subtitle})` : ''}`,
+      `사건명: ${eventRecord.title}${eventRecord.subtitle ? ` (${eventRecord.subtitle})` : ''}${eventRecord.originalTitle ? ` [원어: ${eventRecord.originalTitle}]` : ''}`,
+      `분류: ${eventRecord.domain}${eventRecord.type ? ` › ${eventRecord.type}` : ''}`,
       `시기: ${periodLine}`,
-      eventRecord.location ? `장소: ${eventRecord.location}` : null,
-      eventRecord.parentEvent ? `상위 사건: ${eventRecord.parentEvent.title}` : null,
-      description ? `[사건 개요 — 되풀이 금지]\n${description.slice(0, 1500)}` : null,
+      eventRecord.location
+        ? `장소: ${eventRecord.location}${eventRecord.locationNote ? ` (${eventRecord.locationNote})` : ''}`
+        : null,
+      eventRecord.parentEvent
+        ? `상위 사건: ${eventRecord.parentEvent.title}${parentDesc ? ` — ${parentDesc.slice(0, 260)}` : ''}`
+        : null,
+      description
+        ? `[사건 개요 — 문장을 그대로 복제하지 말고 각 갈래에서 전후 맥락·구체적 경위로 깊이 있게 확장할 것]\n${description.slice(0, 1500)}`
+        : null,
       eventRecord.countryRelations.length > 0
         ? `참여 국가: ${eventRecord.countryRelations
             .map((rel) => {
@@ -198,13 +241,70 @@ export class AiEventNarrativeComposeService {
             .join(', ')}`
         : null,
       eventRecord.sides.length > 0
-        ? `대립 진영: ${eventRecord.sides.map((side) => (side.outcome ? `${side.name} [${side.outcome}]` : side.name)).join(' vs ')}`
+        ? `대립 진영: ${eventRecord.sides
+            .map((side) => {
+              const outcomePart = [side.outcome, side.outcomeNote].filter(Boolean).join(' · ')
+              const base = outcomePart ? `${side.name} [${outcomePart}]` : side.name
+              return side.description ? `${base} (${side.description.slice(0, 100)})` : base
+            })
+            .join(' vs ')}`
         : null,
       eventRecord.persons.length > 0
         ? `관련 인물: ${eventRecord.persons
-            .map((rel) => (rel.person ? `${personName(rel.person)}${rel.role ? ` (${rel.role})` : ''}` : null))
+            .map((rel) => {
+              if (!rel.person) return null
+              const detail = [rel.role, rel.note ? rel.note.slice(0, 80) : null]
+                .filter(Boolean)
+                .join(' — ')
+              return `${personName(rel.person)}${detail ? ` (${detail})` : ''}`
+            })
             .filter(Boolean)
             .join(', ')}`
+        : null,
+      eventRecord.tenureAccessions.length > 0
+        ? `이 사건으로 즉위·취임한 직위: ${eventRecord.tenureAccessions
+            .map((tenure) => {
+              const holder = tenure.person ? personName(tenure.person) : ''
+              const office = tenure.regnalName || tenure.positionDefinition?.title || '직위'
+              const method = [tenure.appointmentMethod, tenure.appointmentDetail?.slice(0, 80)]
+                .filter(Boolean)
+                .join(' · ')
+              return `${holder} — ${office}${method ? ` (${method})` : ''}`
+            })
+            .join(' / ')}`
+        : null,
+      eventRecord.organizationRelations.length > 0
+        ? `관련 기구·조직: ${eventRecord.organizationRelations
+            .map((rel) => {
+              const info = [rel.role, rel.roleDescription].filter(Boolean).join(' — ')
+              return info ? `${rel.organization.name} (${info})` : rel.organization.name
+            })
+            .join(', ')}`
+        : null,
+      eventRecord.politicalPartyRelations.length > 0
+        ? `관련 정당: ${eventRecord.politicalPartyRelations
+            .map((rel) => {
+              const info = [rel.role, rel.roleDescription].filter(Boolean).join(' — ')
+              return info ? `${rel.party.name} (${info})` : rel.party.name
+            })
+            .join(', ')}`
+        : null,
+      eventRecord.territoryTransfers.length > 0
+        ? `영토 이전: ${eventRecord.territoryTransfers
+            .map((transfer) => {
+              const fromLabel =
+                transfer.fromHistoricalCountry?.name ??
+                transfer.fromCountry?.name ??
+                transfer.fromName ??
+                '이전 주체'
+              const toLabel =
+                transfer.toHistoricalCountry?.name ??
+                transfer.toCountry?.name ??
+                transfer.toName ??
+                '인수 주체'
+              return `${transfer.regionName} (${fromLabel} → ${toLabel}, ${transfer.method})`
+            })
+            .join(' / ')}`
         : null,
       eventRecord.relatedByEvents.length > 0
         ? `선행·배경 사건: ${eventRecord.relatedByEvents.map((rel) => (rel.relationDescription ? `${rel.event.title}: ${rel.relationDescription}` : rel.event.title)).join(' / ')}`
@@ -219,8 +319,8 @@ export class AiEventNarrativeComposeService {
       existingBlock ? `[이미 써 둔 서술 — 이 사실은 다시 쓰지 말 것]\n${existingBlock}` : null,
       avoidTexts.length > 0 ? `[다른 갈래에 이미 나온 초안 — 이 사실도 다시 쓰지 말 것]\n${avoidTexts.join('\n')}` : null,
       relevantHits.length > 0
-        ? `[참고 자료 — 사실 확인용]\n${relevantHits
-            .map((hit, index) => `- [C${index + 1}] (${hit.docKind}) ${hit.title}${hit.locator ? ` · ${hit.locator}` : ''}: ${hit.snippet}`)
+        ? `[참고 자료 — 사실 확인용 (본문에 번호·기호 인용 표기 금지)]\n${relevantHits
+            .map((hit) => `- (${hit.docKind}) ${hit.title}${hit.locator ? ` · ${hit.locator}` : ''}: ${hit.snippet}`)
             .join('\n')}`
         : null,
       observations.length > 0
@@ -254,21 +354,88 @@ export class AiEventNarrativeComposeService {
     } else if (!this.geminiClient.isConfigured()) {
       errorDetail = 'AI 모델이 설정되지 않았습니다.'
     } else {
-      try {
-        const cloudResponse = await this.geminiClient.generateTextOrJson({
-          systemInstruction: buildComposeInstruction({ kinds, format, todayIso, isRecent }),
-          userPrompt,
-          responseJsonSchema: composeResponseSchema(kinds),
-          temperature: 0.3,
-          primaryTimeoutMs: 60_000,
-          preferredModel: dto.preferredModel,
-        })
-        modelName = cloudResponse.modelName
-        fallbackNotice = cloudResponse.fallbackNotice
-        draft = parseComposeResponse(restorePseudonymsInText(cloudResponse.text, piiSession.restoreMap), kinds)
-        if (!draft) errorDetail = `모델(${cloudResponse.modelName}) 응답을 읽지 못했습니다.`
-      } catch (error) {
-        errorDetail = error instanceof Error ? error.message : String(error)
+      // 한 JSON 응답 안에 배경·전개·여파 3갈래를 동시에 우겨 넣으면 갈래당 출력 분량이 1/3로 압축된다.
+      // 갈래마다 전용 호출을 병렬 실행해 각 갈래가 제미나이 웹 수준의 추론 깊이(thinkingLevel: AUTO)와
+      // 실시간 구글 검색 근거(useGoogleSearch)로 충분한 분량을 확보하게 한 뒤, 서버에서 하나로 합쳐 중복·미래 단락을 정리한다.
+      const existingSectionKinds = [...existingSectionKindSet]
+      const seenWebUris = new Set<string>()
+      const kindErrors: string[] = []
+      const mergedDraft: ComposedDraft = {}
+
+      const perKindResults = await Promise.all(
+        kinds.map(async (singleKind) => {
+          try {
+            const cloudResponse = await this.geminiClient.generateTextOrJson({
+              systemInstruction: buildComposeInstruction({
+                kinds: [singleKind],
+                format,
+                todayIso,
+                isRecent,
+                existingSectionKinds,
+              }),
+              userPrompt,
+              responseJsonSchema: composeResponseSchema([singleKind]),
+              temperature: 0.45,
+              maxOutputTokens: 32768,
+              thinkingLevel: 'AUTO',
+              useGoogleSearch: true,
+              primaryTimeoutMs: 95_000,
+              preferredModel: dto.preferredModel,
+            })
+            const parsedKindDraft = parseComposeResponse(
+              restorePseudonymsInText(cloudResponse.text, piiSession.restoreMap),
+              [singleKind],
+            )
+            return {
+              kind: singleKind,
+              cloudResponse,
+              parsedKindDraft,
+              errorMessage: parsedKindDraft
+                ? null
+                : `모델(${cloudResponse.modelName}) ${NARRATIVE_KIND_LABEL[singleKind]} 응답을 읽지 못했습니다.`,
+            }
+          } catch (error) {
+            return {
+              kind: singleKind,
+              cloudResponse: null,
+              parsedKindDraft: null,
+              errorMessage: error instanceof Error ? error.message : String(error),
+            }
+          }
+        }),
+      )
+
+      for (const item of perKindResults) {
+        if (item.cloudResponse) {
+          modelName = item.cloudResponse.modelName
+          if (!fallbackNotice && item.cloudResponse.fallbackNotice) {
+            fallbackNotice = item.cloudResponse.fallbackNotice
+          }
+          for (const webSource of item.cloudResponse.groundingSources ?? []) {
+            if (seenWebUris.has(webSource.uri) || groundedRefs.length >= 10) {
+              continue
+            }
+            seenWebUris.add(webSource.uri)
+            groundedRefs.push({
+              refKey: `W${seenWebUris.size}`,
+              title: webSource.title,
+              locator: webSource.uri,
+              docKind: 'WEB_SEARCH',
+            })
+          }
+        }
+        const kindEntry = item.parsedKindDraft?.[item.kind]
+        if (kindEntry) {
+          mergedDraft[item.kind] = kindEntry
+        } else if (item.errorMessage) {
+          kindErrors.push(item.errorMessage)
+        }
+      }
+
+      if (Object.keys(mergedDraft).length > 0) {
+        draft = mergedDraft
+      } else if (kindErrors.length > 0) {
+        errorDetail = kindErrors[0]
       }
     }
 

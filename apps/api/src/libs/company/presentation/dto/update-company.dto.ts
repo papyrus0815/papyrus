@@ -56,6 +56,7 @@ export class UpdateCompanyDto {
 
   @IsOptional()
   @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
+  /** 'YYYY'(연도만)·'YYYY-MM'(연월)·'YYYY-MM-DD'/ISO(일) — 정밀도는 서버가 모양에서 파생 */
   @IsDateString()
   foundedAt?: string | null
 

@@ -16,6 +16,8 @@
  *     인물 전환·언마운트 시 폐기하지 않고 해당 인물 앞으로 flush.
  *  3) sectionType — 생애/업적/평가/일화 타입을 부여(아이콘·칩), 빈 상태 템플릿 제공.
  *  4) 읽기 UX — 섹션 3개 이상이면 목차(TOC)로 점프, 관리 모드에서 드래그로 순서변경.
+ *  5) 전기 AI — 제목 줄 [AI]로 여는 패널(person-biography-ai-composer)에서 받은 단락을 고르면
+ *     뒤에 덧붙이거나 통째로 바꿔 같은 저장 경로(persistNow)로 저장한다.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -34,9 +36,14 @@ import {
   FiStar,
   FiTrash2,
   FiUser,
+  FiZap,
 } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
+import {
+  type BiographyAiPlacement,
+  PersonBiographyAiComposer,
+} from './person-biography-ai-composer'
 import { sectionActionButtonCss } from './person-detail-panel.styles'
 
 import { personKeys } from '@/entities/person/query-keys'
@@ -44,6 +51,7 @@ import type {
   RichTextDynastyTooltipState,
   RichTextTermTooltipState,
 } from '@/shared/hooks/use-rich-text-prose-click'
+import type { PersonBiographyDraftSection } from '@/shared/api/ai-copilot'
 import { createRichTextImageUploader } from '@/shared/api/upload'
 import { updatePerson } from '@/shared/api/persons'
 import { isLikelyRichTextHtml } from '@/shared/lib/rich-text-read-view'
@@ -79,6 +87,11 @@ type SectionTypeValue = (typeof SECTION_TYPES)[number]['value']
 function sectionTypeMeta(t: string | null | undefined) {
   return SECTION_TYPES.find((s) => s.value === t) ?? null
 }
+
+type PersonBiographySectionDraftInput = Pick<
+  PersonBiographyDraftSection,
+  'title' | 'contentHtml' | 'sectionType'
+>
 
 type Row = {
   key: string
@@ -311,6 +324,7 @@ export function PersonBiographySections({
   )
   const [editingKey, setEditingKey] = useState<string | null>(null)
   const [manageMode, setManageMode] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   /** 마지막 저장(PUT)이 실패해 현재 인물에 미반영 잔여분이 있는가 — 재시도 배너 노출. */
   const [saveFailed, setSaveFailed] = useState(false)
@@ -589,6 +603,8 @@ export function PersonBiographySections({
     setEditingKey(null)
     editingKeyRef.current = null
     setManageMode(false)
+    // 다른 인물의 AI 초안이 이 인물 전기로 저장되지 않게 닫는다
+    setAiOpen(false)
     setDragKey(null)
     setDropKey(null)
     // sections·legacyBiography는 personId와 같은 응답으로 함께 내려옴 — personId만 본다.
@@ -892,15 +908,55 @@ export function PersonBiographySections({
     return () => window.removeEventListener('keydown', onKey)
   }, [editingKey, saveSection, cancelEdit, collectRowsWithPendingEditorInput])
 
+  /** 전기 AI 단락 반영 — 편집 중이던 입력은 살려 두고(편집만 닫는다) 뒤에 붙이거나 통째로 바꿔 바로 저장 */
+  const applyAiSections = useCallback(
+    (drafts: PersonBiographySectionDraftInput[], placement: BiographyAiPlacement) => {
+      const base = collectRowsWithPendingEditorInput()
+      setEditingKey(null)
+      const newRows: Row[] = drafts.map((draft) => ({
+        key: nextKey(),
+        title: draft.title,
+        content: draft.contentHtml,
+        sectionType: draft.sectionType,
+      }))
+      const next = placement === 'replace' ? newRows : [...base, ...newRows]
+      latestRowsRef.current = next
+      setRows(next)
+      persistNow(next)
+    },
+    [collectRowsWithPendingEditorInput, persistNow],
+  )
+
   if (rows.length === 0) {
     // 읽기 전용(임베드)에서는 빈 전기에 작성 팔레트를 노출하지 않는다(UX2).
     if (readOnly) return null
+    // AI 패널은 빈 상태 상자 안이 아니라 그 자리에 연다(상자 안 상자 금지)
+    if (aiOpen) {
+      return (
+        <PersonBiographyAiComposer
+          personId={personId}
+          existingCount={0}
+          onApply={applyAiSections}
+          onClose={() => setAiOpen(false)}
+        />
+      )
+    }
     // 빈 상태 — 추천 템플릿으로 작성 진입장벽을 낮춘다.
     return (
       <EmptyState>
         <EmptyTitle>전기를 작성해 보세요</EmptyTitle>
-        <EmptyDesc>섹션을 골라 시작하거나 빈 섹션으로 자유롭게 작성할 수 있습니다.</EmptyDesc>
+        <EmptyDesc>
+          AI 초안으로 시작하거나, 섹션을 골라 직접 작성할 수 있습니다.
+        </EmptyDesc>
         <TemplateRow>
+          <TemplateBtn
+            type="button"
+            $accent
+            onClick={() => setAiOpen(true)}
+          >
+            <FiZap size={14} />
+            AI로 쓰기
+          </TemplateBtn>
           {SECTION_TYPES.filter((t) => t.value !== 'narrative').map((t) => (
             <TemplateBtn
               key={t.value}
@@ -948,14 +1004,26 @@ export function PersonBiographySections({
       {!readOnly &&
         (() => {
           const toggle = (
-            <ManageToggle
-              type="button"
-              $active={manageMode}
-              onClick={() => setManageMode((v) => !v)}
-            >
-              <FiSettings size={13} />
-              {manageMode ? '관리 끝' : '관리'}
-            </ManageToggle>
+            <>
+              <ManageToggle
+                type="button"
+                $active={aiOpen}
+                aria-expanded={aiOpen}
+                title="등록된 정보를 근거로 AI가 전기 단락을 씁니다"
+                onClick={() => setAiOpen((open) => !open)}
+              >
+                <FiZap size={13} />
+                AI
+              </ManageToggle>
+              <ManageToggle
+                type="button"
+                $active={manageMode}
+                onClick={() => setManageMode((active) => !active)}
+              >
+                <FiSettings size={13} />
+                {manageMode ? '관리 끝' : '관리'}
+              </ManageToggle>
+            </>
           )
           return toolbarContainer ? (
             createPortal(toggle, toolbarContainer)
@@ -963,6 +1031,15 @@ export function PersonBiographySections({
             <Toolbar>{toggle}</Toolbar>
           )
         })()}
+
+      {!readOnly && aiOpen && (
+        <PersonBiographyAiComposer
+          personId={personId}
+          existingCount={rows.filter((row) => hasVisibleContent(row.content)).length}
+          onApply={applyAiSections}
+          onClose={() => setAiOpen(false)}
+        />
+      )}
 
       {showToc && (
         <Toc aria-label="전기 목차">
@@ -1745,7 +1822,7 @@ const TemplateRow = styled.div`
   gap: 6px;
 `
 
-const TemplateBtn = styled.button<{ $ghost?: boolean }>`
+const TemplateBtn = styled.button<{ $ghost?: boolean; $accent?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1764,4 +1841,10 @@ const TemplateBtn = styled.button<{ $ghost?: boolean }>`
     border-color: #4f46e5;
     color: #4f46e5;
   }
+  ${({ $accent, theme }) =>
+    $accent &&
+    css`
+      border-color: ${theme.mode === 'dark' ? 'rgba(165,180,252,0.5)' : 'rgba(79,70,229,0.45)'};
+      color: ${theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'};
+    `}
 `

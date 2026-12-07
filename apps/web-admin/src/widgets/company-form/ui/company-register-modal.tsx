@@ -159,7 +159,7 @@ type FormState = {
   shortName: string
   localName: string
   status: CompanyStatus
-  /** 'YYYY-MM-DD' 또는 빈 값 */
+  /** 'YYYY-MM-DD' · 'YYYY-MM'(연월) · 'YYYY'(연도만) 또는 빈 값 — 서버가 모양에서 정밀도를 파생 */
   foundedAt: string
   dissolvedAt: string
   websiteUrl: string
@@ -188,14 +188,28 @@ const EMPTY: FormState = {
 }
 
 /**
- * 서버 ISO(`1600-12-31T00:00:00.000Z`) → 칸 값 'YYYY-MM-DD'. 서버가 UTC 자정으로 저장하므로
- * 앞 10자를 그대로 쓴다(로컬 Date로 바꾸면 시간대에 따라 하루 밀린다).
+ * 서버 ISO(`1600-12-31T00:00:00.000Z`) + 정밀도 → 칸 값 'YYYY-MM-DD'·'YYYY-MM'·'YYYY'.
+ * 서버가 UTC 자정으로 저장하므로 앞 10자를 그대로 쓴다(로컬 Date로 바꾸면 시간대에 따라 하루 밀린다).
+ * 연도만 아는 기업(precision='year')은 01-01 채움을 버리고 연도만 칸에 싣는다.
  * 기원전(`-000578-…`)처럼 칸이 담을 수 없는 값은 빈 값 — 저장 때 그 칸은 보내지 않아 보존된다.
  */
-function isoToYmd(raw: string | null | undefined): string {
+function isoToYmd(raw: string | null | undefined, precision?: string | null): string {
   if (!raw) return ''
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw.trim())
-  return match ? `${match[1]}-${match[2]}-${match[3]}` : ''
+  if (!match) return ''
+  if (precision === 'year') return match[1]
+  if (precision === 'month') return `${match[1]}-${match[2]}`
+  return `${match[1]}-${match[2]}-${match[3]}`
+}
+
+/**
+ * 해산이 설립보다 앞서는가 — 정밀도가 다른 두 값은 **겹치는 자릿수까지만** 비교한다.
+ * '1851'(연도만)과 '1851-03-01'은 같은 해라 어긋나지 않는다.
+ */
+export function isDissolvedBeforeFounded(founded: string, dissolved: string): boolean {
+  if (!founded || !dissolved) return false
+  const length = Math.min(founded.length, dissolved.length)
+  return dissolved.slice(0, length) < founded.slice(0, length)
 }
 
 function hydrateForm(company: Company): FormState {
@@ -204,8 +218,8 @@ function hydrateForm(company: Company): FormState {
     shortName: company.shortName ?? '',
     localName: company.localName ?? '',
     status: company.status ?? 'ACTIVE',
-    foundedAt: isoToYmd(company.foundedAt),
-    dissolvedAt: isoToYmd(company.dissolvedAt),
+    foundedAt: isoToYmd(company.foundedAt, company.foundedAtPrecision),
+    dissolvedAt: isoToYmd(company.dissolvedAt, company.dissolvedAtPrecision),
     websiteUrl: company.websiteUrl ?? '',
     logoUrl: company.logoUrl ?? '',
     // 개요는 리치텍스트(HTML)라 평문 칸에 싣지 않는다 — 수정 모달은 개요를 다루지 않는다(검토 F1)
@@ -254,6 +268,8 @@ export interface CompanyRegisterModalProps {
   onClose: () => void
   /** 수정 대상. 없으면 신규 등록. */
   companyId?: string
+  /** 신규 등록 시 미리 채울 기업명 */
+  defaultName?: string
   /** 국가 상세에서 열었을 때 기본 선택될 현대 국가 ID */
   defaultCountryId?: string
   /** 역사 국가 상세에서 열었을 때 기본 선택될 과거 국가 ID */
@@ -266,6 +282,7 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
   isOpen,
   onClose,
   companyId,
+  defaultName,
   defaultCountryId,
   defaultHistoricalCountryId,
   onSaved,
@@ -277,11 +294,12 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
   const initialForm = useMemo<FormState>(
     () => ({
       ...EMPTY,
+      name: !isEdit && defaultName ? defaultName : '',
       countryId: !isEdit && defaultCountryId ? defaultCountryId : '',
       historicalCountryId:
         !isEdit && defaultHistoricalCountryId ? defaultHistoricalCountryId : '',
     }),
-    [isEdit, defaultCountryId, defaultHistoricalCountryId],
+    [isEdit, defaultName, defaultCountryId, defaultHistoricalCountryId],
   )
 
   const [form, setForm] = useState<FormState>(initialForm)
@@ -487,7 +505,7 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
 
   /* ── 검증 ── */
   const isDirty = JSON.stringify(form) !== JSON.stringify(baseline)
-  const dateOrderInvalid = Boolean(form.foundedAt && form.dissolvedAt && form.dissolvedAt < form.foundedAt)
+  const dateOrderInvalid = isDissolvedBeforeFounded(form.foundedAt, form.dissolvedAt)
   const websiteInvalid = Boolean(form.websiteUrl.trim() && !URL_PATTERN.test(form.websiteUrl.trim()))
   const logoUrlInvalid = Boolean(form.logoUrl.trim() && !URL_PATTERN.test(form.logoUrl.trim()))
   const missingRequired = form.name.trim() ? [] : ['기업명']
@@ -804,6 +822,7 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
               <YmdDateField
                 ariaLabel="설립일"
                 pickerTitle="설립일 선택"
+                allowPartial
                 value={form.foundedAt}
                 onChange={(ymd) => patch('foundedAt', ymd)}
                 onErrorChange={(message) =>
@@ -816,6 +835,7 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
               <YmdDateField
                 ariaLabel="해산일"
                 pickerTitle="해산일 선택"
+                allowPartial
                 value={form.dissolvedAt}
                 onChange={(ymd) => patch('dissolvedAt', ymd)}
                 onErrorChange={(message) =>
@@ -835,7 +855,7 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
               이 칸이 표시하지 못하는 기존 날짜(1000년 이전·기원전)는 비워 보이지만, 칸을 건드리지 않으면 그대로 보존됩니다.
             </EventFormS.Hint>
           ) : (
-            <EventFormS.Hint>지금도 영업 중이면 해산일은 비워 둡니다.</EventFormS.Hint>
+            <EventFormS.Hint>연도만 알면 연도만 적어도 됩니다. 지금도 영업 중이면 해산일은 비워 둡니다.</EventFormS.Hint>
           )}
         </EventFormS.FormField>
       </EventFormS.FormRow>

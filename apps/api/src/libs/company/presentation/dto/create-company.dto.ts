@@ -11,9 +11,9 @@ export interface CreateCompanyDto {
   description?: string
   /** 상태 (미지정 시 ACTIVE) */
   status?: CompanyStatusValue
-  /** 설립일 (ISO 8601) */
+  /** 설립일 — 'YYYY'(연도만)·'YYYY-MM'(연월)·'YYYY-MM-DD'/ISO(일). 정밀도는 서버가 모양에서 파생 */
   foundedAt?: string
-  /** 해산/폐업일 (ISO 8601) */
+  /** 해산/폐업일 — foundedAt과 같은 규약 */
   dissolvedAt?: string
   /** 공식 웹사이트 */
   websiteUrl?: string

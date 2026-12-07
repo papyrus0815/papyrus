@@ -25,6 +25,7 @@ import { CommentSection } from '@/entities/comment'
 import { EventInlineModal } from '@/widgets/event/event-inline-modal/event-inline-modal'
 import { getUploadImageUrl, uploadImage } from '@/shared/api/upload'
 import { companyLifespanLabel } from '@/shared/lib/company-lifespan'
+import { toPartialDateString } from '@/shared/lib/iso-date'
 import { companyApi } from '@/shared/api/company'
 import { pathKeys } from '@/shared/router'
 import { confirm } from '@/shared/ui/confirm-dialog'
@@ -414,13 +415,18 @@ function CompanyDetailContent({ companyId }: { companyId: string }) {
                 <dd>
                   <InlineDateRange
                     startDate={company.foundedAt}
+                    startDatePrecision={company.foundedAtPrecision}
                     endDate={company.dissolvedAt}
+                    endDatePrecision={company.dissolvedAtPrecision}
+                    allowPartial
+                    withTime={false}
                     onSave={(patch) => {
+                      // 고른 정밀도대로 잘라 보낸다('1851'·'1851-03'·'1851-03-09') — 서버가 모양에서 정밀도를 파생
                       const next: UpdateCompanyInput = {}
                       if ('startDate' in patch)
-                        next.foundedAt = patch.startDate || null
+                        next.foundedAt = toPartialDateString(patch.startDate, patch.startDatePrecision)
                       if ('endDate' in patch)
-                        next.dissolvedAt = patch.endDate || null
+                        next.dissolvedAt = toPartialDateString(patch.endDate, patch.endDatePrecision)
                       onPatch(next)
                     }}
                     emptyLabel="설립일 미입력"

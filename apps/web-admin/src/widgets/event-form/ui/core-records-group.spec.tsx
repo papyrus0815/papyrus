@@ -1414,9 +1414,18 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
       name: '1848년 프랑스 대통령 선거',
     })
 
-    // 2. 인물 역할 입력창 포커스 시 '국가원수' 프리셋 선택 가능
+    // 2. 인물 역할 입력창 포커스 시 '국가원수'·'사망'·'취임·즉위'·'퇴위·실각' 프리셋 선택 가능
     const roleInput = screen.getByLabelText('루이나폴레옹이(가) 한 일')
     fireEvent.focus(roleInput)
+    expect(
+      screen.getByRole('button', { name: '루이나폴레옹 역할 사망 지정' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: '루이나폴레옹 역할 취임·즉위 지정' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: '루이나폴레옹 역할 퇴위·실각 지정' }),
+    ).toBeInTheDocument()
     fireEvent.click(
       screen.getByRole('button', { name: '루이나폴레옹 역할 국가원수 지정' }),
     )

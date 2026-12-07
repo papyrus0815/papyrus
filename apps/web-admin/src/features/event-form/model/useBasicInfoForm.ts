@@ -17,6 +17,7 @@ type DatePrecision = 'year' | 'month' | 'day'
 export const BASIC_INFO_FORM_INITIAL = {
   title: '',
   subtitle: '',
+  originalTitle: '',
   description: '',
   startDate: '',
   startTime: '',
@@ -55,6 +56,9 @@ export const useBasicInfoForm = (overrides?: BasicInfoInitialOverrides) => {
   const initial = BASIC_INFO_FORM_INITIAL
   const [title, setTitle] = useState<string>(initial.title)
   const [subtitle, setSubtitle] = useState<string>(initial.subtitle)
+  const [originalTitle, setOriginalTitle] = useState<string>(
+    initial.originalTitle,
+  )
   const [description, setDescription] = useState<string>(initial.description)
   const [startDate, setStartDate] = useState<string>(initial.startDate)
   const [startTime, setStartTime] = useState<string>(initial.startTime)
@@ -99,6 +103,7 @@ export const useBasicInfoForm = (overrides?: BasicInfoInitialOverrides) => {
   const reset = useCallback((options?: BasicInfoResetOptions) => {
     setTitle(initial.title)
     setSubtitle(initial.subtitle)
+    setOriginalTitle(initial.originalTitle)
     setDescription(initial.description)
     setStartDate(initial.startDate)
     setStartTime(initial.startTime)
@@ -169,6 +174,7 @@ export const useBasicInfoForm = (overrides?: BasicInfoInitialOverrides) => {
     // 상태
     title,
     subtitle,
+    originalTitle,
     description,
     startDate,
     startTime,
@@ -190,6 +196,7 @@ export const useBasicInfoForm = (overrides?: BasicInfoInitialOverrides) => {
     // 세터
     setTitle,
     setSubtitle,
+    setOriginalTitle,
     setDescription,
     setStartDate,
     setStartTime,

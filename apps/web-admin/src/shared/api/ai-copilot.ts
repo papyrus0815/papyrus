@@ -512,6 +512,8 @@ export {
   savePreferredAiModel,
 }
 
+export type EventFormAssistSideSlot = 'A' | 'B' | 'C' | 'D'
+
 export interface EventFormAssistParticipant {
   name: string
   role:
@@ -528,7 +530,7 @@ export interface EventFormAssistParticipant {
     | 'DISSOLVED'
     | 'OTHER'
   roleDescription: string | null
-  side?: 'A' | 'B' | null
+  side?: EventFormAssistSideSlot | null
   matchedCountryId: string | null
   matchedHistoricalCountryId: string | null
   /** 못 맞춘 참여국일 때만 — 이미 등록된 나라일 수 있는 후보(최대 3개) */
@@ -547,15 +549,19 @@ export interface EventFormAssistPossibleCountryMatch {
 export interface EventFormAssistSides {
   sideAName: string | null
   sideBName: string | null
+  sideCName?: string | null
+  sideDName?: string | null
   sideAOutcome: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
   sideBOutcome: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
+  sideCOutcome?: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
+  sideDOutcome?: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | null
 }
 
 export interface EventFormAssistPerson {
   personId: string
   name: string
   role: string | null
-  side: 'A' | 'B' | null
+  side: EventFormAssistSideSlot | null
   isPowerHolder: boolean
   countryId: string | null
   historicalCountryId: string | null
@@ -564,7 +570,7 @@ export interface EventFormAssistPerson {
 export type EventFormAssistTreaty =
   | { mode: 'none' }
   | { mode: 'link'; treatyId: string; treatyName: string }
-  | { mode: 'create'; name: string }
+  | { mode: 'create'; name: string; summary?: string | null }
 
 export interface EventFormAssistOrganization {
   id: string
@@ -580,15 +586,16 @@ export interface EventFormAssistOrganization {
     | 'BENEFICIARY'
     | 'VICTIM'
     | 'OTHER'
-  side: 'A' | 'B' | null
+  side: EventFormAssistSideSlot | null
   isPoliticalParty: boolean
 }
 
-/** DB에서 못 찾은 조직·정당 — 표기만 비슷한 기존 조직이 있으면 함께 */
+/** DB에서 못 찾은 조직·정당·기업 — 표기만 비슷한 기존 조직이 있으면 함께 */
 export interface EventFormAssistUnmatchedOrganization {
   name: string
   role: EventFormAssistOrganization['role']
-  side: 'A' | 'B' | null
+  side: EventFormAssistSideSlot | null
+  kindHint?: 'ORGANIZATION' | 'POLITICAL_PARTY' | 'COMPANY'
   possibleMatches: Array<{
     id: string
     name: string
@@ -611,6 +618,18 @@ export interface EventFormAssistRelatedEvent {
   description: string
 }
 
+export interface EventFormAssistUnmatchedRelatedEvent {
+  title: string
+  relationType: EventFormAssistRelatedEvent['relationType']
+  direction: EventFormAssistRelatedEvent['direction']
+  description: string
+  possibleMatches?: Array<{
+    id: string
+    title: string
+    dateLabel?: string
+  }>
+}
+
 /** 미등록 후보와 표기만 비슷한 기존 인물 — 같은 사람인지 사용자가 고른다 */
 export interface EventFormAssistPossiblePersonMatch {
   personId: string
@@ -627,7 +646,7 @@ export interface EventFormAssistUnmatchedPerson {
   /** AI가 준 원어(라틴 문자) 이름 */
   originalName?: string | null
   role: string | null
-  side: 'A' | 'B' | null
+  side: EventFormAssistSideSlot | null
   isPowerHolder: boolean
   /** 이미 등록된 인물일 수 있는 후보(최대 3명) */
   possibleMatches?: EventFormAssistPossiblePersonMatch[]
@@ -636,6 +655,7 @@ export interface EventFormAssistUnmatchedPerson {
 export interface EventFormAssistResponse {
   title: string
   subtitle: string | null
+  originalTitle?: string | null
   domain: string
   eventType: string | null
   kind: 'SINGLE' | 'COLLECTION'
@@ -656,8 +676,10 @@ export interface EventFormAssistResponse {
   treaty?: EventFormAssistTreaty
   organizations?: EventFormAssistOrganization[]
   unmatchedOrganizations?: EventFormAssistUnmatchedOrganization[]
+  election?: { id: string; name: string } | null
   parentEvent?: { id: string; title: string } | null
   relatedEvents?: EventFormAssistRelatedEvent[]
+  unmatchedRelatedEvents?: EventFormAssistUnmatchedRelatedEvent[]
   modelName: string
   fallbackNotice?: string | null
   errorDetail?: string | null
@@ -669,6 +691,18 @@ export const assistEventForm = (input: {
   promptOrText: string
   currentTitle?: string
   currentDomain?: string
+  currentEventType?: string | null
+  parentEventContext?: {
+    id?: string
+    title: string
+    dateLabel?: string | null
+  } | null
+  participantHints?: string[]
+  seriesContext?: {
+    title: string
+    edition?: number | null
+    editionLabel?: string | null
+  } | null
   preferredModel?: string
 }) =>
   request<EventFormAssistResponse>('POST', '/ai/assist/event-form', {
@@ -821,6 +855,37 @@ export const assistEventNarrative = (input: {
   format?: 'prose' | 'outline'
 }) =>
   request<EventNarrativeAssistResponse>('POST', '/ai/assist/event-narrative', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })
+
+/** 인물 상세 '전기' AI — write = 전기 전체를 새로, enrich = 기존 단락에 없는 측면만 */
+export type PersonBiographyAssistMode = 'write' | 'enrich'
+
+export interface PersonBiographyDraftSection {
+  title: string
+  /** 문단 HTML(<p>…</p>) */
+  contentHtml: string
+  sectionType: 'life' | 'achievement' | 'evaluation' | 'anecdote' | 'narrative'
+}
+
+export interface PersonBiographyAssistResponse {
+  mode: PersonBiographyAssistMode
+  sections: PersonBiographyDraftSection[]
+  modelName: string
+  fallbackNotice?: string | null
+  /** 단락을 못 받았을 때 그 까닭 */
+  errorDetail?: string | null
+  latencyMs: number
+}
+
+export const assistPersonBiography = (input: {
+  personId: string
+  mode: PersonBiographyAssistMode
+  focusPrompt?: string
+  preferredModel?: string
+}) =>
+  request<PersonBiographyAssistResponse>('POST', '/ai/assist/person-biography', {
     ...input,
     preferredModel: input.preferredModel || getSavedPreferredAiModel(),
   })

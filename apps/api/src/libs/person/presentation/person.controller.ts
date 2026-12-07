@@ -1215,6 +1215,7 @@ export class PersonController {
           id: company.id,
           name: company.organization?.name ?? null,
           foundedAt: company.organization?.foundedDate ?? null,
+          foundedAtPrecision: company.organization?.foundedDatePrecision ?? null,
           description: company.organization?.description ?? null,
         })),
       ),

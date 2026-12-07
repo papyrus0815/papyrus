@@ -413,6 +413,8 @@ export interface PersonDetailData {
     id?: string
     name?: string | null
     foundedAt?: string | null
+    /** 설립일 정밀도 'year'|'month'|'day' — null이면 완전일자 */
+    foundedAtPrecision?: string | null
     description?: string | null
   }> | null
   /** 군주·재위 기록 (SovereignReign). 재임과 동일 카드 shape → TenureLikeRecord 재사용 */

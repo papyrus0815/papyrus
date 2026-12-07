@@ -109,9 +109,12 @@ import type { DatePickerPrecision } from '@/shared/ui/date-picker/date-picker-mo
 import {
   assistEventForm,
   type EventFormAssistParticipant,
+  type EventFormAssistSideSlot,
   type EventFormAssistUnmatchedOrganization,
   type EventFormAssistUnmatchedPerson,
+  type EventFormAssistUnmatchedRelatedEvent,
 } from '@/shared/api/ai-copilot'
+import { eventDateLabel } from '@/shared/lib/event-date-label'
 import {
   AiFormAssistPanel,
   AiInlineQuickFillButton,
@@ -133,6 +136,7 @@ import { EventTypeField } from '@/widgets/event-form/ui/event-type-field'
 import {
   UnmatchedEntityCandidates,
   type UnmatchedOrganizationMatch,
+  type UnmatchedRelatedEventMatch,
 } from '@/widgets/event-form/ui/unmatched-entity-candidates'
 import {
   type LinkedPersonSummary,
@@ -417,6 +421,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     setTitle,
     subtitle,
     setSubtitle,
+    originalTitle,
+    setOriginalTitle,
     description,
     setDescription,
     startDate,
@@ -490,9 +496,23 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const [aiUnmatchedOrganizations, setAiUnmatchedOrganizations] = useState<
     EventFormAssistUnmatchedOrganization[]
   >([])
+  const [aiUnmatchedRelatedEvents, setAiUnmatchedRelatedEvents] = useState<
+    EventFormAssistUnmatchedRelatedEvent[]
+  >([])
+  const [queuedNextRelatedEvent, setQueuedNextRelatedEvent] =
+    useState<EventFormAssistUnmatchedRelatedEvent | null>(null)
+  const queuedNextRelatedRef =
+    useRef<EventFormAssistUnmatchedRelatedEvent | null>(null)
+  queuedNextRelatedRef.current = queuedNextRelatedEvent
+  const lastSavedEventRef = useRef<{
+    id: string
+    title: string
+    startYear?: number | null
+  } | null>(null)
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
     title: string
     subtitle: string
+    originalTitle: string
     description: string
     startDate: string
     startDatePrecision: DatePickerPrecision
@@ -538,6 +558,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const loadedHasCoordinatesRef = useRef(false)
   const loadedHasLocationNoteRef = useRef(false)
   const loadedHasSubtitleRef = useRef(false)
+  const loadedHasOriginalTitleRef = useRef(false)
 
   // ===== 사건 종류(신규 등록 전용) =====
   // 단일(전투·회담·조약 체결) / 묶음(전쟁·위기 — 전개는 하위 사건). 편집 모드의 전환은 상세의
@@ -1302,6 +1323,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         const loadedSubtitle = (event as { subtitle?: string | null }).subtitle
         loadedHasSubtitleRef.current = Boolean(loadedSubtitle?.trim())
         setSubtitle(loadedSubtitle || '')
+        const loadedOriginalTitle = (
+          event as { originalTitle?: string | null }
+        ).originalTitle
+        loadedHasOriginalTitleRef.current = Boolean(
+          loadedOriginalTitle?.trim(),
+        )
+        setOriginalTitle(loadedOriginalTitle || '')
         setDescription(event.description || '')
 
         // 저장된 정밀도를 되살린다 — 없으면(null) 서버 규약대로 day
@@ -1397,6 +1425,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       JSON.stringify([
         title,
         subtitle,
+        originalTitle,
         description,
         startDate,
         startTime,
@@ -1423,6 +1452,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     [
       title,
       subtitle,
+      originalTitle,
       description,
       startDate,
       startTime,
@@ -1466,6 +1496,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     (): EventDraftSnapshot => ({
       title,
       subtitle,
+      originalTitle,
       description,
       startDate,
       startTime,
@@ -1490,6 +1521,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     [
       title,
       subtitle,
+      originalTitle,
       description,
       startDate,
       startTime,
@@ -1538,6 +1570,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     playClickSound()
     setTitle(draft.title ?? '')
     setSubtitle(draft.subtitle ?? '')
+    setOriginalTitle(draft.originalTitle ?? '')
     setDescription(draft.description ?? '')
     setStartDate(draft.startDate ?? '')
     setStartTime(draft.startTime ?? '')
@@ -1739,10 +1772,16 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       const includeSubtitle =
         Boolean(subtitle.trim()) ||
         (isEditMode && loadedHasSubtitleRef.current)
+      const includeOriginalTitle =
+        Boolean(originalTitle.trim()) ||
+        (isEditMode && loadedHasOriginalTitleRef.current)
 
       const eventData = buildEventSubmitData({
         title: title.trim(),
         subtitle: includeSubtitle ? subtitle.trim() || null : undefined,
+        originalTitle: includeOriginalTitle
+          ? originalTitle.trim() || null
+          : undefined,
         description: description.trim(),
         startDate,
         startTime,
@@ -1850,6 +1889,11 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           endDate: endDate || undefined,
           datePrecision: endDate ? endDatePrecision : startDatePrecision,
         })
+        lastSavedEventRef.current = {
+          id: saved.id,
+          title: title.trim(),
+          startYear: currentSignedStartYear,
+        }
         if (hasAnyFacetDraft(facetDrafts)) {
           setLastSavedFacets({
             title: title.trim(),
@@ -1978,9 +2022,42 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       kindTouchedRef.current = false
       setKind(nextEventType && EVENT_TYPES[nextEventType].usuallyCollection ? 'COLLECTION' : 'SINGLE')
       setFacetDrafts(emptyRegisterFacetDrafts())
-      setRelatedEvents([])
       setRelatedQuickQuery('')
       setParentQuickQuery('')
+      setAiUnmatchedParticipants([])
+      setAiUnmatchedPersons([])
+      setAiUnmatchedOrganizations([])
+      setAiUnmatchedRelatedEvents([])
+      setAiGroundingInput(null)
+      setAiUndoSnapshot(null)
+      const queuedNext = options?.keepCategory
+        ? queuedNextRelatedRef.current
+        : null
+      const prevSaved = lastSavedEventRef.current
+      if (queuedNext && prevSaved) {
+        setTitle(queuedNext.title)
+        const flippedDirection =
+          queuedNext.relationType === 'CONCURRENT' ||
+          queuedNext.relationType === 'RELATED'
+            ? ('outgoing' as const)
+            : queuedNext.direction === 'outgoing'
+              ? ('incoming' as const)
+              : ('outgoing' as const)
+        setRelatedEvents([
+          {
+            relatedEventId: prevSaved.id,
+            title: prevSaved.title,
+            startYear: prevSaved.startYear ?? null,
+            relationType: queuedNext.relationType,
+            direction: flippedDirection,
+            description: queuedNext.description || undefined,
+          },
+        ])
+        setQueuedNextRelatedEvent(null)
+      } else {
+        setRelatedEvents([])
+        setQueuedNextRelatedEvent(null)
+      }
       // parentEvent는 의도적으로 유지 — "계속 등록"의 전형이 같은 상위 밑에 형제
       // 가지를 연달아 등록하는 흐름이다(keepCategory와 같은 근거). 칩이 보이므로
       // 원치 않으면 ✕ 한 번으로 해제된다. 유지된 값은 아래 토큰으로 새 기준선에 편입.
@@ -2096,10 +2173,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               ]
             : prev.power
         const nextPersonAssign =
-          up.side === 'A' || up.side === 'B'
+          up.side === 'A' ||
+          up.side === 'B' ||
+          up.side === 'C' ||
+          up.side === 'D'
             ? {
                 ...(prev.sides.personAssignment ?? {}),
-                // 진영 배정은 'A'·'B' 키 — 예전 'first'/'second'는 진영 선택기가 읽지 못했다
+                // 진영 배정은 'A'·'B'·'C'·'D' 키 — 예전 'first'/'second'는 진영 선택기가 읽지 못했다
                 [created.id]: up.side,
               }
             : prev.sides.personAssignment
@@ -2124,8 +2204,16 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const handleLinkUnmatchedParticipant = useCallback(
     (
       participant: EventFormAssistParticipant,
-      country: { id: string; isHistorical: boolean },
+      country: { id: string; isHistorical: boolean; name?: string },
     ) => {
+      if (country.isHistorical) {
+        void queryClient.invalidateQueries({
+          queryKey: ['historicalCountries'],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: ['historical-countries'],
+        })
+      }
       const row: EventCountryParticipant = country.isHistorical
         ? {
             historicalCountryId: country.id,
@@ -2144,7 +2232,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           : [...prev, row],
       )
       const side = participant.side
-      if (side === 'A' || side === 'B') {
+      if (side === 'A' || side === 'B' || side === 'C' || side === 'D') {
         setFacetDrafts((prev) =>
           prev.sides.assignment[rowKey]
             ? prev
@@ -2161,7 +2249,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         prev.filter((item) => item.name !== participant.name),
       )
     },
-    [],
+    [queryClient],
   )
 
   /** 못 맞춘 조직을 고른 기존 조직·정당으로 붙인다 */
@@ -2216,10 +2304,41 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     [],
   )
 
+  const handleLinkUnmatchedRelatedEvent = useCallback(
+    (
+      related: EventFormAssistUnmatchedRelatedEvent,
+      match: UnmatchedRelatedEventMatch,
+    ) => {
+      setRelatedEvents((prev) =>
+        prev.some((item) => item.relatedEventId === match.id)
+          ? prev
+          : [
+              ...prev,
+              {
+                relatedEventId: match.id,
+                title: match.title,
+                dateLabel: match.dateLabel,
+                relationType: related.relationType,
+                direction: related.direction,
+                description: related.description || undefined,
+              },
+            ],
+      )
+      setAiUnmatchedRelatedEvents((prev) =>
+        prev.filter((item) => item.title !== related.title),
+      )
+      if (queuedNextRelatedRef.current?.title === related.title) {
+        setQueuedNextRelatedEvent(null)
+      }
+    },
+    [],
+  )
+
   const handleUndoAiAssist = useCallback(() => {
     if (!aiUndoSnapshot) return
     setTitle(aiUndoSnapshot.title)
     setSubtitle(aiUndoSnapshot.subtitle)
+    setOriginalTitle(aiUndoSnapshot.originalTitle)
     setDescription(aiUndoSnapshot.description)
     setStartDate(aiUndoSnapshot.startDate)
     setStartDatePrecision(aiUndoSnapshot.startDatePrecision)
@@ -2243,6 +2362,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     aiUndoSnapshot,
     setTitle,
     setSubtitle,
+    setOriginalTitle,
     setDescription,
     setStartDate,
     setStartDatePrecision,
@@ -2268,24 +2388,70 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       setAiLoading(true)
       setAiErrorMessage(null)
       try {
+        const isValidSlot = (
+          slotValue: EventFormAssistSideSlot | null | undefined,
+        ): slotValue is SideSlot =>
+          slotValue === 'A' ||
+          slotValue === 'B' ||
+          slotValue === 'C' ||
+          slotValue === 'D'
+
+        const parentDateLabel = parentDetail
+          ? eventDateLabel(parentDetail)
+          : null
+        const participantHintNames = relatedCountries
+          .map((row) => participantName(row))
+          .filter((n) => n && n !== '이름 모를 나라')
+        const parsedEdition = seriesEditionInput.trim()
+          ? Number.parseInt(seriesEditionInput.trim(), 10)
+          : null
+        const seriesContextTitle =
+          selectedSeriesQuery.data?.title ||
+          initialSeriesPrefill?.title ||
+          null
+
         const res = await assistEventForm({
           promptOrText: trimmedPrompt,
           currentTitle: title.trim() || undefined,
           currentDomain: category || undefined,
+          currentEventType: eventType || undefined,
+          parentEventContext: parentEvent
+            ? {
+                id: parentEvent.id,
+                title: parentEvent.title,
+                dateLabel: parentDateLabel,
+              }
+            : null,
+          participantHints:
+            participantHintNames.length > 0 ? participantHintNames : undefined,
+          seriesContext: seriesContextTitle
+            ? {
+                title: seriesContextTitle,
+                edition:
+                  parsedEdition != null && Number.isFinite(parsedEdition)
+                    ? parsedEdition
+                    : null,
+                editionLabel: seriesEditionLabelInput.trim() || null,
+              }
+            : null,
           preferredModel,
         })
 
         setAiDiagnostics(res.diagnostics ?? [])
         setAiUnmatchedPersons(res.unmatchedPersons ?? [])
         setAiGroundingInput(groundingInputFromDraft(res))
-        // 편집 모드에서는 조직을 채우지 않으므로 못 찾은 조직 안내도 하지 않는다
+        // 편집 모드에서는 조직·연관 사건을 채우지 않으므로 못 찾은 후보 안내도 하지 않는다
         setAiUnmatchedOrganizations(
           isEditMode ? [] : (res.unmatchedOrganizations ?? []),
+        )
+        setAiUnmatchedRelatedEvents(
+          isEditMode ? [] : (res.unmatchedRelatedEvents ?? []),
         )
 
         setAiUndoSnapshot({
           title,
           subtitle,
+          originalTitle,
           description,
           startDate,
           startDatePrecision,
@@ -2313,6 +2479,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         }
         if (res.subtitle && (shouldOverwrite || !subtitle.trim())) {
           setSubtitle(res.subtitle)
+          filledCount += 1
+        }
+        if (
+          res.originalTitle &&
+          (shouldOverwrite || !originalTitle.trim())
+        ) {
+          setOriginalTitle(res.originalTitle)
           filledCount += 1
         }
         if (res.description && (shouldOverwrite || !description.trim())) {
@@ -2371,17 +2544,34 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           }
         }
 
+        // 진입 프리필(initialDomain·initialEventType)이나 사용자가 이미 카드에서 직접 고른 분류는 덮어쓰지 않고 비어 있을 때만 채운다
+        const preservePickedCategory = Boolean(
+          category && (categoryTouchedRef.current || isEventDomainKey(initialDomain)),
+        )
+        const preservePickedSubtype = Boolean(
+          eventType && (categoryTouchedRef.current || isEventTypeKey(initialEventType)),
+        )
         const effectiveDomain =
-          shouldOverwrite || !category ? resolvedDomain : category
+          (shouldOverwrite && !preservePickedCategory) || !category
+            ? resolvedDomain
+            : category
         const effectiveSubtype =
-          shouldOverwrite || !eventType ? resolvedSubtype : eventType
+          (shouldOverwrite && !preservePickedSubtype) || !eventType
+            ? resolvedSubtype
+            : eventType
 
-        if (resolvedDomain && (shouldOverwrite || !category)) {
+        if (
+          resolvedDomain &&
+          ((shouldOverwrite && !preservePickedCategory) || !category)
+        ) {
           categoryTouchedRef.current = true
           setCategory(resolvedDomain)
           filledCount += 1
         }
-        if (resolvedSubtype && (shouldOverwrite || !eventType)) {
+        if (
+          resolvedSubtype &&
+          ((shouldOverwrite && !preservePickedSubtype) || !eventType)
+        ) {
           setEventType(resolvedSubtype)
           filledCount += 1
         }
@@ -2434,7 +2624,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           if (seenKeys.has(pKey)) continue
           seenKeys.add(pKey)
           mappedParticipants.push(row)
-          if (part.side === 'A' || part.side === 'B') {
+          if (isValidSlot(part.side)) {
             aiCountrySideHints[pKey] = part.side
           }
         }
@@ -2460,10 +2650,18 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           }
         }
 
-        // STEP 4: 상위 사건 · 연관 사건 · 진영 · 인물 · 조약 · 조직/정당 자동 채우기
+        // STEP 4: 상위 사건 · 연관 사건 · 진영 · 인물 · 조약 · 선거 · 조직/정당 자동 채우기
         let step4FilledCount = 0
         if (!isEditMode) {
-          if (res.parentEvent && (shouldOverwrite || !parentEvent)) {
+          // '새 하위 사건 만들기'(initialParent)로 진입해 고정된 상위 사건은 덮어쓰지 않는다
+          const isInitialParentLocked = Boolean(
+            initialParent?.id && parentEvent?.id === initialParent.id,
+          )
+          if (
+            res.parentEvent &&
+            !isInitialParentLocked &&
+            (shouldOverwrite || !parentEvent)
+          ) {
             setParentEvent({
               id: res.parentEvent.id,
               title: res.parentEvent.title,
@@ -2515,16 +2713,41 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           )
           const coreSet = new Set(resolvedFacets.core)
 
-          const nextSideNames: string[] = [
-            shouldOverwrite
-              ? (res.sides?.sideAName ?? '')
-              : facetDrafts.sides.names[0]?.trim() ||
-                (res.sides?.sideAName ?? ''),
-            shouldOverwrite
-              ? (res.sides?.sideBName ?? '')
-              : facetDrafts.sides.names[1]?.trim() ||
-                (res.sides?.sideBName ?? ''),
+          const aiSideNameList: Array<string | null | undefined> = [
+            res.sides?.sideAName,
+            res.sides?.sideBName,
+            res.sides?.sideCName,
+            res.sides?.sideDName,
           ]
+          const hasExtraAiSide = Boolean(
+            res.sides?.sideCName?.trim() ||
+              res.sides?.sideDName?.trim() ||
+              Object.values(aiCountrySideHints).some(
+                (sl) => sl === 'C' || sl === 'D',
+              ) ||
+              (res.persons ?? []).some(
+                (p) => p.side === 'C' || p.side === 'D',
+              ) ||
+              (res.organizations ?? []).some(
+                (o) => o.side === 'C' || o.side === 'D',
+              ),
+          )
+          const targetSlotCount = hasExtraAiSide
+            ? res.sides?.sideDName?.trim() ||
+              Object.values(aiCountrySideHints).includes('D') ||
+              (res.persons ?? []).some((p) => p.side === 'D') ||
+              (res.organizations ?? []).some((o) => o.side === 'D')
+              ? 4
+              : 3
+            : Math.max(2, facetDrafts.sides.names.length)
+          const nextSideNames: string[] = Array.from(
+            { length: targetSlotCount },
+            (_, idx) =>
+              shouldOverwrite
+                ? (aiSideNameList[idx] ?? '')
+                : facetDrafts.sides.names[idx]?.trim() ||
+                  (aiSideNameList[idx] ?? ''),
+          )
           const baseCountryAssignment: Record<string, SideSlot> = shouldOverwrite
             ? { ...aiCountrySideHints }
             : { ...aiCountrySideHints, ...facetDrafts.sides.assignment }
@@ -2532,24 +2755,25 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             finalParticipants,
             baseCountryAssignment,
           )
-          const slotKeyFirst: SideSlot = 'A'
-          const slotKeySecond: SideSlot = 'B'
           const nextOutcomes: NonNullable<
             ReturnType<typeof pruneFacetDraftsForType>['sides']['outcomes']
           > = {
             ...(shouldOverwrite ? {} : (facetDrafts.sides.outcomes ?? {})),
           }
-          if (
-            res.sides?.sideAOutcome &&
-            (shouldOverwrite || !facetDrafts.sides.outcomes?.[slotKeyFirst])
-          ) {
-            nextOutcomes[slotKeyFirst] = res.sides.sideAOutcome
+          const aiSideOutcomes = {
+            A: res.sides?.sideAOutcome ?? null,
+            B: res.sides?.sideBOutcome ?? null,
+            C: res.sides?.sideCOutcome ?? null,
+            D: res.sides?.sideDOutcome ?? null,
           }
-          if (
-            res.sides?.sideBOutcome &&
-            (shouldOverwrite || !facetDrafts.sides.outcomes?.[slotKeySecond])
-          ) {
-            nextOutcomes[slotKeySecond] = res.sides.sideBOutcome
+          for (const slotKey of ['A', 'B', 'C', 'D'] as const) {
+            const outVal = aiSideOutcomes[slotKey]
+            if (
+              outVal &&
+              (shouldOverwrite || !facetDrafts.sides.outcomes?.[slotKey])
+            ) {
+              nextOutcomes[slotKey] = outVal
+            }
           }
 
           const aiPersons = res.persons ?? []
@@ -2594,7 +2818,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               })
             }
             if (
-              (personItem.side === 'A' || personItem.side === 'B') &&
+              isValidSlot(personItem.side) &&
               !nextPersonAssignment[personItem.personId]
             ) {
               nextPersonAssignment[personItem.personId] = personItem.side
@@ -2631,7 +2855,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 })
               }
               if (
-                (org.side === 'A' || org.side === 'B') &&
+                isValidSlot(org.side) &&
                 !nextPartyAssignment[org.id]
               ) {
                 nextPartyAssignment[org.id] = org.side
@@ -2646,7 +2870,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 })
               }
               if (
-                (org.side === 'A' || org.side === 'B') &&
+                isValidSlot(org.side) &&
                 !nextOrgAssignment[org.id]
               ) {
                 nextOrgAssignment[org.id] = org.side
@@ -2661,12 +2885,18 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               ? res.treaty
               : facetDrafts.treaty
 
+          const nextElection =
+            res.election && (shouldOverwrite || !facetDrafts.election)
+              ? res.election
+              : facetDrafts.election
+
           const candidateDrafts: RegisterFacetDrafts = pruneFacetDraftsForType(
             {
               ...facetDrafts,
               persons: mergedPersons,
               power: mergedPower,
               treaty: nextTreaty,
+              election: nextElection,
               organizations: mergedOrgs,
               politicalParties: mergedParties,
               sides: {
@@ -2710,6 +2940,10 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             step4FilledCount += 1
           }
           if (candidateDrafts.treaty.mode !== 'none') {
+            filledCount += 1
+            step4FilledCount += 1
+          }
+          if (candidateDrafts.election) {
             filledCount += 1
             step4FilledCount += 1
           }
@@ -2767,6 +3001,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       aiOverwrite,
       title,
       subtitle,
+      originalTitle,
       description,
       startDate,
       startDatePrecision,
@@ -2781,6 +3016,14 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       eventType,
       isEditMode,
       isDomainIntroOpen,
+      initialDomain,
+      initialEventType,
+      initialParent,
+      initialSeriesPrefill,
+      parentDetail,
+      selectedSeriesQuery.data,
+      seriesEditionInput,
+      seriesEditionLabelInput,
       availableHistoricalCountries,
       availableCountries,
       relatedCountries,
@@ -2790,6 +3033,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       onDomainIntroChange,
       setTitle,
       setSubtitle,
+      setOriginalTitle,
       setDescription,
       setStartDate,
       setStartDatePrecision,
@@ -2837,6 +3081,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       target?.focus({ preventScroll: true })
     }, 160)
   }
+  const primaryParticipantModernId =
+    relatedCountries.find((row) => Boolean(row.countryId))?.countryId ??
+    undefined
+  const primaryParticipantHistId =
+    relatedCountries.find((row) => Boolean(row.historicalCountryId))
+      ?.historicalCountryId ?? undefined
   const unmatchedPersonNames = aiUnmatchedPersons.map((candidate) => candidate.name)
   const aiPeriodAside = <EventFormGroundingChecks grounding={aiGrounding} kinds={['date']} />
   const aiParticipantsAside =
@@ -2845,11 +3095,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         <AiFoundBlock
           id="ai-found-participants"
           title="AI가 찾은 참여국"
-          hint="DB에 없는 나라 — 비슷한 나라에 잇거나 등록하세요"
+          hint="DB에 없는 나라 — AI 초안으로 바로 등록·잇거나 기존 나라에 연결하세요"
           onDismiss={() => setAiUnmatchedParticipants([])}
         >
           <UnmatchedEntityCandidates
             embedded
+            eventTitle={title}
             participants={aiUnmatchedParticipants}
             organizations={[]}
             modernCountries={availableCountries}
@@ -2876,7 +3127,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       <AiFoundBlock
         id="ai-found-persons"
         title={aiUnmatchedOrganizations.length > 0 ? 'AI가 찾은 인물·조직' : 'AI가 찾은 인물'}
-        hint="아직 등록되지 않았습니다 — 눌러서 AI 초안을 확인한 뒤 등록·연결하세요"
+        hint="아직 등록되지 않았습니다 — 눌러서 AI 초안을 확인하거나 바로 등록·연결하세요"
         onDismiss={() => {
           setAiUnmatchedPersons([])
           setAiUnmatchedOrganizations([])
@@ -2898,6 +3149,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         />
         <UnmatchedEntityCandidates
           embedded
+          eventTitle={title}
+          defaultCountryId={primaryParticipantModernId}
+          defaultHistoricalCountryId={primaryParticipantHistId}
           participants={[]}
           organizations={aiUnmatchedOrganizations}
           modernCountries={availableCountries}
@@ -2922,6 +3176,47 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       <EventFormGroundingChecks grounding={aiGrounding} kinds={['person']} />
     )
   ) : null
+  const aiRelatedEventsAside =
+    !isEditMode && aiUnmatchedRelatedEvents.length > 0 ? (
+      <AiFoundBlock
+        id="ai-found-related-events"
+        title="AI가 찾은 선행·후속 연관 사건"
+        hint="비슷한 기존 사건에 잇거나, 저장 직후 다음 사건으로 이어 작성할 수 있습니다"
+        onDismiss={() => {
+          setAiUnmatchedRelatedEvents([])
+          setQueuedNextRelatedEvent(null)
+        }}
+      >
+        <UnmatchedEntityCandidates
+          embedded
+          eventTitle={title}
+          participants={[]}
+          organizations={[]}
+          relatedEvents={aiUnmatchedRelatedEvents}
+          modernCountries={availableCountries}
+          historicalCountries={availableHistoricalCountries}
+          onLinkParticipant={handleLinkUnmatchedParticipant}
+          onLinkOrganization={handleLinkUnmatchedOrganization}
+          onLinkRelatedEvent={handleLinkUnmatchedRelatedEvent}
+          onQueueNextRelatedEvent={setQueuedNextRelatedEvent}
+          queuedNextRelatedTitle={queuedNextRelatedEvent?.title ?? null}
+          onSkipParticipant={() => undefined}
+          onSkipOrganization={() => undefined}
+          onSkipRelatedEvent={(rel) => {
+            setAiUnmatchedRelatedEvents((prev) =>
+              prev.filter((item) => item.title !== rel.title),
+            )
+            if (queuedNextRelatedEvent?.title === rel.title) {
+              setQueuedNextRelatedEvent(null)
+            }
+          }}
+          onDismiss={() => {
+            setAiUnmatchedRelatedEvents([])
+            setQueuedNextRelatedEvent(null)
+          }}
+        />
+      </AiFoundBlock>
+    ) : null
 
   const coreRecordsGroupElement = !isEditMode ? (
     <CoreRecordsGroup
@@ -3060,10 +3355,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       wizardViewMode={viewMode}
       periodAside={aiPeriodAside}
       participantsAside={aiParticipantsAside}
+      relatedEventsAside={aiRelatedEventsAside}
       title={title}
       setTitle={setTitle}
       subtitle={subtitle}
       setSubtitle={setSubtitle}
+      originalTitle={originalTitle}
+      setOriginalTitle={setOriginalTitle}
       description={description}
       setDescription={setDescription}
       startDate={startDate}
@@ -3561,6 +3859,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                     count: aiUnmatchedOrganizations.length,
                     onJump: () => jumpToAiFound(4, 'ai-found-persons'),
                   },
+                  {
+                    key: 'related-events',
+                    label: '미등록 연관 사건',
+                    count: aiUnmatchedRelatedEvents.length,
+                    onJump: () => jumpToAiFound(4, 'ai-found-related-events'),
+                  },
                 ]
           }
         />
@@ -3587,6 +3891,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           selectedDomain={category}
           selectedType={eventType}
           hasExistingContent={Boolean(category || isDirty)}
+          aiLoading={aiLoading}
+          onAiQuickStart={(seedQuery) => {
+            playClickSound()
+            if (!title.trim()) setTitle(seedQuery)
+            void runEventAiAssist(seedQuery)
+          }}
           onSelectDomain={(pickedDomain) => {
             playClickSound()
             const nextSubtype =

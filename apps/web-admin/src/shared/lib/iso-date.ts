@@ -245,6 +245,22 @@ export function isoToTimeInput(value?: string | null): string {
 }
 
 /**
+ * 날짜 + 정밀도 → 정밀도만큼 자른 값('1851' · '1851-03' · '1851-03-09'). 빈 값은 null.
+ * 서버가 입력 모양에서 정밀도를 파생하는 API(기업 설립·해산일)에 보낼 때 쓴다.
+ */
+export function toPartialDateString(
+  value?: string | null,
+  precision?: string | null,
+): string | null {
+  if (!value) return null
+  const ymd = isoToDateInput(value)
+  if (!ymd) return value
+  if (precision === 'year') return ymd.slice(0, ymd.length - 6)
+  if (precision === 'month') return ymd.slice(0, ymd.length - 3)
+  return ymd
+}
+
+/**
  * 단일 날짜를 정밀도에 맞게 포맷 (년만 알 때, 년·월만 알 때 등).
  * BC/연도0/끝자리 정합은 parseIsoDateParts에 위임 — 네이티브 Date 파싱 금지.
  *

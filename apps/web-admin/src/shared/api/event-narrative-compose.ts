@@ -51,7 +51,7 @@ export async function composeEventNarrative(input: {
   const connection = getApiConnection()
   const fetchImpl = connection.fetch ?? fetch
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
-  const timer = controller ? globalThis.setTimeout(() => controller.abort(), 90_000) : null
+  const timer = controller ? globalThis.setTimeout(() => controller.abort(), 150_000) : null
   try {
     const response = await fetchImpl(`${connection.host}/ai/assist/event-narrative-compose`, {
       method: 'POST',

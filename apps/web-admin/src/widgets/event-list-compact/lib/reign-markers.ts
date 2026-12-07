@@ -127,8 +127,10 @@ export const isEntityMarker = (marker: { kind: ReignMarkerKind }) =>
 export interface CompanyTimelineItem {
   id: string
   name: string
-  /** 설립일(DATETIME ISO) — 기업은 연도 정밀도 컬럼이 없어 1/1이면 연도만 아는 것으로 본다 */
+  /** 설립일(DATETIME ISO) — 정밀도는 foundedAtPrecision. 그게 없는 레거시 행은 1/1이면 연도만 아는 것으로 본다 */
   foundedAt?: string | null
+  /** 설립일 정밀도 'year'|'month'|'day' — null이면 레거시(위 1/1 추정) */
+  foundedAtPrecision?: string | null
   dissolvedAt?: string | null
   logoUrl?: string | null
   countryId?: string | null
@@ -527,9 +529,9 @@ export function toStatehoodMarkers(
 /**
  * 기업 → 설립 표지. 설립일을 모르는 기업은 연표에 놓을 수 없어 뺀다.
  *
- * 기업에는 설립일 정밀도 컬럼이 없다(`foundedAt` DATETIME 하나). 1월 1일이면 연도만 아는
- * 것으로 본다 — 사건의 `eventStartKey`와 같은 추정이라, '1969'로 등록한 기업이 '1.1'로
- * 찍히지 않는다.
+ * 설립일 정밀도(`foundedAtPrecision`)대로 연·월·일을 놓는다. 정밀도가 없는 레거시 행은
+ * 1월 1일이면 연도만 아는 것으로 본다 — 사건의 `eventStartKey`와 같은 추정이라, '1969'로
+ * 등록한 기업이 '1.1'로 찍히지 않는다.
  *
  * @param inScope 이 기업을 목록에 실을 것인가 — 범위(국가 필터)는 호출부가 정한다.
  * @param alreadyAnEvent 같은 해에 이 기업의 설립이 **사건으로 이미** 목록에 있는가.
@@ -545,11 +547,13 @@ export function toCompanyFoundingMarkers(
     if (!company.foundedAt || !inScope(company)) continue
     const parsed = parseIsoDateParts(company.foundedAt)
     if (!parsed) continue
-    const yearOnly = parsed.month === 1 && parsed.day === 1
+    const precision = company.foundedAtPrecision
+    const yearOnly = precision ? precision === 'year' : parsed.month === 1 && parsed.day === 1
+    const monthOnly = precision === 'month'
     const start: DateParts = {
       year: parsed.year,
       month: yearOnly ? null : parsed.month,
-      day: yearOnly ? null : parsed.day,
+      day: yearOnly || monthOnly ? null : parsed.day,
     }
     if (alreadyAnEvent(company, start.year)) continue
     const endYear = parseIsoDateParts(company.dissolvedAt)?.year ?? null

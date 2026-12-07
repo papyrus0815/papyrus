@@ -57,9 +57,12 @@ export interface DomainEntryStageProps {
   selectedDomain: EventDomainKey | ''
   selectedType: EventTypeKey | null
   hasExistingContent?: boolean
+  aiLoading?: boolean
   onSelectDomain: (domain: EventDomainKey) => void
   onSelectSubtype: (domain: EventDomainKey, subtype: EventTypeKey) => void
   onSkipToForm: () => void
+  /** 검색창에 사건명을 입력했을 때 분야 자동 판정 + 3·4단계 AI 초안 채우기로 직행 */
+  onAiQuickStart?: (query: string) => void
 }
 
 const INITIAL_VISIBLE_SUBTYPES = 9
@@ -81,9 +84,11 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
   selectedDomain,
   selectedType,
   hasExistingContent = false,
+  aiLoading = false,
   onSelectDomain,
   onSelectSubtype,
   onSkipToForm,
+  onAiQuickStart,
 }) => {
   const theme = useTheme()
   const isDark = theme.mode === 'dark'
@@ -273,7 +278,11 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
         type="search"
         data-autofocus
         aria-label="분야 및 세부 분야 검색"
-        placeholder="전투, 조약, 혁명, 선거 등 검색"
+        placeholder={
+          onAiQuickStart
+            ? '전투, 조약 등 분야 검색 또는 사건명 입력 후 ⌘↵로 AI 초안 시작'
+            : '전투, 조약, 혁명, 선거 등 검색'
+        }
         value={searchQuery}
         onChange={(event) => setSearchQuery(event.target.value)}
         onKeyDown={(event) => {
@@ -283,9 +292,28 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
             setSearchQuery('')
             return
           }
-          if (event.key === 'Enter' && searchMatches.length > 0) {
+          if (
+            (event.metaKey || event.ctrlKey) &&
+            event.key === 'Enter' &&
+            trimmedQuery.length >= 2 &&
+            onAiQuickStart &&
+            !aiLoading
+          ) {
             event.preventDefault()
-            triggerSearchMatch(searchMatches[0])
+            event.stopPropagation()
+            onAiQuickStart(trimmedQuery)
+            return
+          }
+          if (event.key === 'Enter') {
+            if (searchMatches.length > 0) {
+              event.preventDefault()
+              triggerSearchMatch(searchMatches[0])
+              return
+            }
+            if (trimmedQuery.length >= 2 && onAiQuickStart && !aiLoading) {
+              event.preventDefault()
+              onAiQuickStart(trimmedQuery)
+            }
           }
         }}
       />
@@ -321,6 +349,23 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
           전체 카드 목록으로 돌아가기
         </SearchResetTextBtn>
       </SearchResultsMetaRow>
+
+      {onAiQuickStart && trimmedQuery.length >= 2 && searchMatches.length > 0 && (
+        <AiQuickStartStrip
+          type="button"
+          data-testid="domain-stage-ai-quick-start"
+          disabled={aiLoading}
+          onClick={() => onAiQuickStart(trimmedQuery)}
+        >
+          <span className="ai-lead">✨ AI 초안 직행</span>
+          <strong>
+            {aiLoading
+              ? `‘${trimmedQuery}’ 사건 초안을 작성하는 중…`
+              : `‘${trimmedQuery}’ AI로 분야 자동 선택 + 양식 전체 채우기`}
+          </strong>
+          {!aiLoading && <kbd>⌘↵</kbd>}
+        </AiQuickStartStrip>
+      )}
 
       {searchMatches.length > 0 ? (
         <CardsGrid role="group" aria-label="검색된 분야 및 세부 분야 목록">
@@ -423,7 +468,27 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
             >
               검색어 지우기
             </StagePrevStepBtn>
-            <StageSkipButton type="button" onClick={onSkipToForm}>
+            {onAiQuickStart && trimmedQuery.length >= 2 && (
+              <AiQuickStartPrimaryBtn
+                type="button"
+                data-testid="domain-stage-ai-quick-start"
+                disabled={aiLoading}
+                onClick={() => onAiQuickStart(trimmedQuery)}
+              >
+                <span>
+                  {aiLoading
+                    ? `‘${trimmedQuery}’ AI 초안 작성 중…`
+                    : `✨ ‘${trimmedQuery}’ AI로 분야 선택 + 초안 바로 채우기`}
+                </span>
+                {!aiLoading && <FiArrowRight size={15} aria-hidden="true" />}
+              </AiQuickStartPrimaryBtn>
+            )}
+            <StageSkipButton
+              type="button"
+              onClick={() => {
+                onSkipToForm()
+              }}
+            >
               <span>분야를 나중에 고르고 바로 작성하기</span>
               <FiArrowRight size={15} aria-hidden="true" />
             </StageSkipButton>
@@ -1238,5 +1303,98 @@ const StageSkipButton = styled.button`
 
   &:focus-visible {
     border-color: ${({ theme }) => theme.colors.primary};
+  }
+`
+
+const AiQuickStartStrip = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(129, 140, 248, 0.35)'
+        : 'rgba(79, 70, 229, 0.24)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.11)'
+      : 'rgba(99, 102, 241, 0.045)'};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+
+  .ai-lead {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  }
+
+  strong {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 650;
+  }
+
+  kbd {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid ${({ theme }) => theme.colors.border.default};
+    background: ${({ theme }) => theme.colors.background.primary};
+    color: ${({ theme }) => theme.colors.text.tertiary};
+    font-size: 11px;
+    font-family: inherit;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#818cf8' : '#4f46e5'};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.18)'
+        : 'rgba(99, 102, 241, 0.08)'};
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: wait;
+  }
+`
+
+const AiQuickStartPrimaryBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#6366f1' : '#4f46e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#4f46e5' : '#4f46e5')};
+  color: #ffffff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity 140ms ease, background 140ms ease;
+
+  &:hover:not(:disabled) {
+    background: #4338ca;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: wait;
   }
 `

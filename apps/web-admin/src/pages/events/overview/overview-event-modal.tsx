@@ -6,9 +6,9 @@
  * '1월 1일'로 표기한다. 조망은 이미 하위 전부의 사실을 갖고 있으니 **추가 요청 없이** 그 데이터를
  * 그대로 그린다. 서술·편집은 '사건 문서 열기'로 간다.
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { FiArrowLeft, FiArrowRight, FiExternalLink, FiX } from 'react-icons/fi'
+import { FiArrowLeft, FiArrowRight, FiExternalLink, FiX, FiZap } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
 import styled, { useTheme } from 'styled-components'
 
@@ -27,6 +27,7 @@ import { pathKeys } from '@/shared/router'
 import { InlineText } from '@/shared/ui/inline-edit/inline-text'
 import { Modal } from '@/shared/ui/modal'
 import { ModalBody, ModalCloseButton, ModalFooter } from '@/shared/ui/modal/modal.styles'
+import { notify } from '@/shared/ui/toast'
 
 import {
   CHECK_COLUMNS,
@@ -63,6 +64,8 @@ interface OverviewEventModalProps {
   onOpenEvent: (eventId: string) => void
   /** 개요 저장 — 점검표에서 가장 자주 비는 칸 중 문서 없이 채울 수 있는 것 */
   onSaveDescription: (eventId: string, next: string) => void
+  /** 테스트·커스텀 주입용 AI 개요 생성기 (생략 시 기본 /ai/assist/event-form 사용) */
+  onGenerateAiDescription?: (event: EventOverviewNode) => Promise<string | null>
 }
 
 const SIDE_OUTCOME_LABEL: Record<string, string> = {
@@ -108,10 +111,12 @@ export function OverviewEventModal({
   onNext,
   onOpenEvent,
   onSaveDescription,
+  onGenerateAiDescription,
 }: OverviewEventModalProps) {
   const theme = useTheme()
   /** 첫 포커스는 제목 — 기본(첫 버튼)이면 열자마자 하위 사건·'이전'에 링이 떴다 */
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const [aiFillingId, setAiFillingId] = useState<string | null>(null)
 
   // ←/→로 이전·다음 — 전부 훑어 점검하는 흐름의 주 동작
   useEffect(() => {
@@ -145,6 +150,44 @@ export function OverviewEventModal({
   const fillPct = checkScore(checks).pct
   const metrics = metricRows([event])
   const titleId = `overview-event-modal-${event.id}`
+  const isAiFilling = aiFillingId === event.id
+
+  const handleAiFillDescription = async () => {
+    if (isAiFilling) return
+    const targetEventId = event.id
+    setAiFillingId(targetEventId)
+    try {
+      let nextDesc: string | null = null
+      if (onGenerateAiDescription) {
+        nextDesc = (await onGenerateAiDescription(event))?.trim() ?? null
+      } else {
+        const { assistEventForm } = await import('@/shared/api/ai-copilot')
+        const res = await assistEventForm({
+          promptOrText: event.title,
+          currentTitle: event.title,
+          currentDomain: event.domain,
+          currentEventType: event.type,
+          parentEventContext: {
+            title: parentTitle || rootTitle,
+          },
+          participantHints: event.countries.map((c) => c.name),
+        })
+        nextDesc = res.description?.trim() ?? null
+      }
+      if (nextDesc) {
+        onSaveDescription(targetEventId, nextDesc)
+        notify.success('AI 개요 초안을 저장했습니다.')
+      }
+    } catch (error) {
+      notify.error(
+        error instanceof Error
+          ? error.message
+          : 'AI 개요 초안을 생성하지 못했습니다.',
+      )
+    } finally {
+      setAiFillingId((cur) => (cur === targetEventId ? null : cur))
+    }
+  }
 
   return (
     <Modal
@@ -222,6 +265,24 @@ export function OverviewEventModal({
               maxLength={2000}
               showCount
             />
+            {!event.description?.trim() && (
+              <AiFillActionRow>
+                <AiFillLeadBtn
+                  type="button"
+                  disabled={isAiFilling}
+                  onClick={() => {
+                    void handleAiFillDescription()
+                  }}
+                >
+                  <FiZap size={12} aria-hidden="true" />
+                  <span>
+                    {isAiFilling
+                      ? 'AI가 개요를 작성하는 중…'
+                      : 'AI로 개요 바로 채우기'}
+                  </span>
+                </AiFillLeadBtn>
+              </AiFillActionRow>
+            )}
           </Lead>
 
           {children.length > 0 && (
@@ -571,6 +632,37 @@ const Lead = styled.p`
   line-height: 1.75;
   white-space: pre-line;
   word-break: keep-all;
+`
+
+const AiFillActionRow = styled.div`
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+`
+
+const AiFillLeadBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: none;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 140ms ease, opacity 140ms ease;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
 `
 
 const Missing = styled.p`

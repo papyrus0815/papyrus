@@ -16,10 +16,12 @@ import type {
   EventFormAssistRelatedEventDto,
   EventFormAssistRequestDto,
   EventFormAssistResponseDto,
+  EventFormAssistSideSlot,
   EventFormAssistSidesDto,
   EventFormAssistTreatyDto,
   EventFormAssistUnmatchedPersonDto,
   EventFormAssistUnmatchedOrgDto,
+  EventFormAssistUnmatchedRelatedEventDto,
   EventFormAssistPossibleCountryMatchDto,
   EventNarrativeAssistRequestDto,
   EventNarrativeAssistResponseDto,
@@ -65,10 +67,13 @@ import {
   looseEntityNameDistance,
 } from './entity-name-matching'
 import {
+  type EventDatePoint,
   type EventPersonMatchRow,
+  type PersonRoleContextSnapshot,
   formatLifeLabel,
   matchEventPersonCandidate,
   personSearchTokens,
+  refineEventPersonRole,
 } from './event-person-matching'
 import { isNearSpelling } from './korean-name-similarity'
 import {
@@ -185,6 +190,7 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
   properties: {
     title: { type: 'STRING' },
     subtitle: { type: 'STRING', nullable: true },
+    originalTitle: { type: 'STRING', nullable: true },
     domain: { type: 'STRING' },
     eventType: { type: 'STRING', nullable: true },
     kind: { type: 'STRING' },
@@ -214,8 +220,12 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
     },
     sideAName: { type: 'STRING', nullable: true },
     sideBName: { type: 'STRING', nullable: true },
+    sideCName: { type: 'STRING', nullable: true },
+    sideDName: { type: 'STRING', nullable: true },
     sideAOutcome: { type: 'STRING', nullable: true },
     sideBOutcome: { type: 'STRING', nullable: true },
+    sideCOutcome: { type: 'STRING', nullable: true },
+    sideDOutcome: { type: 'STRING', nullable: true },
     persons: {
       type: 'ARRAY',
       items: {
@@ -231,6 +241,8 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
       },
     },
     treatyName: { type: 'STRING', nullable: true },
+    treatySummary: { type: 'STRING', nullable: true },
+    electionHint: { type: 'STRING', nullable: true },
     organizations: {
       type: 'ARRAY',
       items: {
@@ -239,6 +251,7 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
           name: { type: 'STRING' },
           role: { type: 'STRING', nullable: true },
           side: { type: 'STRING', nullable: true },
+          kind: { type: 'STRING', nullable: true },
         },
         required: ['name'],
       },
@@ -261,6 +274,7 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
   required: [
     'title',
     'subtitle',
+    'originalTitle',
     'domain',
     'eventType',
     'kind',
@@ -277,10 +291,16 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
     'participants',
     'sideAName',
     'sideBName',
+    'sideCName',
+    'sideDName',
     'sideAOutcome',
     'sideBOutcome',
+    'sideCOutcome',
+    'sideDOutcome',
     'persons',
     'treatyName',
+    'treatySummary',
+    'electionHint',
     'organizations',
     'parentEventHint',
     'relatedEventHints',
@@ -323,6 +343,7 @@ const LAW_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
 interface RawEventAssistJson {
   title?: unknown
   subtitle?: unknown
+  originalTitle?: unknown
   domain?: unknown
   eventType?: unknown
   kind?: unknown
@@ -352,19 +373,27 @@ interface RawEventAssistJson {
   }>
   sideAName?: unknown
   sideBName?: unknown
+  sideCName?: unknown
+  sideDName?: unknown
   sideAOutcome?: unknown
   sideBOutcome?: unknown
+  sideCOutcome?: unknown
+  sideDOutcome?: unknown
   persons?: Array<{
     name?: unknown
+    originalName?: unknown
     role?: unknown
     side?: unknown
     isPowerHolder?: unknown
   }>
   treatyName?: unknown
+  treatySummary?: unknown
+  electionHint?: unknown
   organizations?: Array<{
     name?: unknown
     role?: unknown
     side?: unknown
+    kind?: unknown
   }>
   parentEventHint?: unknown
   relatedEventHints?: Array<{
@@ -1166,18 +1195,36 @@ export class AiFormAssistService {
         '2. eventType은 다음 중 가장 알맞은 하나를 선택(없으면 null): WAR, BATTLE, UPRISING, ATTACK, PROTEST_VIOLENCE, POLITICAL_VIOLENCE, MOBILIZATION, MILITARY_FORMATION, TREATY, SUMMIT, WAR_DECLARATION, DECLARATION, VISIT, CRISIS, EXPANSION, STATEHOOD, TERRITORY, POWER_CHANGE, POWER_STRUGGLE, ELECTION, LAW_POLICY, INSTITUTION, INCIDENT, MOVEMENT, PARTY_RALLY, JUSTICE, ARREST_DETENTION, CRIME, COMPANY, MARKET, PRODUCT, CONSTRUCTION, DISASTER, DISCOVERY, CREATION, PRESS_PUBLICATION, CONVERSION, MIGRATION, PERSONAL.',
         '3. kind는 전쟁·장기 위기·연속 캠페인처럼 하위 사건을 거느리는 큰 사건이면 COLLECTION, 단일 전투·조약·법령·회담·사건이면 SINGLE.',
         '4. 날짜는 역사적 사실에 부합하는 시작일을 startDate에 "YYYY-MM-DD" 문자열로(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 적고 기원은 startEra(AD 또는 BC)에 적으십시오. 여러 날에 걸친 사건이면 종료일을 endDate·endEra에 같은 형식으로 적고, 당일 사건이면 endDate는 null로 두십시오.',
-        '5. participants에는 핵심 관련 국가(당대 역사 국가명 우선, 예: 청나라, 조선, 대영제국, 트란실바니아 공국, 신성 로마 제국, 스페인 제국, 오스만 제국, 스웨덴 제국, 바이마르 공화국 등; 현대 사건이면 대한민국, 미국 등)를 1~6개 넣고, role은 INITIATOR, TARGET, PARTICIPANT, ALLY, ADVERSARY, MEDIATOR, FOUNDED, DISSOLVED 중 하나, roleDescription에는 핵심 행동(20~50자), 대립 구도가 있는 사건이면 side에 A(주도·공격·동맹 제1진영) 또는 B(방어·대상·상대 제2진영)를 지정하십시오.',
-        '6. [4단계 진영] 전쟁·전투·봉기·내분·위기 등 양측 대립 구도가 있는 사건이면 sideAName(1편 진영명, 예: 반합스부르크 동맹군)과 sideBName(2편 진영명, 예: 합스부르크 제국군), 그리고 역사적 결말이 명확할 때 sideAOutcome·sideBOutcome(VICTORY, DEFEAT, DRAW, WITHDRAWAL 중 하나, 미정이면 null)을 채우십시오.',
-        '7. [4단계 인물·조약·조직] persons에는 사건의 핵심 인물 1~5명을 한국어 통용 표기(예: 라코치 죄르지 1세, 페르디난트 3세, 임칙서, 이순신)로 넣고, originalName에는 그 인물의 원어 이름을 라틴 문자 표기로(예: Rákóczi György I, Ferdinand III, Spytihněv I; 한자권 인물은 null) 적은 뒤 role(주도, 지휘관, 국가원수, 협상 대표, 집권, 반대파, 숙청·처형, 피살, 전사, 중재 중 하나), side(A/B/null), 즉위·취임·집권 당사자 여부(isPowerHolder)를 적으십시오. 체결된 조약·화약이 있으면 treatyName(예: 린츠 평화조약, 난징 조약)을 적고, 핵심 동맹·국제기구·정당·기업이 있으면 organizations(role은 PRINCIPAL, FOUNDED, DISSOLVED, PARTICIPANT, BENEFICIARY, VICTIM, OTHER 중 하나)에 적으십시오.',
-        '8. [4단계 상위·연관 사건 및 위치 좌표] 이 사건을 포괄하는 상위 전쟁·대사건이 있으면 parentEventHint(예: 30년 전쟁, 제1차 아편전쟁, 제2차 세계 대전; 본 사건 자체가 최상위 대사건이면 null)에 적고, 직접 연결되는 선행 원인(CAUSE)·배경(BACKGROUND)·후속 결과(EFFECT)·동시대(CONCURRENT) 사건 1~4개를 relatedEventHints에 관계 설명(description, 20~50자)과 함께 적으십시오.',
-        '9. location에는 대표 발생·체결 지명(예: 린츠, 난징, 베르사유 궁전)을 적고, 실제 지리 좌표가 명확한 도시·유적이면 WGS84 위도(locationLatitude)·경도(locationLongitude)와 현 행정구역·세부 장소 메모(locationNote, 15~50자)를 함께 채우십시오.',
-        '10. description은 백과사전처럼 객관적·중립적 문체로 3~5문장, 최소 250자(250~450자)로 쓰십시오 — 언제·어디서·누가 무엇을 했는지, 핵심 경과, 결과와 역사적 의의를 차례로 담고, 확실하지 않은 수치는 추측하지 마십시오.',
-        '11. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null(배열은 빈 배열)로 두십시오.',
+        '5. originalTitle에는 당대·현지의 공식/통용 원어 사건명(예: Westfälischer Friede, Schlacht auf dem Lechfeld, 壬辰倭亂, Treaty of Nanjing; 현대 한국 단독 사건이면 null)을 적으십시오.',
+        '6. participants에는 핵심 관련 국가(당대 역사 국가명 우선, 예: 청나라, 조선, 대영제국, 트란실바니아 공국, 신성 로마 제국, 스페인 제국, 오스만 제국, 스웨덴 제국, 바이마르 공화국 등; 현대 사건이면 대한민국, 미국 등)를 1~6개 넣고, role은 INITIATOR, TARGET, PARTICIPANT, ALLY, ADVERSARY, MEDIATOR, FOUNDED, DISSOLVED 중 하나, roleDescription에는 핵심 행동(20~50자), 대립·다자 구도가 있는 사건이면 side에 A·B(다자 내전·3자 이상 구도일 때만 C·D 추가)를 지정하십시오.',
+        '7. [4단계 진영] 전쟁·전투·봉기·내분·위기 등 대립 구도가 있는 사건이면 sideAName(1편 진영명, 예: 반합스부르크 동맹군)과 sideBName(2편 진영명, 예: 합스부르크 제국군), 3·4진영이 실재하는 다자 사건이면 sideCName·sideDName(없으면 null), 그리고 역사적 결말이 명확할 때 각 진영의 Outcome(VICTORY, DEFEAT, DRAW, WITHDRAWAL 중 하나, 미정이면 null)을 채우십시오.',
+        '8. [4단계 인물·조약·선거·조직] persons에는 사건의 핵심 인물 1~5명을 한국어 통용 표기(예: 라코치 죄르지 1세, 페르디난트 3세, 임칙서, 이순신)로 넣고, originalName에는 그 인물의 원어 이름을 라틴 문자 표기로(예: Rákóczi György I, Ferdinand III, Spytihněv I; 한자권 인물은 null) 적은 뒤 role(주도, 지휘관, 국가원수, 협상 대표, 집권, 취임·즉위, 퇴위·실각, 반대파, 숙청·처형, 피살, 전사, 사망, 중재 중 하나), side(A/B/C/D/null), 즉위·취임·집권 당사자 여부(isPowerHolder)를 적으십시오. 이때 role은 평생 직함이 아니라 **이 사건에서 수행하거나 겪은 배역**으로 적으십시오 — 특히 즉위·취임·권력 승계(POWER_CHANGE 등) 사건에서 병사·자연사·붕어하여 승계의 원인이 된 선왕·전임자(예: 카롤루스 1세 즉위에서의 피핀 3세)는 사건 당시 이미 숨졌으므로 절대 국가원수로 적지 말고 반드시 사망(isPowerHolder: false)으로 적으며(암살은 피살, 처형은 숙청·처형, 전사는 전사, 양위·퇴위·폐위·해임으로 물러난 전임자는 퇴위·실각, 새로 즉위·취임한 당사자는 취임·즉위 및 isPowerHolder: true), 국가원수는 사건 당시 생존·재위(재임)하며 통치·승인·교전·외교 행위를 한 현직 수장에게만 쓰십시오. 체결된 조약·화약이 있으면 treatyName(예: 린츠 평화조약, 난징 조약)과 핵심 약정 요지 treatySummary(2~3문장, 120~240자, 조약 사건이 아니면 null)를 적고, 선거 사건(ELECTION)이면 electionHint에 공식 선거명(예: 1932년 7월 독일 국가의회 선거, 대한민국 제13대 대통령 선거; 아니면 null)을 적으십시오. 핵심 동맹·국제기구·정당·기업이 있으면 organizations(role은 PRINCIPAL, FOUNDED, DISSOLVED, PARTICIPANT, BENEFICIARY, VICTIM, OTHER 중 하나, kind는 ORGANIZATION·POLITICAL_PARTY·COMPANY 중 하나)에 적으십시오.',
+        '9. [4단계 상위·연관 사건 및 위치 좌표] 이 사건을 포괄하는 상위 전쟁·대사건이 있으면 parentEventHint(예: 30년 전쟁, 제1차 아편전쟁, 제2차 세계 대전; 본 사건 자체가 최상위 대사건이면 null)에 적고, 직접 연결되는 선행 원인(CAUSE)·배경(BACKGROUND)·후속 결과(EFFECT)·동시대(CONCURRENT) 사건 1~4개를 relatedEventHints에 관계 설명(description, 20~50자)과 함께 적으십시오.',
+        '10. location에는 대표 발생·체결 지명(예: 린츠, 난징, 베르사유 궁전)을 적고, 실제 지리 좌표가 명확한 도시·유적이면 WGS84 위도(locationLatitude)·경도(locationLongitude)와 현 행정구역·세부 장소 메모(locationNote, 15~50자)를 함께 채우십시오.',
+        '11. description은 백과사전처럼 객관적·중립적 문체로 3~5문장, 최소 250자(250~450자)로 쓰십시오 — 언제·어디서·누가 무엇을 했는지, 핵심 경과, 결과와 역사적 의의를 차례로 담고, 확실하지 않은 수치는 추측하지 마십시오.',
+        '12. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null(배열은 빈 배열)로 두십시오.',
       ].join('\n')
+
+      const parentCtxLine = dto.parentEventContext?.title?.trim()
+        ? `현재 고정된 상위 대사건 맥락(동명 사건 구분 시 이 대사건의 연대·전역에 해당하는 사건으로 해석할 것): ${dto.parentEventContext.title.trim()}${dto.parentEventContext.dateLabel ? ` (${dto.parentEventContext.dateLabel})` : ''}`
+        : ''
+      const participantHintLine =
+        dto.participantHints && dto.participantHints.length > 0
+          ? `현재 미리 선택된 참여국 힌트: ${dto.participantHints.slice(0, 6).join(', ')}`
+          : ''
+      const seriesCtxLine = dto.seriesContext?.title?.trim()
+        ? `연결된 정기 회의·시리즈 맥락: ${dto.seriesContext.title.trim()}${dto.seriesContext.editionLabel ? ` · ${dto.seriesContext.editionLabel}` : dto.seriesContext.edition ? ` · 제${dto.seriesContext.edition}회` : ''}`
+        : ''
 
       const userPrompt = [
         dto.currentTitle ? `현재 입력된 사건명: ${dto.currentTitle}` : '',
         dto.currentDomain ? `현재 선택된 분야 힌트: ${dto.currentDomain}` : '',
+        dto.currentEventType
+          ? `현재 선택된 세부 분야 힌트: ${dto.currentEventType}`
+          : '',
+        parentCtxLine,
+        participantHintLine,
+        seriesCtxLine,
         isBareQuery
           ? `분석 대상 사건 키워드(검증된 역사 지식을 적극 활용하여 양식 전체를 채우시오): ${piiSession.maskedText.slice(0, 500)}`
           : wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
@@ -1229,6 +1276,12 @@ export class AiFormAssistService {
       typeof rawJson?.subtitle === 'string' && rawJson.subtitle.trim()
         ? rawJson.subtitle.trim()
         : null
+    const rawOriginalTitle =
+      typeof rawJson?.originalTitle === 'string' && rawJson.originalTitle.trim()
+        ? rawJson.originalTitle.trim().slice(0, 300)
+        : null
+    const originalTitle =
+      rawOriginalTitle && rawOriginalTitle !== title ? rawOriginalTitle : null
 
     const rawDomain = String(
       rawJson?.domain || dto.currentDomain || '',
@@ -1241,7 +1294,9 @@ export class AiFormAssistService {
           ? 'POLITICS'
           : 'POLITICS'
 
-    const rawType = String(rawJson?.eventType || '').toUpperCase() as EventType
+    const rawType = String(
+      rawJson?.eventType || dto.currentEventType || '',
+    ).toUpperCase() as EventType
     const eventType: EventType | null = VALID_EVENT_TYPES.has(rawType)
       ? rawType
       : parsedDoc.detectedKind === 'TREATY'
@@ -1352,48 +1407,80 @@ export class AiFormAssistService {
         : null
     }
 
+    const cleanSideName = (val: unknown): string | null =>
+      typeof val === 'string' && val.trim() ? val.trim().slice(0, 80) : null
+
     const sides: EventFormAssistSidesDto = {
-      sideAName:
-        typeof rawJson?.sideAName === 'string' && rawJson.sideAName.trim()
-          ? rawJson.sideAName.trim().slice(0, 80)
-          : null,
-      sideBName:
-        typeof rawJson?.sideBName === 'string' && rawJson.sideBName.trim()
-          ? rawJson.sideBName.trim().slice(0, 80)
-          : null,
+      sideAName: cleanSideName(rawJson?.sideAName),
+      sideBName: cleanSideName(rawJson?.sideBName),
+      sideCName: cleanSideName(rawJson?.sideCName),
+      sideDName: cleanSideName(rawJson?.sideDName),
       sideAOutcome: normalizeOutcome(rawJson?.sideAOutcome),
       sideBOutcome: normalizeOutcome(rawJson?.sideBOutcome),
+      sideCOutcome: normalizeOutcome(rawJson?.sideCOutcome),
+      sideDOutcome: normalizeOutcome(rawJson?.sideDOutcome),
     }
 
-    const [participants, step4Matched] = await Promise.all([
-      this.matchParticipantCountries(
-        Array.isArray(rawJson?.participants) ? rawJson.participants : [],
-        startBuilt.signedYear,
-      ),
-      this.matchEventStep4Entities({
-        title,
-        description,
-        kind,
-        eventType,
-        signedEventYear: startBuilt.signedYear,
-        rawPersons: Array.isArray(rawJson?.persons) ? rawJson.persons : [],
-        rawTreatyName:
-          typeof rawJson?.treatyName === 'string' && rawJson.treatyName.trim()
-            ? rawJson.treatyName.trim()
-            : null,
-        rawOrganizations: Array.isArray(rawJson?.organizations)
-          ? rawJson.organizations
-          : [],
-        parentEventHint:
-          typeof rawJson?.parentEventHint === 'string' &&
-          rawJson.parentEventHint.trim()
-            ? rawJson.parentEventHint.trim()
-            : null,
-        relatedEventHints: Array.isArray(rawJson?.relatedEventHints)
-          ? rawJson.relatedEventHints
-          : [],
-      }),
-    ])
+    const participants = await this.matchParticipantCountries(
+      Array.isArray(rawJson?.participants) ? rawJson.participants : [],
+      startBuilt.signedYear,
+    )
+    const step4Matched = await this.matchEventStep4Entities({
+      title,
+      description,
+      kind,
+      eventType,
+      signedEventYear: startBuilt.signedYear,
+      startPoint:
+        startBuilt.signedYear != null
+          ? {
+              signedYear: startBuilt.signedYear,
+              month: startParts?.month ?? null,
+              day: startParts?.day ?? null,
+            }
+          : null,
+      endPoint:
+        validEndDate && endBuilt.signedYear != null
+          ? {
+              signedYear: endBuilt.signedYear,
+              month: endParts?.month ?? null,
+              day: endParts?.day ?? null,
+            }
+          : null,
+      matchedCountryIds: participants
+        .map((part) => part.matchedCountryId)
+        .filter((id): id is string => Boolean(id)),
+      matchedHistoricalCountryIds: participants
+        .map((part) => part.matchedHistoricalCountryId)
+        .filter((id): id is string => Boolean(id)),
+      rawPersons: Array.isArray(rawJson?.persons) ? rawJson.persons : [],
+      rawTreatyName:
+        typeof rawJson?.treatyName === 'string' && rawJson.treatyName.trim()
+          ? rawJson.treatyName.trim()
+          : null,
+      rawTreatySummary:
+        typeof rawJson?.treatySummary === 'string' &&
+        rawJson.treatySummary.trim()
+          ? rawJson.treatySummary.trim().slice(0, 600)
+          : null,
+      rawElectionHint:
+        typeof rawJson?.electionHint === 'string' && rawJson.electionHint.trim()
+          ? rawJson.electionHint.trim()
+          : null,
+      rawOrganizations: Array.isArray(rawJson?.organizations)
+        ? rawJson.organizations
+        : [],
+      parentEventHint:
+        (typeof rawJson?.parentEventHint === 'string' &&
+        rawJson.parentEventHint.trim()
+          ? rawJson.parentEventHint.trim()
+          : null) ??
+        dto.parentEventContext?.title?.trim() ??
+        null,
+      relatedEventHints: Array.isArray(rawJson?.relatedEventHints)
+        ? rawJson.relatedEventHints
+        : [],
+    })
 
     const latencyMs = Date.now() - startedAt
     const eventDiagnostics: string[] = [
@@ -1445,6 +1532,7 @@ export class AiFormAssistService {
     return {
       title,
       subtitle,
+      originalTitle,
       domain,
       eventType,
       kind,
@@ -1465,8 +1553,10 @@ export class AiFormAssistService {
       treaty: step4Matched.treaty,
       organizations: step4Matched.organizations,
       unmatchedOrganizations: step4Matched.unmatchedOrganizations,
+      election: step4Matched.election,
       parentEvent: step4Matched.parentEvent,
       relatedEvents: step4Matched.relatedEvents,
+      unmatchedRelatedEvents: step4Matched.unmatchedRelatedEvents,
       modelName,
       fallbackNotice,
       errorDetail,
@@ -1748,8 +1838,10 @@ export class AiFormAssistService {
           ? raw.roleDescription.trim()
           : null
       const rawSide = String(raw.side ?? '').trim().toUpperCase()
-      const side: 'A' | 'B' | null =
-        rawSide === 'A' || rawSide === 'B' ? rawSide : null
+      const side: EventFormAssistSideSlot | null =
+        rawSide === 'A' || rawSide === 'B' || rawSide === 'C' || rawSide === 'D'
+          ? rawSide
+          : null
 
       const norm = normalizeLookupName(mention)
       const searchNorms = [norm, ...(COUNTRY_SYNONYM_FALLBACKS[norm] ?? [])]
@@ -1952,6 +2044,10 @@ export class AiFormAssistService {
     kind: 'SINGLE' | 'COLLECTION'
     eventType: EventType | null
     signedEventYear: number | null
+    startPoint?: EventDatePoint | null
+    endPoint?: EventDatePoint | null
+    matchedCountryIds?: string[]
+    matchedHistoricalCountryIds?: string[]
     rawPersons: Array<{
       name?: unknown
       originalName?: unknown
@@ -1960,10 +2056,13 @@ export class AiFormAssistService {
       isPowerHolder?: unknown
     }>
     rawTreatyName: string | null
+    rawTreatySummary?: string | null
+    rawElectionHint?: string | null
     rawOrganizations: Array<{
       name?: unknown
       role?: unknown
       side?: unknown
+      kind?: unknown
     }>
     parentEventHint: string | null
     relatedEventHints: Array<{
@@ -1977,8 +2076,10 @@ export class AiFormAssistService {
     treaty: EventFormAssistTreatyDto
     organizations: EventFormAssistOrgDto[]
     unmatchedOrganizations: EventFormAssistUnmatchedOrgDto[]
+    election: { id: string; name: string } | null
     parentEvent: EventFormAssistParentEventDto | null
     relatedEvents: EventFormAssistRelatedEventDto[]
+    unmatchedRelatedEvents: EventFormAssistUnmatchedRelatedEventDto[]
     /** DB에서 못 찾은 연관 사건 이름 — 진단 메시지로 보여 준다 */
     unmatchedRelatedHints: string[]
   }> {
@@ -2050,6 +2151,8 @@ export class AiFormAssistService {
                 birthDate: true,
                 deathEra: true,
                 deathDate: true,
+                deathDatePrecision: true,
+                deathType: true,
                 floruitEra: true,
                 floruitStartYear: true,
                 floruitEndYear: true,
@@ -2057,8 +2160,12 @@ export class AiFormAssistService {
                 historicalCountryId: true,
                 nicknames: { select: { nickname: true } },
                 GovernmentTenures: {
-                  where: { regnalName: { not: null } },
-                  select: { regnalName: true },
+                  select: {
+                    regnalName: true,
+                    endEra: true,
+                    endYear: true,
+                    endReason: true,
+                  },
                 },
               },
               take: 150,
@@ -2160,9 +2267,36 @@ export class AiFormAssistService {
           : Promise.resolve([]),
       ])
 
-    const parseSide = (val: unknown): 'A' | 'B' | null => {
+    const parseSide = (val: unknown): EventFormAssistSideSlot | null => {
       const sideText = String(val ?? '').trim().toUpperCase()
-      return sideText === 'A' || sideText === 'B' ? sideText : null
+      return sideText === 'A' ||
+        sideText === 'B' ||
+        sideText === 'C' ||
+        sideText === 'D'
+        ? sideText
+        : null
+    }
+
+    const inferOrgKindHint = (
+      mention: string,
+      rawKind: unknown,
+    ): 'ORGANIZATION' | 'POLITICAL_PARTY' | 'COMPANY' => {
+      const upper = String(rawKind ?? '').trim().toUpperCase()
+      if (upper === 'COMPANY') return 'COMPANY'
+      if (upper === 'POLITICAL_PARTY' || upper === 'PARTY') {
+        return 'POLITICAL_PARTY'
+      }
+      if (
+        /동인도\s*회사|남해\s*회사|주식회사|유한회사|컴퍼니|코퍼레이션|상회|은행|그룹|재벌|\b(Inc|Corp|Corporation|Company|Ltd|PLC|AG|GmbH)\b/i.test(
+          mention,
+        )
+      ) {
+        return 'COMPANY'
+      }
+      if (/정당|당파|국민당|노동당|공산당|민주당|보수당|자유당|사회당|공화당/.test(mention) || /[^가-힣]?[가-힣]{2,}당$/.test(mention)) {
+        return 'POLITICAL_PARTY'
+      }
+      return 'ORGANIZATION'
     }
 
     // 1) 인물 매칭 — 확실하면 잇고, 표기만 비슷한 기존 인물은 미등록 후보에 '이미 등록된 인물일 수 있음'으로 붙인다
@@ -2209,8 +2343,41 @@ export class AiFormAssistService {
           personRow.floruitEra,
         ),
       }
-      return { person: personRow, displayName, matchRow }
+      const roleSnapshot: PersonRoleContextSnapshot = {
+        deathPoint: personRow.deathDate
+          ? {
+              signedYear:
+                (personRow.deathEra === 'BC' ? -1 : 1) *
+                personRow.deathDate.getUTCFullYear(),
+              month:
+                personRow.deathDatePrecision === 'year'
+                  ? null
+                  : personRow.deathDate.getUTCMonth() + 1,
+              day:
+                personRow.deathDatePrecision === 'year' ||
+                personRow.deathDatePrecision === 'month'
+                  ? null
+                  : personRow.deathDate.getUTCDate(),
+            }
+          : null,
+        deathType: personRow.deathType ?? null,
+        tenures: personRow.GovernmentTenures.map((tenureRow) => ({
+          signedEndYear:
+            tenureRow.endYear != null
+              ? (tenureRow.endEra === 'BC' ? -1 : 1) * tenureRow.endYear
+              : null,
+          endReason: tenureRow.endReason ?? null,
+        })),
+      }
+      return { person: personRow, displayName, matchRow, roleSnapshot }
     })
+
+    const effectiveEventStart: EventDatePoint | null =
+      params.startPoint ??
+      (params.signedEventYear != null
+        ? { signedYear: params.signedEventYear, month: null, day: null }
+        : null)
+    const effectiveEventEnd: EventDatePoint | null = params.endPoint ?? null
 
     const matchedPersons: EventFormAssistPersonDto[] = []
     const unmatchedPersons: EventFormAssistUnmatchedPersonDto[] = []
@@ -2246,10 +2413,23 @@ export class AiFormAssistService {
       const best = scoredCandidates.find(
         (entry) => entry.verdict.kind === 'confident',
       )
-      const cleanRole =
+      const isPowerHolder = Boolean(rawP.isPowerHolder)
+      const rawRole =
         typeof rawP.role === 'string' && rawP.role.trim()
           ? rawP.role.trim().slice(0, 40)
           : null
+      const cleanRole = refineEventPersonRole({
+        rawRole,
+        isPowerHolder,
+        mentionName: mention,
+        matchedDisplayName: best?.displayName ?? null,
+        eventTitle: params.title,
+        eventDescription: params.description,
+        eventType: params.eventType,
+        eventStart: effectiveEventStart,
+        eventEnd: effectiveEventEnd,
+        personSnapshot: best?.roleSnapshot ?? null,
+      })
       if (!best) {
         if (!seenUnmatchedNames.has(targetNorm)) {
           seenUnmatchedNames.add(targetNorm)
@@ -2272,7 +2452,7 @@ export class AiFormAssistService {
             originalName: mentionOriginalName,
             role: cleanRole,
             side: parseSide(rawP.side),
-            isPowerHolder: Boolean(rawP.isPowerHolder),
+            isPowerHolder,
             possibleMatches,
           })
         }
@@ -2284,7 +2464,7 @@ export class AiFormAssistService {
         name: best.displayName,
         role: cleanRole,
         side: parseSide(rawP.side),
-        isPowerHolder: Boolean(rawP.isPowerHolder),
+        isPowerHolder,
         countryId: best.person.countryId ?? null,
         historicalCountryId: best.person.historicalCountryId ?? null,
       })
@@ -2340,6 +2520,9 @@ export class AiFormAssistService {
         treaty = {
           mode: 'create',
           name: treatyQuery.slice(0, 120),
+          ...(params.rawTreatySummary
+            ? { summary: params.rawTreatySummary }
+            : {}),
         }
       }
     }
@@ -2421,6 +2604,7 @@ export class AiFormAssistService {
         name: mention.slice(0, 80),
         role,
         side,
+        kindHint: inferOrgKindHint(mention, rawOrg.kind),
         possibleMatches: [],
       })
     }
@@ -2561,11 +2745,127 @@ export class AiFormAssistService {
       }
     }
 
+    // 3-b) 선거(ELECTION) 정본 매칭 — 국가·투표 연도(±1년)·명칭 유사도로 자동 연결
+    let election: { id: string; name: string } | null = null
+    const electionQueryText =
+      params.rawElectionHint ||
+      (params.eventType === 'ELECTION' ? params.title : null)
+    if (
+      electionQueryText &&
+      typeof this.prisma.election?.findMany === 'function'
+    ) {
+      const countryIds = params.matchedCountryIds ?? []
+      const histCountryIds = params.matchedHistoricalCountryIds ?? []
+      const electionOr: Array<Record<string, unknown>> = []
+      if (countryIds.length > 0) {
+        electionOr.push({ countryId: { in: countryIds } })
+      }
+      if (histCountryIds.length > 0) {
+        electionOr.push({ historicalCountryId: { in: histCountryIds } })
+      }
+      for (const tok of extractSearchTokens([electionQueryText, params.title])) {
+        electionOr.push({ name: { contains: tok } })
+        electionOr.push({ shortName: { contains: tok } })
+      }
+      const candidateElections =
+        electionOr.length > 0
+          ? await this.prisma.election
+              .findMany({
+                where: { OR: electionOr },
+                select: {
+                  id: true,
+                  name: true,
+                  shortName: true,
+                  pollDate: true,
+                  countryId: true,
+                  historicalCountryId: true,
+                },
+                take: 40,
+              })
+              .catch(() => [])
+          : []
+      const targetNorm = normalizeLookupName(electionQueryText)
+      const titleNorm = normalizeLookupName(params.title)
+      const bestElection = candidateElections
+        .map((el) => {
+          const nNorm = normalizeLookupName(el.name)
+          const sNorm = el.shortName ? normalizeLookupName(el.shortName) : ''
+          let score = 0
+          if (
+            nNorm === targetNorm ||
+            nNorm === titleNorm ||
+            (sNorm && (sNorm === targetNorm || sNorm === titleNorm))
+          ) {
+            score = 100
+          } else if (
+            (targetNorm.length >= 3 &&
+              (nNorm.includes(targetNorm) || targetNorm.includes(nNorm))) ||
+            (titleNorm.length >= 3 &&
+              (nNorm.includes(titleNorm) || titleNorm.includes(nNorm)))
+          ) {
+            score = 75
+          }
+          const pollYear = el.pollDate ? el.pollDate.getUTCFullYear() : null
+          const countryMatched =
+            (el.countryId != null && countryIds.includes(el.countryId)) ||
+            (el.historicalCountryId != null &&
+              histCountryIds.includes(el.historicalCountryId))
+          if (params.signedEventYear != null && pollYear != null) {
+            const diff = Math.abs(pollYear - params.signedEventYear)
+            if (diff > 2) return null
+            if (diff === 0 && countryMatched && score === 0 && params.eventType === 'ELECTION') {
+              score = 65
+            } else if (diff <= 1) {
+              score += 20 - diff * 10
+            }
+          }
+          if (countryMatched) score += 15
+          return score >= 65 ? { el, score } : null
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+        .sort((left, right) => right.score - left.score)[0]
+      if (bestElection) {
+        election = {
+          id: bestElection.el.id,
+          name: bestElection.el.name,
+        }
+      }
+    }
+
     const relatedEvents: EventFormAssistRelatedEventDto[] = []
+    const unmatchedRelatedEvents: EventFormAssistUnmatchedRelatedEventDto[] = []
     const unmatchedRelatedHints: string[] = []
     const seenRelatedIds = new Set<string>(
       parentEvent ? [parentEvent.id] : [],
     )
+    const resolveRelationRole = (
+      rawRoleValue: unknown,
+      candidateYear?: number | null,
+    ): {
+      relationType: EventFormAssistRelatedEventDto['relationType']
+      direction: EventFormAssistRelatedEventDto['direction']
+    } => {
+      const roleUpper = String(rawRoleValue ?? 'CAUSE')
+        .trim()
+        .toUpperCase()
+      if (roleUpper === 'BACKGROUND') {
+        return { relationType: 'INFLUENCED', direction: 'incoming' }
+      }
+      if (roleUpper === 'EFFECT') {
+        return { relationType: 'LED_TO', direction: 'outgoing' }
+      }
+      if (roleUpper === 'CONCURRENT') {
+        return { relationType: 'CONCURRENT', direction: 'outgoing' }
+      }
+      if (
+        candidateYear != null &&
+        params.signedEventYear != null &&
+        candidateYear > params.signedEventYear
+      ) {
+        return { relationType: 'LED_TO', direction: 'outgoing' }
+      }
+      return { relationType: 'LED_TO', direction: 'incoming' }
+    }
 
     for (const rawRel of params.relatedEventHints.slice(0, 5)) {
       const relTitle =
@@ -2573,6 +2873,10 @@ export class AiFormAssistService {
       if (relTitle.length < 2) continue
       const rNorm = normalizeLookupName(relTitle)
       if (!rNorm || rNorm === selfNorm) continue
+      const cleanRelDesc =
+        typeof rawRel.description === 'string' && rawRel.description.trim()
+          ? rawRel.description.trim().slice(0, 160)
+          : ''
 
       const bestRel = allEvents
         .map((ev) => {
@@ -2598,33 +2902,54 @@ export class AiFormAssistService {
 
       if (!bestRel) {
         unmatchedRelatedHints.push(relTitle)
+        const { relationType, direction } = resolveRelationRole(
+          rawRel.relationRole,
+        )
+        const looseMatches = allEvents
+          .map((ev) => {
+            if (seenRelatedIds.has(ev.id)) return null
+            const evNorm = normalizeLookupName(ev.title)
+            if (evNorm === selfNorm) return null
+            const distance = Math.min(
+              looseEntityNameDistance(relTitle, ev.title) ?? 99,
+              ev.subtitle
+                ? (looseEntityNameDistance(relTitle, ev.subtitle) ?? 99)
+                : 99,
+            )
+            if (distance >= 99) return null
+            const sy = eventSignedStart(ev)
+            if (
+              params.signedEventYear != null &&
+              sy != null &&
+              Math.abs(sy - params.signedEventYear) > 80
+            ) {
+              return null
+            }
+            return { ev, distance }
+          })
+          .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+          .sort((left, right) => left.distance - right.distance)
+          .slice(0, 3)
+          .map(({ ev }) => ({
+            id: ev.id,
+            title: ev.title,
+            dateLabel: formatEventSpanLabel(ev),
+          }))
+        unmatchedRelatedEvents.push({
+          title: relTitle.slice(0, 100),
+          relationType,
+          direction,
+          description: cleanRelDesc,
+          ...(looseMatches.length > 0 ? { possibleMatches: looseMatches } : {}),
+        })
         continue
       }
       seenRelatedIds.add(bestRel.ev.id)
 
-      const roleUpper = String(rawRel.relationRole ?? 'CAUSE')
-        .trim()
-        .toUpperCase()
-      let relationType: EventFormAssistRelatedEventDto['relationType'] = 'LED_TO'
-      let direction: EventFormAssistRelatedEventDto['direction'] = 'incoming'
-
-      if (roleUpper === 'BACKGROUND') {
-        relationType = 'INFLUENCED'
-        direction = 'incoming'
-      } else if (roleUpper === 'EFFECT') {
-        relationType = 'LED_TO'
-        direction = 'outgoing'
-      } else if (roleUpper === 'CONCURRENT') {
-        relationType = 'CONCURRENT'
-        direction = 'outgoing'
-      } else if (
-        bestRel.sy != null &&
-        params.signedEventYear != null &&
-        bestRel.sy > params.signedEventYear
-      ) {
-        relationType = 'LED_TO'
-        direction = 'outgoing'
-      }
+      const { relationType, direction } = resolveRelationRole(
+        rawRel.relationRole,
+        bestRel.sy,
+      )
 
       relatedEvents.push({
         relatedEventId: bestRel.ev.id,
@@ -2633,10 +2958,7 @@ export class AiFormAssistService {
         startYear: bestRel.sy,
         relationType,
         direction,
-        description:
-          typeof rawRel.description === 'string' && rawRel.description.trim()
-            ? rawRel.description.trim().slice(0, 160)
-            : '',
+        description: cleanRelDesc,
       })
     }
 
@@ -2646,8 +2968,10 @@ export class AiFormAssistService {
       treaty,
       organizations: matchedOrgs,
       unmatchedOrganizations,
+      election,
       parentEvent,
       relatedEvents,
+      unmatchedRelatedEvents,
       unmatchedRelatedHints,
     }
   }

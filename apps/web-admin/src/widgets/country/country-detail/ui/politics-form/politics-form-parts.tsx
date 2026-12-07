@@ -253,33 +253,56 @@ interface DateParts {
 
 const EMPTY_PARTS: DateParts = { era: 'AD', year: '', month: '', day: '' }
 
+/** 'YYYY-MM-DD' — 부분 값('YYYY'·'YYYY-MM')도 받는다(빈 칸은 빈 채로) */
 function partsOfYmd(ymd: string): DateParts {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd)
+  const match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(ymd)
   if (!match) return EMPTY_PARTS
-  return { era: 'AD', year: String(Number(match[1])), month: match[2], day: match[3] }
+  return { era: 'AD', year: String(Number(match[1])), month: match[2] ?? '', day: match[3] ?? '' }
 }
 
-/** 칸 → 'YYYY-MM-DD' 또는 오류 문구. 다 비었으면 빈 값 */
-export function ymdOfParts(parts: DateParts): { ymd: string; error: string | null } {
+/** 부분 값('YYYY'·'YYYY-MM')을 달력이 받는 'YYYY-MM-DD'로 — 빈 자리는 01 */
+export function fullYmdOf(value: string): string {
+  const match = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(value)
+  if (!match) return value
+  return `${match[1]}-${match[2] ?? '01'}-${match[3] ?? '01'}`
+}
+
+/**
+ * 칸 → 'YYYY-MM-DD' 또는 오류 문구. 다 비었으면 빈 값.
+ * `allowPartial`이면 연도만('YYYY')·연월('YYYY-MM')도 값이 된다 — 정밀도 컬럼이 있는 모델(기업)에서만 켠다.
+ */
+export function ymdOfParts(
+  parts: DateParts,
+  allowPartial = false,
+): { ymd: string; error: string | null } {
   const { era, year, month, day } = parts
   if (!year && !month && !day) return { ymd: '', error: null }
   if (era === 'BC') return { ymd: '', error: '기원전 날짜는 저장할 수 없습니다.' }
-  if (!year || !month || !day) return { ymd: '', error: '연·월·일을 모두 입력하세요.' }
+  if (allowPartial) {
+    if (!year) return { ymd: '', error: '연도를 입력하세요.' }
+    if (day && !month) return { ymd: '', error: '일을 넣으려면 월도 입력하세요.' }
+  } else if (!year || !month || !day) {
+    return { ymd: '', error: '연·월·일을 모두 입력하세요.' }
+  }
   const yearNumber = Number(year)
-  const monthNumber = Number(month)
-  const dayNumber = Number(day)
   if (yearNumber < 1000) return { ymd: '', error: '1000년 이후 날짜만 저장할 수 있습니다.' }
+  const pad = (value: number) => String(value).padStart(2, '0')
+  const yyyy = String(yearNumber).padStart(4, '0')
+  if (!month) return { ymd: yyyy, error: null }
+  const monthNumber = Number(month)
+  if (monthNumber < 1 || monthNumber > 12) return { ymd: '', error: '없는 날짜입니다.' }
+  if (!day) return { ymd: `${yyyy}-${pad(monthNumber)}`, error: null }
+  const dayNumber = Number(day)
   const probe = new Date(Date.UTC(yearNumber, monthNumber - 1, dayNumber))
   if (probe.getUTCMonth() !== monthNumber - 1 || probe.getUTCDate() !== dayNumber) {
     return { ymd: '', error: '없는 날짜입니다.' }
   }
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return { ymd: `${String(yearNumber).padStart(4, '0')}-${pad(monthNumber)}-${pad(dayNumber)}`, error: null }
+  return { ymd: `${yyyy}-${pad(monthNumber)}-${pad(dayNumber)}`, error: null }
 }
 
 /**
  * 연·월·일 직접 입력 + 달력 드롭다운 — 사건 시작·종료 칸(EventDateField)과 같은 부품·같은 동작.
- * 값은 'YYYY-MM-DD'. 치는 중간 상태는 칸이 들고, 유효할 때만 onChange를 보낸다.
+ * 값은 'YYYY-MM-DD'(`allowPartial`이면 'YYYY'·'YYYY-MM'도). 치는 중간 상태는 칸이 들고, 유효할 때만 onChange를 보낸다.
  */
 export function YmdDateField({
   value,
@@ -291,6 +314,7 @@ export function YmdDateField({
   ariaDescribedBy,
   minDate,
   anchorId: anchorIdProp,
+  allowPartial = false,
 }: {
   value: string
   onChange: (ymd: string) => void
@@ -302,6 +326,8 @@ export function YmdDateField({
   ariaDescribedBy?: string
   minDate?: string
   anchorId?: string
+  /** 연도만·연월만 입력 허용 — 정밀도 컬럼이 있는 모델(기업 설립·해산)에서만 켠다 */
+  allowPartial?: boolean
 }) {
   const generatedId = useId()
   const anchorId = anchorIdProp ?? generatedId
@@ -322,7 +348,7 @@ export function YmdDateField({
 
   const apply = (next: DateParts) => {
     setParts(next)
-    const result = ymdOfParts(next)
+    const result = ymdOfParts(next, allowPartial)
     setInputError(result.error)
     onErrorChange?.(result.error)
     lastEmittedRef.current = result.ymd
@@ -357,8 +383,8 @@ export function YmdDateField({
             apply(partsOfYmd(date.slice(0, 10)))
             setPickerOpen(false)
           }}
-          initialDate={value || minDate}
-          minDate={minDate}
+          initialDate={fullYmdOf(value) || (minDate && fullYmdOf(minDate))}
+          minDate={minDate && fullYmdOf(minDate)}
           title={pickerTitle}
           anchorEl={document.getElementById(anchorId)}
         />

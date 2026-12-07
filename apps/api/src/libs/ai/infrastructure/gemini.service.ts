@@ -126,6 +126,13 @@ interface GeminiContent {
   parts: GeminiPart[]
 }
 
+interface GeminiGroundingChunk {
+  web?: {
+    uri?: string
+    title?: string
+  }
+}
+
 interface GeminiApiResponse {
   candidates?: Array<{
     finishReason?: string
@@ -133,11 +140,19 @@ interface GeminiApiResponse {
       role?: string
       parts?: GeminiPart[]
     }
+    groundingMetadata?: {
+      groundingChunks?: GeminiGroundingChunk[]
+    }
   }>
   error?: {
     code?: number
     message?: string
   }
+}
+
+export interface GeminiGroundingSource {
+  title: string
+  uri: string
 }
 
 interface GeminiBatchEmbedResponse {
@@ -172,6 +187,11 @@ export class GeminiClientService {
     string,
     { status: number; message: string; until: number }
   >()
+  /**
+   * google_search 도구와 responseMimeType('application/json') 동시 사용을 거부(HTTP 400)한 모델 기록.
+   * 해당 모델에서는 불필요한 400 왕복 없이 곧장 검색 + 텍스트 JSON 모드로 호출한다.
+   */
+  private readonly searchWithJsonSchemaUnsupportedModels = new Set<string>()
 
   private getModelCooldown(
     modelId: string,
@@ -350,11 +370,22 @@ export class GeminiClientService {
      * 경량 모델로 넘어가지 않게. 대체 모델은 원래 제한 시간을 쓴다.
      */
     primaryTimeoutMs?: number
+    /**
+     * 내부 사고(Thinking) 깊이:
+     * - 'LOW'(기본): 단답형 폼 추출용 빠른 응답
+     * - 'AUTO': 장문 역사 서술·전기 작성용 — thinkingConfig 강제를 해제해 제미나이 웹처럼 모델 기본 추론 깊이를 모두 사용
+     */
+    thinkingLevel?: 'LOW' | 'AUTO'
+    /**
+     * Google Search Grounding 연동 여부 — 활성화 시 실시간 웹·사료·백과 검색을 근거로 삼아 세부 사실을 보강한다.
+     */
+    useGoogleSearch?: boolean
   }): Promise<{
     text: string
     modelName: string
     requestedModel: string
     fallbackNotice: string | null
+    groundingSources: GeminiGroundingSource[]
   }> {
     const apiKey = this.resolveApiKey()
     if (!apiKey) {
@@ -376,16 +407,85 @@ export class GeminiClientService {
     }
     userParts.push({ text: params.userPrompt })
 
-    const generationConfig: Record<string, unknown> = {
+    const effectiveThinking = params.thinkingLevel ?? 'LOW'
+    const defaultMaxTokens = params.responseJsonSchema
+      ? effectiveThinking === 'AUTO'
+        ? 32768
+        : 16384
+      : 8192
+    const baseGenerationConfig: Record<string, unknown> = {
       temperature: params.temperature ?? 0.1,
-      maxOutputTokens:
-        params.maxOutputTokens ?? (params.responseJsonSchema ? 16384 : 4096),
+      maxOutputTokens: params.maxOutputTokens ?? defaultMaxTokens,
+    }
+    const schemaGenerationConfig: Record<string, unknown> = {
+      ...baseGenerationConfig,
     }
     if (params.responseJsonSchema) {
-      generationConfig.responseMimeType = 'application/json'
-      generationConfig.responseSchema = params.responseJsonSchema
-      // 구조화 폼 추출 시 과도한 내부 사고(Chain-of-Thought)로 인한 30~45초 지연·출력 토큰 고갈 방지
-      generationConfig.thinkingConfig = { thinkingLevel: 'LOW' }
+      schemaGenerationConfig.responseMimeType = 'application/json'
+      schemaGenerationConfig.responseSchema = params.responseJsonSchema
+      if (effectiveThinking === 'LOW') {
+        // 구조화 폼 추출 시 과도한 내부 사고(Chain-of-Thought)로 인한 30~45초 지연·출력 토큰 고갈 방지
+        schemaGenerationConfig.thinkingConfig = { thinkingLevel: 'LOW' }
+      }
+    }
+
+    const extractGroundingSources = (
+      chunks: GeminiGroundingChunk[] | undefined,
+    ): GeminiGroundingSource[] => {
+      if (!chunks || chunks.length === 0) return []
+      const seenUris = new Set<string>()
+      const sources: GeminiGroundingSource[] = []
+      for (const chunk of chunks) {
+        const uri = chunk.web?.uri?.trim()
+        if (!uri || seenUris.has(uri)) continue
+        seenUris.add(uri)
+        sources.push({
+          title: chunk.web?.title?.trim() || uri,
+          uri,
+        })
+        if (sources.length >= 6) break
+      }
+      return sources
+    }
+
+    const sendGenerateRequest = async (
+      candidateModel: string,
+      requestBody: Record<string, unknown>,
+      attemptTimeoutMs: number,
+    ): Promise<{ response: Response; payload: GeminiApiResponse }> => {
+      const controller = new AbortController()
+      const timeoutHandle = setTimeout(() => {
+        controller.abort()
+      }, attemptTimeoutMs)
+      if (typeof timeoutHandle.unref === 'function') {
+        timeoutHandle.unref()
+      }
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify(requestBody),
+        })
+        const payload = (await response.json()) as GeminiApiResponse
+        return { response, payload }
+      } catch (fetchErr) {
+        const isAbort =
+          fetchErr instanceof Error &&
+          (fetchErr.name === 'AbortError' || controller.signal.aborted)
+        const wrappedError = new Error(
+          isAbort
+            ? `TIMEOUT: ${candidateModel} 응답 시간 초과 (${Math.round(attemptTimeoutMs / 1000)}s)`
+            : fetchErr instanceof Error
+              ? fetchErr.message
+              : String(fetchErr),
+        )
+        ;(wrappedError as Error & { isAbort?: boolean }).isAbort = isAbort
+        throw wrappedError
+      } finally {
+        clearTimeout(timeoutHandle)
+      }
     }
 
     const chain = this.getFailoverModelChain(params.preferredModel)
@@ -416,39 +516,105 @@ export class GeminiClientService {
             : 35_000
           : 50_000)
 
-      const controller = new AbortController()
-      const timeoutHandle = setTimeout(() => {
-        controller.abort()
-      }, attemptTimeoutMs)
-      if (typeof timeoutHandle.unref === 'function') {
-        timeoutHandle.unref()
-      }
-
       let response: Response
+      let payload: GeminiApiResponse
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
-        response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: params.systemInstruction }],
+        const wantSearch = Boolean(params.useGoogleSearch)
+        const canTrySearchWithSchema =
+          wantSearch &&
+          (!params.responseJsonSchema ||
+            !this.searchWithJsonSchemaUnsupportedModels.has(candidateModel))
+
+        if (canTrySearchWithSchema) {
+          const firstAttempt = await sendGenerateRequest(
+            candidateModel,
+            {
+              systemInstruction: {
+                parts: [{ text: params.systemInstruction }],
+              },
+              contents: [{ role: 'user', parts: userParts }],
+              tools: [{ google_search: {} }],
+              generationConfig: schemaGenerationConfig,
             },
-            contents: [{ role: 'user', parts: userParts }],
-            generationConfig,
-          }),
-        })
+            attemptTimeoutMs,
+          )
+          response = firstAttempt.response
+          payload = firstAttempt.payload
+
+          // 일부 모델 버전은 tools(google_search)와 responseMimeType('application/json') 동시 지정을 400으로 거부한다
+          if (response.status === 400 && params.responseJsonSchema) {
+            this.searchWithJsonSchemaUnsupportedModels.add(candidateModel)
+          }
+        } else if (wantSearch && params.responseJsonSchema) {
+          response = new Response(null, { status: 400 })
+          payload = {}
+        } else {
+          const normalAttempt = await sendGenerateRequest(
+            candidateModel,
+            {
+              systemInstruction: {
+                parts: [{ text: params.systemInstruction }],
+              },
+              contents: [{ role: 'user', parts: userParts }],
+              generationConfig: schemaGenerationConfig,
+            },
+            attemptTimeoutMs,
+          )
+          response = normalAttempt.response
+          payload = normalAttempt.payload
+        }
+
+        // google_search + JSON 스키마 동시 사용이 400으로 거부된 경우:
+        // 1차로 google_search를 유지한 채 순수 JSON 텍스트 출력으로 시도하고, JSON이 아니면 스키마 전용으로 안전 복귀한다
+        if (wantSearch && params.responseJsonSchema && response.status === 400) {
+          const jsonPromptInstruction = `${params.systemInstruction}\n\n[출력 형식 절대 규칙]\n반드시 설명 문구나 마크다운 없이 다음 JSON 스키마를 만족하는 유효한 JSON 객체 하나만 출력하십시오:\n${JSON.stringify(params.responseJsonSchema)}`
+          const searchTextAttempt = await sendGenerateRequest(
+            candidateModel,
+            {
+              systemInstruction: {
+                parts: [{ text: jsonPromptInstruction }],
+              },
+              contents: [{ role: 'user', parts: userParts }],
+              tools: [{ google_search: {} }],
+              generationConfig: baseGenerationConfig,
+            },
+            attemptTimeoutMs,
+          )
+          const searchTextCandidate = searchTextAttempt.payload.candidates?.[0]
+          const searchCombinedText = (searchTextCandidate?.content?.parts ?? [])
+            .filter((part) => !part.thought)
+            .map((part) => part.text ?? '')
+            .join('')
+            .trim()
+          if (
+            searchTextAttempt.response.ok &&
+            !searchTextAttempt.payload.error &&
+            isCompleteJsonText(searchCombinedText)
+          ) {
+            response = searchTextAttempt.response
+            payload = searchTextAttempt.payload
+          } else {
+            const schemaOnlyAttempt = await sendGenerateRequest(
+              candidateModel,
+              {
+                systemInstruction: {
+                  parts: [{ text: params.systemInstruction }],
+                },
+                contents: [{ role: 'user', parts: userParts }],
+                generationConfig: schemaGenerationConfig,
+              },
+              attemptTimeoutMs,
+            )
+            response = schemaOnlyAttempt.response
+            payload = schemaOnlyAttempt.payload
+          }
+        }
       } catch (fetchErr) {
-        clearTimeout(timeoutHandle)
-        const isAbort =
-          fetchErr instanceof Error &&
-          (fetchErr.name === 'AbortError' || controller.signal.aborted)
-        lastErrorMsg = isAbort
-          ? `TIMEOUT: ${candidateModel} 응답 시간 초과 (${Math.round(attemptTimeoutMs / 1000)}s)`
-          : fetchErr instanceof Error
-            ? fetchErr.message
-            : String(fetchErr)
+        const isAbort = Boolean(
+          (fetchErr as Error & { isAbort?: boolean })?.isAbort,
+        )
+        lastErrorMsg =
+          fetchErr instanceof Error ? fetchErr.message : String(fetchErr)
         this.logger.warn(
           `[GeminiClient] ${candidateModel} 호출 실패: ${lastErrorMsg}`,
         )
@@ -462,11 +628,8 @@ export class GeminiClientService {
           continue
         }
         throw new Error(lastErrorMsg)
-      } finally {
-        clearTimeout(timeoutHandle)
       }
 
-      const payload = (await response.json()) as GeminiApiResponse
       if (response.ok && !payload.error) {
         this.modelCooldownUntil.delete(candidateModel)
         const firstCandidate = payload.candidates?.[0]
@@ -477,6 +640,9 @@ export class GeminiClientService {
           .map((part) => part.text ?? '')
           .join('')
           .trim()
+        const groundingSources = extractGroundingSources(
+          firstCandidate?.groundingMetadata?.groundingChunks,
+        )
 
         if (params.responseJsonSchema) {
           const truncatedByMaxTokens = finishReason === 'MAX_TOKENS'
@@ -513,6 +679,7 @@ export class GeminiClientService {
           modelName: candidateModel,
           requestedModel,
           fallbackNotice,
+          groundingSources,
         }
       }
 

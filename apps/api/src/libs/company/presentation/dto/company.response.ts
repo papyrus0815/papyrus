@@ -28,10 +28,14 @@ export interface CompanyResponseDto {
   description: string | null
   /** 상태 */
   status: CompanyStatusValue | null
-  /** 설립일 (ISO 8601) */
+  /** 설립일 (ISO 8601) — 연도만 아는 기업은 01-01 채움. 정밀도는 foundedAtPrecision으로 본다 */
   foundedAt: string | null
+  /** 설립일 정밀도: 'year'|'month'|'day'. null=레거시(완전일자로 취급) */
+  foundedAtPrecision: string | null
   /** 해산/폐업일 (ISO 8601) */
   dissolvedAt: string | null
+  /** 해산일 정밀도: 'year'|'month'|'day'. null=레거시(완전일자로 취급) */
+  dissolvedAtPrecision: string | null
   /** 공식 웹사이트 */
   websiteUrl: string | null
   /** 로고 URL */

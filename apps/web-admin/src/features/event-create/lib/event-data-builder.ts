@@ -90,6 +90,7 @@ export interface NormalizedMilitaryEventResponse {
 export const buildEventSubmitData = (params: {
   title: string
   subtitle?: string | null
+  originalTitle?: string | null
   description: string
   startDate: string
   startTime: string
@@ -173,6 +174,9 @@ export const buildEventSubmitData = (params: {
   return {
     title: params.title,
     ...(params.subtitle !== undefined && { subtitle: params.subtitle }),
+    ...(params.originalTitle !== undefined && {
+      originalTitle: params.originalTitle,
+    }),
     description: params.description || undefined,
     startDate: params.startTime
       ? `${params.startDate}T${params.startTime}:00.000Z`

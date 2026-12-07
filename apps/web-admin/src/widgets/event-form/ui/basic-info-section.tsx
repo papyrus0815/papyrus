@@ -224,6 +224,9 @@ interface BasicInfoSectionProps {
   /** 부제 · 이칭·작전명 (선택 단문, 최대 150자) */
   subtitle?: string
   setSubtitle?: (value: string) => void
+  /** 당대·현지 원어 사건명 (선택, 최대 300자) */
+  originalTitle?: string
+  setOriginalTitle?: (value: string) => void
   description: string
   setDescription: (value: string) => void
   startDate: string
@@ -357,6 +360,8 @@ interface BasicInfoSectionProps {
   periodAside?: React.ReactNode
   /** 선택된 참여국 아래 — AI 초안이 DB에서 못 찾은 참여국·참여국 근거 */
   participantsAside?: React.ReactNode
+  /** 연관 사건 아래 — AI 초안이 DB에서 못 찾은 연관 사건(잇기·이어서 등록) */
+  relatedEventsAside?: React.ReactNode
   /** 세부의 핵심 기록 묶음 — '연결' 묶음 뒤 */
   recordsSlot?: {
     title: string
@@ -606,6 +611,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   setTitle,
   subtitle = '',
   setSubtitle,
+  originalTitle = '',
+  setOriginalTitle,
   description,
   setDescription,
   startDate,
@@ -645,6 +652,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   quickRecordTypesSlot,
   periodAside,
   participantsAside,
+  relatedEventsAside,
   participantsCoreOf,
   roleDescriptionPlaceholder = '이 나라가 한 일 (선택)',
   recentParticipants,
@@ -671,6 +679,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   const keywordInputRef = useRef<HTMLInputElement>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
   const subtitleInputRef = useRef<HTMLInputElement>(null)
+  const originalTitleInputRef = useRef<HTMLInputElement>(null)
   const detachableSubtitle = useMemo(
     () => (subtitle.trim() ? null : extractDetachableSubtitleFromTitle(title)),
     [subtitle, title],
@@ -2213,6 +2222,44 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                       onClick={() => {
                         setSubtitle('')
                         requestAnimationFrame(() => subtitleInputRef.current?.focus())
+                      }}
+                    >
+                      <FiX size={13} aria-hidden />
+                    </SubtitleClearBtn>
+                  )}
+                </SubtitleInputRow>
+              </SubtitleFieldGroup>
+            )}
+            {setOriginalTitle && (
+              <SubtitleFieldGroup>
+                <SubtitleAssistRow>
+                  <SubtitleFieldLabel htmlFor="event-form-original-title">
+                    원어 사건명 <span>(선택 · 당대·현지 표기)</span>
+                  </SubtitleFieldLabel>
+                </SubtitleAssistRow>
+                <SubtitleInputRow>
+                  <SubtitleInput
+                    ref={originalTitleInputRef}
+                    id="event-form-original-title"
+                    type="text"
+                    maxLength={300}
+                    placeholder="예: Westfälischer Friede · Schlacht auf dem Lechfeld · 壬辰倭亂"
+                    aria-label="원어 사건명"
+                    value={originalTitle}
+                    onChange={(changeEvent) =>
+                      setOriginalTitle(changeEvent.target.value)
+                    }
+                  />
+                  {originalTitle && (
+                    <SubtitleClearBtn
+                      type="button"
+                      aria-label="원어 사건명 지우기"
+                      title="원어 사건명 지우기"
+                      onClick={() => {
+                        setOriginalTitle('')
+                        requestAnimationFrame(() =>
+                          originalTitleInputRef.current?.focus(),
+                        )
                       }}
                     >
                       <FiX size={13} aria-hidden />
@@ -5396,6 +5443,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   )
                 })()}
               </CountryQuickSearchRow>
+              {relatedEventsAside}
             </S.FormField>
           </S.FormRow>
         )}

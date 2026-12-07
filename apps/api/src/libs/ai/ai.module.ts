@@ -5,6 +5,7 @@ import { EvidenceModule } from '../evidence/evidence.module'
 import { PrismaModule } from '../shared/database'
 import { AiBenchmarkService } from './application/ai-benchmark.service'
 import { AiFormAssistService } from './application/ai-form-assist.service'
+import { AiPersonBiographyService } from './application/ai-person-biography.service'
 import { AiResourceDepositAssistService } from './application/ai-resource-deposit-assist.service'
 import { AiEventGapFillService } from './application/ai-event-gap-fill.service'
 import { AiEventSidesAssistService } from './application/ai-event-sides-assist.service'
@@ -46,6 +47,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     LegalHistoricalAgentService,
     AiBenchmarkService,
     AiFormAssistService,
+    AiPersonBiographyService,
     AiResourceDepositAssistService,
     AiEventGapFillService,
     AiEventSidesAssistService,
