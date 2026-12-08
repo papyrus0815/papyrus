@@ -9,6 +9,7 @@ import {
 } from '../domain/historical-country.repository'
 import { HistoricalCountry } from '../domain/historical-country.entity'
 import { computeTransitionSuccessorDiff } from '../domain/transition-diff.util'
+import { assertSuccessorsAreNotEnclosingSuzerain } from './suzerain-successor.guard'
 import {
   structuredDateEndKey,
   structuredDateKey,
@@ -306,6 +307,20 @@ export class HistoricalCountryPrismaRepository
 
     if (data.parentHistoricalCountryIds !== undefined) {
       await this.assertNoTransitionCycle(id, data.parentHistoricalCountryIds)
+      // 새로 추가되는 후임만 상위국 검사 — 옛 기록 때문에 이름만 고친 저장이 막히지 않게.
+      // 다른 칸을 고치기 전에 검사해야 거부될 때 반쯤 저장되지 않는다.
+      const currentSuccessors = await this.prisma.historicalCountryTransition.findMany({
+        where: { predecessorId: id },
+        select: { successorId: true },
+      })
+      const currentSuccessorIds = new Set(currentSuccessors.map((row) => row.successorId))
+      await assertSuccessorsAreNotEnclosingSuzerain(
+        this.prisma,
+        id,
+        data.parentHistoricalCountryIds.filter(
+          (successorId) => !currentSuccessorIds.has(successorId),
+        ),
+      )
     }
 
     // 현대 국가 연결 업데이트가 필요한 경우 기존 연결 삭제 후 새로 생성 + 하위 엔티티 dual-fill countryId 동기화

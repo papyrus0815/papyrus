@@ -8,6 +8,8 @@ import type {
   UpdateTransitionData,
 } from '../domain/historical-country-transition.repository'
 
+import { assertSuccessorsAreNotEnclosingSuzerain } from './suzerain-successor.guard'
+
 const successorSelect = {
   id: true,
   name: true,
@@ -147,6 +149,9 @@ export class HistoricalCountryTransitionPrismaRepository
 
   async create(data: CreateTransitionData): Promise<HistoricalCountryTransitionRecord> {
     await this.assertNoCycle(data.predecessorId, data.successorId)
+    await assertSuccessorsAreNotEnclosingSuzerain(this.prisma, data.predecessorId, [
+      data.successorId,
+    ])
     if (this.prisma.historicalCountryTransition?.findFirst) {
       const duplicate = await this.prisma.historicalCountryTransition.findFirst({
         where: {

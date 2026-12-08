@@ -8,7 +8,8 @@
  *   배경  — 사용자가 쓰는 글(HistoricalCountry.foundingNote / dissolutionNote, 리치 텍스트)
  *   사건  — 참여국 역할 '건국'·'멸망'으로 이 나라를 건 사건(여기서 연결·해제)
  *   초대  — 재위·재임 기록에서 파생(제1대, 없으면 가장 이른 기록) — 건국 카드만
- *   전신·후신 — 계승 관계에서 파생
+ *   전신·후신 — 계승 관계에서 파생. 멸망 카드는 이 나라가 살아 있을 때 선 나라를 '분리 독립'으로
+ *              따로 두고, 후신이 없으면 끝까지 안에 있던 상위국을 '직할 편입'으로 보여 준다
  *   세운 쪽·멸망시킨 쪽 — 사용자가 지정(인물·나라·자유 입력, HistoricalCountryStatehoodAgent)
  *
  * 새로 저장하는 것은 배경 글 두 칸뿐이다. 초대·전신을 따로 적는 칸을 두면 재위 표·계승 표와
@@ -32,6 +33,7 @@ import {
   type FoundingLinkedCountry,
   type StatehoodAgent,
   getHistoricalCountryFoundingSummary,
+  getMembershipsByHistoricalCountryId,
   updateHistoricalCountry,
 } from '@/shared/api/historical-countries'
 import { eventKeys } from '@/shared/api/event-query-keys'
@@ -42,6 +44,14 @@ import { isLikelyRichTextHtml } from '@/shared/lib/rich-text-read-view'
 import { pathKeys } from '@/shared/router'
 import { RichTextReadView } from '@/shared/ui/rich-text-read-view/rich-text-read-view'
 import { notify } from '@/shared/ui/toast'
+
+import {
+  type AbsorbingSuzerain,
+  MEMBERSHIP_ROLE_LABEL,
+  findAbsorbingSuzerain,
+  partitionSuccessors,
+} from '../model/founding-lineage'
+import { historicalDashboardKeys } from '../model/use-historical-country-dashboard'
 
 import { BackgroundEditModal } from './founding-edit-modals'
 import { ChartSkeleton } from './dashboard-panels/chart-skeleton'
@@ -150,6 +160,11 @@ function FoundingCardsInner({
     queryFn: () => getCountryStatehoodEvents({ historicalCountryId }),
     staleTime: 60_000,
   })
+  const { data: memberships } = useQuery({
+    queryKey: historicalDashboardKeys.memberships(historicalCountryId),
+    queryFn: () => getMembershipsByHistoricalCountryId(historicalCountryId),
+    staleTime: 60_000,
+  })
 
   if (isSummaryLoading) {
     return <ChartSkeleton variant="bars" rows={3} />
@@ -179,8 +194,13 @@ function FoundingCardsInner({
   const foundedEventCount = statehood?.founded.length ?? 0
   const dissolvedEventCount = statehood?.dissolved.length ?? 0
   const totalStatehoodEvents = foundedEventCount + dissolvedEventCount
+  const { successors, splitOffs } = partitionSuccessors(summary.successors, endYear)
+  const absorbedInto =
+    successors.length === 0
+      ? findAbsorbingSuzerain(memberships ?? [], historicalCountryId, endYear)
+      : null
   const predCount = summary.predecessors.length
-  const succCount = summary.successors.length
+  const succCount = successors.length
 
   return (
     <Wrap>
@@ -248,9 +268,11 @@ function FoundingCardsInner({
                   summary.predecessors[0]?.name
                     ? `전신 ${summary.predecessors[0].name}`
                     : null,
-                  summary.successors[0]?.name
-                    ? `후신 ${summary.successors[0].name}`
-                    : null,
+                  successors[0]?.name
+                    ? `후신 ${successors[0].name}`
+                    : absorbedInto
+                      ? `직할 편입 ${absorbedInto.name}`
+                      : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')
@@ -285,8 +307,10 @@ function FoundingCardsInner({
           rulers={summary.lastRulers ?? []}
           agents={summary.dissolvers ?? []}
           agentLabel={isState ? '멸망시킨 쪽' : '끝낸 쪽'}
-          linked={summary.successors}
+          linked={successors}
           linkedLabel="후신"
+          splitOffs={splitOffs}
+          absorbedInto={absorbedInto}
           onGoToHeads={onGoToHeads}
           onGoToSuccession={onGoToSuccession}
         />
@@ -309,6 +333,10 @@ interface FoundingCardProps {
   agentLabel: string
   linked: FoundingLinkedCountry[]
   linkedLabel: string
+  /** 멸망 카드 — 이 나라가 살아 있을 때 떨어져 나간 나라(후신과 따로) */
+  splitOffs?: FoundingLinkedCountry[]
+  /** 멸망 카드 — 후신 없이 끝까지 안에 있던 상위국(직할 편입) */
+  absorbedInto?: AbsorbingSuzerain | null
   onGoToHeads?: () => void
   onGoToSuccession?: () => void
 }
@@ -325,6 +353,8 @@ function FoundingCard({
   agentLabel,
   linked,
   linkedLabel,
+  splitOffs = [],
+  absorbedInto = null,
   onGoToHeads,
   onGoToSuccession,
 }: FoundingCardProps) {
@@ -748,40 +778,36 @@ function FoundingCard({
             )}
           </GroupHead>
           {linked.length > 0 ? (
+            <LinkedCountryRows countries={linked} />
+          ) : absorbedInto ? (
             <RowList>
-              {linked.map((country) => (
-                <FoundingRow
-                  key={`${country.id}-${country.eventType}`}
-                  to={pathKeys.countryDetail(country.id)}
-                  onOpen={previewOnClick(() =>
-                    preview.openCountry({
-                      id: country.id,
-                      kind: 'historical',
-                      name: country.name,
-                    }),
-                  )}
-                  openLabel={`${country.name} 미리보기`}
-                  thumb={
-                    <FoundingThumb
-                      src={country.thumbnailUrl}
-                      name={country.name}
-                      shape="rect"
-                      size={24}
-                      placeholderIcon={<FiFlag aria-hidden />}
-                    />
-                  }
-                  title={country.name}
-                  meta={
-                    <>
-                      <span>
-                        {TRANSITION_LABEL[country.eventType] ??
-                          country.eventType}
-                      </span>
-                      {linkedSpan(country) && <span>{linkedSpan(country)}</span>}
-                    </>
-                  }
-                />
-              ))}
+              <FoundingRow
+                to={pathKeys.countryDetail(absorbedInto.id)}
+                onOpen={previewOnClick(() =>
+                  preview.openCountry({
+                    id: absorbedInto.id,
+                    kind: 'historical',
+                    name: absorbedInto.name,
+                  }),
+                )}
+                openLabel={`${absorbedInto.name} 미리보기`}
+                thumb={
+                  <FoundingThumb
+                    src={null}
+                    name={absorbedInto.name}
+                    shape="rect"
+                    size={24}
+                    placeholderIcon={<FiFlag aria-hidden />}
+                  />
+                }
+                title={absorbedInto.name}
+                meta={
+                  <>
+                    <span>직할 편입</span>
+                    <span>{MEMBERSHIP_ROLE_LABEL[absorbedInto.role]}이던 상위국</span>
+                  </>
+                }
+              />
             </RowList>
           ) : (
             <EmptySpecRow>
@@ -796,6 +822,16 @@ function FoundingCard({
             </EmptySpecRow>
           )}
         </Group>
+
+        {splitOffs.length > 0 && (
+          <Group>
+            <GroupHead>
+              <span>분리 독립</span>
+              <GroupCount>{splitOffs.length}</GroupCount>
+            </GroupHead>
+            <LinkedCountryRows countries={splitOffs} />
+          </Group>
+        )}
       </SpecLedger>
 
       <BackgroundEditModal
@@ -837,6 +873,45 @@ function FoundingCard({
         addedThisSession={addedThisSession}
       />
     </Card>
+  )
+}
+
+/** 전신·후신·분리 독립 줄 — 누르면 미리보기 */
+function LinkedCountryRows({ countries }: { countries: FoundingLinkedCountry[] }) {
+  const preview = useFoundingPreview()
+  return (
+    <RowList>
+      {countries.map((country) => (
+        <FoundingRow
+          key={`${country.id}-${country.eventType}`}
+          to={pathKeys.countryDetail(country.id)}
+          onOpen={previewOnClick(() =>
+            preview.openCountry({
+              id: country.id,
+              kind: 'historical',
+              name: country.name,
+            }),
+          )}
+          openLabel={`${country.name} 미리보기`}
+          thumb={
+            <FoundingThumb
+              src={country.thumbnailUrl}
+              name={country.name}
+              shape="rect"
+              size={24}
+              placeholderIcon={<FiFlag aria-hidden />}
+            />
+          }
+          title={country.name}
+          meta={
+            <>
+              <span>{TRANSITION_LABEL[country.eventType] ?? country.eventType}</span>
+              {linkedSpan(country) && <span>{linkedSpan(country)}</span>}
+            </>
+          }
+        />
+      ))}
+    </RowList>
   )
 }
 
