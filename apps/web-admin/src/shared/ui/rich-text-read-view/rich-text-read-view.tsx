@@ -58,9 +58,9 @@ const Root = styled.div`
   ${richTextBlockAlignCss}
 
   blockquote {
-    border-left: 4px solid
+    border-left: 3px solid
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.55)' : '#1a73e8'};
+        theme.mode === 'dark' ? '#4a4a4a' : '#d4d4d4'};
     padding-left: 16px;
     margin: 12px 0;
     color: ${({ theme }) => theme.colors.text.secondary};
@@ -68,8 +68,9 @@ const Root = styled.div`
   }
 
   a[href] {
-    color: #1a73e8;
+    color: ${({ theme }) => theme.colors.text.primary};
     text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   ${richTextReadonlyHorizontalRuleCss}
@@ -114,10 +115,10 @@ const Root = styled.div`
     min-height: 48px;
     min-width: 120px;
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9'};
+      theme.mode === 'dark' ? '#202020' : '#f4f4f4'};
     border: 1px dashed
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255,255,255,0.18)' : '#cbd5e1'};
+        theme.mode === 'dark' ? '#383838' : '#d4d4d4'};
     border-radius: 8px;
     box-shadow: none;
     cursor: default;

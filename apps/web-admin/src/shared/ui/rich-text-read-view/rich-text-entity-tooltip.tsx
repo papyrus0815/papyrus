@@ -53,13 +53,11 @@ const Popover = styled.div<{ $left: number; $top: number }>`
   max-width: min(360px, calc(100vw - 16px));
   padding: 14px 18px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(30, 30, 30, 0.96)' : '#fff'};
-  backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(12px)' : 'none'};
-  border-radius: 12px;
+    theme.mode === 'dark' ? '#202020' : '#ffffff'};
+  border-radius: 8px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
+      theme.mode === 'dark' ? '#303030' : '#e5e5e5'};
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
   z-index: ${Z_INDEX.MODAL_CONTENT};
   font-size: 13px;
@@ -93,18 +91,18 @@ const MoreButton = styled.button`
   font-weight: 600;
   border-radius: 8px;
   border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.18)' : '#e5e7eb')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#383838' : '#e5e5e5')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f8fafc'};
+    theme.mode === 'dark' ? '#262626' : '#fafafa'};
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#f0f0f0'};
+      theme.mode === 'dark' ? '#2e2e2e' : '#f0f0f0'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid #737373;
     outline-offset: 1px;
   }
 `

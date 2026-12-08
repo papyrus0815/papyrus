@@ -958,7 +958,6 @@ const PinIcon = styled.span`
   }
 
   ${LocationLine}:hover > & {
-    transform: translateY(-2px) scale(1.08);
     color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 
@@ -1044,21 +1043,19 @@ const ChildMapLink = styled(Link)`
 const MiniMapButton = styled.button`
   display: block;
   width: 100%;
-  margin: 2px 0 4px;
+  margin: 4px 0 4px;
   padding: 0;
   overflow: hidden;
   border: none;
-  border-radius: 12px;
+  border-radius: 8px;
   background: transparent;
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'inset 0 0 0 1px rgba(255,255,255,0.08)'
-      : 'inset 0 0 0 1px rgba(0, 0, 0, 0.06)'};
+      ? 'inset 0 0 0 1px #2e2e2e'
+      : 'inset 0 0 0 1px #e5e5e5'};
   cursor: zoom-in;
   isolation: isolate;
-  transition:
-    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: box-shadow 0.16s ease;
 
   @container eventdetail (max-width: 919px) {
     display: none;
@@ -1066,8 +1063,10 @@ const MiniMapButton = styled.button`
 
   &:hover,
   &:focus-visible {
-    transform: translateY(-1.5px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.35 : 0.09)});
+    box-shadow: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'inset 0 0 0 1px #484848'
+        : 'inset 0 0 0 1px #bdbdbd'};
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1135,9 +1134,11 @@ const LocationExternal = styled.a`
 const Rows = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: 12px;
+  row-gap: 10px;
   margin-top: 8px;
-  padding: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#282828' : '#eaeaea')};
   background: transparent;
 
   &:empty {
@@ -1158,6 +1159,7 @@ const Rows = styled.div`
     gap: 10px 28px;
     margin-top: 6px;
     padding: 0;
+    border-top: none;
   }
 `
 
@@ -1353,11 +1355,11 @@ const PeekCard = styled.div<{ $above: boolean }>`
   flex-direction: column;
   gap: 6px;
   padding: 11px 13px;
-  border-radius: ${RADIUS.MD};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  border-radius: 8px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#303030' : '#e5e5e5')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(22, 24, 31, 0.96)' : 'rgba(255, 255, 255, 0.97)'};
-  backdrop-filter: blur(10px);
+    theme.mode === 'dark' ? '#202020' : '#ffffff'};
   box-shadow: 0 10px 28px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.45 : 0.12)});
   transform: ${({ $above }) => ($above ? 'translateY(-100%)' : 'translateY(0)')};
 

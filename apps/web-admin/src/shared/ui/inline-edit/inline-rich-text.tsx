@@ -340,7 +340,7 @@ const ReadHost = styled.div<{ $sticky?: boolean }>`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
-        : 'rgba(15,23,42,0.025)'};
+        : 'rgba(0,0,0,0.025)'};
   }
 
   ${S.InlineEditButton} {
@@ -440,13 +440,15 @@ const TipCard = styled.div<{ $x: number; $y: number }>`
   z-index: 9999;
   max-width: min(320px, calc(100vw - 24px));
   padding: 12px 14px;
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.background.primary};
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 8px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#202020' : '#ffffff'};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#303030' : '#e5e5e5')};
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
-      ? '0 12px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06)'
-      : '0 12px 32px rgba(15,23,42,0.14), 0 2px 8px rgba(15,23,42,0.06)'};
+      ? '0 12px 32px rgba(0,0,0,0.5)'
+      : '0 12px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.05)'};
 
   strong {
     display: block;

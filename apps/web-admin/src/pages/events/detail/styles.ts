@@ -35,8 +35,8 @@ import {
 export const PROSE_WIDTH = 880
 export const EDITOR_WIDTH = PROSE_WIDTH
 export const BREAKOUT_MAX = 160
-const ASIDE_WIDTH = 'clamp(300px, 21cqi, 356px)'
-const COLUMN_GAP = 'clamp(36px, 3.2cqi, 56px)'
+const ASIDE_WIDTH = 'clamp(308px, 22cqi, 364px)'
+const COLUMN_GAP = 'clamp(28px, 2.8cqi, 44px)'
 
 export const breakoutGutter = '0px'
 
@@ -118,10 +118,11 @@ export const PageInner = styled.div`
   container-name: eventdetail;
   width: 100%;
   margin: 0;
-  padding: 28px clamp(24px, 3vw, 40px) 104px;
+  padding: 20px 16px 116px;
 
-  @media (max-width: 768px) {
-    padding: 20px 16px 116px;
+  @container eventdetail (min-width: 920px) {
+    padding: 0 0 0 clamp(24px, 3vw, 40px);
+    min-height: 100%;
   }
 `
 
@@ -174,13 +175,14 @@ export const Body = styled.div`
       'hero aside'
       'tabs aside'
       'main aside';
-    gap: 28px ${COLUMN_GAP};
+    gap: 0 ${COLUMN_GAP};
     width: 100%;
     max-width: none;
+    min-height: 100vh;
   }
 
   /*
-   * 넓은 탭(조망) — 장부는 히어로·탭 옆에 두고 그 아래 본문이 두 칸을 다 쓴다.
+   * 넓은 탭(조망) — 장부는 히어로 옆에 두고 그 아래 탭·본문이 두 칸을 다 쓴다.
    */
   &[data-wide] {
     @container eventdetail (min-width: 920px) {
@@ -192,38 +194,38 @@ export const Body = styled.div`
   }
 `
 
-/**
- * 우측 칼럼 — 사실 장부 + 목차를 함께 들고 스크롤을 따라온다.
- * (sticky는 이 컨테이너가 소유한다. 안쪽 Rail은 자기 sticky를 갖지 않는다.)
- */
 export const Aside = styled.aside`
   display: flex;
   flex-direction: column;
   gap: 16px;
-  /* 한 열일 때는 문서보다 **먼저** 보인다(grid-area) — DOM 순서(문서 먼저)는 읽기 순서를 지킨다. */
   grid-area: aside;
 
   @container eventdetail (min-width: 920px) {
     position: sticky;
-    top: 24px;
-
-    /* 넓은 탭에선 히어로 옆에 머문다(아래 본문이 두 칸을 쓰므로 따라 내려오면 본문을 덮는다) */
-    [data-wide] > & {
-      position: static;
-      max-height: none;
-    }
-
-    gap: 24px;
-    max-height: calc(100vh - var(--header-height, 64px) - 48px);
+    top: 0;
+    min-height: 100vh;
+    max-height: 100vh;
+    padding: 24px 22px 48px;
+    gap: 18px;
+    border-left: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
     overflow-y: auto;
     scrollbar-width: thin;
+
+    [data-wide] > & {
+      position: static;
+      min-height: 100%;
+      max-height: none;
+      align-self: stretch;
+      padding: 24px 22px 20px;
+      border-bottom: 1px solid
+        ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+    }
   }
 `
 
-/**
- * 가로 탭 — 기업 상세와 같은 문법. 문서 열에만 걸고(우측 장부는 그대로 따라온다), 페이지 스크롤러 안에서
- * sticky. ⚠️ 불투명 배경 필수 — 아래로 지나가는 본문이 비치면 안 된다.
- */
 export const TabsArea = styled.div`
   grid-area: tabs;
   position: sticky;
@@ -231,13 +233,20 @@ export const TabsArea = styled.div`
   z-index: 5;
   min-width: 0;
   padding: 4px 0 0;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
   border-bottom: 1px solid
     ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 
   &[data-stuck='true'] {
     background: ${({ theme }) => ledgerBackground(theme.mode)};
+  }
+
+  @container eventdetail (min-width: 920px) {
+    [data-wide] > & {
+      margin-right: 0;
+      padding-right: clamp(24px, 3vw, 40px);
+    }
   }
 `
 
@@ -500,12 +509,19 @@ export const Main = styled.main`
    */
   grid-area: main;
   min-width: 0;
-  /* 전체 폭 — 섹션은 열 전체를 쓰고 좌측 기준선에서 시작한다. 산문만 문단 단위로 720(SectionBody). */
   width: 100%;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 80px;
+  gap: 72px;
+
+  @container eventdetail (min-width: 920px) {
+    padding-bottom: 104px;
+
+    [data-wide] > & {
+      padding-right: clamp(24px, 3vw, 40px);
+    }
+  }
 
   > * {
     width: 100%;
@@ -546,9 +562,14 @@ export const Hero = styled.section`
   grid-template-areas:
     'top'
     'text';
-  gap: 16px;
-  padding-bottom: 4px;
+  gap: 14px;
+  padding-bottom: 8px;
   width: 100%;
+
+  @container eventdetail (min-width: 920px) {
+    padding-top: 24px;
+    padding-bottom: 18px;
+  }
 
   &[data-has-thumb] {
     grid-template-areas:
@@ -787,7 +808,6 @@ export const HeroActions = styled.div`
  *    RailNavList/RailNavItem이 같은 중단점에서 **가로 한 줄**로 바꾼다(실측 289 → 40px).
  */
 export const Rail = styled.nav`
-  /* 한 열에서는 숨긴다 — 장부 아래·탭 위에 끼어 탭을 첫 화면 밖으로 밀었고, 탭 지면에선 탭이 곧 목차다 */
   display: none;
   flex-direction: column;
   gap: 0;
@@ -795,8 +815,10 @@ export const Rail = styled.nav`
 
   @container eventdetail (min-width: 920px) {
     display: flex;
-    gap: 20px;
-    padding: 12px 0 0;
+    gap: 18px;
+    padding: 16px 0 0;
+    border-top: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#282828' : '#eaeaea')};
   }
 `
 
@@ -920,9 +942,6 @@ export const RailNavItem = styled.button<{ $active: boolean }>`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    @container eventdetail (min-width: 920px) {
-      transform: translateX(2px);
-    }
   }
 
   &:focus-visible {
@@ -1015,9 +1034,6 @@ export const RailSubItem = styled.button<{ $active: boolean }>`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    @container eventdetail (min-width: 920px) {
-      transform: translateX(2px);
-    }
   }
 
   &:focus-visible {

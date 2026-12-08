@@ -1128,11 +1128,11 @@ const UtilityMenu = styled.div`
   overflow-y: auto;
   ${({ theme }) =>
     theme.mode === 'dark'
-      ? `background: #18181b;
-         border: 1px solid rgba(255,255,255,0.08);
+      ? `background: #202020;
+         border: 1px solid #303030;
          box-shadow: ${SHADOW.mdDark};`
       : `background: #ffffff;
-         border: 1px solid rgba(0, 0, 0, 0.08);
+         border: 1px solid #e5e5e5;
          box-shadow: ${SHADOW.md};`}
 `
 
@@ -1248,11 +1248,11 @@ const MenuSwitch = styled.span<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? BRAND.primaryFillDark
-        : BRAND.primary
+        ? '#e5e5e5'
+        : '#1f1f1f'
       : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.14)'
-        : 'rgba(0, 0, 0, 0.16)'};
+        ? '#333333'
+        : '#d4d4d4'};
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -1263,9 +1263,10 @@ const MenuSwitchThumb = styled.span<{ $active: boolean }>`
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #ffffff;
+  background: ${({ $active, theme }) =>
+    $active && theme.mode === 'dark' ? '#181818' : '#ffffff'};
   transform: ${({ $active }) => ($active ? 'translateX(11px)' : 'none')};
-  transition: transform ${MOTION.fast};
+  transition: transform ${MOTION.fast}, background ${MOTION.fast};
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;

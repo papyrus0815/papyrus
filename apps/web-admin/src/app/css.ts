@@ -128,10 +128,15 @@ body {
     }
   }
 
-  /* selection 컬러 */
+  /* selection 컬러 — 다크/라이트 양쪽에서 본문 가독성 보장 */
   ::selection {
-    background: var(--color-primary);
-    color: #fff;
+    background: rgba(0, 0, 0, 0.14);
+    color: #111111;
+  }
+
+  body[data-theme='dark'] ::selection {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
   }
 
   /* 기본 컨트롤 공통 호버/활성화 상태 예쁘게 */

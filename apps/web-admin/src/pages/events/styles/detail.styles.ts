@@ -155,22 +155,6 @@ export const DetailPanelEmptyDescription = styled.p`
   font-size: 13px;
   line-height: 1.5;
   color: ${({ theme }) => theme.colors.text.secondary};
-  animation: textPulse 3s ease-in-out infinite;
-
-  @keyframes textPulse {
-    0%, 100% {
-      opacity: 0.7;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-
-  /* 운동 민감 사용자 — pulse 정지 */
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-    opacity: 0.85;
-  }
 
   @media (max-width: 768px) {
     font-size: 12px;
@@ -262,8 +246,13 @@ export const DetailSection = styled.section`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 24px;
-  &:first-of-type { padding-top: 20px; }
+  padding: 16px 20px;
+  border-top: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#efefef')};
+
+  @media (max-width: 768px) {
+    padding: 14px 16px;
+  }
 `
 
 /**
@@ -718,7 +707,7 @@ export const SummaryIconButton = styled.button`
  * 추가 동선은 남기되(발견성) 높이는 한 줄짜리 띠로 줄인다.
  */
 export const HeroFigure = styled.figure<{ $empty?: boolean }>`
-  margin: 12px 16px 0;
+  margin: 14px 20px 0;
   position: relative;
   border-radius: 8px;
   overflow: hidden;
@@ -729,6 +718,10 @@ export const HeroFigure = styled.figure<{ $empty?: boolean }>`
       : theme.mode === 'dark'
         ? '#202020'
         : '#f4f4f4'};
+
+  @media (max-width: 768px) {
+    margin: 12px 16px 0;
+  }
 `
 
 export const HeroImg = styled.img`
@@ -889,29 +882,27 @@ export const ActionButton = styled.button<{
       padding: 0;
       background: ${$active
         ? theme.mode === 'dark'
-          ? 'rgba(245, 158, 11, 0.14)'
-          : 'rgba(245, 158, 11, 0.10)'
+          ? '#282828'
+          : '#efefef'
         : 'transparent'};
       border: 1px solid
-        ${$active ? 'rgba(245, 158, 11, 0.35)' : 'transparent'};
+        ${$active
+          ? theme.mode === 'dark'
+            ? '#3d3d3d'
+            : '#d4d4d4'
+          : 'transparent'};
       color: ${$active
-        ? theme.mode === 'dark'
-          ? '#fbbf24'
-          : '#d97706'
+        ? theme.colors.text.primary
         : theme.colors.text.secondary};
       &:hover {
         background: ${$active
           ? theme.mode === 'dark'
-            ? 'rgba(245, 158, 11, 0.22)'
-            : 'rgba(245, 158, 11, 0.16)'
+            ? '#303030'
+            : '#e6e6e6'
           : theme.mode === 'dark'
             ? 'rgba(255, 255, 255, 0.06)'
             : 'rgba(0, 0, 0, 0.045)'};
-        color: ${$active
-          ? theme.mode === 'dark'
-            ? '#fcd34d'
-            : '#b45309'
-          : theme.colors.text.primary};
+        color: ${theme.colors.text.primary};
       }
     `
   }}
@@ -921,9 +912,15 @@ export const ActionButton = styled.button<{
   }
 `
 
-/* 본문 컨텐츠 영역 — sticky 헤더와 분리 */
+/* 본문 컨텐츠 영역 — sticky 헤더·요약과 헤어라인으로 분리 */
 export const InfoBlock = styled.div`
   padding: 14px 20px 16px;
+  border-top: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#efefef')};
+
+  ${DetailPanelHeader} + & {
+    border-top: none;
+  }
 
   @media (max-width: 768px) {
     padding: 12px 16px 14px;
@@ -1009,7 +1006,7 @@ export const CountryChip = styled.span<{ $interactive?: boolean }>`
     `}
 `
 
-/* 역사적 국가 — amber 톤. 페이지 안에서 오직 이 chip만 amber라 색 분리 의도 보존. */
+/* 역사적 국가 —🏛️ 글리프 + 점선 모노크롬 테두리로 현존 국가(실선)와 형태 분리 */
 export const HistoricalCountryChip = styled.span<{ $interactive?: boolean }>`
   display: inline-flex;
   align-items: center;
@@ -1017,22 +1014,23 @@ export const HistoricalCountryChip = styled.span<{ $interactive?: boolean }>`
   font-family: inherit;
   font-size: 12px;
   padding: 2px 7px;
-  border: none;
+  border: 1px dashed
+    ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
   border-radius: 6px;
   font-weight: 500;
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(245, 158, 11, 0.18)'
-      : 'rgba(245, 158, 11, 0.10)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#92400e')};
+    theme.mode === 'dark' ? '#1e1e1e' : '#f7f7f7'};
+  color: ${({ theme }) => theme.colors.text.secondary};
   cursor: ${({ $interactive }) => ($interactive ? 'pointer' : 'default')};
-  transition: filter 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
-  ${({ $interactive }) =>
+  ${({ $interactive, theme }) =>
     $interactive &&
     css`
       &:hover {
-        filter: brightness(0.95);
+        background: ${theme.mode === 'dark' ? '#282828' : '#efefef'};
+        border-color: ${theme.mode === 'dark' ? '#4a4a4a' : '#bdbdbd'};
+        color: ${theme.colors.text.primary};
       }
       &:focus-visible {
         outline: none;

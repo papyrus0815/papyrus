@@ -1674,11 +1674,11 @@ const Popover = styled.div`
   border-radius: 8px;
   ${({ theme }) =>
     theme.mode === 'dark'
-      ? `background: #18181b;
-         border: 1px solid rgba(255,255,255,0.1);
+      ? `background: #202020;
+         border: 1px solid #303030;
          box-shadow: ${SHADOW.mdDark};`
       : `background: #ffffff;
-         border: 1px solid rgba(0, 0, 0, 0.1);
+         border: 1px solid #e5e5e5;
          box-shadow: ${SHADOW.md};`}
   overflow: hidden;
 `
@@ -1690,14 +1690,14 @@ const SearchRow = styled.div`
   padding: 8px 10px;
   border-bottom: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f2f2f2'};
+      theme.mode === 'dark' ? '#2c2c2c' : '#efefef'};
   color: ${({ theme }) => theme.colors.text.tertiary};
   transition: border-color ${MOTION.fast}, color ${MOTION.fast};
 
-  /* 포커스는 줄 전체가 말한다 — 입력 자체의 전역 링(app/css.ts, 보라 3px)은 끈다. */
   &:focus-within {
-    border-bottom-color: ${BRAND.primaryBorderHover};
-    color: ${BRAND.primary};
+    border-bottom-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#525252' : '#b5b5b5'};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -1813,8 +1813,10 @@ const Item = styled.div<{ $selected: boolean; $active: boolean }>`
         : BRAND.primaryHover
       : theme.colors.text.secondary};
   /* 활성(키보드 커서) 표시 — 선택(체크)과 색이 겹치지 않게 안쪽 테두리로 낸다. */
-  box-shadow: ${({ $active }) =>
-    $active ? `inset 0 0 0 1px ${BRAND.primaryBorderHover}` : 'none'};
+  box-shadow: ${({ $active, theme }) =>
+    $active
+      ? `inset 0 0 0 1px ${theme.mode === 'dark' ? '#525252' : '#bdbdbd'}`
+      : 'none'};
   font-family: inherit;
   font-size: 12.5px;
   font-weight: ${({ $selected }) => ($selected ? 700 : 500)};
@@ -1874,7 +1876,8 @@ const ItemCount = styled.span`
 const MoreLabel = styled.span`
   flex: 1;
   min-width: 0;
-  color: ${BRAND.primary};
+  color: ${({ theme }) =>
+    theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
   font-weight: 600;
 `
 
@@ -1921,7 +1924,8 @@ const StatusActionButton = styled.button`
   border-radius: 4px;
   border: none;
   background: transparent;
-  color: ${BRAND.primary};
+  color: ${({ theme }) =>
+    theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -1931,7 +1935,7 @@ const StatusActionButton = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.14)'
+        ? 'rgba(255, 255, 255, 0.08)'
         : BRAND.primarySoftHover};
   }
 `
@@ -1944,7 +1948,7 @@ const Footer = styled.div`
   padding: 6px 10px;
   border-top: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f2f2f2'};
+      theme.mode === 'dark' ? '#2c2c2c' : '#efefef'};
   font-size: 11px;
 `
 
@@ -1960,7 +1964,8 @@ const FooterAction = styled.button`
   border-radius: 4px;
   border: none;
   background: transparent;
-  color: ${BRAND.primary};
+  color: ${({ theme }) =>
+    theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -1971,7 +1976,7 @@ const FooterAction = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.14)'
+        ? 'rgba(255, 255, 255, 0.08)'
         : BRAND.primarySoftHover};
   }
 `

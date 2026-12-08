@@ -1318,7 +1318,7 @@ function EventDetailContent({
   return (
     <InlineEditProvider imageCategory="events">
       <S.Page ref={scrollRef}>
-        <ReadingProgress targetRef={scrollRef} color={accentColor} />
+        <ReadingProgress targetRef={scrollRef} />
         <S.PageInner>
           <SaveStatus isPending={mutation.isPending} lastSavedAt={lastSavedAt} />
           {isTrashed && (
@@ -1402,15 +1402,6 @@ function EventDetailContent({
               onOriginalTitleClose={() => setOriginalTitleOpen(false)}
             />
 
-            {gapFillOpen && !isTrashed && (
-              <EventGapFillPanel
-                key={gapFillSeq}
-                event={event}
-                onPatch={onPatch}
-                onClose={() => setGapFillOpen(false)}
-              />
-            )}
-
             <S.TabsArea data-stuck={tabsStuck ? 'true' : undefined}>
               <div ref={tabsAnchorRef} />
               <S.StickyEventRibbon $visible={tabsStuck} aria-hidden={!tabsStuck}>
@@ -1465,8 +1456,6 @@ function EventDetailContent({
                 {tabGlider && (
                   <S.TabGlider
                     aria-hidden
-                    $color={domainDef.color}
-                    $colorDark={domainDef.dark}
                     style={{
                       transform: `translateX(${tabGlider.left}px)`,
                       width: `${tabGlider.width}px`,
@@ -1484,6 +1473,14 @@ function EventDetailContent({
               id={`event-panel-${activeTab}`}
               aria-labelledby={`event-tab-${activeTab}`}
             >
+              {gapFillOpen && !isTrashed && (
+                <EventGapFillPanel
+                  key={gapFillSeq}
+                  event={event}
+                  onPatch={onPatch}
+                  onClose={() => setGapFillOpen(false)}
+                />
+              )}
               <S.TabStage key={activeTab}>
               {activeTab === 'overview' && (
                 <>
@@ -2071,11 +2068,15 @@ const TrashBanner = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  margin-bottom: 20px;
+  margin: 0 0 20px;
   padding: 12px 16px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => theme.colors.error};
   background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.06)')};
+
+  @container eventdetail (min-width: 920px) {
+    margin: 16px clamp(24px, 3vw, 40px) 0 0;
+  }
 `
 
 const TrashText = styled.p`
@@ -2121,16 +2122,12 @@ const OverviewBackgroundPrompt = styled.div`
   justify-content: space-between;
   gap: 10px 16px;
   padding: 12px 16px;
-  border-radius: ${RADIUS.MD};
+  border-radius: ${RADIUS.SM};
   border: 1px dashed
     ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(148, 163, 184, 0.24)'
-        : 'rgba(100, 116, 139, 0.26)'};
+      theme.mode === 'dark' ? '#333333' : '#d8d8d8'};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(0, 0, 0, 0.35)'
-      : 'rgba(248, 250, 252, 0.72)'};
+    theme.mode === 'dark' ? '#1e1e1e' : '#fafafa'};
 `
 
 const OverviewBackgroundPromptMeta = styled.div`

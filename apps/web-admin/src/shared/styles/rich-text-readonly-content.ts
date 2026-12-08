@@ -35,8 +35,8 @@ export const mapEmbedFigureCss = css`
     height: auto;
     aspect-ratio: 16 / 10;
     border: 0;
-    border-radius: 12px;
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#1f2937' : '#e5e7eb')};
+    border-radius: 8px;
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#efefef')};
   }
   /* 크기 — 작게(가운데 4:3) · 세로로 길게(남북으로 긴 지역, 화면 높이를 넘지 않게) */
   figure.map-embed[data-size='small'] {
@@ -119,7 +119,7 @@ export const richTextReadonlyMediaAndTablesCss = css`
     box-shadow: ${({ theme }) =>
       theme.mode === 'dark'
         ? '0 4px 12px rgba(0,0,0,0.35)'
-        : '0 4px 12px rgba(15, 23, 42, 0.08)'};
+        : '0 4px 12px rgba(0, 0, 0, 0.07)'};
   }
 
   figcaption {
@@ -133,13 +133,13 @@ export const richTextReadonlyMediaAndTablesCss = css`
   img {
     max-width: 100%;
     height: auto;
-    border-radius: 12px;
+    border-radius: 8px;
     margin: 10px 0;
     display: block;
     box-shadow: ${({ theme }) =>
       theme.mode === 'dark'
         ? '0 4px 12px rgba(0,0,0,0.25)'
-        : '0 4px 12px rgba(15, 23, 42, 0.08)'};
+        : '0 4px 12px rgba(0, 0, 0, 0.07)'};
   }
 
   table,
@@ -149,20 +149,20 @@ export const richTextReadonlyMediaAndTablesCss = css`
     margin: 12px 0;
     font-size: 14px;
     line-height: 1.45;
-    border-radius: 10px;
+    border-radius: 8px;
     overflow: hidden;
     border: 1px solid
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255,255,255,0.14)' : '#e5e7eb'};
+        theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5'};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fff'};
+      theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
   }
 
   table td,
   table th {
     border: 1px solid
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e8e8ed'};
+        theme.mode === 'dark' ? '#2a2a2a' : '#eaeaea'};
     padding: 8px 10px;
     min-width: 40px;
     vertical-align: top;
@@ -177,130 +177,71 @@ export const richTextReadonlyMediaAndTablesCss = css`
  * (과거엔 에디터/뷰가 따로 정의해 인물 멘션·엔티티 링크 모양이 어긋났음 — 드리프트 방지.)
  */
 export const richTextEntityLinkStyles = css`
-  /* 멘션 스타일 - 타입별 색상 팔레트 */
+  /* 멘션 스타일 — AI Studio 플랫 뉴트럴 칩 */
   .mention {
-    padding: 2px 10px;
-    border-radius: 6px;
+    padding: 1px 8px;
+    border-radius: 5px;
     font-weight: 500;
     font-size: 13px;
     text-decoration: none;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background 0.14s ease, border-color 0.14s ease;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: rgba(26, 115, 232, 0.1);
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.045)'};
+    border: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#333333' : '#e2e2e2')};
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#a8c7fa' : '#0842a0'} !important;
+      theme.mode === 'dark' ? '#f0f0f0' : '#1f1f1f'} !important;
 
     &:hover {
-      background: rgba(26, 115, 232, 0.18);
-    }
-
-    &[data-type='person'] {
-      background: rgba(26, 115, 232, 0.1);
-      color: ${({ theme }) =>
-        theme.mode === 'dark' ? '#a8c7fa' : '#0842a0'} !important;
-      &:hover {
-        background: rgba(26, 115, 232, 0.18);
-      }
-    }
-    &[data-type='dynasty'] {
-      background: rgba(124, 58, 237, 0.1);
-      color: ${({ theme }) =>
-        theme.mode === 'dark' ? '#c4b5fd' : '#6d28d9'} !important;
-      &:hover {
-        background: rgba(124, 58, 237, 0.18);
-      }
-    }
-    &[data-type='event'] {
-      background: rgba(217, 119, 6, 0.1);
-      color: #b45309 !important;
-      &:hover {
-        background: rgba(217, 119, 6, 0.18);
-      }
-    }
-    &[data-type='country'] {
-      background: rgba(34, 197, 94, 0.1);
-      color: #15803d !important;
-      &:hover {
-        background: rgba(34, 197, 94, 0.18);
-      }
-    }
-    &[data-type='historicalCountry'] {
-      background: rgba(139, 92, 246, 0.1);
-      color: ${({ theme }) =>
-        theme.mode === 'dark' ? '#c4b5fd' : '#6d28d9'} !important;
-      &:hover {
-        background: rgba(139, 92, 246, 0.18);
-      }
-    }
-    &[data-type='militaryUnit'] {
-      background: rgba(239, 68, 68, 0.1);
-      color: #b91c1c !important;
-      &:hover {
-        background: rgba(239, 68, 68, 0.18);
-      }
-    }
-    &[data-type='personGroup'] {
-      background: rgba(26, 115, 232, 0.1);
-      color: ${({ theme }) =>
-        theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'} !important;
-      &:hover {
-        background: rgba(26, 115, 232, 0.18);
-      }
+      background: ${({ theme }) =>
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'};
+      border-color: ${({ theme }) =>
+        theme.mode === 'dark' ? '#484848' : '#cccccc'};
     }
   }
 
   .term {
-    color: #0d9488;
+    color: ${({ theme }) => theme.colors.text.primary};
     font-weight: 600;
-    text-decoration: underline;
+    text-decoration: underline dotted;
     text-underline-offset: 3px;
     cursor: help;
     padding: 0 2px;
     border-radius: 4px;
-    background: rgba(13, 148, 136, 0.06);
     &:hover {
-      background: rgba(13, 148, 136, 0.12);
+      background: ${({ theme }) =>
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.045)'};
     }
   }
 
   .entity-link {
-    background: linear-gradient(
-      135deg,
-      rgba(245, 158, 11, 0.15),
-      rgba(251, 191, 36, 0.1)
-    );
-    color: #d97706 !important;
-    padding: 2px 8px;
-    border-radius: 6px;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)'};
+    color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#f0f0f0' : '#1f1f1f'} !important;
+    padding: 1px 7px;
+    border-radius: 5px;
+    border: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#333333' : '#e0e0e0')};
     font-weight: 500;
     text-decoration: none;
     cursor: pointer;
-    transition: all 0.2s ease;
-    border-bottom: 2px solid rgba(245, 158, 11, 0.4);
+    transition: background 0.14s ease, border-color 0.14s ease;
     position: relative;
     display: inline-block;
     user-select: none;
     -webkit-user-select: none;
     white-space: nowrap;
-    box-shadow: 0 1px 3px rgba(245, 158, 11, 0.1);
 
     &:hover {
-      background: linear-gradient(
-        135deg,
-        rgba(245, 158, 11, 0.25),
-        rgba(251, 191, 36, 0.15)
-      );
-      border-bottom-color: rgba(245, 158, 11, 0.6);
-      color: #b45309 !important;
-      transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
-    }
-
-    &:active {
-      transform: translateY(0);
+      background: ${({ theme }) =>
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.11)' : 'rgba(0, 0, 0, 0.08)'};
+      border-color: ${({ theme }) =>
+        theme.mode === 'dark' ? '#4a4a4a' : '#c8c8c8'};
     }
   }
 `
