@@ -4152,10 +4152,10 @@ const spinKeyframes = keyframes`
 
 const PageScene = styled.div`
   position: fixed;
-  top: var(--app-top-bar-height, 52px);
+  top: var(--canvas-inset, 8px);
   left: var(--content-left-inset, 0px);
-  right: var(--canvas-inset, 12px);
-  bottom: var(--canvas-inset, 12px);
+  right: var(--canvas-inset, 8px);
+  bottom: var(--canvas-inset, 8px);
   height: auto;
   border-radius: var(--canvas-radius, 16px);
   border: 1px solid var(--canvas-border, transparent);
@@ -4167,7 +4167,7 @@ const PageScene = styled.div`
   background: ${({ theme }) => theme.colors.background.primary};
 
   @media (max-width: 640px) {
-    top: var(--app-top-bar-height, 52px);
+    top: 0;
     right: 0;
     bottom: 0;
     border-radius: 0;

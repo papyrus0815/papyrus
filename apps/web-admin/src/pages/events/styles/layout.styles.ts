@@ -8,11 +8,11 @@ import { BRAND, MOTION, toolbarControlHeight } from './theme'
 
 export const PageScene = styled.div`
   position: fixed;
-  top: var(--app-top-bar-height, 52px);
+  top: var(--canvas-inset, 8px);
   /* 좌측 사이드바를 피하고 AI Studio 메인 캔버스 프레임 안쪽에 정확히 맞춘다 */
   left: var(--content-left-inset, 0px);
-  right: var(--canvas-inset, 12px);
-  bottom: var(--canvas-inset, 12px);
+  right: var(--canvas-inset, 8px);
+  bottom: var(--canvas-inset, 8px);
   height: auto;
   border-radius: var(--canvas-radius, 16px);
   border: 1px solid var(--canvas-border, transparent);
@@ -25,7 +25,7 @@ export const PageScene = styled.div`
   background: ${({ theme }) => theme.colors.background.primary};
 
   @media (max-width: 640px) {
-    top: var(--app-top-bar-height, 52px);
+    top: 0;
     right: 0;
     bottom: 0;
     border-radius: 0;

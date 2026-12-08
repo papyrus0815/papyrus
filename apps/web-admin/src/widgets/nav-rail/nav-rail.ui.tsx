@@ -1,27 +1,22 @@
 /**
- * Google AI Studio (`aistudio.google.com`) 스타일 상단 글로벌 헤더 바 + 좌측 접이식 사이드바.
+ * 최신 Google AI Studio (`aistudio.google.com`) 스타일 풀높이(top: 0 ~ bottom: 0) 좌측 접이식 사이드바.
  *
- * 구조:
- * 1) TopHeaderBar (높이 52px, 고정 상단):
- *    - 좌측: 사이드바 접기/펼치기 아이콘 버튼 + Google AI Studio 톤의 `Papyrus AI Studio` 워드마크
- *    - 우측: 통합 검색 옴니박스(⌘K) + `+ 사료 리서치` 토널 알약 버튼 + 테마·사운드·알림·우상단 계정 아바타
- * 2) LeftSidebar (top: 52px ~ bottom: 0, 펼침 232px / 접힘 64px):
- *    - 핵심 메뉴(홈, 사료 리서치, 국가, 사건, 인물)
- *    - 접기/펼치기 가능한 아코디언 섹션(`정치 · 통치 기구`, `사회 · 경제 · 계보`)
- *    - 하단 접기/펼치기 토글 바
+ * - 상단 글로벌 헤더 바가 없으며, 좌측 사이드바가 화면 최상단부터 최하단까지 이어진다.
+ * - 사이드바 상단: 좌측 `Papyrus AI Studio` 워드마크 + 우측 사이드바 접기/펼치기 아이콘 버튼(`[◧]`)
+ * - 사이드바 중앙: `홈`, `사료 리서치`, `통합 검색(⌘K)` 및 아코디언 도메인 섹션
+ * - 사이드바 하단: 테마 · 사운드 · 알림 유틸리티 및 계정 프로필
  */
 import React, { useEffect, useMemo, useState } from 'react'
 
 import {
   FiChevronDown,
   FiChevronRight,
-  FiChevronsLeft,
-  FiChevronsRight,
   FiCpu,
   FiHome,
   FiMenu,
   FiMoon,
   FiSearch,
+  FiSidebar,
   FiSun,
 } from 'react-icons/fi'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -32,7 +27,7 @@ import { useMediaQuery } from '@/shared/hooks/use-media-query.hook'
 import { useThemeStore } from '@/shared/styles/theme.store'
 import { Z_INDEX } from '@/shared/styles/z-index'
 import { useCommandPaletteStore } from '@/widgets/command-palette'
-import { IconButton } from '@/widgets/header/header-shared.ui'
+import { DropdownPanel, IconButton } from '@/widgets/header/header-shared.ui'
 import { NotificationBell } from '@/widgets/header/notification-bell.ui'
 import { SoundSettings } from '@/widgets/header/sound-settings.ui'
 import { useNavItems, type NavItemSpec } from '@/widgets/header/use-nav-items'
@@ -41,7 +36,7 @@ import { UserMenu } from '@/widgets/header/user-menu.ui'
 import { RailButton } from './rail-button'
 
 const SIDEBAR_COLLAPSED_KEY = 'papyrus:nav-sidebar-collapsed'
-const EXPANDED_WIDTH = '232px'
+const EXPANDED_WIDTH = '236px'
 const COLLAPSED_WIDTH = '64px'
 
 const PRIMARY_NAV_KEYS = new Set([
@@ -70,12 +65,11 @@ const detectIsMac = (): boolean => {
   return /Mac/i.test(source)
 }
 
-/** Google AI Studio 4각 스파클 아이콘 */
 function StudioSparkleIcon() {
   return (
     <svg
-      width="20"
-      height="20"
+      width="19"
+      height="19"
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
@@ -209,172 +203,99 @@ const NavRailBody = React.memo(function NavRailBody({
 
   return (
     <>
-      {/* 1. Google AI Studio 상단 글로벌 헤더 바 */}
-      <TopHeaderBar role="banner">
-        <HeaderLeft>
-          <MenuToggleBtn
+      <MobileNavToggle
+        type="button"
+        aria-label="메뉴 열기"
+        aria-expanded={isMobileNavOpen}
+        onClick={() => {
+          playClickSound()
+          setIsMobileNavOpen(true)
+        }}
+      >
+        <FiMenu size={20} />
+      </MobileNavToggle>
+
+      <MobileNavBackdrop
+        aria-hidden="true"
+        onClick={() => setIsMobileNavOpen(false)}
+      />
+
+      <Sidebar
+        aria-label="전역 내비게이션"
+        $collapsed={effectiveCollapsed}
+      >
+        {/* 1. 사이드바 상단 브랜드 워드마크 + 우측 접기/펼치기 토글 (AI Studio 정본 배치) */}
+        <SidebarTopRow $collapsed={effectiveCollapsed}>
+          {!effectiveCollapsed && (
+            <BrandLockup
+              type="button"
+              onClick={() => {
+                playClickSound()
+                navigate('/')
+              }}
+            >
+              <StudioSparkleIcon />
+              <BrandWordmark>
+                <strong>Papyrus</strong>
+                <span>AI Studio</span>
+              </BrandWordmark>
+            </BrandLockup>
+          )}
+
+          <CollapseToggleBtn
             type="button"
             aria-label={
-              isMobile
-                ? isMobileNavOpen
-                  ? '메뉴 닫기'
-                  : '메뉴 열기'
-                : effectiveCollapsed
-                  ? '사이드바 펼치기'
-                  : '사이드바 접기'
+              effectiveCollapsed ? '사이드바 펼치기' : '사이드바 접기'
             }
             title={
               effectiveCollapsed ? '사이드바 펼치기' : '사이드바 접기'
             }
             onClick={handleToggleSidebar}
           >
-            <FiMenu size={19} />
-          </MenuToggleBtn>
+            <FiSidebar size={17} />
+          </CollapseToggleBtn>
+        </SidebarTopRow>
 
-          <BrandLockup
-            type="button"
+        {/* 2. 상단 워크스페이스 진입 & 통합 검색 */}
+        <TopGroup>
+          <RailButton
+            label="홈"
+            collapsed={effectiveCollapsed}
+            active={pathname === '/'}
+            icon={<FiHome size={17} />}
             onClick={() => {
               playClickSound()
               navigate('/')
             }}
-          >
-            <StudioSparkleIcon />
-            <BrandWordmark>
-              <strong>Papyrus</strong>
-              <span>AI Studio</span>
-            </BrandWordmark>
-          </BrandLockup>
-        </HeaderLeft>
+          />
 
-        <HeaderCenter>
-          <OmniboxSearchBtn
-            type="button"
-            onClick={() => {
-              playClickSound()
-              openCommandPalette()
-            }}
-          >
-            <OmniboxLeft>
-              <FiSearch size={15} />
-              <span>국가, 사건, 인물, 조약 검색...</span>
-            </OmniboxLeft>
-            <OmniboxKbd>{isMac ? '⌘K' : 'Ctrl+K'}</OmniboxKbd>
-          </OmniboxSearchBtn>
-        </HeaderCenter>
-
-        <HeaderRight>
-          <StudioQuickPill
-            type="button"
-            $active={pathname.startsWith('/ai-copilot')}
+          <RailButton
+            label="사료 리서치"
+            collapsed={effectiveCollapsed}
+            active={pathname.startsWith('/ai-copilot')}
+            icon={<FiCpu size={17} />}
             onClick={() => {
               playClickSound()
               navigate('/ai-copilot')
             }}
-          >
-            <FiCpu size={14} />
-            <span>사료 리서치</span>
-          </StudioQuickPill>
+          />
 
-          <MobileSearchIconBtn
-            type="button"
-            aria-label="통합 검색"
+          <RailButton
+            label="통합 검색"
+            collapsed={effectiveCollapsed}
+            icon={<FiSearch size={17} />}
+            trailing={<ShortcutKbd>{isMac ? '⌘K' : 'Ctrl+K'}</ShortcutKbd>}
             onClick={() => {
               playClickSound()
               openCommandPalette()
             }}
-          >
-            <FiSearch size={18} />
-          </MobileSearchIconBtn>
-
-          <IconButton
-            type="button"
-            aria-label={
-              mode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'
-            }
-            title={
-              mode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'
-            }
-            onClick={() => {
-              playClickSound()
-              toggleTheme()
-            }}
-          >
-            {mode === 'dark' ? <FiSun size={18} /> : <FiMoon size={18} />}
-          </IconButton>
-
-          <SoundSettings
-            isOpen={isSettingsOpen}
-            onToggle={() => {
-              setIsBellOpen(false)
-              setIsUserOpen(false)
-              setIsSettingsOpen((prev) => !prev)
-            }}
-            onClose={() => setIsSettingsOpen(false)}
-            playClickSound={playClickSound}
           />
+        </TopGroup>
 
-          <NotificationBell
-            isOpen={isBellOpen}
-            onToggle={() => {
-              setIsSettingsOpen(false)
-              setIsUserOpen(false)
-              setIsBellOpen((prev) => !prev)
-            }}
-            onClose={() => setIsBellOpen(false)}
-            playClickSound={playClickSound}
-          />
+        <SectionRule $collapsed={effectiveCollapsed} />
 
-          <UserMenu
-            isOpen={isUserOpen}
-            onToggle={() => {
-              setIsBellOpen(false)
-              setIsSettingsOpen(false)
-              setIsUserOpen((prev) => !prev)
-            }}
-            onClose={() => setIsUserOpen(false)}
-            onOpenSettings={() => setIsSettingsOpen(true)}
-            playClickSound={playClickSound}
-          />
-        </HeaderRight>
-      </TopHeaderBar>
-
-      {/* 모바일 서랍 배경 */}
-      <MobileNavBackdrop
-        aria-hidden="true"
-        onClick={() => setIsMobileNavOpen(false)}
-      />
-
-      {/* 2. Google AI Studio 좌측 내비게이션 사이드바 */}
-      <Sidebar
-        aria-label="전역 내비게이션"
-        $collapsed={effectiveCollapsed}
-      >
+        {/* 3. 도메인 내비게이션 스크롤 영역 */}
         <NavScroll $collapsed={effectiveCollapsed}>
-          <NavGroup>
-            <RailButton
-              label="홈"
-              collapsed={effectiveCollapsed}
-              active={pathname === '/'}
-              icon={<FiHome size={17} />}
-              onClick={() => {
-                playClickSound()
-                navigate('/')
-              }}
-            />
-            <RailButton
-              label="사료 리서치"
-              collapsed={effectiveCollapsed}
-              active={pathname.startsWith('/ai-copilot')}
-              icon={<FiCpu size={17} />}
-              onClick={() => {
-                playClickSound()
-                navigate('/ai-copilot')
-              }}
-            />
-          </NavGroup>
-
-          <SectionRule $collapsed={effectiveCollapsed} />
-
           <NavGroup>
             {!effectiveCollapsed && (
               <StaticGroupLabel>핵심 아카이브</StaticGroupLabel>
@@ -452,52 +373,96 @@ const NavRailBody = React.memo(function NavRailBody({
           </NavGroup>
         </NavScroll>
 
-        {!isMobile && (
-          <BottomCollapseBar $collapsed={effectiveCollapsed}>
-            <CollapseTextBtn
+        {/* 4. 사이드바 하단 설정 · 알림 · 계정 푸터 */}
+        <SidebarFooter $collapsed={effectiveCollapsed}>
+          <UtilityRow $collapsed={effectiveCollapsed}>
+            <IconButton
               type="button"
-              onClick={handleToggleSidebar}
               aria-label={
-                effectiveCollapsed ? '사이드바 펼치기' : '사이드바 접기'
+                mode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'
               }
               title={
-                effectiveCollapsed ? '사이드바 펼치기' : '사이드바 접기'
+                mode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'
               }
+              onClick={() => {
+                playClickSound()
+                toggleTheme()
+              }}
             >
-              {effectiveCollapsed ? (
-                <FiChevronsRight size={17} />
-              ) : (
-                <>
-                  <FiChevronsLeft size={16} />
-                  <span>사이드바 접기</span>
-                </>
-              )}
-            </CollapseTextBtn>
-          </BottomCollapseBar>
-        )}
+              {mode === 'dark' ? <FiSun size={17} /> : <FiMoon size={17} />}
+            </IconButton>
+
+            <SoundSettings
+              isOpen={isSettingsOpen}
+              onToggle={() => {
+                setIsBellOpen(false)
+                setIsUserOpen(false)
+                setIsSettingsOpen((prev) => !prev)
+              }}
+              onClose={() => setIsSettingsOpen(false)}
+              playClickSound={playClickSound}
+            />
+
+            <NotificationBell
+              isOpen={isBellOpen}
+              onToggle={() => {
+                setIsSettingsOpen(false)
+                setIsUserOpen(false)
+                setIsBellOpen((prev) => !prev)
+              }}
+              onClose={() => setIsBellOpen(false)}
+              playClickSound={playClickSound}
+            />
+          </UtilityRow>
+
+          <AccountSlot $collapsed={effectiveCollapsed}>
+            <UserMenu
+              compact
+              variant={effectiveCollapsed ? 'icon' : 'panel'}
+              isOpen={isUserOpen}
+              onToggle={() => {
+                setIsBellOpen(false)
+                setIsSettingsOpen(false)
+                setIsUserOpen((prev) => !prev)
+              }}
+              onClose={() => setIsUserOpen(false)}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              playClickSound={playClickSound}
+            />
+          </AccountSlot>
+        </SidebarFooter>
       </Sidebar>
     </>
   )
 })
 
-const TopHeaderBar = styled.header`
+const Sidebar = styled.nav<{ $collapsed: boolean }>`
   position: fixed;
   top: 0;
   left: 0;
-  right: 0;
-  height: var(--app-top-bar-height, 52px);
-  padding: 0 14px 0 12px;
+  bottom: 0;
+  width: var(--nav-rail-width, 236px);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  z-index: ${Z_INDEX.NAV};
+  flex-direction: column;
+  padding: 12px ${({ $collapsed }) => ($collapsed ? '8px' : '12px')} 12px;
+  gap: 6px;
+  z-index: ${Z_INDEX.HEADER};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? '#131314' : '#f0f4f9'};
+  transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 하단 푸터 드롭다운은 위·오른쪽 방향으로 펼쳐 뷰포트 밖 잘림 방지 */
+  ${DropdownPanel} {
+    top: auto;
+    bottom: calc(100% + 8px);
+    right: auto;
+    left: 0;
+    transform-origin: left bottom;
+  }
 
   ${IconButton} {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     border-radius: 999px;
     color: ${({ theme }) => theme.colors.text.secondary};
 
@@ -509,18 +474,73 @@ const TopHeaderBar = styled.header`
       color: ${({ theme }) => theme.colors.text.primary};
     }
   }
+
+  @media (max-width: 640px) {
+    width: 256px;
+    padding: 12px 12px 16px;
+    transform: translateX(-100%);
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: ${Z_INDEX.MODAL_OVERLAY + 1};
+    border-right: 1px solid ${({ theme }) => theme.colors.border.default};
+
+    html[data-mobile-nav='open'] & {
+      transform: translateX(0);
+      box-shadow: 12px 0 36px rgba(0, 0, 0, 0.32);
+    }
+  }
 `
 
-const HeaderLeft = styled.div`
-  display: inline-flex;
+const SidebarTopRow = styled.div<{ $collapsed: boolean }>`
+  height: 40px;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: ${({ $collapsed }) =>
+    $collapsed ? 'center' : 'space-between'};
+  padding: 0 ${({ $collapsed }) => ($collapsed ? '0' : '4px 2px 0 8px')};
+  margin-bottom: 4px;
   flex-shrink: 0;
 `
 
-const MenuToggleBtn = styled.button`
-  width: 38px;
-  height: 38px;
+const BrandLockup = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  min-width: 0;
+  color: ${({ theme }) => theme.colors.text.primary};
+
+  &:hover {
+    opacity: 0.9;
+  }
+`
+
+const BrandWordmark = styled.span`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 16.5px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+
+  strong {
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  span {
+    font-size: 15px;
+    font-weight: 400;
+    color: ${({ theme }) => theme.colors.text.secondary};
+  }
+`
+
+const CollapseToggleBtn = styled.button`
+  width: 34px;
+  height: 34px;
   border: none;
   border-radius: 999px;
   background: transparent;
@@ -529,6 +549,7 @@ const MenuToggleBtn = styled.button`
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
   transition:
     background-color 0.14s ease,
     color 0.14s ease;
@@ -542,215 +563,28 @@ const MenuToggleBtn = styled.button`
   }
 `
 
-const BrandLockup = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 4px 8px 4px 4px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  cursor: pointer;
-  color: ${({ theme }) => theme.colors.text.primary};
-
-  &:hover {
-    opacity: 0.9;
-  }
-`
-
-const BrandWordmark = styled.span`
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 17.5px;
-  letter-spacing: -0.02em;
-  line-height: 1;
-
-  strong {
-    font-weight: 650;
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-
-  span {
-    font-size: 16px;
-    font-weight: 400;
-    color: ${({ theme }) => theme.colors.text.secondary};
-
-    @media (max-width: 480px) {
-      display: none;
-    }
-  }
-`
-
-const HeaderCenter = styled.div`
-  flex: 1;
-  max-width: 440px;
+const TopGroup = styled.div`
   display: flex;
-  justify-content: center;
-  min-width: 0;
-
-  @media (max-width: 820px) {
-    display: none;
-  }
-`
-
-const OmniboxSearchBtn = styled.button`
+  flex-direction: column;
+  gap: 2px;
   width: 100%;
-  height: 36px;
-  padding: 0 10px 0 14px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#2d2f31' : '#dce3ec'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1e1f20' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font: inherit;
-  font-size: 13px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  cursor: pointer;
-  transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-
-  &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#282a2c' : '#ffffff'};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#444746' : '#c4c7c5'};
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
+  flex-shrink: 0;
 `
 
-const OmniboxLeft = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`
-
-const OmniboxKbd = styled.kbd`
+const ShortcutKbd = styled.kbd`
   display: inline-flex;
   align-items: center;
   height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
+  padding: 0 6px;
+  border-radius: 6px;
   font-family: inherit;
   font-size: 10.5px;
   font-weight: 600;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#2d2f31' : '#f0f4f9'};
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.07)'
+      : 'rgba(31, 31, 31, 0.06)'};
   color: ${({ theme }) => theme.colors.text.tertiary};
-  flex-shrink: 0;
-`
-
-const HeaderRight = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-`
-
-const StudioQuickPill = styled.button<{ $active?: boolean }>`
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme, $active }) =>
-      $active
-        ? 'transparent'
-        : theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.28)'
-          : 'rgba(11, 87, 208, 0.22)'};
-  background: ${({ theme, $active }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
-      : theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.12)'
-        : '#e1ecfe'};
-  color: ${({ theme, $active }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#062e6f'
-        : '#ffffff'
-      : theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'};
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  margin-right: 4px;
-  transition:
-    background-color 0.14s ease,
-    color 0.14s ease;
-
-  &:hover {
-    background: ${({ theme, $active }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? '#c2e7ff'
-          : '#0842a0'
-        : theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.2)'
-          : '#d3e3fd'};
-  }
-
-  @media (max-width: 640px) {
-    display: none;
-  }
-`
-
-const MobileSearchIconBtn = styled(IconButton)`
-  display: none;
-
-  @media (max-width: 820px) {
-    display: inline-flex;
-  }
-`
-
-const Sidebar = styled.nav<{ $collapsed: boolean }>`
-  position: fixed;
-  top: var(--app-top-bar-height, 52px);
-  left: 0;
-  bottom: 0;
-  width: var(--nav-rail-width, 232px);
-  display: flex;
-  flex-direction: column;
-  padding: 4px ${({ $collapsed }) => ($collapsed ? '8px' : '12px')} 12px;
-  gap: 6px;
-  z-index: ${Z_INDEX.HEADER};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#131314' : '#f0f4f9'};
-  transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-
-  @media (max-width: 640px) {
-    top: var(--app-top-bar-height, 52px);
-    width: 256px;
-    padding: 10px 12px 16px;
-    transform: translateX(-100%);
-    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: ${Z_INDEX.MODAL_OVERLAY + 1};
-    border-right: 1px solid ${({ theme }) => theme.colors.border.default};
-
-    html[data-mobile-nav='open'] & {
-      transform: translateX(0);
-      box-shadow: 12px 0 36px rgba(0, 0, 0, 0.32);
-    }
-  }
 `
 
 const NavScroll = styled.div<{ $collapsed: boolean }>`
@@ -845,40 +679,62 @@ const SectionRule = styled.div<{ $collapsed?: boolean }>`
   flex-shrink: 0;
 `
 
-const BottomCollapseBar = styled.div<{ $collapsed: boolean }>`
-  padding-top: 6px;
+const SidebarFooter = styled.div<{ $collapsed: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: ${({ $collapsed }) => ($collapsed ? 'center' : 'stretch')};
+  gap: 6px;
+  padding-top: 8px;
   border-top: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(31, 31, 31, 0.07)'};
-  display: flex;
-  justify-content: ${({ $collapsed }) =>
-    $collapsed ? 'center' : 'flex-start'};
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(31, 31, 31, 0.08)'};
   flex-shrink: 0;
 `
 
-const CollapseTextBtn = styled.button`
-  height: 34px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  display: inline-flex;
+const UtilityRow = styled.div<{ $collapsed: boolean }>`
+  display: flex;
+  flex-direction: ${({ $collapsed }) => ($collapsed ? 'column' : 'row')};
   align-items: center;
-  gap: 8px;
-  cursor: pointer;
+  justify-content: ${({ $collapsed }) =>
+    $collapsed ? 'center' : 'flex-start'};
+  gap: 4px;
+  padding: ${({ $collapsed }) => ($collapsed ? '0' : '0 4px')};
+`
 
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
+const AccountSlot = styled.div<{ $collapsed: boolean }>`
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: ${({ $collapsed }) => ($collapsed ? 'center' : 'stretch')};
+  container: user-panel / inline-size;
+`
+
+const MobileNavToggle = styled.button`
+  display: none;
+
+  @media (max-width: 640px) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    left: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 1px solid ${({ theme }) => theme.colors.border.default};
     background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(31, 31, 31, 0.06)'};
+      theme.mode === 'dark' ? '#242628' : '#ffffff'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+    z-index: ${Z_INDEX.HEADER};
+    cursor: pointer;
+
+    html[data-mobile-nav='open'] & {
+      display: none;
+    }
   }
 `
 
@@ -889,10 +745,7 @@ const MobileNavBackdrop = styled.div`
     html[data-mobile-nav='open'] & {
       display: block;
       position: fixed;
-      top: var(--app-top-bar-height, 52px);
-      left: 0;
-      right: 0;
-      bottom: 0;
+      inset: 0;
       background: rgba(0, 0, 0, 0.44);
       z-index: ${Z_INDEX.MODAL_OVERLAY};
     }

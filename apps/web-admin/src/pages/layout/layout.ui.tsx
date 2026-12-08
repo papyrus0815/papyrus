@@ -126,11 +126,11 @@ const ContentArea = styled.div<{ $railed: boolean }>`
   ${({ $railed, theme }) =>
     $railed
       ? `
-    margin-top: var(--app-top-bar-height, 52px);
-    margin-left: var(--nav-rail-width, 232px);
-    margin-right: var(--canvas-inset, 12px);
-    margin-bottom: var(--canvas-inset, 12px);
-    height: var(--canvas-height, calc(100vh - 64px));
+    margin-top: var(--canvas-inset, 8px);
+    margin-left: var(--nav-rail-width, 236px);
+    margin-right: var(--canvas-inset, 8px);
+    margin-bottom: var(--canvas-inset, 8px);
+    height: var(--canvas-height, calc(100vh - 16px));
     border-radius: var(--canvas-radius, 16px);
     border: 1px solid var(--canvas-border, ${theme.colors.border.default});
     background: ${theme.colors.background.primary};
@@ -144,12 +144,8 @@ const ContentArea = styled.div<{ $railed: boolean }>`
   outline: none;
 
   @media (max-width: 640px) {
-    margin-top: ${({ $railed }) => ($railed ? 'var(--app-top-bar-height, 52px)' : '0')};
-    margin-left: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    height: ${({ $railed }) =>
-      $railed ? 'calc(100vh - var(--app-top-bar-height, 52px))' : '100vh'};
+    margin: 0;
+    height: 100vh;
     border-radius: 0;
     border: none;
   }

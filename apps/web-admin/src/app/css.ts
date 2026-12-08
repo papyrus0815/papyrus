@@ -6,16 +6,14 @@ export const GlobalStyle = createGlobalStyle`
     --color-primary-100: #e8f0fe;
     --color-primary-200: #d3e3fd;
     --color-primary-300: #a8c7fa;
-    /* ContentArea 자체가 상단 바 아래에서 시작하므로 내부 지면의 추가 오프셋(--header-height)은 0 유지 */
+    /* Google AI Studio는 상단 글로벌 헤더가 없음 (0px) */
     --header-height: 0px;
-    /* Google AI Studio 상단 글로벌 헤더 바 높이 (52px) */
-    --app-top-bar-height: 52px;
     /* Google AI Studio 좌측 사이드바 기본 펼침 폭 (접힘 시 JS에서 64px로 전환) */
-    --nav-rail-width: 232px;
-    /* AI Studio 우·하단 프레임 인셋 및 둥근 메인 캔버스 반경 */
-    --canvas-inset: 12px;
+    --nav-rail-width: 236px;
+    /* AI Studio 바깥 프레임 인셋 및 둥근 메인 캔버스 반경 */
+    --canvas-inset: 8px;
     --canvas-radius: 16px;
-    --canvas-height: calc(100vh - var(--app-top-bar-height) - var(--canvas-inset));
+    --canvas-height: calc(100vh - 16px);
     --app-chrome-bg: #f0f4f9;
     --canvas-border: #dde3ea;
     /* 좌측 목록 사이드바(국가 목록·정부 목록 등) 펼침 폭 */
@@ -67,13 +65,13 @@ export const GlobalStyle = createGlobalStyle`
     }
   }
 
-  /* 모바일 — 사이드바는 서랍(Drawer)으로 전환되고 상단 바(52px) 아래 풀폭 캔버스를 쓴다 */
+  /* 모바일 — 사이드바는 서랍(Drawer)으로 전환되고 풀뷰포트 캔버스를 쓴다 */
   @media (max-width: 640px) {
     :root {
       --nav-rail-width: 0px !important;
       --canvas-inset: 0px;
       --canvas-radius: 0px;
-      --canvas-height: calc(100vh - var(--app-top-bar-height));
+      --canvas-height: 100vh;
     }
   }
 
