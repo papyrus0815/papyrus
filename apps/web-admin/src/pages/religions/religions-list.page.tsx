@@ -67,28 +67,40 @@ export const ReligionsListPage: React.FC = () => {
 
   return (
     <S.Page>
-      <S.Title>
-        <FiBookOpen size={24} />
-        종교 관리
-      </S.Title>
+      <S.TopBar>
+        <S.TitleGroup>
+          <FiBookOpen size={15} />
+          <S.Title>종교 관리</S.Title>
+          <S.CountBadge>
+            {search.trim()
+              ? `${filtered.length} / ${religions.length}`
+              : religions.length}
+          </S.CountBadge>
+        </S.TitleGroup>
+
+        <S.Toolbar>
+          <S.SearchInput
+            type="search"
+            placeholder="종교명·설명 검색..."
+            aria-label="종교 검색"
+            value={search}
+            onChange={(changeEvent) => setSearch(changeEvent.target.value)}
+          />
+          <S.Btn
+            $primary
+            type="button"
+            onClick={() => navigate(pathKeys.religions.create())}
+          >
+            <FiPlus size={14} />
+            종교 추가
+          </S.Btn>
+        </S.Toolbar>
+      </S.TopBar>
+
       <S.Subtitle>
-        종교 마스터 데이터를 등록·수정·삭제합니다. 인물 등록·수정 폼의 '종교' 칸에서 여기 등록한
+        종교 마스터 데이터를 등록·수정·삭제합니다. 인물 등록·수정 폼의 &lsquo;종교&rsquo; 칸에서 여기 등록한
         종교를 고를 수 있습니다.
       </S.Subtitle>
-
-      <S.Toolbar>
-        <S.SearchInput
-          type="search"
-          placeholder="종교명·설명 검색..."
-          aria-label="종교 검색"
-          value={search}
-          onChange={(changeEvent) => setSearch(changeEvent.target.value)}
-        />
-        <S.Btn $primary type="button" onClick={() => navigate(pathKeys.religions.create())}>
-          <FiPlus size={18} />
-          종교 추가
-        </S.Btn>
-      </S.Toolbar>
 
       {isLoading ? (
         <S.MutedText>불러오는 중...</S.MutedText>
@@ -115,27 +127,33 @@ export const ReligionsListPage: React.FC = () => {
                   <S.ItemName>{religion.name}</S.ItemName>
                   <S.ItemMeta>{founded ? `창시 ${founded}` : '창시 시기 미상'}</S.ItemMeta>
                   {religion.description && (
-                    <S.ItemDescription $expanded={expanded}>{religion.description}</S.ItemDescription>
+                    <S.ItemDescription $expanded={expanded}>
+                      {religion.description}
+                    </S.ItemDescription>
                   )}
                 </S.ItemContent>
                 <S.ItemActions>
                   <S.Btn
                     type="button"
+                    $iconOnly
                     onClick={(mouseEvent) => handleEdit(religion.id, mouseEvent)}
                     title="수정"
                     aria-label={`${religion.name} 수정`}
                   >
-                    <FiEdit2 size={16} />
+                    <FiEdit2 size={14} />
                   </S.Btn>
                   <S.Btn
                     type="button"
                     $danger
+                    $iconOnly
                     disabled={deleteMutation.isPending}
-                    onClick={(mouseEvent) => void handleDelete(religion.id, religion.name, mouseEvent)}
+                    onClick={(mouseEvent) =>
+                      void handleDelete(religion.id, religion.name, mouseEvent)
+                    }
                     title="삭제"
                     aria-label={`${religion.name} 삭제`}
                   >
-                    <FiTrash2 size={16} />
+                    <FiTrash2 size={14} />
                   </S.Btn>
                 </S.ItemActions>
               </S.ListItem>

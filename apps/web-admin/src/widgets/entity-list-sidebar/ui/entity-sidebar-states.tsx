@@ -4,7 +4,7 @@
  */
 import React from 'react'
 
-import { FiAlertTriangle, FiRefreshCw, FiSearch } from 'react-icons/fi'
+import { FiAlertTriangle, FiPlus, FiRefreshCw, FiSearch } from 'react-icons/fi'
 
 import * as S from '@/shared/ui/sidebar-list'
 
@@ -60,7 +60,9 @@ export function EntitySidebarEmpty({
       {onAdd && addLabel && (
         <S.EmptyFilterActions>
           <S.AddButton type="button" onClick={onAdd}>
-            <S.AddButtonIcon>➕</S.AddButtonIcon>
+            <S.AddButtonIcon>
+              <FiPlus size={14} />
+            </S.AddButtonIcon>
             {addLabel}
           </S.AddButton>
         </S.EmptyFilterActions>

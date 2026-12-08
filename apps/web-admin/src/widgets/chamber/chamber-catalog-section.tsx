@@ -812,9 +812,10 @@ const AddBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 8px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  border-radius: 6px;
   background: transparent;
   font: inherit;
   font-size: 12.5px;
@@ -823,8 +824,9 @@ const AddBtn = styled.button`
   cursor: pointer;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f5f5f5')};
   }
 `
 
@@ -958,9 +960,9 @@ const SizeChip = styled.button`
   align-items: baseline;
   gap: 6px;
   padding: 3px 9px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.045)')};
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
+  border-radius: 5px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
   font: inherit;
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -972,10 +974,10 @@ const SizeChip = styled.button`
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 1px;
   }
 `
@@ -1004,7 +1006,7 @@ const UsageLinkChip = styled(Link)`
   align-items: center;
   gap: 3px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   background: transparent;
   font-size: 11.5px;
@@ -1019,8 +1021,8 @@ const UsageLinkChip = styled(Link)`
 
   &:hover,
   &:focus-visible {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -1029,7 +1031,7 @@ const UsageStaticChip = styled.span`
   align-items: center;
   gap: 3px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   font-size: 11.5px;
   color: ${({ theme }) => theme.colors.text.secondary};

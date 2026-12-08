@@ -1,12 +1,9 @@
 /**
  * 출처 한 건 편집 — 서고 우측. 서지(제목·저자·발행)와 **사료 비평** 칸(등급·저술 시점·관점·원어)을 함께.
- *
- * 사료 비평 칸이 이 서고의 이유다: 같은 '프로이센 손실 1.85만'이라도 참모본부 공식사(1차, 승전국 관점)와
- * 현대 연구서(2차)는 무게가 다르다. 수치 옆에 그 무게를 보이려면 출처가 그것을 알고 있어야 한다.
  */
 import { useState } from 'react'
 
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 
 import {
   SOURCE_KIND_CHOICES,
@@ -69,7 +66,7 @@ const toInput = (draft: Draft): CreateSourceInput => {
   }
 }
 
-/** 잠긴 출처 — 빈 입력칸(과 그 예시 글)을 늘어놓으면 예시가 실제 값처럼 읽힌다. 채워진 칸만 목록으로 */
+/** 잠긴 출처 — 채워진 칸만 목록으로 */
 export function SourceSummary({ source }: { source: Source }) {
   const rows: Array<[string, string | number | null]> = [
     ['종류', SOURCE_KIND_LABEL[source.kind]],
@@ -240,6 +237,12 @@ const Summary = styled.dl`
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc')};
+
   div {
     display: grid;
     grid-template-columns: 88px minmax(0, 1fr);
@@ -248,11 +251,12 @@ const Summary = styled.dl`
     line-height: 1.55;
   }
   dt {
-    color: ${({ theme }) => theme.colors.text.tertiary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#666666')};
+    font-weight: 600;
   }
   dd {
     margin: 0;
-    color: ${({ theme }) => theme.colors.text.primary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     overflow-wrap: anywhere;
     white-space: pre-line;
   }
@@ -277,14 +281,23 @@ const Form = styled.form`
 const Group = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+
+  &:last-of-type {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
 `
 
 const GroupTitle = styled.h3`
   margin: 0;
   font-size: 12px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  letter-spacing: 0.01em;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 const Grid = styled.div`
@@ -293,18 +306,17 @@ const Grid = styled.div`
   gap: 10px 12px;
 `
 
-/** 입력 칸 — 선 없이 채운 면(서고 전체가 선을 쓰지 않는다) */
 const Field = styled.label<{ $wide?: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   grid-column: ${({ $wide }) => ($wide ? '1 / -1' : 'auto')};
   min-width: 0;
 
   > span {
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
-    color: ${({ theme }) => theme.colors.text.secondary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#262626')};
   }
 
   input,
@@ -312,33 +324,40 @@ const Field = styled.label<{ $wide?: boolean }>`
   textarea {
     width: 100%;
     box-sizing: border-box;
-    padding: 8px 10px;
-    border: none;
-    border-radius: 8px;
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)')};
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
     font: inherit;
-    font-size: 13.5px;
-    color: ${({ theme }) => theme.colors.text.primary};
+    font-size: 13px;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
     resize: vertical;
+    transition: border-color 0.15s;
+  }
+
+  select option {
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
 
   input::placeholder,
   textarea::placeholder {
-    color: ${({ theme }) => theme.colors.text.tertiary};
-    opacity: 0.7;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#737373' : '#8a8a8a')};
   }
 
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
-    outline-offset: 0;
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
   }
 
   input:disabled,
   select:disabled,
   textarea:disabled {
-    opacity: 0.75;
+    opacity: 0.7;
     cursor: default;
   }
 `
@@ -350,22 +369,32 @@ const TierRow = styled.div`
 `
 
 const TierOption = styled.label<{ $active: boolean }>`
+  position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 650;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
-  color: ${({ theme, $active }) => ($active ? theme.colors.text.primary : theme.colors.text.secondary)};
-  background: ${({ theme, $active }) =>
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+
+  ${({ theme, $active }) =>
     $active
-      ? theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.14)'
-        : 'rgba(15,23,42,0.11)'
-      : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.05)'
-        : 'rgba(15,23,42,0.04)'};
+      ? css`
+          background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
+          border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+        `
+      : css`
+          background: ${theme.mode === 'dark' ? '#1d1d1d' : '#ffffff'};
+          color: ${theme.mode === 'dark' ? '#a3a3a3' : '#525252'};
+          border: 1px solid ${theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0'};
+          &:hover {
+            color: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          }
+        `}
 
   input {
     position: absolute;
@@ -374,7 +403,8 @@ const TierOption = styled.label<{ $active: boolean }>`
   }
 
   &:focus-within {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
     outline-offset: 1px;
   }
 `
@@ -382,7 +412,7 @@ const TierOption = styled.label<{ $active: boolean }>`
 const Hint = styled.p`
   margin: 0;
   font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#666666')};
 `
 
 const ErrorText = styled.p`
@@ -395,19 +425,38 @@ const Actions = styled.div`
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  padding-top: 8px;
 `
 
 const Button = styled.button<{ $primary?: boolean }>`
-  padding: 8px 16px;
-  border: none;
-  border-radius: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
   font: inherit;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
-  color: ${({ theme, $primary }) => ($primary ? '#fff' : theme.colors.text.primary)};
-  background: ${({ theme, $primary }) =>
-    $primary ? theme.colors.primary : theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
+  transition: background 0.15s, opacity 0.15s;
+
+  ${({ theme, $primary }) =>
+    $primary
+      ? css`
+          background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
+          border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          &:hover:not(:disabled) {
+            opacity: 0.88;
+          }
+        `
+      : css`
+          background: transparent;
+          color: ${theme.mode === 'dark' ? '#d4d4d4' : '#262626'};
+          border: 1px solid ${theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0'};
+          &:hover:not(:disabled) {
+            background: ${theme.mode === 'dark' ? '#242424' : '#f5f5f5'};
+            color: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          }
+        `}
 
   &:disabled {
     opacity: 0.5;

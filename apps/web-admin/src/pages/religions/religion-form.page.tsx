@@ -49,7 +49,6 @@ export const ReligionFormPage: React.FC = () => {
     mutationFn: async (state: ReligionFormState) => {
       const payload = {
         name: state.name.trim(),
-        // 빈 문자열을 보내야 서버가 설명을 비운다(undefined는 '변경 없음').
         description: state.description.trim(),
         foundationDate: state.foundationDate || undefined,
       }
@@ -59,7 +58,11 @@ export const ReligionFormPage: React.FC = () => {
     },
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: ['religions'] })
-      notify.success(isEdit ? `'${saved.name}'을(를) 수정했습니다.` : `'${saved.name}'을(를) 추가했습니다.`)
+      notify.success(
+        isEdit
+          ? `'${saved.name}'을(를) 수정했습니다.`
+          : `'${saved.name}'을(를) 추가했습니다.`,
+      )
       goBack()
     },
     onError: (error) =>
@@ -78,6 +81,14 @@ export const ReligionFormPage: React.FC = () => {
   if (isEdit && religionQuery.isLoading) {
     return (
       <S.Page $narrow>
+        <S.TopBar>
+          <S.TitleGroup>
+            <S.Btn type="button" onClick={goBack} aria-label="목록으로" title="목록으로">
+              <FiArrowLeft size={14} /> 목록
+            </S.Btn>
+            <S.Title>{isEdit ? '종교 수정' : '종교 추가'}</S.Title>
+          </S.TitleGroup>
+        </S.TopBar>
         <S.MutedText>불러오는 중...</S.MutedText>
       </S.Page>
     )
@@ -86,72 +97,83 @@ export const ReligionFormPage: React.FC = () => {
   if (isEdit && religionQuery.isError) {
     return (
       <S.Page $narrow>
+        <S.TopBar>
+          <S.TitleGroup>
+            <S.Btn type="button" onClick={goBack} aria-label="목록으로" title="목록으로">
+              <FiArrowLeft size={14} /> 목록
+            </S.Btn>
+            <S.Title>종교 수정</S.Title>
+          </S.TitleGroup>
+        </S.TopBar>
         <S.EmptyBox>종교 정보를 불러오지 못했습니다.</S.EmptyBox>
-        <S.Actions>
-          <S.Btn type="button" onClick={goBack}>
-            목록으로
-          </S.Btn>
-        </S.Actions>
       </S.Page>
     )
   }
 
   return (
     <S.Page $narrow>
-      <S.Title>
-        <S.Btn type="button" onClick={goBack} aria-label="목록으로" title="목록으로">
-          <FiArrowLeft size={16} />
-        </S.Btn>
-        {isEdit ? '종교 수정' : '종교 추가'}
-      </S.Title>
+      <S.TopBar>
+        <S.TitleGroup>
+          <S.Btn type="button" onClick={goBack} aria-label="목록으로" title="목록으로">
+            <FiArrowLeft size={14} /> 목록
+          </S.Btn>
+          <S.Title>{isEdit ? '종교 수정' : '종교 추가'}</S.Title>
+        </S.TitleGroup>
+      </S.TopBar>
 
-      <S.Form onSubmit={handleSubmit}>
-        <S.Row>
-          <label htmlFor="religion-name">종교명 *</label>
-          <input
-            id="religion-name"
-            type="text"
-            value={form.name}
-            onChange={(changeEvent) => setForm((prev) => ({ ...prev, name: changeEvent.target.value }))}
-            placeholder="예: 이슬람교"
-            maxLength={100}
-            autoFocus
-          />
-        </S.Row>
-        <S.Row>
-          <label htmlFor="religion-foundation-date">창시일</label>
-          <input
-            id="religion-foundation-date"
-            type="date"
-            min="0001-01-01"
-            value={form.foundationDate}
-            onChange={(changeEvent) =>
-              setForm((prev) => ({ ...prev, foundationDate: changeEvent.target.value }))
-            }
-          />
-          <S.Hint>연도만 알면 1월 1일로 넣으세요(목록에는 연도만 표시). 기원전 날짜는 아직 저장할 수 없습니다.</S.Hint>
-        </S.Row>
-        <S.Row>
-          <label htmlFor="religion-description">설명</label>
-          <textarea
-            id="religion-description"
-            value={form.description}
-            onChange={(changeEvent) =>
-              setForm((prev) => ({ ...prev, description: changeEvent.target.value }))
-            }
-            placeholder="기원·교리·확산 등 간단한 설명"
-          />
-        </S.Row>
-        <S.Actions>
-          <S.Btn type="button" onClick={goBack}>
-            취소
-          </S.Btn>
-          <S.Btn $primary type="submit" disabled={saveMutation.isPending}>
-            <FiSave size={16} />
-            {saveMutation.isPending ? '저장 중...' : '저장'}
-          </S.Btn>
-        </S.Actions>
-      </S.Form>
+      <S.FormWrap>
+        <S.Form onSubmit={handleSubmit}>
+          <S.Row>
+            <label htmlFor="religion-name">종교명 *</label>
+            <input
+              id="religion-name"
+              type="text"
+              value={form.name}
+              onChange={(changeEvent) =>
+                setForm((prev) => ({ ...prev, name: changeEvent.target.value }))
+              }
+              placeholder="예: 이슬람교"
+              maxLength={100}
+              autoFocus
+            />
+          </S.Row>
+          <S.Row>
+            <label htmlFor="religion-foundation-date">창시일</label>
+            <input
+              id="religion-foundation-date"
+              type="date"
+              min="0001-01-01"
+              value={form.foundationDate}
+              onChange={(changeEvent) =>
+                setForm((prev) => ({ ...prev, foundationDate: changeEvent.target.value }))
+              }
+            />
+            <S.Hint>
+              연도만 알면 1월 1일로 넣으세요(목록에는 연도만 표시). 기원전 날짜는 아직 저장할 수 없습니다.
+            </S.Hint>
+          </S.Row>
+          <S.Row>
+            <label htmlFor="religion-description">설명</label>
+            <textarea
+              id="religion-description"
+              value={form.description}
+              onChange={(changeEvent) =>
+                setForm((prev) => ({ ...prev, description: changeEvent.target.value }))
+              }
+              placeholder="기원·교리·확산 등 간단한 설명"
+            />
+          </S.Row>
+          <S.Actions>
+            <S.Btn type="button" onClick={goBack}>
+              취소
+            </S.Btn>
+            <S.Btn $primary type="submit" disabled={saveMutation.isPending}>
+              <FiSave size={14} />
+              {saveMutation.isPending ? '저장 중...' : '저장'}
+            </S.Btn>
+          </S.Actions>
+        </S.Form>
+      </S.FormWrap>
     </S.Page>
   )
 }

@@ -45,9 +45,6 @@ export function ContinentForm({
     countryCount: '',
   })
 
-  /**
-   * initialData 변경 시 formData 업데이트
-   */
   useEffect(() => {
     if (initialData) {
       setFormData({
@@ -59,7 +56,6 @@ export function ContinentForm({
         countryCount: initialData.countryCount?.toString() || '',
       })
     } else {
-      // 신규 등록 시 초기화
       setFormData({
         name: '',
         enName: '',
@@ -71,15 +67,11 @@ export function ContinentForm({
     }
   }, [initialData])
 
-  /**
-   * 폼 제출 핸들러
-   */
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!formData.name.trim()) {
       notify.error('대륙명을 입력해주세요')
-
       return
     }
 
@@ -105,11 +97,10 @@ export function ContinentForm({
       submitDisabled={!formData.name.trim()}
       headerExtra={
         <RequiredFieldsNotice>
-          <RequiredFieldsIcon>⚠️</RequiredFieldsIcon>
           <RequiredFieldsText>
-            <RequiredFieldsTitle>필수 항목:</RequiredFieldsTitle>
+            <RequiredFieldsTitle>필수 항목</RequiredFieldsTitle>
             <RequiredFieldsList>
-              <RequiredFieldItem $completed={!!formData.name}>
+              <RequiredFieldItem $completed={!!formData.name.trim()}>
                 대륙명
               </RequiredFieldItem>
             </RequiredFieldsList>
@@ -118,11 +109,10 @@ export function ContinentForm({
       }
     >
       <Form id="continent-form" onSubmit={handleSubmit}>
-        {/* 기본 정보 섹션 */}
         <FormSection>
           <FormSectionHeader>
-            <FormSectionIcon>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <FormSectionIcon aria-hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"
                   fill="currentColor"
@@ -132,7 +122,7 @@ export function ContinentForm({
             <div>
               <FormSectionTitle>기본 정보</FormSectionTitle>
               <FormSectionDescription>
-                대륙의 이름과 식별 정보를 입력하세요
+                대륙의 이름과 식별 정보를 입력하세요.
               </FormSectionDescription>
             </div>
           </FormSectionHeader>
@@ -193,11 +183,10 @@ export function ContinentForm({
           </FormRow>
         </FormSection>
 
-        {/* 통계 정보 섹션 */}
         <FormSection>
           <FormSectionHeader>
-            <FormSectionIcon>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <FormSectionIcon aria-hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"
                   fill="currentColor"
@@ -207,7 +196,7 @@ export function ContinentForm({
             <div>
               <FormSectionTitle>통계 정보</FormSectionTitle>
               <FormSectionDescription>
-                면적, 인구 등 대륙의 통계 데이터를 입력하세요
+                면적, 인구 등 대륙의 통계 데이터를 입력하세요.
               </FormSectionDescription>
             </div>
           </FormSectionHeader>
@@ -245,19 +234,19 @@ export function ContinentForm({
   )
 }
 
-// Styled Components
 const Form = styled.form`
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 `
 
 const FormSection = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 
   &:last-of-type {
     border-bottom: none;
@@ -268,53 +257,54 @@ const FormSection = styled.div`
 const FormSectionHeader = styled.div`
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
 `
 
 const FormSectionIcon = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.activeLight};
-  color: ${({ theme }) => theme.colors.primary};
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f5f5f5')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
 `
 
 const FormSectionTitle = styled.h3`
-  margin: 0 0 4px 0;
-  font-size: 16px;
+  margin: 0 0 2px 0;
+  font-size: 14px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
-  letter-spacing: -0.2px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  letter-spacing: -0.015em;
 `
 
 const FormSectionDescription = styled.p`
   margin: 0;
-  font-size: 13px;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  line-height: 1.5;
+  font-size: 12.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+  line-height: 1.45;
 `
 
 const FormRow = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
+  gap: 14px;
 `
 
 const FormField = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 `
 
 const FormLabel = styled.label`
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.primary};
-  margin-bottom: 2px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#262626')};
   display: flex;
   align-items: center;
   gap: 4px;
@@ -322,28 +312,17 @@ const FormLabel = styled.label`
 
 const RequiredStar = styled.span`
   color: ${({ theme }) => theme.colors.error};
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
 `
 
 const RequiredFieldsNotice = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 24px;
-  background: ${({ theme }) => theme.colors.background.secondary};
-  border-bottom: 2px solid ${({ theme }) => theme.colors.alert.warning.border};
-`
-
-const RequiredFieldsIcon = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  color: ${({ theme }) => theme.colors.alert.warning.fg};
-  font-size: 18px;
+  padding: 8px 20px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fafafa')};
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
 const RequiredFieldsText = styled.div`
@@ -351,13 +330,13 @@ const RequiredFieldsText = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 12px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 const RequiredFieldsTitle = styled.span`
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.alert.warning.fg};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#404040')};
 `
 
 const RequiredFieldsList = styled.span`
@@ -369,5 +348,5 @@ const RequiredFieldItem = styled.span<{ $completed: boolean }>`
     $completed ? theme.colors.success : 'inherit'};
   text-decoration: ${({ $completed }) =>
     $completed ? 'line-through' : 'none'};
-  opacity: ${({ $completed }) => ($completed ? '0.6' : '1')};
+  opacity: ${({ $completed }) => ($completed ? '0.65' : '1')};
 `

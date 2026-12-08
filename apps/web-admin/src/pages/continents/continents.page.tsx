@@ -1,45 +1,46 @@
 /**
- * 대륙 관리 페이지
+ * 대륙 관리 페이지 (`/continents`)
  *
- * @description
- * 대륙 데이터의 CRUD 기능을 제공하는 페이지
- * - 대륙 목록 조회
- * - 대륙 등록/수정/삭제
- * - 대륙별 국가 통계 집계
- * - 데스크탑/모바일 반응형 UI
+ * - AI Studio 플랫 모노크롬 규격: 42px 스티키 워크스페이스 상단바 + 플러시 1px 헤어라인 원장 테이블
+ * - 대륙 목록 조회, 등록/수정/삭제, 대륙별 국가 통계 집계
+ * - 좌측 ContinentListSidebar(`?continentId=`) 선택 행 하이라이트 연동
  */
 
 import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import styled from 'styled-components'
-import type { ContinentResponseDto } from '@/shared/api/continents'
+import {
+  FiAlertCircle,
+  FiEdit2,
+  FiGlobe,
+  FiList,
+  FiPlus,
+  FiTrash2,
+  FiX,
+} from 'react-icons/fi'
+import { useSearchParams } from 'react-router-dom'
+import styled, { css } from 'styled-components'
+
+import { DIGIT_DISPLAY } from '@/entities/event/ui/ledger-tokens'
 import { ActionMenu } from '@/shared/ui/action-menu/action-menu'
 import { Z_INDEX, OVERLAY_STYLES } from '@/shared/styles/z-index'
-import { useThemeStore } from '@/shared/styles/theme.store'
 import { useContinentPage } from './use-continent-page.hook'
 import { ContinentForm } from './components/continent-form'
 
 export default function ContinentsPage() {
-  const { mode } = useThemeStore()
-  const isDark = mode === 'dark'
+  const [searchParams] = useSearchParams()
+  const activeContinentId = searchParams.get('continentId')
+
   const {
-    // Data
     continents,
     continentStats,
     isLoading,
     isError,
     error,
-
-    // State
     showSidebar,
     editingContinent,
     isMobileListOpen,
     setIsMobileListOpen,
-
-    // Mutations
     deleteMutation,
-
-    // Handlers
     handleDelete,
     handleEdit,
     handleCreate,
@@ -51,6 +52,12 @@ export default function ContinentsPage() {
   if (isLoading) {
     return (
       <Wrap>
+        <TopBar>
+          <TitleGroup>
+            <FiGlobe size={15} />
+            <Title>대륙 관리</Title>
+          </TitleGroup>
+        </TopBar>
         <LoadingMessage>대륙 데이터를 불러오는 중...</LoadingMessage>
       </Wrap>
     )
@@ -59,15 +66,23 @@ export default function ContinentsPage() {
   if (isError) {
     return (
       <Wrap>
+        <TopBar>
+          <TitleGroup>
+            <FiGlobe size={15} />
+            <Title>대륙 관리</Title>
+          </TitleGroup>
+        </TopBar>
         <ErrorState>
-          <ErrorIcon>⚠️</ErrorIcon>
+          <ErrorIconWrap>
+            <FiAlertCircle size={24} />
+          </ErrorIconWrap>
           <ErrorTitle>데이터를 불러올 수 없습니다</ErrorTitle>
           <ErrorDesc>
             {error?.message || '알 수 없는 오류가 발생했습니다'}
           </ErrorDesc>
-          <RetryButton onClick={() => window.location.reload()}>
+          <PrimaryButton type="button" onClick={() => window.location.reload()}>
             다시 시도
-          </RetryButton>
+          </PrimaryButton>
         </ErrorState>
       </Wrap>
     )
@@ -77,7 +92,7 @@ export default function ContinentsPage() {
 
   return (
     <>
-      {/* Mobile List Overlay */}
+      {/* 모바일 목록 드로어 */}
       <AnimatePresence>
         {isMobileListOpen && (
           <>
@@ -93,28 +108,16 @@ export default function ContinentsPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              drag="y"
-              dragConstraints={{ top: 0, bottom: 0 }}
-              dragElastic={0.2}
-              onDragEnd={(e, info) => {
-                if (info.offset.y > 150) {
-                  setIsMobileListOpen(false)
-                }
-              }}
             >
               <MobileListHeader>
-                <DragHandle />
-                <MobileListTitleRow>
-                  <MobileListTitle>대륙 목록</MobileListTitle>
-                  <MobileListClose onClick={() => setIsMobileListOpen(false)}>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                      <path
-                        d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                  </MobileListClose>
-                </MobileListTitleRow>
+                <MobileListTitle>대륙 목록</MobileListTitle>
+                <MobileListClose
+                  type="button"
+                  onClick={() => setIsMobileListOpen(false)}
+                  aria-label="대륙 목록 닫기"
+                >
+                  <FiX size={16} />
+                </MobileListClose>
               </MobileListHeader>
               {hasData ? (
                 <MobileListContent>
@@ -130,33 +133,32 @@ export default function ContinentsPage() {
                           <MobileListItemName>
                             {continent.name}
                           </MobileListItemName>
+                          {continent.isoCode && (
+                            <IsoBadge>{continent.isoCode}</IsoBadge>
+                          )}
                         </MobileListItemHeader>
                         <MobileListItemBody>
                           <MobileListItemInfo>
-                            <span>영문:</span> {continent.enName || '-'}
+                            <span>영문</span> {continent.enName || '—'}
                           </MobileListItemInfo>
                           <MobileListItemInfo>
-                            <span>ISO:</span> {continent.isoCode || '-'}
-                          </MobileListItemInfo>
-                          <MobileListItemInfo>
-                            <span>면적:</span>{' '}
+                            <span>면적</span>{' '}
                             {stats?.realArea
-                              ? stats.realArea.toLocaleString()
+                              ? `${stats.realArea.toLocaleString()} km²`
                               : continent.areaSqKm
-                                ? Number(continent.areaSqKm).toLocaleString()
-                                : '-'}{' '}
-                            km²
+                                ? `${Number(continent.areaSqKm).toLocaleString()} km²`
+                                : '—'}
                           </MobileListItemInfo>
                           <MobileListItemInfo>
-                            <span>인구:</span>{' '}
+                            <span>인구</span>{' '}
                             {stats?.realPopulation
                               ? stats.realPopulation.toLocaleString()
                               : continent.population
                                 ? Number(continent.population).toLocaleString()
-                                : '-'}
+                                : '—'}
                           </MobileListItemInfo>
                           <MobileListItemInfo>
-                            <span>국가:</span>{' '}
+                            <span>국가</span>{' '}
                             {stats?.realCountryCount !== undefined
                               ? stats.realCountryCount
                               : continent.countryCount || 0}
@@ -165,15 +167,17 @@ export default function ContinentsPage() {
                         </MobileListItemBody>
                         <MobileListItemActions>
                           <MobileListActionButton
+                            type="button"
                             onClick={(e) => {
                               e.stopPropagation()
                               handleEdit(continent)
                               setIsMobileListOpen(false)
                             }}
                           >
-                            ✏️ 수정
+                            <FiEdit2 size={13} /> 수정
                           </MobileListActionButton>
                           <MobileListActionButton
+                            type="button"
                             $variant="danger"
                             onClick={(e) => {
                               e.stopPropagation()
@@ -182,7 +186,7 @@ export default function ContinentsPage() {
                             }}
                             disabled={deleteMutation.isPending}
                           >
-                            🗑️ 삭제
+                            <FiTrash2 size={13} /> 삭제
                           </MobileListActionButton>
                         </MobileListItemActions>
                       </MobileListItem>
@@ -191,10 +195,9 @@ export default function ContinentsPage() {
                 </MobileListContent>
               ) : (
                 <MobileEmptyState>
-                  <EmptyIcon>🌍</EmptyIcon>
                   <EmptyTitle>등록된 대륙이 없습니다</EmptyTitle>
                   <EmptyDesc>
-                    새로운 대륙을 추가하여 데이터를 관리해보세요.
+                    새 대륙을 등록하여 소속 국가 통계를 관리하세요.
                   </EmptyDesc>
                 </MobileEmptyState>
               )}
@@ -203,58 +206,71 @@ export default function ContinentsPage() {
         )}
       </AnimatePresence>
 
-      <Wrap
-        as={motion.div}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
-      >
-        <Header>
-          <TitleSection>
-            <Title>🌏 대륙 관리</Title>
-            <Stats>총 {continents?.length || 0}개 대륙</Stats>
-          </TitleSection>
-          <AddButton onClick={handleOpenCreate}>
-            <span>➕</span> 새 대륙 등록
-          </AddButton>
-        </Header>
+      <Wrap>
+        <TopBar>
+          <TitleGroup>
+            <FiGlobe size={15} />
+            <Title>대륙 관리</Title>
+            <CountBadge>{continents?.length || 0}</CountBadge>
+          </TitleGroup>
+          <TopBarActions>
+            <MobileListTrigger
+              type="button"
+              onClick={() => setIsMobileListOpen(true)}
+            >
+              <FiList size={14} /> 목록 보기
+            </MobileListTrigger>
+            <PrimaryButton type="button" onClick={handleOpenCreate}>
+              <FiPlus size={14} /> 새 대륙 등록
+            </PrimaryButton>
+          </TopBarActions>
+        </TopBar>
+
+        <SubBar>
+          대륙 마스터 데이터와 소속 현대 국가 기반 실시간 집계(면적 · 인구 · 국가 수)를 대조·관리합니다.
+        </SubBar>
 
         {hasData ? (
           <TableWrap>
             <Table>
               <thead>
                 <tr>
-                  <Th style={{ width: '60px', textAlign: 'center' }}>No</Th>
+                  <Th style={{ width: '52px', textAlign: 'center' }}>No</Th>
                   <Th>대륙명</Th>
                   <Th>영문명</Th>
-                  <Th>ISO 코드</Th>
-                  <Th>면적 (km²)</Th>
-                  <Th>인구</Th>
-                  <Th>국가 수</Th>
-                  <Th style={{ width: '80px', textAlign: 'center' }}>작업</Th>
+                  <Th style={{ width: '96px' }}>ISO 코드</Th>
+                  <Th style={{ textAlign: 'right' }}>면적 (km²)</Th>
+                  <Th style={{ textAlign: 'right' }}>인구</Th>
+                  <Th style={{ textAlign: 'right', width: '110px' }}>국가 수</Th>
+                  <Th style={{ width: '72px', textAlign: 'center' }}>작업</Th>
                 </tr>
               </thead>
               <tbody>
                 {continents.map((continent, index) => {
                   const stats = continentStats[continent.id]
+                  const isSelected = activeContinentId === continent.id
                   return (
-                    // 좌측 대륙 목록 사이드바가 선택 시 이 행으로 스크롤한다 (useAnchorSelection)
-                    <tr key={continent.id} data-entity-id={continent.id}>
-                      <Td
-                        style={{
-                          textAlign: 'center',
-                          color: isDark ? '#71717a' : '#999',
-                        }}
-                      >
-                        {index + 1}
-                      </Td>
+                    <Tr
+                      key={continent.id}
+                      data-entity-id={continent.id}
+                      $selected={isSelected}
+                    >
+                      <NumericTd style={{ textAlign: 'center' }}>
+                        <IndexText>{index + 1}</IndexText>
+                      </NumericTd>
                       <Td>
                         <ContinentName>{continent.name}</ContinentName>
                       </Td>
-                      <Td>{continent.enName || '-'}</Td>
-                      <Td>{continent.isoCode || '-'}</Td>
+                      <MutedTd>{continent.enName || '—'}</MutedTd>
                       <Td>
-                        <DataCell>
+                        {continent.isoCode ? (
+                          <IsoBadge>{continent.isoCode}</IsoBadge>
+                        ) : (
+                          <MutedSpan>—</MutedSpan>
+                        )}
+                      </Td>
+                      <NumericTd>
+                        <DataCell $alignRight>
                           {stats?.realArea ? (
                             <>
                               <RealValue>
@@ -266,23 +282,21 @@ export default function ContinentsPage() {
                                   <DbValue
                                     title={`DB 저장값: ${Number(continent.areaSqKm).toLocaleString()}`}
                                   >
-                                    (DB:{' '}
-                                    {Number(
-                                      continent.areaSqKm,
-                                    ).toLocaleString()}
-                                    )
+                                    DB {Number(continent.areaSqKm).toLocaleString()}
                                   </DbValue>
                                 )}
                             </>
                           ) : continent.areaSqKm ? (
-                            Number(continent.areaSqKm).toLocaleString()
+                            <RealValue>
+                              {Number(continent.areaSqKm).toLocaleString()}
+                            </RealValue>
                           ) : (
-                            '-'
+                            <MutedSpan>—</MutedSpan>
                           )}
                         </DataCell>
-                      </Td>
-                      <Td>
-                        <DataCell>
+                      </NumericTd>
+                      <NumericTd>
+                        <DataCell $alignRight>
                           {stats?.realPopulation ? (
                             <>
                               <RealValue>
@@ -294,23 +308,21 @@ export default function ContinentsPage() {
                                   <DbValue
                                     title={`DB 저장값: ${Number(continent.population).toLocaleString()}`}
                                   >
-                                    (DB:{' '}
-                                    {Number(
-                                      continent.population,
-                                    ).toLocaleString()}
-                                    )
+                                    DB {Number(continent.population).toLocaleString()}
                                   </DbValue>
                                 )}
                             </>
                           ) : continent.population ? (
-                            Number(continent.population).toLocaleString()
+                            <RealValue>
+                              {Number(continent.population).toLocaleString()}
+                            </RealValue>
                           ) : (
-                            '-'
+                            <MutedSpan>—</MutedSpan>
                           )}
                         </DataCell>
-                      </Td>
-                      <Td>
-                        <DataCell>
+                      </NumericTd>
+                      <NumericTd>
+                        <DataCell $alignRight>
                           {stats?.realCountryCount !== undefined ? (
                             <>
                               <RealValue>{stats.realCountryCount}</RealValue>
@@ -320,28 +332,26 @@ export default function ContinentsPage() {
                                   <DbValue
                                     title={`DB 저장값: ${continent.countryCount}`}
                                   >
-                                    (DB: {continent.countryCount})
+                                    DB {continent.countryCount}
                                   </DbValue>
                                 )}
                             </>
                           ) : (
-                            continent.countryCount || 0
+                            <RealValue>{continent.countryCount || 0}</RealValue>
                           )}
                         </DataCell>
-                      </Td>
+                      </NumericTd>
                       <Td style={{ textAlign: 'center' }}>
                         <ActionMenu
                           items={[
                             {
                               id: 'edit',
                               label: '수정',
-                              icon: '✏️',
                               onClick: () => handleEdit(continent),
                             },
                             {
                               id: 'delete',
                               label: '삭제',
-                              icon: '🗑️',
                               onClick: () =>
                                 handleDelete(continent.id, continent.name),
                               variant: 'danger',
@@ -350,7 +360,7 @@ export default function ContinentsPage() {
                           ]}
                         />
                       </Td>
-                    </tr>
+                    </Tr>
                   )
                 })}
               </tbody>
@@ -358,17 +368,15 @@ export default function ContinentsPage() {
           </TableWrap>
         ) : (
           <EmptyState>
-            <EmptyIcon>🌍</EmptyIcon>
             <EmptyTitle>등록된 대륙이 없습니다</EmptyTitle>
-            <EmptyDesc>새로운 대륙을 추가하여 데이터를 관리해보세요.</EmptyDesc>
-            <EmptyButton onClick={handleOpenCreate}>
-              <span>➕</span> 첫 대륙 등록하기
-            </EmptyButton>
+            <EmptyDesc>새로운 대륙을 등록하여 데이터를 관리하세요.</EmptyDesc>
+            <PrimaryButton type="button" onClick={handleOpenCreate}>
+              <FiPlus size={14} /> 첫 대륙 등록하기
+            </PrimaryButton>
           </EmptyState>
         )}
       </Wrap>
 
-      {/* 우측 사이드바 */}
       <ContinentForm
         isOpen={showSidebar}
         initialData={editingContinent || undefined}
@@ -379,78 +387,120 @@ export default function ContinentsPage() {
   )
 }
 
-// Styled Components
 const Wrap = styled.div`
   width: 100%;
-  min-height: 100vh;
-  padding: 72px 24px 24px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#fff')};
-`
-
-const Header = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-  gap: 16px;
-`
-
-const TitleSection = styled.div`
+  min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const TopBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 42px;
+  padding: 6px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const TitleGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 const Title = styled.h1`
   margin: 0;
-  font-size: 22px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+`
+
+const CountBadge = styled.span`
+  ${DIGIT_DISPLAY}
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#1a1a1a')};
-  letter-spacing: -0.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a3a3a3' : '#525252')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
 `
 
-const Stats = styled.div`
-  font-size: 13px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#71717a' : '#999')};
-  font-weight: 500;
-`
-
-const AddButton = styled.button`
+const TopBarActions = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 20px;
-  font-size: 14px;
-  font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#1a1a1a')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#fff')};
-  border: 1.5px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e0e0e0')};
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+`
 
-  span {
-    font-size: 16px;
+const MobileListTrigger = styled.button`
+  display: none;
+
+  @media (max-width: 1024px) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#262626')};
+    background: transparent;
+    border: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
   }
+`
+
+const PrimaryButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  transition: opacity 0.15s;
 
   &:hover {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#f5f5f5' : '#1a1a1a'};
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#fafafa')};
+    opacity: 0.88;
   }
+`
 
-  &:active {
-    transform: scale(0.98);
-  }
+const SubBar = styled.div`
+  padding: 8px 20px;
+  font-size: 12.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
 const LoadingMessage = styled.div`
   text-align: center;
-  padding: 80px 48px;
-  font-size: 14px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#71717a' : '#999')};
+  padding: 72px 24px;
+  font-size: 13px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 const ErrorState = styled.div`
@@ -458,69 +508,160 @@ const ErrorState = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 120px 48px;
+  padding: 96px 24px;
   text-align: center;
 `
 
-const ErrorIcon = styled.div`
-  font-size: 48px;
-  margin-bottom: 24px;
-  opacity: 0.5;
+const ErrorIconWrap = styled.div`
+  margin-bottom: 12px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 const ErrorTitle = styled.h3`
-  margin: 0 0 8px 0;
-  font-size: 18px;
+  margin: 0 0 6px 0;
+  font-size: 15px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#1a1a1a')};
-  letter-spacing: -0.3px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 const ErrorDesc = styled.p`
-  margin: 0 0 32px 0;
-  font-size: 14px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a1a1aa' : '#666')};
+  margin: 0 0 20px 0;
+  font-size: 13px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
   max-width: 400px;
-  line-height: 1.6;
-`
-
-const RetryButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 24px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  background: #1a1a1a;
-  border: 1.5px solid #1a1a1a;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-
-  &:hover {
-    background: #000;
-    border-color: #000;
-  }
-
-  &:active {
-    transform: scale(0.98);
-  }
+  line-height: 1.5;
 `
 
 const TableWrap = styled.div`
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#fff')};
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e0e0e0')};
-  border-radius: 12px;
-  /* 폭이 모자라면 **가로로 흘린다**. overflow:hidden이면 모자란 폭이 셀을 쥐어짜는데,
-     한글은 음절마다 끊을 수 있어서 '남아메리카'가 3줄로 쪼개지고 숫자는 멀쩡했다. */
+  width: 100%;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+  border-radius: 0;
   overflow-x: auto;
   overflow-y: hidden;
+`
 
-  @media (max-width: 1024px) {
-    display: none; /* 태블릿/모바일에서는 숨기고 MobileListPane 사용 */
-  }
+const Table = styled.table`
+  width: 100%;
+  border-collapse: collapse;
+`
+
+const Th = styled.th`
+  padding: 9px 16px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+  letter-spacing: 0.01em;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fafafa')};
+`
+
+const Tr = styled.tr<{ $selected?: boolean }>`
+  transition: background 0.12s;
+  ${({ theme, $selected }) =>
+    $selected
+      ? css`
+          background: ${theme.mode === 'dark' ? '#242424' : '#f3f3f3'};
+          box-shadow: inset 2px 0 0
+            ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+        `
+      : css`
+          &:hover {
+            background: ${theme.mode === 'dark' ? '#1e1e1e' : '#fafafa'};
+          }
+        `}
+`
+
+const Td = styled.td`
+  padding: 11px 16px;
+  font-size: 13.5px;
+  white-space: nowrap;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#ececec')};
+`
+
+const MutedTd = styled(Td)`
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+`
+
+const NumericTd = styled(Td)`
+  ${DIGIT_DISPLAY}
+  text-align: right;
+`
+
+const IndexText = styled.span`
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#737373')};
+  font-size: 12.5px;
+`
+
+const MutedSpan = styled.span`
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#6e6e6e' : '#a3a3a3')};
+`
+
+const IsoBadge = styled.span`
+  ${DIGIT_DISPLAY}
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#262626')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
+`
+
+const ContinentName = styled.div`
+  font-weight: 600;
+`
+
+const DataCell = styled.div<{ $alignRight?: boolean }>`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: ${({ $alignRight }) => ($alignRight ? 'flex-end' : 'flex-start')};
+`
+
+const RealValue = styled.div`
+  font-weight: 500;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+`
+
+const DbValue = styled.div`
+  font-size: 11.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#737373')};
+  cursor: help;
+`
+
+const EmptyState = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 96px 24px;
+  text-align: center;
+`
+
+const EmptyTitle = styled.h3`
+  margin: 0 0 6px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+`
+
+const EmptyDesc = styled.p`
+  margin: 0 0 20px 0;
+  font-size: 13px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+  max-width: 320px;
+  line-height: 1.5;
 `
 
 // Mobile List Styles
@@ -530,10 +671,7 @@ const MobileListOverlay = styled(motion.div)`
   @media (max-width: 1024px) {
     display: block;
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     background: ${OVERLAY_STYLES.BACKGROUND};
     z-index: ${Z_INDEX.MODAL_OVERLAY};
     backdrop-filter: ${OVERLAY_STYLES.BACKDROP_FILTER};
@@ -547,93 +685,53 @@ const MobileListPane = styled.div`
     display: flex;
     flex-direction: column;
     position: fixed;
-    top: 60px;
+    top: 42px;
     left: 0;
     right: 0;
     bottom: 0;
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#fff')};
-    border-radius: 20px 20px 0 0;
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+    border-top: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+    border-radius: 0;
     z-index: 1004;
     overflow: hidden;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
-  }
-`
-
-const DragHandle = styled.div`
-  width: 40px;
-  height: 4px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)'};
-  border-radius: 2px;
-  margin: 8px auto 4px;
-  cursor: grab;
-  transition: background 0.2s ease;
-
-  &:active {
-    cursor: grabbing;
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)'};
   }
 `
 
 const MobileListHeader = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 0 20px 16px;
-  border-bottom: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? '#212121'
-      : 'linear-gradient(180deg, #fafbfc 0%, #fff 100%)'};
-  flex-shrink: 0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-`
-
-const MobileListTitleRow = styled.div`
-  display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  flex-shrink: 0;
 `
 
 const MobileListTitle = styled.h2`
   margin: 0;
-  font-size: 20px;
+  font-size: 14px;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#202124')};
-  letter-spacing: -0.02em;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 const MobileListClose = styled.button`
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
   background: transparent;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a1a1aa' : '#70757a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
   cursor: pointer;
-  border-radius: 10px;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 6px;
 
   &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)'};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#202124')};
-  }
-
-  &:active {
-    transform: scale(0.92);
-  }
-
-  svg {
-    width: 20px;
-    height: 20px;
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f2f2f2')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   }
 `
 
@@ -643,144 +741,114 @@ const MobileListContent = styled.div`
   padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)'};
-    border-radius: 3px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
+  gap: 8px;
 `
 
 const MobileListItem = styled.div`
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#fff')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
   border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e5e7eb')};
-  border-radius: 12px;
-  padding: 16px;
+    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e5e5e5')};
+  border-radius: 6px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  transition: all 0.2s ease;
-
-  &:active {
-    transform: scale(0.98);
-  }
+  gap: 10px;
 `
 
 const MobileListItemHeader = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-bottom: 12px;
+  gap: 8px;
+  padding-bottom: 8px;
   border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f0f0f0')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#ececec')};
 `
 
 const MobileListItemIndex = styled.div`
-  width: 28px;
-  height: 28px;
+  ${DIGIT_DISPLAY}
+  width: 22px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #9146ff 100%);
-  color: #fff;
-  border-radius: 8px;
-  font-size: 13px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#f2f2f2')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+  border-radius: 4px;
+  font-size: 11.5px;
   font-weight: 700;
   flex-shrink: 0;
 `
 
 const MobileListItemName = styled.div`
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#202124')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   flex: 1;
 `
 
 const MobileListItemBody = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
 `
 
 const MobileListItemInfo = styled.div`
-  font-size: 13px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a1a1aa' : '#5f6368')};
+  ${DIGIT_DISPLAY}
+  font-size: 12.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#404040')};
   display: flex;
   gap: 8px;
 
   span {
     font-weight: 600;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a1a1aa' : '#70757a')};
-    min-width: 50px;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+    min-width: 40px;
   }
 `
 
 const MobileListItemActions = styled.div`
   display: flex;
   gap: 8px;
-  margin-top: 8px;
-  padding-top: 12px;
+  padding-top: 8px;
   border-top: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f0f0f0')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#ececec')};
 `
 
 const MobileListActionButton = styled.button<{ $variant?: 'danger' }>`
   flex: 1;
-  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
   border: 1px solid
     ${(props) =>
       props.$variant === 'danger'
-        ? '#ef4444'
+        ? props.theme.mode === 'dark'
+          ? 'rgba(248, 113, 113, 0.3)'
+          : '#fecaca'
         : props.theme.mode === 'dark'
-          ? '#2a2a2a'
-          : '#e5e7eb'};
+          ? '#2c2c2c'
+          : '#e5e5e5'};
   background: ${(props) =>
     props.$variant === 'danger'
-      ? '#fef2f2'
-      : props.theme.mode === 'dark'
-        ? '#212121'
-        : '#fff'};
+      ? props.theme.mode === 'dark'
+        ? 'rgba(248, 113, 113, 0.08)'
+        : '#fef2f2'
+      : 'transparent'};
   color: ${(props) =>
     props.$variant === 'danger'
-      ? '#dc2626'
+      ? props.theme.mode === 'dark'
+        ? '#f87171'
+        : '#b91c1c'
       : props.theme.mode === 'dark'
-        ? '#f5f5f5'
-        : '#202124'};
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: ${(props) =>
-      props.$variant === 'danger'
-        ? '#fee2e2'
-        : props.theme.mode === 'dark'
-          ? '#1d1d1d'
-          : '#f9fafb'};
-    border-color: ${(props) =>
-      props.$variant === 'danger'
-        ? '#dc2626'
-        : props.theme.mode === 'dark'
-          ? '#3f3f46'
-          : '#d1d5db'};
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.96);
-  }
+        ? '#e8e8e8'
+        : '#171717'};
 
   &:disabled {
     opacity: 0.5;
@@ -795,130 +863,4 @@ const MobileEmptyState = styled.div`
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
-`
-
-const Table = styled.table`
-  width: 100%;
-  border-collapse: collapse;
-`
-
-const Th = styled.th`
-  padding: 14px 16px;
-  text-align: left;
-  /* 머리글은 라벨이라 접히면 안 된다 — '대륙 명' · 'ISO 코드' · '국가 수'가 두 줄로
-     쪼개져 머리글 줄만 키우고 있었다. */
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a1a1aa' : '#666')};
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e0e0e0')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#fafafa')};
-`
-
-const Td = styled.td`
-  padding: 16px;
-  font-size: 14px;
-  /* ⚠️ 자동 표 배치는 **끊을 수 있는 칸부터 쥐어짠다**. 한글 이름은 음절 단위로 끊기고
-     '10,573,960' 같은 수는 끊기지 않아서, 남는 폭을 수가 다 가져가고 이름이 3줄이 됐다.
-     이름·수 모두 한 줄로 못 박고, 모자란 폭은 TableWrap이 가로 스크롤로 받는다. */
-  white-space: nowrap;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#1a1a1a')};
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f0f0f0')};
-
-  &:first-child {
-    font-weight: 500;
-  }
-`
-
-const ContinentName = styled.div`
-  font-weight: 600;
-`
-
-const DataCell = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-`
-
-const RealValue = styled.div`
-  font-weight: 500;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#1a1a1a')};
-`
-
-const DbValue = styled.div`
-  font-size: 12px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#71717a' : '#999')};
-  font-style: italic;
-  cursor: help;
-
-  &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a1a1aa' : '#666')};
-  }
-`
-
-const EmptyState = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 120px 48px;
-  text-align: center;
-  margin-top: 24px;
-`
-
-const EmptyIcon = styled.div`
-  font-size: 48px;
-  margin-bottom: 24px;
-  opacity: 0.3;
-  filter: grayscale(100%);
-`
-
-const EmptyTitle = styled.h3`
-  margin: 0 0 8px 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#1a1a1a')};
-  letter-spacing: -0.3px;
-`
-
-const EmptyDesc = styled.p`
-  margin: 0 0 32px 0;
-  font-size: 14px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a1a1aa' : '#666')};
-  max-width: 320px;
-  line-height: 1.6;
-`
-
-const EmptyButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 24px;
-  font-size: 14px;
-  font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#1a1a1a')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#fff')};
-  border: 1.5px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e0e0e0')};
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-
-  span {
-    font-size: 16px;
-  }
-
-  &:hover {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#f5f5f5' : '#1a1a1a'};
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#fafafa')};
-  }
-
-  &:active {
-    transform: scale(0.98);
-  }
 `

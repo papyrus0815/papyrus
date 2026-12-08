@@ -246,18 +246,29 @@ const Chip = styled.span<{ $primary: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 4px 3px 8px;
+  padding: 2px 4px 2px 8px;
   border: 1px solid
-    ${({ theme, $primary }) => ($primary ? theme.colors.primary : theme.colors.border.light)};
-  border-radius: 999px;
+    ${({ theme, $primary }) =>
+      $primary
+        ? theme.mode === 'dark'
+          ? '#e8e8e8'
+          : '#171717'
+        : theme.mode === 'dark'
+          ? '#2c2c2c'
+          : '#e0e0e0'};
+  border-radius: 5px;
   font-size: 12.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme, $primary }) =>
-    $primary ? (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)') : 'transparent'};
+    $primary
+      ? theme.mode === 'dark'
+        ? '#262626'
+        : '#f2f2f2'
+      : 'transparent'};
 
   .star {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
   .category {
     font-size: 11px;
@@ -273,17 +284,17 @@ const ChipIconBtn = styled.button`
   width: 20px;
   height: 20px;
   border: none;
-  border-radius: 999px;
+  border-radius: 4px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#303030' : '#e8e8e8')};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -294,13 +305,13 @@ const InputWrap = styled.div`
 
 const SearchInput = styled.input`
   width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.background.primary};
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
   font: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   color: ${({ theme }) => theme.colors.text.primary};
 
   &::placeholder {
@@ -308,8 +319,7 @@ const SearchInput = styled.input`
   }
   &:focus {
     outline: none;
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 3px ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.28)' : 'rgba(26, 115, 232,0.16)')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
 `
 
@@ -319,9 +329,9 @@ const OptionList = styled.div`
   max-height: 280px;
   overflow-y: auto;
   padding: 4px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.background.primary};
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#ffffff')};
 `
 
 const OptionRow = styled.div<{ $active: boolean }>`
@@ -330,10 +340,10 @@ const OptionRow = styled.div<{ $active: boolean }>`
   align-items: baseline;
   gap: 8px;
   padding: 7px 10px;
-  border-radius: 7px;
+  border-radius: 4px;
   cursor: pointer;
   background: ${({ theme, $active }) =>
-    $active ? (theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.05)') : 'transparent'};
+    $active ? (theme.mode === 'dark' ? '#262626' : '#f4f4f4') : 'transparent'};
 
   .name {
     font-size: 13.5px;

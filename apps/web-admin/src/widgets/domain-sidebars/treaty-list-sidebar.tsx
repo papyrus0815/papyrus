@@ -48,8 +48,8 @@ const NO_CENTURY = '__no-century__'
  * 예전엔 7색 순환(파랑·보라·청록·주황…)이라 색이 아무것도 말하지 않으면서, 행마다 붙은 유형 색
  * 배지(평·동·군…)와 한 줄에서 경쟁했다. 색은 이제 '얼마나 오래됐나' 하나만 말한다.
  */
-const RAMP_NEW: [number, number, number] = [0x63, 0x66, 0xf1]
-const RAMP_OLD: [number, number, number] = [0x94, 0xa3, 0xb8]
+const RAMP_NEW: [number, number, number] = [0x40, 0x40, 0x40]
+const RAMP_OLD: [number, number, number] = [0xa3, 0xa3, 0xa3]
 
 function centuryRampColor(index: number, total: number): string {
   const ratio = total <= 1 ? 0 : index / (total - 1)

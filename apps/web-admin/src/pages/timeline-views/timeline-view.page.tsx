@@ -2,15 +2,10 @@
  * 단순 대시보드 뷰 공통 페이지 — 우측 본문만 담당한다.
  *
  * - ethnicity — 전용 위젯
- * - legislature · military — 안내 (기능 구현 전)
+ * - legislature — 안내 및 허브 바로가기
  *
- * 좌측 목록(민족/조직/부대)은 레이아웃이 소유한다 — ContentAreaShell 참고.
- *
- * 가문(dynasty)은 풀 페이지(`/dynasty`)로 이전됨 — 이 파일에서 처리하지 않음.
- *
- * `view`는 라우트에서 prop으로 주입 — pathname 재파싱(이전 `deriveView`) 제거.
+ * 좌측 목록(민족/조직)은 레이아웃이 소유한다 — ContentAreaShell 참고.
  */
-import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 
@@ -48,58 +43,89 @@ export default function TimelineViewPage({ view }: Props) {
     const ph = PLACEHOLDERS[view]
     if (!ph) return null
     return (
-      <DashboardMenuContentPanel>
-        <DashboardMenuContentTitle>{ph.title}</DashboardMenuContentTitle>
-        <DashboardMenuContentDesc>{ph.desc}</DashboardMenuContentDesc>
-        {ph.fullPath && ph.fullLabel && (
-          <ButtonGroup>
-            <DashboardMenuContentButton
-              type="button"
-              onClick={() => navigate(ph.fullPath!)}
-            >
-              {ph.fullLabel}
-            </DashboardMenuContentButton>
-            {view === 'legislature' && (
-              <>
-                <DashboardMenuContentButton
-                  type="button"
-                  onClick={() => navigate('/organizations?view=international')}
-                >
-                  국제기구·다자협의체·정기회의 허브
-                </DashboardMenuContentButton>
-                <DashboardMenuContentButton
-                  type="button"
-                  onClick={() => navigate('/government')}
-                >
-                  전 국가 정부·내각 허브 보기
-                </DashboardMenuContentButton>
-              </>
-            )}
-          </ButtonGroup>
-        )}
-      </DashboardMenuContentPanel>
+      <PageWrap>
+        <TopBar>
+          <TopBarTitle>{ph.title}</TopBarTitle>
+        </TopBar>
+        <DashboardMenuContentPanel>
+          <DashboardMenuContentTitle>{ph.title}</DashboardMenuContentTitle>
+          <DashboardMenuContentDesc>{ph.desc}</DashboardMenuContentDesc>
+          {ph.fullPath && ph.fullLabel && (
+            <ButtonGroup>
+              <DashboardMenuContentButton
+                type="button"
+                $primary
+                onClick={() => navigate(ph.fullPath!)}
+              >
+                {ph.fullLabel}
+              </DashboardMenuContentButton>
+              {view === 'legislature' && (
+                <>
+                  <DashboardMenuContentButton
+                    type="button"
+                    onClick={() => navigate('/organizations?view=international')}
+                  >
+                    국제기구·다자협의체·정기회의 허브
+                  </DashboardMenuContentButton>
+                  <DashboardMenuContentButton
+                    type="button"
+                    onClick={() => navigate('/government')}
+                  >
+                    전 국가 정부·내각 허브 보기
+                  </DashboardMenuContentButton>
+                </>
+              )}
+            </ButtonGroup>
+          )}
+        </DashboardMenuContentPanel>
+      </PageWrap>
     )
   }
 
-  return (
-    <motion.div
-      key={view}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
-      style={{ width: '100%', minHeight: '100%' }}
-    >
-      {renderRight()}
-    </motion.div>
-  )
+  return <Root key={view}>{renderRight()}</Root>
 }
 
-// ─── 로컬 스타일 ──────────────────────────────────────────────────────────────
+const Root = styled.div`
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const PageWrap = styled.div`
+  width: 100%;
+  min-height: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+`
+
+const TopBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 42px;
+  padding: 6px 20px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const TopBarTitle = styled.h1`
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+`
 
 const DashboardMenuContentPanel = styled.div`
-  padding: 32px 24px;
-  min-height: 100%;
-  background: ${({ theme }) => theme.colors.background.primary};
+  flex: 1;
+  padding: 48px 24px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -107,17 +133,17 @@ const DashboardMenuContentPanel = styled.div`
   text-align: center;
 `
 
-const DashboardMenuContentTitle = styled.h3`
-  margin: 0 0 8px;
-  font-size: 18px;
+const DashboardMenuContentTitle = styled.h2`
+  margin: 0 0 6px;
+  font-size: 16px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 const DashboardMenuContentDesc = styled.p`
   margin: 0 0 20px;
-  font-size: 14px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 13px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
   line-height: 1.5;
   max-width: 360px;
 `
@@ -126,41 +152,48 @@ const ButtonGroup = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 `
 
-const DashboardMenuContentButton = styled.button`
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
+const DashboardMenuContentButton = styled.button<{ $primary?: boolean }>`
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
 
-  ${({ theme }) =>
-    theme.mode === 'dark'
+  ${({ theme, $primary }) =>
+    $primary
       ? css`
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          background: rgba(255, 255, 255, 0.05);
-          color: ${theme.colors.text.primary};
+          background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
+          border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
           &:hover {
-            background: rgba(26, 115, 232, 0.15);
-            border-color: rgba(26, 115, 232, 0.4);
-            color: #ffffff;
+            opacity: 0.88;
           }
         `
-      : css`
-          border: 1px solid ${theme.colors.border.default};
-          background: ${theme.colors.background.primary};
-          color: ${theme.colors.text.primary};
-          &:hover {
-            background: ${theme.colors.background.secondary};
-            border-color: ${theme.colors.primary};
-            color: ${theme.colors.primary};
-          }
-        `}
+      : theme.mode === 'dark'
+        ? css`
+            border: 1px solid #2c2c2c;
+            background: transparent;
+            color: #d4d4d4;
+            &:hover {
+              background: #242424;
+              border-color: #3d3d3d;
+              color: #f0f0f0;
+            }
+          `
+        : css`
+            border: 1px solid #e0e0e0;
+            background: #ffffff;
+            color: #262626;
+            &:hover {
+              background: #f5f5f5;
+              border-color: #171717;
+              color: #171717;
+            }
+          `}
 `

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 
-import { FiSave, FiArrowLeft } from 'react-icons/fi'
+import { FiArrowLeft, FiSave } from 'react-icons/fi'
 import { useNavigate, useParams } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 
@@ -10,125 +10,188 @@ import { uploadImage, validateImageFile } from '@/shared/api/upload'
 import { notify } from '@/shared/ui/toast'
 
 const Page = styled.div`
-  padding: 1.5rem 2rem;
-  max-width: 640px;
-  margin: 0 auto;
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 48px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const TopBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 42px;
+  padding: 6px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const BackButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+  background: transparent;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  transition: color 0.15s, background 0.15s;
+
+  &:hover {
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f5f5f5')};
+  }
 `
 
 const Title = styled.h1`
-  font-size: 1.25rem;
-  margin-bottom: 1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#f1f5f9' : '#0f172a'};
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
-const BackIcon = styled(FiArrowLeft)`
-  cursor: pointer;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#64748b' : '#64748b'};
-  &:hover { color: ${({ theme }) => theme.mode === 'dark' ? '#e2e8f0' : '#0f172a'}; }
+const FormWrap = styled.div`
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 24px 0;
+  box-sizing: border-box;
 `
 
 const Form = styled.form`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 16px;
 `
 
 const Row = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 6px;
 
   label {
-    font-weight: 500;
-    font-size: 0.9rem;
-    color: ${({ theme }) => theme.mode === 'dark' ? '#94a3b8' : '#374151'};
+    font-weight: 600;
+    font-size: 12.5px;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#262626')};
   }
 
   input,
   select,
   textarea {
-    padding: 0.5rem 0.75rem;
-    border-radius: 8px;
-    font-size: 0.875rem;
-    transition: all 0.2s;
-    ${({ theme }) => theme.mode === 'dark' ? css`
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #f1f5f9;
-      &:focus {
-        outline: none;
-        border-color: rgba(26, 115, 232, 0.5);
-        background: rgba(255, 255, 255, 0.07);
-      }
-    ` : css`
-      background: white;
-      border: 1px solid #e5e7eb;
-      color: #0f172a;
-      &:focus {
-        outline: none;
-        border-color: #1a73e8;
-      }
-    `}
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    transition: border-color 0.15s;
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
+    border: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+
+    &::placeholder {
+      color: ${({ theme }) => (theme.mode === 'dark' ? '#737373' : '#8a8a8a')};
+    }
+    &:focus {
+      outline: none;
+      border-color: ${({ theme }) =>
+        theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
+    }
   }
 
   textarea {
-    min-height: 80px;
+    min-height: 96px;
     resize: vertical;
     font-family: inherit;
+    line-height: 1.55;
   }
 
   select option {
-    background: ${({ theme }) => theme.mode === 'dark' ? '#1e1e2e' : 'white'};
-    color: ${({ theme }) => theme.mode === 'dark' ? '#f1f5f9' : '#0f172a'};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
 `
 
 const Actions = styled.div`
   display: flex;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
 const Btn = styled.button<{ $primary?: boolean }>`
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: all 0.2s;
-  &:hover { opacity: 0.9; }
-  &:disabled { opacity: 0.6; cursor: not-allowed; }
-  ${({ theme, $primary }) => $primary ? css`
-    background: #1a73e8;
-    color: white;
-    border: none;
-  ` : theme.mode === 'dark' ? css`
-    background: rgba(255, 255, 255, 0.06);
-    color: #94a3b8;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    &:hover { background: rgba(255,255,255,0.1); color: #e2e8f0; }
-  ` : css`
-    background: white;
-    color: #374151;
-    border: 1px solid #e5e7eb;
-  `}
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s, opacity 0.15s;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  ${({ theme, $primary }) =>
+    $primary
+      ? css`
+          background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
+          border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          &:hover:not(:disabled) {
+            opacity: 0.88;
+          }
+        `
+      : theme.mode === 'dark'
+        ? css`
+            background: transparent;
+            color: #d4d4d4;
+            border: 1px solid #2c2c2c;
+            &:hover:not(:disabled) {
+              background: #242424;
+              color: #f0f0f0;
+            }
+          `
+        : css`
+            background: #ffffff;
+            color: #262626;
+            border: 1px solid #e0e0e0;
+            &:hover:not(:disabled) {
+              background: #f5f5f5;
+              color: #171717;
+            }
+          `}
 `
 
 const ThumbnailMeta = styled.p`
   font-size: 12px;
-  margin-top: 4px;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#475569' : '#64748b'};
+  margin: 2px 0 0;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 const LoadingText = styled.p`
-  font-size: 14px;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#475569' : '#64748b'};
+  margin: 0;
+  padding: 48px 24px;
+  text-align: center;
+  font-size: 13px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 export const EthnicityFormPage: React.FC = () => {
@@ -147,7 +210,10 @@ export const EthnicityFormPage: React.FC = () => {
   })
 
   useEffect(() => {
-    ethnicityApi.getAll().then(setParentOptions).catch(() => setParentOptions([]))
+    ethnicityApi
+      .getAll()
+      .then(setParentOptions)
+      .catch(() => setParentOptions([]))
   }, [])
 
   useEffect(() => {
@@ -172,25 +238,23 @@ export const EthnicityFormPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!form.name.trim()) { notify.error('민족명을 입력해주세요.'); return }
+    if (!form.name.trim()) {
+      notify.error('민족명을 입력해주세요.')
+      return
+    }
     setSaving(true)
     try {
+      const payload = {
+        name: form.name.trim(),
+        nameLocal: form.nameLocal.trim() || null,
+        description: form.description.trim() || null,
+        thumbnailUrl: form.thumbnailUrl.trim() || null,
+        parentId: form.parentId || null,
+      }
       if (isEdit) {
-        await ethnicityApi.update(id!, {
-          name: form.name.trim(),
-          nameLocal: form.nameLocal.trim() || null,
-          description: form.description.trim() || null,
-          thumbnailUrl: form.thumbnailUrl.trim() || null,
-          parentId: form.parentId || null,
-        })
+        await ethnicityApi.update(id!, payload)
       } else {
-        await ethnicityApi.create({
-          name: form.name.trim(),
-          nameLocal: form.nameLocal.trim() || null,
-          description: form.description.trim() || null,
-          thumbnailUrl: form.thumbnailUrl.trim() || null,
-          parentId: form.parentId || null,
-        })
+        await ethnicityApi.create(payload)
       }
       navigate('/ethnicities')
     } catch (err) {
@@ -212,72 +276,109 @@ export const EthnicityFormPage: React.FC = () => {
     }
   }
 
-  if (loading) return <Page><LoadingText>불러오는 중...</LoadingText></Page>
+  if (loading) {
+    return (
+      <Page>
+        <TopBar>
+          <BackButton type="button" onClick={() => navigate('/ethnicities')}>
+            <FiArrowLeft size={14} /> 목록
+          </BackButton>
+          <Title>{isEdit ? '민족 수정' : '민족 추가'}</Title>
+        </TopBar>
+        <LoadingText>불러오는 중...</LoadingText>
+      </Page>
+    )
+  }
 
   return (
     <Page>
-      <Title>
-        <BackIcon size={20} onClick={() => navigate('/ethnicities')} />
-        {isEdit ? '민족 수정' : '민족 추가'}
-      </Title>
+      <TopBar>
+        <BackButton type="button" onClick={() => navigate('/ethnicities')}>
+          <FiArrowLeft size={14} /> 목록
+        </BackButton>
+        <Title>{isEdit ? '민족 수정' : '민족 추가'}</Title>
+      </TopBar>
 
-      <Form onSubmit={handleSubmit}>
-        <Row>
-          <label>민족명 *</label>
-          <input
-            type="text"
-            value={form.name}
-            onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-            placeholder="예: 한민족"
-            maxLength={100}
-          />
-        </Row>
-        <Row>
-          <label>현지명 / 원어명</label>
-          <input
-            type="text"
-            value={form.nameLocal}
-            onChange={(e) => setForm((p) => ({ ...p, nameLocal: e.target.value }))}
-            placeholder="예: 한국어: 한민족"
-            maxLength={100}
-          />
-        </Row>
-        <Row>
-          <label>상위 민족</label>
-          <select value={form.parentId} onChange={(e) => setForm((p) => ({ ...p, parentId: e.target.value }))}>
-            <option value="">— 없음 —</option>
-            {parentOptions
-              .filter((p) => !isEdit || p.id !== id)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}{p.nameLocal ? ` (${p.nameLocal})` : ''}
-                </option>
-              ))}
-          </select>
-        </Row>
-        <Row>
-          <label>설명</label>
-          <textarea
-            value={form.description}
-            onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-            placeholder="민족에 대한 간단한 설명"
-          />
-        </Row>
-        <Row>
-          <label>썸네일</label>
-          <input type="file" accept="image/*" onChange={handleFileChange} />
-          {form.thumbnailUrl && (
-            <ThumbnailMeta>현재: {form.thumbnailUrl}</ThumbnailMeta>
-          )}
-        </Row>
-        <Actions>
-          <Btn type="button" onClick={() => navigate('/ethnicities')}>취소</Btn>
-          <Btn $primary type="submit" disabled={saving}>
-            <FiSave size={16} />
-            {saving ? '저장 중...' : '저장'}
-          </Btn>
-        </Actions>
-      </Form>
+      <FormWrap>
+        <Form onSubmit={handleSubmit}>
+          <Row>
+            <label htmlFor="ethnicity-name">민족명 *</label>
+            <input
+              id="ethnicity-name"
+              type="text"
+              value={form.name}
+              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+              placeholder="예: 한민족"
+              maxLength={100}
+            />
+          </Row>
+          <Row>
+            <label htmlFor="ethnicity-name-local">현지명 / 원어명</label>
+            <input
+              id="ethnicity-name-local"
+              type="text"
+              value={form.nameLocal}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, nameLocal: e.target.value }))
+              }
+              placeholder="예: 한국어: 한민족"
+              maxLength={100}
+            />
+          </Row>
+          <Row>
+            <label htmlFor="ethnicity-parent">상위 민족</label>
+            <select
+              id="ethnicity-parent"
+              value={form.parentId}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, parentId: e.target.value }))
+              }
+            >
+              <option value="">— 없음 —</option>
+              {parentOptions
+                .filter((p) => !isEdit || p.id !== id)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.nameLocal ? ` (${p.nameLocal})` : ''}
+                  </option>
+                ))}
+            </select>
+          </Row>
+          <Row>
+            <label htmlFor="ethnicity-description">설명</label>
+            <textarea
+              id="ethnicity-description"
+              value={form.description}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, description: e.target.value }))
+              }
+              placeholder="민족에 대한 간단한 설명"
+            />
+          </Row>
+          <Row>
+            <label htmlFor="ethnicity-thumb">썸네일</label>
+            <input
+              id="ethnicity-thumb"
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+            />
+            {form.thumbnailUrl && (
+              <ThumbnailMeta>현재: {form.thumbnailUrl}</ThumbnailMeta>
+            )}
+          </Row>
+          <Actions>
+            <Btn type="button" onClick={() => navigate('/ethnicities')}>
+              취소
+            </Btn>
+            <Btn $primary type="submit" disabled={saving}>
+              <FiSave size={14} />
+              {saving ? '저장 중...' : '저장'}
+            </Btn>
+          </Actions>
+        </Form>
+      </FormWrap>
     </Page>
   )
 }

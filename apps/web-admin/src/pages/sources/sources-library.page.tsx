@@ -1,9 +1,7 @@
 /**
  * 출처 서고 — `/sources`.
  *
- * 수치·인용이 기대는 책·사료를 한자리에서 본다. 예전엔 출처가 수치 입력 모달 안의 검색 상자로만 존재해서
- * '이 책이 어디어디 인용됐나', '1차 사료로 뒷받침된 수치가 얼마나 되나'를 물을 곳이 없었다.
- *
+ * 수치·인용이 기대는 책·사료를 한자리에서 본다.
  * 좌측 = 목록(검색·등급), 우측 = 고른 출처의 서지·사료 비평 편집 + 쓰인 곳(사건별).
  * 시스템 출처(시드의 '출처 미기재' 자리표시 등)는 잠겨 있어 읽기만 된다.
  */
@@ -12,8 +10,9 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiBookOpen, FiLock, FiPlus, FiSearch } from 'react-icons/fi'
 import { Link, useSearchParams } from 'react-router-dom'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 
+import { DIGIT_DISPLAY } from '@/entities/event/ui/ledger-tokens'
 import { SOURCE_KIND_LABEL, SOURCE_TIER_LABEL } from '@/entities/evidence/lib/evidence-labels'
 import { compactKoreanNumber } from '@/entities/evidence/lib/format-observation'
 import {
@@ -66,7 +65,6 @@ function groupUsages(usages: ReadonlyArray<SourceUsage>) {
     group.rows.push(usage)
     groups.set(key, group)
   }
-  /* 사건 안에서는 대상(진영·나라) → 지표 순 — 같은 진영의 수치가 붙어 읽힌다 */
   for (const group of groups.values()) {
     group.rows.sort(
       (left, right) =>
@@ -94,7 +92,6 @@ export function SourcesLibraryPage() {
     staleTime: 30_000,
     placeholderData: (previous) => previous,
   })
-  /* 고른 출처가 필터 밖으로 나가도 우측은 유지 — 전체 목록에서 다시 찾는다 */
   const { data: allSources = [] } = useQuery({
     queryKey: libraryKey('', ''),
     queryFn: () => listSourceLibrary(),
@@ -134,49 +131,52 @@ export function SourcesLibraryPage() {
   return (
     <Page>
       <Head>
-        <div>
+        <TitleGroup>
           <PageTitle>
             <FiBookOpen aria-hidden />
             출처 서고
           </PageTitle>
-          <PageSub>
-            수치와 인용이 기대는 책·사료. 1차 사료인지 연구서인지, 언제 누가 어떤 입장에서 썼는지를 적어 두면 수치 옆에 그 무게가
-            함께 보입니다.
-          </PageSub>
-        </div>
+          <CountBadge>{sources.length}건</CountBadge>
+        </TitleGroup>
         <NewButton type="button" onClick={startCreate}>
-          <FiPlus aria-hidden />새 출처
+          <FiPlus size={14} aria-hidden />새 출처
         </NewButton>
       </Head>
 
+      <SubBar>
+        수치와 인용이 기대는 책·사료입니다. 1차 사료인지 연구서인지, 언제 누가 어떤 입장에서 썼는지를 적어 두면 수치 옆에 그 무게가 함께 보입니다.
+      </SubBar>
+
       <Body>
         <ListPane aria-label="출처 목록">
-          <SearchBox>
-            <FiSearch aria-hidden />
-            <input
-              value={query}
-              onChange={(change) => setQuery(change.target.value)}
-              placeholder="제목 · 원제 · 저자 · ISBN"
-              aria-label="출처 검색"
-            />
-          </SearchBox>
-          <ChipRow role="radiogroup" aria-label="등급">
-            {TIER_FILTERS.map((option) => (
-              <Chip
-                key={option.value || 'all'}
-                type="button"
-                role="radio"
-                aria-checked={tier === option.value}
-                $active={tier === option.value}
-                onClick={() => setTier(option.value)}
-              >
-                {option.label}
-              </Chip>
-            ))}
-          </ChipRow>
-          <ListMeta>
-            {sources.length}건{sources.length > 0 ? ` · 등급 매김 ${tieredCount}` : ''}
-          </ListMeta>
+          <ListFilterBox>
+            <SearchBox>
+              <FiSearch size={13} aria-hidden />
+              <input
+                value={query}
+                onChange={(change) => setQuery(change.target.value)}
+                placeholder="제목 · 원제 · 저자 · ISBN"
+                aria-label="출처 검색"
+              />
+            </SearchBox>
+            <ChipRow role="radiogroup" aria-label="등급">
+              {TIER_FILTERS.map((option) => (
+                <Chip
+                  key={option.value || 'all'}
+                  type="button"
+                  role="radio"
+                  aria-checked={tier === option.value}
+                  $active={tier === option.value}
+                  onClick={() => setTier(option.value)}
+                >
+                  {option.label}
+                </Chip>
+              ))}
+            </ChipRow>
+            <ListMeta>
+              {sources.length}건{sources.length > 0 ? ` · 등급 매김 ${tieredCount}` : ''}
+            </ListMeta>
+          </ListFilterBox>
 
           {isLoading ? (
             <Notice>불러오는 중…</Notice>
@@ -222,7 +222,7 @@ export function SourcesLibraryPage() {
 
         <DetailPane aria-label="출처 상세">
           {creating ? (
-            <>
+            <DetailInner>
               <DetailTitle>새 출처</DetailTitle>
               <SourceEditor
                 key="new"
@@ -232,9 +232,9 @@ export function SourcesLibraryPage() {
                 onSubmit={(input) => save.mutate(input)}
                 onCancel={() => select(null)}
               />
-            </>
+            </DetailInner>
           ) : selected ? (
-            <>
+            <DetailInner>
               <DetailTitle>{selected.title}</DetailTitle>
               {selected.originalTitle && <DetailOriginal>{selected.originalTitle}</DetailOriginal>}
               {!selected.editable && (
@@ -288,7 +288,7 @@ export function SourcesLibraryPage() {
                   ))
                 )}
               </UsageSection>
-            </>
+            </DetailInner>
           ) : (
             <Empty>
               <FiBookOpen aria-hidden />
@@ -303,31 +303,41 @@ export function SourcesLibraryPage() {
 
 export default SourcesLibraryPage
 
-/* ── styled — 선 없이 면으로(사건 상세와 같은 문법) ── */
-
-const fill = (mode: string, light = 0.04, dark = 0.05) =>
-  mode === 'dark' ? `rgba(255,255,255,${dark})` : `rgba(15,23,42,${light})`
-
 const Page = styled.div`
-  padding: 24px 28px 48px;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  height: 100%;
-  overflow-y: auto;
-  box-sizing: border-box;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+  overflow: hidden;
 
-  @media (max-width: 640px) {
-    padding: 16px 16px 40px;
+  @media (max-width: 860px) {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
   }
 `
 
 const Head = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 42px;
+  padding: 6px 20px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const TitleGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
 `
 
 const PageTitle = styled.h1`
@@ -335,44 +345,72 @@ const PageTitle = styled.h1`
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 20px;
+  font-size: 14px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
+  letter-spacing: -0.015em;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   svg {
-    width: 18px;
-    height: 18px;
-    color: ${({ theme }) => theme.colors.text.secondary};
+    width: 15px;
+    height: 15px;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
   }
 `
 
-const PageSub = styled.p`
-  margin: 6px 0 0;
-  max-width: 68ch;
-  font-size: 13px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.colors.text.secondary};
+const CountBadge = styled.span`
+  ${DIGIT_DISPLAY}
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a3a3a3' : '#525252')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
+`
+
+const SubBar = styled.p`
+  margin: 0;
+  padding: 8px 20px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  flex-shrink: 0;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
 const NewButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border: none;
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   font: inherit;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
+  transition: opacity 0.15s;
+
+  &:hover {
+    opacity: 0.88;
+  }
 `
 
 const Body = styled.div`
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 0;
 
   @media (max-width: 860px) {
     grid-template-columns: minmax(0, 1fr);
@@ -382,19 +420,43 @@ const Body = styled.div`
 const ListPane = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 10px;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  border-right: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+
+  @media (max-width: 860px) {
+    border-right: none;
+    border-bottom: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+    max-height: 45vh;
+  }
+`
+
+const ListFilterBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  flex-shrink: 0;
 `
 
 const SearchBox = styled.label`
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 12px;
-  border-radius: 10px;
-  background: ${({ theme }) => fill(theme.mode, 0.05, 0.06)};
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#737373')};
 
   input {
     flex: 1;
@@ -403,38 +465,58 @@ const SearchBox = styled.label`
     outline: none;
     background: transparent;
     font: inherit;
-    font-size: 13.5px;
-    color: ${({ theme }) => theme.colors.text.primary};
+    font-size: 12.5px;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+  }
+
+  input::placeholder {
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#737373' : '#8a8a8a')};
   }
 
   &:focus-within {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
-    outline-offset: 0;
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
   }
 `
 
 const ChipRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
 `
 
 const Chip = styled.button<{ $active: boolean }>`
-  padding: 4px 11px;
-  border: none;
-  border-radius: 999px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 5px;
   font: inherit;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 11.5px;
+  font-weight: 600;
   cursor: pointer;
-  color: ${({ theme, $active }) => ($active ? theme.colors.text.primary : theme.colors.text.secondary)};
-  background: ${({ theme, $active }) => ($active ? fill(theme.mode, 0.11, 0.14) : fill(theme.mode, 0.04, 0.05))};
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+
+  ${({ theme, $active }) =>
+    $active
+      ? css`
+          background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
+          border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+        `
+      : css`
+          background: ${theme.mode === 'dark' ? '#202020' : '#ffffff'};
+          color: ${theme.mode === 'dark' ? '#a3a3a3' : '#525252'};
+          border: 1px solid ${theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5'};
+          &:hover {
+            color: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+            border-color: ${theme.mode === 'dark' ? '#3d3d3d' : '#cfcfcf'};
+          }
+        `}
 `
 
 const ListMeta = styled.span`
+  ${DIGIT_DISPLAY}
   font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#737373')};
 `
 
 const SourceList = styled.ul`
@@ -443,7 +525,6 @@ const SourceList = styled.ul`
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
 `
 
 const SourceItem = styled.button<{ $active: boolean }>`
@@ -451,38 +532,50 @@ const SourceItem = styled.button<{ $active: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 10px 14px;
   border: none;
-  border-radius: 10px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#ececec')};
+  border-radius: 0;
   text-align: left;
   font: inherit;
   cursor: pointer;
-  background: ${({ theme, $active }) => ($active ? fill(theme.mode, 0.08, 0.1) : 'transparent')};
+  transition: background 0.12s;
 
-  &:hover {
-    background: ${({ theme, $active }) => ($active ? fill(theme.mode, 0.08, 0.1) : fill(theme.mode, 0.035, 0.045))};
-  }
+  ${({ theme, $active }) =>
+    $active
+      ? css`
+          background: ${theme.mode === 'dark' ? '#242424' : '#f2f2f2'};
+          box-shadow: inset 2px 0 0
+            ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+        `
+      : css`
+          background: transparent;
+          &:hover {
+            background: ${theme.mode === 'dark' ? '#202020' : '#f7f7f7'};
+          }
+        `}
 `
 
 const ItemTitle = styled.span`
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.4;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   svg {
     flex-shrink: 0;
     width: 11px;
     height: 11px;
-    color: ${({ theme }) => theme.colors.text.tertiary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#737373')};
   }
 `
 
 const ItemMeta = styled.span`
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 11.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 const ItemTags = styled.span`
@@ -492,44 +585,70 @@ const ItemTags = styled.span`
 `
 
 const Tag = styled.span<{ $strong: boolean; $warn: boolean }>`
-  padding: 0 7px;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   color: ${({ theme, $warn, $strong }) =>
-    $warn ? (theme.mode === 'dark' ? '#fcd34d' : '#92400e') : $strong ? theme.colors.text.primary : theme.colors.text.secondary};
+    $warn
+      ? theme.mode === 'dark'
+        ? '#fcd34d'
+        : '#92400e'
+      : $strong
+        ? theme.mode === 'dark'
+          ? '#f0f0f0'
+          : '#171717'
+        : theme.mode === 'dark'
+          ? '#9e9e9e'
+          : '#666666'};
   background: ${({ theme, $warn }) =>
-    $warn ? (theme.mode === 'dark' ? 'rgba(251,191,36,0.12)' : 'rgba(251,191,36,0.16)') : fill(theme.mode, 0.07, 0.09)};
+    $warn
+      ? theme.mode === 'dark'
+        ? 'rgba(251,191,36,0.12)'
+        : 'rgba(251,191,36,0.16)'
+      : theme.mode === 'dark'
+        ? '#262626'
+        : '#eeeeee'};
 `
 
 const Count = styled.span`
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  ${DIGIT_DISPLAY}
+  font-size: 11px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#737373')};
 `
 
 const DetailPane = styled.section`
   min-width: 0;
-  padding: 20px 22px;
-  border-radius: 14px;
-  background: ${({ theme }) => fill(theme.mode, 0.025, 0.03)};
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: 0;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const DetailInner = styled.div`
+  max-width: 820px;
+  padding: 20px 24px 48px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 `
 
 const DetailTitle = styled.h2`
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.35;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 const DetailOriginal = styled.p`
-  margin: -8px 0 0;
-  font-size: 14px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  margin: -10px 0 0;
+  font-size: 13.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 const LockNote = styled.p`
@@ -538,11 +657,15 @@ const LockNote = styled.p`
   gap: 8px;
   align-items: baseline;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   font-size: 12.5px;
   line-height: 1.55;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#92400e')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(251,191,36,0.08)' : 'rgba(251,191,36,0.12)')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(251,191,36,0.08)' : 'rgba(251,191,36,0.1)'};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(251,191,36,0.2)' : 'rgba(217,119,6,0.22)'};
   svg {
     flex-shrink: 0;
   }
@@ -552,25 +675,31 @@ const UsageSection = styled.section`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
 const UsageTitle = styled.h3`
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   span {
+    ${DIGIT_DISPLAY}
     margin-left: 4px;
     font-weight: 500;
-    color: ${({ theme }) => theme.colors.text.tertiary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#737373')};
   }
 `
 
 const UsageGroup = styled.div`
   padding: 10px 12px;
-  border-radius: 10px;
-  background: ${({ theme }) => fill(theme.mode, 0.035, 0.04)};
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
 const UsageEvent = styled.div`
@@ -578,19 +707,20 @@ const UsageEvent = styled.div`
   align-items: baseline;
   gap: 8px;
   margin-bottom: 6px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   a {
-    color: ${({ theme }) => theme.colors.text.primary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     text-decoration: none;
   }
   a:hover {
     text-decoration: underline;
   }
   span {
+    ${DIGIT_DISPLAY}
     font-size: 11.5px;
     font-weight: 500;
-    color: ${({ theme }) => theme.colors.text.tertiary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#737373')};
   }
 `
 
@@ -600,32 +730,32 @@ const UsageRows = styled.ul`
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   max-width: 560px;
   li {
     display: grid;
     grid-template-columns: minmax(96px, 36%) minmax(0, 1fr) auto;
     gap: 8px;
     font-size: 12.5px;
-    color: ${({ theme }) => theme.colors.text.secondary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
   }
   .value {
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    color: ${({ theme }) => theme.colors.text.primary};
+    ${DIGIT_DISPLAY}
+    font-weight: 600;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   }
   .locator {
     grid-column: 2 / -1;
     font-size: 11.5px;
-    color: ${({ theme }) => theme.colors.text.tertiary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#737373')};
   }
 `
 
 const Notice = styled.p`
   margin: 0;
-  padding: 16px 4px;
-  font-size: 13px;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  padding: 16px 14px;
+  font-size: 12.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 const TextButton = styled.button`
@@ -633,22 +763,25 @@ const TextButton = styled.button`
   background: none;
   padding: 0;
   font: inherit;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   text-decoration: underline;
   cursor: pointer;
 `
 
 const Empty = styled.div`
+  height: 100%;
+  min-height: 280px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   padding: 48px 16px;
   text-align: center;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#737373')};
   svg {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
   }
   p {
     margin: 0;

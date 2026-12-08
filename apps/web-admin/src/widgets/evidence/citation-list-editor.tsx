@@ -282,8 +282,9 @@ const CitationCard = styled.div`
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 10px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc')};
+  border-radius: 6px;
 `
 
 const CardHead = styled.div`
@@ -295,13 +296,13 @@ const CardHead = styled.div`
     flex: none;
     width: 20px;
     height: 20px;
-    border-radius: 999px;
+    border-radius: 4px;
     font-size: 11px;
     font-weight: 700;
     line-height: 20px;
     text-align: center;
-    color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.2)' : 'rgba(26, 115, 232,0.1)')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#eeeeee')};
   }
   .title {
     display: inline-flex;
@@ -365,9 +366,10 @@ const AddBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 8px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  border-radius: 6px;
   background: transparent;
   font: inherit;
   font-size: 12.5px;
@@ -376,8 +378,9 @@ const AddBtn = styled.button`
   cursor: pointer;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f5f5f5')};
   }
 `
 
@@ -391,8 +394,8 @@ const SearchList = styled.div`
   max-height: 240px;
   overflow-y: auto;
   padding: 4px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 10px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  border-radius: 6px;
 
   .row {
     display: flex;
@@ -400,11 +403,11 @@ const SearchList = styled.div`
     gap: 2px 10px;
     align-items: baseline;
     padding: 7px 10px;
-    border-radius: 7px;
+    border-radius: 4px;
     cursor: pointer;
   }
   .row:hover {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.05)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f4f4f4')};
   }
   .name {
     font-size: 13px;

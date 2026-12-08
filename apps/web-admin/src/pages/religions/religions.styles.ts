@@ -1,122 +1,181 @@
 import styled, { css } from 'styled-components'
 
-/** 종교 목록·폼 공용 스타일 — 민족 카탈로그(ethnicities)와 같은 톤을 맞춘다. */
+import { DIGIT_DISPLAY } from '@/entities/event/ui/ledger-tokens'
+
+/** 종교 목록·폼 공용 스타일 — AI Studio 플랫 모노크롬 규격 */
 
 export const Page = styled.div<{ $narrow?: boolean }>`
-  padding: 1.5rem 2rem;
-  ${({ $narrow }) =>
-    $narrow &&
-    css`
-      max-width: 640px;
-      margin: 0 auto;
-    `}
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+export const TopBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 42px;
+  padding: 6px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+export const TitleGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 export const Title = styled.h1`
-  font-size: 1.5rem;
-  margin-bottom: 0.5rem;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+  gap: 8px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
-export const Subtitle = styled.p`
-  font-size: 0.875rem;
-  margin-bottom: 1.25rem;
-  color: #64748b;
+export const CountBadge = styled.span`
+  ${DIGIT_DISPLAY}
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a3a3a3' : '#525252')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
+`
+
+export const Subtitle = styled.div`
+  padding: 8px 20px;
+  font-size: 12.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
 export const Toolbar = styled.div`
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: 8px;
   flex-wrap: wrap;
 `
 
 const fieldSurface = css`
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  transition: all 0.2s;
-  ${({ theme }) =>
-    theme.mode === 'dark'
-      ? css`
-          background: rgba(255, 255, 255, 0.05);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          color: #f1f5f9;
-          &::placeholder {
-            color: #475569;
-          }
-          &:focus {
-            outline: none;
-            border-color: rgba(26, 115, 232, 0.5);
-            background: rgba(255, 255, 255, 0.07);
-          }
-        `
-      : css`
-          background: white;
-          border: 1px solid #e5e7eb;
-          color: #0f172a;
-          &:focus {
-            outline: none;
-            border-color: #1a73e8;
-          }
-        `}
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  transition: border-color 0.15s;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+
+  &::placeholder {
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#737373' : '#8a8a8a')};
+  }
+  &:focus {
+    outline: none;
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
+  }
 `
 
 export const SearchInput = styled.input`
   ${fieldSurface}
-  min-width: 220px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  min-width: 210px;
 `
 
-export const Btn = styled.button<{ $primary?: boolean; $danger?: boolean }>`
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
+export const Btn = styled.button<{
+  $primary?: boolean
+  $danger?: boolean
+  $iconOnly?: boolean
+}>`
+  height: ${({ $iconOnly }) => ($iconOnly ? '28px' : '30px')};
+  padding: ${({ $iconOnly }) => ($iconOnly ? '0 8px' : '0 12px')};
+  border-radius: 6px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: all 0.2s;
-  &:hover {
-    opacity: 0.9;
-  }
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
     cursor: not-allowed;
   }
+
   ${({ theme, $primary, $danger }) => {
-    if ($primary)
+    if ($primary) {
       return css`
-        background: #1a73e8;
-        color: white;
-        border: none;
-      `
-    if ($danger && theme.mode === 'dark')
-      return css`
-        background: rgba(248, 113, 113, 0.1);
-        color: #f87171;
-        border: 1px solid rgba(248, 113, 113, 0.25);
-      `
-    if (theme.mode === 'dark')
-      return css`
-        background: rgba(255, 255, 255, 0.06);
-        color: #94a3b8;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        &:hover {
-          background: rgba(255, 255, 255, 0.1);
-          color: #e2e8f0;
+        background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+        color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
+        border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+        &:hover:not(:disabled) {
+          opacity: 0.88;
         }
       `
-    return css`
-      background: white;
-      color: ${$danger ? '#b91c1c' : '#374151'};
-      border: 1px solid ${$danger ? '#fecaca' : '#e5e7eb'};
-    `
+    }
+    if ($danger) {
+      return theme.mode === 'dark'
+        ? css`
+            background: transparent;
+            color: #f87171;
+            border: 1px solid rgba(248, 113, 113, 0.28);
+            &:hover:not(:disabled) {
+              background: rgba(248, 113, 113, 0.1);
+            }
+          `
+        : css`
+            background: #ffffff;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            &:hover:not(:disabled) {
+              background: #fef2f2;
+            }
+          `
+    }
+    return theme.mode === 'dark'
+      ? css`
+          background: transparent;
+          color: #d4d4d4;
+          border: 1px solid #2c2c2c;
+          &:hover:not(:disabled) {
+            background: #242424;
+            color: #f0f0f0;
+          }
+        `
+      : css`
+          background: #ffffff;
+          color: #262626;
+          border: 1px solid #e0e0e0;
+          &:hover:not(:disabled) {
+            background: #f5f5f5;
+            color: #171717;
+          }
+        `
   }}
 `
 
@@ -126,49 +185,48 @@ export const List = styled.ul`
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 `
 
 export const ListItem = styled.li<{ $selected?: boolean }>`
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 16px;
-  border-radius: 12px;
+  padding: 11px 20px;
+  border-radius: 0;
   cursor: pointer;
-  transition: all 0.15s;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#ececec')};
+  transition: background 0.12s;
+
   ${({ theme, $selected }) =>
-    theme.mode === 'dark'
+    $selected
       ? css`
-          background: ${$selected ? 'rgba(26, 115, 232, 0.15)' : 'rgba(255, 255, 255, 0.04)'};
-          border: 1px solid ${$selected ? 'rgba(26, 115, 232, 0.35)' : 'rgba(255, 255, 255, 0.08)'};
-          &:hover {
-            background: rgba(255, 255, 255, 0.07);
-            border-color: rgba(255, 255, 255, 0.14);
-          }
+          background: ${theme.mode === 'dark' ? '#242424' : '#f3f3f3'};
+          box-shadow: inset 2px 0 0
+            ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
         `
       : css`
-          background: ${$selected ? '#f0f0f0' : 'white'};
-          border: 1px solid ${$selected ? '#c2e7ff' : '#e5e7eb'};
+          background: transparent;
           &:hover {
-            background: #f8fafc;
-            border-color: #c2e7ff;
+            background: ${theme.mode === 'dark' ? '#1e1e1e' : '#fafafa'};
           }
         `}
 `
 
 export const Badge = styled.div`
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 1rem;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : '#f0f0f0')};
+  font-size: 13px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
 `
 
 export const ItemContent = styled.div`
@@ -178,22 +236,23 @@ export const ItemContent = styled.div`
 
 export const ItemName = styled.div`
   font-weight: 600;
-  font-size: 0.9375rem;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+  font-size: 13.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 export const ItemMeta = styled.div`
-  font-size: 0.75rem;
+  ${DIGIT_DISPLAY}
+  font-size: 12px;
   margin-top: 2px;
-  color: #64748b;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 export const ItemDescription = styled.p<{ $expanded?: boolean }>`
   margin: 6px 0 0;
-  font-size: 0.8125rem;
+  font-size: 12.5px;
   line-height: 1.55;
   white-space: pre-line;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#b5b5b5' : '#404040')};
   ${({ $expanded }) =>
     !$expanded &&
     css`
@@ -206,46 +265,47 @@ export const ItemDescription = styled.p<{ $expanded?: boolean }>`
 
 export const ItemActions = styled.div`
   display: flex;
-  gap: 8px;
+  gap: 6px;
 `
 
 export const EmptyBox = styled.div`
-  padding: 48px;
+  padding: 64px 24px;
   text-align: center;
-  border-radius: 16px;
-  font-size: 14px;
-  color: #64748b;
-  ${({ theme }) =>
-    theme.mode === 'dark'
-      ? css`
-          background: rgba(255, 255, 255, 0.03);
-          border: 1px solid rgba(255, 255, 255, 0.06);
-        `
-      : css`
-          background: #f8fafc;
-        `}
+  font-size: 13px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 export const MutedText = styled.p`
-  font-size: 14px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#475569' : '#64748b')};
+  margin: 0;
+  padding: 48px 24px;
+  text-align: center;
+  font-size: 13px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+`
+
+export const FormWrap = styled.div`
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+  box-sizing: border-box;
 `
 
 export const Form = styled.form`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 16px;
 `
 
 export const Row = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 6px;
 
   label {
-    font-weight: 500;
-    font-size: 0.9rem;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#374151')};
+    font-weight: 600;
+    font-size: 12.5px;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#262626')};
   }
 
   input,
@@ -254,21 +314,25 @@ export const Row = styled.div`
   }
 
   textarea {
-    min-height: 160px;
+    min-height: 150px;
     resize: vertical;
     font-family: inherit;
-    line-height: 1.6;
+    line-height: 1.55;
   }
 `
 
 export const Hint = styled.p`
   font-size: 12px;
-  margin: 0;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#475569' : '#64748b')};
+  margin: 2px 0 0;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#8a8a8a' : '#666666')};
 `
 
 export const Actions = styled.div`
   display: flex;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
