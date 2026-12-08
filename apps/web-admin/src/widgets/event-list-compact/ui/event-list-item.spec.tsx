@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom'
 
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/shared/test/render-with-theme'
 
@@ -236,13 +236,13 @@ describe('EventListItem', () => {
     })
   })
 
-  describe('종료 열', () => {
+  describe('인라인 종료 시점 표기', () => {
     const endText = () =>
       document.querySelector('[data-row-end]')?.textContent ?? null
     const withPeriod = (start: string, end?: string) =>
       ({ ...baseNode, period: { start, end } }) as never
 
-    it('종료가 시작과 다르면 날짜를 싣는다 — 같은 해면 월·일만', () => {
+    it('종료가 시작과 다르면 같은 시점 칸에 인라인으로 이어 적는다 — 같은 해면 월·일만', () => {
       renderWithTheme(
         <EventListItem
           {...baseProps}
@@ -264,7 +264,7 @@ describe('EventListItem', () => {
       expect(endText()).toBe('1999.3.12')
     })
 
-    it("시작과 같은 날이면 날짜를 되풀이하지 않고 '당일'로 적는다", () => {
+    it("시작과 같은 날이면 불필요한 '당일' 토큰을 반복하지 않는다", () => {
       renderWithTheme(
         <EventListItem
           {...baseProps}
@@ -272,15 +272,56 @@ describe('EventListItem', () => {
           node={withPeriod('2025-06-13', '2025-06-13')}
         />,
       )
-      expect(endText()).toBe('당일')
+      expect(endText()).toBeNull()
     })
 
-    it("종료가 없으면 옅은 '—'다 — '당일'과 구별되는 종료 미상 표지", () => {
+    it("종료가 없으면 빈 '—' 대시 열을 만들지 않고 시작 시점만 깔끔히 남긴다", () => {
       renderWithTheme(
         <EventListItem {...baseProps} groupYear={2025} node={withPeriod('2025-06-13')} />,
       )
-      expect(endText()).toBe('—')
+      expect(endText()).toBeNull()
     })
+  })
+
+  it('관련국 칩 클릭 시 행 선택을 막고 국가 모달 콜백을 호출하며 로빙 tabindex를 지킨다', () => {
+    const onSelect = jest.fn()
+    const onOpenCountry = jest.fn()
+    const { container } = renderWithTheme(
+      <EventListItem
+        {...baseProps}
+        isRovingTarget={false}
+        flagNameMax={2}
+        onSelect={onSelect}
+        onOpenCountry={onOpenCountry}
+        event={
+          {
+            ...(baseEvent as object),
+            relatedCountries: [{ id: 'fr', name: '프랑스', flagEmoji: '🇫🇷' }],
+            relatedHistoricalCountries: [{ id: 'hc-joseon', name: '조선' }],
+          } as never
+        }
+      />,
+    )
+
+    // 로빙 비대상 행에서는 국가 버튼을 포함한 모든 포커스 요소가 tabindex="-1"을 지킨다
+    container.querySelectorAll('button, [tabindex]').forEach((element) => {
+      expect(element).toHaveAttribute('tabindex', '-1')
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: '프랑스 국가 정보 보기' }))
+    expect(onOpenCountry).toHaveBeenCalledWith({
+      id: 'fr',
+      name: '프랑스',
+      kind: 'modern',
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: '조선 국가 정보 보기' }))
+    expect(onOpenCountry).toHaveBeenLastCalledWith({
+      id: 'hc-joseon',
+      name: '조선',
+      kind: 'historical',
+    })
+    expect(onSelect).not.toHaveBeenCalled()
   })
 
   /**

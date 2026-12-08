@@ -156,6 +156,11 @@ interface EventListItemProps {
   onToggleExpansion: (id: string) => void
   onShowSummary: (id: string) => void
   onToggleBookmark?: (id: string) => void
+  onOpenCountry?: (country: {
+    id: string
+    name: string
+    kind: 'modern' | 'historical'
+  }) => void
 }
 
 /**
@@ -164,18 +169,18 @@ interface EventListItemProps {
  */
 function highlightMatches(text: string, query: string | undefined) {
   if (!query) return text
-  const q = query.trim()
-  if (!q) return text
+  const trimmedQuery = query.trim()
+  if (!trimmedQuery) return text
   // regex 메타 escape
-  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const escaped = trimmedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const re = new RegExp(`(${escaped})`, 'gi')
   // String.split with capturing group → 매칭은 홀수 인덱스에 위치
   const parts = text.split(re)
-  return parts.map((part, i) =>
-    i % 2 === 1 ? (
-      <Mark key={i}>{part}</Mark>
+  return parts.map((part, index) =>
+    index % 2 === 1 ? (
+      <Mark key={index}>{part}</Mark>
     ) : (
-      <React.Fragment key={i}>{part}</React.Fragment>
+      <React.Fragment key={index}>{part}</React.Fragment>
     ),
   )
 }
@@ -358,6 +363,7 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
   onToggleExpansion,
   onShowSummary,
   onToggleBookmark,
+  onOpenCountry,
 }) => {
   const startParts = parseIsoDateParts(node.period.start)
   const endParts = node.period.end ? parseIsoDateParts(node.period.end) : null
@@ -700,21 +706,25 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
        * 폭 고정 트랙 5개 + minmax(0,1fr) 하나로 전 행·전 그룹 공통 축을 만든다. */}
       <Body>
         <Year
-          data-row-start=""
-          data-offgroup={marksOffGroupYear ? 'true' : undefined}
-          title={rowDateTitle}
+          title={
+            rowEndTitle && rowEndLabel !== '당일' && rowDateTitle
+              ? `${rowDateTitle} ~ ${rowEndTitle.replace(/^종료 /, '')}`
+              : rowDateTitle
+          }
         >
-          {rowDateLabel}
+          <StartDateToken
+            data-row-start=""
+            data-offgroup={marksOffGroupYear ? 'true' : undefined}
+          >
+            {rowDateLabel}
+          </StartDateToken>
+          {rowEndLabel && rowEndLabel !== '당일' && (
+            <EndDateInline data-col="end">
+              <EndRangeDash aria-hidden="true">–</EndRangeDash>
+              <span data-row-end="">{rowEndLabel}</span>
+            </EndDateInline>
+          )}
         </Year>
-        {/* 종료 — 날짜와 한 쌍. 값이 없으면 칸은 비어 있고, 그 빈칸이 '종료 미상'이다. */}
-        <EndCell
-          data-row-end=""
-          title={rowEndTitle ?? (startParts ? '종료일 미상' : undefined)}
-          data-sameday={rowEndLabel === '당일' ? 'true' : undefined}
-          data-unknown={!rowEndLabel && startParts ? 'true' : undefined}
-        >
-          {rowEndLabel ?? (startParts ? '—' : null)}
-        </EndCell>
         {/* 분류 칸 = 분야(분야 색) + 세부 두 글자(옅게) — '군사 법령'. 전체 이름은 툴팁·읽기에 */}
         <CategoryLabel
           $text={soft.text}
@@ -776,14 +786,11 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
             <Title data-row-title="" $withTrailing={Boolean(matchReason)}>
               {highlightMatches(displayTitle, searchQuery)}
             </Title>
-            {/* 최상위(앵커) 배지 — 루트만 '최상위 사건'이라 부르고, 상위가 있는 앵커는
-                '하위 N건'으로 표기한다. '상위가 있는 최상위 사건'이라는 자기모순 라벨을
-                만들지 않기 위한 규약(사용자 결정 2026-08-11). 판정·문구는 전부
-                features/event-hierarchy/model/anchor.ts 단일출처. */}
+            {/* 하위 사건 수는 좌측 디스클로저(▸ N)가 단독으로 말하므로 제목 옆에서 숫자를
+                되풀이하지 않고, 이 사건 아래로 카탈로그 모수를 좁히는 조망 진입점만 간결하게 둔다. */}
             {anchorBadgeLabel &&
-              (onEnterAnchorScope ? (
-                /* 배지가 곧 조망 진입점 — 별도 지면을 만들지 않고 같은 카탈로그의
-                   모수를 좁힌다. 행 클릭(상세 이동)과 구분되도록 전파를 끊는다. */
+              anchorDescendantCount > 0 &&
+              onEnterAnchorScope && (
                 <AnchorBadge
                   as="button"
                   type="button"
@@ -796,16 +803,9 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
                   }}
                 >
                   <FiFlag size={9} aria-hidden="true" />
-                  {anchorBadgeLabel}
+                  조망
                 </AnchorBadge>
-              ) : (
-                <AnchorBadge
-                  title={`하위 사건 ${anchorDescendantCount}건을 가진 사건`}
-                >
-                  <FiFlag size={9} aria-hidden="true" />
-                  {anchorBadgeLabel}
-                </AnchorBadge>
-              ))}
+              )}
             {/* 관련 사건(EventRelation) 표지 — 상위/하위가 아닌 연결(계기·배경·대응…)이 있음을
                 제목 옆에서 말한다. 누르는 곳이 아니다(행 클릭 = 상세, 거기 '연관'에 목록이 있다).
                 테 없는 메타 톤 — 앵커 배지와 위계를 다투지 않게. relatedCount 미로드면 안 그린다. */}
@@ -1042,19 +1042,13 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
           <CountryFlags
             modern={event.relatedCountries}
             historical={event.relatedHistoricalCountries}
-            /* 개수는 대역이 정한다(목록이 1회 계산). 폭만 줄이면 역사국가처럼 이모지가
-               없어 국가명 전체가 텍스트 칩인 경우 글리프 중간에서 잘린다. */
             max={effectiveFlagMax}
-            /* 넓은 대역에서는 이모지 옆에 이름을 적는다 — 삼색기는 서로 닮아서
-               500px짜리 칸에 이모지 3개만 떠 있으면 폭도 뜻도 낭비다. */
             withName={flagsWithName}
             size="sm"
-            /* 정식 명칭은 어떤 폭 예산으로도 안 담기는 것이 있다 — 라벨만 통용 약칭으로
-               줄이고 정식 명칭은 툴팁·낭독 라벨에 남긴다(실측 521칩 중 190칩 말줄임). */
             shorten
-            /* 폭 예산 안에서 말줄임 — 글리프 중간 절단으로 없는 국가명이 만들어지던
-               것을 막고, '+N'은 어떤 폭에서도 살아남는다. */
             fit
+            onCountryClick={onOpenCountry}
+            itemTabIndex={isRovingTarget ? 0 : -1}
           />
         </Flags>
 
@@ -1209,7 +1203,7 @@ const Stop = styled.div<{
    * (cozy 행 45px의 36% — 검토 A11Y-10). 사다리 토큰의 합으로 두어 밴드 밀도를 바꿔도
    * 자동으로 따라오게 한다. 값의 정의는 list.styles.ts의 sticky top 2곳과 같은 출처다. */
   scroll-margin-top: calc(
-    var(--col-header-h, 26px) + var(--year-h, 34px) + var(--year-mt, 16px)
+    var(--year-h, 34px) + var(--year-mt, 16px)
   );
   scroll-margin-bottom: 12px;
 
@@ -2147,103 +2141,8 @@ const FilteredOutHint = styled.span`
   }
 `
 
-/**
- * 종료 열 — 날짜(Year)와 **한 쌍**이다.
- *
- * 같은 폭(--col-date)·같은 우측정렬·같은 tabular 숫자라, 두 열이 한 범위의 양 끝으로
- * 읽힌다. 다른 점은 **한 단 흐리다**는 것뿐이다 — 이 목록의 정렬 축은 시작이고,
- * 종료는 그 시작에 딸린 값이다. 같은 무게로 두면 눈이 매번 둘 중 어느 쪽이 기준인지
- * 되물어야 한다.
- *
- * ⚠️ 값이 없으면 **빈칸**이다. 'ー'나 '미상' 같은 토큰을 채우지 않는다 — 299행 중
- * 193행(65%)이 여기 해당해서, 채우는 순간 화면의 3분의 2가 같은 글자의 반복이 된다.
- * ⚠️ step 0(6트랙)에는 [end] 라인이 없다. grid-column을 걸면 CSS가 **암묵 트랙**을
- * 만들어 행이 헤더보다 넓어지므로, 열 사다리의 다른 늦은 열들과 같은 게이트를 쓴다.
- */
-const EndCell = styled.span.attrs(() => ({ 'data-col': 'end' }) as Record<string, string>)`
-  display: none;
-
-  @container eventcard (min-width: ${LIST_STEPS.summary}px) {
-    display: block;
-    grid-column: end;
-    text-align: right;
-    font-size: var(--row-meta);
-    font-weight: 500;
-    letter-spacing: 0;
-    color: ${metaText};
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /*
-   * 당일 종료 — 실측 299행 중 **152행(51%)**이다. 이 열을 세로로 훑는 목적은 '며칠짜리
-   * 사건이 어디 있나'를 찾는 것인데, 절반을 차지하는 기본값이 실제 종료일(131행 = 44%)과
-   * 같은 무게로 찍히면 찾을 것이 텍스처에 묻힌다. 값을 지우지는 않는다 — 종료 미상(16행)과
-   * 당일 종료는 다른 사실이고, 이 목록은 그 둘을 예전부터 구별해 왔다(formatDuration 주석).
-   * 날짜가 아니라 **사실의 이름**이므로 숫자 서식(tabular)에서도 빼낸다.
-   */
-  &[data-sameday='true'] {
-    font-variant-numeric: normal;
-    /*
-     * ⚠️ 0.42였다. 그 값의 실측 대비는 라이트 **1.75:1** · 다크 2.27:1로,
-     * '한 단 흐리다'가 아니라 **안 보인다**에 가까웠다(WCAG 1.4.3 텍스트 하한 4.5:1,
-     * 비텍스트 하한 3:1). 절반이 같은 글자라는 원래 문제의식은 그대로 두되, 눌러서
-     * 없애는 것이 아니라 한 단만 내린다 — 실제 종료일(4.48:1)과의 차이는 남고,
-     * 당일 종료와 종료 미상(빈칸)의 구별도 비로소 화면에서 성립한다.
-     * 알파가 테마마다 다른 이유는 배경이 다르기 때문이다(흰 바탕은 더 진해야 같은 대비).
-     */
-    opacity: ${({ theme }) => (theme.mode === 'dark' ? 0.58 : 0.75)};
-  }
-
-  /* 종료 미상 — '값이 없다'는 표시라 '당일'보다 한 단 더 옅게(장식 대시, 읽을 글자가 아니다) */
-  &[data-unknown='true'] {
-    opacity: 0.45;
-  }
-
-  @media (max-width: 640px) {
-    display: none;
-  }
-`
-
-const Year = styled.span`
-  /* 날짜는 보조 데이텀 — 항상 제목보다 한 단계 아래. tier별 크기 증가를 없애 고정 12px로,
-     굵기도 500으로 낮춰(중요도 신호는 제목·별이 담당) 제목이 확실한 주인공이 되게 한다. */
-  grid-column: date;
-  /* 우측 정렬 — 자릿수가 다른 값들(7.27 · 12.31 · (1893) · 기원전 1046)이 끝자리를
-     한 축에 세운다. 예전 좌측 정렬 + min-width는 값 길이에 따라 흔들렸고 49행(19%)이
-     슬롯을 넘었다. */
-  text-align: right;
-  font-size: var(--row-meta);
-  font-weight: 600;
-  letter-spacing: 0;
-  /* 이 목록의 정렬 축은 '언제'인데, 예전에는 날짜가 행에서 가장 옅고 가장 가는
-     텍스트였다(4.83:1 / weight 500). 정보량이 가장 적은 분류 칩이 대비·굵기 양축에서
-     이기고 있었다. 굵기를 600으로 올리고 색을 한 단계 진하게 해 축을 되돌린다. */
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#525252')};
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-
-  ${Stop}[data-active='true'] & {
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-  /* 극단값(BC·헤더리스 승격 'YYYY.M.D')이 열을 넘기더라도 제목을 잠식하지 못하게
-     여기서 흡수한다 — 격자에서 줄어들 수 있는 건 제목 트랙뿐이기 때문이다. */
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-
-  /* 그룹 헤더와 *다른* 해를 가리키는 **마디 하나짜리** 토큰 — 같은 슬롯에 '12.31'(월·일)과
-   * '1893'(연도)이 완전히 같은 서식으로 찍히면 두 단위가 구분되지 않는다. 실측상 자식
-   * 87건 중 62건(71%)이 부모와 다른 해다.
-   * ⚠️ 연·월·일을 다 쓰는 토큰('1909.4.30')에는 붙지 않는다 — 마디가 셋이라 생김새로
-   * 이미 갈리고, 괄호 2자가 좁은 단계(62px)에서 열을 넘긴다(marksOffGroupYear 참고). */
+const StartDateToken = styled.span`
   &[data-offgroup='true'] {
-    /* ⚠️ 색으로 구분하려 하지 말 것 — 이 테마에서 text.secondary는 라이트 #6b7280 /
-       다크 #a1a1aa로 메타 토큰과 **값이 같아** 색 분기가 no-op이 된다(실측 확인).
-       괄호로 감싸 테마와 무관하게 '(1893)'과 '12.31'을 즉시 구별되게 한다. */
     &::before {
       content: '(';
       opacity: 0.6;
@@ -2253,16 +2152,35 @@ const Year = styled.span`
       opacity: 0.6;
     }
   }
+`
 
-  /* (제거됨) ≤640px에서 &:not([data-offgroup]) { display: none }.
-   *
-   * 그 규칙의 근거는 "연도는 sticky 연도 divider와 중복"이었는데, 2차 디자인 구현 이후
-   * 이 슬롯이 담는 값은 **연도가 아니라 월·일**이다(rowDateLabel이 'M.D'/'M월'을 만들고,
-   * 연 정밀도로 확정된 경우엔 이미 빈 문자열을 반환해 스스로 중복을 피한다).
-   * 그래서 이 규칙은 중복 제거가 아니라 **모바일에서만 날짜를 통째로 없애는** 회귀였다
-   * (실측: 390px에서 날짜 토큰 렌더 박스 w=0 — 같은 해 안의 선후 관계를 알 방법이 없음).
-   * display:none은 접근성 트리에서도 제거돼 모바일 스크린리더에도 전달되지 않았다.
-   * 폭 확보는 Flags 축소(max=1·max-width)와 Title min-width가 대신 맡는다. */
+const EndDateInline = styled.span`
+  color: ${metaText};
+  font-weight: 500;
+`
+
+const EndRangeDash = styled.span`
+  margin: 0 1.5px;
+  opacity: 0.55;
+`
+
+const Year = styled.span`
+  grid-column: date;
+  text-align: right;
+  font-size: var(--row-meta);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#525252')};
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  ${Stop}[data-active='true'] & {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
   @media (max-width: 640px) {
     font-size: 11px;
     min-width: 30px;

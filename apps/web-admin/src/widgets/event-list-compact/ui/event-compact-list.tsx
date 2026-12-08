@@ -94,6 +94,24 @@ interface EventCompactListProps {
     /** 누른 표지가 건국 쪽인지 멸망 쪽인지 — 모달이 그 절을 앞세운다 */
     focus: 'founding' | 'dissolution'
   }) => void
+  /** 사건 행의 관련국 칩 클릭 — 현대·역사 국가 인라인 모달을 띄운다 */
+  onOpenCountryModal?: (country: {
+    id: string
+    name: string
+    kind: 'modern' | 'historical'
+  }) => void
+  /** 정권·군주 연표 표지 노출 상태 및 원클릭 토글 */
+  showReignMarkers?: boolean
+  canToggleReignMarkers?: boolean
+  onToggleReignMarkers?: () => void
+  /** 계층·연도 밴드 일괄 펼침/접기 빠른 액션 */
+  showFlatView?: boolean
+  childrenCollapsed?: boolean
+  hasCollapsibleChildren?: boolean
+  onCollapseAllChildren?: () => void
+  onExpandAllChildren?: () => void
+  collapsedBandCount?: number
+  onExpandAllBands?: () => void
   /** 기업 설립 표지의 기업 이름 클릭 — 페이지가 기업 상세로 보낸다 */
   onOpenCompany?: (companyId: string) => void
   /** 표지의 기간을 누르면 — 목록을 그 재위·재임 기간의 사건으로 좁힌다 */
@@ -218,6 +236,17 @@ export const EventCompactList: React.FC<EventCompactListProps> = ({
   reignMarkers,
   onOpenPerson,
   onOpenHistoricalCountry,
+  onOpenCountryModal,
+  showReignMarkers = true,
+  canToggleReignMarkers = false,
+  onToggleReignMarkers,
+  showFlatView = false,
+  childrenCollapsed = false,
+  hasCollapsibleChildren = false,
+  onCollapseAllChildren,
+  onExpandAllChildren,
+  collapsedBandCount = 0,
+  onExpandAllBands,
   onOpenCompany,
   onFilterPeriod,
   events,
@@ -642,6 +671,15 @@ export const EventCompactList: React.FC<EventCompactListProps> = ({
    */
   const rovingRowId = rovingTargetId
 
+  const countryModalHandlerRef = React.useRef(onOpenCountryModal)
+  countryModalHandlerRef.current = onOpenCountryModal
+  const handleOpenRowCountry = React.useCallback(
+    (country: { id: string; name: string; kind: 'modern' | 'historical' }) => {
+      countryModalHandlerRef.current?.(country)
+    },
+    [],
+  )
+
   /**
    * 연 그룹 슬롯이 공유하는 입력 — 이 중 하나라도 바뀌면 모든 연 그룹을 다시 그린다.
    * 연 그룹 렌더(행·표지 포함)가 읽는 컴포넌트 범위 값을 **빠짐없이** 여기 둔다. 빠뜨리면 그 값이
@@ -675,6 +713,7 @@ export const EventCompactList: React.FC<EventCompactListProps> = ({
       reignHomeCountry,
       reignHandlers,
       !!onOpenHistoricalCountry,
+      !!onOpenCountryModal,
       !!onOpenPerson,
       !!onOpenCompany,
       !!onFilterPeriod,
@@ -817,27 +856,42 @@ export const EventCompactList: React.FC<EventCompactListProps> = ({
         onShowSummary={onShowSummary}
         onEnterAnchorScope={onEnterAnchorScope}
         onToggleBookmark={onToggleBookmark}
+        onOpenCountry={onOpenCountryModal ? handleOpenRowCountry : undefined}
       />
     )
   }
 
+  const timelineTopBarNode = (
+    <TimelineTopBar
+      sortBy={sortBy}
+      sortDirection={sortDirection}
+      onSortChange={onSortChange}
+      onSortDirectionToggle={onSortDirectionToggle}
+      headerStats={headerStats}
+      canToggleChildren={!showFlatView && hasCollapsibleChildren}
+      childrenCollapsed={childrenCollapsed}
+      onCollapseAllChildren={onCollapseAllChildren}
+      onExpandAllChildren={onExpandAllChildren}
+      canToggleReignMarkers={canToggleReignMarkers && Boolean(onToggleReignMarkers)}
+      showReignMarkers={showReignMarkers}
+      onToggleReignMarkers={onToggleReignMarkers}
+      collapsedBandCount={collapsedBandCount}
+      onExpandAllBands={onExpandAllBands}
+    />
+  )
+
   return (
-    <List.CatalogSection ref={setCardEl}>
+    <List.CatalogSection>
       {isLoading ? (
-        /* ⚠️ data-density가 없으면 조밀 모드 사용자에게 로딩 45px → 데이터 32px 세로 점프가
-           난다(밀도 변수는 스크롤 컨테이너가 한 번만 선언한다). */
-        <List.CompactList
-          data-density={density}
-          data-hidden-cols={hiddenColsAttr}
-        >
-          <ListColumnHeader
-            sortBy={sortBy}
-            sortDirection={sortDirection}
-            onSortChange={onSortChange}
-            onSortDirectionToggle={onSortDirectionToggle}
-            headerStats={headerStats}
-          />
-          <LoadingBar label="사건 목록을 불러오는 중" style={{ padding: '12px 0 0' }} />
+        <List.CompactList>
+          <List.TimelineCanvas
+            ref={setCardEl}
+            data-density={density}
+            data-hidden-cols={hiddenColsAttr}
+          >
+            {timelineTopBarNode}
+            <LoadingBar label="사건 목록을 불러오는 중" style={{ padding: '12px 0 0' }} />
+          </List.TimelineCanvas>
         </List.CompactList>
       ) : flattenedHierarchy.length === 0 && (isLoadingMore || hasMoreData) ? (
         /**
@@ -988,48 +1042,22 @@ export const EventCompactList: React.FC<EventCompactListProps> = ({
         <List.CompactList
           onScroll={onScroll}
           aria-busy={isLoadingMore}
-          data-density={density}
-          /* ⚠️ 스켈레톤 경로에도 **같은 값**을 내린다 — 한쪽만 주면 로딩에서 데이터로
-             넘어갈 때 열이 하나 늘었다 줄며 가로 점프가 난다(data-density 전례). */
-          data-hidden-cols={hiddenColsAttr}
         >
-          {/*
-           * 목록 상태 고지 — **항상 마운트된 단일 라이브 영역**.
-           *
-           * ⑴ 정적 aria-label이던 시절엔 세기·연도를 접어 행이 줄어도 값이 그대로였다(A11Y-12).
-           * ⑵ 하단의 '더 불러오는 중'·'끝까지 봤습니다'·'불러오지 못했습니다'는 각각
-           *    **조건부 렌더**라 텍스트를 가진 채 노드가 삽입된다 — 그 방식이 누락되는 AT
-           *    조합에서는 부분 실패 경고가 조용히 지나가고, 낭독되는 환경에서는 autoLoadAll이
-           *    페이지마다 붙였다 떼며 반복 소음이 된다(A11Y-11).
-           * 그래서 노드는 계속 두고 **텍스트만** 바꾼다. 라이브 영역은 값이 바뀔 때만 읽으므로
-           * 자동 소진 중에는 같은 문구가 유지돼 한 번만 낭독되고, 다 받은 뒤 최종 카운트가
-           * 한 번 더 읽힌다. 하단 시각 행들은 aria-hidden으로 중복 낭독을 막는다.
-           */}
-          <List.GroupHeading as="p" role="status" aria-live="polite">
-            {/* ⚠️ 분기 순서 주의 — 로딩이 실패보다 앞이다.
-             * React Query에서 이미 페이지를 받은 뒤의 재시도는 status가 'error'로 유지되므로
-             * `isFetchNextPageError`(loadMoreFailed)와 `isFetchingNextPage`(isLoadingMore)가
-             * **동시에 true**가 된다. 실패를 앞에 두면 재시도 중에도 문구가 그대로라
-             * ⑴ 재시도 시작이 고지되지 않고 ⑵ 또 실패해도 값이 안 바뀌어 반복 실패가
-             * 한 번도 낭독되지 않는다(예전 role="alert"가 매번 알리던 것을 잃는다).
-             * 실패 문구에 현재 규모를 함께 실어, 실패가 고정된 상태에서도 행 수가 전달되게 한다. */}
-            {isLoadingMore
-              ? '사건을 계속 불러오는 중입니다.'
-              : loadMoreFailed
-                ? `일부 사건을 불러오지 못했습니다. 다시 시도할 수 있습니다. 현재 표시 ${displayedCount.toLocaleString()}행, 최상위 ${displayedRootCount.toLocaleString()}건`
-                : hasMoreData
-                  ? '사건을 계속 불러오는 중입니다.'
-                  : `사건 목록 — 표시 ${displayedCount.toLocaleString()}행, 최상위 ${displayedRootCount.toLocaleString()}건`}
-          </List.GroupHeading>
-          {/* 열 헤더 — sticky 3겹 사다리의 첫 단. 스켈레톤 경로와 **같은 컴포넌트**라
-              로딩 → 데이터 전환에서 26px 세로 점프가 없다. */}
-          <ListColumnHeader
-            sortBy={sortBy}
-            sortDirection={sortDirection}
-            onSortChange={onSortChange}
-            onSortDirectionToggle={onSortDirectionToggle}
-            headerStats={headerStats}
-          />
+          <List.TimelineCanvas
+            ref={setCardEl}
+            data-density={density}
+            data-hidden-cols={hiddenColsAttr}
+          >
+            <List.GroupHeading as="p" role="status" aria-live="polite">
+              {isLoadingMore
+                ? '사건을 계속 불러오는 중입니다.'
+                : loadMoreFailed
+                  ? `일부 사건을 불러오지 못했습니다. 다시 시도할 수 있습니다. 현재 표시 ${displayedCount.toLocaleString()}행, 최상위 ${displayedRootCount.toLocaleString()}건`
+                  : hasMoreData
+                    ? '사건을 계속 불러오는 중입니다.'
+                    : `사건 목록 — 표시 ${displayedCount.toLocaleString()}행, 최상위 ${displayedRootCount.toLocaleString()}건`}
+            </List.GroupHeading>
+            {timelineTopBarNode}
           {!grouped && (
             /* 그룹 없는 평면 목록 — 배열 순서(= 선택한 정렬)를 그대로 보여준다.
                groupYear를 null로 넘겨 각 행이 자기 연도를 그대로 표시하게 한다. */
@@ -1503,18 +1531,17 @@ export const EventCompactList: React.FC<EventCompactListProps> = ({
               </ScrollHintInline>
             </LoadingMoreRow>
           )}
-          {!isLoadingMore && !hasMoreData && displayedCount > 0 && (
-            /* '끝까지 봤습니다'는 목록의 끝을 알리는 콘텐츠다 — 브라우즈 모드에서 읽혀야 한다.
-               자동 고지만 상단 라이브 영역에 맡기고 여기서는 role/aria-live를 두지 않는다. */
-            <LoadingMoreRow>
-              <EndOfListText>
-                끝까지 봤습니다 · 표시 {displayedCount.toLocaleString()}행
-                {displayedRootCount > 0 &&
-                  displayedRootCount !== displayedCount &&
-                  ` (최상위 ${displayedRootCount.toLocaleString()}건)`}
-              </EndOfListText>
-            </LoadingMoreRow>
-          )}
+            {!isLoadingMore && !hasMoreData && displayedCount > 0 && (
+              <LoadingMoreRow>
+                <EndOfListText>
+                  끝까지 봤습니다 · 표시 {displayedCount.toLocaleString()}행
+                  {displayedRootCount > 0 &&
+                    displayedRootCount !== displayedCount &&
+                    ` (최상위 ${displayedRootCount.toLocaleString()}건)`}
+                </EndOfListText>
+              </LoadingMoreRow>
+            )}
+          </List.TimelineCanvas>
         </List.CompactList>
       )}
     </List.CatalogSection>
@@ -2127,194 +2154,263 @@ const FallbackTitle = styled.span`
   text-overflow: ellipsis;
 `
 
-/**
- * 열 헤더 한 줄 — 데이터 경로와 로딩 경로가 **같은 것**을 렌더한다.
- *
- * 한쪽에만 있으면 로딩 → 데이터 전환에서 26px 세로 점프가 난다.
- * 라벨은 각자 트랙에 배치되므로 폭이 좁아 열이 꺼지면 라벨도 같이 사라진다.
- * `aria-hidden` — 행은 listitem이고 여기 라벨은 시각 보조다. 스크린리더에는 각 셀의
- * 텍스트와 title 속성이 이미 의미를 싣고 있어, 헤더를 읽히면 행마다 중복 낭독이 된다.
- */
-/** 정렬 축 → 열 매핑. 대응 열이 없는 축('하위 많은 순')은 undefined. */
-const SORT_COLUMN: Partial<Record<SortOption, 'date' | 'dur' | 'reg'>> = {
-  recent: 'date',
-  duration: 'dur',
-  created: 'reg',
-}
+const TIMELINE_SORT_ITEMS: ReadonlyArray<{ key: SortOption; label: string }> = [
+  { key: 'recent', label: '시기순' },
+  { key: 'duration', label: '기간순' },
+  { key: 'descendants', label: '하위순' },
+  { key: 'created', label: '등록순' },
+]
 
-const ListColumnHeader: React.FC<{
+/**
+ * 연대표 상단 슬림 요약·컨트롤 바 (비고정 1줄)
+ *
+ * 기존 스프레드시트 8열 sticky 머리글(시작·종료·분야·사건·키워드·기간·관련국·등록)을 걷어내고,
+ * 건수 요약 + 인라인 정렬 + 하위 일괄 토글 + 정권·군주 표지 원클릭 토글만 경량하게 싣는다.
+ */
+const TimelineTopBar: React.FC<{
   sortBy?: SortOption
   sortDirection?: 'asc' | 'desc'
   headerStats?: React.ReactNode
   onSortChange?: (next: SortOption) => void
   onSortDirectionToggle?: () => void
+  canToggleChildren?: boolean
+  childrenCollapsed?: boolean
+  onCollapseAllChildren?: () => void
+  onExpandAllChildren?: () => void
+  canToggleReignMarkers?: boolean
+  showReignMarkers?: boolean
+  onToggleReignMarkers?: () => void
+  collapsedBandCount?: number
+  onExpandAllBands?: () => void
 }> = ({
   sortBy,
   sortDirection = 'desc',
   headerStats,
   onSortChange,
   onSortDirectionToggle,
-}) => {
-  const sortedCol = sortBy ? SORT_COLUMN[sortBy] : undefined
-  const sortable = !!onSortChange
-  /**
-   * 열을 눌러 그 축으로 줄 세운다 — 이미 그 축이면 방향만 뒤집는다(표 관습).
-   *
-   * 도구줄의 ⋯ 표시 설정 메뉴와 **같은 두 핸들러**를 부른다. 정렬 규칙(시기·기간은
-   * 내림차순으로 리셋)은 페이지 한 곳에 있으므로 여기서 다시 판단하지 않는다.
-   */
-  const sortHandler = (axis: SortOption) =>
-    onSortChange
-      ? () => {
-          if (sortBy === axis) onSortDirectionToggle?.()
-          else onSortChange(axis)
-        }
-      : undefined
-  /** 라벨이 '무엇을 하는 칸인지' 말한다 — 머리글은 aria-hidden이라 title이 유일한 설명이다. */
-  const sortTitle = (axis: SortOption, label: string) =>
-    onSortChange
-      ? sortBy === axis
-        ? `${label} — 눌러서 오름/내림 바꾸기`
-        : `${label}으로 정렬`
-      : undefined
-  /**
-   * 방향 글리프는 **한 곳에서만** 만든다 — 열마다 따로 쓰면 오름/내림이 엇갈린다.
-   *
-   * 정렬 중이 아닌 열에도 **흐린 ▾**를 남긴다. 머리글 클릭이 정렬의 1차 진입점이 된
-   * 뒤로, 그 사실이 화면에 적히는 곳은 hover 색 변화뿐이었다 — 마우스를 얹기 전에는
-   * 누를 수 있는 칸인지 알 방법이 없었고, 터치에는 hover가 없다. 글리프 자리를 늘
-   * 비워 두면 라벨 x가 정렬 상태에 따라 흔들리는 문제도 함께 사라진다.
-   */
-  const caret = (col: 'date' | 'title' | 'dur' | 'reg') => {
-    const active = sortedCol === col || (col === 'title' && sortBy === 'descendants')
-    if (!active && !sortable) return null
-    return (
-      <List.ColumnSortCaret aria-hidden="true" $idle={!active}>
-        {active && sortDirection === 'asc' ? '▲' : '▼'}
-      </List.ColumnSortCaret>
-    )
-  }
-
-  return (
-  <List.ColumnHeader aria-hidden="true">
-    {/* 정렬은 **셀을 따라간다** — 라벨과 값이 같은 트랙의 반대쪽 끝에 서면 머리글이
-        열을 가리키는 게 아니라 오독을 만든다(실측: 날짜 값은 우측 정렬인데 라벨은
-        좌측이라 66px 트랙의 양 끝에 따로 서 있었다. 분류도 같은 상태였다). */}
-    <List.ColumnHeaderCell
-      $col="date"
-      $align="right"
-      $sorted={sortedCol === 'date'}
-      $clickable={!!onSortChange}
-      onClick={sortHandler('recent')}
-      title={sortTitle('recent', '시기순')}
-    >
-      시작
-      {caret('date')}
-    </List.ColumnHeaderCell>
-    {/* 종료 — 시작과 한 쌍이라 바로 옆에 세운다. 값이 없는 행이 많지만(65%) 그 빈칸이
-        '종료 미상'이라는 사실이고, 머리글이 없으면 그 사실을 읽을 이름 자체가 없다. */}
-    <List.ColumnHeaderCell
-      $col="end"
-      $align="right"
-      $showFrom={LIST_STEPS.summary}
-    >
-      종료
-    </List.ColumnHeaderCell>
-    <List.ColumnHeaderCell $col="cat">
-      분야
-    </List.ColumnHeaderCell>
-    {/* '사건' 열에 걸리는 축은 **하위 많은 순**이다 — 이 열이 제목과 하위 펼침을 함께
-        싣는 칸이고, 그 정렬이 세우는 것도 '자손을 몇 개 거느린 사건인가'다.
-        ⚠️ 건수 스트립(headerStats)은 클릭 대상이 아니다 — 숫자를 누르려다 정렬이
-        바뀌면 안 되므로 전파를 여기서 끊는다. */}
-    <List.ColumnHeaderCell
-      $col="title"
-      $textIndent
-      $sorted={sortBy === 'descendants'}
-      $clickable={!!onSortChange}
-      onClick={sortHandler('descendants')}
-      title={sortTitle('descendants', '하위 많은 순')}
-    >
-      사건
-      {caret('title')}
-      {headerStats && (
-        <HeaderStatsSlot
-          onClick={(clickEvent) => clickEvent.stopPropagation()}
+  canToggleChildren = false,
+  childrenCollapsed = false,
+  onCollapseAllChildren,
+  onExpandAllChildren,
+  canToggleReignMarkers = false,
+  showReignMarkers = true,
+  onToggleReignMarkers,
+  collapsedBandCount = 0,
+  onExpandAllBands,
+}) => (
+  <TimelineTopBarRow>
+    <TimelineTopStats>{headerStats}</TimelineTopStats>
+    <TimelineTopControls>
+      {collapsedBandCount > 0 && onExpandAllBands && (
+        <TimelineQuickToggle
+          type="button"
+          onClick={onExpandAllBands}
+          title="접혀 있는 세기·연도 구간을 모두 펼칩니다"
         >
-          {headerStats}
-        </HeaderStatsSlot>
+          접힌 연도 펼치기 ({collapsedBandCount})
+        </TimelineQuickToggle>
       )}
-    </List.ColumnHeaderCell>
-    {/* (제거) '설명' 열 머리글 — 설명이 별도 열이 아니라 '사건' 셀 안에서 제목 뒤를
-        잇는 글이 됐다. 없는 열에 머리글만 남으면 그 라벨이 가리키는 트랙이 없다. */}
-    <List.ColumnHeaderCell $col="kw" $showFrom={LIST_STEPS.summary}>
-      키워드
-    </List.ColumnHeaderCell>
-    {/* 기간 열은 우측 정렬 숫자가 아니라 **연 단위 트랙**이다 — 라벨을 오른쪽 끝에
-        붙이면 연말(12월 31일) 위에 얹혀 축이 거기서 끝나는 것처럼 읽힌다. */}
-    <List.ColumnHeaderCell
-      $col="dur"
-      $align="center"
-      $axis
-      $sorted={sortedCol === 'dur'}
-      $clickable={!!onSortChange}
-      onClick={sortHandler('duration')}
-      title={
-        onSortChange
-          ? `이 행이 속한 해의 1월 1일 ~ 12월 31일 · 눈금은 4·7·10월 — ${
-              sortBy === 'duration'
-                ? '눌러서 오름/내림 바꾸기'
-                : '눌러서 기간순 정렬'
-            }`
-          : '이 행이 속한 해의 1월 1일 ~ 12월 31일 · 눈금과 세로 격자는 4·7·10월'
-      }
-    >
-      {/* 축의 양 끝 — 이 열이 '한 해'라는 사실을 화면에 적는 유일한 잉크.
-          좁은 대역에서는 스스로 꺼진다(AxisEndLabel의 컨테이너 쿼리). */}
-      <List.AxisEndLabel $side="start" aria-hidden="true">
-        1월
-      </List.AxisEndLabel>
-      기간
-      {caret('dur')}
-      <List.AxisEndLabel $side="end" aria-hidden="true">
-        12월
-      </List.AxisEndLabel>
-      <List.DurationAxis aria-hidden="true" />
-    </List.ColumnHeaderCell>
-    {/* 관련국 칩 묶음은 트랙 우단에 붙는다(Flags의 justify-content) — 라벨도 함께 간다. */}
-    <List.ColumnHeaderCell $col="flags" $align="right">
-      관련국
-    </List.ColumnHeaderCell>
-    <List.ColumnHeaderCell
-      $col="reg"
-      $align="right"
-      $showFrom={LIST_STEPS.atlas}
-      $sorted={sortedCol === 'reg'}
-      $clickable={!!onSortChange}
-      onClick={sortHandler('created')}
-      title={sortTitle('created', '등록순')}
-    >
-      등록
-      {caret('reg')}
-    </List.ColumnHeaderCell>
-    </List.ColumnHeader>
-  )
-}
+      {canToggleReignMarkers && onToggleReignMarkers && (
+        <TimelineQuickToggle
+          type="button"
+          $active={showReignMarkers}
+          aria-pressed={showReignMarkers}
+          onClick={onToggleReignMarkers}
+          title={
+            showReignMarkers
+              ? '군주 즉위·국가원수 취임·건국·멸망 표지 숨기기 (사건만 보기)'
+              : '군주 즉위·국가원수 취임·건국·멸망 연표 표지 함께 보기'
+          }
+        >
+          <FaCrown size={10} aria-hidden="true" />
+          <span>정권 표지</span>
+        </TimelineQuickToggle>
+      )}
+      {canToggleChildren && (onCollapseAllChildren || onExpandAllChildren) && (
+        <TimelineQuickToggle
+          type="button"
+          $active={!childrenCollapsed}
+          aria-pressed={!childrenCollapsed}
+          onClick={() =>
+            childrenCollapsed
+              ? onExpandAllChildren?.()
+              : onCollapseAllChildren?.()
+          }
+          title={
+            childrenCollapsed
+              ? '하위 사건을 모두 펼쳐 세세한 전투·조약까지 봅니다'
+              : '하위 사건을 모두 접어 최상위 사건 흐름만 봅니다'
+          }
+        >
+          <span>{childrenCollapsed ? '하위 펼치기' : '하위 접기'}</span>
+        </TimelineQuickToggle>
+      )}
+      {onSortChange && (
+        <TimelineSortGroup role="group" aria-label="연대표 정렬">
+          {TIMELINE_SORT_ITEMS.map((item) => {
+            const active = sortBy === item.key
+            return (
+              <TimelineSortBtn
+                key={item.key}
+                type="button"
+                $active={active}
+                aria-pressed={active}
+                onClick={() => {
+                  if (active) onSortDirectionToggle?.()
+                  else onSortChange(item.key)
+                }}
+                title={
+                  active
+                    ? `${item.label} (${sortDirection === 'asc' ? '오름차순' : '내림차순'}) — 눌러서 방향 전환`
+                    : `${item.label}으로 정렬`
+                }
+              >
+                <span>{item.label}</span>
+                {active && (
+                  <TimelineSortDir aria-hidden="true">
+                    {sortDirection === 'asc' ? '↑' : '↓'}
+                  </TimelineSortDir>
+                )}
+              </TimelineSortBtn>
+            )
+          })}
+        </TimelineSortGroup>
+      )}
+    </TimelineTopControls>
+  </TimelineTopBarRow>
+)
 
-/**
- * 머리글 안 건수 슬롯 — 라벨('사건')보다 **한 단 뒤**에 선다.
- *
- * 스트립 자신의 12px을 11px로 낮춘다(자식 선택자). 머리글 줄의 다른 잉크가 전부 11px이라
- * 한 토큰만 크면 그게 라벨처럼 읽히고, 정작 열 이름이 뒤로 밀린다.
- */
-const HeaderStatsSlot = styled.span`
-  margin-left: 14px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
+const TimelineTopBarRow = styled.div`
+  ${List.bleedToEdges}
+  min-height: 38px;
+  margin-bottom: var(--col-header-gap, 6px);
+  padding: 6px calc(var(--list-pad-r, 20px) + var(--row-pad-r, 12px)) 6px
+    var(--rail-gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid ${rowHairline};
 
-  > * {
-    font-size: 11px;
+  @media (max-width: 640px) {
+    padding: 6px 12px 6px var(--rail-gutter);
+    gap: 8px;
   }
+`
+
+const TimelineTopStats = styled.div`
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 12px;
+  color: ${metaText};
+`
+
+const TimelineTopControls = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+`
+
+const TimelineQuickToggle = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.22)'
+          : 'rgba(0, 0, 0, 0.2)'
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.08)'
+          : 'rgba(0, 0, 0, 0.09)'};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.09)'
+        : 'rgba(0, 0, 0, 0.05)'
+      : 'transparent'};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.text.primary : metaText};
+
+  svg {
+    opacity: ${({ $active }) => ($active ? 0.9 : 0.6)};
+  }
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(0, 0, 0, 0.045)'};
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: ${BRAND.focusRing};
+  }
+`
+
+const TimelineSortGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+  border-left: 1px solid ${rowHairline};
+
+  @media (max-width: 640px) {
+    border-left: none;
+    padding-left: 0;
+  }
+`
+
+const TimelineSortBtn = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.text.primary : metaText};
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.12s ease, background 0.12s ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.05)'
+        : 'rgba(0, 0, 0, 0.04)'};
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: ${BRAND.focusRing};
+  }
+`
+
+const TimelineSortDir = styled.span`
+  font-size: 10.5px;
+  line-height: 1;
 `
 

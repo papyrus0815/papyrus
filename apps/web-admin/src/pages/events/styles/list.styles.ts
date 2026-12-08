@@ -44,20 +44,12 @@ const densityVars = (density: ListDensity) => {
     /* 제목 셀의 디스클로저 트랙 — 버튼보다 12px 넓다. 셰브론 옆 하위 개수 알약(최대 두 자리)이
        트랙 안에 들어 제목과 띄어지게(예전엔 '5 NSPM-2'처럼 개수가 제목 첫 낱말로 읽혔다). */
     --row-disc-track: calc(var(--row-disc-btn) + 12px);
-    --col-date: ${box.colDate}px;
+    /* 시작~종료 인라인 통합 시점 트랙 — 단일 날짜(6.13)와 범위(6.13–6.24 / 7.28–1918.11)를 한 칸에 싣는다 */
+    --col-date: ${box.colDate + 30}px;
     --col-chip: ${box.colChip}px;
     --col-dur: ${box.colDur}px;
-    /*
-     * 기간 트랙의 **램프** — summary 대역에서 카드가 넓어지는 만큼 축이 해상도를 받는다.
-     *
-     * 이 대역의 신축 트랙은 제목 하나라 기간 1px = 제목 1px이다. 그런데 그 교환비는
-     * 카드 폭에 따라 값이 다르다(theme.ts colDurSummaryMax의 실측표): 카드 1275에서는
-     * 32px을 더 주면 제목 17행이 더 잘리고, 카드 1432에서는 3행, 1744에서는 0행이다.
-     * 그래서 계단(단계별 상수)이 아니라 직선으로 준다 — 두 점(카드 1275 = 하한,
-     * 카드 1400 = 상한)을 지나는 식이 22cqw − 176px이고, clamp가 양 끝을 잡는다.
-     * ledger 이상은 자기 토큰(--col-dur-wide / -ultra)이 이 값을 덮는다.
-     */
     @container eventcard (min-width: ${LIST_STEPS.summary}px) {
+      --col-date: ${box.colDate + 42}px;
       --col-dur: clamp(
         ${box.colDur}px,
         22cqw - 176px,
@@ -156,164 +148,17 @@ const densityVars = (density: ListDensity) => {
  * 축 위 눈금은 **세기·연도 앵커 도트뿐**이다 — 행 단위 도트·커넥터는 배치 C1에서 폐지했다.
  */
 export const CompactList = styled.div.attrs(
-  /* 실측 하네스가 스크롤 컨테이너를 잡을 손잡이. 스타일 훅이 아니라 검증용이며,
-     이게 없어서 4차 검토의 측정 스크립트가 매번 부모를 거슬러 올라가야 했다. */
   () => ({ 'data-list-scroller': '' }) as Record<string, string>,
 )`
   display: flex;
   flex-direction: column;
-  /* gap 0 — 사건 분리 신호는 각 Stop의 hairline border-bottom으로 옮김.
-   * 이전 gap:10 + transparent bg 조합은 "윗 사건 Row2"와 "아래 사건 Row1"이
-   * 바로 붙어 보여 사건 단위 인지가 흐려졌음. */
   gap: 0;
   flex: 1;
   min-height: 0;
+  width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  /* 좌측 거터 70 → 36px.
-   *
-   * 거터가 70px를 점유하던 이유는 행마다 찍히던 카테고리 도트와 도트→행 커넥터였다.
-   * 그 도트가 나르는 유일한 정보(카테고리)는 145px 옆 칩이 이미 한글 텍스트로 말하고
-   * 있었고, 다크에서는 최빈 3개 카테고리가 1.78~2.85:1로 WCAG 1.4.11에 미달해
-   * 252행 중 161행(64%)이 배경에 잠겼다. 행 도트·커넥터를 폐지하면 거터가 실어야 할
-   * 것은 세기·연도 앵커 도트뿐이라 36px이면 충분하다.
-   *
-   * 축소분 34px은 날짜 슬롯 승격(36 → 66px)에 재투자된다 — 리딩 거터 총량은 줄지 않는다. */
-  /* 하단 여백 120 → 32px. 120px은 모바일 FAB(56px) 회피가 목적인데 데스크톱에는
-     FAB가 없어 아무것도 피하지 않았다 — 마지막 세기에 도착하면 화면 3분의 1이
-     안내문과 빈칸이었다. 모바일에서만 안전 영역과 함께 되살린다. */
-  /* 좌 36 / 우 12의 24px 비대칭은 근거가 없다. 전폭에서는 행 잉크가 우측 보더에 12px까지
-     붙어 '오른쪽이 잘렸다'로 읽힌다(짧은 행에서는 여백이 보완해 주던 문제다). */
-  /*
-   * ⚠️ 상단 패딩 **0**. sticky 자식의 top:0은 스크롤 컨테이너의 **패딩 상자** 기준이라,
-   * padding-top이 있으면 그 두께만큼이 '아무도 덮지 않는 슬릿'이 되고 스크롤되는 행이
-   * 그 틈으로 지나간다(다크에서 특히 또렷하다 — 카드 표면이 rgba(255,255,255,0.02)라
-   * 지나가는 글자가 그대로 비친다). 4px이었고, 실측에서 행 글자 윗머리가 열 헤더 위로
-   * 보였다. 숨 쉴 틈은 열 헤더 자신의 패딩이 만든다.
-   */
-  /* 우측 패딩은 변수로 — 띠(열 머리글·세기·연도·행)가 **카드 안쪽 모서리까지** 번지려면
-     자기 음수 마진으로 이 값을 정확히 상쇄해야 한다(bleedToEdges). 리터럴로 두면 한쪽만
-     고쳤을 때 띠가 컨테이너 보더 앞에서 멈춰 흰 띠가 남는다 — 사용자 지적 그대로다. */
-  --list-pad-r: 20px;
-  padding: 0 var(--list-pad-r) 32px var(--rail-gutter);
-  position: relative;
 
-  /* 레일 3좌표는 한 세트로 움직인다 — 거터(패딩) · 축선 x · 인셋(=거터-축선).
-   * 인셋은 밀도 토큰이 공급하고(--rail-inset), 나머지 둘은 밴드가 정한다.
-   * 셋을 따로 고치면 디바이더 도트가 축선에서 어긋난다(모바일에서 실제로 겪었던 회귀). */
-  /* 36px이었다. 레일이 '축 + 눈금' 2층에서 '축(세기·연) + 사건 + 하위 + 손자' 4층이 되며
-     오른쪽 예산이 모자랐다(축선 17 + 6×3 = 35가 옛 거터 36에 닿았다). 늘린 4px은
-     2,526px 행에서 0.16%다. ⚠️ --rail-inset(밀도 토큰)도 함께 40−17=23으로 옮겼다. */
-  --rail-gutter: 48px;
-  --rail-x: 17px;
-  /**
-   * 계층 한 단이 레일에서 오른쪽으로 밀리는 거리.
-   *
-   * 축 위 눈금이 depth와 무관하게 전부 같은 x에 서 있었다(사용자 지적: "타임라인선이
-   * 그냥 일자로 내려온다"). 이제 레일이 **트리**다 — 축선에 세기·연 앵커가 서고,
-   * 그 해의 사건이 한 단, 하위 사건이 또 한 단 안으로 들어간다.
-   *   축선 17 ─┬─ 사건 23 ─┬─ 하위 29 ─── 손자 35
-   * 제목 들여쓰기(20px)를 그대로 쓸 수는 없다 — 거터 예산이 31px뿐이다.
-   *
-   * ⚠️ 6px이었다. 그 폭에서는 축선과 계층 줄기가 **6px 떨어진 두 세로선**이라, 트리가
-   * 아니라 '색이 다른 이중 괘선'으로 읽혔다(실측 확인). 선 사이를 벌리는 것 말고는
-   * 고칠 방법이 없어 거터를 40 → 48px로 늘리고 한 단을 10px로 잡았다.
-   */
-  --rail-depth-step: 10px;
-  /* 마지막 사건 아래로 레일이 계속 이어져 목록이 끝나지 않는 것처럼 보이던 문제.
-   * 축을 하단 패딩만큼 잘라 종단을 만든다. */
-  --rail-tail: 104px;
-
-  /* 행·그룹 헤더·스켈레톤이 공유하는 기하 변수 — 밀도 토큰이 단일 출처.
-   * --rail-inset(디바이더·커넥터를 레일 도트에 정렬)과 --century-header-h(세기 밴드의
-   * min-height. 세기 헤더가 sticky에서 빠진 뒤로는 연도 sticky top 계산에서 빠졌다)도
-   * 여기에 편입됐다 — 이름과 소비처는 그대로다.
-   * ⚠️ 이 주석 안에서 백틱을 쓰지 말 것 — styled 템플릿 리터럴이 끊겨 TS1005가 난다. */
-  ${densityVars('cozy')}
-  &[data-density='compact'] {
-    ${densityVars('compact')}
-  }
-  &[data-density='roomy'] {
-    ${densityVars('roomy')}
-  }
-
-  /**
-   * 사용자가 끈 열 — data-hidden-cols="kw reg"(공백 구분, ~= 로 한 토큰씩 본다).
-   *
-   * 한 열당 두 가지를 한다. ⑴ 트랙식을 0px로 눌러 격자에서 폭을 회수하고(광폭에서
-   * 신축 트랙이던 키워드·관련국도 같은 선언 하나로 fr째 사라진다 — 트랙 **식 전체**가
-   * 변수에 들어 있기 때문이다), ⑵ 그 열의 셀을 전부 숨긴다.
-   *
-   * ⚠️ 0px이지 빈 값이 아니다. --track-kw 를 빈 값으로 두어 트랙을 통째 지우면
-   *    [sumend kw] [dur] 처럼 라인 이름이 연달아 붙어 트랙 목록 문법이 깨진다. 0px은 column-gap
-   *    한 칸(10~12px)을 남기지만, 열 하나가 주던 150~200px에 비하면 잔돈이다.
-   *
-   * ⚠️ 셀 선택자는 [data-col=...] 하나로 충분하다 — 셀 자신의 켜짐 규칙은 컨테이너
-   *    쿼리 안에 있어도 특이도가 (0,1,0)이고, 이 규칙은 (0,2,0)이라 항상 이긴다.
-   */
-  ${HIDEABLE_COLUMNS.map(
-    (column) => css`
-      &[data-hidden-cols~='${column}'] {
-        --track-${column}: 0px;
-
-        [data-col='${column}'] {
-          display: none;
-        }
-      }
-    `,
-  )}
-
-  /**
-   * 좁은 카드(900px 미만)에서는 기간 열을 스스로 접는다 — 사용자가 끈 것과 같은 선언.
-   *
-   * 1280px 화면에서 행을 골라 상세 패널이 열리면 카드가 808px이 되고, 그때 제목 트랙이
-   * 186px(한글 12자)까지 눌려 '오픈AI GPT-6 아스트라(…'·'NSPM-2 …'처럼 거의 모든 제목이
-   * 잘렸다. 같은 줄에서 기간 열은 104px을 쓰는데 이 폭의 기간 열이 말하는 것은 '연 축 위의
-   * 점 하나'다 — 날짜 열이 이미 말한다. 그 폭을 제목에 돌려 186 → 302px이 된다.
-   * (관련국 열은 줄이지 않는다 — 역사 국가는 국기가 없어 이름 칩이라 172px이 실측 폭이다)
-   *
-   * 밀도 규칙(data-density)이 트랙 변수를 다시 선언하므로 같은 특이도로 뒤에서 덮는다.
-   */
-  @container eventcard (max-width: 899px) {
-    &,
-    &[data-density] {
-      --track-dur: 0px;
-    }
-
-    [data-col='dur'] {
-      display: none;
-    }
-  }
-
-  /* 축선 — 좌표는 --rail-x가 소유하므로 밴드가 거터를 바꾸면 자동 추종한다.
-   *
-   * alpha를 0.20/0.22 → 0.32/0.34로 올린다. 행 도트를 폐지하기 전에는 축(1.38:1)이
-   * 그 위의 눈금(도트)보다 흐린 역전 상태였다 — 이제 축이 유일한 선이므로 자기 몫의
-   * 대비를 가져야 한다. */
-  background-image: ${({ theme }) =>
-    railAxisOverlay(theme.mode === 'dark')};
-  background-attachment: local;
-  background-repeat: no-repeat;
-  /* 종단 — 하단 패딩 구간에는 축을 그리지 않는다. local 첨부라 높이는 콘텐츠 전체 길이다. */
-  /* 잉크는 1px인데 100% 폭 그라디언트 셰이더가 도는 건 순 낭비다(전폭에서 3,300px).
-     no-repeat이 이미 걸려 있어 시각 결과는 픽셀 동일하다. */
-  background-size: calc(var(--rail-x) + 2px)
-    calc(
-      100% - var(--rail-tail) - var(--col-header-h, 26px) -
-        var(--col-header-gap, 8px)
-    );
-  /* 축은 **표가 시작하는 곳**에서 시작한다 — 안 그러면 컨테이너 상단 패딩 구간에
-     축 토막이 남아 열 헤더('날짜') 위에 정체불명의 눈금처럼 떠 있다(스크롤 최상단에서만
-     보이던 잔상). local 첨부라 스크롤하면 어차피 화면 밖이므로 부작용이 없다. */
-  /* 머리글 아래 숨 틈(--col-header-gap)도 건너뛴다 — 그 8px에 남은 축 토막이 첫 세기 도트
-     위로 삐져나와, 축이 '도트에서 시작'하지 않고 머리글 밑에서 흘러내리는 것처럼 보였다.
-     나머지 절반(밴드 위쪽)은 CenturyDivider가 첫 세기에서 스스로 비운다. */
-  background-position: 0
-    calc(var(--col-header-h, 26px) + var(--col-header-gap, 8px));
-
-  /* 스크롤바 — 중립 크롬. 브랜드 파랑 20%는 라이트 표면 대비 1.33:1로 사실상 안 보였고,
-     브랜드 hue를 중립 크롬에 쓰는 것 자체가 BRAND 규약(primary CTA·활성 상태 전용) 위반이다.
-     ⚠️ 폭 6 → 10은 카드 크롬을 바꾸므로 theme.ts LIST_STEPS를 같이 재유도해야 한다. */
   &::-webkit-scrollbar {
     width: 10px;
   }
@@ -342,39 +187,84 @@ export const CompactList = styled.div.attrs(
         ? 'rgba(255, 255, 255, 0.20)'
         : 'rgba(0, 0, 0, 0.22)'}
     transparent;
-  /* 스크롤바 유무로 행 폭이 흔들리지 않게 자리를 미리 예약한다 */
   scrollbar-gutter: stable;
-  /* 목록 끝에서 스크롤이 조상으로 체이닝되던 문제 — 드로어에는 이미 있고 목록에만 없었다 */
   overscroll-behavior: contain;
 
   @media (max-width: 768px) {
     max-height: none;
   }
+`
 
-  /* ── 대역 사다리 ──────────────────────────────────────────────────────────
-   *
-   * 예전에는 임계가 640 하나뿐이라 641~1023px가 '적응 없는 붕괴 대역'이었다.
-   * 실측 641px에서 제목 잘림 125/252행·국가칩 중간 절단 127행인데, 640px에서는
-   * 각각 1행/0행 — 1px 좁히면 좋아지는 역전 자체가 중간 단계가 없다는 증거였다.
-   * iPad 세로(834)·iPhone 가로(844)·1440 노트북 200% 확대(720)가 전부 여기 착지한다.
-   *
-   * 고정 트랙 합을 대역마다 줄여 제목 트랙에 폭을 돌려준다.
-   * 어떤 대역에서도 열을 **없애지는 않는다** — 기간·국가는 정보이고, 뷰포트가 좁다는
-   * 이유로 정보를 통째로 감추면 그게 바로 이전 라운드가 지적당한 패턴이다. */
+/**
+ * 연대표 중앙 읽기 캔버스 — 전폭 스크롤러(CompactList) 안에서 1360px 상한으로 중앙 정렬해
+ * 날짜 → 분야 → 사건명 → 기간 → 관련국이 한 시야에 들어오게 모은다.
+ */
+export const TimelineCanvas = styled.div.attrs(
+  () => ({ 'data-event-card': '' }) as Record<string, string>,
+)`
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  container-type: inline-size;
+  container-name: eventcard;
+  --list-pad-r: 20px;
+  --col-header-gap: 6px;
+  padding: 0 var(--list-pad-r) 32px var(--rail-gutter);
+  position: relative;
+
+  --rail-gutter: 48px;
+  --rail-x: 17px;
+  --rail-depth-step: 10px;
+  --rail-tail: 104px;
+
+  ${densityVars('cozy')}
+  &[data-density='compact'] {
+    ${densityVars('compact')}
+  }
+  &[data-density='roomy'] {
+    ${densityVars('roomy')}
+  }
+
+  ${HIDEABLE_COLUMNS.map(
+    (column) => css`
+      &[data-hidden-cols~='${column}'] {
+        --track-${column}: 0px;
+
+        [data-col='${column}'] {
+          display: none;
+        }
+      }
+    `,
+  )}
+
+  @container eventcard (max-width: 899px) {
+    &,
+    &[data-density] {
+      --track-dur: 0px;
+    }
+
+    [data-col='dur'] {
+      display: none;
+    }
+  }
+
+  background-image: ${({ theme }) =>
+    railAxisOverlay(theme.mode === 'dark')};
+  background-repeat: no-repeat;
+  background-size: calc(var(--rail-x) + 2px)
+    calc(
+      100% - var(--rail-tail) - var(--timeline-top-bar-h, 38px) -
+        var(--col-header-gap, 6px)
+    );
+  background-position: 0
+    calc(var(--timeline-top-bar-h, 38px) + var(--col-header-gap, 6px));
+
   @media (max-width: 1179px) {
-    /* 68px = 'YYYY.M.D'(tabular-nums 12px)의 실폭. 이 아래로 내리면 시작·종료가
-       '1018.10.3…'으로 잘린다 — 두 열이 같은 문법을 쓰므로 하한도 하나다. */
-    --col-date: 70px;
+    --col-date: 88px;
     --col-chip: 68px;
-    /*
-     * 52px이었다. 이 열은 문자열이 아니라 **한 해를 가로지르는 축**이라 폭이 곧
-     * 해상도다 — 52px에서 한 달은 4.3px이고, 그건 이 열을 만들 때 "한 달이 최소
-     * 7px은 돼야 4월과 6월이 눈으로 갈린다"며 기각했던 바로 그 값이다.
-     * 실측(1066px·335행): 막대 중앙값 6px·60%가 8px 미만이라 사실상 점의 열이었고,
-     * 그 점들이 말할 수 있는 유일한 것(연 안에서의 위치)조차 읽히지 않았다.
-     * 96px이면 한 달 8px. 대가는 제목 트랙 44px(428 → 384)이고 잘린 제목은
-     * 335행 중 12 → 14행으로 2행 늘 뿐이다(실측).
-     */
     --col-dur: 96px;
     --col-flags: 96px;
     --col-act: 58px;
@@ -397,33 +287,14 @@ export const CompactList = styled.div.attrs(
   }
 
   @media (max-width: 899px) {
-    /* 위와 같은 하한(68px). 이 대역은 step 0이라 종료 열이 없고, 그래서 날짜 열이
-       이 행의 시간을 말하는 **유일한 칸**이다 — 여기서 자르면 되살릴 곳이 없다. */
-    --col-date: 68px;
+    --col-date: 76px;
     --col-chip: 64px;
-    /* 위 대역과 같은 근거 — 한 달 7px이 이 축의 하한이다(84 / 12 = 7). */
     --col-dur: 84px;
-    /*
-     * 60px이었다. 그 폭에는 **이름 칩 하나도 안 들어간다** — 역사국가 칩은 이모지가
-     * 없어 국가명 텍스트가 곧 칩이고('러시아 제국' 47px), 여기에 '+N'(21px)과 간격
-     * (6px)을 더하면 74px이 필요하다. 그래서 칩 개수를 1로 줄여도 그 하나가 33px로
-     * 눌려 '러시아 …'가 됐다(실측 880px: 185행 중 73행 = 39%).
-     * 88px이면 같은 행이 13행(7%)으로 떨어진다. 대가는 제목 트랙 28px(잘린 제목
-     * 25 → 29행)이고, 국가명을 통째로 못 읽는 것보다 제목 한두 글자가 싸다.
-     */
     --col-flags: 88px;
     --col-act: 56px;
     --row-col-gap: 8px;
-    /*
-     * ⚠️ 열 헤더가 사라지는 대역이다(ColumnHeader는 여기서 display:none). 그런데
-     * --col-header-h는 밀도 토큰 값(26px) 그대로라, 세기 헤더가 top:26px에 붙어
-     * **26px짜리 빈 띠**가 남았다 — 그 띠로 행이 통째로 지나가 헤더 위에 유령 행이
-     * 떠다녔다(실측 860px 다크에서 한 줄이 그대로 읽혔다). 헤더가 없으면 높이도 0이다.
-     * 레일 배경(background-position·size)도 같은 변수를 읽으므로 함께 맞는다.
-     */
     --col-header-h: 0px;
-    /* 머리글이 없으면 그 아래 숨 틈도 없다 — 레일 시점 계산이 같은 쌍을 읽는다. */
-    --col-header-gap: 0px;
+    --col-header-gap: 4px;
   }
 
   /* 모바일 — 좁은 폭에서 거터를 더 줄이고 축선을 12px로 동기화. */
@@ -579,16 +450,8 @@ export const rowGridTemplate = css`
    * 신축은 제목 1.5 : 키워드 1. 제목이 더 받는 이유는 그게 유일한 자연어 열이라서다.
    */
   @container eventcard (min-width: ${LIST_STEPS.summary}px) {
-    /* ⚠️ 이 대역에서는 키워드가 **고정 폭**이다. fr을 주면 남는 폭이 제목과 나뉘는데,
-       카드 1,180px(대역 하단)에서는 그 나눔 뒤 제목에 251px밖에 안 남는다(한글 21자).
-       광폭에서나 나눌 값이지 여기서는 전부 제목 몫이다.
-       ⚠️ 한때 여기서 150px로 더 줄였다가 되돌렸다 — 칩 2개가 각 50px로 눌려
-       '이란-이스라…' · '참…'처럼 **무엇을 가리키는지 알 수 없는 조각**만 남았다.
-       열을 좁히는 것이 아니라 칩 개수를 줄이는 것이 맞는 처방인데, 개수는 컨테이너가
-       아니라 뷰포트로 재고 있어(keywordMax) 이 대역에서 2로 고정이다. */
     grid-template-columns:
       [date] var(--col-date)
-      [end] var(--track-end)
       [cat] var(--track-cat)
       [title] minmax(0, 1fr)
       [sumend kw] var(--track-kw)
@@ -597,27 +460,9 @@ export const rowGridTemplate = css`
       [act] var(--col-act);
   }
 
-  /* ── step 2 ledger — 8트랙. 키워드 열이 켜지고, 기간(다년 사건이 앞자리부터 잘리던 폭)과
-       관련국이 넓어진다.
-   *
-   * ⚠️ 여기서부터 **신축 트랙이 셋**이다(제목 1.5 : 키워드 1 : 관련국 1).
-   *
-   * 예전엔 제목만 1fr이었고, 남는 폭은 전부 제목 뒤 설명이 먹었다. 설명을 걷어낸 뒤
-   * 그 계약을 그대로 두면 2,526px 행에서 제목 트랙이 1,642px이 되고 제목 잉크는 중앙값
-   * 220px이라 **행마다 1,400px이 빈다**. 폭에 상한을 걸어 지면 오른쪽을 비우는 처방은
-   * 이전 라운드에서 880 → 1120 → 1880으로 세 번 시도하고 폐기했다(사용자 판정).
-   *
-   * 그래서 남는 폭을 **글자를 더 싣는 두 열**에 나눠 준다: 키워드는 칩 개수가 폭에 따라
-   * 2 → 4 → 6으로 늘고(keywordMax), 관련국은 국기 대신 **이름**이 들어간다. 제목이 여전히
-   * 가장 큰 몫(1.5)을 받는 이유는 그게 유일한 자연어 열이고 최장 잉크가 613px이기 때문이다 —
-   * 이 배분에서는 어떤 제목도 잘리지 않는다.
-   */
   @container eventcard (min-width: ${LIST_STEPS.ledger}px) {
-    /* (이동) --col-dur/--col-flags 폭 전환과 fr 승격은 densityVars로 올라갔다 —
-       숨김 설정이 행 선언에 가리지 않게 하려면 트랙식의 소유자가 하나여야 한다. */
     grid-template-columns:
       [date] var(--col-date)
-      [end] var(--track-end)
       [cat] var(--track-cat)
       [title] minmax(0, 1.5fr)
       [sumend kw] var(--track-kw)
@@ -626,14 +471,9 @@ export const rowGridTemplate = css`
       [act] var(--col-act);
   }
 
-  /* ── step 3 atlas — 9트랙. 등록 시각이 켜지고(‘등록순’ 정렬의 근거가 화면에 0픽셀이던
-       문제), 날짜(BC·YYYY.M.D 극단값)와 관련국이 한 번 더 넓어진다. */
   @container eventcard (min-width: ${LIST_STEPS.atlas}px) {
-    /* (이동) 날짜·기간·관련국의 폭 전환은 densityVars로. 기간은 이 단계에서 폭이
-       늘면 새 정보가 아니라 **해상도**가 는다(한 달 ≈ 19px = 분기 격자 한 칸 58px). */
     grid-template-columns:
       [date] var(--col-date)
-      [end] var(--track-end)
       [cat] var(--track-cat)
       [title] minmax(0, 1.5fr)
       [sumend kw] var(--track-kw)
@@ -1229,26 +1069,27 @@ export const ReignMarkerList = styled.span`
    */
   --bubble-bg: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.03)'
-      : 'rgba(0, 0, 0, 0.025)'};
+      ? 'rgba(255, 255, 255, 0.018)'
+      : 'rgba(0, 0, 0, 0.016)'};
   --bubble-line: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.08)'
-      : 'rgba(0, 0, 0, 0.08)'};
+      ? 'rgba(255, 255, 255, 0.055)'
+      : 'rgba(0, 0, 0, 0.055)'};
   position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   column-gap: 0;
-  row-gap: 3px;
+  row-gap: 2px;
   max-width: 100%;
   margin-left: 0;
   min-width: 0;
-  min-height: 26px;
-  padding: 2px 10px;
+  min-height: 23px;
+  padding: 1px 8px;
   border: 1px solid var(--bubble-line);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--bubble-bg);
+  font-size: 11.5px;
 
   /* 초상으로 시작하는 항목이 첫 항목이면 캡슐 왼쪽 안쪽 여백을 줄인다 */
   &:has(> :first-child > img:first-child) {
@@ -1311,8 +1152,8 @@ export const ReignMarkerName = styled.span`
   border: none;
   background: none;
   font: inherit;
-  font-weight: 650;
-  color: ${({ theme }) => theme.colors.text.primary};
+  font-weight: 550;
+  color: ${({ theme }) => theme.colors.text.secondary};
   cursor: default;
 
   &:is(button) {
@@ -1583,9 +1424,8 @@ export const YearDivider = styled.button`
   text-align: left;
   background: transparent;
   position: sticky;
-  /* 사다리의 **두 번째이자 마지막** 단 — 열 머리글 바로 아래 붙는다.
-     (세기 헤더가 sticky에서 빠지며 + --century-header-h 항이 사라졌다. 근거는 CenturyDivider) */
-  top: var(--col-header-h, 26px);
+  /* 상단 요약 바는 비고정(non-sticky)이므로 스크롤 시 연도 밴드 하나만 최상단(top: 0)에 깔끔하게 고정된다 */
+  top: 0;
   z-index: 5;
   transition: background 0.15s ease-out;
   align-self: stretch;

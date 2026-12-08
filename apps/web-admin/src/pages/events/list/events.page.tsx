@@ -435,6 +435,19 @@ export const EventsCatalogPage: React.FC = () => {
       return next
     })
   }, [])
+  const showReignMarkers = hiddenLeaderKinds.length < LEADER_KINDS.length
+  const toggleAllReignMarkers = useCallback(() => {
+    setHiddenLeaderKinds((prev) => {
+      const next = prev.length < LEADER_KINDS.length ? [...LEADER_KINDS] : []
+      try {
+        if (next.length) window.localStorage.setItem(HIDDEN_LEADERS_KEY, JSON.stringify(next))
+        else window.localStorage.removeItem(HIDDEN_LEADERS_KEY)
+      } catch {
+        /* storage 비활성 — 세션 내 변경만 동작 */
+      }
+      return next
+    })
+  }, [])
 
   const [showEraStrip, setShowEraStrip] = useState<boolean>(readShowEraStrip)
   const updateShowEraStrip = useCallback((next: boolean) => {
@@ -682,11 +695,11 @@ export const EventsCatalogPage: React.FC = () => {
     sortBy,
     sortDirection,
     // 자식에도 같은 필터를 적용 — 매칭된 부모 밑에 조건 밖 자식이 섞이던 문제 수정
-    // 게시판 뷰에서는 최상위 사건 스캔 밀도를 위해 하위 사건을 기본 접힘으로 시작한다.
+    // 게시판·연대표 모두 거시적 스캔 밀도를 위해 기본은 최상위 사건 중심으로 접어 시작한다(필터 매칭 자식은 자동 노출).
     {
       matchesEvent,
       hasNarrowingFilters,
-      defaultCollapsed: initialUrlState.viewMode === CATALOG_VIEW_MODES.BOARD,
+      defaultCollapsed: true,
     },
   )
 
@@ -694,13 +707,8 @@ export const EventsCatalogPage: React.FC = () => {
     (nextMode: CatalogViewMode) => {
       if (nextMode === viewMode) return
       setViewMode(nextMode)
-      if (nextMode === CATALOG_VIEW_MODES.BOARD) {
-        collapseAllChildren()
-      } else {
-        expandAllChildren()
-      }
     },
-    [viewMode, collapseAllChildren, expandAllChildren],
+    [viewMode],
   )
 
   // ===== UI 상태 =====
@@ -738,9 +746,7 @@ export const EventsCatalogPage: React.FC = () => {
     deferredSearchQuery !== debouncedKeyword
   useEffect(() => {
     startFilterTransition(() => setKeyword(debouncedKeyword))
-    // setKeyword는 useEventFilters 내부의 setter — 안정적
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedKeyword])
+  }, [debouncedKeyword, setKeyword])
 
   /**
    * 사건 등록 모달 — 이 페이지가 소유한다(useCatalogModals는 anyOverlayOpen에만 반영).
@@ -1272,6 +1278,75 @@ export const EventsCatalogPage: React.FC = () => {
    */
   const presentCenturies = useMemo(
     () => groupYearsByCentury(yearBuckets.allYears).map((group) => group.century),
+    [yearBuckets.allYears],
+  )
+
+  /** 시대 분포 띠 입력 — 필터·검색이 걸려 있으면 매칭된 사건만 분포에 반영해 목록과 일치시킨다 */
+  const eraStripEvents = useMemo(() => {
+    if (!hasNarrowingFilters) return events
+    const matched: HistoricalEvent[] = []
+    const seen = new Set<string>()
+    for (const item of matchedOnlyHierarchy) {
+      if (seen.has(item.node.id)) continue
+      const resolved = eventByIdMap.get(item.node.id)
+      if (resolved) {
+        seen.add(resolved.id)
+        matched.push(resolved)
+      }
+    }
+    return matched
+  }, [hasNarrowingFilters, events, matchedOnlyHierarchy, eventByIdMap])
+
+  const handleEraJumpToCentury = useCallback((century: number) => {
+    setCollapsedCenturies((prev) => {
+      if (!prev.has(century)) return prev
+      const next = new Set(prev)
+      next.delete(century)
+      return next
+    })
+    window.requestAnimationFrame(() => {
+      const heading = document.getElementById(`events-century-${century}`)
+      const target = heading?.parentElement ?? heading
+      target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    })
+  }, [])
+
+  const handleEraJumpToYear = useCallback(
+    (targetYear: number, century: number) => {
+      let nearestYear: number | null = null
+      let bestDistance = Number.POSITIVE_INFINITY
+      for (const candidateYear of yearBuckets.allYears) {
+        const distance = Math.abs(candidateYear - targetYear)
+        if (distance < bestDistance) {
+          bestDistance = distance
+          nearestYear = candidateYear
+        }
+      }
+      setCollapsedCenturies((prev) => {
+        if (!prev.has(century)) return prev
+        const next = new Set(prev)
+        next.delete(century)
+        return next
+      })
+      if (nearestYear !== null) {
+        const yearToReveal = nearestYear
+        setCollapsedYears((prev) => {
+          if (!prev.has(yearToReveal)) return prev
+          const next = new Set(prev)
+          next.delete(yearToReveal)
+          return next
+        })
+      }
+      window.requestAnimationFrame(() => {
+        const yearEl =
+          nearestYear !== null
+            ? document.getElementById(`events-year-${nearestYear}`)
+            : null
+        const fallbackEl = document.getElementById(`events-century-${century}`)
+        const target = yearEl ?? fallbackEl?.parentElement ?? fallbackEl
+        target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      })
+    },
     [yearBuckets.allYears],
   )
   const centuriesOnly =
@@ -1903,11 +1978,11 @@ export const EventsCatalogPage: React.FC = () => {
     setCollapsedCenturies(new Set())
   }, [setCollapsedYears, setCollapsedCenturies])
   const toggleShowFlatView = useCallback(
-    () => setShowFlatView((v) => !v),
+    () => setShowFlatView((previous) => !previous),
     [setShowFlatView],
   )
   const toggleBookmarksOnly = useCallback(
-    () => setBookmarksOnly((v) => !v),
+    () => setBookmarksOnly((previous) => !previous),
     [],
   )
   const toggleAnchorsOnly = useCallback(
@@ -2075,6 +2150,19 @@ export const EventsCatalogPage: React.FC = () => {
             focus: country.focus,
           })
         }
+        onOpenCountryModal={setModalCountry}
+        showReignMarkers={showReignMarkers && !searching}
+        canToggleReignMarkers={!searching && allReignMarkers.length > 0}
+        onToggleReignMarkers={toggleAllReignMarkers}
+        showFlatView={showFlatView}
+        childrenCollapsed={childrenCollapsed}
+        hasCollapsibleChildren={hasCollapsibleChildren}
+        onCollapseAllChildren={collapseAllChildren}
+        onExpandAllChildren={expandAllChildren}
+        collapsedBandCount={
+          listGrouped ? collapsedYears.size + collapsedCenturies.size : 0
+        }
+        onExpandAllBands={handleExpandAllBands}
         onOpenCompany={(companyId) =>
           navigate(pathKeys.companies.detail(companyId))
         }
@@ -2134,7 +2222,7 @@ export const EventsCatalogPage: React.FC = () => {
         onToggleYearCollapse={toggleYearCollapse}
         onToggleCenturyCollapse={toggleCenturyCollapse}
         onToggleExpansion={toggleEventExpansion}
-        onSelectEvent={setSelectedEventId}
+        onSelectEvent={selectAndRevealEvent}
         onShowSummary={openSummary}
         // 목록 행의 ⚑ 배지 = 조망 진입점. 신규 지면 없이 모수만 좁힌다.
         onEnterAnchorScope={enterAnchorScope}
@@ -2440,11 +2528,17 @@ export const EventsCatalogPage: React.FC = () => {
 
       <CatalogToolbar {...toolbarProps} />
 
-      {/* 시대 띠 — 연대표 모드에서만 노출(게시판 모드에서는 상단 타임라인 크롬을 걷어낸다) */}
+      {/* 시대 띠 — 연대표 모드에서만 노출(현재 필터 결과와 동기화, 세기·연도 클릭 시 접힘 자동 해제) */}
       {viewMode === CATALOG_VIEW_MODES.TIMELINE &&
         showEraStrip &&
-        events.length > 0 && (
-          <EraStrip events={events} onHide={handleHideEraStripFromBar} />
+        eraStripEvents.length > 0 && (
+          <EraStrip
+            events={eraStripEvents}
+            onHide={handleHideEraStripFromBar}
+            collapsedCenturies={collapsedCenturies}
+            onJumpToCentury={handleEraJumpToCentury}
+            onJumpToYear={handleEraJumpToYear}
+          />
         )}
 
       {isError && events.length === 0 ? (

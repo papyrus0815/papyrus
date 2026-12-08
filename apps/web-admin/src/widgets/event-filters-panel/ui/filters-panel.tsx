@@ -135,6 +135,30 @@ function formatCenturyOptionLabel(century: number): string {
   return century < 0 ? `기원전 ${Math.abs(century)}세기` : `${century}세기`
 }
 
+/** 격자 셀·범위 요약용 축약 표기 — 4열 격자 안에서 줄바꿈 없이 들어간다 */
+function formatCenturyCellLabel(century: number): string {
+  return century < 0 ? `BC ${Math.abs(century)}세기` : `${century}세기`
+}
+
+/** 상단 트리거의 세기·범위 표시값 — 미적용이면 undefined */
+function formatCenturyTriggerValue(
+  selectedCentury: CenturyFilter,
+  selectedCenturyTo: number | null,
+): string | undefined {
+  if (selectedCentury === FILTER_ALL) return undefined
+  if (selectedCentury === CENTURY_UNKNOWN) return '연도 미상'
+  if (selectedCenturyTo != null && selectedCenturyTo > selectedCentury) {
+    if (selectedCentury > 0 && selectedCenturyTo > 0) {
+      return `${selectedCentury}~${selectedCenturyTo}세기`
+    }
+    if (selectedCentury < 0 && selectedCenturyTo < 0) {
+      return `BC ${Math.abs(selectedCentury)}~${Math.abs(selectedCenturyTo)}세기`
+    }
+    return `${formatCenturyCellLabel(selectedCentury)}~${formatCenturyCellLabel(selectedCenturyTo)}`
+  }
+  return formatCenturyOptionLabel(selectedCentury)
+}
+
 /**
  * 국가 팝오버의 두 섹션 라벨(검토 IA-2).
  *
@@ -223,37 +247,10 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
           referenceState.continent,
         )
 
-  const centuryValue =
-    selectedCentury === FILTER_ALL
-      ? undefined
-      : selectedCentury === CENTURY_UNKNOWN
-        ? '연도 미상'
-        : formatCenturyOptionLabel(selectedCentury)
-
-  /**
-   * 세기 범위의 끝 옵션 — 시작 세기보다 늦은 세기만. 맨 위 '이 세기만'은 범위를 푼다.
-   * 건수는 붙이지 않는다 — 세기별 건수(optionCounts.century)를 더하면 여러 세기에 걸친 사건이
-   * 중복으로 세어져 실제 결과보다 커진다(거짓 숫자보다 숫자 없음이 낫다).
-   */
-  const centuryToOptions = useMemo<InlineFilterOption[]>(() => {
-    if (typeof selectedCentury !== 'number') return []
-    const options: InlineFilterOption[] = [
-      { id: FILTER_ALL, name: `${formatCenturyOptionLabel(selectedCentury)}만` },
-    ]
-    const later = new Set(
-      availableCenturies.filter((century) => century > selectedCentury),
-    )
-    if (selectedCenturyTo != null) later.add(selectedCenturyTo)
-    ;[...later]
-      .sort((left, right) => left - right)
-      .forEach((century) => {
-        options.push({
-          id: String(century),
-          name: `${formatCenturyOptionLabel(century)}까지`,
-        })
-      })
-    return options
-  }, [availableCenturies, selectedCentury, selectedCenturyTo])
+  const centuryValue = formatCenturyTriggerValue(
+    selectedCentury,
+    selectedCenturyTo,
+  )
 
   /**
    * 건수를 **붙일 자격이 있는가**(검토 IA-13 + GAP-3의 정신).
@@ -267,50 +264,6 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
     (value: number | undefined) => (showOptionCounts ? (value ?? 0) : undefined),
     [showOptionCounts],
   )
-
-  /**
-   * 세기 옵션 — 네이티브 `<select>`에서 다른 축과 같은 팝오버로 옮겼다(검토 IA-15).
-   *
-   * 선택된 세기가 옵션 모집단(로드된 사건에서 파생)에 없으면 **임시 옵션**을 하나 만든다
-   * (검토 URL-2/DATA-11). 옵션은 로드된 사건에서 만들어지므로 `?century=17` 정상 딥링크도
-   * 자동 로드가 끝나기 전에는 목록에 없고, 그때 컨트롤은 값이 매칭되지 않아 아무것도
-   * 가리키지 못해 화면과 URL이 서로 다른 말을 했다. 진짜로 결과가 없는 세기도 마찬가지다.
-   */
-  const centuryOptions = useMemo(() => {
-    // 리터럴 두 개로 시작하면 id가 'all' | 'unknown'으로 좁혀져 세기 숫자를 못 넣는다.
-    const options: InlineFilterOption[] = [
-      // '전체'의 건수 = 이 축을 풀었을 때의 건수. 다른 축이 걸려 있으면 전체 로드 수와 다르다.
-      {
-        id: FILTER_ALL,
-        name: '전체',
-        count: countOf(optionCounts.dropOneOut.century),
-      },
-      // '연도 미상'은 목록의 1급 섹션인데 세기 축에 그 값이 없어, 세기를 고르면
-      // 날짜 미상 사건이 전량 조용히 탈락했다(검토 IA-5).
-      {
-        id: CENTURY_UNKNOWN,
-        name: '연도 미상',
-        count: countOf(optionCounts.centuryUnknown),
-      },
-    ]
-    if (
-      typeof selectedCentury === 'number' &&
-      !availableCenturies.includes(selectedCentury)
-    ) {
-      options.push({
-        id: String(selectedCentury),
-        name: `${formatCenturyOptionLabel(selectedCentury)} (결과 없음)`,
-      })
-    }
-    availableCenturies.forEach((century) => {
-      options.push({
-        id: String(century),
-        name: formatCenturyOptionLabel(century),
-        count: countOf(optionCounts.century.get(century)),
-      })
-    })
-    return options
-  }, [availableCenturies, selectedCentury, optionCounts, countOf])
 
   /**
    * 필터 그룹이 실제로 넘칠 때만 우측 페이드를 건다(검토 VIS-7).
@@ -639,64 +592,23 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
         />
 
         {/**
-         * 세기 — 다른 3축과 같은 인라인 팝오버(검토 IA-15).
+         * 세기 · 세기 범위 통합 팝오버.
          *
-         * 예전엔 이 축만 네이티브 `<select>`였다. 그래서 ⑴ 미적용일 때 표시가 '전체'가 되어
-         * **축 이름('세기')이 화면에서 사라지고** ⑵ 조작 감각(열림 위치·검색·키 규약)도
-         * 옆 트리거들과 달랐다. 한 필터 바 안에서 컨트롤 규약이 갈리면 사용자는 축마다
-         * 다른 조작법을 학습해야 한다.
+         * 기존에는 시작 세기를 고르면 팝오버가 닫히고 툴바에 `~ 까지` 버튼이 새로 튀어나와
+         * 두 번 드롭다운을 열어야 했으며, `시작 < 끝` 제약 때문에 범위를 고치기도 번거로웠다.
+         * 이제 단일 `세기` 트리거 하나에서 4열 시대 격자·시대 프리셋·2클릭/드래그 범위 선택을
+         * 한 번에 처리한다.
          */}
-        <InlineFilterPopover
-          icon={<FiCalendar size={13} />}
-          axisLabel="세기"
+        <CenturyRangePopover
           valueLabel={centuryValue}
-          joinedRightActive={
-            typeof selectedCentury === 'number' && selectedCenturyTo != null
-          }
-          isActive={selectedCentury !== FILTER_ALL}
-          options={centuryOptions}
-          selectedId={
-            selectedCentury === FILTER_ALL || selectedCentury === CENTURY_UNKNOWN
-              ? selectedCentury
-              : String(selectedCentury)
-          }
-          onSelect={(id) => {
-            if (id === FILTER_ALL) onSelectCentury(FILTER_ALL)
-            else if (id === CENTURY_UNKNOWN) onSelectCentury(CENTURY_UNKNOWN)
-            else onSelectCentury(Number.parseInt(id, 10))
-          }}
-          // 세기는 목록이 길어질 수 있다(BC 포함 최대 40여 종) — 다른 축과 같은 임계.
-          searchable={centuryOptions.length > 12}
+          selectedCentury={selectedCentury}
+          selectedCenturyTo={selectedCenturyTo}
+          availableCenturies={availableCenturies}
+          optionCounts={optionCounts}
+          countOf={countOf}
+          onSelectCentury={onSelectCentury}
+          onSelectCenturyTo={onSelectCenturyTo}
         />
-        {/*
-         * 세기 범위의 끝 — 시작 세기를 숫자로 골랐을 때만 나타난다(15세기 ~ 17세기).
-         * 별도 '기간' 컨트롤을 새로 두지 않고 세기 축 바로 옆에 붙여, 한 세기 → 여러 세기로
-         * 자연스럽게 넓히는 흐름이 되게 했다. 끝을 고르지 않으면 지금처럼 한 세기만 본다.
-         */}
-        {typeof selectedCentury === 'number' && onSelectCenturyTo && (
-          <InlineFilterPopover
-            icon={null}
-            axisLabel={selectedCenturyTo != null ? '~' : '~ 까지'}
-            valueLabel={
-              selectedCenturyTo != null
-                ? `${formatCenturyOptionLabel(selectedCenturyTo)}까지`
-                : undefined
-            }
-            hideSeparator
-            joinedLeft
-            isActive={selectedCenturyTo != null}
-            options={centuryToOptions}
-            selectedId={
-              selectedCenturyTo != null ? String(selectedCenturyTo) : FILTER_ALL
-            }
-            onSelect={(id) => {
-              onSelectCenturyTo(
-                id === FILTER_ALL ? null : Number.parseInt(id, 10),
-              )
-            }}
-            searchable={centuryToOptions.length > 12}
-          />
-        )}
       </Filter.FilterGroup>
 
       {/*
@@ -846,12 +758,6 @@ interface InlineFilterPopoverProps {
   axisLabel: string
   /** 적용된 값 — `undefined`면 미적용이라 트리거는 축 이름만 렌더한다 */
   valueLabel?: string
-  /** 축 이름과 값 사이의 '·' 구분점을 생략할지 여부 (예: `~ 17세기까지`) */
-  hideSeparator?: boolean
-  /** 직전 축에 종속 연결된 보조 슬롯인가 (예: 세기 옆의 `~ 까지`) */
-  joinedLeft?: boolean
-  /** 우측에 종속 연결된 범위 끝 슬롯이 함께 활성 상태인가 (하단 활성 선을 하나로 잇는다) */
-  joinedRightActive?: boolean
   isActive: boolean
   options: InlineFilterOption[]
   selectedId: string
@@ -883,9 +789,6 @@ const InlineFilterPopover: React.FC<InlineFilterPopoverProps> = ({
   icon,
   axisLabel,
   valueLabel,
-  hideSeparator = false,
-  joinedLeft = false,
-  joinedRightActive = false,
   isActive,
   options,
   selectedId,
@@ -1420,11 +1323,7 @@ const InlineFilterPopover: React.FC<InlineFilterPopoverProps> = ({
   }
 
   return (
-    <PopoverWrap
-      ref={wrapRef}
-      data-joined-left={joinedLeft ? 'true' : undefined}
-      data-range-active={joinedLeft && isActive ? 'true' : undefined}
-    >
+    <PopoverWrap ref={wrapRef}>
       <Filter.FilterTriggerButton
         ref={triggerRef}
         type="button"
@@ -1446,8 +1345,6 @@ const InlineFilterPopover: React.FC<InlineFilterPopoverProps> = ({
          */
         aria-labelledby={showValue ? `${axisNameId} ${valueNameId}` : axisNameId}
         data-active={isActive ? 'true' : undefined}
-        $compact={joinedLeft}
-        $joinedRightActive={joinedRightActive}
         onClick={() => (open ? closePopover(true) : openPopover())}
         onKeyDown={handleTriggerKeyDown}
       >
@@ -1456,11 +1353,9 @@ const InlineFilterPopover: React.FC<InlineFilterPopoverProps> = ({
         <Filter.TriggerAxis id={axisNameId}>{axisLabel}</Filter.TriggerAxis>
         {showValue && (
           <>
-            {!hideSeparator && (
-              <Filter.TriggerSeparator aria-hidden="true">
-                ·
-              </Filter.TriggerSeparator>
-            )}
+            <Filter.TriggerSeparator aria-hidden="true">
+              ·
+            </Filter.TriggerSeparator>
             {/* 말줄임되면 화면에서 전체를 못 읽는다 — title로 복구 경로를 둔다. */}
             <Filter.TriggerValue id={valueNameId} title={valueLabel}>
               {valueLabel}
@@ -2000,5 +1895,1016 @@ const FooterAction = styled.button`
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
         : BRAND.primarySoftHover};
+  }
+`
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CenturyRangePopover — 단일 트리거에서 한 세기 선택과 범위(~까지) 선택을 통합 처리
+// ─────────────────────────────────────────────────────────────────────────────
+
+const CENTURY_POPOVER_WIDTH = 316
+
+interface EraPreset {
+  key: string
+  label: string
+  rangeHint: string
+  from: number
+  to: number
+}
+
+type CenturyOptionEntry =
+  | { kind: 'all'; label: string; count?: number }
+  | { kind: 'unknown'; label: string; count?: number }
+  | { kind: 'century'; century: number; label: string; count?: number }
+
+interface CenturyRangePopoverProps {
+  valueLabel?: string
+  selectedCentury: CenturyFilter
+  selectedCenturyTo: number | null
+  availableCenturies: number[]
+  optionCounts: FilterOptionCounts
+  countOf: (value: number | undefined) => number | undefined
+  onSelectCentury: (century: CenturyFilter) => void
+  onSelectCenturyTo?: (century: number | null) => void
+}
+
+function buildEraPresets(centuries: ReadonlyArray<number>): EraPreset[] {
+  if (centuries.length < 2) return []
+  const presets: EraPreset[] = []
+
+  const ancientCenturies = centuries.filter((century) => century <= 5)
+  if (ancientCenturies.length > 0) {
+    const earliest = ancientCenturies[0] as number
+    const from = Math.min(earliest, 1)
+    if (from < 5) {
+      presets.push({
+        key: 'ancient',
+        label: '고대',
+        rangeHint: '~5세기',
+        from,
+        to: 5,
+      })
+    }
+  }
+
+  if (centuries.some((century) => century >= 6 && century <= 15)) {
+    presets.push({
+      key: 'medieval',
+      label: '중세',
+      rangeHint: '6~15',
+      from: 6,
+      to: 15,
+    })
+  }
+
+  if (centuries.some((century) => century >= 16 && century <= 18)) {
+    presets.push({
+      key: 'early-modern',
+      label: '근세',
+      rangeHint: '16~18',
+      from: 16,
+      to: 18,
+    })
+  }
+
+  if (centuries.some((century) => century >= 19 && century <= 21)) {
+    presets.push({
+      key: 'modern',
+      label: '근현대',
+      rangeHint: '19~21',
+      from: 19,
+      to: 21,
+    })
+  }
+
+  return presets
+}
+
+const CenturyRangePopover: React.FC<CenturyRangePopoverProps> = ({
+  valueLabel,
+  selectedCentury,
+  selectedCenturyTo,
+  availableCenturies,
+  optionCounts,
+  countOf,
+  onSelectCentury,
+  onSelectCenturyTo,
+}) => {
+  const [open, setOpen] = useState(false)
+  /** 첫 클릭으로 잡아 둔 시작 세기 — 두 번째 클릭이 들어오면 [min, max] 범위로 확정하고 닫는다 */
+  const [rangeAnchor, setRangeAnchor] = useState<number | null>(null)
+  const [hoverCentury, setHoverCentury] = useState<number | null>(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+
+  const wrapRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const popoverRef = useRef<HTMLDivElement | null>(null)
+  const swallowReleaseRef = useRef<(() => void) | null>(null)
+  const dragOriginRef = useRef<number | null>(null)
+  const ignoreNextClickRef = useRef(false)
+  const typeaheadRef = useRef({ buffer: '', timerId: 0 })
+
+  const position = useAnchoredPosition(triggerRef, open, {
+    maxWidth: CENTURY_POPOVER_WIDTH,
+  })
+
+  const baseId = useId()
+  const listboxId = `${baseId}-century-listbox`
+  const axisNameId = `${baseId}-century-axis`
+  const valueNameId = `${baseId}-century-value`
+  const optionDomId = useCallback(
+    (index: number) => `${baseId}-century-opt-${index}`,
+    [baseId],
+  )
+
+  /**
+   * 화면에 표시할 세기 목록 — 로드된 사건에서 파생된 세기에 더해,
+   * URL 딥링크 등으로 선택되어 있으나 아직 로드되지 않은 세기도 누락 없이 포함한다.
+   */
+  const displayCenturies = useMemo(() => {
+    const merged = new Set<number>(availableCenturies)
+    if (typeof selectedCentury === 'number' && selectedCentury !== 0) {
+      merged.add(selectedCentury)
+    }
+    if (selectedCenturyTo != null && selectedCenturyTo !== 0) {
+      merged.add(selectedCenturyTo)
+    }
+    return Array.from(merged).sort((left, right) => left - right)
+  }, [availableCenturies, selectedCentury, selectedCenturyTo])
+
+  const bcCenturies = useMemo(
+    () => displayCenturies.filter((century) => century < 0),
+    [displayCenturies],
+  )
+  const adCenturies = useMemo(
+    () => displayCenturies.filter((century) => century > 0),
+    [displayCenturies],
+  )
+  const splitBcAd = bcCenturies.length > 0 && adCenturies.length > 0
+
+  const eraPresets = useMemo(
+    () => (onSelectCenturyTo ? buildEraPresets(displayCenturies) : []),
+    [displayCenturies, onSelectCenturyTo],
+  )
+
+  const flatOptions = useMemo<CenturyOptionEntry[]>(
+    () => [
+      {
+        kind: 'all',
+        label: '전체',
+        count: countOf(optionCounts.dropOneOut.century),
+      },
+      {
+        kind: 'unknown',
+        label: '연도 미상',
+        count: countOf(optionCounts.centuryUnknown),
+      },
+      ...displayCenturies.map<CenturyOptionEntry>((century) => ({
+        kind: 'century',
+        century,
+        label: formatCenturyCellLabel(century),
+        count: countOf(optionCounts.century.get(century)),
+      })),
+    ],
+    [displayCenturies, optionCounts, countOf],
+  )
+
+  const flatOptionsRef = useRef(flatOptions)
+  flatOptionsRef.current = flatOptions
+
+  const closePopover = useCallback((restoreFocus: boolean) => {
+    if (restoreFocus) triggerRef.current?.focus({ preventScroll: true })
+    setOpen(false)
+    setRangeAnchor(null)
+    setHoverCentury(null)
+    dragOriginRef.current = null
+    ignoreNextClickRef.current = false
+  }, [])
+
+  const openPopover = useCallback(() => {
+    const currentIndex = flatOptionsRef.current.findIndex((entry) => {
+      if (selectedCentury === FILTER_ALL) return entry.kind === 'all'
+      if (selectedCentury === CENTURY_UNKNOWN) return entry.kind === 'unknown'
+      return entry.kind === 'century' && entry.century === selectedCentury
+    })
+    setActiveIndex(currentIndex >= 0 ? currentIndex : 0)
+    setRangeAnchor(null)
+    setHoverCentury(null)
+    dragOriginRef.current = null
+    ignoreNextClickRef.current = false
+    setOpen(true)
+  }, [selectedCentury])
+
+  // 외부 클릭 닫기 + 뒤이은 click 1회 삼킴(다른 팝업 트리거로 갈아타는 경우는 예외)
+  useEffect(() => {
+    if (!open) return
+    const onDocumentMouseDown = (mouseEvent: MouseEvent) => {
+      const target = mouseEvent.target as Node
+      if (wrapRef.current?.contains(target)) return
+      if (popoverRef.current?.contains(target)) return
+      const landsOnAnotherPopupTrigger =
+        target instanceof Element && target.closest('[aria-haspopup]') !== null
+      if (!landsOnAnotherPopupTrigger) {
+        swallowReleaseRef.current?.()
+        swallowReleaseRef.current = swallowNextDocumentClick()
+      }
+      closePopover(false)
+    }
+    const onWindowMouseUp = () => {
+      dragOriginRef.current = null
+    }
+    document.addEventListener('mousedown', onDocumentMouseDown)
+    window.addEventListener('mouseup', onWindowMouseUp)
+    return () => {
+      document.removeEventListener('mousedown', onDocumentMouseDown)
+      window.removeEventListener('mouseup', onWindowMouseUp)
+    }
+  }, [open, closePopover])
+
+  useEffect(
+    () => () => {
+      swallowReleaseRef.current?.()
+      window.clearTimeout(typeaheadRef.current.timerId)
+    },
+    [],
+  )
+
+  const closeFromDocumentEscape = useCallback(() => {
+    const focused = document.activeElement
+    if (
+      focused &&
+      (wrapRef.current?.contains(focused) ||
+        popoverRef.current?.contains(focused))
+    ) {
+      return
+    }
+    closePopover(false)
+  }, [closePopover])
+  useOverlayEscape(open, closeFromDocumentEscape)
+
+  const commitCenturyClick = useCallback(
+    (century: number) => {
+      if (!onSelectCenturyTo || displayCenturies.length <= 1) {
+        onSelectCentury(century)
+        onSelectCenturyTo?.(null)
+        closePopover(true)
+        return
+      }
+
+      if (rangeAnchor === null) {
+        // 1회차 클릭: 즉시 단일 세기로 실시간 반영한 뒤, 팝오버를 열어 두어
+        // 바로 끝 세기를 이어 누르거나 같은 세기를 한 번 더 눌러 닫을 수 있게 한다.
+        onSelectCentury(century)
+        onSelectCenturyTo(null)
+        setRangeAnchor(century)
+        setHoverCentury(century)
+        return
+      }
+
+      if (century === rangeAnchor) {
+        // 같은 세기를 한 번 더 클릭 = 단일 세기 확정 후 닫기
+        onSelectCentury(century)
+        onSelectCenturyTo(null)
+        closePopover(true)
+        return
+      }
+
+      // 2회차 다른 세기 클릭: 순서와 무관하게 [이른 세기, 늦은 세기] 범위로 확정 후 닫기
+      const low = Math.min(rangeAnchor, century)
+      const high = Math.max(rangeAnchor, century)
+      onSelectCentury(low)
+      onSelectCenturyTo(high)
+      closePopover(true)
+    },
+    [
+      onSelectCenturyTo,
+      displayCenturies.length,
+      rangeAnchor,
+      onSelectCentury,
+      closePopover,
+    ],
+  )
+
+  const commitEntry = useCallback(
+    (entry: CenturyOptionEntry | undefined) => {
+      if (!entry) return
+      if (entry.kind === 'all') {
+        onSelectCentury(FILTER_ALL)
+        onSelectCenturyTo?.(null)
+        closePopover(true)
+        return
+      }
+      if (entry.kind === 'unknown') {
+        onSelectCentury(CENTURY_UNKNOWN)
+        onSelectCenturyTo?.(null)
+        closePopover(true)
+        return
+      }
+      commitCenturyClick(entry.century)
+    },
+    [onSelectCentury, onSelectCenturyTo, closePopover, commitCenturyClick],
+  )
+
+  const optionCount = flatOptions.length
+  const moveActive = useCallback(
+    (nextIndex: number) => {
+      if (optionCount === 0) return
+      const clamped = Math.max(0, Math.min(nextIndex, optionCount - 1))
+      setActiveIndex(clamped)
+      const targetEntry = flatOptions[clamped]
+      if (rangeAnchor !== null && targetEntry?.kind === 'century') {
+        setHoverCentury(targetEntry.century)
+      }
+    },
+    [optionCount, flatOptions, rangeAnchor],
+  )
+
+  const runTypeahead = useCallback(
+    (character: string) => {
+      const state = typeaheadRef.current
+      window.clearTimeout(state.timerId)
+      state.buffer += character.toLowerCase()
+      state.timerId = window.setTimeout(() => {
+        state.buffer = ''
+      }, TYPEAHEAD_RESET_MS)
+      const found = flatOptions.findIndex((entry) =>
+        entry.label.toLowerCase().startsWith(state.buffer),
+      )
+      if (found >= 0) setActiveIndex(found)
+    },
+    [flatOptions],
+  )
+
+  const handleTriggerKeyDown = (
+    keyEvent: React.KeyboardEvent<HTMLButtonElement>,
+  ) => {
+    if (!open) {
+      if (keyEvent.key === 'ArrowDown' || keyEvent.key === 'ArrowUp') {
+        keyEvent.preventDefault()
+        openPopover()
+      }
+      return
+    }
+    if (keyEvent.key === 'Tab') {
+      closePopover(false)
+      return
+    }
+    switch (keyEvent.key) {
+      case 'ArrowRight':
+        keyEvent.preventDefault()
+        moveActive(activeIndex + 1)
+        return
+      case 'ArrowLeft':
+        keyEvent.preventDefault()
+        moveActive(activeIndex - 1)
+        return
+      case 'ArrowDown':
+        keyEvent.preventDefault()
+        moveActive(activeIndex < 2 ? activeIndex + 2 : activeIndex + 4)
+        return
+      case 'ArrowUp':
+        keyEvent.preventDefault()
+        moveActive(activeIndex <= 5 ? Math.max(0, activeIndex - 2) : activeIndex - 4)
+        return
+      case 'Home':
+        keyEvent.preventDefault()
+        moveActive(0)
+        return
+      case 'End':
+        keyEvent.preventDefault()
+        moveActive(optionCount - 1)
+        return
+      case 'Enter':
+      case ' ':
+        keyEvent.preventDefault()
+        commitEntry(flatOptions[activeIndex])
+        return
+      case 'Escape':
+        keyEvent.preventDefault()
+        keyEvent.stopPropagation()
+        closePopover(true)
+        return
+      default:
+        break
+    }
+    if (isTypeaheadKey(keyEvent)) {
+      keyEvent.preventDefault()
+      keyEvent.stopPropagation()
+      runTypeahead(keyEvent.key)
+    }
+  }
+
+  /** 격자 하이라이트 구간 — 드래그·2클릭 미리보기 또는 현재 확정된 세기/범위 */
+  const highlightedRange = useMemo(() => {
+    if (rangeAnchor !== null) {
+      const target = hoverCentury ?? rangeAnchor
+      return {
+        low: Math.min(rangeAnchor, target),
+        high: Math.max(rangeAnchor, target),
+        isPreview: target !== rangeAnchor,
+      }
+    }
+    if (typeof selectedCentury === 'number') {
+      const end =
+        selectedCenturyTo != null && selectedCenturyTo > selectedCentury
+          ? selectedCenturyTo
+          : selectedCentury
+      return {
+        low: selectedCentury,
+        high: end,
+        isPreview: false,
+      }
+    }
+    return null
+  }, [rangeAnchor, hoverCentury, selectedCentury, selectedCenturyTo])
+
+  const isActive = selectedCentury !== FILTER_ALL
+  const showValue = isActive && !!valueLabel
+  const activeOptionId =
+    open && activeIndex >= 0 && activeIndex < optionCount
+      ? optionDomId(activeIndex)
+      : undefined
+
+  // 세기 번호 → flatOptions 인덱스 매핑(aria-activedescendant id 일치용)
+  const indexByCentury = useMemo(() => {
+    const map = new Map<number, number>()
+    flatOptions.forEach((entry, index) => {
+      if (entry.kind === 'century') map.set(entry.century, index)
+    })
+    return map
+  }, [flatOptions])
+
+  const renderCenturyGrid = (centuries: ReadonlyArray<number>) => (
+    <CenturyGrid onMouseLeave={() => setHoverCentury(null)}>
+      {centuries.map((century) => {
+        const flatIndex = indexByCentury.get(century) ?? 0
+        const count = countOf(optionCounts.century.get(century))
+        const isEndpoint =
+          highlightedRange !== null &&
+          (century === highlightedRange.low || century === highlightedRange.high)
+        const inRange =
+          highlightedRange !== null &&
+          century > highlightedRange.low &&
+          century < highlightedRange.high
+        const isSelectedForAria =
+          typeof selectedCentury === 'number' &&
+          (selectedCenturyTo != null
+            ? century >= selectedCentury && century <= selectedCenturyTo
+            : century === selectedCentury)
+
+        return (
+          <CenturyCell
+            key={century}
+            id={optionDomId(flatIndex)}
+            role="option"
+            aria-selected={isSelectedForAria}
+            $endpoint={isEndpoint}
+            $inRange={inRange}
+            $active={flatIndex === activeIndex}
+            $muted={count === 0 && !isEndpoint && !inRange}
+            onMouseDown={(mouseEvent) => {
+              mouseEvent.preventDefault()
+              if (onSelectCenturyTo && rangeAnchor === null) {
+                dragOriginRef.current = century
+                setHoverCentury(century)
+              }
+            }}
+            onMouseEnter={() => {
+              setActiveIndex(flatIndex)
+              if (rangeAnchor !== null || dragOriginRef.current !== null) {
+                setHoverCentury(century)
+              }
+              if (
+                dragOriginRef.current !== null &&
+                rangeAnchor === null &&
+                dragOriginRef.current !== century
+              ) {
+                setRangeAnchor(dragOriginRef.current)
+              }
+            }}
+            onMouseUp={() => {
+              const dragStart = dragOriginRef.current
+              dragOriginRef.current = null
+              if (
+                onSelectCenturyTo &&
+                dragStart !== null &&
+                dragStart !== century
+              ) {
+                const low = Math.min(dragStart, century)
+                const high = Math.max(dragStart, century)
+                ignoreNextClickRef.current = true
+                onSelectCentury(low)
+                onSelectCenturyTo(high)
+                closePopover(true)
+              }
+            }}
+            onClick={() => {
+              if (ignoreNextClickRef.current) {
+                ignoreNextClickRef.current = false
+                return
+              }
+              commitCenturyClick(century)
+            }}
+          >
+            <CenturyCellName>{formatCenturyCellLabel(century)}</CenturyCellName>
+            {count !== undefined && (
+              <CenturyCellCount>{count}</CenturyCellCount>
+            )}
+          </CenturyCell>
+        )
+      })}
+    </CenturyGrid>
+  )
+
+  return (
+    <PopoverWrap ref={wrapRef}>
+      <Filter.FilterTriggerButton
+        ref={triggerRef}
+        type="button"
+        $inGroup
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={activeOptionId}
+        aria-labelledby={showValue ? `${axisNameId} ${valueNameId}` : axisNameId}
+        data-active={isActive ? 'true' : undefined}
+        onClick={() => (open ? closePopover(true) : openPopover())}
+        onKeyDown={handleTriggerKeyDown}
+      >
+        <FiCalendar size={13} />
+        <Filter.TriggerAxis id={axisNameId}>세기</Filter.TriggerAxis>
+        {showValue && (
+          <>
+            <Filter.TriggerSeparator aria-hidden="true">·</Filter.TriggerSeparator>
+            <Filter.TriggerValue id={valueNameId} title={valueLabel}>
+              {valueLabel}
+            </Filter.TriggerValue>
+          </>
+        )}
+        <FiChevronDown
+          size={11}
+          aria-hidden="true"
+          style={{
+            marginLeft: 'auto',
+            opacity: 0.7,
+            transform: open ? 'rotate(180deg)' : 'rotate(0)',
+            transition: 'transform 0.15s ease',
+          }}
+        />
+      </Filter.FilterTriggerButton>
+
+      {open &&
+        position &&
+        createPortal(
+          <CenturyPopoverShell
+            ref={popoverRef}
+            onKeyDown={(keyEvent) => {
+              if (keyEvent.key !== 'Escape') return
+              keyEvent.preventDefault()
+              keyEvent.stopPropagation()
+              closePopover(true)
+            }}
+            style={{
+              top: position.top,
+              left: position.left,
+              maxHeight: position.maxHeight,
+            }}
+          >
+            {eraPresets.length > 0 && onSelectCenturyTo && (
+              <EraPresetRow role="group" aria-label="시대 빠른 범위">
+                {eraPresets.map((preset) => {
+                  const presetActive =
+                    rangeAnchor === null &&
+                    selectedCentury === preset.from &&
+                    selectedCenturyTo === preset.to
+                  return (
+                    <EraPresetChip
+                      key={preset.key}
+                      type="button"
+                      $active={presetActive}
+                      aria-pressed={presetActive}
+                      onMouseDown={(mouseEvent) => mouseEvent.preventDefault()}
+                      onClick={() => {
+                        onSelectCentury(preset.from)
+                        onSelectCenturyTo(
+                          preset.from === preset.to ? null : preset.to,
+                        )
+                        closePopover(true)
+                      }}
+                    >
+                      <span>{preset.label}</span>
+                      <EraPresetRange>{preset.rangeHint}</EraPresetRange>
+                    </EraPresetChip>
+                  )
+                })}
+              </EraPresetRow>
+            )}
+
+            <VisuallyHidden role="status" aria-live="polite">
+              {rangeAnchor !== null
+                ? `${formatCenturyOptionLabel(rangeAnchor)} 시작. 끝 세기를 선택하면 범위가 적용됩니다.`
+                : `${optionCount}개 세기 항목`}
+            </VisuallyHidden>
+
+            <CenturyListbox
+              id={listboxId}
+              role="listbox"
+              aria-label="세기 옵션"
+            >
+              <CenturySpecialRow>
+                {flatOptions.slice(0, 2).map((entry, specialIndex) => {
+                  const isSelected =
+                    entry.kind === 'all'
+                      ? selectedCentury === FILTER_ALL
+                      : selectedCentury === CENTURY_UNKNOWN
+                  return (
+                    <CenturySpecialItem
+                      key={entry.kind}
+                      id={optionDomId(specialIndex)}
+                      role="option"
+                      aria-selected={isSelected}
+                      $selected={isSelected && rangeAnchor === null}
+                      $active={activeIndex === specialIndex}
+                      onMouseDown={(mouseEvent) => mouseEvent.preventDefault()}
+                      onMouseEnter={() => setActiveIndex(specialIndex)}
+                      onClick={() => commitEntry(entry)}
+                    >
+                      <span>{entry.label}</span>
+                      {entry.count !== undefined && (
+                        <ItemCount>{entry.count}</ItemCount>
+                      )}
+                    </CenturySpecialItem>
+                  )
+                })}
+              </CenturySpecialRow>
+
+              {splitBcAd ? (
+                <>
+                  <Group role="group" aria-label="기원전">
+                    <CenturySectionHeading aria-hidden="true">
+                      기원전 (BC)
+                    </CenturySectionHeading>
+                    {renderCenturyGrid(bcCenturies)}
+                  </Group>
+                  <Group role="group" aria-label="기원후">
+                    <CenturySectionHeading aria-hidden="true">
+                      기원후
+                    </CenturySectionHeading>
+                    {renderCenturyGrid(adCenturies)}
+                  </Group>
+                </>
+              ) : (
+                displayCenturies.length > 0 && renderCenturyGrid(displayCenturies)
+              )}
+            </CenturyListbox>
+
+            {onSelectCenturyTo && displayCenturies.length > 1 && (
+              <CenturyRangeBar>
+                {rangeAnchor !== null ? (
+                  <>
+                    <CenturyRangeStatus $active>
+                      {hoverCentury !== null && hoverCentury !== rangeAnchor
+                        ? `${formatCenturyCellLabel(Math.min(rangeAnchor, hoverCentury))} ~ ${formatCenturyCellLabel(Math.max(rangeAnchor, hoverCentury))}`
+                        : `${formatCenturyCellLabel(rangeAnchor)} ~ 끝 세기 선택`}
+                    </CenturyRangeStatus>
+                    <CenturyRangeAction
+                      type="button"
+                      $primary
+                      onMouseDown={(mouseEvent) => mouseEvent.preventDefault()}
+                      onClick={() => closePopover(true)}
+                    >
+                      {formatCenturyCellLabel(rangeAnchor)}만 보기
+                    </CenturyRangeAction>
+                  </>
+                ) : typeof selectedCentury === 'number' &&
+                  selectedCenturyTo != null ? (
+                  <>
+                    <CenturyRangeStatus $active>
+                      {formatCenturyCellLabel(selectedCentury)} ~{' '}
+                      {formatCenturyCellLabel(selectedCenturyTo)}
+                    </CenturyRangeStatus>
+                    <CenturyRangeActions>
+                      <CenturyRangeAction
+                        type="button"
+                        onMouseDown={(mouseEvent) => mouseEvent.preventDefault()}
+                        onClick={() => {
+                          onSelectCenturyTo(null)
+                          closePopover(true)
+                        }}
+                      >
+                        {formatCenturyCellLabel(selectedCentury)}만
+                      </CenturyRangeAction>
+                      <CenturyRangeAction
+                        type="button"
+                        onMouseDown={(mouseEvent) => mouseEvent.preventDefault()}
+                        onClick={() => {
+                          onSelectCentury(FILTER_ALL)
+                          onSelectCenturyTo(null)
+                          closePopover(true)
+                        }}
+                      >
+                        해제
+                      </CenturyRangeAction>
+                    </CenturyRangeActions>
+                  </>
+                ) : (
+                  <CenturyRangeStatus>
+                    두 세기를 차례로 누르거나 드래그해 범위 지정
+                  </CenturyRangeStatus>
+                )}
+              </CenturyRangeBar>
+            )}
+          </CenturyPopoverShell>,
+          document.body,
+        )}
+    </PopoverWrap>
+  )
+}
+
+const CenturyPopoverShell = styled(Popover)`
+  width: min(${CENTURY_POPOVER_WIDTH}px, calc(100vw - 16px));
+  max-width: ${CENTURY_POPOVER_WIDTH}px;
+`
+
+const EraPresetRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 8px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#efefef')};
+  flex-wrap: wrap;
+`
+
+const EraPresetChip = styled.button<{ $active: boolean }>`
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background ${MOTION.fast}, color ${MOTION.fast},
+    border-color ${MOTION.fast};
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#e5e5e5'
+          : '#171717'
+        : theme.mode === 'dark'
+          ? '#303030'
+          : '#e5e5e5'};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? '#f0f0f0'
+        : '#171717'
+      : 'transparent'};
+  color: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? '#141414'
+        : '#ffffff'
+      : theme.colors.text.secondary};
+
+  &:hover {
+    background: ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#ffffff'
+          : '#262626'
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.06)'
+          : '#f4f4f4'};
+    color: ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#141414'
+          : '#ffffff'
+        : theme.colors.text.primary};
+  }
+`
+
+const EraPresetRange = styled.span`
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+`
+
+const CenturyListbox = styled.div`
+  overflow-y: auto;
+  max-height: 300px;
+  padding: 6px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+`
+
+const CenturySpecialRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+`
+
+const CenturySpecialItem = styled.div<{
+  $selected: boolean
+  $active: boolean
+}>`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: ${({ $selected }) => ($selected ? 600 : 500)};
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid
+    ${({ $selected, theme }) =>
+      $selected
+        ? theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.22)'
+          : 'rgba(0, 0, 0, 0.18)'
+        : theme.mode === 'dark'
+          ? '#2c2c2c'
+          : '#ebebeb'};
+  background: ${({ $selected, $active, theme }) => {
+    if ($selected) {
+      return theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.1)'
+        : 'rgba(0, 0, 0, 0.055)'
+    }
+    if ($active) {
+      return theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f5f5f5'
+    }
+    return 'transparent'
+  }};
+  color: ${({ theme }) => theme.colors.text.primary};
+  transition: background ${MOTION.fast}, border-color ${MOTION.fast};
+`
+
+const CenturySectionHeading = styled.div`
+  padding: 2px 2px 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const CenturyGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+`
+
+const CenturyCell = styled.div<{
+  $endpoint: boolean
+  $inRange: boolean
+  $active: boolean
+  $muted: boolean
+}>`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 36px;
+  padding: 4px 3px;
+  border-radius: 5px;
+  cursor: pointer;
+  user-select: none;
+  text-align: center;
+  transition: background ${MOTION.fast}, color ${MOTION.fast},
+    box-shadow ${MOTION.fast};
+  background: ${({ $endpoint, $inRange, $active, theme }) => {
+    if ($endpoint) {
+      return theme.mode === 'dark' ? '#f0f0f0' : '#171717'
+    }
+    if ($inRange) {
+      return theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.11)'
+        : 'rgba(0, 0, 0, 0.065)'
+    }
+    if ($active) {
+      return theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f4f4f4'
+    }
+    return 'transparent'
+  }};
+  color: ${({ $endpoint, $muted, theme }) => {
+    if ($endpoint) {
+      return theme.mode === 'dark' ? '#141414' : '#ffffff'
+    }
+    if ($muted) {
+      return theme.colors.text.tertiary
+    }
+    return theme.colors.text.primary
+  }};
+  box-shadow: ${({ $active, $endpoint, theme }) =>
+    $active && !$endpoint
+      ? `inset 0 0 0 1px ${theme.mode === 'dark' ? '#525252' : '#cfcfcf'}`
+      : 'none'};
+`
+
+const CenturyCellName = styled.span`
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+`
+
+const CenturyCellCount = styled.span`
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.68;
+`
+
+const CenturyRangeBar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 33px;
+  padding: 5px 9px;
+  border-top: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#efefef')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#fafafa'};
+`
+
+const CenturyRangeStatus = styled.span<{ $active?: boolean }>`
+  font-size: 11px;
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
+  letter-spacing: -0.005em;
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.text.primary : theme.colors.text.tertiary};
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`
+
+const CenturyRangeActions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+`
+
+const CenturyRangeAction = styled.button<{ $primary?: boolean }>`
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background ${MOTION.fast}, color ${MOTION.fast};
+  border: 1px solid
+    ${({ $primary, theme }) =>
+      $primary
+        ? theme.mode === 'dark'
+          ? '#e5e5e5'
+          : '#171717'
+        : theme.mode === 'dark'
+          ? '#363636'
+          : '#e0e0e0'};
+  background: ${({ $primary, theme }) =>
+    $primary
+      ? theme.mode === 'dark'
+        ? '#f0f0f0'
+        : '#171717'
+      : 'transparent'};
+  color: ${({ $primary, theme }) =>
+    $primary
+      ? theme.mode === 'dark'
+        ? '#141414'
+        : '#ffffff'
+      : theme.colors.text.secondary};
+
+  &:hover {
+    background: ${({ $primary, theme }) =>
+      $primary
+        ? theme.mode === 'dark'
+          ? '#ffffff'
+          : '#262626'
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.08)'
+          : '#efefef'};
+    color: ${({ $primary, theme }) =>
+      $primary
+        ? theme.mode === 'dark'
+          ? '#141414'
+          : '#ffffff'
+        : theme.colors.text.primary};
   }
 `

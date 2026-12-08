@@ -72,7 +72,7 @@ interface Props {
   // 검색
   searchInputRef: React.RefObject<HTMLInputElement | null>
   keywordInput: string
-  setKeywordInput: (v: string) => void
+  setKeywordInput: (value: string) => void
   /** true이면 검색 디바운스 중 — 좌측 아이콘 자리에 spinner 노출 */
   isSearchPending?: boolean
 
@@ -100,9 +100,9 @@ interface Props {
    */
   optionCounts?: FilterOptionCounts
 
-  setShowCategoryModal: (v: boolean) => void
-  setShowCountryModal: (v: boolean) => void
-  setSelectedCentury: (v: CenturyFilter) => void
+  setShowCategoryModal: (visible: boolean) => void
+  setShowCountryModal: (visible: boolean) => void
+  setSelectedCentury: (century: CenturyFilter) => void
   setSelectedCenturyTo: (value: number | null) => void
 
   /** 인라인 팝오버에서 직접 선택 — FILTER_ALL 또는 id */
@@ -723,15 +723,17 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
   )
   useEffect(() => {
     if (!menuOpen) return
-    const card = document.querySelector('[data-list-scroller]')?.parentElement
+    const card =
+      document.querySelector('[data-event-card]') ??
+      document.querySelector('[data-list-scroller]')?.parentElement
     if (!card) {
       setWidthHiddenColumns([])
       return
     }
     const cardWidth = card.getBoundingClientRect().width
     const folded: ListColumnKey[] = []
-    // 열 사다리와 **같은 임계**를 읽는다 — 값을 여기 베껴 쓰면 곧 갈린다.
-    if (cardWidth < LIST_STEPS.summary) folded.push('end', 'kw')
+    // 열 사다리와 **같은 임계**를 읽는다 — 종료(end)는 시점 셀에 인라인 통합되어 폭으로 접히지 않는다.
+    if (cardWidth < LIST_STEPS.summary) folded.push('kw')
     if (cardWidth < LIST_STEPS.atlas) folded.push('reg')
     setWidthHiddenColumns(folded)
   }, [menuOpen])

@@ -40,6 +40,7 @@ import {
 
 const SPAN_LANES = 3
 const YEAR_HEADING_PREFIX = 'events-year-'
+const CENTURY_HEADING_PREFIX = 'events-century-'
 
 const yearOf = (iso?: string | null) => parseIsoDateParts(iso)?.year ?? null
 
@@ -56,6 +57,12 @@ function jumpToYear(target: number) {
   best?.element.scrollIntoView({ block: 'start', behavior: 'smooth' })
 }
 
+function jumpToCentury(century: number) {
+  const heading = document.getElementById(`${CENTURY_HEADING_PREFIX}${century}`)
+  const target = heading?.parentElement ?? heading
+  target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+}
+
 const DOMAIN_ORDER_RANK = new Map<string, number>(
   EVENT_DOMAIN_ORDER.map((domain, index) => [domain, index]),
 )
@@ -68,9 +75,15 @@ interface DecadeBucket {
 export function EraStrip({
   events,
   onHide,
+  onJumpToYear,
+  onJumpToCentury,
+  collapsedCenturies,
 }: {
   events: ReadonlyArray<HistoricalEvent>
   onHide?: () => void
+  onJumpToYear?: (targetYear: number, century: number) => void
+  onJumpToCentury?: (century: number) => void
+  collapsedCenturies?: ReadonlySet<number>
 }) {
   const theme = useTheme()
   const mode = theme.mode === 'dark' ? 'dark' : 'light'
@@ -108,11 +121,11 @@ export function EraStrip({
     for (const [key, entry] of rawDecades.entries()) {
       if (entry.total > peak) peak = entry.total
       const segments = Array.from(entry.byDomain.entries())
-        .sort((a, b) => {
-          const rankA = DOMAIN_ORDER_RANK.get(a[0]) ?? 999
-          const rankB = DOMAIN_ORDER_RANK.get(b[0]) ?? 999
+        .sort((leftEntry, rightEntry) => {
+          const rankA = DOMAIN_ORDER_RANK.get(leftEntry[0]) ?? 999
+          const rankB = DOMAIN_ORDER_RANK.get(rightEntry[0]) ?? 999
           if (rankA !== rankB) return rankA - rankB
-          return b[1] - a[1]
+          return rightEntry[1] - leftEntry[1]
         })
         .map(([domainKey, count]) => ({
           domain: domainKey || null,
@@ -187,107 +200,142 @@ export function EraStrip({
           <FiChevronUp size={13} aria-hidden="true" />
         </HideButton>
       )}
-      <Spans aria-hidden="true" style={{ height: `${SPAN_LANES * 5}px` }}>
-        {lanes.map((span) => (
-          <SpanLine
-            key={span.id}
-            title={`${span.title} · ${span.from < 0 ? `BC ${-span.from}` : span.from}–${span.to < 0 ? `BC ${-span.to}` : span.to}`}
-            style={{ left: `${span.left}%`, width: `${span.right - span.left}%`, top: `${span.lane * 5}px` }}
-          />
-        ))}
-      </Spans>
-      <Bars>
-        {windowLeft != null && windowRight != null && (
-          <Window aria-hidden="true" style={{ left: `${windowLeft}%`, width: `${Math.max(0.6, windowRight - windowLeft)}%` }} />
-        )}
-        {axis.slots.map((slot) =>
-          slot.kind === 'gap' ? (
-            <Gap
-              key={`gap-${slot.century}`}
-              style={{ left: `${slot.left}%`, width: `${slot.width}%` }}
-              title={`사건 없는 ${slot.skipped}개 세기`}
-              aria-hidden="true"
-            >
-              ⋯
-            </Gap>
-          ) : (
-            <Century key={slot.century} style={{ left: `${slot.left}%`, width: `${slot.width}%` }}>
-              {Array.from({ length: 10 }, (unusedSlot, index) => {
-                const bucket = decades.get(`${slot.century}:${index}`)
-                const count = bucket?.total ?? 0
-                const year = decadeMidYear(slot.century, index)
-                const label = `${centuryLabel(slot.century)}세기 ${index === 0 ? '첫 10년' : `${index * 10}년대`}`
-                const domainBreakdownText =
-                  bucket && bucket.segments.length > 0
-                    ? bucket.segments
-                        .slice()
-                        .sort((a, b) => b.count - a.count)
-                        .slice(0, 3)
-                        .map(
-                          (seg) =>
-                            `${seg.domain ? domainLabel(seg.domain) : '기타'} ${seg.count}`,
-                        )
-                        .join(' · ')
-                    : ''
-                const tooltipText = count
-                  ? `${label} — ${count}건${domainBreakdownText ? ` (${domainBreakdownText})` : ''} · 눌러서 그 해로`
-                  : undefined
-                return (
-                  <Decade
-                    key={index}
-                    type="button"
-                    disabled={count === 0}
-                    onClick={() => jumpToYear(year)}
-                    title={tooltipText}
-                    aria-label={count ? `${label} ${count}건, 목록에서 그 해로 가기` : undefined}
-                    tabIndex={count ? 0 : -1}
-                  >
-                    {count > 0 && bucket && (
-                      <DecadeBarStack
-                        style={{
-                          height: `${Math.max(12, Math.sqrt(count / peak) * 100)}%`,
-                        }}
-                      >
-                        {bucket.segments.map((seg, segIdx) => {
-                          const segColor =
-                            seg.domain && isEventDomainKey(seg.domain)
-                              ? domainAccent(seg.domain, mode)
-                              : ledgerAccent(mode)
-                          return (
-                            <DecadeSegment
-                              key={seg.domain ?? `other-${segIdx}`}
-                              style={{
-                                height: `${(seg.count / count) * 100}%`,
-                                background: segColor,
-                              }}
-                            />
-                          )
-                        })}
-                      </DecadeBarStack>
-                    )}
-                  </Decade>
-                )
-              })}
-            </Century>
-          ),
-        )}
-      </Bars>
-      <Labels aria-hidden="true">
-        {axis.slots
-          .filter((slot) => slot.kind === 'century')
-          .map((slot, index, centuries) => (
-            <span key={slot.century} style={{ left: `${slot.left + slot.width / 2}%` }}>
-              {centuryLabel(slot.century)}
-              {/* 단위는 마지막 칸에 한 번 — 칸마다 '세기'를 붙이면 숫자가 묻힌다 */}
-              {index === centuries.length - 1 && '세기'}
-            </span>
+      <StripInner>
+        <Spans aria-hidden="true" style={{ height: `${SPAN_LANES * 5}px` }}>
+          {lanes.map((span) => (
+            <SpanLine
+              key={span.id}
+              title={`${span.title} · ${span.from < 0 ? `BC ${-span.from}` : span.from}–${span.to < 0 ? `BC ${-span.to}` : span.to}`}
+              style={{ left: `${span.left}%`, width: `${span.right - span.left}%`, top: `${span.lane * 5}px` }}
+            />
           ))}
-      </Labels>
+        </Spans>
+        <Bars>
+          {windowLeft != null && windowRight != null && (
+            <Window aria-hidden="true" style={{ left: `${windowLeft}%`, width: `${Math.max(0.6, windowRight - windowLeft)}%` }} />
+          )}
+          {axis.slots.map((slot) =>
+            slot.kind === 'gap' ? (
+              <Gap
+                key={`gap-${slot.century}`}
+                style={{ left: `${slot.left}%`, width: `${slot.width}%` }}
+                title={`사건 없는 ${slot.skipped}개 세기`}
+                aria-hidden="true"
+              >
+                ⋯
+              </Gap>
+            ) : (
+              <Century key={slot.century} style={{ left: `${slot.left}%`, width: `${slot.width}%` }}>
+                {Array.from({ length: 10 }, (unusedSlot, index) => {
+                  const bucket = decades.get(`${slot.century}:${index}`)
+                  const count = bucket?.total ?? 0
+                  const year = decadeMidYear(slot.century, index)
+                  const label = `${centuryLabel(slot.century)}세기 ${index === 0 ? '첫 10년' : `${index * 10}년대`}`
+                  const domainBreakdownText =
+                    bucket && bucket.segments.length > 0
+                      ? bucket.segments
+                          .slice()
+                          .sort((left, right) => right.count - left.count)
+                          .slice(0, 3)
+                          .map(
+                            (seg) =>
+                              `${seg.domain ? domainLabel(seg.domain) : '기타'} ${seg.count}`,
+                          )
+                          .join(' · ')
+                      : ''
+                  const tooltipText = count
+                    ? `${label} — ${count}건${domainBreakdownText ? ` (${domainBreakdownText})` : ''} · 눌러서 그 해로`
+                    : undefined
+                  return (
+                    <Decade
+                      key={index}
+                      type="button"
+                      disabled={count === 0}
+                      onClick={() =>
+                        onJumpToYear
+                          ? onJumpToYear(year, slot.century)
+                          : jumpToYear(year)
+                      }
+                      title={tooltipText}
+                      aria-label={count ? `${label} ${count}건, 목록에서 그 해로 가기` : undefined}
+                      tabIndex={count ? 0 : -1}
+                    >
+                      {count > 0 && bucket && (
+                        <DecadeBarStack
+                          style={{
+                            height: `${Math.max(12, Math.sqrt(count / peak) * 100)}%`,
+                          }}
+                        >
+                          {bucket.segments.map((seg, segIdx) => {
+                            const segColor =
+                              seg.domain && isEventDomainKey(seg.domain)
+                                ? domainAccent(seg.domain, mode)
+                                : ledgerAccent(mode)
+                            return (
+                              <DecadeSegment
+                                key={seg.domain ?? `other-${segIdx}`}
+                                style={{
+                                  height: `${(seg.count / count) * 100}%`,
+                                  background: segColor,
+                                }}
+                              />
+                            )
+                          })}
+                        </DecadeBarStack>
+                      )}
+                    </Decade>
+                  )
+                })}
+              </Century>
+            ),
+          )}
+        </Bars>
+        <Labels role="group" aria-label="세기 빠른 이동">
+          {axis.slots
+            .filter((slot) => slot.kind === 'century')
+            .map((slot, index, centuries) => {
+              const isCollapsed = collapsedCenturies?.has(slot.century) ?? false
+              const readableCentury = `${centuryLabel(slot.century)}세기`
+              return (
+                <CenturyLabelButton
+                  key={slot.century}
+                  type="button"
+                  $collapsed={isCollapsed}
+                  style={{ left: `${slot.left + slot.width / 2}%` }}
+                  title={
+                    isCollapsed
+                      ? `${readableCentury} 펼치기 및 이동`
+                      : `${readableCentury}로 이동`
+                  }
+                  aria-label={
+                    isCollapsed
+                      ? `${readableCentury} 펼치기 및 이동`
+                      : `${readableCentury}로 이동`
+                  }
+                  onClick={() =>
+                    onJumpToCentury
+                      ? onJumpToCentury(slot.century)
+                      : jumpToCentury(slot.century)
+                  }
+                >
+                  {centuryLabel(slot.century)}
+                  {/* 단위는 마지막 칸에 한 번 — 칸마다 '세기'를 붙이면 숫자가 묻힌다 */}
+                  {index === centuries.length - 1 && '세기'}
+                </CenturyLabelButton>
+              )
+            })}
+        </Labels>
+      </StripInner>
     </Strip>
   )
 }
 
-/* ── styled ── */
+const StripInner = styled.div`
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  position: relative;
+`
 
 const Strip = styled.div`
   position: relative;
@@ -457,15 +505,43 @@ const Decade = styled.button`
 
 const Labels = styled.div`
   position: relative;
-  height: 15px;
+  height: 17px;
   font-size: 10px;
-  line-height: 15px;
+  line-height: 17px;
   color: ${metaText};
   font-variant-numeric: tabular-nums;
+`
 
-  span {
-    position: absolute;
-    transform: translateX(-50%);
-    white-space: nowrap;
+const CenturyLabelButton = styled.button<{ $collapsed?: boolean }>`
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0 4px;
+  height: 16px;
+  line-height: 16px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  font: inherit;
+  color: ${({ $collapsed, theme }) =>
+    $collapsed ? theme.colors.text.tertiary : metaText};
+  opacity: ${({ $collapsed }) => ($collapsed ? 0.65 : 1)};
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease, opacity 0.12s ease;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(0, 0, 0, 0.06)'};
+  }
+
+  &:focus-visible {
+    outline: 2px solid
+      ${({ theme }) => ledgerAccent(theme.mode === 'dark' ? 'dark' : 'light')};
+    outline-offset: 0px;
   }
 `

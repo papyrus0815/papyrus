@@ -68,24 +68,11 @@ export const FilterGroup = styled.div<{ $overflowing?: boolean }>`
       theme.mode === 'dark' ? CONTROL.borderDark : CONTROL.borderLight};
 
   /* 형제 **사이**의 hairline — '사이'는 컨테이너의 관심사라 여기 남는다.
-   * 자손 결합자도 !important도 필요 없다: 직속 자식(PopoverWrap)은 자기 보더가 없다.
-   * 단, 세기 우측에 종속 부착되는 범위 확장 슬롯([data-joined-left='true'])은
-   * 강한 칸막이 대신 옅은 점선/헤어라인으로 이어 한 묶음(15세기 ~ 17세기까지)으로 읽히게 한다. */
+   * 자손 결합자도 !important도 필요 없다: 직속 자식(PopoverWrap)은 자기 보더가 없다. */
   & > * + * {
     border-left: 1px solid
       ${({ theme }) =>
         theme.mode === 'dark' ? CONTROL.dividerDark : CONTROL.dividerLight};
-  }
-
-  & > [data-joined-left='true'] {
-    border-left-color: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(0, 0, 0, 0.07)'};
-  }
-
-  & > [data-joined-left='true'][data-range-active='true'] {
-    border-left-color: transparent;
   }
 
   &:hover {
@@ -143,8 +130,6 @@ export const FilterGroup = styled.div<{ $overflowing?: boolean }>`
  */
 export const FilterTriggerButton = styled.button<{
   $inGroup?: boolean
-  $compact?: boolean
-  $joinedRightActive?: boolean
 }>`
   /* 활성 좌측 인디케이터(::before)의 기준 */
   position: relative;
@@ -181,7 +166,7 @@ export const FilterTriggerButton = styled.button<{
     color: inherit;
   }
 
-  ${({ $inGroup, $compact, theme }) =>
+  ${({ $inGroup, theme }) =>
     $inGroup
       ? css`
           /* 껍데기(보더·radius·배경)는 그룹이 그린다 — 여기서는 비운다.
@@ -189,7 +174,7 @@ export const FilterTriggerButton = styled.button<{
            * 값이 선택되면 TriggerValue(max-width: 15ch)만큼 자연스럽게 확장된다. */
           height: 100%;
           min-width: 0;
-          padding: ${$compact ? '7px 10px 7px 9px' : '7px 12px'};
+          padding: 7px 12px;
           border: none;
           border-radius: 0;
           background: transparent;
@@ -253,13 +238,11 @@ export const FilterTriggerButton = styled.button<{
     &::after {
       content: '';
       position: absolute;
-      left: ${({ $compact }) => ($compact ? '0px' : '9px')};
-      right: ${({ $joinedRightActive }) =>
-        $joinedRightActive ? '0px' : '9px'};
+      left: 9px;
+      right: 9px;
       bottom: 0;
       height: 2px;
-      border-radius: ${({ $compact, $joinedRightActive }) =>
-        `${$compact ? '0' : '2px'} ${$joinedRightActive ? '0' : '2px'} 0 0`};
+      border-radius: 2px 2px 0 0;
       background: ${({ theme }) =>
         theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
     }

@@ -7,6 +7,7 @@
  * - 드로어 내부에서 `Alt+↑/↓` 또는 `[` / `]`로 이전/다음 사건 연속 탐색 지원
  */
 import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import * as PageStyles from '../../styles/list-page.styles'
 import { useFocusTrap } from '../hooks/use-focus-trap'
@@ -51,6 +52,19 @@ export const CatalogDetailDrawer: React.FC<Props> = ({
 
   const trapRef = useFocusTrap<HTMLDivElement>(open && !suspendFocusTrap)
 
+  // 드로어가 열린 동안 좌측 전역 내비게이션 사이드바(NavRail)의 포커스·호버·클릭 활성화를 완전히 차단
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return
+    const globalNav = document.querySelector<HTMLElement>(
+      'nav[aria-label="전역 내비게이션"]',
+    )
+    if (!globalNav) return
+    globalNav.setAttribute('inert', '')
+    return () => {
+      globalNav.removeAttribute('inert')
+    }
+  }, [open])
+
   // 드로어가 열린 상태에서 Alt+↑/↓ 또는 [ / ] 로 이전·다음 사건 연속 탐색
   useEffect(() => {
     if (!open || suspendFocusTrap) return
@@ -83,7 +97,7 @@ export const CatalogDetailDrawer: React.FC<Props> = ({
     return () => window.removeEventListener('keydown', handleStepKey)
   }, [open, suspendFocusTrap, onPrev, onNext])
 
-  return (
+  const drawerNodes = (
     <>
       <PageStyles.DetailDrawerBackdrop
         $open={shown}
@@ -107,4 +121,12 @@ export const CatalogDetailDrawer: React.FC<Props> = ({
       </PageStyles.DetailPanelHost>
     </>
   )
+
+  if (typeof document === 'undefined') {
+    return drawerNodes
+  }
+
+  // PageScene(position: fixed)은 루트 스태킹 컨텍스트(level 0)에 갇혀 NavRail(z-index: 100) 아래에 깔리므로,
+  // document.body로 포털해 백드롭(z-index: 3000)이 좌측 사이드바까지 온전히 덮고 비활성화하게 한다.
+  return createPortal(drawerNodes, document.body)
 }

@@ -76,6 +76,14 @@ interface Props {
    * ⚠️ 역사국가는 원래부터 이름 칩이라 이 플래그와 무관하다.
    */
   withName?: boolean
+  /** 개별 국가 칩 클릭 핸들러 — 제공되면 각 칩이 버튼으로 동작하며 이벤트 전파를 끊는다 */
+  onCountryClick?: (country: {
+    id: string
+    name: string
+    kind: 'modern' | 'historical'
+  }) => void
+  /** 로빙 tabindex 목록 행 안에 놓일 때 전달하는 탭 인덱스 (기본 0) */
+  itemTabIndex?: number
   className?: string
 }
 
@@ -88,6 +96,8 @@ export const CountryFlags: React.FC<Props> = ({
   fit = false,
   shorten = false,
   withName = false,
+  onCountryClick,
+  itemTabIndex = 0,
   className,
 }) => {
   // 표시 우선순위: modern 먼저(flag 있어 컴팩트), 그 다음 historical
@@ -125,22 +135,9 @@ export const CountryFlags: React.FC<Props> = ({
           칩 트랙뿐이고 '+N'은 절대 잘리지 않는다. 잘림은 마지막 칩의 말줄임(…)으로
           드러나므로 '더 있음'이 신호로 남는다. */}
       <Chips $size={size} $fit={fit}>
-        {visible.map((country) => (
-          <Item
-            key={country.id}
-            $tone={tone}
-            $size={size}
-            $fit={fit}
-            /* 이모지 국기는 그 자체가 이미 색 있는 도형이라 담을 상자가 필요 없다.
-               상자가 필요한 쪽은 **텍스트 칩**(역사국가)뿐이다 — 회색 면이 이름의
-               경계를 대신한다. 어두운 배경 위(overlay)는 두 경우 모두 면이 있어야
-               읽히므로 예외로 둔다. */
-            $plain={Boolean(country.flagEmoji) && !country.historical}
-            aria-hidden="true"
-            title={country.name}
-          >
-            {/* flag emoji 있으면 그것만(withName이면 이름도), 없으면 name 텍스트 */}
-            {country.flagEmoji && !country.historical ? (
+        {visible.map((country) => {
+          const chipContent =
+            country.flagEmoji && !country.historical ? (
               <>
                 <FlagText $size={size}>{country.flagEmoji}</FlagText>
                 {withName && (
@@ -153,9 +150,52 @@ export const CountryFlags: React.FC<Props> = ({
               <NameText $size={size}>
                 {shorten ? shortenCountryName(country.name) : country.name}
               </NameText>
-            )}
-          </Item>
-        ))}
+            )
+
+          if (onCountryClick) {
+            return (
+              <InteractiveItem
+                key={country.id}
+                type="button"
+                tabIndex={itemTabIndex}
+                $tone={tone}
+                $size={size}
+                $fit={fit}
+                $plain={Boolean(country.flagEmoji) && !country.historical}
+                title={`${country.name} 정보 보기`}
+                aria-label={`${country.name} 국가 정보 보기`}
+                onClick={(clickEvent) => {
+                  clickEvent.stopPropagation()
+                  onCountryClick({
+                    id: country.id,
+                    name: country.name,
+                    kind: country.historical ? 'historical' : 'modern',
+                  })
+                }}
+              >
+                {chipContent}
+              </InteractiveItem>
+            )
+          }
+
+          return (
+            <Item
+              key={country.id}
+              $tone={tone}
+              $size={size}
+              $fit={fit}
+              /* 이모지 국기는 그 자체가 이미 색 있는 도형이라 담을 상자가 필요 없다.
+                 상자가 필요한 쪽은 **텍스트 칩**(역사국가)뿐이다 — 회색 면이 이름의
+                 경계를 대신한다. 어두운 배경 위(overlay)는 두 경우 모두 면이 있어야
+                 읽히므로 예외로 둔다. */
+              $plain={Boolean(country.flagEmoji) && !country.historical}
+              aria-hidden="true"
+              title={country.name}
+            >
+              {chipContent}
+            </Item>
+          )
+        })}
       </Chips>
       {remaining > 0 && (
         <More $tone={tone} $size={size} aria-hidden="true">
@@ -263,6 +303,31 @@ const chipMixin = css<ChipProps>`
 
 const Item = styled.span<ChipProps>`
   ${chipMixin}
+`
+
+const InteractiveItem = styled.button<ChipProps>`
+  ${chipMixin}
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ $plain, theme }) =>
+      $plain
+        ? theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.08)'
+          : 'rgba(0, 0, 0, 0.06)'
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.12)'
+          : 'rgba(15, 23, 42, 0.1)'};
+  }
+
+  &:focus-visible {
+    outline: 2px solid #737373;
+    outline-offset: 1px;
+  }
 `
 
 /**

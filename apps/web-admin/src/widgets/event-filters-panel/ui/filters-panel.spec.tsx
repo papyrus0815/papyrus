@@ -779,42 +779,120 @@ describe('FiltersPanel — 세부 분야 팝오버', () => {
     expect(screen.getByRole('button', { name: '세부 세부 없음' })).toBeInTheDocument()
   })
 
-  it("세기 범위(~까지) 선택 시 '~ 20세기까지' 라벨과 연속 범위 활성 속성이 함께 적용된다", () => {
+  it('세기 통합 팝오버에서 두 세기를 차례로 누르면 별도 버튼 없이 범위(~까지)가 확정되고 역순 클릭도 자동 정렬된다', () => {
+    const onSelectCentury = jest.fn()
     const onSelectCenturyTo = jest.fn()
     const { rerender } = renderWithTheme(
       <FiltersPanel
         {...baseProps}
-        availableCenturies={[18, 19, 20]}
-        selectedCentury={18}
+        availableCenturies={[16, 17, 18, 19, 20]}
+        selectedCentury={FILTER_ALL}
         selectedCenturyTo={null}
+        onSelectCentury={onSelectCentury}
         onSelectCenturyTo={onSelectCenturyTo}
       />,
     )
 
-    const idleRangeTrigger = screen.getByRole('combobox', { name: '~ 까지' })
-    expect(idleRangeTrigger).not.toHaveAttribute('data-active')
+    // 별도 '~ 까지' 보조 트리거가 툴바에 생기지 않고 단일 '세기' 트리거만 유지된다
+    expect(
+      screen.queryByRole('combobox', { name: /까지/ }),
+    ).not.toBeInTheDocument()
 
-    fireEvent.click(idleRangeTrigger)
-    fireEvent.click(popoverOption('20세기까지'))
-    expect(onSelectCenturyTo).toHaveBeenCalledWith(20)
+    const trigger = screen.getByRole('combobox', { name: '세기' })
+    fireEvent.click(trigger)
+
+    // 1회차 클릭(역순 시작: 20세기) → 즉시 단일 세기 반영 + 팝오버는 끝 세기 선택을 위해 열린 채 유지
+    fireEvent.click(popoverOption('20세기'))
+    expect(onSelectCentury).toHaveBeenLastCalledWith(20)
+    expect(onSelectCenturyTo).toHaveBeenLastCalledWith(null)
+    expect(screen.getByRole('listbox', { name: '세기 옵션' })).toBeInTheDocument()
+
+    // 2회차 클릭(18세기) → 자동으로 [18, 20] 오름차순 범위로 정렬 확정 후 팝오버 닫힘
+    fireEvent.click(popoverOption('18세기'))
+    expect(onSelectCentury).toHaveBeenLastCalledWith(18)
+    expect(onSelectCenturyTo).toHaveBeenLastCalledWith(20)
+    expect(
+      screen.queryByRole('listbox', { name: '세기 옵션' }),
+    ).not.toBeInTheDocument()
 
     rerender(
       <FiltersPanel
         {...baseProps}
-        availableCenturies={[18, 19, 20]}
+        availableCenturies={[16, 17, 18, 19, 20]}
         selectedCentury={18}
         selectedCenturyTo={20}
+        onSelectCentury={onSelectCentury}
         onSelectCenturyTo={onSelectCenturyTo}
       />,
     )
 
-    const activeRangeTrigger = screen.getByRole('combobox', {
-      name: '~ 20세기까지',
+    const activeTrigger = screen.getByRole('combobox', {
+      name: '세기 18~20세기',
     })
-    expect(activeRangeTrigger).toHaveAttribute('data-active', 'true')
-    expect(activeRangeTrigger.parentElement).toHaveAttribute(
-      'data-range-active',
-      'true',
+    expect(activeTrigger).toHaveAttribute('data-active', 'true')
+  })
+
+  it('세기 통합 팝오버에서 드래그나 시대 빠른 프리셋 1클릭으로도 범위를 바로 적용할 수 있다', () => {
+    const onSelectCentury = jest.fn()
+    const onSelectCenturyTo = jest.fn()
+    renderWithTheme(
+      <FiltersPanel
+        {...baseProps}
+        availableCenturies={[16, 17, 18, 19, 20, 21]}
+        selectedCentury={FILTER_ALL}
+        selectedCenturyTo={null}
+        onSelectCentury={onSelectCentury}
+        onSelectCenturyTo={onSelectCenturyTo}
+      />,
     )
+
+    // 1) 시대 프리셋 1클릭 ('근세 16~18')
+    fireEvent.click(screen.getByRole('combobox', { name: '세기' }))
+    const presetGroup = screen.getByRole('group', { name: '시대 빠른 범위' })
+    fireEvent.click(within(presetGroup).getByRole('button', { name: /근세/ }))
+    expect(onSelectCentury).toHaveBeenLastCalledWith(16)
+    expect(onSelectCenturyTo).toHaveBeenLastCalledWith(18)
+    expect(
+      screen.queryByRole('listbox', { name: '세기 옵션' }),
+    ).not.toBeInTheDocument()
+
+    // 2) 드래그(18세기 mousedown → 20세기 mouseenter + mouseup) 한 번으로 범위 확정
+    fireEvent.click(screen.getByRole('combobox', { name: '세기' }))
+    const startCell = popoverOption('18세기')
+    const endCell = popoverOption('20세기')
+    fireEvent.mouseDown(startCell)
+    fireEvent.mouseEnter(endCell)
+    fireEvent.mouseUp(endCell)
+
+    expect(onSelectCentury).toHaveBeenLastCalledWith(18)
+    expect(onSelectCenturyTo).toHaveBeenLastCalledWith(20)
+    expect(
+      screen.queryByRole('listbox', { name: '세기 옵션' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('단일 세기만 고를 때는 같은 세기를 한 번 더 누르거나 확인 버튼으로 즉시 닫힌다', () => {
+    const onSelectCentury = jest.fn()
+    const onSelectCenturyTo = jest.fn()
+    renderWithTheme(
+      <FiltersPanel
+        {...baseProps}
+        availableCenturies={[18, 19, 20]}
+        selectedCentury={FILTER_ALL}
+        selectedCenturyTo={null}
+        onSelectCentury={onSelectCentury}
+        onSelectCenturyTo={onSelectCenturyTo}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('combobox', { name: '세기' }))
+    fireEvent.click(popoverOption('19세기'))
+    expect(onSelectCentury).toHaveBeenCalledWith(19)
+    expect(onSelectCenturyTo).toHaveBeenCalledWith(null)
+
+    fireEvent.click(screen.getByRole('button', { name: '19세기만 보기' }))
+    expect(
+      screen.queryByRole('listbox', { name: '세기 옵션' }),
+    ).not.toBeInTheDocument()
   })
 })
