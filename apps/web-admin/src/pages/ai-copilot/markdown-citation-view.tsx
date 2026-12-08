@@ -207,7 +207,7 @@ const InlineCode = styled.code`
   padding: 1px 6px;
   border-radius: ${RADIUS.XS};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.055)'};
+    theme.mode === 'dark' ? '#242424' : '#f4f4f4'};
   border: 1px solid ${({ theme }) => ledgerInkLine(theme.mode)};
 `
 
@@ -221,19 +221,28 @@ const CitationChip = styled.button<{ $active: boolean }>`
   height: 19px;
   font-size: 10.5px;
   font-weight: 700;
-  border-radius: ${RADIUS.PILL};
+  border-radius: 4px;
   cursor: pointer;
   vertical-align: baseline;
   transform: translateY(-1px);
   color: ${({ theme, $active }) =>
-    $active ? '#ffffff' : ledgerAccent(theme.mode)};
+    $active
+      ? theme.mode === 'dark'
+        ? '#141414'
+        : '#ffffff'
+      : ledgerAccent(theme.mode)};
   background: ${({ theme, $active }) =>
-    $active ? ledgerAccent(theme.mode) : ledgerAccentSubtle(theme.mode)};
+    $active
+      ? theme.mode === 'dark'
+        ? '#f0f0f0'
+        : '#171717'
+      : ledgerAccentSubtle(theme.mode)};
   border: 1px solid ${({ theme }) => ledgerAccentBorder(theme.mode)};
   transition: all 0.14s ease;
 
   &:hover {
-    color: #ffffff;
-    background: ${({ theme }) => ledgerAccent(theme.mode)};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   }
 `

@@ -65,7 +65,7 @@ export function CosmeticPreview({
     }
     case 'PROFILE_THEME': {
       const profile = (payload ?? {}) as ProfileThemePayload
-      const background = profile.bgGradient ?? profile.bgSolidColor ?? '#64748b'
+      const background = profile.bgGradient ?? profile.bgSolidColor ?? '#525252'
       return <PreviewProfile style={{ background, height: size }} />
     }
     default:
@@ -80,8 +80,8 @@ const PreviewAvatar = styled.div`
   justify-content: center;
   font-weight: 800;
   font-size: 18px;
-  background: ${({ theme }) => theme.colors.activeLight};
-  color: ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#f2f2f2')};
+  color: ${({ theme }) => theme.colors.text.primary};
   flex-shrink: 0;
 `
 
@@ -94,8 +94,8 @@ const PreviewName = styled.div`
 const PreviewGradeChip = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 5px 14px;
-  border-radius: 999px;
+  padding: 5px 12px;
+  border-radius: 5px;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -116,5 +116,5 @@ const PreviewBadge = styled.span`
 
 const PreviewProfile = styled.div`
   width: 100%;
-  border-radius: 10px;
+  border-radius: 6px;
 `

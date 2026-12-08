@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react'
-import styled from 'styled-components'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   FaDocker,
@@ -11,10 +10,13 @@ import {
   FaSync,
   FaFileAlt,
 } from 'react-icons/fa'
-import { notify } from '@/shared/ui/toast'
-import { Z_INDEX, OVERLAY_STYLES } from '@/shared/styles/z-index'
+import { FiX } from 'react-icons/fi'
+import styled, { css } from 'styled-components'
 
-// 타입 정의
+import { DIGIT_DISPLAY } from '@/entities/event/ui/ledger-tokens'
+import { Z_INDEX, OVERLAY_STYLES } from '@/shared/styles/z-index'
+import { notify } from '@/shared/ui/toast'
+
 interface ServiceStatus {
   docker: {
     isInstalled: boolean
@@ -32,8 +34,6 @@ interface ServiceStatus {
   allReady: boolean
 }
 
-// Electron 호스트(service-manager)가 노출하는 window.electron.service 브리지 타입 선언
-// (브라우저 단독 실행 시에는 존재하지 않음 — 호출부는 try/catch로 보호됨)
 declare global {
   interface Window {
     electron: {
@@ -63,36 +63,31 @@ function ServiceManagerPageContent() {
   const [selectedLog, setSelectedLog] = useState<string | null>(null)
   const [logContent, setLogContent] = useState('')
 
-  // 서비스 상태 조회
   const fetchStatus = async () => {
     try {
       const newStatus = await window.electron.service.getStatus()
       setStatus(newStatus)
-    } catch (error) {
+    } catch {
       notify.error('서비스 상태 조회 실패')
     }
   }
 
-  // 초기 로드 및 3초마다 갱신
   useEffect(() => {
     fetchStatus()
-
     const interval = setInterval(() => {
       fetchStatus()
     }, 3000)
-
     return () => clearInterval(interval)
   }, [])
 
-  // 서비스 제어 함수들
   const handleStartAll = async () => {
     setLoading(true)
     notify.info('모든 서비스를 시작하는 중...')
     try {
       await window.electron.service.startAll()
       await fetchStatus()
-      notify.success('모든 서비스가 시작되었습니다!')
-    } catch (error) {
+      notify.success('모든 서비스가 시작되었습니다.')
+    } catch {
       notify.error('서비스 시작에 실패했습니다')
     } finally {
       setLoading(false)
@@ -105,8 +100,8 @@ function ServiceManagerPageContent() {
     try {
       await window.electron.service.stopAll()
       await fetchStatus()
-      notify.success('모든 서비스가 중지되었습니다')
-    } catch (error) {
+      notify.success('모든 서비스가 중지되었습니다.')
+    } catch {
       notify.error('서비스 중지에 실패했습니다')
     } finally {
       setLoading(false)
@@ -119,8 +114,8 @@ function ServiceManagerPageContent() {
     try {
       await window.electron.service.restart()
       await fetchStatus()
-      notify.success('서비스가 재시작되었습니다!')
-    } catch (error) {
+      notify.success('서비스가 재시작되었습니다.')
+    } catch {
       notify.error('서비스 재시작에 실패했습니다')
     } finally {
       setLoading(false)
@@ -133,8 +128,8 @@ function ServiceManagerPageContent() {
     try {
       await window.electron.service.startDocker()
       await fetchStatus()
-      notify.success('Docker 컨테이너가 시작되었습니다!')
-    } catch (error) {
+      notify.success('Docker 컨테이너가 시작되었습니다.')
+    } catch {
       notify.error('Docker 시작에 실패했습니다')
     } finally {
       setLoading(false)
@@ -147,8 +142,8 @@ function ServiceManagerPageContent() {
     try {
       await window.electron.service.stopDocker()
       await fetchStatus()
-      notify.success('Docker 컨테이너가 중지되었습니다')
-    } catch (error) {
+      notify.success('Docker 컨테이너가 중지되었습니다.')
+    } catch {
       notify.error('Docker 중지에 실패했습니다')
     } finally {
       setLoading(false)
@@ -161,8 +156,8 @@ function ServiceManagerPageContent() {
     try {
       await window.electron.service.startApi()
       await fetchStatus()
-      notify.success('API 서버가 시작되었습니다!')
-    } catch (error) {
+      notify.success('API 서버가 시작되었습니다.')
+    } catch {
       notify.error('API 시작에 실패했습니다')
     } finally {
       setLoading(false)
@@ -175,15 +170,14 @@ function ServiceManagerPageContent() {
     try {
       await window.electron.service.stopApi()
       await fetchStatus()
-      notify.success('API 서버가 중지되었습니다')
-    } catch (error) {
+      notify.success('API 서버가 중지되었습니다.')
+    } catch {
       notify.error('API 중지에 실패했습니다')
     } finally {
       setLoading(false)
     }
   }
 
-  // 로그 조회
   const handleViewLog = async (service: string) => {
     setSelectedLog(service)
     setLogContent('로그를 불러오는 중...')
@@ -209,6 +203,11 @@ function ServiceManagerPageContent() {
   if (!status) {
     return (
       <Container>
+        <TopBar>
+          <Title>
+            <FaRocket size={14} /> Papyrus 서비스 관리
+          </Title>
+        </TopBar>
         <LoadingSpinner>
           <FaSync className="spin" />
           <p>서비스 상태를 확인하는 중...</p>
@@ -219,159 +218,176 @@ function ServiceManagerPageContent() {
 
   return (
     <Container>
-      <Header>
-        <Title>
-          <FaRocket /> Papyrus 서비스 관리
-        </Title>
-        <StatusBadge $isReady={status.allReady}>
-          {status.allReady ? '✅ 모든 서비스 정상' : '⚠️ 일부 서비스 중지됨'}
-        </StatusBadge>
-      </Header>
+      <TopBar>
+        <TitleGroup>
+          <Title>
+            <FaRocket size={14} /> Papyrus 서비스 관리
+          </Title>
+          <StatusBadge $isReady={status.allReady}>
+            <StatusDot $on={status.allReady} />
+            {status.allReady ? '모든 서비스 정상' : '일부 서비스 중지됨'}
+          </StatusBadge>
+        </TitleGroup>
 
-      <GlobalControls>
-        <ControlButton
-          onClick={handleStartAll}
-          disabled={loading || status.allReady}
-        >
-          <FaPlay /> 모두 시작
-        </ControlButton>
-        <ControlButton
-          onClick={handleStopAll}
-          disabled={loading || !status.api.isRunning}
-        >
-          <FaStop /> 모두 중지
-        </ControlButton>
-        <ControlButton
-          onClick={handleRestart}
-          disabled={loading || !status.allReady}
-        >
-          <FaSync /> 모두 재시작
-        </ControlButton>
-      </GlobalControls>
+        <GlobalControls>
+          <ControlButton
+            type="button"
+            $primary
+            onClick={handleStartAll}
+            disabled={loading || status.allReady}
+          >
+            <FaPlay size={11} /> 모두 시작
+          </ControlButton>
+          <ControlButton
+            type="button"
+            onClick={handleStopAll}
+            disabled={loading || !status.api.isRunning}
+          >
+            <FaStop size={11} /> 모두 중지
+          </ControlButton>
+          <ControlButton
+            type="button"
+            onClick={handleRestart}
+            disabled={loading || !status.allReady}
+          >
+            <FaSync size={11} /> 모두 재시작
+          </ControlButton>
+        </GlobalControls>
+      </TopBar>
 
-      <ServicesGrid>
-        {/* Docker Desktop */}
-        <ServiceCard>
-          <ServiceHeader>
-            <ServiceIcon>
-              <FaDocker size={32} color="#2496ed" />
-            </ServiceIcon>
-            <div>
-              <ServiceName>Docker Desktop</ServiceName>
-              <ServiceDescription>컨테이너 런타임</ServiceDescription>
-            </div>
-            <ServiceStatus $isRunning={status.docker.isRunning}>
-              {status.docker.isRunning ? '● 실행 중' : '○ 중지됨'}
-            </ServiceStatus>
-          </ServiceHeader>
-          <ServiceActions>
-            {!status.docker.isInstalled && (
-              <InfoText>Docker가 설치되지 않았습니다</InfoText>
-            )}
-          </ServiceActions>
-        </ServiceCard>
+      <Content>
+        <ServicesGrid>
+          {/* Docker Desktop */}
+          <ServiceCard>
+            <ServiceHeader>
+              <ServiceIcon>
+                <FaDocker size={20} />
+              </ServiceIcon>
+              <div>
+                <ServiceName>Docker Desktop</ServiceName>
+                <ServiceDescription>컨테이너 런타임</ServiceDescription>
+              </div>
+              <ServiceStatusTag $isRunning={status.docker.isRunning}>
+                {status.docker.isRunning ? '실행 중' : '중지됨'}
+              </ServiceStatusTag>
+            </ServiceHeader>
+            <ServiceActions>
+              {!status.docker.isInstalled ? (
+                <InfoText>Docker가 설치되지 않았습니다</InfoText>
+              ) : (
+                <MutedNote>호스트 데몬 상태 자동 감지</MutedNote>
+              )}
+            </ServiceActions>
+          </ServiceCard>
 
-        {/* MySQL */}
-        <ServiceCard>
-          <ServiceHeader>
-            <ServiceIcon>
-              <FaDatabase size={32} color="#00758f" />
-            </ServiceIcon>
-            <div>
-              <ServiceName>MySQL Database</ServiceName>
-              <ServiceDescription>데이터베이스 서버</ServiceDescription>
-            </div>
-            <ServiceStatus $isRunning={status.docker.containers.mysql}>
-              {status.docker.containers.mysql ? '● 실행 중' : '○ 중지됨'}
-            </ServiceStatus>
-          </ServiceHeader>
-          <ServiceActions>
-            <ActionButton
-              onClick={handleStartDocker}
-              disabled={loading || status.docker.containers.mysql}
-            >
-              <FaPlay /> 시작
-            </ActionButton>
-            <ActionButton
-              onClick={handleStopDocker}
-              disabled={loading || !status.docker.containers.mysql}
-            >
-              <FaStop /> 중지
-            </ActionButton>
-            <ActionButton onClick={() => handleViewLog('mysql')}>
-              <FaFileAlt /> 로그
-            </ActionButton>
-          </ServiceActions>
-        </ServiceCard>
+          {/* MySQL */}
+          <ServiceCard>
+            <ServiceHeader>
+              <ServiceIcon>
+                <FaDatabase size={18} />
+              </ServiceIcon>
+              <div>
+                <ServiceName>MySQL Database</ServiceName>
+                <ServiceDescription>데이터베이스 서버</ServiceDescription>
+              </div>
+              <ServiceStatusTag $isRunning={status.docker.containers.mysql}>
+                {status.docker.containers.mysql ? '실행 중' : '중지됨'}
+              </ServiceStatusTag>
+            </ServiceHeader>
+            <ServiceActions>
+              <ActionButton
+                type="button"
+                onClick={handleStartDocker}
+                disabled={loading || status.docker.containers.mysql}
+              >
+                <FaPlay size={10} /> 시작
+              </ActionButton>
+              <ActionButton
+                type="button"
+                onClick={handleStopDocker}
+                disabled={loading || !status.docker.containers.mysql}
+              >
+                <FaStop size={10} /> 중지
+              </ActionButton>
+              <ActionButton type="button" onClick={() => handleViewLog('mysql')}>
+                <FaFileAlt size={11} /> 로그
+              </ActionButton>
+            </ServiceActions>
+          </ServiceCard>
 
-        {/* Nginx */}
-        <ServiceCard>
-          <ServiceHeader>
-            <ServiceIcon>
-              <FaServer size={32} color="#009639" />
-            </ServiceIcon>
-            <div>
-              <ServiceName>Nginx Server</ServiceName>
-              <ServiceDescription>웹 서버</ServiceDescription>
-            </div>
-            <ServiceStatus $isRunning={status.docker.containers.nginx}>
-              {status.docker.containers.nginx ? '● 실행 중' : '○ 중지됨'}
-            </ServiceStatus>
-          </ServiceHeader>
-          <ServiceActions>
-            <ActionButton
-              onClick={handleStartDocker}
-              disabled={loading || status.docker.containers.nginx}
-            >
-              <FaPlay /> 시작
-            </ActionButton>
-            <ActionButton
-              onClick={handleStopDocker}
-              disabled={loading || !status.docker.containers.nginx}
-            >
-              <FaStop /> 중지
-            </ActionButton>
-            <ActionButton onClick={() => handleViewLog('nginx')}>
-              <FaFileAlt /> 로그
-            </ActionButton>
-          </ServiceActions>
-        </ServiceCard>
+          {/* Nginx */}
+          <ServiceCard>
+            <ServiceHeader>
+              <ServiceIcon>
+                <FaServer size={18} />
+              </ServiceIcon>
+              <div>
+                <ServiceName>Nginx Server</ServiceName>
+                <ServiceDescription>웹 서버</ServiceDescription>
+              </div>
+              <ServiceStatusTag $isRunning={status.docker.containers.nginx}>
+                {status.docker.containers.nginx ? '실행 중' : '중지됨'}
+              </ServiceStatusTag>
+            </ServiceHeader>
+            <ServiceActions>
+              <ActionButton
+                type="button"
+                onClick={handleStartDocker}
+                disabled={loading || status.docker.containers.nginx}
+              >
+                <FaPlay size={10} /> 시작
+              </ActionButton>
+              <ActionButton
+                type="button"
+                onClick={handleStopDocker}
+                disabled={loading || !status.docker.containers.nginx}
+              >
+                <FaStop size={10} /> 중지
+              </ActionButton>
+              <ActionButton type="button" onClick={() => handleViewLog('nginx')}>
+                <FaFileAlt size={11} /> 로그
+              </ActionButton>
+            </ServiceActions>
+          </ServiceCard>
 
-        {/* API Server */}
-        <ServiceCard>
-          <ServiceHeader>
-            <ServiceIcon>
-              <FaRocket size={32} color="#e535ab" />
-            </ServiceIcon>
-            <div>
-              <ServiceName>Papyrus API</ServiceName>
-              <ServiceDescription>
-                NestJS API (포트: {status.api.port})
-              </ServiceDescription>
-            </div>
-            <ServiceStatus $isRunning={status.api.isRunning}>
-              {status.api.isRunning ? '● 실행 중' : '○ 중지됨'}
-            </ServiceStatus>
-          </ServiceHeader>
-          <ServiceActions>
-            <ActionButton
-              onClick={handleStartApi}
-              disabled={loading || status.api.isRunning}
-            >
-              <FaPlay /> 시작
-            </ActionButton>
-            <ActionButton
-              onClick={handleStopApi}
-              disabled={loading || !status.api.isRunning}
-            >
-              <FaStop /> 중지
-            </ActionButton>
-            <ActionButton onClick={() => handleViewLog('api')}>
-              <FaFileAlt /> 로그
-            </ActionButton>
-          </ServiceActions>
-        </ServiceCard>
-      </ServicesGrid>
+          {/* API Server */}
+          <ServiceCard>
+            <ServiceHeader>
+              <ServiceIcon>
+                <FaRocket size={18} />
+              </ServiceIcon>
+              <div>
+                <ServiceName>Papyrus API</ServiceName>
+                <ServiceDescription>
+                  NestJS API (포트: {status.api.port})
+                </ServiceDescription>
+              </div>
+              <ServiceStatusTag $isRunning={status.api.isRunning}>
+                {status.api.isRunning ? '실행 중' : '중지됨'}
+              </ServiceStatusTag>
+            </ServiceHeader>
+            <ServiceActions>
+              <ActionButton
+                type="button"
+                onClick={handleStartApi}
+                disabled={loading || status.api.isRunning}
+              >
+                <FaPlay size={10} /> 시작
+              </ActionButton>
+              <ActionButton
+                type="button"
+                onClick={handleStopApi}
+                disabled={loading || !status.api.isRunning}
+              >
+                <FaStop size={10} /> 중지
+              </ActionButton>
+              <ActionButton type="button" onClick={() => handleViewLog('api')}>
+                <FaFileAlt size={11} /> 로그
+              </ActionButton>
+            </ServiceActions>
+          </ServiceCard>
+        </ServicesGrid>
+      </Content>
 
       {/* 로그 뷰어 모달 */}
       <AnimatePresence>
@@ -385,17 +401,21 @@ function ServiceManagerPageContent() {
           >
             <LogContent
               as={motion.div}
-              initial={{ scale: 0.9, y: 20 }}
+              initial={{ scale: 0.96, y: 10 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
+              exit={{ scale: 0.96, y: 10 }}
               onClick={(e) => e.stopPropagation()}
             >
               <LogHeader>
                 <LogTitle>
-                  <FaFileAlt /> {selectedLog.toUpperCase()} 로그
+                  <FaFileAlt size={13} /> {selectedLog.toUpperCase()} 로그
                 </LogTitle>
-                <CloseButton onClick={() => setSelectedLog(null)}>
-                  ✕
+                <CloseButton
+                  type="button"
+                  onClick={() => setSelectedLog(null)}
+                  aria-label="로그 닫기"
+                >
+                  <FiX size={16} />
                 </CloseButton>
               </LogHeader>
               <LogBody>{logContent}</LogBody>
@@ -411,13 +431,137 @@ export function ServiceManagerPage() {
   return <ServiceManagerPageContent />
 }
 
-// Styled Components
 const Container = styled.div`
-  min-height: 100vh;
-  background: linear-gradient(135deg, #1b1c1d 0%, #1a1a2e 100%);
-  color: #e0e0e0;
-  padding: calc(var(--header-height, 64px) + 2rem) 2rem 2rem;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const TopBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 42px;
+  padding: 6px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const TitleGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+`
+
+const Title = styled.h1`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin: 0;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+`
+
+const StatusBadge = styled.div<{ $isReady: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 11.5px;
+  border: 1px solid
+    ${({ $isReady, theme }) =>
+      $isReady
+        ? theme.mode === 'dark'
+          ? 'rgba(16, 185, 129, 0.32)'
+          : 'rgba(5, 150, 105, 0.28)'
+        : theme.mode === 'dark'
+          ? 'rgba(245, 158, 11, 0.32)'
+          : 'rgba(217, 119, 6, 0.28)'};
+  background: ${({ $isReady, theme }) =>
+    $isReady
+      ? theme.mode === 'dark'
+        ? 'rgba(16, 185, 129, 0.12)'
+        : 'rgba(209, 250, 229, 0.7)'
+      : theme.mode === 'dark'
+        ? 'rgba(245, 158, 11, 0.12)'
+        : 'rgba(254, 243, 199, 0.7)'};
+  color: ${({ $isReady, theme }) =>
+    $isReady
+      ? theme.mode === 'dark'
+        ? '#34d399'
+        : '#047857'
+      : theme.mode === 'dark'
+        ? '#fbbf24'
+        : '#b45309'};
+`
+
+const StatusDot = styled.span<{ $on: boolean }>`
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: ${({ $on }) => ($on ? '#10b981' : '#f59e0b')};
+`
+
+const GlobalControls = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+`
+
+const ControlButton = styled.button<{ $primary?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+
+  ${({ theme, $primary }) =>
+    $primary
+      ? css`
+          background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
+          border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          &:hover:not(:disabled) {
+            opacity: 0.88;
+          }
+        `
+      : css`
+          background: transparent;
+          color: ${theme.mode === 'dark' ? '#d4d4d4' : '#262626'};
+          border: 1px solid ${theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0'};
+          &:hover:not(:disabled) {
+            background: ${theme.mode === 'dark' ? '#242424' : '#f5f5f5'};
+          }
+        `}
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+`
+
+const Content = styled.div`
+  padding: 20px;
 `
 
 const LoadingSpinner = styled.div`
@@ -425,13 +569,15 @@ const LoadingSpinner = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100vh;
-  gap: 1rem;
+  padding: 96px 24px;
+  gap: 12px;
+  font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.secondary};
 
   .spin {
-    animation: spin 2s linear infinite;
-    font-size: 3rem;
-    color: #4a9eff;
+    animation: spin 1.6s linear infinite;
+    font-size: 24px;
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 
   @keyframes spin {
@@ -444,150 +590,112 @@ const LoadingSpinner = styled.div`
   }
 `
 
-const Header = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-`
-
-const Title = styled.h1`
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 0;
-  color: #fff;
-`
-
-const StatusBadge = styled.div<{ $isReady: boolean }>`
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  background: ${(props) => (props.$isReady ? '#10b981' : '#f59e0b')};
-  color: white;
-  font-weight: 600;
-  font-size: 0.9rem;
-`
-
-const GlobalControls = styled.div`
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 2rem;
-`
-
-const ControlButton = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.7rem 1.4rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 12px;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-
-  &:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
-  }
-  &:active:not(:disabled) {
-    transform: translateY(0);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-`
-
 const ServicesGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
 `
 
 const ServiceCard = styled.div`
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  padding: 1.5rem;
-  transition:
-    transform 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  border-radius: 6px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.15s ease;
 
   &:hover {
-    transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#3d3d3d' : '#cfcfcf'};
   }
 `
 
 const ServiceHeader = styled.div`
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  gap: 12px;
 `
 
 const ServiceIcon = styled.div`
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#f2f2f2')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#303030' : '#e5e5e5')};
 `
 
 const ServiceName = styled.h3`
   margin: 0;
-  font-size: 1.2rem;
-  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const ServiceDescription = styled.p`
-  margin: 0;
-  font-size: 0.85rem;
-  color: #9ca3af;
+  ${DIGIT_DISPLAY}
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
-const ServiceStatus = styled.div<{ $isRunning: boolean }>`
+const ServiceStatusTag = styled.div<{ $isRunning: boolean }>`
   margin-left: auto;
-  padding: 0.25rem 0.75rem;
-  border-radius: 12px;
-  font-size: 0.85rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: ${(props) => (props.$isRunning ? '#10b981' : '#6b7280')};
-  background: ${(props) =>
-    props.$isRunning ? 'rgba(16, 185, 129, 0.1)' : 'rgba(107, 114, 128, 0.1)'};
+  color: ${({ $isRunning, theme }) =>
+    $isRunning
+      ? theme.mode === 'dark'
+        ? '#34d399'
+        : '#047857'
+      : theme.colors.text.tertiary};
+  background: ${({ $isRunning, theme }) =>
+    $isRunning
+      ? theme.mode === 'dark'
+        ? 'rgba(16, 185, 129, 0.12)'
+        : 'rgba(209, 250, 229, 0.7)'
+      : theme.mode === 'dark'
+        ? '#262626'
+        : '#efefef'};
 `
 
 const ServiceActions = styled.div`
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#ececec')};
 `
 
 const ActionButton = styled.button`
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem 0.85rem;
-  background: rgba(255, 255, 255, 0.1);
-  color: #e0e0e0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  font-size: 0.85rem;
-  font-weight: 500;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#ffffff')};
+  color: ${({ theme }) => theme.colors.text.primary};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.15s, border-color 0.15s;
 
   &:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.2);
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f4f4f4')};
   }
 
   &:disabled {
@@ -597,102 +705,90 @@ const ActionButton = styled.button`
 `
 
 const InfoText = styled.p`
-  color: #f59e0b;
-  font-size: 0.85rem;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#b45309')};
+  font-size: 12px;
+  margin: 0;
+`
+
+const MutedNote = styled.p`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 12px;
   margin: 0;
 `
 
 const LogModal = styled.div`
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   background: ${OVERLAY_STYLES.BACKGROUND};
   backdrop-filter: ${OVERLAY_STYLES.BACKDROP_FILTER};
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: ${Z_INDEX.MODAL_OVERLAY};
-  padding: 2rem;
+  padding: 24px;
 `
 
 const LogContent = styled.div`
-  background: #1a1a2e;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
+  border-radius: 8px;
   width: 100%;
-  max-width: 800px;
+  max-width: 820px;
   max-height: 80vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.36);
 `
 
 const LogHeader = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  min-height: 44px;
+  padding: 8px 16px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
 `
 
 const LogTitle = styled.h2`
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 7px;
   margin: 0;
-  font-size: 1.25rem;
-  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const CloseButton = styled.button`
-  background: none;
-  border: none;
-  color: #9ca3af;
-  font-size: 1.5rem;
+  background: transparent;
+  border: 1px solid transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  padding: 0;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  transition: all 0.2s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f2f2f2')};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 const LogBody = styled.pre`
   flex: 1;
   overflow: auto;
-  padding: 1.5rem;
+  padding: 16px;
   margin: 0;
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: #e0e0e0;
-  background: #1b1c1d;
-
-  &::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 4px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.15);
-    }
-  }
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#fafafa')};
 `

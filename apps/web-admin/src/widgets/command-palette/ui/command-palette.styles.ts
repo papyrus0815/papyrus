@@ -21,20 +21,20 @@ export const Panel = styled.div`
   max-height: 70vh;
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  border-radius: 8px;
   overflow: hidden;
 
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: #202020;
-          border: 1px solid #303030;
-          box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+          background: #1c1c1c;
+          border: 1px solid #2c2c2c;
+          box-shadow: 0 20px 56px rgba(0, 0, 0, 0.56);
         `
       : css`
-          background: ${theme.colors.background.primary};
-          border: 1px solid ${theme.colors.border.default};
-          box-shadow: 0 24px 64px rgba(15, 23, 42, 0.16);
+          background: #ffffff;
+          border: 1px solid #e5e5e5;
+          box-shadow: 0 18px 48px rgba(0, 0, 0, 0.14);
         `}
 `
 
@@ -118,9 +118,9 @@ export const Row = styled.button<{ $active?: boolean }>`
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 9px 12px;
   border: none;
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
   text-align: left;
   font: inherit;
@@ -187,8 +187,8 @@ export const TypeChip = styled.span<{ $historical?: boolean }>`
   flex-shrink: 0;
   font-size: 10px;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 2px 7px;
+  border-radius: 4px;
   letter-spacing: 0.02em;
 
   ${({ theme, $historical }) =>

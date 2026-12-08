@@ -9,9 +9,9 @@ export const WelcomeContainer = styled.div`
 `
 
 export const StudioLogoBadge = styled.div`
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

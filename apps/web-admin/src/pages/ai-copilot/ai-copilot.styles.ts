@@ -43,9 +43,9 @@ export const WorkspaceRoot = styled.div`
 `
 
 export const TopChromeBar = styled.header`
-  height: 54px;
+  min-height: 42px;
   flex-shrink: 0;
-  padding: 0 20px;
+  padding: 6px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -55,9 +55,9 @@ export const TopChromeBar = styled.header`
 
   @media (max-width: 980px) {
     height: auto;
-    padding: 12px 16px;
+    padding: 8px 16px;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
   }
 `
 
@@ -90,9 +90,9 @@ export const HeadlineAccentBar = styled.span`
 
 export const BrandTitle = styled.h1`
   margin: 0;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.text.primary};
   white-space: nowrap;
 `
@@ -100,11 +100,12 @@ export const BrandTitle = styled.h1`
 export const UnderlineTabs = styled.nav`
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 999px;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#222222' : '#f2f2f2'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#f4f4f4'};
 `
 
 export const UnderlineTabBtn = styled.button<{ $active: boolean }>`
@@ -112,22 +113,18 @@ export const UnderlineTabBtn = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 13px;
+  height: 27px;
+  padding: 0 11px;
   border: none;
-  border-radius: 999px;
+  border-radius: 4px;
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#303030'
+        ? '#2c2c2c'
         : '#ffffff'
       : 'transparent'};
-  box-shadow: ${({ theme, $active }) =>
-    $active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(0, 0, 0, 0.08)'
-      : 'none'};
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
   color: ${({ theme, $active }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
@@ -144,10 +141,6 @@ export const UnderlineTabBtn = styled.button<{ $active: boolean }>`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-  }
-
-  @media (max-width: 980px) {
-    height: 32px;
   }
 `
 
@@ -271,7 +264,7 @@ export const PaneSubTitle = styled.h2`
     font-size: 11px;
     font-weight: 700;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: 4px;
     background: ${({ theme }) => ledgerChipFill(theme.mode)};
     color: ${({ theme }) => theme.colors.text.secondary};
   }
@@ -310,11 +303,11 @@ export const HowToStepsGrid = styled.div`
 `
 
 export const HowToStepCard = styled.div`
-  padding: 14px 16px;
-  border-radius: 12px;
+  padding: 13px 15px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#202020' : '#fafafa'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc'};
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -352,11 +345,11 @@ export const StarterCardsGrid = styled.div`
 
 export const StarterPromptCard = styled.button`
   text-align: left;
-  padding: 14px 16px;
-  border-radius: 12px;
+  padding: 13px 15px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#202020' : '#ffffff'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -370,7 +363,7 @@ export const StarterPromptCard = styled.button`
   &:hover {
     border-color: ${({ theme }) => ledgerHairlineHover(theme.mode)};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#262626' : '#f7f7f7'};
+      theme.mode === 'dark' ? '#242424' : '#f7f7f7'};
   }
 `
 
@@ -402,10 +395,10 @@ export const FormatExamplePre = styled.pre`
   ${DIGIT_DISPLAY}
   margin: 0;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#242628' : '#f4f4f4'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#f5f5f5'};
   font-size: 11.5px;
   line-height: 1.62;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -460,29 +453,24 @@ export const ComposerDockWrap = styled.div`
 export const ComposerFrame = styled.div`
   max-width: 840px;
   margin: 0 auto;
-  border-radius: 20px;
+  border-radius: 8px;
   border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2e2e2e' : '#e2e2e2')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#202020' : '#f7f7f7'};
-  padding: 14px 18px 12px;
+    theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc'};
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   transition:
     border-color ${MOTION.fast} ease,
-    background-color ${MOTION.fast} ease,
-    box-shadow ${MOTION.fast} ease;
+    background-color ${MOTION.fast} ease;
 
   &:focus-within {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#242424' : '#ffffff'};
+      theme.mode === 'dark' ? '#202020' : '#ffffff'};
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#525252' : '#bdbdbd'};
-    box-shadow: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? '0 4px 18px rgba(0, 0, 0, 0.28)'
-        : '0 4px 18px rgba(0, 0, 0, 0.05)'};
+      theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
   }
 `
 
@@ -545,8 +533,8 @@ export const RefList = styled.div`
 `
 
 export const RefCard = styled.div<{ $highlighted?: boolean }>`
-  padding: 12px 14px;
-  border-radius: 14px;
+  padding: 11px 13px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme, $highlighted }) =>
       $highlighted
@@ -556,7 +544,7 @@ export const RefCard = styled.div<{ $highlighted?: boolean }>`
     $highlighted
       ? ledgerAccentSubtle(theme.mode)
       : theme.mode === 'dark'
-        ? '#242628'
+        ? '#1c1c1c'
         : '#ffffff'};
   display: flex;
   flex-direction: column;
@@ -579,7 +567,7 @@ export const RefBadgePill = styled.span`
   align-items: center;
   height: 19px;
   padding: 0 6px;
-  border-radius: ${RADIUS.PILL};
+  border-radius: 4px;
   font-size: 10.5px;
   font-weight: 700;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
@@ -715,12 +703,13 @@ export const FieldCaption = styled.label`
 `
 
 export const PrimaryBtn = styled.button`
-  height: 34px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: none;
+  height: 31px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#ededed' : '#1f1f1f'};
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   font: inherit;
   font-size: 12.5px;
@@ -731,24 +720,24 @@ export const PrimaryBtn = styled.button`
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background ${MOTION.fast} ease;
+  transition: opacity ${MOTION.fast} ease;
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#ffffff' : '#333333'};
+    opacity: 0.88;
   }
 
   &:disabled {
     background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+    border-color: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
     color: ${({ theme }) => theme.colors.text.tertiary};
     cursor: not-allowed;
   }
 `
 
 export const UtilityBtn = styled.button<{ $active?: boolean }>`
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme, $active }) =>
       $active
@@ -789,10 +778,12 @@ export const SwitchToggle = styled.button<{ $checked: boolean }>`
   cursor: pointer;
   background: ${({ theme, $checked }) =>
     $checked
-      ? ledgerAccent(theme.mode)
+      ? theme.mode === 'dark'
+        ? '#f0f0f0'
+        : '#171717'
       : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.2)'
-        : '#cbd5e1'};
+        ? '#333333'
+        : '#d4d4d4'};
   transition: background ${MOTION.fast} ease;
 
   &::after {
@@ -803,9 +794,10 @@ export const SwitchToggle = styled.button<{ $checked: boolean }>`
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background: #ffffff;
+    background: ${({ theme, $checked }) =>
+      $checked && theme.mode === 'dark' ? '#141414' : '#ffffff'};
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-    transition: left ${MOTION.fast} ease;
+    transition: left ${MOTION.fast} ease, background ${MOTION.fast} ease;
   }
 `
 
@@ -926,12 +918,12 @@ export const LoadingText = styled.span`
 `
 
 export const SidebarHelpBox = styled.div`
-  margin: 14px;
-  padding: 14px 15px;
-  border-radius: 14px;
+  margin: 12px;
+  padding: 12px 14px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#242628' : '#ffffff'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
   display: flex;
   flex-direction: column;
   gap: 8px;

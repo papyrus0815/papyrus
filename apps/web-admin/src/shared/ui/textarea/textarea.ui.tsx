@@ -50,16 +50,18 @@ TextareaGroup.displayName = 'TextareaGroup';
 const StyledTextarea = styled.textarea`
   width: 100%;
   min-height: 100px;
-  padding: ${({ theme }) => theme.spacing.sm};
-  font-size: ${({ theme }) => theme.fontSize.md};
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: ${({ theme }) => theme.borderRadius};
+  padding: 8px 10px;
+  font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.primary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 6px;
   resize: vertical;
-  transition: border-color 0.2s ease-in-out;
+  transition: border-color 0.15s ease-in-out;
 
   &:focus {
     outline: none;
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 `;
 

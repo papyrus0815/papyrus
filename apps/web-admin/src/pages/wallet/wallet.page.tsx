@@ -1,13 +1,14 @@
 /**
- * 파피 상점 페이지 — 잔액 / 포인트 환전 / 프로모 / 코스메틱 상점 / 인벤토리.
- * "사고 싶게": sticky 내 모습 미리보기(호버 시 내 아바타·닉네임에 입혀짐) + 카드에 실제 코스메틱 렌더
- * + 레어도 + 부족 파피→환전 유도.
+ * 파피 상점 페이지 (`/wallet` / `/shop`) — AI Studio 플랫 모노크롬 규격
+ * 잔액 / 포인트 환전 / 프로모 / 코스메틱 상점 / 인벤토리 + 실시간 미리보기 패널
  */
 import { useRef, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import styled from 'styled-components'
+import { FiShoppingBag } from 'react-icons/fi'
+import styled, { css } from 'styled-components'
 
+import { DIGIT_DISPLAY } from '@/entities/event/ui/ledger-tokens'
 import { sessionQueryOptions } from '@/entities/session'
 import {
   type AvatarFramePayload,
@@ -31,7 +32,6 @@ import {
   walletMeQueryOptions,
   walletShopQueryOptions,
 } from '@/entities/wallet'
-import { glassCardMixin } from '@/shared/styles/mixins'
 import { useThemeStore } from '@/shared/styles/theme.store'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { notify } from '@/shared/ui/toast'
@@ -64,9 +64,9 @@ const CATEGORY_FILTERS: { key: ItemCategory | 'all'; label: string }[] = [
 ]
 
 function rarityOf(price: number): { label: string; color: string } {
-  if (price >= 100) return { label: '에픽', color: '#1a73e8' }
-  if (price >= 60) return { label: '레어', color: '#3b82f6' }
-  return { label: '일반', color: '#64748b' }
+  if (price >= 100) return { label: '에픽', color: '#d97706' }
+  if (price >= 60) return { label: '레어', color: '#059669' }
+  return { label: '일반', color: '#737373' }
 }
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -169,6 +169,9 @@ export default function WalletPage() {
     promoMutation.mutate(code)
   }
 
+  const scrollToExchange = () =>
+    exchangeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
   const handlePurchase = async (item: ShopItem) => {
     if (ownedByItemId.has(item.id)) return
     if (balance < item.pricePapy) {
@@ -194,10 +197,6 @@ export default function WalletPage() {
     equipMutation.mutate({ userItemId: item.id, equipped: !item.equipped })
   }
 
-  const scrollToExchange = () =>
-    exchangeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-
-  // ── 내 모습 미리보기: 호버 상품 우선, 없으면 현재 장착 ──────────────────────
   const previewFrame: AvatarFramePayload | null =
     previewItem?.category === 'AVATAR_FRAME'
       ? (previewItem.payload as AvatarFramePayload)
@@ -217,277 +216,342 @@ export default function WalletPage() {
 
   return (
     <Page>
-      <Header>
-        <div>
+      <TopBar>
+        <TitleGroup>
+          <FiShoppingBag size={15} />
           <Title>파피 상점</Title>
-          <Subtitle>기여로 모은 포인트를 파피로 바꿔 프로필을 빛내보세요.</Subtitle>
-        </div>
-        <BalanceCard>
-          <BalanceLabel>내 파피</BalanceLabel>
-          <BalanceValue>{balance.toLocaleString()}</BalanceValue>
-        </BalanceCard>
-      </Header>
+        </TitleGroup>
+        <BalancePill>
+          <span>내 파피</span>
+          <strong>{balance.toLocaleString()}</strong>
+        </BalancePill>
+      </TopBar>
 
-      <EarnRow ref={exchangeRef}>
-        <EarnCard>
-          <CardTitle>포인트 환전</CardTitle>
-          <CardHint>
-            {wallet
-              ? `${wallet.pointsPerPapy} 포인트당 1 파피 · 지금 ${maxExchange.toLocaleString()} 파피까지 (오늘 ${wallet.dailyExchangeRemaining.toLocaleString()} 남음)`
-              : '불러오는 중…'}
-          </CardHint>
-          <InputRow>
-            <TextInput
-              type="number"
-              min={1}
-              max={maxExchange || undefined}
-              placeholder="환전할 파피"
-              value={exchangeInput}
-              onChange={(event) => setExchangeInput(event.target.value)}
-              disabled={busy || maxExchange <= 0}
-            />
-            <PrimaryButton type="button" onClick={handleExchange} disabled={busy || maxExchange <= 0}>
-              환전
-            </PrimaryButton>
-          </InputRow>
-        </EarnCard>
+      <SubBar>
+        기여로 모은 포인트를 파피로 환전해 아바타 프레임·닉네임 색상·등급 테마를 꾸밀 수 있습니다.
+      </SubBar>
 
-        <EarnCard>
-          <CardTitle>프로모 코드</CardTitle>
-          <CardHint>받은 코드를 입력해 파피를 받으세요 (계정당 1회).</CardHint>
-          <InputRow>
-            <TextInput
-              type="text"
-              placeholder="코드 입력"
-              value={promoInput}
-              onChange={(event) => setPromoInput(event.target.value)}
-              disabled={busy}
-            />
-            <PrimaryButton type="button" onClick={handlePromo} disabled={busy}>
-              교환
-            </PrimaryButton>
-          </InputRow>
-        </EarnCard>
-      </EarnRow>
-
-      {wallet && wallet.recent.length > 0 && (
-        <RecentCard>
-          <CardTitle>최근 거래</CardTitle>
-          <LedgerList>
-            {wallet.recent.slice(0, 6).map((entry) => (
-              <LedgerRow key={entry.id}>
-                <span>{REASON_LABEL[entry.reason] ?? entry.reason}</span>
-                <LedgerAmount $positive={entry.amount >= 0}>
-                  {entry.amount >= 0 ? '+' : ''}
-                  {entry.amount.toLocaleString()}
-                </LedgerAmount>
-              </LedgerRow>
-            ))}
-          </LedgerList>
-        </RecentCard>
-      )}
-
-      <SectionTitle>상점</SectionTitle>
-      <ShopLayout>
-        <MeColumn>
-          <MePreviewCard style={meBackground ? { background: meBackground } : undefined}>
-            <MeAvatar style={avatarFrameStyle(previewFrame)}>
-              {(myName.trim().charAt(0) || '나').toUpperCase()}
-            </MeAvatar>
-            <MeName style={meNameColor ? { color: meNameColor } : undefined}>{myName}</MeName>
-            {previewItem &&
-              (previewItem.category === 'GRADE_THEME' || previewItem.category === 'BADGE_FRAME') && (
-                <MeAccent>
-                  <CosmeticPreview
-                    category={previewItem.category}
-                    payload={previewItem.payload}
-                    sampleName={myName}
-                  />
-                </MeAccent>
-              )}
-            <MeCaption>
-              {previewItem ? `미리보기 · ${previewItem.name}` : '상품에 올려보면 내 모습으로 보여줘요'}
-            </MeCaption>
-            {previewItem &&
-              (previewOwned ? (
-                <MeCta
-                  type="button"
-                  disabled={busy || previewOwned.equipped}
-                  onClick={() => handleEquipFromShop(previewItem)}
-                >
-                  {previewOwned.equipped ? '장착 중' : '장착하기'}
-                </MeCta>
-              ) : previewAffordable ? (
-                <MeCta type="button" disabled={busy} onClick={() => handlePurchase(previewItem)}>
-                  {previewItem.pricePapy.toLocaleString()} 파피로 구매
-                </MeCta>
-              ) : (
-                <MeCta type="button" onClick={scrollToExchange}>
-                  {(previewItem.pricePapy - balance).toLocaleString()} 파피 부족 · 환전하기
-                </MeCta>
-              ))}
-          </MePreviewCard>
-        </MeColumn>
-
-        <div>
-          <FilterRow>
-            {CATEGORY_FILTERS.map((filter) => (
-              <FilterChip
-                key={filter.key}
+      <Content>
+        <EarnRow ref={exchangeRef}>
+          <EarnCard>
+            <CardTitle>포인트 환전</CardTitle>
+            <CardHint>
+              {wallet
+                ? `${wallet.pointsPerPapy} 포인트당 1 파피 · 지금 ${maxExchange.toLocaleString()} 파피까지 (오늘 ${wallet.dailyExchangeRemaining.toLocaleString()} 남음)`
+                : '불러오는 중…'}
+            </CardHint>
+            <InputRow>
+              <TextInput
+                type="number"
+                min={1}
+                max={maxExchange || undefined}
+                placeholder="환전할 파피"
+                value={exchangeInput}
+                onChange={(event) => setExchangeInput(event.target.value)}
+                disabled={busy || maxExchange <= 0}
+              />
+              <PrimaryButton
                 type="button"
-                $active={categoryFilter === filter.key}
-                onClick={() => setCategoryFilter(filter.key)}
+                onClick={handleExchange}
+                disabled={busy || maxExchange <= 0}
               >
-                {filter.label}
-              </FilterChip>
-            ))}
-          </FilterRow>
+                환전
+              </PrimaryButton>
+            </InputRow>
+          </EarnCard>
 
-          {shopItems && shopItems.length > 0 ? (
-            <ShopGrid>
-              {shopItems.map((item) => {
-                const owned = ownedByItemId.get(item.id)
-                const rarity = rarityOf(item.pricePapy)
-                const affordable = balance >= item.pricePapy
-                return (
-                  <ItemCard
-                    key={item.id}
-                    $active={previewItem?.id === item.id}
-                    $equipped={!!owned?.equipped}
-                    onMouseEnter={() => setPreviewItem(item)}
-                    onClick={() => setPreviewItem(item)}
-                  >
-                    <RarityRibbon style={{ color: rarity.color, borderColor: rarity.color }}>
-                      {rarity.label}
-                    </RarityRibbon>
-                    <ItemThumb>
-                      <CosmeticPreview category={item.category} payload={item.payload} sampleName={myName} />
-                    </ItemThumb>
-                    <ItemBody>
-                      <ItemCategoryTag>{CATEGORY_LABEL[item.category] ?? item.category}</ItemCategoryTag>
-                      <ItemName>{item.name}</ItemName>
-                      <ItemFooter>
-                        <ItemPrice>{item.pricePapy.toLocaleString()} 파피</ItemPrice>
-                        {owned ? (
-                          <OwnedTag>{owned.equipped ? '장착 중' : '보유'}</OwnedTag>
-                        ) : affordable ? (
-                          <BuyButton
-                            type="button"
-                            disabled={busy}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              handlePurchase(item)
-                            }}
-                          >
-                            구매
-                          </BuyButton>
-                        ) : (
-                          <ShortFall
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              scrollToExchange()
-                            }}
-                          >
-                            {(item.pricePapy - balance).toLocaleString()} 부족
-                          </ShortFall>
-                        )}
-                      </ItemFooter>
-                    </ItemBody>
-                  </ItemCard>
-                )
-              })}
-            </ShopGrid>
-          ) : (
-            <EmptyState>판매 중인 상품이 없습니다.</EmptyState>
-          )}
-        </div>
-      </ShopLayout>
-
-      <SectionTitle>내 보관함</SectionTitle>
-      {inventory && inventory.length > 0 ? (
-        <InventoryGrid>
-          {inventory.map((item) => (
-            <InventoryRow key={item.id} $equipped={item.equipped}>
-              <InvThumb>
-                <CosmeticPreview category={item.category} payload={item.payload} sampleName={myName} size={44} />
-              </InvThumb>
-              <InvBody>
-                <ItemCategoryTag>{CATEGORY_LABEL[item.category] ?? item.category}</ItemCategoryTag>
-                <InventoryName>{item.name}</InventoryName>
-              </InvBody>
-              <EquipButton
-                type="button"
-                $equipped={item.equipped}
-                onClick={() => handleEquipFromInventory(item)}
+          <EarnCard>
+            <CardTitle>프로모 코드</CardTitle>
+            <CardHint>받은 코드를 입력해 파피를 받으세요 (계정당 1회).</CardHint>
+            <InputRow>
+              <TextInput
+                type="text"
+                placeholder="코드 입력"
+                value={promoInput}
+                onChange={(event) => setPromoInput(event.target.value)}
                 disabled={busy}
+              />
+              <PrimaryButton type="button" onClick={handlePromo} disabled={busy}>
+                교환
+              </PrimaryButton>
+            </InputRow>
+          </EarnCard>
+        </EarnRow>
+
+        {wallet && wallet.recent.length > 0 && (
+          <RecentCard>
+            <CardTitle>최근 거래</CardTitle>
+            <LedgerList>
+              {wallet.recent.slice(0, 6).map((entry) => (
+                <LedgerRow key={entry.id}>
+                  <span>{REASON_LABEL[entry.reason] ?? entry.reason}</span>
+                  <LedgerAmount $positive={entry.amount >= 0}>
+                    {entry.amount >= 0 ? '+' : ''}
+                    {entry.amount.toLocaleString()}
+                  </LedgerAmount>
+                </LedgerRow>
+              ))}
+            </LedgerList>
+          </RecentCard>
+        )}
+
+        <SectionTitle>상점</SectionTitle>
+        <ShopLayout>
+          <MeColumn>
+            <MePreviewCard
+              $hasCustomBg={!!meBackground}
+              style={meBackground ? { background: meBackground } : undefined}
+            >
+              <MeAvatar
+                $hasCustomBg={!!meBackground}
+                style={avatarFrameStyle(previewFrame)}
               >
-                {item.equipped ? '해제' : '장착'}
-              </EquipButton>
-            </InventoryRow>
-          ))}
-        </InventoryGrid>
-      ) : (
-        <EmptyState>아직 보유한 아이템이 없습니다. 상점에서 코스메틱을 구매해보세요.</EmptyState>
-      )}
+                {(myName.trim().charAt(0) || '나').toUpperCase()}
+              </MeAvatar>
+              <MeName style={meNameColor ? { color: meNameColor } : undefined}>
+                {myName}
+              </MeName>
+              {previewItem &&
+                (previewItem.category === 'GRADE_THEME' ||
+                  previewItem.category === 'BADGE_FRAME') && (
+                  <MeAccent>
+                    <CosmeticPreview
+                      category={previewItem.category}
+                      payload={previewItem.payload}
+                      sampleName={myName}
+                    />
+                  </MeAccent>
+                )}
+              <MeCaption $hasCustomBg={!!meBackground}>
+                {previewItem
+                  ? `미리보기 · ${previewItem.name}`
+                  : '상품에 올려보면 내 모습으로 보여줘요'}
+              </MeCaption>
+              {previewItem &&
+                (previewOwned ? (
+                  <MeCta
+                    type="button"
+                    disabled={busy || previewOwned.equipped}
+                    onClick={() => handleEquipFromShop(previewItem)}
+                  >
+                    {previewOwned.equipped ? '장착 중' : '장착하기'}
+                  </MeCta>
+                ) : previewAffordable ? (
+                  <MeCta
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handlePurchase(previewItem)}
+                  >
+                    {previewItem.pricePapy.toLocaleString()} 파피로 구매
+                  </MeCta>
+                ) : (
+                  <MeCta type="button" onClick={scrollToExchange}>
+                    {(previewItem.pricePapy - balance).toLocaleString()} 파피 부족 · 환전하기
+                  </MeCta>
+                ))}
+            </MePreviewCard>
+          </MeColumn>
+
+          <div>
+            <FilterRow>
+              {CATEGORY_FILTERS.map((filter) => (
+                <FilterChip
+                  key={filter.key}
+                  type="button"
+                  $active={categoryFilter === filter.key}
+                  onClick={() => setCategoryFilter(filter.key)}
+                >
+                  {filter.label}
+                </FilterChip>
+              ))}
+            </FilterRow>
+
+            {shopItems && shopItems.length > 0 ? (
+              <ShopGrid>
+                {shopItems.map((item) => {
+                  const owned = ownedByItemId.get(item.id)
+                  const rarity = rarityOf(item.pricePapy)
+                  const affordable = balance >= item.pricePapy
+                  return (
+                    <ItemCard
+                      key={item.id}
+                      $active={previewItem?.id === item.id}
+                      $equipped={!!owned?.equipped}
+                      onMouseEnter={() => setPreviewItem(item)}
+                      onClick={() => setPreviewItem(item)}
+                    >
+                      <RarityRibbon style={{ color: rarity.color, borderColor: rarity.color }}>
+                        {rarity.label}
+                      </RarityRibbon>
+                      <ItemThumb>
+                        <CosmeticPreview
+                          category={item.category}
+                          payload={item.payload}
+                          sampleName={myName}
+                        />
+                      </ItemThumb>
+                      <ItemBody>
+                        <ItemCategoryTag>
+                          {CATEGORY_LABEL[item.category] ?? item.category}
+                        </ItemCategoryTag>
+                        <ItemName>{item.name}</ItemName>
+                        <ItemFooter>
+                          <ItemPrice>{item.pricePapy.toLocaleString()} 파피</ItemPrice>
+                          {owned ? (
+                            <OwnedTag>{owned.equipped ? '장착 중' : '보유'}</OwnedTag>
+                          ) : affordable ? (
+                            <BuyButton
+                              type="button"
+                              disabled={busy}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                handlePurchase(item)
+                              }}
+                            >
+                              구매
+                            </BuyButton>
+                          ) : (
+                            <ShortFall
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                scrollToExchange()
+                              }}
+                            >
+                              {(item.pricePapy - balance).toLocaleString()} 부족
+                            </ShortFall>
+                          )}
+                        </ItemFooter>
+                      </ItemBody>
+                    </ItemCard>
+                  )
+                })}
+              </ShopGrid>
+            ) : (
+              <EmptyState>판매 중인 상품이 없습니다.</EmptyState>
+            )}
+          </div>
+        </ShopLayout>
+
+        <SectionTitle>내 보관함</SectionTitle>
+        {inventory && inventory.length > 0 ? (
+          <InventoryGrid>
+            {inventory.map((item) => (
+              <InventoryRow key={item.id} $equipped={item.equipped}>
+                <InvThumb>
+                  <CosmeticPreview
+                    category={item.category}
+                    payload={item.payload}
+                    sampleName={myName}
+                    size={42}
+                  />
+                </InvThumb>
+                <InvBody>
+                  <ItemCategoryTag>
+                    {CATEGORY_LABEL[item.category] ?? item.category}
+                  </ItemCategoryTag>
+                  <InventoryName>{item.name}</InventoryName>
+                </InvBody>
+                <EquipButton
+                  type="button"
+                  $equipped={item.equipped}
+                  onClick={() => handleEquipFromInventory(item)}
+                  disabled={busy}
+                >
+                  {item.equipped ? '해제' : '장착'}
+                </EquipButton>
+              </InventoryRow>
+            ))}
+          </InventoryGrid>
+        ) : (
+          <EmptyState>
+            아직 보유한 아이템이 없습니다. 상점에서 코스메틱을 구매해보세요.
+          </EmptyState>
+        )}
+      </Content>
     </Page>
   )
 }
 
-// ── styles ────────────────────────────────────────────────────────────────
 const Page = styled.div`
-  /* 고정 헤더(var(--header-height)) 아래로 콘텐츠를 내려 상단 잘림 방지 (leaderboard 컨벤션) */
-  padding: calc(var(--header-height, 64px) + 20px) 16px 64px;
+  width: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
 `
 
-const Header = styled.div`
+const TopBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 42px;
+  padding: 6px 20px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const TitleGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 const Title = styled.h1`
   margin: 0;
-  font-size: 24px;
-  font-weight: 800;
-  color: ${({ theme }) => theme.colors.text.primary};
-`
-
-const Subtitle = styled.p`
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
-
-const BalanceCard = styled.div`
-  ${({ theme }) => glassCardMixin(theme)}
-  border-radius: 16px;
-  padding: 12px 20px;
-  text-align: right;
-  min-width: 160px;
-`
-
-const BalanceLabel = styled.div`
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  letter-spacing: -0.015em;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
-const BalanceValue = styled.div`
-  font-size: 28px;
-  font-weight: 800;
-  color: ${({ theme }) => theme.colors.primary};
+const BalancePill = styled.div`
+  ${DIGIT_DISPLAY}
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#fcfcfc')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+  font-size: 12px;
+
+  strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  }
+`
+
+const SubBar = styled.div`
+  padding: 8px 20px;
+  font-size: 12.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+`
+
+const Content = styled.div`
+  padding: 18px 20px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 `
 
 const EarnRow = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 12px;
 
   @media (max-width: 640px) {
     grid-template-columns: 1fr;
@@ -495,19 +559,21 @@ const EarnRow = styled.div`
 `
 
 const EarnCard = styled.div`
-  ${({ theme }) => glassCardMixin(theme)}
-  border-radius: 16px;
-  padding: 16px;
+  border-radius: 6px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
 const RecentCard = styled(EarnCard)``
 
 const CardTitle = styled.h2`
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
 `
@@ -526,26 +592,35 @@ const InputRow = styled.div`
 const TextInput = styled.input`
   flex: 1;
   min-width: 0;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
   color: ${({ theme }) => theme.colors.text.primary};
-  font-size: 14px;
+  font-size: 13px;
 
+  &:focus {
+    outline: none;
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
+  }
   &:disabled {
     opacity: 0.5;
   }
 `
 
 const PrimaryButton = styled.button`
-  padding: 9px 18px;
-  border-radius: 10px;
-  border: none;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
-  font-weight: 700;
-  font-size: 14px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  font-weight: 600;
+  font-size: 12.5px;
   cursor: pointer;
 
   &:disabled {
@@ -561,30 +636,41 @@ const LedgerList = styled.div`
 `
 
 const LedgerRow = styled.div`
+  ${DIGIT_DISPLAY}
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
-  padding: 2px 0;
+  padding: 3px 0;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#efefef')};
+
+  &:last-child {
+    border-bottom: none;
+  }
 `
 
 const LedgerAmount = styled.span<{ $positive: boolean }>`
   font-weight: 700;
-  color: ${({ $positive, theme }) => ($positive ? theme.colors.success : theme.colors.error)};
+  color: ${({ $positive, theme }) =>
+    $positive ? theme.colors.success : theme.colors.error};
 `
 
 const SectionTitle = styled.h2`
-  margin: 8px 0 0;
-  font-size: 18px;
-  font-weight: 800;
+  margin: 6px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  font-size: 14px;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const ShopLayout = styled.div`
   display: grid;
-  grid-template-columns: 260px 1fr;
-  gap: 18px;
+  grid-template-columns: 256px 1fr;
+  gap: 16px;
   align-items: start;
 
   @media (max-width: 820px) {
@@ -596,23 +682,23 @@ const MeColumn = styled.div`
   position: relative;
 `
 
-const MePreviewCard = styled.div`
+const MePreviewCard = styled.div<{ $hasCustomBg?: boolean }>`
   position: sticky;
-  /* 고정 헤더 아래에 고정 + 짧은 화면에선 카드 내부 스크롤로 하단 CTA 보장 */
-  top: calc(var(--header-height, 64px) + 16px);
-  max-height: calc(100vh - var(--header-height, 64px) - 32px);
+  top: 56px;
+  max-height: calc(100vh - 72px);
   overflow-y: auto;
-  border-radius: 16px;
-  padding: 24px 18px;
-  background: ${({ theme }) =>
-    `linear-gradient(135deg, ${theme.colors.primary}, ${theme.colors.secondary})`};
-  color: #fff;
+  border-radius: 6px;
+  padding: 20px 16px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e5e5e5')};
+  color: ${({ theme, $hasCustomBg }) =>
+    $hasCustomBg ? '#ffffff' : theme.colors.text.primary};
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
   text-align: center;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
 
   @media (max-width: 820px) {
     position: static;
@@ -621,23 +707,28 @@ const MePreviewCard = styled.div`
   }
 `
 
-const MeAvatar = styled.div`
-  width: 72px;
-  height: 72px;
+const MeAvatar = styled.div<{ $hasCustomBg?: boolean }>`
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 800;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.22);
+  color: ${({ theme, $hasCustomBg }) =>
+    $hasCustomBg ? '#ffffff' : theme.mode === 'dark' ? '#141414' : '#ffffff'};
+  background: ${({ theme, $hasCustomBg }) =>
+    $hasCustomBg
+      ? 'rgba(255, 255, 255, 0.22)'
+      : theme.mode === 'dark'
+        ? '#f0f0f0'
+        : '#171717'};
 `
 
 const MeName = styled.div`
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 `
 
 const MeAccent = styled.div`
@@ -646,26 +737,29 @@ const MeAccent = styled.div`
   justify-content: center;
 `
 
-const MeCaption = styled.div`
+const MeCaption = styled.div<{ $hasCustomBg?: boolean }>`
   font-size: 12px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  font-weight: 500;
+  color: ${({ theme, $hasCustomBg }) =>
+    $hasCustomBg ? 'rgba(255, 255, 255, 0.85)' : theme.colors.text.secondary};
   min-height: 16px;
 `
 
 const MeCta = styled.button`
   margin-top: 4px;
-  padding: 8px 18px;
-  border-radius: 999px;
-  border: none;
-  background: #fff;
-  color: ${({ theme }) => theme.colors.primary};
-  font-weight: 800;
-  font-size: 13px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  font-weight: 600;
+  font-size: 12.5px;
   cursor: pointer;
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
     cursor: not-allowed;
   }
 `
@@ -673,47 +767,74 @@ const MeCta = styled.button`
 const FilterRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 6px;
+  margin-bottom: 12px;
 `
 
 const FilterChip = styled.button<{ $active: boolean }>`
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.border.default)};
-  background: ${({ $active, theme }) => ($active ? theme.colors.primary : 'transparent')};
-  color: ${({ $active, theme }) => ($active ? '#fff' : theme.colors.text.secondary)};
-  font-size: 13px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+
+  ${({ $active, theme }) =>
+    $active
+      ? css`
+          background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
+          border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+        `
+      : css`
+          background: transparent;
+          color: ${theme.colors.text.secondary};
+          border: 1px solid ${theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0'};
+          &:hover {
+            color: ${theme.colors.text.primary};
+            background: ${theme.mode === 'dark' ? '#222222' : '#f5f5f5'};
+          }
+        `}
 `
 
 const ShopGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
 `
 
 const ItemCard = styled.div<{ $active: boolean; $equipped: boolean }>`
-  ${({ theme }) => glassCardMixin(theme)}
   position: relative;
-  border-radius: 16px;
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-  outline: ${({ $active, $equipped, theme }) =>
-    $equipped
-      ? `2px solid ${theme.colors.success}`
-      : $active
-        ? `2px solid ${theme.colors.primary}`
-        : '2px solid transparent'};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
+  border: 1px solid
+    ${({ $active, $equipped, theme }) =>
+      $equipped
+        ? theme.colors.success
+        : $active
+          ? theme.mode === 'dark'
+            ? '#f0f0f0'
+            : '#171717'
+          : theme.mode === 'dark'
+            ? '#262626'
+            : '#e5e5e5'};
+  transition: border-color 0.15s ease;
 
   &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+    border-color: ${({ $active, $equipped, theme }) =>
+      $equipped
+        ? theme.colors.success
+        : $active
+          ? theme.mode === 'dark'
+            ? '#f0f0f0'
+            : '#171717'
+          : theme.mode === 'dark'
+            ? '#3d3d3d'
+            : '#cfcfcf'};
   }
 `
 
@@ -722,63 +843,70 @@ const RarityRibbon = styled.span`
   top: 8px;
   left: 8px;
   z-index: 1;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 2px 6px;
+  border-radius: 4px;
   border: 1px solid;
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 `
 
 const ItemThumb = styled.div`
-  height: 108px;
+  height: 104px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: ${({ theme }) => theme.colors.background.tertiary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#161616' : '#fafafa')};
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f0f0f0')};
 `
 
 const ItemBody = styled.div`
   padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  flex: 1;
 `
 
 const ItemCategoryTag = styled.span`
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const ItemName = styled.div`
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const ItemFooter = styled.div`
-  margin-top: 4px;
+  margin-top: auto;
+  padding-top: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
 `
 
 const ItemPrice = styled.span`
-  font-size: 13px;
-  font-weight: 800;
-  color: ${({ theme }) => theme.colors.primary};
+  ${DIGIT_DISPLAY}
+  font-size: 12.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const BuyButton = styled.button`
-  padding: 6px 14px;
-  border-radius: 8px;
-  border: none;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
-  font-weight: 700;
-  font-size: 13px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  font-weight: 600;
+  font-size: 12px;
   cursor: pointer;
 
   &:disabled {
@@ -788,18 +916,20 @@ const BuyButton = styled.button`
 `
 
 const ShortFall = styled.button`
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
-  font-weight: 700;
-  font-size: 12px;
+  font-weight: 600;
+  font-size: 11.5px;
   cursor: pointer;
 `
 
 const OwnedTag = styled.span`
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.success};
 `
@@ -811,24 +941,29 @@ const InventoryGrid = styled.div`
 `
 
 const InventoryRow = styled.div<{ $equipped: boolean }>`
-  ${({ theme }) => glassCardMixin(theme)}
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 10px 12px;
   display: flex;
   align-items: center;
   gap: 12px;
-  outline: ${({ $equipped, theme }) =>
-    $equipped ? `2px solid ${theme.colors.success}` : '2px solid transparent'};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc')};
+  border: 1px solid
+    ${({ $equipped, theme }) =>
+      $equipped
+        ? theme.colors.success
+        : theme.mode === 'dark'
+          ? '#262626'
+          : '#e5e5e5'};
 `
 
 const InvThumb = styled.div`
-  width: 52px;
-  height: 52px;
-  border-radius: 10px;
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: ${({ theme }) => theme.colors.background.tertiary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#161616' : '#f4f4f4')};
   flex-shrink: 0;
 `
 
@@ -838,22 +973,32 @@ const InvBody = styled.div`
 `
 
 const InventoryName = styled.div`
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const EquipButton = styled.button<{ $equipped: boolean }>`
-  padding: 7px 16px;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ $equipped, theme }) => ($equipped ? theme.colors.border.default : theme.colors.primary)};
-  background: ${({ $equipped, theme }) => ($equipped ? 'transparent' : theme.colors.primary)};
-  color: ${({ $equipped, theme }) => ($equipped ? theme.colors.text.secondary : '#fff')};
-  font-weight: 700;
-  font-size: 13px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 12px;
   cursor: pointer;
   flex-shrink: 0;
+
+  ${({ $equipped, theme }) =>
+    $equipped
+      ? css`
+          background: transparent;
+          color: ${theme.colors.text.secondary};
+          border: 1px solid ${theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0'};
+        `
+      : css`
+          background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
+          border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+        `}
 
   &:disabled {
     opacity: 0.45;
@@ -862,10 +1007,12 @@ const EquipButton = styled.button<{ $equipped: boolean }>`
 `
 
 const EmptyState = styled.div`
-  ${({ theme }) => glassCardMixin(theme)}
-  border-radius: 16px;
+  border-radius: 6px;
   padding: 28px;
   text-align: center;
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.secondary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `

@@ -69,9 +69,11 @@ const Item = styled.div<{ $earned: boolean }>`
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: ${({ theme }) => theme && '8px'};
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#ececec')};
   opacity: ${({ $earned }) => ($earned ? 1 : 0.55)};
 `
 
@@ -86,7 +88,8 @@ const IconWrap = styled.div<{ $color: string; $earned: boolean }>`
   color: ${({ $color, $earned, theme }) => ($earned ? $color : theme.colors.text.tertiary)};
   background: ${({ $color, $earned }) => ($earned ? `${$color}22` : 'transparent')};
   border: 1px solid
-    ${({ $color, $earned, theme }) => ($earned ? `${$color}55` : theme.colors.border ?? '#0001')};
+    ${({ $color, $earned, theme }) =>
+      $earned ? `${$color}55` : theme.colors.border.default};
 `
 
 const Meta = styled.div`

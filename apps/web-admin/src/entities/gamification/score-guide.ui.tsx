@@ -38,7 +38,7 @@ export const ScoreGuide: React.FC = () => {
         ))}
       </Rows>
       <Foot>
-        💡 처음 간단히 등록한 뒤 사진·설명을 <b>나중에 채워 수정</b>해도 완성도 보너스를 받을 수 있어요.
+        처음 간단히 등록한 뒤 사진·설명을 <b>나중에 채워 수정</b>해도 완성도 보너스를 받을 수 있어요.
       </Foot>
     </Wrap>
   )
@@ -83,7 +83,7 @@ const RowLabel = styled.span`
 
 const Base = styled.span`
   font-weight: 800;
-  color: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const Bonus = styled.span`

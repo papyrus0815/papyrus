@@ -1,168 +1,88 @@
-import React, { useState, useEffect } from 'react'
-import styled, { keyframes, css } from 'styled-components'
+import React from 'react'
+import { FiArrowLeft } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
-import {
-  BACKGROUND_IMAGES,
-  BACKGROUND_CHANGE_INTERVAL,
-} from '@/shared/constants/background-images'
+import styled from 'styled-components'
 
-// --- 키프레임 애니메이션 ---
-const fadeIn = keyframes`
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-`
+import { DIGIT_DISPLAY } from '@/entities/event/ui/ledger-tokens'
 
-const slideInUp = keyframes`
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-`
-
-const pulse = keyframes`
-  0%, 100% { 
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% { 
-    transform: scale(1.05);
-    opacity: 0.8;
-  }
-`
-
-// 💧 리퀴드 글라스 효과 (대시보드와 동일)
-const liquidGlassEffect = css`
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  border: 1px solid transparent;
-  border-radius: 24px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
-  transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
-
-  /* 그라데이션 테두리를 위한 가상 요소 */
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: 24px;
-    border: 1px solid transparent;
-    background: linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.2),
-        rgba(255, 255, 255, 0.1)
-      )
-      border-box;
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: destination-out;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
-  &:hover {
-    transform: translateY(-2px);
-    border-color: rgba(0, 190, 255, 0.3);
-    box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.2);
-  }
-`
-
-const Container = styled.div<{ $bgImage: string }>`
+const Container = styled.div`
   min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   text-align: center;
-  padding: 2rem;
-  /* 로그인 페이지와 동일한 배경 이미지 적용 */
-  background-image: url(${({ $bgImage }) => $bgImage});
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  position: relative;
-  animation: ${fadeIn} 0.6s ease-out;
-
-  /* 배경 이미지 위에 어두운 오버레이 추가 */
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.4);
-    pointer-events: none;
-  }
+  padding: 24px;
+  box-sizing: border-box;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#f7f7f7')};
 `
 
-const Title = styled.h1`
-  font-size: 4rem;
-  color: #ef4444;
-  margin-bottom: 1rem;
-  animation: ${pulse} 2s ease-in-out infinite;
-  text-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+const Card = styled.div`
+  width: 100%;
+  max-width: 400px;
+  padding: 36px 28px;
+  border-radius: 8px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+`
+
+const Code = styled.h1`
+  ${DIGIT_DISPLAY}
+  margin: 0;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 const Message = styled.p`
-  font-size: 1.2rem;
-  color: #d1d5db;
-  margin-bottom: 2rem;
-  animation: ${slideInUp} 0.8s ease-out 0.2s both;
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
 const BackButton = styled.button`
-  ${liquidGlassEffect}
-  padding: 12px 24px;
-  color: #f8f9fa;
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   cursor: pointer;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
-  animation: ${slideInUp} 0.8s ease-out 0.4s both;
+  transition: opacity 0.15s ease;
 
   &:hover {
-    transform: translateY(-2px);
-    border-color: rgba(0, 190, 255, 0.5);
+    opacity: 0.88;
   }
 `
 
 export default function Page404() {
   const navigate = useNavigate()
 
-  // 현재 배경 이미지 인덱스
-  const [bgIndex, setBgIndex] = useState(() =>
-    Math.floor(Math.random() * BACKGROUND_IMAGES.length),
-  )
-
-  // 배경 이미지 자동 변경
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setBgIndex((prev) => (prev + 1) % BACKGROUND_IMAGES.length)
-    }, BACKGROUND_CHANGE_INTERVAL)
-
-    return () => clearInterval(timer)
-  }, [BACKGROUND_IMAGES.length])
-
   return (
-    <Container $bgImage={BACKGROUND_IMAGES[bgIndex]}>
-      <Title>404</Title>
-      <Message>페이지를 찾을 수 없습니다.</Message>
-      <BackButton onClick={() => navigate('/')}>홈으로 돌아가기</BackButton>
+    <Container>
+      <Card>
+        <Code>404</Code>
+        <Message>요청하신 페이지를 찾을 수 없습니다.</Message>
+        <BackButton type="button" onClick={() => navigate('/')}>
+          <FiArrowLeft size={14} /> 홈으로 돌아가기
+        </BackButton>
+      </Card>
     </Container>
   )
 }

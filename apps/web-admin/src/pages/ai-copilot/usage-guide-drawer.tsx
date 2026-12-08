@@ -356,10 +356,10 @@ const SectionLabel = styled.h3`
 
 const FeatureCard = styled.div`
   padding: 13px 15px;
-  border-radius: ${RADIUS.MD};
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.022)' : '#f8fafc'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#fcfcfc'};
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -451,7 +451,7 @@ const FormatSampleBox = styled.pre`
   border-radius: ${RADIUS.SM};
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#111216' : '#f1f5f9'};
+    theme.mode === 'dark' ? '#161616' : '#f5f5f5'};
   font-size: 11.5px;
   line-height: 1.62;
   color: ${({ theme }) => theme.colors.text.secondary};

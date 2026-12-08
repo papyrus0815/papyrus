@@ -69,11 +69,11 @@ const Chip = styled.span<{ $color: string; $bg: string }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 2px 7px;
+  border-radius: 5px;
   font-size: 11px;
   font-weight: 700;
-  line-height: 1.6;
+  line-height: 1.5;
   color: ${({ $color }) => $color};
   background: ${({ $bg }) => $bg};
   white-space: nowrap;

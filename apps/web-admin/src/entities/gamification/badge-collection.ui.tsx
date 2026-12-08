@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { FiAward, FiLock } from 'react-icons/fi'
-import styled, { keyframes } from 'styled-components'
+import styled from 'styled-components'
 
 import type { Badge } from './gamification.api'
 
@@ -149,7 +149,7 @@ const MeterTrack = styled.div`
 const MeterFill = styled.div`
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #f59e0b, #ec4899);
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   transition: width 0.5s ease;
 `
 
@@ -160,11 +160,6 @@ const Showcase = styled.div`
   gap: 10px;
 `
 
-const shine = keyframes`
-  0% { transform: translateX(-120%) rotate(8deg); }
-  100% { transform: translateX(220%) rotate(8deg); }
-`
-
 const EarnedCard = styled.div<{ $color: string }>`
   position: relative;
   overflow: hidden;
@@ -173,20 +168,9 @@ const EarnedCard = styled.div<{ $color: string }>`
   align-items: center;
   gap: 5px;
   padding: 14px 10px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: ${({ $color }) => `${$color}14`};
   border: 1px solid ${({ $color }) => `${$color}55`};
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 40%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-    animation: ${shine} 3.5s ease-in-out infinite;
-  }
 `
 
 const RareTag = styled.span`
@@ -195,10 +179,10 @@ const RareTag = styled.span`
   right: 6px;
   font-size: 9px;
   font-weight: 800;
-  padding: 1px 6px;
-  border-radius: 999px;
-  color: #fff;
-  background: linear-gradient(90deg, #ef4444, #ec4899);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   z-index: 1;
 `
 
@@ -224,7 +208,7 @@ const EName = styled.div`
 const Rarity = styled.div`
   font-size: 10px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const EDate = styled.div`
@@ -256,9 +240,11 @@ const LockedItem = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px;
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#ececec')};
   opacity: 0.85;
 `
 

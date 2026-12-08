@@ -77,7 +77,8 @@ const Item = styled.div`
   padding: 8px 2px;
 
   & + & {
-    border-top: 1px solid ${({ theme }) => theme.colors.border ?? 'rgba(0,0,0,0.05)'};
+    border-top: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#ececec')};
   }
 `
 

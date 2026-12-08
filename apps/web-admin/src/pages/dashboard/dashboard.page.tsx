@@ -223,7 +223,7 @@ function EventDomainInfographicCard({
                 stroke={
                   theme.mode === 'dark'
                     ? 'rgba(255,255,255,0.08)'
-                    : 'rgba(15,23,42,0.06)'
+                    : '#ebebeb'
                 }
                 strokeWidth={10}
               />
@@ -982,7 +982,7 @@ export default function DashboardPage() {
                             <S.SimpleCenturyTrack>
                               <S.SimpleCenturyFill
                                 $color={
-                                  theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'
+                                  theme.mode === 'dark' ? '#e5e5e5' : '#262626'
                                 }
                                 style={{
                                   height: `${Math.max(8, Math.round((b.count / maxP) * 100))}%`,

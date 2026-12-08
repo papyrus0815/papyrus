@@ -121,25 +121,20 @@ export const InputWrapper = styled.div<{
   display: flex;
   align-items: center;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#242424' : '#f7f7f7'};
+    theme.mode === 'dark' ? '#1d1d1d' : '#ffffff'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 10px;
+  border-radius: 6px;
   transition:
     border-color 0.15s ease,
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
+    background-color 0.15s ease;
   overflow: hidden;
   pointer-events: auto !important;
 
   &:focus-within {
-    border-color: ${({ theme }) => theme.colors.border.dark};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#282828' : '#ffffff'};
-    box-shadow: 0 0 0 2px
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.1)'
-          : 'rgba(0, 0, 0, 0.07)'};
+      theme.mode === 'dark' ? '#202020' : '#ffffff'};
   }
 
   &:hover:not(:focus-within) {
@@ -190,8 +185,8 @@ export const PasswordToggle = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
@@ -199,7 +194,7 @@ export const PasswordToggle = styled.button`
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
-  border-radius: 999px;
+  border-radius: 5px;
   margin-right: 4px;
   flex-shrink: 0;
 
@@ -264,7 +259,7 @@ export const ErrorAlert = styled.div`
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 11px 14px;
+  padding: 10px 12px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(242, 139, 130, 0.12)'
@@ -274,7 +269,7 @@ export const ErrorAlert = styled.div`
       theme.mode === 'dark'
         ? 'rgba(242, 139, 130, 0.35)'
         : 'rgba(179, 38, 30, 0.25)'};
-  border-radius: 12px;
+  border-radius: 6px;
   animation: ${slideUp} 0.2s ease;
   word-wrap: break-word;
   overflow-wrap: break-word;
@@ -305,12 +300,12 @@ export const SubmitButton = styled(motion.button)<{
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 44px;
-  padding: 0 24px;
+  height: 40px;
+  padding: 0 20px;
   margin-top: 4px;
   border: none;
-  border-radius: 999px;
-  font-size: 14.5px;
+  border-radius: 6px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: ${({ $isValid, $isLoading }) =>
@@ -354,8 +349,8 @@ export const ButtonIcon = styled.span`
 export const LoadingSpinner = styled.div`
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top: 2px solid #ffffff;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
   border-radius: 50%;
   animation: ${spin} 0.8s linear infinite;
 `

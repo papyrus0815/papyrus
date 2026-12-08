@@ -203,9 +203,9 @@ const AnchorWrap = styled.div`
 `
 
 const TriggerBtn = styled.button<{ $open?: boolean }>`
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 999px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme, $open }) =>
       $open ? ledgerAccentBorder(theme.mode) : ledgerHairlineStrong(theme.mode)};
@@ -236,18 +236,18 @@ const TriggerLabel = styled.span`
 
 const PopoverPanel = styled.div`
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   right: 0;
   width: 356px;
   z-index: ${Z_INDEX.DIALOG_OVERLAY};
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#202124' : ledgerBackground(theme.mode)};
+    theme.mode === 'dark' ? '#1c1c1c' : ledgerBackground(theme.mode)};
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
-      ? '0 18px 42px rgba(0, 0, 0, 0.62)'
-      : '0 16px 38px rgba(15, 23, 42, 0.14)'};
+      ? '0 16px 38px rgba(0, 0, 0, 0.56)'
+      : '0 12px 32px rgba(0, 0, 0, 0.12)'};
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -351,7 +351,7 @@ const TierBadge = styled.span<{ $paid?: boolean }>`
   font-size: 10px;
   font-weight: 600;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   border: 1px solid
     ${({ theme, $paid }) =>
       $paid

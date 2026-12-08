@@ -66,16 +66,16 @@ export const ContentContainer = styled.div`
 export const LoginPanel = styled.div`
   position: relative;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1e1e1e' : '#ffffff'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 16px;
-  padding: 40px 36px 36px;
-  max-width: 440px;
+  border-radius: 8px;
+  padding: 36px 32px 32px;
+  max-width: 420px;
   width: 100%;
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
-      ? '0 16px 48px rgba(0, 0, 0, 0.42)'
-      : '0 12px 36px rgba(15, 23, 42, 0.08)'};
+      ? '0 16px 48px rgba(0, 0, 0, 0.48)'
+      : '0 12px 36px rgba(0, 0, 0, 0.08)'};
   z-index: 1;
   pointer-events: auto;
 
@@ -85,12 +85,12 @@ export const LoginPanel = styled.div`
 
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
 
   @media (max-width: 480px) {
-    padding: 28px 20px;
-    border-radius: 20px;
-    gap: 22px;
+    padding: 24px 20px;
+    border-radius: 8px;
+    gap: 20px;
   }
 `
 
@@ -103,14 +103,13 @@ export const SoundController = styled.div`
   align-items: center;
   gap: 10px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1e1e1e' : '#ffffff'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 999px;
-  padding: 6px 14px 6px 10px;
-  box-shadow: 0 4px 14px ${({ theme }) => theme.colors.shadow.sm};
+  border-radius: 6px;
+  padding: 5px 12px 5px 8px;
 
   @media (max-width: 480px) {
-    padding: 6px;
+    padding: 5px;
     gap: 0;
   }
 `
@@ -124,7 +123,7 @@ export const SoundButton = styled.button`
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: 5px;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;

@@ -1,8 +1,6 @@
 /**
- * 내 프로필 페이지 (전체 화면 레이아웃)
- * - 상단 히어로 배너: 아바타·닉네임·등급·핵심 지표
- * - 좌측: 등급 진행 / 뱃지
- * - 우측: 계정 설정 (닉네임·비밀번호 변경)
+ * 내 프로필 페이지 (`/profile`) — AI Studio 플랫 모노크롬 규격
+ * - 42px 스티키 상단바 + 플러시 히어로 스트립 + 2단 카드 그리드 (등급 진행 / 뱃지 / 진열장 / 대표 인물 / 계정 설정)
  */
 import React, { useEffect, useState } from 'react'
 
@@ -27,36 +25,36 @@ import { useNavigate } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 
 import {
+  linkedEntityPath,
+  myCollectionQueryOptions,
+  rarityMeta,
+} from '@/entities/artifact'
+import { DIGIT_DISPLAY } from '@/entities/event/ui/ledger-tokens'
+import {
   BadgeList,
   GradeChip,
   GradeProgressCard,
   gamificationBadgesQueryOptions,
   gamificationSummaryQueryOptions,
 } from '@/entities/gamification'
+import { usePersons } from '@/entities/person/api'
 import {
   sessionApi,
   sessionKeys,
   sessionQueryOptions,
 } from '@/entities/session'
-import { usePersons } from '@/entities/person/api'
 import {
   avatarFrameStyle,
   nicknameColor,
   profileBackground,
   useEquippedCosmetics,
 } from '@/entities/wallet'
-import {
-  linkedEntityPath,
-  myCollectionQueryOptions,
-  rarityMeta,
-} from '@/entities/artifact'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
-import { useThemeStore } from '@/shared/styles/theme.store'
 import { queryClient } from '@/shared/queryClient'
 import { pathKeys } from '@/shared/router'
+import { useThemeStore } from '@/shared/styles/theme.store'
 import { notify } from '@/shared/ui/toast'
 
-/** ISO 날짜 → "2024.03.11" */
 function formatDate(iso?: string): string {
   if (!iso) return '—'
   const d = new Date(iso)
@@ -68,7 +66,6 @@ function formatDate(iso?: string): string {
   })
 }
 
-/** API 에러에서 사용자용 메시지를 최대한 뽑아낸다 */
 function extractErrorMessage(err: unknown, fallback: string): string {
   const raw = (err as { message?: string })?.message
   if (!raw) return fallback
@@ -108,24 +105,26 @@ function ProfileContent() {
 
   return (
     <Page>
-      <PageHead>
-        <div>
+      <TopBar>
+        <TitleGroup>
+          <FiUser size={15} />
           <Title>내 프로필</Title>
-          <Subtitle>계정 정보와 활동 내역을 한눈에 관리하세요.</Subtitle>
-        </div>
-        <LeaderboardBtn onClick={() => navigate(pathKeys.leaderboard())}>
-          <TrophyChip>
-            <FiAward size={15} />
-          </TrophyChip>
+        </TitleGroup>
+        <LeaderboardBtn
+          type="button"
+          onClick={() => navigate(pathKeys.leaderboard())}
+        >
+          <FiAward size={13} />
           리더보드
-          <Chevron>
-            <FiChevronRight size={15} />
-          </Chevron>
+          <FiChevronRight size={13} />
         </LeaderboardBtn>
-      </PageHead>
+      </TopBar>
 
       {/* 히어로 배너 */}
-      <Hero style={heroBackground ? { background: heroBackground } : undefined}>
+      <Hero
+        $hasCustomBg={!!heroBackground}
+        style={heroBackground ? { background: heroBackground } : undefined}
+      >
         <HeroLeft>
           {showThumb ? (
             <AvatarImg
@@ -135,13 +134,22 @@ function ProfileContent() {
               onError={() => setThumbErrored(true)}
             />
           ) : (
-            <AvatarFallback style={avatarStyle}>{name.charAt(0).toUpperCase()}</AvatarFallback>
+            <AvatarFallback style={avatarStyle}>
+              {name.charAt(0).toUpperCase()}
+            </AvatarFallback>
           )}
           <HeroIdentity>
-            <HeroName style={{ color: nameColor }}>{name}</HeroName>
+            <HeroName style={nameColor ? { color: nameColor } : undefined}>
+              {name}
+            </HeroName>
             <HeroSub>
               {account?.heroName && <HeroTag>{account.heroName}</HeroTag>}
-              {gradeCode && <GradeChip gradeCode={gradeCode} cosmetic={cosmetics.gradeTheme} />}
+              {gradeCode && (
+                <GradeChip
+                  gradeCode={gradeCode}
+                  cosmetic={cosmetics.gradeTheme}
+                />
+              )}
             </HeroSub>
           </HeroIdentity>
         </HeroLeft>
@@ -149,7 +157,7 @@ function ProfileContent() {
         <StatStrip>
           <Stat>
             <StatIcon>
-              <FiTrendingUp size={16} />
+              <FiTrendingUp size={15} />
             </StatIcon>
             <StatBody>
               <StatValue>
@@ -161,7 +169,7 @@ function ProfileContent() {
           </Stat>
           <Stat>
             <StatIcon>
-              <FiAward size={16} />
+              <FiAward size={15} />
             </StatIcon>
             <StatBody>
               <StatValue>
@@ -172,7 +180,7 @@ function ProfileContent() {
           </Stat>
           <Stat>
             <StatIcon>
-              <FiCalendar size={16} />
+              <FiCalendar size={15} />
             </StatIcon>
             <StatBody>
               <StatValue>{formatDate(account?.createdAt)}</StatValue>
@@ -182,103 +190,113 @@ function ProfileContent() {
         </StatStrip>
       </Hero>
 
-      {/* 본문 2단 그리드 */}
-      <Grid>
-        <Col>
-          <Card>
-            <CardTitle>등급 진행</CardTitle>
-            {summary ? (
-              <GradeProgressCard summary={summary} cosmetic={cosmetics.gradeTheme} />
-            ) : (
-              <Muted>점수 정보를 불러오는 중...</Muted>
-            )}
-          </Card>
-
-          <Card>
-            <CardTitle>
-              뱃지
-              {badges && (
-                <Count>
-                  {earned.length}/{badges.length}
-                </Count>
-              )}
-            </CardTitle>
-            {badges ? (
-              earned.length > 0 ? (
-                <BadgeList badges={earned} frame={cosmetics.badgeFrame} />
+      <Content>
+        <Grid>
+          <Col>
+            <Card>
+              <CardTitle>등급 진행</CardTitle>
+              {summary ? (
+                <GradeProgressCard
+                  summary={summary}
+                  cosmetic={cosmetics.gradeTheme}
+                />
               ) : (
-                <Muted>콘텐츠를 등록하고 첫 뱃지를 획득해보세요!</Muted>
-              )
-            ) : (
-              <Muted>뱃지 정보를 불러오는 중...</Muted>
-            )}
-          </Card>
+                <Muted>점수 정보를 불러오는 중...</Muted>
+              )}
+            </Card>
 
-          <Card>
-            <CardTitle>
-              유물 진열장
-              {myArtifacts && <Count>{displayedArtifacts.length}</Count>}
-            </CardTitle>
-            {displayedArtifacts.length > 0 ? (
-              <ArtifactShelf>
-                {displayedArtifacts.map((item) => {
-                  const rarity = rarityMeta(item.rarity)
-                  const path = linkedEntityPath(item.linkedType, item.linkedId)
-                  return (
-                    <ShelfItem
-                      key={item.id}
-                      style={{ background: `${rarity.color}1a` }}
-                      title={item.name}
-                      onClick={() => path && navigate(path)}
-                    >
-                      {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <span>🏺</span>}
-                    </ShelfItem>
-                  )
-                })}
-              </ArtifactShelf>
-            ) : (
-              <Muted>유물관에서 유물을 모아 진열해보세요.</Muted>
-            )}
-            <ShelfMore type="button" onClick={() => navigate(pathKeys.collection())}>
-              유물관 가기 →
-            </ShelfMore>
-          </Card>
-        </Col>
+            <Card>
+              <CardTitle>
+                뱃지
+                {badges && (
+                  <Count>
+                    {earned.length}/{badges.length}
+                  </Count>
+                )}
+              </CardTitle>
+              {badges ? (
+                earned.length > 0 ? (
+                  <BadgeList badges={earned} frame={cosmetics.badgeFrame} />
+                ) : (
+                  <Muted>콘텐츠를 등록하고 첫 뱃지를 획득해보세요.</Muted>
+                )
+              ) : (
+                <Muted>뱃지 정보를 불러오는 중...</Muted>
+              )}
+            </Card>
 
-        <Col>
-          <Card>
-            <CardTitle>대표 인물 (아바타)</CardTitle>
-            <RepresentativePersonPicker
-              currentPersonId={account?.representativePersonId ?? null}
-            />
-          </Card>
+            <Card>
+              <CardTitle>
+                유물 진열장
+                {myArtifacts && <Count>{displayedArtifacts.length}</Count>}
+              </CardTitle>
+              {displayedArtifacts.length > 0 ? (
+                <ArtifactShelf>
+                  {displayedArtifacts.map((item) => {
+                    const rarity = rarityMeta(item.rarity)
+                    const path = linkedEntityPath(item.linkedType, item.linkedId)
+                    return (
+                      <ShelfItem
+                        key={item.id}
+                        style={{ background: `${rarity.color}14` }}
+                        title={item.name}
+                        onClick={() => path && navigate(path)}
+                      >
+                        {item.imageUrl ? (
+                          <img src={item.imageUrl} alt="" />
+                        ) : (
+                          <span>{item.name.slice(0, 1)}</span>
+                        )}
+                      </ShelfItem>
+                    )
+                  })}
+                </ArtifactShelf>
+              ) : (
+                <Muted>유물관에서 유물을 모아 진열해보세요.</Muted>
+              )}
+              <ShelfMore
+                type="button"
+                onClick={() => navigate(pathKeys.collection())}
+              >
+                유물관 가기 →
+              </ShelfMore>
+            </Card>
+          </Col>
 
-          <Card>
-            <CardTitle>계정 설정</CardTitle>
-            <DisplayNameForm currentName={account?.displayName ?? ''} />
-            <ReadonlyRow>
-              <ReadonlyLabel>
-                <FiUser size={12} /> 로그인 ID
-              </ReadonlyLabel>
-              <ReadonlyValue>{account?.account ?? '—'}</ReadonlyValue>
-              <ReadonlyTag>고정</ReadonlyTag>
-            </ReadonlyRow>
-            <AccountMeta>
-              <MetaIcon>
-                <FiHash size={13} />
-              </MetaIcon>
-              <CopyableId id={account?.id ?? ''} />
-            </AccountMeta>
-            <SectionDivider />
-            <PasswordForm />
-          </Card>
-        </Col>
-      </Grid>
+          <Col>
+            <Card>
+              <CardTitle>대표 인물 (아바타)</CardTitle>
+              <RepresentativePersonPicker
+                currentPersonId={account?.representativePersonId ?? null}
+              />
+            </Card>
+
+            <Card>
+              <CardTitle>계정 설정</CardTitle>
+              <DisplayNameForm currentName={account?.displayName ?? ''} />
+              <ReadonlyRow>
+                <ReadonlyLabel>
+                  <FiUser size={12} /> 로그인 ID
+                </ReadonlyLabel>
+                <ReadonlyValue>{account?.account ?? '—'}</ReadonlyValue>
+                <ReadonlyTag>고정</ReadonlyTag>
+              </ReadonlyRow>
+              <AccountMeta>
+                <MetaIcon>
+                  <FiHash size={13} />
+                </MetaIcon>
+                <CopyableId id={account?.id ?? ''} />
+              </AccountMeta>
+              <SectionDivider />
+              <PasswordForm />
+            </Card>
+          </Col>
+        </Grid>
+      </Content>
     </Page>
   )
 }
 
-/** 계정 ID + 복사 버튼 */
 function CopyableId({ id }: { id: string }) {
   const [copied, setCopied] = useState(false)
   const handleCopy = async () => {
@@ -295,7 +313,7 @@ function CopyableId({ id }: { id: string }) {
     <IdText title={id}>
       <span>{id || '—'}</span>
       {id && (
-        <CopyBtn onClick={handleCopy} aria-label="계정 ID 복사">
+        <CopyBtn type="button" onClick={handleCopy} aria-label="계정 ID 복사">
           {copied ? <FiCheck size={13} /> : <FiCopy size={13} />}
         </CopyBtn>
       )}
@@ -303,7 +321,6 @@ function CopyableId({ id }: { id: string }) {
   )
 }
 
-/** 대표 인물(아바타) 선택 — 본인이 등록한 Person 중 하나를 고른다 */
 function RepresentativePersonPicker({
   currentPersonId,
 }: {
@@ -323,7 +340,6 @@ function RepresentativePersonPicker({
     const q = query.trim().toLowerCase()
     if (!q) return true
     const full = getPersonDisplayName(p).toLowerCase()
-    // 표시명은 공백 조인("김 구")이므로 무공백 입력("김구")도 매칭되게 공백 제거 비교 병행
     return (
       full.includes(q) ||
       full.replace(/\s+/g, '').includes(q.replace(/\s+/g, ''))
@@ -351,7 +367,7 @@ function RepresentativePersonPicker({
     <PickerWrap>
       <InputWrap>
         <LeadIcon>
-          <FiSearch size={15} />
+          <FiSearch size={14} />
         </LeadIcon>
         <Input
           value={query}
@@ -364,7 +380,7 @@ function RepresentativePersonPicker({
             onClick={() => setQuery('')}
             aria-label="검색 초기화"
           >
-            <FiX size={15} />
+            <FiX size={14} />
           </ToggleBtn>
         )}
       </InputWrap>
@@ -381,7 +397,7 @@ function RepresentativePersonPicker({
             onClick={() => setSelected(null)}
           >
             <ChipAvatar $empty>
-              <FiX size={16} />
+              <FiX size={15} />
             </ChipAvatar>
             <ChipName>지정 안 함</ChipName>
           </PersonChip>
@@ -400,7 +416,7 @@ function RepresentativePersonPicker({
                   <ChipAvatarImg src={p.profileImageUrl} alt="" />
                 ) : (
                   <ChipAvatar>
-                    <FiUser size={15} />
+                    <FiUser size={14} />
                   </ChipAvatar>
                 )}
                 <ChipName>{label}</ChipName>
@@ -418,12 +434,10 @@ function RepresentativePersonPicker({
   )
 }
 
-/** 닉네임(표시명) 변경 폼 — 로그인 ID와 무관 */
 function DisplayNameForm({ currentName }: { currentName: string }) {
   const [value, setValue] = useState(currentName)
   const [submitting, setSubmitting] = useState(false)
 
-  // 외부에서 닉네임이 갱신되면 입력값 동기화
   useEffect(() => {
     setValue(currentName)
   }, [currentName])
@@ -455,7 +469,7 @@ function DisplayNameForm({ currentName }: { currentName: string }) {
         <FieldLabel>닉네임</FieldLabel>
         <InputWrap $invalid={tooShort}>
           <LeadIcon>
-            <FiEdit2 size={15} />
+            <FiEdit2 size={14} />
           </LeadIcon>
           <Input
             value={value}
@@ -467,7 +481,7 @@ function DisplayNameForm({ currentName }: { currentName: string }) {
         {tooShort ? (
           <Hint $error>최소 2자 이상이어야 합니다.</Hint>
         ) : (
-          <Hint>헤더·리더보드에 표시되는 이름입니다. (로그인 ID와 무관)</Hint>
+          <Hint>리더보드·프로필에 표시되는 이름입니다. (로그인 ID와 무관)</Hint>
         )}
       </Field>
       <SubmitBtn type="submit" disabled={!canSubmit}>
@@ -477,17 +491,16 @@ function DisplayNameForm({ currentName }: { currentName: string }) {
   )
 }
 
-/** 비밀번호 변경 폼 */
 function PasswordForm() {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
-  const [confirm, setConfirm] = useState('')
+  const [confirmPw, setConfirmPw] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const tooShort = next.length > 0 && next.length < 8
-  const mismatch = confirm.length > 0 && next !== confirm
+  const mismatch = confirmPw.length > 0 && next !== confirmPw
   const canSubmit =
-    !!current && next.length >= 8 && next === confirm && !submitting
+    !!current && next.length >= 8 && next === confirmPw && !submitting
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -501,7 +514,7 @@ function PasswordForm() {
       notify.success('비밀번호가 변경되었습니다.')
       setCurrent('')
       setNext('')
-      setConfirm('')
+      setConfirmPw('')
     } catch (err) {
       notify.error(extractErrorMessage(err, '비밀번호 변경에 실패했습니다.'))
     } finally {
@@ -531,9 +544,9 @@ function PasswordForm() {
       />
       <PasswordField
         label="새 비밀번호 확인"
-        value={confirm}
+        value={confirmPw}
         autoComplete="new-password"
-        onChange={setConfirm}
+        onChange={setConfirmPw}
         invalid={mismatch}
         hint={mismatch ? '새 비밀번호가 일치하지 않습니다.' : undefined}
         hintError={mismatch}
@@ -545,7 +558,6 @@ function PasswordForm() {
   )
 }
 
-/** 보기/숨기기 토글이 달린 비밀번호 입력 */
 function PasswordField({
   label,
   value,
@@ -569,7 +581,7 @@ function PasswordField({
       <FieldLabel>{label}</FieldLabel>
       <InputWrap $invalid={!!invalid}>
         <LeadIcon>
-          <FiLock size={15} />
+          <FiLock size={14} />
         </LeadIcon>
         <Input
           type={show ? 'text' : 'password'}
@@ -582,7 +594,7 @@ function PasswordField({
           onClick={() => setShow((s) => !s)}
           aria-label={show ? '숨기기' : '보기'}
         >
-          {show ? <FiEyeOff size={15} /> : <FiEye size={15} />}
+          {show ? <FiEyeOff size={14} /> : <FiEye size={14} />}
         </ToggleBtn>
       </InputWrap>
       {hint && <Hint $error={hintError}>{hint}</Hint>}
@@ -590,38 +602,297 @@ function PasswordField({
   )
 }
 
-/* ---------- styles ---------- */
-
 const Page = styled.div`
   width: 100%;
-  padding: calc(var(--header-height, 64px) + 24px) 32px 64px;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-
-  @media (max-width: 640px) {
-    padding: calc(var(--header-height, 64px) + 16px) 16px 48px;
-  }
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
 `
 
-const PageHead = styled.div`
+const TopBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 42px;
+  padding: 6px 20px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+`
+
+const TitleGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 const Title = styled.h1`
-  font-size: 24px;
-  font-weight: 800;
-  color: ${({ theme }) => theme.colors.text.primary};
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   margin: 0;
 `
 
-const Subtitle = styled.p`
-  margin: 6px 0 0;
+const LeaderboardBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover {
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#f4f4f4')};
+  }
+`
+
+const Hero = styled.section<{ $hasCustomBg?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 20px;
+  border-radius: 0;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  color: ${({ $hasCustomBg, theme }) =>
+    $hasCustomBg ? '#ffffff' : theme.colors.text.primary};
+
+  @media (max-width: 860px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+`
+
+const HeroLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+`
+
+const avatarBase = css`
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  flex-shrink: 0;
+`
+
+const AvatarImg = styled.img`
+  ${avatarBase}
+  object-fit: cover;
+`
+
+const AvatarFallback = styled.div`
+  ${avatarBase}
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 800;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+`
+
+const HeroIdentity = styled.div`
+  min-width: 0;
+`
+
+const HeroName = styled.div`
+  font-size: 19px;
+  font-weight: 800;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`
+
+const HeroSub = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+`
+
+const HeroTag = styled.span`
+  font-size: 12px;
+  opacity: 0.8;
+`
+
+const StatStrip = styled.div`
+  display: flex;
+  gap: 8px;
+
+  @media (max-width: 860px) {
+    justify-content: space-between;
+  }
+  @media (max-width: 480px) {
+    flex-direction: column;
+  }
+`
+
+const Stat = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e5e5e5')};
+  min-width: 120px;
+`
+
+const StatIcon = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f2f2f2')};
+  flex-shrink: 0;
+`
+
+const StatBody = styled.div`
+  display: flex;
+  flex-direction: column;
+`
+
+const StatValue = styled.div`
+  ${DIGIT_DISPLAY}
+  font-size: 15px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
+  line-height: 1.2;
+
+  small {
+    font-size: 11px;
+    font-weight: 700;
+    margin-left: 1px;
+    opacity: 0.7;
+  }
+`
+
+const StatLabel = styled.div`
+  font-size: 11px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  margin-top: 2px;
+`
+
+const Content = styled.div`
+  padding: 18px 20px 56px;
+`
+
+const Grid = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+  }
+`
+
+const Col = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+`
+
+const Card = styled.section`
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  border-radius: 6px;
+  padding: 16px 18px;
+`
+
+const CardTitle = styled.h2`
+  font-size: 13.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`
+
+const Count = styled.span`
+  ${DIGIT_DISPLAY}
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const Muted = styled.div`
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.secondary};
+  padding: 6px 0;
+`
+
+const ArtifactShelf = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 8px;
+`
+
+const ShelfItem = styled.div`
+  aspect-ratio: 1;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
+  cursor: pointer;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+`
+
+const ShelfMore = styled.button`
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.primary};
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
 `
 
 const PickerWrap = styled.div`
@@ -645,25 +916,36 @@ const PersonChip = styled.button<{ $active?: boolean }>`
   align-items: center;
   gap: 6px;
   padding: 10px 6px;
-  border-radius: 12px;
-  border: 1.5px solid
+  border-radius: 6px;
+  border: 1px solid
     ${({ $active, theme }) =>
-      $active ? theme.colors.primary ?? '#1a73e8' : 'transparent'};
+      $active
+        ? theme.mode === 'dark'
+          ? '#f0f0f0'
+          : '#171717'
+        : theme.mode === 'dark'
+          ? '#262626'
+          : '#ececec'};
   background: ${({ $active, theme }) =>
     $active
-      ? theme.colors.activeLight ?? 'rgba(26, 115, 232,0.1)'
-      : theme.colors.background.secondary ?? 'rgba(0,0,0,0.02)'};
+      ? theme.mode === 'dark'
+        ? '#262626'
+        : '#f2f2f2'
+      : theme.mode === 'dark'
+        ? '#181818'
+        : '#fcfcfc'};
   cursor: pointer;
   transition: border-color 0.12s ease, background 0.12s ease;
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
   }
 `
 
 const chipAvatarBase = css`
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   flex-shrink: 0;
 `
@@ -678,11 +960,20 @@ const ChipAvatar = styled.div<{ $empty?: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: ${({ $empty, theme }) =>
+    $empty
+      ? theme.colors.text.tertiary
+      : theme.mode === 'dark'
+        ? '#141414'
+        : '#ffffff'};
   background: ${({ $empty, theme }) =>
     $empty
-      ? theme.colors.text.tertiary ?? '#9ca3af'
-      : theme.colors.primary ?? '#1a73e8'};
+      ? theme.mode === 'dark'
+        ? '#242424'
+        : '#efefef'
+      : theme.mode === 'dark'
+        ? '#f0f0f0'
+        : '#171717'};
 `
 
 const ChipName = styled.span`
@@ -693,282 +984,6 @@ const ChipName = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-`
-
-const LeaderboardBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 12px 7px 8px;
-  border: 1px solid rgba(212, 160, 55, 0.35);
-  border-radius: 12px;
-  background: linear-gradient(
-    135deg,
-    rgba(212, 160, 55, 0.16),
-    rgba(212, 160, 55, 0.04) 70%
-  );
-  color: ${({ theme }) => theme.colors.text.primary};
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-
-  &:hover {
-    transform: translateY(-1px);
-    border-color: rgba(212, 160, 55, 0.6);
-    box-shadow: 0 8px 18px rgba(212, 160, 55, 0.25);
-  }
-  &:active {
-    transform: translateY(0);
-    box-shadow: 0 3px 8px rgba(212, 160, 55, 0.2);
-  }
-`
-
-const TrophyChip = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  color: #fff;
-  background: linear-gradient(135deg, #e8c259, #d4942e);
-  box-shadow: 0 2px 7px rgba(212, 148, 46, 0.45);
-  flex-shrink: 0;
-`
-
-const Chevron = styled.span`
-  display: inline-flex;
-  align-items: center;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  transition: transform 0.15s ease;
-
-  ${LeaderboardBtn}:hover & {
-    transform: translateX(2px);
-  }
-`
-
-const cardBase = css`
-  background: ${({ theme }) => theme.colors.background.primary};
-  border: 1px solid ${({ theme }) => theme.colors.border ?? 'rgba(0,0,0,0.06)'};
-  border-radius: 16px;
-`
-
-const Hero = styled.section`
-  ${cardBase}
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 22px 26px;
-  background: ${({ theme }) =>
-    `linear-gradient(135deg, ${
-      theme.colors.activeLight ?? 'rgba(26, 115, 232,0.10)'
-    }, ${theme.colors.background.primary} 70%)`};
-
-  @media (max-width: 860px) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-`
-
-const HeroLeft = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  min-width: 0;
-`
-
-const avatarBase = css`
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-`
-
-const AvatarImg = styled.img`
-  ${avatarBase}
-  object-fit: cover;
-`
-
-const AvatarFallback = styled.div`
-  ${avatarBase}
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-  font-weight: 800;
-  color: #fff;
-  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
-`
-
-const HeroIdentity = styled.div`
-  min-width: 0;
-`
-
-const HeroName = styled.div`
-  font-size: 22px;
-  font-weight: 800;
-  color: ${({ theme }) => theme.colors.text.primary};
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`
-
-const HeroSub = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  flex-wrap: wrap;
-`
-
-const HeroTag = styled.span`
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
-
-const StatStrip = styled.div`
-  display: flex;
-  gap: 10px;
-
-  @media (max-width: 860px) {
-    justify-content: space-between;
-  }
-  @media (max-width: 480px) {
-    flex-direction: column;
-  }
-`
-
-const Stat = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.background.primary};
-  border: 1px solid ${({ theme }) => theme.colors.border ?? 'rgba(0,0,0,0.05)'};
-  min-width: 124px;
-`
-
-const StatIcon = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  color: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
-  background: ${({ theme }) =>
-    theme.colors.activeLight ?? 'rgba(26, 115, 232,0.1)'};
-  flex-shrink: 0;
-`
-
-const StatBody = styled.div`
-  display: flex;
-  flex-direction: column;
-`
-
-const StatValue = styled.div`
-  font-size: 16px;
-  font-weight: 800;
-  color: ${({ theme }) => theme.colors.text.primary};
-  line-height: 1.2;
-
-  small {
-    font-size: 11px;
-    font-weight: 700;
-    margin-left: 1px;
-    opacity: 0.7;
-  }
-`
-
-const StatLabel = styled.div`
-  font-size: 11px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  margin-top: 2px;
-`
-
-const Grid = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
-  gap: 20px;
-  align-items: start;
-
-  @media (max-width: 960px) {
-    grid-template-columns: 1fr;
-  }
-`
-
-const Col = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-`
-
-const Card = styled.section`
-  ${cardBase}
-  padding: 20px 22px;
-`
-
-const CardTitle = styled.h2`
-  font-size: 14px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
-  margin: 0 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`
-
-const Count = styled.span`
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
-
-const Muted = styled.div`
-  font-size: 13px;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  padding: 8px 0;
-`
-
-const ArtifactShelf = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
-  gap: 8px;
-`
-
-const ShelfItem = styled.div`
-  aspect-ratio: 1;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  cursor: pointer;
-  overflow: hidden;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-`
-
-const ShelfMore = styled.button`
-  margin-top: 12px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.primary};
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
 `
 
 const ReadonlyRow = styled.div`
@@ -1003,9 +1018,9 @@ const ReadonlyTag = styled.span`
   font-size: 10px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: ${({ theme }) => theme.colors.background.secondary ?? 'rgba(0,0,0,0.04)'};
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#f2f2f2')};
   flex-shrink: 0;
 `
 
@@ -1013,10 +1028,12 @@ const AccountMeta = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.background.secondary ?? 'rgba(0,0,0,0.02)'};
+  margin-top: 12px;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#fafafa')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#ececec')};
 `
 
 const MetaIcon = styled.span`
@@ -1050,7 +1067,7 @@ const CopyBtn = styled.button`
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: 4px;
   flex-shrink: 0;
 
   &:hover {
@@ -1060,14 +1077,15 @@ const CopyBtn = styled.button`
 
 const SectionDivider = styled.hr`
   border: none;
-  border-top: 1px solid ${({ theme }) => theme.colors.border ?? 'rgba(0,0,0,0.07)'};
-  margin: 20px 0;
+  border-top: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  margin: 18px 0;
 `
 
 const Form = styled.form`
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 `
 
 const FormHead = styled.div`
@@ -1082,35 +1100,30 @@ const FormHead = styled.div`
 const Field = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 `
 
 const FieldLabel = styled.label`
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const InputWrap = styled.div<{ $invalid?: boolean }>`
   display: flex;
   align-items: center;
-  height: 42px;
-  border-radius: 11px;
-  border: 1.5px solid
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid
     ${({ $invalid, theme }) =>
-      $invalid ? '#ef4444' : theme.colors.border ?? 'rgba(0,0,0,0.12)'};
-  background: ${({ theme }) => theme.colors.background.secondary ?? '#fff'};
-  padding: 0 6px 0 12px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      $invalid ? '#ef4444' : theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0'};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+  padding: 0 6px 0 11px;
+  transition: border-color 0.15s ease;
 
   &:focus-within {
     border-color: ${({ $invalid, theme }) =>
-      $invalid ? '#ef4444' : theme.colors.primary ?? '#1a73e8'};
-    box-shadow: 0 0 0 3px
-      ${({ $invalid, theme }) =>
-        $invalid
-          ? 'rgba(239,68,68,0.15)'
-          : theme.colors.activeLight ?? 'rgba(26, 115, 232,0.15)'};
+      $invalid ? '#ef4444' : theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
   }
 `
 
@@ -1118,7 +1131,7 @@ const LeadIcon = styled.span`
   display: inline-flex;
   align-items: center;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  margin-right: 9px;
+  margin-right: 8px;
   flex-shrink: 0;
 `
 
@@ -1129,7 +1142,7 @@ const Input = styled.input`
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
-  font-size: 14px;
+  font-size: 13.5px;
   outline: none;
 
   &::placeholder {
@@ -1141,13 +1154,13 @@ const ToggleBtn = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: 5px;
   flex-shrink: 0;
 
   &:hover {
@@ -1163,21 +1176,20 @@ const Hint = styled.span<{ $error?: boolean }>`
 
 const SubmitBtn = styled.button`
   align-self: flex-start;
-  padding: 10px 20px;
-  border: none;
-  border-radius: 11px;
-  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.05s ease;
+  transition: opacity 0.15s ease;
 
   &:hover:not(:disabled) {
-    opacity: 0.92;
-  }
-  &:active:not(:disabled) {
-    transform: translateY(1px);
+    opacity: 0.88;
   }
   &:disabled {
     opacity: 0.45;
