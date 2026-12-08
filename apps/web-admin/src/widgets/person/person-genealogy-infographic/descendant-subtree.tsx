@@ -119,7 +119,7 @@ const GrandchildrenForkTrack = styled.div`
   width: 100%;
   height: 28px;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(148,163,184,0.5)' : 'rgba(120,113,108,0.55)'};
+    theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.5)' : 'rgba(120,113,108,0.55)'};
 `
 
 const GrandchildrenRow = styled.div`
@@ -147,6 +147,6 @@ const GrandchildPair = styled.div`
     height: 16px;
     transform: translateX(-50%);
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(148,163,184,0.5)' : 'rgba(120,113,108,0.55)'};
+      theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.5)' : 'rgba(120,113,108,0.55)'};
   }
 `

@@ -179,7 +179,7 @@ export function PersonCard({
 
 const CardShell = styled.div`
   position: relative;
-  border-radius: 14px;
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
   align-items: stretch;
@@ -277,8 +277,8 @@ const ImgPlaceholder = styled.div<{ $color: string }>`
   justify-content: center;
   background: ${({ $color, theme }) =>
     theme.mode === 'dark'
-      ? `linear-gradient(145deg, ${$color}26, rgba(15, 23, 42, 0.65))`
-      : `linear-gradient(145deg, ${$color}16, rgba(248, 250, 252, 0.9))`};
+      ? `linear-gradient(145deg, ${$color}26, rgba(0, 0, 0, 0.65))`
+      : `linear-gradient(145deg, ${$color}16, rgba(250, 250, 250, 0.9))`};
   color: ${({ $color }) => $color};
   font-size: 18px;
   font-weight: 800;

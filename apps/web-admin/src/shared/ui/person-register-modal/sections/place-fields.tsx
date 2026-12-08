@@ -487,8 +487,8 @@ const MapChip = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.16)'
-        : 'rgba(26, 115, 232,0.08)'
+        ? 'rgba(128, 128, 128, 0.16)'
+        : 'rgba(128, 128, 128, 0.08)'
       : 'transparent'};
   font-family: inherit;
   font-size: ${FONT.meta};
@@ -574,7 +574,7 @@ const FieldTag = styled.span`
   line-height: 1.4;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.06)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.06)'};
 `
 
 const TaggedInput = styled.input`
@@ -618,8 +618,8 @@ const PinButton = styled.button<{ $pinned: boolean }>`
     $pinned &&
     css`
       color: ${theme.colors.primary};
-      border-color: ${theme.mode === 'dark' ? 'rgba(168, 199, 250,0.4)' : 'rgba(26, 115, 232,0.35)'};
-      background: ${theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : 'rgba(26, 115, 232,0.07)'};
+      border-color: ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.4)' : 'rgba(128, 128, 128, 0.35)'};
+      background: ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.07)'};
     `}
 
   &:hover {

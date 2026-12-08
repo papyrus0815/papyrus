@@ -16,5 +16,5 @@ export const subSectionSeam = (theme: DefaultTheme) => css`
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px dashed
-    ${theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.09)'};
+    ${theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.09)'};
 `

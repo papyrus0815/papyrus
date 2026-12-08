@@ -22,10 +22,10 @@ export function useChartTheme() {
     axisLabel: theme.colors.text.secondary,
     border: theme.colors.border.default,
     tooltipBg: isDark ? '#1c1c20' : '#ffffff',
-    tooltipBorder: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.1)',
+    tooltipBorder: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
     tooltipShadow: isDark
       ? '0 8px 24px rgba(0, 0, 0, 0.45)'
-      : '0 8px 24px rgba(15, 23, 42, 0.12)',
+      : '0 8px 24px rgba(0, 0, 0, 0.12)',
     tooltipText: theme.colors.text.tertiary,
     text: theme.colors.text.primary,
   }
@@ -58,7 +58,7 @@ export const SurfaceCard = styled.section`
   flex-direction: column;
   gap: 12px;
   padding: 16px 18px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px solid ${hairline};
   background: ${surface};
   min-width: 0;
@@ -137,11 +137,11 @@ export const ControlSelect = styled.select`
 
   &:hover {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.18)' : 'rgba(15, 23, 42, 0.2)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.2)'};
   }
   &:focus-visible {
     outline: none;
-    border-color: ${BRAND.primary};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     box-shadow: ${BRAND.focusRing};
   }
 `
@@ -196,24 +196,24 @@ export const LegendCount = styled.span`
 // 트레이트 톤 컬러 — overview·트레이트 페어 분석에서 공유 (라이트/다크 대응)
 export const traitToneFg: Record<'positive' | 'neutral' | 'negative', string> = {
   positive: '#0e7490',
-  neutral: '#475569',
+  neutral: '#525252',
   negative: '#9f1239',
 }
 
 export const traitToneFgDark: Record<'positive' | 'neutral' | 'negative', string> = {
   positive: '#67e8f9',
-  neutral: '#cbd5e1',
+  neutral: '#d4d4d4',
   negative: '#fda4af',
 }
 
 export const traitToneBg: Record<'positive' | 'neutral' | 'negative', string> = {
   positive: 'rgba(207, 250, 254, 0.7)',
-  neutral: 'rgba(241, 245, 249, 0.85)',
+  neutral: 'rgba(244, 244, 244, 0.85)',
   negative: 'rgba(255, 228, 230, 0.85)',
 }
 
 export const traitToneBgDark: Record<'positive' | 'neutral' | 'negative', string> = {
   positive: 'rgba(6, 182, 212, 0.18)',
-  neutral: 'rgba(148, 163, 184, 0.16)',
+  neutral: 'rgba(140, 140, 140, 0.16)',
   negative: 'rgba(244, 63, 94, 0.18)',
 }

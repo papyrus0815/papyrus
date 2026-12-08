@@ -2586,7 +2586,7 @@ const AffinityWrap = styled.div``
 
 const BipolarPanel = styled.div<{ $dimmed?: boolean }>`
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: 6px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2602,10 +2602,10 @@ const BipolarPanel = styled.div<{ $dimmed?: boolean }>`
       : css`
           background: linear-gradient(
             180deg,
-            rgba(241, 245, 249, 0.7) 0%,
+            rgba(244, 244, 244, 0.7) 0%,
             rgba(255, 255, 255, 0.4) 100%
           );
-          border: 1px solid rgba(148, 163, 184, 0.25);
+          border: 1px solid rgba(140, 140, 140, 0.25);
         `}
 `
 
@@ -2630,7 +2630,7 @@ const UnsetToggleLabel = styled.label`
 const UnsetToggleCheckbox = styled.input`
   width: 14px;
   height: 14px;
-  accent-color: #1a73e8;
+  accent-color: #525252;
   cursor: pointer;
 `
 
@@ -2644,16 +2644,16 @@ const HeartRow = styled.div`
   &:focus-visible {
     box-shadow:
       0 0 0 2px #fff,
-      0 0 0 4px #1a73e8;
+      0 0 0 4px #525252;
   }
 `
 
 const polarityColor = (
   polarity: 'negative' | 'neutral' | 'positive',
 ): { active: string; idle: string } => {
-  if (polarity === 'negative') return { active: '#475569', idle: '#94a3b8' }
+  if (polarity === 'negative') return { active: '#525252', idle: '#8c8c8c' }
   if (polarity === 'positive') return { active: '#e11d48', idle: '#f9a8b9' }
-  return { active: '#1a73e8', idle: '#cbd5e1' }
+  return { active: '#525252', idle: '#d4d4d4' }
 }
 
 const BipolarCell = styled.button<{
@@ -2680,7 +2680,7 @@ const BipolarCell = styled.button<{
   border: 1.5px solid
     ${({ $active, $polarity, theme }) => {
       if ($active) return polarityColor($polarity).active
-      return theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'
+      return theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5'
     }};
   background: ${({ $active, $polarity, theme }) => {
     if (!$active) {
@@ -2688,20 +2688,20 @@ const BipolarCell = styled.button<{
     }
     if ($polarity === 'negative')
       return theme.mode === 'dark'
-        ? 'rgba(71,85,105,0.18)'
-        : 'rgba(226,232,240,0.85)'
+        ? 'rgba(82, 82, 82, 0.18)'
+        : 'rgba(229, 229, 229, 0.85)'
     if ($polarity === 'positive')
       return theme.mode === 'dark'
         ? 'rgba(244,63,94,0.16)'
         : 'rgba(255,228,230,0.85)'
     return theme.mode === 'dark'
-      ? 'rgba(26, 115, 232,0.16)'
+      ? 'rgba(128, 128, 128, 0.16)'
       : 'rgba(238,242,255,0.9)'
   }};
   color: ${({ $active, $polarity, theme }) => {
     const p = polarityColor($polarity)
     if ($active) return p.active
-    return theme.mode === 'dark' ? 'rgba(248,250,252,0.55)' : p.idle
+    return theme.mode === 'dark' ? 'rgba(250, 250, 250, 0.55)' : p.idle
   }};
   &:hover:not(:disabled) {
     transform: translateY(-1px);
@@ -2748,7 +2748,7 @@ const AffinityReadDot = styled.span<{
   flex-shrink: 0;
   background: ${({ $filled, $polarity, theme }) => {
     if (!$filled)
-      return theme.mode === 'dark' ? 'rgba(248, 250, 252, 0.18)' : '#e2e8f0'
+      return theme.mode === 'dark' ? 'rgba(250, 250, 250, 0.18)' : '#e5e5e5'
     return polarityColor($polarity).active
   }};
   box-shadow: ${({ $filled, $polarity }) =>
@@ -2793,7 +2793,7 @@ const DateFieldTrigger = styled.button<{ $hasValue: boolean }>`
   border-radius: 9px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(0,0,0,0.2)' : '#fff'};
   color: ${({ $hasValue, theme }) =>
@@ -2817,16 +2817,16 @@ const DateFieldTrigger = styled.button<{ $hasValue: boolean }>`
   }
   &:hover:not(:disabled) {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.22)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.22)' : '#d4d4d4'};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.08)'
+        ? 'rgba(128, 128, 128, 0.08)'
         : 'rgba(238, 242, 255, 0.6)'};
   }
   &:focus-visible {
     outline: none;
-    border-color: #0b57d0;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+    border-color: #333333;
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.12);
   }
 `
 
@@ -2840,7 +2840,7 @@ const DateClearBtn = styled.button`
   border-radius: 999px;
   border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f4f4f4'};
   color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
   transition:
@@ -2849,10 +2849,10 @@ const DateClearBtn = styled.button`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.16)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.16)' : '#e5e5e5'};
   }
   &:focus-visible {
-    outline: 2px solid #0b57d0;
+    outline: 2px solid #333333;
     outline-offset: 1px;
   }
 `
@@ -2865,22 +2865,22 @@ const RelatedPersonTrigger = styled.button<{ $hasValue: boolean }>`
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: 6px;
   cursor: pointer;
   text-align: left;
   border: 1px solid
     ${({ $hasValue, theme }) =>
       $hasValue
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232,0.42)'
-          : 'rgba(26, 115, 232,0.4)'
+          ? 'rgba(128, 128, 128, 0.42)'
+          : 'rgba(128, 128, 128, 0.4)'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.1)'
-          : '#e2e8f0'};
+          : '#e5e5e5'};
   background: ${({ $hasValue, theme }) =>
     $hasValue
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.08)'
+        ? 'rgba(128, 128, 128, 0.08)'
         : 'rgba(238, 242, 255, 0.55)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.03)'
@@ -2892,16 +2892,16 @@ const RelatedPersonTrigger = styled.button<{ $hasValue: boolean }>`
   &:hover:not(:disabled) {
     transform: translateY(-1px);
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.55)' : 'rgba(26, 115, 232,0.5)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.55)' : 'rgba(128, 128, 128, 0.5)'};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.12)'
+        ? 'rgba(128, 128, 128, 0.12)'
         : 'rgba(238, 242, 255, 0.85)'};
   }
   &:focus-visible {
     outline: none;
-    border-color: #0b57d0;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
+    border-color: #333333;
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.14);
   }
   &:disabled {
     opacity: 0.55;
@@ -2913,7 +2913,7 @@ const RelatedPersonAvatar = styled.div<{ $hasImage: boolean }>`
   flex-shrink: 0;
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -2923,7 +2923,7 @@ const RelatedPersonAvatar = styled.div<{ $hasImage: boolean }>`
       ? 'transparent'
       : theme.mode === 'dark'
         ? 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.04) 100%)'
-        : 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)'};
+        : 'linear-gradient(135deg, #f4f4f4 0%, #e5e5e5 100%)'};
   color: ${({ theme }) => theme.colors.text.tertiary};
   img {
     width: 100%;
@@ -2982,7 +2982,7 @@ const NoteInput = styled.textarea`
   border-radius: 10px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(0,0,0,0.2)' : '#fff'};
   color: ${({ theme }) => theme.colors.text.primary};
@@ -3008,7 +3008,7 @@ const GhostButton = styled.button`
   border-radius: 10px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
@@ -3018,7 +3018,7 @@ const GhostButton = styled.button`
     color 0.15s ease;
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.04)'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:disabled {
@@ -3109,11 +3109,11 @@ const EmptyCta = styled.button`
     border-color 0.15s ease,
     background 0.15s ease;
   &:hover {
-    color: #0b57d0;
-    border-color: rgba(26, 115, 232, 0.45);
+    color: #333333;
+    border-color: rgba(128, 128, 128, 0.45);
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.06)'
+        ? 'rgba(128, 128, 128, 0.06)'
         : 'rgba(238, 242, 255, 0.6)'};
   }
 `
@@ -3149,7 +3149,7 @@ const RelCard = styled(motion.li)<{ $variant: 'mentor' | 'general' }>`
     box-shadow: ${({ theme }) =>
       theme.mode === 'dark'
         ? '0 1px 8px rgba(0, 0, 0, 0.2)'
-        : '0 2px 10px rgba(15, 23, 42, 0.06)'};
+        : '0 2px 10px rgba(0, 0, 0, 0.06)'};
     border-color: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.1)'
@@ -3191,20 +3191,20 @@ const RelAvatar = styled.div<{
     display: block;
   }
   color: ${({ $tone }) => {
-    if ($tone === 'mentor') return '#0b57d0'
+    if ($tone === 'mentor') return '#333333'
     if ($tone === 'positive') return '#e11d48'
-    if ($tone === 'negative') return '#475569'
-    return '#64748b'
+    if ($tone === 'negative') return '#525252'
+    return '#666666'
   }};
   background: ${({ $tone, theme }) => {
     const dark = theme.mode === 'dark'
     if ($tone === 'mentor')
-      return dark ? 'rgba(26, 115, 232, 0.18)' : 'rgba(237, 233, 254, 0.95)'
+      return dark ? 'rgba(128, 128, 128, 0.18)' : 'rgba(237, 233, 254, 0.95)'
     if ($tone === 'positive')
       return dark ? 'rgba(244, 63, 94, 0.14)' : 'rgba(255, 241, 242, 0.95)'
     if ($tone === 'negative')
-      return dark ? 'rgba(71, 85, 105, 0.22)' : 'rgba(241, 245, 249, 0.95)'
-    return dark ? 'rgba(255,255,255,0.05)' : '#f1f5f9'
+      return dark ? 'rgba(82, 82, 82, 0.22)' : 'rgba(244, 244, 244, 0.95)'
+    return dark ? 'rgba(255,255,255,0.05)' : '#f4f4f4'
   }};
 `
 
@@ -3226,13 +3226,13 @@ const RelNameLink = styled(Link)`
     color 0.12s ease,
     border-color 0.12s ease;
   &:hover {
-    color: #0b57d0;
-    border-bottom-color: rgba(26, 115, 232, 0.4);
+    color: #333333;
+    border-bottom-color: rgba(128, 128, 128, 0.4);
   }
   &:focus-visible {
     outline: none;
-    color: #0b57d0;
-    border-bottom-color: #0b57d0;
+    color: #333333;
+    border-bottom-color: #333333;
   }
 `
 
@@ -3256,11 +3256,11 @@ const RelBadge = styled.span<{
       return dark
         ? css`
             color: #f0f0f0;
-            background: rgba(26, 115, 232, 0.15);
-            border: 1px solid rgba(168, 199, 250, 0.2);
+            background: rgba(128, 128, 128, 0.15);
+            border: 1px solid rgba(128, 128, 128, 0.2);
           `
         : css`
-            color: #0b57d0;
+            color: #333333;
             background: rgba(245, 243, 255, 0.95);
             border: 1px solid rgba(196, 181, 253, 0.45);
           `
@@ -3328,9 +3328,9 @@ const tagToneColor = (
       border: 'rgba(251, 113, 133, 0.45)',
     }
   return {
-    fg: '#475569',
-    bg: 'rgba(241, 245, 249, 0.85)',
-    border: 'rgba(148, 163, 184, 0.4)',
+    fg: '#525252',
+    bg: 'rgba(244, 244, 244, 0.85)',
+    border: 'rgba(140, 140, 140, 0.4)',
   }
 }
 
@@ -3361,8 +3361,8 @@ const TagToggle = styled.button<{
     $active
       ? tagToneColor($tone).fg
       : theme.mode === 'dark'
-        ? 'rgba(248,250,252,0.55)'
-        : '#64748b'};
+        ? 'rgba(250, 250, 250, 0.55)'
+        : '#666666'};
   background: ${({ $active, $tone, theme }) =>
     $active
       ? tagToneColor($tone).bg
@@ -3375,7 +3375,7 @@ const TagToggle = styled.button<{
         ? tagToneColor($tone).border
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.1)'
-          : '#e2e8f0'};
+          : '#e5e5e5'};
   transition:
     background 0.12s ease,
     border-color 0.12s ease,
@@ -3438,7 +3438,7 @@ const AdvancedGroup = styled.div`
   padding: 14px 0 4px 14px;
   border-left: 2px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.3)' : 'rgba(26, 115, 232,0.22)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.3)' : 'rgba(128, 128, 128, 0.22)'};
 `
 
 /** 태그-친밀도 충돌 시 비차단 노란 박스 경고 */
@@ -3463,7 +3463,7 @@ const UnknownDot = styled.span`
   border-radius: 50%;
   border: 1.5px dashed
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#d4d4d4'};
   background: transparent;
 `
 
@@ -3485,14 +3485,14 @@ const ExtraDimChip = styled.span`
   font-weight: 600;
   letter-spacing: -0.005em;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(199,210,254,0.85)' : '#475569'};
+    theme.mode === 'dark' ? 'rgba(199,210,254,0.85)' : '#525252'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(26, 115, 232,0.06)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(128, 128, 128, 0.06)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
-        : 'rgba(26, 115, 232,0.15)'};
+        : 'rgba(128, 128, 128, 0.15)'};
 `
 
 /** 추가 차원(신뢰·권력·격식) 5단계 picker — 친밀도와 같은 -2..+2이지만 별도 라벨/심볼 */
@@ -3584,28 +3584,28 @@ const DimSegmentedBtn = styled.button<{ $active: boolean }>`
   border: 1px solid
     ${({ theme, $active }) =>
       $active
-        ? 'rgba(26, 115, 232,0.55)'
+        ? 'rgba(128, 128, 128, 0.55)'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.1)'
-          : '#e2e8f0'};
+          : '#e5e5e5'};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.16)'
-        : 'rgba(26, 115, 232,0.08)'
+        ? 'rgba(128, 128, 128, 0.16)'
+        : 'rgba(128, 128, 128, 0.08)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.03)'
         : '#fff'};
   color: ${({ theme, $active }) =>
-    $active ? '#0b57d0' : theme.colors.text.secondary};
+    $active ? '#333333' : theme.colors.text.secondary};
   cursor: pointer;
   transition:
     background 0.15s,
     border-color 0.15s,
     color 0.15s;
   &:hover:not(:disabled) {
-    background: rgba(26, 115, 232, 0.06);
-    border-color: rgba(26, 115, 232, 0.4);
+    background: rgba(128, 128, 128, 0.06);
+    border-color: rgba(128, 128, 128, 0.4);
   }
   &:disabled {
     opacity: 0.55;
@@ -3752,7 +3752,7 @@ const PhaseTimelineRoot = styled.div`
   padding: 8px 10px;
   border-radius: 10px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.025)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(0, 0, 0, 0.025)'};
 `
 
 const PhaseTimelineLabel = styled.div`
@@ -3800,9 +3800,9 @@ const PhasePill = styled.span<{
   ${({ $tone, theme }) => {
     if ($tone === 'positive') {
       return css`
-        background: rgba(26, 115, 232, 0.1);
-        color: #0b57d0;
-        border: 1px solid rgba(26, 115, 232, 0.3);
+        background: rgba(128, 128, 128, 0.1);
+        color: #333333;
+        border: 1px solid rgba(128, 128, 128, 0.3);
       `
     }
     if ($tone === 'negative') {
@@ -3819,18 +3819,18 @@ const PhasePill = styled.span<{
         border: 1px dashed
           ${theme.mode === 'dark'
             ? 'rgba(255,255,255,0.18)'
-            : 'rgba(15,23,42,0.18)'};
+            : 'rgba(0, 0, 0, 0.18)'};
       `
     }
     return css`
       background: ${theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
-        : 'rgba(15,23,42,0.04)'};
+        : 'rgba(0, 0, 0, 0.04)'};
       color: ${theme.colors.text.secondary};
       border: 1px solid
         ${theme.mode === 'dark'
           ? 'rgba(255,255,255,0.08)'
-          : 'rgba(15,23,42,0.08)'};
+          : 'rgba(0, 0, 0, 0.08)'};
     `
   }}
 `
@@ -3884,7 +3884,7 @@ const PhaseTextInput = styled.input`
   border-radius: 10px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
   color: ${({ theme }) => theme.colors.text.primary};
@@ -3894,8 +3894,8 @@ const PhaseTextInput = styled.input`
     border-color 0.15s,
     box-shadow 0.15s;
   &:focus {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+    border-color: #525252;
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.12);
   }
 `
 
@@ -3905,7 +3905,7 @@ const PhaseTextarea = styled.textarea`
   border-radius: 10px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
   color: ${({ theme }) => theme.colors.text.primary};
@@ -3914,8 +3914,8 @@ const PhaseTextarea = styled.textarea`
   resize: vertical;
   outline: none;
   &:focus {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+    border-color: #525252;
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.12);
   }
 `
 
@@ -3971,7 +3971,7 @@ const IconTextBtn = styled.button<{ $danger?: boolean }>`
         ? 'rgba(220, 38, 38, 0.08)'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.06)'
-          : 'rgba(15, 23, 42, 0.05)'};
+          : 'rgba(0, 0, 0, 0.05)'};
   }
 `
 
@@ -4031,10 +4031,10 @@ const TopTypeToggle = styled.div`
   padding: 4px;
   border-radius: 10px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f4f4f4'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5'};
 `
 
 const TopTypeOption = styled.button<{ $active: boolean }>`
@@ -4049,14 +4049,14 @@ const TopTypeOption = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.18)'
+        ? 'rgba(128, 128, 128, 0.18)'
         : '#fff'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
   box-shadow: ${({ $active, theme }) =>
     $active && theme.mode !== 'dark'
-      ? '0 1px 3px rgba(15,23,42,0.08)'
+      ? '0 1px 3px rgba(0, 0, 0, 0.08)'
       : 'none'};
   transition:
     background 0.15s ease,
@@ -4122,16 +4122,16 @@ const CompactRolePill = styled.label<{ $active: boolean }>`
   border: 1px solid
     ${({ $active, theme }) =>
       $active
-        ? 'rgba(26, 115, 232, 0.55)'
+        ? 'rgba(128, 128, 128, 0.55)'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.1)'
-          : '#e2e8f0'};
+          : '#e5e5e5'};
   color: ${({ $active, theme }) =>
-    $active ? '#0b57d0' : theme.colors.text.secondary};
+    $active ? '#333333' : theme.colors.text.secondary};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
+        ? 'rgba(128, 128, 128, 0.14)'
         : 'rgba(237, 233, 254, 0.85)'
       : theme.mode === 'dark'
         ? 'rgba(0,0,0,0.1)'
@@ -4140,7 +4140,7 @@ const CompactRolePill = styled.label<{ $active: boolean }>`
     border-color 0.12s ease,
     background 0.12s ease;
   &:hover {
-    border-color: rgba(26, 115, 232, 0.35);
+    border-color: rgba(128, 128, 128, 0.35);
   }
 `
 
@@ -4171,7 +4171,7 @@ const SourceList = styled.div`
   border-radius: 10px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(0,0,0,0.18)' : '#fafbfc'};
 `
@@ -4186,7 +4186,7 @@ const SourceItem = styled.label<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.14)'
+        ? 'rgba(128, 128, 128, 0.14)'
         : 'rgba(238, 242, 255, 0.85)'
       : 'transparent'};
   transition: background 0.12s ease;
@@ -4194,11 +4194,11 @@ const SourceItem = styled.label<{ $active: boolean }>`
     background: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232,0.2)'
+          ? 'rgba(128, 128, 128, 0.2)'
           : 'rgba(224, 231, 255, 0.9)'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.04)'
-          : '#f1f5f9'};
+          : '#f4f4f4'};
   }
 `
 
@@ -4206,7 +4206,7 @@ const SourceItemCheckbox = styled.input`
   flex-shrink: 0;
   width: 14px;
   height: 14px;
-  accent-color: #1a73e8;
+  accent-color: #525252;
   cursor: pointer;
 `
 
@@ -4239,7 +4239,7 @@ const SourceItemOwner = styled.span`
   padding: 1px 6px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f4f4f4'};
   font-size: 10.5px;
   font-weight: 600;
 `
@@ -4256,7 +4256,7 @@ const SourceSelectorEmpty = styled.p`
   text-align: center;
   border: 1px dashed
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   border-radius: 10px;
 `
 
@@ -4267,11 +4267,11 @@ const SourceRetryBtn = styled.button`
   padding: 0;
   font-size: 12.5px;
   font-weight: 600;
-  color: #1a73e8;
+  color: #525252;
   cursor: pointer;
   text-decoration: underline;
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid #525252;
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -4304,16 +4304,16 @@ const SourceChipLink = styled(Link)`
   font-size: 11.5px;
   font-weight: 500;
   border-radius: 999px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.16)'
+      ? 'rgba(128, 128, 128, 0.16)'
       : 'rgba(238, 242, 255, 0.7)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.35)'
-        : 'rgba(26, 115, 232, 0.25)'};
+        ? 'rgba(128, 128, 128, 0.35)'
+        : 'rgba(128, 128, 128, 0.25)'};
   text-decoration: none;
   letter-spacing: -0.01em;
   max-width: 240px;
@@ -4323,12 +4323,12 @@ const SourceChipLink = styled(Link)`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.26)'
+        ? 'rgba(128, 128, 128, 0.26)'
         : 'rgba(224, 231, 255, 0.85)'};
     border-color: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.55)'
-        : 'rgba(26, 115, 232, 0.45)'};
+        ? 'rgba(128, 128, 128, 0.55)'
+        : 'rgba(128, 128, 128, 0.45)'};
   }
 `
 
@@ -4369,19 +4369,19 @@ const LineageSelfRow = styled.div`
   border-radius: 12px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232,0.14)'
+      ? 'rgba(128, 128, 128, 0.14)'
       : 'rgba(238, 242, 255, 0.85)'};
-  border: 1px solid rgba(26, 115, 232, 0.35);
+  border: 1px solid rgba(128, 128, 128, 0.35);
 `
 
 const LineageSelfBadge = styled.span`
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #1a73e8;
-  color: #fff;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
 `
 
 const LineageSelfName = styled.span`
@@ -4404,13 +4404,13 @@ const LineageNodeRow = styled.div<{ $tone: 'ancestor' | 'descendant' }>`
   border-radius: 8px;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fafafa'};
   }
 `
 
 const LineageNodeBullet = styled.span<{ $tone: 'ancestor' | 'descendant' }>`
   font-weight: 900;
-  color: ${({ $tone }) => ($tone === 'ancestor' ? '#0b57d0' : '#0d9488')};
+  color: ${({ $tone }) => ($tone === 'ancestor' ? '#333333' : '#0d9488')};
 `
 
 const LineageNodeLink = styled(Link)`
@@ -4420,7 +4420,7 @@ const LineageNodeLink = styled(Link)`
   color: ${({ theme }) => theme.colors.text.primary};
   text-decoration: none;
   &:hover {
-    color: #0b57d0;
+    color: #333333;
     text-decoration: underline;
   }
 `

@@ -211,7 +211,7 @@ const HeaderRow = styled.div<{ $open: boolean }>`
       ? `1px solid ${
           theme.mode === 'dark'
             ? 'rgba(255, 255, 255, 0.08)'
-            : 'rgba(15, 23, 42, 0.09)'
+            : 'rgba(0, 0, 0, 0.09)'
         }`
       : 'none'};
 `
@@ -234,7 +234,7 @@ const ToggleButton = styled.button`
   text-align: left;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
 `
 

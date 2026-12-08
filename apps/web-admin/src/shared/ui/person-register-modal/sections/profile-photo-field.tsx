@@ -237,7 +237,7 @@ const Avatar = styled.span<{ $empty: boolean; $dragOver: boolean }>`
   box-shadow:
     0 0 0 3px ${({ theme }) => kitC(theme).content},
     0 0 0 4px ${({ theme }) => kitC(theme).border},
-    0 6px 18px ${({ theme }) => (theme.mode === 'dark' ? 'rgba(0,0,0,0.45)' : 'rgba(15,23,42,0.10)')};
+    0 6px 18px ${({ theme }) => (theme.mode === 'dark' ? 'rgba(0,0,0,0.45)' : 'rgba(0, 0, 0, 0.10)')};
   transition:
     box-shadow 0.15s ease,
     color 0.15s ease;
@@ -285,7 +285,7 @@ const Veil = styled.span<{ $visible: boolean }>`
   justify-content: center;
   gap: 4px;
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.52);
+  background: rgba(0, 0, 0, 0.52);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
@@ -306,7 +306,7 @@ const CornerBadge = styled.span`
   border: 3px solid ${({ theme }) => kitC(theme).content};
   background: ${({ theme }) => theme.colors.primary};
   color: #fff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
   transition: transform 0.15s ease;
 `
 

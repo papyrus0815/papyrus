@@ -1916,14 +1916,14 @@ const RecenterCanvasBtn = styled.button`
   cursor: pointer;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#fafafa'};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   transition: all 0.15s ease;
   &:hover {
-    color: #1a73e8;
-    border-color: rgba(26, 115, 232, 0.4);
+    color: #525252;
+    border-color: rgba(128, 128, 128, 0.4);
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.06)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.06)'};
   }
 `
 
@@ -1994,7 +1994,7 @@ const InfographicHeader = styled.div`
   align-items: center;
   gap: 14px;
   padding: 16px 18px;
-  border-radius: 20px;
+  border-radius: 8px;
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);`
@@ -2120,19 +2120,19 @@ const SiblingMoreToggle = styled.button`
   border-radius: 999px;
   cursor: pointer;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.10)' : 'rgba(26, 115, 232, 0.07)'};
-  color: #1a73e8;
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.10)' : 'rgba(128, 128, 128, 0.07)'};
+  color: #525252;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.26)' : 'rgba(26, 115, 232, 0.18)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.26)' : 'rgba(128, 128, 128, 0.18)'};
   transition: background 0.15s ease;
   white-space: nowrap;
   &:hover, &:focus-within, &:active {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.18)' : 'rgba(26, 115, 232, 0.12)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.18)' : 'rgba(128, 128, 128, 0.12)'};
   }
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid #525252;
     outline-offset: 2px;
   }
 `
@@ -2187,7 +2187,7 @@ const GrandparentForkTrack = styled.div<{ $twoGp: boolean }>`
   height: 52px;
   margin: 4px 0 0;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(148,163,184,0.5)' : 'rgba(120,113,108,0.55)'};
+    theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.5)' : 'rgba(120,113,108,0.55)'};
 `
 
 const ForkTrack = styled.div<{ $compact?: boolean; $multiChild?: boolean }>`
@@ -2198,7 +2198,7 @@ const ForkTrack = styled.div<{ $compact?: boolean; $multiChild?: boolean }>`
   /* 다자녀: ChildPair::before(20px)가 ForkTrack 하단부터 위로 올라오므로 margin-bottom 0 */
   margin: 4px 0 ${({ $multiChild }) => ($multiChild ? '0' : '8px')};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(148,163,184,0.5)' : 'rgba(120,113,108,0.55)'};
+    theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.5)' : 'rgba(120,113,108,0.55)'};
 `
 
 /**
@@ -2254,7 +2254,7 @@ const SpouseJoin = styled.div<{ $card?: boolean }>`
         `}
   margin: 0 ${SPOUSE_JOIN_MARGIN}px;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(148,163,184,0.5)' : 'rgba(120,113,108,0.55)'};
+    theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.5)' : 'rgba(120,113,108,0.55)'};
 `
 
 const SpouseHeart = styled.span`
@@ -2297,7 +2297,7 @@ const SiblingJoin = styled.div`
   align-self: center;
   margin: 0 2px;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(148,163,184,0.5)' : 'rgba(120,113,108,0.55)'};
+    theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.5)' : 'rgba(120,113,108,0.55)'};
 `
 
 const SiblingIcon = styled.span`
@@ -2310,7 +2310,7 @@ const SiblingIcon = styled.span`
   border-radius: 999px;
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(148,163,184,0.85)' : '#64748b'};
+    theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.85)' : '#666666'};
 `
 
 /**
@@ -2378,7 +2378,7 @@ const ChildPair = styled.div<{ $childOffset: number }>`
     height: 20px;
     transform: translateX(-50%);
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(148,163,184,0.5)' : 'rgba(120,113,108,0.55)'};
+      theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.5)' : 'rgba(120,113,108,0.55)'};
   }
 `
 

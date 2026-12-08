@@ -537,7 +537,7 @@ const DisabledBox = styled.div`
   font-size: ${FONT.body};
   color: ${({ theme }) => theme.colors.text.tertiary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#fafafa'};
   border: 1px dashed ${({ theme }) => theme.colors.border.default};
   border-radius: ${RADIUS.control};
 `
@@ -545,7 +545,7 @@ const DisabledBox = styled.div`
 // ─── appearance='field' — 사건 등록 폼 날짜 칸(DateInputWrapper)과 같은 한 칸 ────────
 
 /*
- * 사건 등록 폼 날짜 칸(DateInputWrapper)과 **같은 칸** — 흰 바탕·테 #e2e8f0·r8·높이 36,
+ * 사건 등록 폼 날짜 칸(DateInputWrapper)과 **같은 칸** — 흰 바탕·테 #e5e5e5·r8·높이 36,
  * 포커스/드롭다운 열림이면 primary 테 + 3px 헤일로. 값은 register-form-kit(kitDateTriggerCss).
  */
 const FieldBox = styled.div<{ $error?: boolean; $disabled?: boolean }>`
@@ -558,7 +558,7 @@ const FieldBox = styled.div<{ $error?: boolean; $disabled?: boolean }>`
   cursor: ${({ $disabled }) => ($disabled ? 'default' : 'text')};
   ${({ $disabled, theme }) =>
     $disabled
-      ? `background: ${theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#f8fafc'};`
+      ? `background: ${theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#fafafa'};`
       : ''}
 
   > svg {
@@ -578,7 +578,7 @@ const FieldIconBtn = styled.button`
   flex-shrink: 0;
   color: ${({ theme }) => kitC(theme).textMuted};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.03)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'};
   border: none;
   border-radius: 6px;
   cursor: pointer;
@@ -638,7 +638,7 @@ const EraSwitch = styled.button<{ $bc: boolean }>`
       ? theme.colors.activeLight
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.03)'
-        : 'rgba(15, 23, 42, 0.02)'};
+        : 'rgba(0, 0, 0, 0.02)'};
   border: 1px solid ${({ $bc, theme }) =>
     $bc ? theme.colors.active : theme.colors.border.light};
   border-radius: ${RADIUS.pill};

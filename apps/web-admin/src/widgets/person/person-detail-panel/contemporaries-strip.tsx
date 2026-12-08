@@ -310,7 +310,7 @@ const StripSection = styled.section`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.09)'
-        : 'rgba(15, 23, 42, 0.1)'};
+        : 'rgba(0, 0, 0, 0.1)'};
 `
 
 const StripHeaderRow = styled.div`
@@ -381,7 +381,7 @@ const StripCountBadge = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(15, 23, 42, 0.06)'};
+      : 'rgba(0, 0, 0, 0.06)'};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -414,7 +414,7 @@ const CompareLinkButton = styled.button`
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   cursor: pointer;
   transition:
     background 0.14s ease,
@@ -426,8 +426,8 @@ const CompareLinkButton = styled.button`
     border-color: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.16)'
-        : 'rgba(15, 23, 42, 0.16)'};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+        : 'rgba(0, 0, 0, 0.16)'};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
   &:focus-visible {
     outline: none;
@@ -454,7 +454,7 @@ const GroupRow = styled.div`
       ${({ theme }) =>
         theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.06)'
-          : 'rgba(15, 23, 42, 0.07)'};
+          : 'rgba(0, 0, 0, 0.07)'};
   }
 
   @media (max-width: 560px) {
@@ -515,7 +515,7 @@ const chipSurfaceCss = css`
   text-align: left;
   white-space: nowrap;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#e2e8f0' : theme.colors.text.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.text.primary};
 `
 
 const RulerChip = styled.button`
@@ -526,7 +526,7 @@ const RulerChip = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.05)'
-        : 'rgba(15, 23, 42, 0.04)'};
+        : 'rgba(0, 0, 0, 0.04)'};
   }
   &:focus-visible {
     outline: none;
@@ -551,7 +551,7 @@ const ChipAvatar = styled.img`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.08)'};
+        : 'rgba(0, 0, 0, 0.08)'};
 `
 
 const ChipGlyph = styled.span<{ $category: PositionCategory }>`
@@ -658,7 +658,7 @@ const ChipOverlapTrack = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.08)'
-      : 'rgba(15, 23, 42, 0.07)'};
+      : 'rgba(0, 0, 0, 0.07)'};
   overflow: hidden;
 `
 
@@ -692,15 +692,15 @@ const ExpandGroupsButton = styled.button`
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   cursor: pointer;
   transition: color 0.14s ease;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid #525252;
     outline-offset: 2px;
   }
 `
@@ -715,7 +715,7 @@ const FooterMetaRow = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.08)'};
+        : 'rgba(0, 0, 0, 0.08)'};
 `
 
 const MutedNote = styled.p`
@@ -736,7 +736,7 @@ const OmittedLinkButton = styled.button`
   padding: 2px 4px;
   font-size: 11.5px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   cursor: pointer;
   border-radius: 6px;
   &:hover {

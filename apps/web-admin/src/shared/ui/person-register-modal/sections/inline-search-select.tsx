@@ -590,7 +590,7 @@ const CreateRow = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.10)'
+        ? 'rgba(128, 128, 128, 0.10)'
         : '#f0f0f0'
       : 'transparent'};
   border: none;
@@ -598,6 +598,6 @@ const CreateRow = styled.button<{ $active?: boolean }>`
   cursor: pointer;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.10)' : '#f0f0f0'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.10)' : '#f0f0f0'};
   }
 `

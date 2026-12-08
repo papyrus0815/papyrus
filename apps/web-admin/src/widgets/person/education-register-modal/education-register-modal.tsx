@@ -624,7 +624,7 @@ const Label = styled.label`
   letter-spacing: 0.01em;
   text-transform: uppercase;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.tertiary : '#64748b'};
+    theme.mode === 'dark' ? theme.colors.text.tertiary : '#666666'};
 `
 
 const Required = styled.span`
@@ -646,18 +646,18 @@ const TextInput = styled.input`
   ${fieldBase}
   border: 1px solid
     ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
+    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
   &:focus {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
+    border-color: #525252;
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.14);
   }
   &::placeholder {
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#94a3b8'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#8c8c8c'};
   }
 `
 
@@ -667,18 +667,18 @@ const TextArea = styled.textarea`
   line-height: 1.6;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
+    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
   &:focus {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
+    border-color: #525252;
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.14);
   }
   &::placeholder {
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#94a3b8'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#8c8c8c'};
   }
 `
 
@@ -710,10 +710,10 @@ const PickerClearBtn = styled.button`
   cursor: pointer;
   background: transparent;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.45)' : '#94a3b8'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.45)' : '#8c8c8c'};
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)'};
   }
 `
 
@@ -725,7 +725,7 @@ const PickerCaret = styled.span`
   display: inline-flex;
   pointer-events: none;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#94a3b8'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#8c8c8c'};
 `
 
 /* 포털(document.body)로 띄우는 fixed 드롭다운 — 좌표는 인라인 style로 주입 */
@@ -737,9 +737,9 @@ const PickerDropdown = styled.div`
   border-radius: 12px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1e2230' : '#fff')};
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
 `
 
 const PickerItem = styled.button<{ $active: boolean; $highlighted: boolean }>`
@@ -755,9 +755,9 @@ const PickerItem = styled.button<{ $active: boolean; $highlighted: boolean }>`
     $highlighted
       ? theme.mode === 'dark'
         ? 'rgba(255,255,255,0.08)'
-        : 'rgba(15,23,42,0.06)'
+        : 'rgba(0, 0, 0, 0.06)'
       : $active
-        ? 'rgba(26, 115, 232,0.12)'
+        ? 'rgba(128, 128, 128, 0.12)'
         : 'transparent'};
 `
 
@@ -765,20 +765,20 @@ const PickerItemName = styled.span`
   font-size: 13.5px;
   font-weight: 600;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
+    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
 `
 
 const PickerItemSub = styled.span`
   font-size: 12px;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.tertiary : '#94a3b8'};
+    theme.mode === 'dark' ? theme.colors.text.tertiary : '#8c8c8c'};
 `
 
 const PickerHint = styled.div`
   padding: 12px 14px;
   font-size: 12.5px;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.tertiary : '#94a3b8'};
+    theme.mode === 'dark' ? theme.colors.text.tertiary : '#8c8c8c'};
 `
 
 const FieldErrorText = styled.div`
@@ -804,28 +804,28 @@ const baseBtn = `
 
 const SaveBtn = styled.button`
   ${baseBtn}
-  background: #1a73e8;
-  color: #fff;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
   &:hover:not(:disabled) {
-    filter: brightness(0.95);
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
   }
 `
 
 const ContinueBtn = styled.button`
   ${baseBtn}
   background: transparent;
-  color: #1a73e8;
-  border: 1px solid rgba(26, 115, 232, 0.55);
+  color: #525252;
+  border: 1px solid rgba(128, 128, 128, 0.55);
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
   &:hover:not(:disabled) {
-    background: rgba(26, 115, 232, 0.08);
+    background: rgba(128, 128, 128, 0.08);
   }
 `
 
@@ -833,16 +833,16 @@ const CancelBtn = styled.button`
   ${baseBtn}
   background: transparent;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.secondary : '#475569'};
+    theme.mode === 'dark' ? theme.colors.text.secondary : '#525252'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.04)'};
   }
 `

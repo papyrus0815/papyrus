@@ -536,7 +536,7 @@ const StepCounterText = styled.span`
   border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   font-size: 11.5px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -565,7 +565,7 @@ const OptionalPill = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.06)'
-      : 'rgba(15, 23, 42, 0.05)'};
+      : 'rgba(0, 0, 0, 0.05)'};
 `
 
 /** 안내 — 상자 없이 본문 한 단락(카드 안 카드를 만들지 않는다) */
@@ -612,8 +612,8 @@ const ListCount = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.24)'
-      : 'rgba(26, 115, 232, 0.12)'};
+      ? 'rgba(128, 128, 128, 0.24)'
+      : 'rgba(128, 128, 128, 0.12)'};
 `
 
 const AiMark = styled.span`
@@ -674,15 +674,14 @@ const KindTag = styled.span<{ $mentor: boolean }>`
   color: ${({ $mentor, theme }) =>
     $mentor
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
+        ? '#e8e8e8' : '#171717'
       : theme.colors.text.secondary};
   background: ${({ $mentor, theme }) =>
     $mentor
       ? `rgba(26, 115, 232, ${theme.mode === 'dark' ? 0.22 : 0.1})`
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
 `
 
 const SuggestionMain = styled.div`

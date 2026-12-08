@@ -296,7 +296,7 @@ export function PersonBiographyAiComposer({
   )
 }
 
-const accent = (mode: string) => (mode === 'dark' ? '#a8c7fa' : '#0b57d0')
+const accent = (mode: string) => (mode === 'dark' ? '#e8e8e8' : '#171717')
 
 const Panel = styled.div`
   display: flex;
@@ -341,7 +341,7 @@ const ModeBtn = styled.button<{ $active: boolean }>`
     $active &&
     css`
       color: ${accent(theme.mode)};
-      border-color: ${theme.mode === 'dark' ? 'rgba(168, 199, 250,0.45)' : 'rgba(26, 115, 232,0.35)'};
+      border-color: ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.45)' : 'rgba(128, 128, 128, 0.35)'};
     `}
   &:disabled {
     cursor: default;

@@ -2687,7 +2687,9 @@ export function PersonDetailPanel({
     <>
       <PanelRoot
         $embed={embedInModal}
-        style={{ ['--person-sticky-offset' as string]: `${stickyHeight + 16}px` }}
+        style={{
+          ['--person-sticky-offset' as string]: `${stickyHeight + (embedInModal ? 16 : 58)}px`,
+        }}
         as={motion.div}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -3573,14 +3575,14 @@ export function PersonDetailPanel({
                         storageKey: null,
                         label: '재임·재위',
                         count: combinedTenures.count,
-                        color: '#1a73e8',
+                        color: '#525252',
                       },
                       {
                         id: 'career-section-careers',
                         storageKey: 'careers',
                         label: '분야별 경력',
                         count: p.careers?.length ?? 0,
-                        color: '#3b82f6',
+                        color: '#737373',
                       },
                       {
                         id: 'career-section-education',
@@ -3601,7 +3603,7 @@ export function PersonDetailPanel({
                         storageKey: 'activities',
                         label: '활동·이력',
                         count: activitiesCount,
-                        color: '#1a73e8',
+                        color: '#525252',
                       },
                       {
                         id: 'career-section-politics',
@@ -3655,7 +3657,7 @@ export function PersonDetailPanel({
                         style={{
                           paddingBottom: 10,
                           marginBottom: 8,
-                          borderBottom: '1px solid rgba(148, 163, 184, 0.18)',
+                          borderBottom: '1px solid rgba(140, 140, 140, 0.18)',
                         }}
                       >
                         <OverviewSectionHeading>
@@ -5036,7 +5038,7 @@ export function PersonDetailPanel({
                               flexDirection: 'column',
                               gap: '8px',
                               padding: '10px 16px',
-                              borderBottom: '1px solid rgba(148, 163, 184, 0.18)',
+                              borderBottom: '1px solid rgba(140, 140, 140, 0.18)',
                               fontSize: '12px',
                             }}
                           >
@@ -5069,12 +5071,12 @@ export function PersonDetailPanel({
                                       fontSize: '11.5px',
                                       fontWeight: active ? 700 : 500,
                                       border: active
-                                        ? '1px solid #1a73e8'
-                                        : '1px solid rgba(148, 163, 184, 0.35)',
+                                        ? '1px solid #525252'
+                                        : '1px solid rgba(140, 140, 140, 0.35)',
                                       background: active
-                                        ? 'rgba(26, 115, 232, 0.14)'
+                                        ? 'rgba(128, 128, 128, 0.14)'
                                         : 'transparent',
-                                      color: active ? '#1a73e8' : 'inherit',
+                                      color: active ? '#525252' : 'inherit',
                                       cursor: 'pointer',
                                     }}
                                   >
@@ -5113,7 +5115,7 @@ export function PersonDetailPanel({
                                       fontWeight: active ? 700 : 500,
                                       border: active
                                         ? '1px solid #d97706'
-                                        : '1px solid rgba(148, 163, 184, 0.35)',
+                                        : '1px solid rgba(140, 140, 140, 0.35)',
                                       background: active
                                         ? 'rgba(217, 119, 6, 0.14)'
                                         : 'transparent',
@@ -5134,7 +5136,7 @@ export function PersonDetailPanel({
                               flexDirection: 'column',
                               gap: '8px',
                               padding: '10px 16px',
-                              borderBottom: '1px solid rgba(148, 163, 184, 0.18)',
+                              borderBottom: '1px solid rgba(140, 140, 140, 0.18)',
                               fontSize: '12px',
                             }}
                           >
@@ -5167,12 +5169,12 @@ export function PersonDetailPanel({
                                         fontSize: '11.5px',
                                         fontWeight: active ? 700 : 500,
                                         border: active
-                                          ? '1px solid #1a73e8'
-                                          : '1px solid rgba(148, 163, 184, 0.35)',
+                                          ? '1px solid #525252'
+                                          : '1px solid rgba(140, 140, 140, 0.35)',
                                         background: active
-                                          ? 'rgba(26, 115, 232, 0.14)'
+                                          ? 'rgba(128, 128, 128, 0.14)'
                                           : 'transparent',
-                                        color: active ? '#1a73e8' : 'inherit',
+                                        color: active ? '#525252' : 'inherit',
                                         cursor: 'pointer',
                                       }}
                                     >
@@ -5203,7 +5205,7 @@ export function PersonDetailPanel({
                                       width: '60px',
                                       padding: '3px 8px',
                                       borderRadius: '6px',
-                                      border: '1px solid rgba(148, 163, 184, 0.4)',
+                                      border: '1px solid rgba(140, 140, 140, 0.4)',
                                       background: 'transparent',
                                       color: 'inherit',
                                       fontSize: '12px',
@@ -5231,7 +5233,7 @@ export function PersonDetailPanel({
                                       width: '60px',
                                       padding: '3px 8px',
                                       borderRadius: '6px',
-                                      border: '1px solid rgba(148, 163, 184, 0.4)',
+                                      border: '1px solid rgba(140, 140, 140, 0.4)',
                                       background: 'transparent',
                                       color: 'inherit',
                                       fontSize: '12px',
@@ -5318,12 +5320,12 @@ export function PersonDetailPanel({
                                       fontSize: '11.5px',
                                       fontWeight: !pendingChildOtherParentId ? 700 : 500,
                                       border: !pendingChildOtherParentId
-                                        ? '1px solid #1a73e8'
-                                        : '1px solid rgba(148, 163, 184, 0.35)',
+                                        ? '1px solid #525252'
+                                        : '1px solid rgba(140, 140, 140, 0.35)',
                                       background: !pendingChildOtherParentId
-                                        ? 'rgba(26, 115, 232, 0.14)'
+                                        ? 'rgba(128, 128, 128, 0.14)'
                                         : 'transparent',
-                                      color: !pendingChildOtherParentId ? '#1a73e8' : 'inherit',
+                                      color: !pendingChildOtherParentId ? '#525252' : 'inherit',
                                       cursor: 'pointer',
                                     }}
                                   >
@@ -5342,12 +5344,12 @@ export function PersonDetailPanel({
                                           fontSize: '11.5px',
                                           fontWeight: active ? 700 : 500,
                                           border: active
-                                            ? '1px solid #1a73e8'
-                                            : '1px solid rgba(148, 163, 184, 0.35)',
+                                            ? '1px solid #525252'
+                                            : '1px solid rgba(140, 140, 140, 0.35)',
                                           background: active
-                                            ? 'rgba(26, 115, 232, 0.14)'
+                                            ? 'rgba(128, 128, 128, 0.14)'
                                             : 'transparent',
-                                          color: active ? '#1a73e8' : 'inherit',
+                                          color: active ? '#525252' : 'inherit',
                                           cursor: 'pointer',
                                         }}
                                       >
@@ -5368,7 +5370,7 @@ export function PersonDetailPanel({
                               flexWrap: 'wrap',
                               gap: '6px',
                               padding: '10px 16px',
-                              borderBottom: '1px solid rgba(148, 163, 184, 0.18)',
+                              borderBottom: '1px solid rgba(140, 140, 140, 0.18)',
                               fontSize: '12px',
                             }}
                           >
@@ -5409,12 +5411,12 @@ export function PersonDetailPanel({
                                       fontSize: '11.5px',
                                       fontWeight: active ? 700 : 500,
                                       border: active
-                                        ? '1px solid #1a73e8'
-                                        : '1px solid rgba(148, 163, 184, 0.35)',
+                                        ? '1px solid #525252'
+                                        : '1px solid rgba(140, 140, 140, 0.35)',
                                       background: active
-                                        ? 'rgba(26, 115, 232, 0.14)'
+                                        ? 'rgba(128, 128, 128, 0.14)'
                                         : 'transparent',
-                                      color: active ? '#1a73e8' : 'inherit',
+                                      color: active ? '#525252' : 'inherit',
                                       cursor: 'pointer',
                                     }}
                                   >
@@ -6199,8 +6201,8 @@ export function PersonDetailPanel({
                           borderRadius: '999px',
                           fontSize: '11.5px',
                           fontWeight: 600,
-                          background: 'rgba(26, 115, 232, 0.12)',
-                          color: '#1a73e8',
+                          background: 'rgba(128, 128, 128, 0.12)',
+                          color: '#525252',
                           verticalAlign: 'middle',
                         }}
                       >
@@ -6307,7 +6309,7 @@ export function PersonDetailPanel({
           x={dynastyTooltip.x}
           y={dynastyTooltip.y}
           eyebrow={`가문 · ${dynastyTooltip.name}`}
-          eyebrowColor="#1a73e8"
+          eyebrowColor="#525252"
           description={dynastyTooltip.description}
           onClose={() => setDynastyTooltip(null)}
           action={{

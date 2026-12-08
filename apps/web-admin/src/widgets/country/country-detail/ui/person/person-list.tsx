@@ -439,7 +439,7 @@ const EmptyState = styled.div`
     theme.mode === 'dark'
       ? '#1d1d1d'
       : 'linear-gradient(135deg, #fafafa 0%, #f5f5f5 100%)'};
-  border-radius: 20px;
+  border-radius: 8px;
   border: 2px dashed ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e5e7eb')};
   text-align: center;
 `
@@ -447,7 +447,7 @@ const EmptyState = styled.div`
 const EmptyIcon = styled.div`
   width: 72px;
   height: 72px;
-  border-radius: 18px;
+  border-radius: 8px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? '#212121'
@@ -546,7 +546,7 @@ const Modal = styled.div`
   left: 50%;
   transform: translate(-50%, -50%);
   background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : 'white')};
-  border-radius: 16px;
+  border-radius: 8px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   z-index: 10001;
   width: 90%;
@@ -579,7 +579,7 @@ const ModalClose = styled.button`
   background: transparent;
   border: none;
   border-radius: 8px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a1a1aa' : '#64748b')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a1a1aa' : '#666666')};
   cursor: pointer;
   transition: all 0.2s;
 

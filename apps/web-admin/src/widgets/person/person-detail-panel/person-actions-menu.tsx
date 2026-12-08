@@ -135,7 +135,7 @@ const Menu = styled.div`
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
       ? '0 8px 24px rgba(0, 0, 0, 0.5)'
-      : '0 8px 24px rgba(15, 23, 42, 0.1)'};
+      : '0 8px 24px rgba(0, 0, 0, 0.1)'};
 `
 
 const MenuItem = styled.button<{ $danger?: boolean }>`
@@ -169,6 +169,6 @@ const MenuItem = styled.button<{ $danger?: boolean }>`
           : 'rgba(239, 68, 68, 0.08)'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.06)'
-          : 'rgba(15, 23, 42, 0.05)'};
+          : 'rgba(0, 0, 0, 0.05)'};
   }
 `

@@ -815,9 +815,9 @@ const InferredSpouseBadge = styled.span`
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#cbd5e1' : '#64748b')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#666666')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.12)'};
+    theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.14)' : 'rgba(140, 140, 140, 0.12)'};
 `
 
 const SpouseHeaderRight = styled.div`
@@ -835,7 +835,7 @@ const SpouseRankSelect = styled.select`
   border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#fafafa'};
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
 `
@@ -850,15 +850,15 @@ const PromoteSpouseBtn = styled.button`
   border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.4)' : 'rgba(26, 115, 232, 0.3)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.4)' : 'rgba(128, 128, 128, 0.3)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.15)' : 'rgba(26, 115, 232, 0.08)'};
-  color: #1a73e8;
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.15)' : 'rgba(128, 128, 128, 0.08)'};
+  color: #525252;
   cursor: pointer;
   transition: background 0.15s ease;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.26)' : 'rgba(26, 115, 232, 0.16)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.26)' : 'rgba(128, 128, 128, 0.16)'};
   }
 `
 
@@ -914,7 +914,7 @@ const SpouseChildChip = styled.button`
   border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.03)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
@@ -923,7 +923,7 @@ const SpouseChildChip = styled.button`
     border-color: ${({ theme }) => theme.colors.border.medium};
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'};
   }
 
   &:disabled {
@@ -937,7 +937,7 @@ const ChildQuickEditorDetails = styled.details`
   border-radius: 12px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(248, 250, 252, 0.8)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(250, 250, 250, 0.8)'};
 `
 
 const ChildQuickEditorSummary = styled.summary`
@@ -988,7 +988,7 @@ const ChildQuickNameBtn = styled.button`
   min-width: 80px;
   text-align: left;
   &:hover {
-    color: #1a73e8;
+    color: #525252;
     text-decoration: underline;
   }
 `

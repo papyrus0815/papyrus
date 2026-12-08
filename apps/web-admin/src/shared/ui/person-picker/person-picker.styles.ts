@@ -227,7 +227,7 @@ export const Row = styled.button<{ $active: boolean; $selected: boolean; $added:
       : $active
         ? theme.mode === 'dark'
           ? 'rgba(255,255,255,0.05)'
-          : 'rgba(15,23,42,0.035)'
+          : 'rgba(0, 0, 0, 0.035)'
         : 'transparent'};
   font: inherit;
   text-align: left;
@@ -252,7 +252,7 @@ export const Avatar = styled.span<{ $hasImage: boolean }>`
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ $hasImage, theme }) =>
-    $hasImage ? 'transparent' : theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.06)'};
+    $hasImage ? 'transparent' : theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.06)'};
   img {
     width: 100%;
     height: 100%;
@@ -338,7 +338,7 @@ export const RowState = styled.span<{ $tone?: 'primary' | 'muted' | 'context' }>
       ? `${theme.colors.primary}1a`
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
-        : 'rgba(15,23,42,0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
 `
 
 export const Empty = styled.div`
@@ -480,7 +480,7 @@ export const Segment = styled.div`
   padding: 3px;
   gap: 2px;
   border-radius: 10px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)')};
 `
 
 export const SegmentItem = styled.button<{ $active: boolean }>`
@@ -489,7 +489,7 @@ export const SegmentItem = styled.button<{ $active: boolean }>`
   border: none;
   border-radius: 8px;
   background: ${({ $active, theme }) => ($active ? theme.colors.background.primary : 'transparent')};
-  box-shadow: ${({ $active }) => ($active ? '0 1px 2px rgba(15,23,42,0.12)' : 'none')};
+  box-shadow: ${({ $active }) => ($active ? '0 1px 2px rgba(0, 0, 0, 0.12)' : 'none')};
   font: inherit;
   font-size: 13px;
   font-weight: ${({ $active }) => ($active ? 700 : 500)};

@@ -229,45 +229,35 @@ const Card = styled.div<{ $pinned?: boolean; $selected?: boolean }>`
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   overflow: hidden;
   background: ${surface};
   border: 1px solid ${hairline};
   cursor: pointer;
   transition:
     border-color ${MOTION_FAST},
-    background ${MOTION_FAST},
-    box-shadow ${MOTION_FAST},
-    transform ${MOTION_FAST};
+    background ${MOTION_FAST};
 
-  /* hover 시 미세한 부상 + 테두리 대비 강화 */
   &:hover {
-    transform: translateY(-2px);
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.22)' : 'rgba(15, 23, 42, 0.18)'};
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1e' : '#f8fafc')};
-    box-shadow: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? '0 6px 16px rgba(0, 0, 0, 0.36)'
-        : '0 6px 16px rgba(15, 23, 42, 0.06)'};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3f3f3f' : '#c7c7c7')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#1e1e1e' : '#fafafa')};
   }
   &:focus-visible {
-    outline: none;
-    box-shadow: ${BRAND.focusRing};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    outline-offset: 1px;
   }
-  ${({ $pinned, $selected }) =>
+  ${({ $pinned, $selected, theme }) =>
     $pinned &&
     !$selected &&
     css`
-      border-color: rgba(245, 158, 11, 0.55);
-      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.32);
+      border-color: ${theme.mode === 'dark' ? '#525252' : '#a3a3a3'};
     `}
   ${({ $selected, theme }) =>
     $selected &&
     css`
-      border-color: ${BRAND.primary};
-      box-shadow: 0 0 0 2px ${BRAND.primary};
-      background: ${theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
+      border-color: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+      box-shadow: inset 0 0 0 1px ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+      background: ${theme.mode === 'dark' ? '#222222' : '#f7f7f7'};
     `}
 
   @media (prefers-reduced-motion: reduce) {
@@ -280,7 +270,7 @@ const Visual = styled.div`
   aspect-ratio: 1 / 1;
   overflow: hidden;
   border-bottom: 1px solid ${hairline};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1b1f' : '#f4f5f7')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1f1f1f' : '#f5f5f5')};
 `
 
 const zoomOnHover = css`
@@ -314,12 +304,12 @@ const Empty = styled.div`
   /* 사진 없음은 데이터 상태 — 분야 색(--field)을 은은하게 섞어 회색 벽 현상을 완화 */
   color: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'color-mix(in srgb, var(--field, #64748b) 16%, #24262b)'
-      : 'color-mix(in srgb, var(--field, #64748b) 14%, #e5e8ef)'};
+      ? 'color-mix(in srgb, var(--field, #666666) 16%, #24262b)'
+      : 'color-mix(in srgb, var(--field, #666666) 14%, #e5e8ef)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'radial-gradient(circle at 75% 20%, color-mix(in srgb, var(--field, #64748b) 8%, #1a1b1f), #1a1b1f 75%)'
-      : 'radial-gradient(circle at 75% 20%, color-mix(in srgb, var(--field, #64748b) 6%, #f4f5f7), #f4f5f7 75%)'};
+      ? 'radial-gradient(circle at 75% 20%, color-mix(in srgb, var(--field, #666666) 8%, #1a1b1f), #1a1b1f 75%)'
+      : 'radial-gradient(circle at 75% 20%, color-mix(in srgb, var(--field, #666666) 6%, #f4f5f7), #f4f5f7 75%)'};
   ${zoomOnHover}
 
   /*
@@ -349,14 +339,14 @@ const glassChip = css`
 
 const RoleTag = styled.span<{ $monarch: boolean }>`
   position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 3px 9px;
-  border-radius: 999px;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.01em;
-  color: ${({ $monarch }) => ($monarch ? '#fcd34d' : '#bfdbfe')};
+  color: ${({ $monarch }) => ($monarch ? '#fde68a' : '#f0f0f0')};
   ${glassChip}
 `
 
@@ -364,12 +354,12 @@ const PinBtn = styled.button<{ $active: boolean }>`
   position: absolute;
   top: 8px;
   right: 8px;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: 5px;
   cursor: pointer;
   color: #ffffff;
   ${glassChip}
@@ -379,8 +369,8 @@ const PinBtn = styled.button<{ $active: boolean }>`
   ${({ $active }) =>
     $active &&
     css`
-      background: ${BRAND.primary};
-      border-color: ${BRAND.primary};
+      background: #171717;
+      border-color: rgba(255, 255, 255, 0.35);
     `}
 
   ${Card}:hover &,
@@ -393,7 +383,7 @@ const PinBtn = styled.button<{ $active: boolean }>`
   }
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px ${BRAND.primary};
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   }
   /* 터치 기기는 hover가 없다 — 항상 보이게 */
   @media (hover: none) {
@@ -803,7 +793,7 @@ const RowHeaderBar = styled.div`
   min-height: 32px;
   border-bottom: 1px solid ${hairline};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafafa'};
   font-size: 11px;
   font-weight: 600;
   color: ${metaText};
@@ -837,7 +827,7 @@ const RowHeaderSortBtn = styled.button<{ $active?: boolean }>`
   font: inherit;
   font-weight: ${({ $active }) => ($active ? 700 : 600)};
   color: ${({ $active, theme }) =>
-    $active ? BRAND.primary : theme.colors.text.tertiary};
+    $active ? (theme.mode === 'dark' ? '#f0f0f0' : '#171717') : theme.colors.text.tertiary};
   cursor: pointer;
   white-space: nowrap;
   transition: color ${MOTION_FAST}, background ${MOTION_FAST};
@@ -845,7 +835,7 @@ const RowHeaderSortBtn = styled.button<{ $active?: boolean }>`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)'};
   }
   &:focus-visible {
     outline: none;
@@ -897,8 +887,8 @@ const RowCard = styled.div<{ $pinned?: boolean; $selected?: boolean }>`
     border-top: 1px solid ${hairline};
   }
   &:hover {
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1e' : '#f8fafc')};
-    box-shadow: inset 3px 0 0 var(--field, ${BRAND.primary});
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1e' : '#fafafa')};
+    box-shadow: inset 3px 0 0 var(--field, ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')});
   }
   &:focus-visible {
     outline: none;
@@ -916,7 +906,7 @@ const RowCard = styled.div<{ $pinned?: boolean; $selected?: boolean }>`
     $selected &&
     css`
       background: ${theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
-      box-shadow: inset 3px 0 0 ${BRAND.primary};
+      box-shadow: inset 3px 0 0 ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     `}
 
   @container personrowlist (max-width: 520px) {
@@ -1006,16 +996,15 @@ const RowRoleBadge = styled.span<{ $monarch: boolean }>`
         ? '#fcd34d'
         : '#b45309'
       : theme.mode === 'dark'
-        ? '#93c5fd'
-        : '#1d4ed8'};
+        ? '#e8e8e8' : '#171717'};
   background: ${({ $monarch, theme }) =>
     $monarch
       ? theme.mode === 'dark'
         ? 'rgba(245, 158, 11, 0.16)'
         : 'rgba(245, 158, 11, 0.12)'
       : theme.mode === 'dark'
-        ? 'rgba(59, 130, 246, 0.16)'
-        : 'rgba(59, 130, 246, 0.1)'};
+        ? 'rgba(128, 128, 128, 0.16)'
+        : 'rgba(128, 128, 128, 0.1)'};
 `
 
 const RowSubtitle = styled.span<{ $muted?: boolean }>`

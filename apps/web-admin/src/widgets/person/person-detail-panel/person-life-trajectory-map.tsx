@@ -467,7 +467,7 @@ const AtlasCard = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.1)'};
+        : 'rgba(0, 0, 0, 0.1)'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(24, 24, 27, 0.85)' : '#ffffff'};
 `
@@ -483,9 +483,9 @@ const AtlasHeader = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.08)'};
+        : 'rgba(0, 0, 0, 0.08)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#fafafa'};
 `
 
 const HeaderLeft = styled.div`
@@ -503,9 +503,9 @@ const DistanceTag = styled.span`
   border-radius: 999px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.16)'
-      : 'rgba(26, 115, 232, 0.08)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+      ? 'rgba(128, 128, 128, 0.16)'
+      : 'rgba(128, 128, 128, 0.08)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
 `
 
 const HeaderControls = styled.div`
@@ -523,7 +523,7 @@ const ToggleGroup = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.1)'};
+        : 'rgba(0, 0, 0, 0.1)'};
 `
 
 const ToggleChip = styled.button<{ $active: boolean }>`
@@ -541,14 +541,13 @@ const ToggleChip = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(128, 128, 128, 0.24)'
+        : 'rgba(128, 128, 128, 0.1)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c2e7ff'
-        : '#0842a0'
+        ? '#e8e8e8' : '#171717'
       : theme.colors.text.secondary};
 `
 
@@ -569,7 +568,7 @@ const GoogleFocusPane = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.08)'};
+        : 'rgba(0, 0, 0, 0.08)'};
 
   iframe {
     width: 100%;
@@ -590,7 +589,7 @@ const FocusHeader = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.07)'};
+        : 'rgba(0, 0, 0, 0.07)'};
 `
 
 const FocusTitle = styled.div`
@@ -616,7 +615,7 @@ const SmallExtLink = styled.a`
   gap: 3px;
   font-size: 11px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   text-decoration: none;
   white-space: nowrap;
 `
@@ -640,7 +639,7 @@ const StopSequenceStrip = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.08)'};
+        : 'rgba(0, 0, 0, 0.08)'};
 `
 
 const StopPill = styled.button<{ $active: boolean; $kind: string }>`
@@ -658,12 +657,12 @@ const StopPill = styled.button<{ $active: boolean; $kind: string }>`
         ? theme.colors.primary
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.1)'
-          : 'rgba(15, 23, 42, 0.09)'};
+          : 'rgba(0, 0, 0, 0.09)'};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.18)'
-        : 'rgba(26, 115, 232, 0.07)'
+        ? 'rgba(128, 128, 128, 0.18)'
+        : 'rgba(128, 128, 128, 0.07)'
       : 'transparent'};
   color: ${({ theme }) => theme.colors.text.primary};
 
@@ -686,10 +685,10 @@ const BadgeCircle = styled.span<{ $kind: string }>`
     $kind === 'BIRTH'
       ? '#16a34a'
       : $kind === 'DEATH'
-        ? '#475569'
+        ? '#525252'
         : $kind === 'BURIAL'
           ? '#d97706'
-          : '#0b57d0'};
+          : '#333333'};
 `
 
 const StopPillBody = styled.span`

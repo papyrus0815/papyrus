@@ -116,10 +116,10 @@ const SubTabBar = styled.div`
   padding: 3px;
   border-radius: 9px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.04)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)'};
   width: max-content;
   max-width: 100%;
   overflow-x: auto;
@@ -150,7 +150,7 @@ const SubTabBtn = styled.button<{ $active: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? '0 1px 2px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.1)'
-        : '0 1px 2px rgba(15,23,42,0.06), inset 0 0 0 1px rgba(15,23,42,0.03)'
+        : '0 1px 2px rgba(0, 0, 0, 0.06), inset 0 0 0 1px rgba(0, 0, 0, 0.03)'
       : 'none'};
   transition: background 0.15s ease, color 0.15s ease;
   &:hover {

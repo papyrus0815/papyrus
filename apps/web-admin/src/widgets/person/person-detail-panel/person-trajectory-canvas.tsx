@@ -56,21 +56,21 @@ interface PersonTrajectoryCanvasProps {
 const KIND_COLORS: Record<TrajectoryNodeKind, string> = {
   BIRTH: '#16a34a',
   LIFE_EVENT: '#0ea5e9',
-  EVENT: '#0b57d0',
-  DEATH: '#475569',
+  EVENT: '#333333',
+  DEATH: '#525252',
   BURIAL: '#d97706',
-  ALTERNATIVE: '#0b57d0',
+  ALTERNATIVE: '#333333',
 }
 
 function makeDivIcon(pin: TrajectoryPinItem, selected: boolean) {
-  const bg = KIND_COLORS[pin.kind] ?? '#0b57d0'
+  const bg = KIND_COLORS[pin.kind] ?? '#333333'
   const size = selected ? 30 : 25
   const border = pin.isAlternative
     ? '2px dashed #ffffff'
     : '2.5px solid #ffffff'
   const shadow = selected
-    ? `0 0 0 4px rgba(26, 115, 232, 0.35), 0 4px 10px rgba(15, 23, 42, 0.35)`
-    : '0 2px 6px rgba(15, 23, 42, 0.28)'
+    ? `0 0 0 4px rgba(128, 128, 128, 0.35), 0 4px 10px rgba(0, 0, 0, 0.35)`
+    : '0 2px 6px rgba(0, 0, 0, 0.28)'
 
   return Leaflet.divIcon({
     className: 'papyrus-person-traj-pin',
@@ -179,7 +179,7 @@ function OfficialGoogleMultiMap({
             icon: {
               path: gmaps.SymbolPath.CIRCLE,
               scale: selectedId === pin.id ? 13 : 11,
-              fillColor: KIND_COLORS[pin.kind] ?? '#0b57d0',
+              fillColor: KIND_COLORS[pin.kind] ?? '#333333',
               fillOpacity: 1,
               strokeColor: '#ffffff',
               strokeWeight: 2.2,
@@ -197,7 +197,7 @@ function OfficialGoogleMultiMap({
             polyline = new gmaps.Polyline({
               path: ordered.map((p) => ({ lat: p.lat, lng: p.lng })),
               geodesic: true,
-              strokeColor: '#0b57d0',
+              strokeColor: '#333333',
               strokeOpacity: 0.78,
               strokeWeight: 2.8,
               map,
@@ -281,7 +281,7 @@ export default function PersonTrajectoryCanvas({
           <Polyline
             positions={polylinePositions}
             pathOptions={{
-              color: '#0b57d0',
+              color: '#333333',
               weight: 2.6,
               opacity: 0.78,
               dashArray: '6 5',
@@ -306,12 +306,12 @@ export default function PersonTrajectoryCanvas({
               <div style={{ fontSize: 12.5, lineHeight: 1.45 }}>
                 <strong>{pin.title}</strong>
                 {pin.subtitle ? (
-                  <div style={{ color: '#64748b', fontSize: 11.5 }}>
+                  <div style={{ color: '#666666', fontSize: 11.5 }}>
                     {pin.subtitle}
                   </div>
                 ) : null}
                 {pin.dateLabel ? (
-                  <div style={{ color: '#475569', marginTop: 2, fontSize: 11 }}>
+                  <div style={{ color: '#525252', marginTop: 2, fontSize: 11 }}>
                     {pin.dateLabel}
                   </div>
                 ) : null}

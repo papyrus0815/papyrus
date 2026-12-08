@@ -402,7 +402,7 @@ const StatNumberInput = styled.input`
   border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(0,0,0,0.2)' : '#fff'};
   color: ${({ theme }) => theme.colors.text.primary};
@@ -422,18 +422,18 @@ const NullToggle = styled.button<{ $active: boolean }>`
   border: 1px solid
     ${({ $active, theme }) =>
       $active
-        ? 'rgba(26, 115, 232,0.45)'
+        ? 'rgba(128, 128, 128, 0.45)'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.12)'
-          : '#e2e8f0'};
+          : '#e5e5e5'};
   background: ${({ $active, theme }) =>
     $active
-      ? 'rgba(26, 115, 232,0.12)'
+      ? 'rgba(128, 128, 128, 0.12)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
         : '#fff'};
   color: ${({ $active, theme }) =>
-    $active ? '#1a73e8' : theme.colors.text.secondary};
+    $active ? '#525252' : theme.colors.text.secondary};
 `
 
 const TraitGroups = styled.div`
@@ -454,7 +454,7 @@ const traitToneFg = (
 ): string => {
   if (tone === 'positive') return isDark ? '#67e8f9' : '#0e7490'
   if (tone === 'negative') return isDark ? '#fda4af' : '#9f1239'
-  return isDark ? '#cbd5e1' : '#475569'
+  return isDark ? '#d4d4d4' : '#525252'
 }
 const traitToneBg = (
   tone: 'positive' | 'negative' | 'neutral',
@@ -488,14 +488,14 @@ const traitToneBg = (
   }
   return isDark
     ? {
-        fg: '#cbd5e1',
-        bg: 'rgba(148, 163, 184, 0.14)',
-        border: 'rgba(148, 163, 184, 0.32)',
+        fg: '#d4d4d4',
+        bg: 'rgba(140, 140, 140, 0.14)',
+        border: 'rgba(140, 140, 140, 0.32)',
       }
     : {
-        fg: '#475569',
-        bg: 'rgba(241, 245, 249, 0.85)',
-        border: 'rgba(148, 163, 184, 0.4)',
+        fg: '#525252',
+        bg: 'rgba(244, 244, 244, 0.85)',
+        border: 'rgba(140, 140, 140, 0.4)',
       }
 }
 
@@ -535,7 +535,7 @@ const TraitChipShell = styled.span<{
         ? traitToneBg($tone, theme.mode === 'dark').border
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.1)'
-          : '#e2e8f0'};
+          : '#e5e5e5'};
   transition:
     background 0.12s ease,
     border-color 0.12s ease;
@@ -557,8 +557,8 @@ const TraitLabelBtn = styled.button<{
     $active
       ? traitToneBg($tone, theme.mode === 'dark').fg
       : theme.mode === 'dark'
-        ? 'rgba(248,250,252,0.55)'
-        : '#64748b'};
+        ? 'rgba(250, 250, 250, 0.55)'
+        : '#666666'};
   transition: color 0.12s ease;
 `
 
@@ -588,7 +588,7 @@ const IntensityDot = styled.button<{
   color: ${({ $active, $tone, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#0f172a'
+        ? '#171717'
         : '#fff'
       : traitToneBg($tone, theme.mode === 'dark').fg};
   opacity: ${({ $active }) => ($active ? 1 : 0.45)};
@@ -608,7 +608,7 @@ const NotesArea = styled.textarea`
   border-radius: 9px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(0,0,0,0.2)' : '#fff'};
   color: ${({ theme }) => theme.colors.text.primary};
@@ -659,13 +659,17 @@ const GhostBtn = styled.button`
   color: ${({ theme }) => theme.colors.text.secondary};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
 `
 
 const PrimaryBtn = styled.button`
   ${buttonBase}
-  font-weight: 700;
-  border: none;
-  background: linear-gradient(135deg, #1a73e8, #0b57d0);
-  color: #fff;
+  font-weight: 600;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
+  }
 `

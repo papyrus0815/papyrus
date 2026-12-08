@@ -413,7 +413,7 @@ export default function PersonGroupDetailPage() {
         key: 'WITHDRAWAL',
         label: '철수',
         value: withdrawal,
-        color: dark ? '#a8c7fa' : '#0b57d0',
+        color: dark ? '#e8e8e8' : '#171717',
       },
       {
         key: 'DEFEAT',
@@ -425,7 +425,7 @@ export default function PersonGroupDetailPage() {
         key: 'OTHER',
         label: '결론 없음 · 미기재',
         value: other,
-        color: dark ? '#94a3b8' : '#64748b',
+        color: dark ? '#8c8c8c' : '#666666',
       },
     ]
 
@@ -1355,7 +1355,7 @@ export default function PersonGroupDetailPage() {
                   <EventTitleText>{es.eventTitle}</EventTitleText>
                 </EventMainLink>
                 <EventVsRow>
-                  <SidePill $color={es.sideColor ?? '#1d4ed8'}>
+                  <SidePill $color={es.sideColor ?? '#333333'}>
                     {es.sideName}
                     {es.outcome && (
                       <OutcomeTag>
@@ -1572,7 +1572,7 @@ const InlineGroupLink = styled(Link)`
   padding: 1px 4px;
   border-radius: 6px;
   background: ${({ theme }) =>
-    isDark(theme.mode) ? 'rgba(26, 115, 232, 0.16)' : 'rgba(26, 115, 232, 0.10)'};
+    isDark(theme.mode) ? 'rgba(128, 128, 128, 0.16)' : 'rgba(128, 128, 128, 0.10)'};
   &:hover {
     text-decoration: underline;
   }

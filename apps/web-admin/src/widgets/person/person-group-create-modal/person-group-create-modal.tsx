@@ -369,7 +369,7 @@ const Overlay = styled.div`
   position: fixed;
   inset: 0;
   z-index: ${Z_INDEX.MODAL_OVERLAY};
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
@@ -384,7 +384,7 @@ const Modal = styled.div`
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  border-radius: 20px;
+  border-radius: 8px;
   background: ${({ theme }) => theme.colors.background.primary};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);

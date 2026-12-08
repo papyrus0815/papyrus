@@ -665,7 +665,7 @@ const TabMenu = styled.nav`
   gap: 6px;
   padding: 6px;
   width: fit-content;
-  border-radius: 20px;
+  border-radius: 8px;
   overflow-x: auto;
   &::-webkit-scrollbar {
     display: none;
@@ -720,7 +720,7 @@ const TabButton = styled.button<{ $active?: boolean }>`
           font-weight: ${$active ? 600 : 500};
           box-shadow: ${$active ? '0 2px 8px rgba(115, 115, 115, 0.12)' : 'none'};
           &:hover {
-            color: ${$active ? ACCENT_HOVER : '#475569'};
+            color: ${$active ? ACCENT_HOVER : '#525252'};
             background: ${$active ? '#ffffff' : 'rgba(255,255,255,0.6)'};
           }
         `}
@@ -1113,7 +1113,7 @@ const RoleBadge = styled.span`
   padding: 3px 10px;
   font-size: 11px;
   font-weight: 600;
-  border-radius: 20px;
+  border-radius: 8px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   width: fit-content;
@@ -1174,7 +1174,7 @@ const TimelineSection = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.07)'
-        : 'rgba(226, 232, 240, 0.6)'};
+        : 'rgba(229, 229, 229, 0.6)'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fff'};
 `
@@ -1243,7 +1243,7 @@ const TimelinePersons = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.07)'
-        : 'rgba(226, 232, 240, 0.5)'};
+        : 'rgba(229, 229, 229, 0.5)'};
 `
 
 const TimelinePerson = styled.div`

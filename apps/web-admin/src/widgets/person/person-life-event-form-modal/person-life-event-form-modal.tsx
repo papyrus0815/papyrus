@@ -1434,14 +1434,14 @@ const DraftBanner = styled.div`
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 12.5px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#e6e6e6' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e6e6e6' : '#262626')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.16)' : 'rgba(128, 128, 128, 0.08)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.35)'
-        : 'rgba(26, 115, 232,0.22)'};
+        ? 'rgba(128, 128, 128, 0.35)'
+        : 'rgba(128, 128, 128, 0.22)'};
   & > span {
     display: inline-flex;
     align-items: center;
@@ -1457,16 +1457,16 @@ const DraftBannerBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.35)'
-        : 'rgba(26, 115, 232,0.25)'};
+        ? 'rgba(128, 128, 128, 0.35)'
+        : 'rgba(128, 128, 128, 0.25)'};
   border-radius: 999px;
   cursor: pointer;
   color: inherit;
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.24)'
-        : 'rgba(26, 115, 232,0.14)'};
+        ? 'rgba(128, 128, 128, 0.24)'
+        : 'rgba(128, 128, 128, 0.14)'};
   }
 `
 
@@ -1523,14 +1523,14 @@ const ChangeEventButton = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.primary};
-    background: rgba(26, 115, 232, 0.08);
+    background: rgba(128, 128, 128, 0.08);
   }
 `
 
 const FieldHint = styled.span`
   font-size: 12px;
   line-height: 1.5;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#71717a' : '#94a3b8')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#71717a' : '#8c8c8c')};
 `
 
 const Field = styled.div`
@@ -1550,7 +1550,7 @@ const Label = styled.label`
   letter-spacing: 0.01em;
   text-transform: uppercase;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.tertiary : '#64748b'};
+    theme.mode === 'dark' ? theme.colors.text.tertiary : '#666666'};
 `
 
 const Required = styled.span`
@@ -1562,13 +1562,13 @@ const inputReset = css`
   width: 100%;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   border-radius: 12px;
   padding: 12px 16px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
+    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
   font-size: 14px;
   font-weight: 500;
   outline: none;
@@ -1578,8 +1578,8 @@ const inputReset = css`
     background 0.15s;
 
   &:focus {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
+    border-color: #525252;
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.14);
   }
 
   &:disabled {
@@ -1589,7 +1589,7 @@ const inputReset = css`
 
   &::placeholder {
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#94a3b8'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#8c8c8c'};
   }
 `
 
@@ -1650,7 +1650,7 @@ const FrequentCategoryRow = styled.div`
   padding: 6px 0;
   border-bottom: 1px dashed
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5'};
   margin-bottom: 6px;
 `
 
@@ -1677,12 +1677,12 @@ const CategoryHintBox = styled.div`
   letter-spacing: -0.005em;
   padding: 8px 10px;
   border-radius: 8px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : 'rgba(26, 115, 232,0.07)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.07)'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.3)' : 'rgba(26, 115, 232,0.2)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.3)' : 'rgba(128, 128, 128, 0.2)'};
 `
 
 const CategoryChip = styled.button<{
@@ -1715,15 +1715,15 @@ const CategoryChip = styled.button<{
       : css`
           background: ${theme.mode === 'dark'
             ? 'rgba(255,255,255,0.04)'
-            : '#f1f5f9'};
+            : '#f4f4f4'};
           color: ${theme.mode === 'dark'
             ? theme.colors.text.secondary
-            : '#475569'};
+            : '#525252'};
           border: 1px solid transparent;
           &:hover {
             background: ${theme.mode === 'dark'
               ? 'rgba(255,255,255,0.08)'
-              : '#e2e8f0'};
+              : '#e5e5e5'};
           }
         `}
 
@@ -1757,7 +1757,7 @@ const Segmented = styled.div`
   padding: 3px;
   border-radius: 10px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f4f4f4'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'transparent'};
@@ -1777,18 +1777,18 @@ const SegmentedBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.3)'
+        ? 'rgba(128, 128, 128, 0.3)'
         : '#ffffff'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
         ? '#e6e6e6'
-        : '#0842a0'
+        : '#262626'
       : theme.colors.text.tertiary};
   box-shadow: ${({ $active, theme }) =>
     $active && theme.mode === 'light'
-      ? '0 1px 2px rgba(15,23,42,0.08)'
+      ? '0 1px 2px rgba(0, 0, 0, 0.08)'
       : 'none'};
   &:disabled {
     opacity: 0.4;
@@ -1823,21 +1823,23 @@ const baseBtn = css`
 
 const SaveBtn = styled.button<{ $accent: string | null }>`
   ${baseBtn}
-  background: ${({ $accent }) => $accent ?? '#1a73e8'};
-  color: #fff;
+  background: ${({ $accent, theme }) =>
+    $accent ?? (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ $accent, theme }) =>
+    $accent ? '#ffffff' : theme.mode === 'dark' ? '#141414' : '#ffffff'};
   &:hover:not(:disabled) {
-    filter: brightness(0.95);
+    filter: brightness(0.94);
   }
 `
 
 const SaveAndAddBtn = styled.button`
   ${baseBtn}
   background: transparent;
-  color: #0b57d0;
-  border: 1px solid rgba(26, 115, 232, 0.35);
+  color: #333333;
+  border: 1px solid rgba(128, 128, 128, 0.35);
   &:hover:not(:disabled) {
-    background: rgba(26, 115, 232, 0.08);
-    border-color: rgba(26, 115, 232, 0.55);
+    background: rgba(128, 128, 128, 0.08);
+    border-color: rgba(128, 128, 128, 0.55);
   }
 `
 
@@ -1845,13 +1847,13 @@ const CancelBtn = styled.button`
   ${baseBtn}
   background: transparent;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.secondary : '#475569'};
+    theme.mode === 'dark' ? theme.colors.text.secondary : '#525252'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.04)'};
   }
 `
 

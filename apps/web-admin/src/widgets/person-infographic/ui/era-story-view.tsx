@@ -638,13 +638,13 @@ const IndexMoreBtn = styled.button`
   background: transparent;
   font-size: 11.5px;
   font-weight: 600;
-  color: ${BRAND.primary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   cursor: pointer;
   white-space: nowrap;
   transition: background ${MOTION_FAST}, border-color ${MOTION_FAST};
 
   &:hover {
-    border-color: ${BRAND.primaryBorder};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
   }
@@ -673,9 +673,9 @@ const CollapseAllBtn = styled.button`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(15, 23, 42, 0.2)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)'};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.03)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)'};
   }
   &:focus-visible {
     outline: none;
@@ -700,7 +700,7 @@ const CenturyJump = styled.button`
   transition: color ${MOTION_FAST}, background ${MOTION_FAST};
 
   &:hover {
-    color: ${BRAND.primary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
   }

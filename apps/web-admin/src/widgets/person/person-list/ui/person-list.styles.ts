@@ -51,20 +51,19 @@ export const ContextFilterChip = styled.button<{ $active?: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.45)'
-          : '#a8c7fa'
+          ? 'rgba(128, 128, 128, 0.45)'
+          : '#e5e5e5'
         : S.sidebarLine(theme)};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.18)'
+        ? 'rgba(128, 128, 128, 0.18)'
         : '#f0f0f0'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0842a0'
+        ? '#e8e8e8' : '#171717'
       : theme.colors.text.tertiary};
 
   span {
@@ -78,13 +77,12 @@ export const ContextFilterChip = styled.button<{ $active?: boolean }>`
     color: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? '#c2e7ff'
-          : '#0842a0'
+          ? '#e8e8e8' : '#171717'
         : theme.colors.primary};
     background: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.24)'
+          ? 'rgba(128, 128, 128, 0.24)'
           : '#e6e6e6'
         : S.sidebarFill(theme)};
   }
@@ -108,10 +106,10 @@ export const ActiveFilterChip = styled.button`
   cursor: pointer;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.35)' : '#c2e7ff'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.35)' : '#f0f0f0'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#f0f0f0'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : '#f0f0f0'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   transition: background 0.14s ease, border-color 0.14s ease;
 
   span {
@@ -122,7 +120,7 @@ export const ActiveFilterChip = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.24)' : '#e6e6e6'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.24)' : '#e6e6e6'};
   }
 
   &:focus-visible {

@@ -533,10 +533,10 @@ const Tag = styled.span`
 
 const STATUS_TONE: Record<PersonFamilyCandidate['status'], { light: string; dark: string }> = {
   LINKED: { light: '#15803d', dark: '#86efac' },
-  MATCHED: { light: '#0842a0', dark: '#a8c7fa' },
+  MATCHED: { light: '#262626', dark: '#e5e5e5' },
   AMBIGUOUS: { light: '#b45309', dark: '#fcd34d' },
   CONFLICT: { light: '#b45309', dark: '#fcd34d' },
-  UNREGISTERED: { light: '#64748b', dark: '#a1a1aa' },
+  UNREGISTERED: { light: '#666666', dark: '#a1a1aa' },
 }
 
 const StatusTag = styled.span<{ $status: PersonFamilyCandidate['status'] }>`

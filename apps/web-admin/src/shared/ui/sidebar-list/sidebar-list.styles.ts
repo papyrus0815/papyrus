@@ -313,7 +313,7 @@ export const SearchInput = styled.input`
 
   &:focus {
     outline: none;
-    border-color: ${({ theme }) => theme.colors.border.strong};
+    border-color: ${({ theme }) => theme.colors.border.dark};
     background-color: ${({ theme }) =>
       theme.mode === 'dark' ? '#202020' : '#ffffff'};
   }

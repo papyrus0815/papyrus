@@ -593,21 +593,22 @@ const PageDesc = styled.p`
 const CreateBtn = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 10px 16px;
-  font-size: 13.5px;
-  font-weight: 700;
-  border-radius: 9px;
-  border: 1px solid ${({ theme }) => (isDark(theme.mode) ? '#1a73e8' : '#0b57d0')};
-  background: ${({ theme }) => (isDark(theme.mode) ? '#1a73e8' : '#0b57d0')};
-  color: #fff;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => (isDark(theme.mode) ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) => (isDark(theme.mode) ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (isDark(theme.mode) ? '#141414' : '#ffffff')};
   box-shadow: none;
   cursor: pointer;
   transition: background ${MOTION.fast} ease, border-color ${MOTION.fast} ease;
 
   &:hover {
-    background: ${({ theme }) => (isDark(theme.mode) ? '#0b57d0' : '#0842a0')};
-    border-color: ${({ theme }) => (isDark(theme.mode) ? '#0b57d0' : '#0842a0')};
+    background: ${({ theme }) => (isDark(theme.mode) ? '#dcdcdc' : '#2c2c2c')};
+    border-color: ${({ theme }) => (isDark(theme.mode) ? '#dcdcdc' : '#2c2c2c')};
   }
 `
 
@@ -912,7 +913,7 @@ const Empty = styled.div`
   font-size: 14px;
   color: ${({ theme }) => theme.colors.text.tertiary};
   border: 1px dashed ${({ theme }) => theme.colors.border.medium};
-  border-radius: 14px;
+  border-radius: 6px;
 `
 
 const SkCard = styled.div`

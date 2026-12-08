@@ -1067,8 +1067,8 @@ const QuickStartBtn = styled.button`
   transition: color 0.15s, border-color 0.15s, background 0.15s;
 
   &:hover {
-    color: ${BRAND.primary};
-    border-color: ${BRAND.primaryBorder};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
   }
@@ -1105,8 +1105,8 @@ const QuickPersonChip = styled.button`
   transition: border-color 0.15s, background 0.15s, color 0.15s;
 
   &:hover {
-    color: ${BRAND.primary};
-    border-color: ${BRAND.primaryBorder};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
   }

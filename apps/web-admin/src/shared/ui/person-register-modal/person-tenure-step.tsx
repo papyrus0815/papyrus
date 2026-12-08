@@ -335,8 +335,8 @@ export function PersonTenureStep({
           style={
             {
               '--cat-rgb': '37, 99, 235',
-              '--cat-text': '#1d4ed8',
-              '--cat-text-dark': '#93c5fd',
+              '--cat-text': '#333333',
+              '--cat-text-dark': '#d4d4d4',
             } as React.CSSProperties
           }
           onClick={() => openPanel('tenure')}
@@ -466,7 +466,7 @@ const StepCounterText = styled.span`
   border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   font-size: 11.5px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -495,7 +495,7 @@ const OptionalPill = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.06)'
-      : 'rgba(15, 23, 42, 0.05)'};
+      : 'rgba(0, 0, 0, 0.05)'};
 `
 
 const CreatedBanner = styled.div`
@@ -531,7 +531,7 @@ const EditNote = styled.p`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#fafafa'};
   font-size: 13px;
   line-height: 1.55;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -685,8 +685,8 @@ const ListCount = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.24)'
-      : 'rgba(26, 115, 232, 0.12)'};
+      ? 'rgba(128, 128, 128, 0.24)'
+      : 'rgba(128, 128, 128, 0.12)'};
 `
 
 const EmptyText = styled.p`
@@ -736,8 +736,7 @@ const KindTag = styled.span<{ $reign: boolean }>`
         ? '#fcd34d'
         : '#92400e'
       : theme.mode === 'dark'
-        ? '#93c5fd'
-        : '#1d4ed8'};
+        ? '#e8e8e8' : '#171717'};
   background: ${({ $reign, theme }) =>
     $reign
       ? `rgba(180, 83, 9, ${theme.mode === 'dark' ? 0.22 : 0.1})`

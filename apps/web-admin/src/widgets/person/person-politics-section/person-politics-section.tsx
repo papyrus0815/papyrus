@@ -587,7 +587,7 @@ const ModalSelect = styled.select`
   cursor: pointer;
   &:focus {
     outline: none;
-    border-color: #1a73e8;
+    border-color: #525252;
   }
 `
 
@@ -620,7 +620,7 @@ const ClearFieldBtn = styled.button`
   cursor: pointer;
   transition: border-color 0.15s ease;
   &:hover {
-    border-color: #1a73e8;
+    border-color: #525252;
   }
 `
 
@@ -633,7 +633,7 @@ const Root = styled.section<{ $variant: 'standalone' | 'tab' | 'overview' }>`
       : `1px solid ${
           theme.mode === 'dark'
             ? 'rgba(255,255,255,0.06)'
-            : 'rgba(226, 232, 240, 0.9)'
+            : 'rgba(229, 229, 229, 0.9)'
         }`};
 `
 
@@ -656,7 +656,7 @@ const HeaderIconBadge = styled.div`
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -706,7 +706,7 @@ const HeaderBtn = styled.button<{ $ghost?: boolean }>`
       $ghost
         ? theme.mode === 'dark'
           ? 'rgba(255,255,255,0.1)'
-          : '#e2e8f0'
+          : '#e5e5e5'
         : 'rgba(13, 148, 136, 0.45)'};
   color: ${({ $ghost, theme }) =>
     $ghost ? theme.colors.text.secondary : '#0f766e'};
@@ -714,7 +714,7 @@ const HeaderBtn = styled.button<{ $ghost?: boolean }>`
     $ghost
       ? theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
-        : '#f8fafc'
+        : '#fafafa'
       : 'linear-gradient(180deg, rgba(13,148,136,0.12), rgba(13,148,136,0.06))'};
 `
 
@@ -750,7 +750,7 @@ const Table = styled.table`
     text-align: left;
     border-bottom: 1px solid
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+        theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f4f4f4'};
   }
   /* 글자색을 물려받지 않게 못 박는다 — 상위 지면 색을 물려받아 셀 글자가 거의 안 보였다(실측) */
   td {
@@ -779,7 +779,7 @@ const IconBtn = styled.button<{ $danger?: boolean }>`
   border-radius: 6px;
   cursor: pointer;
   background: transparent;
-  color: ${({ $danger }) => ($danger ? '#e11d48' : '#64748b')};
+  color: ${({ $danger }) => ($danger ? '#e11d48' : '#666666')};
 `
 
 const CandidacyList = styled.div`
@@ -793,7 +793,7 @@ const CandidacyCard = styled.div`
   border-radius: 12px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fafafa'};
 `
@@ -838,7 +838,7 @@ const OverviewSubTitle = styled.h4`
   color: ${({ theme }) => theme.colors.text.secondary};
   background: transparent;
   border-left: 2.5px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#1a73e8')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
 `
 
 const OverviewSubCount = styled.span`
@@ -886,9 +886,9 @@ const OverviewItem = styled.div`
   &[data-highlighted='true'] {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.08)'};
-    box-shadow: inset 2px 0 0 #1a73e8;
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.08)'};
+    box-shadow: inset 2px 0 0 #525252;
   }
 
   & + & {
@@ -896,7 +896,7 @@ const OverviewItem = styled.div`
       ${({ theme }) =>
         theme.mode === 'dark'
           ? 'rgba(255,255,255,0.07)'
-          : 'rgba(15, 23, 42, 0.075)'};
+          : 'rgba(0, 0, 0, 0.075)'};
     border-radius: 0;
   }
 
@@ -904,7 +904,7 @@ const OverviewItem = styled.div`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.025)'
-        : 'rgba(15, 23, 42, 0.02)'};
+        : 'rgba(0, 0, 0, 0.02)'};
   }
   &:hover ${OverviewActionGroup},
   &:focus-within ${OverviewActionGroup} {
@@ -931,8 +931,7 @@ const OverviewDateCol = styled.div<{
   color: ${({ theme, $ongoing, $muted }) =>
     $ongoing
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0842a0'
+        ? '#e8e8e8' : '#171717'
       : $muted
         ? theme.colors.text.tertiary
         : theme.colors.text.secondary};
@@ -960,9 +959,9 @@ const OverviewActionBtn = styled.button<{ $danger?: boolean }>`
     color 0.15s ease,
     background 0.15s ease;
   &:hover:not(:disabled) {
-    color: ${({ $danger }) => ($danger ? '#e11d48' : '#0b57d0')};
+    color: ${({ $danger }) => ($danger ? '#e11d48' : '#333333')};
     background: ${({ $danger }) =>
-      $danger ? 'rgba(244, 63, 94, 0.1)' : 'rgba(26, 115, 232, 0.1)'};
+      $danger ? 'rgba(244, 63, 94, 0.1)' : 'rgba(128, 128, 128, 0.1)'};
   }
   &:disabled {
     opacity: 0.4;
@@ -992,8 +991,7 @@ const OverviewRoleBadge = styled.span<{ $accent?: boolean }>`
   color: ${({ theme, $accent }) =>
     $accent
       ? theme.mode === 'dark'
-        ? '#c2e7ff'
-        : '#0842a0'
+        ? '#e8e8e8' : '#171717'
       : theme.colors.text.secondary};
   padding: 2px 7px;
   border-radius: 5px;
@@ -1001,20 +999,20 @@ const OverviewRoleBadge = styled.span<{ $accent?: boolean }>`
   background: ${({ theme, $accent }) =>
     $accent
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.16)'
-        : 'rgba(26, 115, 232, 0.08)'
+        ? 'rgba(128, 128, 128, 0.16)'
+        : 'rgba(128, 128, 128, 0.08)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
-        : 'rgba(15, 23, 42, 0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
   border: 1px solid
     ${({ theme, $accent }) =>
       $accent
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.28)'
-          : 'rgba(26, 115, 232, 0.18)'
+          ? 'rgba(128, 128, 128, 0.28)'
+          : 'rgba(128, 128, 128, 0.18)'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.08)'
-          : 'rgba(15, 23, 42, 0.07)'};
+          : 'rgba(0, 0, 0, 0.07)'};
 `
 
 const OverviewMeta = styled.div`

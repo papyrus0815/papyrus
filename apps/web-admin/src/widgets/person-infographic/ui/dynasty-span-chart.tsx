@@ -255,7 +255,7 @@ const Row = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.035)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.035)'};
   }
   &:focus-visible {
     outline: none;
@@ -318,9 +318,9 @@ const Span = styled.span`
   transform: translateY(-50%);
   border-radius: 6px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(96, 140, 235, 0.32)' : 'rgba(37, 99, 235, 0.16)'};
+    theme.mode === 'dark' ? 'rgba(96, 140, 235, 0.32)' : 'rgba(128, 128, 128, 0.16)'};
   box-shadow: inset 0 0 0 1px
-    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(96,140,235,0.45)' : 'rgba(37,99,235,0.28)')};
+    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(96,140,235,0.45)' : 'rgba(128, 128, 128, 0.28)')};
 `
 
 /** 구성원 — 지면색 고리로 겹쳐도 한 알씩 읽힌다 */
@@ -331,7 +331,7 @@ const Dot = styled.span`
   height: 7px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: ${BRAND.primary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   box-shadow: 0 0 0 1.5px ${surface};
 `
 
@@ -400,8 +400,8 @@ const MoreToggle = styled.button`
   transition: color ${MOTION_FAST}, border-color ${MOTION_FAST};
 
   &:hover {
-    color: ${BRAND.primary};
-    border-color: ${BRAND.primaryBorder};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
   }
   &:focus-visible {
     outline: none;

@@ -335,7 +335,7 @@ export const FilterButton = styled.button<{ $active?: boolean }>`
   padding: 0 12px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active ? theme.colors.border.strong : theme.colors.border.default};
+      $active ? theme.colors.border.dark : theme.colors.border.default};
   border-radius: 7px;
   font-size: 12.5px;
   font-weight: 500;
@@ -348,7 +348,7 @@ export const FilterButton = styled.button<{ $active?: boolean }>`
   transition: all 0.15s ease;
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.border.strong};
+    border-color: ${({ theme }) => theme.colors.border.dark};
     background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
@@ -737,7 +737,7 @@ export const SelectOption = styled.button<{ $active?: boolean }>`
   margin-bottom: 4px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active ? theme.colors.border.strong : 'transparent'};
+      $active ? theme.colors.border.dark : 'transparent'};
   border-radius: 10px;
   background: ${({ $active, theme }) =>
     $active ? theme.colors.activeLight : 'transparent'};

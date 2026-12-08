@@ -302,9 +302,7 @@ export default function PersonsTimelinePage() {
 }
 
 const DetailWrap = styled.div`
-  padding: 36px 32px 48px;
+  padding: 0;
+  min-height: 100%;
   background: ${({ theme }) => theme.colors.background.primary};
-  @media (max-width: 640px) {
-    padding: 16px 16px 32px;
-  }
 `

@@ -633,7 +633,7 @@ export const HoverInfoBubble = styled.div`
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) => theme.colors.background.primary};
   border: 1px solid ${({ theme }) => theme.colors.border.medium};
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
   pointer-events: none;
   transform: translateX(-50%);
   white-space: normal;
@@ -684,7 +684,7 @@ export const GeoNode = styled.div<{
   height: auto;
   min-height: ${NODE_H}px;
   padding: 16px 12px 18px;
-  border-radius: 16px;
+  border-radius: 8px;
   justify-content: flex-start;
   box-sizing: border-box;
   z-index: 0;
@@ -704,10 +704,10 @@ export const GeoNode = styled.div<{
       cursor: pointer;
       &:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
       }
       &:focus-visible {
-        outline: 2px solid #1a73e8;
+        outline: 2px solid #525252;
         outline-offset: 2px;
       }
     `}
@@ -737,13 +737,13 @@ export const GeoNode = styled.div<{
             ? css`
                 background: rgba(255, 255, 255, 0.04);
                 border: 1px solid rgba(255, 255, 255, 0.1);
-                box-shadow: 0 0 0 1px rgba(26, 115, 232, 0.35);
+                box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.35);
               `
             : css`
                 background: ${theme.colors.background.primary};
                 border: 1px solid ${theme.colors.border.default};
-                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
-                  0 0 0 1px rgba(26, 115, 232, 0.2);
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04),
+                  0 0 0 1px rgba(128, 128, 128, 0.2);
               `}
         `
       : css`
@@ -756,7 +756,7 @@ export const GeoNode = styled.div<{
                 background: ${theme.colors.background.primary};
                 border: 1px solid ${theme.colors.border.light};
               `}
-          box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
           &:hover {
             transform: translateY(-1px);
             ${theme.mode === 'dark'
@@ -765,7 +765,7 @@ export const GeoNode = styled.div<{
                 `
               : css`
                   border-color: ${theme.colors.border.medium};
-                  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+                  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
                 `}
           }
         `}
@@ -777,7 +777,7 @@ export const GeoNode = styled.div<{
          emphasis 블록 뒤에 둬 소스 순서로 base hover transform을 덮어쓴다. */
       &:hover {
         transform: none;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
       }
     `}
 
@@ -846,11 +846,11 @@ export const NodeAvatar = styled.div<{ $role: string; $hasImage?: boolean }>`
   letter-spacing: -0.03em;
   flex-shrink: 0;
   overflow: hidden;
-  color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.55)' : '#94a3b8')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.55)' : '#8c8c8c')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f4f4f4'};
   border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0')};
+    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5')};
 `
 
 const NodeNameWrap = styled.div`
@@ -971,11 +971,11 @@ export const NodeBadge = styled.span<{ $role: string }>`
       case 'grandparentAlt':
         return pill(dark ? 'rgba(16,185,129,0.2)' : 'rgba(16,185,129,0.1)', dark ? '#6ee7b7' : '#065f46')
       case 'parent':
-        return pill(dark ? 'rgba(26, 115, 232,0.2)' : 'rgba(26, 115, 232,0.1)', dark ? '#a8c7fa' : '#0b57d0')
+        return pill(dark ? 'rgba(128, 128, 128, 0.2)' : 'rgba(128, 128, 128, 0.1)', dark ? '#e8e8e8' : '#171717')
       case 'parentAlt':
-        return pill(dark ? 'rgba(26, 115, 232,0.2)' : 'rgba(26, 115, 232,0.1)', dark ? '#a8c7fa' : '#0b57d0')
+        return pill(dark ? 'rgba(128, 128, 128, 0.2)' : 'rgba(128, 128, 128, 0.1)', dark ? '#e8e8e8' : '#171717')
       case 'ego':
-        return pill(dark ? 'rgba(45,212,191,0.15)' : 'rgba(13,148,136,0.1)', dark ? '#a8c7fa' : '#1a73e8')
+        return pill(dark ? 'rgba(45,212,191,0.15)' : 'rgba(13,148,136,0.1)', dark ? '#e8e8e8' : '#171717')
       case 'spouse':
         return pill(dark ? 'rgba(244,63,94,0.15)' : 'rgba(225,29,72,0.08)', dark ? '#fda4af' : '#be123c')
       case 'child':
@@ -986,7 +986,7 @@ export const NodeBadge = styled.span<{ $role: string }>`
       case 'sibling':
         return pill(dark ? 'rgba(245,158,11,0.15)' : 'rgba(245,158,11,0.1)', dark ? '#fcd34d' : '#b45309')
       default:
-        return pill(dark ? 'rgba(148,163,184,0.15)' : 'rgba(148,163,184,0.15)', theme.colors.text.secondary)
+        return pill(dark ? 'rgba(140, 140, 140, 0.15)' : 'rgba(140, 140, 140, 0.15)', theme.colors.text.secondary)
     }
   }}
 `
@@ -1018,12 +1018,12 @@ export const ConsortMark = styled.span`
   /* 카드 경계 밖으로 걸치는 칩 — 반투명이면 아래 커넥터 선이 비치므로 배경색 위 틴트로 불투명 합성 */
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? `linear-gradient(0deg, rgba(148, 163, 184, 0.16), rgba(148, 163, 184, 0.16)), ${theme.colors.background.primary}`
-      : `linear-gradient(0deg, rgba(148, 163, 184, 0.12), rgba(148, 163, 184, 0.12)), ${theme.colors.background.primary}`};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#cbd5e1' : '#475569')};
+      ? `linear-gradient(0deg, rgba(140, 140, 140, 0.16), rgba(140, 140, 140, 0.16)), ${theme.colors.background.primary}`
+      : `linear-gradient(0deg, rgba(140, 140, 140, 0.12), rgba(140, 140, 140, 0.12)), ${theme.colors.background.primary}`};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#525252')};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(148, 163, 184, 0.38)' : 'rgba(148, 163, 184, 0.30)'};
+      theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.38)' : 'rgba(140, 140, 140, 0.30)'};
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   white-space: nowrap;
   overflow: hidden;
@@ -1077,7 +1077,7 @@ const CardUnlinkBtn = styled.button`
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(248, 113, 113, 0.35)' : 'rgba(239, 68, 68, 0.25)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(30, 41, 59, 0.92)' : 'rgba(255, 255, 255, 0.95)'};
+    theme.mode === 'dark' ? 'rgba(24, 24, 24, 0.92)' : 'rgba(255, 255, 255, 0.95)'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#fca5a5' : '#dc2626')};
   opacity: 0;
   pointer-events: none;

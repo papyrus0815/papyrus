@@ -52,7 +52,7 @@ const GROUP_OPTIONS: Array<{ key: GroupKey; label: string }> = [
 ]
 
 const PALETTE = [
-  '#1a73e8', '#dc2626', '#0891b2', '#0b57d0', '#f59e0b', '#10b981', '#ec4899', '#14b8a6',
+  '#525252', '#dc2626', '#0891b2', '#333333', '#f59e0b', '#10b981', '#ec4899', '#14b8a6',
 ]
 
 interface Props {
@@ -179,7 +179,7 @@ export function GroupRadarPane({ evaluated, evalIndex }: Props) {
             <ChartShell $h={380}>
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart data={radarData} outerRadius="78%">
-                  <PolarGrid stroke="rgba(148,163,184,0.4)" />
+                  <PolarGrid stroke="rgba(140, 140, 140, 0.4)" />
                   <PolarAngleAxis dataKey="axis" tick={{ fontSize: 12, fill: chart.axisLabel, fontWeight: 600 }} />
                   <PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} axisLine={false} />
                   <Tooltip contentStyle={getTooltipStyle(chart)} />
@@ -298,7 +298,7 @@ const GroupTable = styled.table`
     font-weight: 700;
     color: ${({ theme }) => theme.colors.text.secondary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(15,23,42,0.02)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(0, 0, 0, 0.02)'};
   }
 
   tbody tr:last-child td {
@@ -307,7 +307,7 @@ const GroupTable = styled.table`
 
   td[data-best='true'] {
     font-weight: 800;
-    color: ${BRAND.primary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   }
 `
 

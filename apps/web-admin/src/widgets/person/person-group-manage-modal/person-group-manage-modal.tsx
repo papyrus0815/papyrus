@@ -829,7 +829,7 @@ const Overlay = styled.div`
   position: fixed;
   inset: 0;
   z-index: ${Z_INDEX.MODAL_OVERLAY};
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
@@ -844,7 +844,7 @@ const Modal = styled.div`
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  border-radius: 20px;
+  border-radius: 8px;
   background: ${({ theme }) => theme.colors.background.primary};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
@@ -900,7 +900,7 @@ const Card = styled.div`
   flex-direction: column;
   gap: 14px;
   padding: 20px;
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
 `
@@ -1054,7 +1054,7 @@ const GroupItem = styled.div`
   flex-direction: column;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) => theme.colors.background.primary};
 `
@@ -1140,8 +1140,8 @@ const MemberRow = styled.div<{ $self?: boolean }>`
   background: ${({ $self, theme }) =>
     $self
       ? isDark(theme.mode)
-        ? 'rgba(26, 115, 232,0.12)'
-        : 'rgba(26, 115, 232,0.05)'
+        ? 'rgba(128, 128, 128, 0.12)'
+        : 'rgba(128, 128, 128, 0.05)'
       : theme.colors.background.secondary};
 `
 

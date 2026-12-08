@@ -1115,7 +1115,7 @@ const FilterCount = styled.span`
   line-height: 18px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  color: ${BRAND.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? BRAND.primaryFillDark : BRAND.primaryFill};
 `
@@ -1129,17 +1129,13 @@ const ExtraFilterBtn = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 34px;
-  padding: 0 11px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid
-    ${({ $active, theme }) => {
-      const m = theme.mode === 'dark' ? 'dark' : 'light'
-      return $active ? ledgerAccentBorder(m) : ledgerHairlineStrong(m)
-    }};
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 0 5px 5px 0;
+  border: none;
   background: ${({ $active, theme }) => {
     const m = theme.mode === 'dark' ? 'dark' : 'light'
-    return $active ? ledgerAccentSubtle(m) : ledgerBackground(m)
+    return $active ? ledgerAccentSubtle(m) : 'transparent'
   }};
   color: ${({ $active, theme }) => {
     const m = theme.mode === 'dark' ? 'dark' : 'light'
@@ -1585,8 +1581,11 @@ const SubBar = styled.div`
   align-items: center;
   gap: 8px 10px;
   flex-wrap: wrap;
-  margin-top: 8px;
-  min-height: 36px;
+  min-height: 44px;
+  margin: 0 calc(-1 * var(--person-pane-gutter, clamp(16px, 1.5vw, 28px)));
+  padding: 6px var(--person-pane-gutter, clamp(16px, 1.5vw, 28px));
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
+  border-bottom: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 
   & > ${DisplayOptions} {
     margin-left: auto;
@@ -1597,53 +1596,47 @@ const LayoutSegmented = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 1px;
-  height: 34px;
+  height: 32px;
   padding: 2px;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(15, 23, 42, 0.03)'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#f5f5f5')};
 `
 
 const LayoutSegmentBtn = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   padding: 0;
-  border: none;
-  border-radius: 6px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active ? (theme.mode === 'dark' ? '#3a3a3a' : '#dcdcdc') : 'transparent'};
+  border-radius: 4px;
   cursor: pointer;
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.13)'
+        ? '#2c2c2c'
         : '#ffffff'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.tertiary};
-  box-shadow: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '0 1px 2px rgba(0,0,0,0.35)'
-        : '0 1px 2px rgba(15,23,42,0.06)'
-      : 'none'};
-  transition: background 0.15s ease, color 0.15s ease;
+  box-shadow: none;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
-    outline: none;
-    box-shadow: ${BRAND.focusRing};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    outline-offset: 1px;
   }
 `
 
 const ActiveFiltersInline = styled(ActiveFiltersRow)`
-  padding-top: 0;
+  padding-top: 10px;
 `
 
 const Wrap = styled.div`
@@ -1662,7 +1655,7 @@ const CountPlaceholder = styled.span`
   height: 11px;
   border-radius: 4px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.07)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.07)'};
 `
 
 const ViewArea = styled.div`

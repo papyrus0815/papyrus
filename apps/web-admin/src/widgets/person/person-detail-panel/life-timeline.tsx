@@ -34,8 +34,8 @@ const FAMILY_LABEL: Record<LifeRecordFamily, string> = {
 
 /** 재임 카드의 종류 색(unifiedKindColor)과 같은 계열 — 막대와 카드가 같은 색으로 짝지어진다 */
 const FAMILY_COLOR: Record<LifeRecordFamily, { light: string; dark: string }> = {
-  office: { light: '#1a73e8', dark: '#8ab4f8' },
-  noble: { light: '#a8c7fa', dark: '#a8c7fa' },
+  office: { light: '#333333', dark: '#d4d4d4' },
+  noble: { light: '#8c8c8c', dark: '#8c8c8c' },
   reign: { light: '#0d9488', dark: '#2dd4bf' },
 }
 
@@ -135,12 +135,12 @@ const Wrap = styled.section`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 28px 18px;
+  padding: 14px var(--person-gutter, 0px) 16px;
   border-top: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 
   @media (max-width: 640px) {
-    padding: 14px 18px 16px;
+    padding: 12px var(--person-gutter, 0px) 14px;
   }
 `
 
@@ -156,7 +156,7 @@ const Title = styled.h3`
   font-weight: 600;
   letter-spacing: 0.04em;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.tertiary : '#94a3b8'};
+    theme.mode === 'dark' ? theme.colors.text.tertiary : '#8c8c8c'};
 `
 
 const Legend = styled.div`
@@ -172,16 +172,17 @@ const AnnalsLink = styled.button`
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
 
   &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
     text-decoration: underline;
     text-underline-offset: 2px;
   }
 
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -219,7 +220,7 @@ const Baseline = styled.div`
   inset: 0;
   border-radius: 5px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.04)'};
 `
 
 const Gridline = styled.span`
@@ -228,7 +229,7 @@ const Gridline = styled.span`
   bottom: -3px;
   width: 1px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
 `
 
 const Bar = styled.button<{ $family: LifeRecordFamily; $open: boolean }>`
@@ -279,5 +280,5 @@ const Tick = styled.span`
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.tertiary : '#94a3b8'};
+    theme.mode === 'dark' ? theme.colors.text.tertiary : '#8c8c8c'};
 `

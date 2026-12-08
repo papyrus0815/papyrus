@@ -788,7 +788,7 @@ function BarSection({
 
 const Panel = styled.section`
   margin-top: 16px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px solid ${hairline};
   background: ${surface};
   overflow: hidden;
@@ -832,7 +832,7 @@ const Tile = styled.div<{ $interactive?: boolean; $active?: boolean }>`
       &:hover {
         background: ${theme.mode === 'dark'
           ? 'rgba(255,255,255,0.04)'
-          : 'rgba(15,23,42,0.025)'};
+          : 'rgba(0, 0, 0, 0.025)'};
       }
       &:focus-visible {
         outline: none;
@@ -878,7 +878,7 @@ const TileBadge = styled.span<{ $active?: boolean }>`
   white-space: nowrap;
   opacity: ${({ $active }) => ($active ? 1 : 0)};
   color: ${({ $active, theme }) =>
-    $active ? BRAND.primary : theme.colors.text.tertiary};
+    $active ? (theme.mode === 'dark' ? '#f0f0f0' : '#171717') : theme.colors.text.tertiary};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
@@ -886,13 +886,13 @@ const TileBadge = styled.span<{ $active?: boolean }>`
         : BRAND.primaryFill
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
-        : 'rgba(15,23,42,0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
   transition: opacity ${MOTION_FAST}, color ${MOTION_FAST}, background ${MOTION_FAST};
 
   ${Tile}:hover &,
   ${Tile}:focus-visible & {
     opacity: 1;
-    color: ${BRAND.primary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? BRAND.primaryFillDark : BRAND.primaryFill};
   }
@@ -940,14 +940,14 @@ const TileMeter = styled.span`
   border-radius: 2px;
   overflow: hidden;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.07)'};
 `
 
 const TileMeterFill = styled.span`
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: ${BRAND.primary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
 const TileNote = styled.span`
@@ -1012,7 +1012,7 @@ const Plot = styled.div`
   gap: 2px;
   height: 124px;
   border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.18)')};
+    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(0, 0, 0, 0.18)')};
 `
 
 const GridLine = styled.div`
@@ -1054,7 +1054,7 @@ const Column = styled.button<{ $hovered: boolean }>`
   border: none;
   border-radius: 4px 4px 0 0;
   background: ${({ $hovered, theme }) =>
-    $hovered ? (theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)') : 'transparent'};
+    $hovered ? (theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.04)') : 'transparent'};
   cursor: pointer;
 
   &:focus-visible {
@@ -1071,10 +1071,10 @@ const ColumnBar = styled.span<{ $dim: boolean; $peak?: boolean }>`
     $dim
       ? theme.mode === 'dark'
         ? 'rgba(255,255,255,0.14)'
-        : '#d5dbe4'
+        : '#d4d4d4'
       : $peak
-        ? `var(--era-color, ${BRAND.primary})`
-        : `color-mix(in srgb, var(--era-color, #5b8def) ${theme.mode === 'dark' ? '78%' : '82%'}, transparent)`};
+        ? `var(--era-color, ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'})`
+        : `color-mix(in srgb, var(--era-color, #8c8c8c) ${theme.mode === 'dark' ? '78%' : '82%'}, transparent)`};
   transition: height 0.25s ease, background ${MOTION_FAST}, filter ${MOTION_FAST};
 
   ${Column}:hover & {
@@ -1126,7 +1126,7 @@ const EraRibbon = styled.div`
   border-radius: 999px;
   overflow: hidden;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.06)'};
 `
 
 const EraRibbonSeg = styled.span<{ $active: boolean; $dim: boolean }>`
@@ -1188,7 +1188,7 @@ const EraChip = styled.button<{ $active: boolean; $dim: boolean }>`
   ${({ $active, theme }) =>
     $active &&
     css`
-      border-color: ${BRAND.primaryBorderHover};
+      border-color: ${({ theme }) => (theme.mode === 'dark' ? '#525252' : '#8c8c8c')};
       background: ${theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
       &:hover {
         background: ${theme.mode === 'dark' ? BRAND.primaryFillDark : BRAND.primarySoftHover};
@@ -1287,7 +1287,7 @@ const BarRow = styled.button<{ $active: boolean; $dim: boolean }>`
           : BRAND.primarySoftHover
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.05)'
-          : 'rgba(15,23,42,0.035)'};
+          : 'rgba(0, 0, 0, 0.035)'};
   }
   &:focus-visible {
     outline: none;
@@ -1316,9 +1316,9 @@ const ActiveCheckBadge = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
-  background: ${BRAND.primary};
-  color: #ffffff;
+  border-radius: 3px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
 `
 
 const Rank = styled.span`
@@ -1346,7 +1346,7 @@ const BarTrack = styled.span`
   border-radius: 999px;
   overflow: hidden;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)'};
 `
 
 const BarFill = styled.span<{ $residual?: boolean; $tone?: 'lead' | 'rest' }>`
@@ -1361,9 +1361,9 @@ const BarFill = styled.span<{ $residual?: boolean; $tone?: 'lead' | 'rest' }>`
         : '#a1a1aa'
       : $tone === 'rest'
         ? theme.mode === 'dark'
-          ? '#3b6fd8'
-          : '#5b8def'
-        : BRAND.primary};
+          ? '#737373'
+          : '#8c8c8c'
+        : (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   transition: width 0.25s ease;
 
   @media (prefers-reduced-motion: reduce) {
@@ -1438,8 +1438,8 @@ const MoreToggle = styled.button`
   cursor: pointer;
 
   &:hover {
-    color: ${BRAND.primary};
-    border-color: ${BRAND.primaryBorder};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
   }
   &:focus-visible {
     outline: none;
@@ -1466,8 +1466,8 @@ const Tooltip = styled.div`
         `
       : css`
           background: #ffffff;
-          border: 1px solid rgba(15, 23, 42, 0.1);
-          box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+          border: 1px solid rgba(0, 0, 0, 0.1);
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
         `}
 `
 

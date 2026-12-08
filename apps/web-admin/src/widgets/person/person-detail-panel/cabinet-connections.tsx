@@ -207,17 +207,17 @@ const ToggleBtn = styled.button`
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   transition: color 0.15s ease;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid #525252;
     outline-offset: 2px;
   }
 `
@@ -272,16 +272,15 @@ const PosChip = styled.span<{ $head?: boolean }>`
   background: ${({ $head, theme }) =>
     $head
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.26)'
-        : 'rgba(26, 115, 232, 0.18)'
+        ? 'rgba(128, 128, 128, 0.26)'
+        : 'rgba(128, 128, 128, 0.18)'
       : theme.mode === 'dark'
-        ? 'rgba(148, 163, 184, 0.18)'
-        : 'rgba(100, 116, 139, 0.12)'};
+        ? 'rgba(140, 140, 140, 0.18)'
+        : 'rgba(115, 115, 115, 0.12)'};
   color: ${({ $head, theme }) =>
     $head
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0842a0'
+        ? '#e8e8e8' : '#171717'
       : theme.colors.text.secondary};
 `
 
@@ -289,7 +288,7 @@ const PersonLink = styled.button`
   padding: 0;
   border: none;
   background: none;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   font-size: 12.5px;
   font-weight: inherit;
   cursor: pointer;
@@ -334,8 +333,8 @@ const PartyRow = styled.div`
   border-top: 1px dashed
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(148, 163, 184, 0.25)'
-        : 'rgba(100, 116, 139, 0.2)'};
+        ? 'rgba(140, 140, 140, 0.25)'
+        : 'rgba(115, 115, 115, 0.2)'};
 `
 
 const PartyChip = styled.span<{ $color?: string | null }>`
@@ -348,8 +347,8 @@ const PartyChip = styled.span<{ $color?: string | null }>`
   font-weight: 600;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(148, 163, 184, 0.16)'
-      : 'rgba(100, 116, 139, 0.1)'};
+      ? 'rgba(140, 140, 140, 0.16)'
+      : 'rgba(115, 115, 115, 0.1)'};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -360,8 +359,8 @@ const PartyDot = styled.span<{ $color?: string | null }>`
   background: ${({ $color, theme }) =>
     $color ||
     (theme.mode === 'dark'
-      ? 'rgba(148, 163, 184, 0.6)'
-      : 'rgba(100, 116, 139, 0.5)')};
+      ? 'rgba(140, 140, 140, 0.6)'
+      : 'rgba(115, 115, 115, 0.5)')};
 `
 
 const PartyRole = styled.span`

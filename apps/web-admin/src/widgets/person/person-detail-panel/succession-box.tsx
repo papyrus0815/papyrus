@@ -288,7 +288,7 @@ const Divider = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.08)'
-      : 'rgba(15, 23, 42, 0.08)'};
+      : 'rgba(0, 0, 0, 0.08)'};
 
   @media (max-width: 520px) {
     display: none;
@@ -308,7 +308,7 @@ const chipSurfaceCss = css`
   border: none;
   background: transparent;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#e2e8f0' : theme.colors.text.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.text.primary};
 `
 
 const ChipButton = styled.button`
@@ -319,10 +319,10 @@ const ChipButton = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.05)'
-        : 'rgba(15, 23, 42, 0.04)'};
+        : 'rgba(0, 0, 0, 0.04)'};
   }
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid #525252;
     outline-offset: 2px;
   }
 `
@@ -341,8 +341,8 @@ const ChipStatic = styled.span`
 const avatarRingCss = css<{ $cross: boolean }>`
   outline: ${({ theme, $cross }) =>
     $cross
-      ? `1.5px dashed ${theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.75)' : 'rgba(26, 115, 232, 0.6)'}`
-      : `1.5px solid ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.28)' : 'rgba(15, 23, 42, 0.18)'}`};
+      ? `1.5px dashed ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.75)' : 'rgba(128, 128, 128, 0.6)'}`
+      : `1.5px solid ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.28)' : 'rgba(0, 0, 0, 0.18)'}`};
   outline-offset: 1.5px;
 `
 
@@ -424,8 +424,8 @@ const PolityTag = styled.span`
   ${tagCss}
   ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'background: rgba(26, 115, 232, 0.18); color: #a8c7fa;'
-      : 'background: rgba(26, 115, 232, 0.1); color: #0b57d0;'}
+      ? 'background: rgba(128, 128, 128, 0.18); color: #e5e5e5;'
+      : 'background: rgba(128, 128, 128, 0.1); color: #333333;'}
 `
 
 /** 공동·중첩 재위 — 순수 승계가 아님(공동군주·대립왕) */
@@ -456,12 +456,12 @@ const CrossCountryLabel = styled.div<{ $leading: boolean }>`
   padding-top: ${({ $leading }) => ($leading ? '6px' : '0')};
   border-top: ${({ theme, $leading }) =>
     $leading
-      ? `1px dashed ${theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.28)' : 'rgba(26, 115, 232, 0.22)'}`
+      ? `1px dashed ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.28)' : 'rgba(128, 128, 128, 0.22)'}`
       : 'none'};
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
 `
 
 const EmptyNote = styled.p`

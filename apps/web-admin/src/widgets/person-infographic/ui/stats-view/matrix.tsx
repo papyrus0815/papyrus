@@ -198,14 +198,14 @@ export function MatrixPane({ evaluated, evalIndex, onPersonClick }: Props) {
           <ChartShell $h={480}>
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 16, right: 24, bottom: 36, left: 36 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(140, 140, 140, 0.18)" />
                 {/* B1. 사분면 의미 라벨 — 4구역 자동 표기 */}
-                <ReferenceArea x1={50} x2={100} y1={50} y2={100} fill="rgba(26, 115, 232,0.04)" stroke="none" label={{ value: labels.topRight, position: 'insideTopRight', fill: '#1a73e8', fontSize: 11, fontWeight: 700 }} />
-                <ReferenceArea x1={0} x2={50} y1={50} y2={100} fill="rgba(26, 115, 232,0.02)" stroke="none" label={{ value: labels.topLeft, position: 'insideTopLeft', fill: chart.tick, fontSize: 11, fontWeight: 600 }} />
-                <ReferenceArea x1={50} x2={100} y1={0} y2={50} fill="rgba(26, 115, 232,0.02)" stroke="none" label={{ value: labels.bottomRight, position: 'insideBottomRight', fill: chart.tick, fontSize: 11, fontWeight: 600 }} />
+                <ReferenceArea x1={50} x2={100} y1={50} y2={100} fill="rgba(128, 128, 128, 0.04)" stroke="none" label={{ value: labels.topRight, position: 'insideTopRight', fill: '#525252', fontSize: 11, fontWeight: 700 }} />
+                <ReferenceArea x1={0} x2={50} y1={50} y2={100} fill="rgba(128, 128, 128, 0.02)" stroke="none" label={{ value: labels.topLeft, position: 'insideTopLeft', fill: chart.tick, fontSize: 11, fontWeight: 600 }} />
+                <ReferenceArea x1={50} x2={100} y1={0} y2={50} fill="rgba(128, 128, 128, 0.02)" stroke="none" label={{ value: labels.bottomRight, position: 'insideBottomRight', fill: chart.tick, fontSize: 11, fontWeight: 600 }} />
                 <ReferenceArea x1={0} x2={50} y1={0} y2={50} fill="rgba(0,0,0,0.02)" stroke="none" label={{ value: labels.bottomLeft, position: 'insideBottomLeft', fill: chart.tick, fontSize: 11, fontWeight: 600 }} />
-                <ReferenceLine x={50} stroke="rgba(148,163,184,0.4)" strokeDasharray="4 2" />
-                <ReferenceLine y={50} stroke="rgba(148,163,184,0.4)" strokeDasharray="4 2" />
+                <ReferenceLine x={50} stroke="rgba(140, 140, 140, 0.4)" strokeDasharray="4 2" />
+                <ReferenceLine y={50} stroke="rgba(140, 140, 140, 0.4)" strokeDasharray="4 2" />
                 <XAxis
                   type="number"
                   dataKey="x"
@@ -238,7 +238,7 @@ export function MatrixPane({ evaluated, evalIndex, onPersonClick }: Props) {
                 />
                 <Scatter
                   data={data}
-                  fill="#1a73e8"
+                  fill="#525252"
                   shape={(props: any) => {
                     const { cx, cy, payload } = props
                     if (cx == null || cy == null || !payload) return <g />
@@ -252,9 +252,9 @@ export function MatrixPane({ evaluated, evalIndex, onPersonClick }: Props) {
                           cx={cx}
                           cy={cy}
                           r={r}
-                          fill={payload.color || '#1a73e8'}
+                          fill={payload.color || '#525252'}
                           fillOpacity={0.75}
-                          stroke={payload.color || '#0b57d0'}
+                          stroke={payload.color || '#333333'}
                           strokeWidth={1.2}
                         />
                         {showLabels && payload.labeled && (

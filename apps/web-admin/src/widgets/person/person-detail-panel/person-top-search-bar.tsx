@@ -733,14 +733,14 @@ const SearchFieldWrap = styled.div<{ $focused: boolean }>`
   border: 1px solid
     ${({ theme, $focused }) =>
       $focused
-        ? '#1a73e8'
+        ? '#525252'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.12)'
-          : '#e2e8f0'};
+          : '#e5e5e5'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fafafa'};
   box-shadow: ${({ $focused }) =>
-    $focused ? '0 0 0 3px rgba(26, 115, 232, 0.14)' : 'none'};
+    $focused ? '0 0 0 3px rgba(128, 128, 128, 0.14)' : 'none'};
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease,
@@ -820,7 +820,7 @@ const StepperGroup = styled.div`
   border-radius: 10px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff'};
   overflow: hidden;
@@ -901,13 +901,13 @@ const Popover = styled.div`
   max-height: 440px;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.14)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.14)' : '#d4d4d4'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1e293b' : '#ffffff'};
-  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.28);
+    theme.mode === 'dark' ? '#222222' : '#ffffff'};
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.28);
   z-index: 60;
   overflow: hidden;
 `
@@ -920,7 +920,7 @@ const ContextChipBar = styled.div`
   padding: 10px 12px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#fafafa'};
 `
 
 const ContextChip = styled.button<{ $active: boolean }>`
@@ -931,18 +931,17 @@ const ContextChip = styled.button<{ $active: boolean }>`
   border-radius: 999px;
   border: 1px solid
     ${({ theme, $active }) =>
-      $active ? '#1a73e8' : theme.colors.border.default};
+      $active ? '#525252' : theme.colors.border.default};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(128, 128, 128, 0.22)'
+        : 'rgba(128, 128, 128, 0.1)'
       : theme.colors.background.primary};
   color: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c2e7ff'
-        : '#0842a0'
+        ? '#e8e8e8' : '#171717'
       : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
@@ -952,8 +951,8 @@ const ContextChip = styled.button<{ $active: boolean }>`
   transition: all 0.12s ease;
 
   &:hover {
-    border-color: #1a73e8;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+    border-color: #525252;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
 `
 
@@ -991,12 +990,12 @@ const ResultRow = styled.div<{ $active: boolean; $current: boolean }>`
   background: ${({ theme, $active, $current }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.18)'
-        : 'rgba(26, 115, 232, 0.08)'
+        ? 'rgba(128, 128, 128, 0.18)'
+        : 'rgba(128, 128, 128, 0.08)'
       : $current
         ? theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.04)'
-          : '#f8fafc'
+          : '#fafafa'
         : 'transparent'};
 `
 
@@ -1048,7 +1047,7 @@ const RowName = styled.span`
 const RoleBadge = styled.span<{ $monarch: boolean }>`
   display: inline-flex;
   align-items: center;
-  color: ${({ $monarch }) => ($monarch ? '#b45309' : '#1d4ed8')};
+  color: ${({ $monarch }) => ($monarch ? '#b45309' : '#333333')};
   flex-shrink: 0;
 `
 
@@ -1057,8 +1056,8 @@ const CurrentTag = styled.span`
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(26, 115, 232, 0.14);
-  color: #1a73e8;
+  background: rgba(128, 128, 128, 0.14);
+  color: #525252;
   flex-shrink: 0;
 `
 
@@ -1145,7 +1144,7 @@ const PopoverFooter = styled.div`
   padding: 7px 12px;
   border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#fafafa'};
   font-size: 11px;
   color: ${({ theme }) => theme.colors.text.tertiary};
 

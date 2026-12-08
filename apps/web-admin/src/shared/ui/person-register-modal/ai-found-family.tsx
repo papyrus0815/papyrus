@@ -335,7 +335,7 @@ const Preview = styled.div`
   margin-top: 8px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.03)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.03)')};
 `
 
 const PreviewStatus = styled.div`

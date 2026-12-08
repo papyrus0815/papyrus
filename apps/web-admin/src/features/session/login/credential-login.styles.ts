@@ -132,7 +132,7 @@ export const InputWrapper = styled.div<{
   pointer-events: auto !important;
 
   &:focus-within {
-    border-color: ${({ theme }) => theme.colors.border.strong};
+    border-color: ${({ theme }) => theme.colors.border.dark};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? '#282828' : '#ffffff'};
     box-shadow: 0 0 0 2px

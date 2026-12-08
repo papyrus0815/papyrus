@@ -229,7 +229,7 @@ const Label = styled.label`
   letter-spacing: 0.01em;
   text-transform: uppercase;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.tertiary : '#64748b'};
+    theme.mode === 'dark' ? theme.colors.text.tertiary : '#666666'};
 `
 
 const Required = styled.span`
@@ -251,18 +251,18 @@ const TextInput = styled.input`
   ${fieldBase}
   border: 1px solid
     ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
+    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
   &:focus {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
+    border-color: #525252;
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.14);
   }
   &::placeholder {
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#94a3b8'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#8c8c8c'};
   }
 `
 
@@ -272,18 +272,18 @@ const TextArea = styled.textarea`
   line-height: 1.6;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
+    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
   &:focus {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
+    border-color: #525252;
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.14);
   }
   &::placeholder {
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#94a3b8'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#8c8c8c'};
   }
 `
 
@@ -304,14 +304,14 @@ const baseBtn = `
 
 const SaveBtn = styled.button`
   ${baseBtn}
-  background: #1a73e8;
-  color: #fff;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
   &:hover:not(:disabled) {
-    filter: brightness(0.95);
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
   }
 `
 
@@ -319,16 +319,16 @@ const CancelBtn = styled.button`
   ${baseBtn}
   background: transparent;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.secondary : '#475569'};
+    theme.mode === 'dark' ? theme.colors.text.secondary : '#525252'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.04)'};
   }
 `

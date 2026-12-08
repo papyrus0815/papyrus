@@ -8,100 +8,99 @@ import styled from 'styled-components'
 import { glassOrSolidMixin } from '@/shared/styles/mixins'
 import { PillTabButton, PillTabNav } from '@/shared/ui/tab/tab.styles'
 
-export const BORDER_COLOR = '#e5e7eb'
-export const FOCUS_COLOR = '#0b57d0'
-export const TEXT_PRIMARY = '#0f172a'
-export const TEXT_SECONDARY = '#64748b'
-export const TEXT_MUTED = '#6b7280'
+export const BORDER_COLOR = '#e5e5e5'
+export const FOCUS_COLOR = '#171717'
+export const TEXT_PRIMARY = '#171717'
+export const TEXT_SECONDARY = '#666666'
+export const TEXT_MUTED = '#737373'
 
 export const FormCardWrapper = styled.div`
-  ${({ theme }) => glassOrSolidMixin(theme)}
-  border-radius: 20px;
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? '0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.06)'
-      : '0 1px 3px rgba(0, 0, 0, 0.04)'};
-  overflow: hidden;
+  background: ${({ theme }) => theme.colors.background.primary};
+  border-radius: 0;
+  box-shadow: none;
+  border: none;
+  overflow: visible;
   padding: 0;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
 `
 
 export const FormHeader = styled.div`
+  position: sticky;
+  top: 0;
+  z-index: 12;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 24px 28px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px clamp(16px, 4vw, 40px);
+  background: ${({ theme }) => theme.colors.background.primary};
+  border-bottom: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
   flex-wrap: wrap;
 `
 
 export const FormHeaderTitle = styled.h2`
   margin: 0;
-  font-size: 20px;
+  font-size: 15px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
   flex: 1;
   min-width: 0;
-  @media (max-width: 640px) {
-    width: 100%;
-    order: -1;
-    margin-bottom: 8px;
-  }
 `
 
 export const BackButton = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  font-size: 13px;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: transparent;
-  border: none;
-  border-radius: 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
   cursor: pointer;
   transition:
-    color 0.2s ease,
-    background 0.2s ease;
+    color 0.14s ease,
+    background 0.14s ease,
+    border-color 0.14s ease;
   order: 0;
   &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f4f4f4')};
     color: ${({ theme }) => theme.colors.text.primary};
-    svg {
-      transform: translateX(-2px);
-    }
   }
   svg {
     flex-shrink: 0;
-    transition: transform 0.2s ease;
+    width: 14px;
+    height: 14px;
   }
 `
 
 export const SubmitButton = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  font-size: 13px;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: #ffffff;
-  background: #1a73e8;
-  border: none;
-  border-radius: 12px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(26, 115, 232, 0.25);
+  transition: background 0.14s ease, border-color 0.14s ease;
+  box-shadow: none;
   &:hover:not(:disabled) {
-    background: #0b57d0;
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
   }
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
@@ -187,11 +186,11 @@ export const DateFieldBtn = styled.button<{ $hasValue?: boolean }>`
   color: ${({ $hasValue, theme }) =>
     $hasValue ? theme.colors.text.primary : theme.colors.text.tertiary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f9fafb'};
+    theme.mode === 'dark' ? '#202020' : '#fafafa'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e7eb'};
-  border-radius: 8px;
+      theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0'};
+  border-radius: 6px;
   cursor: pointer;
   text-align: left;
   outline: none;
@@ -281,9 +280,9 @@ export const CheckboxRow = styled.div`
   padding: 20px 0;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   input[type='checkbox'] {
-    width: 18px;
-    height: 18px;
-    accent-color: #1a73e8;
+    width: 16px;
+    height: 16px;
+    accent-color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     cursor: pointer;
   }
   label {
@@ -317,15 +316,15 @@ export const SelectBtn = styled.button<{
   color: ${({ $hasValue, theme }) =>
     $hasValue ? theme.colors.text.primary : theme.colors.text.tertiary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f9fafb'};
+    theme.mode === 'dark' ? '#202020' : '#fafafa'};
   border: 1px solid
     ${({ $error, theme }) =>
       $error
         ? theme.colors.alert.danger.fg
         : theme.mode === 'dark'
-          ? 'rgba(255,255,255,0.08)'
-          : '#e5e7eb'};
-  border-radius: 8px;
+          ? '#2c2c2c'
+          : '#e0e0e0'};
+  border-radius: 6px;
   cursor: pointer;
   text-align: left;
   outline: none;
@@ -380,25 +379,24 @@ export const ThumbnailCircle = styled.label<{ $hasImage?: boolean }>`
   background: ${({ $hasImage, theme }) =>
     $hasImage
       ? theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.08)'
-        : '#fff'
+        ? '#202020'
+        : '#ffffff'
       : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.06)'
-        : 'linear-gradient(145deg, #f8fafc 0%, #f1f5f9 100%)'};
-  border: 2px ${({ $hasImage }) => ($hasImage ? 'solid' : 'dashed')}
+        ? '#1f1f1f'
+        : '#fafafa'};
+  border: 1px ${({ $hasImage }) => ($hasImage ? 'solid' : 'dashed')}
     ${({ $hasImage, theme }) =>
       $hasImage
         ? theme.colors.border.default
         : theme.mode === 'dark'
-          ? 'rgba(255,255,255,0.2)'
-          : '#cbd5e1'};
+          ? '#3a3a3a'
+          : '#d4d4d4'};
   cursor: pointer;
   flex-shrink: 0;
   transition:
-    border-color 0.2s,
-    background 0.2s,
-    box-shadow 0.2s;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    border-color 0.16s ease,
+    background 0.16s ease;
+  box-shadow: none;
   img {
     width: 100%;
     height: 100%;
@@ -406,16 +404,13 @@ export const ThumbnailCircle = styled.label<{ $hasImage?: boolean }>`
   }
   svg {
     color: ${({ theme }) => theme.colors.text.secondary};
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
   &:hover {
-    border-color: ${FOCUS_COLOR};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.1)'
-        : 'linear-gradient(145deg, #f0f0f0 0%, #e6e6e6 100%)'};
-    box-shadow: 0 2px 8px rgba(26, 115, 232, 0.15);
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#737373' : '#737373')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#f2f2f2')};
+    box-shadow: none;
   }
 `
 

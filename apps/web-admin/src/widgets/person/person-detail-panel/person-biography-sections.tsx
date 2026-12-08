@@ -1357,9 +1357,9 @@ const ManageToggle = styled.button<{ $active?: boolean }>`
   ${({ $active, theme }) =>
     $active &&
     css`
-      border-color: #1a73e8;
-      color: ${theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
-      background: ${theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)'};
+      border-color: #525252;
+      color: ${theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
+      background: ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.16)' : 'rgba(128, 128, 128, 0.08)'};
     `}
 `
 
@@ -1391,8 +1391,8 @@ const TocChip = styled.button`
     font-weight: 700;
   }
   &:hover {
-    border-color: #0b57d0;
-    color: #0b57d0;
+    border-color: #333333;
+    color: #333333;
   }
 `
 
@@ -1401,9 +1401,9 @@ const TocChip = styled.button`
  * 드래그로 순서를 바꿀 때만 테두리가 드러나 놓일 자리를 보여준다.
  */
 const SectionItem = styled.div<{ $dragging?: boolean; $dropTarget?: boolean }>`
-  border: 1px solid ${({ $dropTarget }) => ($dropTarget ? '#0b57d0' : 'transparent')};
+  border: 1px solid ${({ $dropTarget }) => ($dropTarget ? '#333333' : 'transparent')};
   border-top-color: ${({ theme, $dropTarget }) =>
-    $dropTarget ? '#0b57d0' : theme.colors.border.light};
+    $dropTarget ? '#333333' : theme.colors.border.light};
   border-radius: ${({ $dropTarget }) => ($dropTarget ? '12px' : '0')};
   padding: 20px 0 8px;
   background: transparent;
@@ -1411,7 +1411,7 @@ const SectionItem = styled.div<{ $dragging?: boolean; $dropTarget?: boolean }>`
   scroll-margin-top: calc(var(--header-height, 64px) + 16px);
   opacity: ${({ $dragging }) => ($dragging ? 0.5 : 1)};
   box-shadow: ${({ $dropTarget }) =>
-    $dropTarget ? '0 0 0 2px rgba(26, 115, 232,0.18)' : 'none'};
+    $dropTarget ? '0 0 0 2px rgba(128, 128, 128, 0.18)' : 'none'};
   transition: box-shadow 0.12s, opacity 0.12s;
 `
 
@@ -1458,8 +1458,8 @@ const SectionTypeBadge = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #0b57d0;
-  background: rgba(26, 115, 232, 0.1);
+  color: #333333;
+  background: rgba(128, 128, 128, 0.1);
   border-radius: 6px;
 `
 
@@ -1484,7 +1484,7 @@ const SectionTitleInput = styled.input`
   color: ${({ theme }) => theme.colors.text.primary};
   &:focus {
     outline: none;
-    border-color: #0b57d0;
+    border-color: #333333;
   }
 `
 
@@ -1547,21 +1547,19 @@ const TypeChip = styled.button<{ $active?: boolean }>`
     ${({ theme, $active }) =>
       $active
         ? theme.mode === 'dark'
-          ? '#a8c7fa'
-          : '#0b57d0'
+          ? '#e8e8e8' : '#171717'
         : theme.colors.border.default};
-  /* 다크 테마에서 #0b57d0 텍스트는 어두운 배경 대비 미달(≈2.5:1) → 밝은 인디고로(AY7). */
+  /* 다크 테마에서 #333333 텍스트는 어두운 배경 대비 미달(≈2.5:1) → 밝은 인디고로(AY7). */
   color: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c2e7ff'
-        : '#0b57d0'
+        ? '#e8e8e8' : '#171717'
       : theme.colors.text.secondary};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.18)'
-        : 'rgba(26, 115, 232,0.08)'
+        ? 'rgba(128, 128, 128, 0.18)'
+        : 'rgba(128, 128, 128, 0.08)'
       : 'transparent'};
   cursor: pointer;
 `
@@ -1645,8 +1643,8 @@ const StickyEditBtn = styled(IconBtn)`
     opacity: 1;
   }
   &:hover:not(:disabled) {
-    border-color: #0b57d0;
-    color: #0b57d0;
+    border-color: #333333;
+    color: #333333;
   }
 `
 
@@ -1691,16 +1689,20 @@ const GhostBtn = styled.button`
 `
 
 const PrimaryBtn = styled.button`
-  padding: 6px 16px;
-  font-size: 13px;
-  font-weight: 700;
-  border-radius: 8px;
-  border: none;
-  background: #0b57d0;
-  color: #fff;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   cursor: pointer;
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
+  }
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
     cursor: default;
   }
 `
@@ -1761,8 +1763,8 @@ const AddTypeBtn = styled.button`
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   &:hover:not(:disabled) {
-    border-color: #0b57d0;
-    color: #0b57d0;
+    border-color: #333333;
+    color: #333333;
   }
   &:disabled {
     opacity: 0.5;
@@ -1784,8 +1786,8 @@ const AddButton = styled.button`
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   &:hover:not(:disabled) {
-    border-color: #0b57d0;
-    color: #0b57d0;
+    border-color: #333333;
+    color: #333333;
   }
   &:disabled {
     opacity: 0.5;
@@ -1838,13 +1840,13 @@ const TemplateBtn = styled.button<{ $ghost?: boolean; $accent?: boolean }>`
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   &:hover {
-    border-color: #0b57d0;
-    color: #0b57d0;
+    border-color: #333333;
+    color: #333333;
   }
   ${({ $accent, theme }) =>
     $accent &&
     css`
-      border-color: ${theme.mode === 'dark' ? 'rgba(168, 199, 250,0.5)' : 'rgba(26, 115, 232,0.45)'};
-      color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+      border-color: ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.5)' : 'rgba(128, 128, 128, 0.45)'};
+      color: ${theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
     `}
 `

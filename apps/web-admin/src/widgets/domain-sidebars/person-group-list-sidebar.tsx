@@ -118,7 +118,7 @@ export function PersonGroupListSidebar({
         name: PERSON_GROUP_TYPE_META[type]?.label ?? type,
         // GROUP_TONE은 배지 배경/전경 쌍이라 accent 키가 없다 — dot 색은 라이트 전경색을 쓴다
         accent:
-          GROUP_TONE[PERSON_GROUP_TYPE_META[type]?.tone]?.fgLight ?? '#1a73e8',
+          GROUP_TONE[PERSON_GROUP_TYPE_META[type]?.tone]?.fgLight ?? '#525252',
       })),
     [],
   )

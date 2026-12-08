@@ -95,8 +95,8 @@ export const MoreBtn = styled.button`
   transition: color ${MOTION_FAST}, border-color ${MOTION_FAST}, background ${MOTION_FAST};
 
   &:hover {
-    color: ${BRAND.primary};
-    border-color: ${BRAND.primaryBorder};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
   }
@@ -146,7 +146,7 @@ const Chevron = styled(FiChevronDown)<{ $collapsed: boolean }>`
   transform: rotate(${({ $collapsed }) => ($collapsed ? '-90deg' : '0deg')});
 
   ${Header}:hover & {
-    color: ${BRAND.primary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   }
 `
 
@@ -161,7 +161,7 @@ const Label = styled.span`
   transition: color ${MOTION_FAST};
 
   ${Header}:hover & {
-    color: ${BRAND.primary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   }
 `
 
@@ -186,7 +186,7 @@ const Count = styled.span`
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)'};
 `
 
 const Rule = styled.span`

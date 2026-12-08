@@ -257,7 +257,7 @@ const AncForkTrack = styled.div`
   height: 52px;
   margin: 4px 0 0;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(148,163,184,0.5)' : 'rgba(120,113,108,0.55)'};
+    theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.5)' : 'rgba(120,113,108,0.55)'};
 `
 
 const AncestorSiblingChip = styled.button`
@@ -275,11 +275,11 @@ const AncestorSiblingChip = styled.button`
   border-radius: 999px;
   cursor: pointer;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.18)' : 'rgba(26, 115, 232, 0.10)'};
-  color: #1a73e8;
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.18)' : 'rgba(128, 128, 128, 0.10)'};
+  color: #525252;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.42)' : 'rgba(26, 115, 232, 0.26)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.42)' : 'rgba(128, 128, 128, 0.26)'};
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   transition: background 0.15s ease;
   white-space: nowrap;
@@ -287,10 +287,10 @@ const AncestorSiblingChip = styled.button`
   &:focus-within,
   &:active {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.30)' : 'rgba(26, 115, 232, 0.18)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.30)' : 'rgba(128, 128, 128, 0.18)'};
   }
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid #525252;
     outline-offset: 2px;
   }
 `

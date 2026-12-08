@@ -142,10 +142,8 @@ export function PersonInfographicPane({
   )
 }
 
-/* 사건 목록(PageWrapper)과 같은 거터 — 폭 비례 clamp, 768 이하는 하한 16px */
+/* AI Studio 플랫 분할 지면 — 상단 바는 전폭 풀블리드 헤어라인, 본문은 좌우 거터 정렬 */
 const PaneWrap = styled.div`
-  padding: 18px clamp(16px, 1.2vw, 32px) 0;
-  @media (max-width: 768px) {
-    padding-top: 16px;
-  }
+  --person-pane-gutter: clamp(16px, 1.5vw, 28px);
+  padding: 0 var(--person-pane-gutter) 0;
 `

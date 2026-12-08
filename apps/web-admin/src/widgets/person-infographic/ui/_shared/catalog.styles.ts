@@ -9,32 +9,32 @@
 import styled, { css } from 'styled-components'
 
 export const BRAND = {
-  primary: '#2563eb',
-  primaryHover: '#1d4ed8',
-  primarySoft: 'rgba(37, 99, 235, 0.06)',
-  primarySoftHover: 'rgba(37, 99, 235, 0.12)',
-  primaryFill: 'rgba(37, 99, 235, 0.16)',
-  primaryBorder: 'rgba(37, 99, 235, 0.3)',
-  primaryBorderHover: 'rgba(37, 99, 235, 0.5)',
+  primary: '#171717',
+  primaryHover: '#2c2c2c',
+  primarySoft: 'rgba(0, 0, 0, 0.04)',
+  primarySoftHover: 'rgba(0, 0, 0, 0.07)',
+  primaryFill: 'rgba(0, 0, 0, 0.08)',
+  primaryBorder: '#d4d4d4',
+  primaryBorderHover: '#171717',
   /** 반투명 금지 — 양 테마에서 WCAG 1.4.11(3:1) 통과하는 단색 */
-  focusRing: '0 0 0 2px #2563eb',
-  primaryTextOnDark: '#93c5fd',
-  primarySoftDark: 'rgba(37, 99, 235, 0.14)',
-  primaryFillDark: 'rgba(37, 99, 235, 0.22)',
+  focusRing: '0 0 0 1px #737373',
+  primaryTextOnDark: '#f0f0f0',
+  primarySoftDark: 'rgba(255, 255, 255, 0.06)',
+  primaryFillDark: 'rgba(255, 255, 255, 0.12)',
 } as const
 
-export const MOTION_FAST = '0.15s ease'
+export const MOTION_FAST = '0.14s ease'
 
-/** 행 메타 텍스트 — 라이트 4.83:1 / 다크 7.48:1 (사건 META_TEXT와 동일) */
+/** 행 메타 텍스트 — 순수 중립 모노크롬 */
 export const metaText = ({ theme }: { theme: { mode: string } }) =>
-  theme.mode === 'dark' ? '#a1a1aa' : '#6b7280'
+  theme.mode === 'dark' ? '#9e9e9e' : '#666666'
 
 /** 목록 표면색 — sticky 헤더 오클루전용(반투명 금지). */
 export const surface = ({ theme }: { theme: { mode: string } }) =>
-  theme.mode === 'dark' ? '#141414' : '#ffffff'
+  theme.mode === 'dark' ? '#181818' : '#ffffff'
 
 export const hairline = ({ theme }: { theme: { mode: string } }) =>
-  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'
+  theme.mode === 'dark' ? '#262626' : '#e5e5e5'
 
 /** 시각적으로만 숨김 — 헤딩 탐색·라이브 영역용 */
 export const srOnly = css`
@@ -63,40 +63,41 @@ export const TopBar = styled.div`
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  min-height: 42px;
+  margin: 0 calc(-1 * var(--person-pane-gutter, clamp(16px, 1.5vw, 28px)));
+  padding: 5px var(--person-pane-gutter, clamp(16px, 1.5vw, 28px));
+  background: ${surface};
+  border-bottom: 1px solid ${hairline};
 `
 
 export const Search = styled.div`
   position: relative;
   display: flex;
   align-items: center;
-  /* 보기 탭·정렬까지 한 줄에 들어오도록 — 예전 280/480은 툴바가 두 줄일 때 값 */
   flex: 1 1 220px;
   min-width: 180px;
-  max-width: 400px;
-  height: 34px;
-  border-radius: 8px;
-  transition: border-color ${MOTION_FAST}, background ${MOTION_FAST},
-    box-shadow ${MOTION_FAST};
+  max-width: 380px;
+  height: 32px;
+  border-radius: 6px;
+  transition: border-color ${MOTION_FAST}, background ${MOTION_FAST};
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          background: #202020;
+          border: 1px solid #2c2c2c;
           &:focus-within {
-            background: rgba(255, 255, 255, 0.06);
+            background: #181818;
+            border-color: #666666;
           }
         `
       : css`
-          background: #f8fafc;
-          border: 1px solid rgba(20, 19, 34, 0.08);
+          background: #fafafa;
+          border: 1px solid #e0e0e0;
           &:focus-within {
             background: #ffffff;
+            border-color: #171717;
           }
         `}
-  &:focus-within {
-    border-color: ${BRAND.primaryBorderHover};
-    box-shadow: ${BRAND.focusRing};
-  }
 
   @media (max-width: 640px) {
     max-width: none;
@@ -109,8 +110,8 @@ export const Search = styled.div`
 export const SearchIcon = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 0 10px 0 14px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#64748b')};
+  padding: 0 8px 0 11px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#8c8c8c' : '#737373')};
   flex-shrink: 0;
   pointer-events: none;
 `
@@ -155,14 +156,14 @@ export const SearchKbd = styled.kbd`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: rgba(255, 255, 255, 0.06);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          color: rgba(226, 232, 240, 0.65);
+          background: #262626;
+          border: 1px solid #333333;
+          color: #a3a3a3;
         `
       : css`
           background: #ffffff;
-          border: 1px solid rgba(15, 23, 42, 0.12);
-          color: #64748b;
+          border: 1px solid #e0e0e0;
+          color: #737373;
         `}
   ${Search}:focus-within & {
     opacity: 0.4;
@@ -184,16 +185,16 @@ export const SearchClear = styled.button`
   flex-shrink: 0;
   cursor: pointer;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.14)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.11)'};
   }
   &:focus-visible {
-    outline: none;
-    box-shadow: ${BRAND.focusRing};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    outline-offset: 1px;
   }
 `
 
@@ -201,14 +202,13 @@ export const SearchClear = styled.button`
 export const FilterGroup = styled.div`
   display: inline-flex;
   align-items: stretch;
-  height: 34px;
-  border-radius: 8px;
-  border: 1px solid ${hairline};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#ffffff'};
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#ffffff')};
 
   & > * + * {
-    border-left: 1px solid ${hairline};
+    border-left: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
   }
 `
 
@@ -221,14 +221,14 @@ export const Actions = styled.div`
   justify-content: flex-end;
 `
 
-/** 보조 액션 — ghost. 활성(aria-pressed)일 때만 indigo 틴트. */
+/** 보조 액션 — ghost. 활성(aria-pressed)일 때는 모노크롬 인스펙터 틴트. */
 export const GhostBtn = styled.button<{ $hideOnMobile?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 30px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -242,18 +242,16 @@ export const GhostBtn = styled.button<{ $hideOnMobile?: boolean }>`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'};
   }
   &[aria-pressed='true'] {
-    border-color: ${BRAND.primaryBorderHover};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoftHover};
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primaryHover};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#f2f2f2')};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
-    outline: none;
-    box-shadow: ${BRAND.focusRing};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    outline-offset: 1px;
   }
 
   ${({ $hideOnMobile }) =>
@@ -268,24 +266,25 @@ export const GhostBtn = styled.button<{ $hideOnMobile?: boolean }>`
 export const PrimaryBtn = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 8px;
-  background: ${BRAND.primary};
-  color: #ffffff;
-  font-size: 13px;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
-  transition: background ${MOTION_FAST};
+  transition: background ${MOTION_FAST}, border-color ${MOTION_FAST};
   &:hover {
-    background: ${BRAND.primaryHover};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
   }
   &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px ${surface}, 0 0 0 4px ${BRAND.primary};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    outline-offset: 2px;
   }
 `
 
@@ -303,48 +302,44 @@ export const ActiveFilterLabel = styled.span`
   padding: 0 4px 0 2px;
   font-size: 11.5px;
   font-weight: 700;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(191, 219, 254, 0.85)' : '#1e40af'};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 export const ActiveFilterChip = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px 4px 10px;
-  border-radius: 6px;
+  padding: 3px 8px 3px 9px;
+  border-radius: 5px;
   border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? BRAND.primaryBorderHover : BRAND.primaryBorder};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? BRAND.primaryFillDark : BRAND.primarySoft};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#e6e6e6' : '#1e40af')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f5f5f5')};
+  color: ${({ theme }) => theme.colors.text.primary};
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background ${MOTION_FAST}, border-color ${MOTION_FAST};
 
   & > svg {
-    opacity: 0.55;
+    opacity: 0.6;
   }
   &:hover {
-    border-color: ${BRAND.primaryBorderHover};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(37, 99, 235, 0.28)' : BRAND.primarySoftHover};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#525252' : '#a3a3a3')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#ebebeb')};
   }
   &:hover > svg {
     opacity: 1;
   }
   &:focus-visible {
-    outline: none;
-    box-shadow: ${BRAND.focusRing};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    outline-offset: 1px;
   }
 `
 
 export const ActiveFilterClear = styled.button`
-  padding: 4px 10px;
+  padding: 3px 9px;
   border: none;
-  border-radius: 6px;
+  border-radius: 5px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11.5px;
@@ -353,11 +348,11 @@ export const ActiveFilterClear = styled.button`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'};
   }
   &:focus-visible {
-    outline: none;
-    box-shadow: ${BRAND.focusRing};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    outline-offset: 1px;
   }
 `
 
@@ -378,9 +373,9 @@ export const ViewRow = styled.div`
 export const ViewSegmented = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: 6px;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -390,12 +385,12 @@ export const ViewSegmented = styled.div`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.06);
+          background: #202020;
+          border: 1px solid #2c2c2c;
         `
       : css`
-          background: rgba(15, 23, 42, 0.04);
-          border: 1px solid rgba(15, 23, 42, 0.06);
+          background: #f5f5f5;
+          border: 1px solid #e5e5e5;
         `}
 `
 
@@ -405,40 +400,37 @@ export const ViewSegment = styled.button<{ $active: boolean }>`
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
-  height: 30px;
-  padding: 4px 10px;
-  border: none;
-  border-radius: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active ? (theme.mode === 'dark' ? '#3a3a3a' : '#dcdcdc') : 'transparent'};
+  border-radius: 4px;
   font-family: inherit;
   font-size: 12px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  font-weight: ${({ $active }) => ($active ? 650 : 500)};
   letter-spacing: -0.005em;
   cursor: pointer;
   background: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? 'rgba(255,255,255,0.13)' : '#ffffff') : 'transparent'};
+    $active ? (theme.mode === 'dark' ? '#2c2c2c' : '#ffffff') : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.text.primary : theme.colors.text.tertiary};
-  box-shadow: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '0 1px 2px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.1)'
-        : '0 1px 2px rgba(15,23,42,0.06), inset 0 0 0 1px rgba(15,23,42,0.03)'
-      : 'none'};
-  transition: background ${MOTION_FAST}, color ${MOTION_FAST};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
+  box-shadow: none;
+  transition: background ${MOTION_FAST}, color ${MOTION_FAST}, border-color ${MOTION_FAST};
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
-    outline: none;
-    box-shadow: ${BRAND.focusRing};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    outline-offset: 1px;
   }
   & > svg {
     flex-shrink: 0;
-    opacity: ${({ $active }) => ($active ? 1 : 0.75)};
+    opacity: ${({ $active }) => ($active ? 1 : 0.72)};
   }
 
-  /* 데스크톱·태블릿에서는 6개 뷰 한글 라벨을 항상 노출해 탐색성을 보장하고,
+  /* 데스크톱·태블릿에서는 뷰 한글 라벨을 항상 노출해 탐색성을 보장하고,
      매우 좁은 모바일 폭에서만 비활성 탭 라벨을 접는다 */
   @media (max-width: 560px) {
     &[aria-selected='false'] > span.label {
@@ -446,8 +438,8 @@ export const ViewSegment = styled.button<{ $active: boolean }>`
     }
   }
   @media (max-width: 640px) {
-    height: 34px;
-    padding: 4px 10px;
+    height: 30px;
+    padding: 0 9px;
   }
 `
 
@@ -459,33 +451,30 @@ export const DisplayOptions = styled.div`
 `
 
 export const Select = styled.select`
-  height: 34px;
-  padding: 0 28px 0 12px;
-  border-radius: 8px;
-  border: 1px solid ${hairline};
-  background-color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff'};
+  height: 32px;
+  padding: 0 26px 0 10px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  background-color: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#ffffff')};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 10px center;
+  background-position: right 9px center;
 
   option {
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#1f1f23' : '#ffffff')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#ffffff')};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:hover {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.16)'};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#404040' : '#bdbdbd')};
   }
   &:focus-visible {
     outline: none;
-    border-color: ${BRAND.primaryBorderHover};
-    box-shadow: ${BRAND.focusRing};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#8c8c8c' : '#171717')};
   }
 `
 
@@ -493,25 +482,23 @@ export const IconBtn = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  border: 1px solid ${hairline};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff'};
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#ffffff')};
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   transition: color ${MOTION_FAST}, background ${MOTION_FAST}, border-color ${MOTION_FAST};
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.16)'};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#404040' : '#bdbdbd')};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.03)'};
+      theme.mode === 'dark' ? '#262626' : '#fafafa'};
   }
   &:focus-visible {
-    outline: none;
-    box-shadow: ${BRAND.focusRing};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    outline-offset: 1px;
   }
   & > svg {
     transition: transform ${MOTION_FAST};

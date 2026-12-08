@@ -128,9 +128,9 @@ export const FormGroupSummaryBadge = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.16)'
-      : 'rgba(26, 115, 232, 0.08)'};
-  border: 1px solid rgba(26, 115, 232, 0.22);
+      ? 'rgba(128, 128, 128, 0.16)'
+      : 'rgba(128, 128, 128, 0.08)'};
+  border: 1px solid rgba(128, 128, 128, 0.22);
 `
 
 export const CoreDivider = styled.div`
@@ -222,11 +222,11 @@ export const ProfileHeader = styled.div`
   margin: 2px 0 12px;
   padding: 20px 16px 18px 15px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 14px;
+  border-radius: 6px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'linear-gradient(180deg, rgba(168, 199, 250,0.07) 0%, rgba(255,255,255,0.02) 62%)'
-      : 'linear-gradient(180deg, rgba(26, 115, 232,0.06) 0%, rgba(248,250,252,0.7) 62%)'};
+      ? 'linear-gradient(180deg, rgba(128, 128, 128, 0.07) 0%, rgba(255,255,255,0.02) 62%)'
+      : 'linear-gradient(180deg, rgba(128, 128, 128, 0.06) 0%, rgba(250, 250, 250, 0.7) 62%)'};
 
   @media (max-width: 1024px) {
     --profile-avatar-size: 100px;
@@ -421,7 +421,7 @@ export const PersonFormLayoutWrap = styled.div`
     margin-left: 4px;
     font-size: 11.5px;
     font-weight: 500;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#71717a' : '#94a3b8')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#71717a' : '#8c8c8c')};
   }
 
   /* 두 칸 묶음 호환 */
@@ -442,12 +442,12 @@ export const PersonFormLayoutWrap = styled.div`
     color: ${({ theme }) => theme.colors.text.secondary};
   }
 
-  /* 도움말 — 사건 등록 폼 Hint(12px · muted #94a3b8 / 다크 #71717a) */
+  /* 도움말 — 사건 등록 폼 Hint(12px · muted #8c8c8c / 다크 #71717a) */
   ${FieldHint} {
     margin-top: 0;
     font-size: 12px;
     line-height: 1.5;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#71717a' : '#94a3b8')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#71717a' : '#8c8c8c')};
   }
 
   /* 컨트롤 폭 — 필드 열(680)을 채운다 */
@@ -592,13 +592,13 @@ export const DraftBanner = styled.div`
   margin: 0 0 16px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232,0.08)'
-      : 'rgba(26, 115, 232, 0.05)'};
+      ? 'rgba(128, 128, 128, 0.08)'
+      : 'rgba(128, 128, 128, 0.05)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.22)'
-        : 'rgba(26, 115, 232, 0.18)'};
+        ? 'rgba(128, 128, 128, 0.22)'
+        : 'rgba(128, 128, 128, 0.18)'};
   border-radius: ${RADIUS.card};
   font-size: ${FONT.label};
   animation: ${draftBannerSlideIn} 0.18s ease;
@@ -616,7 +616,7 @@ export const DraftBannerIcon = styled.span`
   height: 28px;
   border-radius: ${RADIUS.control};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : 'rgba(26, 115, 232,0.12)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.18)' : 'rgba(128, 128, 128, 0.12)'};
   color: ${({ theme }) => theme.colors.primary};
   flex-shrink: 0;
 `
@@ -713,8 +713,8 @@ export const UndoToastButton = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.4)'
-        : 'rgba(26, 115, 232,0.3)'};
+        ? 'rgba(128, 128, 128, 0.4)'
+        : 'rgba(128, 128, 128, 0.3)'};
   border-radius: 999px;
   cursor: pointer;
   transition:
@@ -877,10 +877,10 @@ export const AiUndoInlineStrip = styled.div`
     border: 1px solid
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(148, 163, 184, 0.28)'
-          : 'rgba(15, 23, 42, 0.16)'};
+          ? 'rgba(140, 140, 140, 0.28)'
+          : 'rgba(0, 0, 0, 0.16)'};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.55)' : '#ffffff'};
+      theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.55)' : '#ffffff'};
     color: ${({ theme }) => theme.colors.text.primary};
     font: inherit;
     font-size: 11.5px;

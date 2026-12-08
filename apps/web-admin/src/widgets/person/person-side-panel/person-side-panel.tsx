@@ -349,9 +349,9 @@ const ListColumn = styled.div`
 `
 
 const surface = css`
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#171717' : '#ffffff')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
   border-left: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
 const PanelHost = styled.div<{ $open: boolean }>`
@@ -408,7 +408,7 @@ const Backdrop = styled.div<{ $open: boolean }>`
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.42);
+    background: rgba(0, 0, 0, 0.45);
     opacity: ${({ $open }) => ($open ? 1 : 0)};
     pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
     transition: opacity 0.2s ease;
@@ -421,16 +421,18 @@ const PanelHeader = styled.div`
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-  padding: 12px 12px 12px 20px;
+  min-height: 42px;
+  padding: 5px 12px 5px 20px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
   border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#e2e8f0')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
 const PanelTitle = styled.h2`
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.text.primary};
@@ -444,28 +446,27 @@ const NavStepper = styled.div`
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
-  height: 30px;
-  padding: 0 3px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'};
+  height: 28px;
+  padding: 0 2px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#fafafa')};
 `
 
 const StepButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border: none;
-  border-radius: 6px;
+  border-radius: 4px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.colors.background.secondary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#efefef')};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:disabled {
@@ -473,7 +474,7 @@ const StepButton = styled.button`
     cursor: default;
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.active};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     outline-offset: 1px;
   }
 `
@@ -493,20 +494,20 @@ const IconButton = styled.button`
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.secondary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#f2f2f2')};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.active};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     outline-offset: 2px;
   }
 `
@@ -516,22 +517,22 @@ const OpenDetailButton = styled.button`
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 8px;
-  background: transparent;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
+  border-radius: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#ffffff')};
   color: ${({ theme }) => theme.colors.text.primary};
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.secondary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#282828' : '#f5f5f5')};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.active};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     outline-offset: 2px;
   }
 `
@@ -541,7 +542,7 @@ const PanelScroll = styled.div`
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 16px 20px 32px;
+  padding: 0 20px 32px;
 
   @media (prefers-reduced-motion: no-preference) {
     animation: personPanelSwapIn 0.18s ease;

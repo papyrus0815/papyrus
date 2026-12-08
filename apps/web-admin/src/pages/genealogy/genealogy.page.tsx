@@ -893,13 +893,13 @@ function buildGraph(
       label: labelText,
       labelStyle: isSpouse
         ? {
-            fill: inferred ? '#cbd5e1' : '#e11d48',
+            fill: inferred ? '#d4d4d4' : '#e11d48',
             fontWeight: 700,
             fontSize: 12,
           }
         : isAdoptiveEdge
           ? {
-              fill: '#1a73e8',
+              fill: '#525252',
               fontWeight: 700,
               fontSize: 10.5,
             }
@@ -907,25 +907,25 @@ function buildGraph(
       labelBgStyle: isSpouse || isAdoptiveEdge ? { fill: 'transparent' } : undefined,
       style: isSpouse
         ? {
-            stroke: inferred ? '#e2e8f0' : '#fda4af',
+            stroke: inferred ? '#e5e5e5' : '#fda4af',
             strokeWidth: inferred ? 1 : 1.5,
             strokeDasharray: inferred ? '2 4' : '4 3',
             opacity: inferred ? 0.65 : 1,
           }
         : isAdoptiveEdge
           ? {
-              stroke: '#8ab4f8',
+              stroke: '#d4d4d4',
               strokeWidth: 1.5,
               strokeDasharray: '5 4',
             }
-          : { stroke: '#94a3b8', strokeWidth: 1.5 },
+          : { stroke: '#8c8c8c', strokeWidth: 1.5 },
       markerEnd: isSpouse
         ? undefined
         : {
             type: 'arrowclosed' as any,
             width: 12,
             height: 12,
-            color: isAdoptiveEdge ? '#8ab4f8' : '#94a3b8',
+            color: isAdoptiveEdge ? '#d4d4d4' : '#8c8c8c',
           },
     }
   })
@@ -1085,7 +1085,7 @@ function PersonNodeInner({ data }: NodeProps) {
         >
           {src
             ? <img src={src} alt={baseName} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', borderRadius: '50%' }} />
-            : <span style={{ fontSize: 22, fontWeight: 700, color: isEgo ? '#fff' : 'var(--node-text, #475569)' }}>{initial}</span>}
+            : <span style={{ fontSize: 22, fontWeight: 700, color: isEgo ? '#fff' : 'var(--node-text, #525252)' }}>{initial}</span>}
         </NodeAvatar>
         {(() => {
           const flag = person.flag ?? person.sovereignCountry ?? person.country
@@ -1223,7 +1223,7 @@ function GenealogyFlow({ personId }: { personId: string }) {
         zIndex: 10,
         style: {
           ...e.style,
-          stroke: '#1a73e8',
+          stroke: '#525252',
           strokeWidth: 2.75,
           opacity: 1,
         },
@@ -1320,7 +1320,7 @@ function GenealogyFlow({ personId }: { personId: string }) {
       const transformBefore = wrap.style.transform
       wrap.style.transform = `translate(${vp.x}px, ${vp.y}px) scale(${vp.zoom})`
       const dataUrl = await toPng(flowEl, {
-        backgroundColor: isDark ? '#0f172a' : '#ffffff',
+        backgroundColor: isDark ? '#171717' : '#ffffff',
         width: W,
         height: H,
         style: { width: `${W}px`, height: `${H}px` },
@@ -1406,18 +1406,18 @@ function GenealogyFlow({ personId }: { personId: string }) {
             variant={BackgroundVariant.Dots}
             gap={24}
             size={1}
-            color={isDark ? '#334155' : '#e2e8f0'}
+            color={isDark ? '#383838' : '#e5e5e5'}
           />
           <Controls position="bottom-right" />
           <MiniMap
             nodeColor={(n) =>
               (n.data as any)?.isEgo
-                ? '#1a73e8'
+                ? '#525252'
                 : isDark
-                  ? '#475569'
-                  : '#cbd5e1'
+                  ? '#525252'
+                  : '#d4d4d4'
             }
-            maskColor={isDark ? 'rgba(15,23,42,0.8)' : 'rgba(248,250,252,0.8)'}
+            maskColor={isDark ? 'rgba(0, 0, 0, 0.8)' : 'rgba(250, 250, 250, 0.8)'}
             position="bottom-left"
           />
         </ReactFlow>
@@ -1506,7 +1506,7 @@ const BackBtn = styled.button`
   transition: background 0.15s, color 0.15s;
   flex-shrink: 0;
   &:hover {
-    background: ${({ theme }) => theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    background: ${({ theme }) => theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f4f4f4'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   @media (max-width: 480px) {
@@ -1548,12 +1548,12 @@ const SearchWrap = styled.label`
   padding: 5px 9px;
   border-radius: 8px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f4f4f4'};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   color: ${({ theme }) => theme.colors.text.tertiary};
   &:focus-within {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.15);
+    border-color: #525252;
+    box-shadow: 0 0 0 2px rgba(128, 128, 128, 0.15);
   }
 `
 
@@ -1587,7 +1587,7 @@ const ExportBtn = styled.button`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f4f4f4'};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   border-radius: 8px;
   cursor: pointer;
@@ -1595,7 +1595,7 @@ const ExportBtn = styled.button`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.10)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.10)' : '#e5e5e5'};
   }
   &:disabled { opacity: 0.5; cursor: default; }
 `
@@ -1604,7 +1604,7 @@ const NodeCount = styled.span`
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  background: ${({ theme }) => theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+  background: ${({ theme }) => theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f4f4f4'};
   border-radius: 8px;
   padding: 3px 10px;
   flex-shrink: 0;
@@ -1656,7 +1656,7 @@ const LoadingSpinner = styled.div`
   width: 32px;
   height: 32px;
   border: 3px solid ${({ theme }) => theme.colors.border.light};
-  border-top-color: #1a73e8;
+  border-top-color: #525252;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -1693,57 +1693,59 @@ const NodeWrap = styled.div<{
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  padding: 16px 12px 14px;
-  border-radius: 16px;
+  padding: 14px 12px 12px;
+  border-radius: 8px;
   box-sizing: border-box;
   cursor: pointer;
-  transition: box-shadow 0.2s, transform 0.15s, border-color 0.15s;
-  background: ${({ $isEgo }) => $isEgo
-    ? 'linear-gradient(145deg, #1a73e8 0%, #8ab4f8 100%)'
-    : 'var(--node-bg, #fff)'};
+  transition: border-color 0.14s ease, background 0.14s ease;
+  background: ${({ $isEgo }) =>
+    $isEgo ? 'var(--ego-bg, #171717)' : 'var(--node-bg, #ffffff)'};
   border: ${({ $isEgo, $onPath, $isMonarch }) =>
     $isEgo
-      ? '2px solid #0b57d0'
+      ? '2px solid var(--ego-border, #171717)'
       : $onPath
-        ? '2px solid #1a73e8'
+        ? '2px solid var(--path-border, #171717)'
         : $isMonarch
           ? '1.5px solid rgba(217, 119, 6, 0.55)'
-          : '1.5px solid var(--node-border, #e2e8f0)'};
-  box-shadow: ${({ $isEgo, $onPath }) =>
-    $isEgo
-      ? '0 4px 24px rgba(26, 115, 232,0.35)'
-      : $onPath
-        ? '0 0 0 3px rgba(26, 115, 232,0.22), 0 6px 20px rgba(26, 115, 232,0.18)'
-        : '0 2px 8px rgba(0,0,0,0.06)'};
-  &:hover, &:focus-within, &:active {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-    /* 모바일 (C5): hover 대체용 active 처리 */
+          : '1px solid var(--node-border, #e5e5e5)'};
+  box-shadow: none;
+  &:hover,
+  &:focus-within,
+  &:active {
+    border-color: ${({ $isEgo }) =>
+      $isEgo ? 'var(--ego-border, #171717)' : 'var(--node-border-hover, #a3a3a3)'};
   }
 
   ${({ $dimmed }) =>
     $dimmed
-      ? `opacity: 0.5; cursor: default;
-         &:hover, &:focus-within, &:active { transform: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }`
+      ? `opacity: 0.5; cursor: default;`
       : ''}
 
   ${({ theme }) =>
     theme.mode === 'dark'
       ? `
-    --node-bg: #1e293b;
-    --node-border: #334155;
-    --node-text: #f1f5f9;
-    --node-text-meta: #94a3b8;
-    --node-avatar-bg: #0f172a;
-    --node-avatar-border: #334155;
+    --node-bg: #1e1e1e;
+    --node-border: #2c2c2c;
+    --node-border-hover: #525252;
+    --node-text: #f0f0f0;
+    --node-text-meta: #9e9e9e;
+    --node-avatar-bg: #161616;
+    --node-avatar-border: #333333;
+    --ego-bg: #2a2a2a;
+    --ego-border: #f0f0f0;
+    --path-border: #d4d4d4;
   `
       : `
-    --node-bg: #fff;
-    --node-border: #e2e8f0;
-    --node-text: #1e293b;
-    --node-text-meta: #64748b;
-    --node-avatar-bg: #f1f5f9;
-    --node-avatar-border: #e2e8f0;
+    --node-bg: #ffffff;
+    --node-border: #e5e5e5;
+    --node-border-hover: #a3a3a3;
+    --node-text: #171717;
+    --node-text-meta: #666666;
+    --node-avatar-bg: #f5f5f5;
+    --node-avatar-border: #e5e5e5;
+    --ego-bg: #171717;
+    --ego-border: #171717;
+    --path-border: #171717;
   `}
 `
 
@@ -1758,8 +1760,8 @@ const NodeAvatar = styled.div<{
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   overflow: hidden; flex-shrink: 0;
-  background: ${({ $isEgo, $hasImg }) => $isEgo ? 'rgba(255,255,255,0.25)' : $hasImg ? 'transparent' : 'var(--node-avatar-bg, #f1f5f9)'};
-  border: ${({ $isEgo }) => $isEgo ? '2px solid rgba(255,255,255,0.5)' : '2px solid var(--node-avatar-border, #e2e8f0)'};
+  background: ${({ $isEgo, $hasImg }) => $isEgo ? 'rgba(255,255,255,0.25)' : $hasImg ? 'transparent' : 'var(--node-avatar-bg, #f4f4f4)'};
+  border: ${({ $isEgo }) => $isEgo ? '2px solid rgba(255,255,255,0.5)' : '2px solid var(--node-avatar-border, #e5e5e5)'};
   ${({ $deceased, $hasImg }) =>
     $deceased && $hasImg ? 'img { filter: grayscale(0.6) opacity(0.85); }' : ''}
 `
@@ -1802,8 +1804,8 @@ const RecenterHint = styled.span`
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: rgba(26, 115, 232, 0.12);
-  color: #1a73e8;
+  background: rgba(120, 120, 120, 0.14);
+  color: var(--node-text-meta, #666666);
   opacity: 0;
   transition: opacity 0.15s ease;
   ${NodeWrap}:hover & { opacity: 1; }
@@ -1822,7 +1824,7 @@ const GenerationGuideLine = styled.div`
   width: 100%;
   height: 0;
   border-top: 1px dashed ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(148, 163, 184, 0.18)' : 'rgba(148, 163, 184, 0.30)'};
+    theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0'};
   & > span {
     display: inline-block;
     transform: translateY(-50%);
@@ -1833,9 +1835,10 @@ const GenerationGuideLine = styled.div`
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(203, 213, 225, 0.55)' : 'rgba(71, 85, 105, 0.7)'};
+      theme.mode === 'dark' ? '#9e9e9e' : '#666666'};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.85)' : 'rgba(248, 250, 252, 0.85)'};
+      theme.mode === 'dark' ? 'rgba(24, 24, 24, 0.9)' : 'rgba(255, 255, 255, 0.9)'};
+    border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
     border-radius: 4px;
   }
 `
@@ -1851,23 +1854,22 @@ const PathHighlightBanner = styled.div`
   gap: 8px;
   max-width: 86%;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#e6e6e6' : '#312e81')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#1f1f1f')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(30, 27, 75, 0.92)' : 'rgba(238, 242, 255, 0.95)'};
+    theme.mode === 'dark' ? 'rgba(26, 26, 26, 0.96)' : 'rgba(255, 255, 255, 0.96)'};
   border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.5)' : 'rgba(26, 115, 232, 0.35)'};
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    ${({ theme }) => (theme.mode === 'dark' ? '#333333' : '#dcdcdc')};
+  box-shadow: none;
   pointer-events: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   strong {
     font-weight: 700;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -1899,17 +1901,17 @@ const NodeRegnalName = styled.div`
 const NodeName = styled.div<{ $isEgo: boolean }>`
   font-size: 13px; font-weight: ${({ $isEgo }) => $isEgo ? 700 : 600};
   letter-spacing: -0.02em; text-align: center; line-height: 1.35; word-break: keep-all;
-  color: ${({ $isEgo }) => $isEgo ? '#fff' : 'var(--node-text, #1e293b)'};
+  color: ${({ $isEgo }) => $isEgo ? '#fff' : 'var(--node-text, #222222)'};
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%;
 `
 
 const NodeMeta = styled.div`
-  font-size: 11px; color: var(--node-text-meta, #94a3b8); text-align: center; letter-spacing: 0.01em;
+  font-size: 11px; color: var(--node-text-meta, #8c8c8c); text-align: center; letter-spacing: 0.01em;
 `
 
 const NodeDynasty = styled.div`
-  font-size: 10.5px; font-weight: 500; color: #1a73e8;
-  background: rgba(26, 115, 232,0.08); border-radius: 6px; padding: 1px 7px;
+  font-size: 10.5px; font-weight: 500; color: var(--node-text-meta, #666666);
+  background: rgba(120, 120, 120, 0.1); border-radius: 4px; padding: 1px 6px;
   text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 `
 
@@ -1923,11 +1925,11 @@ const KinshipBadge = styled.div`
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  padding: 2px 7px;
-  border-radius: 6px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#cbd5e1' : '#475569')};
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#525252')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.12)'};
+    theme.mode === 'dark' ? '#2a2a2a' : '#f2f2f2'};
   text-align: center;
   max-width: 100%;
   overflow: hidden;

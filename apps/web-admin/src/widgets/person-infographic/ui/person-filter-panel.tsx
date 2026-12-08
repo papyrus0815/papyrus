@@ -719,7 +719,7 @@ const NavSliderWrap = styled.div`
 const NavSlider = styled.input`
   flex: 1;
   min-width: 0;
-  accent-color: #1a73e8;
+  accent-color: #525252;
   cursor: pointer;
 `
 

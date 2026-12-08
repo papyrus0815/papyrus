@@ -130,7 +130,7 @@ function toSidebarItem(
         <PersonStyles.RoleMark
           aria-hidden
           title={person.isMonarch ? '군주' : '국가원수'}
-          style={{ color: person.isMonarch ? '#b45309' : '#1d4ed8' }}
+          style={{ color: person.isMonarch ? '#b45309' : '#333333' }}
         >
           {person.isMonarch ? <FaChessKing size={9} /> : <FaStar size={9} />}
         </PersonStyles.RoleMark>
@@ -264,7 +264,7 @@ function PersonListInner({
           accent: era.color,
           alwaysExpanded: index === 0,
         })),
-      { id: 'unknown', name: '연도 미상', accent: '#64748b' },
+      { id: 'unknown', name: '연도 미상', accent: '#666666' },
     ],
     [],
   )

@@ -822,7 +822,7 @@ const ControlBar = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255,255,255,0.015)'
-      : 'rgba(15,23,42,0.015)'};
+      : 'rgba(0, 0, 0, 0.015)'};
 `
 
 const ControlGroup = styled.div`
@@ -950,11 +950,11 @@ const Labels = styled.div`
   left: 0;
   z-index: 6;
   border-right: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#161618' : '#f8fafc')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#161618' : '#fafafa')};
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
       ? '4px 0 12px rgba(0, 0, 0, 0.28)'
-      : '4px 0 12px rgba(15, 23, 42, 0.04)'};
+      : '4px 0 12px rgba(0, 0, 0, 0.04)'};
 `
 
 const CountryCountPill = styled.span<{ $active?: boolean }>`
@@ -970,7 +970,7 @@ const CountryCountPill = styled.span<{ $active?: boolean }>`
       ? theme.colors.activeLight
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
 `
 
 const AxisRow = styled.div`

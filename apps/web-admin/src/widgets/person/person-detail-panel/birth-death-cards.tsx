@@ -619,25 +619,24 @@ const InlineMapToggle = styled.button<{ $active: boolean }>`
         ? theme.colors.primary
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.14)'
-          : 'rgba(15, 23, 42, 0.12)'};
+          : 'rgba(0, 0, 0, 0.12)'};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(128, 128, 128, 0.22)'
+        : 'rgba(128, 128, 128, 0.1)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.05)'
         : 'rgba(255, 255, 255, 0.85)'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c2e7ff'
-        : '#0842a0'
+        ? '#e8e8e8' : '#171717'
       : theme.colors.text.secondary};
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
 `
 
@@ -652,11 +651,11 @@ const InlineExternalAnchor = styled.a`
   text-decoration: none;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.08)'};
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.08)'};
   }
 `
 
@@ -671,15 +670,15 @@ const MetaBadge = styled.span<{ $tone: 'probable' | 'unknown' | 'alt' }>`
   background: ${({ $tone, theme }) =>
     $tone === 'alt'
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.18)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(128, 128, 128, 0.18)'
+        : 'rgba(128, 128, 128, 0.1)'
       : $tone === 'probable'
         ? theme.mode === 'dark'
           ? 'rgba(245, 158, 11, 0.16)'
           : 'rgba(245, 158, 11, 0.1)'
         : theme.mode === 'dark'
-          ? 'rgba(148, 163, 184, 0.16)'
-          : 'rgba(100, 116, 139, 0.1)'};
+          ? 'rgba(140, 140, 140, 0.16)'
+          : 'rgba(115, 115, 115, 0.1)'};
   color: ${({ $tone, theme }) =>
     $tone === 'alt'
       ? theme.mode === 'dark'
@@ -702,7 +701,7 @@ const AltClaimsList = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.1)'
-        : 'rgba(15, 23, 42, 0.1)'};
+        : 'rgba(0, 0, 0, 0.1)'};
 `
 
 const AltClaimRow = styled.div`
@@ -761,13 +760,13 @@ const QuickTrajectoryBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.3)'
-        : 'rgba(26, 115, 232, 0.22)'};
+        ? 'rgba(128, 128, 128, 0.3)'
+        : 'rgba(128, 128, 128, 0.22)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.12)'
-      : 'rgba(26, 115, 232, 0.06)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+      ? 'rgba(128, 128, 128, 0.12)'
+      : 'rgba(128, 128, 128, 0.06)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;

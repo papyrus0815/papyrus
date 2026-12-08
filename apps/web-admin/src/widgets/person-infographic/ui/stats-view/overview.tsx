@@ -871,7 +871,7 @@ export function OverviewPane({
             <ChartShell $h={220}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={axisAverages} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(140, 140, 140, 0.2)" />
                   <XAxis dataKey="axis" tick={{ fontSize: 11, fill: axisTickColor }} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: axisTickColor }} width={28} />
                   <Tooltip
@@ -898,7 +898,7 @@ export function OverviewPane({
               <ChartShell $h={220}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={eraTrend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(140, 140, 140, 0.2)" />
                     <XAxis dataKey="century" tick={{ fontSize: 11, fill: axisTickColor }} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: axisTickColor }} width={28} />
                     <Tooltip contentStyle={getTooltipStyle(chart)} />
@@ -935,7 +935,7 @@ export function OverviewPane({
             <LeaderGrid>
               <LeaderColumn $highlight>
                 <LeaderColTitle>
-                  <LeaderColDot style={{ background: BRAND.primary }} />
+                  <LeaderColDot style={{ background: ledgerAccent(mode) }} />
                   종합 평균
                 </LeaderColTitle>
                 {overallLeaderboard.length === 0 ? (
@@ -953,7 +953,7 @@ export function OverviewPane({
                         >
                           <LeaderRank $rank={rank}>{rank}</LeaderRank>
                           <LeaderName $rank={rank}>{row.person.name}</LeaderName>
-                          <LeaderValue $rank={rank} style={{ color: BRAND.primary }}>
+                          <LeaderValue $rank={rank} style={{ color: ledgerAccent(mode) }}>
                             {row.value}
                           </LeaderValue>
                         </LeaderRow>
@@ -1111,7 +1111,7 @@ const Card = styled.section<{ $span?: number }>`
         `
       : ''}
   padding: 16px 18px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: ${surface};
   border: 1px solid ${hairline};
   display: flex;
@@ -1165,7 +1165,7 @@ const ProgressBig = styled.div`
 const ProgressNum = styled.span`
   font-size: 26px;
   font-weight: 700;
-  color: ${BRAND.primary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   font-variant-numeric: tabular-nums;
 `
 
@@ -1192,7 +1192,7 @@ const ProgressTrack = styled.div`
 
 const ProgressFill = styled.div`
   height: 100%;
-  background: ${BRAND.primary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   border-radius: 999px;
   transition: width 0.3s ease;
 `
@@ -1213,13 +1213,13 @@ const RecommendItem = styled.button`
   border-radius: 8px;
   border: 1px solid ${hairline};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.015)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(0, 0, 0, 0.015)'};
   color: ${({ theme }) => theme.colors.text.primary};
   cursor: pointer;
   text-align: left;
   transition: border-color 0.15s ease, background 0.15s ease;
   &:hover {
-    border-color: ${BRAND.primaryBorder};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
     background: ${({ theme }) => theme.colors.hover};
   }
 `
@@ -1287,7 +1287,7 @@ const LeaderColumn = styled.div<{ $highlight?: boolean }>`
       background: ${theme.mode === 'dark'
         ? BRAND.primarySoftDark
         : BRAND.primarySoft};
-      border: 1px solid ${BRAND.primaryBorder};
+      border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
     `}
 `
 
@@ -1377,7 +1377,7 @@ const LeaderScoreTrack = styled.span`
   height: 2.5px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
   overflow: hidden;
 `
 
@@ -1471,8 +1471,8 @@ const TraitPersonChip = styled.button`
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
   &:hover {
-    border-color: ${BRAND.primaryBorder};
-    color: ${BRAND.primary};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   }
 `
 
@@ -1487,7 +1487,7 @@ const TraitFreqBar = styled.div`
   height: 6px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f4f4f4'};
   overflow: hidden;
 `
 

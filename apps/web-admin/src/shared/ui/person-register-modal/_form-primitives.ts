@@ -110,7 +110,7 @@ export function segmentGroupMixin(theme: DefaultTheme, error?: boolean) {
     border: 1px solid
       ${error ? theme.colors.alert.danger.fg : theme.colors.border.light};
     border-radius: ${RADIUS.control};
-    background: ${theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f1f5f9'};
+    background: ${theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f4f4f4'};
     width: fit-content;
   `
 }
@@ -139,7 +139,7 @@ export function segmentItemMixin(theme: DefaultTheme, active?: boolean) {
         : '#ffffff'
       : 'transparent'};
     box-shadow: ${active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+      ? '0 1px 2px rgba(0, 0, 0, 0.08)'
       : 'none'};
     transition:
       background 0.15s ease,

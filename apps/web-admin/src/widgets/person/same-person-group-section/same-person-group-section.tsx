@@ -423,15 +423,15 @@ const Card = styled.button<{ $current: boolean }>`
   text-align: center;
   padding: 14px 10px 12px;
   gap: 6px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px solid
     ${({ $current, theme }) =>
       $current ? theme.colors.primary : theme.colors.border.default};
   background: ${({ $current, theme }) =>
     $current
       ? isDark(theme.mode)
-        ? 'rgba(26, 115, 232,0.14)'
-        : 'rgba(26, 115, 232,0.06)'
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.06)'
       : theme.colors.background.primary};
   cursor: ${({ $current }) => ($current ? 'default' : 'pointer')};
   font: inherit;
@@ -539,7 +539,7 @@ const SkCard = styled.div`
   flex-shrink: 0;
   width: 124px;
   height: 124px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.secondary};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 `

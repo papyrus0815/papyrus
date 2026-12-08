@@ -216,7 +216,7 @@ const Trigger = styled.button<{ $active: boolean }>`
 
   & > svg:first-child {
     color: ${({ $active, theme }) =>
-      $active ? BRAND.primary : theme.colors.text.tertiary};
+      $active ? (theme.mode === 'dark' ? '#f0f0f0' : '#171717') : theme.colors.text.tertiary};
     transition: color ${MOTION_FAST};
   }
   & > span {
@@ -227,7 +227,7 @@ const Trigger = styled.button<{ $active: boolean }>`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.03)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.03)'};
   }
   &:focus-visible {
     outline: none;
@@ -253,7 +253,7 @@ const Menu = styled.div<{ $wide?: boolean }>`
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
       ? '0 8px 24px rgba(0, 0, 0, 0.48)'
-      : '0 8px 24px rgba(15, 23, 42, 0.1)'};
+      : '0 8px 24px rgba(0, 0, 0, 0.1)'};
 `
 
 const MenuList = styled.div`
@@ -274,11 +274,11 @@ const MenuSearchWrap = styled.div`
   border-radius: 6px;
   border: 1px solid ${hairline};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   color: ${({ theme }) => theme.colors.text.tertiary};
 
   &:focus-within {
-    border-color: ${BRAND.primaryBorderHover};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#525252' : '#8c8c8c')};
     box-shadow: ${BRAND.focusRing};
   }
 `
@@ -338,7 +338,7 @@ const MenuClear = styled.button`
   padding: 0;
   font-size: 11px;
   font-weight: 600;
-  color: ${BRAND.primary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   cursor: pointer;
   &:focus-visible {
     outline: none;
@@ -363,7 +363,7 @@ const Option = styled.button<{ $checked: boolean }>`
 
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.04)'};
   }
   &:disabled {
     opacity: 0.4;
@@ -379,15 +379,22 @@ const Check = styled.span<{ $checked: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
-  border-radius: 4px;
+  border-radius: 3px;
   border: 1.5px solid
     ${({ $checked, theme }) =>
-      $checked ? BRAND.primary : theme.mode === 'dark' ? 'rgba(255,255,255,0.25)' : 'rgba(15,23,42,0.25)'};
-  background: ${({ $checked }) => ($checked ? BRAND.primary : 'transparent')};
-  color: #ffffff;
+      $checked
+        ? theme.mode === 'dark'
+          ? '#f0f0f0'
+          : '#171717'
+        : theme.mode === 'dark'
+          ? '#404040'
+          : '#c7c7c7'};
+  background: ${({ $checked, theme }) =>
+    $checked ? (theme.mode === 'dark' ? '#f0f0f0' : '#171717') : 'transparent'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
 `
 
 const Swatch = styled.span`

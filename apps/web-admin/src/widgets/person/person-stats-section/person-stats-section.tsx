@@ -212,8 +212,8 @@ function RadarChartView({
 }) {
   const theme = useTheme()
   const isDark = theme?.mode === 'dark'
-  const gridStroke = isDark ? 'rgba(255,255,255,0.16)' : '#cbd5e1'
-  const axisTickColor = isDark ? '#cbd5e1' : '#64748b'
+  const gridStroke = isDark ? 'rgba(255,255,255,0.16)' : '#d4d4d4'
+  const axisTickColor = isDark ? '#d4d4d4' : '#666666'
   const data = PERSON_STAT_KEYS.map((key) => ({
     axis: PERSON_STAT_META[key].label,
     value: (stats as Record<string, unknown> | null | undefined)?.[key] as
@@ -240,8 +240,8 @@ function RadarChartView({
           <Radar
             name="능력치"
             dataKey="value"
-            stroke="#1a73e8"
-            fill="#1a73e8"
+            stroke="#525252"
+            fill="#525252"
             fillOpacity={0.32}
           />
         </RadarChart>
@@ -275,9 +275,9 @@ const ScopeBadge = styled.span`
   letter-spacing: 0.5px;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(26, 115, 232, 0.1);
-  color: #1a73e8;
-  border: 1px solid rgba(26, 115, 232, 0.25);
+  background: rgba(128, 128, 128, 0.1);
+  color: #525252;
+  border: 1px solid rgba(128, 128, 128, 0.25);
 `
 
 const HeaderActions = styled.div`
@@ -337,10 +337,10 @@ const EmptyCompact = styled.div`
   padding: 14px 18px;
   border: 1px dashed
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   border-radius: 12px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(26, 115, 232,0.025)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(128, 128, 128, 0.025)'};
   @media (max-width: 480px) {
     flex-direction: column;
     align-items: stretch;
@@ -358,7 +358,7 @@ const EmptyCtaBtn = styled.button`
   ${sectionActionButtonCss}
 
   svg {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
 `
 
@@ -387,7 +387,7 @@ const StatItemBar = styled.div`
   border-radius: 999px;
   overflow: hidden;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f4f4f4'};
 `
 
 const StatItemBarFill = styled.div`
@@ -443,14 +443,14 @@ const traitToneBg = (
   }
   return isDark
     ? {
-        fg: '#cbd5e1',
-        bg: 'rgba(148, 163, 184, 0.14)',
-        border: 'rgba(148, 163, 184, 0.32)',
+        fg: '#d4d4d4',
+        bg: 'rgba(140, 140, 140, 0.14)',
+        border: 'rgba(140, 140, 140, 0.32)',
       }
     : {
-        fg: '#475569',
-        bg: 'rgba(241, 245, 249, 0.85)',
-        border: 'rgba(148, 163, 184, 0.4)',
+        fg: '#525252',
+        bg: 'rgba(244, 244, 244, 0.85)',
+        border: 'rgba(140, 140, 140, 0.4)',
       }
 }
 
@@ -485,9 +485,9 @@ const NotesQuote = styled.blockquote`
   font-size: 12.5px;
   line-height: 1.55;
   color: ${({ theme }) => theme.colors.text.secondary};
-  border-left: 3px solid #1a73e8;
+  border-left: 3px solid #525252;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.06)' : 'rgba(26, 115, 232,0.04)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.06)' : 'rgba(128, 128, 128, 0.04)'};
   border-radius: 0 6px 6px 0;
   font-style: italic;
 `
