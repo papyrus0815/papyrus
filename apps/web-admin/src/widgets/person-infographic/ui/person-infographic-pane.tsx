@@ -64,14 +64,11 @@ interface PersonInfographicPaneProps {
   onPersonClick: (id: string) => void
   /** 우측 상세 패널에 현재 열려 있는 인물 ID — 목록 카드 하이라이트용 */
   selectedPersonId?: string | null
-  /** 상세 필터 시트 열기 — 시트는 페이지가 소유 */
-  onOpenFilters?: () => void
 }
 
 export function PersonInfographicPane({
   onPersonClick,
   selectedPersonId,
-  onOpenFilters,
 }: PersonInfographicPaneProps) {
   // URL ↔ store 동기화 — records 뷰에서 InfographicContent가 언마운트돼도
   // view·recordPersonIds 등 쿼리 동기화가 유지되도록 페인 레벨에서 1회 등록.
@@ -135,7 +132,6 @@ export function PersonInfographicPane({
           onPersonClick={onPersonClick}
           viewSwitcher={viewSwitcher}
           selectedPersonId={selectedPersonId}
-          onOpenFilters={onOpenFilters}
         />
       )}
     </PaneWrap>

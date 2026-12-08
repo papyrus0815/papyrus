@@ -39,6 +39,9 @@ interface PersonCardProps {
   selected?: boolean
   onTogglePin: (id: string, event: React.MouseEvent) => void
   onOpen: (id: string) => void
+  onFilterCountry?: (countryName: string) => void
+  onFilterField?: (fieldName: string) => void
+  onFilterFaction?: (factionName: string) => void
 }
 
 function PersonCardItemBase({
@@ -48,6 +51,9 @@ function PersonCardItemBase({
   selected = false,
   onTogglePin,
   onOpen,
+  onFilterCountry,
+  onFilterField,
+  onFilterFaction,
 }: PersonCardProps) {
   // 깨진 이미지 URL은 공통 빈 초상으로 대체 — 빈 상자가 격자 한가운데 남지 않게.
   const [imageFailed, setImageFailed] = useState(false)
@@ -101,6 +107,7 @@ function PersonCardItemBase({
     <Card
       $pinned={pinned}
       $selected={selected}
+      data-person-id={person.id}
       aria-current={selected ? 'true' : undefined}
       title={bioTooltip}
       onClick={() => onOpen(person.id)}
@@ -152,11 +159,24 @@ function PersonCardItemBase({
             </Influence>
           )}
         </NameRow>
-        {subtitle && (
-          <Title title={subtitle} $muted={factionInSubtitle}>
-            {highlight(subtitle, query)}
-          </Title>
-        )}
+        {subtitle &&
+          (factionInSubtitle && person.faction && onFilterFaction ? (
+            <Title title={`${subtitle} 가문·소속으로 검색`} $muted>
+              <InlineMetaFilterBtn
+                type="button"
+                onClick={(clickEvent) => {
+                  clickEvent.stopPropagation()
+                  onFilterFaction(person.faction!)
+                }}
+              >
+                {highlight(subtitle, query)}
+              </InlineMetaFilterBtn>
+            </Title>
+          ) : (
+            <Title title={subtitle} $muted={factionInSubtitle}>
+              {highlight(subtitle, query)}
+            </Title>
+          ))}
         {/* 직함 유무와 무관하게 하단 메타 한 줄은 카드 바닥에 고정 */}
         <Row $pushDown>
           <Years>
@@ -177,12 +197,53 @@ function PersonCardItemBase({
             )}
           </Years>
           <Place>
-            {person.field !== '기타' && <FieldDot aria-hidden title={person.field} />}
-            {hasCountry
-              ? highlight(person.country, query)
-              : person.field !== '기타'
-                ? person.field
-                : '국가 미상'}
+            {person.field !== '기타' &&
+              (onFilterField ? (
+                <FieldDotBtn
+                  type="button"
+                  aria-label={`${person.field} 분야로 필터링`}
+                  title={`${person.field} 분야로 필터링`}
+                  onClick={(clickEvent) => {
+                    clickEvent.stopPropagation()
+                    onFilterField(person.field)
+                  }}
+                />
+              ) : (
+                <FieldDot aria-hidden title={person.field} />
+              ))}
+            {hasCountry ? (
+              onFilterCountry ? (
+                <InlineMetaFilterBtn
+                  type="button"
+                  title={`${person.country} 국가로 필터링`}
+                  onClick={(clickEvent) => {
+                    clickEvent.stopPropagation()
+                    onFilterCountry(person.country)
+                  }}
+                >
+                  {highlight(person.country, query)}
+                </InlineMetaFilterBtn>
+              ) : (
+                highlight(person.country, query)
+              )
+            ) : person.field !== '기타' ? (
+              onFilterField ? (
+                <InlineMetaFilterBtn
+                  type="button"
+                  title={`${person.field} 분야로 필터링`}
+                  onClick={(clickEvent) => {
+                    clickEvent.stopPropagation()
+                    onFilterField(person.field)
+                  }}
+                >
+                  {person.field}
+                </InlineMetaFilterBtn>
+              ) : (
+                person.field
+              )
+            ) : (
+              '국가 미상'
+            )}
           </Place>
         </Row>
       </Body>
@@ -514,6 +575,49 @@ const FieldDot = styled.span`
   background: var(--field);
 `
 
+const FieldDotBtn = styled.button`
+  appearance: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 5px 1px 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: var(--field);
+  cursor: pointer;
+  transition: transform ${MOTION_FAST};
+
+  &:hover {
+    transform: scale(1.3);
+  }
+`
+
+const InlineMetaFilterBtn = styled.button`
+  appearance: none;
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: ${BRAND.focusRing};
+    border-radius: 3px;
+  }
+`
+
 const FieldName = styled.span`
   font-weight: 500;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -613,6 +717,9 @@ function PersonRowItemBase({
   selected = false,
   onTogglePin,
   onOpen,
+  onFilterCountry,
+  onFilterField,
+  onFilterFaction,
 }: PersonCardProps) {
   const [imageFailed, setImageFailed] = useState(false)
   const resolvedImageUrl = person.profileImageUrl
@@ -653,6 +760,7 @@ function PersonRowItemBase({
     <RowCard
       $pinned={pinned}
       $selected={selected}
+      data-person-id={person.id}
       aria-current={selected ? 'true' : undefined}
       title={bioTooltip}
       onClick={() => onOpen(person.id)}
@@ -704,18 +812,61 @@ function PersonRowItemBase({
       </RowIdentity>
 
       <RowScope>
-        {person.field !== '기타' && (
-          <RowFieldTag>
-            <FieldDot aria-hidden />
-            <FieldName>{person.field}</FieldName>
-          </RowFieldTag>
-        )}
+        {person.field !== '기타' &&
+          (onFilterField ? (
+            <RowFieldFilterBtn
+              type="button"
+              title={`${person.field} 분야로 필터링`}
+              onClick={(clickEvent) => {
+                clickEvent.stopPropagation()
+                onFilterField(person.field)
+              }}
+            >
+              <FieldDot aria-hidden />
+              <FieldName>{person.field}</FieldName>
+            </RowFieldFilterBtn>
+          ) : (
+            <RowFieldTag>
+              <FieldDot aria-hidden />
+              <FieldName>{person.field}</FieldName>
+            </RowFieldTag>
+          ))}
         <RowCountryText>
-          {hasCountry ? highlight(person.country, query) : '국가 미상'}
+          {hasCountry ? (
+            onFilterCountry ? (
+              <InlineMetaFilterBtn
+                type="button"
+                title={`${person.country} 국가로 필터링`}
+                onClick={(clickEvent) => {
+                  clickEvent.stopPropagation()
+                  onFilterCountry(person.country)
+                }}
+              >
+                {highlight(person.country, query)}
+              </InlineMetaFilterBtn>
+            ) : (
+              highlight(person.country, query)
+            )
+          ) : (
+            '국가 미상'
+          )}
           {person.faction && !factionInSubtitle && (
             <PlaceSub>
               {' · '}
-              {highlight(person.faction, query)}
+              {onFilterFaction ? (
+                <InlineMetaFilterBtn
+                  type="button"
+                  title={`${person.faction} 가문·소속으로 검색`}
+                  onClick={(clickEvent) => {
+                    clickEvent.stopPropagation()
+                    onFilterFaction(person.faction!)
+                  }}
+                >
+                  {highlight(person.faction, query)}
+                </InlineMetaFilterBtn>
+              ) : (
+                highlight(person.faction, query)
+              )}
             </PlaceSub>
           )}
         </RowCountryText>
@@ -1036,6 +1187,31 @@ const RowFieldTag = styled.span`
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
+`
+
+const RowFieldFilterBtn = styled.button`
+  appearance: none;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'};
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: ${BRAND.focusRing};
+  }
 `
 
 const RowCountryText = styled.span`

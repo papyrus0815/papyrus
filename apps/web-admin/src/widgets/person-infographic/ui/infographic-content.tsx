@@ -23,6 +23,7 @@ import { motion } from 'framer-motion'
 import {
   FiArrowDown,
   FiBarChart2,
+  FiBookmark,
   FiChevronDown,
   FiClock,
   FiFlag,
@@ -128,20 +129,17 @@ const GROUP_OPTIONS: ReadonlyArray<readonly [PersonGroupBy, string]> = [
 ]
 
 interface InfographicContentProps {
-  /** 인물 클릭 — 페이지가 인물 상세 모달을 띄운다(모달의 '상세 페이지'로 상세 진입) */
+  /** 인물 클릭 — 페이지가 우측 상세 드로어를 띄운다 */
   onPersonClick: (id: string) => void
   /** 뷰 전환 세그먼트 — 페인이 소유(records 분기와 공유)하고 여기서는 자리만 잡는다 */
   viewSwitcher: ReactNode
   /** 우측 상세 패널에 현재 열려 있는 인물 ID — 목록 카드 하이라이트용 */
   selectedPersonId?: string | null
-  /**
-   * 상세 필터 시트 열기 — 시트는 페이지가 소유한다. 예전엔 좌측 사이드바의 배지·모바일 FAB만
-   * 열 수 있었는데 목록 지면에서 사이드바를 걷어 내면서 툴바로 옮겼다. 없으면 버튼을 그리지 않는다.
-   */
-  onOpenFilters?: () => void
 }
 
 const STATS_KEY = 'person-infographic-stats-open'
+const STATS_DETAIL_MODE_KEY = 'person-infographic-stats-mode'
+type StatsDetailMode = 'summary' | 'detail'
 
 const EMPTY_SCOPES = {
   era: [] as string[],
@@ -175,7 +173,6 @@ export function InfographicContent({
   onPersonClick,
   viewSwitcher,
   selectedPersonId,
-  onOpenFilters: _onOpenFilters,
 }: InfographicContentProps) {
   const theme = useTheme()
   const mode = theme.mode === 'dark' ? 'dark' : 'light'
@@ -202,8 +199,6 @@ export function InfographicContent({
   const searchRef = useRef<HTMLInputElement>(null)
   const resetFilters = usePersonInfographicFilterStore((state) => state.resetFilters)
   const view = usePersonInfographicFilterStore((state) => state.view)
-  // 검색 입력은 로컬 즉시 반영 + 디바운스 커밋 — 좌측 인물 목록 사이드바의 검색창과 같은 훅을
-  // 쓴다(각자 동기화 쌍을 들면 서로 되돌리며 무한 루프가 난다).
   const {
     input: searchInput,
     setInput: setSearchInput,
@@ -212,15 +207,57 @@ export function InfographicContent({
   const minInfluence = usePersonInfographicFilterStore((state) => state.minInfluence)
   const aliveFilter = usePersonInfographicFilterStore((state) => state.aliveFilter)
   const pinnedList = usePersonInfographicFilterStore((state) => state.pinned)
+  const pinnedOnly = usePersonInfographicFilterStore((state) => state.pinnedOnly)
+  const setPinnedOnly = usePersonInfographicFilterStore(
+    (state) => state.setPinnedOnly,
+  )
+  const togglePinnedOnly = usePersonInfographicFilterStore(
+    (state) => state.togglePinnedOnly,
+  )
   const storeTogglePin = usePersonInfographicFilterStore((state) => state.togglePin)
 
   const pinned = useMemo(() => new Set(pinnedList), [pinnedList])
+  const resolvablePinnedCount = useMemo(
+    () => allPeople.filter((person) => pinned.has(person.id)).length,
+    [allPeople, pinned],
+  )
   const togglePin = useCallback(
-    (id: string, e: React.MouseEvent) => {
-      e.stopPropagation()
+    (id: string, clickEvent: React.MouseEvent) => {
+      clickEvent.stopPropagation()
       storeTogglePin(id)
     },
     [storeTogglePin],
+  )
+
+  const handleFilterCountryFromList = useCallback(
+    (countryName: string) => {
+      if (!countryName || countryName === '미상') return
+      toggleScope('country', countryName)
+    },
+    [toggleScope],
+  )
+
+  const handleFilterFieldFromList = useCallback(
+    (fieldName: string) => {
+      if (!fieldName || !(FIELDS as readonly string[]).includes(fieldName)) {
+        return
+      }
+      toggleScope('field', fieldName)
+    },
+    [toggleScope],
+  )
+
+  const handleFilterFactionFromList = useCallback(
+    (factionName: string) => {
+      const trimmedFaction = factionName.trim()
+      if (!trimmedFaction) return
+      setSearchInput(
+        searchInput.trim().toLowerCase() === trimmedFaction.toLowerCase()
+          ? ''
+          : trimmedFaction,
+      )
+    },
+    [searchInput, setSearchInput],
   )
 
   const [formOpen, setFormOpen] = useState(false)
@@ -248,12 +285,21 @@ export function InfographicContent({
     }
   }, [extraFilterOpen])
 
-  // 통계 차트 접힘 — 기본 접힘. localStorage persist.
+  // 분포·통계 통합 패널 접힘 — 기본 접힘으로 첫 화면 인물 목록 노출 면적을 확보한다.
   const [statsOpen, setStatsOpen] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STATS_KEY) === '1'
     } catch {
       return false
+    }
+  })
+  const [statsDetailMode, setStatsDetailMode] = useState<StatsDetailMode>(() => {
+    try {
+      return localStorage.getItem(STATS_DETAIL_MODE_KEY) === 'detail'
+        ? 'detail'
+        : 'summary'
+    } catch {
+      return 'summary'
     }
   })
   const toggleStats = useCallback(() => {
@@ -267,6 +313,14 @@ export function InfographicContent({
       return next
     })
   }, [])
+  const changeStatsDetailMode = useCallback((nextMode: StatsDetailMode) => {
+    setStatsDetailMode(nextMode)
+    try {
+      localStorage.setItem(STATS_DETAIL_MODE_KEY, nextMode)
+    } catch {
+      /* ignore */
+    }
+  }, [])
 
   // 필터 술어 정본은 filterPersons — 좌측 인물 목록 사이드바와 공유한다.
   // (검색어만 여기서 디바운스된 값을 넘긴다)
@@ -277,11 +331,13 @@ export function InfographicContent({
         minInfluence,
         aliveFilter,
         query: dq,
+        pinnedOnly,
+        pinnedIds: pinned,
       }),
-    [allPeople, scopes, dq, minInfluence, aliveFilter],
+    [allPeople, scopes, dq, minInfluence, aliveFilter, pinnedOnly, pinned],
   )
 
-  // 매트릭스·은하계 뷰는 전체(검색·영향력·생존만 적용) 배경 위에서 선택된 scope를 밝게 강조하도록
+  // 매트릭스·은하계 뷰는 전체(검색·영향력·생존·고정만 적용) 배경 위에서 선택된 scope를 밝게 강조하도록
   // scope 적용 전 후보군(baseFiltered)을 전달한다.
   const baseFiltered = useMemo(
     () =>
@@ -290,8 +346,10 @@ export function InfographicContent({
         minInfluence,
         aliveFilter,
         query: dq,
+        pinnedOnly,
+        pinnedIds: pinned,
       }),
-    [allPeople, dq, minInfluence, aliveFilter],
+    [allPeople, dq, minInfluence, aliveFilter, pinnedOnly, pinned],
   )
 
   // 활성 scope 라벨 — 단일이면 그 값, 다중이면 "필터링됨". 모두 비면 "전체 인물".
@@ -317,7 +375,7 @@ export function InfographicContent({
       ? '전체 인물'
       : totalScopeCount === 1
         ? scopes.era[0]
-          ? ERAS.find((e) => e.key === scopes.era[0])?.lbl ?? scopes.era[0]
+          ? ERAS.find((era) => era.key === scopes.era[0])?.lbl ?? scopes.era[0]
           : scopes.region[0] ??
             scopes.field[0] ??
             scopes.country[0] ??
@@ -361,6 +419,7 @@ export function InfographicContent({
     totalScopeCount > 0 ||
     minInfluence > 0 ||
     aliveFilter !== 'all' ||
+    pinnedOnly ||
     !!dq.trim()
 
   // 상단 필터 드롭다운 옵션 — 상세 필터 시트와 동일한 패싯 카운트(자기 카테고리 외 활성 필터 반영).
@@ -370,6 +429,8 @@ export function InfographicContent({
       minInfluence,
       aliveFilter,
       query: dq,
+      pinnedOnly,
+      pinnedIds: pinned,
     })
     const countryNames = new Set<string>([
       ...Object.keys(facets.country),
@@ -382,11 +443,14 @@ export function InfographicContent({
         label: name,
         count: facets.country[name] ?? 0,
       }))
-      .sort((a, b) => {
-        const aSelected = scopes.country.includes(a.value) ? 1 : 0
-        const bSelected = scopes.country.includes(b.value) ? 1 : 0
-        if (aSelected !== bSelected) return bSelected - aSelected
-        return b.count - a.count || a.label.localeCompare(b.label, 'ko')
+      .sort((leftOption, rightOption) => {
+        const leftSelected = scopes.country.includes(leftOption.value) ? 1 : 0
+        const rightSelected = scopes.country.includes(rightOption.value) ? 1 : 0
+        if (leftSelected !== rightSelected) return rightSelected - leftSelected
+        return (
+          rightOption.count - leftOption.count ||
+          leftOption.label.localeCompare(rightOption.label, 'ko')
+        )
       })
 
     return {
@@ -410,7 +474,7 @@ export function InfographicContent({
       })),
       country: countryOptions,
     }
-  }, [allPeople, scopes, minInfluence, aliveFilter, dq])
+  }, [allPeople, scopes, minInfluence, aliveFilter, dq, pinnedOnly, pinned])
 
   // 상시 노출 3열 컴팩트 벤토 인포그래픽 요약 (시대 밀도 5-bar / 활동 분야 비중 / 소속 국가 Top 5)
   const summaryInfographic = useMemo(() => {
@@ -452,7 +516,7 @@ export function InfographicContent({
     const total = Math.max(1, filtered.length)
     const fieldSlices: SegmentSlice[] = Array.from(fieldCounts.entries())
       .filter(([, value]) => value > 0)
-      .sort((a, b) => b[1] - a[1])
+      .sort((leftEntry, rightEntry) => rightEntry[1] - leftEntry[1])
       .map(([label, value]) => ({
         key: label,
         label,
@@ -473,7 +537,11 @@ export function InfographicContent({
         ? namedCountries
         : Array.from(countryCounts.entries())
     const topCountries = sourceCountries
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
+      .sort(
+        (leftEntry, rightEntry) =>
+          rightEntry[1] - leftEntry[1] ||
+          leftEntry[0].localeCompare(rightEntry[0], 'ko'),
+      )
       .slice(0, 5)
       .map(([country, count]) => ({
         country,
@@ -530,6 +598,15 @@ export function InfographicContent({
           },
         ]
       : []),
+    ...(pinnedOnly
+      ? [
+          {
+            key: 'pinned-only',
+            label: '고정 인물만',
+            onRemove: () => setPinnedOnly(false),
+          },
+        ]
+      : []),
   ]
 
   return (
@@ -568,16 +645,35 @@ export function InfographicContent({
           </HeaderLeft>
 
           <Actions>
+            <GhostBtn
+              type="button"
+              onClick={togglePinnedOnly}
+              aria-pressed={pinnedOnly}
+              title="고정한 인물만 모아보기 — 생몰 연표·능력치 뷰에서도 적용됩니다"
+            >
+              <FiBookmark
+                size={14}
+                fill={pinnedOnly ? 'currentColor' : 'none'}
+              />
+              <span>고정</span>
+              {resolvablePinnedCount > 0 && (
+                <FilterCount aria-hidden>{resolvablePinnedCount}</FilterCount>
+              )}
+            </GhostBtn>
             {hasStatsPanel && (
               <GhostBtn
                 type="button"
                 onClick={toggleStats}
                 aria-pressed={statsOpen}
-                title={statsOpen ? '통계 숨기기' : '통계 보기'}
+                title={
+                  statsOpen
+                    ? '분포 요약 · 통계 패널 접기'
+                    : '시대·분야·국가 분포 요약 및 상세 통계 펼치기'
+                }
                 $hideOnMobile
               >
                 <FiBarChart2 size={14} />
-                통계
+                <span>분포 · 통계</span>
               </GhostBtn>
             )}
             <PrimaryBtn type="button" onClick={() => setFormOpen(true)}>
@@ -801,9 +897,10 @@ export function InfographicContent({
                   aria-pressed={listLayout === 'grid'}
                   aria-label="카드형 보기"
                   onClick={() => setListLayout('grid')}
-                  title="카드형 보기"
+                  title="초상 중심 카드 격자 보기"
                 >
-                  <FiGrid size={14} aria-hidden />
+                  <FiGrid size={13} aria-hidden />
+                  <span>카드</span>
                 </LayoutSegmentBtn>
                 <LayoutSegmentBtn
                   type="button"
@@ -811,9 +908,10 @@ export function InfographicContent({
                   aria-pressed={listLayout === 'row'}
                   aria-label="리스트형 보기"
                   onClick={() => setListLayout('row')}
-                  title="리스트형 보기"
+                  title="밀도 높은 컴팩트 행 리스트 보기"
                 >
-                  <FiList size={14} aria-hidden />
+                  <FiList size={13} aria-hidden />
+                  <span>리스트</span>
                 </LayoutSegmentBtn>
               </LayoutSegmented>
             </DisplayOptions>
@@ -841,200 +939,257 @@ export function InfographicContent({
         )}
 
 
-        {!isLoading && !isError && filtered.length > 0 && (
-          <SummaryStripWrap aria-label="인물 분포 요약 인포그래픽">
-            <SummaryGrid3Col>
-              {/* Col 1: 시대별 인물 밀도 미니 히스토그램 (5-bar) */}
-              <CompactBentoCard>
-                <CompactBentoHeader>
-                  <BentoCardTitleGroup>
-                    <CompactBentoTitle>시대별 인물 밀도</CompactBentoTitle>
-                  </BentoCardTitleGroup>
-                  <BentoCardBadge>
-                    {scopes.era.length > 0
-                      ? `${scopes.era.length}개 시대 선택`
-                      : `${filtered.length.toLocaleString()}명`}
-                  </BentoCardBadge>
-                </CompactBentoHeader>
-                <CompactBentoBody>
-                  <EraMiniHistogram role="group" aria-label="시대별 인물 밀도 막대 — 클릭하여 시대 필터 토글">
-                    {summaryInfographic.eraBars.map((bar) => {
-                      const heightPct =
-                        bar.count > 0
-                          ? Math.max(
-                              12,
+        {!isLoading &&
+          !isError &&
+          (filtered.length > 0 || baseFiltered.length > 0) &&
+          statsPanelShown && (
+            <SummaryStripWrap aria-label="인물 분포 및 통계">
+              <StatsControlHeader>
+                <StatsModeSwitch role="group" aria-label="통계 보기 깊이">
+                  <StatsModeBtn
+                    type="button"
+                    $active={statsDetailMode === 'summary'}
+                    aria-pressed={statsDetailMode === 'summary'}
+                    onClick={() => changeStatsDetailMode('summary')}
+                  >
+                    핵심 요약
+                  </StatsModeBtn>
+                  <StatsModeBtn
+                    type="button"
+                    $active={statsDetailMode === 'detail'}
+                    aria-pressed={statsDetailMode === 'detail'}
+                    onClick={() => changeStatsDetailMode('detail')}
+                  >
+                    상세 분포 · 지표
+                  </StatsModeBtn>
+                </StatsModeSwitch>
+                <StatsCloseBtn
+                  type="button"
+                  onClick={toggleStats}
+                  aria-label="분포 · 통계 닫기"
+                >
+                  <span>접기</span>
+                  <FiX size={13} aria-hidden />
+                </StatsCloseBtn>
+              </StatsControlHeader>
+
+              {statsDetailMode === 'detail' ? (
+                <StatsArea>
+                  <HeaderStats
+                    people={filtered}
+                    basePeople={baseFiltered}
+                    variant={statsVariant}
+                  />
+                </StatsArea>
+              ) : (
+                filtered.length > 0 && (
+                  <SummaryGrid3Col>
+                    {/* Col 1: 시대별 인물 밀도 미니 히스토그램 (5-bar) */}
+                    <CompactBentoCard>
+                      <CompactBentoHeader>
+                        <BentoCardTitleGroup>
+                          <CompactBentoTitle>시대별 인물 밀도</CompactBentoTitle>
+                        </BentoCardTitleGroup>
+                        <BentoCardBadge>
+                          {scopes.era.length > 0
+                            ? `${scopes.era.length}개 시대 선택`
+                            : `${filtered.length.toLocaleString()}명`}
+                        </BentoCardBadge>
+                      </CompactBentoHeader>
+                      <CompactBentoBody>
+                        <EraMiniHistogram
+                          role="group"
+                          aria-label="시대별 인물 밀도 막대 — 클릭하여 시대 필터 토글"
+                        >
+                          {summaryInfographic.eraBars.map((bar) => {
+                            const heightPct =
+                              bar.count > 0
+                                ? Math.max(
+                                    12,
+                                    Math.round(
+                                      (bar.count /
+                                        summaryInfographic.maxEraCount) *
+                                        100,
+                                    ),
+                                  )
+                                : 0
+                            const dimmed =
+                              scopes.era.length > 0 && !bar.selected
+                            return (
+                              <EraBarButton
+                                key={bar.key}
+                                type="button"
+                                onClick={() => toggleScope('era', bar.key)}
+                                aria-pressed={bar.selected}
+                                $selected={bar.selected}
+                                $dimmed={dimmed}
+                                title={`${bar.label}: ${bar.count.toLocaleString()}명 (클릭하여 시대 필터 ${bar.selected ? '해제' : '적용'})`}
+                              >
+                                <EraBarCount $selected={bar.selected}>
+                                  {bar.count}
+                                </EraBarCount>
+                                <EraBarTrack $selected={bar.selected}>
+                                  {bar.count > 0 && (
+                                    <EraBarFill
+                                      style={{
+                                        height: `${heightPct}%`,
+                                        background: bar.color,
+                                      }}
+                                    />
+                                  )}
+                                </EraBarTrack>
+                                <EraBarLabel $selected={bar.selected}>
+                                  {bar.label}
+                                </EraBarLabel>
+                              </EraBarButton>
+                            )
+                          })}
+                        </EraMiniHistogram>
+                      </CompactBentoBody>
+                    </CompactBentoCard>
+
+                    {/* Col 2: 활동 분야 비중 StackedSegmentBar + MiniDonutRing */}
+                    <CompactBentoCard>
+                      <CompactBentoHeader>
+                        <BentoCardTitleGroup>
+                          <CompactBentoTitle>활동 분야 비중</CompactBentoTitle>
+                        </BentoCardTitleGroup>
+                        {summaryInfographic.topField && (
+                          <BentoCardBadge>
+                            {summaryInfographic.topField.label}{' '}
+                            {summaryInfographic.topFieldPct}%
+                          </BentoCardBadge>
+                        )}
+                      </CompactBentoHeader>
+                      <CompactBentoBody>
+                        <FieldSummaryLayout>
+                          <MiniDonutRing
+                            slices={summaryInfographic.fieldSlices}
+                            size={52}
+                            strokeWidth={7}
+                            centerValue={`${summaryInfographic.topFieldPct}%`}
+                          />
+                          <FieldSummaryMain>
+                            <StackedSegmentBar
+                              slices={summaryInfographic.fieldSlices}
+                              height={8}
+                            />
+                            <FieldChipRow>
+                              {summaryInfographic.fieldSlices
+                                .slice(0, 6)
+                                .map((slice) => {
+                                  const canToggle = (
+                                    FIELDS as readonly string[]
+                                  ).includes(slice.key)
+                                  const isSelected = scopes.field.includes(
+                                    slice.key,
+                                  )
+                                  return (
+                                    <FieldStatChip
+                                      key={slice.key}
+                                      type="button"
+                                      disabled={!canToggle}
+                                      $selected={isSelected}
+                                      aria-pressed={
+                                        canToggle ? isSelected : undefined
+                                      }
+                                      onClick={() => {
+                                        if (canToggle) {
+                                          toggleScope('field', slice.key)
+                                        }
+                                      }}
+                                      title={
+                                        canToggle
+                                          ? `${slice.label} ${slice.value.toLocaleString()}명 (${slice.meta}) — 클릭하여 분야 필터 토글`
+                                          : `${slice.label} ${slice.value.toLocaleString()}명 (${slice.meta})`
+                                      }
+                                    >
+                                      <FieldDot
+                                        style={{ background: slice.color }}
+                                      />
+                                      <span>{slice.label}</span>
+                                      <strong>{slice.meta}</strong>
+                                    </FieldStatChip>
+                                  )
+                                })}
+                            </FieldChipRow>
+                          </FieldSummaryMain>
+                        </FieldSummaryLayout>
+                      </CompactBentoBody>
+                    </CompactBentoCard>
+
+                    {/* Col 3: 소속 국가 Top 5 수평 비례 막대 */}
+                    <CompactBentoCard>
+                      <CompactBentoHeader>
+                        <BentoCardTitleGroup>
+                          <CompactBentoTitle>소속 국가 Top 5</CompactBentoTitle>
+                        </BentoCardTitleGroup>
+                        <BentoCardBadge>
+                          총{' '}
+                          {summaryInfographic.distinctCountryCount.toLocaleString()}
+                          개국
+                        </BentoCardBadge>
+                      </CompactBentoHeader>
+                      <CompactBentoBody>
+                        <TopCountryList>
+                          {summaryInfographic.topCountries.map((item, idx) => {
+                            const canToggle = item.country !== '미상'
+                            const barPct = Math.max(
+                              6,
                               Math.round(
-                                (bar.count / summaryInfographic.maxEraCount) * 100,
+                                (item.count /
+                                  summaryInfographic.maxCountryCount) *
+                                  100,
                               ),
                             )
-                          : 0
-                      const dimmed =
-                        scopes.era.length > 0 && !bar.selected
-                      return (
-                        <EraBarButton
-                          key={bar.key}
-                          type="button"
-                          onClick={() => toggleScope('era', bar.key)}
-                          aria-pressed={bar.selected}
-                          $selected={bar.selected}
-                          $dimmed={dimmed}
-                          title={`${bar.label}: ${bar.count.toLocaleString()}명 (클릭하여 시대 필터 ${bar.selected ? '해제' : '적용'})`}
-                        >
-                          <EraBarCount $selected={bar.selected}>
-                            {bar.count}
-                          </EraBarCount>
-                          <EraBarTrack $selected={bar.selected}>
-                            {bar.count > 0 && (
-                              <EraBarFill
-                                style={{
-                                  height: `${heightPct}%`,
-                                  background: bar.color,
+                            return (
+                              <TopCountryRow
+                                key={item.country}
+                                type="button"
+                                disabled={!canToggle}
+                                $selected={item.selected}
+                                aria-pressed={
+                                  canToggle ? item.selected : undefined
+                                }
+                                onClick={() => {
+                                  if (canToggle) {
+                                    toggleScope('country', item.country)
+                                  }
                                 }}
-                              />
-                            )}
-                          </EraBarTrack>
-                          <EraBarLabel $selected={bar.selected}>
-                            {bar.label}
-                          </EraBarLabel>
-                        </EraBarButton>
-                      )
-                    })}
-                  </EraMiniHistogram>
-                </CompactBentoBody>
-              </CompactBentoCard>
-
-              {/* Col 2: 활동 분야 비중 StackedSegmentBar + MiniDonutRing */}
-              <CompactBentoCard>
-                <CompactBentoHeader>
-                  <BentoCardTitleGroup>
-                    <CompactBentoTitle>활동 분야 비중</CompactBentoTitle>
-                  </BentoCardTitleGroup>
-                  {summaryInfographic.topField && (
-                    <BentoCardBadge>
-                      {summaryInfographic.topField.label}{' '}
-                      {summaryInfographic.topFieldPct}%
-                    </BentoCardBadge>
-                  )}
-                </CompactBentoHeader>
-                <CompactBentoBody>
-                  <FieldSummaryLayout>
-                    <MiniDonutRing
-                      slices={summaryInfographic.fieldSlices}
-                      size={52}
-                      strokeWidth={7}
-                      centerValue={`${summaryInfographic.topFieldPct}%`}
-                    />
-                    <FieldSummaryMain>
-                      <StackedSegmentBar
-                        slices={summaryInfographic.fieldSlices}
-                        height={8}
-                      />
-                      <FieldChipRow>
-                        {summaryInfographic.fieldSlices.slice(0, 6).map((slice) => {
-                          const canToggle = (FIELDS as readonly string[]).includes(
-                            slice.key,
-                          )
-                          const isSelected = scopes.field.includes(slice.key)
-                          return (
-                            <FieldStatChip
-                              key={slice.key}
-                              type="button"
-                              disabled={!canToggle}
-                              $selected={isSelected}
-                              aria-pressed={canToggle ? isSelected : undefined}
-                              onClick={() => {
-                                if (canToggle) toggleScope('field', slice.key)
-                              }}
-                              title={
-                                canToggle
-                                  ? `${slice.label} ${slice.value.toLocaleString()}명 (${slice.meta}) — 클릭하여 분야 필터 토글`
-                                  : `${slice.label} ${slice.value.toLocaleString()}명 (${slice.meta})`
-                              }
-                            >
-                              <FieldDot style={{ background: slice.color }} />
-                              <span>{slice.label}</span>
-                              <strong>{slice.meta}</strong>
-                            </FieldStatChip>
-                          )
-                        })}
-                      </FieldChipRow>
-                    </FieldSummaryMain>
-                  </FieldSummaryLayout>
-                </CompactBentoBody>
-              </CompactBentoCard>
-
-              {/* Col 3: 소속 국가 Top 5 수평 비례 막대 */}
-              <CompactBentoCard>
-                <CompactBentoHeader>
-                  <BentoCardTitleGroup>
-                    <CompactBentoTitle>소속 국가 Top 5</CompactBentoTitle>
-                  </BentoCardTitleGroup>
-                  <BentoCardBadge>
-                    총 {summaryInfographic.distinctCountryCount.toLocaleString()}개국
-                  </BentoCardBadge>
-                </CompactBentoHeader>
-                <CompactBentoBody>
-                  <TopCountryList>
-                    {summaryInfographic.topCountries.map((item, idx) => {
-                      const canToggle = item.country !== '미상'
-                      const barPct = Math.max(
-                        6,
-                        Math.round(
-                          (item.count / summaryInfographic.maxCountryCount) * 100,
-                        ),
-                      )
-                      return (
-                        <TopCountryRow
-                          key={item.country}
-                          type="button"
-                          disabled={!canToggle}
-                          $selected={item.selected}
-                          aria-pressed={canToggle ? item.selected : undefined}
-                          onClick={() => {
-                            if (canToggle) toggleScope('country', item.country)
-                          }}
-                          title={
-                            canToggle
-                              ? `${item.country}: ${item.count.toLocaleString()}명 (${item.pct}%) — 클릭하여 국가 필터 ${item.selected ? '해제' : '적용'}`
-                              : `${item.country}: ${item.count.toLocaleString()}명`
-                          }
-                        >
-                          <TopCountryRank>{idx + 1}</TopCountryRank>
-                          <TopCountryName $selected={item.selected}>
-                            {item.country}
-                          </TopCountryName>
-                          <TopCountryBarTrack>
-                            <TopCountryBarFill
-                              $selected={item.selected}
-                              style={{
-                                width: `${barPct}%`,
-                                background: ledgerAccent(mode),
-                              }}
-                            />
-                          </TopCountryBarTrack>
-                          <TopCountryStat>
-                            <strong>{item.count.toLocaleString()}</strong>
-                            <span>{item.pct}%</span>
-                          </TopCountryStat>
-                        </TopCountryRow>
-                      )
-                    })}
-                  </TopCountryList>
-                </CompactBentoBody>
-              </CompactBentoCard>
-            </SummaryGrid3Col>
-          </SummaryStripWrap>
-        )}
-
-        {!isLoading && (filtered.length > 0 || baseFiltered.length > 0) && statsPanelShown && (
-          <StatsArea>
-            <HeaderStats
-              people={filtered}
-              basePeople={baseFiltered}
-              variant={statsVariant}
-            />
-          </StatsArea>
-        )}
+                                title={
+                                  canToggle
+                                    ? `${item.country}: ${item.count.toLocaleString()}명 (${item.pct}%) — 클릭하여 국가 필터 ${item.selected ? '해제' : '적용'}`
+                                    : `${item.country}: ${item.count.toLocaleString()}명`
+                                }
+                              >
+                                <TopCountryRank>{idx + 1}</TopCountryRank>
+                                <TopCountryName $selected={item.selected}>
+                                  {item.country}
+                                </TopCountryName>
+                                <TopCountryBarTrack>
+                                  <TopCountryBarFill
+                                    $selected={item.selected}
+                                    style={{
+                                      width: `${barPct}%`,
+                                      background: ledgerAccent(mode),
+                                    }}
+                                  />
+                                </TopCountryBarTrack>
+                                <TopCountryStat>
+                                  <strong>{item.count.toLocaleString()}</strong>
+                                  <span>{item.pct}%</span>
+                                </TopCountryStat>
+                              </TopCountryRow>
+                            )
+                          })}
+                        </TopCountryList>
+                      </CompactBentoBody>
+                    </CompactBentoCard>
+                  </SummaryGrid3Col>
+                )
+              )}
+            </SummaryStripWrap>
+          )}
 
         <div
           id="person-view-panel"
@@ -1080,6 +1235,9 @@ export function InfographicContent({
                   pinned={pinned}
                   selectedPersonId={selectedPersonId}
                   togglePin={togglePin}
+                  onFilterCountry={handleFilterCountryFromList}
+                  onFilterField={handleFilterFieldFromList}
+                  onFilterFaction={handleFilterFactionFromList}
                 />
               )}
               {activeView === 'stats' && (
@@ -1134,12 +1292,12 @@ const ExtraFilterBtn = styled.button<{ $active?: boolean }>`
   border-radius: 0 5px 5px 0;
   border: none;
   background: ${({ $active, theme }) => {
-    const m = theme.mode === 'dark' ? 'dark' : 'light'
-    return $active ? ledgerAccentSubtle(m) : 'transparent'
+    const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+    return $active ? ledgerAccentSubtle(themeMode) : 'transparent'
   }};
   color: ${({ $active, theme }) => {
-    const m = theme.mode === 'dark' ? 'dark' : 'light'
-    return $active ? ledgerAccent(m) : theme.colors.text.secondary
+    const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+    return $active ? ledgerAccent(themeMode) : theme.colors.text.secondary
   }};
   font-size: 12.5px;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
@@ -1223,16 +1381,18 @@ const PresetPill = styled.button<{ $active: boolean }>`
   border-radius: ${RADIUS.XS};
   border: 1px solid
     ${({ $active, theme }) => {
-      const m = theme.mode === 'dark' ? 'dark' : 'light'
-      return $active ? ledgerAccentBorder(m) : ledgerHairlineStrong(m)
+      const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+      return $active
+        ? ledgerAccentBorder(themeMode)
+        : ledgerHairlineStrong(themeMode)
     }};
   background: ${({ $active, theme }) => {
-    const m = theme.mode === 'dark' ? 'dark' : 'light'
-    return $active ? ledgerAccentSubtle(m) : 'transparent'
+    const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+    return $active ? ledgerAccentSubtle(themeMode) : 'transparent'
   }};
   color: ${({ $active, theme }) => {
-    const m = theme.mode === 'dark' ? 'dark' : 'light'
-    return $active ? ledgerAccent(m) : theme.colors.text.secondary
+    const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+    return $active ? ledgerAccent(themeMode) : theme.colors.text.secondary
   }};
   font-size: 11px;
   font-weight: ${({ $active }) => ($active ? 700 : 500)};
@@ -1286,6 +1446,79 @@ const PopoverResetBtn = styled.button`
 
 const SummaryStripWrap = styled.section`
   margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`
+
+const StatsControlHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+`
+
+const StatsModeSwitch = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e2e2e2')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#f5f5f5')};
+`
+
+const StatsModeBtn = styled.button<{ $active: boolean }>`
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 4px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#3a3a3a'
+          : '#dcdcdc'
+        : 'transparent'};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? '#2c2c2c'
+        : '#ffffff'
+      : 'transparent'};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.text.primary : theme.colors.text.tertiary};
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  cursor: pointer;
+  transition: color 0.14s ease, background 0.14s ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const StatsCloseBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'};
+  }
 `
 
 const SummaryGrid3Col = styled(BentoGrid3Col)`
@@ -1332,12 +1565,12 @@ const EraBarButton = styled.button<{ $selected: boolean; $dimmed: boolean }>`
   border-radius: ${RADIUS.XS};
   border: 1px solid
     ${({ $selected, theme }) => {
-      const m = theme.mode === 'dark' ? 'dark' : 'light'
-      return $selected ? ledgerAccentBorder(m) : 'transparent'
+      const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+      return $selected ? ledgerAccentBorder(themeMode) : 'transparent'
     }};
   background: ${({ $selected, theme }) => {
-    const m = theme.mode === 'dark' ? 'dark' : 'light'
-    return $selected ? ledgerAccentSubtle(m) : 'transparent'
+    const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+    return $selected ? ledgerAccentSubtle(themeMode) : 'transparent'
   }};
   opacity: ${({ $dimmed }) => ($dimmed ? 0.42 : 1)};
   cursor: pointer;
@@ -1382,8 +1615,8 @@ const EraBarTrack = styled.span<{ $selected: boolean }>`
     ledgerSubtleFill(theme.mode === 'dark' ? 'dark' : 'light')};
   border: 1px solid
     ${({ $selected, theme }) => {
-      const m = theme.mode === 'dark' ? 'dark' : 'light'
-      return $selected ? ledgerAccentBorder(m) : ledgerHairline(m)
+      const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+      return $selected ? ledgerAccentBorder(themeMode) : ledgerHairline(themeMode)
     }};
 `
 
@@ -1437,12 +1670,14 @@ const FieldStatChip = styled.button<{ $selected: boolean }>`
   border-radius: ${RADIUS.XS};
   border: 1px solid
     ${({ $selected, theme }) => {
-      const m = theme.mode === 'dark' ? 'dark' : 'light'
-      return $selected ? ledgerAccentBorder(m) : ledgerHairlineStrong(m)
+      const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+      return $selected
+        ? ledgerAccentBorder(themeMode)
+        : ledgerHairlineStrong(themeMode)
     }};
   background: ${({ $selected, theme }) => {
-    const m = theme.mode === 'dark' ? 'dark' : 'light'
-    return $selected ? ledgerAccentSubtle(m) : 'transparent'
+    const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+    return $selected ? ledgerAccentSubtle(themeMode) : 'transparent'
   }};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 10.5px;
@@ -1492,12 +1727,12 @@ const TopCountryRow = styled.button<{ $selected: boolean }>`
   border-radius: ${RADIUS.XS};
   border: 1px solid
     ${({ $selected, theme }) => {
-      const m = theme.mode === 'dark' ? 'dark' : 'light'
-      return $selected ? ledgerAccentBorder(m) : 'transparent'
+      const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+      return $selected ? ledgerAccentBorder(themeMode) : 'transparent'
     }};
   background: ${({ $selected, theme }) => {
-    const m = theme.mode === 'dark' ? 'dark' : 'light'
-    return $selected ? ledgerAccentSubtle(m) : 'transparent'
+    const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
+    return $selected ? ledgerAccentSubtle(themeMode) : 'transparent'
   }};
   cursor: pointer;
   text-align: left;
@@ -1607,13 +1842,17 @@ const LayoutSegmentBtn = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
+  gap: 4px;
   height: 26px;
-  padding: 0;
+  padding: 0 8px;
   border: 1px solid
     ${({ $active, theme }) =>
       $active ? (theme.mode === 'dark' ? '#3a3a3a' : '#dcdcdc') : 'transparent'};
   border-radius: 4px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
+  white-space: nowrap;
   cursor: pointer;
   background: ${({ $active, theme }) =>
     $active
@@ -1663,7 +1902,7 @@ const ViewArea = styled.div`
 `
 
 const StatsArea = styled.div`
-  margin-top: 16px;
+  margin-top: 2px;
 `
 
 /** 시각적으로 숨기되 스크린리더에는 노출되는 라이브 영역. */

@@ -183,6 +183,7 @@ function PersonListInner({
   const sort = usePersonInfographicFilterStore((state) => state.sort)
   const setSort = usePersonInfographicFilterStore((state) => state.setSort)
   const pinnedList = usePersonInfographicFilterStore((state) => state.pinned)
+  const pinnedOnly = usePersonInfographicFilterStore((state) => state.pinnedOnly)
   const togglePin = usePersonInfographicFilterStore((state) => state.togglePin)
   const resetFilters = usePersonInfographicFilterStore(
     (state) => state.resetFilters,
@@ -208,8 +209,10 @@ function PersonListInner({
         minInfluence,
         aliveFilter,
         query: committedQuery,
+        pinnedOnly,
+        pinnedIds: pinnedSet,
       }),
-    [allPersons, scopes, minInfluence, aliveFilter, committedQuery],
+    [allPersons, scopes, minInfluence, aliveFilter, committedQuery, pinnedOnly, pinnedSet],
   )
 
   const facetCounts = useMemo(
@@ -219,14 +222,17 @@ function PersonListInner({
         minInfluence,
         aliveFilter,
         query: committedQuery,
+        pinnedOnly,
+        pinnedIds: pinnedSet,
       }),
-    [allPersons, scopes, minInfluence, aliveFilter, committedQuery],
+    [allPersons, scopes, minInfluence, aliveFilter, committedQuery, pinnedOnly, pinnedSet],
   )
 
   const hasActiveFilter =
     countActiveScopes(scopes) > 0 ||
     minInfluence > 0 ||
     aliveFilter !== 'all' ||
+    pinnedOnly ||
     !!trimmedQuery
 
   // 셀렉트(시대·지역)로 드러나지 않는 필터 — '상세 필터' 배지 카운트

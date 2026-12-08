@@ -1,28 +1,28 @@
 /**
- * 인물 목록 + 우측 상세 패널 분할 — 사건 목록(/events)의 CatalogSplit·CatalogDetailDrawer와 같은 문법.
+ * 인물 목록 + 우측 상세 드로어 (전 해상도 블러 백드롭 우측 슬라이드인 오버레이 포털).
  *
- * - >1200px: 목록 | 패널 2열 그리드. 패널은 스크롤 컨테이너(ContentShell DetailPane) 안에서
- *   sticky로 붙어 목록을 내려도 제자리에 있고, 자기 안에서만 스크롤한다.
- * - ≤1200px: 우측에서 미끄러져 들어오는 fixed drawer + backdrop(dialog·포커스 트랩·Esc).
- *
- * 패널 안에서 다른 인물 링크를 누르면 스택에 쌓아 같은 패널에서 전환한다('뒤로'로 복귀) —
- * 예전 PersonInlineModal과 같은 동작.
- *
- * 인물 미선택이면 패널을 **아예 그리지 않아** 목록이 전폭을 쓴다. 닫힘 전환(0.24s)을 재생하려고
- * 닫힌 뒤 잠깐 더 마운트해 두고, 그동안은 마지막 인물을 붙들어 둔다.
+ * - 사건 목록(/events)의 CatalogDetailDrawer와 동일한 문법:
+ *   본문(카드 격자·요약 벤토·생몰 연표)의 폭을 찌그러뜨리거나 재패킹하지 않고,
+ *   document.body 포털 + 블러 백드롭 위로 우측에서 슬라이드인한다.
+ * - 드로어가 열린 동안 전역 좌측 사이드바(NavRail)에 `inert`를 부여해 호버·클릭·포커스 누수를 차단한다.
+ * - 패널 안에서 다른 인물 링크를 누르면 스택에 쌓아 같은 패널에서 전환('뒤로'로 복귀)하고,
+ *   소속 국가 클릭 시 페이지를 이탈하지 않고 CountryInlineModal을 띄운다.
+ * - 상단 HeroCard가 보이는 동안에는 헤더 제목 중복을 피하고, 스크롤해 HeroCard를 지나면 인물명을 표시한다.
  */
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { useQuery } from '@tanstack/react-query'
 import {
   FiArrowLeft,
   FiArrowUpRight,
+  FiBookmark,
   FiChevronLeft,
   FiChevronRight,
   FiEdit2,
   FiX,
 } from 'react-icons/fi'
-import styled, { css } from 'styled-components'
+import styled from 'styled-components'
 
 import { personKeys } from '@/entities/person/query-keys'
 import { getPersonDetailById } from '@/shared/api/persons-detail'
@@ -30,14 +30,16 @@ import { useBodyScrollLock } from '@/shared/hooks/use-body-scroll-lock.hook'
 import { useFocusTrap } from '@/shared/hooks/use-focus-trap.hook'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { Z_INDEX } from '@/shared/styles/z-index'
+import {
+  CountryInlineModal,
+  type CountryInlineModalTarget,
+} from '@/widgets/country/country-inline-modal/country-inline-modal'
 import { PersonDetailPanel } from '@/widgets/person/person-detail-panel/person-detail-panel'
 
-/** 이 폭 이하에서는 drawer — 사건 목록과 같은 분기점 */
-const DRAWER_QUERY = '(max-width: 1200px)'
 const CLOSE_MS = 240
 
 export interface PersonSplitViewProps {
-  /** 패널에 띄울 인물. null이면 패널 닫힘(목록 전폭). */
+  /** 패널에 띄울 인물. null이면 패널 닫힘. */
   personId: string | null
   onClose: () => void
   /** 헤더 '상세 페이지' — 지금 패널에 보이는 인물(스택 최상단)의 전용 상세로 이동 */
@@ -50,6 +52,11 @@ export interface PersonSplitViewProps {
   orderedPersonIds?: string[]
   /** 스테퍼(이전/다음)로 목록 내 다른 인물 선택 시 호출 */
   onSelectPerson?: (id: string) => void
+  /** 고정(핀)된 인물 ID 집합 — 제공 시 드로어 헤더에서 바로 고정 토글 지원 */
+  pinnedIds?: ReadonlySet<string>
+  onTogglePin?: (id: string) => void
+  /** 외부 모달(수정 모달 등)이 드로어 위에 열려 있을 때 포커스 트랩 및 단축키 일시 중지 */
+  suspendFocusTrap?: boolean
   /** 목록 지면 */
   children: ReactNode
 }
@@ -62,6 +69,9 @@ export function PersonSplitView({
   onEdit,
   orderedPersonIds,
   onSelectPerson,
+  pinnedIds,
+  onTogglePin,
+  suspendFocusTrap = false,
   children,
 }: PersonSplitViewProps) {
   const open = personId != null
@@ -80,7 +90,7 @@ export function PersonSplitView({
   }, [open])
 
   return (
-    <SplitGrid $hasPanel={mounted}>
+    <ListHost>
       <ListColumn>{children}</ListColumn>
       {mounted && lastPersonId && (
         <PersonSidePanel
@@ -92,9 +102,12 @@ export function PersonSplitView({
           onEdit={onEdit}
           orderedPersonIds={orderedPersonIds}
           onSelectPerson={onSelectPerson}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
+          suspendFocusTrap={suspendFocusTrap}
         />
       )}
-    </SplitGrid>
+    </ListHost>
   )
 }
 
@@ -107,6 +120,9 @@ interface PersonSidePanelProps {
   onEdit?: (id: string) => void
   orderedPersonIds?: string[]
   onSelectPerson?: (id: string) => void
+  pinnedIds?: ReadonlySet<string>
+  onTogglePin?: (id: string) => void
+  suspendFocusTrap?: boolean
 }
 
 function PersonSidePanel({
@@ -118,8 +134,10 @@ function PersonSidePanel({
   onEdit,
   orderedPersonIds,
   onSelectPerson,
+  pinnedIds,
+  onTogglePin,
+  suspendFocusTrap = false,
 }: PersonSidePanelProps) {
-  // 첫 프레임은 닫힌 모양으로 그리고 다음 프레임에 연다 — 그래야 여는 전환이 재생된다
   const [entered, setEntered] = useState(false)
   useEffect(() => {
     if (!open) {
@@ -131,21 +149,20 @@ function PersonSidePanel({
   }, [open])
   const shown = open && entered
 
-  const [isDrawer, setIsDrawer] = useState(false)
-  useEffect(() => {
-    const mql = window.matchMedia(DRAWER_QUERY)
-    const update = () => setIsDrawer(mql.matches)
-    update()
-    mql.addEventListener('change', update)
-    return () => mql.removeEventListener('change', update)
-  }, [])
-
   /** 패널 안 인물 링크 스택 — 목록에서 다른 인물을 고르면 초기화 */
   const [stack, setStack] = useState<string[]>([])
   useEffect(() => {
     setStack([])
   }, [personId])
   const activeId = stack[stack.length - 1] ?? personId
+
+  const [modalCountry, setModalCountry] =
+    useState<CountryInlineModalTarget | null>(null)
+  const [scrolledPastHero, setScrolledPastHero] = useState(false)
+
+  useEffect(() => {
+    if (!open) setModalCountry(null)
+  }, [open])
 
   const { data: activePerson } = useQuery({
     queryKey: personKeys.detailFull(activeId),
@@ -183,13 +200,30 @@ function PersonSidePanel({
 
   const hostRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const drawerActive = isDrawer && open
-  useFocusTrap(hostRef, drawerActive)
-  useBodyScrollLock(drawerActive)
+  const overlaySuspended = suspendFocusTrap || modalCountry !== null
+  const trapActive = open && !overlaySuspended
+  useFocusTrap(hostRef, trapActive)
+  useBodyScrollLock(open)
 
-  // 인물이 바뀌면 패널 스크롤을 맨 위로
+  // 드로어가 열린 동안 전역 좌측 내비게이션 사이드바(NavRail)의 호버·클릭·포커스 활성화 차단
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 })
+    if (!open || typeof document === 'undefined') return
+    const globalNav = document.querySelector<HTMLElement>(
+      'nav[aria-label="전역 내비게이션"]',
+    )
+    if (!globalNav) return
+    globalNav.setAttribute('inert', '')
+    return () => {
+      globalNav.removeAttribute('inert')
+    }
+  }, [open])
+
+  // 인물이 바뀌면 패널 스크롤을 맨 위로 리셋하고 중복 타이틀 숨김 상태로 복귀
+  useEffect(() => {
+    setScrolledPastHero(false)
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0
+    }
   }, [activeId])
 
   const currentIndex =
@@ -206,11 +240,11 @@ function PersonSidePanel({
       ? orderedPersonIds![currentIndex + 1]
       : null
 
-  // Esc 및 [ / ] 이전·다음 인물 단축키
+  // Esc 및 [ / ] · Alt+↑/↓ 이전·다음 인물 단축키
   useEffect(() => {
-    if (!open) return
+    if (!open || overlaySuspended) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey) {
         return
       }
       const target = event.target as HTMLElement | null
@@ -220,21 +254,28 @@ function PersonSidePanel({
           ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
       if (!isTyping && onSelectPerson) {
-        if (event.key === '[' && prevPersonId) {
+        if (
+          ((!event.altKey && event.key === '[') ||
+            (event.altKey && event.key === 'ArrowUp')) &&
+          prevPersonId
+        ) {
           event.preventDefault()
           onSelectPerson(prevPersonId)
           return
         }
-        if (event.key === ']' && nextPersonId) {
+        if (
+          ((!event.altKey && event.key === ']') ||
+            (event.altKey && event.key === 'ArrowDown')) &&
+          nextPersonId
+        ) {
           event.preventDefault()
           onSelectPerson(nextPersonId)
           return
         }
       }
 
-      if (event.key !== 'Escape') return
-      const inside = hostRef.current?.contains(document.activeElement) ?? false
-      if (!isDrawer && !inside) return
+      if (event.altKey || event.key !== 'Escape') return
+      event.preventDefault()
       if (stack.length > 0) {
         const next = stack.slice(0, -1)
         const nextActiveId = next[next.length - 1] ?? personId
@@ -248,7 +289,7 @@ function PersonSidePanel({
     return () => window.removeEventListener('keydown', onKey)
   }, [
     open,
-    isDrawer,
+    overlaySuspended,
     stack,
     personId,
     prevPersonId,
@@ -258,23 +299,34 @@ function PersonSidePanel({
     onClose,
   ])
 
-  return (
+  const isActivePinned = Boolean(pinnedIds && activeId && pinnedIds.has(activeId))
+
+  const drawerNodes = (
     <>
       <Backdrop $open={shown} onClick={onClose} aria-hidden="true" />
       <PanelHost
         ref={hostRef}
         $open={shown}
-        role={isDrawer ? 'dialog' : 'region'}
-        aria-modal={drawerActive ? true : undefined}
+        role="dialog"
+        aria-modal={open ? true : undefined}
         aria-label={`인물 상세: ${titleName || '선택된 인물'}`}
       >
         <PanelHeader>
           {stack.length > 0 && (
             <IconButton type="button" onClick={goBack} aria-label="이전 인물로">
-              <FiArrowLeft size={18} aria-hidden />
+              <FiArrowLeft size={17} aria-hidden />
             </IconButton>
           )}
-          <PanelTitle title={titleName}>{titleName || '인물'}</PanelTitle>
+          <PanelTitle
+            $muted={!scrolledPastHero}
+            title={scrolledPastHero ? titleName : undefined}
+          >
+            {scrolledPastHero
+              ? titleName || '인물'
+              : stack.length > 0
+                ? `연결 인물 (${stack.length}단계)`
+                : '인물 요약'}
+          </PanelTitle>
           {hasStepper && onSelectPerson && (
             <NavStepper role="group" aria-label="목록 내 인물 이동">
               <StepButton
@@ -282,23 +334,40 @@ function PersonSidePanel({
                 disabled={!prevPersonId}
                 onClick={() => prevPersonId && onSelectPerson(prevPersonId)}
                 aria-label="이전 인물"
-                title="이전 인물 (단축키 [)"
+                title="이전 인물 ([ 또는 Alt+↑)"
               >
                 <FiChevronLeft size={15} aria-hidden />
               </StepButton>
               <StepCounter aria-live="polite">
-                {currentIndex + 1} / {orderedPersonIds!.length}
+                {(currentIndex + 1).toLocaleString()} /{' '}
+                {orderedPersonIds!.length.toLocaleString()}
               </StepCounter>
               <StepButton
                 type="button"
                 disabled={!nextPersonId}
                 onClick={() => nextPersonId && onSelectPerson(nextPersonId)}
                 aria-label="다음 인물"
-                title="다음 인물 (단축키 ])"
+                title="다음 인물 (] 또는 Alt+↓)"
               >
                 <FiChevronRight size={15} aria-hidden />
               </StepButton>
             </NavStepper>
+          )}
+          {onTogglePin && activeId && (
+            <PinIconButton
+              type="button"
+              $active={isActivePinned}
+              aria-pressed={isActivePinned}
+              aria-label={isActivePinned ? '고정 해제' : '상단에 고정'}
+              title={isActivePinned ? '고정 해제' : '상단에 고정'}
+              onClick={() => onTogglePin(activeId)}
+            >
+              <FiBookmark
+                size={15}
+                fill={isActivePinned ? 'currentColor' : 'none'}
+                aria-hidden
+              />
+            </PinIconButton>
           )}
           {onEdit && (
             <OpenDetailButton type="button" onClick={() => onEdit(activeId)}>
@@ -312,11 +381,25 @@ function PersonSidePanel({
               <FiArrowUpRight size={15} aria-hidden />
             </OpenDetailButton>
           )}
-          <IconButton type="button" onClick={onClose} aria-label="패널 닫기">
+          <IconButton
+            type="button"
+            onClick={onClose}
+            aria-label="패널 닫기"
+            title="닫기 (Esc)"
+          >
             <FiX size={18} aria-hidden />
           </IconButton>
         </PanelHeader>
-        <PanelScroll ref={scrollRef} key={activeId}>
+        <PanelScroll
+          ref={scrollRef}
+          key={activeId}
+          onScroll={(scrollEvent) => {
+            const nextPast = scrollEvent.currentTarget.scrollTop > 88
+            setScrolledPastHero((previous) =>
+              previous === nextPast ? previous : nextPast,
+            )
+          }}
+        >
           <PersonDetailPanel
             personId={activeId}
             onClose={onClose}
@@ -324,34 +407,34 @@ function PersonSidePanel({
             hideHeaderActions
             embedInModal
             onLinkedPersonClick={pushPerson}
+            onOpenCountryModal={setModalCountry}
           />
         </PanelScroll>
       </PanelHost>
+
+      <CountryInlineModal
+        target={modalCountry}
+        onClose={() => setModalCountry(null)}
+        onSwitch={setModalCountry}
+      />
     </>
   )
+
+  if (typeof document === 'undefined') {
+    return drawerNodes
+  }
+
+  return createPortal(drawerNodes, document.body)
 }
 
-const SplitGrid = styled.div<{ $hasPanel: boolean }>`
-  display: grid;
-  /* 폭을 보간하지 말 것 — 목록(차트·카드)이 매 프레임 재조판된다 */
-  grid-template-columns: ${({ $hasPanel }) =>
-    $hasPanel ? 'minmax(0, 1fr) clamp(420px, 30vw, 620px)' : 'minmax(0, 1fr)'};
-  align-items: start;
+const ListHost = styled.div`
+  width: 100%;
   min-height: 100%;
-
-  @media (max-width: 1200px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
 `
 
 const ListColumn = styled.div`
   min-width: 0;
-`
-
-const surface = css`
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
-  border-left: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  width: 100%;
 `
 
 const PanelHost = styled.div<{ $open: boolean }>`
@@ -359,60 +442,59 @@ const PanelHost = styled.div<{ $open: boolean }>`
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  ${surface}
-
-  /* 데스크톱 — 그리드 두 번째 열, 스크롤 컨테이너 높이에 붙는다 */
-  @media (min-width: 1201px) {
-    position: sticky;
-    top: 0;
-    height: calc(100vh - var(--header-height, 0px));
-    opacity: ${({ $open }) => ($open ? 1 : 0)};
-    transform: translateX(${({ $open }) => ($open ? '0' : '16px')});
-    transition:
-      opacity 0.2s ease,
-      transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
-  }
+  position: fixed;
+  top: var(--header-height, 0px);
+  right: 0;
+  bottom: 0;
+  width: clamp(480px, 38vw, 660px);
+  z-index: ${Z_INDEX.DRAWER_CONTENT};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+  border-left: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e5e5e5')};
+  box-shadow: ${({ $open, theme }) =>
+    $open
+      ? theme.mode === 'dark'
+        ? '-16px 0 48px rgba(0, 0, 0, 0.55)'
+        : '-16px 0 40px rgba(15, 23, 42, 0.16)'
+      : 'none'};
+  transform: translateX(${({ $open }) => ($open ? '0' : '100%')});
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
+  overscroll-behavior: contain;
 
   @media (max-width: 1200px) {
-    position: fixed;
-    top: var(--header-height, 0px);
-    right: 0;
-    bottom: 0;
     width: min(480px, 92vw);
-    z-index: ${Z_INDEX.DRAWER_CONTENT};
-    box-shadow: ${({ $open }) => ($open ? '-12px 0 32px rgba(15, 17, 29, 0.18)' : 'none')};
-    transform: translateX(${({ $open }) => ($open ? '0' : '100%')});
-    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
-    pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
-    overscroll-behavior: contain;
   }
 
   @media (max-width: 640px) {
     width: 100vw;
+    width: 100dvw;
     border-left: none;
   }
 
-  @media (min-width: 1201px) and (prefers-reduced-motion: reduce) {
-    transition: none;
-    transform: none;
-  }
-  @media (max-width: 1200px) and (prefers-reduced-motion: reduce) {
+  @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
 `
 
 const Backdrop = styled.div<{ $open: boolean }>`
-  display: none;
+  display: block;
+  position: fixed;
+  inset: 0;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(0, 0, 0, 0.52)'
+      : 'rgba(15, 23, 42, 0.28)'};
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: ${({ $open }) => ($open ? 1 : 0)};
+  pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
+  transition: opacity 0.22s ease;
+  overscroll-behavior: contain;
+  z-index: ${Z_INDEX.DRAWER_OVERLAY};
 
-  @media (max-width: 1200px) {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.45);
-    opacity: ${({ $open }) => ($open ? 1 : 0)};
-    pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
-    transition: opacity 0.2s ease;
-    z-index: ${Z_INDEX.DRAWER_OVERLAY};
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `
 
@@ -421,24 +503,26 @@ const PanelHeader = styled.div`
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-  min-height: 42px;
-  padding: 5px 12px 5px 20px;
+  min-height: 44px;
+  padding: 6px 12px 6px 20px;
   background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
   border-bottom: 1px solid
     ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 `
 
-const PanelTitle = styled.h2`
+const PanelTitle = styled.h2<{ $muted?: boolean }>`
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: ${({ $muted }) => ($muted ? '12.5px' : '14.5px')};
+  font-weight: ${({ $muted }) => ($muted ? 600 : 700)};
   letter-spacing: -0.01em;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ $muted, theme }) =>
+    $muted ? theme.colors.text.tertiary : theme.colors.text.primary};
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color 0.16s ease;
 `
 
 const NavStepper = styled.div`
@@ -509,6 +593,30 @@ const IconButton = styled.button`
   &:focus-visible {
     outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     outline-offset: 2px;
+  }
+`
+
+const PinIconButton = styled(IconButton)<{ $active: boolean }>`
+  color: ${({ $active, theme }) =>
+    $active ? '#f59e0b' : theme.colors.text.secondary};
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(245, 158, 11, 0.14)'
+        : 'rgba(245, 158, 11, 0.10)'
+      : 'transparent'};
+
+  &:hover {
+    color: ${({ $active, theme }) =>
+      $active ? '#d97706' : theme.colors.text.primary};
+    background: ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? 'rgba(245, 158, 11, 0.22)'
+          : 'rgba(245, 158, 11, 0.16)'
+        : theme.mode === 'dark'
+          ? '#262626'
+          : '#f2f2f2'};
   }
 `
 

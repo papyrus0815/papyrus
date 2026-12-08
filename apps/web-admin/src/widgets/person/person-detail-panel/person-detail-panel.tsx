@@ -133,6 +133,7 @@ import { InfluenceBadge } from '@/shared/ui/influence-badge'
 import { RichTextEditor } from '@/shared/ui/rich-text-editor/rich-text-editor'
 import { TenureRegisterPanel } from '@/shared/ui/tenure-register-panel/tenure-register-panel'
 import { notify } from '@/shared/ui/toast'
+import type { CountryInlineModalTarget } from '@/widgets/country/country-inline-modal/country-inline-modal'
 import { EventInlineModal } from '@/widgets/event/event-inline-modal/event-inline-modal'
 import { AwardRegisterModal } from '@/widgets/person/award-register-modal/award-register-modal'
 import { CareerRegisterModal } from '@/widgets/person/career-register-modal/career-register-modal'
@@ -362,6 +363,10 @@ interface PersonDetailPanelProps {
    */
   onLinkedPersonClick?: (personId: string) => void
   /**
+   * 임베드 드로어 등 목록 맥락을 유지해야 할 때 소속 국가 클릭을 페이지 이동 대신 국가 요약 모달로 연결
+   */
+  onOpenCountryModal?: (target: CountryInlineModalTarget) => void
+  /**
    * true면 로드된 인물 이름을 브라우저 탭 제목(<title>)에 반영한다.
    * 풀페이지 라우트(인물 상세/타임라인)에서만 켠다 — 모달·임베드에서 켜면
    * 뒤 페이지의 제목을 덮어쓰므로 기본 false.
@@ -411,6 +416,7 @@ export function PersonDetailPanel({
   hideHeaderActions = false,
   embedInModal = false,
   onLinkedPersonClick,
+  onOpenCountryModal,
   syncDocumentTitle = false,
 }: PersonDetailPanelProps) {
   const playClickSound = useClickSound()
@@ -2822,7 +2828,17 @@ export function PersonDetailPanel({
                     interactive
                       ? () => {
                           playClickSound()
-                          navigate(pathKeys.countryDetail(navTargetId))
+                          if (onOpenCountryModal) {
+                            onOpenCountryModal({
+                              id: navTargetId,
+                              name: p.country?.name,
+                              kind: p.country?.isHistorical
+                                ? 'historical'
+                                : 'modern',
+                            })
+                          } else {
+                            navigate(pathKeys.countryDetail(navTargetId))
+                          }
                         }
                       : undefined
                   }
@@ -3426,7 +3442,21 @@ export function PersonDetailPanel({
                                       type: 'button' as const,
                                       onClick: () => {
                                         playClickSound()
-                                        navigate(pathKeys.countryDetail(targetCountryId!))
+                                        if (onOpenCountryModal) {
+                                          onOpenCountryModal({
+                                            id: targetCountryId!,
+                                            name: c?.name,
+                                            kind: aff.historicalCountry
+                                              ? 'historical'
+                                              : 'modern',
+                                          })
+                                        } else {
+                                          navigate(
+                                            pathKeys.countryDetail(
+                                              targetCountryId!,
+                                            ),
+                                          )
+                                        }
                                       },
                                     }
                                   : {})}
@@ -6274,6 +6304,7 @@ export function PersonDetailPanel({
                   hideHeaderActions
                   embedInModal
                   onLinkedPersonClick={pushPersonToModalStack}
+                  onOpenCountryModal={onOpenCountryModal}
                 />
               </BioMentionModalBody>
             </BioMentionModalPanel>

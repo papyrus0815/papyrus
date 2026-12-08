@@ -21,11 +21,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { motion } from 'framer-motion'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { goBackOr, pathKeys } from '@/shared/router'
-import { SidebarSheet } from '@/widgets/content-shell'
 import { PersonRegisterViewModal } from '@/widgets/country/country-list/ui/person-register-view-modal'
 import { PersonDetailPanel } from '@/widgets/person/person-detail-panel/person-detail-panel'
 import { useRecentPersonsStore } from '@/widgets/person/person-list'
@@ -33,7 +32,6 @@ import { PersonSplitView } from '@/widgets/person/person-side-panel/person-side-
 import {
   filterPersons,
   makeSortFnWithPinned,
-  PersonFilterPanel,
   PersonInfographicPane,
   useAdaptedPersons,
   usePersonInfographicFilterStore,
@@ -67,6 +65,7 @@ function findScrollParent(el: HTMLElement | null): HTMLElement | null {
 export default function PersonsTimelinePage() {
   const navigate = useNavigate()
   const params = useParams<{ personId?: string }>()
+  const [searchParams, setSearchParams] = useSearchParams()
   const personId = params.personId ?? null
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [editingPersonId, setEditingPersonId] = useState<string | null>(null)
@@ -133,7 +132,7 @@ export default function PersonsTimelinePage() {
     [navigate],
   )
 
-  // 목록 지면의 인물 클릭 → 우측 상세 패널(사건 목록과 같은 분할 지면).
+  // 목록 지면의 인물 클릭 → 우측 블러 오버레이 드로어(사건 목록과 동일한 포털 드로어).
   // 패널 헤더의 '상세 페이지'로 전용 상세 진입. 목록 스크롤·필터·선택 상태가 그대로 남는다.
   const [panelPersonId, setPanelPersonId] = useState<string | null>(() =>
     readInitialSelectedPerson(),
@@ -141,8 +140,6 @@ export default function PersonsTimelinePage() {
   const [activePanelPersonId, setActivePanelPersonId] = useState<string | null>(
     () => readInitialSelectedPerson(),
   )
-  const [filterSheetOpen, setFilterSheetOpen] = useState(false)
-  const openFilterSheet = useCallback(() => setFilterSheetOpen(true), [])
 
   const allPeople = useAdaptedPersons()
   const scopes = usePersonInfographicFilterStore((state) => state.scopes)
@@ -152,6 +149,9 @@ export default function PersonsTimelinePage() {
   const aliveFilter = usePersonInfographicFilterStore(
     (state) => state.aliveFilter,
   )
+  const pinnedOnly = usePersonInfographicFilterStore(
+    (state) => state.pinnedOnly,
+  )
   const query = usePersonInfographicFilterStore((state) => state.query)
   const sort = usePersonInfographicFilterStore((state) => state.sort)
   const groupBy = usePersonInfographicFilterStore((state) => state.groupBy)
@@ -159,6 +159,10 @@ export default function PersonsTimelinePage() {
     (state) => state.eraGroupOrder,
   )
   const pinnedList = usePersonInfographicFilterStore((state) => state.pinned)
+  const storeTogglePin = usePersonInfographicFilterStore(
+    (state) => state.togglePin,
+  )
+  const pinnedSet = useMemo(() => new Set(pinnedList), [pinnedList])
 
   const orderedPersonIds = useMemo(() => {
     if (personId) return []
@@ -167,8 +171,9 @@ export default function PersonsTimelinePage() {
       minInfluence,
       aliveFilter,
       query,
+      pinnedOnly,
+      pinnedIds: pinnedSet,
     })
-    const pinnedSet = new Set(pinnedList)
     const reverse =
       groupBy === 'century'
         ? (sort === 'year' || sort === 'deathYear') && eraGroupOrder === 'asc'
@@ -185,47 +190,101 @@ export default function PersonsTimelinePage() {
     minInfluence,
     aliveFilter,
     query,
-    pinnedList,
+    pinnedOnly,
+    pinnedSet,
     groupBy,
     sort,
     eraGroupOrder,
   ])
 
-  // 패널로 연 인물도 '최근 본 인물' 및 세션에 기록 — 새로고침·상세 복귀 시 유지
+  const syncSelectedParam = useCallback(
+    (nextSelectedId: string | null) => {
+      setSearchParams(
+        (previousParams) => {
+          const currentSelected = previousParams.get('selected')
+          if ((currentSelected ?? null) === nextSelectedId) {
+            return previousParams
+          }
+          const nextParams = new URLSearchParams(previousParams)
+          if (nextSelectedId) {
+            nextParams.set('selected', nextSelectedId)
+          } else {
+            nextParams.delete('selected')
+          }
+          return nextParams
+        },
+        { replace: true },
+      )
+    },
+    [setSearchParams],
+  )
+
+  // 마운트 시 sessionStorage 복원값과 URL(?selected=) 정합화 + 브라우저 뒤로가기/외부 링크 동기화
+  const urlSelectedParam = searchParams.get('selected')
+  const prevUrlSelectedRef = useRef<string | null>(urlSelectedParam)
+  useEffect(() => {
+    if (personId) return
+    if (panelPersonId && !urlSelectedParam && prevUrlSelectedRef.current === null) {
+      syncSelectedParam(panelPersonId)
+      return
+    }
+    if (urlSelectedParam === prevUrlSelectedRef.current) return
+    prevUrlSelectedRef.current = urlSelectedParam
+    const nextSelected = urlSelectedParam?.trim() || null
+    setPanelPersonId(nextSelected)
+    setActivePanelPersonId(nextSelected)
+    try {
+      if (nextSelected) {
+        sessionStorage.setItem(SELECTED_PERSON_KEY, nextSelected)
+      } else {
+        sessionStorage.removeItem(SELECTED_PERSON_KEY)
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [personId, panelPersonId, urlSelectedParam, syncSelectedParam])
+
+  // 패널로 연 인물도 URL(?selected=)·'최근 본 인물'·세션에 기록 — 공유·새로고침·상세 복귀 시 유지
   const openPersonPanel = useCallback(
     (id: string) => {
+      prevUrlSelectedRef.current = id
       setPanelPersonId(id)
       setActivePanelPersonId(id)
       pushRecentPerson(id)
+      syncSelectedParam(id)
       try {
         sessionStorage.setItem(SELECTED_PERSON_KEY, id)
       } catch {
         /* ignore */
       }
     },
-    [pushRecentPerson],
+    [pushRecentPerson, syncSelectedParam],
   )
   const handlePanelPersonShown = useCallback(
     (id: string) => {
+      prevUrlSelectedRef.current = id
       setActivePanelPersonId(id)
       pushRecentPerson(id)
+      syncSelectedParam(id)
       try {
         sessionStorage.setItem(SELECTED_PERSON_KEY, id)
       } catch {
         /* ignore */
       }
     },
-    [pushRecentPerson],
+    [pushRecentPerson, syncSelectedParam],
   )
   const closePersonPanel = useCallback(() => {
+    prevUrlSelectedRef.current = null
     setPanelPersonId(null)
     setActivePanelPersonId(null)
+    syncSelectedParam(null)
     try {
       sessionStorage.removeItem(SELECTED_PERSON_KEY)
     } catch {
       /* ignore */
     }
-  }, [])
+  }, [syncSelectedParam])
   const openEditModal = useCallback((id: string) => {
     setEditingPersonId(id)
     setEditModalOpen(true)
@@ -271,24 +330,16 @@ export default function PersonsTimelinePage() {
             onEdit={openEditModal}
             orderedPersonIds={orderedPersonIds}
             onSelectPerson={openPersonPanel}
+            pinnedIds={pinnedSet}
+            onTogglePin={storeTogglePin}
+            suspendFocusTrap={editModalOpen}
           >
             <PersonInfographicPane
               onPersonClick={openPersonPanel}
               selectedPersonId={activePanelPersonId ?? panelPersonId}
-              onOpenFilters={openFilterSheet}
             />
           </PersonSplitView>
         </motion.div>
-      )}
-
-      {!personId && (
-        <SidebarSheet
-          open={filterSheetOpen}
-          onClose={() => setFilterSheetOpen(false)}
-          title="인물 상세 필터"
-        >
-          <PersonFilterPanel />
-        </SidebarSheet>
       )}
 
       <PersonRegisterViewModal

@@ -52,28 +52,39 @@ const SORTS: PersonSortKey[] = [
 ]
 const ORDERS: EraGroupOrder[] = ['asc', 'desc']
 
-function parseList(v: string | null): string[] {
-  if (!v) return []
-  return v.split(',').filter(Boolean)
+function parseList(rawValue: string | null): string[] {
+  if (!rawValue) return []
+  return rawValue.split(',').filter(Boolean)
 }
 
-function eqList(a: string[], b: string[]): boolean {
-  if (a.length !== b.length) return false
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+function eqList(leftList: string[], rightList: string[]): boolean {
+  if (leftList.length !== rightList.length) return false
+  for (let idx = 0; idx < leftList.length; idx++) {
+    if (leftList[idx] !== rightList[idx]) return false
+  }
   return true
 }
 
 export function useFilterUrlSync(): void {
   const [searchParams, setSearchParams] = useSearchParams()
-  const setMany = usePersonInfographicFilterStore((s) => s.setMany)
-  const scopes = usePersonInfographicFilterStore((s) => s.scopes)
-  const view = usePersonInfographicFilterStore((s) => s.view)
-  const groupBy = usePersonInfographicFilterStore((s) => s.groupBy)
-  const listLayout = usePersonInfographicFilterStore((s) => s.listLayout)
-  const query = usePersonInfographicFilterStore((s) => s.query)
-  const aliveFilter = usePersonInfographicFilterStore((s) => s.aliveFilter)
-  const minInfluence = usePersonInfographicFilterStore((s) => s.minInfluence)
-  const sort = usePersonInfographicFilterStore((s) => s.sort)
+  const setMany = usePersonInfographicFilterStore((state) => state.setMany)
+  const scopes = usePersonInfographicFilterStore((state) => state.scopes)
+  const view = usePersonInfographicFilterStore((state) => state.view)
+  const groupBy = usePersonInfographicFilterStore((state) => state.groupBy)
+  const listLayout = usePersonInfographicFilterStore(
+    (state) => state.listLayout,
+  )
+  const query = usePersonInfographicFilterStore((state) => state.query)
+  const aliveFilter = usePersonInfographicFilterStore(
+    (state) => state.aliveFilter,
+  )
+  const minInfluence = usePersonInfographicFilterStore(
+    (state) => state.minInfluence,
+  )
+  const pinnedOnly = usePersonInfographicFilterStore(
+    (state) => state.pinnedOnly,
+  )
+  const sort = usePersonInfographicFilterStore((state) => state.sort)
   const eraGroupOrder = usePersonInfographicFilterStore(
     (state) => state.eraGroupOrder,
   )
@@ -131,48 +142,60 @@ export function useFilterUrlSync(): void {
 
     const patch: Parameters<typeof setMany>[0] = {}
 
-    const v = searchParams.get('view')
-    if (v === 'dynasty') {
+    const viewParam = searchParams.get('view')
+    if (viewParam === 'dynasty') {
       if (cur.view !== 'story') patch.view = 'story'
       if (cur.groupBy !== 'dynasty') patch.groupBy = 'dynasty'
-    } else if (v === 'galaxy') {
+    } else if (viewParam === 'galaxy') {
       if (cur.view !== 'story') patch.view = 'story'
-    } else if (v && (VIEWS as string[]).includes(v)) {
-      if (v !== cur.view) patch.view = v as PersonInfographicView
+    } else if (viewParam && (VIEWS as string[]).includes(viewParam)) {
+      if (viewParam !== cur.view) patch.view = viewParam as PersonInfographicView
     } else if (isExternalNavigation && cur.view !== 'story') {
       patch.view = 'story'
     }
 
-    const g = searchParams.get('group')
-    if (g && (GROUPS as string[]).includes(g)) {
-      if (g !== cur.groupBy) patch.groupBy = g as PersonGroupBy
+    const groupParam = searchParams.get('group')
+    if (groupParam && (GROUPS as string[]).includes(groupParam)) {
+      if (groupParam !== cur.groupBy) patch.groupBy = groupParam as PersonGroupBy
     } else if (
-      v !== 'dynasty' &&
+      viewParam !== 'dynasty' &&
       isExternalNavigation &&
       cur.groupBy !== 'century'
     ) {
       patch.groupBy = 'century'
     }
 
-    const l = searchParams.get('layout')
-    if (l && (LAYOUTS as string[]).includes(l)) {
-      if (l !== cur.listLayout) patch.listLayout = l as PersonListLayout
+    const layoutParam = searchParams.get('layout')
+    if (layoutParam && (LAYOUTS as string[]).includes(layoutParam)) {
+      if (layoutParam !== cur.listLayout) {
+        patch.listLayout = layoutParam as PersonListLayout
+      }
     } else if (isExternalNavigation && cur.listLayout !== 'grid') {
       patch.listLayout = 'grid'
     }
 
-    const q = searchParams.get('q')
-    if (q != null) {
-      if (q !== cur.query) patch.query = q
+    const queryParam = searchParams.get('q')
+    if (queryParam != null) {
+      if (queryParam !== cur.query) patch.query = queryParam
     } else if (isExternalNavigation && cur.query !== '') {
       patch.query = ''
     }
 
-    const a = searchParams.get('alive')
-    if (a && (ALIVES as string[]).includes(a)) {
-      if (a !== cur.aliveFilter) patch.aliveFilter = a as AliveFilter
+    const aliveParam = searchParams.get('alive')
+    if (aliveParam && (ALIVES as string[]).includes(aliveParam)) {
+      if (aliveParam !== cur.aliveFilter) {
+        patch.aliveFilter = aliveParam as AliveFilter
+      }
     } else if (isExternalNavigation && cur.aliveFilter !== 'all') {
       patch.aliveFilter = 'all'
+    }
+
+    const pinnedParam = searchParams.get('pinned')
+    if (pinnedParam != null) {
+      const nextPinnedOnly = pinnedParam === '1' || pinnedParam === 'true'
+      if (nextPinnedOnly !== cur.pinnedOnly) patch.pinnedOnly = nextPinnedOnly
+    } else if (isExternalNavigation && cur.pinnedOnly) {
+      patch.pinnedOnly = false
     }
 
     const infRaw = searchParams.get('minInf')
@@ -190,9 +213,9 @@ export function useFilterUrlSync(): void {
       patch.minInfluence = 0
     }
 
-    const s = searchParams.get('sort')
-    if (s && (SORTS as string[]).includes(s)) {
-      if (s !== cur.sort) patch.sort = s as PersonSortKey
+    const sortParam = searchParams.get('sort')
+    if (sortParam && (SORTS as string[]).includes(sortParam)) {
+      if (sortParam !== cur.sort) patch.sort = sortParam as PersonSortKey
     } else if (isExternalNavigation && cur.sort !== 'influence') {
       patch.sort = 'influence'
     }
@@ -277,9 +300,9 @@ export function useFilterUrlSync(): void {
     }
     const next = new URLSearchParams(searchParams)
 
-    const setOrDel = (k: string, v: string) => {
-      if (v) next.set(k, v)
-      else next.delete(k)
+    const setOrDel = (paramKey: string, paramVal: string) => {
+      if (paramVal) next.set(paramKey, paramVal)
+      else next.delete(paramKey)
     }
     setOrDel('view', view !== 'story' ? view : '')
     setOrDel(
@@ -292,6 +315,7 @@ export function useFilterUrlSync(): void {
     )
     setOrDel('q', query)
     setOrDel('alive', aliveFilter !== 'all' ? aliveFilter : '')
+    setOrDel('pinned', pinnedOnly ? '1' : '')
     setOrDel('minInf', minInfluence > 0 ? String(minInfluence) : '')
     // sort/order/group/layout은 목록(story) 뷰에서만 URL에 노출 — matrix·stats·records엔
     // inert 파라미터를 남기지 않는다(값은 store·persist에 유지되어 뷰 복귀 시 재노출).
@@ -318,6 +342,7 @@ export function useFilterUrlSync(): void {
     listLayout,
     query,
     aliveFilter,
+    pinnedOnly,
     minInfluence,
     sort,
     eraGroupOrder,

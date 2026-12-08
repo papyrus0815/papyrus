@@ -28,6 +28,9 @@ interface Props {
   layout?: PersonListLayout
   onTogglePin: (id: string, event: React.MouseEvent) => void
   onOpen: (id: string) => void
+  onFilterCountry?: (countryName: string) => void
+  onFilterField?: (fieldName: string) => void
+  onFilterFaction?: (factionName: string) => void
 }
 
 /** GroupPanel 안에서 첫 그룹으로 렌더된다(호박색 도트). */
@@ -38,6 +41,9 @@ export function PinnedPeopleSection({
   layout = 'grid',
   onTogglePin,
   onOpen,
+  onFilterCountry,
+  onFilterField,
+  onFilterFaction,
 }: Props) {
   const [expanded, setExpanded] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -68,6 +74,9 @@ export function PinnedPeopleSection({
               selected={selectedPersonId === person.id}
               onTogglePin={onTogglePin}
               onOpen={onOpen}
+              onFilterCountry={onFilterCountry}
+              onFilterField={onFilterField}
+              onFilterFaction={onFilterFaction}
             />
           ))}
         </PersonRowList>
@@ -82,6 +91,9 @@ export function PinnedPeopleSection({
               selected={selectedPersonId === person.id}
               onTogglePin={onTogglePin}
               onOpen={onOpen}
+              onFilterCountry={onFilterCountry}
+              onFilterField={onFilterField}
+              onFilterFaction={onFilterFaction}
             />
           ))}
         </EraCardGrid>

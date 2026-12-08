@@ -19,6 +19,10 @@ export interface PersonFilterCriteria {
   aliveFilter: AliveFilter
   /** 검색어 (trim 전 원문 허용) */
   query: string
+  /** 고정(핀)한 인물만 보기 여부 */
+  pinnedOnly?: boolean
+  /** 고정된 인물 ID 집합 */
+  pinnedIds?: ReadonlySet<string>
 }
 
 export interface PersonFacetCounts {
@@ -33,17 +37,34 @@ export interface PersonFacetCounts {
 
 export function filterPersons(
   all: AdaptedPerson[],
-  { scopes, minInfluence, aliveFilter, query }: PersonFilterCriteria,
+  {
+    scopes,
+    minInfluence,
+    aliveFilter,
+    query,
+    pinnedOnly = false,
+    pinnedIds,
+  }: PersonFilterCriteria,
 ): AdaptedPerson[] {
   // scope 매칭 정본은 filter.store의 matchesScopes (era.key 주입) — 인라인 재구현 금지.
   let arr = all.filter((person) =>
     matchesScopes(person, scopes, (candidate) => candidate.era.key),
   )
-  if (minInfluence > 0) arr = arr.filter((p) => p.influence >= minInfluence)
-  if (aliveFilter === 'alive') arr = arr.filter((p) => p.isAlive)
-  else if (aliveFilter === 'dead') arr = arr.filter((p) => !p.isAlive)
+  if (pinnedOnly) {
+    arr = arr.filter((person) => Boolean(pinnedIds?.has(person.id)))
+  }
+  if (minInfluence > 0) {
+    arr = arr.filter((person) => person.influence >= minInfluence)
+  }
+  if (aliveFilter === 'alive') {
+    arr = arr.filter((person) => person.isAlive)
+  } else if (aliveFilter === 'dead') {
+    arr = arr.filter((person) => !person.isAlive)
+  }
   const trimmed = query.trim().toLowerCase()
-  if (trimmed) arr = arr.filter((p) => p.searchText.includes(trimmed))
+  if (trimmed) {
+    arr = arr.filter((person) => person.searchText.includes(trimmed))
+  }
   return arr
 }
 
@@ -53,42 +74,54 @@ export function filterPersons(
  */
 export function computePersonFacetCounts(
   all: AdaptedPerson[],
-  { scopes, minInfluence, aliveFilter, query }: PersonFilterCriteria,
+  {
+    scopes,
+    minInfluence,
+    aliveFilter,
+    query,
+    pinnedOnly = false,
+    pinnedIds,
+  }: PersonFilterCriteria,
 ): PersonFacetCounts {
   const trimmed = query.trim().toLowerCase()
-  const passNonScope = (p: AdaptedPerson) =>
-    (!trimmed || p.searchText.includes(trimmed)) &&
-    (minInfluence <= 0 || (p.influence ?? 0) >= minInfluence) &&
+  const passNonScope = (person: AdaptedPerson) =>
+    (!pinnedOnly || Boolean(pinnedIds?.has(person.id))) &&
+    (!trimmed || person.searchText.includes(trimmed)) &&
+    (minInfluence <= 0 || (person.influence ?? 0) >= minInfluence) &&
     (aliveFilter === 'all' ||
-      (aliveFilter === 'alive' ? p.isAlive : !p.isAlive))
+      (aliveFilter === 'alive' ? person.isAlive : !person.isAlive))
 
   const tallyExcluding = (
     exclude: ScopeKind,
-    keyFn: (p: AdaptedPerson) => string,
+    keyFn: (person: AdaptedPerson) => string,
   ): Record<string, number> => {
-    const sc = { ...scopes, [exclude]: [] }
-    const m: Record<string, number> = {}
-    for (const p of all) {
-      if (!passNonScope(p)) continue
-      if (!matchesScopes(p, sc, (x) => x.era.key)) continue
-      const k = keyFn(p)
-      m[k] = (m[k] || 0) + 1
+    const nextScopes = { ...scopes, [exclude]: [] }
+    const countMap: Record<string, number> = {}
+    for (const person of all) {
+      if (!passNonScope(person)) continue
+      if (
+        !matchesScopes(person, nextScopes, (candidate) => candidate.era.key)
+      ) {
+        continue
+      }
+      const bucketKey = keyFn(person)
+      countMap[bucketKey] = (countMap[bucketKey] || 0) + 1
     }
-    return m
+    return countMap
   }
 
   const globalRegion: Record<string, number> = {}
   const globalField: Record<string, number> = {}
-  for (const p of all) {
-    globalRegion[p.region] = (globalRegion[p.region] || 0) + 1
-    globalField[p.field] = (globalField[p.field] || 0) + 1
+  for (const person of all) {
+    globalRegion[person.region] = (globalRegion[person.region] || 0) + 1
+    globalField[person.field] = (globalField[person.field] || 0) + 1
   }
 
   return {
-    era: tallyExcluding('era', (p) => p.era.key),
-    region: tallyExcluding('region', (p) => p.region),
-    field: tallyExcluding('field', (p) => p.field),
-    country: tallyExcluding('country', (p) => p.country),
+    era: tallyExcluding('era', (person) => person.era.key),
+    region: tallyExcluding('region', (person) => person.region),
+    field: tallyExcluding('field', (person) => person.field),
+    country: tallyExcluding('country', (person) => person.country),
     globalRegion,
     globalField,
     total: all.length,

@@ -66,6 +66,8 @@ interface PersonInfographicFilterState {
   eraGroupOrder: EraGroupOrder
   /** 좋아요 고정 인물 (localStorage로 유지) */
   pinned: string[]
+  /** 고정한 인물만 보기 필터 */
+  pinnedOnly: boolean
 
   /** 기록 비교 뷰 — 비교 대상 인물 id (URL recordPersonIds 동기화, 최대 12명) */
   recordPersonIds: string[]
@@ -88,6 +90,7 @@ interface PersonInfographicFilterState {
         | 'sort'
         | 'eraGroupOrder'
         | 'pinned'
+        | 'pinnedOnly'
         | 'recordPersonIds'
         | 'recordFromYear'
         | 'recordToYear'
@@ -106,15 +109,17 @@ interface PersonInfographicFilterState {
   clearScopeKind: (kind: ScopeKind) => void
   /** 모든 카테고리 비우기 */
   clearAllScopes: () => void
-  setMinInfluence: (n: number) => void
-  setAliveFilter: (v: AliveFilter) => void
-  setView: (v: PersonInfographicView) => void
+  setMinInfluence: (minScore: number) => void
+  setAliveFilter: (nextAlive: AliveFilter) => void
+  setView: (nextView: PersonInfographicView) => void
   setGroupBy: (groupBy: PersonGroupBy) => void
   setListLayout: (listLayout: PersonListLayout) => void
-  setQuery: (q: string) => void
-  setSort: (s: PersonSortKey) => void
+  setQuery: (nextQuery: string) => void
+  setSort: (nextSort: PersonSortKey) => void
   setEraGroupOrder: (order: EraGroupOrder) => void
   togglePin: (id: string) => void
+  setPinnedOnly: (pinnedOnly: boolean) => void
+  togglePinnedOnly: () => void
   resetFilters: () => void
 
   /** 기록 비교 — 인물 추가(중복·정원 초과는 무시) */
@@ -146,6 +151,7 @@ export const usePersonInfographicFilterStore =
         sort: 'influence',
         eraGroupOrder: 'desc',
         pinned: [],
+        pinnedOnly: false,
         recordPersonIds: [],
         recordFromYear: null,
         recordToYear: null,
@@ -155,7 +161,7 @@ export const usePersonInfographicFilterStore =
           set((state) => {
             const cur = state.scopes[kind]
             const next = cur.includes(value)
-              ? cur.filter((v) => v !== value)
+              ? cur.filter((entry) => entry !== value)
               : [...cur, value]
             return { scopes: { ...state.scopes, [kind]: next } }
           }),
@@ -175,16 +181,20 @@ export const usePersonInfographicFilterStore =
         togglePin: (id) =>
           set((state) => ({
             pinned: state.pinned.includes(id)
-              ? state.pinned.filter((x) => x !== id)
+              ? state.pinned.filter((pinnedId) => pinnedId !== id)
               : [...state.pinned, id],
           })),
-        // 필터(scope·영향력·생존·검색어)만 해제 — sort/groupBy/listLayout은 표시 환경설정이라 보존
+        setPinnedOnly: (pinnedOnly) => set({ pinnedOnly }),
+        togglePinnedOnly: () =>
+          set((state) => ({ pinnedOnly: !state.pinnedOnly })),
+        // 필터(scope·영향력·생존·고정만·검색어)만 해제 — sort/groupBy/listLayout은 표시 환경설정이라 보존
         // (useHasActiveFilter가 sort를 필터로 세지 않으므로 CTA 의미와 일치)
         resetFilters: () =>
           set({
             scopes: EMPTY_SCOPES,
             minInfluence: 0,
             aliveFilter: 'all',
+            pinnedOnly: false,
             query: '',
           }),
 
@@ -299,6 +309,7 @@ export function useHasActiveFilter(): boolean {
       countActiveScopes(state.scopes) +
         (state.minInfluence > 0 ? 1 : 0) +
         (state.aliveFilter !== 'all' ? 1 : 0) +
+        (state.pinnedOnly ? 1 : 0) +
         (state.query.trim() ? 1 : 0) >
       0,
   )

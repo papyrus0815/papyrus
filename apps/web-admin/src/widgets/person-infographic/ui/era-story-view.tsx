@@ -52,7 +52,10 @@ interface Props {
   query: string
   pinned: Set<string>
   selectedPersonId?: string | null
-  togglePin: (id: string, e: React.MouseEvent) => void
+  togglePin: (id: string, clickEvent: React.MouseEvent) => void
+  onFilterCountry?: (countryName: string) => void
+  onFilterField?: (fieldName: string) => void
+  onFilterFaction?: (factionName: string) => void
 }
 
 interface UnifiedGroup {
@@ -96,10 +99,16 @@ const INDEX_COLLAPSED_LIMIT = 14
 function computeYearSpanText(arr: AdaptedPerson[]): string | undefined {
   let minYr = Infinity
   let maxYr = -Infinity
-  for (const p of arr) {
-    if (p.activityYear == null && p.born == null && p.died == null) continue
-    const bornY = bornForPlot(p)
-    const diedY = diedForPlot(p)
+  for (const person of arr) {
+    if (
+      person.activityYear == null &&
+      person.born == null &&
+      person.died == null
+    ) {
+      continue
+    }
+    const bornY = bornForPlot(person)
+    const diedY = diedForPlot(person)
     if (bornY < minYr) minYr = bornY
     if (diedY > maxYr) maxYr = diedY
   }
@@ -107,14 +116,21 @@ function computeYearSpanText(arr: AdaptedPerson[]): string | undefined {
   return `${formatYear(Math.round(minYr))}–${formatYear(Math.round(maxYr))}`
 }
 
-function pickTopLabel(arr: AdaptedPerson[], getter: (p: AdaptedPerson) => string): string {
+function pickTopLabel(
+  arr: AdaptedPerson[],
+  getter: (person: AdaptedPerson) => string,
+): string {
   const counts: Record<string, number> = {}
-  for (const p of arr) {
-    const v = getter(p)?.trim()
-    if (!v || v === '미상' || v === '기타') continue
-    counts[v] = (counts[v] ?? 0) + 1
+  for (const person of arr) {
+    const labelVal = getter(person)?.trim()
+    if (!labelVal || labelVal === '미상' || labelVal === '기타') continue
+    counts[labelVal] = (counts[labelVal] ?? 0) + 1
   }
-  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
+  return (
+    Object.entries(counts).sort(
+      (leftEntry, rightEntry) => rightEntry[1] - leftEntry[1],
+    )[0]?.[0] ?? ''
+  )
 }
 
 export function EraStoryView({
@@ -124,11 +140,15 @@ export function EraStoryView({
   pinned,
   selectedPersonId,
   togglePin,
+  onFilterCountry,
+  onFilterField,
+  onFilterFaction,
 }: Props) {
   const sort = usePersonInfographicFilterStore((state) => state.sort)
   const setSort = usePersonInfographicFilterStore((state) => state.setSort)
   const groupBy = usePersonInfographicFilterStore((state) => state.groupBy)
   const listLayout = usePersonInfographicFilterStore((state) => state.listLayout)
+  const pinnedOnly = usePersonInfographicFilterStore((state) => state.pinnedOnly)
   const eraGroupOrder = usePersonInfographicFilterStore(
     (state) => state.eraGroupOrder,
   )
@@ -164,15 +184,20 @@ export function EraStoryView({
     [sort, eraGroupOrder, setSort, setEraGroupOrder],
   )
 
-  // 핀 인물은 그룹과 무관하게 상단 고정 섹션에서만 표시(그룹에서는 제외해 중복 방지).
+  // 핀 인물은 기본 모드에서는 그룹과 무관하게 상단 고정 섹션에서만 표시(중복 방지).
+  // 단, '고정 인물만(pinnedOnly)' 필터가 켜진 상태에서는 전원이 고정 인물이므로 선택한 그룹 기준(세기·국가·분야·가문)으로 분류한다.
   const pinnedPeople = useMemo(
-    () => people.filter((person) => pinned.has(person.id)).sort(sortFn),
-    [people, pinned, sortFn],
+    () =>
+      pinnedOnly
+        ? []
+        : people.filter((person) => pinned.has(person.id)).sort(sortFn),
+    [people, pinned, pinnedOnly, sortFn],
   )
 
   const unpinnedPeople = useMemo(
-    () => people.filter((person) => !pinned.has(person.id)),
-    [people, pinned],
+    () =>
+      pinnedOnly ? people : people.filter((person) => !pinned.has(person.id)),
+    [people, pinned, pinnedOnly],
   )
 
   const sortedFlatPeople = useMemo(
@@ -197,7 +222,9 @@ export function EraStoryView({
         map[meta.key].arr.push(person)
       }
       return Object.values(map)
-        .sort((a, b) => compareCenturyMeta(a.meta, b.meta, eraGroupOrder))
+        .sort((leftGroup, rightGroup) =>
+          compareCenturyMeta(leftGroup.meta, rightGroup.meta, eraGroupOrder),
+        )
         .map(({ meta, arr }) => {
           const isUnknown = meta.key === 'unknown'
           return {
@@ -226,9 +253,13 @@ export function EraStoryView({
         }
       }
       const out: UnifiedGroup[] = Object.entries(byFaction)
-        .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko'))
+        .sort(
+          (leftEntry, rightEntry) =>
+            rightEntry[1].length - leftEntry[1].length ||
+            leftEntry[0].localeCompare(rightEntry[0], 'ko'),
+        )
         .map(([faction, arr]) => {
-          const countryName = pickTopLabel(arr, (p) => p.country)
+          const countryName = pickTopLabel(arr, (person) => person.country)
           const spanText = computeYearSpanText(arr)
           const range =
             countryName && spanText
@@ -259,17 +290,21 @@ export function EraStoryView({
       const byCountry: Record<string, AdaptedPerson[]> = {}
       const unknown: AdaptedPerson[] = []
       for (const person of unpinnedPeople) {
-        const c = person.country?.trim()
-        if (!c || c === '미상') {
+        const countryKey = person.country?.trim()
+        if (!countryKey || countryKey === '미상') {
           unknown.push(person)
         } else {
-          ;(byCountry[c] = byCountry[c] || []).push(person)
+          ;(byCountry[countryKey] = byCountry[countryKey] || []).push(person)
         }
       }
       const out: UnifiedGroup[] = Object.entries(byCountry)
-        .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko'))
+        .sort(
+          (leftEntry, rightEntry) =>
+            rightEntry[1].length - leftEntry[1].length ||
+            leftEntry[0].localeCompare(rightEntry[0], 'ko'),
+        )
         .map(([country, arr]) => {
-          const regionName = pickTopLabel(arr, (p) => p.region)
+          const regionName = pickTopLabel(arr, (person) => person.region)
           const spanText = computeYearSpanText(arr)
           const range =
             regionName && spanText
@@ -299,18 +334,23 @@ export function EraStoryView({
     // groupBy === 'field'
     const byField: Record<string, AdaptedPerson[]> = {}
     for (const person of unpinnedPeople) {
-      const f = person.field || '기타'
-      ;(byField[f] = byField[f] || []).push(person)
+      const fieldKey = person.field || '기타'
+      ;(byField[fieldKey] = byField[fieldKey] || []).push(person)
     }
     const orderedFields = [
-      ...FIELDS.filter((f) => f !== '기타' && (byField[f]?.length ?? 0) > 0).sort(
-        (a, b) => (byField[b]?.length ?? 0) - (byField[a]?.length ?? 0),
+      ...FIELDS.filter(
+        (fieldKey) =>
+          fieldKey !== '기타' && (byField[fieldKey]?.length ?? 0) > 0,
+      ).sort(
+        (leftField, rightField) =>
+          (byField[rightField]?.length ?? 0) -
+          (byField[leftField]?.length ?? 0),
       ),
       ...(byField['기타']?.length ? ['기타'] : []),
     ]
     return orderedFields.map((field) => {
       const arr = byField[field] ?? []
-      const topCountry = pickTopLabel(arr, (p) => p.country)
+      const topCountry = pickTopLabel(arr, (person) => person.country)
       const spanText = computeYearSpanText(arr)
       const range =
         topCountry && spanText
@@ -332,18 +372,60 @@ export function EraStoryView({
 
   const allGroupsCollapsed =
     sortedGroups.length > 0 &&
-    sortedGroups.every((g) => !!collapsed[g.stateKey])
+    sortedGroups.every((groupItem) => !!collapsed[groupItem.stateKey])
 
   const toggleAllGroupsCollapsed = useCallback(() => {
     setCollapsed((prev) => {
       const next = { ...prev }
       const target = !allGroupsCollapsed
-      for (const g of sortedGroups) {
-        next[g.stateKey] = target
+      for (const groupItem of sortedGroups) {
+        next[groupItem.stateKey] = target
       }
       return next
     })
   }, [allGroupsCollapsed, sortedGroups])
+
+  // 드로어에서 [ / ] 연속 탐색 시 접힌 그룹이나 '더 보기' 뒤로 숨겨진 선택 인물을 자동 노출
+  useEffect(() => {
+    if (!selectedPersonId) return
+    if (groupBy === 'none') {
+      const flatIndex = sortedFlatPeople.findIndex(
+        (person) => person.id === selectedPersonId,
+      )
+      if (flatIndex >= flatLimit) {
+        setFlatLimit((previousLimit) => Math.max(previousLimit, flatIndex + 20))
+      }
+    } else {
+      for (const groupItem of sortedGroups) {
+        const personIndex = groupItem.arr.findIndex(
+          (person) => person.id === selectedPersonId,
+        )
+        if (personIndex === -1) continue
+        setCollapsed((previous) =>
+          previous[groupItem.stateKey]
+            ? { ...previous, [groupItem.stateKey]: false }
+            : previous,
+        )
+        if (personIndex >= INFOGRAPHIC_DEFAULTS.GROUP_TOP_N) {
+          setExpanded((previous) =>
+            previous[groupItem.stateKey]
+              ? previous
+              : { ...previous, [groupItem.stateKey]: true },
+          )
+        }
+        break
+      }
+    }
+
+    if (typeof document === 'undefined') return
+    const frame = window.requestAnimationFrame(() => {
+      const targetCard = document.querySelector<HTMLElement>(
+        `[data-person-id="${CSS.escape ? CSS.escape(selectedPersonId) : selectedPersonId}"]`,
+      )
+      targetCard?.scrollIntoView?.({ block: 'nearest' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [selectedPersonId, groupBy, sortedFlatPeople, flatLimit, sortedGroups])
 
   // 전체 목록(groupBy === 'none') 하단 센티넬 자동 무한 스크롤
   const remainingFlatCount =
@@ -395,6 +477,9 @@ export function EraStoryView({
               selected={selectedPersonId === person.id}
               onTogglePin={togglePin}
               onOpen={onOpen}
+              onFilterCountry={onFilterCountry}
+              onFilterField={onFilterField}
+              onFilterFaction={onFilterFaction}
             />
           ))}
         </PersonRowList>
@@ -411,6 +496,9 @@ export function EraStoryView({
             selected={selectedPersonId === person.id}
             onTogglePin={togglePin}
             onOpen={onOpen}
+            onFilterCountry={onFilterCountry}
+            onFilterField={onFilterField}
+            onFilterFaction={onFilterFaction}
           />
         ))}
       </EraCardGrid>
@@ -442,6 +530,9 @@ export function EraStoryView({
               layout={listLayout}
               onTogglePin={togglePin}
               onOpen={onOpen}
+              onFilterCountry={onFilterCountry}
+              onFilterField={onFilterField}
+              onFilterFaction={onFilterFaction}
             />
           </PinnedWrap>
         )}
