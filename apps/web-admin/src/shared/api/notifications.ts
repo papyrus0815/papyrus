@@ -1,21 +1,6 @@
-import axios from 'axios'
+import { createAuthenticatedAxiosClient } from '@/shared/api/auth-axios'
 
-import { useSessionStore } from '@/entities/session'
-
-const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',
-  headers: { 'Content-Type': 'application/json' },
-})
-
-// /notifications에 인증 가드가 적용되므로 매 요청에 세션 토큰(Bearer)을 첨부한다.
-apiClient.interceptors.request.use((config) => {
-  const token = useSessionStore.getState().token
-  if (token) {
-    config.headers = config.headers ?? {}
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
+const apiClient = createAuthenticatedAxiosClient()
 
 export interface NotificationItem {
   id: string

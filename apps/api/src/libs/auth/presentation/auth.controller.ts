@@ -123,7 +123,7 @@ export class AuthController {
   async refresh(
     @Req() req: any,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<{ ok: boolean }> {
+  ): Promise<{ ok: boolean; accessToken?: string }> {
     const refreshToken = req.cookies?.refresh_token as string | undefined
     if (!refreshToken) return { ok: false }
     
@@ -132,7 +132,7 @@ export class AuthController {
     
     this.setAuthCookies(res, result.accessToken)
 
-    return { ok: true }
+    return { ok: true, accessToken: result.accessToken }
   }
 
   private setAuthCookies(res: Response, access: string, refresh?: string) {

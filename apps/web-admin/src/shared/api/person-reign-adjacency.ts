@@ -8,18 +8,11 @@
  * 캐시 무효화는 `personReignAdjacencyKeys.all`(['person-reign-adjacency']) prefix로 —
  * invalidateTenureQueries에 등록돼 재임/재위/업적 mutation 후 자동 신선화된다.
  */
-import axios from 'axios'
+import { createAuthenticatedAxiosClient } from '@/shared/api/auth-axios'
 
 import type { ContemporaryRulerPerson } from './person-contemporaries'
 
-const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  /** JWT 쿠키(access_token) 전달 — 클래스 가드 통과에 필요 */
-  withCredentials: true,
-})
+const apiClient = createAuthenticatedAxiosClient()
 
 export type AdjacencyRelation = 'PREDECESSOR' | 'SUCCESSOR'
 /** contemporaries record 형태 + adjacency 전용 정밀도 필드 */

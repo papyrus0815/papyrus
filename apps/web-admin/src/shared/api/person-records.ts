@@ -8,16 +8,9 @@
  * 캐시 무효화는 `personRecordsKeys.all`(['person-records']) prefix 하나로 통일한다.
  * 기록을 바꾸는 mutation(연보 모달·재임/업적 등)은 이 prefix를 무효화할 것.
  */
-import axios from 'axios'
+import { createAuthenticatedAxiosClient } from '@/shared/api/auth-axios'
 
-const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  /** JWT 쿠키(access_token) 전달 — 연보 own-scope 판정에 필요 */
-  withCredentials: true,
-})
+const apiClient = createAuthenticatedAxiosClient()
 
 export type PersonRecordKind =
   | 'LIFE_EVENT'

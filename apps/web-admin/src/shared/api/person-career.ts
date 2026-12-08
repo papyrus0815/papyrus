@@ -1,17 +1,9 @@
 // apps/web-admin/src/shared/api/person-career.ts
-import axios from 'axios'
-
+import { createAuthenticatedAxiosClient } from '@/shared/api/auth-axios'
 import type { DateInfoInput, Era } from '@/shared/api/persons'
 
-// API 클라이언트 생성
-const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  /** JWT 쿠키(access_token) 전달 — 묶기 검색 등 로그인 사용자 식별에 필요 */
-  withCredentials: true,
-})
+// API 클라이언트 생성 (JWT 쿠키 + Bearer 동기화 + 401 시 /auth/refresh 자동 재시도)
+const apiClient = createAuthenticatedAxiosClient()
 
 /**
  * Career 이미지 DTO

@@ -1,10 +1,6 @@
-import axios from 'axios'
+import { createAuthenticatedAxiosClient } from '@/shared/api/auth-axios'
 
-const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',
-  headers: { 'Content-Type': 'application/json' },
-  withCredentials: true,
-})
+const apiClient = createAuthenticatedAxiosClient()
 
 // ──────────────────────────────────────────────
 // 타입 정의
