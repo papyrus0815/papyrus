@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
-import { FiChevronDown, FiChevronUp } from 'react-icons/fi'
+import { FiArrowRight, FiChevronDown, FiChevronUp } from 'react-icons/fi'
 import styled from 'styled-components'
 
-import { RADIUS } from '@/entities/event/ui/ledger-tokens'
+import { ledgerAccent, RADIUS } from '@/entities/event/ui/ledger-tokens'
 import { type UpdateEventDto } from '@/shared/api/events'
 
 import {
@@ -20,6 +20,7 @@ import { ModuleRemoveAction } from './module-remove-action'
 interface ModuleMilitaryDetailsProps {
   event: EventDetail
   onPatch: (patch: UpdateEventDto) => void
+  onJumpToTerritory?: () => void
 }
 
 /* 정규화 enum — 서버 ConflictTypeDto / CombatTypeDto와 1:1(대문자 값 그대로 저장). */
@@ -56,6 +57,7 @@ const TEXT_FIELDS: Array<{ key: keyof MilitaryDetailsShape; label: string }> = [
 export function ModuleMilitaryDetails({
   event,
   onPatch,
+  onJumpToTerritory,
 }: ModuleMilitaryDetailsProps) {
   const md = getMilitary(event).militaryDetails ?? {}
   const combatTypes = md.combatTypes ?? []
@@ -105,10 +107,20 @@ export function ModuleMilitaryDetails({
         <InlineText
           value={(md[field.key] as string | undefined) ?? ''}
           onSave={(next) => updateDetails({ [field.key]: next.trim() || undefined })}
-          placeholder="입력"
+          placeholder={
+            field.key === 'territoryChanges'
+              ? '전선·점령 경과 요약 (국가별 분할·할양 정본은 참여 탭 영토 이전)'
+              : '입력'
+          }
           multiline
           multilineEnter
         />
+        {field.key === 'territoryChanges' && onJumpToTerritory && (
+          <CanonicalJumpBtn type="button" onClick={onJumpToTerritory}>
+            <span>국가별 득실 합계·영역 지도는 참여 탭 ‘영토 이전’에서 기록</span>
+            <FiArrowRight size={12} aria-hidden />
+          </CanonicalJumpBtn>
+        )}
       </S.DefValue>
     </S.DefRow>
   )
@@ -264,4 +276,24 @@ const EmptyNote = styled.p`
   margin: 0;
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const CanonicalJumpBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 `

@@ -6,6 +6,8 @@ import { ObservationSubjectType, Prisma, PrismaClient } from '@prisma/client'
 import { columnsToPoint, type StructuredPoint } from '../../shared/structured-point'
 import { formatEventDate } from '../domain/event-date'
 import { assertEventOwnership } from '../domain/event-ownership'
+import type { TerritoryTransferMethodValue } from '../presentation/dto/territory-transfer.dto'
+import { normalizeTerritoryGeometry } from './event-territory-transfer.service'
 
 /**
  * 최상위 사건 조망 — 하위 사건 **전부**를 한 번에, 집계에 필요한 사실만 실어 준다.
@@ -133,6 +135,23 @@ export interface EventOverviewMapFeature {
   coordinates: Array<[number, number]>
 }
 
+export interface EventOverviewTerritoryTransfer {
+  id: string
+  eventId: string
+  regionName: string
+  method: TerritoryTransferMethodValue
+  fromName: string | null
+  toKey: string
+  toName: string | null
+  areaKm2: number | null
+  population: number | null
+  geometry: {
+    type: 'POLYGON' | 'LINE'
+    coordinates: Array<[number, number]>
+    color?: string | null
+  } | null
+}
+
 export interface EventOverviewNode {
   id: string
   title: string
@@ -176,6 +195,7 @@ export interface EventOverviewNode {
   sides: EventOverviewSide[]
   metrics: EventOverviewMetric[]
   mapFeatures?: EventOverviewMapFeature[]
+  territoryTransfers?: EventOverviewTerritoryTransfer[]
   contextLinks?: EventOverviewContextLink[]
   /** 기록 점검용 — 무엇이 채워졌나 */
   sectionCount: number
@@ -363,6 +383,15 @@ const NODE_INCLUDE = {
       deployedUnit: {
         select: { id: true, militaryUnitId: true, militaryUnit: { select: { name: true } } },
       },
+    },
+  },
+  territoryTransfers: {
+    orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
+    include: {
+      fromCountry: { select: { name: true } },
+      fromHistoricalCountry: { select: { name: true } },
+      toCountry: { select: { name: true } },
+      toHistoricalCountry: { select: { name: true } },
     },
   },
   _count: { select: { eventSections: true, eventImages: true } },
@@ -930,6 +959,37 @@ export class EventOverviewService {
               .map((pt) => [Number(pt[0]), Number(pt[1])] as [number, number])
           : [],
       })),
+      territoryTransfers: (row.territoryTransfers ?? []).map((transfer) => {
+        const fromLabel =
+          transfer.fromCountry?.name ??
+          transfer.fromHistoricalCountry?.name ??
+          transfer.fromName ??
+          null
+        const toLabel =
+          transfer.toCountry?.name ??
+          transfer.toHistoricalCountry?.name ??
+          transfer.toName ??
+          null
+        const toKey = transfer.toCountryId
+          ? `m:${transfer.toCountryId}`
+          : transfer.toHistoricalCountryId
+            ? `h:${transfer.toHistoricalCountryId}`
+            : toLabel
+              ? `n:${toLabel}`
+              : 'none'
+        return {
+          id: transfer.id,
+          eventId: transfer.eventId,
+          regionName: transfer.regionName,
+          method: transfer.method as TerritoryTransferMethodValue,
+          fromName: fromLabel,
+          toKey,
+          toName: toLabel,
+          areaKm2: transfer.areaKm2 ?? null,
+          population: transfer.population ?? null,
+          geometry: normalizeTerritoryGeometry(transfer.geometry, '', false),
+        }
+      }),
       sectionCount: row._count.eventSections,
       imageCount: row._count.eventImages,
       hasBackground: hasText(row.background),

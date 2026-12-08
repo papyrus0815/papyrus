@@ -7,6 +7,7 @@ import type {
   CountryTerritoryChangeDto,
   TerritoryPartyDto,
   TerritoryTransferDto,
+  TerritoryTransferGeometryDto,
   TerritoryTransferInputDto,
   TerritoryTransferMethodValue,
 } from '../presentation/dto/territory-transfer.dto'
@@ -74,7 +75,14 @@ export class EventTerritoryTransferService {
       const removed = existing.filter((row) => !keepIds.has(row.id)).map((row) => row.id)
       if (removed.length > 0) await tx.eventTerritoryTransfer.deleteMany({ where: { id: { in: removed } } })
       for (const row of desired) {
-        const { id, ...data } = row
+        const { id, geometry, ...restData } = row
+        const data = {
+          ...restData,
+          geometry:
+            geometry != null
+              ? (geometry as unknown as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+        }
         if (id) await tx.eventTerritoryTransfer.update({ where: { id }, data })
         else await tx.eventTerritoryTransfer.create({ data: { ...data, eventId } })
       }
@@ -162,8 +170,81 @@ type NormalizedTransfer = {
   effectiveMonth: number | null
   effectiveDay: number | null
   effectivePrecision: string | null
+  geometry: TerritoryTransferGeometryDto | null
   note: string | null
   sortOrder: number
+}
+
+const MAX_TERRITORY_GEOMETRY_POINTS = 2000
+
+export function normalizeTerritoryGeometry(
+  raw: unknown,
+  label: string,
+  strict = false,
+): TerritoryTransferGeometryDto | null {
+  if (raw == null) return null
+  if (typeof raw !== 'object') {
+    if (strict) throw new BadRequestException(`${label}: 유효하지 않은 영토 영역 지도 도형입니다`)
+    return null
+  }
+  const candidate = raw as {
+    type?: unknown
+    coordinates?: unknown
+    color?: unknown
+  }
+  const geometryType = candidate.type
+  if (geometryType !== 'POLYGON' && geometryType !== 'LINE') {
+    if (strict) {
+      throw new BadRequestException(`${label}: 영토 영역 도형 종류는 POLYGON 또는 LINE이어야 합니다`)
+    }
+    return null
+  }
+  if (!Array.isArray(candidate.coordinates)) {
+    if (strict) throw new BadRequestException(`${label}: 영토 영역 좌표 목록이 필요합니다`)
+    return null
+  }
+  if (candidate.coordinates.length > MAX_TERRITORY_GEOMETRY_POINTS) {
+    if (strict) {
+      throw new BadRequestException(
+        `${label}: 영토 영역 좌표는 최대 ${MAX_TERRITORY_GEOMETRY_POINTS}개까지 저장할 수 있습니다`,
+      )
+    }
+    return null
+  }
+  const minPoints = geometryType === 'POLYGON' ? 3 : 2
+  const normalizedCoords: Array<[number, number]> = []
+  for (const rawPoint of candidate.coordinates) {
+    if (!Array.isArray(rawPoint) || rawPoint.length < 2) {
+      if (strict) throw new BadRequestException(`${label}: 영토 영역 좌표 형식이 올바르지 않습니다`)
+      return null
+    }
+    const lat = Number(rawPoint[0])
+    const lng = Number(rawPoint[1])
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      if (strict) throw new BadRequestException(`${label}: 영토 영역 좌표가 WGS84 위·경도 범위를 벗어났습니다`)
+      return null
+    }
+    normalizedCoords.push([Number(lat.toFixed(6)), Number(lng.toFixed(6))])
+  }
+  if (normalizedCoords.length < minPoints) {
+    if (strict) {
+      throw new BadRequestException(
+        geometryType === 'POLYGON'
+          ? `${label}: 영토 다각형은 최소 3개 이상의 꼭짓점이 필요합니다`
+          : `${label}: 영토 경계선은 최소 2개 이상의 지점이 필요합니다`,
+      )
+    }
+    return null
+  }
+  const normalizedColor =
+    typeof candidate.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(candidate.color.trim())
+      ? candidate.color.trim()
+      : null
+  return {
+    type: geometryType,
+    coordinates: normalizedCoords,
+    ...(normalizedColor ? { color: normalizedColor } : {}),
+  }
 }
 
 const blankToNull = (value: string | null | undefined) => {
@@ -216,6 +297,11 @@ export function normalizeInput(input: TerritoryTransferInputDto, index: number):
       )
     : null
   const columns = pointToColumns(point)
+  const geometry = normalizeTerritoryGeometry(
+    input.geometry,
+    label,
+    input.geometry !== undefined && input.geometry !== null,
+  )
 
   return {
     ...(input.id ? { id: input.id } : {}),
@@ -235,6 +321,7 @@ export function normalizeInput(input: TerritoryTransferInputDto, index: number):
     effectiveMonth: columns.month,
     effectiveDay: columns.day,
     effectivePrecision: columns.precision,
+    geometry,
     note: blankToNull(input.note),
     sortOrder: index,
   }
@@ -289,6 +376,7 @@ type RowWithParties = {
   effectiveMonth: number | null
   effectiveDay: number | null
   effectivePrecision: string | null
+  geometry: unknown
   note: string | null
   sortOrder: number
   fromCountry: { name: string } | null
@@ -320,6 +408,7 @@ function toDto(row: RowWithParties): TerritoryTransferDto {
     effectiveMonth: row.effectiveMonth,
     effectiveDay: row.effectiveDay,
     effectivePrecision: row.effectivePrecision,
+    geometry: normalizeTerritoryGeometry(row.geometry, '', false),
     note: row.note,
     sortOrder: row.sortOrder,
   }

@@ -21,3 +21,12 @@ export interface SubUnitMapPin {
   lat: number
   lng: number
 }
+
+/** 같은 사건의 인접 분할 조각 등 지도 편집 중 밑그림으로 띄울 참고 도형 */
+export interface JurisdictionReferenceShape {
+  id: string
+  label: string
+  color: string
+  type: JurisdictionGeometryType
+  coordinates: Array<[number, number]>
+}

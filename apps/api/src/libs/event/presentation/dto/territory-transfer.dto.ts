@@ -37,6 +37,27 @@ export const TERRITORY_REGION_MAX = 200
 export const TERRITORY_PARTY_NAME_MAX = 100
 export const TERRITORY_NOTE_MAX = 2000
 
+export const TERRITORY_GEOMETRY_TYPES = ['POLYGON', 'LINE'] as const
+export type TerritoryGeometryTypeValue = (typeof TERRITORY_GEOMETRY_TYPES)[number]
+
+/** 영토 영역 도형 — 다각형(영역) 또는 선(경계선·하천 분할선) */
+export class TerritoryTransferGeometryDto {
+  @ApiProperty({ enum: TERRITORY_GEOMETRY_TYPES, description: '도형 종류 — POLYGON(다각형) | LINE(경계선)' })
+  @IsIn(TERRITORY_GEOMETRY_TYPES)
+  type!: TerritoryGeometryTypeValue
+
+  @ApiProperty({ description: '[위도, 경도] WGS84 좌표 목록' })
+  @IsArray()
+  coordinates!: Array<[number, number]>
+
+  @ApiProperty({ required: false, nullable: true, description: '선택 강조 색상(#RRGGBB)' })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(16)
+  color?: string | null
+}
+
 /** 한 줄 입력 — id가 있으면 그 줄을 고치고, 없으면 새 줄. 배열 순서가 표시 순서 */
 export class TerritoryTransferInputDto {
   @ApiProperty({ required: false, description: '기존 줄 id' })
@@ -142,6 +163,18 @@ export class TerritoryTransferInputDto {
   @IsString()
   @MaxLength(TERRITORY_NOTE_MAX)
   note?: string | null
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    type: () => TerritoryTransferGeometryDto,
+    description: '영토 영역 다각형 또는 경계선 도형',
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @ValidateNested()
+  @Type(() => TerritoryTransferGeometryDto)
+  geometry?: TerritoryTransferGeometryDto | null
 }
 
 export class SyncTerritoryTransfersDto {
@@ -182,6 +215,7 @@ export interface TerritoryTransferDto {
   effectiveMonth: number | null
   effectiveDay: number | null
   effectivePrecision: string | null
+  geometry: TerritoryTransferGeometryDto | null
   note: string | null
   sortOrder: number
 }

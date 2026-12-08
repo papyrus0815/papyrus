@@ -1,14 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FiArrowRight, FiEdit2, FiPlus, FiX } from 'react-icons/fi'
+import { FiArrowRight, FiEdit2, FiLink, FiMap, FiPlus, FiX, FiZap } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import { ledgerAccent, ledgerAccentSubtle, ledgerHairlineStrong, ledgerHoverFill, RADIUS } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
+import { getAllCountries } from '@/shared/api/countries'
 import { eventKeys } from '@/shared/api/event-query-keys'
+import { getAllHistoricalCountries } from '@/shared/api/historical-countries'
 import {
   type TerritoryTransfer,
+  type TerritoryTransferInput,
   getEventTerritoryTransfers,
   syncEventTerritoryTransfers,
   territoryMethodLabel,
@@ -16,15 +19,25 @@ import {
   toTerritoryInput,
 } from '@/shared/api/territory-transfers'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import { CountryPicker } from '@/shared/ui/country-picker'
+import type { JurisdictionReferenceShape } from '@/shared/ui/jurisdiction-map-field'
+import {
+  hasRenderableTerritoryGeometry,
+  TERRITORY_PARTY_PALETTE,
+  type TerritoryMapShapeItem,
+  TerritoryTransfersMap,
+} from '@/shared/ui/territory-transfers-map'
 import { notify } from '@/shared/ui/toast'
 
 import * as S from '../styles'
 import { type EventDetail } from '../use-event-detail'
 import { HeaderControlBtn } from './actors/actors.styles'
+import { TerritoryAiAssistPanel } from './territory-ai-assist-panel'
 import {
   type TerritoryParty,
   effectiveLabel,
   formatArea,
+  formatPartyRegionsSummary,
   formatPopulation,
   partyKey,
   partyName,
@@ -48,10 +61,18 @@ interface DetailTerritoryProps {
   /** 세부가 영토 변경이면 비어 있어도 보인다(빈 상태가 곧 첫 줄 안내) */
   expectTerritory: boolean
   readOnly?: boolean
+  /** 외부('+ 영토 이전 추가')에서 바로 입력 모달까지 열 때 증가하는 시퀀스 */
+  openAddSeq?: number
   onCountryClick?: (countryId: string) => void
 }
 
-export function DetailTerritory({ event, expectTerritory, readOnly = false, onCountryClick }: DetailTerritoryProps) {
+export function DetailTerritory({
+  event,
+  expectTerritory,
+  readOnly = false,
+  openAddSeq = 0,
+  onCountryClick,
+}: DetailTerritoryProps) {
   const queryClient = useQueryClient()
   const { data: rows = [], isLoading, isError } = useQuery({
     queryKey: territoryTransferKeys.event(event.id),
@@ -59,6 +80,24 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
     staleTime: 30_000,
   })
   const [editing, setEditing] = useState<TerritoryDraft | null>(null)
+  const [hoveredRowId, setHoveredRowId] = useState<string | null>(null)
+  const [aiAssistOpen, setAiAssistOpen] = useState(false)
+  const [aiAssistSeq, setAiAssistSeq] = useState(0)
+  const [linkingFreePartyName, setLinkingFreePartyName] = useState<string | null>(null)
+  const lastHandledAddSeqRef = useRef(0)
+
+  const { data: allModernCountries = [], isLoading: modernLoading } = useQuery({
+    queryKey: ['countries', 'all'],
+    queryFn: getAllCountries,
+    enabled: linkingFreePartyName !== null,
+    staleTime: 5 * 60_000,
+  })
+  const { data: allHistoricalCountries = [], isLoading: historicalLoading } = useQuery({
+    queryKey: ['historical-countries', 'all'],
+    queryFn: getAllHistoricalCountries,
+    enabled: linkingFreePartyName !== null,
+    staleTime: 5 * 60_000,
+  })
 
   const participants = useMemo<TerritoryParty[]>(
     () => [
@@ -127,10 +166,19 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
       effectiveYear: row.effectiveYear != null ? String(row.effectiveYear) : '',
       effectiveMonth: row.effectiveMonth != null ? String(row.effectiveMonth) : '',
       effectiveDay: row.effectiveDay != null ? String(row.effectiveDay) : '',
+      geometry: hasRenderableTerritoryGeometry(row.geometry)
+        ? {
+            type: row.geometry.type,
+            coordinates: row.geometry.coordinates.map(
+              (coord): [number, number] => [coord[0], coord[1]],
+            ),
+            ...(row.geometry.color ? { color: row.geometry.color } : {}),
+          }
+        : null,
       note: row.note ?? '',
     })
 
-  /* 새 줄 — 직전 줄의 내준 나라·방식·근거 조약을 이어받는다(분할은 한 나라가 여러 줄을 내준다). 첫 줄이면 패전국/피해국 → 승전국/수혜국 자동 추론 */
+  /* 새 줄 — 직전 줄의 내준 나라·방식·근거 조약을 이어받는다(분할은 한 나라가 여러 줄을 내준다). 첫 줄이면 패전국/멸망국/피해국 → 승전국/수혜국 자동 추론 */
   const addRow = () => {
     const last = rows[rows.length - 1]
     if (last) {
@@ -170,33 +218,54 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
         sideId: country.sideId,
       })),
     ]
+    const dissolvedEntry = allCountryEntries.find(
+      (entry) => entry.role === 'DISSOLVED',
+    )
     const inferredFrom =
       allCountryEntries.find(
         (entry) => entry.sideId && defeatSideIds.has(entry.sideId),
       )?.party ??
+      dissolvedEntry?.party ??
       allCountryEntries.find(
         (entry) => entry.role === 'TARGET' || entry.role === 'VICTIM',
       )?.party
-    const inferredTo =
-      allCountryEntries.find(
-        (entry) =>
-          entry.sideId &&
-          victorySideIds.has(entry.sideId) &&
-          partyKey(entry.party) !== (inferredFrom ? partyKey(inferredFrom) : ''),
-      )?.party ??
-      allCountryEntries.find(
-        (entry) =>
-          (entry.role === 'INITIATOR' || entry.role === 'BENEFICIARY') &&
-          partyKey(entry.party) !== (inferredFrom ? partyKey(inferredFrom) : ''),
-      )?.party
+    const fromPartyKey = inferredFrom ? partyKey(inferredFrom) : ''
+    const winnerEntries = allCountryEntries.filter(
+      (entry) =>
+        partyKey(entry.party) !== fromPartyKey &&
+        ((entry.sideId && victorySideIds.has(entry.sideId)) ||
+          entry.role === 'INITIATOR' ||
+          entry.role === 'BENEFICIARY'),
+    )
+    const inferredTo = winnerEntries[0]?.party
+    const inferredMethod = dissolvedEntry
+      ? winnerEntries.length >= 2
+        ? 'PARTITION'
+        : winnerEntries.length === 1
+          ? 'ANNEXATION'
+          : 'CESSION'
+      : 'CESSION'
     setEditing(
       emptyTerritoryDraft({
         ...(inferredFrom ? { from: inferredFrom } : {}),
         ...(inferredTo ? { to: inferredTo } : {}),
+        method: inferredMethod,
         treatyId: treaties[0]?.id ?? null,
       }),
     )
   }
+
+  useEffect(() => {
+    if (
+      !readOnly &&
+      !isLoading &&
+      openAddSeq > 0 &&
+      openAddSeq !== lastHandledAddSeqRef.current
+    ) {
+      lastHandledAddSeqRef.current = openAddSeq
+      addRow()
+    }
+  }, [openAddSeq, isLoading, readOnly])
 
   const addRowForGroup = (group: { party: TerritoryParty; rows: TerritoryTransfer[] }) => {
     const lastInGroup = group.rows[group.rows.length - 1]
@@ -210,9 +279,205 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
     )
   }
 
+  const bulkPartitionPreset = useMemo(() => {
+    const sides = event.sides ?? []
+    const defeatSideIds = new Set(
+      sides.filter((side) => side.outcome === 'DEFEAT').map((side) => side.id),
+    )
+    const victorySideIds = new Set(
+      sides.filter((side) => side.outcome === 'VICTORY').map((side) => side.id),
+    )
+    const entries = [
+      ...(event.relatedHistoricalCountries ?? []).map((country) => ({
+        party: {
+          countryId: null,
+          historicalCountryId: country.id,
+          name: country.name,
+        } satisfies TerritoryParty,
+        role: country.role,
+        sideId: country.sideId,
+      })),
+      ...(event.relatedCountries ?? []).map((country) => ({
+        party: {
+          countryId: country.id,
+          historicalCountryId: null,
+          name: country.name ?? null,
+        } satisfies TerritoryParty,
+        role: country.role,
+        sideId: country.sideId,
+      })),
+    ]
+    const fromCandidate =
+      entries.find((entry) => entry.role === 'DISSOLVED')?.party ??
+      entries.find((entry) => entry.sideId && defeatSideIds.has(entry.sideId))
+        ?.party ??
+      entries.find(
+        (entry) => entry.role === 'TARGET' || entry.role === 'VICTIM',
+      )?.party
+    if (!fromCandidate) return null
+    const fromKey = partyKey(fromCandidate)
+
+    const foundedTargets = entries
+      .filter(
+        (entry) =>
+          entry.role === 'FOUNDED' && partyKey(entry.party) !== fromKey,
+      )
+      .map((entry) => entry.party)
+    const victorTargets = entries
+      .filter(
+        (entry) =>
+          partyKey(entry.party) !== fromKey &&
+          ((entry.sideId && victorySideIds.has(entry.sideId)) ||
+            entry.role === 'INITIATOR' ||
+            entry.role === 'BENEFICIARY'),
+      )
+      .map((entry) => entry.party)
+
+    const rawTargets =
+      foundedTargets.length >= 2 ? foundedTargets : victorTargets
+    const seenKeys = new Set<string>()
+    const targets: TerritoryParty[] = []
+    for (const targetParty of rawTargets) {
+      const targetKey = partyKey(targetParty)
+      if (!targetKey || seenKeys.has(targetKey)) continue
+      seenKeys.add(targetKey)
+      targets.push(targetParty)
+    }
+    if (targets.length < 2) return null
+    return { from: fromCandidate, targets }
+  }, [event.relatedCountries, event.relatedHistoricalCountries, event.sides])
+
+  const handleCreateBulkPartition = async () => {
+    if (!bulkPartitionPreset) return
+    const defaultTreatyId = treaties[0]?.id ?? null
+    const generatedInputs: TerritoryTransferInput[] =
+      bulkPartitionPreset.targets.map((targetParty) => ({
+        fromCountryId: bulkPartitionPreset.from.countryId,
+        fromHistoricalCountryId: bulkPartitionPreset.from.historicalCountryId,
+        fromName: null,
+        toCountryId: targetParty.countryId,
+        toHistoricalCountryId: targetParty.historicalCountryId,
+        toName: null,
+        regionName: `${partyName(targetParty)} 분할 획득령`,
+        method: 'PARTITION',
+        areaKm2: null,
+        population: null,
+        treatyId: defaultTreatyId,
+        effectiveEra: null,
+        effectiveYear: null,
+        effectiveMonth: null,
+        effectiveDay: null,
+        geometry: null,
+        note: null,
+      }))
+    await saveMutation.mutateAsync([
+      ...rows.map(toTerritoryInput),
+      ...generatedInputs,
+    ])
+    notify.success(
+      `분할 초안 ${generatedInputs.length}줄을 만들었습니다 — 지역명과 영역 지도를 다듬어 주세요`,
+    )
+  }
+
+  const handleLinkFreeNameToCountry = async (
+    freeName: string,
+    selectedCountry: { id: string; name: string; isHistorical: boolean },
+  ) => {
+    const nextInputs = rows.map((row) => {
+      const base = toTerritoryInput(row)
+      const matchFrom =
+        !row.from.countryId &&
+        !row.from.historicalCountryId &&
+        row.from.name === freeName
+      const matchTo =
+        !row.to.countryId &&
+        !row.to.historicalCountryId &&
+        row.to.name === freeName
+      return {
+        ...base,
+        ...(matchFrom
+          ? {
+              fromCountryId: selectedCountry.isHistorical
+                ? null
+                : selectedCountry.id,
+              fromHistoricalCountryId: selectedCountry.isHistorical
+                ? selectedCountry.id
+                : null,
+              fromName: null,
+            }
+          : {}),
+        ...(matchTo
+          ? {
+              toCountryId: selectedCountry.isHistorical
+                ? null
+                : selectedCountry.id,
+              toHistoricalCountryId: selectedCountry.isHistorical
+                ? selectedCountry.id
+                : null,
+              toName: null,
+            }
+          : {}),
+      }
+    })
+    await saveMutation.mutateAsync(nextInputs)
+    setLinkingFreePartyName(null)
+    notify.success(
+      `‘${freeName}’ 항목을 정식 국가 ‘${selectedCountry.name}’(으)로 연결했습니다`,
+    )
+  }
+
   const { gained, lost } = useMemo(() => summarizeTerritory(rows), [rows])
+  const anyGainHasArea = useMemo(() => gained.some((total) => total.hasArea), [gained])
   const maxGained = Math.max(1, ...gained.map((total) => total.areaKm2))
   const totalArea = lost.reduce((sum, total) => sum + total.areaKm2, 0)
+
+  const partyColorByKey = useMemo(() => {
+    const colorMap = new Map<string, string>()
+    gained.forEach((total, index) => {
+      colorMap.set(
+        total.key,
+        TERRITORY_PARTY_PALETTE[index % TERRITORY_PARTY_PALETTE.length]!,
+      )
+    })
+    return colorMap
+  }, [gained])
+
+  const mapShapeItems = useMemo<TerritoryMapShapeItem[]>(() => {
+    const items: TerritoryMapShapeItem[] = []
+    for (const row of rows) {
+      if (!hasRenderableTerritoryGeometry(row.geometry)) continue
+      const toKey = partyKey(row.to) || 'none'
+      const toLabel = partyName(row.to)
+      const fromLabel = partyName(row.from)
+      const fallbackColor =
+        partyColorByKey.get(toKey) ?? TERRITORY_PARTY_PALETTE[0]
+      const metaParts = [
+        row.areaKm2 != null ? formatArea(row.areaKm2) : null,
+        row.population != null ? formatPopulation(row.population) : null,
+        effectiveLabel(row),
+      ].filter(Boolean)
+
+      items.push({
+        id: row.id,
+        regionName: row.regionName,
+        geometry: {
+          type: row.geometry.type,
+          coordinates: row.geometry.coordinates.map(
+            (coord): [number, number] => [coord[0], coord[1]],
+          ),
+          ...(row.geometry.color ? { color: row.geometry.color } : {}),
+        },
+        color: fallbackColor,
+        groupKey: toKey,
+        groupLabel: toLabel,
+        headline: `${row.regionName} · ${territoryMethodLabel(row.method)}`,
+        subline: `${fromLabel} → ${toLabel}`,
+        meta: metaParts.length > 0 ? metaParts.join(' · ') : null,
+      })
+    }
+    return items
+  }, [rows, partyColorByKey])
+
   const groups = useMemo(() => {
     const byTo = new Map<string, { party: TerritoryParty; rows: TerritoryTransfer[] }>()
     for (const row of rows) {
@@ -227,19 +492,72 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
       .map(([key, group]) => ({ key, ...group }))
   }, [rows, gained])
 
+  const modalReferenceShapes = useMemo<JurisdictionReferenceShape[]>(() => {
+    if (!editing) return []
+    const shapes: JurisdictionReferenceShape[] = []
+    for (const row of rows) {
+      if (editing.id && row.id === editing.id) continue
+      if (!hasRenderableTerritoryGeometry(row.geometry)) continue
+      const toKey = partyKey(row.to) || 'none'
+      shapes.push({
+        id: row.id,
+        label: `${partyName(row.to)} — ${row.regionName}`,
+        color:
+          row.geometry.color ||
+          partyColorByKey.get(toKey) ||
+          TERRITORY_PARTY_PALETTE[0],
+        type: row.geometry.type,
+        coordinates: row.geometry.coordinates.map(
+          (coord): [number, number] => [coord[0], coord[1]],
+        ),
+      })
+    }
+    return shapes
+  }, [editing, rows, partyColorByKey])
+
+  const eventFocusPoint = useMemo(
+    () =>
+      event.locationLatitude != null && event.locationLongitude != null
+        ? { lat: event.locationLatitude, lng: event.locationLongitude }
+        : null,
+    [event.locationLatitude, event.locationLongitude],
+  )
+
   if (!expectTerritory && rows.length === 0) return null
 
-  const partyLink = (party: TerritoryParty) =>
-    (party.countryId || party.historicalCountryId) && onCountryClick ? (
-      <PartyButton
-        type="button"
-        onClick={() => onCountryClick(party.countryId ?? party.historicalCountryId!)}
-      >
-        {partyName(party)}
-      </PartyButton>
-    ) : (
-      <span>{partyName(party)}</span>
+  const partyLink = (party: TerritoryParty) => {
+    if ((party.countryId || party.historicalCountryId) && onCountryClick) {
+      return (
+        <PartyButton
+          type="button"
+          onClick={() =>
+            onCountryClick(party.countryId ?? party.historicalCountryId!)
+          }
+        >
+          {partyName(party)}
+        </PartyButton>
+      )
+    }
+    const isFreeName =
+      !party.countryId &&
+      !party.historicalCountryId &&
+      Boolean(party.name?.trim())
+    return (
+      <FreePartyWrap>
+        <span>{partyName(party)}</span>
+        {!readOnly && isFreeName && party.name ? (
+          <LinkCountryMiniBtn
+            type="button"
+            title={`‘${party.name}’을(를) 등록된 국가·역사 국가와 정식 연결합니다`}
+            onClick={() => setLinkingFreePartyName(party.name)}
+          >
+            <FiLink size={10} aria-hidden />
+            <span>국가 연결</span>
+          </LinkCountryMiniBtn>
+        ) : null}
+      </FreePartyWrap>
     )
+  }
 
   return (
     <S.Section id="territory">
@@ -253,6 +571,21 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
           )}
           {!readOnly && rows.length > 0 && (
             <S.SectionActions>
+              <HeaderControlBtn
+                type="button"
+                $active={aiAssistOpen}
+                onClick={() => {
+                  if (aiAssistOpen) {
+                    setAiAssistOpen(false)
+                    return
+                  }
+                  setAiAssistSeq((seq) => seq + 1)
+                  setAiAssistOpen(true)
+                }}
+              >
+                <FiZap size={13} aria-hidden />
+                AI 제안
+              </HeaderControlBtn>
               <HeaderControlBtn type="button" onClick={addRow}>
                 <FiPlus size={13} aria-hidden />
                 영토 이전 추가
@@ -261,6 +594,25 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
           )}
         </S.SectionHeader>
       </S.SectionHeaderGroup>
+
+      {!readOnly && aiAssistOpen && (
+        <TerritoryAiAssistPanel
+          key={aiAssistSeq}
+          eventId={event.id}
+          saving={saveMutation.isPending}
+          onClose={() => setAiAssistOpen(false)}
+          onApply={async (suggestedInputs) => {
+            await saveMutation.mutateAsync([
+              ...rows.map(toTerritoryInput),
+              ...suggestedInputs,
+            ])
+            setAiAssistOpen(false)
+            notify.success(
+              `AI 제안 ${suggestedInputs.length}줄을 영토 이전에 반영했습니다`,
+            )
+          }}
+        />
+      )}
 
       {isLoading ? (
         <S.HelperText>영토 이전을 불러오는 중…</S.HelperText>
@@ -271,7 +623,7 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
           <S.EmptyGuideBody>
             <S.EmptyGuideTitle>아직 기록된 영토 이전 내역이 없습니다</S.EmptyGuideTitle>
             <S.EmptyGuideDesc>
-              할양·병합·반환된 지역과 당사국, 면적·인구를 적으면 국가별 득실 합계와 영토 변천 연표가 연동됩니다.
+              분할·할양·병합·반환된 지역과 당사국, 영역 다각형 지도를 적으면 국가별 득실 합계와 영토 변천 연표·지도가 연동됩니다.
             </S.EmptyGuideDesc>
           </S.EmptyGuideBody>
           {!readOnly && (
@@ -280,6 +632,29 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
                 <FiPlus aria-hidden />
                 영토 이전 기록하기
               </S.EmptyPrimaryAction>
+              <HeaderControlBtn
+                type="button"
+                onClick={() => {
+                  setAiAssistSeq((seq) => seq + 1)
+                  setAiAssistOpen(true)
+                }}
+              >
+                <FiZap size={13} aria-hidden />
+                AI로 이전 내역 제안
+              </HeaderControlBtn>
+              {bulkPartitionPreset ? (
+                <HeaderControlBtn
+                  type="button"
+                  disabled={saveMutation.isPending}
+                  onClick={() => void handleCreateBulkPartition()}
+                >
+                  <FiPlus size={13} aria-hidden />
+                  분할 {bulkPartitionPreset.targets.length}줄 일괄 초안 (
+                  {partyName(bulkPartitionPreset.from)} →{' '}
+                  {partyName(bulkPartitionPreset.targets[0]!)} 외{' '}
+                  {bulkPartitionPreset.targets.length - 1}곳)
+                </HeaderControlBtn>
+              ) : null}
             </S.EmptyGuideActions>
           )}
         </S.EmptyGuide>
@@ -294,7 +669,7 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
                   <LostLine key={total.key}>
                     <strong>{partyLink(total.party)}</strong>
                     <span>
-                      -{total.hasArea ? formatArea(total.areaKm2) : '면적 미상'}
+                      −{total.hasArea ? formatArea(total.areaKm2) : `${total.rows}개 지역`}
                       {total.hasPopulation ? ` · 인구 ${formatPopulation(total.population)}` : ''}
                     </span>
                   </LostLine>
@@ -313,26 +688,71 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
 
               <FlowCol>
                 <FlowColLabel>받은 쪽 · 획득</FlowColLabel>
-                {gained.map((total) => (
-                  <GainLine key={total.key}>
-                    <GainName>{partyLink(total.party)}</GainName>
-                    <Bar aria-hidden>
-                      <span style={{ width: total.hasArea ? `${Math.max(4, (total.areaKm2 / maxGained) * 100)}%` : 0 }} />
-                    </Bar>
-                    <GainValue>
-                      +{total.hasArea ? formatArea(total.areaKm2) : '면적 미상'}
-                      {total.hasPopulation ? ` · ${formatPopulation(total.population)}` : ''}
-                    </GainValue>
-                  </GainLine>
-                ))}
+                {gained.map((total) => {
+                  const regionSummary = formatPartyRegionsSummary(total.regions)
+                  return (
+                    <GainLine key={total.key}>
+                      <GainName>
+                        <PartyColorDot
+                          $color={partyColorByKey.get(total.key) ?? TERRITORY_PARTY_PALETTE[0]}
+                          aria-hidden
+                        />
+                        {partyLink(total.party)}
+                      </GainName>
+                      {anyGainHasArea ? (
+                        <Bar aria-hidden>
+                          <span
+                            style={{
+                              width: total.hasArea
+                                ? `${Math.max(4, (total.areaKm2 / maxGained) * 100)}%`
+                                : 0,
+                              background:
+                                partyColorByKey.get(total.key) ?? undefined,
+                            }}
+                          />
+                        </Bar>
+                      ) : (
+                        <GainRegionPreview title={total.regions.join(', ')}>
+                          {regionSummary ?? ''}
+                        </GainRegionPreview>
+                      )}
+                      <GainValue>
+                        +{total.hasArea ? formatArea(total.areaKm2) : `${total.rows}개 지역`}
+                        {total.hasPopulation ? ` · ${formatPopulation(total.population)}` : ''}
+                      </GainValue>
+                    </GainLine>
+                  )
+                })}
               </FlowCol>
             </FlowGrid>
           </Summary>
 
+          {mapShapeItems.length > 0 && (
+            <TerritoryTransfersMap
+              title="영토 분할 · 이전 지도"
+              items={mapShapeItems}
+              highlightedItemId={hoveredRowId}
+              onSelectItem={
+                !readOnly
+                  ? (itemId) => {
+                      const matched = rows.find((row) => row.id === itemId)
+                      if (matched) editRow(matched)
+                    }
+                  : undefined
+              }
+            />
+          )}
+
           {groups.map((group) => (
             <Group key={group.key} aria-label={`${partyName(group.party)}이(가) 받은 땅`}>
               <GroupHeadRow>
-                <GroupHead>→ {partyLink(group.party)}</GroupHead>
+                <GroupHead>
+                  <PartyColorDot
+                    $color={partyColorByKey.get(group.key) ?? TERRITORY_PARTY_PALETTE[0]}
+                    aria-hidden
+                  />
+                  → {partyLink(group.party)}
+                </GroupHead>
                 {!readOnly && (
                   <GroupAddBtn
                     type="button"
@@ -346,11 +766,26 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
               <Rows>
                 {group.rows.map((row) => {
                   const when = effectiveLabel(row)
+                  const hasMapShape = hasRenderableTerritoryGeometry(row.geometry)
                   return (
-                    <Row key={row.id}>
+                    <Row
+                      key={row.id}
+                      onMouseEnter={() => setHoveredRowId(row.id)}
+                      onMouseLeave={() =>
+                        setHoveredRowId((current) =>
+                          current === row.id ? null : current,
+                        )
+                      }
+                    >
                       <RowMain>
                         <Region>{row.regionName}</Region>
                         <MethodTag>{territoryMethodLabel(row.method)}</MethodTag>
+                        {hasMapShape && (
+                          <MapShapeTag title="지도에 영역이 지정됨">
+                            <FiMap size={10} aria-hidden />
+                            <span>지도</span>
+                          </MapShapeTag>
+                        )}
                         <Meta>
                           ← {partyLink(row.from)}
                           {row.areaKm2 != null && ` · ${formatArea(row.areaKm2)}`}
@@ -386,10 +821,34 @@ export function DetailTerritory({ event, expectTerritory, readOnly = false, onCo
           initial={editing}
           participants={participants}
           treaties={treaties}
+          accentColor={
+            partyColorByKey.get(partyKey(editing.to)) ?? TERRITORY_PARTY_PALETTE[0]
+          }
+          initialFocusPoint={eventFocusPoint}
+          referenceShapes={modalReferenceShapes}
           saving={saveMutation.isPending}
           onSave={(draft) => void saveDraft(draft).catch(() => undefined)}
         />
       )}
+
+      <CountryPicker
+        mode="single"
+        isOpen={linkingFreePartyName !== null}
+        onClose={() => setLinkingFreePartyName(null)}
+        title={
+          linkingFreePartyName
+            ? `‘${linkingFreePartyName}’ 정식 국가 · 역사 국가 연결`
+            : '국가 연결'
+        }
+        modernCountries={allModernCountries}
+        historicalCountries={allHistoricalCountries}
+        isLoading={modernLoading || historicalLoading}
+        onSelect={(picked) => {
+          if (linkingFreePartyName) {
+            void handleLinkFreeNameToCountry(linkingFreePartyName, picked)
+          }
+        }}
+      />
     </S.Section>
   )
 }
@@ -493,11 +952,36 @@ const GainLine = styled.div`
 `
 
 const GainName = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const PartyColorDot = styled.span<{ $color: string }>`
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ${({ $color }) => $color};
+  flex-shrink: 0;
+`
+
+const GainRegionPreview = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: ${metaText};
+
+  @media (max-width: 560px) {
+    grid-column: 1 / -1;
+    order: 3;
+  }
 `
 
 const Bar = styled.span`
@@ -543,6 +1027,33 @@ const PartyButton = styled.button`
   }
 `
 
+const FreePartyWrap = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+`
+
+const LinkCountryMiniBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  background: transparent;
+  color: ${metaText};
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
+`
+
 const Group = styled.section`
   display: flex;
   flex-direction: column;
@@ -558,6 +1069,9 @@ const GroupHeadRow = styled.div`
 `
 
 const GroupHead = styled.h3`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   font-size: 13px;
   font-weight: 700;
@@ -626,6 +1140,22 @@ const MethodTag = styled.span`
   font-weight: 600;
   line-height: 16px;
   color: ${metaText};
+`
+
+const MapShapeTag = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(59, 130, 246, 0.16)'
+      : 'rgba(37, 99, 235, 0.08)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#2563eb')};
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 16px;
 `
 
 const Meta = styled.span`

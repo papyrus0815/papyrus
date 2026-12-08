@@ -9,9 +9,31 @@ import { getAllCountries } from '@/shared/api/countries'
 import { getAllHistoricalCountries } from '@/shared/api/historical-countries'
 import { TERRITORY_METHODS, type TerritoryTransferInput, type TerritoryTransferMethod } from '@/shared/api/territory-transfers'
 import { CountryPicker } from '@/shared/ui/country-picker'
+import {
+  JurisdictionMapField,
+  type JurisdictionGeometry,
+  type JurisdictionMapFieldLabels,
+  type JurisdictionReferenceShape,
+} from '@/shared/ui/jurisdiction-map-field'
 import { Modal, ModalBody, ModalFooter } from '@/shared/ui/modal'
 
 import { type TerritoryParty, partyKey } from './territory-transfer.lib'
+
+const TERRITORY_MAP_LABELS: JurisdictionMapFieldLabels = {
+  polygonSavedLabel: '영토 영역 다각형',
+  lineSavedLabel: '분할 · 국경 경계선',
+  polygonDrawPrompt: (minPoints, currentCount) =>
+    `지도를 클릭해 이전된 영토의 꼭짓점을 ${minPoints}개 이상 찍어 주세요 (현재 ${currentCount}개)`,
+  lineDrawPrompt: (minPoints, currentCount) =>
+    `지도를 클릭해 분할선·경계선 지점을 ${minPoints}개 이상 찍어 주세요 (현재 ${currentCount}개)`,
+  emptyHint: '영역 다각형이나 경계선을 그리면 사건 분할 지도와 국가 영토 변천 지도에 함께 표시됩니다',
+  drawBtnLabel: '지도에 영토 영역 그리기',
+  editBtnLabel: '영토 영역 수정',
+  confirmBtnLabel: '영역 확정',
+  polygonTypeLabel: '다각형 영역 (분할 · 할양 · 병합 지역)',
+  lineTypeLabel: '경계선 (하천 분할선 · 국경선)',
+  loadingLabel: '영토 영역 지도를 불러오는 중…',
+}
 
 /**
  * 영토 이전 한 줄 쓰기 — "이 사건으로 [지역]이 [내준 나라]에서 [받은 나라]로 [방식]".
@@ -33,6 +55,7 @@ export interface TerritoryDraft {
   effectiveYear: string
   effectiveMonth: string
   effectiveDay: string
+  geometry: JurisdictionGeometry | null
   note: string
 }
 
@@ -51,6 +74,7 @@ export function emptyTerritoryDraft(defaults?: Partial<TerritoryDraft>): Territo
     effectiveYear: '',
     effectiveMonth: '',
     effectiveDay: '',
+    geometry: null,
     note: '',
     ...defaults,
   }
@@ -82,6 +106,13 @@ export function draftToInput(draft: TerritoryDraft): TerritoryTransferInput {
     effectiveYear: year,
     effectiveMonth: month,
     effectiveDay: month != null ? toInt(draft.effectiveDay) : null,
+    geometry: draft.geometry
+      ? {
+          type: draft.geometry.type,
+          coordinates: draft.geometry.coordinates,
+          ...(draft.geometry.color ? { color: draft.geometry.color } : {}),
+        }
+      : null,
     note: draft.note.trim() || null,
   }
 }
@@ -94,6 +125,9 @@ interface TerritoryTransferModalProps {
   participants: TerritoryParty[]
   /** 이 사건에 걸린 조약 — 근거 조약 칩 */
   treaties: Array<{ id: string; name: string }>
+  accentColor?: string
+  initialFocusPoint?: { lat: number; lng: number } | null
+  referenceShapes?: ReadonlyArray<JurisdictionReferenceShape>
   saving: boolean
   onSave: (draft: TerritoryDraft) => void
 }
@@ -104,6 +138,9 @@ export function TerritoryTransferModal({
   initial,
   participants,
   treaties,
+  accentColor = '#2563eb',
+  initialFocusPoint,
+  referenceShapes = [],
   saving,
   onSave,
 }: TerritoryTransferModalProps) {
@@ -194,7 +231,7 @@ export function TerritoryTransferModal({
         onClose={onClose}
         title={draft.id ? '영토 이전 고치기' : '영토 이전 더하기'}
         subtitle="이 사건으로 어느 땅이 누구에게서 누구에게로 넘어갔나 — 한 줄에 한 덩어리"
-        maxWidth="640px"
+        maxWidth="720px"
       >
         <ModalBody>
           <Form
@@ -303,6 +340,23 @@ export function TerritoryTransferModal({
                 <Input aria-label="월" inputMode="numeric" placeholder="월" value={draft.effectiveMonth} onChange={(changeEvent) => update({ effectiveMonth: changeEvent.target.value })} />
                 <Input aria-label="일" inputMode="numeric" placeholder="일" value={draft.effectiveDay} onChange={(changeEvent) => update({ effectiveDay: changeEvent.target.value })} />
               </Row>
+            </Field>
+
+            <Field>
+              <FieldLabel>영역 지도 (선택)</FieldLabel>
+              <JurisdictionMapField
+                value={draft.geometry}
+                onChange={(nextGeometry) => update({ geometry: nextGeometry })}
+                accentColor={accentColor}
+                initialFocusPoint={initialFocusPoint}
+                referenceShapes={referenceShapes}
+                enableBoundaryImport
+                onFillEstimatedAreaKm2={(estimatedKm2) =>
+                  update({ areaKm2: String(estimatedKm2) })
+                }
+                countryName={draft.regionName.trim() || draft.from.name || draft.to.name}
+                labels={TERRITORY_MAP_LABELS}
+              />
             </Field>
 
             <Field>

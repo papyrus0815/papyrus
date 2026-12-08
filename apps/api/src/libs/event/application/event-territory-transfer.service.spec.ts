@@ -1,6 +1,9 @@
 import { BadRequestException } from '@nestjs/common'
+import { plainToClass } from 'class-transformer'
+import { validate } from 'class-validator'
 
-import { normalizeInput, participantRolesOf } from './event-territory-transfer.service'
+import { SyncTerritoryTransfersDto } from '../presentation/dto/territory-transfer.dto'
+import { normalizeInput, normalizeTerritoryGeometry, participantRolesOf } from './event-territory-transfer.service'
 
 const base = { regionName: '왕령 프로이센', method: 'PARTITION' as const }
 
@@ -26,7 +29,120 @@ describe('영토 이전 — normalizeInput', () => {
       effectiveEra: 'BC',
       effectiveYear: 241,
       effectivePrecision: 'year',
+      geometry: null,
     })
+  })
+
+  it('geometry 다각형·경계선을 정규화하고 잘못된 좌표는 400으로 막는다', () => {
+    const polygonRow = normalizeInput(
+      {
+        ...base,
+        fromHistoricalCountryId: 'thuringia',
+        toHistoricalCountryId: 'franks',
+        regionName: '운스트루트강 이남 튀링겐 본토',
+        geometry: {
+          type: 'POLYGON',
+          coordinates: [
+            [51.14891234, 10.41234567],
+            [51.221, 11.498],
+            [50.612, 11.103],
+          ],
+          color: '#2563eb',
+        },
+      },
+      0,
+    )
+    expect(polygonRow.geometry).toEqual({
+      type: 'POLYGON',
+      coordinates: [
+        [51.148912, 10.412346],
+        [51.221, 11.498],
+        [50.612, 11.103],
+      ],
+      color: '#2563eb',
+    })
+
+    const lineRow = normalizeInput(
+      {
+        ...base,
+        toName: '작센족',
+        geometry: {
+          type: 'LINE',
+          coordinates: [
+            [51.22, 10.45],
+            [51.18, 11.77],
+          ],
+        },
+      },
+      1,
+    )
+    expect(lineRow.geometry).toEqual({
+      type: 'LINE',
+      coordinates: [
+        [51.22, 10.45],
+        [51.18, 11.77],
+      ],
+    })
+
+    expect(() =>
+      normalizeInput(
+        {
+          ...base,
+          toName: '프랑크 왕국',
+          geometry: { type: 'POLYGON', coordinates: [[51.1, 10.4], [51.2, 11.4]] },
+        },
+        0,
+      ),
+    ).toThrow('최소 3개')
+
+    expect(() =>
+      normalizeInput(
+        {
+          ...base,
+          toName: '프랑크 왕국',
+          geometry: { type: 'LINE', coordinates: [[95, 10.4], [51.2, 11.4]] },
+        },
+        0,
+      ),
+    ).toThrow('WGS84')
+
+    expect(normalizeTerritoryGeometry({ type: 'INVALID' }, '', false)).toBeNull()
+  })
+
+  it('GlobalValidationPipe(whitelist + forbidNonWhitelisted)에서도 geometry가 손실되지 않는다', async () => {
+    const payload = plainToClass(SyncTerritoryTransfersDto, {
+      transfers: [
+        {
+          fromHistoricalCountryId: 'thuringia',
+          toHistoricalCountryId: 'franks',
+          regionName: '운스트루트강 이남 튀링겐 본토',
+          method: 'PARTITION',
+          geometry: {
+            type: 'POLYGON',
+            coordinates: [
+              [51.15, 10.41],
+              [51.22, 11.49],
+              [50.61, 11.1],
+            ],
+          },
+        },
+        {
+          fromHistoricalCountryId: 'thuringia',
+          toName: '작센족',
+          regionName: '운스트루트강 이북 북튀링겐',
+          method: 'PARTITION',
+          geometry: null,
+        },
+      ],
+      fillParticipants: true,
+    })
+    const errors = await validate(payload, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    })
+    expect(errors).toHaveLength(0)
+    expect(payload.transfers[0]?.geometry?.coordinates).toHaveLength(3)
+    expect(payload.transfers[1]?.geometry).toBeNull()
   })
 })
 

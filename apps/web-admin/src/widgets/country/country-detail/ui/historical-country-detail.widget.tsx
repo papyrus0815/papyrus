@@ -53,6 +53,9 @@ import { GovernmentInfoSection } from './government-info-section.widget'
 import { TreatySectionWidget } from './treaty-section.widget'
 import { CountryDetailSkeleton } from './country-detail-skeleton'
 import { MapRegionAdministrativeView } from './map-region-administrative-view'
+import { TerritoryChangesSection } from './territory-changes-section'
+import { SectionSubNav } from '@/shared/ui/section-sub-nav/section-sub-nav'
+import { useAdministrativeDivisions } from '@/entities/country/api.administrative-divisions'
 import {
   MembershipSection,
   RelationSection,
@@ -497,6 +500,18 @@ export function HistoricalCountryDetail({
                           handleTabChange('government')
                         }}
                         onOpenEventsCentury={handleOpenEventsCentury}
+                        onOpenTerritoryMap={() => {
+                          handleTabChange('regions')
+                          setSearchParams(
+                            (prev) => {
+                              const next = new URLSearchParams(prev)
+                              next.set('tab', 'regions')
+                              next.set('region_view', 'territory')
+                              return next
+                            },
+                            { replace: true },
+                          )
+                        }}
                       />
                     </>
                   )}
@@ -850,6 +865,7 @@ function HistoricalOverviewSection({
   onGoToTab,
   onOpenGovernmentSubTab,
   onOpenEventsCentury,
+  onOpenTerritoryMap,
 }: {
   country: UnifiedCountry
   linkedModernCountries?: Country[]
@@ -862,6 +878,7 @@ function HistoricalOverviewSection({
     subTab: 'system' | 'cabinets' | 'ministries' | 'military',
   ) => void
   onOpenEventsCentury: (century: number, domain?: string) => void
+  onOpenTerritoryMap?: () => void
 }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -1308,6 +1325,7 @@ function HistoricalOverviewSection({
             <HistoricalTerritoryWaterfallCard
               historicalCountryId={country.id}
               onSelectEvent={(eid) => setPreviewEventId(eid)}
+              onOpenTerritoryMap={onOpenTerritoryMap}
             />
             {militaryCardNode}
           </BentoGrid2Col>
@@ -1315,6 +1333,7 @@ function HistoricalOverviewSection({
           <HistoricalTerritoryWaterfallCard
             historicalCountryId={country.id}
             onSelectEvent={(eid) => setPreviewEventId(eid)}
+            onOpenTerritoryMap={onOpenTerritoryMap}
           />
         ) : (
           militaryCardNode
@@ -1368,36 +1387,109 @@ const HeroColumnStack = styled.div`
 // 행정구역 섹션 — 현대 국가와 동일한 등록/드릴다운 UI를 historicalCountryId 소속으로 사용
 // ============================================
 
+type HistoricalRegionViewMode = 'administrative' | 'territory'
+
+function countHistoricalDivisionTree(
+  nodes: ReadonlyArray<{ children?: unknown[] }>,
+): number {
+  let total = 0
+  for (const node of nodes) {
+    total += 1
+    if (Array.isArray(node.children) && node.children.length > 0) {
+      total += countHistoricalDivisionTree(
+        node.children as ReadonlyArray<{ children?: unknown[] }>,
+      )
+    }
+  }
+  return total
+}
+
 function HistoricalRegionsSection({ country }: { country: UnifiedCountry }) {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const rawView = searchParams.get('region_view')
+  const viewMode: HistoricalRegionViewMode =
+    rawView === 'territory' ? 'territory' : 'administrative'
+
+  const setViewMode = useCallback(
+    (nextMode: HistoricalRegionViewMode) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (nextMode === 'administrative') next.delete('region_view')
+          else next.set('region_view', nextMode)
+          return next
+        },
+        { replace: true },
+      )
+    },
+    [setSearchParams],
+  )
+
   const [mapLocation, setMapLocation] = useState<{
     latitude: number
     longitude: number
     name: string
   } | null>(null)
 
+  const { data: divisions = [] } = useAdministrativeDivisions(null, country.id)
+  const { data: territoryChanges = [] } = useQuery({
+    queryKey: territoryTransferKeys.party('historical', country.id),
+    queryFn: () => getHistoricalCountryTerritoryChanges(country.id),
+    enabled: Boolean(country.id),
+    staleTime: 60_000,
+  })
+  const divisionTotal = useMemo(
+    () => countHistoricalDivisionTree(divisions),
+    [divisions],
+  )
+
   return (
     <HistoricalRegionsPane>
-      <MapRegionAdministrativeView
-        country={{
-          id: country.id,
-          name: country.name,
-          latitude: country.latitude ?? null,
-          longitude: country.longitude ?? null,
-        }}
-        owner={{ historicalCountryId: country.id }}
-        mapLocation={mapLocation}
-        onCityClick={(loc) => {
-          if (!loc.id) {
-            setMapLocation(null)
-            return
-          }
-          setMapLocation({
-            latitude: loc.latitude,
-            longitude: loc.longitude,
-            name: loc.name,
-          })
-        }}
+      <SectionSubNav<HistoricalRegionViewMode>
+        ariaLabel="역사 국가 지리 · 강역 보기 전환"
+        tabs={[
+          {
+            key: 'administrative',
+            label: '행정구역',
+            count: divisionTotal > 0 ? divisionTotal : null,
+            title: '역사 국가의 시기별 행정구역 편제',
+          },
+          {
+            key: 'territory',
+            label: '영토 변천',
+            count: territoryChanges.length > 0 ? territoryChanges.length : null,
+            title: '사건으로 얻거나 잃은 강역의 시간순 변천과 다각형 지도',
+          },
+        ]}
+        activeTab={viewMode}
+        onTabChange={setViewMode}
       />
+
+      {viewMode === 'administrative' ? (
+        <MapRegionAdministrativeView
+          country={{
+            id: country.id,
+            name: country.name,
+            latitude: country.latitude ?? null,
+            longitude: country.longitude ?? null,
+          }}
+          owner={{ historicalCountryId: country.id }}
+          mapLocation={mapLocation}
+          onCityClick={(loc) => {
+            if (!loc.id) {
+              setMapLocation(null)
+              return
+            }
+            setMapLocation({
+              latitude: loc.latitude,
+              longitude: loc.longitude,
+              name: loc.name,
+            })
+          }}
+        />
+      ) : (
+        <TerritoryChangesSection historicalCountryId={country.id} />
+      )}
     </HistoricalRegionsPane>
   )
 }

@@ -12,6 +12,7 @@ export type TerritoryChange = Awaited<
   ReturnType<typeof functional.historical_countries.territory_changes.historicalCountryChanges>
 >[number]
 export type TerritoryTransferMethod = TerritoryTransfer['method']
+export type TerritoryTransferGeometry = NonNullable<TerritoryTransfer['geometry']>
 
 /** 방식 — 라벨·한 줄 뜻(고를 때 곁에) */
 export const TERRITORY_METHODS: ReadonlyArray<{ value: TerritoryTransferMethod; label: string; hint: string }> = [
@@ -80,6 +81,7 @@ export function toTerritoryInput(row: TerritoryTransfer): TerritoryTransferInput
     effectiveYear: row.effectiveYear,
     effectiveMonth: row.effectiveMonth,
     effectiveDay: row.effectiveDay,
+    geometry: row.geometry ?? null,
     note: row.note,
   }
 }

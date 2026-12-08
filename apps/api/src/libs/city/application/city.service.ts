@@ -1283,29 +1283,34 @@ export class CityService {
    * 브라우저 CORS/User-Agent 제한 우회용
    */
   async searchPlaces(
-    q?: string,
+    queryParam?: string,
     countryCode?: string,
     limit?: string,
     /** 'any'면 도시로 좁히지 않는다 — 사건 위치(궁전·전장·섬)는 도시가 아닌 곳이 많다 */
     scope: 'city' | 'any' = 'city',
+    includePolygon = false,
   ): Promise<PlaceSearchResult[]> {
-    if (!q || q.trim().length < 2) return []
+    if (!queryParam || queryParam.trim().length < 2) return []
 
-    const query = q.trim()
+    const query = queryParam.trim()
     const maxResults = limit ?? '8'
 
-    const buildParams = (overrideQ?: string) => {
-      const p = new URLSearchParams({
-        q: overrideQ ?? query,
+    const buildParams = (overrideQuery?: string) => {
+      const searchParams = new URLSearchParams({
+        q: overrideQuery ?? query,
         format: 'json',
         addressdetails: '1',
         namedetails: '1',
         limit: maxResults,
         dedupe: '1',
       })
-      if (scope === 'city') p.set('featuretype', 'city')
-      if (countryCode) p.set('countrycodes', countryCode.toLowerCase())
-      return p
+      if (scope === 'city') searchParams.set('featuretype', 'city')
+      if (countryCode) searchParams.set('countrycodes', countryCode.toLowerCase())
+      if (includePolygon) {
+        searchParams.set('polygon_geojson', '1')
+        searchParams.set('polygon_threshold', '0.008')
+      }
+      return searchParams
     }
 
     const nominatimFetch = async (
@@ -1349,6 +1354,9 @@ export class CityService {
         country: addr.country,
         region,
         city: addr.city ?? addr.town ?? addr.village ?? addr.municipality ?? '',
+        ...(includePolygon
+          ? { boundaryGeometry: extractSimplifiedBoundaryGeometry(item.geojson) }
+          : {}),
       }
     }
 
@@ -1358,9 +1366,9 @@ export class CityService {
 
       // 2차: 결과 없으면 featuretype 제한 풀고 재시도
       if (!data.length) {
-        const p = buildParams()
-        p.delete('featuretype')
-        data = await nominatimFetch(p, 'ko,en')
+        const retryParams = buildParams()
+        retryParams.delete('featuretype')
+        data = await nominatimFetch(retryParams, 'ko,en')
       }
 
       // 3차: 그래도 없으면 영어로만
@@ -1373,4 +1381,159 @@ export class CityService {
       return []
     }
   }
+}
+
+const MAX_SIMPLIFIED_VERTICES = 88
+
+function perpendicularDistance(
+  point: [number, number],
+  lineStart: [number, number],
+  lineEnd: [number, number],
+): number {
+  const deltaLat = lineEnd[0] - lineStart[0]
+  const deltaLng = lineEnd[1] - lineStart[1]
+  if (deltaLat === 0 && deltaLng === 0) {
+    return Math.hypot(point[0] - lineStart[0], point[1] - lineStart[1])
+  }
+  const numerator = Math.abs(
+    deltaLng * point[0] -
+      deltaLat * point[1] +
+      lineEnd[0] * lineStart[1] -
+      lineEnd[1] * lineStart[0],
+  )
+  return numerator / Math.hypot(deltaLat, deltaLng)
+}
+
+function rdpSimplify(
+  points: ReadonlyArray<[number, number]>,
+  epsilon: number,
+): Array<[number, number]> {
+  if (points.length <= 2) return [...points]
+  let maxDist = 0
+  let splitIdx = 0
+  const firstPt = points[0]!
+  const lastPt = points[points.length - 1]!
+  for (let idx = 1; idx < points.length - 1; idx += 1) {
+    const dist = perpendicularDistance(points[idx]!, firstPt, lastPt)
+    if (dist > maxDist) {
+      maxDist = dist
+      splitIdx = idx
+    }
+  }
+  if (maxDist > epsilon && splitIdx > 0) {
+    const leftHalf = rdpSimplify(points.slice(0, splitIdx + 1), epsilon)
+    const rightHalf = rdpSimplify(points.slice(splitIdx), epsilon)
+    return [...leftHalf.slice(0, -1), ...rightHalf]
+  }
+  return [firstPt, lastPt]
+}
+
+function compressCoordinates(
+  coords: Array<[number, number]>,
+  minVertices: number,
+): Array<[number, number]> {
+  if (coords.length <= MAX_SIMPLIFIED_VERTICES) return coords
+  let epsilon = 0.005
+  let current = coords
+  for (let attempt = 0; attempt < 10 && current.length > MAX_SIMPLIFIED_VERTICES; attempt += 1) {
+    const next = rdpSimplify(current, epsilon)
+    if (next.length < minVertices) break
+    current = next
+    epsilon *= 1.8
+  }
+  if (current.length > MAX_SIMPLIFIED_VERTICES) {
+    const stride = Math.ceil(current.length / MAX_SIMPLIFIED_VERTICES)
+    current = current.filter((_, idx) => idx % stride === 0)
+  }
+  return current.length >= minVertices ? current : coords.slice(0, MAX_SIMPLIFIED_VERTICES)
+}
+
+function toLatLngPairs(rawRing: unknown): Array<[number, number]> {
+  if (!Array.isArray(rawRing)) return []
+  const pairs: Array<[number, number]> = []
+  for (const pair of rawRing) {
+    if (!Array.isArray(pair) || pair.length < 2) continue
+    const lng = Number(pair[0])
+    const lat = Number(pair[1])
+    if (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lng >= -180 &&
+      lng <= 180
+    ) {
+      pairs.push([Number(lat.toFixed(6)), Number(lng.toFixed(6))])
+    }
+  }
+  return pairs
+}
+
+function stripClosingDuplicate(
+  ring: Array<[number, number]>,
+): Array<[number, number]> {
+  if (ring.length < 4) return ring
+  const firstPt = ring[0]!
+  const lastPt = ring[ring.length - 1]!
+  if (
+    Math.abs(firstPt[0] - lastPt[0]) < 1e-6 &&
+    Math.abs(firstPt[1] - lastPt[1]) < 1e-6
+  ) {
+    return ring.slice(0, -1)
+  }
+  return ring
+}
+
+/** Nominatim GeoJSON(Polygon·MultiPolygon·LineString·MultiLineString) → 편집 가능한 단순화 좌표 */
+export function extractSimplifiedBoundaryGeometry(
+  rawGeojson: unknown,
+): { type: 'POLYGON' | 'LINE'; coordinates: Array<[number, number]> } | null {
+  if (!rawGeojson || typeof rawGeojson !== 'object') return null
+  const geo = rawGeojson as { type?: unknown; coordinates?: unknown }
+  if (geo.type === 'Polygon' && Array.isArray(geo.coordinates)) {
+    const outerRing = stripClosingDuplicate(toLatLngPairs(geo.coordinates[0]))
+    if (outerRing.length < 3) return null
+    return {
+      type: 'POLYGON',
+      coordinates: compressCoordinates(outerRing, 3),
+    }
+  }
+  if (geo.type === 'MultiPolygon' && Array.isArray(geo.coordinates)) {
+    let bestRing: Array<[number, number]> = []
+    for (const poly of geo.coordinates) {
+      if (!Array.isArray(poly)) continue
+      const candidateRing = stripClosingDuplicate(toLatLngPairs(poly[0]))
+      if (candidateRing.length > bestRing.length) {
+        bestRing = candidateRing
+      }
+    }
+    if (bestRing.length < 3) return null
+    return {
+      type: 'POLYGON',
+      coordinates: compressCoordinates(bestRing, 3),
+    }
+  }
+  if (geo.type === 'LineString' && Array.isArray(geo.coordinates)) {
+    const linePts = toLatLngPairs(geo.coordinates)
+    if (linePts.length < 2) return null
+    return {
+      type: 'LINE',
+      coordinates: compressCoordinates(linePts, 2),
+    }
+  }
+  if (geo.type === 'MultiLineString' && Array.isArray(geo.coordinates)) {
+    let longestLine: Array<[number, number]> = []
+    for (const seg of geo.coordinates) {
+      const candidateLine = toLatLngPairs(seg)
+      if (candidateLine.length > longestLine.length) {
+        longestLine = candidateLine
+      }
+    }
+    if (longestLine.length < 2) return null
+    return {
+      type: 'LINE',
+      coordinates: compressCoordinates(longestLine, 2),
+    }
+  }
+  return null
 }

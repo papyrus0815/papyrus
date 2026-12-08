@@ -202,6 +202,11 @@ export type PlaceSearchResult = {
   city?: string
   /** DB에 등록된 도시 여부 */
   isRegistered?: boolean
+  /** includePolygon 요청 시 OSM GeoJSON을 단순화한 영역 다각형·경계선 */
+  boundaryGeometry?: {
+    type: 'POLYGON' | 'LINE'
+    coordinates: Array<[number, number]>
+  } | null
 }
 
 export type CreateCityInput = {
@@ -546,16 +551,17 @@ export const cityApi = {
 
   /** OpenStreetMap Nominatim 장소 검색 (백엔드 프록시) */
   searchPlaces: async (
-    q: string,
+    queryText: string,
     countryCode?: string,
-    /** anyPlace — 도시로 좁히지 않는다(사건 위치: 궁전·전장·섬) */
-    options?: { anyPlace?: boolean },
+    /** anyPlace — 도시로 좁히지 않는다(사건 위치: 궁전·전장·섬), includePolygon — 지리 경계 도형 포함 */
+    options?: { anyPlace?: boolean; includePolygon?: boolean },
   ): Promise<PlaceSearchResult[]> => {
-    if (!q || q.trim().length < 2) return []
+    if (!queryText || queryText.trim().length < 2) return []
     try {
-      const params = new URLSearchParams({ q: q.trim() })
+      const params = new URLSearchParams({ q: queryText.trim() })
       if (countryCode) params.set('countryCode', countryCode)
       if (options?.anyPlace) params.set('scope', 'any')
+      if (options?.includePolygon) params.set('includePolygon', '1')
       const res = await fetch(`${getBaseUrl()}/cities/place-search?${params}`, {
         headers: getHeaders(),
       })

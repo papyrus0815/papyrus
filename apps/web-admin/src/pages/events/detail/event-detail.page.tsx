@@ -53,6 +53,7 @@ import { CollectionDevelopment } from './components/collection-development'
 import { CollectionWholeTextNotice } from './components/collection-whole-text-notice'
 import { CountryInfoModal } from './components/country-info-modal'
 import { DetailActors } from './components/detail-actors'
+import { CollapsedActorChipBtn, HeaderControlBtn } from './components/actors/actors.styles'
 import { DetailAppendix } from './components/detail-appendix'
 import {
   ContemporaryHeadsLink,
@@ -444,6 +445,9 @@ function EventDetailContent({
   const [actorsWorkspaceOpen, setActorsWorkspaceOpen] = useState(false)
   const [modulesWorkspaceOpen, setModulesWorkspaceOpen] = useState(false)
   const [linksWorkspaceOpen, setLinksWorkspaceOpen] = useState(false)
+  const [territoryOpened, setTerritoryOpened] = useState(false)
+  const [territoryOpenAddSeq, setTerritoryOpenAddSeq] = useState(0)
+  const [statehoodOpened, setStatehoodOpened] = useState(false)
   const [treatyOpenLinkSeq, setTreatyOpenLinkSeq] = useState(0)
   const [contextLinkOpenSeq, setContextLinkOpenSeq] = useState(0)
   const [openOriginalDateSeq, setOpenOriginalDateSeq] = useState(0)
@@ -483,15 +487,15 @@ function EventDetailContent({
     (event.warDeclarations?.length ?? 0) > 0 ||
     (event.warDeclarationsInWar?.length ?? 0) > 0 ||
     (event.warDeclarationsFromUltimatum?.length ?? 0) > 0
-  /* 국가 성립·소멸 — 역할(건국·멸망)이 있으면 늘, 건국/멸망 사건이면 비어 있어도 보인다 */
-  const showStatehood = features.expectStatehood || statehoodEntries(event).length > 0
-  /* 영토 이전 — 줄이 있으면 늘, 영토 변경 사건이면 비어 있어도 보인다(같은 캐시를 섹션도 읽는다) */
+  /* 국가 성립·소멸 — 역할(건국·멸망)이 있으면 늘, 건국/멸망 사건이거나 사용자가 펼쳤으면 비어 있어도 보인다 */
+  const showStatehood = features.expectStatehood || statehoodOpened || statehoodEntries(event).length > 0
+  /* 영토 이전 — 줄이 있으면 늘, 영토 변경 사건이거나 사용자가 '+ 영토 이전'을 열었으면 비어 있어도 보인다 */
   const territoryQuery = useQuery({
     queryKey: territoryTransferKeys.event(event.id),
     queryFn: () => getEventTerritoryTransfers(event.id),
     staleTime: 30_000,
   })
-  const showTerritory = features.expectTerritory || (territoryQuery.data?.length ?? 0) > 0
+  const showTerritory = features.expectTerritory || territoryOpened || (territoryQuery.data?.length ?? 0) > 0
   /* 권력 교체·선거 — 취임·즉위·선거가 걸려 있으면 늘, 즉위·취임·선거 형식이면 비어 있어도 보인다 */
   const showPower = features.expectPower || hasPowerData(event)
   /* 관련 국가 기관 — 연결이 있으면 탭 건수·목차에 포함하고, 비어 있을 땐 지령·동원·기관 설립 사건만 기본 펼침 */
@@ -711,7 +715,11 @@ function EventDetailContent({
     statehoodEntries(event).length > 0 ||
     (territoryQuery.data?.length ?? 0) > 0 ||
     hasPowerData(event)
-  const isActorsTabEmpty = !hasActorsTabData && !actorsWorkspaceOpen
+  const isActorsTabEmpty =
+    !hasActorsTabData &&
+    !actorsWorkspaceOpen &&
+    !territoryOpened &&
+    !statehoodOpened
 
   const isModulesTabEmpty =
     filledModuleCount === 0 &&
@@ -1340,6 +1348,27 @@ function EventDetailContent({
     event.startCalendar || event.startDateOriginal || event.endCalendar || event.endDateOriginal,
   )
 
+  const openTerritorySection = (autoOpenModal = false) => {
+    setActiveTab('actors')
+    setActorsWorkspaceOpen(true)
+    setTerritoryOpened(true)
+    if (autoOpenModal) {
+      setTerritoryOpenAddSeq((seq) => seq + 1)
+    }
+    window.requestAnimationFrame(() => {
+      scrollToAnchor('territory')
+    })
+  }
+
+  const openStatehoodSection = () => {
+    setActiveTab('actors')
+    setActorsWorkspaceOpen(true)
+    setStatehoodOpened(true)
+    window.requestAnimationFrame(() => {
+      scrollToAnchor('statehood')
+    })
+  }
+
   const topBarMenu = isTrashed ? undefined : (
     <>
       <AiPanel.HeroAiTrigger
@@ -1715,6 +1744,26 @@ function EventDetailContent({
                               displayFilter="collapsed-only"
                               onPatch={onPatch}
                             />
+                            {!showTerritory && (
+                              <CollapsedActorChipBtn
+                                type="button"
+                                title="분할·할양·병합·반환으로 넘어간 영토와 국가별 득실, 영역 지도를 기록합니다"
+                                onClick={() => openTerritorySection(true)}
+                              >
+                                <FiPlus size={13} aria-hidden />
+                                <span>영토 이전 기록</span>
+                              </CollapsedActorChipBtn>
+                            )}
+                            {!showStatehood && (
+                              <CollapsedActorChipBtn
+                                type="button"
+                                title="이 사건으로 건국·독립·멸망한 국가를 지정합니다"
+                                onClick={openStatehoodSection}
+                              >
+                                <FiPlus size={13} aria-hidden />
+                                <span>국가 성립·소멸</span>
+                              </CollapsedActorChipBtn>
+                            )}
                           </ActorLinkExtras>
                         </ActorLinkExtrasSection>
                       )}
@@ -1723,12 +1772,36 @@ function EventDetailContent({
                       {(showStatehood || showTerritory || showPower) && (
                         <OutcomeChapterSection aria-label="사건 결과 및 제도 변동">
                           <OutcomeChapterHeader>
-                            <strong>사건 결과 · 제도 변동</strong>
+                            <OutcomeChapterTitleRow>
+                              <strong>사건 결과 · 제도 변동</strong>
+                              {!trashedView && (!showTerritory || !showStatehood) && (
+                                <OutcomeChapterActions>
+                                  {!showTerritory && (
+                                    <HeaderControlBtn
+                                      type="button"
+                                      onClick={() => openTerritorySection(true)}
+                                    >
+                                      <FiPlus size={13} aria-hidden />
+                                      영토 이전 추가
+                                    </HeaderControlBtn>
+                                  )}
+                                  {!showStatehood && (
+                                    <HeaderControlBtn
+                                      type="button"
+                                      onClick={openStatehoodSection}
+                                    >
+                                      <FiPlus size={13} aria-hidden />
+                                      국가 성립·소멸
+                                    </HeaderControlBtn>
+                                  )}
+                                </OutcomeChapterActions>
+                              )}
+                            </OutcomeChapterTitleRow>
                           </OutcomeChapterHeader>
                           {showStatehood && (
                             <DetailStatehood
                               event={event}
-                              expectStatehood={features.expectStatehood}
+                              expectStatehood={features.expectStatehood || statehoodOpened}
                               onCountryClick={onCountryClick}
                               onPersonClick={onPersonClick}
                               onPatch={onPatch}
@@ -1737,8 +1810,9 @@ function EventDetailContent({
                           {showTerritory && (
                             <DetailTerritory
                               event={event}
-                              expectTerritory={features.expectTerritory}
+                              expectTerritory={features.expectTerritory || territoryOpened}
                               readOnly={trashedView}
+                              openAddSeq={territoryOpenAddSeq}
                               onCountryClick={onCountryClick}
                             />
                           )}
@@ -1785,7 +1859,11 @@ function EventDetailContent({
                         />
                       )}
                       {enabledModules.includes('military-details') && (
-                        <ModuleMilitaryDetails event={event} onPatch={onPatch} />
+                        <ModuleMilitaryDetails
+                          event={event}
+                          onPatch={onPatch}
+                          onJumpToTerritory={!trashedView ? () => openTerritorySection(false) : undefined}
+                        />
                       )}
                       {!trashedView && (
                         <ModuleAdd
@@ -2050,6 +2128,21 @@ const OutcomeChapterHeader = styled.div`
     line-height: 1.5;
     color: ${({ theme }) => theme.colors.text.secondary};
   }
+`
+
+const OutcomeChapterTitleRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+`
+
+const OutcomeChapterActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 `
 
 /** 하위 사건 → 상위 사건 댓글로 유도하는 인라인 링크. */

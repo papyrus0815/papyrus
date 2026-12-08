@@ -43,6 +43,7 @@ import { getUploadImageUrl } from '@/shared/api/upload'
 import { parseIsoDateParts } from '@/shared/lib/iso-date'
 import { formatSignedYear } from '@/shared/lib/lifespan-text'
 import { isLikelyRichTextHtml } from '@/shared/lib/rich-text-read-view'
+import { hasRenderableTerritoryGeometry } from '@/shared/ui/territory-transfers-map'
 import { RichTextEditor } from '@/shared/ui/rich-text-editor/rich-text-editor'
 import { RichTextReadView } from '@/shared/ui/rich-text-read-view'
 
@@ -849,9 +850,11 @@ export function HistoricalLineageDiplomacyCard({
 export function HistoricalTerritoryWaterfallCard({
   historicalCountryId,
   onSelectEvent,
+  onOpenTerritoryMap,
 }: {
   historicalCountryId: string
   onSelectEvent: (eventId: string) => void
+  onOpenTerritoryMap?: () => void
 }) {
   const { data: changes = [] } = useQuery({
     queryKey: territoryTransferKeys.party('historical', historicalCountryId),
@@ -862,30 +865,33 @@ export function HistoricalTerritoryWaterfallCard({
 
   const rows = useMemo(() => {
     return changes
-      .map((c) => {
+      .map((changeItem) => {
         const yr =
-          c.effectiveYear != null
-            ? c.effectiveEra === 'BC'
-              ? -c.effectiveYear
-              : c.effectiveYear
-            : c.event.startYear != null
-              ? c.event.startEra === 'BC'
-                ? -c.event.startYear
-                : c.event.startYear
-              : (parseIsoDateParts(c.event.startDate)?.year ?? null)
-        return { change: c, year: yr }
+          changeItem.effectiveYear != null
+            ? changeItem.effectiveEra === 'BC'
+              ? -changeItem.effectiveYear
+              : changeItem.effectiveYear
+            : changeItem.event.startYear != null
+              ? changeItem.event.startEra === 'BC'
+                ? -changeItem.event.startYear
+                : changeItem.event.startYear
+              : (parseIsoDateParts(changeItem.event.startDate)?.year ?? null)
+        return { change: changeItem, year: yr }
       })
-      .sort((a, b) => (a.year ?? 99999) - (b.year ?? 99999))
+      .sort((left, right) => (left.year ?? 99999) - (right.year ?? 99999))
   }, [changes])
 
   if (rows.length === 0) return null
 
   const maxArea = Math.max(
     1,
-    ...rows.map((r) => Math.abs(r.change.areaKm2 ?? 1)),
+    ...rows.map((entry) => Math.abs(entry.change.areaKm2 ?? 1)),
   )
-  const gainedCount = rows.filter((r) => r.change.direction === 'gained').length
-  const lostCount = rows.filter((r) => r.change.direction === 'lost').length
+  const gainedCount = rows.filter((entry) => entry.change.direction === 'gained').length
+  const lostCount = rows.filter((entry) => entry.change.direction === 'lost').length
+  const mapCount = rows.filter((entry) =>
+    hasRenderableTerritoryGeometry(entry.change.geometry),
+  ).length
 
   return (
     <BentoCard aria-label="강역 영토 확장 및 상실 변천">
@@ -894,8 +900,16 @@ export function HistoricalTerritoryWaterfallCard({
           <BentoCardTitle>강역 변천 워터폴</BentoCardTitle>
           <BentoCardBadge>
             획득 {gainedCount} · 상실 {lostCount}
+            {mapCount > 0 ? ` · 지도 ${mapCount}` : ''}
           </BentoCardBadge>
         </BentoCardTitleGroup>
+        {onOpenTerritoryMap && (
+          <BentoHeaderActions>
+            <BentoActionBtn type="button" $accent onClick={onOpenTerritoryMap}>
+              강역 변천 지도 · 전체 <FiArrowUpRight size={11} />
+            </BentoActionBtn>
+          </BentoHeaderActions>
+        )}
       </BentoCardHeader>
 
       <BentoCardBody>
@@ -907,6 +921,7 @@ export function HistoricalTerritoryWaterfallCard({
         <WaterfallList>
           {rows.slice(0, 8).map(({ change, year }) => {
             const isGain = change.direction === 'gained'
+            const otherParty = isGain ? change.from : change.to
             const area = change.areaKm2 ?? 0
             const halfPct =
               area > 0
@@ -914,14 +929,19 @@ export function HistoricalTerritoryWaterfallCard({
                 : 18
             return (
               <WaterfallRow
-                key={change.id}
+                key={`${change.id}:${change.direction}`}
                 type="button"
                 onClick={() => onSelectEvent(change.event.id)}
               >
                 <WfYear>{year != null ? formatSignedYear(year) : '—'}</WfYear>
                 <WfRegion>
                   <strong>{change.regionName || change.event.title}</strong>
-                  <small>{territoryMethodLabel(change.method)}</small>
+                  <small>
+                    {territoryMethodLabel(change.method)}
+                    {otherParty.name
+                      ? ` · ${isGain ? '← ' : '→ '}${otherParty.name}`
+                      : ''}
+                  </small>
                 </WfRegion>
                 <WfDivergingCell>
                   <WfDivergingTrack>

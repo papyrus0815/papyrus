@@ -896,6 +896,9 @@ model EventTerritoryTransfer {
   effectiveDay       Int?    @map("effective_day")
   effectivePrecision String? @map("effective_precision") @db.VarChar(10)
 
+  /// 영토 영역 도형(JSON: { type: 'POLYGON' | 'LINE', coordinates: [[lat, lng], ...], color?: '#hex' })
+  geometry Json? @map("geometry") @db.Json
+
   note      String? @db.Text
   sortOrder Int     @default(0) @map("sort_order")
 

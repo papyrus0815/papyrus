@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 
+import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 
@@ -10,6 +11,10 @@ import {
 import { useInfrastructures } from '@/entities/country/api.infrastructure'
 import { useNaturalFeatures } from '@/entities/country/api.natural-feature'
 import { useResourceDeposits } from '@/entities/country/api.resource-deposit'
+import {
+  getCountryTerritoryChanges,
+  territoryTransferKeys,
+} from '@/shared/api/territory-transfers'
 import { SectionSubNav } from '@/shared/ui/section-sub-nav/section-sub-nav'
 
 import { countryTabCanvasPadding } from './country-ledger-primitives'
@@ -17,14 +22,21 @@ import { MapRegionAdministrativeView } from './map-region-administrative-view'
 import { MapRegionInfrastructureView } from './map-region-infrastructure-view'
 import { MapRegionNatureView } from './map-region-nature-view'
 import { MapRegionResourceView } from './map-region-resource-view'
+import { TerritoryChangesSection } from './territory-changes-section'
 
-type ViewMode = 'administrative' | 'nature' | 'infrastructure' | 'resources'
+type ViewMode =
+  | 'administrative'
+  | 'nature'
+  | 'infrastructure'
+  | 'resources'
+  | 'territory'
 
 const VIEW_MODES: ReadonlyArray<ViewMode> = [
   'administrative',
   'nature',
   'infrastructure',
   'resources',
+  'territory',
 ]
 
 interface MapRegionSectionProps {
@@ -101,6 +113,12 @@ export function MapRegionSection({
   const { data: natureItems = [] } = useNaturalFeatures(country.id)
   const { data: infraItems = [] } = useInfrastructures(country.id)
   const { data: depositItems = [] } = useResourceDeposits(country.id)
+  const { data: territoryChanges = [] } = useQuery({
+    queryKey: territoryTransferKeys.party('country', country.id),
+    queryFn: () => getCountryTerritoryChanges(country.id),
+    enabled: Boolean(country.id),
+    staleTime: 60_000,
+  })
 
   const divisionTotal = useMemo(
     () => countDivisionTree(divisions),
@@ -136,6 +154,12 @@ export function MapRegionSection({
             count: depositItems.length > 0 ? depositItems.length : null,
             title: '탄전·유전·가스전·광산 등 자원 매장지',
           },
+          {
+            key: 'territory',
+            label: '영토 변천',
+            count: territoryChanges.length > 0 ? territoryChanges.length : null,
+            title: '사건으로 얻거나 잃은 영토의 시간순 변천과 다각형 지도',
+          },
         ]}
         activeTab={viewMode}
         onTabChange={setViewMode}
@@ -153,6 +177,9 @@ export function MapRegionSection({
         <MapRegionInfrastructureView country={country} />
       )}
       {viewMode === 'resources' && <MapRegionResourceView country={country} />}
+      {viewMode === 'territory' && (
+        <TerritoryChangesSection countryId={country.id} />
+      )}
     </SectionCanvas>
   )
 }

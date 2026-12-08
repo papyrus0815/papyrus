@@ -9,6 +9,7 @@ import { AiPersonBiographyService } from './application/ai-person-biography.serv
 import { AiResourceDepositAssistService } from './application/ai-resource-deposit-assist.service'
 import { AiEventGapFillService } from './application/ai-event-gap-fill.service'
 import { AiEventSidesAssistService } from './application/ai-event-sides-assist.service'
+import { AiEventTerritoryAssistService } from './application/ai-event-territory-assist.service'
 import { AiEventFormGroundingService } from './application/ai-event-form-grounding.service'
 import { AiParagraphReformatService } from './application/ai-paragraph-reformat.service'
 import { AiPersonFamilyService } from './application/ai-person-family.service'
@@ -22,6 +23,7 @@ import { AiController } from './presentation/ai.controller'
 import { AiResourceDepositController } from './presentation/ai-resource-deposit.controller'
 import { AiEventGapFillController } from './presentation/ai-event-gap-fill.controller'
 import { AiEventSidesAssistController } from './presentation/ai-event-sides-assist.controller'
+import { AiEventTerritoryAssistController } from './presentation/ai-event-territory-assist.controller'
 import { AiEventFormGroundingController } from './presentation/ai-event-form-grounding.controller'
 import { AiParagraphReformatController } from './presentation/ai-paragraph-reformat.controller'
 import { AiPersonFamilyController } from './presentation/ai-person-family.controller'
@@ -34,6 +36,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     AiResourceDepositController,
     AiEventGapFillController,
     AiEventSidesAssistController,
+    AiEventTerritoryAssistController,
     AiEventFormGroundingController,
     AiParagraphReformatController,
     AiPersonFamilyController,
@@ -51,6 +54,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     AiResourceDepositAssistService,
     AiEventGapFillService,
     AiEventSidesAssistService,
+    AiEventTerritoryAssistService,
     AiEventFormGroundingService,
     AiParagraphReformatService,
     AiPersonFamilyService,

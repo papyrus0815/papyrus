@@ -35,6 +35,7 @@ export interface MapVectorFeature {
   deployedUnitId?: string | null
   militaryUnitId?: string | null
   deployedUnitName: string | null
+  isTerritoryTransfer?: boolean
   coordinates: Array<[number, number]>
 }
 
@@ -183,13 +184,21 @@ export default function OverviewMapCanvas({
                 pathOptions={{
                   color: feature.color,
                   fillColor: feature.color,
-                  fillOpacity: 0.18,
-                  weight: 2,
-                  dashArray: '4 4',
+                  fillOpacity: feature.isTerritoryTransfer ? 0.22 : 0.18,
+                  weight: feature.isTerritoryTransfer ? 2.4 : 2,
+                  dashArray: feature.isTerritoryTransfer ? undefined : '4 4',
                 }}
+                eventHandlers={
+                  feature.isTerritoryTransfer
+                    ? { click: () => onOpen(feature.eventId) }
+                    : undefined
+                }
               >
                 <Tooltip sticky>
-                  <strong>🕸️ {feature.title}</strong>
+                  <strong>
+                    {feature.isTerritoryTransfer ? '🗺️ ' : '🕸️ '}
+                    {feature.title}
+                  </strong>
                   {metaLine && <div>{metaLine}</div>}
                   {feature.description && <div>{feature.description}</div>}
                 </Tooltip>
@@ -207,9 +216,17 @@ export default function OverviewMapCanvas({
                   opacity: 0.85,
                   dashArray: '8 6',
                 }}
+                eventHandlers={
+                  feature.isTerritoryTransfer
+                    ? { click: () => onOpen(feature.eventId) }
+                    : undefined
+                }
               >
                 <Tooltip sticky>
-                  <strong>➖ {feature.title}</strong>
+                  <strong>
+                    {feature.isTerritoryTransfer ? '🗺️ ' : '➖ '}
+                    {feature.title}
+                  </strong>
                   {metaLine && <div>{metaLine}</div>}
                   {feature.description && <div>{feature.description}</div>}
                 </Tooltip>

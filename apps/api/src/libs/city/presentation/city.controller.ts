@@ -482,6 +482,11 @@ export type PlaceSearchResult = {
   city?: string
   /** DB에 등록된 도시 여부 */
   isRegistered?: boolean
+  /** includePolygon=1 요청 시 OSM GeoJSON을 단순화한 영역 다각형·경계선([lat, lng] 배열) */
+  boundaryGeometry?: {
+    type: 'POLYGON' | 'LINE'
+    coordinates: Array<[number, number]>
+  } | null
 }
 
 /**
@@ -721,11 +726,18 @@ export class CityController {
    */
   @Get('place-search')
   searchPlaces(
-    @Query('q') q?: string,
+    @Query('q') queryText?: string,
     @Query('countryCode') countryCode?: string,
     @Query('limit') limit?: string,
     @Query('scope') scope?: string,
+    @Query('includePolygon') includePolygon?: string,
   ): Promise<PlaceSearchResult[]> {
-    return this.cityService.searchPlaces(q, countryCode, limit, scope === 'any' ? 'any' : 'city')
+    return this.cityService.searchPlaces(
+      queryText,
+      countryCode,
+      limit,
+      scope === 'any' ? 'any' : 'city',
+      includePolygon === '1' || includePolygon === 'true',
+    )
   }
 }

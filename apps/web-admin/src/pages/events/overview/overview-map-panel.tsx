@@ -25,9 +25,14 @@ import {
 } from '@/shared/api/event-map-features'
 import { eventKeys } from '@/shared/api/event-query-keys'
 import { type EventOverviewNode } from '@/shared/api/event-overview'
+import { territoryMethodLabel } from '@/shared/api/territory-transfers'
 import { updateEvent, type UpdateEventDto } from '@/shared/api/events'
 import { invalidateEventQueries } from '@/shared/api/invalidate-events'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import {
+  hasRenderableTerritoryGeometry,
+  TERRITORY_PARTY_PALETTE,
+} from '@/shared/ui/territory-transfers-map'
 import { notify } from '@/shared/ui/toast'
 import { metaText } from '@/pages/events/styles/theme'
 
@@ -93,6 +98,7 @@ export function MapPanel({
 }: MapPanelProps) {
   const queryClient = useQueryClient()
   const [route, setRoute] = useState(false)
+  const [showTerritoryLayer, setShowTerritoryLayer] = useState(true)
   const [pinning, setPinning] = useState<EventOverviewNode | null>(null)
 
   const groupIndex = useMemo(() => new Map(grouping.groups.map((group) => [group.id, group.index])), [grouping])
@@ -155,6 +161,55 @@ export function MapPanel({
     }
     return list
   }, [allNodesForMap, root.id, numberById, visibleIds, selectedUnitId, grouping, groupIndex])
+
+  const territoryFeatures = useMemo<MapVectorFeature[]>(() => {
+    const list: MapVectorFeature[] = []
+    const partyColorMap = new Map<string, string>()
+    for (const node of allNodesForMap) {
+      if (visibleIds !== null && node.id !== root.id && !visibleIds.has(node.id)) {
+        continue
+      }
+      const numLabel = node.id === root.id ? '상위' : (numberById.get(node.id) ?? '')
+      const eventLabel = numLabel ? `${numLabel}. ${node.title}` : node.title
+      for (const transfer of node.territoryTransfers ?? []) {
+        if (!hasRenderableTerritoryGeometry(transfer.geometry)) continue
+        let assignedColor = partyColorMap.get(transfer.toKey)
+        if (!assignedColor) {
+          assignedColor =
+            TERRITORY_PARTY_PALETTE[
+              partyColorMap.size % TERRITORY_PARTY_PALETTE.length
+            ]!
+          partyColorMap.set(transfer.toKey, assignedColor)
+        }
+        const flowDesc = `${transfer.fromName ?? '미상'} → ${transfer.toName ?? '미상'}`
+        list.push({
+          id: `territory-${transfer.id}`,
+          eventId: transfer.eventId,
+          eventLabel,
+          geometryType: transfer.geometry.type,
+          title: `${transfer.regionName} (${territoryMethodLabel(transfer.method)})`,
+          description: flowDesc,
+          color: transfer.geometry.color || assignedColor,
+          sideName: transfer.toName,
+          deployedUnitName: null,
+          isTerritoryTransfer: true,
+          coordinates: transfer.geometry.coordinates.map(
+            (coord): [number, number] => [coord[0], coord[1]],
+          ),
+        })
+      }
+    }
+    return list
+  }, [allNodesForMap, root.id, numberById, visibleIds])
+
+  const combinedCanvasFeatures = useMemo(() => {
+    const baseVectors = editingFeatureId
+      ? vectorFeatures.filter((feat) => feat.id !== editingFeatureId)
+      : vectorFeatures
+    return showTerritoryLayer
+      ? [...territoryFeatures, ...baseVectors]
+      : baseVectors
+  }, [vectorFeatures, editingFeatureId, showTerritoryLayer, territoryFeatures])
 
   const [vectorEditorOpen, setVectorEditorOpen] = useState(false)
   const [vectorSaving, setVectorSaving] = useState(false)
@@ -464,6 +519,18 @@ export function MapPanel({
             </S.ViewSwitchItem>
           </S.ViewSwitch>
         )}
+        {territoryFeatures.length > 0 && (
+          <S.ViewSwitch role="group" aria-label="영토 이전 영역 표시">
+            <S.ViewSwitchItem
+              type="button"
+              $active={showTerritoryLayer}
+              aria-pressed={showTerritoryLayer}
+              onClick={() => setShowTerritoryLayer((prev) => !prev)}
+            >
+              영토 이전 영역 {territoryFeatures.length}
+            </S.ViewSwitchItem>
+          </S.ViewSwitch>
+        )}
         <S.PanelNote style={{ flexBasis: '100%' }}>
           핀 {pins.length}곳 · 번호 = 전개 번호 · 한 자리에 여럿이면 'N건'(누르면 목록)
           {unpinned.length > 0 && ` · 아직 핀 없는 하위 ${unpinned.length}건`}
@@ -487,15 +554,14 @@ export function MapPanel({
       </S.PanelHead>
 
       <Layout $withList={unpinned.length > 0}>
-        {pins.length > 0 || vectorFeatures.length > 0 || vectorEditorOpen ? (
+        {pins.length > 0 ||
+        vectorFeatures.length > 0 ||
+        territoryFeatures.length > 0 ||
+        vectorEditorOpen ? (
           <Suspense fallback={<MapLoading style={{ height: 460 }}>지도를 싣는 중…</MapLoading>}>
             <OverviewMapCanvas
               pins={pins}
-              features={
-                editingFeatureId
-                  ? vectorFeatures.filter((feat) => feat.id !== editingFeatureId)
-                  : vectorFeatures
-              }
+              features={combinedCanvasFeatures}
               draftFeature={draftFeature}
               onMapClick={vectorEditorOpen ? handleMapClickForVector : null}
               route={route}
