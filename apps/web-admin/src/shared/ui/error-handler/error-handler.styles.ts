@@ -74,21 +74,10 @@ export const Wrapper = styled.div.attrs({ role: 'alert' })<{
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding: 24px;
-  background: linear-gradient(135deg, #0f1115 0%, #12151a 50%, #0b0d11 100%);
+  background: #141414;
 
   opacity: ${({ $isVisible }) => ($isVisible ? 1 : 0)};
-  transition: opacity 0.6s ease;
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    /* 상단 앰버 글로우 + 우상단 음영으로 단색 배경에 깊이감 부여 */
-    background:
-      radial-gradient(circle at 50% -10%, ${ACCENT_GLOW} 0%, transparent 45%),
-      radial-gradient(circle at 80% 20%, rgba(0, 0, 0, 0.25) 0%, transparent 55%);
-    pointer-events: none;
-  }
+  transition: opacity 0.25s ease;
 
   /* 전정기관 장애 사용자 배려 — 무한 애니메이션·전환 정지 */
   @media (prefers-reduced-motion: reduce) {
@@ -103,67 +92,29 @@ export const Wrapper = styled.div.attrs({ role: 'alert' })<{
 `
 
 export const FloatingElements = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-  overflow: hidden;
+  display: none;
 `
 
 export const ErrorCard = styled.div<{ $isVisible: boolean }>`
   position: relative;
-  /* margin:auto — 공간이 있으면 중앙 정렬, 부족하면 위 잘림 없이 스크롤 */
   margin: auto;
-  max-width: 600px;
+  max-width: 580px;
   width: 100%;
-  /* 단색 배경 위라 backdrop-filter는 효과가 없어 제거하고,
-     실제 면 색 그라데이션 + 강한 그림자로 깊이감을 만든다. */
-  background: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.06) 0%,
-    rgba(255, 255, 255, 0.025) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 24px;
-  box-shadow:
-    0 24px 60px -16px rgba(0, 0, 0, 0.6),
-    0 4px 16px rgba(0, 0, 0, 0.25);
+  background: #1c1c1c;
+  border: 1px solid #2c2c2c;
+  border-radius: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
   overflow: hidden;
-  padding: 3rem 2.5rem;
+  padding: 2.25rem 2rem;
 
   transform: ${({ $isVisible }) =>
-    $isVisible ? 'translateY(0) scale(1)' : 'translateY(40px) scale(0.95)'};
+    $isVisible ? 'translateY(0)' : 'translateY(12px)'};
   opacity: ${({ $isVisible }) => ($isVisible ? 1 : 0)};
-  transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: 24px;
-    border: 1px solid transparent;
-    background: linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.2),
-        rgba(255, 255, 255, 0.1)
-      )
-      border-box;
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: destination-out;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
+  transition: transform 0.25s ease, opacity 0.25s ease;
 
   @media (max-width: 768px) {
-    padding: 2rem 1.5rem;
-    max-width: 90%;
+    padding: 1.75rem 1.25rem;
+    max-width: 92%;
   }
 `
 
@@ -189,19 +140,16 @@ export const Robot = styled.div`
 `
 
 export const RobotHead = styled.div`
-  width: 80px;
-  height: 80px;
-  background: linear-gradient(135deg, ${ACCENT} 0%, ${ACCENT_STRONG} 100%);
-  border-radius: 16px;
+  width: 64px;
+  height: 64px;
+  background: #242424;
+  border: 1px solid #333333;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  gap: 8px;
-  box-shadow:
-    0 8px 24px ${ACCENT_GLOW},
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  animation: ${float} 3s ease-in-out infinite;
+  gap: 6px;
 `
 
 export const RobotEye = styled.div<{ $isBlinking?: boolean; $delay?: number }>`
@@ -249,25 +197,24 @@ export const MainContent = styled.div`
 export const StatusBadge = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: linear-gradient(135deg, ${ACCENT} 0%, ${ACCENT_STRONG} 100%);
-  color: #1c1206;
-  border-radius: 50px;
-  font-size: 12px;
-  font-weight: 700;
+  gap: 7px;
+  padding: 5px 11px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  color: #fcd34d;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 650;
   width: fit-content;
-  box-shadow: 0 4px 12px ${ACCENT_GLOW};
-  letter-spacing: 0.3px;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 `
 
 export const StatusDot = styled.div`
   width: 6px;
   height: 6px;
-  background: #1c1206;
+  background: #f59e0b;
   border-radius: 50%;
-  animation: ${pulse} 2s ease-in-out infinite;
 `
 
 export const Title = styled.h1`
@@ -305,53 +252,41 @@ export const ActionButton = styled.button<{
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 24px;
-  border: none;
-  border-radius: 12px;
-  font-size: 14px;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 6px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background 0.15s ease, border-color 0.15s ease;
   position: relative;
   overflow: hidden;
 
   ${({ $variant }) =>
     $variant === 'primary'
       ? css`
-          background: linear-gradient(135deg, ${ACCENT} 0%, ${ACCENT_STRONG} 100%);
-          color: #1c1206;
-          box-shadow:
-            0 4px 16px ${ACCENT_GLOW},
-            inset 0 1px 0 rgba(255, 255, 255, 0.25);
+          border: 1px solid transparent;
+          background: #f0f0f0;
+          color: #141414;
 
           &:hover {
-            background: linear-gradient(135deg, ${ACCENT_STRONG} 0%, #b45309 100%);
-            transform: translateY(-2px);
-            box-shadow:
-              0 8px 24px ${ACCENT_GLOW},
-              inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            background: #dcdcdc;
           }
         `
       : css`
-          background: rgba(255, 255, 255, 0.05);
-          color: #d1d5db;
-          border: 1px solid rgba(255, 255, 255, 0.1);
+          background: transparent;
+          color: #e5e5e5;
+          border: 1px solid #333333;
 
           &:hover {
-            background: rgba(255, 255, 255, 0.08);
-            border-color: rgba(255, 255, 255, 0.2);
-            transform: translateY(-2px);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            background: rgba(255, 255, 255, 0.06);
+            border-color: #444444;
           }
         `}
 
-  &:active {
-    transform: translateY(0);
-  }
-
   /* 키보드 포커스 가시화 — 에러 화면은 키보드 의존도가 높음 */
   &:focus-visible {
-    outline: 2px solid ${ACCENT};
+    outline: 2px solid #f0f0f0;
     outline-offset: 2px;
   }
 `
@@ -377,10 +312,10 @@ export const SidePanel = styled.div`
 `
 
 export const HelpSection = styled.div`
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 16px;
-  padding: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #171717;
+  border-radius: 6px;
+  padding: 16px;
+  border: 1px solid #2a2a2a;
 `
 
 export const HelpTitle = styled.h3`
@@ -438,10 +373,10 @@ export const ErrorBadge = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px;
+  padding: 10px 14px;
   background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.3);
-  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: 6px;
   color: #fcd34d;
   font-size: 13px;
   font-weight: 600;
@@ -459,28 +394,23 @@ export const DetailsToggle = styled.button`
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  padding: 10px 14px;
+  background: #171717;
+  border: 1px solid #2c2c2c;
+  border-radius: 6px;
   color: #d1d5db;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.2);
-    transform: translateY(-1px);
-  }
-
-  &:active {
-    transform: translateY(0);
+    background: #222222;
+    border-color: #3a3a3a;
   }
 
   &:focus-visible {
-    outline: 2px solid ${ACCENT};
+    outline: 2px solid #f0f0f0;
     outline-offset: 2px;
   }
 `
@@ -530,10 +460,10 @@ export const DevContent = styled.div`
 `
 
 export const ErrorMessage = styled.div`
-  padding: 14px 16px;
+  padding: 12px 14px;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 12px;
+  border-radius: 6px;
   color: #fca5a5;
   font-weight: 600;
   font-size: 13px;
@@ -542,10 +472,10 @@ export const ErrorMessage = styled.div`
 `
 
 export const StackTrace = styled.pre`
-  background: rgba(0, 0, 0, 0.3);
-  color: #e5e7eb;
-  padding: 16px;
-  border-radius: 12px;
+  background: #141414;
+  color: #e5e5e5;
+  padding: 14px;
+  border-radius: 6px;
   font-size: 11px;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   white-space: pre-wrap;
@@ -553,7 +483,7 @@ export const StackTrace = styled.pre`
   line-height: 1.6;
   max-height: 300px;
   overflow-y: auto;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid #2a2a2a;
 
   &::-webkit-scrollbar {
     width: 6px;

@@ -3305,7 +3305,7 @@ const HeadCardBtn = styled.button`
   align-items: center;
   gap: 12px;
   padding: 11px 14px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
@@ -3384,7 +3384,7 @@ const ElectionBarBtn = styled.button`
   gap: 10px;
   width: 100%;
   padding: 9px 12px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: ${({ theme }) =>
     theme.mode === 'dark'
@@ -3638,7 +3638,7 @@ const DemoMetricBox = styled.div`
   flex-direction: column;
   gap: 2px;
   padding: 9px 11px;
-  border-radius: 13px;
+  border-radius: 6px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.035)'
@@ -3856,7 +3856,7 @@ const MapIframeWrap = styled.div`
   position: relative;
   margin: 2px 0 4px;
   height: 208px;
-  border-radius: 18px;
+  border-radius: 8px;
   overflow: hidden;
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
   box-shadow: ${({ theme }) =>
@@ -3890,7 +3890,6 @@ const ExternalMapAnchor = styled.a`
     theme.mode === 'dark'
       ? 'rgba(15, 23, 42, 0.84)'
       : 'rgba(255, 255, 255, 0.92)'};
-  backdrop-filter: blur(6px);
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 10.5px;
   font-weight: 650;
@@ -4038,7 +4037,7 @@ const MiniPyramidBtn = styled.button`
   gap: 5px;
   width: 100%;
   padding: 11px 12px;
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: ${({ theme }) =>
     theme.mode === 'dark'
@@ -4065,7 +4064,7 @@ const TradeBalanceBtn = styled.button`
   gap: 7px;
   width: 100%;
   padding: 11px 14px;
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: ${({ theme }) =>
     theme.mode === 'dark'
@@ -6045,7 +6044,7 @@ const ParliamentSplitGrid = styled.div<{ $hasHemicycle: boolean }>`
 
 const ParliamentLeftBox = styled.div`
   padding: 6px 8px;
-  border-radius: 16px;
+  border-radius: 8px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.035)'
@@ -6077,7 +6076,7 @@ const CivicLedgerRowBtn = styled.button`
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: ${({ theme }) =>
     theme.mode === 'dark'
@@ -6595,7 +6594,7 @@ const PastHeadChipBtn = styled.button<{ $active: boolean }>`
   align-items: center;
   gap: 9px;
   padding: 8px 10px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme, $active }) =>
       $active
@@ -6692,7 +6691,7 @@ const IncumbentEmptyStrip = styled.button`
   gap: 10px;
   width: 100%;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px dashed
     ${({ theme }) =>
       theme.mode === 'dark'

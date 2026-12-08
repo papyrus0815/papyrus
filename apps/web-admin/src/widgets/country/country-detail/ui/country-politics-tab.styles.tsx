@@ -916,7 +916,7 @@ export const ReferendumBallotPanelIcon = styled.span`
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: 6px;
   color: #0284c7;
   background: ${({ theme }) =>
     theme.mode === 'dark'
@@ -1071,7 +1071,7 @@ export const ElectedBadge = styled.span`
 /** 정당 블록 카드 (레거시·일부 화면 호환용) */
 export const PartyBlockCard = styled.div`
   ${({ theme }) => glassOrSolidMixin(theme)}
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 18px 20px;
   margin-bottom: 8px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
@@ -1096,7 +1096,7 @@ export const PartyRowCard = styled.button<{ $active?: boolean }>`
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid
     ${({ $active, theme }) =>
       $active ? 'rgba(115, 115, 115, 0.42)' : theme.colors.border.default};
@@ -1143,7 +1143,7 @@ export const PartyRowCard = styled.button<{ $active?: boolean }>`
 export const PartyRowAvatar = styled.div<{ $ring?: string | null }>`
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 6px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -1750,7 +1750,7 @@ export const PartyDetailHeaderRow = styled.div`
 export const PartyDetailLogo = styled.div<{ $ring?: string | null }>`
   width: 84px;
   height: 84px;
-  border-radius: 18px;
+  border-radius: 8px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -2495,7 +2495,7 @@ export const PartyDescriptionEditorWrap = styled.div`
   max-height: min(480px, 55vh);
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   overflow: hidden;
   background: ${({ theme }) =>

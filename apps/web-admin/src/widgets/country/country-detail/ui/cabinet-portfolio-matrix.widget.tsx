@@ -539,7 +539,7 @@ const PortfolioGrid = styled.div`
   display: flex;
   flex-direction: column;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 12px;
+  border-radius: 6px;
   overflow: hidden;
 `
 
@@ -850,7 +850,7 @@ const EmptyMatrixCard = styled.div`
   text-align: center;
   gap: 10px;
   padding: 32px 20px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px dashed ${({ theme }) => theme.colors.border.default};
 `
 

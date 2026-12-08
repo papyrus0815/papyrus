@@ -293,14 +293,14 @@ const PinBadge = styled.span<{ $pinned: boolean }>`
   color: ${({ $pinned, theme }) =>
     $pinned
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
+        ? '#f0f0f0'
+        : '#171717'
       : theme.colors.text.secondary};
   background: ${({ $pinned, theme }) =>
     $pinned
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(128, 128, 128, 0.2)'
+        : 'rgba(128, 128, 128, 0.1)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.07)'
         : 'rgba(15, 23, 42, 0.06)'};
@@ -319,18 +319,18 @@ const CoordChip = styled.button`
   gap: 5px;
   height: 23px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.28)'
-        : 'rgba(26, 115, 232, 0.2)'};
+        ? 'rgba(128, 128, 128, 0.28)'
+        : 'rgba(128, 128, 128, 0.2)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.14)'
-      : 'rgba(26, 115, 232, 0.07)'};
+      ? 'rgba(128, 128, 128, 0.14)'
+      : 'rgba(128, 128, 128, 0.07)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   font: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -392,16 +392,16 @@ const MapToggleBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.09)'
+        ? 'rgba(128, 128, 128, 0.2)'
+        : 'rgba(128, 128, 128, 0.09)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.04)'
         : '#ffffff'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
+        ? '#f0f0f0'
+        : '#171717'
       : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
@@ -415,7 +415,7 @@ const MapToggleBtn = styled.button<{ $active: boolean }>`
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+      theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   }
 `
 
@@ -429,15 +429,15 @@ const ExternalGoogleLink = styled.a`
   font-size: 11.5px;
   font-weight: 600;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   text-decoration: none;
   transition: background 0.14s ease;
 
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.07)'};
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.07)'};
   }
 `
 
@@ -520,7 +520,7 @@ const MicroSwitchBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
+        ? 'rgba(128, 128, 128, 0.24)'
         : '#ffffff'
       : 'transparent'};
   box-shadow: ${({ $active, theme }) =>
@@ -530,8 +530,8 @@ const MicroSwitchBtn = styled.button<{ $active: boolean }>`
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
+        ? '#f0f0f0'
+        : '#171717'
       : theme.colors.text.secondary};
   font: inherit;
   font-size: 10.5px;

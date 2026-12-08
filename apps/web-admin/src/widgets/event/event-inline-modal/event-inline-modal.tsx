@@ -386,8 +386,6 @@ const Overlay = styled(motion.div)`
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
   z-index: ${Z_INDEX.MODAL_OVERLAY};
   display: flex;
   align-items: center;
@@ -402,7 +400,7 @@ const Box = styled(motion.div)`
   max-width: 640px;
   width: 100%;
   max-height: 88vh;
-  border-radius: 16px;
+  border-radius: 8px;
   z-index: ${Z_INDEX.MODAL_CONTENT};
   display: flex;
   flex-direction: column;

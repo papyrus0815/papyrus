@@ -252,14 +252,14 @@ const MoreGuideIconBtn = styled.button<{ $open: boolean }>`
   background: ${({ $open, theme }) =>
     $open
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.08)'
+        ? 'rgba(128, 128, 128, 0.2)'
+        : 'rgba(128, 128, 128, 0.08)'
       : kitC(theme).content};
   color: ${({ $open, theme }) =>
     $open
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
+        ? '#f0f0f0'
+        : '#171717'
       : kitC(theme).textSecondary};
   cursor: pointer;
   flex-shrink: 0;
@@ -299,7 +299,7 @@ const FullGuidePanel = styled.div`
   margin-top: 2px;
   overflow: hidden;
   border: 1px solid ${({ theme }) => kitC(theme).border};
-  border-radius: 10px;
+  border-radius: 6px;
   background: ${({ theme }) => kitC(theme).content};
 `
 
@@ -332,8 +332,8 @@ const GuideOptionCard = styled.button<{ $selected: boolean }>`
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.06)'
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.06)'
       : 'transparent'};
   text-align: left;
   font: inherit;
@@ -348,8 +348,8 @@ const GuideOptionCard = styled.button<{ $selected: boolean }>`
     background: ${({ $selected, theme }) =>
       $selected
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.18)'
-          : 'rgba(26, 115, 232, 0.09)'
+          ? 'rgba(128, 128, 128, 0.18)'
+          : 'rgba(128, 128, 128, 0.09)'
         : kitC(theme).section};
   }
 `
@@ -381,14 +381,14 @@ const GuideSmallIcon = styled.span<{ $selected: boolean }>`
   color: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
+        ? '#f0f0f0'
+        : '#171717'
       : kitC(theme).textSecondary};
 `
 
 const GuideBadge = styled.span`
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 10.5px;
   font-weight: 600;
   color: ${({ theme }) => kitC(theme).textMuted};
@@ -403,16 +403,16 @@ const SelectedCheckTag = styled.span`
   align-items: center;
   gap: 3px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 10.5px;
   font-weight: 700;
   flex-shrink: 0;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.24)'
-      : 'rgba(26, 115, 232, 0.12)'};
+      ? 'rgba(128, 128, 128, 0.24)'
+      : 'rgba(128, 128, 128, 0.12)'};
 `
 
 const GuideCriteriaText = styled.span`
@@ -441,7 +441,7 @@ const BoundaryTipBar = styled.div`
 
   .tip-badge {
     padding: 1px 7px;
-    border-radius: 999px;
+    border-radius: 6px;
     font-size: 10.5px;
     font-weight: 700;
     flex-shrink: 0;

@@ -101,22 +101,13 @@ export interface MentionExtensionProps {
  */
 const EditorContainer = styled.div<{ $maxHeight?: string }>`
   position: relative;
-  border-radius: 20px;
+  border-radius: 6px;
   overflow: ${({ $maxHeight }) => ($maxHeight ? 'hidden' : 'visible')};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? '0 4px 24px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.06)'
-      : '0 1px 3px rgba(0, 0, 0, 0.04)'};
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  box-shadow: none;
+  transition: border-color 0.15s ease;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
-  backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(12px)' : 'none'};
-  -webkit-backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(12px)' : 'none'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   width: 100%;
   ${({ $maxHeight }) =>
     $maxHeight &&
@@ -127,15 +118,14 @@ const EditorContainer = styled.div<{ $maxHeight?: string }>`
     `}
 
   &:focus-within {
-    border-color: #0b57d0;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 const EditorWrapper = styled.div<{ $bounded?: boolean }>`
   background: transparent;
   position: relative;
-  border-radius: 20px 20px 0 0;
+  border-radius: 6px 6px 0 0;
   ${({ $bounded }) =>
     $bounded
       ? css`
@@ -234,17 +224,17 @@ const EditorContent = styled.div<{ $hasTitle?: boolean; $minHeight?: string }>`
   }
 
   h1 {
-    font-size: 32px;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
+    font-size: 28px;
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 
   h2 {
-    font-size: 24px;
+    font-size: 22px;
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
   h3 {
-    font-size: 20px;
+    font-size: 18px;
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
@@ -254,87 +244,62 @@ const EditorContent = styled.div<{ $hasTitle?: boolean; $minHeight?: string }>`
   img {
     max-width: 100%;
     height: auto;
-    border-radius: 12px;
+    border-radius: 6px;
     margin: 10px 0;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
     display: block;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.15s ease;
 
     &[data-resizable='true'] {
       cursor: pointer;
 
       &:hover {
-        opacity: 0.9;
-        box-shadow: 0 4px 12px rgba(26, 115, 232, 0.2);
+        opacity: 0.92;
       }
     }
   }
 
   a {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
-    text-decoration: none;
-    border-bottom: 1px solid rgba(26, 115, 232, 0.3);
+    color: ${({ theme }) => theme.colors.text.primary};
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: ${({ theme }) => theme.colors.border.medium};
     cursor: pointer;
-    transition:
-      color 0.2s ease,
-      border-color 0.2s ease;
     font-weight: 500;
 
     &:hover {
-      color: #0842a0;
-      border-bottom-color: #0b57d0;
-      background: rgba(26, 115, 232, 0.04);
+      text-decoration-color: ${({ theme }) => theme.colors.text.primary};
     }
   }
 
   blockquote {
-    border-left: 4px solid #0b57d0;
-    padding: 12px 20px;
+    border-left: 3px solid ${({ theme }) => theme.colors.border.medium};
+    padding: 10px 16px;
     margin: 12px 0;
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.1)'
-        : 'rgba(26, 115, 232, 0.04)'};
-    border-radius: 0 12px 12px 0;
+    background: ${({ theme }) => theme.colors.background.secondary};
+    border-radius: 0 6px 6px 0;
     color: ${({ theme }) => theme.colors.text.secondary};
     font-style: italic;
-    position: relative;
-
-    &::before {
-      content: '"';
-      position: absolute;
-      top: 8px;
-      left: 12px;
-      font-size: 48px;
-      color: rgba(26, 115, 232, 0.12);
-      font-family: Georgia, serif;
-      line-height: 1;
-    }
   }
 
   code {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.15)'
-        : 'rgba(26, 115, 232, 0.08)'};
-    padding: 4px 10px;
-    border-radius: 6px;
+    background: ${({ theme }) => theme.colors.background.secondary};
+    padding: 2px 7px;
+    border-radius: 4px;
     font-size: 13px;
     font-family:
       'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Courier New', monospace;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
+    color: ${({ theme }) => theme.colors.text.primary};
     font-weight: 500;
-    border: 1px solid rgba(26, 115, 232, 0.15);
+    border: 1px solid ${({ theme }) => theme.colors.border.light};
   }
 
   pre {
     background: ${({ theme }) => theme.colors.background.secondary};
     padding: 12px;
-    border-radius: 12px;
+    border-radius: 6px;
     border: 1px solid ${({ theme }) => theme.colors.border.default};
     overflow-x: auto;
     margin: 10px 0;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 
     code {
       background: transparent;

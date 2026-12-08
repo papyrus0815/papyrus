@@ -448,7 +448,7 @@ export const HeaderRightSlot = styled.div`
 export const SimpleHeader = styled.div`
   padding: 16px 32px;
   background: ${({ theme }) => theme.colors.background.secondary};
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   margin-bottom: 20px;
 
@@ -546,7 +546,7 @@ export const PersonInnerPillNav = styled.nav`
   padding: 6px;
   max-width: 100%;
   width: fit-content;
-  border-radius: 20px;
+  border-radius: 8px;
   overflow-x: auto;
   flex-shrink: 0;
   &::-webkit-scrollbar {
@@ -558,8 +558,6 @@ export const PersonInnerPillNav = styled.nav`
       ? css`
           background: rgba(255, 255, 255, 0.05);
           border: 1px solid rgba(255, 255, 255, 0.07);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
         `
       : css`
           background: ${theme.colors.background.tertiary};
@@ -569,7 +567,7 @@ export const PersonInnerPillNav = styled.nav`
 
 export const PersonInnerPillBtn = styled.button<{ $active?: boolean }>`
   padding: 10px 18px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: none;
   font-size: 13px;
   cursor: pointer;
@@ -837,7 +835,7 @@ export const FlagImage = styled.img`
   width: 360px;
   height: auto;
   display: block;
-  border-radius: 12px;
+  border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 `
 
@@ -849,7 +847,7 @@ export const FlagPlaceholder = styled.div`
   justify-content: center;
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#fafbfc')};
   border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e5e7eb')};
-  border-radius: 12px;
+  border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 `
 
@@ -1036,7 +1034,7 @@ export const MapContainer = styled.div`
 
 export const MapPlaceholder = styled.div`
   background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
-  border-radius: 20px;
+  border-radius: 8px;
   border: 1px solid rgba(226, 232, 240, 0.8);
   padding: 24px;
   display: flex;
@@ -1324,7 +1322,7 @@ export const HistoricalCountryGrid = styled.div`
 export const HistoricalCountryCard = styled.div`
   background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#fff')};
   border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f0f0f0')};
-  border-radius: 12px;
+  border-radius: 6px;
   overflow: hidden;
   cursor: pointer;
   transition: all 0.2s;
@@ -1700,9 +1698,8 @@ export const CountryNameOverlay = styled.div`
 /** 국가명 글래스 패널 - 가독성·트렌디한 톤 */
 export const CountryNameGlass = styled.div`
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-direction: column;
@@ -1804,7 +1801,7 @@ export const AnalyticsBadges = styled.div`
 export const SimpleBadge = styled.div`
   padding: 4px 12px;
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#f1f3f4')};
-  border-radius: 12px;
+  border-radius: 6px;
   font-size: 12px;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#a1a1aa' : '#5f6368')};
   font-weight: 500;
@@ -1817,9 +1814,8 @@ export const InfoBadge = styled.div`
   gap: 8px;
   padding: 10px 18px;
   background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
   border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 14px;
+  border-radius: 6px;
   transition: all 0.25s ease;
   box-shadow:
     0 2px 8px rgba(0, 0, 0, 0.04),
@@ -2336,7 +2332,7 @@ export const EventCategoryBadge = styled.span`
   padding: 4px 12px;
   background: linear-gradient(135deg, #f0f0f0 0%, #e6e6e6 100%);
   color: #1f1f1f;
-  border-radius: 12px;
+  border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
@@ -2437,7 +2433,7 @@ export const EventDetailHeader = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark' ? '#212121' : 'linear-gradient(135deg, #ffffff 0%, #fafbfc 100%)'};
   border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e8eaed')};
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -2530,7 +2526,7 @@ export const TimelineContent = styled.div`
   flex: 1;
   background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#fff')};
   border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e8eaed')};
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -2634,7 +2630,6 @@ export const ModalOverlay = styled.div`
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
   z-index: 1000;
 `
 
@@ -2648,7 +2643,7 @@ export const TimelineModal = styled.div`
   max-width: 700px;
   max-height: 85vh;
   background: ${({ theme }) => theme.colors.background.primary};
-  border-radius: 16px;
+  border-radius: 8px;
   box-shadow: 0 20px 60px ${({ theme }) => theme.colors.shadow.xl};
   z-index: 1001;
   overflow: hidden;
@@ -2773,7 +2768,7 @@ export const FacilityCard = styled.div`
   padding: 16px;
   background: linear-gradient(135deg, #f0f5ff 0%, #e6f0ff 100%);
   border: 1px solid #91caff;
-  border-radius: 12px;
+  border-radius: 6px;
 `
 
 export const FacilityName = styled.div`

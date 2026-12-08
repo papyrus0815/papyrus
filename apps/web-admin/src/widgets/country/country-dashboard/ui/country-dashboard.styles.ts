@@ -13,8 +13,6 @@ const liquidCard = (theme: DefaultTheme) =>
   theme.mode === 'dark'
     ? css`
         background: rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(20px) saturate(160%);
-        -webkit-backdrop-filter: blur(20px) saturate(160%);
         border: 1px solid rgba(255, 255, 255, 0.07);
         box-shadow:
           0 4px 20px rgba(0, 0, 0, 0.45),
@@ -101,7 +99,7 @@ export const DashboardSection = styled.section<{ $flushTop?: boolean }>`
 
 export const GlobalDashboardHero = styled.header`
   padding: 28px 32px;
-  border-radius: 20px;
+  border-radius: 8px;
   position: relative;
   overflow: hidden;
 
@@ -109,8 +107,6 @@ export const GlobalDashboardHero = styled.header`
     theme.mode === 'dark'
       ? css`
           background: rgba(255, 255, 255, 0.04);
-          backdrop-filter: blur(24px) saturate(180%);
-          -webkit-backdrop-filter: blur(24px) saturate(180%);
           border: 1px solid rgba(255, 255, 255, 0.08);
           box-shadow:
             0 4px 24px rgba(0, 0, 0, 0.5),
@@ -124,7 +120,7 @@ export const GlobalDashboardHero = styled.header`
 
   @media (max-width: 768px) {
     padding: 20px 22px;
-    border-radius: 16px;
+    border-radius: 8px;
   }
 `
 
@@ -168,7 +164,7 @@ export const HeroContent = styled.div`
 export const HeroIcon = styled.div`
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.gradient.primary};
   display: flex;
   align-items: center;
@@ -191,7 +187,7 @@ export const HeroIcon = styled.div`
   @media (max-width: 768px) {
     width: 42px;
     height: 42px;
-    border-radius: 12px;
+    border-radius: 6px;
     svg {
       width: 21px;
       height: 21px;
@@ -255,7 +251,7 @@ export const DashboardSubsectionTitle = styled.div`
 export const SectionTitleIcon = styled.div`
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -267,8 +263,6 @@ export const SectionTitleIcon = styled.div`
     theme.mode === 'dark'
       ? css`
           background: rgba(255, 255, 255, 0.06);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
           border: 1px solid rgba(255, 255, 255, 0.1);
         `
       : css`
@@ -303,7 +297,7 @@ export const GlobalMetricsGrid = styled.div`
 `
 
 export const GlobalMetricCard = styled.div`
-  border-radius: 18px;
+  border-radius: 8px;
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
@@ -324,14 +318,14 @@ export const GlobalMetricCard = styled.div`
 
   @media (max-width: 480px) {
     padding: 18px 20px;
-    border-radius: 16px;
+    border-radius: 8px;
   }
 `
 
 export const GlobalMetricIcon = styled.div`
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.gradient.primary};
   color: #fff;
   display: flex;
@@ -403,7 +397,7 @@ export const GlobalDashboardGrid = styled.div`
 `
 
 export const GlobalWidget = styled.div<{ $fullWidth?: boolean }>`
-  border-radius: 20px;
+  border-radius: 8px;
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -430,7 +424,7 @@ export const GlobalWidget = styled.div<{ $fullWidth?: boolean }>`
 
   @media (max-width: 480px) {
     padding: 20px;
-    border-radius: 16px;
+    border-radius: 8px;
   }
 `
 
@@ -462,8 +456,6 @@ export const GlobalWidgetIcon = styled.div`
     theme.mode === 'dark'
       ? css`
           background: rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
           border: 1px solid rgba(255, 255, 255, 0.12);
         `
       : css`
@@ -596,7 +588,7 @@ export const BarChartValue = styled.div`
 // ─── 국가 비교 테이블 ─────────────────────────────────────────────────────────
 
 export const DashboardTableWrap = styled.div`
-  border-radius: 20px;
+  border-radius: 8px;
   overflow: hidden;
   position: relative;
   padding: 20px 20px 12px;
@@ -754,7 +746,7 @@ export const EmptyGlobalState = styled.div`
   padding: 80px 40px;
   text-align: center;
   min-height: 420px;
-  border-radius: 24px;
+  border-radius: 8px;
   position: relative;
   overflow: hidden;
 
@@ -769,14 +761,12 @@ export const EmptyGlobalIcon = styled.div`
   justify-content: center;
   font-size: 38px;
   margin-bottom: 24px;
-  border-radius: 22px;
+  border-radius: 8px;
 
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
           background: rgba(255, 255, 255, 0.06);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
           border: 1px solid rgba(255, 255, 255, 0.1);
           box-shadow: 0 8px 24px rgba(115, 115, 115, 0.25);
         `

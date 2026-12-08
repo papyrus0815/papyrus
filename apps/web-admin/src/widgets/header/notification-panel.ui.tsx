@@ -85,56 +85,51 @@ const DropdownHeaderRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 4px 14px;
-  margin-bottom: 4px;
+  padding: 8px 8px 8px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const DropdownTitle = styled.div`
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const SmallButton = styled.button`
-  height: 34px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 12px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 5px;
   background: transparent;
-  color: ${({ theme }) => theme.colors.primary};
-  font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.activeLight};
-    color: ${({ theme }) => theme.colors.button.hover};
-  }
-
-  &:active {
-    background: ${({ theme }) => theme.colors.activeLight};
+    background: ${({ theme }) => theme.colors.hover};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 `
 
 const MessageList = styled.div`
-  max-height: 380px;
+  max-height: 360px;
   overflow-y: auto;
-  padding: 8px 4px;
-  margin-top: 4px;
+  padding: 6px 2px;
 
   &::-webkit-scrollbar {
     width: 6px;
   }
 
   &::-webkit-scrollbar-track {
-    background: ${({ theme }) => theme.colors.background.primary};
-    border-radius: 6px;
+    background: transparent;
   }
 
   &::-webkit-scrollbar-thumb {
     background: ${({ theme }) => theme.colors.border.default};
-    border-radius: 6px;
+    border-radius: 3px;
   }
 
   &::-webkit-scrollbar-thumb:hover {
@@ -147,22 +142,16 @@ const EmptyNotice = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 52px 28px;
+  padding: 36px 20px;
   text-align: center;
-  gap: 8px;
-  border-radius: 16px;
+  gap: 6px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
-
-  &::before {
-    content: '🔔';
-    font-size: 44px;
-    opacity: 0.6;
-    margin-bottom: 6px;
-  }
 `
 
 const EmptyTitle = styled.div`
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
@@ -181,40 +170,30 @@ const MessageRow = styled.button<{ $unread: boolean }>`
   width: 100%;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 16px 14px;
-  margin-bottom: 8px;
+  gap: 10px;
+  padding: 10px 10px;
+  margin-bottom: 2px;
   border: none;
   background: ${({ $unread, theme }) =>
     $unread ? theme.colors.background.secondary : 'transparent'};
-  border-radius: 16px;
+  border-radius: 6px;
   cursor: pointer;
   text-align: left;
-  transition: all 0.2s ease;
+  transition: background 0.14s ease;
 
-  /* 미읽음 강조는 점(UnreadDot) + 옅은 배경으로만 표현. hover 시에도
-     미읽음 배경이 사라지지 않도록 상태별 hover 색을 분리한다. */
   &:hover {
     background: ${({ $unread, theme }) =>
       $unread ? theme.colors.activeLight : theme.colors.hover};
   }
-
-  &:active {
-    transform: scale(0.99);
-  }
 `
 
-// 로딩 스켈레톤
 const UnreadDot = styled.span<{ $visible: boolean }>`
-  width: 10px;
-  height: 10px;
+  width: 7px;
+  height: 7px;
   margin-top: 6px;
   border-radius: 50%;
-  background: ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) => theme.colors.text.primary};
   opacity: ${({ $visible }) => ($visible ? 1 : 0)};
-  box-shadow: ${({ $visible, theme }) =>
-    $visible ? `0 0 0 2px ${theme.colors.activeLight}` : 'none'};
-  transition: all 0.2s ease;
   flex-shrink: 0;
 `
 
@@ -223,37 +202,36 @@ const MessageBody = styled.div`
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 `
 
 const MessageTitleRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 2px;
 `
 
 const EntityTypeChip = styled.span`
   display: inline-block;
-  padding: 5px 10px;
-  border-radius: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) => theme.colors.activeLight};
   flex-shrink: 0;
 `
 
-// 하위 리소스(전기·경력 등) 보조 칩 — 기본 엔티티 칩보다 옅게.
 const SubResourceChip = styled.span`
   display: inline-block;
-  padding: 5px 10px;
-  border-radius: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) => theme.colors.background.secondary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   flex-shrink: 0;
 `
 

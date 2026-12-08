@@ -197,8 +197,6 @@ const Overlay = styled(motion.div)`
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
     pointer-events: none;
   }
 `

@@ -18,8 +18,7 @@ import { Z_INDEX } from '@/shared/styles/z-index'
 const Overlay = styled.div`
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.48);
   z-index: ${Z_INDEX.RICH_TEXT_EDITOR_OVERLAY};
   display: flex;
   align-items: center;
@@ -28,7 +27,7 @@ const Overlay = styled.div`
 
 const ModalCard = styled.div`
   ${({ theme }) => glassCardMixin(theme)}
-  border-radius: 16px;
+  border-radius: 8px;
   width: 90%;
   max-width: 480px;
   overflow: hidden;
@@ -37,7 +36,7 @@ const ModalCard = styled.div`
 `
 
 const Header = styled.div`
-  padding: 20px 24px;
+  padding: 14px 20px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   display: flex;
   align-items: center;
@@ -46,8 +45,8 @@ const Header = styled.div`
 
 const Title = styled.h3`
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -60,41 +59,40 @@ const CloseButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 6px;
   transition:
-    background 0.2s ease,
-    color 0.2s ease;
+    background 0.15s ease,
+    color 0.15s ease;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
-    color: #0b57d0;
+    background: ${({ theme }) => theme.colors.hover};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 const Content = styled.div`
-  padding: 24px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 `
 
 const Input = styled.input`
   width: 100%;
-  padding: 12px 16px;
+  height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
-  font-size: 14px;
+  border-radius: 6px;
+  font-size: 13.5px;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   outline: none;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: border-color 0.15s ease;
 
   &:focus {
-    border-color: #0b57d0;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 
   &::placeholder {
@@ -103,42 +101,41 @@ const Input = styled.input`
 `
 
 const Footer = styled.div`
-  padding: 16px 24px;
+  padding: 12px 20px;
   border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 8px;
 `
 
 const ActionButton = styled.button<{ $primary?: boolean }>`
-  padding: 12px 24px;
-  border: none;
-  border-radius: 12px;
-  font-size: 14px;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition:
-    background 0.2s ease,
-    color 0.2s ease;
+    background 0.15s ease,
+    color 0.15s ease;
 
   ${({ $primary, theme }) =>
     $primary
       ? `
-    background: #1a73e8;
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(26, 115, 232, 0.25);
+    border: 1px solid transparent;
+    background: ${theme.colors.button.primary};
+    color: ${theme.colors.button.text};
     &:hover {
-      background: #0b57d0;
+      background: ${theme.colors.button.hover};
     }
   `
       : `
-    background: ${theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#fff'};
-    color: ${theme.colors.text.secondary};
+    background: transparent;
+    color: ${theme.colors.text.primary};
     border: 1px solid ${theme.colors.border.default};
     &:hover {
-      background: ${theme.colors.background.tertiary};
-      color: ${theme.colors.text.primary};
+      background: ${theme.colors.hover};
     }
   `}
 `

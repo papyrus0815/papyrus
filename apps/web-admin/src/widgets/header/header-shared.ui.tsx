@@ -12,7 +12,7 @@ import styled from 'styled-components'
 import { useBodyScrollLock } from '@/shared/hooks/use-body-scroll-lock.hook'
 import { useFocusTrap } from '@/shared/hooks/use-focus-trap.hook'
 import { useMediaQuery } from '@/shared/hooks/use-media-query.hook'
-import { OVERLAY_STYLES, Z_INDEX } from '@/shared/styles/z-index'
+import { Z_INDEX } from '@/shared/styles/z-index'
 
 /** 모바일 모달 레이아웃이 적용되는 뷰포트(헤더의 모바일 분기와 동일) */
 export const MOBILE_QUERY = '(max-width: 768px)'
@@ -46,39 +46,35 @@ export const OVERLAY_MOTION = {
 
 export const IconButton = styled.button`
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 14px;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   transition:
-    background 0.2s ease,
-    color 0.2s ease;
+    background 0.15s ease,
+    color 0.15s ease;
 
   &:hover {
     background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
-
-  &:active {
-    transform: scale(0.96);
-  }
 `
 
 export const Badge = styled.span`
   position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 16px;
-  height: 16px;
+  top: 1px;
+  right: 1px;
+  min-width: 15px;
+  height: 15px;
   padding: 0 4px;
-  border-radius: 999px;
-  background: ${({ theme }) => theme.colors.primary};
+  border-radius: 4px;
+  background: ${({ theme }) => theme.colors.button.primary};
   color: ${({ theme }) => theme.colors.button.text};
   font-size: 10px;
   font-weight: 700;
@@ -98,20 +94,19 @@ export const Avatar = styled.span`
   justify-content: center;
   font-size: 11px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 export const AvatarLg = styled(Avatar)`
-  width: 36px;
-  height: 36px;
-  font-size: 14px;
+  width: 34px;
+  height: 34px;
+  font-size: 13.5px;
 `
 
 export const Divider = styled.div`
   height: 1px;
   background: ${({ theme }) => theme.colors.border.light};
-  margin: 14px 0;
-  border-radius: 1px;
+  margin: 6px 0;
 `
 
 export const MenuItem = styled.button`
@@ -119,14 +114,14 @@ export const MenuItem = styled.button`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 14px;
+  padding: 8px 10px;
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
-  border-radius: 12px;
+  border-radius: 5px;
   cursor: pointer;
   font-size: 13px;
-  transition: background 0.2s ease;
+  transition: background 0.14s ease;
 
   &:hover {
     background: ${({ theme }) => theme.colors.hover};
@@ -139,15 +134,17 @@ export const MenuItem = styled.button`
  */
 export const DropdownPanel = styled(motion.div)`
   position: absolute;
-  top: 44px;
+  top: 42px;
   right: 0;
-  background: ${({ theme }) => theme.colors.background.primary};
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 20px;
-  box-shadow:
-    0 20px 50px ${({ theme }) => theme.colors.shadow.lg},
-    0 4px 12px ${({ theme }) => theme.colors.shadow.sm};
-  padding: 12px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1c1c1c' : theme.colors.background.primary};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 8px;
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 12px 32px rgba(0, 0, 0, 0.48)'
+      : '0 10px 28px rgba(0, 0, 0, 0.1)'};
+  padding: 6px;
   transform-origin: top right;
   z-index: ${Z_INDEX.HEADER};
 
@@ -166,9 +163,8 @@ export const ModalOverlay = styled(motion.div)`
     left: 0;
     right: 0;
     bottom: 0;
-    background: ${OVERLAY_STYLES.BACKGROUND};
+    background: rgba(0, 0, 0, 0.48);
     z-index: ${Z_INDEX.MODAL_OVERLAY};
-    backdrop-filter: ${OVERLAY_STYLES.BACKDROP_FILTER};
   }
 `
 
@@ -184,9 +180,11 @@ export const MobileModal = styled(motion.div)`
     width: 90%;
     max-width: 400px;
     max-height: 80vh;
-    background: ${({ theme }) => theme.colors.background.primary};
-    border-radius: 24px;
-    box-shadow: 0 24px 64px ${({ theme }) => theme.colors.shadow.lg};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#1c1c1c' : theme.colors.background.primary};
+    border: 1px solid ${({ theme }) => theme.colors.border.default};
+    border-radius: 8px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
     z-index: ${Z_INDEX.MODAL_CONTENT};
     overflow: hidden;
   }
@@ -196,15 +194,15 @@ export const ModalHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 20px 14px;
+  padding: 14px 18px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: transparent;
 `
 
 export const ModalTitle = styled.h3`
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 15.5px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
   letter-spacing: -0.02em;
 `
@@ -213,27 +211,23 @@ export const MobileCloseButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  border-radius: 12px;
-  transition: all 0.2s ease;
+  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
 
   &:hover {
     background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
-  &:active {
-    transform: scale(0.92);
-  }
-
   svg {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
   }
 `
 

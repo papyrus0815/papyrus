@@ -535,32 +535,26 @@ const TriggerShell = styled.div<{
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: ${({ $size }) => ($size === 'sm' ? '34px' : '38px')};
-  border-radius: 8px;
+  min-height: ${({ $size }) => ($size === 'sm' ? '34px' : '36px')};
+  border-radius: 6px;
   border: 1px solid
     ${({ $open, theme }) =>
-      $open ? '#2563eb' : theme.mode === 'dark' ? '#2a2a2a' : '#e2e8f0'};
+      $open ? theme.colors.text.primary : theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a1a1a' : '#ffffff'};
-  box-shadow: ${({ $open }) =>
-    $open ? '0 0 0 3px rgba(37, 99, 235, 0.14)' : 'none'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
+  box-shadow: none;
   opacity: ${({ $disabled }) => ($disabled ? 0.55 : 1)};
   transition:
     border-color 0.15s ease,
-    box-shadow 0.15s ease,
     background 0.15s ease;
 
   &:hover {
     border-color: ${({ $open, $disabled, theme }) =>
       $disabled
-        ? theme.mode === 'dark'
-          ? '#2a2a2a'
-          : '#e2e8f0'
+        ? theme.colors.border.default
         : $open
-          ? '#2563eb'
-          : theme.mode === 'dark'
-            ? 'rgba(255, 255, 255, 0.22)'
-            : '#cbd5e1'};
+          ? theme.colors.text.primary
+          : theme.colors.border.medium};
   }
 `
 
@@ -647,16 +641,14 @@ const PopoverSurface = styled.div`
   z-index: ${POPOVER_Z_INDEX};
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1b1d24' : '#ffffff'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
-      ? '0 18px 42px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,0.04)'
-      : '0 16px 38px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06)'};
+      ? '0 12px 32px rgba(0, 0, 0, 0.5)'
+      : '0 10px 28px rgba(0, 0, 0, 0.1)'};
   overflow: hidden;
 `
 
@@ -664,12 +656,10 @@ const SearchHeader = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 11px;
-  border-bottom: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9'};
+  padding: 8px 10px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'};
+    theme.mode === 'dark' ? '#181818' : '#fafafa'};
   flex-shrink: 0;
 `
 
@@ -739,15 +729,12 @@ const GroupHeader = styled.div`
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#94a3b8' : '#64748b'};
+  color: ${({ theme }) => theme.colors.text.tertiary};
   user-select: none;
 
   &:not(:first-child) {
     margin-top: 4px;
-    border-top: 1px solid
-      ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9'};
+    border-top: 1px solid ${({ theme }) => theme.colors.border.light};
     padding-top: 8px;
   }
 `
@@ -758,28 +745,21 @@ const OptionItem = styled.button<{ $active: boolean; $selected: boolean }>`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 5px;
   text-align: left;
   font-family: inherit;
   cursor: pointer;
   background: ${({ $active, $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(37, 99, 235, 0.22)'
-        : 'rgba(37, 99, 235, 0.09)'
+        ? 'rgba(255, 255, 255, 0.1)'
+        : '#efefef'
       : $active
-        ? theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.06)'
-          : '#f1f5f9'
+        ? theme.colors.hover
         : 'transparent'};
-  color: ${({ $selected, theme }) =>
-    $selected
-      ? theme.mode === 'dark'
-        ? '#93c5fd'
-        : '#1d4ed8'
-      : theme.colors.text.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   transition: background 0.1s ease;
 `
 
@@ -817,11 +797,10 @@ const OptionMetaBadge = styled.span`
   font-size: 11px;
   font-weight: 600;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9'};
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#cbd5e1' : '#475569'};
+    theme.mode === 'dark' ? '#242424' : '#f2f2f2'};
+  color: ${({ theme }) => theme.colors.text.secondary};
   flex-shrink: 0;
   max-width: 160px;
   overflow: hidden;
@@ -840,7 +819,7 @@ const OptionDesc = styled.span`
 const CheckMark = styled.span`
   display: inline-flex;
   align-items: center;
-  color: #2563eb;
+  color: ${({ theme }) => theme.colors.text.primary};
   flex-shrink: 0;
 `
 

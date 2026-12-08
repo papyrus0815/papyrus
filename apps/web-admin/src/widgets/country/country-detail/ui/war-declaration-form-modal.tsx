@@ -3393,7 +3393,7 @@ const StudioSectionCard = styled.section`
   flex-direction: column;
   gap: 22px;
   padding: 24px 26px;
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(24, 24, 27, 0.55)' : '#ffffff'};
@@ -3558,7 +3558,7 @@ const ConfrontationStage = styled.section<{ $accentRgb: string }>`
   flex-direction: column;
   gap: 16px;
   padding: 20px 26px 22px;
-  border-radius: 18px;
+  border-radius: 8px;
   border: 1.5px solid
     ${({ theme, $accentRgb }) =>
       theme.mode === 'dark'
@@ -3686,7 +3686,7 @@ const BelligerentDossier = styled.div<{
   gap: 12px;
   min-height: 120px;
   padding: 16px 20px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1.5px solid
     ${({ theme, $side, $filled }) =>
       !$filled
@@ -3792,7 +3792,7 @@ const DossierEmblem = styled.span<{
   justify-content: center;
   width: 50px;
   height: 50px;
-  border-radius: 13px;
+  border-radius: 6px;
   flex-shrink: 0;
   font-size: 23px;
   font-weight: 800;
@@ -3883,7 +3883,7 @@ const DossierEmptyTrigger = styled.button`
   width: 100%;
   min-height: 68px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1.5px dashed ${({ theme }) => theme.colors.border.medium};
   background: ${({ theme }) => theme.colors.background.secondary};
   color: ${({ theme }) => theme.colors.text.primary};
@@ -4110,7 +4110,7 @@ const DispatchTickerBar = styled.div<{ $ready: boolean }>`
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
-  border-radius: 13px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme, $ready }) =>
       $ready ? theme.colors.border.default : theme.colors.border.light};
@@ -4291,7 +4291,7 @@ const ScenarioKindCard = styled.button<{
   gap: 6px;
   min-height: 94px;
   padding: 13px 15px;
-  border-radius: 13px;
+  border-radius: 6px;
   border: 1.5px solid
     ${({ theme, $selected, $rgb }) =>
       $selected ? `rgba(${$rgb}, 0.68)` : theme.colors.border.light};
@@ -4379,7 +4379,7 @@ const EscalationTimelineCard = styled.div`
   flex-direction: column;
   gap: 10px;
   padding: 16px 18px;
-  border-radius: 13px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
 `
@@ -4501,7 +4501,7 @@ const SparkChip = styled.button<{ $active?: boolean }>`
 const CollapsibleHelperBox = styled.div`
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
   overflow: hidden;
@@ -4636,7 +4636,7 @@ const ConstitutionalCard = styled.div`
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
 
@@ -4730,7 +4730,7 @@ const SignatorySealCard = styled.div`
   align-items: center;
   gap: 12px;
   padding: 12px 15px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
 
@@ -4800,7 +4800,7 @@ const VoteMeterCard = styled.div`
   flex-direction: column;
   gap: 9px;
   padding: 13px 15px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
 
@@ -4957,7 +4957,7 @@ const TerminationDetailsCard = styled.div`
   flex-direction: column;
   gap: 12px;
   padding: 16px 18px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
 `

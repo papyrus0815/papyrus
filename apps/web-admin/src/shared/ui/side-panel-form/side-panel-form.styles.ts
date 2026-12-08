@@ -32,7 +32,7 @@ export const SidePanelFormTab = styled.button<{ $active?: boolean }>`
   font-size: 14px;
   font-weight: ${(p) => (p.$active ? 700 : 500)};
   color: ${(p) =>
-    p.$active ? '#0b57d0' : p.theme.mode === 'dark' ? '#94a3b8' : '#64748b'};
+    p.$active ? '#171717' : p.theme.mode === 'dark' ? '#94a3b8' : '#64748b'};
   background: none;
   border: none;
   border-bottom: 3px solid ${(p) => (p.$active ? '#1a73e8' : 'transparent')};
@@ -54,7 +54,7 @@ export const SidePanelFormListRow = styled.button<{ $selected?: boolean }>`
   width: 100%;
   padding: 12px 14px;
   text-align: left;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1.5px solid
     ${({ $selected, theme }) =>
       $selected
@@ -65,7 +65,7 @@ export const SidePanelFormListRow = styled.button<{ $selected?: boolean }>`
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.12)'
+        ? 'rgba(128, 128, 128,0.12)'
         : '#f0f0f0'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
@@ -76,14 +76,14 @@ export const SidePanelFormListRow = styled.button<{ $selected?: boolean }>`
     background 0.15s;
   color: ${({ theme }) => theme.colors.text.primary};
   &:hover {
-    border-color: #a8c7fa;
+    border-color: #f0f0f0;
   }
 `
 
 /** 서명국 카드 등 — 조약 SignatoryRowCard 톤 */
 export const SidePanelFormSectionCard = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 14px;
+  border-radius: 6px;
   padding: 16px 18px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fafbff'};

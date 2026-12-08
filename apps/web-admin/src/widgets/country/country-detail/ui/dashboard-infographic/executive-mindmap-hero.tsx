@@ -1734,7 +1734,7 @@ const ConnectorSvg = styled.svg<{ $side: 'left' | 'right'; $muted: boolean }>`
 const nodeSharedCss = css`
   height: ${NODE_HEIGHT}px;
   padding: 0 14px 0 9px;
-  border-radius: 16px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -2107,7 +2107,7 @@ const LeaderCenterCard = styled.button<{ $monarch: boolean }>`
   padding: 18px 16px 14px;
   box-sizing: border-box;
   flex-shrink: 0;
-  border-radius: 24px;
+  border-radius: 8px;
   border: 1px solid
     ${({ theme, $monarch }) =>
       $monarch
@@ -2147,7 +2147,7 @@ const LeaderEmptyCard = styled.button`
   padding: 18px 16px 14px;
   box-sizing: border-box;
   flex-shrink: 0;
-  border-radius: 24px;
+  border-radius: 8px;
   border: 1.5px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: transparent;
   font-family: inherit;
@@ -2260,7 +2260,7 @@ const LeaderKpiMiniRow = styled.span`
   flex-shrink: 0;
   box-sizing: border-box;
   padding: 7px 10px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.045)'

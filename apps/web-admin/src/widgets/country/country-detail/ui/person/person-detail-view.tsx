@@ -594,8 +594,6 @@ const Hero = styled.div`
       ? css`
           background: rgba(255, 255, 255, 0.04);
           border: 1px solid rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
         `
       : css`
           background: #fff;
@@ -676,8 +674,6 @@ const TabMenu = styled.nav`
       ? css`
           background: rgba(255, 255, 255, 0.05);
           border: 1px solid rgba(255, 255, 255, 0.07);
-          backdrop-filter: blur(10px);
-          -webkit-backdrop-filter: blur(10px);
         `
       : css`
           background: #f3f3f3;
@@ -757,8 +753,6 @@ const StatCard = styled.div`
       ? css`
           background: rgba(255, 255, 255, 0.04);
           border: 1px solid rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
         `
       : css`
           background: #fff;
@@ -802,8 +796,6 @@ const InfoCard = styled.div`
       ? css`
           background: rgba(255, 255, 255, 0.04);
           border: 1px solid rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
         `
       : css`
           background: #fff;
@@ -835,8 +827,6 @@ const BiographyCard = styled.div`
       ? css`
           background: rgba(255, 255, 255, 0.04);
           border: 1px solid rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
         `
       : css`
           background: #fff;
@@ -892,8 +882,6 @@ const ActivityCard = styled.div`
       ? css`
           background: rgba(255, 255, 255, 0.04);
           border: 1px solid rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
         `
       : css`
           background: #fff;
@@ -929,7 +917,7 @@ const TenureAddBtn = styled.button`
   color: #fff;
   background: ${ACCENT};
   border: none;
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
   transition: background 0.2s ease;
   box-shadow: 0 2px 8px rgba(115, 115, 115, 0.25);
@@ -962,7 +950,7 @@ const TenureRowEditBtn = styled.button`
   padding: 8px 14px;
   font-size: 13px;
   font-weight: 600;
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
   transition:
     border-color 0.2s,
@@ -1030,8 +1018,6 @@ const WorkCard = styled.div`
       ? css`
           background: rgba(255, 255, 255, 0.04);
           border: 1px solid rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
         `
       : css`
           background: #fff;

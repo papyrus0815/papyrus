@@ -19,8 +19,7 @@ import { Z_INDEX } from '@/shared/styles/z-index'
 const Overlay = styled.div`
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.48);
   z-index: ${Z_INDEX.RICH_TEXT_EDITOR_OVERLAY};
   display: flex;
   align-items: center;
@@ -28,16 +27,13 @@ const Overlay = styled.div`
 `
 const ModalCard = styled.div`
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(25,25,25,0.92)' : '#fff'};
-  backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(24px)' : 'none'};
-  -webkit-backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(24px)' : 'none'};
-  border-radius: 20px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 12px 32px rgba(0, 0, 0, 0.5)'
+      : '0 10px 28px rgba(0, 0, 0, 0.1)'};
   width: 90%;
   max-width: 440px;
   max-height: 85vh;
@@ -46,7 +42,7 @@ const ModalCard = styled.div`
   flex-direction: column;
 `
 const Header = styled.div`
-  padding: 20px 24px;
+  padding: 14px 20px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   display: flex;
   align-items: center;
@@ -54,42 +50,45 @@ const Header = styled.div`
 `
 const Title = styled.h3`
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 const CloseButton = styled.button`
-  padding: 8px;
+  padding: 6px;
   border: none;
   background: none;
   cursor: pointer;
   color: ${({ theme }) => theme.colors.text.secondary};
-  border-radius: 10px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
+    background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 const Content = styled.div`
-  padding: 20px 24px 24px;
+  padding: 18px 20px 20px;
   overflow-y: auto;
   flex: 1;
 `
 const SearchInput = styled.input`
   width: 100%;
-  padding: 12px 16px;
-  font-size: 14px;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13.5px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
-  margin-bottom: 14px;
+  border-radius: 6px;
+  margin-bottom: 12px;
   box-sizing: border-box;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   outline: none;
   &:focus {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
@@ -98,7 +97,56 @@ const SearchInput = styled.input`
 const ResultsList = styled.div`
   max-height: 280px;
   overflow-y: auto;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+`
+const ResultRow = styled.div<{ $selected: boolean }>`
+  padding: 9px 11px;
+  cursor: pointer;
+  border-radius: 6px;
+  margin-bottom: 3px;
+  border: 1px solid
+    ${({ $selected, theme }) =>
+      $selected ? theme.colors.border.medium : 'transparent'};
+  background: ${({ $selected, theme }) =>
+    $selected
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.09)'
+        : '#f0f0f0'
+      : 'transparent'};
+  &:hover {
+    background: ${({ $selected, theme }) =>
+      $selected
+        ? theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.12)'
+          : '#eaeaea'
+        : theme.colors.hover};
+  }
+`
+const ResultTermName = styled.span`
+  font-size: 13.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+const ResultTermDesc = styled.div`
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`
+const ReadOnlyPhraseBox = styled.div`
+  padding: 9px 12px;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: ${({ theme }) => theme.colors.text.primary};
+  margin-bottom: 12px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `
 const NewSection = styled.div`
   padding-top: 14px;
@@ -108,22 +156,23 @@ const NewLabel = styled.div`
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 `
 const NewInput = styled.input`
   width: 100%;
-  padding: 10px 14px;
+  height: 36px;
+  padding: 0 12px;
   font-size: 13px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 10px;
+  border-radius: 6px;
   margin-bottom: 8px;
   box-sizing: border-box;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   outline: none;
   &:focus {
-    border-color: #1a73e8;
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
@@ -131,50 +180,69 @@ const NewInput = styled.input`
 `
 const NewTextarea = styled.textarea`
   width: 100%;
-  min-height: 240px;
-  padding: 10px 14px;
+  min-height: 200px;
+  padding: 9px 12px;
   font-size: 13px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 10px;
+  border-radius: 6px;
   resize: vertical;
   box-sizing: border-box;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   outline: none;
   &:focus {
-    border-color: #1a73e8;
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
 `
-const ActionButton = styled.button<{ $primary?: boolean }>`
-  margin-top: 10px;
-  padding: 10px 18px;
+const ActionButton = styled.button<{ $primary?: boolean; $danger?: boolean }>`
+  margin-top: 8px;
+  height: 34px;
+  padding: 0 15px;
   font-size: 13px;
   font-weight: 600;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid
-    ${(buttonProps) =>
-      buttonProps.$primary ? '#1a73e8' : buttonProps.theme.colors.border.default};
-  background: ${(buttonProps) =>
-    buttonProps.$primary
-      ? '#1a73e8'
-      : buttonProps.theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.06)'
-        : '#fff'};
-  color: ${(buttonProps) =>
-    buttonProps.$primary ? '#fff' : buttonProps.theme.colors.text.secondary};
+    ${({ $primary, $danger, theme }) =>
+      $primary
+        ? 'transparent'
+        : $danger
+          ? theme.mode === 'dark'
+            ? 'rgba(239, 68, 68, 0.35)'
+            : '#fecaca'
+          : theme.colors.border.default};
+  background: ${({ $primary, $danger, theme }) =>
+    $primary
+      ? theme.colors.button.primary
+      : $danger
+        ? theme.mode === 'dark'
+          ? 'rgba(239, 68, 68, 0.12)'
+          : '#fef2f2'
+        : 'transparent'};
+  color: ${({ $primary, $danger, theme }) =>
+    $primary
+      ? theme.colors.button.text
+      : $danger
+        ? theme.mode === 'dark'
+          ? '#f87171'
+          : '#dc2626'
+        : theme.colors.text.primary};
   cursor: pointer;
-  &:hover {
-    background: ${(buttonProps) =>
-      buttonProps.$primary
-        ? '#0b57d0'
-        : buttonProps.theme.colors.background.tertiary};
+  &:hover:not(:disabled) {
+    background: ${({ $primary, $danger, theme }) =>
+      $primary
+        ? theme.colors.button.hover
+        : $danger
+          ? theme.mode === 'dark'
+            ? 'rgba(239, 68, 68, 0.2)'
+            : '#fee2e2'
+          : theme.colors.hover};
   }
   &:disabled {
-    opacity: 0.4;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
@@ -183,11 +251,11 @@ const ActionButton = styled.button<{ $primary?: boolean }>`
 const GlobalTermNotice = styled.div`
   display: flex;
   gap: 8px;
-  padding: 10px 12px;
-  margin-bottom: 14px;
+  padding: 9px 11px;
+  margin-bottom: 12px;
   font-size: 12.5px;
   line-height: 1.5;
-  border-radius: 10px;
+  border-radius: 6px;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#92400e')};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(251,191,36,0.1)' : '#fffbeb'};
@@ -326,46 +394,20 @@ function TermLinkModalComponent({
                   </div>
                 ) : (
                   results.map((term, idx) => (
-                    <div
+                    <ResultRow
                       key={term.id}
-                      style={{
-                        padding: '12px 14px',
-                        cursor: 'pointer',
-                        background:
-                          idx === selectedIndex
-                            ? 'rgba(13, 148, 136, 0.08)'
-                            : 'transparent',
-                        borderRadius: 10,
-                        marginBottom: 4,
-                        border:
-                          idx === selectedIndex
-                            ? '1px solid rgba(13, 148, 136, 0.25)'
-                            : '1px solid transparent',
-                      }}
+                      $selected={idx === selectedIndex}
                       onMouseEnter={() => onSelectedIndexChange(idx)}
                       onClick={() => {
                         playClickSound()
                         onInsert(term)
                       }}
                     >
-                      <span style={{ fontWeight: 600, color: '#0f172a' }}>
-                        {term.name}
-                      </span>
+                      <ResultTermName>{term.name}</ResultTermName>
                       {term.description && (
-                        <div
-                          style={{
-                            fontSize: 12,
-                            color: '#64748b',
-                            marginTop: 4,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {term.description}
-                        </div>
+                        <ResultTermDesc>{term.description}</ResultTermDesc>
                       )}
-                    </div>
+                    </ResultRow>
                   ))
                 )}
               </ResultsList>
@@ -471,23 +513,7 @@ function TermEditModalComponent({
           ) : isDocumentScoped ? (
             <>
               <NewLabel>문구</NewLabel>
-              <div
-                style={{
-                  padding: '10px 12px',
-                  background: '#f1f5f9',
-                  borderRadius: 8,
-                  fontSize: 14,
-                  color: '#334155',
-                  marginBottom: 12,
-                  maxWidth: '100%',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-                title={name}
-              >
-                {name}
-              </div>
+              <ReadOnlyPhraseBox title={name}>{name}</ReadOnlyPhraseBox>
               <NewLabel>설명 (이 문서에서만 표시)</NewLabel>
               <NewTextarea
                 placeholder="설명을 입력하세요"
@@ -498,8 +524,8 @@ function TermEditModalComponent({
               <div
                 style={{
                   display: 'flex',
-                  gap: 10,
-                  marginTop: 16,
+                  gap: 8,
+                  marginTop: 14,
                   flexWrap: 'wrap',
                 }}
               >
@@ -524,18 +550,14 @@ function TermEditModalComponent({
                   저장
                 </ActionButton>
                 <ActionButton
+                  $danger
                   type="button"
                   onClick={() => {
                     playClickSound()
                     onDelete()
                   }}
                   disabled={loading}
-                  style={{
-                    marginLeft: 'auto',
-                    color: '#dc2626',
-                    borderColor: '#fecaca',
-                    background: '#fef2f2',
-                  }}
+                  style={{ marginLeft: 'auto' }}
                 >
                   설명 삭제
                 </ActionButton>

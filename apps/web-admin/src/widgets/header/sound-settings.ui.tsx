@@ -209,34 +209,35 @@ function SoundSettingsContent({
 }
 
 const SettingsPanel = styled(DropdownPanel)`
-  width: 300px;
-  padding: 20px;
+  width: 280px;
+  padding: 14px;
 `
 
 const SettingsHeader = styled.div`
-  padding: 4px 0 14px;
+  padding: 0 0 8px;
 `
 
 const SettingsTitle = styled.div`
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
   letter-spacing: -0.01em;
 `
 
 const SettingsContent = styled.div`
-  padding: 4px 0;
+  padding: 4px 0 0;
 `
 
 const TrackInfo = styled.div`
-  padding: 16px 14px;
-  margin-bottom: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
   background: ${({ theme }) => theme.colors.background.secondary};
-  border-radius: 16px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
 `
 
 const TrackName = styled.div`
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   margin-bottom: 8px;
@@ -249,14 +250,14 @@ const TrackName = styled.div`
 const TrackProgress = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 `
 
 const ProgressBar = styled.div`
   width: 100%;
-  height: 8px;
+  height: 5px;
   background: ${({ theme }) => theme.colors.background.tertiary};
-  border-radius: 8px;
+  border-radius: 3px;
   overflow: hidden;
   position: relative;
 `
@@ -264,8 +265,8 @@ const ProgressBar = styled.div`
 const ProgressFill = styled.div<{ $progress: number }>`
   height: 100%;
   width: ${({ $progress }) => `${$progress}%`};
-  background: ${({ theme }) => theme.colors.gradient.primary};
-  border-radius: 8px;
+  background: ${({ theme }) => theme.colors.button.primary};
+  border-radius: 3px;
   transition: width 0.1s linear;
 `
 
@@ -277,56 +278,52 @@ const TimeDisplay = styled.div`
   font-size: 11px;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-variant-numeric: tabular-nums;
-  margin-top: 8px;
+  margin-top: 4px;
 `
 
 const PlaybackControls = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 16px 0;
+  gap: 8px;
+  padding: 10px 0;
 `
 
 const PlaybackButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  border: none;
-  border-radius: 50%;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  width: 34px;
+  height: 34px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 6px;
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   flex-shrink: 0;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
-    color: ${({ theme }) => theme.colors.primary};
-    transform: scale(1.05);
+    background: ${({ theme }) => theme.colors.hover};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 
-  &:active {
-    transform: scale(0.96);
-  }
-
-  &:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.activeLight};
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+    outline-offset: 2px;
   }
 
   &:nth-child(2) {
-    width: 50px;
-    height: 50px;
-    background: ${({ theme }) => theme.colors.gradient.primary};
+    width: 40px;
+    height: 36px;
+    border-color: transparent;
+    background: ${({ theme }) => theme.colors.button.primary};
     color: ${({ theme }) => theme.colors.button.text};
-    box-shadow: 0 4px 14px ${({ theme }) => theme.colors.shadow.md};
 
     &:hover {
       background: ${({ theme }) => theme.colors.button.hover};
-      transform: scale(1.06);
+      color: ${({ theme }) => theme.colors.button.text};
     }
   }
 `
@@ -334,75 +331,72 @@ const PlaybackButton = styled.button`
 const SoundControlSection = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 `
 
 const SoundControlLabel = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 `
 
 const SoundControlIcon = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: ${({ theme }) => theme.colors.activeLight};
-  color: ${({ theme }) => theme.colors.primary};
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.primary};
   flex-shrink: 0;
 `
 
 const SoundControlTitle = styled.div`
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 `
 
 const SoundControlSubtitle = styled.div`
-  font-size: 12px;
+  font-size: 11.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const SoundControlActions = styled.div`
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-left: 56px;
-  margin-top: 12px;
+  gap: 10px;
+  padding-left: 44px;
+  margin-top: 4px;
 `
 
 const SoundToggleButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: none;
-  border-radius: 14px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  width: 32px;
+  height: 32px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 6px;
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.14s ease, color 0.14s ease;
   flex-shrink: 0;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.activeLight};
-    color: ${({ theme }) => theme.colors.primary};
-  }
-
-  &:active {
-    transform: scale(0.96);
+    background: ${({ theme }) => theme.colors.hover};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 const SettingsVolumeSlider = styled.input`
   flex: 1;
-  height: 8px;
-  border-radius: 8px;
+  height: 5px;
+  border-radius: 3px;
   background: ${({ theme }) => theme.colors.background.tertiary};
   outline: none;
   -webkit-appearance: none;
@@ -412,32 +406,19 @@ const SettingsVolumeSlider = styled.input`
   &::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 18px;
-    height: 18px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    background: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.button.primary};
     cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 2px 6px ${({ theme }) => theme.colors.shadow.md};
-  }
-
-  &::-webkit-slider-thumb:hover {
-    background: ${({ theme }) => theme.colors.button.hover};
-    transform: scale(1.1);
   }
 
   &::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    background: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.button.primary};
     cursor: pointer;
     border: none;
-    box-shadow: 0 2px 6px ${({ theme }) => theme.colors.shadow.md};
-  }
-
-  &::-moz-range-thumb:hover {
-    background: ${({ theme }) => theme.colors.button.hover};
-    transform: scale(1.1);
   }
 `

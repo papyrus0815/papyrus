@@ -44,7 +44,7 @@ export const CabinetModalBox = styled(ModalBox)`
   max-width: 920px;
   min-height: 520px;
   max-height: 90vh;
-  border-radius: 16px;
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -92,7 +92,7 @@ export const MonarchModalBox = styled(ModalBox)`
   max-width: 920px;
   min-height: 0;
   max-height: 90vh;
-  border-radius: 20px;
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -143,7 +143,7 @@ export const MonarchFormDescWarning = styled.div`
   padding: 14px 16px;
   font-size: 13px;
   line-height: 1.55;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(248, 113, 113, 0.35)' : 'rgba(220, 38, 38, 0.28)'};
@@ -179,7 +179,7 @@ export const CabinetSelectSection = styled.div`
   flex-direction: column;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fff'};
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 20px 24px 0;
   margin-bottom: 4px;
 `
@@ -235,7 +235,7 @@ export const CabinetHeadTenureCard = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
-  border-radius: 12px;
+  border-radius: 6px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
   cursor: pointer;
@@ -338,7 +338,7 @@ export const CabinetEmptyHint = styled.div`
   text-align: center;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fff'};
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px dashed
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#d4d4d4'};
@@ -380,7 +380,7 @@ export const CabinetSelectTrigger = styled.button<{ $hasValue?: boolean }>`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
   text-align: left;
   outline: none;
@@ -416,7 +416,7 @@ export const CabinetSelectNative = styled.select`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
-  border-radius: 12px;
+  border-radius: 6px;
   outline: none;
   box-sizing: border-box;
   &:focus {
@@ -520,7 +520,7 @@ export const CabinetCancelBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
   &:hover {
     background: ${({ theme }) =>
@@ -532,7 +532,7 @@ export const CabinetCancelBtn = styled.button`
 export const MinisterSelectModalBox = styled(ModalBox)`
   max-width: 920px;
   max-height: 88vh;
-  border-radius: 20px;
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1251,7 +1251,7 @@ export const CabCardGrid = styled.div<{ $hasDetail?: boolean }>`
 export const CabCard = styled.div<{ $selected?: boolean; $deleting?: boolean }>`
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
-  border-radius: 14px;
+  border-radius: 6px;
   padding: 0;
   border: 1px solid
     ${(p) =>
@@ -1386,7 +1386,7 @@ export const CabinetTimelineCellBtn = styled.button.attrs({ type: 'button' })`
   width: 100%;
   padding: 0 ${TL_COL_PAD_X}px;
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: 6px;
   transition: background 0.15s ease;
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
@@ -1420,7 +1420,7 @@ export const MinisterCardGrid = styled.div`
   gap: 1px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f0f2f7'};
-  border-radius: 12px;
+  border-radius: 6px;
   overflow: hidden;
   border: 1px solid
     ${({ theme }) =>
@@ -1444,13 +1444,13 @@ export const MinisterCard = styled.div<{ $selected?: boolean }>`
   border-left: ${(p) =>
     p.$selected ? '3px solid #1f1f1f' : '3px solid transparent'};
   &:first-child {
-    border-radius: 12px 12px 0 0;
+    border-radius: 6px 12px 0 0;
   }
   &:last-child {
     border-radius: 0 0 12px 12px;
   }
   &:only-child {
-    border-radius: 12px;
+    border-radius: 6px;
   }
   &:hover {
     background: ${(p) =>
@@ -1597,7 +1597,7 @@ export const HeadProfileBlock = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e8ecf0'};
-  border-radius: 16px;
+  border-radius: 8px;
   overflow: visible;
   box-shadow: none;
 `
@@ -1813,7 +1813,7 @@ export const EmptyStateBox = styled.div`
   padding: 40px 24px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fafafa'};
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1.5px dashed
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
@@ -1866,7 +1866,7 @@ export const CabDetailEmptyText = styled.p<{
 
 export const CabMinistersLoadingBox = styled.div`
   padding: 24px 20px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px dashed
     ${({ theme }) =>
       getCabinetsSectionPalette(theme.mode === 'dark').borderHairline};
@@ -2283,7 +2283,7 @@ export const CabDetailTreatyPillRow = styled.div`
 export const CabDetailTreatyCountryPill = styled.span`
   font-size: 11px;
   padding: 2px 8px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: ${({ theme }) =>
     getCabinetsSectionPalette(theme.mode === 'dark').signatoryPillBg};
   color: ${({ theme }) =>
@@ -2338,7 +2338,7 @@ export const CardIconButton = styled.button<{ $danger?: boolean }>`
 export const MinisterHistoryModalBox = styled(ModalBox)`
   max-width: min(1000px, 100%);
   max-height: 90vh;
-  border-radius: 20px;
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2594,7 +2594,7 @@ export const TenureHistoryHorizCard = styled.div<{ $linkagePeer?: boolean }>`
   width: 100%;
   min-height: 100px;
   overflow: visible;
-  border-radius: 18px 18px 20px 18px;
+  border-radius: 8px 18px 20px 18px;
   cursor: pointer;
   padding: 12px 32px 14px 14px;
   transition:
@@ -3629,7 +3629,7 @@ export const HistoryArticleProse = styled(RichTextReadView)`
     background: ${({ theme }) =>
       getCabinetsSectionPalette(theme.mode === 'dark').bgSubtle};
     padding: 12px;
-    border-radius: 12px;
+    border-radius: 6px;
     border: 1px solid
       ${({ theme }) =>
         getCabinetsSectionPalette(theme.mode === 'dark').borderMid};
@@ -3730,7 +3730,7 @@ export const HistoryProseTermTooltipPopover = styled.div<{
   padding: 14px 18px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(30, 30, 30, 0.96)' : '#fff'};
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'transparent'};
@@ -3765,7 +3765,7 @@ export const HistoryProseDynastyTooltipPopover = styled.div<{
   padding: 14px 18px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(30, 30, 30, 0.96)' : '#fff'};
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'transparent'};
@@ -3806,7 +3806,7 @@ export const PersonViewModalBox = styled(motion.div)`
   max-width: 900px;
   width: 100%;
   max-height: 88vh;
-  border-radius: 20px;
+  border-radius: 8px;
   z-index: ${Z_INDEX.MODAL_CONTENT};
   display: flex;
   flex-direction: column;
@@ -3865,7 +3865,7 @@ export const HeadTenureInfoBadge = styled.div<{
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
   background: ${({ theme }) =>
@@ -4019,7 +4019,7 @@ export const TreatyFormSelect = styled.select`
   max-width: 360px;
   padding: 12px 14px;
   font-size: 14px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fff'};
@@ -4039,7 +4039,7 @@ export const TreatyListRow = styled.button<{ $selected?: boolean }>`
   width: 100%;
   padding: 12px 14px;
   text-align: left;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1.5px solid
     ${({ $selected, theme }) =>
       $selected
@@ -4097,7 +4097,7 @@ export const TreatyModeTab = styled.button<{ $active?: boolean }>`
 /** 다자 조약 서명국 한 행 */
 export const SignatoryRowCard = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 14px;
+  border-radius: 6px;
   padding: 16px 18px 8px;
   margin-bottom: 16px;
   background: ${({ theme }) =>
@@ -4145,7 +4145,7 @@ export const TreatyExampleSummary = styled.summary`
 
 export const TreatyExamplePanel = styled.details`
   margin: 0 0 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.1)' : '#f0f0f0'};

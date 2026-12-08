@@ -293,8 +293,8 @@ const HeaderPapySlot = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: 4px 9px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -308,8 +308,8 @@ const HeaderPapySlot = styled.button`
 `
 
 const UserButton = styled(IconButton)`
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   gap: 0;
 `
@@ -323,7 +323,7 @@ const PanelTrigger = styled.button`
   min-width: 0;
   padding: 4px 6px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -334,7 +334,7 @@ const PanelTrigger = styled.button`
   }
 
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.active};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: -2px;
   }
 `

@@ -244,7 +244,7 @@ const PersonContextCard = styled.div`
   flex-wrap: wrap;
   gap: 8px 12px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => kitC(theme).border};
   background: ${({ theme }) => kitC(theme).section};
 `
@@ -272,7 +272,7 @@ const DepartmentBadge = styled.span`
   display: inline-flex;
   align-items: center;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => kitC(theme).border};
   background: ${({ theme }) => kitC(theme).section};
   font-size: 12px;
@@ -286,7 +286,7 @@ const PeriodBadge = styled.div`
   margin-top: 8px;
   font-size: 11px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.14)' : '#f3effe'};
   border-radius: 6px;
@@ -496,7 +496,7 @@ const LocalTitleLink = styled.button`
   padding: 0;
   font: inherit;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   cursor: pointer;
 
   &:hover {
@@ -511,24 +511,24 @@ const LocalTitleActions = styled.div`
 `
 
 const LocalTitleSubmit = styled.button`
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: none;
-  background: #1a73e8;
-  color: #fff;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 650;
   cursor: pointer;
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
 
 const LocalTitleCancel = styled.button`
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
   border: none;
   background: none;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -553,7 +553,7 @@ const CheckboxLabelRow = styled.div`
   input[type='checkbox'] {
     width: 16px;
     height: 16px;
-    accent-color: #1a73e8;
+    accent-color: ${({ theme }) => theme.colors.button.primary};
     cursor: pointer;
   }
   label {
@@ -591,7 +591,7 @@ const FooterDeleteBtn = styled.button`
 
 const InlineMessage = styled.div<{ $variant?: 'loading' | 'error' }>`
   padding: 14px 18px;
-  border-radius: 14px;
+  border-radius: 6px;
   font-size: 13px;
   margin-bottom: 20px;
   font-weight: 500;
@@ -617,13 +617,13 @@ const TriggerKindTag = styled.em<{ $historical?: boolean }>`
   color: ${({ $historical, theme }) =>
     $historical
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
+        ? '#f0f0f0'
+        : '#171717'
       : kitC(theme).textSecondary};
   background: ${({ $historical, theme }) =>
     $historical
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.16)'
+        ? 'rgba(128, 128, 128, 0.16)'
         : '#f0f0f0'
       : kitC(theme).content};
   border: 1px solid
@@ -646,7 +646,7 @@ const CountryParticipantCard = styled.div`
   gap: 12px;
   padding: 8px 10px 8px 14px;
   border: 1px solid ${({ theme }) => kitC(theme).border};
-  border-radius: 10px;
+  border-radius: 6px;
   background: ${({ theme }) => kitC(theme).section};
   transition: border-color 0.14s ease, background 0.14s ease;
 
@@ -777,14 +777,14 @@ const AffiliatedPolityChip = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.16)'
+        ? 'rgba(128, 128, 128, 0.16)'
         : '#f0f0f0'
       : kitC(theme).section};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
+        ? '#f0f0f0'
+        : '#171717'
       : kitC(theme).textPrimary};
   font-size: 12px;
   font-weight: 600;
@@ -811,7 +811,7 @@ const PositionSelectDropdown = styled.div`
   z-index: 60;
   display: flex;
   flex-direction: column;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => kitC(theme).borderHover};
   background: ${({ theme }) => kitC(theme).content};
   box-shadow: ${({ theme }) =>
@@ -899,14 +899,14 @@ const PositionOptionItemBtn = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.18)'
+        ? 'rgba(128, 128, 128, 0.18)'
         : '#f0f0f0'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
         ? '#f0f0f0'
-        : '#0b57d0'
+        : '#171717'
       : kitC(theme).textPrimary};
   font-size: 13px;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
@@ -917,7 +917,7 @@ const PositionOptionItemBtn = styled.button<{ $active?: boolean }>`
     background: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.24)'
+          ? 'rgba(128, 128, 128, 0.24)'
           : '#f0f0f0'
         : kitC(theme).section};
   }
@@ -1296,7 +1296,7 @@ const TrackCardBtn = styled.button<{ $active?: boolean; $reignTone?: boolean }>`
           ? 'rgba(217, 119, 6, 0.17)'
           : '#fffbeb'
         : theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.16)'
+          ? 'rgba(128, 128, 128, 0.16)'
           : '#f0f0f0'
       : kitC(theme).section};
   color: ${({ $active, $reignTone, theme }) =>
@@ -1408,7 +1408,7 @@ const TenureStepCircle = styled.span<{ $done?: boolean; $reign?: boolean }>`
   justify-content: center;
   width: 20px;
   height: 20px;
-  border-radius: 999px;
+  border-radius: 6px;
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 800;
@@ -1424,8 +1424,8 @@ const TenureStepCircle = styled.span<{ $done?: boolean; $reign?: boolean }>`
           ? 'rgba(217, 119, 6, 0.26)'
           : 'rgba(217, 119, 6, 0.14)'
         : theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.24)'
-          : 'rgba(26, 115, 232, 0.12)'};
+          ? 'rgba(128, 128, 128, 0.24)'
+          : 'rgba(128, 128, 128, 0.12)'};
   color: ${({ $done, $reign, theme }) =>
     $done
       ? theme.mode === 'dark'
@@ -1445,7 +1445,7 @@ const TenureGroupTrailingBadge = styled.span<{ $tone?: 'reign' | 'count' }>`
   gap: 5px;
   height: 22px;
   padding: 0 9px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1455,8 +1455,8 @@ const TenureGroupTrailingBadge = styled.span<{ $tone?: 'reign' | 'count' }>`
         ? 'rgba(217, 119, 6, 0.2)'
         : '#fffbeb'
       : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.18)'
-        : 'rgba(26, 115, 232, 0.08)'};
+        ? 'rgba(128, 128, 128, 0.18)'
+        : 'rgba(128, 128, 128, 0.08)'};
   border: 1px solid
     ${({ $tone, theme }) =>
       $tone === 'reign'
@@ -1465,7 +1465,7 @@ const TenureGroupTrailingBadge = styled.span<{ $tone?: 'reign' | 'count' }>`
           : 'rgba(217, 119, 6, 0.3)'
         : theme.mode === 'dark'
           ? 'rgba(168, 199, 250, 0.3)'
-          : 'rgba(26, 115, 232, 0.2)'};
+          : 'rgba(128, 128, 128, 0.2)'};
   color: ${({ $tone, theme }) =>
     $tone === 'reign'
       ? theme.mode === 'dark'
@@ -1494,7 +1494,7 @@ const ReignModeOptionBtn = styled.button<{
   align-items: flex-start;
   gap: 9px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid
     ${({ $active, $tone, theme }) =>
       $active
@@ -1511,7 +1511,7 @@ const ReignModeOptionBtn = styled.button<{
           ? 'rgba(217, 119, 6, 0.16)'
           : '#fffbeb'
         : theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.16)'
+          ? 'rgba(128, 128, 128, 0.16)'
           : '#f0f0f0'
       : kitC(theme).content};
   text-align: left;
@@ -1551,7 +1551,7 @@ const ReignModeOptionIcon = styled.span<{
           : 'rgba(217, 119, 6, 0.14)'
         : theme.mode === 'dark'
           ? 'rgba(168, 199, 250, 0.24)'
-          : 'rgba(26, 115, 232, 0.14)'
+          : 'rgba(128, 128, 128, 0.14)'
       : kitC(theme).section};
   color: ${({ $active, $tone, theme }) =>
     $active
@@ -1560,8 +1560,8 @@ const ReignModeOptionIcon = styled.span<{
           ? '#fcd34d'
           : '#b45309'
         : theme.mode === 'dark'
-          ? '#c2e7ff'
-          : '#0842a0'
+          ? '#f0f0f0'
+          : '#171717'
       : kitC(theme).textMuted};
 `
 
@@ -1588,7 +1588,7 @@ const ReignModeOptionTitle = styled.span<{
           : '#92400e'
         : theme.mode === 'dark'
           ? '#e6e6e6'
-          : '#0842a0'
+          : '#171717'
       : kitC(theme).textPrimary};
 `
 
@@ -1605,7 +1605,7 @@ const ReignIdentityCard = styled.div`
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'

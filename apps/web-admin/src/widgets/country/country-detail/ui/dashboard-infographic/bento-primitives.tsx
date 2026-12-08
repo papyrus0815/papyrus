@@ -1822,7 +1822,7 @@ const EventDomainSummaryBox = styled.div`
   align-items: center;
   gap: 14px;
   padding: 10px 12px;
-  border-radius: 16px;
+  border-radius: 8px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.03)'
@@ -2044,7 +2044,7 @@ const ChronoNodeBtn = styled.button<{ $accentColor: string }>`
   align-items: center;
   gap: 0;
   padding: 8px 12px 8px 6px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: ${({ theme }) =>
     theme.mode === 'dark'

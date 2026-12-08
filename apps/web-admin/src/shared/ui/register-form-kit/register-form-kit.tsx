@@ -25,20 +25,20 @@ import styled, { css, type DefaultTheme, keyframes } from 'styled-components'
 export const kitC = (theme: DefaultTheme) => {
   const dark = theme.mode === 'dark'
   return {
-    content: dark ? '#1a1a1a' : '#ffffff',
-    section: dark ? '#212121' : '#fafbfc',
-    border: dark ? '#2a2a2a' : '#e2e8f0',
-    borderHover: dark ? '#3f3f46' : '#cbd5e1',
-    focus: theme.colors.primary,
-    focusHalo: dark ? 'rgba(26, 115, 232, 0.20)' : 'rgba(26, 115, 232, 0.12)',
-    textPrimary: dark ? '#f5f5f5' : '#1e293b',
-    textSecondary: dark ? '#a1a1aa' : '#64748b',
-    textMuted: dark ? '#71717a' : '#94a3b8',
+    content: dark ? '#181818' : '#ffffff',
+    section: dark ? '#202020' : '#fafafa',
+    border: dark ? '#2c2c2c' : '#e5e5e5',
+    borderHover: dark ? '#3d3d3d' : '#cccccc',
+    focus: theme.colors.text.primary,
+    focusHalo: 'transparent',
+    textPrimary: theme.colors.text.primary,
+    textSecondary: theme.colors.text.secondary,
+    textMuted: theme.colors.text.tertiary,
   }
 }
 
-/** 앱 primary(#1a73e8)의 rgb — 선택 칩 면·테 알파 계산용(사건 칩의 --cat-rgb 자리, 상위에서 --chip-rgb로 덮어쓸 수 있음) */
-const PRIMARY_RGB = '99, 102, 241'
+/** 기본 뉴트럴 rgb — 상위에서 --chip-rgb로 도메인 색을 내려주면 그 색이 유지된다 */
+const PRIMARY_RGB = '128, 128, 128'
 const CHIP_RGB = `var(--chip-rgb, ${PRIMARY_RGB})`
 
 // ─── 라벨 꼬리표 ────────────────────────────────────────────────────────────
@@ -66,26 +66,21 @@ export const KitChoiceChip = styled.button<{ $selected: boolean; $error?: boolea
   justify-content: center;
   gap: 6px;
   box-sizing: border-box;
-  height: 34px;
-  padding: 0 13px;
+  height: 32px;
+  padding: 0 11px;
   border: 1px solid
     ${({ $selected, $error, theme }) =>
       $selected
-        ? `rgba(${CHIP_RGB}, 0.55)`
+        ? `var(--chip-border, ${theme.colors.text.primary})`
         : $error
           ? theme.colors.alert.danger.fg
           : kitC(theme).border};
-  border-radius: 999px;
+  border-radius: 6px;
   background: ${({ $selected, theme }) =>
     $selected
-      ? `rgba(${CHIP_RGB}, ${theme.mode === 'dark' ? 0.2 : 0.1})`
+      ? `rgba(${CHIP_RGB}, ${theme.mode === 'dark' ? 0.2 : 0.12})`
       : kitC(theme).content};
-  box-shadow: ${({ $selected, theme }) =>
-    $selected
-      ? `0 1px 2px rgba(${CHIP_RGB}, 0.12)`
-      : theme.mode === 'dark'
-        ? 'none'
-        : '0 1px 2px rgba(15, 23, 42, 0.03)'};
+  box-shadow: none;
   font-size: 13px;
   font-weight: ${({ $selected }) => ($selected ? 600 : 500)};
   letter-spacing: -0.01em;
@@ -94,23 +89,22 @@ export const KitChoiceChip = styled.button<{ $selected: boolean; $error?: boolea
   color: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'var(--chip-text-dark, #a8c7fa)'
-        : 'var(--chip-text, #0b57d0)'
+        ? 'var(--chip-text-dark, #f0f0f0)'
+        : 'var(--chip-text, #171717)'
       : kitC(theme).textPrimary};
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color 0.14s ease,
+    background 0.14s ease,
+    color 0.14s ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ $selected }) =>
-      $selected ? `rgba(${CHIP_RGB}, 0.8)` : `rgba(${CHIP_RGB}, 0.45)`};
+    border-color: ${({ $selected, theme }) =>
+      $selected ? theme.colors.text.primary : kitC(theme).borderHover};
     background: ${({ $selected, theme }) =>
       $selected
-        ? `rgba(${CHIP_RGB}, ${theme.mode === 'dark' ? 0.25 : 0.15})`
-        : `rgba(${CHIP_RGB}, ${theme.mode === 'dark' ? 0.1 : 0.05})`};
+        ? `rgba(${CHIP_RGB}, ${theme.mode === 'dark' ? 0.25 : 0.16})`
+        : theme.colors.hover};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => kitC(theme).focus};
@@ -285,14 +279,13 @@ export const KitAddButton = styled.button`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 13px;
+  height: 34px;
+  padding: 0 12px;
   background: ${({ theme }) => kitC(theme).content};
   color: ${({ theme }) => kitC(theme).textPrimary};
   border: 1px solid ${({ theme }) => kitC(theme).border};
-  border-radius: 8px;
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.04)'};
+  border-radius: 6px;
+  box-shadow: none;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -335,11 +328,11 @@ export const KitSelectedItem = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 6px 0 12px;
+  height: 34px;
+  padding: 0 6px 0 10px;
   background: ${({ theme }) => kitC(theme).section};
   border: 1px solid ${({ theme }) => kitC(theme).border};
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -400,15 +393,13 @@ export const kitDateTriggerCss = css<{ $error?: boolean }>`
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 38px;
+  min-height: 36px;
   border: 1px solid
     ${({ $error, theme }) =>
       $error ? theme.colors.alert.danger.fg : kitC(theme).border};
-  border-radius: 8px;
+  border-radius: 6px;
   background: ${({ theme }) => kitC(theme).content};
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: border-color 0.15s ease;
 
   &:hover {
     border-color: ${({ $error, theme }) =>
@@ -418,22 +409,17 @@ export const kitDateTriggerCss = css<{ $error?: boolean }>`
   &[data-open] {
     border-color: ${({ $error, theme }) =>
       $error ? theme.colors.alert.danger.fg : kitC(theme).focus};
-    box-shadow: 0 0 0 3px ${({ theme }) => kitC(theme).focusHalo};
   }
 `
 
 // ─── 선택 버튼(모달·드롭다운을 여는 칸) ──────────────────────────────────────
 
-/**
- * 모달·목록을 여는 선택 칸 — 텍스트 입력(FormInput)과 **같은 칸**(41px·r8·옅은 회색 면).
- * 예전 38~39px·r6이라 입력칸과 나란히 두면 한 폼 안에서 칸 높이·모서리가 들쭉날쭉했다.
- */
 export const kitSelectTriggerCss = css`
   box-sizing: border-box;
-  min-height: 41px;
-  padding: 9px 12px;
-  border-radius: 8px;
-  font-size: 14px;
+  min-height: 36px;
+  padding: 7px 11px;
+  border-radius: 6px;
+  font-size: 13.5px;
   line-height: 1.5;
 `
 
@@ -561,9 +547,9 @@ const uploadStripCss = css`
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 64px;
-  padding: 8px 10px 8px 8px;
-  border-radius: 10px;
+  min-height: 60px;
+  padding: 7px 10px 7px 8px;
+  border-radius: 6px;
   text-align: left;
   font-family: inherit;
 `

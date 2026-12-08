@@ -58,11 +58,12 @@ import {
 const Toolbar = styled.div<{ $bounded?: boolean }>`
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 12px 16px;
-  background: ${({ theme }) => theme.colors.background.tertiary};
+  gap: 3px;
+  padding: 8px 12px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1c1c1c' : '#fafafa'};
   border-top: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 0 0 20px 20px;
+  border-radius: 0 0 6px 6px;
   overflow: visible;
   width: 100%;
   z-index: 100;
@@ -89,45 +90,47 @@ const ToolbarButton = styled.button.attrs({ type: 'button' })<{
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 8px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
   border: none;
-  border-radius: 10px;
-  background: ${({ $active }) => ($active ? '#0b57d0' : 'transparent')};
+  border-radius: 5px;
+  background: ${({ $active, theme }) =>
+    $active ? theme.colors.button.primary : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? '#fff' : theme.colors.text.secondary};
+    $active ? theme.colors.button.text : theme.colors.text.secondary};
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    color 0.15s ease;
+    background 0.14s ease,
+    color 0.14s ease;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
   position: relative;
   user-select: none;
 
   &:not(:disabled):hover {
-    background: ${({ $active }) =>
-      $active ? '#0842a0' : 'rgba(26, 115, 232, 0.1)'};
-    color: ${({ $active }) => ($active ? '#fff' : '#0b57d0')};
+    background: ${({ $active, theme }) =>
+      $active ? theme.colors.button.hover : theme.colors.hover};
+    color: ${({ $active, theme }) =>
+      $active ? theme.colors.button.text : theme.colors.text.primary};
   }
 
   /* 비활성(예: onImageUpload 없음)일 때는 호버 툴팁·배경 없음 — 금지 커서만으로 혼동 줄임 */
   &:not(:disabled):hover::after {
     content: attr(title);
     position: absolute;
-    bottom: calc(100% + 8px);
+    bottom: calc(100% + 6px);
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.95);
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#171717')};
     color: #ffffff;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 11.5px;
     font-weight: 500;
     white-space: nowrap;
     z-index: ${Z_INDEX.RICH_TEXT_EDITOR_OVERLAY};
     pointer-events: none;
-    animation: tooltipFadeIn 0.15s ease;
+    animation: tooltipFadeIn 0.14s ease;
   }
 
   @keyframes tooltipFadeIn {
