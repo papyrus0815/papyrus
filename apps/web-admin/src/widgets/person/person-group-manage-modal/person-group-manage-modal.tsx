@@ -1140,8 +1140,8 @@ const MemberRow = styled.div<{ $self?: boolean }>`
   background: ${({ $self, theme }) =>
     $self
       ? isDark(theme.mode)
-        ? 'rgba(99,106,242,0.12)'
-        : 'rgba(99,102,241,0.05)'
+        ? 'rgba(26, 115, 232,0.12)'
+        : 'rgba(26, 115, 232,0.05)'
       : theme.colors.background.secondary};
 `
 

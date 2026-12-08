@@ -572,7 +572,7 @@ export function MiniSvgSparkline({
             <SingleGaugeFill
               style={{
                 width: `${clampedPct}%`,
-                background: `linear-gradient(90deg, ${strokeColor}, #6366f1, #10b981)`,
+                background: `linear-gradient(90deg, ${strokeColor}, #1a73e8, #10b981)`,
               }}
             />
           </SingleGaugeTrack>

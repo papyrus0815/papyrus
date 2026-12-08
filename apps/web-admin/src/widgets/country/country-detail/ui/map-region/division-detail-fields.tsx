@@ -703,8 +703,8 @@ export function DivisionDetailFields({
   const childUnitSlices = useMemo<SegmentSlice[]>(() => {
     if (children.length === 0) return []
     const colors = palette.isDark
-      ? ['#a5b4fc', '#38bdf8', '#34d399', '#fbbf24', '#c084fc']
-      : ['#4f46e5', '#0284c7', '#059669', '#d97706', '#7c3aed']
+      ? ['#a8c7fa', '#38bdf8', '#34d399', '#fbbf24', '#c084fc']
+      : ['#0b57d0', '#0284c7', '#059669', '#d97706', '#7c3aed']
     const counts = new Map<string, number>()
     for (const c of children) {
       const label = configsById?.get(c.adminDivisionId)?.divisionLabel || '하위 구역'

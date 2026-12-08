@@ -498,8 +498,8 @@ const TopProgressLine = styled.div<{ $busy?: boolean }>`
         background: linear-gradient(
           90deg,
           transparent,
-          #6366f1,
-          #818cf8,
+          #1a73e8,
+          #8ab4f8,
           transparent
         );
         animation: ${sweep} 1.2s ease-in-out infinite;
@@ -802,7 +802,7 @@ const SummaryFlushRow = styled.div`
     cursor: pointer;
 
     input {
-      accent-color: #4f46e5;
+      accent-color: #0b57d0;
     }
   }
 `
@@ -853,7 +853,7 @@ const TermLedgerRow = styled.div<{ $dimmed?: boolean; $secret?: boolean }>`
     cursor: pointer;
 
     input {
-      accent-color: #4f46e5;
+      accent-color: #0b57d0;
       cursor: pointer;
     }
   }

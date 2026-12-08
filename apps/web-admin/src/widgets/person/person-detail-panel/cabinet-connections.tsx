@@ -207,17 +207,17 @@ const ToggleBtn = styled.button`
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   transition: color 0.15s ease;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#3730a3')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   }
   &:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #1a73e8;
     outline-offset: 2px;
   }
 `
@@ -272,16 +272,16 @@ const PosChip = styled.span<{ $head?: boolean }>`
   background: ${({ $head, theme }) =>
     $head
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.26)'
-        : 'rgba(99, 102, 241, 0.18)'
+        ? 'rgba(26, 115, 232, 0.26)'
+        : 'rgba(26, 115, 232, 0.18)'
       : theme.mode === 'dark'
         ? 'rgba(148, 163, 184, 0.18)'
         : 'rgba(100, 116, 139, 0.12)'};
   color: ${({ $head, theme }) =>
     $head
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4338ca'
+        ? '#a8c7fa'
+        : '#0842a0'
       : theme.colors.text.secondary};
 `
 
@@ -289,7 +289,7 @@ const PersonLink = styled.button`
   padding: 0;
   border: none;
   background: none;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   font-size: 12.5px;
   font-weight: inherit;
   cursor: pointer;

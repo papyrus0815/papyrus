@@ -3992,13 +3992,14 @@ function PersonListField({
                   >
                     <RowRoleTextarea
                       aria-label={`${person.name}이(가) 한 일`}
-                      placeholder="이 사건에서 한 일 (선택 · 줄바꿈 가능)"
+                      placeholder="사건에서의 구체적 역할 (예: 프랑크 원정군 총지휘 · 다뉴브 친정)"
+                      maxLength={100}
                       rows={Math.min(
-                        5,
+                        3,
                         Math.max(
                           1,
                           (person.role ?? '').split('\n').length,
-                          (person.role ?? '').length > 48 ? 2 : 1,
+                          (person.role ?? '').length > 52 ? 2 : 1,
                         ),
                       )}
                       value={person.role ?? ''}
@@ -4021,7 +4022,7 @@ function PersonListField({
                       >
                         {focusedPersonRoleId === person.personId && (
                           <>
-                            <OrgRoleLabel>역할</OrgRoleLabel>
+                            <OrgRoleLabel>빠른 배역</OrgRoleLabel>
                             {PERSON_ROLE_PRESETS.map((preset) => {
                               const isPresetActive =
                                 (person.role ?? '').trim() === preset
@@ -4080,6 +4081,28 @@ function PersonListField({
                         )}
                       </PersonRolePresetBar>
                     )}
+                    <RowRoleTextarea
+                      aria-label={`${person.name} 주요 행적`}
+                      placeholder="주요 행적 · 구체적 경위 서술 (선택 · 사건 상세 및 인물 연보에 함께 표시)"
+                      rows={Math.min(
+                        5,
+                        Math.max(
+                          1,
+                          (person.note ?? '').split('\n').length,
+                          (person.note ?? '').length > 52 ? 2 : 1,
+                        ),
+                      )}
+                      value={person.note ?? ''}
+                      onChange={(change) =>
+                        onChange(
+                          people.map((item) =>
+                            item.personId === person.personId
+                              ? { ...item, note: change.target.value }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
                   </RowRoleWrap>
                 )}
               </Row>
@@ -5217,8 +5240,8 @@ const RowSelect = styled.select<{ $highlighted?: boolean }>`
   background-color: ${({ $highlighted, theme }) =>
     $highlighted
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.06)'
       : S.getC(theme).background.content};
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -5244,7 +5267,7 @@ const RowSelect = styled.select<{ $highlighted?: boolean }>`
 const sideSlotAccentColor = (slot: SideSlot | undefined): string => {
   switch (slot) {
     case 'A':
-      return '#6366f1'
+      return '#1a73e8'
     case 'B':
       return '#f43f5e'
     case 'C':
@@ -5278,7 +5301,7 @@ const StatehoodCard = styled.div<{ $role?: CountryPairRole }>`
       $role === 'DISSOLVED' || $role === 'TARGET'
         ? '#f43f5e'
         : $role === 'INITIATOR'
-          ? '#6366f1'
+          ? '#1a73e8'
           : '#10b981'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
@@ -5330,12 +5353,12 @@ const GhostAddButton = styled(KitAddButton)`
     border: 1px solid
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(129, 140, 248, 0.35)'
-          : 'rgba(99, 102, 241, 0.24)'};
+          ? 'rgba(168, 199, 250, 0.35)'
+          : 'rgba(26, 115, 232, 0.24)'};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(99, 102, 241, 0.07)'};
+        ? 'rgba(26, 115, 232, 0.16)'
+        : 'rgba(26, 115, 232, 0.07)'};
     box-shadow: none;
     color: ${({ theme }) => theme.colors.primary};
     font-weight: 700;
@@ -5344,8 +5367,8 @@ const GhostAddButton = styled(KitAddButton)`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.13)'};
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.13)'};
     color: ${({ theme }) => theme.colors.primary};
   }
 `

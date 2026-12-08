@@ -508,7 +508,7 @@ const StatusDot = styled.span<{ $status: DepartmentLifecycleStatus }>`
     $status === 'ACTIVE'
       ? '#10b981'
       : $status === 'SUPERSEDED'
-        ? '#6366f1'
+        ? '#1a73e8'
         : $status === 'HISTORICAL_ENDED'
           ? '#f59e0b'
           : '#94a3b8'};

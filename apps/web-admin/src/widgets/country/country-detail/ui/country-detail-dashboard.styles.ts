@@ -28,10 +28,10 @@ const space = {
   xxxl: 32,
 }
 
-const PRIMARY = '#6366f1'
-const PRIMARY_INK = '#4f46e5'
-const PRIMARY_SOFT_BG = 'rgba(99, 102, 241, 0.08)'
-const PRIMARY_SOFT_BORDER = 'rgba(99, 102, 241, 0.2)'
+const PRIMARY = '#1a73e8'
+const PRIMARY_INK = '#0b57d0'
+const PRIMARY_SOFT_BG = 'rgba(26, 115, 232, 0.08)'
+const PRIMARY_SOFT_BORDER = 'rgba(26, 115, 232, 0.2)'
 
 const SUCCESS = '#10b981'
 const SUCCESS_SOFT_BG = 'rgba(16, 185, 129, 0.12)'
@@ -56,12 +56,12 @@ interface AccentDef {
 
 const ACCENTS: Record<AccentKey, AccentDef> = {
   indigo: {
-    base: '#6366f1',
-    ink: '#4f46e5',
-    soft: 'rgba(99, 102, 241, 0.10)',
-    border: 'rgba(99, 102, 241, 0.22)',
-    glow: 'rgba(99, 102, 241, 0.28)',
-    watermark: 'rgba(99, 102, 241, 0.06)',
+    base: '#1a73e8',
+    ink: '#0b57d0',
+    soft: 'rgba(26, 115, 232, 0.10)',
+    border: 'rgba(26, 115, 232, 0.22)',
+    glow: 'rgba(26, 115, 232, 0.28)',
+    watermark: 'rgba(26, 115, 232, 0.06)',
   },
   violet: {
     base: '#8b5cf6',
@@ -1142,7 +1142,7 @@ export const Fact = styled.div<{ $missing?: boolean; $clickable?: boolean }>`
       &:hover {
         background: ${theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.035)'
-          : 'rgba(99, 102, 241, 0.035)'};
+          : 'rgba(26, 115, 232, 0.035)'};
       }
       &:focus-visible {
         outline: 2px solid ${PRIMARY};
@@ -1325,8 +1325,8 @@ export const FactDescriptionEditBtn = styled.button`
   cursor: pointer;
 
   &:hover {
-    border-color: #6366f1;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+    border-color: #1a73e8;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   }
 `
 
@@ -1373,7 +1373,7 @@ export const AtAGlanceCell = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.035)'
-        : 'rgba(99, 102, 241, 0.035)'};
+        : 'rgba(26, 115, 232, 0.035)'};
   }
 
   &:focus-visible {
@@ -2114,23 +2114,23 @@ export const IndicatorsLedgerIcon = styled.span<{ $filled?: boolean }>`
   background: ${({ theme, $filled }) =>
     $filled
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.16)'
+        : 'rgba(26, 115, 232, 0.08)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.05)'
         : 'rgba(15, 23, 42, 0.04)'};
   color: ${({ theme, $filled }) =>
     $filled
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : theme.colors.text.secondary};
   border: 1px solid
     ${({ theme, $filled }) =>
       $filled
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.35)'
-          : 'rgba(99, 102, 241, 0.22)'
+          ? 'rgba(26, 115, 232, 0.35)'
+          : 'rgba(26, 115, 232, 0.22)'
         : theme.colors.border.light};
 
   svg {

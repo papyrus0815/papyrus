@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 
 import {
-  FiAlertCircle,
   FiArrowRight,
   FiArrowUpRight,
   FiCheck,
@@ -17,6 +16,7 @@ import {
 } from 'react-icons/fi'
 import styled, { css, keyframes } from 'styled-components'
 
+import { describeAiErrorForUser } from '@/shared/lib/ai-error-presenter'
 import { Z_INDEX } from '@/shared/styles/z-index'
 
 import {
@@ -293,12 +293,13 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
   }
 
   return (
-    <FlushSection role="region" aria-label={title}>
+    <FlushSection role="region" aria-label={title} $loading={loading}>
+      <TopProgressRule $loading={loading} aria-hidden="true" />
       <SectionTopRow>
         <TitleInlineGroup>
-          <AccentIcon aria-hidden="true">
-            {loading ? <SpinRefreshIcon size={13} /> : <FiZap size={13.5} />}
-          </AccentIcon>
+          <AccentIconBadge aria-hidden="true">
+            {loading ? <SpinRefreshIcon size={12.5} /> : <FiZap size={13} />}
+          </AccentIconBadge>
           <SectionTitleText>{title}</SectionTitleText>
           <SectionSubtitleText>{subtitle}</SectionSubtitleText>
         </TitleInlineGroup>
@@ -472,45 +473,79 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
         </ActionRightGroup>
       </SectionBottomRow>
 
-      {!loading && (Boolean(errorMessage) || diagExpanded) && (
-        <DiagnosticFlushRegion
-          role={errorMessage ? 'alert' : 'region'}
-          aria-label="AI 호출 진단 및 오류 로그"
-          $hasError={Boolean(errorMessage)}
-        >
-          <DiagnosticHeaderLine>
-            {errorMessage ? (
-              <DiagnosticErrorHeadline>
-                <FiAlertCircle size={13} aria-hidden="true" />
-                <span>{errorMessage}</span>
-              </DiagnosticErrorHeadline>
-            ) : (
-              <DiagnosticNeutralHeadline>
-                최근 AI 실행 진단 내역
-              </DiagnosticNeutralHeadline>
-            )}
-            {auditLogHref && (
-              <AuditLogExternalLink
-                href={auditLogHref}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>전체 AI 호출 로그</span>
-                <FiArrowUpRight size={11.5} aria-hidden="true" />
-              </AuditLogExternalLink>
-            )}
-          </DiagnosticHeaderLine>
-          {diagnosticNotes.length > 0 && (
-            <DiagnosticList>
-              {diagnosticNotes.map((note, idx) => (
-                <li key={`${idx}-${note.slice(0, 24)}`}>{note}</li>
-              ))}
-            </DiagnosticList>
-          )}
-        </DiagnosticFlushRegion>
+      {loading && (
+        <LoadingSkeletonStrip role="status" aria-live="polite">
+          <LoadingSkeletonCaption>
+            정본 아카이브 대조 및 항목별 초안 구성 중…
+          </LoadingSkeletonCaption>
+          <LoadingSkeletonBars aria-hidden="true">
+            <LoadingSkeletonBar $width="38%" />
+            <LoadingSkeletonBar $width="64%" />
+          </LoadingSkeletonBars>
+        </LoadingSkeletonStrip>
       )}
 
-      <BottomDividerRule $loading={loading} aria-hidden="true" />
+      {!loading && (Boolean(errorMessage) || diagExpanded) && (() => {
+        const parsedError = errorMessage
+          ? describeAiErrorForUser(errorMessage)
+          : null
+        return (
+          <DiagnosticFlushRegion
+            role={errorMessage ? 'alert' : 'region'}
+            aria-label="AI 호출 진단 및 오류 로그"
+          >
+            <DiagnosticHeaderLine>
+              {parsedError ? (
+                <DiagnosticErrorBlock>
+                  <DiagnosticErrorHeadline>
+                    <DiagnosticCauseInline $severity={parsedError.severity}>
+                      {parsedError.badgeLabel}
+                    </DiagnosticCauseInline>
+                    <DiagnosticHeadlineSep aria-hidden="true">·</DiagnosticHeadlineSep>
+                    <span>{parsedError.headline}</span>
+                  </DiagnosticErrorHeadline>
+                  <DiagnosticErrorGuide>
+                    {parsedError.actionGuide}
+                  </DiagnosticErrorGuide>
+                </DiagnosticErrorBlock>
+              ) : (
+                <DiagnosticNeutralHeadline>
+                  최근 AI 실행 진단 내역
+                </DiagnosticNeutralHeadline>
+              )}
+              <DiagnosticLinksGroup>
+                {parsedError?.actionUrl && (
+                  <AuditLogExternalLink
+                    href={parsedError.actionUrl.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>{parsedError.actionUrl.label}</span>
+                    <FiArrowUpRight size={11.5} aria-hidden="true" />
+                  </AuditLogExternalLink>
+                )}
+                {auditLogHref && (
+                  <AuditLogExternalLink
+                    href={auditLogHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>전체 AI 호출 로그</span>
+                    <FiArrowUpRight size={11.5} aria-hidden="true" />
+                  </AuditLogExternalLink>
+                )}
+              </DiagnosticLinksGroup>
+            </DiagnosticHeaderLine>
+            {diagnosticNotes.length > 0 && (
+              <DiagnosticList>
+                {diagnosticNotes.map((note, idx) => (
+                  <li key={`${idx}-${note.slice(0, 24)}`}>{note}</li>
+                ))}
+              </DiagnosticList>
+            )}
+          </DiagnosticFlushRegion>
+        )
+      })()}
     </FlushSection>
   )
 }
@@ -519,25 +554,35 @@ export interface AiUndoInlineStripProps {
   summaryNote: string
   onUndo: () => void
   onDismiss: () => void
+  /** AI 초안 패널을 다시 열어 프롬프트를 고치거나 재실행할 때 */
+  onReopen?: () => void
 }
 
 export const AiUndoInlineStrip: React.FC<AiUndoInlineStripProps> = ({
   summaryNote,
   onUndo,
   onDismiss,
+  onReopen,
 }) => {
   return (
     <UndoFlushBar role="status" aria-label="AI 초안 반영 안내">
       <UndoFlushLeft>
-        <FiCheck size={13} aria-hidden="true" />
+        <UndoCheckCircle aria-hidden="true">
+          <FiCheck size={11.5} />
+        </UndoCheckCircle>
         <strong>AI 초안 반영됨</strong>
         <span>{summaryNote}</span>
       </UndoFlushLeft>
       <UndoFlushRight>
-        <UndoLinkBtn type="button" onClick={onUndo}>
+        {onReopen && (
+          <UndoActionPillBtn type="button" onClick={onReopen}>
+            <span>다시 쓰기</span>
+          </UndoActionPillBtn>
+        )}
+        <UndoActionPillBtn type="button" onClick={onUndo}>
           <FiRotateCcw size={11.5} aria-hidden="true" />
           <span>이전 값으로 되돌리기</span>
-        </UndoLinkBtn>
+        </UndoActionPillBtn>
         <UndoDismissIconBtn
           type="button"
           data-dismiss
@@ -738,12 +783,12 @@ const ModelOptionItem = styled.button<{ $selected?: boolean }>`
   width: 100%;
   padding: 8px 10px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   background: ${({ theme, $selected }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(99, 102, 241, 0.07)'
+        ? 'rgba(168, 199, 250, 0.16)'
+        : '#e8f0fe'
       : 'transparent'};
   text-align: left;
   font: inherit;
@@ -757,11 +802,11 @@ const ModelOptionItem = styled.button<{ $selected?: boolean }>`
     background: ${({ theme, $selected }) =>
       $selected
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.2)'
-          : 'rgba(99, 102, 241, 0.1)'
+          ? 'rgba(168, 199, 250, 0.2)'
+          : '#d3e3fd'
         : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.05)'
-          : 'rgba(15, 23, 42, 0.04)'};
+          ? 'rgba(255, 255, 255, 0.06)'
+          : '#f0f4f9'};
   }
 `
 
@@ -796,11 +841,11 @@ const ModelTierText = styled.span<{ $paid?: boolean }>`
   color: ${({ theme, $paid }) =>
     $paid
       ? theme.mode === 'dark'
-        ? '#fbbf24'
-        : '#b45309'
+        ? '#fcc934'
+        : '#b06000'
       : theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'};
+        ? '#a8c7fa'
+        : '#0b57d0'};
 `
 
 const ModelOptionMetaRight = styled.span`
@@ -818,7 +863,7 @@ const ModelSpeedText = styled.span`
 
 const ModelSelectedCheck = styled.span`
   display: inline-flex;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
 `
 
 const ModelOptionDesc = styled.span`
@@ -834,12 +879,12 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
   align-items: center;
   flex-shrink: 0;
   gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -849,7 +894,7 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
 
   @media (max-width: 768px) {
     height: 30px;
-    padding: 0 9px;
+    padding: 0 10px;
   }
 
   ${({ theme, $active }) =>
@@ -857,28 +902,33 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
       ? css`
           border: 1px solid
             ${theme.mode === 'dark'
-              ? 'rgba(129, 140, 248, 0.5)'
-              : 'rgba(79, 70, 229, 0.4)'};
+              ? 'rgba(168, 199, 250, 0.5)'
+              : 'rgba(11, 87, 208, 0.42)'};
           background: ${theme.mode === 'dark'
-            ? 'rgba(99, 102, 241, 0.18)'
-            : 'rgba(99, 102, 241, 0.08)'};
-          color: ${theme.mode === 'dark' ? '#c7d2fe' : '#4338ca'};
+            ? 'rgba(168, 199, 250, 0.18)'
+            : '#d3e3fd'};
+          color: ${theme.mode === 'dark' ? '#d3e3fd' : '#041e49'};
         `
       : css`
-          border: 1px solid ${theme.colors.border.light};
-          background: transparent;
-          color: ${theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'};
+          border: 1px solid
+            ${theme.mode === 'dark'
+              ? 'rgba(168, 199, 250, 0.3)'
+              : 'rgba(11, 87, 208, 0.24)'};
+          background: ${theme.mode === 'dark'
+            ? 'rgba(168, 199, 250, 0.08)'
+            : '#f0f4f9'};
+          color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
         `}
 
   &:hover:not(:disabled) {
     border-color: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.5)'
-        : 'rgba(79, 70, 229, 0.42)'};
+        ? 'rgba(168, 199, 250, 0.55)'
+        : 'rgba(11, 87, 208, 0.48)'};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'};
+        ? 'rgba(168, 199, 250, 0.16)'
+        : '#e8f0fe'};
   }
 
   &:focus-visible {
@@ -887,15 +937,15 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
   }
 
   &:disabled {
-    opacity: 0.65;
+    opacity: 0.72;
     cursor: wait;
   }
 `
 
-// ─── Inline Quick Fill (Lightweight Text-Link Pill, Zero Card) ──────────────
+// ─── Inline Quick Fill (Soft Pill Trigger Below Subject Field) ──────────────
 
 const QuickFillRow = styled.div`
-  margin-top: 6px;
+  margin-top: 4px;
   display: flex;
   align-items: center;
 `
@@ -903,44 +953,109 @@ const QuickFillRow = styled.div`
 const QuickFillBtn = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 2px;
-  border: none;
-  background: transparent;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(168, 199, 250, 0.34)'
+        : 'rgba(11, 87, 208, 0.24)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(168, 199, 250, 0.1)'
+      : '#f0f4f9'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   font: inherit;
   font-size: 12px;
-  font-weight: 550;
-  line-height: 1.4;
+  font-weight: 650;
+  line-height: 1.35;
   text-align: left;
   cursor: pointer;
-  transition: color 0.12s ease, opacity 0.12s ease;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
 
   > svg {
     flex-shrink: 0;
   }
 
   &:hover:not(:disabled) {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#3730a3')};
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(168, 199, 250, 0.18)'
+        : '#e8f0fe'};
   }
 
   &:disabled {
-    opacity: 0.65;
+    opacity: 0.7;
     cursor: wait;
   }
 `
 
-// ─── Flush Assist Section (Zero Outer Card / Zero Nested Box) ───────────────
+// ─── Editorial AI Studio Surface (Single Framed Layer, Zero Nested Cards) ───
 
-const FlushSection = styled.div`
+const shimmerPulse = keyframes`
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+`
+
+const FlushSection = styled.div<{ $loading?: boolean }>`
   position: relative;
-  margin-bottom: 20px;
+  overflow: hidden;
+  margin-bottom: 18px;
+  padding: 13px 16px 14px;
+  border-radius: 14px;
+  border: 1px solid
+    ${({ theme, $loading }) =>
+      $loading
+        ? theme.mode === 'dark'
+          ? 'rgba(168, 199, 250, 0.45)'
+          : 'rgba(11, 87, 208, 0.34)'
+        : theme.mode === 'dark'
+          ? '#333537'
+          : '#dde3ea'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '#242628'
+      : '#f8fafd'};
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
   animation: ${fadeSlideIn} 0.14s ease-out;
+`
+
+const TopProgressRule = styled.div<{ $loading?: boolean }>`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+
+  ${({ $loading }) =>
+    $loading &&
+    css`
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 42%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          #0b57d0,
+          #a8c7fa,
+          transparent
+        );
+        animation: ${sweepLine} 1.15s ease-in-out infinite;
+      }
+    `}
 `
 
 const SectionTopRow = styled.div`
@@ -953,16 +1068,25 @@ const SectionTopRow = styled.div`
 
 const TitleInlineGroup = styled.div`
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 `
 
-const AccentIcon = styled.span`
+const AccentIconBadge = styled.span`
   display: inline-flex;
-  align-self: center;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(168, 199, 250, 0.18)'
+      : '#d3e3fd'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
 `
 
 const SectionTitleText = styled.span`
@@ -1027,44 +1151,56 @@ const ExampleLinksRow = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 6px;
 `
 
 const ExamplePrefix = styled.span`
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.tertiary};
+  margin-right: 2px;
 `
 
 const ExampleLinkBtn = styled.button<{ $active?: boolean }>`
-  padding: 2px 0;
-  border: none;
-  border-bottom: 1px solid
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid
     ${({ theme, $active }) =>
       $active
         ? theme.mode === 'dark'
-          ? '#818cf8'
-          : '#4f46e5'
-        : 'transparent'};
-  background: transparent;
+          ? 'rgba(168, 199, 250, 0.5)'
+          : 'rgba(11, 87, 208, 0.42)'
+        : theme.colors.border.default};
+  background: ${({ theme, $active }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(168, 199, 250, 0.16)'
+        : '#d3e3fd'
+      : theme.mode === 'dark'
+        ? '#1b1c1d'
+        : '#ffffff'};
   color: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
-        : '#4338ca'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : theme.colors.text.secondary};
   font: inherit;
-  font-size: 12px;
-  font-weight: ${({ $active }) => ($active ? 600 : 500)};
+  font-size: 11.5px;
+  font-weight: ${({ $active }) => ($active ? 650 : 550)};
   cursor: pointer;
-  transition: color 0.12s ease, border-color 0.12s ease;
+  transition:
+    color 0.12s ease,
+    border-color 0.12s ease,
+    background-color 0.12s ease;
 
   &:hover:not(:disabled) {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
-    border-bottom-color: ${({ theme }) =>
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    border-color: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.55)'
-        : 'rgba(79, 70, 229, 0.45)'};
+        ? 'rgba(168, 199, 250, 0.5)'
+        : 'rgba(11, 87, 208, 0.38)'};
   }
 
   &:disabled {
@@ -1139,13 +1275,13 @@ const PromptTextarea = styled.textarea`
 
   &:focus {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#1f1f23' : '#ffffff'};
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 3px
+      theme.mode === 'dark' ? '#1b1c1d' : '#ffffff'};
+    border-color: ${({ theme }) => theme.colors.active};
+    box-shadow: 0 0 0 2px
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(99, 106, 242, 0.2)'
-          : 'rgba(99, 102, 241, 0.12)'};
+          ? 'rgba(168, 199, 250, 0.24)'
+          : 'rgba(11, 87, 208, 0.16)'};
   }
 
   @media (max-width: 768px) {
@@ -1202,8 +1338,8 @@ const SwitchTrack = styled.span<{ $checked: boolean }>`
   background: ${({ theme, $checked }) =>
     $checked
       ? theme.mode === 'dark'
-        ? '#6366f1'
-        : '#4f46e5'
+        ? '#1a73e8'
+        : '#0b57d0'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.16)'
         : 'rgba(15, 23, 42, 0.16)'};
@@ -1232,7 +1368,7 @@ const ShortcutInlineText = styled.span`
 const LoadingInlineText = styled.span`
   font-size: 12px;
   font-weight: 550;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
 `
 
 const ActionRightGroup = styled.div`
@@ -1283,11 +1419,11 @@ const UndoGhostBtn = styled.button`
 
 const RunPrimaryBtn = styled.button`
   height: 32px;
-  padding: 0 14px;
-  border-radius: 8px;
+  padding: 0 16px;
+  border-radius: 999px;
   border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#6366f1' : '#4f46e5'};
+    theme.mode === 'dark' ? '#1a73e8' : '#0b57d0'};
   color: #ffffff;
   font: inherit;
   font-size: 12.5px;
@@ -1301,12 +1437,12 @@ const RunPrimaryBtn = styled.button`
 
   @media (max-width: 640px) {
     min-height: 36px;
-    padding: 0 15px;
+    padding: 0 16px;
   }
 
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#818cf8' : '#4338ca'};
+      theme.mode === 'dark' ? '#1967d2' : '#0842a0'};
   }
 
   &:disabled {
@@ -1337,20 +1473,16 @@ const DiagToggleBtn = styled.button`
   }
 `
 
-const DiagnosticFlushRegion = styled.div<{ $hasError?: boolean }>`
-  padding: 8px 0 4px 10px;
-  border-left: 2px solid
-    ${({ theme, $hasError }) =>
-      $hasError
-        ? theme.mode === 'dark'
-          ? '#f87171'
-          : '#dc2626'
-        : theme.mode === 'dark'
-          ? 'rgba(148, 163, 184, 0.4)'
-          : 'rgba(100, 116, 139, 0.35)'};
+const DiagnosticFlushRegion = styled.div`
+  padding: 10px 0 2px;
+  border-top: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(15, 23, 42, 0.08)'};
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   font-size: 11.5px;
   line-height: 1.5;
   animation: ${fadeSlideIn} 0.14s ease-out;
@@ -1361,20 +1493,72 @@ const DiagnosticHeaderLine = styled.div`
   align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 6px 14px;
+`
+
+const DiagnosticErrorBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
 `
 
 const DiagnosticErrorHeadline = styled.div`
-  display: inline-flex;
-  align-items: flex-start;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#fca5a5' : '#b91c1c')};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1.45;
+`
 
-  > svg {
+const DiagnosticCauseInline = styled.span<{ $severity?: 'danger' | 'warn' }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: ${({ theme, $severity }) =>
+    $severity === 'warn'
+      ? theme.mode === 'dark'
+        ? '#fcd34d'
+        : '#b45309'
+      : theme.mode === 'dark'
+        ? '#fca5a5'
+        : '#dc2626'};
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
     flex-shrink: 0;
-    margin-top: 2px;
   }
+`
+
+const DiagnosticHeadlineSep = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-weight: 400;
+`
+
+const DiagnosticErrorGuide = styled.div`
+  padding-left: 11px;
+  font-size: 11.5px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  line-height: 1.5;
+`
+
+const DiagnosticLinksGroup = styled.div`
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 `
 
 const DiagnosticNeutralHeadline = styled.span`
@@ -1383,11 +1567,10 @@ const DiagnosticNeutralHeadline = styled.span`
 `
 
 const AuditLogExternalLink = styled.a`
-  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   font-size: 11.5px;
   font-weight: 600;
   text-decoration: none;
@@ -1408,45 +1591,57 @@ const DiagnosticList = styled.ul`
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
-const BottomDividerRule = styled.div<{ $loading?: boolean }>`
-  position: relative;
-  margin-top: 6px;
-  height: 1px;
-  width: 100%;
-  overflow: hidden;
+const LoadingSkeletonStrip = styled.div`
+  padding-top: 8px;
+  border-top: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(15, 23, 42, 0.06)'};
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+`
+
+const LoadingSkeletonCaption = styled.span`
+  font-size: 11.5px;
+  font-weight: 550;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+`
+
+const LoadingSkeletonBars = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+`
+
+const LoadingSkeletonBar = styled.span<{ $width: string }>`
+  display: block;
+  width: ${({ $width }) => $width};
+  height: 7px;
+  border-radius: 999px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.08)'
-      : 'rgba(15, 23, 42, 0.08)'};
-
-  ${({ $loading }) =>
-    $loading &&
-    css`
-      height: 2px;
-      &::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        width: 40%;
-        background: linear-gradient(
-          90deg,
-          transparent,
-          #6366f1,
-          #818cf8,
-          transparent
-        );
-        animation: ${sweepLine} 1.2s ease-in-out infinite;
-      }
-    `}
+      ? 'rgba(168, 199, 250, 0.2)'
+      : 'rgba(11, 87, 208, 0.14)'};
+  animation: ${shimmerPulse} 1.3s ease-in-out infinite;
 `
 
 // ─── Flush Undo Inline Strip (Zero Card Box — Left Accent Rule Only) ────────
 
 const UndoFlushBar = styled.div`
   margin-bottom: 14px;
-  padding: 3px 0 3px 10px;
-  border-left: 2px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#34d399' : '#10b981')};
+  padding: 8px 10px 8px 12px;
+  border-radius: 10px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(52, 211, 153, 0.28)'
+        : 'rgba(16, 185, 129, 0.24)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(16, 185, 129, 0.09)'
+      : 'rgba(236, 253, 245, 0.78)'};
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1456,20 +1651,30 @@ const UndoFlushBar = styled.div`
   animation: ${fadeSlideIn} 0.14s ease-out;
 `
 
+const UndoCheckCircle = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(16, 185, 129, 0.26)'
+      : 'rgba(16, 185, 129, 0.16)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
+`
+
 const UndoFlushLeft = styled.div`
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
 
-  > svg {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#34d399' : '#059669')};
-    flex-shrink: 0;
-  }
-
   strong {
-    font-weight: 650;
+    font-weight: 700;
     color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
   }
 
@@ -1481,35 +1686,45 @@ const UndoFlushLeft = styled.div`
 const UndoFlushRight = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-left: auto;
 `
 
-const UndoLinkBtn = styled.button`
-  padding: 2px 4px;
-  border: none;
-  background: transparent;
+const UndoActionPillBtn = styled.button`
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(148, 163, 184, 0.28)'
+        : 'rgba(15, 23, 42, 0.14)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.45)' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 650;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease,
+    background-color 0.14s ease;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    border-color: ${({ theme }) => theme.colors.active};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   }
 `
 
 const UndoDismissIconBtn = styled.button`
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   display: inline-flex;
@@ -1519,6 +1734,10 @@ const UndoDismissIconBtn = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.05)'};
   }
 `
 
@@ -1526,7 +1745,7 @@ const UnmatchedFlushBar = styled.div`
   margin-bottom: 14px;
   padding: 4px 0 4px 10px;
   border-left: 2px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#6366f1')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1545,7 +1764,7 @@ const UnmatchedItemsWrap = styled.div`
 
 const UnmatchedLeadLabel = styled.strong`
   font-weight: 650;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
 `
 
 const UnmatchedEntry = styled.span`
@@ -1572,15 +1791,15 @@ const UnmatchedSubLabel = styled.span`
 
 const UnmatchedCreateBtn = styled.button`
   height: 23px;
-  padding: 0 7px;
-  border-radius: 5px;
+  padding: 0 8px;
+  border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.36)'
-        : 'rgba(79, 70, 229, 0.28)'};
+        ? 'rgba(168, 199, 250, 0.36)'
+        : 'rgba(11, 87, 208, 0.28)'};
   background: transparent;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -1593,8 +1812,8 @@ const UnmatchedCreateBtn = styled.button`
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(79, 70, 229, 0.07)'};
+        ? 'rgba(168, 199, 250, 0.16)'
+        : 'rgba(11, 87, 208, 0.08)'};
   }
 
   &:disabled {

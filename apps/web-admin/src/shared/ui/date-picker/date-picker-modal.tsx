@@ -1209,7 +1209,7 @@ const InputGroup = styled.div<{ $invalid?: boolean }>`
       $invalid ? theme.colors.error : theme.colors.primary};
     box-shadow: 0 0 0 3px
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(99, 106, 242, 0.20)' : 'rgba(99, 102, 241, 0.12)'};
+        theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.20)' : 'rgba(26, 115, 232, 0.12)'};
   }
 `
 

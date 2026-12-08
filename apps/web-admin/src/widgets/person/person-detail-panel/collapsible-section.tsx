@@ -234,7 +234,7 @@ const ToggleButton = styled.button`
   text-align: left;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   }
 `
 

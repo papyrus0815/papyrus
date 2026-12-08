@@ -44,7 +44,7 @@ export const ActiveContent = styled.div`
  * - >=1200px: Layout.CatalogSplit grid의 두 번째 컬럼으로 자연스럽게 자리잡음
  * - <1200px: 우측에서 슬라이드인하는 fixed drawer로 동작
  *
- * 다크 모드 drawer 배경은 PageScene(`#0f0f0f`)보다 한 톤 위(`#171717`)로 경계 인지 강화.
+ * 다크 모드 drawer 배경은 PageScene(`#1b1c1d`)보다 한 톤 위(`#171717`)로 경계 인지 강화.
  */
 export const DetailPanelHost = styled.div<{ $open: boolean }>`
   display: flex;

@@ -220,7 +220,7 @@ const MoreButton = styled.button`
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   cursor: pointer;
 
   &:hover {

@@ -287,7 +287,7 @@ export const DeptStatusBadge = styled.span<{
   color: ${({ theme, $abolished, $tone }) => {
     const resolved = $tone ?? ($abolished ? 'abolished' : 'active')
     if (resolved === 'superseded') {
-      return theme.mode === 'dark' ? '#a5b4fc' : '#4338ca'
+      return theme.mode === 'dark' ? '#a8c7fa' : '#0842a0'
     }
     if (resolved === 'historical') {
       return theme.mode === 'dark' ? '#fcd34d' : '#b45309'
@@ -300,7 +300,7 @@ export const DeptStatusBadge = styled.span<{
   background: ${({ theme, $abolished, $tone }) => {
     const resolved = $tone ?? ($abolished ? 'abolished' : 'active')
     if (resolved === 'superseded') {
-      return theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.16)' : '#eef2ff'
+      return theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.16)' : '#e8f0fe'
     }
     if (resolved === 'historical') {
       return theme.mode === 'dark' ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb'
@@ -323,7 +323,7 @@ export const DeptStatusDot = styled.span<{
   border-radius: 50%;
   background: ${({ $abolished, $tone }) => {
     const resolved = $tone ?? ($abolished ? 'abolished' : 'active')
-    if (resolved === 'superseded') return '#6366f1'
+    if (resolved === 'superseded') return '#1a73e8'
     if (resolved === 'historical') return '#f59e0b'
     if (resolved === 'abolished') return '#94a3b8'
     return '#10b981'
@@ -442,7 +442,7 @@ export const DeptHqMetaTag = styled.span`
   svg {
     flex-shrink: 0;
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#a5b4fc' : GOV_BRAND.primary};
+      theme.mode === 'dark' ? '#a8c7fa' : GOV_BRAND.primary};
   }
 `
 

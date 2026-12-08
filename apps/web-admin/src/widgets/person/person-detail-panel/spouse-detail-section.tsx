@@ -850,15 +850,15 @@ const PromoteSpouseBtn = styled.button`
   border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.4)' : 'rgba(99, 102, 241, 0.3)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.4)' : 'rgba(26, 115, 232, 0.3)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.15)' : 'rgba(99, 102, 241, 0.08)'};
-  color: #6366f1;
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.15)' : 'rgba(26, 115, 232, 0.08)'};
+  color: #1a73e8;
   cursor: pointer;
   transition: background 0.15s ease;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.26)' : 'rgba(99, 102, 241, 0.16)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.26)' : 'rgba(26, 115, 232, 0.16)'};
   }
 `
 
@@ -988,7 +988,7 @@ const ChildQuickNameBtn = styled.button`
   min-width: 80px;
   text-align: left;
   &:hover {
-    color: #6366f1;
+    color: #1a73e8;
     text-decoration: underline;
   }
 `

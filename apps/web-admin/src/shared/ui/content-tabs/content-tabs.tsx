@@ -6,10 +6,10 @@ import React from 'react'
 import styled from 'styled-components'
 
 /** 행정조직에서 주로 사용하는 액센트 (인디고) */
-const ACCENT_ACTIVE = 'linear-gradient(135deg, #6366f1, #8b5cf6)'
-const ACCENT_ACTIVE_HOVER = 'linear-gradient(135deg, #4f46e5, #7c3aed)'
-const ACCENT_INACTIVE_HOVER = 'rgba(99, 102, 241, 0.08)'
-const ACCENT_TEXT = '#6366f1'
+const ACCENT_ACTIVE = 'linear-gradient(135deg, #1a73e8, #8b5cf6)'
+const ACCENT_ACTIVE_HOVER = 'linear-gradient(135deg, #0b57d0, #7c3aed)'
+const ACCENT_INACTIVE_HOVER = 'rgba(26, 115, 232, 0.08)'
+const ACCENT_TEXT = '#1a73e8'
 const TEXT_MUTED = '#64748b'
 
 export interface ContentTabItem {

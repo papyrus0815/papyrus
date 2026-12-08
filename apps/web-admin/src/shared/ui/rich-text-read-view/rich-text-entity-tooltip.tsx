@@ -100,11 +100,11 @@ const MoreButton = styled.button`
   cursor: pointer;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#eef2ff'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e8f0fe'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #1a73e8;
     outline-offset: 1px;
   }
 `

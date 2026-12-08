@@ -72,7 +72,7 @@ export const FormTextareaField = styled.textarea`
   }
   &:focus {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.6)' : '#6366f1'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.6)' : '#1a73e8'};
   }
 `
 export const FormInputField = styled.input`
@@ -97,7 +97,7 @@ export const FormInputField = styled.input`
   }
   &:focus {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.6)' : '#6366f1'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.6)' : '#1a73e8'};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#fff'};
   }

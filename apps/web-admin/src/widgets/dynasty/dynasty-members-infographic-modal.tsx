@@ -485,8 +485,8 @@ const EmptyIcon = styled.div`
   justify-content: center;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99,106,242,0.14)'
-      : 'rgba(99,102,241,0.08)'};
+      ? 'rgba(26, 115, 232,0.14)'
+      : 'rgba(26, 115, 232,0.08)'};
   color: ${({ theme }) => theme.colors.primary};
   margin-bottom: 18px;
 `

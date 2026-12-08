@@ -20,7 +20,7 @@ import type { RoleTone } from './event-overview.lib'
 
 /** 배역 색 — 넷만. 다크는 밝은 쌍 */
 export const ROLE_TONE_COLOR: Record<RoleTone, { light: string; dark: string; label: string }> = {
-  lead: { light: '#4f46e5', dark: '#a5b4fc', label: '주도' },
+  lead: { light: '#0b57d0', dark: '#a8c7fa', label: '주도' },
   target: { light: '#b91c1c', dark: '#f87171', label: '대상·피해' },
   statehood: { light: '#4d7c0f', dark: '#a3e635', label: '건국·멸망' },
   neutral: { light: '#64748b', dark: '#94a3b8', label: '참여·기타' },
@@ -411,8 +411,8 @@ export const FilterChip = styled.button`
  * 막대는 여전히 분야 색이라, 묶음 색은 막대 밖(왼쪽 선·옅은 띠)에서 말한다.
  */
 const GROUP_PALETTE = {
-  light: ['#0d9488', '#d97706', '#db2777', '#4f46e5', '#65a30d', '#475569'],
-  dark: ['#2dd4bf', '#fbbf24', '#f472b6', '#818cf8', '#a3e635', '#94a3b8'],
+  light: ['#0d9488', '#d97706', '#db2777', '#0b57d0', '#65a30d', '#475569'],
+  dark: ['#2dd4bf', '#fbbf24', '#f472b6', '#8ab4f8', '#a3e635', '#94a3b8'],
 } as const
 
 export const groupColor = (index: number, mode: 'light' | 'dark') =>
@@ -1948,7 +1948,7 @@ export const ActiveBar = styled.div<{ $pct: number }>`
   border-radius: 3px 3px 0 0;
   overflow: hidden;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(165,180,252,0.30)' : 'rgba(79,70,229,0.22)'};
+    theme.mode === 'dark' ? 'rgba(168, 199, 250,0.30)' : 'rgba(26, 115, 232,0.22)'};
 `
 
 export const StartedBar = styled.div<{ $pct: number }>`

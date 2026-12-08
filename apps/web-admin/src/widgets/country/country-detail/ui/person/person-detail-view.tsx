@@ -543,8 +543,8 @@ export function PersonDetailView({
 }
 
 /* 인물 등록 모달 폼(PersonRegisterModal·PersonRegisterView·register-form-layout)과 동일한 디자인 토큰 */
-const ACCENT = '#6366f1'
-const ACCENT_HOVER = '#4f46e5'
+const ACCENT = '#1a73e8'
+const ACCENT_HOVER = '#0b57d0'
 const RADIUS_CARD = 12
 const RADIUS_BTN = 8
 const RADIUS_TAB = 14
@@ -701,16 +701,16 @@ const TabButton = styled.button<{ $active?: boolean }>`
   ${({ $active, theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: ${$active ? 'rgba(99, 106, 242, 0.25)' : 'transparent'};
+          background: ${$active ? 'rgba(26, 115, 232, 0.25)' : 'transparent'};
           color: ${$active ? '#ffffff' : theme.colors.text.secondary};
           font-weight: ${$active ? 600 : 500};
           box-shadow: ${$active
-            ? '0 2px 8px rgba(99, 106, 242, 0.25)'
+            ? '0 2px 8px rgba(26, 115, 232, 0.25)'
             : 'none'};
           &:hover {
             color: #ffffff;
             background: ${$active
-              ? 'rgba(99, 106, 242, 0.3)'
+              ? 'rgba(26, 115, 232, 0.3)'
               : 'rgba(255,255,255,0.07)'};
           }
         `
@@ -718,7 +718,7 @@ const TabButton = styled.button<{ $active?: boolean }>`
           background: ${$active ? '#ffffff' : 'transparent'};
           color: ${$active ? ACCENT_HOVER : '#6b7280'};
           font-weight: ${$active ? 600 : 500};
-          box-shadow: ${$active ? '0 2px 8px rgba(79, 70, 229, 0.12)' : 'none'};
+          box-shadow: ${$active ? '0 2px 8px rgba(26, 115, 232, 0.12)' : 'none'};
           &:hover {
             color: ${$active ? ACCENT_HOVER : '#475569'};
             background: ${$active ? '#ffffff' : 'rgba(255,255,255,0.6)'};
@@ -727,7 +727,7 @@ const TabButton = styled.button<{ $active?: boolean }>`
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.3);
   }
 `
 
@@ -932,13 +932,13 @@ const TenureAddBtn = styled.button`
   border-radius: 12px;
   cursor: pointer;
   transition: background 0.2s ease;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 2px 8px rgba(26, 115, 232, 0.25);
   &:hover {
     background: ${ACCENT_HOVER};
   }
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
   }
 `
 
@@ -970,18 +970,18 @@ const TenureRowEditBtn = styled.button`
   color: ${ACCENT};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.25)' : '#e5e7eb'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.25)' : '#e5e7eb'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.12)' : '#fff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.12)' : '#fff'};
   &:hover {
     border-color: ${ACCENT};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.2)' : '#faf5ff'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.2)' : '#faf5ff'};
   }
   &:focus-visible {
     outline: none;
     border-color: ${ACCENT_HOVER};
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
   }
 `
 
@@ -1067,7 +1067,7 @@ const EventItem = styled.div`
       theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e7eb'};
   &:hover {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,106,242,0.4)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.4)' : '#cbd5e1'};
   }
 `
 
@@ -1120,8 +1120,8 @@ const RoleBadge = styled.span`
   color: ${ACCENT_HOVER};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99,102,241,0.18)'
-      : 'rgba(99, 102, 241, 0.08)'};
+      ? 'rgba(26, 115, 232,0.18)'
+      : 'rgba(26, 115, 232, 0.08)'};
 `
 
 const EventRoleDesc = styled.div`

@@ -96,8 +96,8 @@ const Chip = styled.span<{ $disabled?: boolean; $static?: boolean }>`
       : css`
           &:hover,
           &:focus-visible {
-            border-color: #6366f1;
-            color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+            border-color: #1a73e8;
+            color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
             outline: none;
           }
         `}

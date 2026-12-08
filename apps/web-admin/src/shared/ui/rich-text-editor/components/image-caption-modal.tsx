@@ -67,7 +67,7 @@ const CloseButton = styled.button`
 
   &:hover {
     background: ${({ theme }) => theme.colors.background.tertiary};
-    color: #4f46e5;
+    color: #0b57d0;
   }
 `
 
@@ -93,8 +93,8 @@ const Input = styled.input`
     box-shadow 0.2s ease;
 
   &:focus {
-    border-color: #4f46e5;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+    border-color: #0b57d0;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
   }
 
   &::placeholder {
@@ -125,11 +125,11 @@ const ActionButton = styled.button<{ $primary?: boolean }>`
   ${({ $primary, theme }) =>
     $primary
       ? `
-    background: #6366f1;
+    background: #1a73e8;
     color: #fff;
-    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+    box-shadow: 0 2px 8px rgba(26, 115, 232, 0.25);
     &:hover {
-      background: #4f46e5;
+      background: #0b57d0;
     }
   `
       : `

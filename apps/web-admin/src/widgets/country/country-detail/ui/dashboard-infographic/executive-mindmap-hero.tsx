@@ -97,10 +97,10 @@ const MINISTRY_DOMAINS: Record<MinistryDomainKey, MinistryDomainMeta> = {
   security: {
     key: 'security',
     label: '외교 · 안보',
-    light: '#4f46e5',
-    dark: '#818cf8',
-    softLight: 'rgba(79, 70, 229, 0.1)',
-    softDark: 'rgba(129, 140, 248, 0.18)',
+    light: '#0b57d0',
+    dark: '#8ab4f8',
+    softLight: 'rgba(26, 115, 232, 0.1)',
+    softDark: 'rgba(168, 199, 250, 0.18)',
   },
   economy: {
     key: 'economy',
@@ -193,7 +193,7 @@ function describeArcSvg(
 }
 
 const PARTY_FALLBACK_PALETTE = [
-  '#4f46e5',
+  '#0b57d0',
   '#0284c7',
   '#0d9488',
   '#d97706',
@@ -271,8 +271,8 @@ function BezierBranchGroup({
       ? '#fcd34d'
       : '#d97706'
     : isDark
-      ? '#818cf8'
-      : '#4f46e5'
+      ? '#8ab4f8'
+      : '#0b57d0'
 
   return (
     <WingGroupBox $side={side}>
@@ -764,8 +764,8 @@ export function MindMapDiagramStage({
                             ? '#fcd34d'
                             : '#d97706'
                           : isDark
-                            ? '#818cf8'
-                            : '#4f46e5'
+                            ? '#8ab4f8'
+                            : '#0b57d0'
                       }
                       strokeWidth="4"
                       strokeLinecap="round"
@@ -1105,7 +1105,7 @@ export function ExecutiveMindMapBentoHero({
           ps.lowerHouseName?.trim() ||
           primaryHouseLabel(ps.legislatureType ?? null),
         value: ps.lowerHouseSeats,
-        color: '#4f46e5',
+        color: '#0b57d0',
         meta: `${ps.lowerHouseSeats.toLocaleString('ko-KR')}석`,
       })
     }
@@ -1549,7 +1549,7 @@ const ModeSwitchBtn = styled.button<{ $active: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.28)'
+        ? 'rgba(26, 115, 232, 0.28)'
         : '#ffffff'
       : 'transparent'};
   box-shadow: ${({ theme, $active }) =>
@@ -1709,8 +1709,8 @@ const ConnectorSvg = styled.svg<{ $side: 'left' | 'right'; $muted: boolean }>`
       $muted
         ? ledgerHairlineStrong(theme.mode)
         : theme.mode === 'dark'
-          ? 'rgba(165, 180, 252, 0.36)'
-          : 'rgba(99, 102, 241, 0.32)'};
+          ? 'rgba(168, 199, 250, 0.36)'
+          : 'rgba(26, 115, 232, 0.32)'};
     stroke-width: 1.75;
     stroke-linecap: round;
   }
@@ -1721,8 +1721,8 @@ const ConnectorSvg = styled.svg<{ $side: 'left' | 'right'; $muted: boolean }>`
       $muted
         ? ledgerHairlineStrong(theme.mode)
         : theme.mode === 'dark'
-          ? '#818cf8'
-          : '#6366f1'};
+          ? '#8ab4f8'
+          : '#1a73e8'};
     opacity: 0.72;
   }
 
@@ -2206,7 +2206,7 @@ const IncumbentBadge = styled.span`
   flex-shrink: 0;
   color: #ffffff;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#6366f1' : '#4f46e5'};
+    theme.mode === 'dark' ? '#1a73e8' : '#0b57d0'};
 `
 
 const RegnalEraChip = styled.span`

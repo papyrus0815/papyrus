@@ -1314,13 +1314,13 @@ const RecentChipRow = styled.div`
   margin-bottom: 8px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99,102,241,0.06)'
-      : 'rgba(99, 102, 241, 0.04)'};
+      ? 'rgba(26, 115, 232,0.06)'
+      : 'rgba(26, 115, 232, 0.04)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.18)'
-        : 'rgba(99, 102, 241, 0.18)'};
+        ? 'rgba(26, 115, 232,0.18)'
+        : 'rgba(26, 115, 232, 0.18)'};
   border-radius: ${RADIUS.card};
 `
 

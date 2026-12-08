@@ -1,35 +1,66 @@
 /**
- * 좌측 전역 내비게이션 레일 — 디스코드의 서버 레일과 같은 자리·같은 역할.
+ * Google AI Studio (`aistudio.google.com`) 스타일 상단 글로벌 헤더 바 + 좌측 접이식 사이드바.
  *
- * 상단 헤더를 대체한다. 상단 바가 없어지므로 `--header-height`는 0이고, 대신
- * `--nav-rail-width`만큼 본문이 오른쪽으로 밀린다(app/css.ts).
- *
- * 구성(위→아래):
- *   홈(Papyrus) → 구분선 → 내비 11개(넘치면 이 구간만 스크롤) → 구분선 →
- *   검색(⌘K) · 알림 · 테마
- *
- * 사운드·계정은 레일이 아니라 **하단 계정 패널**(AccountPanel)에 있다 — 디스코드와 같은 자리.
- *
- * 헤더에 있던 드롭다운은 그대로 재사용하되, 레일에서는 아래로 열릴 자리가 없으므로
- * **오른쪽으로** 열리도록 컨테이너에서 위치만 덮어쓴다(DropdownPanel 컴포넌트 셀렉터).
+ * 구조:
+ * 1) TopHeaderBar (높이 52px, 고정 상단):
+ *    - 좌측: 사이드바 접기/펼치기 아이콘 버튼 + Google AI Studio 톤의 `Papyrus AI Studio` 워드마크
+ *    - 우측: 통합 검색 옴니박스(⌘K) + `+ 사료 리서치` 토널 알약 버튼 + 테마·사운드·알림·우상단 계정 아바타
+ * 2) LeftSidebar (top: 52px ~ bottom: 0, 펼침 232px / 접힘 64px):
+ *    - 핵심 메뉴(홈, 사료 리서치, 국가, 사건, 인물)
+ *    - 접기/펼치기 가능한 아코디언 섹션(`정치 · 통치 기구`, `사회 · 경제 · 계보`)
+ *    - 하단 접기/펼치기 토글 바
  */
 import React, { useEffect, useMemo, useState } from 'react'
 
-import { FiCpu, FiMenu, FiMoon, FiSearch, FiSun } from 'react-icons/fi'
+import {
+  FiChevronDown,
+  FiChevronRight,
+  FiChevronsLeft,
+  FiChevronsRight,
+  FiCpu,
+  FiHome,
+  FiMenu,
+  FiMoon,
+  FiSearch,
+  FiSun,
+} from 'react-icons/fi'
 import { useLocation, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { useClickSound } from '@/shared/hooks/use-click-sound.hook'
+import { useMediaQuery } from '@/shared/hooks/use-media-query.hook'
 import { useThemeStore } from '@/shared/styles/theme.store'
 import { Z_INDEX } from '@/shared/styles/z-index'
 import { useCommandPaletteStore } from '@/widgets/command-palette'
-import { DropdownPanel, IconButton } from '@/widgets/header/header-shared.ui'
+import { IconButton } from '@/widgets/header/header-shared.ui'
 import { NotificationBell } from '@/widgets/header/notification-bell.ui'
-import { useNavItems } from '@/widgets/header/use-nav-items'
+import { SoundSettings } from '@/widgets/header/sound-settings.ui'
+import { useNavItems, type NavItemSpec } from '@/widgets/header/use-nav-items'
+import { UserMenu } from '@/widgets/header/user-menu.ui'
 
 import { RailButton } from './rail-button'
 
-/** macOS 여부 — 단축키 표기(⌘ vs Ctrl). userAgentData 우선, 없으면 userAgent 폴백. */
+const SIDEBAR_COLLAPSED_KEY = 'papyrus:nav-sidebar-collapsed'
+const EXPANDED_WIDTH = '232px'
+const COLLAPSED_WIDTH = '64px'
+
+const PRIMARY_NAV_KEYS = new Set([
+  'countries',
+  'events',
+  'dashboard-person',
+])
+
+const POLITY_GROUP_KEYS = new Set([
+  'government',
+  'dashboard-legislature',
+  'heads-of-state',
+  'heads-of-state-atlas',
+  'political-parties',
+  'dashboard-military',
+  'organizations',
+  'treaties',
+])
+
 const detectIsMac = (): boolean => {
   if (typeof navigator === 'undefined') return false
   const uaData = (
@@ -39,33 +70,104 @@ const detectIsMac = (): boolean => {
   return /Mac/i.test(source)
 }
 
-/**
- * 레일은 **경로**만 본다. 위치 구독(useLocation)은 쿼리만 바뀌어도 다시 그려지게 하므로 —
- * 사건 목록에서 행 하나를 누르면 `?event=`가 바뀌어 레일·버튼 20여 개가 매번 다시 그려졌다 —
- * 바깥에서 경로만 뽑고 본체는 경로가 바뀔 때만 그린다.
- */
+/** Google AI Studio 4각 스파클 아이콘 */
+function StudioSparkleIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient
+          id="papyrus-studio-sparkle"
+          x1="2"
+          y1="2"
+          x2="22"
+          y2="22"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#4285f4" />
+          <stop offset="55%" stopColor="#8ab4f8" />
+          <stop offset="100%" stopColor="#a8c7fa" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M12 2.5C12.45 7.4 16.6 11.55 21.5 12C16.6 12.45 12.45 16.6 12 21.5C11.55 16.6 7.4 12.45 2.5 12C7.4 11.55 11.55 7.4 12 2.5Z"
+        fill="url(#papyrus-studio-sparkle)"
+      />
+    </svg>
+  )
+}
+
 export function NavRail() {
   const { pathname } = useLocation()
   return <NavRailBody pathname={pathname} />
 }
 
-const NavRailBody = React.memo(function NavRailBody({ pathname }: { pathname: string }) {
+const NavRailBody = React.memo(function NavRailBody({
+  pathname,
+}: {
+  pathname: string
+}) {
   const navigate = useNavigate()
   const { mode, toggleTheme } = useThemeStore()
-  const openCommandPalette = useCommandPaletteStore((state) => state.openPalette)
+  const openCommandPalette = useCommandPaletteStore(
+    (state) => state.openPalette,
+  )
   const playClickSound = useClickSound()
   const isMac = useMemo(detectIsMac, [])
+  const isMobile = useMediaQuery('(max-width: 640px)')
   const items = useNavItems(pathname)
 
-  const [isBellOpen, setIsBellOpen] = useState(false)
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false
+    try {
+      return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
 
-  /**
-   * 좁은 화면(≤640) — 레일은 화면 밖에 두고 **서랍**으로 연다. 예전엔 390px 폭에서 레일 64 +
-   * 여백 16이 본문 왼쪽을 먹어 목록이 294px로 좁아지고 도구줄이 잘렸다.
-   * 열림 상태는 <html data-mobile-nav>에 싣는다 — 레일과 따로 마운트되는 하단 계정 패널도
-   * 같은 신호로 서랍과 함께 나타나야 해서다(넓은 화면에서는 이 속성이 아무 영향이 없다).
-   */
+  const [polityOpen, setPolityOpen] = useState(true)
+  const [societyOpen, setSocietyOpen] = useState(true)
+
+  const [isBellOpen, setIsBellOpen] = useState(false)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isUserOpen, setIsUserOpen] = useState(false)
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
+
+  useEffect(() => {
+    const root = document.documentElement
+    if (isMobile) {
+      root.style.setProperty('--nav-rail-width', '0px')
+      return
+    }
+    root.style.setProperty(
+      '--nav-rail-width',
+      isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH,
+    )
+  }, [isCollapsed, isMobile])
+
+  const handleToggleSidebar = () => {
+    playClickSound()
+    if (isMobile) {
+      setIsMobileNavOpen((prev) => !prev)
+      return
+    }
+    setIsCollapsed((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next))
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }
+
   useEffect(() => {
     const root = document.documentElement
     if (isMobileNavOpen) root.dataset.mobileNav = 'open'
@@ -77,208 +179,709 @@ const NavRailBody = React.memo(function NavRailBody({ pathname }: { pathname: st
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [isMobileNavOpen])
-  // 지면을 옮기면 서랍은 닫는다
+
   useEffect(() => {
     setIsMobileNavOpen(false)
   }, [pathname])
 
+  const effectiveCollapsed = isMobile ? false : isCollapsed
+
+  const { primaryItems, polityItems, societyItems } = useMemo(() => {
+    const primary: NavItemSpec[] = []
+    const polity: NavItemSpec[] = []
+    const society: NavItemSpec[] = []
+
+    for (const item of items) {
+      if (PRIMARY_NAV_KEYS.has(item.key)) {
+        primary.push(item)
+      } else if (POLITY_GROUP_KEYS.has(item.key)) {
+        polity.push(item)
+      } else {
+        society.push(item)
+      }
+    }
+    return {
+      primaryItems: primary,
+      polityItems: polity,
+      societyItems: society,
+    }
+  }, [items])
+
   return (
     <>
-    <MobileNavToggle
-      type="button"
-      aria-label="메뉴 열기"
-      aria-expanded={isMobileNavOpen}
-      onClick={() => {
-        playClickSound()
-        setIsMobileNavOpen(true)
-      }}
-    >
-      <FiMenu size={20} />
-    </MobileNavToggle>
-    <MobileNavBackdrop
-      aria-hidden="true"
-      onClick={() => setIsMobileNavOpen(false)}
-    />
-    <Rail aria-label="전역 내비게이션">
-      <RailButton
-        label="홈"
-        $accent
-        active={pathname === '/'}
-        icon={<HomeMark>P</HomeMark>}
-        onClick={() => {
-          playClickSound()
-          navigate('/')
-        }}
+      {/* 1. Google AI Studio 상단 글로벌 헤더 바 */}
+      <TopHeaderBar role="banner">
+        <HeaderLeft>
+          <MenuToggleBtn
+            type="button"
+            aria-label={
+              isMobile
+                ? isMobileNavOpen
+                  ? '메뉴 닫기'
+                  : '메뉴 열기'
+                : effectiveCollapsed
+                  ? '사이드바 펼치기'
+                  : '사이드바 접기'
+            }
+            title={
+              effectiveCollapsed ? '사이드바 펼치기' : '사이드바 접기'
+            }
+            onClick={handleToggleSidebar}
+          >
+            <FiMenu size={19} />
+          </MenuToggleBtn>
+
+          <BrandLockup
+            type="button"
+            onClick={() => {
+              playClickSound()
+              navigate('/')
+            }}
+          >
+            <StudioSparkleIcon />
+            <BrandWordmark>
+              <strong>Papyrus</strong>
+              <span>AI Studio</span>
+            </BrandWordmark>
+          </BrandLockup>
+        </HeaderLeft>
+
+        <HeaderCenter>
+          <OmniboxSearchBtn
+            type="button"
+            onClick={() => {
+              playClickSound()
+              openCommandPalette()
+            }}
+          >
+            <OmniboxLeft>
+              <FiSearch size={15} />
+              <span>국가, 사건, 인물, 조약 검색...</span>
+            </OmniboxLeft>
+            <OmniboxKbd>{isMac ? '⌘K' : 'Ctrl+K'}</OmniboxKbd>
+          </OmniboxSearchBtn>
+        </HeaderCenter>
+
+        <HeaderRight>
+          <StudioQuickPill
+            type="button"
+            $active={pathname.startsWith('/ai-copilot')}
+            onClick={() => {
+              playClickSound()
+              navigate('/ai-copilot')
+            }}
+          >
+            <FiCpu size={14} />
+            <span>사료 리서치</span>
+          </StudioQuickPill>
+
+          <MobileSearchIconBtn
+            type="button"
+            aria-label="통합 검색"
+            onClick={() => {
+              playClickSound()
+              openCommandPalette()
+            }}
+          >
+            <FiSearch size={18} />
+          </MobileSearchIconBtn>
+
+          <IconButton
+            type="button"
+            aria-label={
+              mode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'
+            }
+            title={
+              mode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'
+            }
+            onClick={() => {
+              playClickSound()
+              toggleTheme()
+            }}
+          >
+            {mode === 'dark' ? <FiSun size={18} /> : <FiMoon size={18} />}
+          </IconButton>
+
+          <SoundSettings
+            isOpen={isSettingsOpen}
+            onToggle={() => {
+              setIsBellOpen(false)
+              setIsUserOpen(false)
+              setIsSettingsOpen((prev) => !prev)
+            }}
+            onClose={() => setIsSettingsOpen(false)}
+            playClickSound={playClickSound}
+          />
+
+          <NotificationBell
+            isOpen={isBellOpen}
+            onToggle={() => {
+              setIsSettingsOpen(false)
+              setIsUserOpen(false)
+              setIsBellOpen((prev) => !prev)
+            }}
+            onClose={() => setIsBellOpen(false)}
+            playClickSound={playClickSound}
+          />
+
+          <UserMenu
+            isOpen={isUserOpen}
+            onToggle={() => {
+              setIsBellOpen(false)
+              setIsSettingsOpen(false)
+              setIsUserOpen((prev) => !prev)
+            }}
+            onClose={() => setIsUserOpen(false)}
+            onOpenSettings={() => setIsSettingsOpen(true)}
+            playClickSound={playClickSound}
+          />
+        </HeaderRight>
+      </TopHeaderBar>
+
+      {/* 모바일 서랍 배경 */}
+      <MobileNavBackdrop
+        aria-hidden="true"
+        onClick={() => setIsMobileNavOpen(false)}
       />
 
-      <Divider />
+      {/* 2. Google AI Studio 좌측 내비게이션 사이드바 */}
+      <Sidebar
+        aria-label="전역 내비게이션"
+        $collapsed={effectiveCollapsed}
+      >
+        <NavScroll $collapsed={effectiveCollapsed}>
+          <NavGroup>
+            <RailButton
+              label="홈"
+              collapsed={effectiveCollapsed}
+              active={pathname === '/'}
+              icon={<FiHome size={17} />}
+              onClick={() => {
+                playClickSound()
+                navigate('/')
+              }}
+            />
+            <RailButton
+              label="사료 리서치"
+              collapsed={effectiveCollapsed}
+              active={pathname.startsWith('/ai-copilot')}
+              icon={<FiCpu size={17} />}
+              onClick={() => {
+                playClickSound()
+                navigate('/ai-copilot')
+              }}
+            />
+          </NavGroup>
 
-      <NavScroll>
-        {items.map((item) => (
-          <RailButton
-            key={item.key}
-            label={item.label}
-            icon={item.icon}
-            active={item.active}
-            onClick={item.onClick}
-          />
-        ))}
-      </NavScroll>
+          <SectionRule $collapsed={effectiveCollapsed} />
 
-      <Divider />
+          <NavGroup>
+            {!effectiveCollapsed && (
+              <StaticGroupLabel>핵심 아카이브</StaticGroupLabel>
+            )}
+            {primaryItems.map((item) => (
+              <RailButton
+                key={item.key}
+                label={item.label}
+                icon={item.icon}
+                collapsed={effectiveCollapsed}
+                active={item.active}
+                onClick={item.onClick}
+              />
+            ))}
+          </NavGroup>
 
-      <Utilities>
-        <RailButton
-          label="사료 리서치"
-          active={pathname.startsWith('/ai-copilot')}
-          icon={<FiCpu size={19} />}
-          onClick={() => {
-            playClickSound()
-            navigate('/ai-copilot')
-          }}
-        />
+          <NavGroup>
+            {effectiveCollapsed ? (
+              <SectionRule $collapsed />
+            ) : (
+              <AccordionGroupBtn
+                type="button"
+                aria-expanded={polityOpen}
+                onClick={() => setPolityOpen((prev) => !prev)}
+              >
+                <span>정치 · 통치 기구</span>
+                {polityOpen ? (
+                  <FiChevronDown size={13} />
+                ) : (
+                  <FiChevronRight size={13} />
+                )}
+              </AccordionGroupBtn>
+            )}
+            {(effectiveCollapsed || polityOpen) &&
+              polityItems.map((item) => (
+                <RailButton
+                  key={item.key}
+                  label={item.label}
+                  icon={item.icon}
+                  collapsed={effectiveCollapsed}
+                  active={item.active}
+                  onClick={item.onClick}
+                />
+              ))}
+          </NavGroup>
 
-        <RailButton
-          label={`국가 검색 (${isMac ? '⌘' : 'Ctrl'}K)`}
-          icon={<FiSearch size={19} />}
-          onClick={() => {
-            playClickSound()
-            openCommandPalette()
-          }}
-        />
+          <NavGroup>
+            {effectiveCollapsed ? (
+              <SectionRule $collapsed />
+            ) : (
+              <AccordionGroupBtn
+                type="button"
+                aria-expanded={societyOpen}
+                onClick={() => setSocietyOpen((prev) => !prev)}
+              >
+                <span>사회 · 경제 · 계보</span>
+                {societyOpen ? (
+                  <FiChevronDown size={13} />
+                ) : (
+                  <FiChevronRight size={13} />
+                )}
+              </AccordionGroupBtn>
+            )}
+            {(effectiveCollapsed || societyOpen) &&
+              societyItems.map((item) => (
+                <RailButton
+                  key={item.key}
+                  label={item.label}
+                  icon={item.icon}
+                  collapsed={effectiveCollapsed}
+                  active={item.active}
+                  onClick={item.onClick}
+                />
+              ))}
+          </NavGroup>
+        </NavScroll>
 
-        <NotificationBell
-          isOpen={isBellOpen}
-          onToggle={() => setIsBellOpen((prev) => !prev)}
-          onClose={() => setIsBellOpen(false)}
-          playClickSound={playClickSound}
-        />
-
-        <RailButton
-          label={mode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
-          icon={mode === 'dark' ? <FiSun size={19} /> : <FiMoon size={19} />}
-          onClick={() => {
-            playClickSound()
-            toggleTheme()
-          }}
-        />
-      </Utilities>
-    </Rail>
+        {!isMobile && (
+          <BottomCollapseBar $collapsed={effectiveCollapsed}>
+            <CollapseTextBtn
+              type="button"
+              onClick={handleToggleSidebar}
+              aria-label={
+                effectiveCollapsed ? '사이드바 펼치기' : '사이드바 접기'
+              }
+              title={
+                effectiveCollapsed ? '사이드바 펼치기' : '사이드바 접기'
+              }
+            >
+              {effectiveCollapsed ? (
+                <FiChevronsRight size={17} />
+              ) : (
+                <>
+                  <FiChevronsLeft size={16} />
+                  <span>사이드바 접기</span>
+                </>
+              )}
+            </CollapseTextBtn>
+          </BottomCollapseBar>
+        )}
+      </Sidebar>
     </>
   )
 })
 
-const Rail = styled.nav`
+const TopHeaderBar = styled.header`
   position: fixed;
   top: 0;
   left: 0;
-  bottom: 0;
-  width: var(--nav-rail-width, 72px);
+  right: 0;
+  height: var(--app-top-bar-height, 52px);
+  padding: 0 14px 0 12px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  /* 하단 계정 패널(AccountPanel)이 fixed로 겹치므로 그만큼 비워둔다 */
-  padding: 10px 0 calc(var(--user-panel-height, 52px) + 16px);
-  z-index: ${Z_INDEX.HEADER};
-  /* 표면 톤 계단의 가장 진한 층 — 사이드바(#151515 / secondary)보다 한 단계 더 어둡다 */
+  justify-content: space-between;
+  gap: 12px;
+  z-index: ${Z_INDEX.NAV};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#0b0b0b' : '#e7eaf0'};
-  border-right: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'};
+    theme.mode === 'dark' ? '#131314' : '#f0f4f9'};
 
-  /* 레일 안의 드롭다운은 아래로 열릴 자리가 없다 — 오른쪽·아래 기준으로 편다.
-     (헤더 시절 top:44px/right:0 규약을 여기서만 덮어쓴다) */
-  ${DropdownPanel} {
-    top: auto;
-    bottom: 0;
-    right: auto;
-    left: calc(100% + 10px);
-    transform-origin: left bottom;
-  }
-
-  /* 알림·사운드·사용자는 헤더용 트리거(IconButton)를 그대로 재사용한다 —
-     레일에서는 다른 버튼과 같은 원형이어야 하므로 모양만 맞춘다. */
   ${IconButton} {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'};
-    transition:
-      border-radius 0.16s ease,
-      background 0.16s ease,
-      color 0.16s ease;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    color: ${({ theme }) => theme.colors.text.secondary};
 
     &:hover {
-      border-radius: 17px;
       background: ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'};
-    }
-
-    @media (max-width: 640px) {
-      width: 42px;
-      height: 42px;
+        theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.08)'
+          : 'rgba(31, 31, 31, 0.07)'};
+      color: ${({ theme }) => theme.colors.text.primary};
     }
   }
+`
 
-  /* 좁은 화면 — 서랍. 본문 인셋(--nav-rail-width)은 0이 되고 레일은 자기 폭으로 화면 밖에
-     대기하다가 <html data-mobile-nav="open">이면 들어온다. */
+const HeaderLeft = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+`
+
+const MenuToggleBtn = styled.button`
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(31, 31, 31, 0.07)'};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const BrandLockup = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 8px 4px 4px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.text.primary};
+
+  &:hover {
+    opacity: 0.9;
+  }
+`
+
+const BrandWordmark = styled.span`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 17.5px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+
+  strong {
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  span {
+    font-size: 16px;
+    font-weight: 400;
+    color: ${({ theme }) => theme.colors.text.secondary};
+
+    @media (max-width: 480px) {
+      display: none;
+    }
+  }
+`
+
+const HeaderCenter = styled.div`
+  flex: 1;
+  max-width: 440px;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+
+  @media (max-width: 820px) {
+    display: none;
+  }
+`
+
+const OmniboxSearchBtn = styled.button`
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 14px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? '#2d2f31' : '#dce3ec'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1e1f20' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#282a2c' : '#ffffff'};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#444746' : '#c4c7c5'};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const OmniboxLeft = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`
+
+const OmniboxKbd = styled.kbd`
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#2d2f31' : '#f0f4f9'};
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  flex-shrink: 0;
+`
+
+const HeaderRight = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+`
+
+const StudioQuickPill = styled.button<{ $active?: boolean }>`
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ theme, $active }) =>
+      $active
+        ? 'transparent'
+        : theme.mode === 'dark'
+          ? 'rgba(168, 199, 250, 0.28)'
+          : 'rgba(11, 87, 208, 0.22)'};
+  background: ${({ theme, $active }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? '#a8c7fa'
+        : '#0b57d0'
+      : theme.mode === 'dark'
+        ? 'rgba(168, 199, 250, 0.12)'
+        : '#e1ecfe'};
+  color: ${({ theme, $active }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? '#062e6f'
+        : '#ffffff'
+      : theme.mode === 'dark'
+        ? '#a8c7fa'
+        : '#0b57d0'};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-right: 4px;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+
+  &:hover {
+    background: ${({ theme, $active }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#c2e7ff'
+          : '#0842a0'
+        : theme.mode === 'dark'
+          ? 'rgba(168, 199, 250, 0.2)'
+          : '#d3e3fd'};
+  }
+
   @media (max-width: 640px) {
-    width: 72px;
+    display: none;
+  }
+`
+
+const MobileSearchIconBtn = styled(IconButton)`
+  display: none;
+
+  @media (max-width: 820px) {
+    display: inline-flex;
+  }
+`
+
+const Sidebar = styled.nav<{ $collapsed: boolean }>`
+  position: fixed;
+  top: var(--app-top-bar-height, 52px);
+  left: 0;
+  bottom: 0;
+  width: var(--nav-rail-width, 232px);
+  display: flex;
+  flex-direction: column;
+  padding: 4px ${({ $collapsed }) => ($collapsed ? '8px' : '12px')} 12px;
+  gap: 6px;
+  z-index: ${Z_INDEX.HEADER};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#131314' : '#f0f4f9'};
+  transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+
+  @media (max-width: 640px) {
+    top: var(--app-top-bar-height, 52px);
+    width: 256px;
+    padding: 10px 12px 16px;
     transform: translateX(-100%);
     transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     z-index: ${Z_INDEX.MODAL_OVERLAY + 1};
+    border-right: 1px solid ${({ theme }) => theme.colors.border.default};
 
     html[data-mobile-nav='open'] & {
       transform: translateX(0);
-      box-shadow: 8px 0 32px rgba(0, 0, 0, 0.24);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
+      box-shadow: 12px 0 36px rgba(0, 0, 0, 0.32);
     }
   }
 `
 
-/**
- * 좁은 화면의 메뉴 버튼 — 좌하단 떠 있는 원(우하단 '+' 버튼과 짝). 서랍이 열리면 숨는다
- * (닫기는 배경 누르기·Esc·지면 이동).
- */
-const MobileNavToggle = styled.button`
-  display: none;
+const NavScroll = styled.div<{ $collapsed: boolean }>`
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: ${({ $collapsed }) => ($collapsed ? 'center' : 'stretch')};
+  gap: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
 
-  @media (max-width: 640px) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    position: fixed;
-    left: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    border: 1px solid ${({ theme }) => theme.colors.border.light};
+  &:hover {
+    scrollbar-color: ${({ theme }) =>
+        theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.18)'
+          : 'rgba(0, 0, 0, 0.16)'}
+      transparent;
+  }
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: transparent;
+  }
+
+  &:hover::-webkit-scrollbar-thumb {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#1c1c1f' : theme.colors.background.primary};
-    color: ${({ theme }) => theme.colors.text.primary};
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-    z-index: ${Z_INDEX.HEADER};
-    cursor: pointer;
-
-    html[data-mobile-nav='open'] & {
-      display: none;
-    }
-
-    &:focus-visible {
-      outline: 2px solid ${({ theme }) => theme.colors.active};
-      outline-offset: 2px;
-    }
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.18)'
+        : 'rgba(0, 0, 0, 0.16)'};
   }
 `
 
-/** 서랍 뒤 배경 — 누르면 닫힌다 */
+const NavGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+`
+
+const StaticGroupLabel = styled.div`
+  padding: 4px 12px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  user-select: none;
+`
+
+const AccordionGroupBtn = styled.button`
+  width: 100%;
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.04)'
+        : 'rgba(31, 31, 31, 0.04)'};
+  }
+`
+
+const SectionRule = styled.div<{ $collapsed?: boolean }>`
+  width: ${({ $collapsed }) => ($collapsed ? '28px' : 'calc(100% - 16px)')};
+  height: 1px;
+  margin: 2px auto;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(31, 31, 31, 0.08)'};
+  flex-shrink: 0;
+`
+
+const BottomCollapseBar = styled.div<{ $collapsed: boolean }>`
+  padding-top: 6px;
+  border-top: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(31, 31, 31, 0.07)'};
+  display: flex;
+  justify-content: ${({ $collapsed }) =>
+    $collapsed ? 'center' : 'flex-start'};
+  flex-shrink: 0;
+`
+
+const CollapseTextBtn = styled.button`
+  height: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(31, 31, 31, 0.06)'};
+  }
+`
+
 const MobileNavBackdrop = styled.div`
   display: none;
 
@@ -286,51 +889,12 @@ const MobileNavBackdrop = styled.div`
     html[data-mobile-nav='open'] & {
       display: block;
       position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.36);
+      top: var(--app-top-bar-height, 52px);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.44);
       z-index: ${Z_INDEX.MODAL_OVERLAY};
     }
   }
-`
-
-/** 내비 구간만 스크롤 — 항목이 11개라 짧은 화면에서 넘친다. 홈·유틸리티는 고정. */
-const NavScroll = styled.div`
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`
-
-const Utilities = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  flex-shrink: 0;
-`
-
-const Divider = styled.div`
-  width: 32px;
-  height: 1px;
-  flex-shrink: 0;
-  background: ${({ theme }) => theme.colors.border.default};
-`
-
-/** 홈 버튼 안의 로고 글자 — 아이콘 대신 워드마크 첫 글자 */
-const HomeMark = styled.span`
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1;
 `

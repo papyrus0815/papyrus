@@ -3573,7 +3573,7 @@ export function PersonDetailPanel({
                         storageKey: null,
                         label: '재임·재위',
                         count: combinedTenures.count,
-                        color: '#6366f1',
+                        color: '#1a73e8',
                       },
                       {
                         id: 'career-section-careers',
@@ -5069,12 +5069,12 @@ export function PersonDetailPanel({
                                       fontSize: '11.5px',
                                       fontWeight: active ? 700 : 500,
                                       border: active
-                                        ? '1px solid #6366f1'
+                                        ? '1px solid #1a73e8'
                                         : '1px solid rgba(148, 163, 184, 0.35)',
                                       background: active
-                                        ? 'rgba(99, 102, 241, 0.14)'
+                                        ? 'rgba(26, 115, 232, 0.14)'
                                         : 'transparent',
-                                      color: active ? '#6366f1' : 'inherit',
+                                      color: active ? '#1a73e8' : 'inherit',
                                       cursor: 'pointer',
                                     }}
                                   >
@@ -5167,12 +5167,12 @@ export function PersonDetailPanel({
                                         fontSize: '11.5px',
                                         fontWeight: active ? 700 : 500,
                                         border: active
-                                          ? '1px solid #6366f1'
+                                          ? '1px solid #1a73e8'
                                           : '1px solid rgba(148, 163, 184, 0.35)',
                                         background: active
-                                          ? 'rgba(99, 102, 241, 0.14)'
+                                          ? 'rgba(26, 115, 232, 0.14)'
                                           : 'transparent',
-                                        color: active ? '#6366f1' : 'inherit',
+                                        color: active ? '#1a73e8' : 'inherit',
                                         cursor: 'pointer',
                                       }}
                                     >
@@ -5318,12 +5318,12 @@ export function PersonDetailPanel({
                                       fontSize: '11.5px',
                                       fontWeight: !pendingChildOtherParentId ? 700 : 500,
                                       border: !pendingChildOtherParentId
-                                        ? '1px solid #6366f1'
+                                        ? '1px solid #1a73e8'
                                         : '1px solid rgba(148, 163, 184, 0.35)',
                                       background: !pendingChildOtherParentId
-                                        ? 'rgba(99, 102, 241, 0.14)'
+                                        ? 'rgba(26, 115, 232, 0.14)'
                                         : 'transparent',
-                                      color: !pendingChildOtherParentId ? '#6366f1' : 'inherit',
+                                      color: !pendingChildOtherParentId ? '#1a73e8' : 'inherit',
                                       cursor: 'pointer',
                                     }}
                                   >
@@ -5342,12 +5342,12 @@ export function PersonDetailPanel({
                                           fontSize: '11.5px',
                                           fontWeight: active ? 700 : 500,
                                           border: active
-                                            ? '1px solid #6366f1'
+                                            ? '1px solid #1a73e8'
                                             : '1px solid rgba(148, 163, 184, 0.35)',
                                           background: active
-                                            ? 'rgba(99, 102, 241, 0.14)'
+                                            ? 'rgba(26, 115, 232, 0.14)'
                                             : 'transparent',
-                                          color: active ? '#6366f1' : 'inherit',
+                                          color: active ? '#1a73e8' : 'inherit',
                                           cursor: 'pointer',
                                         }}
                                       >
@@ -5409,12 +5409,12 @@ export function PersonDetailPanel({
                                       fontSize: '11.5px',
                                       fontWeight: active ? 700 : 500,
                                       border: active
-                                        ? '1px solid #6366f1'
+                                        ? '1px solid #1a73e8'
                                         : '1px solid rgba(148, 163, 184, 0.35)',
                                       background: active
-                                        ? 'rgba(99, 102, 241, 0.14)'
+                                        ? 'rgba(26, 115, 232, 0.14)'
                                         : 'transparent',
-                                      color: active ? '#6366f1' : 'inherit',
+                                      color: active ? '#1a73e8' : 'inherit',
                                       cursor: 'pointer',
                                     }}
                                   >
@@ -6199,8 +6199,8 @@ export function PersonDetailPanel({
                           borderRadius: '999px',
                           fontSize: '11.5px',
                           fontWeight: 600,
-                          background: 'rgba(99, 102, 241, 0.12)',
-                          color: '#6366f1',
+                          background: 'rgba(26, 115, 232, 0.12)',
+                          color: '#1a73e8',
                           verticalAlign: 'middle',
                         }}
                       >
@@ -6307,7 +6307,7 @@ export function PersonDetailPanel({
           x={dynastyTooltip.x}
           y={dynastyTooltip.y}
           eyebrow={`가문 · ${dynastyTooltip.name}`}
-          eyebrowColor="#6366f1"
+          eyebrowColor="#1a73e8"
           description={dynastyTooltip.description}
           onClose={() => setDynastyTooltip(null)}
           action={{

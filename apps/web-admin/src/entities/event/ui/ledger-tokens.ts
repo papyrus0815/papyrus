@@ -123,33 +123,32 @@ export const MOTION = {
   slow: '0.24s',
 } as const
 
-/** 페이지 배경 — 라이트=중성 화이트, 다크=잉크 */
+/** 페이지 배경 — Google AI Studio 메인 캔버스 표면 */
 export const ledgerBackground = (mode: Mode) =>
-  mode === 'dark' ? '#0e0f12' : '#ffffff'
+  mode === 'dark' ? '#1b1c1d' : '#ffffff'
 
 /** 잉크라인 — 1px 구분선 (가장 옅은 단계) */
 export const ledgerInkLine = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.08)'
+  mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(31, 31, 31, 0.08)'
 
 /**
- * 강조색 — 인디고 계열. ledger 전반의 primary 액션·하이라이트.
- * 라이트=`#4f46e5`, 다크=`#a5b4fc`로 충분한 콘트라스트 보장.
- * 이전 코드 곳곳의 `#4f46e5`·`#a78bfa`·`#5b21b6` 하드코딩을 이 토큰으로 통일한다.
+ * 강조색 — Google AI Studio Blue 계열.
+ * 라이트=`#0b57d0`, 다크=`#a8c7fa`로 M3 대비 기준 보장.
  */
 export const ledgerAccent = (mode: Mode) =>
-  mode === 'dark' ? '#a5b4fc' : '#4f46e5'
+  mode === 'dark' ? '#a8c7fa' : '#0b57d0'
 
 /** 강조색 hover 단계 */
 export const ledgerAccentHover = (mode: Mode) =>
-  mode === 'dark' ? '#c7d2fe' : '#4338ca'
+  mode === 'dark' ? '#c2e7ff' : '#0842a0'
 
-/** 강조색 면(surface) — 옅은 인디고 fill */
+/** 강조색 면(surface) — 옅은 Google Blue fill */
 export const ledgerAccentSubtle = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(165,180,252,0.12)' : 'rgba(99,102,241,0.08)'
+  mode === 'dark' ? 'rgba(168, 199, 250, 0.14)' : 'rgba(11, 87, 208, 0.08)'
 
 /** 강조색 border — outlined 버튼 등 */
 export const ledgerAccentBorder = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(165,180,252,0.4)' : 'rgba(99,102,241,0.45)'
+  mode === 'dark' ? 'rgba(168, 199, 250, 0.42)' : 'rgba(11, 87, 208, 0.4)'
 
 /**
  * Lens 칩 색 — kind별 hue 분리.
@@ -157,13 +156,13 @@ export const ledgerAccentBorder = (mode: Mode) =>
  */
 export const LENS_KIND_COLOR = {
   /** 카테고리는 카테고리 자체 색을 따라가므로 placeholder만 둔다 */
-  category: { light: '#4f46e5', dark: '#a5b4fc' },
-  quality: { light: '#dc2626', dark: '#fca5a5' },
+  category: { light: '#0b57d0', dark: '#a8c7fa' },
+  quality: { light: '#b3261e', dark: '#f28b82' },
   decade: { light: '#0f766e', dark: '#5eead4' },
   century: { light: '#0f766e', dark: '#5eead4' },
-  country: { light: '#1e40af', dark: '#93c5fd' },
-  hcountry: { light: '#1e40af', dark: '#93c5fd' },
-  default: { light: '#4f46e5', dark: '#a5b4fc' },
+  country: { light: '#0b57d0', dark: '#8ab4f8' },
+  hcountry: { light: '#0b57d0', dark: '#8ab4f8' },
+  default: { light: '#0b57d0', dark: '#a8c7fa' },
 } as const
 
 export type LensKindColorKey = keyof typeof LENS_KIND_COLOR
@@ -184,47 +183,45 @@ export const lensKindColor = (
  * 직접 rgba/hex를 쓰지 않고 이 함수들을 거친다.
  */
 export const ledgerSurface = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(20,20,24,0.6)' : '#ffffff'
+  mode === 'dark' ? '#202124' : '#ffffff'
 
 export const ledgerSurfaceSolid = (mode: Mode) =>
-  mode === 'dark' ? '#17181c' : '#ffffff'
+  mode === 'dark' ? '#202124' : '#ffffff'
 
 export const ledgerElevated = (mode: Mode) =>
-  mode === 'dark' ? '#1c1e24' : '#ffffff'
+  mode === 'dark' ? '#282a2c' : '#ffffff'
 
 export const ledgerOverlay = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(20,20,24,0.96)' : '#ffffff'
+  mode === 'dark' ? 'rgba(30, 31, 32, 0.98)' : '#ffffff'
 
 export const ledgerScrim = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(0,0,0,0.55)' : 'rgba(15,23,42,0.42)'
+  mode === 'dark' ? 'rgba(0, 0, 0, 0.56)' : 'rgba(15, 23, 42, 0.38)'
 
 export const ledgerHairline = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)'
+  mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(31, 31, 31, 0.06)'
 
 export const ledgerHairlineStrong = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.1)'
+  mode === 'dark' ? '#333537' : '#dde3ea'
 
 export const ledgerHairlineHover = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.16)'
+  mode === 'dark' ? '#444746' : '#c4c7c5'
 
-/* 플랫 리스트 행 hover 워시 — 액센트 틴트가 아닌 중성(행은 nav가 아니라 내용). */
+/* 플랫 리스트 행 hover 워시 — 중성 톤 */
 export const ledgerRowWash = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.03)'
+  mode === 'dark' ? 'rgba(255, 255, 255, 0.045)' : 'rgba(11, 87, 208, 0.035)'
 
-/* 다크 모드는 전반적으로 알파를 라이트보다 1.5~2배 두텁게 — 어두운 배경에서
- * 0.03~0.06은 시각적으로 거의 사라지므로 0.08~0.14 범위가 안정적. */
 export const ledgerSubtleFill = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.04)'
+  mode === 'dark' ? '#282a2c' : '#f0f4f9'
 
 export const ledgerExpandedFill = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(165,180,252,0.12)' : 'rgba(99,102,241,0.05)'
+  mode === 'dark' ? 'rgba(168, 199, 250, 0.14)' : 'rgba(11, 87, 208, 0.06)'
 
 export const ledgerHoverFill = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(165,180,252,0.1)' : 'rgba(99,102,241,0.04)'
+  mode === 'dark' ? 'rgba(168, 199, 250, 0.1)' : 'rgba(11, 87, 208, 0.05)'
 
-/** Country/keyword 등 inline chip 배경 — 다크에서 너무 옅으면 보이지 않음 */
+/** Country/keyword 등 inline chip 배경 */
 export const ledgerChipFill = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)'
+  mode === 'dark' ? '#282a2c' : '#f0f4f9'
 
 /** 카테고리 색에 알파를 16진 2자리로 합쳐 문자열로 — `#rrggbb` + `aa` */
 export const withAlpha = (hex: string, alpha: number): string => {

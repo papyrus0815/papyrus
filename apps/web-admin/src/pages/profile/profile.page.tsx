@@ -648,16 +648,16 @@ const PersonChip = styled.button<{ $active?: boolean }>`
   border-radius: 12px;
   border: 1.5px solid
     ${({ $active, theme }) =>
-      $active ? theme.colors.primary ?? '#6366f1' : 'transparent'};
+      $active ? theme.colors.primary ?? '#1a73e8' : 'transparent'};
   background: ${({ $active, theme }) =>
     $active
-      ? theme.colors.activeLight ?? 'rgba(99,102,241,0.1)'
+      ? theme.colors.activeLight ?? 'rgba(26, 115, 232,0.1)'
       : theme.colors.background.secondary ?? 'rgba(0,0,0,0.02)'};
   cursor: pointer;
   transition: border-color 0.12s ease, background 0.12s ease;
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+    border-color: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
   }
 `
 
@@ -682,7 +682,7 @@ const ChipAvatar = styled.div<{ $empty?: boolean }>`
   background: ${({ $empty, theme }) =>
     $empty
       ? theme.colors.text.tertiary ?? '#9ca3af'
-      : theme.colors.primary ?? '#6366f1'};
+      : theme.colors.primary ?? '#1a73e8'};
 `
 
 const ChipName = styled.span`
@@ -764,7 +764,7 @@ const Hero = styled.section`
   padding: 22px 26px;
   background: ${({ theme }) =>
     `linear-gradient(135deg, ${
-      theme.colors.activeLight ?? 'rgba(99,102,241,0.10)'
+      theme.colors.activeLight ?? 'rgba(26, 115, 232,0.10)'
     }, ${theme.colors.background.primary} 70%)`};
 
   @media (max-width: 860px) {
@@ -801,7 +801,7 @@ const AvatarFallback = styled.div`
   font-size: 28px;
   font-weight: 800;
   color: #fff;
-  background: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
 `
 
 const HeroIdentity = styled.div`
@@ -860,9 +860,9 @@ const StatIcon = styled.div`
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  color: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  color: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
   background: ${({ theme }) =>
-    theme.colors.activeLight ?? 'rgba(99,102,241,0.1)'};
+    theme.colors.activeLight ?? 'rgba(26, 115, 232,0.1)'};
   flex-shrink: 0;
 `
 
@@ -1105,12 +1105,12 @@ const InputWrap = styled.div<{ $invalid?: boolean }>`
 
   &:focus-within {
     border-color: ${({ $invalid, theme }) =>
-      $invalid ? '#ef4444' : theme.colors.primary ?? '#6366f1'};
+      $invalid ? '#ef4444' : theme.colors.primary ?? '#1a73e8'};
     box-shadow: 0 0 0 3px
       ${({ $invalid, theme }) =>
         $invalid
           ? 'rgba(239,68,68,0.15)'
-          : theme.colors.activeLight ?? 'rgba(99,102,241,0.15)'};
+          : theme.colors.activeLight ?? 'rgba(26, 115, 232,0.15)'};
   }
 `
 
@@ -1166,7 +1166,7 @@ const SubmitBtn = styled.button`
   padding: 10px 20px;
   border: none;
   border-radius: 11px;
-  background: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
   color: #fff;
   font-size: 13px;
   font-weight: 700;

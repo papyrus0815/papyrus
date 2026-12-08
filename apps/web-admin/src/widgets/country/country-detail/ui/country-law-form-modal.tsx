@@ -117,9 +117,9 @@ function getLawTypeTone(label: string): ToneSpec {
     return {
       Icon: FiBookOpen,
       rgb: '99, 102, 241',
-      text: '#4f46e5',
-      textDark: '#a5b4fc',
-      accent: '#6366f1',
+      text: '#0b57d0',
+      textDark: '#a8c7fa',
+      accent: '#1a73e8',
     }
   }
   if (/조약|협약|국제법/.test(label)) {

@@ -83,7 +83,7 @@ const RowLabel = styled.span`
 
 const Base = styled.span`
   font-weight: 800;
-  color: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  color: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
 `
 
 const Bonus = styled.span`

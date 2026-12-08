@@ -41,7 +41,7 @@ import {
 const NO_COUNTRY_GROUP = '__no-country__'
 const SIDEBAR_FETCH_LIMIT = 2500
 const GROUP_PALETTE = [
-  '#6366f1',
+  '#1a73e8',
   '#0ea5e9',
   '#10b981',
   '#f59e0b',

@@ -354,6 +354,8 @@ interface BasicInfoSectionProps {
     label: string
     onApply: () => void
   }
+  /** 사건명 바로 아래에 붙는 인라인 AI 빠른 채우기 슬롯(폼 전체 출렁임 방지) */
+  titleAiSlot?: React.ReactNode
   /** 세부 분야 칸 — 분야 바로 아래, 분야 › 세부의 2단계(붙는 기록을 정한다) */
   typeSlot?: React.ReactNode
   /** 기간 칸 아래 — AI 초안의 시기 근거 줄 */
@@ -647,6 +649,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   locationSlot,
   categoryError,
   titleSuggestionSlot,
+  titleAiSlot,
   typeSlot,
   recordsSlot,
   quickRecordTypesSlot,
@@ -2010,7 +2013,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       >
         <FormGroupTitle
           id="event-form-group-basic-title"
-          $step={onGoToStep4 ? undefined : 1}
+          $step={1}
           $done={requiredDoneCount === 3}
         >
           기본 정보
@@ -2283,6 +2286,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           }}
         />
         <HeroBelow>
+          {titleAiSlot}
           {(titleSuggestionSlot ||
             titleYearSuggestion ||
             titleLocationSuggestion ||
@@ -2955,6 +2959,35 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       ).length
     : 0
 
+  const splitRatioControl =
+    layoutMode === 'split' ? (
+      <SplitRatioGroup role="group" aria-label="좌우 패널 비율 조절">
+        {(
+          [
+            { key: 'left-wide', label: '좌측 넓게' },
+            { key: 'equal', label: '5:5' },
+            { key: 'right-wide', label: '우측 넓게' },
+          ] as const
+        ).map((option) => {
+          const active = splitRatio === option.key
+          return (
+            <SplitRatioBtn
+              key={option.key}
+              type="button"
+              aria-pressed={active}
+              $active={active}
+              onClick={() => {
+                playClickSound()
+                setSplitRatio(option.key)
+              }}
+            >
+              {option.label}
+            </SplitRatioBtn>
+          )
+        })}
+      </SplitRatioGroup>
+    ) : null
+
   const participantsGroup = (onOpenCountryModal || recordsSlot) ? (
         <FormGroup
           id="event-form-group-participants"
@@ -2963,7 +2996,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
         >
           <FormGroupTitle
             id="event-form-group-participants-title"
-            $step={onGoToStep4 ? undefined : 2}
+            $step={2}
             $done={Boolean(participantsSummaryText)}
           >
             <span>
@@ -2975,33 +3008,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   {participantsSummaryText}
                 </FormGroupSummaryBadge>
               )}
-              {layoutMode === 'split' && wizardViewMode !== 'step3-core' && (
-                <SplitRatioGroup role="group" aria-label="좌우 패널 비율 조절">
-                  {(
-                    [
-                      { key: 'left-wide', label: '좌측 넓게' },
-                      { key: 'equal', label: '5:5' },
-                      { key: 'right-wide', label: '우측 넓게' },
-                    ] as const
-                  ).map((option) => {
-                    const active = splitRatio === option.key
-                    return (
-                      <SplitRatioBtn
-                        key={option.key}
-                        type="button"
-                        aria-pressed={active}
-                        $active={active}
-                        onClick={() => {
-                          playClickSound()
-                          setSplitRatio(option.key)
-                        }}
-                      >
-                        {option.label}
-                      </SplitRatioBtn>
-                    )
-                  })}
-                </SplitRatioGroup>
-              )}
+              {splitRatioControl}
             </FormGroupRightCluster>
           </FormGroupTitle>
           {/* 참여국 — 상단 통합 검색바 → 선택된 국가 1열 원장(Roster-First) → 하단 3열 빠른 추가 팔레트 */}
@@ -4042,7 +4049,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
 
   const hasQuickRecordGuide =
     !onGoToStep4 &&
-    layoutMode === 'split' &&
+    (wizardViewMode === 'step4-context' || layoutMode === 'split') &&
     (Boolean(quickRecordTypesSlot?.parentRecordsSlot) ||
       (quickRecordTypesSlot?.items.length ?? 0) > 0 ||
       Boolean(!recordsSlot && quickRecordTypesSlot))
@@ -4054,7 +4061,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     : '진영 구성 · 맞춤 기록'
 
   const recordsGroup =
-    !onGoToStep4 && (recordsSlot || hasQuickRecordGuide) ? (
+    wizardViewMode !== 'step3-core' &&
+    !onGoToStep4 &&
+    (recordsSlot || hasQuickRecordGuide) ? (
       <FormGroup
         id="event-form-group-records"
         aria-labelledby="event-form-group-records-title"
@@ -4062,7 +4071,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       >
         <FormGroupTitle
           id="event-form-group-records-title"
-          $step={4}
+          $step={3}
           $done={Boolean(recordsSlot?.summary)}
         >
           <span>{recordsGroupTitleText}</span>
@@ -4155,15 +4164,18 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       >
         <FormGroupTitle
           id="event-form-group-context-title"
-          $step={onGoToStep4 ? undefined : 3}
+          $step={recordsGroup ? 4 : 3}
           $done={Boolean(contextSummaryText)}
         >
           <span>맥락 · 부가 정보</span>
-          {contextSummaryText && (
-            <FormGroupSummaryBadge aria-label="맥락 및 부가 정보 요약">
-              {contextSummaryText}
-            </FormGroupSummaryBadge>
-          )}
+          <FormGroupRightCluster>
+            {contextSummaryText && (
+              <FormGroupSummaryBadge aria-label="맥락 및 부가 정보 요약">
+                {contextSummaryText}
+              </FormGroupSummaryBadge>
+            )}
+            {wizardViewMode === 'step4-context' && splitRatioControl}
+          </FormGroupRightCluster>
         </FormGroupTitle>
 
         {/*
@@ -5986,7 +5998,32 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       }
     >
       {wizardViewMode === 'step4-context' ? (
-        contextGroup
+        layoutMode === 'split' && recordsGroup ? (
+          <SplitColumnsGrid
+            data-testid="event-form-split-grid"
+            data-split-ratio={splitRatio}
+            $ratio={splitRatio}
+            $stackedLeft
+          >
+            <SplitColumnLeft
+              id="event-form-split-left"
+              data-testid="event-form-split-left"
+            >
+              {recordsGroup}
+            </SplitColumnLeft>
+            <SplitColumnRight
+              id="event-form-split-right"
+              data-testid="event-form-split-right"
+            >
+              {contextGroup}
+            </SplitColumnRight>
+          </SplitColumnsGrid>
+        ) : (
+          <>
+            {recordsGroup}
+            {contextGroup}
+          </>
+        )
       ) : layoutMode === 'split' && (participantsGroup || recordsGroup) ? (
         <SplitColumnsGrid
           data-testid="event-form-split-grid"
@@ -6006,22 +6043,15 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             data-testid="event-form-split-right"
           >
             {participantsGroup}
+            {wizardViewMode !== 'step3-core' && recordsGroup}
           </SplitColumnRight>
-          {recordsGroup && (
-            <SplitColumnFullBottom
-              id="event-form-split-bottom"
-              data-testid="event-form-split-bottom"
-            >
-              {recordsGroup}
-            </SplitColumnFullBottom>
-          )}
         </SplitColumnsGrid>
       ) : (
         <>
           {basicGroup}
           {participantsGroup}
           {wizardViewMode !== 'step3-core' && contextGroup}
-          {recordsGroup}
+          {wizardViewMode !== 'step3-core' && recordsGroup}
         </>
       )}
 
@@ -6639,8 +6669,8 @@ const RecentParticipantChip = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(99, 102, 241, 0.06)'};
+        ? 'rgba(26, 115, 232, 0.16)'
+        : 'rgba(26, 115, 232, 0.06)'};
   }
 
   &:focus-visible {
@@ -6942,13 +6972,13 @@ const CountryRegionChip = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.2)'
+        : 'rgba(26, 115, 232, 0.08)'
       : theme.colors.background.primary};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
+        ? '#c2e7ff'
         : theme.colors.primary
       : theme.colors.text.secondary};
   box-shadow: none;
@@ -7061,8 +7091,8 @@ const CountryDeckCard = styled.button<{ $selected?: boolean }>`
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.07)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.07)'
       : theme.colors.background.primary};
   transition: background-color 0.12s ease, border-color 0.12s ease;
 
@@ -7071,8 +7101,8 @@ const CountryDeckCard = styled.button<{ $selected?: boolean }>`
     background: ${({ $selected, theme }) =>
       $selected
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.24)'
-          : 'rgba(99, 102, 241, 0.1)'
+          ? 'rgba(26, 115, 232, 0.24)'
+          : 'rgba(26, 115, 232, 0.1)'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.04)'
           : '#ffffff'};
@@ -7135,8 +7165,8 @@ const CountryDeckOpenAllCard = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.12)'
-        : 'rgba(99, 102, 241, 0.05)'};
+        ? 'rgba(26, 115, 232, 0.12)'
+        : 'rgba(26, 115, 232, 0.05)'};
   }
 `
 
@@ -7263,8 +7293,8 @@ const CountryQuickPickTag = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.18)'
-      : 'rgba(99, 102, 241, 0.1)'};
+      ? 'rgba(26, 115, 232, 0.18)'
+      : 'rgba(26, 115, 232, 0.1)'};
 `
 
 const CountryQuickResultName = styled.span`
@@ -7371,8 +7401,8 @@ const RoleSelect = styled.select<{ $highlighted?: boolean }>`
   background-color: ${({ $highlighted, theme }) =>
     $highlighted
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.06)'
       : S.getC(theme).background.content};
   color: ${({ $highlighted, theme }) =>
     $highlighted ? theme.colors.primary : theme.colors.text.secondary};
@@ -7493,8 +7523,8 @@ const RolePresetChip = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.16)'
+        : 'rgba(26, 115, 232, 0.08)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.tertiary};
@@ -7509,7 +7539,7 @@ const RolePresetChip = styled.button<{ $active?: boolean }>`
     color: ${({ theme }) => theme.colors.primary};
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.12)' : 'rgba(99, 102, 241, 0.06)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : 'rgba(26, 115, 232, 0.06)'};
     outline: none;
   }
 `
@@ -7650,11 +7680,13 @@ const FormGroup = styled.section<{ $done?: boolean }>`
   }
 
   & + & {
-    margin-top: 40px;
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   }
 
   > ${S.FormRow} {
-    padding: 15px 0;
+    padding: 13px 0;
     border-bottom: none;
   }
 
@@ -7713,8 +7745,8 @@ const FormGroupTitle = styled.h3<{ $step?: number; $done?: boolean }>`
             ? '#86efac'
             : '#15803d'
           : theme.mode === 'dark'
-            ? '#a5b4fc'
-            : '#4f46e5'
+            ? '#a8c7fa'
+            : '#0b57d0'
       };
       background: ${
         $done
@@ -7722,8 +7754,8 @@ const FormGroupTitle = styled.h3<{ $step?: number; $done?: boolean }>`
             ? 'rgba(22, 163, 74, 0.2)'
             : 'rgba(22, 163, 74, 0.1)'
           : theme.mode === 'dark'
-            ? 'rgba(99, 102, 241, 0.22)'
-            : 'rgba(99, 102, 241, 0.1)'
+            ? 'rgba(26, 115, 232, 0.22)'
+            : 'rgba(26, 115, 232, 0.1)'
       };
     `}
     box-shadow: none;
@@ -7875,8 +7907,8 @@ const TitleSuggestionRow = styled.div`
   border: none;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.12)'
-      : 'rgba(99, 102, 241, 0.06)'};
+      ? 'rgba(26, 115, 232, 0.12)'
+      : 'rgba(26, 115, 232, 0.06)'};
 `
 
 const SmartSuggestBadge = styled.span`
@@ -7890,7 +7922,7 @@ const SmartSuggestBadge = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.24)'
+      ? 'rgba(26, 115, 232, 0.24)'
       : 'rgba(255, 255, 255, 0.92)'};
 `
 
@@ -7914,7 +7946,7 @@ const TitleSuggestionButton = styled.button`
   &:hover {
     transform: translateY(-1.5px);
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(99, 102, 241, 0.12)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(26, 115, 232, 0.12)'};
   }
 
   &:active {
@@ -8026,8 +8058,8 @@ const KindChoiceCard = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(99, 102, 241, 0.055)'
+        ? 'rgba(26, 115, 232, 0.16)'
+        : 'rgba(26, 115, 232, 0.055)'
       : theme.colors.background.primary};
   box-shadow: none;
   outline: none;
@@ -8065,8 +8097,8 @@ const KindChoiceIcon = styled.span<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.12)'
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.12)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
         : '#f1f5f9'};
@@ -8115,8 +8147,8 @@ const EventCoverStage = styled.div<{ $hasImage: boolean; $dragOver: boolean }>`
   background: ${({ $dragOver, $hasImage, theme }) =>
     $dragOver
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.05)'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.05)'
       : $hasImage
         ? '#0f172a'
         : theme.mode === 'dark'
@@ -8145,8 +8177,8 @@ const EventCoverStage = styled.div<{ $hasImage: boolean; $dragOver: boolean }>`
         border-color: ${theme.colors.primary};
         background-color: ${
           theme.mode === 'dark'
-            ? 'rgba(99, 102, 241, 0.09)'
-            : 'rgba(99, 102, 241, 0.035)'
+            ? 'rgba(26, 115, 232, 0.09)'
+            : 'rgba(26, 115, 232, 0.035)'
         };
       }
     `}
@@ -8394,7 +8426,7 @@ const DateQuickActionBtn = styled.button`
     color: ${({ theme }) => theme.colors.primary};
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.12)' : 'rgba(99, 102, 241, 0.06)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : 'rgba(26, 115, 232, 0.06)'};
     outline: none;
   }
 `
@@ -8471,10 +8503,10 @@ const LocationCoordBar = styled.div`
   padding: 4px 10px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.12)' : 'rgba(99, 102, 241, 0.06)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : 'rgba(26, 115, 232, 0.06)'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.25)' : 'rgba(99, 102, 241, 0.18)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.25)' : 'rgba(26, 115, 232, 0.18)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -8568,7 +8600,7 @@ const SplitColumnsGrid = styled.div<{
       : $ratio === 'right-wide'
         ? 'minmax(0, 0.86fr) minmax(0, 1.18fr)'
         : 'minmax(0, 1fr) minmax(0, 1fr)'};
-  column-gap: 52px;
+  column-gap: 28px;
   align-items: start;
   width: 100%;
   min-width: 0;
@@ -8600,8 +8632,7 @@ const SplitColumnsGrid = styled.div<{
     gap: 18px;
 
     > #event-form-split-left,
-    > #event-form-split-right,
-    > #event-form-split-bottom {
+    > #event-form-split-right {
       display: contents;
     }
 
@@ -8631,13 +8662,11 @@ const SplitColumnLeft = styled.div`
 
 const SplitColumnRight = styled.div`
   ${splitPaneScrollStyles}
-`
 
-const SplitColumnFullBottom = styled.div`
-  grid-column: 1 / -1;
-  min-width: 0;
-  padding-top: 8px;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  @media (min-width: 1180px) {
+    padding-left: 28px;
+    border-left: 1px solid ${({ theme }) => theme.colors.border.light};
+  }
 `
 
 const RelatedDirectionBadge = styled.span<{
@@ -8665,8 +8694,8 @@ const RelatedDirectionBadge = styled.span<{
         : 'rgba(245, 158, 11, 0.12)'
     if ($lane === 'effect')
       return theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.1)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.1)'
     return theme.mode === 'dark'
       ? 'rgba(148, 163, 184, 0.14)'
       : 'rgba(148, 163, 184, 0.14)'
@@ -8849,8 +8878,8 @@ const linkToneText = (tone: LinkTone, theme: DefaultTheme) =>
       ? '#5eead4'
       : '#0f766e'
     : theme.mode === 'dark'
-      ? '#a5b4fc'
-      : '#4f46e5'
+      ? '#a8c7fa'
+      : '#0b57d0'
 
 const LinkedCard = styled.div<{ $tone: LinkTone }>`
   ${enterMotion()}
@@ -9279,11 +9308,11 @@ const PlaceMapButton = styled.button`
     content: '';
     position: absolute;
     inset: 0;
-    background: rgba(99, 102, 241, 0);
+    background: rgba(26, 115, 232, 0);
     transition: background 0.15s ease;
   }
   &:hover::after {
-    background: rgba(99, 102, 241, 0.08);
+    background: rgba(26, 115, 232, 0.08);
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};
@@ -9446,7 +9475,7 @@ const KeywordBoxMark = styled.span`
   height: 24px;
   margin-left: 2px;
   border-radius: 6px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.16)' : 'rgba(99, 102, 241, 0.08)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.16)' : 'rgba(26, 115, 232, 0.08)')};
   color: ${({ theme }) => theme.colors.primary};
   font-size: 13px;
   font-weight: 800;
@@ -9589,7 +9618,7 @@ const ParentTimelineExplorerLabel = styled.span`
   font-size: 13px;
   font-weight: 750;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
 `
 
 const ParentTimelineEraContextPill = styled.span<{ $hasDate?: boolean }>`
@@ -9604,14 +9633,14 @@ const ParentTimelineEraContextPill = styled.span<{ $hasDate?: boolean }>`
   color: ${({ $hasDate, theme }) =>
     $hasDate
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
+        ? '#c2e7ff'
         : theme.colors.primary
       : theme.colors.text.tertiary};
   background: ${({ $hasDate, theme }) =>
     $hasDate
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.09)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.09)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
         : 'rgba(255, 255, 255, 0.85)'};
@@ -9659,8 +9688,8 @@ const ParentTimelineQuickResultBtn = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.2)'
+        : 'rgba(26, 115, 232, 0.08)'
       : 'transparent'};
   transition: background-color 0.14s ease;
 `
@@ -9677,11 +9706,11 @@ const ParentResultSpanPill = styled.span`
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.2)'
-      : 'rgba(99, 102, 241, 0.1)'};
+      ? 'rgba(26, 115, 232, 0.2)'
+      : 'rgba(26, 115, 232, 0.1)'};
 `
 
 const ParentResultSpanLine = styled.i`
@@ -9759,8 +9788,8 @@ const ParentTimelineSuggestionCard = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'};
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.06)'};
 
     .dot {
       left: 65%;
@@ -9783,7 +9812,7 @@ const ParentSuggestionTrackRow = styled.div`
     font-weight: 750;
     font-variant-numeric: tabular-nums;
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#a5b4fc' : theme.colors.primary};
+      theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary};
   }
 
   .rail {
@@ -9793,8 +9822,8 @@ const ParentSuggestionTrackRow = styled.div`
     border-radius: 999px;
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.28)'
-        : 'rgba(99, 102, 241, 0.18)'};
+        ? 'rgba(26, 115, 232, 0.28)'
+        : 'rgba(26, 115, 232, 0.18)'};
   }
 
   .dot {
@@ -9838,7 +9867,7 @@ const ParentSuggestionBottomRow = styled.div`
 const ParentTimelineSelectedCard = styled.div`
   ${enterMotion()}
   --link-rgb: 99, 102, 241;
-  --link-text: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  --link-text: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   display: flex;
   flex-direction: column;
   gap: 11px;
@@ -9847,13 +9876,13 @@ const ParentTimelineSelectedCard = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.32)'
-        : 'rgba(99, 102, 241, 0.24)'};
+        ? 'rgba(168, 199, 250, 0.32)'
+        : 'rgba(26, 115, 232, 0.24)'};
   box-shadow: none;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.1)'
-      : 'rgba(99, 102, 241, 0.045)'};
+      ? 'rgba(26, 115, 232, 0.1)'
+      : 'rgba(26, 115, 232, 0.045)'};
   min-width: 0;
 `
 
@@ -9881,7 +9910,7 @@ const ParentTimelineIconBadge = styled.span`
   border-radius: 10px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.22)'
+      ? 'rgba(26, 115, 232, 0.22)'
       : '#ffffff'};
   color: var(--link-text);
   box-shadow: none;
@@ -9912,8 +9941,8 @@ const ParentTimelineKickerBadge = styled.span`
   color: var(--link-text);
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.24)'
-      : 'rgba(99, 102, 241, 0.12)'};
+      ? 'rgba(26, 115, 232, 0.24)'
+      : 'rgba(26, 115, 232, 0.12)'};
 `
 
 const ParentTimelineRangeText = styled.span`
@@ -9961,7 +9990,7 @@ const ParentConnectedRail = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.12)'
-      : 'rgba(99, 102, 241, 0.16)'};
+      : 'rgba(26, 115, 232, 0.16)'};
 `
 
 const ParentRailTick = styled.span`
@@ -9972,7 +10001,7 @@ const ParentRailTick = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.18)'
-      : 'rgba(99, 102, 241, 0.24)'};
+      : 'rgba(26, 115, 232, 0.24)'};
 `
 
 const ParentConnectedHighlight = styled.div<{ $warning?: boolean }>`
@@ -10027,7 +10056,7 @@ const ParentTimelineInheritRow = styled.div`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(99, 102, 241, 0.14)'};
+        : 'rgba(26, 115, 232, 0.14)'};
 
   ${InheritChip} {
     height: 30px;
@@ -10171,7 +10200,7 @@ const HeroTitleBlock = styled(TitleBlock)<{ $filled?: boolean }>`
     border: none;
     color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.18)' : 'rgba(99, 102, 241, 0.1)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.18)' : 'rgba(26, 115, 232, 0.1)'};
   }
 
   && ${S.ErrorMessage} {
@@ -10266,8 +10295,8 @@ const StoryCueChip = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.09)'
+        ? 'rgba(26, 115, 232, 0.2)'
+        : 'rgba(26, 115, 232, 0.09)'
       : S.getC(theme).background.content};
   box-shadow: none;
   transition:
@@ -10281,11 +10310,11 @@ const StoryCueChip = styled.button<{ $active?: boolean }>`
     background: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.24)'
-          : 'rgba(99, 102, 241, 0.13)'
+          ? 'rgba(26, 115, 232, 0.24)'
+          : 'rgba(26, 115, 232, 0.13)'
         : theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.12)'
-          : 'rgba(99, 102, 241, 0.05)'};
+          ? 'rgba(26, 115, 232, 0.12)'
+          : 'rgba(26, 115, 232, 0.05)'};
   }
 
   &:focus-visible {
@@ -10326,8 +10355,8 @@ const DomainKeywordSparkChip = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'};
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.06)'};
   }
 
   &:focus-visible {
@@ -10348,12 +10377,12 @@ const Step4SidesInductionBar = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.28)'
-        : 'rgba(99, 102, 241, 0.2)'};
+        ? 'rgba(26, 115, 232, 0.28)'
+        : 'rgba(26, 115, 232, 0.2)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.11)'
-      : 'rgba(99, 102, 241, 0.055)'};
+      ? 'rgba(26, 115, 232, 0.11)'
+      : 'rgba(26, 115, 232, 0.055)'};
 `
 
 const Step4InductionTextGroup = styled.div`
@@ -10381,16 +10410,16 @@ const Step4InductionPill = styled.span<{ $done?: boolean }>`
         ? 'rgba(16, 185, 129, 0.22)'
         : 'rgba(16, 185, 129, 0.14)'
       : theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.14)'};
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.14)'};
   color: ${({ theme, $done }) =>
     $done
       ? theme.mode === 'dark'
         ? '#6ee7b7'
         : '#047857'
       : theme.mode === 'dark'
-        ? '#c7d2fe'
-        : '#4338ca'};
+        ? '#c2e7ff'
+        : '#0842a0'};
 `
 
 const Step4InductionCopy = styled.span`
@@ -10410,8 +10439,8 @@ const Step4InductionJumpBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.35)'
-        : 'rgba(99, 102, 241, 0.28)'};
+        ? 'rgba(168, 199, 250, 0.35)'
+        : 'rgba(26, 115, 232, 0.28)'};
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.primary};
   outline: none;
@@ -10427,8 +10456,8 @@ const Step4InductionJumpBtn = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.08)'};
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.08)'};
   }
 `
 
@@ -10472,15 +10501,15 @@ const SelectedNationsCountBadge = styled.span<{ $filled?: boolean }>`
   background: ${({ $filled, theme }) =>
     $filled
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.12)'
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.12)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
         : 'rgba(15, 23, 42, 0.05)'};
   color: ${({ $filled, theme }) =>
     $filled
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
+        ? '#c2e7ff'
         : theme.colors.primary
       : theme.colors.text.tertiary};
 `
@@ -10515,8 +10544,8 @@ const NationEmptyIconCircle = styled.span`
   flex-shrink: 0;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.2)'
-      : 'rgba(99, 102, 241, 0.1)'};
+      ? 'rgba(26, 115, 232, 0.2)'
+      : 'rgba(26, 115, 232, 0.1)'};
   color: ${({ theme }) => theme.colors.primary};
 `
 

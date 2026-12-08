@@ -212,15 +212,15 @@ export const Logo = styled.div<{ $hasLogo?: boolean }>`
   justify-content: center;
   font-size: 26px;
   font-weight: 750;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   background: ${({ theme, $hasLogo }) =>
     $hasLogo
       ? theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
         : '#f1f5f9'
       : theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.2)'
-        : '#eef2ff'};
+        ? 'rgba(26, 115, 232,0.2)'
+        : '#e8f0fe'};
   border: 1px solid ${({ theme }) => hairline(theme.mode)};
 
   img {
@@ -908,8 +908,8 @@ export const CategoryChip = styled.span`
   padding: 5px 6px 5px 12px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.15)' : '#eef2ff'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.15)' : '#e8f0fe'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
 `
 
 export const ChipRemove = styled.button`

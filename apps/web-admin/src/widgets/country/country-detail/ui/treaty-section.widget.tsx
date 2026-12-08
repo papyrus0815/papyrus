@@ -2957,11 +2957,11 @@ const CenturyBarFill = styled.span<{ $highlight: boolean }>`
   background: ${({ theme, $highlight }) =>
     $highlight
       ? theme.mode === 'dark'
-        ? 'linear-gradient(180deg, #a5b4fc 0%, #6366f1 100%)'
-        : 'linear-gradient(180deg, #4f46e5 0%, #6366f1 100%)'
+        ? 'linear-gradient(180deg, #a8c7fa 0%, #1a73e8 100%)'
+        : 'linear-gradient(180deg, #0b57d0 0%, #1a73e8 100%)'
       : theme.mode === 'dark'
-        ? 'rgba(165, 180, 252, 0.52)'
-        : 'rgba(99, 102, 241, 0.45)'};
+        ? 'rgba(168, 199, 250, 0.52)'
+        : 'rgba(26, 115, 232, 0.45)'};
   transition: height 0.22s ease;
 `
 

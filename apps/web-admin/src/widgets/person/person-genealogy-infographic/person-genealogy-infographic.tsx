@@ -1920,10 +1920,10 @@ const RecenterCanvasBtn = styled.button`
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   transition: all 0.15s ease;
   &:hover {
-    color: #6366f1;
-    border-color: rgba(99, 102, 241, 0.4);
+    color: #1a73e8;
+    border-color: rgba(26, 115, 232, 0.4);
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.14)' : 'rgba(99, 102, 241, 0.06)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.06)'};
   }
 `
 
@@ -2120,19 +2120,19 @@ const SiblingMoreToggle = styled.button`
   border-radius: 999px;
   cursor: pointer;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.10)' : 'rgba(99, 102, 241, 0.07)'};
-  color: #6366f1;
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.10)' : 'rgba(26, 115, 232, 0.07)'};
+  color: #1a73e8;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.26)' : 'rgba(99, 102, 241, 0.18)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.26)' : 'rgba(26, 115, 232, 0.18)'};
   transition: background 0.15s ease;
   white-space: nowrap;
   &:hover, &:focus-within, &:active {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.18)' : 'rgba(99, 102, 241, 0.12)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.18)' : 'rgba(26, 115, 232, 0.12)'};
   }
   &:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #1a73e8;
     outline-offset: 2px;
   }
 `

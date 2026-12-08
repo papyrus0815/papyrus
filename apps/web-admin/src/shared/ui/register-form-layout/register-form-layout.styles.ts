@@ -9,7 +9,7 @@ import { glassOrSolidMixin } from '@/shared/styles/mixins'
 import { PillTabButton, PillTabNav } from '@/shared/ui/tab/tab.styles'
 
 export const BORDER_COLOR = '#e5e7eb'
-export const FOCUS_COLOR = '#4f46e5'
+export const FOCUS_COLOR = '#0b57d0'
 export const TEXT_PRIMARY = '#0f172a'
 export const TEXT_SECONDARY = '#64748b'
 export const TEXT_MUTED = '#6b7280'
@@ -91,14 +91,14 @@ export const SubmitButton = styled.button`
   font-size: 13px;
   font-weight: 600;
   color: #ffffff;
-  background: #6366f1;
+  background: #1a73e8;
   border: none;
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 2px 8px rgba(26, 115, 232, 0.25);
   &:hover:not(:disabled) {
-    background: #4f46e5;
+    background: #0b57d0;
   }
   &:disabled {
     opacity: 0.5;
@@ -283,7 +283,7 @@ export const CheckboxRow = styled.div`
   input[type='checkbox'] {
     width: 18px;
     height: 18px;
-    accent-color: #6366f1;
+    accent-color: #1a73e8;
     cursor: pointer;
   }
   label {
@@ -413,9 +413,9 @@ export const ThumbnailCircle = styled.label<{ $hasImage?: boolean }>`
     border-color: ${FOCUS_COLOR};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.1)'
-        : 'linear-gradient(145deg, #eef2ff 0%, #e0e7ff 100%)'};
-    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.15);
+        ? 'rgba(26, 115, 232,0.1)'
+        : 'linear-gradient(145deg, #e8f0fe 0%, #d3e3fd 100%)'};
+    box-shadow: 0 2px 8px rgba(26, 115, 232, 0.15);
   }
 `
 

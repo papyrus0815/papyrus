@@ -45,172 +45,159 @@ const BASE_THEME = {
 
 const lightColors = {
   button: {
-    primary: '#6366f1',
-    hover: '#4f46e5',
+    primary: '#0b57d0',
+    hover: '#0842a0',
     disabled: '#9ca3af',
     text: '#ffffff',
   },
   header: {
-    primary: 'rgba(255, 255, 255, 0.95)',
-    secondary: '#f8fafc',
+    primary: 'rgba(255, 255, 255, 0.96)',
+    secondary: '#f0f4f9',
   },
   background: {
     primary: '#ffffff',
-    secondary: '#f8fafc',
-    tertiary: '#f1f5f9',
-    quaternary: '#e2e8f0',
+    secondary: '#f8fafd',
+    tertiary: '#f0f4f9',
+    quaternary: '#e1e6ed',
   },
   white: '#ffffff',
-  primary: '#6366f1',
-  secondary: '#8b5cf6',
-  accent: '#06b6d4',
-  success: '#10b981',
-  warning: '#f59e0b',
-  error: '#ef4444',
-  active: '#6366f1',
-  activeLight: '#eef2ff',
-  hover: '#f1f5f9',
-  /*
-   * 세 단계 모두 흰 배경에서 WCAG 본문 최소(4.5:1)를 넘긴다.
-   * 옛 tertiary(#9ca3af)는 2.54:1로 절반 수준이었다 — 국가 대시보드 한 지면에서만
-   * 그 색을 쓴 글자가 116곳이었고, 그중엔 10~11.5px짜리도 있었다.
-   * tertiary를 옛 secondary 값으로 올리고 secondary를 한 단계 더 진하게 내려
-   * 세 단계의 간격을 지킨다. (14.68 / 7.56 / 4.83)
-   */
+  primary: '#0b57d0',
+  secondary: '#1a73e8',
+  accent: '#0b57d0',
+  success: '#146c2e',
+  warning: '#b06000',
+  error: '#b3261e',
+  active: '#0b57d0',
+  activeLight: '#d3e3fd',
+  hover: '#f0f4f9',
   text: {
-    primary: '#1f2937',
-    secondary: '#4b5563',
-    tertiary: '#6b7280',
+    primary: '#1f1f1f',
+    secondary: '#444746',
+    tertiary: '#5f6368',
   },
   border: {
-    light: '#f3f4f6',
-    default: '#e5e7eb',
-    medium: '#d1d5db',
-    dark: '#9ca3af',
+    light: '#edf2f7',
+    default: '#dde3ea',
+    medium: '#c4c7c5',
+    dark: '#8e918f',
   },
   shadow: {
-    sm: 'rgba(0, 0, 0, 0.05)',
-    md: 'rgba(0, 0, 0, 0.1)',
-    lg: 'rgba(0, 0, 0, 0.15)',
-    xl: 'rgba(0, 0, 0, 0.2)',
+    sm: 'rgba(0, 0, 0, 0.04)',
+    md: 'rgba(0, 0, 0, 0.08)',
+    lg: 'rgba(0, 0, 0, 0.12)',
+    xl: 'rgba(0, 0, 0, 0.16)',
   },
   gradient: {
-    primary: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-    secondary: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-    accent: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-    blue: 'linear-gradient(135deg, #e0f2fe 0%, #7dd3fc 100%)',
-    pink: 'linear-gradient(135deg, #fce7f3 0%, #f9a8d4 100%)',
+    primary: 'linear-gradient(135deg, #0b57d0 0%, #1a73e8 100%)',
+    secondary: 'linear-gradient(135deg, #1a73e8 0%, #4285f4 100%)',
+    accent: 'linear-gradient(135deg, #146c2e 0%, #1e8e3e 100%)',
+    blue: 'linear-gradient(135deg, #e8f0fe 0%, #d3e3fd 100%)',
+    pink: 'linear-gradient(135deg, #fce8e6 0%, #fad2cf 100%)',
   },
-  // 상태 알림 — 톤다운 (좌측 라인 위주, 배경 거의 없음)
   alert: {
     warning: {
       bg: 'transparent',
-      fg: '#b45309',
-      border: '#fbbf24',
+      fg: '#b06000',
+      border: '#fbbc04',
     },
     danger: {
       bg: 'transparent',
-      fg: '#dc2626',
-      border: '#fca5a5',
+      fg: '#b3261e',
+      border: '#f2b8b5',
     },
     info: {
       bg: 'transparent',
-      fg: '#475569',
-      border: '#cbd5e1',
+      fg: '#444746',
+      border: '#c4c7c5',
     },
     success: {
       bg: 'transparent',
-      fg: '#15803d',
-      border: '#86efac',
+      fg: '#146c2e',
+      border: '#a8dab5',
     },
   },
-  // 인풋 focus — 1px ring (halo 제거, Linear 스타일)
   focusRing: {
-    primary: '0 0 0 1px #6366f1',
-    danger: '0 0 0 1px #dc2626',
+    primary: '0 0 0 2px #0b57d0',
+    danger: '0 0 0 2px #b3261e',
   },
 }
 
 const darkColors = {
   button: {
-    primary: '#636af2',
-    hover: '#4f57e8',
-    disabled: '#333333',
+    primary: '#1a73e8',
+    hover: '#1967d2',
+    disabled: '#333537',
     text: '#ffffff',
   },
   header: {
-    primary: 'rgba(23, 23, 23, 0.97)',
-    secondary: '#171717',
+    primary: 'rgba(27, 28, 29, 0.97)',
+    secondary: '#131314',
   },
   background: {
-    primary: '#171717', // 메인 배경
-    secondary: '#212121', // 2레벨
-    tertiary: '#2a2a2a', // 3레벨
-    quaternary: '#333333', // 4레벨
+    primary: '#1b1c1d', // Google AI Studio 메인 캔버스 서피스
+    secondary: '#242628', // 카드·패널 2레벨
+    tertiary: '#2d2f31', // 호버·입력 3레벨
+    quaternary: '#37393b', // 강조·칩 4레벨
   },
-  white: '#171717',
-  primary: '#636af2',
-  secondary: '#9f7aea',
-  accent: '#32ade6',
-  success: '#30d158',
-  warning: '#ffd60a',
-  error: '#ff453a',
-  active: '#636af2',
-  activeLight: '#1e1e3a',
-  hover: '#212121',
-  /* 라이트와 같은 이유 — 옛 tertiary(#71717a)는 3.71:1로 본문 최소에 못 미쳤다.
-     (16.44 / 7.00 / 5.66, 2레벨 배경 #212121에서도 6.28 / 5.09) */
+  white: '#1b1c1d',
+  primary: '#1a73e8',
+  secondary: '#8ab4f8',
+  accent: '#a8c7fa',
+  success: '#6dd58c',
+  warning: '#fcc934',
+  error: '#f2b8b5',
+  active: '#a8c7fa',
+  activeLight: 'rgba(168, 199, 250, 0.16)',
+  hover: '#282a2c',
   text: {
-    primary: '#f5f5f5',
-    secondary: '#a1a1aa',
-    tertiary: '#909099',
+    primary: '#e3e3e3',
+    secondary: '#c4c7c5',
+    tertiary: '#8e918f',
   },
   border: {
-    light: '#212121',
-    default: '#2a2a2a',
-    medium: '#333333',
-    dark: '#3f3f46',
+    light: '#282a2c',
+    default: '#333537',
+    medium: '#444746',
+    dark: '#5e5e5e',
   },
   shadow: {
-    // 다크모드 그림자 톤다운 — 기존 0.45/0.65/0.8/0.92는 너무 진해서 평면적
-    sm: 'rgba(0, 0, 0, 0.25)',
-    md: 'rgba(0, 0, 0, 0.35)',
-    lg: 'rgba(0, 0, 0, 0.45)',
-    xl: 'rgba(0, 0, 0, 0.55)',
+    sm: 'rgba(0, 0, 0, 0.22)',
+    md: 'rgba(0, 0, 0, 0.32)',
+    lg: 'rgba(0, 0, 0, 0.42)',
+    xl: 'rgba(0, 0, 0, 0.52)',
   },
   gradient: {
-    primary: 'linear-gradient(135deg, #636af2 0%, #9f7aea 100%)',
-    secondary: 'linear-gradient(135deg, #32ade6 0%, #3b82f6 100%)',
-    accent: 'linear-gradient(135deg, #30d158 0%, #34c759 100%)',
-    blue: 'linear-gradient(135deg, #1a2744 0%, #1e3460 100%)',
-    pink: 'linear-gradient(135deg, #3a1628 0%, #561f3c 100%)',
+    primary: 'linear-gradient(135deg, #1a73e8 0%, #4285f4 100%)',
+    secondary: 'linear-gradient(135deg, #4285f4 0%, #8ab4f8 100%)',
+    accent: 'linear-gradient(135deg, #1e8e3e 0%, #34a853 100%)',
+    blue: 'linear-gradient(135deg, #1a283d 0%, #1f3556 100%)',
+    pink: 'linear-gradient(135deg, #3c1f22 0%, #53262b 100%)',
   },
-  // 다크모드 상태 알림 — 톤다운
   alert: {
     warning: {
       bg: 'transparent',
-      fg: '#fbbf24',
-      border: 'rgba(250,204,21,0.4)',
+      fg: '#fcc934',
+      border: 'rgba(252, 201, 52, 0.4)',
     },
     danger: {
       bg: 'transparent',
-      fg: '#f87171',
-      border: 'rgba(248,113,113,0.4)',
+      fg: '#f28b82',
+      border: 'rgba(242, 139, 130, 0.4)',
     },
     info: {
       bg: 'transparent',
-      fg: '#94a3b8',
-      border: 'rgba(255,255,255,0.15)',
+      fg: '#c4c7c5',
+      border: 'rgba(255, 255, 255, 0.16)',
     },
     success: {
       bg: 'transparent',
-      fg: '#4ade80',
-      border: 'rgba(74,222,128,0.4)',
+      fg: '#81c995',
+      border: 'rgba(129, 201, 149, 0.4)',
     },
   },
   focusRing: {
-    primary: '0 0 0 1px #818cf8',
-    danger: '0 0 0 1px #f87171',
+    primary: '0 0 0 2px #a8c7fa',
+    danger: '0 0 0 2px #f28b82',
   },
 }
 

@@ -17,20 +17,26 @@ import { COLUMN_HEAD_BAND, ROW_HAIRLINE } from '@/pages/events/styles/theme'
 
 export const PageScene = styled.div`
   position: fixed;
-  top: var(--header-height, 64px);
+  top: var(--app-top-bar-height, 52px);
   left: var(--content-left-inset, 0px);
-  right: 0;
-  bottom: 0;
-  height: calc(100vh - var(--header-height, 64px));
+  right: var(--canvas-inset, 12px);
+  bottom: var(--canvas-inset, 12px);
+  height: auto;
+  border-radius: var(--canvas-radius, 16px);
+  border: 1px solid var(--canvas-border, transparent);
   padding-top: 8px;
   padding-bottom: max(14px, env(safe-area-inset-bottom));
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#0f0f0f' : '#ffffff')};
+  background: ${({ theme }) => theme.colors.background.primary};
 
-  @media (max-width: 768px) {
-    height: calc(100dvh - var(--header-height, 64px));
+  @media (max-width: 640px) {
+    top: var(--app-top-bar-height, 52px);
+    right: 0;
+    bottom: 0;
+    border-radius: 0;
+    border: none;
   }
 `
 

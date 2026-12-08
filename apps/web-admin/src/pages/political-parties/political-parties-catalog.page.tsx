@@ -1451,7 +1451,7 @@ export function PoliticalPartiesCatalogPage() {
 const Workspace = styled.div`
   display: flex;
   width: 100%;
-  height: 100vh;
+  height: var(--canvas-height, 100vh);
   overflow: hidden;
   background: ${({ theme }) => theme.colors.background.primary};
 `
@@ -1557,7 +1557,7 @@ const PrimaryActionBtn = styled.button`
   border-radius: ${RADIUS.SM};
   border: 1px solid transparent;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
   cursor: pointer;
   transition: background ${MOTION.fast} ease;
 
@@ -2385,7 +2385,7 @@ const SmallPrimaryBtn = styled.button`
   border-radius: ${RADIUS.SM};
   border: none;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
   cursor: pointer;
 
   &:hover:not(:disabled) {

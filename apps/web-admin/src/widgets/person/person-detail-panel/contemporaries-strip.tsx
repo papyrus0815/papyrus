@@ -414,7 +414,7 @@ const CompareLinkButton = styled.button`
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
   cursor: pointer;
   transition:
     background 0.14s ease,
@@ -427,7 +427,7 @@ const CompareLinkButton = styled.button`
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.16)'
         : 'rgba(15, 23, 42, 0.16)'};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#3730a3')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   }
   &:focus-visible {
     outline: none;
@@ -692,15 +692,15 @@ const ExpandGroupsButton = styled.button`
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
   cursor: pointer;
   transition: color 0.14s ease;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#3730a3')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   }
   &:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #1a73e8;
     outline-offset: 2px;
   }
 `
@@ -736,7 +736,7 @@ const OmittedLinkButton = styled.button`
   padding: 2px 4px;
   font-size: 11.5px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   cursor: pointer;
   border-radius: 6px;
   &:hover {

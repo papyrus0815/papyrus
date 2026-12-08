@@ -10,5 +10,5 @@
  */
 export const SIDEBAR_SURFACE = {
   light: '#ffffff',
-  dark: '#151515',
+  dark: '#1b1c1d',
 } as const

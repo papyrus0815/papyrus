@@ -58,7 +58,7 @@ const Badge = styled.span<{
       : $tier === 'high'
         ? '#c2780b'
         : $tier === 'mid'
-          ? '#4f46e5'
+          ? '#0b57d0'
           : 'rgba(100,116,139,0.75)'};
 
   ${({ $variant }) =>

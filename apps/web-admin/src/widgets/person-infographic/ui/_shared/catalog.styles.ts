@@ -318,7 +318,7 @@ export const ActiveFilterChip = styled.button`
       theme.mode === 'dark' ? BRAND.primaryBorderHover : BRAND.primaryBorder};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? BRAND.primaryFillDark : BRAND.primarySoft};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#e0e7ff' : '#1e40af')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d3e3fd' : '#1e40af')};
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;

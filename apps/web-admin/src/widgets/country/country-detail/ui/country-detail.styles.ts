@@ -257,7 +257,7 @@ export const EmptyStateBgOrb = styled.div<{
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(99, 102, 241, 0.08) 0%,
+    rgba(26, 115, 232, 0.08) 0%,
     transparent 70%
   );
   filter: blur(40px);
@@ -642,16 +642,16 @@ export const PersonInnerPillBtn = styled.button<{ $active?: boolean }>`
   ${({ $active, theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: ${$active ? 'rgba(99, 106, 242, 0.25)' : 'transparent'};
+          background: ${$active ? 'rgba(26, 115, 232, 0.25)' : 'transparent'};
           color: ${$active ? '#ffffff' : theme.colors.text.secondary};
           font-weight: ${$active ? 600 : 500};
           box-shadow: ${$active
-            ? '0 2px 8px rgba(99, 106, 242, 0.25)'
+            ? '0 2px 8px rgba(26, 115, 232, 0.25)'
             : 'none'};
           &:hover {
             color: #ffffff;
             background: ${$active
-              ? 'rgba(99, 106, 242, 0.3)'
+              ? 'rgba(26, 115, 232, 0.3)'
               : 'rgba(255, 255, 255, 0.07)'};
           }
         `
@@ -1871,7 +1871,7 @@ export const SimpleBadge = styled.div`
   font-weight: 500;
 `
 
-/* Info Badge - 메인 컬러 #6366f1 액센트 */
+/* Info Badge - 메인 컬러 #1a73e8 액센트 */
 export const InfoBadge = styled.div`
   display: flex;
   align-items: center;
@@ -1888,9 +1888,9 @@ export const InfoBadge = styled.div`
 
   &:hover {
     background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#ffffff')};
-    border-color: rgba(99, 102, 241, 0.35);
+    border-color: rgba(26, 115, 232, 0.35);
     box-shadow:
-      0 4px 16px rgba(99, 102, 241, 0.1),
+      0 4px 16px rgba(26, 115, 232, 0.1),
       0 2px 8px rgba(0, 0, 0, 0.06);
   }
 `
@@ -3153,8 +3153,8 @@ export const HeroHistoricalAura = styled.div`
   inset: 0;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'radial-gradient(ellipse 74% 130% at 78% 50%, rgba(99, 102, 241, 0.28), rgba(217, 119, 6, 0.12) 50%, transparent 84%)'
-      : 'radial-gradient(ellipse 74% 130% at 78% 50%, rgba(99, 102, 241, 0.16), rgba(245, 158, 11, 0.09) 50%, transparent 84%)'};
+      ? 'radial-gradient(ellipse 74% 130% at 78% 50%, rgba(26, 115, 232, 0.28), rgba(217, 119, 6, 0.12) 50%, transparent 84%)'
+      : 'radial-gradient(ellipse 74% 130% at 78% 50%, rgba(26, 115, 232, 0.16), rgba(245, 158, 11, 0.09) 50%, transparent 84%)'};
 `
 
 /** 좌측 국가명 가독성을 보장하면서 뒷배경 대형 국기와 그라데이션으로 어우러지는 베일 */

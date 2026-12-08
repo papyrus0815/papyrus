@@ -382,9 +382,9 @@ function kindToFilter(kind: TimelineKind): FilterKey | 'ego' {
 }
 
 const FILTER_COLORS = {
-  life: '#6366f1',
+  life: '#1a73e8',
   reign: '#0f766e',
-  tenure: '#4338ca',
+  tenure: '#0842a0',
   career: '#b45309',
   event: '#0369a1',
   family: '#0d9488',
@@ -1936,8 +1936,8 @@ const SearchInput = styled.input`
   transition: border-color 0.15s, box-shadow 0.15s;
 
   &:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
   }
 
   &::placeholder {
@@ -2021,10 +2021,10 @@ const ExportToggle = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.08)'
-        : 'rgba(99,102,241,0.06)'};
-    color: #4f46e5;
-    border-color: rgba(99, 102, 241, 0.4);
+        ? 'rgba(26, 115, 232,0.08)'
+        : 'rgba(26, 115, 232,0.06)'};
+    color: #0b57d0;
+    border-color: rgba(26, 115, 232, 0.4);
   }
 `
 
@@ -2058,8 +2058,8 @@ const ExportItem = styled.button`
   transition: background 0.15s, color 0.15s;
 
   &:hover {
-    background: rgba(99, 102, 241, 0.08);
-    color: #4f46e5;
+    background: rgba(26, 115, 232, 0.08);
+    color: #0b57d0;
   }
 `
 
@@ -2135,9 +2135,9 @@ const TimelineList = styled.div`
 `
 
 const lifeHighlightAnim = keyframes`
-  0%   { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.45); transform: translateY(0); }
-  50%  { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); transform: translateY(0); }
+  0%   { box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.45); transform: translateY(0); }
+  50%  { box-shadow: 0 0 0 8px rgba(26, 115, 232, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(26, 115, 232, 0); transform: translateY(0); }
 `
 
 const TimelineRow = styled.div<{
@@ -2155,7 +2155,7 @@ const TimelineRow = styled.div<{
   ${({ $highlight }) =>
     $highlight &&
     css`
-      background: rgba(99, 102, 241, 0.08);
+      background: rgba(26, 115, 232, 0.08);
       animation: ${lifeHighlightAnim} 1.6s ease-out;
     `}
 
@@ -2255,10 +2255,10 @@ const kindColorMap: Record<TimelineKind, { base: string; accent: string }> = {
   birth: { base: '#14b8a6', accent: 'rgba(20,184,166,0.25)' },
   death: { base: '#64748b', accent: 'rgba(100,116,139,0.25)' },
   reign: { base: '#0f766e', accent: 'rgba(20,184,166,0.25)' },
-  tenure: { base: '#4338ca', accent: 'rgba(99,102,241,0.25)' },
+  tenure: { base: '#0842a0', accent: 'rgba(26, 115, 232,0.25)' },
   career: { base: '#b45309', accent: 'rgba(180,83,9,0.22)' },
   event: { base: '#0369a1', accent: 'rgba(14,165,233,0.25)' },
-  life: { base: '#6366f1', accent: 'rgba(99,102,241,0.25)' },
+  life: { base: '#1a73e8', accent: 'rgba(26, 115, 232,0.25)' },
   'family-birth': { base: '#0d9488', accent: 'rgba(13,148,136,0.22)' },
   'family-death': { base: '#94a3b8', accent: 'rgba(148,163,184,0.28)' },
   marriage: { base: '#e11d48', accent: 'rgba(225,29,72,0.22)' },
@@ -2414,7 +2414,7 @@ const EventCard = styled.div<{
         box-shadow:
           0 10px 24px rgba(15, 23, 42, 0.06),
           0 2px 6px rgba(15, 23, 42, 0.04);
-        border-color: rgba(99, 102, 241, 0.25);
+        border-color: rgba(26, 115, 232, 0.25);
       }
       &:active {
         transform: translateY(-1px);
@@ -2453,7 +2453,7 @@ const LinkedEventLink = styled.button`
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.primary};
-  background: rgba(99, 102, 241, 0.08);
+  background: rgba(26, 115, 232, 0.08);
   border: none;
   border-radius: 999px;
   cursor: pointer;
@@ -2463,7 +2463,7 @@ const LinkedEventLink = styled.button`
 
   &:hover,
   &:focus-visible {
-    background: rgba(99, 102, 241, 0.16);
+    background: rgba(26, 115, 232, 0.16);
   }
 `
 
@@ -2487,8 +2487,8 @@ const CardLinkCopyBtn = styled.button`
   &:hover,
   &:focus-visible {
     opacity: 1;
-    background: rgba(99, 102, 241, 0.1);
-    color: #4f46e5;
+    background: rgba(26, 115, 232, 0.1);
+    color: #0b57d0;
   }
 
   @media print {
@@ -2732,15 +2732,15 @@ const CardDescToggle = styled.button`
   padding: 4px 10px;
   font-size: 11.5px;
   font-weight: 600;
-  color: #4f46e5;
-  background: rgba(99, 102, 241, 0.08);
-  border: 1px solid rgba(99, 102, 241, 0.2);
+  color: #0b57d0;
+  background: rgba(26, 115, 232, 0.08);
+  border: 1px solid rgba(26, 115, 232, 0.2);
   border-radius: 999px;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
   &:hover {
-    background: rgba(99, 102, 241, 0.14);
-    border-color: rgba(99, 102, 241, 0.35);
+    background: rgba(26, 115, 232, 0.14);
+    border-color: rgba(26, 115, 232, 0.35);
   }
 `
 
@@ -2800,12 +2800,12 @@ const EmptyCtaBtn = styled.button`
   letter-spacing: -0.01em;
   border-radius: 12px;
   border: none;
-  background: #6366f1;
+  background: #1a73e8;
   color: #fff;
   cursor: pointer;
   transition: background 0.15s, transform 0.1s;
   &:hover {
-    background: #4f46e5;
+    background: #0b57d0;
   }
   &:active {
     transform: translateY(1px);

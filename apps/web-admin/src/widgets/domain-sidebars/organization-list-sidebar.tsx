@@ -22,7 +22,7 @@ import {
   type EntitySidebarItem,
 } from '@/widgets/entity-list-sidebar'
 
-const PALETTE = ['#6366f1', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#14b8a6', '#ec4899']
+const PALETTE = ['#1a73e8', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#14b8a6', '#ec4899']
 
 /** 유형 라벨 정본은 shared/api/organizations */
 const TYPE_LABEL: Record<string, string> = ORGANIZATION_TYPE_LABEL

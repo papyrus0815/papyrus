@@ -110,8 +110,8 @@ const HintBadge = styled.span`
   font-weight: 800;
   letter-spacing: 0.04em;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.18)' : 'rgba(99,102,241,0.10)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : 'rgba(26, 115, 232,0.10)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
 `
 
 const HintText = styled.span`
@@ -130,10 +130,10 @@ const Primary = styled.button`
   border-radius: 8px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.45)' : 'rgba(99,102,241,0.32)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.45)' : 'rgba(26, 115, 232,0.32)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.18)' : 'rgba(99,102,241,0.10)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : 'rgba(26, 115, 232,0.10)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -144,7 +144,7 @@ const Primary = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.28)' : 'rgba(99,102,241,0.18)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.28)' : 'rgba(26, 115, 232,0.18)'};
   }
 `
 

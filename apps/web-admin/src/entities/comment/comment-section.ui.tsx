@@ -156,7 +156,7 @@ const RetryButton = styled.button`
   padding: 0;
   font-size: 13px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  color: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
   text-decoration: underline;
 `
 
@@ -193,7 +193,7 @@ const AvatarFallback = styled.div`
   font-size: 14px;
   font-weight: 800;
   color: #fff;
-  background: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
   flex-shrink: 0;
 `
 
@@ -262,7 +262,7 @@ const SubmitButton = styled.button`
   padding: 9px 16px;
   border-radius: 10px;
   border: none;
-  background: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
   color: #fff;
   font-size: 13px;
   font-weight: 700;

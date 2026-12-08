@@ -40,7 +40,7 @@ import {
   useChartTheme,
 } from './shared'
 
-const PALETTE = ['#6366f1', '#dc2626', '#0891b2', '#7c3aed', '#f59e0b']
+const PALETTE = ['#1a73e8', '#dc2626', '#0891b2', '#7c3aed', '#f59e0b']
 
 interface Props {
   people: AdaptedPerson[]

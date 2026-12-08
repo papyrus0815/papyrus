@@ -309,6 +309,7 @@ export function PersonTenureStep({
             {
               '--cat-rgb': '180, 83, 9',
               '--cat-text': '#92400e',
+              '--cat-text-dark': '#fcd34d',
             } as React.CSSProperties
           }
           onClick={() => openPanel('reign')}
@@ -335,6 +336,7 @@ export function PersonTenureStep({
             {
               '--cat-rgb': '37, 99, 235',
               '--cat-text': '#1d4ed8',
+              '--cat-text-dark': '#93c5fd',
             } as React.CSSProperties
           }
           onClick={() => openPanel('tenure')}
@@ -603,20 +605,24 @@ const KindCard = styled.button`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
     flex-shrink: 0;
     background: ${({ theme }) =>
-      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.11})`};
-    color: var(--cat-text);
+      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.24 : 0.11})`};
+    color: ${({ theme }) =>
+      theme.mode === 'dark' ? 'var(--cat-text-dark, var(--cat-text))' : 'var(--cat-text)'};
   }
 
   .add-mark {
     display: inline-flex;
-    color: rgb(var(--cat-rgb));
-    opacity: 0.55;
-    transition: opacity 140ms ease;
+    color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'var(--cat-text-dark, rgb(var(--cat-rgb)))'
+        : 'rgb(var(--cat-rgb))'};
+    opacity: 0.6;
+    transition: opacity 140ms ease, transform 140ms ease;
   }
 
   .card-sub {
@@ -638,12 +644,13 @@ const KindCard = styled.button`
 
   &:hover,
   &:focus-visible {
-    border-color: rgba(var(--cat-rgb), 0.58);
+    border-color: rgba(var(--cat-rgb), 0.62);
     background: ${({ theme }) =>
-      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.09 : 0.035})`};
+      `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.1 : 0.038})`};
 
     .add-mark {
       opacity: 1;
+      transform: scale(1.08);
     }
   }
 `
@@ -678,8 +685,8 @@ const ListCount = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.24)'
-      : 'rgba(99, 102, 241, 0.12)'};
+      ? 'rgba(26, 115, 232, 0.24)'
+      : 'rgba(26, 115, 232, 0.12)'};
 `
 
 const EmptyText = styled.p`

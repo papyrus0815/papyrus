@@ -114,8 +114,8 @@ const EmptyIcon = styled.span`
   margin-bottom: 6px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.16)' : 'rgba(99, 102, 241, 0.08)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : theme.colors.primary)};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.16)' : 'rgba(26, 115, 232, 0.08)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary)};
 `
 
 const EmptyTitle = styled.h3`

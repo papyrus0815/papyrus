@@ -109,8 +109,8 @@ function getTypeBadge(
         : { label: '고속도로', color: '#b45309', bg: 'rgba(217, 119, 6, 0.1)' }
     case 'railway':
       return isDark
-        ? { label: '철도', color: '#a5b4fc', bg: 'rgba(165, 180, 252, 0.16)' }
-        : { label: '철도', color: '#4f46e5', bg: 'rgba(79, 70, 229, 0.1)' }
+        ? { label: '철도', color: '#a8c7fa', bg: 'rgba(168, 199, 250, 0.16)' }
+        : { label: '철도', color: '#0b57d0', bg: 'rgba(26, 115, 232, 0.1)' }
     case 'airport':
       return isDark
         ? { label: '공항', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' }
@@ -267,7 +267,7 @@ export function MapRegionInfrastructureView({
         key: 'railway',
         label: '철도',
         value: counts.railway,
-        color: isDark ? '#a5b4fc' : '#4f46e5',
+        color: isDark ? '#a8c7fa' : '#0b57d0',
       },
       {
         key: 'airport',

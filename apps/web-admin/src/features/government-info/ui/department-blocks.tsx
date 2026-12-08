@@ -70,7 +70,7 @@ function getBlockTokens(isDark: boolean) {
     accent: isDark ? GOV_BRAND.primaryInkDark : GOV_BRAND.primary,
     accentSoft: isDark ? GOV_BRAND.primarySoftDark : GOV_BRAND.primarySoft,
     primaryFill: isDark ? GOV_BRAND.primaryDark : GOV_BRAND.primary,
-    primaryText: isDark ? '#0e0f12' : '#ffffff',
+    primaryText: isDark ? '#1b1c1d' : '#ffffff',
   }
 }
 

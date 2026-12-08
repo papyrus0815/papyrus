@@ -148,6 +148,7 @@ jest.mock('./event-basic-form', () => ({
               isSubmitting: false,
               isValid: true,
               participantsSectionCount: 4,
+              recordsSectionCount: 3,
               contextSectionCount: 2,
             })
           }
@@ -579,6 +580,12 @@ it('분야 카드 선택 첫 단계(isDomainIntroActive)에서는 섹션 탭과 
     screen.queryByRole('navigation', { name: '폼 섹션 이동' }),
   ).not.toBeInTheDocument()
   expect(
+    screen.getByRole('button', { name: '1 분야' }),
+  ).toHaveAttribute('aria-current', 'step')
+  expect(
+    screen.getByRole('button', { name: '2 세부 분야' }),
+  ).toBeInTheDocument()
+  expect(
     screen.queryByRole('button', { name: '사건 등록' }),
   ).not.toBeInTheDocument()
   expect(
@@ -662,6 +669,9 @@ it('STEP 3에서는 푸터에 "사건 등록" 대신 "다음 단계" 버튼만 �
   expect(
     screen.getByRole('button', { name: '등록 후 계속' }),
   ).toBeInTheDocument()
+
+  fireEvent.keyDown(window, { key: 'Enter', metaKey: true })
+  expect(submitSpy).toHaveBeenCalledTimes(1)
 })
 
 it('분야 선택 첫 단계와 STEP 3·4 모두에서 헤더 AI 초안 버튼을 노출하고 폼 본체 토글을 호출한다', async () => {

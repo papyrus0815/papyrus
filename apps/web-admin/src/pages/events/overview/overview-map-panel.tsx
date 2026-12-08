@@ -60,7 +60,7 @@ function placeQueryOf(node: EventOverviewNode): { query: string; from: 'text' | 
  * 지도 위 묶음 색 — 지도 바탕(OSM)은 테마와 무관하게 밝아서 늘 밝은 쪽 단계를 쓴다. 간트 묶음 팔레트의 앞 다섯
  * (검증: 밝은 바탕 명도·채도·색각 분리 통과). 여섯째부터와 묶음 밖은 '그 밖' 회색 — 새 색을 만들지 않는다.
  */
-const MAP_GROUP_COLORS = ['#0d9488', '#d97706', '#db2777', '#4f46e5', '#65a30d'] as const
+const MAP_GROUP_COLORS = ['#0d9488', '#d97706', '#db2777', '#0b57d0', '#65a30d'] as const
 const MAP_OTHER_COLOR = '#64748b'
 
 interface MapPanelProps {
@@ -859,7 +859,7 @@ const Candidate = styled.div`
   gap: 8px;
   min-width: 0;
   font-size: 12px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
 
   > span {
     min-width: 0;

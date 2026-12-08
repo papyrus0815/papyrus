@@ -257,8 +257,8 @@ const TextInput = styled.input`
   color: ${({ theme }) =>
     theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
   &:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
   }
   &::placeholder {
     color: ${({ theme }) =>
@@ -278,8 +278,8 @@ const TextArea = styled.textarea`
   color: ${({ theme }) =>
     theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
   &:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
   }
   &::placeholder {
     color: ${({ theme }) =>
@@ -304,7 +304,7 @@ const baseBtn = `
 
 const SaveBtn = styled.button`
   ${baseBtn}
-  background: #6366f1;
+  background: #1a73e8;
   color: #fff;
   &:disabled {
     opacity: 0.55;

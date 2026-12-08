@@ -462,16 +462,16 @@ const StopTabBtn = styled.button<{ $active: boolean; $tone: string }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(99, 102, 241, 0.09)'
+        ? 'rgba(26, 115, 232, 0.22)'
+        : 'rgba(26, 115, 232, 0.09)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.03)'
         : '#ffffff'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
-        : '#4338ca'
+        ? '#c2e7ff'
+        : '#0842a0'
       : theme.colors.text.secondary};
 
   .role-tag {
@@ -568,13 +568,13 @@ const CoordCopyBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.28)'
-        : 'rgba(99, 102, 241, 0.22)'};
+        ? 'rgba(26, 115, 232, 0.28)'
+        : 'rgba(26, 115, 232, 0.22)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.14)'
-      : 'rgba(99, 102, 241, 0.07)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+      ? 'rgba(26, 115, 232, 0.14)'
+      : 'rgba(26, 115, 232, 0.07)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   font: inherit;
   font-size: 10.5px;
   font-weight: 600;
@@ -630,14 +630,14 @@ const SegmentBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.25)'
+        ? 'rgba(26, 115, 232, 0.25)'
         : '#ffffff'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : theme.colors.text.secondary};
 `
 
@@ -650,14 +650,14 @@ const ExternalMapAnchor = styled.a`
   border-radius: 5px;
   font-size: 11px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   text-decoration: none;
 
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.15)'
-        : 'rgba(99, 102, 241, 0.08)'};
+        ? 'rgba(26, 115, 232, 0.15)'
+        : 'rgba(26, 115, 232, 0.08)'};
   }
 `
 

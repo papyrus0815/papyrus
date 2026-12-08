@@ -8,26 +8,28 @@ import { BRAND, MOTION, toolbarControlHeight } from './theme'
 
 export const PageScene = styled.div`
   position: fixed;
-  top: var(--header-height);
-  /* 좌측 사건 목록 사이드바를 피한다 — fixed는 셸의 grid 트랙을 모르므로 셸이 내려주는
-     --content-left-inset (ContentShell.DetailPane)을 쓴다. 셸 밖(등록 폼 등)에선 0.
-     ⚠️ styled 리터럴 안에서는 백틱을 쓰지 말 것 — 템플릿이 그 자리에서 끊긴다. */
+  top: var(--app-top-bar-height, 52px);
+  /* 좌측 사이드바를 피하고 AI Studio 메인 캔버스 프레임 안쪽에 정확히 맞춘다 */
   left: var(--content-left-inset, 0px);
-  right: 0;
-  bottom: 0;
-  height: calc(100vh - var(--header-height));
+  right: var(--canvas-inset, 12px);
+  bottom: var(--canvas-inset, 12px);
+  height: auto;
+  border-radius: var(--canvas-radius, 16px);
+  border: 1px solid var(--canvas-border, transparent);
   padding-top: 12px;
   /* iOS home indicator 영역 회피 — env가 0인 데스크톱에선 그냥 16px */
   padding-bottom: max(16px, env(safe-area-inset-bottom));
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#0f0f0f' : '#ffffff')};
+  background: ${({ theme }) => theme.colors.background.primary};
 
-  @media (max-width: 768px) {
-    /* dvh는 모바일 주소창 표시/숨김에 따라 줄어들고 펼쳐짐 — 마지막 사건이 가려지는 걸 방지 */
-    height: calc(100dvh - var(--header-height));
-    padding-top: 12px;
+  @media (max-width: 640px) {
+    top: var(--app-top-bar-height, 52px);
+    right: 0;
+    bottom: 0;
+    border-radius: 0;
+    border: none;
   }
 `
 

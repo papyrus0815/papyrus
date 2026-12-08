@@ -1011,7 +1011,7 @@ export function PartyFormModal({
             <PartyColorSwatchInput
               id="party-brand-color-swatch"
               type="color"
-              value={previewColor ?? '#6366f1'}
+              value={previewColor ?? '#1a73e8'}
               onChange={(event) => setBrandColor(event.target.value)}
               aria-label="색 선택 — 선택 시 텍스트 값도 자동 갱신"
             />

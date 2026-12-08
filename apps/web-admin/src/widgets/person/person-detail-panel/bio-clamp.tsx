@@ -132,8 +132,8 @@ const Toggle = styled.button`
 
   &:hover,
   &:focus-visible {
-    border-color: #6366f1;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+    border-color: #1a73e8;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
     outline: none;
   }
 `

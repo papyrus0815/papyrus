@@ -88,8 +88,8 @@ const SearchInput = styled.input`
     theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fff'};
   outline: none;
   &:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
   }
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
@@ -123,7 +123,7 @@ const NewInput = styled.input`
     theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fff'};
   outline: none;
   &:focus {
-    border-color: #6366f1;
+    border-color: #1a73e8;
   }
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
@@ -143,7 +143,7 @@ const NewTextarea = styled.textarea`
     theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fff'};
   outline: none;
   &:focus {
-    border-color: #6366f1;
+    border-color: #1a73e8;
   }
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
@@ -157,10 +157,10 @@ const ActionButton = styled.button<{ $primary?: boolean }>`
   border-radius: 10px;
   border: 1px solid
     ${(buttonProps) =>
-      buttonProps.$primary ? '#6366f1' : buttonProps.theme.colors.border.default};
+      buttonProps.$primary ? '#1a73e8' : buttonProps.theme.colors.border.default};
   background: ${(buttonProps) =>
     buttonProps.$primary
-      ? '#6366f1'
+      ? '#1a73e8'
       : buttonProps.theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
         : '#fff'};
@@ -170,7 +170,7 @@ const ActionButton = styled.button<{ $primary?: boolean }>`
   &:hover {
     background: ${(buttonProps) =>
       buttonProps.$primary
-        ? '#4f46e5'
+        ? '#0b57d0'
         : buttonProps.theme.colors.background.tertiary};
   }
   &:disabled {

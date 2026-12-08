@@ -987,13 +987,13 @@ const MilestoneStep = styled.div<{ $highlight?: boolean }>`
     ${({ theme, $highlight }) =>
       $highlight
         ? theme.mode === 'dark'
-          ? 'rgba(129, 140, 248, 0.24)'
-          : 'rgba(99, 102, 241, 0.14)'
+          ? 'rgba(168, 199, 250, 0.24)'
+          : 'rgba(26, 115, 232, 0.14)'
         : 'transparent'};
   background: ${({ theme, $highlight }) =>
     $highlight
       ? theme.mode === 'dark'
-        ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(30, 41, 59, 0.45))'
+        ? 'linear-gradient(135deg, rgba(26, 115, 232, 0.14), rgba(30, 41, 59, 0.45))'
         : 'linear-gradient(135deg, rgba(238, 242, 255, 0.75), rgba(248, 250, 252, 0.9))'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.04)'
@@ -1718,6 +1718,6 @@ const ArchiveDomainFill = styled.div<{ $pct: number; $top: boolean }>`
     $top
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(165, 180, 252, 0.5)'
-        : 'rgba(79, 70, 229, 0.5)'};
+        ? 'rgba(168, 199, 250, 0.5)'
+        : 'rgba(26, 115, 232, 0.5)'};
 `

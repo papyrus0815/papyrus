@@ -235,8 +235,8 @@ export function GoogleMap({
                   center={[marker.latitude, marker.longitude]}
                   radius={6}
                   pathOptions={{
-                    color: '#6366f1',
-                    fillColor: '#6366f1',
+                    color: '#1a73e8',
+                    fillColor: '#1a73e8',
                     fillOpacity: 0.8,
                     weight: 2,
                   }}

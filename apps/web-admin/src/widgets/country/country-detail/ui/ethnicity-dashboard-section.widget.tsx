@@ -19,7 +19,7 @@ import {
   PillTabNav,
 } from '@/shared/ui/tab/tab.styles'
 
-const MAIN = '#6366f1'
+const MAIN = '#1a73e8'
 
 export function EthnicityDashboardSection() {
   const { mode } = useThemeStore()
@@ -294,7 +294,7 @@ export function EthnicityDashboardSection() {
                       fontSize: 14,
                       fontWeight: 600,
                       cursor: isSaving ? 'wait' : 'pointer',
-                      boxShadow: '0 2px 8px rgba(99,102,241,0.25)',
+                      boxShadow: '0 2px 8px rgba(26, 115, 232,0.25)',
                       opacity: isSaving ? 0.7 : 1,
                     }}
                   >
@@ -509,7 +509,7 @@ export function EthnicityDashboardSection() {
                     marginLeft: -140,
                     marginTop: -140,
                     borderRadius: '50%',
-                    background: 'radial-gradient(circle, rgba(99,102,241,0.06) 0%, transparent 70%)',
+                    background: 'radial-gradient(circle, rgba(26, 115, 232,0.06) 0%, transparent 70%)',
                     filter: 'blur(32px)',
                     pointerEvents: 'none',
                   }}

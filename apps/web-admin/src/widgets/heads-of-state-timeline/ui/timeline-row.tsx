@@ -945,13 +945,13 @@ const RegimeBandChip = styled.div<{ $alt: boolean }>`
   background: ${({ theme, $alt }) =>
     theme.mode === 'dark'
       ? $alt
-        ? 'rgba(99, 102, 241, 0.22)'
+        ? 'rgba(26, 115, 232, 0.22)'
         : 'rgba(14, 165, 233, 0.18)'
       : $alt
-        ? 'rgba(79, 70, 229, 0.11)'
+        ? 'rgba(26, 115, 232, 0.11)'
         : 'rgba(2, 132, 199, 0.10)'};
   border-left: 2px solid
-    ${({ $alt }) => ($alt ? 'rgba(99, 102, 241, 0.7)' : 'rgba(14, 165, 233, 0.7)')};
+    ${({ $alt }) => ($alt ? 'rgba(26, 115, 232, 0.7)' : 'rgba(14, 165, 233, 0.7)')};
   font-size: 9.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.secondary};

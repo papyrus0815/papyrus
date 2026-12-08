@@ -35,6 +35,7 @@ import {
   syncAiVectors,
 } from '@/shared/api/ai-copilot'
 import { useDocumentTitle } from '@/shared/hooks/use-document-title.hook'
+import { presentAuditLogRow } from '@/shared/lib/ai-error-presenter'
 import { pathKeys } from '@/shared/router'
 import { TOAST_DURATION, notify } from '@/shared/ui/toast'
 
@@ -183,6 +184,39 @@ export function AiCopilotPage() {
   const { data: auditLogs = [], refetch: refetchAuditLogs } = useQuery({
     queryKey: ['ai', 'audit-logs'],
     queryFn: () => listAiAuditLogs(30),
+  })
+  const [auditFilter, setAuditFilter] = useState<'all' | 'errors' | 'ok'>('all')
+  const [expandedRawLogIds, setExpandedRawLogIds] = useState<Set<string>>(
+    () => new Set(),
+  )
+
+  const toggleRawLog = (logId: string) => {
+    setExpandedRawLogIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(logId)) next.delete(logId)
+      else next.add(logId)
+      return next
+    })
+  }
+
+  const presentedAuditRows = auditLogs.map((item) => presentAuditLogRow(item))
+  const errorAuditCount = presentedAuditRows.filter(
+    (row) =>
+      row.statusKind === 'error_fallback' || row.statusKind === 'error_failed',
+  ).length
+  const okAuditCount = presentedAuditRows.length - errorAuditCount
+  const filteredAuditRows = presentedAuditRows.filter((row) => {
+    if (auditFilter === 'errors') {
+      return (
+        row.statusKind === 'error_fallback' || row.statusKind === 'error_failed'
+      )
+    }
+    if (auditFilter === 'ok') {
+      return (
+        row.statusKind !== 'error_fallback' && row.statusKind !== 'error_failed'
+      )
+    }
+    return true
   })
 
   // --- 1. 사료 질의 상태 ---
@@ -1758,82 +1792,214 @@ export function AiCopilotPage() {
                 )}
 
                 <S.FieldGroup>
-                  <S.InlineRow style={{ justifyContent: 'space-between' }}>
-                    <S.FieldCaption>최근 리서치 및 문서 처리 내역</S.FieldCaption>
+                  <S.AuditHeaderBar>
+                    <S.AuditTitleCluster>
+                      <S.FieldCaption>
+                        최근 AI 호출 및 오류 진단 로그
+                      </S.FieldCaption>
+                      <S.AuditFilterGroup
+                        role="tablist"
+                        aria-label="AI 호출 로그 필터"
+                      >
+                        <S.AuditFilterBtn
+                          type="button"
+                          role="tab"
+                          aria-selected={auditFilter === 'all'}
+                          $active={auditFilter === 'all'}
+                          onClick={() => setAuditFilter('all')}
+                        >
+                          전체
+                          <span className="count">
+                            {presentedAuditRows.length}
+                          </span>
+                        </S.AuditFilterBtn>
+                        <S.AuditFilterBtn
+                          type="button"
+                          role="tab"
+                          aria-selected={auditFilter === 'errors'}
+                          $active={auditFilter === 'errors'}
+                          $hasAlert={errorAuditCount > 0}
+                          onClick={() => setAuditFilter('errors')}
+                        >
+                          오류 · 폴백
+                          <span className="count">{errorAuditCount}</span>
+                        </S.AuditFilterBtn>
+                        <S.AuditFilterBtn
+                          type="button"
+                          role="tab"
+                          aria-selected={auditFilter === 'ok'}
+                          $active={auditFilter === 'ok'}
+                          onClick={() => setAuditFilter('ok')}
+                        >
+                          정상 처리
+                          <span className="count">{okAuditCount}</span>
+                        </S.AuditFilterBtn>
+                      </S.AuditFilterGroup>
+                    </S.AuditTitleCluster>
+
                     <S.UtilityBtn
                       type="button"
                       onClick={() => refetchAuditLogs()}
                     >
                       <FiRefreshCw size={11} /> 새로고침
                     </S.UtilityBtn>
-                  </S.InlineRow>
+                  </S.AuditHeaderBar>
 
                   <S.FlatLedgerTable>
                     <thead>
                       <tr>
                         <th>시각</th>
-                        <th>구분</th>
-                        <th>처리 모델</th>
-                        <th>민감정보 · 비밀조항 보호</th>
-                        <th>소요 시간</th>
-                        <th>내역</th>
+                        <th>상태</th>
+                        <th>도구 · 대상</th>
+                        <th>처리 결과 · 원인 및 해결 안내</th>
+                        <th style={{ textAlign: 'right' }}>모델 · 소요 시간</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {auditLogs.map((logItem) => {
-                        const isErrorFallback =
-                          logItem.routeKind === 'DETERMINISTIC_GUARD' &&
-                          Boolean(logItem.note?.includes('오류'))
-                        return (
-                          <tr key={logItem.id}>
-                            <td className="num">
-                              {new Date(logItem.createdAt).toLocaleTimeString(
-                                'ko-KR',
-                              )}
-                            </td>
-                            <td style={{ whiteSpace: 'nowrap' }}>
-                              {OP_LABEL_KO[logItem.operation] ??
-                                logItem.operation}
-                            </td>
-                            <td className="num">
-                              {isErrorFallback ? (
-                                <S.ToneText $tone="danger">
-                                  {logItem.modelName}
-                                </S.ToneText>
-                              ) : (
-                                logItem.modelName
-                              )}
-                            </td>
-                            <td style={{ whiteSpace: 'nowrap' }}>
-                              {logItem.externalCallBlocked ? (
-                                <S.ToneText $tone="danger">
-                                  비밀조항 내부 처리
-                                </S.ToneText>
-                              ) : isErrorFallback ? (
-                                <S.ToneText $tone="danger">
-                                  호출 오류 · 폴백
-                                </S.ToneText>
-                              ) : logItem.piiRedactedCount > 0 ? (
-                                <S.ToneText $tone="warn">
-                                  개인정보 {logItem.piiRedactedCount}건 마스킹
-                                </S.ToneText>
-                              ) : (
-                                <S.ToneText $tone="muted">일반</S.ToneText>
-                              )}
-                            </td>
-                            <td className="num">{logItem.latencyMs}ms</td>
-                            <td>
-                              {isErrorFallback ? (
-                                <S.ToneText $tone="danger">
-                                  {logItem.note}
-                                </S.ToneText>
-                              ) : (
-                                (logItem.note ?? '-')
-                              )}
-                            </td>
-                          </tr>
-                        )
-                      })}
+                      {filteredAuditRows.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={5}
+                            style={{
+                              padding: '28px 12px',
+                              textAlign: 'center',
+                            }}
+                          >
+                            <S.ToneText $tone="muted">
+                              {auditFilter === 'errors'
+                                ? '최근 기록된 AI 호출 오류나 폴백 내역이 없습니다.'
+                                : '표시할 AI 호출 내역이 없습니다.'}
+                            </S.ToneText>
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredAuditRows.map((row) => {
+                          const isErrorRow =
+                            row.statusKind === 'error_fallback' ||
+                            row.statusKind === 'error_failed'
+                          const isRawOpen = expandedRawLogIds.has(row.id)
+
+                          return (
+                            <S.AuditLedgerRow key={row.id}>
+                              <td>
+                                <S.AuditTimeCell>
+                                  <span className="main">{row.timeMain}</span>
+                                  {row.timeSub && (
+                                    <span className="sub">{row.timeSub}</span>
+                                  )}
+                                </S.AuditTimeCell>
+                              </td>
+
+                              <td>
+                                <S.AuditStatusStack>
+                                  {row.statusKind === 'secret_blocked' ? (
+                                    <S.AuditStatusInline $tone="accent">
+                                      {row.statusLabel}
+                                    </S.AuditStatusInline>
+                                  ) : isErrorRow && row.error ? (
+                                    <>
+                                      <S.AuditStatusInline
+                                        $tone={row.error.severity}
+                                      >
+                                        {row.error.badgeLabel}
+                                      </S.AuditStatusInline>
+                                      <S.AuditSubTag>
+                                        {row.statusLabel}
+                                      </S.AuditSubTag>
+                                    </>
+                                  ) : (
+                                    <S.AuditStatusInline $tone="ok">
+                                      {row.statusLabel}
+                                    </S.AuditStatusInline>
+                                  )}
+                                  {row.piiBadge && (
+                                    <S.AuditSubTag>
+                                      {row.piiBadge}
+                                    </S.AuditSubTag>
+                                  )}
+                                </S.AuditStatusStack>
+                              </td>
+
+                              <td>
+                                <S.AuditFeatureCell>
+                                  <strong className="feature">
+                                    {row.featureLabel}
+                                  </strong>
+                                  {row.targetTitle && (
+                                    <span className="target">
+                                      {row.targetTitle}
+                                    </span>
+                                  )}
+                                </S.AuditFeatureCell>
+                              </td>
+
+                              <td>
+                                {isErrorRow && row.error ? (
+                                  <S.AuditErrorStack>
+                                    <S.AuditErrorHeadline>
+                                      {row.error.headline}
+                                    </S.AuditErrorHeadline>
+                                    <S.AuditErrorGuide>
+                                      {row.error.actionGuide}
+                                    </S.AuditErrorGuide>
+                                    <S.AuditErrorMetaRow>
+                                      {row.fallbackOutcomeNote && (
+                                        <span>{row.fallbackOutcomeNote}</span>
+                                      )}
+                                      {row.error.actionUrl && (
+                                        <S.AuditActionExternalLink
+                                          href={row.error.actionUrl.href}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                        >
+                                          <span>
+                                            {row.error.actionUrl.label}
+                                          </span>
+                                          <FiArrowUpRight size={11} />
+                                        </S.AuditActionExternalLink>
+                                      )}
+                                      {row.error.rawDetail && (
+                                        <S.AuditRawToggleBtn
+                                          type="button"
+                                          aria-expanded={isRawOpen}
+                                          onClick={() => toggleRawLog(row.id)}
+                                        >
+                                          {isRawOpen
+                                            ? '원문 닫기'
+                                            : '원문 보기'}
+                                        </S.AuditRawToggleBtn>
+                                      )}
+                                    </S.AuditErrorMetaRow>
+                                    {isRawOpen && row.error.rawDetail && (
+                                      <S.AuditRawDetailPre>
+                                        {row.error.rawDetail}
+                                      </S.AuditRawDetailPre>
+                                    )}
+                                  </S.AuditErrorStack>
+                                ) : (
+                                  <S.AuditSuccessSummary>
+                                    {row.summaryText ??
+                                      (row.targetTitle ? '정상 반영됨' : '-')}
+                                  </S.AuditSuccessSummary>
+                                )}
+                              </td>
+
+                              <td>
+                                <S.AuditModelCell>
+                                  <span className="model">
+                                    {row.modelPrimary}
+                                  </span>
+                                  <span className="meta">
+                                    {row.modelSecondary
+                                      ? `${row.modelSecondary} · ${row.durationLabel}`
+                                      : row.durationLabel}
+                                  </span>
+                                </S.AuditModelCell>
+                              </td>
+                            </S.AuditLedgerRow>
+                          )
+                        })
+                      )}
                     </tbody>
                   </S.FlatLedgerTable>
                 </S.FieldGroup>

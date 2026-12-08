@@ -379,8 +379,8 @@ const MapBadge = styled.span<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.1)'
+        ? 'rgba(26, 115, 232, 0.2)'
+        : 'rgba(26, 115, 232, 0.1)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
         : 'rgba(15, 23, 42, 0.05)'};
@@ -488,8 +488,8 @@ const LayerBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.25)'
-        : 'rgba(99, 102, 241, 0.12)'
+        ? 'rgba(26, 115, 232, 0.25)'
+        : 'rgba(26, 115, 232, 0.12)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -533,8 +533,8 @@ const TypeBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.09)'
+        ? 'rgba(26, 115, 232, 0.2)'
+        : 'rgba(26, 115, 232, 0.09)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};

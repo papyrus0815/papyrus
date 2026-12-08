@@ -1123,14 +1123,14 @@ const ActionPrimaryBtn = styled.button`
   padding: 7px 13px;
   border-radius: ${RADIUS.SM};
   border: none;
-  background: #4f46e5;
+  background: #0b57d0;
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 
   &:hover {
-    background: #4338ca;
+    background: #0842a0;
   }
 `
 

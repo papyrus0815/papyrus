@@ -2467,11 +2467,11 @@ const HeaderContextBadge = styled.button`
   border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.3)' : 'rgba(99, 102, 241, 0.22)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.3)' : 'rgba(26, 115, 232, 0.22)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.14)' : 'rgba(99, 102, 241, 0.06)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.06)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -2481,7 +2481,7 @@ const HeaderContextBadge = styled.button`
   &:hover,
   &:focus-visible {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.22)' : 'rgba(99, 102, 241, 0.12)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.12)'};
     border-color: ${({ theme }) => theme.colors.primary};
     outline: none;
   }
@@ -2557,8 +2557,8 @@ const SectionJumpBadge = styled.span<{ $done?: boolean }>`
         ? 'rgba(16, 185, 129, 0.2)'
         : 'rgba(16, 185, 129, 0.14)'
       : theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.12)'};
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.12)'};
   color: ${({ $done, theme }) =>
     $done
       ? theme.mode === 'dark'
@@ -2578,19 +2578,19 @@ const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.35)'
-          : 'rgba(99, 102, 241, 0.28)'
+          ? 'rgba(26, 115, 232, 0.35)'
+          : 'rgba(26, 115, 232, 0.28)'
         : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.06)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
+        ? '#c2e7ff'
         : theme.colors.primary
       : theme.colors.text.secondary};
   font: inherit;
@@ -2775,12 +2775,12 @@ const FormGroupSummaryBadge = styled.span`
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.16)' : 'rgba(99, 102, 241, 0.08)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.16)' : 'rgba(26, 115, 232, 0.08)'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.28)' : 'rgba(99, 102, 241, 0.2)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.28)' : 'rgba(26, 115, 232, 0.2)'};
 `
 
 const OptionalTag = styled.span`
@@ -2887,7 +2887,7 @@ const ChoicePill = styled.button<{
     theme.mode === 'dark'
       ? 'none'
       : $selected
-        ? '0 1px 2px rgba(79, 70, 229, 0.12)'
+        ? '0 1px 2px rgba(26, 115, 232, 0.12)'
         : '0 1px 2px rgba(15, 23, 42, 0.02)'};
   font: inherit;
   font-size: ${({ $compact }) => ($compact ? '12px' : '13px')};
@@ -2986,8 +2986,8 @@ const QuickFilterItem = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.08)'
       : 'transparent'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
@@ -3037,8 +3037,8 @@ const ApproxChip = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.08)'
       : EventFormS.getC(theme).background.content};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -3311,7 +3311,7 @@ const PreviewMetaTags = styled.div`
   .tag.primary {
     color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.2)' : 'rgba(99, 102, 241, 0.1)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : 'rgba(26, 115, 232, 0.1)'};
   }
   .qualifier {
     font-size: 12px;
@@ -3555,8 +3555,8 @@ const SourceCardItem = styled.li<{ $selected: boolean }>`
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.05)'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.05)'
       : EventFormS.getC(theme).background.content};
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease;
@@ -3715,11 +3715,11 @@ const FooterJumpButton = styled.button`
   border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.32)' : 'rgba(99, 102, 241, 0.24)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.32)' : 'rgba(26, 115, 232, 0.24)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.14)' : 'rgba(99, 102, 241, 0.07)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.07)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -3730,7 +3730,7 @@ const FooterJumpButton = styled.button`
   &:hover,
   &:focus-visible {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.22)' : 'rgba(99, 102, 241, 0.13)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.13)'};
     border-color: ${({ theme }) => theme.colors.primary};
     outline: none;
   }
@@ -3813,8 +3813,8 @@ const BatchMetricCard = styled.div<{ $filled?: boolean; $invalid?: boolean }>`
   background: ${({ $filled, theme }) =>
     $filled
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.08)'
-        : 'rgba(99, 102, 241, 0.03)'
+        ? 'rgba(26, 115, 232, 0.08)'
+        : 'rgba(26, 115, 232, 0.03)'
       : EventFormS.getC(theme).background.content};
 `
 
@@ -3847,7 +3847,7 @@ const BatchPreviewPill = styled.span`
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.2)' : 'rgba(99, 102, 241, 0.1)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : 'rgba(26, 115, 232, 0.1)'};
 `
 
 const BatchInputRow = styled.div`

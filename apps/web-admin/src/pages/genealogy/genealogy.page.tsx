@@ -899,7 +899,7 @@ function buildGraph(
           }
         : isAdoptiveEdge
           ? {
-              fill: '#6366f1',
+              fill: '#1a73e8',
               fontWeight: 700,
               fontSize: 10.5,
             }
@@ -914,7 +914,7 @@ function buildGraph(
           }
         : isAdoptiveEdge
           ? {
-              stroke: '#818cf8',
+              stroke: '#8ab4f8',
               strokeWidth: 1.5,
               strokeDasharray: '5 4',
             }
@@ -925,7 +925,7 @@ function buildGraph(
             type: 'arrowclosed' as any,
             width: 12,
             height: 12,
-            color: isAdoptiveEdge ? '#818cf8' : '#94a3b8',
+            color: isAdoptiveEdge ? '#8ab4f8' : '#94a3b8',
           },
     }
   })
@@ -1223,7 +1223,7 @@ function GenealogyFlow({ personId }: { personId: string }) {
         zIndex: 10,
         style: {
           ...e.style,
-          stroke: '#6366f1',
+          stroke: '#1a73e8',
           strokeWidth: 2.75,
           opacity: 1,
         },
@@ -1412,7 +1412,7 @@ function GenealogyFlow({ personId }: { personId: string }) {
           <MiniMap
             nodeColor={(n) =>
               (n.data as any)?.isEgo
-                ? '#6366f1'
+                ? '#1a73e8'
                 : isDark
                   ? '#475569'
                   : '#cbd5e1'
@@ -1552,8 +1552,8 @@ const SearchWrap = styled.label`
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   color: ${({ theme }) => theme.colors.text.tertiary};
   &:focus-within {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.15);
   }
 `
 
@@ -1656,7 +1656,7 @@ const LoadingSpinner = styled.div`
   width: 32px;
   height: 32px;
   border: 3px solid ${({ theme }) => theme.colors.border.light};
-  border-top-color: #6366f1;
+  border-top-color: #1a73e8;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -1699,21 +1699,21 @@ const NodeWrap = styled.div<{
   cursor: pointer;
   transition: box-shadow 0.2s, transform 0.15s, border-color 0.15s;
   background: ${({ $isEgo }) => $isEgo
-    ? 'linear-gradient(145deg, #6366f1 0%, #818cf8 100%)'
+    ? 'linear-gradient(145deg, #1a73e8 0%, #8ab4f8 100%)'
     : 'var(--node-bg, #fff)'};
   border: ${({ $isEgo, $onPath, $isMonarch }) =>
     $isEgo
-      ? '2px solid #4f46e5'
+      ? '2px solid #0b57d0'
       : $onPath
-        ? '2px solid #6366f1'
+        ? '2px solid #1a73e8'
         : $isMonarch
           ? '1.5px solid rgba(217, 119, 6, 0.55)'
           : '1.5px solid var(--node-border, #e2e8f0)'};
   box-shadow: ${({ $isEgo, $onPath }) =>
     $isEgo
-      ? '0 4px 24px rgba(99,102,241,0.35)'
+      ? '0 4px 24px rgba(26, 115, 232,0.35)'
       : $onPath
-        ? '0 0 0 3px rgba(99,102,241,0.22), 0 6px 20px rgba(99,102,241,0.18)'
+        ? '0 0 0 3px rgba(26, 115, 232,0.22), 0 6px 20px rgba(26, 115, 232,0.18)'
         : '0 2px 8px rgba(0,0,0,0.06)'};
   &:hover, &:focus-within, &:active {
     transform: translateY(-2px);
@@ -1802,8 +1802,8 @@ const RecenterHint = styled.span`
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: rgba(99, 102, 241, 0.12);
-  color: #6366f1;
+  background: rgba(26, 115, 232, 0.12);
+  color: #1a73e8;
   opacity: 0;
   transition: opacity 0.15s ease;
   ${NodeWrap}:hover & { opacity: 1; }
@@ -1854,12 +1854,12 @@ const PathHighlightBanner = styled.div`
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#e0e7ff' : '#312e81')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d3e3fd' : '#312e81')};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(30, 27, 75, 0.92)' : 'rgba(238, 242, 255, 0.95)'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.5)' : 'rgba(99, 102, 241, 0.35)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.5)' : 'rgba(26, 115, 232, 0.35)'};
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   pointer-events: none;
   white-space: nowrap;
@@ -1867,7 +1867,7 @@ const PathHighlightBanner = styled.div`
   text-overflow: ellipsis;
   strong {
     font-weight: 700;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   }
 `
 
@@ -1908,8 +1908,8 @@ const NodeMeta = styled.div`
 `
 
 const NodeDynasty = styled.div`
-  font-size: 10.5px; font-weight: 500; color: #6366f1;
-  background: rgba(99,102,241,0.08); border-radius: 6px; padding: 1px 7px;
+  font-size: 10.5px; font-weight: 500; color: #1a73e8;
+  background: rgba(26, 115, 232,0.08); border-radius: 6px; padding: 1px 7px;
   text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 `
 

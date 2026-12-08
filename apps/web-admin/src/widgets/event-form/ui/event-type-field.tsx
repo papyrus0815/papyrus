@@ -515,8 +515,8 @@ function scrollAndHighlightTarget(target: HTMLElement) {
   }
   target.animate?.(
     [
-      { backgroundColor: 'rgba(99, 102, 241, 0.16)' },
-      { backgroundColor: 'rgba(99, 102, 241, 0)' },
+      { backgroundColor: 'rgba(26, 115, 232, 0.16)' },
+      { backgroundColor: 'rgba(26, 115, 232, 0)' },
     ],
     { duration: 1600, easing: 'ease-out' },
   )
@@ -633,7 +633,7 @@ const DomainBadge = styled.span`
   line-height: 1.3;
   background: rgba(var(--chip-rgb, 99, 102, 241), ${({ theme }) => (theme.mode === 'dark' ? 0.18 : 0.1)});
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'var(--chip-text-dark, #a5b4fc)' : 'var(--chip-text, #4f46e5)'};
+    theme.mode === 'dark' ? 'var(--chip-text-dark, #a8c7fa)' : 'var(--chip-text, #0b57d0)'};
 `
 
 const SuggestionBar = styled.div`
@@ -654,7 +654,7 @@ const SuggestionButton = styled.button`
   padding: 0 10px;
   border: 1px solid ${({ theme }) => theme.colors.primary};
   border-radius: 999px;
-  background: rgba(99, 102, 241, 0.08);
+  background: rgba(26, 115, 232, 0.08);
   color: ${({ theme }) => theme.colors.primary};
   font: inherit;
   font-size: 12px;
@@ -662,7 +662,7 @@ const SuggestionButton = styled.button`
   cursor: pointer;
 
   &:hover {
-    background: rgba(99, 102, 241, 0.14);
+    background: rgba(26, 115, 232, 0.14);
   }
 
   &:focus-visible {

@@ -768,7 +768,7 @@ const SearchWrapper = styled.div`
   }
   &:focus-within {
     border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
   }
 
   /* 좁으면 검색이 아래 한 줄을 통째로 쓴다(종류·정렬은 윗줄) */
@@ -863,9 +863,9 @@ const ContinentChip = styled.button<{ $active: boolean }>`
   border: 1px solid
     ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.border.default)};
   background: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? 'rgba(99,102,241,0.18)' : '#eef2ff') : 'transparent'};
+    $active ? (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#e8f0fe') : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca') : theme.colors.text.secondary};
+    $active ? (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0') : theme.colors.text.secondary};
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -893,7 +893,7 @@ const SelectedChip = styled.span`
   font-size: 12.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(165, 180, 252, 0.14)' : '#eef2ff')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.14)' : '#e8f0fe')};
   border: 1px solid transparent;
 `
 
@@ -958,15 +958,15 @@ const CountryRow = styled.button<{ $selected: boolean }>`
   font-family: inherit;
   cursor: pointer;
   background: ${({ $selected, theme }) =>
-    $selected ? (theme.mode === 'dark' ? 'rgba(165, 180, 252, 0.12)' : '#f5f7ff') : 'transparent'};
+    $selected ? (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.12)' : '#e8f0fe') : 'transparent'};
   transition: background 0.12s ease;
 
   &:hover {
     background: ${({ $selected, theme }) =>
       $selected
         ? theme.mode === 'dark'
-          ? 'rgba(165, 180, 252, 0.18)'
-          : '#eef2ff'
+          ? 'rgba(168, 199, 250, 0.18)'
+          : '#e8f0fe'
         : theme.colors.background.tertiary};
   }
   &:hover ${RowCheck}, &:focus-visible ${RowCheck} {

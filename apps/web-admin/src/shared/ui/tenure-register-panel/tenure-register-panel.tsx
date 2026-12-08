@@ -4,7 +4,19 @@
  */
 import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { FiCheck, FiChevronDown, FiClock, FiPlus, FiSearch, FiUser, FiX } from 'react-icons/fi'
+import {
+  FiBriefcase,
+  FiCheck,
+  FiChevronDown,
+  FiClock,
+  FiColumns,
+  FiMaximize2,
+  FiPlus,
+  FiSearch,
+  FiUser,
+  FiX,
+} from 'react-icons/fi'
+import { LuCrown } from 'react-icons/lu'
 import { CabinetEventAttachModal } from '@/widgets/country/country-detail/ui/cabinet-event-attach-modal'
 import styled from 'styled-components'
 
@@ -60,8 +72,8 @@ import { RegisterModal } from '@/shared/ui/register-modal-shell/register-modal'
 import {
   PersonRegisterModalFormScroll,
   PersonRegisterModalStickyFooter,
-  PersonRegisterModalPrimaryBtn,
   PersonRegisterModalCancelBtn,
+  WORKSPACE_REGISTER_MODAL_SIZE,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog/confirm-dialog'
 import { confirm } from '@/shared/ui/confirm-dialog'
@@ -75,10 +87,15 @@ import {
   FooterReadyBadge,
   FooterReadyGroup,
   FooterShortcutItem,
+  FooterStepDot,
+  FooterStepDots,
   HeaderActionsBar,
   HeaderResetBtn,
-  SectionJumpBtn,
-  SectionJumpNav,
+  LayoutModeToggleBtn,
+  ProgressCount,
+  ProgressPrimaryBtn,
+  RegisterSectionJumpNav,
+  activeSectionAt,
   useModalSubmitShortcut,
 } from '@/shared/ui/register-modal-shell/register-modal-chrome'
 import { notify } from '@/shared/ui/toast'
@@ -479,7 +496,7 @@ const LocalTitleLink = styled.button`
   padding: 0;
   font: inherit;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   cursor: pointer;
 
   &:hover {
@@ -497,7 +514,7 @@ const LocalTitleSubmit = styled.button`
   padding: 8px 12px;
   border-radius: 8px;
   border: none;
-  background: #6366f1;
+  background: #1a73e8;
   color: #fff;
   font-size: 12.5px;
   font-weight: 700;
@@ -536,7 +553,7 @@ const CheckboxLabelRow = styled.div`
   input[type='checkbox'] {
     width: 16px;
     height: 16px;
-    accent-color: #6366f1;
+    accent-color: #1a73e8;
     cursor: pointer;
   }
   label {
@@ -1256,7 +1273,7 @@ const TrackGrid = styled.div`
   }
 `
 
-const TrackCardBtn = styled.button<{ $active?: boolean }>`
+const TrackCardBtn = styled.button<{ $active?: boolean; $reignTone?: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1264,26 +1281,45 @@ const TrackCardBtn = styled.button<{ $active?: boolean }>`
   padding: 8px 11px;
   border-radius: 9px;
   border: 1px solid
-    ${({ $active, theme }) => ($active ? kitC(theme).focus : kitC(theme).border)};
-  background: ${({ $active, theme }) =>
+    ${({ $active, $reignTone, theme }) =>
+      $active
+        ? $reignTone
+          ? theme.mode === 'dark'
+            ? 'rgba(251, 191, 36, 0.55)'
+            : '#d97706'
+          : kitC(theme).focus
+        : kitC(theme).border};
+  background: ${({ $active, $reignTone, theme }) =>
     $active
-      ? theme.mode === 'dark'
-        ? 'rgba(139, 92, 246, 0.16)'
-        : '#f5f3ff'
+      ? $reignTone
+        ? theme.mode === 'dark'
+          ? 'rgba(217, 119, 6, 0.17)'
+          : '#fffbeb'
+        : theme.mode === 'dark'
+          ? 'rgba(139, 92, 246, 0.16)'
+          : '#f5f3ff'
       : kitC(theme).section};
-  color: ${({ $active, theme }) =>
+  color: ${({ $active, $reignTone, theme }) =>
     $active
-      ? theme.mode === 'dark'
-        ? '#ddd6fe'
-        : '#4c1d95'
+      ? $reignTone
+        ? theme.mode === 'dark'
+          ? '#fde68a'
+          : '#92400e'
+        : theme.mode === 'dark'
+          ? '#ddd6fe'
+          : '#4c1d95'
       : kitC(theme).textPrimary};
   text-align: left;
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease;
 
   &:hover {
-    border-color: ${({ $active, theme }) =>
-      $active ? kitC(theme).focus : kitC(theme).borderHover};
+    border-color: ${({ $active, $reignTone, theme }) =>
+      $active
+        ? $reignTone
+          ? '#d97706'
+          : kitC(theme).focus
+        : kitC(theme).borderHover};
   }
 `
 
@@ -1297,6 +1333,288 @@ const TrackCardSub = styled.span`
   font-size: 11px;
   font-weight: 500;
   color: ${({ theme }) => kitC(theme).textMuted};
+`
+
+/**
+ * 사건 등록·인물 등록 모달과 동일한 2단 스튜디오 분할 그리드.
+ * 좌측 = 1 기본 정보, 우측 = 2 경위 및 연결 (1180px 이상에서 세로 헤어라인 분리).
+ */
+const TenureSplitColumnsGrid = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  column-gap: 28px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+
+  @media (min-width: 1180px) {
+    ${FieldRow} {
+      grid-template-columns: 116px minmax(0, 1fr);
+      gap: 8px 18px;
+    }
+
+    ${TrackGrid} {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [data-tenure-date-pair='true'] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    [data-tenure-reign-ordinals='true'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    > ${FormGroup} + ${FormGroup} {
+      margin-top: 0;
+      padding-top: 0;
+    }
+  }
+
+  @media (max-width: 1179px) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 20px;
+  }
+`
+
+const TenureSplitColumnLeft = styled.div`
+  min-width: 0;
+`
+
+const TenureSplitColumnRight = styled.div`
+  min-width: 0;
+
+  @media (min-width: 1180px) {
+    padding-left: 28px;
+    border-left: 1px solid ${({ theme }) => theme.colors.border.light};
+  }
+`
+
+/** 번호 배지 + 우측 모드/입력 요약이 달린 섹션 헤더 — aria-label로 접근성 헤딩명은 그대로 유지 */
+const TenureGroupHeaderTitle = styled(FormGroupTitle)<{
+  $done?: boolean
+  $reign?: boolean
+}>`
+  &::before {
+    display: none;
+  }
+`
+
+const TenureStepCircle = styled.span<{ $done?: boolean; $reign?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  background: ${({ $done, $reign, theme }) =>
+    $done
+      ? theme.mode === 'dark'
+        ? 'rgba(16, 185, 129, 0.24)'
+        : 'rgba(16, 185, 129, 0.14)'
+      : $reign
+        ? theme.mode === 'dark'
+          ? 'rgba(217, 119, 6, 0.26)'
+          : 'rgba(217, 119, 6, 0.14)'
+        : theme.mode === 'dark'
+          ? 'rgba(26, 115, 232, 0.24)'
+          : 'rgba(26, 115, 232, 0.12)'};
+  color: ${({ $done, $reign, theme }) =>
+    $done
+      ? theme.mode === 'dark'
+        ? '#6ee7b7'
+        : '#047857'
+      : $reign
+        ? theme.mode === 'dark'
+          ? '#fcd34d'
+          : '#92400e'
+        : theme.colors.primary};
+`
+
+const TenureGroupTrailingBadge = styled.span<{ $tone?: 'reign' | 'count' }>`
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: ${({ $tone, theme }) =>
+    $tone === 'reign'
+      ? theme.mode === 'dark'
+        ? 'rgba(217, 119, 6, 0.2)'
+        : '#fffbeb'
+      : theme.mode === 'dark'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.08)'};
+  border: 1px solid
+    ${({ $tone, theme }) =>
+      $tone === 'reign'
+        ? theme.mode === 'dark'
+          ? 'rgba(251, 191, 36, 0.36)'
+          : 'rgba(217, 119, 6, 0.3)'
+        : theme.mode === 'dark'
+          ? 'rgba(168, 199, 250, 0.3)'
+          : 'rgba(26, 115, 232, 0.2)'};
+  color: ${({ $tone, theme }) =>
+    $tone === 'reign'
+      ? theme.mode === 'dark'
+        ? '#fcd34d'
+        : '#92400e'
+      : theme.colors.primary};
+`
+
+/** HEAD 트랙 하단 — 기존 체크박스를 대체하는 군주 재위 vs 원수·수반 재임 2분할 전환 스위치 */
+const ReignModeSwitchBar = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 2px;
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+`
+
+const ReignModeOptionBtn = styled.button<{
+  $active: boolean
+  $tone: 'reign' | 'office'
+}>`
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid
+    ${({ $active, $tone, theme }) =>
+      $active
+        ? $tone === 'reign'
+          ? theme.mode === 'dark'
+            ? 'rgba(251, 191, 36, 0.52)'
+            : '#d97706'
+          : kitC(theme).focus
+        : kitC(theme).border};
+  background: ${({ $active, $tone, theme }) =>
+    $active
+      ? $tone === 'reign'
+        ? theme.mode === 'dark'
+          ? 'rgba(217, 119, 6, 0.16)'
+          : '#fffbeb'
+        : theme.mode === 'dark'
+          ? 'rgba(26, 115, 232, 0.16)'
+          : '#e8f0fe'
+      : kitC(theme).content};
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease;
+
+  &:hover {
+    border-color: ${({ $active, $tone, theme }) =>
+      $active
+        ? $tone === 'reign'
+          ? '#d97706'
+          : kitC(theme).focus
+        : kitC(theme).borderHover};
+  }
+`
+
+const ReignModeOptionIcon = styled.span<{
+  $active: boolean
+  $tone: 'reign' | 'office'
+}>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  background: ${({ $active, $tone, theme }) =>
+    $active
+      ? $tone === 'reign'
+        ? theme.mode === 'dark'
+          ? 'rgba(251, 191, 36, 0.22)'
+          : 'rgba(217, 119, 6, 0.14)'
+        : theme.mode === 'dark'
+          ? 'rgba(168, 199, 250, 0.24)'
+          : 'rgba(26, 115, 232, 0.14)'
+      : kitC(theme).section};
+  color: ${({ $active, $tone, theme }) =>
+    $active
+      ? $tone === 'reign'
+        ? theme.mode === 'dark'
+          ? '#fcd34d'
+          : '#b45309'
+        : theme.mode === 'dark'
+          ? '#c2e7ff'
+          : '#0842a0'
+      : kitC(theme).textMuted};
+`
+
+const ReignModeOptionBody = styled.span`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+`
+
+const ReignModeOptionTitle = styled.span<{
+  $active: boolean
+  $tone: 'reign' | 'office'
+}>`
+  font-size: 12.5px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: ${({ $active, $tone, theme }) =>
+    $active
+      ? $tone === 'reign'
+        ? theme.mode === 'dark'
+          ? '#fde68a'
+          : '#92400e'
+        : theme.mode === 'dark'
+          ? '#d3e3fd'
+          : '#0842a0'
+      : kitC(theme).textPrimary};
+`
+
+const ReignModeOptionDesc = styled.span`
+  font-size: 11px;
+  line-height: 1.4;
+  color: ${({ theme }) => kitC(theme).textMuted};
+  word-break: keep-all;
+`
+
+/** 군주 재위 전용 왕호·서수 프레임 카드 */
+const ReignIdentityCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(251, 191, 36, 0.24)'
+        : 'rgba(217, 119, 6, 0.22)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(217, 119, 6, 0.07)'
+      : 'rgba(255, 251, 235, 0.65)'};
 `
 
 function deriveAffiliationTrack(params: {
@@ -1669,6 +1987,7 @@ export interface TenureRegisterPanelProps {
 }
 
 const FORM_ID = 'tenure-register-form'
+const TENURE_LAYOUT_STORAGE_KEY = 'papyrus:tenure-register-layout-mode'
 
 /** 헤더 섹션 이동 — 사건 등록 모달의 '기본 정보 · 참여 주체 · 맥락' 알약과 같은 문법 */
 const TENURE_SECTION_LINKS = [
@@ -1733,6 +2052,27 @@ export function TenureRegisterPanel({
   const dirtyBaselineRef = useRef<string | null>(null)
   const latestSnapshotRef = useRef('')
   const [activeSectionId, setActiveSectionId] = useState<string>(TENURE_SECTION_LINKS[0].id)
+  const [layoutMode, setLayoutMode] = useState<'split' | 'single'>(() => {
+    if (typeof window === 'undefined') return 'split'
+    try {
+      const savedMode = window.localStorage.getItem(TENURE_LAYOUT_STORAGE_KEY)
+      return savedMode === 'single' ? 'single' : 'split'
+    } catch {
+      return 'split'
+    }
+  })
+
+  const toggleLayoutMode = useCallback(() => {
+    setLayoutMode((previousMode) => {
+      const nextMode = previousMode === 'split' ? 'single' : 'split'
+      try {
+        window.localStorage.setItem(TENURE_LAYOUT_STORAGE_KEY, nextMode)
+      } catch {
+        // localStorage 비활성 환경 무시
+      }
+      return nextMode
+    })
+  }, [])
 
   const [affiliationTrack, setAffiliationTrack] = useState<TenureAffiliationTrack>(() =>
     deriveAffiliationTrack({
@@ -4094,6 +4434,47 @@ export function TenureRegisterPanel({
     (Boolean((countryId || historicalCountryId) && politicalPartyOptions.length > 0) ||
       Boolean(partyId))
 
+  const requiredStepChecklist = [
+    ...(countryRequired ? [{ key: 'country', filled: hasCountry }] : []),
+    { key: 'position', filled: hasPosition },
+    { key: 'start', filled: hasStartDate },
+  ]
+  const filledRequiredCount = requiredStepChecklist.filter(
+    (stepItem) => stepItem.filled,
+  ).length
+  const totalRequiredCount = requiredStepChecklist.length
+  const requiredProgressRatio =
+    totalRequiredCount > 0 ? filledRequiredCount / totalRequiredCount : 1
+  const isBasicSectionComplete = missingRequired.length === 0
+
+  const filledLinkSectionCount = [
+    Boolean(appointmentMethod || appointmentDetail.trim()),
+    Boolean(endReason || endReasonDetail.trim()),
+    Boolean(linkedAccessionEvent),
+    showCabinetField && selectedCabinetIds.length > 0,
+    !isReign && Boolean(electionCandidacyId),
+    showPartyField && Boolean(partyId),
+    showDepartmentField && Boolean(administrationDepartmentId),
+    Boolean(notes.trim()),
+  ].filter(Boolean).length
+
+  const sectionJumpItems = useMemo(
+    () => [
+      {
+        id: TENURE_SECTION_LINKS[0].id,
+        label: TENURE_SECTION_LINKS[0].label,
+        badge: isBasicSectionComplete ? '✓' : null,
+      },
+      {
+        id: TENURE_SECTION_LINKS[1].id,
+        label: TENURE_SECTION_LINKS[1].label,
+        badge:
+          filledLinkSectionCount > 0 ? String(filledLinkSectionCount) : null,
+      },
+    ],
+    [isBasicSectionComplete, filledLinkSectionCount],
+  )
+
   /** 저장 대상 값 전부 — 기준선과 다르면 미저장 변경. UI 상태(드롭다운 열림 등)는 넣지 않는다. */
   const formSnapshot = JSON.stringify([
     affiliationTrack,
@@ -4193,14 +4574,14 @@ export function TenureRegisterPanel({
     document.getElementById(sectionId)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
 
-  const handleFormScroll = (event: React.UIEvent<HTMLDivElement>) => {
-    const threshold = event.currentTarget.getBoundingClientRect().top + 96
-    let currentId: string = TENURE_SECTION_LINKS[0].id
-    TENURE_SECTION_LINKS.forEach((item) => {
-      const element = document.getElementById(item.id)
-      if (element && element.getBoundingClientRect().top <= threshold) currentId = item.id
-    })
-    setActiveSectionId((previous) => (previous === currentId ? previous : currentId))
+  const handleFormScroll = (scrollEvent: React.UIEvent<HTMLDivElement>) => {
+    const currentId = activeSectionAt(
+      scrollEvent.currentTarget,
+      TENURE_SECTION_LINKS.map((sectionItem) => sectionItem.id),
+    )
+    setActiveSectionId((previousId) =>
+      previousId === currentId ? previousId : currentId,
+    )
   }
 
   const personDisplayName = personDetail
@@ -4662,123 +5043,29 @@ export function TenureRegisterPanel({
     // runTenureAiAssist는 렌더마다 새로 만들어진다 — 의존성에서 빼고 열릴 때 한 번만 돌린다
   }, [open, isEdit, initialAiDraft])
 
-  return (
-    <>
-      <RegisterModal
-        isOpen={open}
-        onClose={() => {
-          void requestClose()
-        }}
-        title={panelTitle}
-        headerActions={
-          <HeaderActionsBar>
-            <SectionJumpNav aria-label="폼 섹션 이동">
-              {TENURE_SECTION_LINKS.map((item) => {
-                const isActive = activeSectionId === item.id
-                return (
-                  <SectionJumpBtn
-                    key={item.id}
-                    type="button"
-                    $active={isActive}
-                    aria-current={isActive ? 'location' : undefined}
-                    onClick={() => scrollToSection(item.id)}
-                  >
-                    {item.label}
-                  </SectionJumpBtn>
-                )
-              })}
-            </SectionJumpNav>
-            <AiAssistHeaderButton
-              active={aiPanelOpen}
-              loading={aiLoading}
-              onClick={toggleAiPanel}
-            />
-            {!isEdit && isDirty && !submitting && (
-              <HeaderResetBtn
-                type="button"
-                aria-label="작성 내용 초기화"
-                title="입력한 내용을 모두 비우고 처음 상태로 되돌립니다"
-                onClick={() => {
-                  void handleResetForm()
-                }}
-              >
-                초기화
-              </HeaderResetBtn>
-            )}
-          </HeaderActionsBar>
-        }
-        maxWidth="min(1040px, 96vw)"
-        minHeight="min(680px, 86vh)"
-        fullBleedOnMobile
-        closeOnEsc={!submitting}
-        closeOnOverlayClick={!submitting}
+  const basicGroupNode = (
+    <FormGroup aria-labelledby="tenure-form-group-basic">
+      <TenureGroupHeaderTitle
+        id="tenure-form-group-basic"
+        aria-label="기본 정보"
+        $done={isBasicSectionComplete}
+        $reign={isReign}
       >
-        <PersonRegisterModalFormScroll
-          ref={scrollContainerRef}
-          onScroll={handleFormScroll}
-          onChangeCapture={captureDirtyBaseline}
-          onClickCapture={captureDirtyBaseline}
-          onKeyDownCapture={captureDirtyBaseline}
+        <TenureStepCircle
+          aria-hidden="true"
+          $done={isBasicSectionComplete}
+          $reign={isReign}
         >
-          {submitting && (
-            <KitBusyBar role="status" aria-live="polite">
-              {isEdit
-                ? '수정 사항을 저장하는 중...'
-                : `${recordNoun} 기록을 등록하는 중...`}
-            </KitBusyBar>
-          )}
-          {isLoadingEdit && (
-            <KitFormLoading label={`${recordNoun} 기록을 불러오는 중`} />
-          )}
-          <FormReveal hidden={isLoadingEdit}>
-            <S.Form id={FORM_ID} onSubmit={handleSubmit}>
-              {isEdit && tenureId && !editingTenure && !loadingTenures && (
-                <InlineMessage $variant="error">재임 기록을 찾을 수 없습니다.</InlineMessage>
-              )}
-
-              <AiFormAssistPanel
-                isOpen={aiPanelOpen}
-                loading={aiLoading}
-                title={`AI ${recordNoun} 초안 채우기`}
-                subtitle={
-                  isReign
-                    ? '군주명·왕조·재위 연도나 사료 원문을 넣으면 국가·직위·왕호·서수·즉위/퇴위 경위·연관 사건을 채웁니다.'
-                    : '직책·재임 기간이나 사료 원문을 넣으면 국가·직위·부처/부대/정당·기간·대수·취임/퇴임 경위를 채웁니다.'
-                }
-                placeholder={
-                  isReign
-                    ? '군주명·왕조·재위 연도 또는 사료·백과 원문을 입력하세요 (예: 조선 제4대 국왕 세종, 1418~1450 태종의 선위로 즉위)'
-                    : '인물·직책·재임 기간 또는 사료·백과 원문을 입력하세요 (예: 프랭클린 루스벨트 미국 제32대 대통령, 1933~1945)'
-                }
-                examples={aiExamples}
-                initialSeedText={aiSeedText}
-                overwriteExisting={aiOverwriteExisting}
-                onOverwriteChange={setAiOverwriteExisting}
-                onRun={(text, modelId) => {
-                  void runTenureAiAssist(text, modelId)
-                }}
-                onClose={() => setAiPanelOpen(false)}
-                lastSummaryNote={aiLastSummary}
-                errorMessage={aiErrorMessage}
-                diagnosticNotes={aiDiagnostics}
-                onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
-              />
-
-              {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
-                <AiUndoInlineStrip
-                  summaryNote={aiLastSummary}
-                  onUndo={handleUndoAiAssist}
-                  onDismiss={() => {
-                    setAiLastSummary(null)
-                    setAiUndoSnapshot(null)
-                  }}
-                />
-              )}
-
-              <LabeledRowsWrap>
-                {/* ─── 묶음 1: 기본 정보 (사건 등록 모달 BasicInfoSection '기본 정보'와 동일 구조) ─── */}
-                <FormGroup aria-labelledby="tenure-form-group-basic">
-                  <FormGroupTitle id="tenure-form-group-basic">기본 정보</FormGroupTitle>
+          {isBasicSectionComplete ? '✓' : '1'}
+        </TenureStepCircle>
+        <span>기본 정보</span>
+        {isReign && (
+          <TenureGroupTrailingBadge $tone="reign" aria-hidden="true">
+            <LuCrown size={11.5} />
+            <span>군주 재위</span>
+          </TenureGroupTrailingBadge>
+        )}
+      </TenureGroupHeaderTitle>
 
                   {/* 인물 — 국가 카드와 동일한 톤의 요약 카드 */}
                   {(personDetail ||
@@ -4997,6 +5284,8 @@ export function TenureRegisterPanel({
                           : AFFILIATION_TRACK_OPTIONS
                         ).map((trackOption) => {
                           const isTrackActive = affiliationTrack === trackOption.value
+                          const isHeadReignActive =
+                            isTrackActive && trackOption.value === 'HEAD' && isReign
                           return (
                             <TrackCardBtn
                               key={trackOption.value}
@@ -5004,6 +5293,7 @@ export function TenureRegisterPanel({
                               role="radio"
                               aria-checked={isTrackActive}
                               $active={isTrackActive}
+                              $reignTone={isHeadReignActive}
                               onClick={() => handleTrackChange(trackOption.value)}
                             >
                               <TrackCardTitle>{trackOption.label}</TrackCardTitle>
@@ -5013,23 +5303,77 @@ export function TenureRegisterPanel({
                         })}
                       </TrackGrid>
                       {affiliationTrack === 'HEAD' && (
-                        <CheckboxLabelRow style={{ marginTop: 4 }}>
-                          <input
-                            type="checkbox"
+                        <ReignModeSwitchBar
+                          role="group"
+                          aria-label="원수·수반 기록 유형"
+                        >
+                          <ReignModeOptionBtn
                             id="tenure-monarch-mode-toggle"
-                            checked={isReign}
-                            onChange={(changeEvent) => {
-                              const nextReign = changeEvent.target.checked
-                              setMonarchicalMode(nextReign)
-                              if (!nextReign && selectedDef?.isMonarchical) {
-                                setPositionDefinitionId(null)
+                            type="button"
+                            aria-label="군주 재위"
+                            $tone="reign"
+                            $active={isReign}
+                            aria-pressed={isReign}
+                            onClick={() => {
+                              if (!isReign) {
+                                setMonarchicalMode(true)
                               }
                             }}
-                          />
-                          <label htmlFor="tenure-monarch-mode-toggle">
-                            군주 재위 (국왕·황제·천황 등 왕호·왕조 서수 입력)
-                          </label>
-                        </CheckboxLabelRow>
+                          >
+                            <ReignModeOptionIcon
+                              $active={isReign}
+                              $tone="reign"
+                              aria-hidden="true"
+                            >
+                              <LuCrown size={14} />
+                            </ReignModeOptionIcon>
+                            <ReignModeOptionBody>
+                              <ReignModeOptionTitle
+                                $active={isReign}
+                                $tone="reign"
+                              >
+                                군주 재위
+                              </ReignModeOptionTitle>
+                              <ReignModeOptionDesc>
+                                국왕·황제·천황 · 왕호·왕조 서수
+                              </ReignModeOptionDesc>
+                            </ReignModeOptionBody>
+                          </ReignModeOptionBtn>
+                          <ReignModeOptionBtn
+                            type="button"
+                            aria-label="국가원수 · 정부수반 재임"
+                            $tone="office"
+                            $active={!isReign}
+                            aria-pressed={!isReign}
+                            onClick={() => {
+                              if (isReign) {
+                                setMonarchicalMode(false)
+                                if (selectedDef?.isMonarchical) {
+                                  setPositionDefinitionId(null)
+                                }
+                              }
+                            }}
+                          >
+                            <ReignModeOptionIcon
+                              $active={!isReign}
+                              $tone="office"
+                              aria-hidden="true"
+                            >
+                              <FiBriefcase size={13.5} />
+                            </ReignModeOptionIcon>
+                            <ReignModeOptionBody>
+                              <ReignModeOptionTitle
+                                $active={!isReign}
+                                $tone="office"
+                              >
+                                국가원수 · 정부수반 재임
+                              </ReignModeOptionTitle>
+                              <ReignModeOptionDesc>
+                                대통령·총리·수상 · 대수·내각·정당
+                              </ReignModeOptionDesc>
+                            </ReignModeOptionBody>
+                          </ReignModeOptionBtn>
+                        </ReignModeSwitchBar>
                       )}
                     </FieldControl>
                   </FieldRow>
@@ -5946,7 +6290,7 @@ export function TenureRegisterPanel({
                       )}
                     </FieldLabel>
                     <FieldControl>
-                      <SubFieldPair>
+                      <SubFieldPair data-tenure-date-pair="true">
                         <SubField id={TENURE_FIELD_IDS.start}>
                           <SubFieldLabel>{isReign ? '즉위일' : '취임일'}</SubFieldLabel>
                           <InlineDateField
@@ -6099,54 +6443,74 @@ export function TenureRegisterPanel({
                     </FieldLabel>
                     <FieldControl>
                       {isReign ? (
-                        <SubFieldPair $cols={4}>
-                          <SubField>
-                            <SubFieldLabel htmlFor="tenure-regnal-name">왕호</SubFieldLabel>
-                            <Input
-                              id="tenure-regnal-name"
-                              value={regnalName}
-                              onChange={(event) => setRegnalName(event.target.value)}
-                              placeholder="예: 세종, 루이 14세"
-                            />
-                          </SubField>
-                          <SubField>
-                            <SubFieldLabel htmlFor="tenure-ordinal">
-                              즉위 순서 (제N대)
-                            </SubFieldLabel>
-                            <Input
-                              id="tenure-ordinal"
-                              type="number"
-                              min={1}
-                              value={ordinalNumber}
-                              onChange={(e) => setOrdinalNumber(e.target.value)}
-                              placeholder="예: 4"
-                            />
-                          </SubField>
-                          <SubField>
-                            <SubFieldLabel htmlFor="tenure-dynasty-ordinal">
-                              왕조 서수
-                            </SubFieldLabel>
-                            <Input
-                              id="tenure-dynasty-ordinal"
-                              type="number"
-                              min={1}
-                              value={dynastyOrdinal}
-                              onChange={(event) => setDynastyOrdinal(event.target.value)}
-                              placeholder="예: 4"
-                            />
-                          </SubField>
-                          <SubField>
-                            <SubFieldLabel htmlFor="tenure-subterm">기수</SubFieldLabel>
-                            <Input
-                              id="tenure-subterm"
-                              type="number"
-                              min={1}
-                              value={subTermNumber}
-                              onChange={(e) => setSubTermNumber(e.target.value)}
-                              placeholder="예: 1"
-                            />
-                          </SubField>
-                        </SubFieldPair>
+                        <ReignIdentityCard>
+                          <SubFieldPair
+                            $cols={4}
+                            data-tenure-reign-ordinals="true"
+                          >
+                            <SubField>
+                              <SubFieldLabel htmlFor="tenure-regnal-name">
+                                왕호 (시호·묘호·존호)
+                              </SubFieldLabel>
+                              <Input
+                                id="tenure-regnal-name"
+                                value={regnalName}
+                                onChange={(changeEvent) =>
+                                  setRegnalName(changeEvent.target.value)
+                                }
+                                placeholder="예: 세종, 루이 14세"
+                              />
+                            </SubField>
+                            <SubField>
+                              <SubFieldLabel htmlFor="tenure-ordinal">
+                                즉위 순서 (제N대)
+                              </SubFieldLabel>
+                              <Input
+                                id="tenure-ordinal"
+                                type="number"
+                                min={1}
+                                value={ordinalNumber}
+                                onChange={(changeEvent) =>
+                                  setOrdinalNumber(changeEvent.target.value)
+                                }
+                                placeholder="예: 4"
+                              />
+                            </SubField>
+                            <SubField>
+                              <SubFieldLabel htmlFor="tenure-dynasty-ordinal">
+                                왕조 서수
+                              </SubFieldLabel>
+                              <Input
+                                id="tenure-dynasty-ordinal"
+                                type="number"
+                                min={1}
+                                value={dynastyOrdinal}
+                                onChange={(changeEvent) =>
+                                  setDynastyOrdinal(changeEvent.target.value)
+                                }
+                                placeholder="예: 4"
+                              />
+                            </SubField>
+                            <SubField>
+                              <SubFieldLabel htmlFor="tenure-subterm">
+                                기수 (복위 시)
+                              </SubFieldLabel>
+                              <Input
+                                id="tenure-subterm"
+                                type="number"
+                                min={1}
+                                value={subTermNumber}
+                                onChange={(changeEvent) =>
+                                  setSubTermNumber(changeEvent.target.value)
+                                }
+                                placeholder="예: 1"
+                              />
+                            </SubField>
+                          </SubFieldPair>
+                          <FieldHint>
+                            왕호를 입력하면 역대 군주 연표와 인물 기록에서 직위명 대신 왕호가 대표 표기로 노출됩니다.
+                          </FieldHint>
+                        </ReignIdentityCard>
                       ) : (
                         <SubFieldPair>
                           <SubField>
@@ -6156,7 +6520,9 @@ export function TenureRegisterPanel({
                               type="number"
                               min={1}
                               value={ordinalNumber}
-                              onChange={(e) => setOrdinalNumber(e.target.value)}
+                              onChange={(changeEvent) =>
+                                setOrdinalNumber(changeEvent.target.value)
+                              }
                               placeholder="예: 제20대 → 20"
                             />
                           </SubField>
@@ -6167,7 +6533,9 @@ export function TenureRegisterPanel({
                               type="number"
                               min={1}
                               value={subTermNumber}
-                              onChange={(e) => setSubTermNumber(e.target.value)}
+                              onChange={(changeEvent) =>
+                                setSubTermNumber(changeEvent.target.value)
+                              }
                               placeholder="예: 1기 → 1"
                             />
                           </SubField>
@@ -6175,11 +6543,24 @@ export function TenureRegisterPanel({
                       )}
                     </FieldControl>
                   </FieldRow>
-                </FormGroup>
+    </FormGroup>
+  )
 
-                {/* ─── 묶음 2: 경위 및 연결 (사건 등록 모달 '연결' 묶음과 동일 구조) ─── */}
-                <FormGroup aria-labelledby="tenure-form-group-link">
-                  <FormGroupTitle id="tenure-form-group-link">경위 및 연결</FormGroupTitle>
+  const linkGroupNode = (
+    <FormGroup aria-labelledby="tenure-form-group-link">
+      <TenureGroupHeaderTitle
+        id="tenure-form-group-link"
+        aria-label="경위 및 연결"
+        $done={filledLinkSectionCount > 0}
+      >
+        <TenureStepCircle aria-hidden="true">2</TenureStepCircle>
+        <span>경위 및 연결</span>
+        {filledLinkSectionCount > 0 && (
+          <TenureGroupTrailingBadge $tone="count" aria-hidden="true">
+            <span>{filledLinkSectionCount}개 입력됨</span>
+          </TenureGroupTrailingBadge>
+        )}
+      </TenureGroupHeaderTitle>
 
                   {/* 즉위·취임 경위 — 커스텀 Dropbox + 넉넉한 서술형 Textarea */}
                   <FieldRow>
@@ -6708,8 +7089,12 @@ export function TenureRegisterPanel({
                     <FieldControl>
                       <Textarea
                         value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        placeholder="재임 관련 특이사항을 두세 문장으로 (선택)"
+                        onChange={(changeEvent) => setNotes(changeEvent.target.value)}
+                        placeholder={
+                          isReign
+                            ? '재위 관련 특이사항·섭정·존호 등을 두세 문장으로 (선택)'
+                            : '재임 관련 특이사항을 두세 문장으로 (선택)'
+                        }
                         rows={2}
                       />
                       <CheckboxLabelRow>
@@ -6717,7 +7102,9 @@ export function TenureRegisterPanel({
                           type="checkbox"
                           id="tenure-show-on-events"
                           checked={showOnEvents}
-                          onChange={(e) => setShowOnEvents(e.target.checked)}
+                          onChange={(changeEvent) =>
+                            setShowOnEvents(changeEvent.target.checked)
+                          }
                         />
                         <label htmlFor="tenure-show-on-events">
                           사건 목록(연대표)에 이 직함 포함
@@ -6725,7 +7112,165 @@ export function TenureRegisterPanel({
                       </CheckboxLabelRow>
                     </FieldControl>
                   </FieldRow>
-                </FormGroup>
+    </FormGroup>
+  )
+
+  return (
+    <>
+      <RegisterModal
+        isOpen={open}
+        onClose={() => {
+          void requestClose()
+        }}
+        title={panelTitle}
+        headerActions={
+          <HeaderActionsBar>
+            <RegisterSectionJumpNav
+              sections={sectionJumpItems}
+              activeId={activeSectionId}
+              onJump={scrollToSection}
+              ariaLabel="폼 섹션 이동"
+            />
+            <AiAssistHeaderButton
+              active={aiPanelOpen}
+              loading={aiLoading}
+              onClick={toggleAiPanel}
+            />
+            <LayoutModeToggleBtn
+              type="button"
+              $active={layoutMode === 'split'}
+              aria-pressed={layoutMode === 'split'}
+              title={
+                layoutMode === 'split'
+                  ? '1단 세로 보기로 전환'
+                  : '기본 정보와 경위·연결을 좌우 2단으로 나란히 보기'
+              }
+              onClick={toggleLayoutMode}
+            >
+              {layoutMode === 'split' ? (
+                <>
+                  <FiMaximize2 size={12} aria-hidden="true" />
+                  <span>1단 보기</span>
+                </>
+              ) : (
+                <>
+                  <FiColumns size={12} aria-hidden="true" />
+                  <span>2단 분할</span>
+                </>
+              )}
+            </LayoutModeToggleBtn>
+            {!isEdit && isDirty && !submitting && (
+              <HeaderResetBtn
+                type="button"
+                aria-label="작성 내용 초기화"
+                title="입력한 내용을 모두 비우고 처음 상태로 되돌립니다"
+                onClick={() => {
+                  void handleResetForm()
+                }}
+              >
+                초기화
+              </HeaderResetBtn>
+            )}
+          </HeaderActionsBar>
+        }
+        maxWidth={
+          layoutMode === 'split'
+            ? WORKSPACE_REGISTER_MODAL_SIZE.splitWidth
+            : WORKSPACE_REGISTER_MODAL_SIZE.singleWidth
+        }
+        height={WORKSPACE_REGISTER_MODAL_SIZE.height}
+        maxHeight={WORKSPACE_REGISTER_MODAL_SIZE.height}
+        fullBleedOnMobile
+        closeOnEsc={!submitting}
+        closeOnOverlayClick={!submitting}
+      >
+        <PersonRegisterModalFormScroll
+          ref={scrollContainerRef}
+          onScroll={handleFormScroll}
+          onChangeCapture={captureDirtyBaseline}
+          onClickCapture={captureDirtyBaseline}
+          onKeyDownCapture={captureDirtyBaseline}
+        >
+          {submitting && (
+            <KitBusyBar role="status" aria-live="polite">
+              {isEdit
+                ? '수정 사항을 저장하는 중...'
+                : `${recordNoun} 기록을 등록하는 중...`}
+            </KitBusyBar>
+          )}
+          {isLoadingEdit && (
+            <KitFormLoading label={`${recordNoun} 기록을 불러오는 중`} />
+          )}
+          <FormReveal hidden={isLoadingEdit}>
+            <S.Form id={FORM_ID} onSubmit={handleSubmit}>
+              {isEdit && tenureId && !editingTenure && !loadingTenures && (
+                <InlineMessage $variant="error">
+                  재임 기록을 찾을 수 없습니다.
+                </InlineMessage>
+              )}
+
+              <AiFormAssistPanel
+                isOpen={aiPanelOpen}
+                loading={aiLoading}
+                title={`AI ${recordNoun} 초안 채우기`}
+                subtitle={
+                  isReign
+                    ? '군주명·왕조·재위 연도나 사료 원문을 넣으면 국가·직위·왕호·서수·즉위/퇴위 경위·연관 사건을 채웁니다.'
+                    : '직책·재임 기간이나 사료 원문을 넣으면 국가·직위·부처/부대/정당·기간·대수·취임/퇴임 경위를 채웁니다.'
+                }
+                placeholder={
+                  isReign
+                    ? '군주명·왕조·재위 연도 또는 사료·백과 원문을 입력하세요 (예: 조선 제4대 국왕 세종, 1418~1450 태종의 선위로 즉위)'
+                    : '인물·직책·재임 기간 또는 사료·백과 원문을 입력하세요 (예: 프랭클린 루스벨트 미국 제32대 대통령, 1933~1945)'
+                }
+                examples={aiExamples}
+                initialSeedText={aiSeedText}
+                overwriteExisting={aiOverwriteExisting}
+                onOverwriteChange={setAiOverwriteExisting}
+                onRun={(promptText, modelId) => {
+                  void runTenureAiAssist(promptText, modelId)
+                }}
+                onClose={() => setAiPanelOpen(false)}
+                lastSummaryNote={aiLastSummary}
+                errorMessage={aiErrorMessage}
+                diagnosticNotes={aiDiagnostics}
+                onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+              />
+
+              {!aiPanelOpen && aiLastSummary && aiUndoSnapshot && (
+                <AiUndoInlineStrip
+                  summaryNote={aiLastSummary}
+                  onReopen={() => setAiPanelOpen(true)}
+                  onUndo={handleUndoAiAssist}
+                  onDismiss={() => {
+                    setAiLastSummary(null)
+                    setAiUndoSnapshot(null)
+                  }}
+                />
+              )}
+
+              <LabeledRowsWrap>
+                {layoutMode === 'split' ? (
+                  <TenureSplitColumnsGrid data-testid="tenure-form-split-grid">
+                    <TenureSplitColumnLeft
+                      id="tenure-form-split-left"
+                      data-testid="tenure-form-split-left"
+                    >
+                      {basicGroupNode}
+                    </TenureSplitColumnLeft>
+                    <TenureSplitColumnRight
+                      id="tenure-form-split-right"
+                      data-testid="tenure-form-split-right"
+                    >
+                      {linkGroupNode}
+                    </TenureSplitColumnRight>
+                  </TenureSplitColumnsGrid>
+                ) : (
+                  <>
+                    {basicGroupNode}
+                    {linkGroupNode}
+                  </>
+                )}
               </LabeledRowsWrap>
             </S.Form>
           </FormReveal>
@@ -6748,15 +7293,27 @@ export function TenureRegisterPanel({
                   onClick={() => focusField(missingRequired[0].fieldId)}
                   title="클릭하면 해당 필수 입력 칸으로 이동합니다"
                 >
+                  <FooterStepDots aria-hidden="true">
+                    {requiredStepChecklist.map((stepItem) => (
+                      <FooterStepDot
+                        key={stepItem.key}
+                        $filled={stepItem.filled}
+                      />
+                    ))}
+                  </FooterStepDots>
                   <span>필수 입력: {missingRequired[0].label}</span>
                   {missingRequired.length > 1 && (
-                    <FooterMissingCount>외 {missingRequired.length - 1}건</FooterMissingCount>
+                    <FooterMissingCount>
+                      외 {missingRequired.length - 1}건
+                    </FooterMissingCount>
                   )}
                   <FooterJumpArrow aria-hidden="true">→</FooterJumpArrow>
                 </FooterJumpButton>
               ) : (
                 <FooterReadyGroup>
-                  <FooterReadyBadge>{isEdit ? '수정 준비 완료' : '등록 준비 완료'}</FooterReadyBadge>
+                  <FooterReadyBadge>
+                    ✓ {isEdit ? '수정 준비 완료' : '등록 준비 완료'}
+                  </FooterReadyBadge>
                   <FooterShortcutItem>
                     <FooterKbd>⌘↵</FooterKbd>
                     <span>저장</span>
@@ -6791,10 +7348,12 @@ export function TenureRegisterPanel({
                 등록 후 계속
               </PersonRegisterModalCancelBtn>
             )}
-            <PersonRegisterModalPrimaryBtn
+            <ProgressPrimaryBtn
               type="submit"
               form={FORM_ID}
+              $progress={requiredProgressRatio}
               disabled={submitDisabled}
+              aria-label={submitting ? '처리 중…' : submitLabelText}
               title={
                 missingRequired.length > 0
                   ? `${missingRequired.map((item) => item.label).join('·')} 입력 필요`
@@ -6804,8 +7363,13 @@ export function TenureRegisterPanel({
                 continueAfterSaveRef.current = false
               }}
             >
-              {submitting ? '처리 중…' : submitLabelText}
-            </PersonRegisterModalPrimaryBtn>
+              <span>{submitting ? '처리 중…' : submitLabelText}</span>
+              {!submitting && missingRequired.length > 0 && (
+                <ProgressCount aria-hidden="true">
+                  {filledRequiredCount}/{totalRequiredCount}
+                </ProgressCount>
+              )}
+            </ProgressPrimaryBtn>
           </FooterActions>
         </PersonRegisterModalStickyFooter>
       </RegisterModal>

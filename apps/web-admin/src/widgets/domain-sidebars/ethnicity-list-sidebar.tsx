@@ -19,7 +19,7 @@ import {
 } from '@/widgets/entity-list-sidebar'
 
 const ROOT_GROUP = '__root__'
-const PALETTE = ['#6366f1', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#14b8a6']
+const PALETTE = ['#1a73e8', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#14b8a6']
 
 interface EthnicityListSidebarProps {
   collapsed?: boolean

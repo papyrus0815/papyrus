@@ -299,7 +299,7 @@ const SpanLine = styled.span`
   min-width: 3px;
   border-radius: 2px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(165,180,252,0.6)' : 'rgba(79,70,229,0.5)'};
+    theme.mode === 'dark' ? 'rgba(168, 199, 250,0.6)' : 'rgba(26, 115, 232,0.5)'};
 `
 
 const Bars = styled.div`
@@ -321,7 +321,7 @@ const Window = styled.span`
   border-right: 1.5px solid
     ${({ theme }) => ledgerAccent(theme.mode === 'dark' ? 'dark' : 'light')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(165,180,252,0.12)' : 'rgba(79,70,229,0.07)'};
+    theme.mode === 'dark' ? 'rgba(168, 199, 250,0.12)' : 'rgba(26, 115, 232,0.07)'};
   pointer-events: none;
   transition: left 0.15s ease, width 0.15s ease;
 `

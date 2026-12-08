@@ -47,7 +47,7 @@ const liquidHover = (theme: DefaultTheme) =>
         box-shadow:
           0 8px 28px rgba(0, 0, 0, 0.6),
           inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        border-color: rgba(99, 106, 242, 0.4);
+        border-color: rgba(26, 115, 232, 0.4);
       `
     : css`
         box-shadow: 0 4px 16px ${theme.colors.shadow.md};
@@ -137,8 +137,8 @@ export const HeroBackground = styled.div`
       ellipse at 15% 50%,
       ${({ theme }) =>
           theme.mode === 'dark'
-            ? 'rgba(99, 106, 242, 0.1)'
-            : 'rgba(99, 102, 241, 0.06)'}
+            ? 'rgba(26, 115, 232, 0.1)'
+            : 'rgba(26, 115, 232, 0.06)'}
         0%,
       transparent 60%
     ),
@@ -179,8 +179,8 @@ export const HeroIcon = styled.div`
     0 8px 20px
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(99, 106, 242, 0.4)'
-          : 'rgba(99, 102, 241, 0.3)'},
+          ? 'rgba(26, 115, 232, 0.4)'
+          : 'rgba(26, 115, 232, 0.3)'},
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 
   svg {
@@ -341,8 +341,8 @@ export const GlobalMetricIcon = styled.div`
   box-shadow: 0 4px 12px
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 106, 242, 0.35)'
-        : 'rgba(99, 102, 241, 0.25)'};
+        ? 'rgba(26, 115, 232, 0.35)'
+        : 'rgba(26, 115, 232, 0.25)'};
 
   svg {
     width: 20px;
@@ -551,7 +551,7 @@ export const BarChartFill = styled.div<{ $percent: number; $rank?: 1 | 2 | 3 }>`
           ? '0 0 4px rgba(148, 163, 184, 0.3)'
           : p.$rank === 3
             ? '0 0 5px rgba(146, 64, 14, 0.4)'
-            : '0 0 6px rgba(99, 106, 242, 0.4)'
+            : '0 0 6px rgba(26, 115, 232, 0.4)'
       : 'none'};
 `
 
@@ -736,11 +736,11 @@ export const ContinentBadge = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 106, 242, 0.15)'
+      ? 'rgba(26, 115, 232, 0.15)'
       : theme.colors.activeLight};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 106, 242, 0.25)' : 'transparent'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.25)' : 'transparent'};
   border-radius: 8px;
 `
 
@@ -778,7 +778,7 @@ export const EmptyGlobalIcon = styled.div`
           backdrop-filter: blur(8px);
           -webkit-backdrop-filter: blur(8px);
           border: 1px solid rgba(255, 255, 255, 0.1);
-          box-shadow: 0 8px 24px rgba(99, 106, 242, 0.25);
+          box-shadow: 0 8px 24px rgba(26, 115, 232, 0.25);
         `
       : css`
           background: ${theme.colors.activeLight};

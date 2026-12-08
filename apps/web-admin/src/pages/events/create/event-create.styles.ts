@@ -90,7 +90,7 @@ const LIGHT_COLORS: ColorSet = {
     default: '#e2e8f0',
     hover: '#cbd5e1',
     focus: '#8b5cf6',
-    focusHalo: 'rgba(99, 102, 241, 0.12)',
+    focusHalo: 'rgba(26, 115, 232, 0.12)',
     light: '#f1f5f9',
   },
   text: {
@@ -115,7 +115,7 @@ const DARK_COLORS: ColorSet = {
     gradient: 'linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%)',
   },
   background: {
-    page: '#0f0f0f',
+    page: '#1b1c1d',
     content: '#1a1a1a',
     section: '#212121',
     hover: '#2a2a2a',
@@ -125,14 +125,14 @@ const DARK_COLORS: ColorSet = {
     default: '#2a2a2a',
     hover: '#3f3f46',
     focus: '#a78bfa',
-    focusHalo: 'rgba(99, 106, 242, 0.20)',
+    focusHalo: 'rgba(26, 115, 232, 0.20)',
     light: '#212121',
   },
   text: {
     primary: '#f5f5f5',
     secondary: '#a1a1aa',
     muted: '#71717a',
-    inverse: '#0f0f0f',
+    inverse: '#1b1c1d',
   },
   state: {
     success: '#30d158',

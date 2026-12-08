@@ -707,7 +707,7 @@ export const rowHairline = ({ theme }: { theme: { mode: string } }) =>
  */
 export const SURFACE = {
   light: { base: '#ffffff', raised: '#ffffff', overlay: '#ffffff' },
-  dark: { base: '#0f0f0f', raised: '#141414', overlay: '#18181b' },
+  dark: { base: '#1b1c1d', raised: '#141414', overlay: '#18181b' },
 } as const
 
 /**
@@ -725,7 +725,7 @@ export const SURFACE = {
  *
  * ⚠️ 값은 여전히 **불투명 지면색**이어야 한다. 이 표면들은 sticky라, 투명하게 두면
  * 아래로 지나가는 행이 라벨 뒤로 비친다(반투명 금지 규약은 그대로 유효).
- *   라이트 #ffffff · 다크 #141414(= 카드 #0f0f0f + rgba(255,255,255,0.02) 합성)
+ *   라이트 #ffffff · 다크 #141414(= 카드 #1b1c1d + rgba(255,255,255,0.02) 합성)
  */
 export const GROUP_BAND = {
   light: { year: SURFACE.light.raised, century: SURFACE.light.raised },

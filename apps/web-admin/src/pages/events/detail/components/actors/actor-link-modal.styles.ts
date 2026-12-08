@@ -543,8 +543,8 @@ export const ChoicePill = styled.button<{ $selected: boolean; $dotColor?: string
   background: ${({ theme, $selected }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(165, 180, 252, 0.14)'
-        : 'rgba(79, 70, 229, 0.08)'
+        ? 'rgba(168, 199, 250, 0.14)'
+        : 'rgba(26, 115, 232, 0.08)'
       : 'transparent'};
   color: ${({ theme, $selected }) =>
     $selected ? theme.colors.text.primary : theme.colors.text.secondary};

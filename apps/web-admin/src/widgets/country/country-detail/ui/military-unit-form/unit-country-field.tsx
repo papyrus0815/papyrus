@@ -682,8 +682,8 @@ const KindBadge = styled.span<{ $historical: boolean }>`
         ? 'rgba(245, 158, 11, 0.18)'
         : 'rgba(245, 158, 11, 0.11)'
       : theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.1)'};
+        ? 'rgba(26, 115, 232, 0.2)'
+        : 'rgba(26, 115, 232, 0.1)'};
   color: ${({ $historical, theme }) =>
     $historical
       ? theme.mode === 'dark'
@@ -915,7 +915,7 @@ const CountryEraBadge = styled.span`
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(99, 102, 241, 0.14);
+  background: rgba(26, 115, 232, 0.14);
   color: ${({ theme }) => theme.colors.primary};
 `
 

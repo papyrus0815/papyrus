@@ -68,7 +68,7 @@ type EthnicityFilterKey = 'all' | 'local' | 'documented' | 'thumbnail'
 const UNCLASSIFIED_LINEAGE = '독립·미분류 계통'
 
 const LINEAGE_PALETTE: ReadonlyArray<{ light: string; dark: string }> = [
-  { light: '#4f46e5', dark: '#a5b4fc' },
+  { light: '#0b57d0', dark: '#a8c7fa' },
   { light: '#0f766e', dark: '#5eead4' },
   { light: '#059669', dark: '#34d399' },
   { light: '#d97706', dark: '#fbbf24' },

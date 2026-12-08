@@ -5,7 +5,7 @@ const StyledButton = styled.button`
   background: ${({ theme }) =>
     theme.colors.gradient?.primary ||
     theme.colors.button?.primary ||
-    'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)'};
+    'linear-gradient(135deg, #1a73e8 0%, #8b5cf6 100%)'};
   color: ${({ theme }) => theme.colors.white || '#ffffff'};
   border: none;
   padding: 12px 24px;
@@ -45,7 +45,7 @@ const StyledButton = styled.button`
 
   &:focus {
     outline: none;
-    ring: 2px solid ${({ theme }) => theme.colors.primary || '#6366f1'};
+    ring: 2px solid ${({ theme }) => theme.colors.primary || '#1a73e8'};
     ring-offset: 2px;
   }
 `

@@ -8,11 +8,11 @@ const isDark = (mode: 'light' | 'dark') => mode === 'dark'
 
 /** primary 액센트의 옅은 글로우 (포커스/hover 등) */
 const primaryGlow = (mode: 'light' | 'dark') =>
-  isDark(mode) ? 'rgba(99,106,242,0.22)' : 'rgba(99,102,241,0.14)'
+  isDark(mode) ? 'rgba(26, 115, 232,0.22)' : 'rgba(26, 115, 232,0.14)'
 
 /** 라이트 모드용 매우 옅은 primary 배경 */
 const primarySoft = (mode: 'light' | 'dark') =>
-  isDark(mode) ? 'rgba(99,106,242,0.12)' : 'rgba(99,102,241,0.08)'
+  isDark(mode) ? 'rgba(26, 115, 232,0.12)' : 'rgba(26, 115, 232,0.08)'
 
 export { primaryGlow, primarySoft }
 

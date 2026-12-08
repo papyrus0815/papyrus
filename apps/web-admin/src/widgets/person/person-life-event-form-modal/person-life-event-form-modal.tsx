@@ -1434,14 +1434,14 @@ const DraftBanner = styled.div`
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 12.5px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#e0e7ff' : '#3730a3')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d3e3fd' : '#0842a0')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.16)' : 'rgba(99,102,241,0.08)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.35)'
-        : 'rgba(99,102,241,0.22)'};
+        ? 'rgba(26, 115, 232,0.35)'
+        : 'rgba(26, 115, 232,0.22)'};
   & > span {
     display: inline-flex;
     align-items: center;
@@ -1457,16 +1457,16 @@ const DraftBannerBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.35)'
-        : 'rgba(99,102,241,0.25)'};
+        ? 'rgba(26, 115, 232,0.35)'
+        : 'rgba(26, 115, 232,0.25)'};
   border-radius: 999px;
   cursor: pointer;
   color: inherit;
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.24)'
-        : 'rgba(99,102,241,0.14)'};
+        ? 'rgba(26, 115, 232,0.24)'
+        : 'rgba(26, 115, 232,0.14)'};
   }
 `
 
@@ -1523,7 +1523,7 @@ const ChangeEventButton = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.primary};
-    background: rgba(99, 102, 241, 0.08);
+    background: rgba(26, 115, 232, 0.08);
   }
 `
 
@@ -1578,8 +1578,8 @@ const inputReset = css`
     background 0.15s;
 
   &:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
   }
 
   &:disabled {
@@ -1677,12 +1677,12 @@ const CategoryHintBox = styled.div`
   letter-spacing: -0.005em;
   padding: 8px 10px;
   border-radius: 8px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#3730a3')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.14)' : 'rgba(99,102,241,0.07)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : 'rgba(26, 115, 232,0.07)'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.3)' : 'rgba(99,102,241,0.2)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.3)' : 'rgba(26, 115, 232,0.2)'};
 `
 
 const CategoryChip = styled.button<{
@@ -1777,14 +1777,14 @@ const SegmentedBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.3)'
+        ? 'rgba(26, 115, 232,0.3)'
         : '#ffffff'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#e0e7ff'
-        : '#4338ca'
+        ? '#d3e3fd'
+        : '#0842a0'
       : theme.colors.text.tertiary};
   box-shadow: ${({ $active, theme }) =>
     $active && theme.mode === 'light'
@@ -1823,7 +1823,7 @@ const baseBtn = css`
 
 const SaveBtn = styled.button<{ $accent: string | null }>`
   ${baseBtn}
-  background: ${({ $accent }) => $accent ?? '#6366f1'};
+  background: ${({ $accent }) => $accent ?? '#1a73e8'};
   color: #fff;
   &:hover:not(:disabled) {
     filter: brightness(0.95);
@@ -1833,11 +1833,11 @@ const SaveBtn = styled.button<{ $accent: string | null }>`
 const SaveAndAddBtn = styled.button`
   ${baseBtn}
   background: transparent;
-  color: #4f46e5;
-  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: #0b57d0;
+  border: 1px solid rgba(26, 115, 232, 0.35);
   &:hover:not(:disabled) {
-    background: rgba(99, 102, 241, 0.08);
-    border-color: rgba(99, 102, 241, 0.55);
+    background: rgba(26, 115, 232, 0.08);
+    border-color: rgba(26, 115, 232, 0.55);
   }
 `
 

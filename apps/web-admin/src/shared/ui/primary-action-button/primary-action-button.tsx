@@ -24,8 +24,8 @@ const sizeStyles = ($size: PrimaryActionButtonSize = 'md') => {
   if ($size === 'sm') {
     return css`
       height: 30px;
-      padding: 0 11px;
-      border-radius: 6px;
+      padding: 0 13px;
+      border-radius: 999px;
       font-size: 12px;
 
       svg {
@@ -37,8 +37,8 @@ const sizeStyles = ($size: PrimaryActionButtonSize = 'md') => {
   if ($size === 'lg') {
     return css`
       height: 36px;
-      padding: 0 16px;
-      border-radius: 8px;
+      padding: 0 18px;
+      border-radius: 999px;
       font-size: 13px;
 
       svg {
@@ -49,8 +49,8 @@ const sizeStyles = ($size: PrimaryActionButtonSize = 'md') => {
   }
   return css`
     height: 34px;
-    padding: 0 13px;
-    border-radius: 8px;
+    padding: 0 15px;
+    border-radius: 999px;
     font-size: 12.5px;
 
     svg {

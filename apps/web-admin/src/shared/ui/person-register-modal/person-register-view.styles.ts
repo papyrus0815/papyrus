@@ -128,9 +128,9 @@ export const FormGroupSummaryBadge = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.16)'
-      : 'rgba(99, 102, 241, 0.08)'};
-  border: 1px solid rgba(99, 102, 241, 0.22);
+      ? 'rgba(26, 115, 232, 0.16)'
+      : 'rgba(26, 115, 232, 0.08)'};
+  border: 1px solid rgba(26, 115, 232, 0.22);
 `
 
 export const CoreDivider = styled.div`
@@ -225,8 +225,8 @@ export const ProfileHeader = styled.div`
   border-radius: 14px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'linear-gradient(180deg, rgba(129,140,248,0.07) 0%, rgba(255,255,255,0.02) 62%)'
-      : 'linear-gradient(180deg, rgba(99,102,241,0.06) 0%, rgba(248,250,252,0.7) 62%)'};
+      ? 'linear-gradient(180deg, rgba(168, 199, 250,0.07) 0%, rgba(255,255,255,0.02) 62%)'
+      : 'linear-gradient(180deg, rgba(26, 115, 232,0.06) 0%, rgba(248,250,252,0.7) 62%)'};
 
   @media (max-width: 1024px) {
     --profile-avatar-size: 100px;
@@ -592,13 +592,13 @@ export const DraftBanner = styled.div`
   margin: 0 0 16px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99,102,241,0.08)'
-      : 'rgba(99, 102, 241, 0.05)'};
+      ? 'rgba(26, 115, 232,0.08)'
+      : 'rgba(26, 115, 232, 0.05)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.22)'
-        : 'rgba(99, 102, 241, 0.18)'};
+        ? 'rgba(26, 115, 232,0.22)'
+        : 'rgba(26, 115, 232, 0.18)'};
   border-radius: ${RADIUS.card};
   font-size: ${FONT.label};
   animation: ${draftBannerSlideIn} 0.18s ease;
@@ -616,7 +616,7 @@ export const DraftBannerIcon = styled.span`
   height: 28px;
   border-radius: ${RADIUS.control};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.18)' : 'rgba(99,102,241,0.12)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : 'rgba(26, 115, 232,0.12)'};
   color: ${({ theme }) => theme.colors.primary};
   flex-shrink: 0;
 `
@@ -713,8 +713,8 @@ export const UndoToastButton = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.4)'
-        : 'rgba(99,102,241,0.3)'};
+        ? 'rgba(26, 115, 232,0.4)'
+        : 'rgba(26, 115, 232,0.3)'};
   border-radius: 999px;
   cursor: pointer;
   transition:

@@ -19,7 +19,7 @@ import styled, { css } from 'styled-components'
 type Mode = 'light' | 'dark'
 
 /** 인디고 강조색 — events ledger-tokens.ledgerAccent와 동일 값. */
-const accent = (mode: Mode) => (mode === 'dark' ? '#a5b4fc' : '#4f46e5')
+const accent = (mode: Mode) => (mode === 'dark' ? '#a8c7fa' : '#0b57d0')
 
 /** 또렷한 헤어라인 — events ledger-tokens.ledgerHairlineStrong와 동일 값. */
 const hairlineStrong = (mode: Mode) =>
@@ -60,7 +60,7 @@ export const editableTrigger = css`
 
 /** 편집 중 입력칸 둘레의 옅은 면 — 강조색 8~16%. */
 const accentWash = (mode: Mode) =>
-  mode === 'dark' ? 'rgba(165,180,252,0.12)' : 'rgba(79,70,229,0.06)'
+  mode === 'dark' ? 'rgba(168, 199, 250,0.12)' : 'rgba(26, 115, 232,0.06)'
 
 /**
  * 편집 모드 input/textarea — 배경·테두리 없음.

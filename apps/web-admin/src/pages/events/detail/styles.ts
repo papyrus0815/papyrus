@@ -85,8 +85,8 @@ export const WIDE_TRACK_QUERY = '(min-width: 1240px)'
  * scroll이 정상 동작한다 (ledger 페이지 동일 패턴).
  */
 export const Page = styled.div`
-  height: calc(100vh - var(--header-height, 64px));
-  margin-top: var(--header-height, 64px);
+  height: var(--canvas-height, calc(100vh - var(--header-height, 0px)));
+  margin-top: var(--header-height, 0px);
   overflow-y: auto;
   overflow-x: hidden;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
@@ -436,8 +436,8 @@ export const TabCount = styled.span<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.18)'
-        : 'rgba(79, 70, 229, 0.11)'
+        ? 'rgba(168, 199, 250, 0.18)'
+        : 'rgba(26, 115, 232, 0.11)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.08)'
         : 'rgba(15,23,42,0.06)'};
@@ -1116,13 +1116,13 @@ export const Section = styled.section`
     }
     22% {
       background-color: ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.16)' : 'rgba(79, 70, 229, 0.1)'};
+        theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.16)' : 'rgba(26, 115, 232, 0.1)'};
       box-shadow: -6px 0 0 0
         ${({ theme }) =>
-          theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.16)' : 'rgba(79, 70, 229, 0.1)'},
+          theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.16)' : 'rgba(26, 115, 232, 0.1)'},
         6px 0 0 0
         ${({ theme }) =>
-          theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.16)' : 'rgba(79, 70, 229, 0.1)'};
+          theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.16)' : 'rgba(26, 115, 232, 0.1)'};
     }
     100% {
       background-color: transparent;

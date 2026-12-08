@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react'
 
-import { FiX } from 'react-icons/fi'
+import { FiX, FiZap } from 'react-icons/fi'
 import styled from 'styled-components'
 
 export interface AiFoundBlockProps {
@@ -21,6 +21,9 @@ export function AiFoundBlock({ id, title, hint, onDismiss, children }: AiFoundBl
   return (
     <Block id={id} role="region" aria-label={title} tabIndex={-1}>
       <Head>
+        <LeadBadge aria-hidden="true">
+          <FiZap size={11.5} />
+        </LeadBadge>
         <Title>{title}</Title>
         {hint && <Hint>{hint}</Hint>}
         {onDismiss && (
@@ -36,11 +39,22 @@ export function AiFoundBlock({ id, title, hint, onDismiss, children }: AiFoundBl
 
 const Block = styled.div`
   margin: 12px 0 4px;
-  padding: 2px 0 2px 10px;
-  border-left: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#6366f1')};
+  padding: 10px 12px 11px 13px;
+  border-radius: 10px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(168, 199, 250, 0.24)'
+        : 'rgba(26, 115, 232, 0.2)'};
+  border-left: 3px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#1a73e8')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(26, 115, 232, 0.055)'
+      : 'rgba(26, 115, 232, 0.025)'};
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
   font-size: 12px;
   scroll-margin-top: 96px;
 
@@ -52,14 +66,30 @@ const Block = styled.div`
 const Head = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   min-height: 24px;
 `
 
+const LeadBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(26, 115, 232, 0.22)'
+      : 'rgba(26, 115, 232, 0.1)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0b57d0')};
+`
+
 const Title = styled.strong`
-  font-size: 12px;
-  font-weight: 650;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  font-size: 12.5px;
+  font-weight: 700;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
 `
 
 const Hint = styled.span`

@@ -132,14 +132,15 @@ const GlobalBackgroundContainer = styled.div<{ $isVisible: boolean }>`
   transition: opacity 0.5s ease;
 `
 
-// 검은 화면 오버레이 (배경 꺼짐 상태)
+// 바깥 프레임 오버레이 (Google AI Studio 차콜 / 쿨화이트 크롬 배경)
 const BlackOverlay = styled.div<{ $isVisible: boolean }>`
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#131314' : '#f0f4f9'};
   opacity: ${({ $isVisible }) => ($isVisible ? 1 : 0)};
-  transition: opacity 0.5s ease;
+  transition: opacity 0.3s ease;
   pointer-events: none;
 `
 
@@ -150,7 +151,11 @@ const ContentContainer = styled.div<{ $hasGlobalBackground: boolean }>`
   width: 100%;
   min-height: 100vh;
   background: ${({ $hasGlobalBackground, theme }) =>
-    $hasGlobalBackground ? 'transparent' : theme.colors.background.primary};
+    $hasGlobalBackground
+      ? 'transparent'
+      : theme.mode === 'dark'
+        ? '#131314'
+        : '#f0f4f9'};
 `
 
 // 전역 로딩 오버레이
@@ -197,11 +202,10 @@ export default function App() {
     setIsBackgroundLoaded(true)
   }
 
-  // 테마 변경 시 body에 data-theme 속성 + 배경색 동기화
-  // html color-scheme: 네이티브 select/checkbox 등이 다크 테마에서 흰 배경으로 고정되는 것 방지
+  // 테마 변경 시 body에 data-theme 속성 + 바깥 크롬 배경색 동기화
   useEffect(() => {
     document.body.setAttribute('data-theme', mode)
-    document.body.style.backgroundColor = getTheme(mode).colors.background.primary
+    document.body.style.backgroundColor = mode === 'dark' ? '#131314' : '#f0f4f9'
     document.documentElement.style.colorScheme = mode === 'dark' ? 'dark' : 'light'
   }, [mode])
 

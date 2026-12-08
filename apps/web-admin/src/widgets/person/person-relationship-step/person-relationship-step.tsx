@@ -612,8 +612,8 @@ const ListCount = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.24)'
-      : 'rgba(99, 102, 241, 0.12)'};
+      ? 'rgba(26, 115, 232, 0.24)'
+      : 'rgba(26, 115, 232, 0.12)'};
 `
 
 const AiMark = styled.span`

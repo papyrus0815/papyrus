@@ -2502,8 +2502,8 @@ const ContinentFill = styled.div<{ $pct: number; $active: boolean }>`
     $active
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(165, 180, 252, 0.65)'
-        : 'rgba(79, 70, 229, 0.68)'};
+        ? 'rgba(168, 199, 250, 0.65)'
+        : 'rgba(26, 115, 232, 0.68)'};
   transition: width ${MOTION.normal} ease;
 `
 
@@ -2640,8 +2640,8 @@ const EraColumnBar = styled.div<{ $pct: number; $zero: boolean }>`
     $zero
       ? 'transparent'
       : theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'};
+        ? '#a8c7fa'
+        : '#0b57d0'};
   transition: height ${MOTION.normal} ease;
 `
 
@@ -2661,7 +2661,7 @@ type PolityTone = 'indigo' | 'amber' | 'teal' | 'slate'
 
 function polityToneColor(tone: PolityTone, mode?: string): string {
   const isDark = mode === 'dark'
-  if (tone === 'indigo') return isDark ? '#a5b4fc' : '#4f46e5'
+  if (tone === 'indigo') return isDark ? '#a8c7fa' : '#0b57d0'
   if (tone === 'amber') return isDark ? '#fcd34d' : '#d97706'
   if (tone === 'teal') return isDark ? '#5eead4' : '#0d9488'
   return isDark ? '#94a3b8' : '#64748b'
@@ -2926,8 +2926,8 @@ const WorldBubbleHalo = styled.circle<{ $hovered: boolean }>`
   fill: ${({ theme, $hovered }) =>
     $hovered
       ? theme.mode === 'dark'
-        ? 'rgba(165, 180, 252, 0.24)'
-        : 'rgba(79, 70, 229, 0.18)'
+        ? 'rgba(168, 199, 250, 0.24)'
+        : 'rgba(26, 115, 232, 0.18)'
       : 'transparent'};
   stroke: ${({ theme }) => ledgerAccent(theme.mode)};
   stroke-width: ${({ $hovered }) => ($hovered ? 1.2 : 0.85)};
@@ -2943,11 +2943,11 @@ const WorldBubbleDot = styled.circle<{
       ? ledgerAccent(theme.mode)
       : $highlighted
         ? theme.mode === 'dark'
-          ? 'rgba(165, 180, 252, 0.86)'
-          : 'rgba(79, 70, 229, 0.82)'
+          ? 'rgba(168, 199, 250, 0.86)'
+          : 'rgba(26, 115, 232, 0.82)'
         : theme.mode === 'dark'
-          ? 'rgba(165, 180, 252, 0.52)'
-          : 'rgba(79, 70, 229, 0.5)'};
+          ? 'rgba(168, 199, 250, 0.52)'
+          : 'rgba(26, 115, 232, 0.5)'};
   stroke: ${({ theme }) => ledgerBackground(theme.mode)};
   stroke-width: 0.9;
   transition: r ${MOTION.fast} ease, fill ${MOTION.fast} ease;
@@ -3041,8 +3041,8 @@ const RankingFill = styled.span<{ $pct: number; $top: boolean }>`
     $top
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(165, 180, 252, 0.52)'
-        : 'rgba(79, 70, 229, 0.55)'};
+        ? 'rgba(168, 199, 250, 0.52)'
+        : 'rgba(26, 115, 232, 0.55)'};
 `
 
 const ExplorerSection = styled.section`

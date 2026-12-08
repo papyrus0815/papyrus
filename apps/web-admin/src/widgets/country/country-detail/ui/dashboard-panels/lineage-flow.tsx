@@ -1403,8 +1403,8 @@ const LedgerViewRow = styled.div<{ $current?: boolean; $interactive?: boolean }>
   background: ${({ theme, $current }) =>
     $current
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.1)'
-        : 'rgba(99, 102, 241, 0.05)'
+        ? 'rgba(26, 115, 232, 0.1)'
+        : 'rgba(26, 115, 232, 0.05)'
       : 'transparent'};
   font-family: inherit;
   text-align: left;
@@ -1417,8 +1417,8 @@ const LedgerViewRow = styled.div<{ $current?: boolean; $interactive?: boolean }>
         ? theme.colors.hover
         : $current
           ? theme.mode === 'dark'
-            ? 'rgba(99, 102, 241, 0.12)'
-            : 'rgba(99, 102, 241, 0.06)'
+            ? 'rgba(26, 115, 232, 0.12)'
+            : 'rgba(26, 115, 232, 0.06)'
           : 'transparent'};
   }
 `

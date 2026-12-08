@@ -314,7 +314,7 @@ describe('CountryLawsSection — 공용 보라색 등록 버튼 + 모달 연동'
 
     const registerBtn = await screen.findByRole('button', { name: '법령 등록' })
     expect(registerBtn).toHaveStyle({
-      background: '#6366f1',
+      background: '#0b57d0',
       color: '#ffffff',
     })
 

@@ -402,7 +402,7 @@ function classifyPersonRoleCategory(person: Person): RoleCategoryKey {
 function getRoleColorMap(isDark: boolean): Record<RoleCategoryKey, string> {
   return isDark
     ? {
-        '군주·국가원수': '#a5b4fc',
+        '군주·국가원수': '#a8c7fa',
         '행정·관직': '#38bdf8',
         '군사·지휘관': '#f87171',
         '정치·입법': '#34d399',
@@ -410,7 +410,7 @@ function getRoleColorMap(isDark: boolean): Record<RoleCategoryKey, string> {
         미분류: '#64748b',
       }
     : {
-        '군주·국가원수': '#4f46e5',
+        '군주·국가원수': '#0b57d0',
         '행정·관직': '#0284c7',
         '군사·지휘관': '#dc2626',
         '정치·입법': '#059669',
@@ -550,8 +550,8 @@ export function CountryPersonsSection({
     const totalCount = allUnique.length
 
     const palette = isDark
-      ? ['#a5b4fc', '#38bdf8', '#34d399', '#fbbf24', '#c084fc', '#94a3b8']
-      : ['#4f46e5', '#0284c7', '#059669', '#d97706', '#7c3aed', '#64748b']
+      ? ['#a8c7fa', '#38bdf8', '#34d399', '#fbbf24', '#c084fc', '#94a3b8']
+      : ['#0b57d0', '#0284c7', '#059669', '#d97706', '#7c3aed', '#64748b']
 
     // 1A. 현대 국가용: 소속 정치체 비중
     const politySlices: Array<SegmentSlice & { filterKey: string | null }> = []
@@ -635,7 +635,7 @@ export function CountryPersonsSection({
         key: '60-79',
         label: '60~79세',
         value: ageBands.b60_79,
-        color: isDark ? '#a5b4fc' : '#4f46e5',
+        color: isDark ? '#a8c7fa' : '#0b57d0',
         meta: `${ageBands.b60_79}명`,
       },
       {
@@ -2713,10 +2713,10 @@ const CenturyBarFill = styled.div<{ $highlight?: boolean }>`
   border-radius: ${RADIUS.XS} ${RADIUS.XS} 0 0;
   background: ${({ theme, $highlight }) =>
     $highlight
-      ? 'linear-gradient(180deg, #6366f1 0%, #0ea5e9 100%)'
+      ? 'linear-gradient(180deg, #1a73e8 0%, #0ea5e9 100%)'
       : theme.mode === 'dark'
-        ? 'linear-gradient(180deg, rgba(165, 180, 252, 0.52) 0%, rgba(56, 189, 248, 0.36) 100%)'
-        : 'linear-gradient(180deg, rgba(99, 102, 241, 0.44) 0%, rgba(14, 165, 233, 0.3) 100%)'};
+        ? 'linear-gradient(180deg, rgba(168, 199, 250, 0.52) 0%, rgba(56, 189, 248, 0.36) 100%)'
+        : 'linear-gradient(180deg, rgba(26, 115, 232, 0.44) 0%, rgba(14, 165, 233, 0.3) 100%)'};
 `
 
 const CenturyBarAxis = styled.span<{ $active?: boolean }>`

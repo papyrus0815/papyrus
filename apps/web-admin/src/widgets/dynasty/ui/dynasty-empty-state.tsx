@@ -93,8 +93,8 @@ const CTA = styled.button`
   box-shadow: 0 2px 8px
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,106,242,0.32)'
-        : 'rgba(99,102,241,0.22)'};
+        ? 'rgba(26, 115, 232,0.32)'
+        : 'rgba(26, 115, 232,0.22)'};
   transition: background 0.15s ease, transform 0.15s ease;
 
   &:hover {

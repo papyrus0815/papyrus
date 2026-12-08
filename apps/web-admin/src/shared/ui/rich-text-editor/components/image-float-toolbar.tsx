@@ -60,9 +60,9 @@ const IconButton = styled.button.attrs({ type: 'button' })<{
   border: none;
   border-radius: 8px;
   background: ${({ $active }) =>
-    $active ? 'rgba(79, 70, 229, 0.12)' : 'transparent'};
+    $active ? 'rgba(26, 115, 232, 0.12)' : 'transparent'};
   color: ${({ theme, $active, $danger }) =>
-    $danger ? '#dc2626' : $active ? '#4f46e5' : theme.colors.text.secondary};
+    $danger ? '#dc2626' : $active ? '#0b57d0' : theme.colors.text.secondary};
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -72,8 +72,8 @@ const IconButton = styled.button.attrs({ type: 'button' })<{
 
   &:hover {
     background: ${({ $danger }) =>
-      $danger ? 'rgba(220, 38, 38, 0.08)' : 'rgba(79, 70, 229, 0.08)'};
-    color: ${({ $danger }) => ($danger ? '#dc2626' : '#4f46e5')};
+      $danger ? 'rgba(220, 38, 38, 0.08)' : 'rgba(26, 115, 232, 0.08)'};
+    color: ${({ $danger }) => ($danger ? '#dc2626' : '#0b57d0')};
   }
 
   svg {

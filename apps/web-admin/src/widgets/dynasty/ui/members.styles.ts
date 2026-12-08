@@ -6,7 +6,7 @@ import styled from 'styled-components'
 const isDark = (mode: 'light' | 'dark') => mode === 'dark'
 
 export const primarySoft = (mode: 'light' | 'dark') =>
-  isDark(mode) ? 'rgba(99,106,242,0.14)' : 'rgba(99,102,241,0.08)'
+  isDark(mode) ? 'rgba(26, 115, 232,0.14)' : 'rgba(26, 115, 232,0.08)'
 
 /* ─── Stats strip ───────────────────────────────────────────────────────── */
 
@@ -30,8 +30,8 @@ export const StatChip = styled.div<{ $accent?: boolean }>`
     ${({ theme, $accent }) =>
       $accent
         ? isDark(theme.mode)
-          ? 'rgba(99,106,242,0.3)'
-          : 'rgba(99,102,241,0.22)'
+          ? 'rgba(26, 115, 232,0.3)'
+          : 'rgba(26, 115, 232,0.22)'
         : theme.colors.border.light};
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.secondary};

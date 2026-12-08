@@ -291,7 +291,7 @@ const AvatarFallback = styled.div`
   font-size: 30px;
   font-weight: 800;
   color: #fff;
-  background: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
 `
 
 const HeroInfo = styled.div`
@@ -394,7 +394,7 @@ const ChipCount = styled.span`
   font-size: 11px;
   font-weight: 800;
   color: #fff;
-  background: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
 `
 
 const OwnerCta = styled.button`
@@ -467,7 +467,7 @@ const PersonAvatarFallback = styled.div`
   font-size: 22px;
   font-weight: 800;
   color: #fff;
-  background: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
 `
 
 const PersonName = styled.span`

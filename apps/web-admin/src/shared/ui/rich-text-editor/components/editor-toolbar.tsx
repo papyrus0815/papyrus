@@ -94,7 +94,7 @@ const ToolbarButton = styled.button.attrs({ type: 'button' })<{
   padding: 0 8px;
   border: none;
   border-radius: 10px;
-  background: ${({ $active }) => ($active ? '#4f46e5' : 'transparent')};
+  background: ${({ $active }) => ($active ? '#0b57d0' : 'transparent')};
   color: ${({ $active, theme }) =>
     $active ? '#fff' : theme.colors.text.secondary};
   cursor: pointer;
@@ -107,8 +107,8 @@ const ToolbarButton = styled.button.attrs({ type: 'button' })<{
 
   &:not(:disabled):hover {
     background: ${({ $active }) =>
-      $active ? '#4338ca' : 'rgba(79, 70, 229, 0.1)'};
-    color: ${({ $active }) => ($active ? '#fff' : '#4f46e5')};
+      $active ? '#0842a0' : 'rgba(26, 115, 232, 0.1)'};
+    color: ${({ $active }) => ($active ? '#fff' : '#0b57d0')};
   }
 
   /* 비활성(예: onImageUpload 없음)일 때는 호버 툴팁·배경 없음 — 금지 커서만으로 혼동 줄임 */
@@ -604,7 +604,7 @@ function EditorToolbarComponent({
           aria-haspopup="true"
           style={{
             background: colorPickerVisible
-              ? 'rgba(79, 70, 229, 0.1)'
+              ? 'rgba(26, 115, 232, 0.1)'
               : undefined,
           }}
         >

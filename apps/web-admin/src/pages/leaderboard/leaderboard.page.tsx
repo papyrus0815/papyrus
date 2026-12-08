@@ -93,7 +93,7 @@ export default function LeaderboardPage() {
       {/* 상단 KPI */}
       <KpiStrip>
         <KpiCard>
-          <KpiIcon $c="#6366f1"><FiZap size={18} /></KpiIcon>
+          <KpiIcon $c="#1a73e8"><FiZap size={18} /></KpiIcon>
           <KpiBody>
             <KpiLabel>내 점수</KpiLabel>
             <KpiValue>{summary ? `${fmtNum(summary.totalPoints)}P` : '—'}</KpiValue>
@@ -339,11 +339,9 @@ function RankingRow({ row, onOpen }: { row: LeaderboardEntry; onOpen: (id: strin
 /* ─────────── styles ─────────── */
 
 const Wrap = styled.div`
-  /* #root가 height:100vh; overflow:hidden 이고 헤더는 position:fixed(64px) — 페이지가
-     자체 스크롤 컨테이너가 되고 고정 헤더 높이만큼 위를 비워야 한다. */
-  height: 100vh;
+  height: var(--canvas-height, 100vh);
   overflow-y: auto;
-  padding: calc(var(--header-height, 64px) + 20px) 28px 64px;
+  padding: calc(var(--header-height, 0px) + 20px) 28px 64px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -568,7 +566,7 @@ const PodiumCard = styled.div<{ $rank: number; $me: boolean }>`
     ${({ $rank }) =>
       $rank === 1 ? 'rgba(212,175,55,0.6)' : $rank === 2 ? 'rgba(156,163,175,0.5)' : 'rgba(205,127,50,0.5)'};
   ${({ $rank }) => $rank === 1 && 'transform: scale(1.03);'}
-  outline: ${({ $me, theme }) => ($me ? `2px solid ${theme.colors.primary ?? '#6366f1'}` : 'none')};
+  outline: ${({ $me, theme }) => ($me ? `2px solid ${theme.colors.primary ?? '#1a73e8'}` : 'none')};
   outline-offset: 2px;
   cursor: pointer;
   transition: filter 0.15s ease;
@@ -670,7 +668,7 @@ const AvatarFallback = styled.div`
   justify-content: center;
   font-weight: 700;
   color: #fff;
-  background: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
 `
 
 const NameCell = styled.div`
@@ -695,7 +693,7 @@ const MeTag = styled.span`
   padding: 1px 6px;
   border-radius: 999px;
   color: #fff;
-  background: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
 `
 
 const GradeCell = styled.div`

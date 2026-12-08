@@ -192,9 +192,9 @@ const TREATY_TYPE_TONE_SPEC: Record<
   BORDER: {
     Icon: FiCompass,
     rgb: '67, 56, 202',
-    text: '#4338ca',
-    textDark: '#a5b4fc',
-    accent: '#4f46e5',
+    text: '#0842a0',
+    textDark: '#a8c7fa',
+    accent: '#0b57d0',
   },
   FRIENDSHIP: {
     Icon: FiHeart,

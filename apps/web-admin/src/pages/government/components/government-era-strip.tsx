@@ -415,8 +415,8 @@ const SpanLine = styled.span`
   border-radius: 2px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(165, 180, 252, 0.55)'
-      : 'rgba(79, 70, 229, 0.45)'};
+      ? 'rgba(168, 199, 250, 0.55)'
+      : 'rgba(26, 115, 232, 0.45)'};
 `
 
 const Bars = styled.div`
@@ -435,13 +435,13 @@ const Window = styled.span`
   top: -16px;
   bottom: -1px;
   border-left: 1.5px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#4f46e5')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
   border-right: 1.5px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#4f46e5')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(129, 140, 248, 0.12)'
-      : 'rgba(79, 70, 229, 0.07)'};
+      ? 'rgba(168, 199, 250, 0.12)'
+      : 'rgba(26, 115, 232, 0.07)'};
   pointer-events: none;
   transition:
     left 0.15s ease,
@@ -492,8 +492,8 @@ const Century = styled.div<{ $active?: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.08)'
-        : 'rgba(79, 70, 229, 0.05)'
+        ? 'rgba(168, 199, 250, 0.08)'
+        : 'rgba(26, 115, 232, 0.05)'
       : 'transparent'};
 `
 
@@ -534,7 +534,7 @@ const Decade = styled.button<{ $active?: boolean }>`
 
   &:focus-visible {
     outline: 2px solid
-      ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#4f46e5')};
+      ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
     outline-offset: 1px;
   }
 `

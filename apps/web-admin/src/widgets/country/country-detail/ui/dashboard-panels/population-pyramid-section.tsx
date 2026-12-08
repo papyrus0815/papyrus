@@ -880,7 +880,7 @@ const AgeStructureTrack = styled.div`
 
 const AGE_SEGMENT_COLOR = {
   young: { light: '#38bdf8', dark: '#38bdf8' },
-  working: { light: '#6366f1', dark: '#818cf8' },
+  working: { light: '#1a73e8', dark: '#8ab4f8' },
   old: { light: '#f59e0b', dark: '#fbbf24' },
 } as const
 

@@ -34,7 +34,7 @@ const FAMILY_LABEL: Record<LifeRecordFamily, string> = {
 
 /** 재임 카드의 종류 색(unifiedKindColor)과 같은 계열 — 막대와 카드가 같은 색으로 짝지어진다 */
 const FAMILY_COLOR: Record<LifeRecordFamily, { light: string; dark: string }> = {
-  office: { light: '#6366f1', dark: '#818cf8' },
+  office: { light: '#1a73e8', dark: '#8ab4f8' },
   noble: { light: '#a78bfa', dark: '#c4b5fd' },
   reign: { light: '#0d9488', dark: '#2dd4bf' },
 }
@@ -172,7 +172,7 @@ const AnnalsLink = styled.button`
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   cursor: pointer;
 
   &:hover {
@@ -181,7 +181,7 @@ const AnnalsLink = styled.button`
   }
 
   &:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #1a73e8;
     outline-offset: 2px;
     border-radius: 4px;
   }

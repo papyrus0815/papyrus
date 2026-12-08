@@ -892,7 +892,7 @@ const PrimaryBtn = styled.button`
   border-radius: ${RADIUS.SM};
   border: none;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
   font-size: 13px;
   font-weight: 700;
   display: inline-flex;

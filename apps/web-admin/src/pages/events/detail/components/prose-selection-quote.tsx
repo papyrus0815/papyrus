@@ -380,7 +380,7 @@ const QuoteActionBtn = styled.button<{ $copied?: boolean; $ai?: boolean }>`
   border-radius: ${RADIUS.PILL};
   background: transparent;
   color: ${({ $copied, $ai }) =>
-    $copied ? '#a5f3fc' : $ai ? '#c7d2fe' : '#ffffff'};
+    $copied ? '#a5f3fc' : $ai ? '#c2e7ff' : '#ffffff'};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -390,7 +390,7 @@ const QuoteActionBtn = styled.button<{ $copied?: boolean; $ai?: boolean }>`
 
   &:hover {
     background: rgba(255, 255, 255, 0.12);
-    color: ${({ $ai }) => ($ai ? '#e0e7ff' : '#ffffff')};
+    color: ${({ $ai }) => ($ai ? '#d3e3fd' : '#ffffff')};
   }
 `
 

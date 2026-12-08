@@ -1357,9 +1357,9 @@ const ManageToggle = styled.button<{ $active?: boolean }>`
   ${({ $active, theme }) =>
     $active &&
     css`
-      border-color: #6366f1;
-      color: ${theme.mode === 'dark' ? '#c7d2fe' : '#4338ca'};
-      background: ${theme.mode === 'dark' ? 'rgba(99,102,241,0.16)' : 'rgba(99,102,241,0.08)'};
+      border-color: #1a73e8;
+      color: ${theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
+      background: ${theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)'};
     `}
 `
 
@@ -1391,8 +1391,8 @@ const TocChip = styled.button`
     font-weight: 700;
   }
   &:hover {
-    border-color: #4f46e5;
-    color: #4f46e5;
+    border-color: #0b57d0;
+    color: #0b57d0;
   }
 `
 
@@ -1401,9 +1401,9 @@ const TocChip = styled.button`
  * 드래그로 순서를 바꿀 때만 테두리가 드러나 놓일 자리를 보여준다.
  */
 const SectionItem = styled.div<{ $dragging?: boolean; $dropTarget?: boolean }>`
-  border: 1px solid ${({ $dropTarget }) => ($dropTarget ? '#4f46e5' : 'transparent')};
+  border: 1px solid ${({ $dropTarget }) => ($dropTarget ? '#0b57d0' : 'transparent')};
   border-top-color: ${({ theme, $dropTarget }) =>
-    $dropTarget ? '#4f46e5' : theme.colors.border.light};
+    $dropTarget ? '#0b57d0' : theme.colors.border.light};
   border-radius: ${({ $dropTarget }) => ($dropTarget ? '12px' : '0')};
   padding: 20px 0 8px;
   background: transparent;
@@ -1411,7 +1411,7 @@ const SectionItem = styled.div<{ $dragging?: boolean; $dropTarget?: boolean }>`
   scroll-margin-top: calc(var(--header-height, 64px) + 16px);
   opacity: ${({ $dragging }) => ($dragging ? 0.5 : 1)};
   box-shadow: ${({ $dropTarget }) =>
-    $dropTarget ? '0 0 0 2px rgba(79,70,229,0.18)' : 'none'};
+    $dropTarget ? '0 0 0 2px rgba(26, 115, 232,0.18)' : 'none'};
   transition: box-shadow 0.12s, opacity 0.12s;
 `
 
@@ -1458,8 +1458,8 @@ const SectionTypeBadge = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #4f46e5;
-  background: rgba(79, 70, 229, 0.1);
+  color: #0b57d0;
+  background: rgba(26, 115, 232, 0.1);
   border-radius: 6px;
 `
 
@@ -1484,7 +1484,7 @@ const SectionTitleInput = styled.input`
   color: ${({ theme }) => theme.colors.text.primary};
   &:focus {
     outline: none;
-    border-color: #4f46e5;
+    border-color: #0b57d0;
   }
 `
 
@@ -1547,21 +1547,21 @@ const TypeChip = styled.button<{ $active?: boolean }>`
     ${({ theme, $active }) =>
       $active
         ? theme.mode === 'dark'
-          ? '#a5b4fc'
-          : '#4f46e5'
+          ? '#a8c7fa'
+          : '#0b57d0'
         : theme.colors.border.default};
-  /* 다크 테마에서 #4f46e5 텍스트는 어두운 배경 대비 미달(≈2.5:1) → 밝은 인디고로(AY7). */
+  /* 다크 테마에서 #0b57d0 텍스트는 어두운 배경 대비 미달(≈2.5:1) → 밝은 인디고로(AY7). */
   color: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
-        : '#4f46e5'
+        ? '#c2e7ff'
+        : '#0b57d0'
       : theme.colors.text.secondary};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.18)'
-        : 'rgba(79,70,229,0.08)'
+        ? 'rgba(26, 115, 232,0.18)'
+        : 'rgba(26, 115, 232,0.08)'
       : 'transparent'};
   cursor: pointer;
 `
@@ -1645,8 +1645,8 @@ const StickyEditBtn = styled(IconBtn)`
     opacity: 1;
   }
   &:hover:not(:disabled) {
-    border-color: #4f46e5;
-    color: #4f46e5;
+    border-color: #0b57d0;
+    color: #0b57d0;
   }
 `
 
@@ -1696,7 +1696,7 @@ const PrimaryBtn = styled.button`
   font-weight: 700;
   border-radius: 8px;
   border: none;
-  background: #4f46e5;
+  background: #0b57d0;
   color: #fff;
   cursor: pointer;
   &:disabled {
@@ -1761,8 +1761,8 @@ const AddTypeBtn = styled.button`
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   &:hover:not(:disabled) {
-    border-color: #4f46e5;
-    color: #4f46e5;
+    border-color: #0b57d0;
+    color: #0b57d0;
   }
   &:disabled {
     opacity: 0.5;
@@ -1784,8 +1784,8 @@ const AddButton = styled.button`
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   &:hover:not(:disabled) {
-    border-color: #4f46e5;
-    color: #4f46e5;
+    border-color: #0b57d0;
+    color: #0b57d0;
   }
   &:disabled {
     opacity: 0.5;
@@ -1838,13 +1838,13 @@ const TemplateBtn = styled.button<{ $ghost?: boolean; $accent?: boolean }>`
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   &:hover {
-    border-color: #4f46e5;
-    color: #4f46e5;
+    border-color: #0b57d0;
+    color: #0b57d0;
   }
   ${({ $accent, theme }) =>
     $accent &&
     css`
-      border-color: ${theme.mode === 'dark' ? 'rgba(165,180,252,0.5)' : 'rgba(79,70,229,0.45)'};
-      color: ${theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'};
+      border-color: ${theme.mode === 'dark' ? 'rgba(168, 199, 250,0.5)' : 'rgba(26, 115, 232,0.45)'};
+      color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
     `}
 `

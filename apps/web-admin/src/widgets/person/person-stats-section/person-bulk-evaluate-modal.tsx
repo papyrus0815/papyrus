@@ -422,18 +422,18 @@ const NullToggle = styled.button<{ $active: boolean }>`
   border: 1px solid
     ${({ $active, theme }) =>
       $active
-        ? 'rgba(99,102,241,0.45)'
+        ? 'rgba(26, 115, 232,0.45)'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.12)'
           : '#e2e8f0'};
   background: ${({ $active, theme }) =>
     $active
-      ? 'rgba(99,102,241,0.12)'
+      ? 'rgba(26, 115, 232,0.12)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
         : '#fff'};
   color: ${({ $active, theme }) =>
-    $active ? '#6366f1' : theme.colors.text.secondary};
+    $active ? '#1a73e8' : theme.colors.text.secondary};
 `
 
 const TraitGroups = styled.div`
@@ -666,6 +666,6 @@ const PrimaryBtn = styled.button`
   ${buttonBase}
   font-weight: 700;
   border: none;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: linear-gradient(135deg, #1a73e8, #0b57d0);
   color: #fff;
 `

@@ -707,7 +707,7 @@ export const GeoNode = styled.div<{
         box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
       }
       &:focus-visible {
-        outline: 2px solid #6366f1;
+        outline: 2px solid #1a73e8;
         outline-offset: 2px;
       }
     `}
@@ -737,13 +737,13 @@ export const GeoNode = styled.div<{
             ? css`
                 background: rgba(255, 255, 255, 0.04);
                 border: 1px solid rgba(255, 255, 255, 0.1);
-                box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.35);
+                box-shadow: 0 0 0 1px rgba(26, 115, 232, 0.35);
               `
             : css`
                 background: ${theme.colors.background.primary};
                 border: 1px solid ${theme.colors.border.default};
                 box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
-                  0 0 0 1px rgba(99, 102, 241, 0.2);
+                  0 0 0 1px rgba(26, 115, 232, 0.2);
               `}
         `
       : css`
@@ -971,11 +971,11 @@ export const NodeBadge = styled.span<{ $role: string }>`
       case 'grandparentAlt':
         return pill(dark ? 'rgba(16,185,129,0.2)' : 'rgba(16,185,129,0.1)', dark ? '#6ee7b7' : '#065f46')
       case 'parent':
-        return pill(dark ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.1)', dark ? '#a5b4fc' : '#4f46e5')
+        return pill(dark ? 'rgba(26, 115, 232,0.2)' : 'rgba(26, 115, 232,0.1)', dark ? '#a8c7fa' : '#0b57d0')
       case 'parentAlt':
         return pill(dark ? 'rgba(139,92,246,0.2)' : 'rgba(139,92,246,0.1)', dark ? '#c4b5fd' : '#6d28d9')
       case 'ego':
-        return pill(dark ? 'rgba(45,212,191,0.15)' : 'rgba(13,148,136,0.1)', dark ? '#a5b4fc' : '#6366f1')
+        return pill(dark ? 'rgba(45,212,191,0.15)' : 'rgba(13,148,136,0.1)', dark ? '#a8c7fa' : '#1a73e8')
       case 'spouse':
         return pill(dark ? 'rgba(244,63,94,0.15)' : 'rgba(225,29,72,0.08)', dark ? '#fda4af' : '#be123c')
       case 'child':

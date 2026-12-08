@@ -725,14 +725,14 @@ const LedgerFilterChip = styled.button<{ $active: boolean }>`
   border-radius: 6px;
   border: 1px solid
     ${({ theme, $active }) =>
-      $active ? 'rgba(99, 102, 241, 0.45)' : theme.colors.border.light};
+      $active ? 'rgba(26, 115, 232, 0.45)' : theme.colors.border.light};
   background: ${({ $active }) =>
-    $active ? 'rgba(99, 102, 241, 0.12)' : 'transparent'};
+    $active ? 'rgba(26, 115, 232, 0.12)' : 'transparent'};
   color: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : theme.colors.text.secondary};
   font-family: inherit;
   font-size: 11.5px;
@@ -741,8 +741,8 @@ const LedgerFilterChip = styled.button<{ $active: boolean }>`
   cursor: pointer;
 
   &:hover {
-    border-color: #6366f1;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+    border-color: #1a73e8;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   }
 `
 
@@ -1150,7 +1150,7 @@ const FootnoteActionBtn = styled.button`
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   cursor: pointer;
 
   &:hover {

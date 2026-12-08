@@ -473,15 +473,15 @@ const ActionRowBtn = styled.button<{ $danger?: boolean; $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.15)'
-        : 'rgba(99, 102, 241, 0.07)'
+        ? 'rgba(26, 115, 232, 0.15)'
+        : 'rgba(26, 115, 232, 0.07)'
       : 'transparent'};
   color: ${({ $danger, $active, theme }) =>
     $danger
       ? theme.colors.error
       : $active
         ? theme.mode === 'dark'
-          ? '#a5b4fc'
+          ? '#a8c7fa'
           : theme.colors.primary
         : kitC(theme).textPrimary};
   text-align: left;

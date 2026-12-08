@@ -342,8 +342,8 @@ function renderDeptMetaBadges({
             borderRadius: 4,
             fontSize: 10.5,
             fontWeight: 600,
-            background: isDark ? 'rgba(99, 102, 241, 0.15)' : '#eef2ff',
-            color: isDark ? '#a5b4fc' : '#4338ca',
+            background: isDark ? 'rgba(26, 115, 232, 0.15)' : '#e8f0fe',
+            color: isDark ? '#a8c7fa' : '#0842a0',
           }}
         >
           <FiArrowRight size={9.5} />

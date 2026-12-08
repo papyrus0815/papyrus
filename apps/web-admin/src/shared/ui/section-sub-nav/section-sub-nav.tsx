@@ -205,13 +205,13 @@ const SubTabCount = styled.span<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.28)'
-        : 'rgba(99, 102, 241, 0.12)'
+        ? 'rgba(26, 115, 232, 0.28)'
+        : 'rgba(26, 115, 232, 0.12)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
         : 'rgba(15, 23, 42, 0.06)'};
   color: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary) : theme.colors.text.tertiary};
+    $active ? (theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary) : theme.colors.text.tertiary};
 `
 
 const Summary = styled.div`

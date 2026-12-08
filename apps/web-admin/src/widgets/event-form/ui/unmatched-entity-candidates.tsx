@@ -36,19 +36,19 @@ import { notify } from '@/shared/ui/toast'
 
 const LazyOrganizationQuickCreateModal = lazy(() =>
   import('@/widgets/organization/organization-quick-create-modal').then(
-    (m) => ({ default: m.OrganizationQuickCreateModal }),
+    (mod) => ({ default: mod.OrganizationQuickCreateModal }),
   ),
 )
 
 const LazyCompanyRegisterModal = lazy(() =>
-  import('@/widgets/company-form').then((m) => ({
-    default: m.CompanyRegisterModal,
+  import('@/widgets/company-form').then((mod) => ({
+    default: mod.CompanyRegisterModal,
   })),
 )
 
 const LazyPartyRegisterModal = lazy(() =>
-  import('@/widgets/political-party/party-register-modal').then((m) => ({
-    default: m.PartyRegisterModal,
+  import('@/widgets/political-party/party-register-modal').then((mod) => ({
+    default: mod.PartyRegisterModal,
   })),
 )
 
@@ -137,10 +137,10 @@ function countryMatchLabel(match: EventFormAssistPossibleCountryMatch): string {
 function formatDraftSpan(draft: HistoricalCountryFormAssistResponse): string | null {
   const fmt = (era: 'BC' | 'AD', year: number | null) =>
     year == null ? null : era === 'BC' ? `기원전 ${year}` : String(year)
-  const s = fmt(draft.start.era, draft.start.year)
-  const e = draft.isOngoing ? '현재' : fmt(draft.end.era, draft.end.year)
-  if (!s && !e) return null
-  return `${s ?? '?'}–${e ?? '?'}`
+  const startLabel = fmt(draft.start.era, draft.start.year)
+  const endLabel = draft.isOngoing ? '현재' : fmt(draft.end.era, draft.end.year)
+  if (!startLabel && !endLabel) return null
+  return `${startLabel ?? '?'}–${endLabel ?? '?'}`
 }
 
 function relationLabelKo(item: EventFormAssistUnmatchedRelatedEvent): string {
@@ -714,14 +714,25 @@ export function UnmatchedEntityCandidates({
 }
 
 const accent = css`
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#92400e')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
 `
 
 const Region = styled.div<{ $embedded?: boolean }>`
   margin-bottom: ${({ $embedded }) => ($embedded ? '0' : '14px')};
-  padding: ${({ $embedded }) => ($embedded ? '0' : '4px 0 4px 10px')};
+  padding: ${({ $embedded }) => ($embedded ? '0' : '8px 12px')};
+  border-radius: ${({ $embedded }) => ($embedded ? '0' : '10px')};
+  border: ${({ $embedded, theme }) =>
+    $embedded
+      ? 'none'
+      : `1px solid ${theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.24)' : 'rgba(26, 115, 232, 0.2)'}`};
   border-left: ${({ $embedded, theme }) =>
-    $embedded ? 'none' : `2px solid ${theme.mode === 'dark' ? '#f59e0b' : '#d97706'}`};
+    $embedded ? 'none' : `3px solid ${theme.mode === 'dark' ? '#8ab4f8' : '#1a73e8'}`};
+  background: ${({ $embedded, theme }) =>
+    $embedded
+      ? 'transparent'
+      : theme.mode === 'dark'
+        ? 'rgba(26, 115, 232, 0.05)'
+        : 'rgba(26, 115, 232, 0.025)'};
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -780,9 +791,9 @@ const Row = styled.div`
 
 const RowHead = styled.div`
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 5px 8px;
 
   strong {
     font-size: 13px;
@@ -792,8 +803,18 @@ const RowHead = styled.div`
 `
 
 const Category = styled.span`
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(26, 115, 232, 0.18)'
+      : 'rgba(26, 115, 232, 0.09)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   font-size: 11px;
+  font-weight: 650;
 `
 
 const Sub = styled.span`
@@ -821,12 +842,58 @@ const textButton = css`
 const SkipBtn = styled.button`
   ${textButton}
   margin-left: auto;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
   color: ${({ theme }) => theme.colors.text.tertiary};
+
+  &:hover {
+    text-decoration: none;
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.05)'};
+  }
 `
 
 const TextBtn = styled.button`
-  ${textButton}
-  color: ${({ theme }) => theme.colors.primary};
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(168, 199, 250, 0.36)'
+        : 'rgba(26, 115, 232, 0.26)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(26, 115, 232, 0.14)'
+      : '#ffffff'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease;
+
+  &:hover:not(:disabled) {
+    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(26, 115, 232, 0.24)'
+        : '#e8f0fe'};
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
 `
 
 const SecondaryTextBtn = styled.button`
@@ -854,10 +921,11 @@ const MatchLead = styled.span`
 
 const MatchBtn = styled.button`
   height: 26px;
-  padding: 0 9px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: transparent;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12px;
@@ -865,9 +933,12 @@ const MatchBtn = styled.button`
   align-items: center;
   gap: 6px;
   cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease;
 
   strong {
-    font-weight: 600;
+    font-weight: 650;
   }
 
   span {
@@ -877,6 +948,10 @@ const MatchBtn = styled.button`
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : '#e8f0fe'};
   }
 `
 

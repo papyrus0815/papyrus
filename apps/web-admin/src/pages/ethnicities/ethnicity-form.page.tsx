@@ -60,7 +60,7 @@ const Row = styled.div`
       color: #f1f5f9;
       &:focus {
         outline: none;
-        border-color: rgba(99, 102, 241, 0.5);
+        border-color: rgba(26, 115, 232, 0.5);
         background: rgba(255, 255, 255, 0.07);
       }
     ` : css`
@@ -69,7 +69,7 @@ const Row = styled.div`
       color: #0f172a;
       &:focus {
         outline: none;
-        border-color: #6366f1;
+        border-color: #1a73e8;
       }
     `}
   }
@@ -105,7 +105,7 @@ const Btn = styled.button<{ $primary?: boolean }>`
   &:hover { opacity: 0.9; }
   &:disabled { opacity: 0.6; cursor: not-allowed; }
   ${({ theme, $primary }) => $primary ? css`
-    background: #6366f1;
+    background: #1a73e8;
     color: white;
     border: none;
   ` : theme.mode === 'dark' ? css`

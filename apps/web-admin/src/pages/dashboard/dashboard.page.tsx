@@ -3,13 +3,17 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 import {
+  FiArrowRight,
   FiArrowUpRight,
   FiBookOpen,
   FiCalendar,
   FiCompass,
+  FiCpu,
+  FiFilePlus,
   FiFlag,
   FiGlobe,
   FiLayers,
+  FiPlus,
   FiSearch,
   FiShield,
   FiUsers,
@@ -103,37 +107,6 @@ function stripHtmlSummary(raw?: string | null): string | null {
     .replace(/\s+/g, ' ')
     .trim()
   return cleaned.length > 0 ? cleaned : null
-}
-
-/**
- * 시계 — 기존 홈 디자인의 핵심 중앙 디지털 시계.
- * 매초 갱신되는 영역을 분리해 차트·카드의 불필요한 리렌더를 차단한다.
- */
-function Clock() {
-  const [now, setNow] = useState(() => new Date())
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  const timeString = now.toLocaleTimeString('ko-KR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-  const dateString = now.toLocaleDateString('ko-KR', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  })
-
-  return (
-    <S.ClockContainer>
-      <S.Time>{timeString}</S.Time>
-      <S.DateText>{dateString}</S.DateText>
-    </S.ClockContainer>
-  )
 }
 
 const PlayIcon = () => (
@@ -353,6 +326,7 @@ export default function DashboardPage() {
   const displayName = user?.account ?? null
 
   const [deckTab, setDeckTab] = useState<DeckTab>('feed')
+  const [studioPrompt, setStudioPrompt] = useState('')
   const [eraAxisMode, setEraAxisMode] = useState<
     'events' | 'persons' | 'polities'
   >('events')
@@ -571,186 +545,225 @@ export default function DashboardPage() {
   const showInfographic = deckTab === 'infographic' || deckTab === 'all'
   const showVolume = deckTab === 'volume' || deckTab === 'all'
 
-  // 기본 'feed' 단일 탭일 땐 기존처럼 최근 사건 2개(1줄)로 깔끔한 여백 유지, 전체 펼침 시 4개 노출
-  const visibleRecentEvents =
-    deckTab === 'all' ? recentEvents : recentEvents.slice(0, 2)
+  const visibleRecentEvents = recentEvents.slice(0, 4)
+
+  const handleStudioPromptSubmit = (ev: React.FormEvent) => {
+    ev.preventDefault()
+    const q = studioPrompt.trim()
+    if (q) {
+      navigate(`/ai-copilot?q=${encodeURIComponent(q)}`)
+    } else {
+      navigate('/ai-copilot')
+    }
+  }
 
   return (
     <S.DashboardContainer
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.35 }}
+      transition={{ duration: 0.25 }}
     >
-      {/* 중앙 런처 영역 — 기존 홈의 환영 인사 · 디지털 시계 · 원형 도크 · 알약 액션 유지 */}
-      <S.CentralContent>
-        {displayName && (
-          <S.Greeting>{displayName}님, 환영합니다</S.Greeting>
-        )}
+      <S.StudioInner>
+        {/* 1. Google AI Studio 홈 히어로 & 프롬프트 캡슐 */}
+        <S.HeroSection>
+          <S.HeroHeader>
+            <S.StudioEyebrow>
+              <span>✦</span>
+              <span>
+                Papyrus AI Studio · {today.month}월 {today.day}일
+              </span>
+            </S.StudioEyebrow>
+            <S.HeroTitle>
+              {displayName ? `${displayName}님, ` : ''}무엇을{' '}
+              <span className="gradient">탐색하거나 기록</span>할까요?
+            </S.HeroTitle>
+            <S.HeroSubtitle>
+              사료·조약·법령 원문에 근거한 AI 리서치와 세계사 국가·사건·인물 아카이브를 한 워크스페이스에서 다룹니다.
+            </S.HeroSubtitle>
+          </S.HeroHeader>
 
-        <Clock />
+          <S.PromptCapsule onSubmit={handleStudioPromptSubmit}>
+            <S.PromptInput
+              value={studioPrompt}
+              onChange={(ev) => setStudioPrompt(ev.target.value)}
+              placeholder="사건·조약·법령 근거를 질문해 보세요 (예: 난징 조약의 주요 조항과 외교적 여파는?)"
+              aria-label="사료 리서치 질문 입력"
+            />
+            <S.PromptFooter>
+              <S.PromptQuickChips>
+                <S.CapsuleActionChip
+                  type="button"
+                  onClick={openCommandPalette}
+                >
+                  <FiSearch size={13} />
+                  통합 검색 (⌘K)
+                </S.CapsuleActionChip>
+                <S.CapsuleActionChip
+                  type="button"
+                  onClick={() => navigate('/ai-copilot?tab=ingest')}
+                >
+                  <FiFilePlus size={13} />
+                  문서로 초안 추출
+                </S.CapsuleActionChip>
+                <S.CapsuleActionChip
+                  type="button"
+                  onClick={openCreateEvent}
+                >
+                  <FiPlus size={13} />
+                  새 사건 등록
+                </S.CapsuleActionChip>
+              </S.PromptQuickChips>
 
-        <S.SearchPillButton
-          type="button"
-          onClick={openCommandPalette}
-          aria-label="통합 검색 팔레트 열기"
-        >
-          <S.SearchPillLead>
-            <FiSearch size={14} aria-hidden />
-            <span>국가 · 인물 · 사건 · 부대 · 조약 통합 검색…</span>
-          </S.SearchPillLead>
-          <S.SearchKbd>⌘K</S.SearchKbd>
-        </S.SearchPillButton>
+              <S.PromptSubmitBtn type="submit">
+                <span>리서치 실행</span>
+                <FiArrowRight size={14} />
+              </S.PromptSubmitBtn>
+            </S.PromptFooter>
+          </S.PromptCapsule>
+        </S.HeroSection>
 
-        <S.ButtonContainer>
-          <S.ButtonWrapper>
-            <S.CircleButton
-              type="button"
-              title="국가 아틀라스"
-              aria-label="국가"
-              onClick={() => navigate(pathKeys.country())}
-            >
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2c1.7 0 3.25.62 4.45 1.64-.53.18-1.12.36-1.45.36-1 0-2-.5-3.5-.5-.86 0-1.6.17-2.22.44C9.73 4.67 10.83 4 12 4zm-7.32 6c.24-1.02.7-1.96 1.33-2.77.43.29.92.77 1.49 1.37.73.78 1.63 1.4 2.5 1.4.71 0 1.48-.31 2.17-.62.52-.24 1.02-.46 1.49-.55.5-.1.98-.04 1.43.18.53.25 1.02.68 1.46 1.29.41.58.73 1.25.94 1.98H4.68zM12 20c-2.56 0-4.83-1.2-6.27-3.06.37-.54.83-1.05 1.3-1.36.58-.38 1.15-.5 1.69-.36.5.13.98.46 1.45.96.5.54 1.02.86 1.56.96.7.13 1.46-.07 2.25-.47.7-.36 1.3-.49 1.83-.39.64.12 1.28.58 1.92 1.32C16.49 19.23 14.35 20 12 20z" />
-              </svg>
-            </S.CircleButton>
-            <S.ButtonLabel>국가</S.ButtonLabel>
-            {totalCountriesCount > 0 && (
-              <S.ButtonSubCount>
-                {totalCountriesCount.toLocaleString('ko-KR')}
-              </S.ButtonSubCount>
-            )}
-          </S.ButtonWrapper>
+        {/* 2. Google AI Studio 4열 Quick-Start 카드 그리드 */}
+        <S.StudioCardsGrid>
+          <S.StudioFeatureCard
+            type="button"
+            onClick={() => navigate('/ai-copilot')}
+          >
+            <S.StudioCardTop>
+              <S.StudioCardIconBadge>
+                <FiCpu size={17} />
+              </S.StudioCardIconBadge>
+              <S.StudioCardArrow>
+                <FiArrowUpRight size={15} />
+              </S.StudioCardArrow>
+            </S.StudioCardTop>
+            <S.StudioCardBody>
+              <S.StudioCardTitle>사료 질의 플레이그라운드</S.StudioCardTitle>
+              <S.StudioCardDesc>
+                사건 본문·조약 조항·출처 인용을 각주와 함께 대조합니다
+              </S.StudioCardDesc>
+            </S.StudioCardBody>
+          </S.StudioFeatureCard>
 
-          <S.ButtonWrapper>
-            <S.CircleButton
-              type="button"
-              title="인물 연표 · 인포그래픽"
-              aria-label="인물"
-              onClick={() => navigate(pathKeys.personsTimeline())}
-            >
-              <FiUsers size={16} aria-hidden />
-            </S.CircleButton>
-            <S.ButtonLabel>인물</S.ButtonLabel>
-            {persons.length > 0 && (
-              <S.ButtonSubCount>
-                {persons.length.toLocaleString('ko-KR')}
-              </S.ButtonSubCount>
-            )}
-          </S.ButtonWrapper>
+          <S.StudioFeatureCard
+            type="button"
+            onClick={() => navigate('/ai-copilot?tab=ingest')}
+          >
+            <S.StudioCardTop>
+              <S.StudioCardIconBadge>
+                <FiFilePlus size={17} />
+              </S.StudioCardIconBadge>
+              <S.StudioCardArrow>
+                <FiArrowUpRight size={15} />
+              </S.StudioCardArrow>
+            </S.StudioCardTop>
+            <S.StudioCardBody>
+              <S.StudioCardTitle>문서 구조화 등록</S.StudioCardTitle>
+              <S.StudioCardDesc>
+                원문 텍스트·PDF에서 사건·조약·측정 수치를 자동 추출합니다
+              </S.StudioCardDesc>
+            </S.StudioCardBody>
+          </S.StudioFeatureCard>
 
-          <S.ButtonWrapper>
-            <S.CircleButton
-              type="button"
-              $primary
-              title="새 사건"
-              aria-label="새 사건 등록"
-              onClick={openCreateEvent}
-            >
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                <path d="M20.24 4.56c-2.34-2.34-6.14-2.34-8.48 0L3 13.32V21h7.68l8.56-8.56c2.34-2.34 2.34-6.14 0-8.48zM9.1 19H5v-4.1l6.34-6.34 4.1 4.1L9.1 19zm8.49-8.49-1.41 1.41-4.1-4.1 1.41-1.41c1.56-1.56 4.09-1.56 5.66 0 1.56 1.57 1.56 4.1 0 5.66z" />
-              </svg>
-            </S.CircleButton>
-            <S.ButtonLabel>새 사건</S.ButtonLabel>
-          </S.ButtonWrapper>
+          <S.StudioFeatureCard
+            type="button"
+            onClick={() => navigate(pathKeys.country())}
+          >
+            <S.StudioCardTop>
+              <S.StudioCardIconBadge>
+                <FiGlobe size={17} />
+              </S.StudioCardIconBadge>
+              <S.StudioCardArrow>
+                <FiArrowUpRight size={15} />
+              </S.StudioCardArrow>
+            </S.StudioCardTop>
+            <S.StudioCardBody>
+              <S.StudioCardTitle>국가 · 정치체 아틀라스</S.StudioCardTitle>
+              <S.StudioCardDesc>
+                {totalCountriesCount > 0
+                  ? `현대 주권국 · 역사 정치체 ${totalCountriesCount.toLocaleString('ko-KR')}개 수록`
+                  : '현대 국가 및 역사 정치체 계보·내각·법령'}
+              </S.StudioCardDesc>
+            </S.StudioCardBody>
+          </S.StudioFeatureCard>
 
-          <S.ButtonWrapper>
-            <S.CircleButton
-              type="button"
-              title="왕조"
-              aria-label="왕조"
-              onClick={() => navigate(pathKeys.dynasty())}
-            >
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                <path d="M5 16h14l1-8-4 3-3-5-3 5-4-3 1 8zm-1 2h16v2H4v-2z" />
-              </svg>
-            </S.CircleButton>
-            <S.ButtonLabel>왕조</S.ButtonLabel>
-          </S.ButtonWrapper>
-
-          <S.ButtonWrapper>
-            <S.CircleButton
-              type="button"
-              title="역대 수장 비교"
-              aria-label="역대 수장 비교"
-              onClick={() => navigate(pathKeys.headsOfState())}
-            >
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                <path d="M12 2l2.39 6.95H22l-6 4.36 2.3 7.04L12 16l-6.3 4.35L8 13.31 2 8.95h7.61L12 2z" />
-              </svg>
-            </S.CircleButton>
-            <S.ButtonLabel>수장 비교</S.ButtonLabel>
-          </S.ButtonWrapper>
-
-          <S.ButtonWrapper>
-            <S.CircleButton
-              type="button"
-              title="집단 (세대·계파·사단)"
-              aria-label="집단 (세대·계파·사단)"
-              onClick={() => navigate(pathKeys.personGroups())}
-            >
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                <path d="M12 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM5 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm14 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 11c-1.6 0-3 .7-3.9 1.8l1.5 1.2c.5-.6 1.4-1 2.4-1s1.9.4 2.4 1l1.5-1.2C15 11.7 13.6 11 12 11z" />
-              </svg>
-            </S.CircleButton>
-            <S.ButtonLabel>집단</S.ButtonLabel>
-          </S.ButtonWrapper>
-
-          <S.ButtonWrapper>
-            <S.CircleButton
-              type="button"
-              title="군사 편제 총람"
-              aria-label="군사 편제"
-              onClick={() => navigate(pathKeys.military())}
-            >
-              <FiShield size={16} aria-hidden />
-            </S.CircleButton>
-            <S.ButtonLabel>군사</S.ButtonLabel>
-            {militaryUnits.length > 0 && (
-              <S.ButtonSubCount>
-                {militaryUnits.length.toLocaleString('ko-KR')}
-              </S.ButtonSubCount>
-            )}
-          </S.ButtonWrapper>
-
-          <S.ButtonWrapper>
-            <S.CircleButton
-              type="button"
-              title="조약 카탈로그"
-              aria-label="조약"
-              onClick={() => navigate(pathKeys.treaties.list())}
-            >
-              <FiFlag size={16} aria-hidden />
-            </S.CircleButton>
-            <S.ButtonLabel>조약</S.ButtonLabel>
-            {treatyTotal > 0 && (
-              <S.ButtonSubCount>
-                {treatyTotal.toLocaleString('ko-KR')}
-              </S.ButtonSubCount>
-            )}
-          </S.ButtonWrapper>
-        </S.ButtonContainer>
-
-        <S.ActionPillRow>
-          <S.TextButton
+          <S.StudioFeatureCard
             type="button"
             onClick={() => navigate(pathKeys.events.root())}
           >
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-              <path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12v-2H6V4h12v16l2-1V3.5A1.5 1.5 0 0 0 18.5 2H18z" />
-            </svg>
-            아카이브 열기
-            {effectiveEventTotal > 0
-              ? ` (${effectiveEventTotal.toLocaleString('ko-KR')})`
-              : ''}
+            <S.StudioCardTop>
+              <S.StudioCardIconBadge>
+                <FiCalendar size={17} />
+              </S.StudioCardIconBadge>
+              <S.StudioCardArrow>
+                <FiArrowUpRight size={15} />
+              </S.StudioCardArrow>
+            </S.StudioCardTop>
+            <S.StudioCardBody>
+              <S.StudioCardTitle>사건 연대표 총람</S.StudioCardTitle>
+              <S.StudioCardDesc>
+                {effectiveEventTotal > 0
+                  ? `등록된 역사 사건 ${effectiveEventTotal.toLocaleString('ko-KR')}건 탐색`
+                  : '시대·분야별 세계사 사건 카탈로그'}
+              </S.StudioCardDesc>
+            </S.StudioCardBody>
+          </S.StudioFeatureCard>
+        </S.StudioCardsGrid>
+
+        {/* 3. 도메인 바로가기 알약 바 */}
+        <S.DomainPillStrip>
+          <S.TextButton
+            type="button"
+            onClick={() => navigate(pathKeys.personsTimeline())}
+          >
+            <FiUsers size={13} aria-hidden />
+            인물 아카이브
+            {persons.length > 0 && (
+              <span className="count">
+                {persons.length.toLocaleString('ko-KR')}
+              </span>
+            )}
+          </S.TextButton>
+
+          <S.TextButton
+            type="button"
+            onClick={() => navigate(pathKeys.government.list())}
+          >
+            <FiLayers size={13} aria-hidden />
+            정부 · 내각
+          </S.TextButton>
+
+          <S.TextButton
+            type="button"
+            onClick={() => navigate(pathKeys.military())}
+          >
+            <FiShield size={13} aria-hidden />
+            군사 편제
+            {militaryUnits.length > 0 && (
+              <span className="count">
+                {militaryUnits.length.toLocaleString('ko-KR')}
+              </span>
+            )}
+          </S.TextButton>
+
+          <S.TextButton
+            type="button"
+            onClick={() => navigate(pathKeys.treaties.list())}
+          >
+            <FiFlag size={13} aria-hidden />
+            조약 카탈로그
+            {treatyTotal > 0 && (
+              <span className="count">
+                {treatyTotal.toLocaleString('ko-KR')}
+              </span>
+            )}
           </S.TextButton>
 
           <S.TextButton
             type="button"
             $subtle
-            onClick={() => navigate(pathKeys.government.list())}
+            onClick={() => navigate(pathKeys.headsOfState())}
           >
-            <FiLayers size={12} aria-hidden />
-            정부·내각
+            수장 비교
           </S.TextButton>
 
           <S.TextButton
@@ -758,7 +771,23 @@ export default function DashboardPage() {
             $subtle
             onClick={() => navigate(pathKeys.headsOfStateAtlas())}
           >
-            수장 아틀라스
+            수장 지도
+          </S.TextButton>
+
+          <S.TextButton
+            type="button"
+            $subtle
+            onClick={() => navigate(pathKeys.dynasty())}
+          >
+            왕조 · 가문
+          </S.TextButton>
+
+          <S.TextButton
+            type="button"
+            $subtle
+            onClick={() => navigate(pathKeys.personGroups())}
+          >
+            집단 · 계파
           </S.TextButton>
 
           <S.TextButton
@@ -766,7 +795,7 @@ export default function DashboardPage() {
             $subtle
             onClick={() => navigate(pathKeys.companies.root())}
           >
-            기업·상단
+            기업 · 상단
           </S.TextButton>
 
           <S.TextButton
@@ -774,19 +803,13 @@ export default function DashboardPage() {
             $subtle
             onClick={() => navigate(pathKeys.sources())}
           >
-            <FiBookOpen size={12} aria-hidden />
+            <FiBookOpen size={13} aria-hidden />
             출처 서고
           </S.TextButton>
-        </S.ActionPillRow>
-      </S.CentralContent>
+        </S.DomainPillStrip>
 
-      {/* 하단 큐레이션 · 인포그래픽 덱 — 기존 BottomInner 틀 위에 탭으로 기능 통합 */}
-      <S.BottomContainer
-        initial={{ y: 40, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.4, delay: 0.12 }}
-      >
-        <S.BottomInner>
+        {/* 4. 최근 기록 · 시대/분야 인포그래픽 · 수록 규모 */}
+        <S.BottomSection>
           <S.DeckModeBar>
             <S.DeckTabGroup role="tablist" aria-label="홈 하단 보드 전환">
               <S.DeckTabBtn
@@ -959,7 +982,7 @@ export default function DashboardPage() {
                             <S.SimpleCenturyTrack>
                               <S.SimpleCenturyFill
                                 $color={
-                                  theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'
+                                  theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'
                                 }
                                 style={{
                                   height: `${Math.max(8, Math.round((b.count / maxP) * 100))}%`,
@@ -1122,8 +1145,8 @@ export default function DashboardPage() {
               </S.VolumeCard>
             </S.VolumeGrid>
           )}
-        </S.BottomInner>
-      </S.BottomContainer>
+        </S.BottomSection>
+      </S.StudioInner>
 
       <EventRegisterModal
         isOpen={createEventOpen}

@@ -1,7 +1,7 @@
 /**
  * 역사 국가 상세 — 계승 · 소속·구성 · 국가 관계 탭.
  *
- * 예전엔 세 탭이 각자 인라인 스타일(하드코딩 색 #6366f1·#fafafa·#dc2626…)로 칸 박스 목록을
+ * 예전엔 세 탭이 각자 인라인 스타일(하드코딩 색 #1a73e8·#fafafa·#dc2626…)로 칸 박스 목록을
  * 그렸다: 행마다 테두리 카드 + 늘 떠 있는 빨간 '삭제' 버튼 + 꽉 찬 보라 '추가' 버튼, 그리고
  * 공용 Modal이 아닌 손으로 만든 fixed 오버레이 다이얼로그(Esc·포커스 트랩 없음).
  * 이 파일은 같은 데이터·같은 뮤테이션을 그대로 두고 표현만 바꾼다:
@@ -373,8 +373,8 @@ export function SuccessionSection({ country }: { country: UnifiedCountry }) {
 
   const transitionTypeSlices = useMemo<SegmentSlice[]>(() => {
     const palette = isDark
-      ? ['#a5b4fc', '#fbbf24', '#f87171', '#34d399', '#38bdf8', '#c084fc']
-      : ['#4f46e5', '#d97706', '#dc2626', '#059669', '#0284c7', '#7c3aed']
+      ? ['#a8c7fa', '#fbbf24', '#f87171', '#34d399', '#38bdf8', '#c084fc']
+      : ['#0b57d0', '#d97706', '#dc2626', '#059669', '#0284c7', '#7c3aed']
     const counts = new Map<string, number>()
     for (const tr of transitions) {
       counts.set(tr.eventType, (counts.get(tr.eventType) ?? 0) + 1)
@@ -984,8 +984,8 @@ export function MembershipSection({ country }: { country: UnifiedCountry }) {
     Array<SegmentSlice & { roleKey: HistoricalMembershipRole }>
   >(() => {
     const palette = isDark
-      ? ['#a5b4fc', '#38bdf8', '#fbbf24', '#34d399', '#f87171', '#c084fc']
-      : ['#4f46e5', '#0284c7', '#d97706', '#059669', '#dc2626', '#7c3aed']
+      ? ['#a8c7fa', '#38bdf8', '#fbbf24', '#34d399', '#f87171', '#c084fc']
+      : ['#0b57d0', '#0284c7', '#d97706', '#059669', '#dc2626', '#7c3aed']
     const counts = new Map<HistoricalMembershipRole, number>()
     for (const m of memberships) {
       counts.set(m.role, (counts.get(m.role) ?? 0) + 1)
@@ -2846,8 +2846,8 @@ const PartnerFill = styled.div<{ $pct: number; $active?: boolean }>`
     $active
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(165, 180, 252, 0.5)'
-        : 'rgba(79, 70, 229, 0.5)'};
+        ? 'rgba(168, 199, 250, 0.5)'
+        : 'rgba(26, 115, 232, 0.5)'};
 `
 
 const PartnerGoBtn = styled.button`

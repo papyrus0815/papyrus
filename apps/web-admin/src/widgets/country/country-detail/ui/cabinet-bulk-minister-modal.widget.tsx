@@ -1174,8 +1174,8 @@ const PortfolioDataRow = styled.div<{ $filled: boolean }>`
   background: ${({ $filled, theme }) =>
     $filled
       ? theme.mode === 'dark'
-        ? 'rgba(79, 70, 229, 0.1)'
-        : 'rgba(79, 70, 229, 0.04)'
+        ? 'rgba(26, 115, 232, 0.1)'
+        : 'rgba(26, 115, 232, 0.04)'
       : 'transparent'};
   border-bottom: 1px solid
     ${({ theme }) =>
@@ -1269,12 +1269,12 @@ const PersonPickTriggerBtn = styled.button<{ $open: boolean }>`
   border-radius: 8px;
   border: 1px dashed
     ${({ $open, theme }) =>
-      $open ? '#4f46e5' : kitC(theme).border};
+      $open ? '#0b57d0' : kitC(theme).border};
   background: ${({ $open, theme }) =>
     $open
       ? theme.mode === 'dark'
-        ? 'rgba(79, 70, 229, 0.12)'
-        : '#eef2ff'
+        ? 'rgba(26, 115, 232, 0.12)'
+        : '#e8f0fe'
       : 'transparent'};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
@@ -1301,11 +1301,11 @@ const AssignedPersonPill = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.4)'
-        : 'rgba(79, 70, 229, 0.28)'};
+        ? 'rgba(168, 199, 250, 0.4)'
+        : 'rgba(26, 115, 232, 0.28)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(79, 70, 229, 0.16)' : '#eef2ff'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#3730a3')};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.16)' : '#e8f0fe'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
 
   .person-main {
     display: inline-flex;
@@ -1434,8 +1434,8 @@ const PickerQuickCreateBtn = styled.button`
         ? 'rgba(255, 255, 255, 0.08)'
         : 'rgba(15, 23, 42, 0.08)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(79, 70, 229, 0.14)' : '#f5f3ff'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4f46e5')};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#f5f3ff'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0b57d0')};
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -1444,6 +1444,6 @@ const PickerQuickCreateBtn = styled.button`
 
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(79, 70, 229, 0.22)' : '#ede9fe'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : '#ede9fe'};
   }
 `

@@ -126,7 +126,7 @@ import {
 } from './bento-primitives'
 
 const PARTY_FALLBACK_PALETTE = [
-  '#4f46e5',
+  '#0b57d0',
   '#0284c7',
   '#0d9488',
   '#d97706',
@@ -195,7 +195,7 @@ export function GovernancePowerBentoCard({
           currentPolity.lowerHouseName?.trim() ||
           primaryHouseLabel(currentPolity.legislatureType ?? null),
         value: currentPolity.lowerHouseSeats,
-        color: '#4f46e5',
+        color: '#0b57d0',
         meta: `${currentPolity.lowerHouseSeats.toLocaleString('ko-KR')}석`,
       })
     }
@@ -1422,8 +1422,8 @@ export function TradeAndIndustryBentoCard({
 
   const VIBRANT_COMMODITY_PALETTE = [
     {
-      solid: '#4f46e5',
-      grad: 'linear-gradient(90deg, #4f46e5, #818cf8)',
+      solid: '#0b57d0',
+      grad: 'linear-gradient(90deg, #0b57d0, #8ab4f8)',
     },
     {
       solid: '#0ea5e9',
@@ -3338,8 +3338,8 @@ const HeadAvatar = styled.div`
   border: 2px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.35)'
-        : 'rgba(99, 102, 241, 0.22)'};
+        ? 'rgba(168, 199, 250, 0.35)'
+        : 'rgba(26, 115, 232, 0.22)'};
   color: ${({ theme }) => theme.colors.text.tertiary};
 
   img {
@@ -3609,7 +3609,7 @@ const PyramidHalf = styled.div<{ $align: 'left' | 'right' }>`
 
 const PyramidBarMale = styled.div`
   height: 100%;
-  background: linear-gradient(90deg, #38bdf8 0%, #3b82f6 52%, #4f46e5 100%);
+  background: linear-gradient(90deg, #38bdf8 0%, #3b82f6 52%, #0b57d0 100%);
   border-radius: 999px 0 0 999px;
 `
 
@@ -3697,7 +3697,7 @@ const TradeBarFill = styled.div<{ $tone: 'export' | 'import' }>`
   background: ${({ $tone }) =>
     $tone === 'export'
       ? 'linear-gradient(90deg, #10b981 0%, #06b6d4 100%)'
-      : 'linear-gradient(90deg, #6366f1 0%, #f43f5e 100%)'};
+      : 'linear-gradient(90deg, #1a73e8 0%, #f43f5e 100%)'};
 `
 
 const CommodityBarsCol = styled.div`
@@ -4098,7 +4098,7 @@ const MiniDirBtn = styled.button<{ $active: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.28)'
+        ? 'rgba(26, 115, 232, 0.28)'
         : '#ffffff'
       : 'transparent'};
   box-shadow: ${({ theme, $active }) =>
@@ -4416,7 +4416,7 @@ export function ModernExecutiveSpectrumCard({
       tracks.push({
         key: 'state',
         label: govItems.length > 0 ? '국가원수' : '역대 수반',
-        rows: mapTrack(stateItems, '#a5b4fc', '#4f46e5'),
+        rows: mapTrack(stateItems, '#a8c7fa', '#0b57d0'),
       })
     }
     if (govItems.length > 0) {
@@ -5084,7 +5084,7 @@ export function ParliamentAndPartyBentoCard({
         key: 'UNCLASSIFIED',
         label: '기타·미분류',
         value: unc,
-        color: theme.mode === 'dark' ? '#818cf8' : '#6366f1',
+        color: theme.mode === 'dark' ? '#8ab4f8' : '#1a73e8',
         meta: `${unc}당`,
       })
     }
@@ -5269,7 +5269,7 @@ export function ParliamentAndPartyBentoCard({
                 key: 'lower-house',
                 label: lowerLabel,
                 value: lowerSeats,
-                color: '#4f46e5',
+                color: '#0b57d0',
                 meta: `${lowerSeats.toLocaleString('ko-KR')}석`,
               },
               {
@@ -5295,7 +5295,7 @@ export function ParliamentAndPartyBentoCard({
               key: 'majority-threshold',
               label: '과반 기준',
               value: majority,
-              color: '#4f46e5',
+              color: '#0b57d0',
               meta: `${majority.toLocaleString('ko-KR')}석`,
             },
             {
@@ -6094,8 +6094,8 @@ const CivicLedgerRowBtn = styled.button`
     border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.12)'
-        : 'rgba(79, 70, 229, 0.055)'};
+        ? 'rgba(26, 115, 232, 0.12)'
+        : 'rgba(26, 115, 232, 0.055)'};
   }
 
   .tag {

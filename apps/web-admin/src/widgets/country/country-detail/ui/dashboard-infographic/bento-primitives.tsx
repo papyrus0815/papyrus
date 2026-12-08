@@ -330,8 +330,8 @@ export const BentoPill = styled.span<{ $accent?: boolean }>`
   background: ${({ theme, $accent }) =>
     $accent
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(79, 70, 229, 0.08)'
+        ? 'rgba(26, 115, 232, 0.16)'
+        : 'rgba(26, 115, 232, 0.08)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.055)'
         : 'rgba(15, 23, 42, 0.042)'};
@@ -451,9 +451,9 @@ const BRANCH_META: Record<
   },
   AIR_FORCE: {
     label: '공군',
-    light: '#4f46e5',
-    dark: '#818cf8',
-    gradient: 'linear-gradient(90deg, #4f46e5 0%, #818cf8 100%)',
+    light: '#0b57d0',
+    dark: '#8ab4f8',
+    gradient: 'linear-gradient(90deg, #0b57d0 0%, #8ab4f8 100%)',
   },
   MARINE_CORPS: {
     label: '해병대',
@@ -2052,7 +2052,7 @@ const ChronoSpineList = styled.div`
     border-radius: 999px;
     background: linear-gradient(
       180deg,
-      #6366f1 0%,
+      #1a73e8 0%,
       #0ea5e9 38%,
       #10b981 72%,
       #f59e0b 100%
@@ -2088,8 +2088,8 @@ const ChronoNodeBtn = styled.button<{ $accentColor: string }>`
     border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.12)'
-        : 'rgba(79, 70, 229, 0.055)'};
+        ? 'rgba(26, 115, 232, 0.12)'
+        : 'rgba(26, 115, 232, 0.055)'};
     transform: translateX(2px);
   }
 

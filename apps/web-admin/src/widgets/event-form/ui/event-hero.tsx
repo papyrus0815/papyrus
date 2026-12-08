@@ -397,8 +397,8 @@ const DropVeil = styled.div`
   border-radius: 14px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.18)'
-      : 'rgba(99, 102, 241, 0.09)'};
+      ? 'rgba(26, 115, 232, 0.18)'
+      : 'rgba(26, 115, 232, 0.09)'};
   color: ${({ theme }) => theme.colors.primary};
   font-size: 14px;
   font-weight: 700;

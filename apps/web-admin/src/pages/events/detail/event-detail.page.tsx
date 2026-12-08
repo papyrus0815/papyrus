@@ -2165,8 +2165,8 @@ const OverviewBackgroundBtn = styled.button<{ $ai?: boolean }>`
     ${({ theme, $ai }) =>
       $ai
         ? theme.mode === 'dark'
-          ? 'rgba(129, 140, 248, 0.4)'
-          : 'rgba(79, 70, 229, 0.3)'
+          ? 'rgba(168, 199, 250, 0.4)'
+          : 'rgba(26, 115, 232, 0.3)'
         : theme.colors.border.light};
   background: ${({ theme, $ai }) =>
     $ai ? ledgerAccentSubtle(theme.mode) : 'transparent'};
@@ -2186,8 +2186,8 @@ const OverviewBackgroundBtn = styled.button<{ $ai?: boolean }>`
     background: ${({ theme, $ai }) =>
       $ai
         ? theme.mode === 'dark'
-          ? 'rgba(129, 140, 248, 0.22)'
-          : 'rgba(79, 70, 229, 0.14)'
+          ? 'rgba(168, 199, 250, 0.22)'
+          : 'rgba(26, 115, 232, 0.14)'
         : theme.mode === 'dark'
           ? 'rgba(148, 163, 184, 0.1)'
           : 'rgba(15, 23, 42, 0.04)'};

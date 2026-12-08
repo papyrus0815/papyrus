@@ -101,7 +101,7 @@ export const StageCommitBtn = styled.button`
    * 이 토큰으로 통일한다"고 선언한 바로 그 자리다.
    *
    * ⚠️ 채운 버튼이라 전경색은 모드마다 다르다 — 다크의 ledgerAccent는 **밝은** 인디고
-   *    (#a5b4fc)여서 흰 글자를 얹으면 대비가 무너진다. 다크에서는 지면 잉크색을 글자로 쓴다.
+   *    (#a8c7fa)여서 흰 글자를 얹으면 대비가 무너진다. 다크에서는 지면 잉크색을 글자로 쓴다.
    */
   color: ${({ theme }) =>
     theme.mode === 'dark' ? ledgerBackground(theme.mode) : '#fff'};
@@ -912,11 +912,11 @@ export const FoldedLinkChip = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#4f46e5')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
   }
 
   &:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #1a73e8;
     outline-offset: 2px;
   }
 `

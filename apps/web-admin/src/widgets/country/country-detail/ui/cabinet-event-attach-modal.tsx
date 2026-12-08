@@ -71,7 +71,7 @@ const Input = styled.input`
 
   &:focus {
     border-color: ${MAIN};
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
   }
 `
 const ResultList = styled.ul`
@@ -92,8 +92,8 @@ const ResultItem = styled.li<{ $selected?: boolean }>`
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.16)'
+        : 'rgba(26, 115, 232, 0.08)'
       : 'transparent'};
   &:last-child {
     border-bottom: none;
@@ -102,8 +102,8 @@ const ResultItem = styled.li<{ $selected?: boolean }>`
     background: ${({ $selected, theme }) =>
       $selected
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.2)'
-          : 'rgba(99, 102, 241, 0.12)'
+          ? 'rgba(26, 115, 232, 0.2)'
+          : 'rgba(26, 115, 232, 0.12)'
         : theme.colors.background.secondary};
   }
 `
@@ -140,7 +140,7 @@ const Select = styled.select`
 
   &:focus {
     border-color: ${MAIN};
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
   }
 `
 const PrimaryBtn = styled.button`

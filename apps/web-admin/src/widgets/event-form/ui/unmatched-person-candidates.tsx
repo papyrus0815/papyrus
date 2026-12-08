@@ -518,7 +518,9 @@ export function UnmatchedPersonCandidates({
             >
               <ChipCategory>인물</ChipCategory>
               <strong>{candidate.name}</strong>
-              {candidate.role && <ChipSub>{candidate.role}</ChipSub>}
+              {candidate.role && (
+                <ChipSub title={candidate.role}>{candidate.role}</ChipSub>
+              )}
               {(() => {
                 const refKeys = groundingFor?.(candidate.name)
                 if (!refKeys) return null
@@ -793,6 +795,16 @@ function CandidateCard({
       )}
 
       <Facts>
+        {(candidate.role || candidate.note) && (
+          <>
+            <dt>사건 역할</dt>
+            <dd>
+              {candidate.role && <strong>{candidate.role}</strong>}
+              {candidate.role && candidate.note ? ' — ' : ''}
+              {candidate.note}
+            </dd>
+          </>
+        )}
         <dt>성별</dt>
         <dd>
           <GenderGroup role="radiogroup" aria-label="성별">
@@ -1005,7 +1017,7 @@ function CandidateCard({
 // ─── styles ────────────────────────────────────────────────────────────────
 
 const accent = css`
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
 `
 
 const TenureLines = styled.ul`
@@ -1021,7 +1033,7 @@ const Region = styled.div<{ $embedded?: boolean }>`
   margin-bottom: ${({ $embedded }) => ($embedded ? '0' : '14px')};
   padding: ${({ $embedded }) => ($embedded ? '0' : '4px 0 4px 10px')};
   border-left: ${({ $embedded, theme }) =>
-    $embedded ? 'none' : `2px solid ${theme.mode === 'dark' ? '#818cf8' : '#6366f1'}`};
+    $embedded ? 'none' : `2px solid ${theme.mode === 'dark' ? '#8ab4f8' : '#1a73e8'}`};
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1069,48 +1081,65 @@ const Chips = styled.div`
 `
 
 const Chip = styled.button<{ $active: boolean }>`
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 6px;
+  height: 28px;
+  max-width: 100%;
+  padding: 0 11px;
+  border-radius: 999px;
   border: 1px solid
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(129, 140, 248, 0.6)'
-          : 'rgba(79, 70, 229, 0.45)'
+          ? 'rgba(168, 199, 250, 0.65)'
+          : 'rgba(26, 115, 232, 0.5)'
         : theme.mode === 'dark'
-          ? 'rgba(129, 140, 248, 0.28)'
-          : 'rgba(79, 70, 229, 0.2)'};
+          ? 'rgba(168, 199, 250, 0.32)'
+          : 'rgba(26, 115, 232, 0.22)'};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(79, 70, 229, 0.07)'
-      : 'transparent'};
+        ? 'rgba(26, 115, 232, 0.22)'
+        : 'rgba(26, 115, 232, 0.1)'
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.03)'
+        : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  min-width: 0;
   cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease;
+
+  &:hover {
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0'};
+  }
 
   strong {
-    font-weight: 600;
+    font-weight: 650;
+    flex-shrink: 0;
   }
 
   svg {
+    flex-shrink: 0;
     ${accent}
   }
 `
 
 const ChipCategory = styled.span`
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   font-size: 11px;
+  font-weight: 650;
+  flex-shrink: 0;
 `
 
 /* 칩 안 근거 표시 — 근거 띠에 같은 인물이 또 나오지 않게 여기로 모았다 */
 const ChipGround = styled.span<{ $missing?: boolean }>`
+  flex-shrink: 0;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: ${({ $missing, theme }) =>
@@ -1122,7 +1151,11 @@ const ChipGround = styled.span<{ $missing?: boolean }>`
 `
 
 const ChipSub = styled.span`
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11.5px;
 `
 
@@ -1131,7 +1164,7 @@ const Card = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.42)' : '#ffffff'};
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1269,8 +1302,8 @@ const GenderBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(79, 70, 229, 0.08)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.08)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};

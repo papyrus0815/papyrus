@@ -189,20 +189,20 @@ export const richTextEntityLinkStyles = css`
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: rgba(99, 102, 241, 0.1);
+    background: rgba(26, 115, 232, 0.1);
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#a5b4fc' : '#4338ca'} !important;
+      theme.mode === 'dark' ? '#a8c7fa' : '#0842a0'} !important;
 
     &:hover {
-      background: rgba(99, 102, 241, 0.18);
+      background: rgba(26, 115, 232, 0.18);
     }
 
     &[data-type='person'] {
-      background: rgba(99, 102, 241, 0.1);
+      background: rgba(26, 115, 232, 0.1);
       color: ${({ theme }) =>
-        theme.mode === 'dark' ? '#a5b4fc' : '#4338ca'} !important;
+        theme.mode === 'dark' ? '#a8c7fa' : '#0842a0'} !important;
       &:hover {
-        background: rgba(99, 102, 241, 0.18);
+        background: rgba(26, 115, 232, 0.18);
       }
     }
     &[data-type='dynasty'] {
@@ -243,11 +243,11 @@ export const richTextEntityLinkStyles = css`
       }
     }
     &[data-type='personGroup'] {
-      background: rgba(99, 102, 241, 0.1);
+      background: rgba(26, 115, 232, 0.1);
       color: ${({ theme }) =>
-        theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'} !important;
+        theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'} !important;
       &:hover {
-        background: rgba(99, 102, 241, 0.18);
+        background: rgba(26, 115, 232, 0.18);
       }
     }
   }

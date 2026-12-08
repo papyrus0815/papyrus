@@ -58,8 +58,8 @@ const MenuItem = styled.button.attrs({ type: 'button' })`
     color 0.2s ease;
 
   &:hover:not(:disabled) {
-    background: rgba(79, 70, 229, 0.08);
-    color: #4f46e5;
+    background: rgba(26, 115, 232, 0.08);
+    color: #0b57d0;
   }
 
   &:disabled {

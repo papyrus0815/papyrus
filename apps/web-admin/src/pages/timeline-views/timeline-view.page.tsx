@@ -148,8 +148,8 @@ const DashboardMenuContentButton = styled.button`
           background: rgba(255, 255, 255, 0.05);
           color: ${theme.colors.text.primary};
           &:hover {
-            background: rgba(99, 106, 242, 0.15);
-            border-color: rgba(99, 106, 242, 0.4);
+            background: rgba(26, 115, 232, 0.15);
+            border-color: rgba(26, 115, 232, 0.4);
             color: #ffffff;
           }
         `

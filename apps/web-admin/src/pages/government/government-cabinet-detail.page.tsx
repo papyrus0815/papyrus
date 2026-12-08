@@ -2333,14 +2333,14 @@ const ActionPrimaryBtn = styled.button`
   padding: 7px 13px;
   border-radius: ${RADIUS.SM};
   border: none;
-  background: #4f46e5;
+  background: #0b57d0;
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: #4338ca;
+    background: #0842a0;
   }
 
   &:disabled {
@@ -2490,8 +2490,8 @@ const SuggestCheckBox = styled.span<{ $checked: boolean }>`
   flex-shrink: 0;
   border: 1.5px solid
     ${({ $checked, theme }) =>
-      $checked ? '#4f46e5' : ledgerHairlineStrong(theme.mode)};
-  background: ${({ $checked }) => ($checked ? '#4f46e5' : 'transparent')};
+      $checked ? '#0b57d0' : ledgerHairlineStrong(theme.mode)};
+  background: ${({ $checked }) => ($checked ? '#0b57d0' : 'transparent')};
   color: #ffffff;
 `
 

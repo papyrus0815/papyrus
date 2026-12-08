@@ -24,8 +24,8 @@ jest.mock('@/entities/political-system/api', () => ({
 jest.mock('@/shared/api/chamber', () => ({
   chamberApi: { list: jest.fn().mockResolvedValue([]) },
   chamberKeys: { list: () => ['chambers'] },
-  chamberLabel: (c: { name: string }) => c.name,
-  labelChamberRole: (r: string) => r,
+  chamberLabel: (chamber: { name: string }) => chamber.name,
+  labelChamberRole: (roleName: string) => roleName,
 }))
 
 jest.mock('@/shared/lib/government-position/derive-scoped-definition', () => ({
@@ -153,7 +153,7 @@ jest.mock('@/shared/api/election', () => ({
   getPoliticalParties: jest.fn().mockResolvedValue([
     { id: 'party-1', name: '한국독립당', shortName: '한독당' },
   ]),
-  labelElectionType: (v: string) => v,
+  labelElectionType: (electionType: string) => electionType,
 }))
 
 jest.mock('@/shared/api/persons-detail', () => ({
@@ -563,6 +563,15 @@ describe('TenureRegisterPanel AI 재임·재위 초안 채우기 및 되돌리�
     )
     expect(screen.getByText('태종의 양위와 세종 즉위')).toBeInTheDocument()
 
+    // 인라인 요약 바의 '다시 쓰기' 버튼으로 AI 패널을 다시 열 수 있다
+    fireEvent.click(screen.getByRole('button', { name: '다시 쓰기' }))
+    expect(
+      screen.getByRole('region', { name: 'AI 재위 초안 채우기' }),
+    ).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'AI 초안 도우미 닫기' }),
+    )
+
     // 인라인 되돌리기 클릭 시 AI 적용 이전 빈 상태로 복구 검증
     fireEvent.click(screen.getByRole('button', { name: /되돌리기/ }))
 
@@ -575,5 +584,46 @@ describe('TenureRegisterPanel AI 재임·재위 초안 채우기 및 되돌리�
     expect(
       (document.getElementById('tenure-ordinal') as HTMLInputElement).value,
     ).toBe('')
+  })
+
+  it('2단 분할 <-> 1단 보기 레이아웃 토글과 군주 재위 <-> 원수·수반 재임 스위치 전환이 정상 동작한다', () => {
+    window.localStorage.clear()
+    renderPanel()
+
+    expect(screen.getByTestId('tenure-form-split-grid')).toBeInTheDocument()
+    expect(screen.getByTestId('tenure-form-split-left')).toContainElement(
+      screen.getByRole('heading', { name: '기본 정보' }),
+    )
+    expect(screen.getByTestId('tenure-form-split-right')).toContainElement(
+      screen.getByRole('heading', { name: '경위 및 연결' }),
+    )
+
+    // 1단 보기로 전환 후 다시 2단 분할로 복귀
+    fireEvent.click(screen.getByRole('button', { name: '1단 보기' }))
+    expect(
+      screen.queryByTestId('tenure-form-split-grid'),
+    ).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '2단 분할' }))
+    expect(screen.getByTestId('tenure-form-split-grid')).toBeInTheDocument()
+
+    // 군주 재위 전환 카드 클릭 → 왕호·왕조 서수 필드 노출 및 제목·버튼 '재위 등록' 전환
+    expect(document.getElementById('tenure-regnal-name')).toBeNull()
+    fireEvent.click(
+      screen.getByRole('button', { name: /군주 재위/ }),
+    )
+    expect(document.getElementById('tenure-regnal-name')).not.toBeNull()
+    expect(document.getElementById('tenure-dynasty-ordinal')).not.toBeNull()
+    expect(
+      screen.getByRole('button', { name: '재위 등록' }),
+    ).toBeInTheDocument()
+
+    // 다시 국가원수 · 정부수반 재임 클릭 → 일반 재임 모드로 복귀
+    fireEvent.click(
+      screen.getByRole('button', { name: /국가원수 · 정부수반 재임/ }),
+    )
+    expect(document.getElementById('tenure-regnal-name')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: '재임 등록' }),
+    ).toBeInTheDocument()
   })
 })

@@ -209,7 +209,7 @@ const SubmitButton = styled.button`
   width: 100%;
   padding: 15px 24px;
   border: none;
-  background: linear-gradient(180deg, #4f46e5 0%, #4338ca 100%);
+  background: linear-gradient(180deg, #0b57d0 0%, #0842a0 100%);
   color: #fff;
   font-size: 15px;
   font-weight: 600;

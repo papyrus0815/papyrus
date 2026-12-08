@@ -186,7 +186,7 @@ export function GovernmentStatisticsTab({
           }}
         >
           <StatCard
-            accentColor="#6366f1"
+            accentColor="#1a73e8"
             icon={<FiBookOpen size={17} />}
             title="정체 · 헌정 체제"
             value={totalPoliticalSystems}
@@ -310,7 +310,7 @@ export function GovernmentStatisticsTab({
                 >
                   {governmentFormBreakdown.map((row, idx) => {
                     const formColors = [
-                      '#6366f1',
+                      '#1a73e8',
                       ACCENT.sky,
                       ACCENT.emerald,
                       ACCENT.amber,
@@ -343,7 +343,7 @@ export function GovernmentStatisticsTab({
                 >
                   {governmentFormBreakdown.map((row, idx) => {
                     const formColors = [
-                      '#6366f1',
+                      '#1a73e8',
                       ACCENT.sky,
                       ACCENT.emerald,
                       ACCENT.amber,
@@ -446,8 +446,8 @@ export function GovernmentStatisticsTab({
                               borderRadius: 999,
                               fontSize: 10.5,
                               fontWeight: 700,
-                              background: 'rgba(99, 102, 241, 0.14)',
-                              color: '#6366f1',
+                              background: 'rgba(26, 115, 232, 0.14)',
+                              color: '#1a73e8',
                             }}
                           >
                             현행
@@ -855,8 +855,8 @@ export function GovernmentStatisticsTab({
                       eventItem.type === 'regime'
                         ? {
                             label: '헌정',
-                            bg: isDark ? 'rgba(99,102,241,0.18)' : '#eef2ff',
-                            color: isDark ? '#a5b4fc' : '#4338ca',
+                            bg: isDark ? 'rgba(26, 115, 232,0.18)' : '#e8f0fe',
+                            color: isDark ? '#a8c7fa' : '#0842a0',
                           }
                         : eventItem.type === 'cabinet'
                           ? {

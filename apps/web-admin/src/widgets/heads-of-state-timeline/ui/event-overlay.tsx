@@ -266,7 +266,7 @@ const Pill = styled.button<{ $active: boolean }>`
   white-space: nowrap;
   transition: filter 0.15s, transform 0.15s, box-shadow 0.15s;
   box-shadow: ${({ $active }) =>
-    $active ? '0 0 0 2px rgba(99, 102, 241, 0.55)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.25)'};
+    $active ? '0 0 0 2px rgba(26, 115, 232, 0.55)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.25)'};
   &:hover {
     filter: brightness(1.05);
     transform: translateY(-1px);

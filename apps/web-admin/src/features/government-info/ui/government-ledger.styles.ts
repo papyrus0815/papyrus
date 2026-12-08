@@ -13,16 +13,16 @@ import styled, { css } from 'styled-components'
 import { PrimaryActionButton } from '@/shared/ui/primary-action-button'
 
 export const GOV_BRAND = {
-  primary: '#4f46e5',
-  primaryDark: '#a5b4fc',
-  primaryHover: '#4338ca',
-  primaryHoverDark: '#c7d2fe',
-  primarySoft: 'rgba(79, 70, 229, 0.08)',
-  primarySoftDark: 'rgba(165, 180, 252, 0.14)',
-  primaryBorder: 'rgba(79, 70, 229, 0.28)',
-  primaryBorderDark: 'rgba(165, 180, 252, 0.36)',
-  primaryInk: '#4f46e5',
-  primaryInkDark: '#a5b4fc',
+  primary: '#0b57d0',
+  primaryDark: '#a8c7fa',
+  primaryHover: '#0842a0',
+  primaryHoverDark: '#c2e7ff',
+  primarySoft: 'rgba(26, 115, 232, 0.08)',
+  primarySoftDark: 'rgba(168, 199, 250, 0.14)',
+  primaryBorder: 'rgba(26, 115, 232, 0.28)',
+  primaryBorderDark: 'rgba(168, 199, 250, 0.36)',
+  primaryInk: '#0b57d0',
+  primaryInkDark: '#a8c7fa',
 } as const
 
 export const GOV_ROW_HAIRLINE = {

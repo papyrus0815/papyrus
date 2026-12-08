@@ -430,8 +430,8 @@ const Card = styled.button<{ $current: boolean }>`
   background: ${({ $current, theme }) =>
     $current
       ? isDark(theme.mode)
-        ? 'rgba(99,106,242,0.14)'
-        : 'rgba(99,102,241,0.06)'
+        ? 'rgba(26, 115, 232,0.14)'
+        : 'rgba(26, 115, 232,0.06)'
       : theme.colors.background.primary};
   cursor: ${({ $current }) => ($current ? 'default' : 'pointer')};
   font: inherit;

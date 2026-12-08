@@ -301,7 +301,7 @@ const CardHead = styled.div`
     line-height: 20px;
     text-align: center;
     color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.1)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.2)' : 'rgba(26, 115, 232,0.1)')};
   }
   .title {
     display: inline-flex;

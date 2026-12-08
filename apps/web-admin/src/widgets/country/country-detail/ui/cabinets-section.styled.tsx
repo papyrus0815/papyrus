@@ -579,7 +579,7 @@ export const MinisterPersonThumb = styled.div<{ $hasImage?: boolean }>`
         ? 'rgba(255,255,255,0.07)'
         : 'rgba(226, 232, 240, 0.6)'};
   border: 2px dashed
-    ${(p) => (p.$hasImage ? 'transparent' : 'rgba(99, 102, 241, 0.35)')};
+    ${(p) => (p.$hasImage ? 'transparent' : 'rgba(26, 115, 232, 0.35)')};
   display: flex;
   align-items: center;
   justify-content: center;
@@ -589,7 +589,7 @@ export const MinisterPersonThumb = styled.div<{ $hasImage?: boolean }>`
 
   ${MinisterPersonTrigger}:hover & {
     border-color: ${(p) =>
-      p.$hasImage ? 'transparent' : 'rgba(99, 102, 241, 0.6)'};
+      p.$hasImage ? 'transparent' : 'rgba(26, 115, 232, 0.6)'};
     background: ${(p) =>
       p.$hasImage
         ? 'transparent'
@@ -719,23 +719,23 @@ export const CabCountryFilterTab = styled.button<{ $active?: boolean }>`
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#6366f1'
+        ? '#a8c7fa'
+        : '#1a73e8'
       : theme.mode === 'dark'
         ? '#94a3b8'
         : '#64748b'};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.15)'
-        : '#eef2ff'
+        ? 'rgba(26, 115, 232,0.15)'
+        : '#e8f0fe'
       : 'transparent'};
   border: 1px solid
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99,102,241,0.4)'
-          : '#c7d2fe'
+          ? 'rgba(26, 115, 232,0.4)'
+          : '#c2e7ff'
         : 'transparent'};
   border-radius: 8px;
   cursor: pointer;
@@ -749,24 +749,24 @@ export const CabCountryFilterTab = styled.button<{ $active?: boolean }>`
     color: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? '#a5b4fc'
-          : '#6366f1'
+          ? '#a8c7fa'
+          : '#1a73e8'
         : theme.mode === 'dark'
           ? '#cbd5e1'
           : '#475569'};
     background: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99,102,241,0.2)'
-          : '#eef2ff'
+          ? 'rgba(26, 115, 232,0.2)'
+          : '#e8f0fe'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.06)'
           : '#f8fafc'};
     border-color: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99,102,241,0.5)'
-          : '#c7d2fe'
+          ? 'rgba(26, 115, 232,0.5)'
+          : '#c2e7ff'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.12)'
           : '#e2e8f0'};
@@ -959,8 +959,8 @@ export const CabListSearchInput = styled.input<{ $hasTrailing: boolean }>`
     box-shadow: 0 0 0 2px
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(165, 180, 252, 0.22)'
-          : 'rgba(79, 70, 229, 0.14)'};
+          ? 'rgba(168, 199, 250, 0.22)'
+          : 'rgba(26, 115, 232, 0.14)'};
   }
   @media (max-width: 768px) {
     height: 40px;
@@ -1210,7 +1210,7 @@ export const CabRegisterBtn = styled.button`
   font-size: 13px;
   font-weight: 600;
   color: #fff;
-  background: #6366f1;
+  background: #1a73e8;
   border: none;
   border-radius: 9px;
   cursor: pointer;
@@ -1221,7 +1221,7 @@ export const CabRegisterBtn = styled.button`
     box-shadow 0.15s;
   box-shadow: none;
   &:hover {
-    background: #6366f1;
+    background: #1a73e8;
     box-shadow: none;
   }
 `
@@ -1434,15 +1434,15 @@ export const MinisterCard = styled.div<{ $selected?: boolean }>`
   background: ${(p) =>
     p.$selected
       ? p.theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.15)'
-        : '#eef2ff'
+        ? 'rgba(26, 115, 232,0.15)'
+        : '#e8f0fe'
       : p.theme.mode === 'dark'
         ? 'rgba(255,255,255,0.03)'
         : '#fff'};
   cursor: pointer;
   transition: background 0.12s;
   border-left: ${(p) =>
-    p.$selected ? '3px solid #6366f1' : '3px solid transparent'};
+    p.$selected ? '3px solid #1a73e8' : '3px solid transparent'};
   &:first-child {
     border-radius: 12px 12px 0 0;
   }
@@ -1456,8 +1456,8 @@ export const MinisterCard = styled.div<{ $selected?: boolean }>`
     background: ${(p) =>
       p.$selected
         ? p.theme.mode === 'dark'
-          ? 'rgba(99,102,241,0.2)'
-          : '#e0e7ff'
+          ? 'rgba(26, 115, 232,0.2)'
+          : '#d3e3fd'
         : p.theme.mode === 'dark'
           ? 'rgba(255,255,255,0.06)'
           : '#f8fafc'};
@@ -1633,7 +1633,7 @@ export const HeadProfileAvatar = styled.div`
     outline: none;
     box-shadow: none;
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(129,140,248,0.85)' : '#6366f1'};
+      theme.mode === 'dark' ? 'rgba(168, 199, 250,0.85)' : '#1a73e8'};
   }
 `
 export const HeadProfileMeta = styled.div`
@@ -1660,12 +1660,12 @@ export const HeadProfileDetailChipTerm = styled.span`
   border-radius: 999px;
   letter-spacing: -0.01em;
   max-width: 100%;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#6366f1')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#1a73e8')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.2)' : '#ede9fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : '#ede9fe'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(167, 139, 250, 0.35)' : '#e0e7ff'};
+      theme.mode === 'dark' ? 'rgba(167, 139, 250, 0.35)' : '#d3e3fd'};
 `
 export const HeadProfileDetailChipPosition = styled.span`
   font-size: 11px;
@@ -1992,13 +1992,13 @@ export const CabDetailPartyRoleChip = styled.span`
   color: ${MAIN};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.2)'
-      : 'rgba(99, 102, 241, 0.1)'};
+      ? 'rgba(26, 115, 232, 0.2)'
+      : 'rgba(26, 115, 232, 0.1)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.32)'
-        : 'rgba(99, 102, 241, 0.22)'};
+        ? 'rgba(26, 115, 232, 0.32)'
+        : 'rgba(26, 115, 232, 0.22)'};
 `
 
 export const CabDetailPartyNotes = styled.span`
@@ -2636,7 +2636,7 @@ export const TenureHistoryHorizCard = styled.div<{ $linkagePeer?: boolean }>`
     pointer-events: none;
     filter: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'drop-shadow(0 1px 0 rgba(99, 102, 241, 0.25))'
+        ? 'drop-shadow(0 1px 0 rgba(26, 115, 232, 0.25))'
         : 'none'};
   }
 
@@ -3181,25 +3181,25 @@ export const HistoryArticleToolbarActions = styled.div`
 /** 다국 행정부 묶기 — accent 고스트 (툴바 공통 터치 영역) */
 export const HistoryArticleToolbarSecondaryBtn = styled.button`
   ${historyArticleBtnPhysical};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#6366f1')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#1a73e8')};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.12)'
-      : 'rgba(99, 102, 241, 0.07)'};
+      ? 'rgba(26, 115, 232, 0.12)'
+      : 'rgba(26, 115, 232, 0.07)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.28)'
-        : 'rgba(99, 102, 241, 0.2)'};
+        ? 'rgba(168, 199, 250, 0.28)'
+        : 'rgba(26, 115, 232, 0.2)'};
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(99, 102, 241, 0.12)'};
+        ? 'rgba(26, 115, 232, 0.22)'
+        : 'rgba(26, 115, 232, 0.12)'};
     border-color: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(165, 180, 252, 0.4)'
-        : 'rgba(99, 102, 241, 0.35)'};
+        ? 'rgba(168, 199, 250, 0.4)'
+        : 'rgba(26, 115, 232, 0.35)'};
   }
 `
 /** 툴바 삭제 — danger 고스트 */
@@ -3352,7 +3352,7 @@ export const HistoryMetaInput = styled.input`
   transition: border-color 0.15s;
   &:focus {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#6366f1' : '#6366f1'};
+      theme.mode === 'dark' ? '#1a73e8' : '#1a73e8'};
   }
 `
 export const HistoryMetaDateRow = styled.div`
@@ -3375,7 +3375,7 @@ export const HistoryMetaDateInput = styled.input`
   transition: border-color 0.15s;
   &:focus {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#6366f1' : '#6366f1'};
+      theme.mode === 'dark' ? '#1a73e8' : '#1a73e8'};
   }
 `
 /* 본문 영역: 가운데 정렬, max-width 720px */
@@ -3430,7 +3430,7 @@ export const HistoryArticleLinkageMeta = styled.div<{
     margin-top: 4px;
   }
   & a {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#6366f1')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#1a73e8')};
     font-weight: 600;
     text-decoration: none;
     &:hover {
@@ -3506,9 +3506,9 @@ export const HistoryArticleSaveBtn = styled.button<{ $isRegister?: boolean }>`
   padding: 0 16px;
   border: none;
   color: #fff;
-  background: ${(p) => (p.$isRegister ? '#059669' : '#6366f1')};
+  background: ${(p) => (p.$isRegister ? '#059669' : '#1a73e8')};
   &:hover:not(:disabled) {
-    background: ${(p) => (p.$isRegister ? '#047857' : '#6366f1')};
+    background: ${(p) => (p.$isRegister ? '#047857' : '#1a73e8')};
   }
   &:disabled {
     opacity: 0.55;
@@ -3557,7 +3557,7 @@ export const HistoryArticleProse = styled(RichTextReadView)`
   }
   h1 {
     font-size: 32px;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#6366f1' : '#6366f1')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#1a73e8' : '#1a73e8')};
   }
   h2 {
     font-size: 24px;
@@ -3566,13 +3566,13 @@ export const HistoryArticleProse = styled(RichTextReadView)`
     font-size: 20px;
   }
   blockquote {
-    border-left: 4px solid #6366f1;
+    border-left: 4px solid #1a73e8;
     padding: 12px 20px;
     margin: 12px 0;
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.1)'
-        : 'rgba(99, 102, 241, 0.04)'};
+        ? 'rgba(26, 115, 232,0.1)'
+        : 'rgba(26, 115, 232, 0.04)'};
     border-radius: 0 12px 12px 0;
     color: ${({ theme }) =>
       getCabinetsSectionPalette(theme.mode === 'dark').textMuted};
@@ -3584,7 +3584,7 @@ export const HistoryArticleProse = styled(RichTextReadView)`
       top: 8px;
       left: 12px;
       font-size: 48px;
-      color: rgba(99, 102, 241, 0.12);
+      color: rgba(26, 115, 232, 0.12);
       font-family: Georgia, serif;
       line-height: 1;
     }
@@ -3597,33 +3597,33 @@ export const HistoryArticleProse = styled(RichTextReadView)`
     ${proseHrSmallStyles}
   }
   a {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#6366f1' : '#6366f1')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#1a73e8' : '#1a73e8')};
     text-decoration: none;
-    border-bottom: 1px solid rgba(99, 102, 241, 0.3);
+    border-bottom: 1px solid rgba(26, 115, 232, 0.3);
     cursor: pointer;
     transition:
       color 0.2s ease,
       border-color 0.2s ease;
     font-weight: 500;
     &:hover {
-      color: #6366f1;
-      border-bottom-color: #6366f1;
-      background: rgba(99, 102, 241, 0.04);
+      color: #1a73e8;
+      border-bottom-color: #1a73e8;
+      background: rgba(26, 115, 232, 0.04);
     }
   }
   code {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.15)'
-        : 'rgba(99, 102, 241, 0.08)'};
+        ? 'rgba(26, 115, 232,0.15)'
+        : 'rgba(26, 115, 232, 0.08)'};
     padding: 4px 10px;
     border-radius: 6px;
     font-size: 13px;
     font-family:
       'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Courier New', monospace;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#6366f1' : '#6366f1')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#1a73e8' : '#1a73e8')};
     font-weight: 500;
-    border: 1px solid rgba(99, 102, 241, 0.15);
+    border: 1px solid rgba(26, 115, 232, 0.15);
   }
   pre {
     background: ${({ theme }) =>
@@ -3661,7 +3661,7 @@ export const HistoryArticleProse = styled(RichTextReadView)`
     text-underline-offset: 2px;
   }
   .term {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#2dd4bf' : '#6366f1')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#2dd4bf' : '#1a73e8')};
     cursor: pointer;
     padding: 0 2px;
     border-radius: 3px;
@@ -3670,7 +3670,7 @@ export const HistoryArticleProse = styled(RichTextReadView)`
       color 0.15s;
   }
   .term:hover {
-    background: rgba(99, 102, 241, 0.12);
+    background: rgba(26, 115, 232, 0.12);
   }
 `
 
@@ -3778,7 +3778,7 @@ export const HistoryProseDynastyTooltipPopover = styled.div<{
     display: block;
     margin-bottom: 6px;
     font-size: 12px;
-    color: #6366f1;
+    color: #1a73e8;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     max-width: 100%;
@@ -3988,10 +3988,10 @@ export const TreatyFieldModeBtn = styled.button<{ $active?: boolean }>`
   background: ${(p) =>
     p.$active
       ? p.theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : '#eef2ff'
+        ? 'rgba(26, 115, 232, 0.22)'
+        : '#e8f0fe'
       : 'transparent'};
-  color: ${(p) => (p.$active ? '#6366f1' : p.theme.colors.text.secondary)};
+  color: ${(p) => (p.$active ? '#1a73e8' : p.theme.colors.text.secondary)};
   transition:
     background 0.15s ease,
     color 0.15s ease;
@@ -4027,7 +4027,7 @@ export const TreatyFormSelect = styled.select`
   outline: none;
   cursor: pointer;
   &:focus {
-    border-color: #6366f1;
+    border-color: #1a73e8;
     box-shadow: none;
   }
 `
@@ -4043,15 +4043,15 @@ export const TreatyListRow = styled.button<{ $selected?: boolean }>`
   border: 1.5px solid
     ${({ $selected, theme }) =>
       $selected
-        ? '#6366f1'
+        ? '#1a73e8'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.1)'
           : theme.colors.border.light};
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.12)'
-        : '#eef2ff'
+        ? 'rgba(26, 115, 232,0.12)'
+        : '#e8f0fe'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
         : '#fafbff'};
@@ -4060,7 +4060,7 @@ export const TreatyListRow = styled.button<{ $selected?: boolean }>`
     border-color 0.15s,
     background 0.15s;
   &:hover {
-    border-color: #a5b4fc;
+    border-color: #a8c7fa;
   }
 `
 
@@ -4080,10 +4080,10 @@ export const TreatyModeTab = styled.button<{ $active?: boolean }>`
   font-size: 14px;
   font-weight: ${(p) => (p.$active ? 700 : 500)};
   color: ${(p) =>
-    p.$active ? '#6366f1' : p.theme.mode === 'dark' ? '#94a3b8' : '#64748b'};
+    p.$active ? '#1a73e8' : p.theme.mode === 'dark' ? '#94a3b8' : '#64748b'};
   background: none;
   border: none;
-  border-bottom: 3px solid ${(p) => (p.$active ? '#6366f1' : 'transparent')};
+  border-bottom: 3px solid ${(p) => (p.$active ? '#1a73e8' : 'transparent')};
   margin-bottom: -1px;
   cursor: pointer;
   transition:
@@ -4138,7 +4138,7 @@ export const TreatyExampleSummary = styled.summary`
 
   svg {
     flex-shrink: 0;
-    color: #6366f1;
+    color: #1a73e8;
     transition: transform 0.2s ease;
   }
 `
@@ -4148,7 +4148,7 @@ export const TreatyExamplePanel = styled.details`
   border-radius: 12px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.1)' : '#eef2ff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.1)' : '#e8f0fe'};
   overflow: hidden;
 
   &[open] ${TreatyExampleSummary} svg {

@@ -91,8 +91,8 @@ export const FeatureCardIconWrap = styled.div<{ $flat?: boolean }>`
     return css`
       background: linear-gradient(
         145deg,
-        rgba(99, 102, 241, 0.12) 0%,
-        rgba(99, 102, 241, 0.06) 100%
+        rgba(26, 115, 232, 0.12) 0%,
+        rgba(26, 115, 232, 0.06) 100%
       );
       color: ${palette.accent};
     `
@@ -132,7 +132,7 @@ export const PrimaryButton = styled.button<{ $flat?: boolean }>`
     const palette = sectionPalette(theme)
     return css`
       background: ${palette.accent};
-      box-shadow: ${$flat ? 'none' : '0 4px 14px rgba(99, 102, 241, 0.35)'};
+      box-shadow: ${$flat ? 'none' : '0 4px 14px rgba(26, 115, 232, 0.35)'};
     `
   }}
 `
@@ -176,14 +176,14 @@ export const SpotlightIconWrap = styled.div<{ $flat: boolean }>`
     }
     const background =
       theme.mode === 'dark'
-        ? 'linear-gradient(145deg, rgba(99,102,241,0.22), rgba(99,102,241,0.08))'
-        : 'linear-gradient(145deg, #eef2ff, #f5f3ff)'
-    const color = theme.mode === 'dark' ? '#a5b4fc' : palette.accent
+        ? 'linear-gradient(145deg, rgba(26, 115, 232,0.22), rgba(26, 115, 232,0.08))'
+        : 'linear-gradient(145deg, #e8f0fe, #f5f3ff)'
+    const color = theme.mode === 'dark' ? '#a8c7fa' : palette.accent
     const boxShadow = $flat
       ? 'none'
       : theme.mode === 'dark'
         ? 'inset 0 1px 0 rgba(255,255,255,0.06)'
-        : '0 8px 24px rgba(99, 102, 241, 0.12)'
+        : '0 8px 24px rgba(26, 115, 232, 0.12)'
     return css`
       background: ${background};
       color: ${color};

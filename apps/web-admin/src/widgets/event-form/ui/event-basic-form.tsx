@@ -72,10 +72,6 @@ import {
   type EventDetail,
   eventDetailQueryOptions,
 } from '@/pages/events/detail/use-event-detail'
-import {
-  FormLabel as SharedFormLabel,
-  FormRow as SharedFormRow,
-} from '@/pages/events/create/event-create.styles'
 import { LocationPickerModal, parseCoordinateInput } from '@/pages/events/detail/components/location-picker-modal'
 import { EventSeriesLinkModal } from '@/pages/events/detail/components/series-flow-strip'
 import { recordRecentLocation } from '@/pages/events/detail/components/location-text.lib'
@@ -181,7 +177,7 @@ export interface EventBasicFormHandle {
    */
   reset: (options?: BasicInfoResetOptions) => void
   /** 작성 내용을 유지한 채 첫 단계 '분야 카드 보드'를 다시 연다 */
-  openDomainIntro?: () => void
+  openDomainIntro?: (subStep?: 1 | 2) => void
   /** 4단계 위저드 모달에서 STEP 3(사건 내용) ↔ STEP 4(진영·세부 기록) 화면을 전환한다 */
   goToStep?: (step: 3 | 4) => void
   /** AI 초안 도우미 패널 열기/닫기 전환 */
@@ -214,7 +210,11 @@ export interface EventBasicFormState {
   recordsSectionCount?: number
   /** 현재 첫 단계 '분야 카드 선택 화면'이 열려 있는지 여부 */
   isDomainIntroActive?: boolean
-  /** 4단계 위저드의 내용 작성 단계 번호 (3: 기본·참여국·맥락, 4: 진영·세부 기록) */
+  /** 분야 카드 선택 화면 안의 하위 단계 (1: 1차 분야, 2: 2차 세부 분야) */
+  activeIntroSubStep?: 1 | 2
+  /** 분야 카드 선택 화면 2단계에서 미리 고른 1차 분야 */
+  activeIntroDomain?: EventDomainKey | null
+  /** 4단계 위저드의 내용 작성 단계 번호 (3: 기본·참여국, 4: 진영·맥락) */
   activeContentStep?: 3 | 4
   /** 현재 선택된 사건 분야 키 */
   selectedDomain?: EventDomainKey | ''
@@ -393,6 +393,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     ),
   )
   const [contentWizardStep, setContentWizardStep] = useState<3 | 4>(3)
+  const [introSubStep, setIntroSubStep] = useState<1 | 2>(1)
+  const [introSubStepDomain, setIntroSubStepDomain] =
+    useState<EventDomainKey | null>(null)
+  const [requestedIntroSubStep, setRequestedIntroSubStep] = useState<{
+    step: 1 | 2
+    seq: number
+  } | null>(null)
 
   const enterFormAndFocusTitle = useCallback(
     (nextDomain?: EventDomainKey | '', nextType?: EventTypeKey | null) => {
@@ -1711,6 +1718,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       contextSectionCount,
       recordsSectionCount,
       isDomainIntroActive: !isEditMode && isDomainIntroOpen,
+      activeIntroSubStep: introSubStep,
+      activeIntroDomain: introSubStepDomain,
       activeContentStep: contentWizardStep,
       selectedDomain: category,
       selectedEventType: eventType,
@@ -1732,6 +1741,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     contextSectionCount,
     recordsSectionCount,
     isDomainIntroOpen,
+    introSubStep,
+    introSubStepDomain,
     contentWizardStep,
     category,
     eventType,
@@ -2091,13 +2102,23 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     ],
   )
 
-  const handleOpenDomainIntro = useCallback(() => {
-    if (!isEditMode && enableDomainIntro) {
-      setContentWizardStep(3)
-      onDomainIntroChange?.(true, category, eventType, 3)
-      setIsDomainIntroOpen(true)
-    }
-  }, [isEditMode, enableDomainIntro, onDomainIntroChange, category, eventType])
+  const handleOpenDomainIntro = useCallback(
+    (subStep?: 1 | 2) => {
+      if (!isEditMode && enableDomainIntro) {
+        if (subStep) {
+          setRequestedIntroSubStep((prev) => ({
+            step: subStep,
+            seq: (prev?.seq ?? 0) + 1,
+          }))
+          setIntroSubStep(subStep)
+        }
+        setContentWizardStep(3)
+        onDomainIntroChange?.(true, category, eventType, 3)
+        setIsDomainIntroOpen(true)
+      }
+    },
+    [isEditMode, enableDomainIntro, onDomainIntroChange, category, eventType],
+  )
 
   const handleGoToContentStep = useCallback(
     (nextStep: 3 | 4) => {
@@ -2152,6 +2173,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 personId: created.id,
                 name: created.displayName,
                 role: up.role ?? undefined,
+                note: up.note ?? undefined,
                 countryId: created.countryId,
                 historicalCountryId:
                   created.historicalCountryId,
@@ -2166,6 +2188,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                   personId: created.id,
                   name: created.displayName,
                   role: up.role ?? undefined,
+                  note: up.note ?? undefined,
                   countryId: created.countryId,
                   historicalCountryId:
                     created.historicalCountryId,
@@ -2401,7 +2424,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           : null
         const participantHintNames = relatedCountries
           .map((row) => participantName(row))
-          .filter((n) => n && n !== '이름 모를 나라')
+          .filter((countryLabel) => countryLabel && countryLabel !== '이름 모를 나라')
         const parsedEdition = seriesEditionInput.trim()
           ? Number.parseInt(seriesEditionInput.trim(), 10)
           : null
@@ -2650,8 +2673,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           }
         }
 
-        // STEP 4: 상위 사건 · 연관 사건 · 진영 · 인물 · 조약 · 선거 · 조직/정당 자동 채우기
-        let step4FilledCount = 0
+        // 상위 사건 · 연관 사건 · 진영 · 인물 · 조약 · 선거 · 조직/정당 자동 채우기
         if (!isEditMode) {
           // '새 하위 사건 만들기'(initialParent)로 진입해 고정된 상위 사건은 덮어쓰지 않는다
           const isInitialParentLocked = Boolean(
@@ -2667,7 +2689,6 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               title: res.parentEvent.title,
             })
             filledCount += 1
-            step4FilledCount += 1
           }
 
           if (res.relatedEvents && res.relatedEvents.length > 0) {
@@ -2690,7 +2711,6 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               if (shouldOverwrite || relatedEvents.length === 0) {
                 setRelatedEvents(incomingRelated)
                 filledCount += 1
-                step4FilledCount += 1
               } else {
                 const haveIds = new Set(
                   relatedEvents.map((item) => item.relatedEventId),
@@ -2701,7 +2721,6 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 if (freshRelated.length > 0) {
                   setRelatedEvents([...relatedEvents, ...freshRelated])
                   filledCount += 1
-                  step4FilledCount += 1
                 }
               }
             }
@@ -2726,17 +2745,17 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 (sl) => sl === 'C' || sl === 'D',
               ) ||
               (res.persons ?? []).some(
-                (p) => p.side === 'C' || p.side === 'D',
+                (personEntry) => personEntry.side === 'C' || personEntry.side === 'D',
               ) ||
               (res.organizations ?? []).some(
-                (o) => o.side === 'C' || o.side === 'D',
+                (orgEntry) => orgEntry.side === 'C' || orgEntry.side === 'D',
               ),
           )
           const targetSlotCount = hasExtraAiSide
             ? res.sides?.sideDName?.trim() ||
               Object.values(aiCountrySideHints).includes('D') ||
-              (res.persons ?? []).some((p) => p.side === 'D') ||
-              (res.organizations ?? []).some((o) => o.side === 'D')
+              (res.persons ?? []).some((personEntry) => personEntry.side === 'D') ||
+              (res.organizations ?? []).some((orgEntry) => orgEntry.side === 'D')
               ? 4
               : 3
             : Math.max(2, facetDrafts.sides.names.length)
@@ -2760,11 +2779,11 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           > = {
             ...(shouldOverwrite ? {} : (facetDrafts.sides.outcomes ?? {})),
           }
-          const aiSideOutcomes = {
-            A: res.sides?.sideAOutcome ?? null,
-            B: res.sides?.sideBOutcome ?? null,
-            C: res.sides?.sideCOutcome ?? null,
-            D: res.sides?.sideDOutcome ?? null,
+          const aiSideOutcomes: Record<SideSlot, NonNullable<typeof res.sides>['sideAOutcome']> = {
+            ['A']: res.sides?.sideAOutcome ?? null,
+            ['B']: res.sides?.sideBOutcome ?? null,
+            ['C']: res.sides?.sideCOutcome ?? null,
+            ['D']: res.sides?.sideDOutcome ?? null,
           }
           for (const slotKey of ['A', 'B', 'C', 'D'] as const) {
             const outVal = aiSideOutcomes[slotKey]
@@ -2803,6 +2822,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 personId: personItem.personId,
                 name: personItem.name,
                 role: personItem.role ?? undefined,
+                note: personItem.note ?? undefined,
                 countryId: personItem.countryId,
                 historicalCountryId: personItem.historicalCountryId,
               })
@@ -2813,6 +2833,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 personId: personItem.personId,
                 name: personItem.name,
                 role: personItem.role ?? undefined,
+                note: personItem.note ?? undefined,
                 countryId: personItem.countryId,
                 historicalCountryId: personItem.historicalCountryId,
               })
@@ -2930,29 +2951,24 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             Object.keys(candidateDrafts.sides.assignment).length > 0
           ) {
             filledCount += 1
-            step4FilledCount += 1
           }
           if (
             candidateDrafts.persons.length > 0 ||
             candidateDrafts.power.length > 0
           ) {
             filledCount += 1
-            step4FilledCount += 1
           }
           if (candidateDrafts.treaty.mode !== 'none') {
             filledCount += 1
-            step4FilledCount += 1
           }
           if (candidateDrafts.election) {
             filledCount += 1
-            step4FilledCount += 1
           }
           if (
             candidateDrafts.organizations.length > 0 ||
             (candidateDrafts.politicalParties?.length ?? 0) > 0
           ) {
             filledCount += 1
-            step4FilledCount += 1
           }
         }
 
@@ -2968,9 +2984,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           setAiPanelOpen(false)
         }
 
-        const step4Note =
-          step4FilledCount > 0 ? ` · 4단계 진영·맥락 포함` : ''
-        const summaryMsg = `${filledCount}개 항목 반영${step4Note} (${(res.latencyMs / 1000).toFixed(1)}초)`
+        const summaryMsg = `${filledCount}개 항목 반영 (${(res.latencyMs / 1000).toFixed(1)}초)`
         setAiLastSummary(summaryMsg)
         if (res.errorDetail) {
           setAiErrorMessage(res.fallbackNotice || res.errorDetail)
@@ -3071,15 +3085,18 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
 
   /*
    * AI 초안의 할 일을 그 칸 옆에 둔다 — 기간(시기 근거), 참여 국가(못 찾은 참여국·참여국 근거),
-   * 참여 인물(미등록 인물·조직·인물 근거). 예전엔 모두 모달 맨 위 띠였다.
+   * 참여 인물(미등록 인물·조직·인물 근거), 연관 사건(미등록 연관 사건).
+   * 3·4단계 위저드에서는 해당 항목이 놓인 단계(3단계 참여국 / 4단계 인물·조직·연관 사건)로 먼저 전환한 뒤 스크롤한다.
    */
   const jumpToAiFound = (step: 3 | 4, targetId: string) => {
-    if (isWizardMode && contentWizardStep !== step) handleGoToContentStep(step)
+    if (isWizardMode && contentWizardStep !== step) {
+      handleGoToContentStep(step)
+    }
     window.setTimeout(() => {
       const target = document.getElementById(targetId)
       target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       target?.focus({ preventScroll: true })
-    }, 160)
+    }, 120)
   }
   const primaryParticipantModernId =
     relatedCountries.find((row) => Boolean(row.countryId))?.countryId ??
@@ -3379,6 +3396,23 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       category={category}
       setCategory={handleCategoryChange}
       categoryError={submitAttempted ? categoryError : undefined}
+      titleAiSlot={
+        !aiPanelOpen &&
+        !isEditMode &&
+        title.trim().length >= 2 &&
+        (!startDate || !description.trim()) ? (
+          <AiInlineQuickFillButton
+            visible
+            loading={aiLoading}
+            subjectLabel={title.trim()}
+            onClick={() => {
+              void runEventAiAssist(title.trim(), undefined, {
+                keepExisting: true,
+              })
+            }}
+          />
+        ) : undefined
+      }
       titleSuggestionSlot={
         titleSuggestion
           ? {
@@ -3449,7 +3483,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           : undefined
       }
       recordsSlot={
-        !isEditMode && viewMode !== 'step4-context'
+        !isEditMode
           ? {
               title:
                 eventType &&
@@ -3468,7 +3502,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           : undefined
       }
       quickRecordTypesSlot={
-        !isEditMode && !eventType && viewMode !== 'step4-context'
+        !isEditMode && !eventType
           ? {
               label: isEventDomainKey(domainName)
                 ? '세부 분야 선택'
@@ -3716,7 +3750,6 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       onOpenDomainIntro={
         enableDomainIntro && !isEditMode ? handleOpenDomainIntro : undefined
       }
-      onGoToStep4={isWizardMode ? () => handleGoToContentStep(4) : undefined}
     />
   )
 
@@ -3835,6 +3868,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         <AiDraftReviewBar
           summaryNote={aiLastSummary}
           onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+          onReopen={() => setAiPanelOpen(true)}
           onDismiss={() => setAiReviewBarHidden(true)}
           grounding={aiGrounding}
           items={
@@ -3869,29 +3903,17 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           }
         />
       )}
-      {!aiPanelOpen &&
-        !isDomainIntroOpen &&
-        title.trim().length >= 2 &&
-        (!startDate || !description.trim()) && (
-          <div style={{ marginBottom: 12 }}>
-            <AiInlineQuickFillButton
-              visible
-              loading={aiLoading}
-              subjectLabel={title.trim()}
-              onClick={() => {
-                void runEventAiAssist(title.trim(), undefined, {
-                  keepExisting: true,
-                })
-              }}
-            />
-          </div>
-        )}
       {!isEditMode && isDomainIntroOpen ? (
         <DomainEntryStage
           selectedDomain={category}
           selectedType={eventType}
           hasExistingContent={Boolean(category || isDirty)}
           aiLoading={aiLoading}
+          requestedSubStep={requestedIntroSubStep}
+          onSubStepChange={(nextSubStep, nextDomain) => {
+            setIntroSubStep(nextSubStep)
+            setIntroSubStepDomain(nextDomain)
+          }}
           onAiQuickStart={(seedQuery) => {
             playClickSound()
             if (!title.trim()) setTitle(seedQuery)
@@ -3919,106 +3941,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             enterFormAndFocusTitle(category, eventType)
           }}
         />
-      ) : isWizardMode && contentWizardStep === 4 ? (
-        <WizardStep4Stage
-          data-testid="event-wizard-step-4"
-          aria-label="진영 구성 · 시대 맥락"
-        >
-          {!hideInlineStepNav && (
-            <WizardStep4Header>
-              <WizardStepTitleRow>
-                <WizardStepBackPill
-                  type="button"
-                  onClick={() => {
-                    playClickSound()
-                    handleGoToContentStep(3)
-                  }}
-                >
-                  <FiArrowLeft size={14} aria-hidden="true" />
-                  <span>STEP 3 기본·참여국으로 돌아가기</span>
-                </WizardStepBackPill>
-                <WizardStepNumBadge>4 / 4</WizardStepNumBadge>
-                <WizardStep4Heading id="event-wizard-step4-heading">
-                  {title.trim()
-                    ? `${title.trim()} — 진영 · 시대 맥락`
-                    : '진영 구성 · 시대 맥락'}
-                </WizardStep4Heading>
-              </WizardStepTitleRow>
-
-              <WizardStep4BreadcrumbRow>
-                {isEventDomainKey(category) && (
-                  <WizardContextChip>
-                    {EVENT_DOMAINS[category].label}
-                    {eventType ? ` › ${EVENT_TYPES[eventType].label}` : ''}
-                  </WizardContextChip>
-                )}
-                {startDate && (
-                  <WizardContextChip>
-                    {startDate}
-                    {endDate && endDate !== startDate ? ` ~ ${endDate}` : ''}
-                  </WizardContextChip>
-                )}
-                <WizardContextChip>
-                  참여국 {relatedCountries.length}개국
-                </WizardContextChip>
-              </WizardStep4BreadcrumbRow>
-            </WizardStep4Header>
-          )}
-
-          <WizardStep4Grid $split={layoutMode === 'split'}>
-            <WizardStep4RecordsSection id="event-form-group-records">
-              <WizardStep4SectionHeader $done={hasAnyFacetDraft(facetDrafts)}>
-                <WizardStep4SectionTitle>
-                  {eventType
-                    ? `${EVENT_TYPES[eventType].label} 진영 · 맞춤 기록`
-                    : '진영 · 사건 맞춤 기록'}
-                </WizardStep4SectionTitle>
-                <WizardStep4OptionalPill $filled={Boolean(recordsSummaryLabel)}>
-                  {recordsSummaryLabel ?? '선택 사항'}
-                </WizardStep4OptionalPill>
-              </WizardStep4SectionHeader>
-
-              {!eventType && (
-                <WizardStep4SubtypeBox role="group" aria-label="세부 성격 바로 선택">
-                  <WizardStep4SubtypeLabel>
-                    {isEventDomainKey(domainName)
-                      ? `‘${EVENT_DOMAINS[domainName].label}’ 세부 성격 선택`
-                      : '자주 쓰는 세부 성격 바로 열기'}
-                  </WizardStep4SubtypeLabel>
-                  <WizardStep4SubtypeChips>
-                    {(isEventDomainKey(domainName)
-                      ? subtypesForDomain(domainName).primary
-                      : (['BATTLE', 'WAR', 'UPRISING', 'TREATY', 'POWER_CHANGE', 'SUMMIT'] as const)
-                    ).map((subtypeKey) => (
-                      <WizardStep4SubtypeChip
-                        key={subtypeKey}
-                        type="button"
-                        onClick={() => {
-                          playClickSound()
-                          selectType(subtypeKey)
-                        }}
-                      >
-                        + {EVENT_TYPES[subtypeKey].label}
-                      </WizardStep4SubtypeChip>
-                    ))}
-                  </WizardStep4SubtypeChips>
-                </WizardStep4SubtypeBox>
-              )}
-
-              <WizardStep4Body>{coreRecordsGroupElement}</WizardStep4Body>
-            </WizardStep4RecordsSection>
-
-            <WizardStep4ContextPane>
-              {renderBasicInfoSection('step4-context')}
-            </WizardStep4ContextPane>
-          </WizardStep4Grid>
-        </WizardStep4Stage>
       ) : (
         <>
-          {isWizardMode && !hideInlineStepNav && (
+          {isWizardMode && contentWizardStep === 3 && !hideInlineStepNav && (
             <WizardStep3TopBar>
               <WizardStepTitleRow>
-                <WizardStepNumBadge>STEP 3 / 4</WizardStepNumBadge>
+                <WizardStepNumBadge>3 / 4</WizardStepNumBadge>
                 <WizardStep3Title>
                   사건의 기본 정보와 참여 국가를 선택해 주십시오
                 </WizardStep3Title>
@@ -4035,7 +3963,55 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               </WizardNextStepInlineBtn>
             </WizardStep3TopBar>
           )}
-          {renderBasicInfoSection(isWizardMode ? 'step3-core' : 'full')}
+          {isWizardMode && contentWizardStep === 4 && (
+            <WizardStep4SummaryStrip
+              data-testid="event-wizard-step-4"
+              aria-label="진영 구성 · 시대 맥락"
+            >
+              <WizardStep4SummaryLeft>
+                <WizardStepNumBadge>4 / 4</WizardStepNumBadge>
+                <WizardStep4SummaryTitle>
+                  {title.trim() || '사건명 미입력'}
+                </WizardStep4SummaryTitle>
+                {isEventDomainKey(category) && (
+                  <WizardContextChip>
+                    {EVENT_DOMAINS[category].label}
+                    {eventType ? ` › ${EVENT_TYPES[eventType].label}` : ''}
+                  </WizardContextChip>
+                )}
+                {startDate && (
+                  <WizardContextChip>
+                    {startDate}
+                    {endDate && endDate !== startDate ? ` ~ ${endDate}` : ''}
+                  </WizardContextChip>
+                )}
+                <WizardContextChip>
+                  참여국 {relatedCountries.length}개국
+                </WizardContextChip>
+              </WizardStep4SummaryLeft>
+              <WizardStepBackPill
+                type="button"
+                onClick={() => {
+                  playClickSound()
+                  handleGoToContentStep(3)
+                }}
+              >
+                <FiArrowLeft size={13} aria-hidden="true" />
+                <span>
+                  {hideInlineStepNav
+                    ? '3단계 기본·참여국 수정'
+                    : 'STEP 3 기본·참여국으로 돌아가기'}
+                </span>
+              </WizardStepBackPill>
+            </WizardStep4SummaryStrip>
+          )}
+          {renderBasicInfoSection(
+            isWizardMode
+              ? contentWizardStep === 4
+                ? 'step4-context'
+                : 'step3-core'
+              : 'full',
+          )}
         </>
       )}
 
@@ -4435,15 +4411,15 @@ const WizardStep3TopBar = styled.div`
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 0 0 14px;
-  margin-bottom: 18px;
+  padding: 0 0 12px;
+  margin-bottom: 16px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const WizardStepTitleRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   flex-wrap: wrap;
 `
 
@@ -4451,48 +4427,49 @@ const WizardStepNumBadge = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 3.5px 11px;
-  border-radius: 999px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.22)'
-      : 'rgba(99, 102, 241, 0.1)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+      ? 'rgba(26, 115, 232, 0.22)'
+      : 'rgba(26, 115, 232, 0.1)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
 `
 
 const WizardStep3Title = styled.h2`
   margin: 0;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const WizardNextStepInlineBtn = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 38px;
-  padding: 0 16px;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.4)'
-        : 'rgba(99, 102, 241, 0.32)'};
+        ? 'rgba(168, 199, 250, 0.4)'
+        : 'rgba(26, 115, 232, 0.32)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.16)'
-      : 'rgba(99, 102, 241, 0.07)'};
+      ? 'rgba(26, 115, 232, 0.16)'
+      : 'rgba(26, 115, 232, 0.07)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
   outline: none;
-  box-shadow: none;
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   transition: border-color 140ms ease, background 140ms ease;
@@ -4501,161 +4478,69 @@ const WizardNextStepInlineBtn = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.13)'};
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.13)'};
   }
 `
 
-const WizardStepBottomBar = styled.div<{ $split?: boolean }>`
-  display: flex;
-  align-items: center;
-  justify-content: ${({ $split }) => ($split ? 'space-between' : 'flex-start')};
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  width: 100%;
-  margin-top: 22px;
-  padding-top: 16px;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
-`
-
-const WizardBottomNavBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.secondary};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  outline: none;
-  box-shadow: none;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => theme.colors.background.primary};
-  }
-`
-
-const WizardStep4Stage = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  min-width: 0;
-`
-
-const WizardStep4Header = styled.header`
+const WizardStep4SummaryStrip = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 12px;
   flex-wrap: wrap;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  padding: 9px 14px;
+  margin-bottom: 18px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
 `
 
-const WizardStep4BreadcrumbRow = styled.div`
+const WizardStep4SummaryLeft = styled.div`
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
 `
 
-const WizardStepBackPill = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.primary};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  outline: none;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
-  }
+const WizardStep4SummaryTitle = styled.strong`
+  font-size: 13.5px;
+  font-weight: 750;
+  color: ${({ theme }) => theme.colors.text.primary};
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `
 
 const WizardContextChip = styled.span`
   display: inline-flex;
   align-items: center;
-  height: 28px;
-  padding: 0 11px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 650;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) => theme.colors.background.primary};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
-const WizardStep4Heading = styled.h2`
-  margin: 0;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-  color: ${({ theme }) => theme.colors.text.primary};
-`
-
-const WizardStepSubcopy = styled.p`
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.48;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
-
-const WizardStep4SubtypeBox = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#fafbfc'};
-`
-
-const WizardStep4SubtypeLabel = styled.span`
-  font-size: 12px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
-
-const WizardStep4SubtypeChips = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-`
-
-const WizardStep4SubtypeChip = styled.button`
+const WizardStepBackPill = styled.button`
   display: inline-flex;
   align-items: center;
-  height: 30px;
-  padding: 0 12px;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
   border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) => theme.colors.background.primary};
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   outline: none;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 650;
   cursor: pointer;
   transition: border-color 140ms ease, color 140ms ease;
@@ -4663,130 +4548,6 @@ const WizardStep4SubtypeChip = styled.button`
   &:hover {
     color: ${({ theme }) => theme.colors.primary};
     border-color: ${({ theme }) => theme.colors.primary};
-  }
-`
-
-const WizardStep4Grid = styled.div<{ $split?: boolean }>`
-  display: grid;
-  grid-template-columns: ${({ $split }) =>
-    $split ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)'};
-  column-gap: 32px;
-  row-gap: 28px;
-  align-items: start;
-  width: 100%;
-  min-width: 0;
-
-  @media (max-width: 1179px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-`
-
-const WizardStep4ContextPane = styled.div`
-  min-width: 0;
-  width: 100%;
-
-  @media (min-width: 1180px) {
-    padding-left: 4px;
-  }
-`
-
-const WizardStep4RecordsSection = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-width: 0;
-  width: 100%;
-  scroll-margin-top: 16px;
-
-  @media (min-width: 1180px) {
-    padding-right: 28px;
-    border-right: 1px solid ${({ theme }) => theme.colors.border.light};
-  }
-`
-
-const WizardStep4SectionHeader = styled.div<{ $done?: boolean }>`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 38px;
-  margin: 0 0 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-
-  &::before {
-    content: '';
-    display: inline-flex;
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: ${({ $done, theme }) =>
-      $done ? '#16a34a' : theme.colors.primary};
-  }
-`
-
-const WizardStep4SectionTitle = styled.h3`
-  margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.35;
-  color: ${({ theme }) => theme.colors.text.primary};
-`
-
-const WizardStep4OptionalPill = styled.span<{ $filled?: boolean }>`
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: ${({ $filled }) => ($filled ? 700 : 650)};
-  font-variant-numeric: tabular-nums;
-  background: ${({ $filled, theme }) =>
-    $filled
-      ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.1)'
-      : theme.colors.background.secondary};
-  border: 1px solid
-    ${({ $filled, theme }) =>
-      $filled ? 'transparent' : theme.colors.border.light};
-  color: ${({ $filled, theme }) =>
-    $filled ? theme.colors.primary : theme.colors.text.secondary};
-`
-
-const WizardStep4Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  width: 100%;
-  min-width: 0;
-
-  && ${SharedFormRow} {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    padding: 0 0 18px;
-    border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-  }
-
-  && ${SharedFormRow}:last-child {
-    padding-bottom: 0;
-    border-bottom: none;
-  }
-
-  && ${SharedFormRow} > ${SharedFormLabel} {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding-top: 0;
-    font-size: 13px;
-    font-weight: 750;
   }
 `
 
@@ -4795,8 +4556,8 @@ const AiAssistStageHost = styled.div<{ $intro?: boolean }>`
   ${({ $intro }) =>
     $intro
       ? `
-    max-width: 910px;
-    margin: 0 auto;
+    max-width: 1040px;
+    margin: 0 auto 8px;
     padding-top: 4px;
   `
       : ''}

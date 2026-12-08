@@ -224,7 +224,7 @@ const EName = styled.div`
 const Rarity = styled.div`
   font-size: 10px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.primary ?? '#6366f1'};
+  color: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
 `
 
 const EDate = styled.div`

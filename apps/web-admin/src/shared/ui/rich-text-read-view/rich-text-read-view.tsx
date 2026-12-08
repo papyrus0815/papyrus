@@ -60,7 +60,7 @@ const Root = styled.div`
   blockquote {
     border-left: 4px solid
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.55)' : '#6366f1'};
+        theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.55)' : '#1a73e8'};
     padding-left: 16px;
     margin: 12px 0;
     color: ${({ theme }) => theme.colors.text.secondary};
@@ -68,7 +68,7 @@ const Root = styled.div`
   }
 
   a[href] {
-    color: #6366f1;
+    color: #1a73e8;
     text-decoration: underline;
   }
 

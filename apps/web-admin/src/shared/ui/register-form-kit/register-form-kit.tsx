@@ -30,14 +30,14 @@ export const kitC = (theme: DefaultTheme) => {
     border: dark ? '#2a2a2a' : '#e2e8f0',
     borderHover: dark ? '#3f3f46' : '#cbd5e1',
     focus: theme.colors.primary,
-    focusHalo: dark ? 'rgba(99, 106, 242, 0.20)' : 'rgba(99, 102, 241, 0.12)',
+    focusHalo: dark ? 'rgba(26, 115, 232, 0.20)' : 'rgba(26, 115, 232, 0.12)',
     textPrimary: dark ? '#f5f5f5' : '#1e293b',
     textSecondary: dark ? '#a1a1aa' : '#64748b',
     textMuted: dark ? '#71717a' : '#94a3b8',
   }
 }
 
-/** 앱 primary(#6366f1)의 rgb — 선택 칩 면·테 알파 계산용(사건 칩의 --cat-rgb 자리, 상위에서 --chip-rgb로 덮어쓸 수 있음) */
+/** 앱 primary(#1a73e8)의 rgb — 선택 칩 면·테 알파 계산용(사건 칩의 --cat-rgb 자리, 상위에서 --chip-rgb로 덮어쓸 수 있음) */
 const PRIMARY_RGB = '99, 102, 241'
 const CHIP_RGB = `var(--chip-rgb, ${PRIMARY_RGB})`
 
@@ -94,8 +94,8 @@ export const KitChoiceChip = styled.button<{ $selected: boolean; $error?: boolea
   color: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'var(--chip-text-dark, #a5b4fc)'
-        : 'var(--chip-text, #4f46e5)'
+        ? 'var(--chip-text-dark, #a8c7fa)'
+        : 'var(--chip-text, #0b57d0)'
       : kitC(theme).textPrimary};
   cursor: pointer;
   transition:

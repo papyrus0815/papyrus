@@ -1161,13 +1161,13 @@ const LogoTile = styled.span<{ $hasLogo: boolean }>`
   justify-content: center;
   font-size: 16px;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   background: ${({ $hasLogo, theme }) =>
     $hasLogo
       ? theme.colors.background.tertiary
       : theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : '#eef2ff'};
+        ? 'rgba(26, 115, 232, 0.2)'
+        : '#e8f0fe'};
   border: 1px solid ${({ theme }) => EventFormS.getC(theme).border.light};
 
   img {

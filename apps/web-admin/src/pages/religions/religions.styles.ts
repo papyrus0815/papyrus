@@ -52,7 +52,7 @@ const fieldSurface = css`
           }
           &:focus {
             outline: none;
-            border-color: rgba(99, 102, 241, 0.5);
+            border-color: rgba(26, 115, 232, 0.5);
             background: rgba(255, 255, 255, 0.07);
           }
         `
@@ -62,7 +62,7 @@ const fieldSurface = css`
           color: #0f172a;
           &:focus {
             outline: none;
-            border-color: #6366f1;
+            border-color: #1a73e8;
           }
         `}
 `
@@ -92,7 +92,7 @@ export const Btn = styled.button<{ $primary?: boolean; $danger?: boolean }>`
   ${({ theme, $primary, $danger }) => {
     if ($primary)
       return css`
-        background: #6366f1;
+        background: #1a73e8;
         color: white;
         border: none;
       `
@@ -140,19 +140,19 @@ export const ListItem = styled.li<{ $selected?: boolean }>`
   ${({ theme, $selected }) =>
     theme.mode === 'dark'
       ? css`
-          background: ${$selected ? 'rgba(99, 102, 241, 0.15)' : 'rgba(255, 255, 255, 0.04)'};
-          border: 1px solid ${$selected ? 'rgba(99, 102, 241, 0.35)' : 'rgba(255, 255, 255, 0.08)'};
+          background: ${$selected ? 'rgba(26, 115, 232, 0.15)' : 'rgba(255, 255, 255, 0.04)'};
+          border: 1px solid ${$selected ? 'rgba(26, 115, 232, 0.35)' : 'rgba(255, 255, 255, 0.08)'};
           &:hover {
             background: rgba(255, 255, 255, 0.07);
             border-color: rgba(255, 255, 255, 0.14);
           }
         `
       : css`
-          background: ${$selected ? '#eef2ff' : 'white'};
-          border: 1px solid ${$selected ? '#c7d2fe' : '#e5e7eb'};
+          background: ${$selected ? '#e8f0fe' : 'white'};
+          border: 1px solid ${$selected ? '#c2e7ff' : '#e5e7eb'};
           &:hover {
             background: #f8fafc;
-            border-color: #c7d2fe;
+            border-color: #c2e7ff;
           }
         `}
 `
@@ -167,8 +167,8 @@ export const Badge = styled.div`
   justify-content: center;
   font-weight: 700;
   font-size: 1rem;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(99,102,241,0.14)' : '#eef2ff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : '#e8f0fe')};
 `
 
 export const ItemContent = styled.div`

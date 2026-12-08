@@ -164,8 +164,8 @@ const fieldStyles = css`
     box-shadow: 0 0 0 3px
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.25)'
-          : 'rgba(99, 102, 241, 0.15)'};
+          ? 'rgba(26, 115, 232, 0.25)'
+          : 'rgba(26, 115, 232, 0.15)'};
   }
 `
 const Input = styled.input`

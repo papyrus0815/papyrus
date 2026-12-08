@@ -21,7 +21,7 @@ const SelectedBox = styled.div`
   background: ${({ theme }) => theme.colors.activeLight};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.4)' : '#c7d2fe'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.4)' : '#c2e7ff'};
   color: ${({ theme }) => theme.colors.text.primary};
 
   .label {
@@ -72,8 +72,8 @@ const PickerInputWrap = styled.div`
       box-shadow: 0 0 0 3px
         ${({ theme }) =>
           theme.mode === 'dark'
-            ? 'rgba(99, 102, 241, 0.25)'
-            : 'rgba(99, 102, 241, 0.15)'};
+            ? 'rgba(26, 115, 232, 0.25)'
+            : 'rgba(26, 115, 232, 0.15)'};
     }
   }
 `

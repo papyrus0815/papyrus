@@ -95,28 +95,20 @@ export const sidebarSurface = (theme: DefaultTheme) =>
     ? `var(--sidebar-surface, ${SIDEBAR_SURFACE.dark})`
     : `var(--sidebar-surface, ${SIDEBAR_SURFACE.light})`
 
-/** 사이드바 경계 — 지면이 본문과 **같은 흰색**이라, 층을 만드는 건 이 선 하나뿐이다 */
 export const sidebarLine = (theme: DefaultTheme) =>
   theme.mode === 'dark'
-    ? 'var(--sidebar-line, rgba(255, 255, 255, 0.07))'
-    : 'var(--sidebar-line, #e9eaec)'
+    ? 'var(--sidebar-line, #333537)'
+    : 'var(--sidebar-line, #dde3ea)'
 
-/**
- * 지면 위에 얹는 **채움 한 단계** — 검색칸·셀렉트·아바타 대체 박스가 같은 값을 쓴다.
- *
- * 흰 지면에서는 채움의 방향이 뒤집힌다: 입력칸은 한 톤 내려 회색으로 채워야 '칸'으로 읽히고
- * (흰 지면에 흰 칸은 보이지 않는다), 테두리는 필요 없다.
- */
 export const sidebarFill = (theme: DefaultTheme) =>
-  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.055)' : '#f4f4f5'
+  theme.mode === 'dark' ? '#242628' : '#f0f4f9'
 
-/** 호버는 채움보다 한 눈금 더 — 칸(정적)과 호버(반응)가 같은 톤이면 반응이 안 읽힌다 */
 export const sidebarFillHover = (theme: DefaultTheme) =>
-  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f0f0f2'
+  theme.mode === 'dark' ? '#2d2f31' : '#e8eef5'
 
-/** 선택 행 — 이 목록에서 유일하게 accent를 쓰는 자리 */
+/** 선택 행 — Google AI Studio Blue 알약 강조 */
 export const sidebarRowSelected = (theme: DefaultTheme) =>
-  theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.20)' : '#eef0fe'
+  theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.16)' : '#d3e3fd'
 
 /** 사이드바 sticky 상단 영역 공통 스타일 (다크: 리퀴드 / 라이트: 솔리드) */
 export const stickyBar = (theme: DefaultTheme) => css`
@@ -156,7 +148,7 @@ export const ListPaneWrapper = styled.div`
   position: sticky;
   top: var(--header-height);
   align-self: start;
-  height: calc(100vh - var(--header-height));
+  height: var(--canvas-height, calc(100vh - var(--header-height)));
   overflow: visible;
   /* Finder 컬럼 — 본 목록 + (있으면) 보조 컬럼 가로 배치 */
   display: flex;
@@ -492,9 +484,9 @@ export const DiscoveryHint = styled.span<{ $tone?: 'warn' | 'accent' }>`
     const palette =
       $tone === 'accent'
         ? {
-            border: dark ? 'rgba(99,102,241,0.32)' : '#c7d2fe',
-            background: dark ? 'rgba(99,102,241,0.14)' : '#eef2ff',
-            color: dark ? '#a5b4fc' : '#3730a3',
+            border: dark ? 'rgba(168, 199, 250, 0.34)' : '#c2d7f8',
+            background: dark ? 'rgba(168, 199, 250, 0.14)' : '#e8f0fe',
+            color: dark ? '#a8c7fa' : '#0b57d0',
           }
         : {
             border: dark ? 'rgba(245,158,11,0.32)' : '#fde68a',

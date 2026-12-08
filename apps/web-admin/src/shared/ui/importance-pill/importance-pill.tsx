@@ -80,7 +80,7 @@ const Pill = styled.span<{
           background: ${theme.mode === 'dark'
             ? 'rgba(37, 99, 235, 0.28)'
             : 'rgba(37, 99, 235, 0.16)'};
-          color: ${theme.mode === 'dark' ? '#c7d2fe' : '#1e40af'};
+          color: ${theme.mode === 'dark' ? '#c2e7ff' : '#1e40af'};
         `
       : css`
           background: ${theme.mode === 'dark'

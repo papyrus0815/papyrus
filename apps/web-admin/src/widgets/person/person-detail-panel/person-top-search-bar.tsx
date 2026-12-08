@@ -733,14 +733,14 @@ const SearchFieldWrap = styled.div<{ $focused: boolean }>`
   border: 1px solid
     ${({ theme, $focused }) =>
       $focused
-        ? '#6366f1'
+        ? '#1a73e8'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.12)'
           : '#e2e8f0'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc'};
   box-shadow: ${({ $focused }) =>
-    $focused ? '0 0 0 3px rgba(99, 102, 241, 0.14)' : 'none'};
+    $focused ? '0 0 0 3px rgba(26, 115, 232, 0.14)' : 'none'};
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease,
@@ -931,18 +931,18 @@ const ContextChip = styled.button<{ $active: boolean }>`
   border-radius: 999px;
   border: 1px solid
     ${({ theme, $active }) =>
-      $active ? '#6366f1' : theme.colors.border.default};
+      $active ? '#1a73e8' : theme.colors.border.default};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(99, 102, 241, 0.1)'
+        ? 'rgba(26, 115, 232, 0.22)'
+        : 'rgba(26, 115, 232, 0.1)'
       : theme.colors.background.primary};
   color: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
-        : '#4338ca'
+        ? '#c2e7ff'
+        : '#0842a0'
       : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
@@ -952,8 +952,8 @@ const ContextChip = styled.button<{ $active: boolean }>`
   transition: all 0.12s ease;
 
   &:hover {
-    border-color: #6366f1;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+    border-color: #1a73e8;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   }
 `
 
@@ -991,8 +991,8 @@ const ResultRow = styled.div<{ $active: boolean; $current: boolean }>`
   background: ${({ theme, $active, $current }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.08)'
       : $current
         ? theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.04)'
@@ -1057,8 +1057,8 @@ const CurrentTag = styled.span`
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(99, 102, 241, 0.14);
-  color: #6366f1;
+  background: rgba(26, 115, 232, 0.14);
+  color: #1a73e8;
   flex-shrink: 0;
 `
 

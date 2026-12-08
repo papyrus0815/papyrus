@@ -2502,8 +2502,8 @@ const ContextScopeBadge = styled.span<{
         : '#fef2f2'
       : $variant === 'CABINET'
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.16)'
-          : 'rgba(99, 102, 241, 0.08)'
+          ? 'rgba(26, 115, 232, 0.16)'
+          : 'rgba(26, 115, 232, 0.08)'
         : theme.mode === 'dark'
           ? 'rgba(16, 185, 129, 0.16)'
           : '#f0fdf4'};
@@ -2514,7 +2514,7 @@ const ContextScopeBadge = styled.span<{
         : '#b91c1c'
       : $variant === 'CABINET'
         ? theme.mode === 'dark'
-          ? '#c7d2fe'
+          ? '#c2e7ff'
           : theme.colors.primary
         : theme.mode === 'dark'
           ? '#6ee7b7'
@@ -2652,12 +2652,12 @@ const QuickFillBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.4)'
-        : 'rgba(99, 102, 241, 0.3)'};
+        ? 'rgba(26, 115, 232, 0.4)'
+        : 'rgba(26, 115, 232, 0.3)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.14)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#ffffff'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -2772,14 +2772,14 @@ const PersonCandidateBtn = styled.button<{ $contemporary: boolean }>`
     ${({ $contemporary, theme }) =>
       $contemporary
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.4)'
-          : 'rgba(99, 102, 241, 0.3)'
+          ? 'rgba(26, 115, 232, 0.4)'
+          : 'rgba(26, 115, 232, 0.3)'
         : theme.colors.border.default};
   background: ${({ $contemporary, theme }) =>
     $contemporary
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.1)'
-        : 'rgba(99, 102, 241, 0.04)'
+        ? 'rgba(26, 115, 232, 0.1)'
+        : 'rgba(26, 115, 232, 0.04)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.02)'
         : '#ffffff'};
@@ -2818,12 +2818,12 @@ const SelectedPersonBox = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.35)'
-        : 'rgba(99, 102, 241, 0.25)'};
+        ? 'rgba(26, 115, 232, 0.35)'
+        : 'rgba(26, 115, 232, 0.25)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.1)'
-      : 'rgba(99, 102, 241, 0.04)'};
+      ? 'rgba(26, 115, 232, 0.1)'
+      : 'rgba(26, 115, 232, 0.04)'};
 
   .person-summary {
     display: flex;
@@ -2973,16 +2973,16 @@ const RolePresetChip = styled.button<{ $active: boolean; $defined?: boolean }>`
         ? theme.colors.primary
         : $defined
           ? theme.mode === 'dark'
-            ? 'rgba(99, 102, 241, 0.45)'
-            : 'rgba(99, 102, 241, 0.35)'
+            ? 'rgba(26, 115, 232, 0.45)'
+            : 'rgba(26, 115, 232, 0.35)'
           : theme.colors.border.default};
   background: ${({ $active, $defined, theme }) =>
     $active
       ? theme.colors.primary
       : $defined
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.12)'
-          : 'rgba(99, 102, 241, 0.06)'
+          ? 'rgba(26, 115, 232, 0.12)'
+          : 'rgba(26, 115, 232, 0.06)'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.025)'
           : '#ffffff'};
@@ -2998,8 +2998,8 @@ const RolePresetChip = styled.button<{ $active: boolean; $defined?: boolean }>`
       $active
         ? 'rgba(255, 255, 255, 0.22)'
         : theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.24)'
-          : 'rgba(99, 102, 241, 0.14)'};
+          ? 'rgba(26, 115, 232, 0.24)'
+          : 'rgba(26, 115, 232, 0.14)'};
     color: ${({ $active, theme }) =>
       $active ? '#ffffff' : theme.colors.primary};
   }
@@ -3092,14 +3092,14 @@ const ContinueSubmitBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.45)'
-        : 'rgba(99, 102, 241, 0.35)'};
+        ? 'rgba(26, 115, 232, 0.45)'
+        : 'rgba(26, 115, 232, 0.35)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.14)'
-      : 'rgba(99, 102, 241, 0.06)'};
+      ? 'rgba(26, 115, 232, 0.14)'
+      : 'rgba(26, 115, 232, 0.06)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -3109,8 +3109,8 @@ const ContinueSubmitBtn = styled.button`
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.12)'};
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.12)'};
     border-color: ${({ theme }) => theme.colors.primary};
   }
 

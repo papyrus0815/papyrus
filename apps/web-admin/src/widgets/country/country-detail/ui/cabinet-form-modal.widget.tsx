@@ -130,13 +130,13 @@ import {
   HeaderResetBtn,
   HeaderWizardStepBtn,
   HeaderWizardSwitchGroup,
+  ProgressPrimaryBtn,
   SectionJumpBadge,
   WizardFooterStepBtn,
   WizardPrimaryNextBtn,
   useModalSubmitShortcut,
 } from '@/shared/ui/register-modal-shell/register-modal-chrome'
 import {
-  kindStageColumnCount,
   RegisterKindStage,
   type RegisterKindCard,
 } from './politics-form/register-kind-stage'
@@ -152,6 +152,7 @@ import {
   PersonRegisterModalPrimaryBtn,
   PersonRegisterModalStickyFooter,
   PersonRegisterModalTextarea,
+  WORKSPACE_REGISTER_MODAL_SIZE,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
 import {
   SearchableSelect,
@@ -5528,15 +5529,14 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
         void requestClose()
       }}
       title={modalTitle}
-      // 사건·군부대 등록 모달과 같은 크기 — 2단이면 1440·화면 높이 90%
+      // 사건·인물·재위 등록 모달과 동일한 WORKSPACE_REGISTER_MODAL_SIZE — 단계 전환 시 상자 크기 고정
       maxWidth={
-        stage === 'kind' && !onboardingCabinetId
-          ? `min(${kindStageColumnCount(kindCards.length) >= 4 ? 1240 : 1040}px, 96vw)`
-          : isSplitActive
-            ? 'min(1440px, 96vw)'
-            : 'min(1040px, 96vw)'
+        isSplitActive
+          ? WORKSPACE_REGISTER_MODAL_SIZE.splitWidth
+          : WORKSPACE_REGISTER_MODAL_SIZE.singleWidth
       }
-      minHeight={stage === 'kind' && !onboardingCabinetId ? 'auto' : '90vh'}
+      height={WORKSPACE_REGISTER_MODAL_SIZE.height}
+      maxHeight={WORKSPACE_REGISTER_MODAL_SIZE.height}
       fullBleedOnMobile
       closeOnEsc={
         !saveCabinetMutation.isPending &&
@@ -5915,26 +5915,30 @@ export const CabinetFormModal: React.FC<CabinetFormModalProps> = ({
                 </PersonRegisterModalCancelBtn>
               ) : null}
               {stage === 'detail' || isEditing ? (
-              <PersonRegisterModalPrimaryBtn
-                type="button"
-                disabled={saveCabinetMutation.isPending || missingFieldItems.length > 0}
-                title={
-                  missingFieldItems.length > 0
-                    ? `필수 입력: ${missingFieldItems.map((item) => item.label).join(', ')}`
-                    : '단축키: ⌘/Ctrl + Enter'
-                }
-                onClick={() => handleSubmitWithOption(false)}
-              >
-                {saveCabinetMutation.isPending
-                  ? '저장 중...'
-                  : isEditing
-                    ? '변경사항 저장'
-                    : mode === 'monarch'
-                      ? '재위 등록'
-                      : headActionMode === 'reshuffle_existing'
-                        ? '개각 · 신규 내각 개설'
-                        : '행정부 · 내각 등록'}
-              </PersonRegisterModalPrimaryBtn>
+                <ProgressPrimaryBtn
+                  type="button"
+                  $progress={Math.max(
+                    0,
+                    Math.min(1, (3 - Math.min(3, missingFieldItems.length)) / 3),
+                  )}
+                  disabled={saveCabinetMutation.isPending || missingFieldItems.length > 0}
+                  title={
+                    missingFieldItems.length > 0
+                      ? `필수 입력: ${missingFieldItems.map((item) => item.label).join(', ')}`
+                      : '단축키: ⌘/Ctrl + Enter'
+                  }
+                  onClick={() => handleSubmitWithOption(false)}
+                >
+                  {saveCabinetMutation.isPending
+                    ? '저장 중...'
+                    : isEditing
+                      ? '변경사항 저장'
+                      : mode === 'monarch'
+                        ? '재위 등록'
+                        : headActionMode === 'reshuffle_existing'
+                          ? '개각 · 신규 내각 개설'
+                          : '행정부 · 내각 등록'}
+                </ProgressPrimaryBtn>
               ) : null}
             </FooterActions>
           </PersonRegisterModalStickyFooter>
@@ -5970,7 +5974,7 @@ const CABINET_KIND_TONES: Record<
   CabinetEntryChoiceKey,
   Pick<RegisterKindCard, 'Icon' | 'rgb' | 'text' | 'textDark' | 'accent'>
 > = {
-  head_new: { Icon: FiUser, rgb: '99, 102, 241', text: '#4f46e5', textDark: '#a5b4fc', accent: '#6366f1' },
+  head_new: { Icon: FiUser, rgb: '99, 102, 241', text: '#0b57d0', textDark: '#a8c7fa', accent: '#1a73e8' },
   head_reshuffle: { Icon: FiLayers, rgb: '13, 148, 136', text: '#0f766e', textDark: '#5eead4', accent: '#0d9488' },
   collective: { Icon: FiUsers, rgb: '124, 58, 237', text: '#6d28d9', textDark: '#c4b5fd', accent: '#7c3aed' },
   monarch: { Icon: FiAward, rgb: '217, 119, 6', text: '#b45309', textDark: '#fcd34d', accent: '#d97706' },
@@ -6278,11 +6282,11 @@ const ExtraFilledBadge = styled.span`
   font-size: 11px;
   font-weight: 600;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.2)'
-      : 'rgba(99, 102, 241, 0.1)'};
+      ? 'rgba(26, 115, 232, 0.2)'
+      : 'rgba(26, 115, 232, 0.1)'};
 `
 
 const BatchSavedBadge = styled.span`
@@ -6371,16 +6375,16 @@ const SmartSuggestionCard = styled.div<{ $tone: 'warning' | 'info' }>`
       $tone === 'warning'
         ? theme.colors.alert.warning.border
         : theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.3)'
-          : 'rgba(99, 102, 241, 0.22)'};
+          ? 'rgba(26, 115, 232, 0.3)'
+          : 'rgba(26, 115, 232, 0.22)'};
   background: ${({ $tone, theme }) =>
     $tone === 'warning'
       ? theme.mode === 'dark'
         ? 'rgba(245, 158, 11, 0.09)'
         : '#fffbeb'
       : theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.09)'
-        : '#f5f7ff'};
+        ? 'rgba(26, 115, 232, 0.09)'
+        : '#e8f0fe'};
 
   .guide-text {
     display: flex;
@@ -6414,9 +6418,9 @@ const QuickSwitchChip = styled.button`
   border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.2)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : '#ffffff'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -6509,8 +6513,8 @@ const ExistingTenureItemBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(99, 102, 241, 0.07)'
+        ? 'rgba(26, 115, 232, 0.16)'
+        : 'rgba(26, 115, 232, 0.07)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.02)'
         : '#ffffff'};
@@ -6533,15 +6537,15 @@ const CabinetStatePill = styled.span<{ $hasCabinet: boolean }>`
   background: ${({ $hasCabinet, theme }) =>
     $hasCabinet
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.1)'
+        ? 'rgba(26, 115, 232, 0.2)'
+        : 'rgba(26, 115, 232, 0.1)'
       : theme.mode === 'dark'
         ? 'rgba(16, 185, 129, 0.18)'
         : 'rgba(16, 185, 129, 0.1)'};
   color: ${({ $hasCabinet, theme }) =>
     $hasCabinet
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
+        ? '#c2e7ff'
         : theme.colors.primary
       : theme.mode === 'dark'
         ? '#6ee7b7'
@@ -6928,10 +6932,10 @@ const ReappointmentHelperBox = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.3)'
-        : 'rgba(99, 102, 241, 0.2)'};
+        ? 'rgba(26, 115, 232, 0.3)'
+        : 'rgba(26, 115, 232, 0.2)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.07)' : '#f8faff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.07)' : '#f8faff'};
 
   .helper-header {
     display: flex;
@@ -6961,7 +6965,7 @@ const ReappointmentHelperBox = styled.div`
     border-radius: 8px;
     border: 1px solid ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.14)' : '#ffffff'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#ffffff'};
 
     .title-line {
       display: flex;
@@ -7115,7 +7119,7 @@ const OnboardingBanner = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.08)' : '#f8faff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.08)' : '#f8faff'};
   font-size: 13px;
   line-height: 1.55;
   color: ${({ theme }) => theme.colors.text.primary};
@@ -7145,8 +7149,8 @@ const SuggestedItemLabel = styled.label<{ $checked: boolean }>`
   background: ${({ $checked, theme }) =>
     $checked
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.05)'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.05)'
       : 'transparent'};
 `
 

@@ -598,16 +598,16 @@ const CreateBtn = styled.button`
   font-size: 13.5px;
   font-weight: 700;
   border-radius: 9px;
-  border: 1px solid ${({ theme }) => (isDark(theme.mode) ? '#6366f1' : '#4f46e5')};
-  background: ${({ theme }) => (isDark(theme.mode) ? '#6366f1' : '#4f46e5')};
+  border: 1px solid ${({ theme }) => (isDark(theme.mode) ? '#1a73e8' : '#0b57d0')};
+  background: ${({ theme }) => (isDark(theme.mode) ? '#1a73e8' : '#0b57d0')};
   color: #fff;
   box-shadow: none;
   cursor: pointer;
   transition: background ${MOTION.fast} ease, border-color ${MOTION.fast} ease;
 
   &:hover {
-    background: ${({ theme }) => (isDark(theme.mode) ? '#4f46e5' : '#4338ca')};
-    border-color: ${({ theme }) => (isDark(theme.mode) ? '#4f46e5' : '#4338ca')};
+    background: ${({ theme }) => (isDark(theme.mode) ? '#0b57d0' : '#0842a0')};
+    border-color: ${({ theme }) => (isDark(theme.mode) ? '#0b57d0' : '#0842a0')};
   }
 `
 

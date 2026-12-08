@@ -58,6 +58,10 @@ export interface DomainEntryStageProps {
   selectedType: EventTypeKey | null
   hasExistingContent?: boolean
   aiLoading?: boolean
+  /** 내부 1단계(분야) ↔ 2단계(세부 분야) 전환 통지 (모달 헤더 4단계 스테퍼 동기화용) */
+  onSubStepChange?: (subStep: 1 | 2, domainKey: EventDomainKey | null) => void
+  /** 외부(모달 헤더 1단계 알약 클릭 등)에서 강제로 맞출 하위 단계 */
+  requestedSubStep?: { step: 1 | 2; seq: number } | null
   onSelectDomain: (domain: EventDomainKey) => void
   onSelectSubtype: (domain: EventDomainKey, subtype: EventTypeKey) => void
   onSkipToForm: () => void
@@ -85,6 +89,8 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
   selectedType,
   hasExistingContent = false,
   aiLoading = false,
+  onSubStepChange,
+  requestedSubStep = null,
   onSelectDomain,
   onSelectSubtype,
   onSkipToForm,
@@ -102,6 +108,24 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
   )
   const [showAllSubtypes, setShowAllSubtypes] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+
+  useEffect(() => {
+    if (!requestedSubStep) return
+    if (requestedSubStep.step === 1) {
+      setActiveDomainStep(null)
+      setShowAllSubtypes(false)
+    } else if (
+      requestedSubStep.step === 2 &&
+      isEventDomainKey(selectedDomain) &&
+      Boolean(DOMAIN_SUBTYPES[selectedDomain]?.length)
+    ) {
+      setActiveDomainStep(selectedDomain)
+    }
+  }, [requestedSubStep, selectedDomain])
+
+  useEffect(() => {
+    onSubStepChange?.(activeDomainStep ? 2 : 1, activeDomainStep)
+  }, [activeDomainStep, onSubStepChange])
 
   const trimmedQuery = searchQuery.trim()
   const normalizedQuery = trimmedQuery.toLowerCase()
@@ -202,7 +226,9 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
       }
     }
 
-    return results.sort((a, b) => b.score - a.score).slice(0, 12)
+    return results
+      .sort((leftItem, rightItem) => rightItem.score - leftItem.score)
+      .slice(0, 12)
   }, [normalizedQuery, activeDomainStep])
 
   const triggerSearchMatch = (match: StageSearchMatch) => {
@@ -252,7 +278,6 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDomainStep, onSelectDomain, onSelectSubtype])
 
   const activeDomainDef = activeDomainStep ? EVENT_DOMAINS[activeDomainStep] : null
@@ -268,69 +293,87 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
     primarySubtypes.length - visibleSubtypes.length,
   )
 
-  const renderSearchBar = () => (
-    <StageSearchBar>
-      <StageSearchIcon aria-hidden="true">
-        <FiSearch size={16} />
-      </StageSearchIcon>
-      <StageSearchInput
-        ref={searchInputRef}
-        type="search"
-        data-autofocus
-        aria-label="분야 및 세부 분야 검색"
-        placeholder={
-          onAiQuickStart
-            ? '전투, 조약 등 분야 검색 또는 사건명 입력 후 ⌘↵로 AI 초안 시작'
-            : '전투, 조약, 혁명, 선거 등 검색'
-        }
-        value={searchQuery}
-        onChange={(event) => setSearchQuery(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && searchQuery) {
-            event.preventDefault()
-            event.stopPropagation()
-            setSearchQuery('')
-            return
+  const renderSearchBar = () => {
+    const canRunAiQuick = Boolean(onAiQuickStart && trimmedQuery.length >= 2)
+    return (
+      <StageSearchBar $hasAiBtn={canRunAiQuick}>
+        <StageSearchIcon aria-hidden="true">
+          <FiSearch size={15} />
+        </StageSearchIcon>
+        <StageSearchInput
+          ref={searchInputRef}
+          type="search"
+          data-autofocus
+          aria-label="분야 및 세부 분야 검색"
+          placeholder={
+            onAiQuickStart
+              ? '분야 검색 또는 사건명 입력 후 AI 초안 시작'
+              : '전투, 조약, 혁명, 선거 등 검색'
           }
-          if (
-            (event.metaKey || event.ctrlKey) &&
-            event.key === 'Enter' &&
-            trimmedQuery.length >= 2 &&
-            onAiQuickStart &&
-            !aiLoading
-          ) {
-            event.preventDefault()
-            event.stopPropagation()
-            onAiQuickStart(trimmedQuery)
-            return
-          }
-          if (event.key === 'Enter') {
-            if (searchMatches.length > 0) {
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && searchQuery) {
               event.preventDefault()
-              triggerSearchMatch(searchMatches[0])
+              event.stopPropagation()
+              setSearchQuery('')
               return
             }
-            if (trimmedQuery.length >= 2 && onAiQuickStart && !aiLoading) {
+            if (
+              (event.metaKey || event.ctrlKey) &&
+              event.key === 'Enter' &&
+              trimmedQuery.length >= 2 &&
+              onAiQuickStart &&
+              !aiLoading
+            ) {
               event.preventDefault()
+              event.stopPropagation()
               onAiQuickStart(trimmedQuery)
+              return
             }
-          }
-        }}
-      />
-      {searchQuery && (
-        <StageSearchClearBtn
-          type="button"
-          aria-label="검색어 지우기"
-          onClick={() => {
-            setSearchQuery('')
-            searchInputRef.current?.focus()
+            if (event.key === 'Enter') {
+              if (searchMatches.length > 0) {
+                event.preventDefault()
+                triggerSearchMatch(searchMatches[0])
+                return
+              }
+              if (trimmedQuery.length >= 2 && onAiQuickStart && !aiLoading) {
+                event.preventDefault()
+                onAiQuickStart(trimmedQuery)
+              }
+            }
           }}
-        >
-          <FiX size={14} aria-hidden="true" />
-        </StageSearchClearBtn>
-      )}
-    </StageSearchBar>
-  )
+        />
+        <StageSearchRightCluster>
+          {!searchQuery && onAiQuickStart && (
+            <StageSearchHintKbd aria-hidden="true">⌘↵ AI 초안</StageSearchHintKbd>
+          )}
+          {canRunAiQuick && onAiQuickStart && (
+            <StageSearchAiBtn
+              type="button"
+              disabled={aiLoading}
+              title="입력한 사건명·문장으로 분야 자동 선택 및 AI 초안 채우기 (⌘/Ctrl + Enter)"
+              onClick={() => onAiQuickStart(trimmedQuery)}
+            >
+              {aiLoading ? '작성 중…' : '✨ AI 초안'}
+            </StageSearchAiBtn>
+          )}
+          {searchQuery && (
+            <StageSearchClearBtn
+              type="button"
+              aria-label="검색어 지우기"
+              onClick={() => {
+                setSearchQuery('')
+                searchInputRef.current?.focus()
+              }}
+            >
+              <FiX size={13} aria-hidden="true" />
+            </StageSearchClearBtn>
+          )}
+        </StageSearchRightCluster>
+      </StageSearchBar>
+    )
+  }
 
   const renderSearchResults = () => (
     <SearchResultsSection role="region" aria-label="분야 검색 결과">
@@ -408,8 +451,10 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
                       {parentDef.label}
                     </span>
                     <strong>{typeDef.label}</strong>
-                    <span className="enter-arrow" aria-hidden="true">
-                      <FiArrowRight size={16} />
+                    <span className="card-trail" aria-hidden="true">
+                      <span className="enter-arrow">
+                        <FiArrowRight size={15} />
+                      </span>
                     </span>
                   </div>
                   <span className="card-sub">
@@ -500,6 +545,23 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
 
   return (
     <StageRoot data-testid="event-domain-entry-stage">
+      {aiLoading && (
+        <StageAiLoadingBanner role="status" aria-live="polite">
+          <StageAiLoadingSweep aria-hidden="true" />
+          <StageAiLoadingTop>
+            <StageAiLoadingLead>✨ AI 초안 구성 중</StageAiLoadingLead>
+            <StageAiLoadingCopy>
+              {trimmedQuery
+                ? `‘${trimmedQuery}’ 정본 DB 대조 · 분야 자동 선택 · 기간 · 참여국 · 인물 · 맥락 채우는 중…`
+                : '정본 DB 대조 및 1~4단계 사건 양식 초안을 채우는 중…'}
+            </StageAiLoadingCopy>
+          </StageAiLoadingTop>
+          <StageAiLoadingBars aria-hidden="true">
+            <StageAiLoadingBar $width="34%" />
+            <StageAiLoadingBar $width="58%" />
+          </StageAiLoadingBars>
+        </StageAiLoadingBanner>
+      )}
       {!activeDomainStep ? (
         <StageStepPane
           key="step-1-domain"
@@ -524,7 +586,7 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
                 role="group"
                 aria-label="1차 사건 분야 카드 선택"
               >
-                {EVENT_DOMAIN_ORDER.map((domainKey) => {
+                {EVENT_DOMAIN_ORDER.map((domainKey, domainIdx) => {
                   const def = EVENT_DOMAINS[domainKey]
                   const Icon = def.Icon
                   const isSelected = selectedDomain === domainKey
@@ -546,7 +608,7 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
                     >
                       <div className="card-top">
                         <span className="icon-wrap" aria-hidden="true">
-                          <Icon size={19} />
+                          <Icon size={18} />
                         </span>
                         <strong>{def.label}</strong>
                         {isSelected ? (
@@ -554,8 +616,13 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
                             <FiCheck size={12} />
                           </span>
                         ) : (
-                          <span className="enter-arrow" aria-hidden="true">
-                            <FiArrowRight size={16} />
+                          <span className="card-trail" aria-hidden="true">
+                            {domainIdx < 9 && (
+                              <kbd className="shortcut-key">{domainIdx + 1}</kbd>
+                            )}
+                            <span className="enter-arrow">
+                              <FiArrowRight size={15} />
+                            </span>
                           </span>
                         )}
                       </div>
@@ -650,7 +717,7 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
                 role="group"
                 aria-label={`${activeDomainDef?.label ?? ''} 세부 분야 카드 선택`}
               >
-                {visibleSubtypes.map((subtypeKey) => {
+                {visibleSubtypes.map((subtypeKey, subtypeIdx) => {
                   const typeDef = EVENT_TYPES[subtypeKey]
                   const isSelected =
                     selectedDomain === activeDomainStep &&
@@ -682,8 +749,13 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
                             <FiCheck size={12} />
                           </span>
                         ) : (
-                          <span className="enter-arrow" aria-hidden="true">
-                            <FiArrowRight size={16} />
+                          <span className="card-trail" aria-hidden="true">
+                            {subtypeIdx < 9 && (
+                              <kbd className="shortcut-key">{subtypeIdx + 1}</kbd>
+                            )}
+                            <span className="enter-arrow">
+                              <FiArrowRight size={15} />
+                            </span>
                           </span>
                         )}
                       </div>
@@ -762,15 +834,104 @@ const paneFadeIn = keyframes`
   }
 `
 
+const stageSweep = keyframes`
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+`
+
+const stagePulse = keyframes`
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+`
+
+const StageAiLoadingBanner = styled.div`
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 15px 12px;
+  margin-bottom: 14px;
+  border-radius: 11px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(168, 199, 250, 0.4)'
+        : 'rgba(26, 115, 232, 0.28)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(26, 115, 232, 0.1)'
+      : 'rgba(26, 115, 232, 0.04)'};
+`
+
+const StageAiLoadingSweep = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      #1a73e8,
+      #8ab4f8,
+      transparent
+    );
+    animation: ${stageSweep} 1.15s ease-in-out infinite;
+  }
+`
+
+const StageAiLoadingTop = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+`
+
+const StageAiLoadingLead = styled.strong`
+  font-weight: 750;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+`
+
+const StageAiLoadingCopy = styled.span`
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const StageAiLoadingBars = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+`
+
+const StageAiLoadingBar = styled.span<{ $width: string }>`
+  display: block;
+  width: ${({ $width }) => $width};
+  height: 6px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(168, 199, 250, 0.24)'
+      : 'rgba(26, 115, 232, 0.16)'};
+  animation: ${stagePulse} 1.3s ease-in-out infinite;
+`
+
 const StageRoot = styled.div`
   flex: 1;
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 910px;
+  max-width: 1040px;
   margin: 0 auto;
   min-width: 0;
-  padding: 4px 0;
+  padding: 6px 0;
 `
 
 const StageStepPane = styled.section`
@@ -862,14 +1023,17 @@ const StageHeading = styled.h2`
   }
 `
 
-const StageSearchBar = styled.div`
+const StageSearchBar = styled.div<{ $hasAiBtn?: boolean }>`
   position: relative;
   display: flex;
   align-items: center;
-  width: 280px;
-  max-width: 100%;
+  flex: 1 1 360px;
+  max-width: 480px;
+  min-width: 260px;
 
-  @media (max-width: 680px) {
+  @media (max-width: 720px) {
+    flex: 1 1 100%;
+    max-width: 100%;
     width: 100%;
   }
 `
@@ -887,8 +1051,8 @@ const StageSearchIcon = styled.span`
 const StageSearchInput = styled.input`
   width: 100%;
   height: 38px;
-  padding: 0 34px 0 36px;
-  border-radius: 9px;
+  padding: 0 124px 0 36px;
+  border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) => theme.colors.background.secondary};
   color: ${({ theme }) => theme.colors.text.primary};
@@ -915,14 +1079,77 @@ const StageSearchInput = styled.input`
   }
 `
 
-const StageSearchClearBtn = styled.button`
+const StageSearchRightCluster = styled.div`
   position: absolute;
-  right: 10px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+`
+
+const StageSearchHintKbd = styled.kbd`
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.035)'};
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+
+  @media (max-width: 560px) {
+    display: none;
+  }
+`
+
+const StageSearchAiBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(168, 199, 250, 0.45)'
+        : 'rgba(26, 115, 232, 0.3)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(26, 115, 232, 0.22)'
+      : 'rgba(26, 115, 232, 0.09)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0b57d0')};
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(26, 115, 232, 0.32)'
+        : 'rgba(26, 115, 232, 0.15)'};
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+`
+
+const StageSearchClearBtn = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border-radius: 50%;
   border: none;
@@ -1011,17 +1238,16 @@ const CardsGrid = styled.div<{ $fill?: boolean; $subtypeGrid?: boolean }>`
   ${({ $fill, $subtypeGrid }) =>
     $fill
       ? `
-    flex: 1;
-    grid-auto-rows: minmax(140px, 1fr);
-    align-content: stretch;
+    grid-auto-rows: minmax(118px, auto);
+    align-content: start;
   `
       : $subtypeGrid
         ? `
-    grid-auto-rows: minmax(156px, auto);
+    grid-auto-rows: minmax(126px, auto);
     align-content: start;
   `
         : ''}
-  gap: 14px;
+  gap: 12px;
   width: 100%;
 
   @media (max-width: 840px) {
@@ -1039,9 +1265,9 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 8px;
-  min-height: 132px;
-  padding: 18px 20px;
+  gap: 6px;
+  min-height: 118px;
+  padding: 15px 17px;
   border-radius: 12px;
   border: 1px solid
     ${({ theme, $selected }) =>
@@ -1062,13 +1288,13 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
   .card-top {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     width: 100%;
     min-width: 0;
 
     strong {
       flex: 1;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       letter-spacing: -0.015em;
       line-height: 1.3;
@@ -1081,14 +1307,43 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
     flex-shrink: 0;
     background: ${({ theme }) =>
       `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.11})`};
     color: var(--cat-text);
     transition: background 140ms ease, color 140ms ease;
+  }
+
+  .card-trail {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .shortcut-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 5px;
+    border: 1px solid ${({ theme }) => theme.colors.border.light};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.03)'};
+    color: ${({ theme }) => theme.colors.text.tertiary};
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 120ms ease;
   }
 
   .domain-tag {
@@ -1135,6 +1390,8 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
   }
 
   .enter-arrow {
+    position: absolute;
+    right: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1145,19 +1402,19 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
   }
 
   .card-sub {
-    font-size: 13px;
-    line-height: 1.5;
+    font-size: 12.5px;
+    line-height: 1.48;
     color: ${({ theme }) => theme.colors.text.secondary};
     word-break: keep-all;
   }
 
   .card-example {
     margin-top: auto;
-    padding-top: 10px;
+    padding-top: 8px;
     border-top: 1px solid ${({ theme }) => theme.colors.border.light};
     width: 100%;
-    font-size: 12px;
-    line-height: 1.4;
+    font-size: 11.5px;
+    line-height: 1.38;
     color: ${({ theme }) => theme.colors.text.tertiary};
     word-break: keep-all;
   }
@@ -1168,6 +1425,10 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
       $selected
         ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.24 : 0.1})`
         : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.09 : 0.035})`};
+
+    .shortcut-key {
+      opacity: 0;
+    }
 
     .enter-arrow {
       opacity: 1;
@@ -1293,8 +1554,8 @@ const StageSkipButton = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.05)'};
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.05)'};
 
     .dir-arrow-right {
       transform: translateX(2px);
@@ -1317,12 +1578,12 @@ const AiQuickStartStrip = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.35)'
-        : 'rgba(79, 70, 229, 0.24)'};
+        ? 'rgba(168, 199, 250, 0.35)'
+        : 'rgba(26, 115, 232, 0.24)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.11)'
-      : 'rgba(99, 102, 241, 0.045)'};
+      ? 'rgba(26, 115, 232, 0.11)'
+      : 'rgba(26, 115, 232, 0.045)'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13px;
@@ -1334,7 +1595,7 @@ const AiQuickStartStrip = styled.button`
     flex-shrink: 0;
     font-size: 12px;
     font-weight: 700;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   }
 
   strong {
@@ -1359,11 +1620,11 @@ const AiQuickStartStrip = styled.button`
 
   &:hover:not(:disabled) {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#818cf8' : '#4f46e5'};
+      theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0'};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.08)'};
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.08)'};
   }
 
   &:disabled {
@@ -1380,8 +1641,8 @@ const AiQuickStartPrimaryBtn = styled.button`
   padding: 0 16px;
   border-radius: 10px;
   border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#6366f1' : '#4f46e5')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#4f46e5' : '#4f46e5')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#1a73e8' : '#0b57d0')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#0b57d0' : '#0b57d0')};
   color: #ffffff;
   font: inherit;
   font-size: 13.5px;
@@ -1390,7 +1651,7 @@ const AiQuickStartPrimaryBtn = styled.button`
   transition: opacity 140ms ease, background 140ms ease;
 
   &:hover:not(:disabled) {
-    background: #4338ca;
+    background: #0842a0;
   }
 
   &:disabled {

@@ -166,7 +166,7 @@ type CountryGroup = {
  * 해시로 고르면 나라가 몇 개 안 될 때도 색이 겹쳤다(7색에 3국인데 둘이 같은 초록) →
  * 등록 전체의 국가를 id순으로 줄 세워 차례로 배정한다. 필터·정렬과 무관하게 같은 나라는 같은 색.
  */
-const GROUP_HUES = ['#2563eb', '#0d9488', '#7c3aed', '#0284c7', '#059669', '#4f46e5', '#0891b2']
+const GROUP_HUES = ['#2563eb', '#0d9488', '#7c3aed', '#0284c7', '#059669', '#0b57d0', '#0891b2']
 const NEUTRAL_HUE = '#64748b'
 
 const buildHueMap = (companies: Company[]): Map<string, string> => {
@@ -1225,7 +1225,7 @@ export const CompaniesListPage: React.FC = () => {
 // 필요한 몇 개만 옮겨 둔다: 브랜드 #2563eb · 메타 텍스트 #6b7280/#a1a1aa ·
 // 행 헤어라인 rgba(15,23,42,.08)/rgba(255,255,255,.12) · 툴바 컨트롤 34px.
 
-const BRAND = '#4f46e5'
+const BRAND = '#0b57d0'
 const metaText = ({ theme }: { theme: { mode: string } }) =>
   theme.mode === 'dark' ? '#a1a1aa' : '#6b7280'
 const rowHairline = ({ theme }: { theme: { mode: string } }) =>
@@ -1390,8 +1390,8 @@ const PrimaryBtn = styled.button`
   box-shadow: none;
 
   &:hover {
-    background: #4338ca;
-    border-color: #4338ca;
+    background: #0842a0;
+    border-color: #0842a0;
   }
 `
 

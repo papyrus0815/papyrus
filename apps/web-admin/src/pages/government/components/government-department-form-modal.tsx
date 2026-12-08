@@ -1713,13 +1713,13 @@ const PeriodBadge = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.16)'
-      : 'rgba(99, 102, 241, 0.08)'};
+      ? 'rgba(26, 115, 232, 0.16)'
+      : 'rgba(26, 115, 232, 0.08)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.35)'
-        : 'rgba(99, 102, 241, 0.24)'};
+        ? 'rgba(26, 115, 232, 0.35)'
+        : 'rgba(26, 115, 232, 0.24)'};
 `
 
 const AutoMatchPill = styled.span`
@@ -1732,14 +1732,14 @@ const AutoMatchPill = styled.span`
   font-weight: 700;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.16)'
-      : 'rgba(99, 102, 241, 0.08)'};
+      ? 'rgba(26, 115, 232, 0.16)'
+      : 'rgba(26, 115, 232, 0.08)'};
   color: ${({ theme }) => theme.colors.primary};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.35)'
-        : 'rgba(99, 102, 241, 0.24)'};
+        ? 'rgba(26, 115, 232, 0.35)'
+        : 'rgba(26, 115, 232, 0.24)'};
 `
 
 const BatchSavedBadge = styled.span`

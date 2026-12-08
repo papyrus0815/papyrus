@@ -642,7 +642,7 @@ export function MinistryDepartmentDetailView({
       {cleanDescription.trim() ? (
         <S.DeptInfoSection>
           <S.DeptInfoSectionTitle>
-            <S.DeptInfoDot $color="#6366f1" />
+            <S.DeptInfoDot $color="#1a73e8" />
             기관 개요
           </S.DeptInfoSectionTitle>
           <S.DeptInfoText>{cleanDescription.trim()}</S.DeptInfoText>
@@ -676,7 +676,7 @@ export function MinistryDepartmentDetailView({
         <S.DeptLocationSection>
           <S.DeptLocationHeader>
             <S.DeptInfoSectionTitle>
-              <S.DeptInfoDot $color="#4f46e5" />
+              <S.DeptInfoDot $color="#0b57d0" />
               청사 · 본부 소재지
             </S.DeptInfoSectionTitle>
             {headquarters ? (

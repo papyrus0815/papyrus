@@ -105,23 +105,23 @@ export const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
   align-items: center;
   gap: 5px;
   height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
+  padding: 0 11px;
+  border-radius: 999px;
   border: 1px solid
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.35)'
-          : 'rgba(99, 102, 241, 0.28)'
+          ? 'rgba(168, 199, 250, 0.42)'
+          : 'rgba(11, 87, 208, 0.34)'
         : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'
+        ? 'rgba(168, 199, 250, 0.14)'
+        : '#e8f0fe'
       : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary) : theme.colors.text.secondary};
+    $active ? (theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary) : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -134,8 +134,8 @@ export const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
 
   &:hover,
   &:focus-visible {
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary)};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary)};
     outline: none;
   }
 `
@@ -166,10 +166,10 @@ export const FooterJumpButton = styled.button`
   border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.32)' : 'rgba(99, 102, 241, 0.24)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.32)' : 'rgba(26, 115, 232, 0.24)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.14)' : 'rgba(99, 102, 241, 0.07)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary)};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.07)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary)};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -180,7 +180,7 @@ export const FooterJumpButton = styled.button`
   &:hover,
   &:focus-visible {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.22)' : 'rgba(99, 102, 241, 0.13)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.13)'};
     border-color: ${({ theme }) => theme.colors.primary};
     outline: none;
   }
@@ -198,7 +198,7 @@ export const FooterMissingCount = styled.span`
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.22)' : 'rgba(99, 102, 241, 0.12)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.12)'};
 `
 
 export const FooterReadyGroup = styled.span`
@@ -306,8 +306,8 @@ export const SectionJumpBadge = styled.span<{ $done?: boolean }>`
         ? 'rgba(16, 185, 129, 0.2)'
         : 'rgba(16, 185, 129, 0.14)'
       : theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.12)'};
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.12)'};
   color: ${({ $done, theme }) =>
     $done ? (theme.mode === 'dark' ? '#6ee7b7' : '#047857') : theme.colors.primary};
 `
@@ -504,16 +504,16 @@ export const HeaderWizardStepBtn = styled.button<{ $active?: boolean }>`
       $active
         ? theme.colors.primary
         : theme.mode === 'dark'
-          ? 'rgba(129, 140, 248, 0.35)'
-          : 'rgba(99, 102, 241, 0.26)'};
+          ? 'rgba(168, 199, 250, 0.35)'
+          : 'rgba(26, 115, 232, 0.26)'};
   background: ${({ $active, theme }) =>
     $active
       ? theme.colors.primary
       : theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'};
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.06)'};
   color: ${({ $active, theme }) =>
-    $active ? '#ffffff' : theme.mode === 'dark' ? '#c7d2fe' : theme.colors.primary};
+    $active ? '#ffffff' : theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
   outline: none;
   box-shadow: none;
   font: inherit;
@@ -527,7 +527,7 @@ export const HeaderWizardStepBtn = styled.button<{ $active?: boolean }>`
   &:hover:not(:disabled) {
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.22)' : 'rgba(99, 102, 241, 0.12)'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.12)'};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};
@@ -578,7 +578,7 @@ export const FooterStepDot = styled.span<{ $filled: boolean }>`
       ? theme.colors.primary
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.22)'
-        : 'rgba(99, 102, 241, 0.25)'};
+        : 'rgba(26, 115, 232, 0.25)'};
   transition: background-color 0.2s ease;
 `
 
@@ -660,9 +660,9 @@ export const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{ $progr
 
   &:disabled {
     opacity: 1;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.12)' : '#eef2ff')};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.3)' : '#c7d2fe')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : '#e8f0fe')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.3)' : '#c2e7ff')};
   }
   &:disabled::before {
     content: '';
@@ -671,7 +671,7 @@ export const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{ $progr
     z-index: -1;
     width: ${({ $progress }) => `${Math.round($progress * 100)}%`};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(129, 140, 248, 0.35)' : 'rgba(99, 102, 241, 0.24)'};
+      theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.35)' : 'rgba(26, 115, 232, 0.24)'};
     transition: width 0.35s ease;
   }
 `

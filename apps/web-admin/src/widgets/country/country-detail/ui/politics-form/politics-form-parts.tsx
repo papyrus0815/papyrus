@@ -169,12 +169,12 @@ const ORANGE = tone('234, 88, 12', '#c2410c', '#fdba74', '#ea580c')
 const SLATE = tone('100, 116, 139', '#475569', '#cbd5e1', '#64748b')
 const SKY = tone('2, 132, 199', '#0369a1', '#7dd3fc', '#0284c7')
 const BLUE = tone('37, 99, 235', '#1d4ed8', '#93c5fd', '#2563eb')
-const NAVY = tone('49, 46, 129', '#312e81', '#a5b4fc', '#4338ca')
+const NAVY = tone('49, 46, 129', '#312e81', '#a8c7fa', '#0842a0')
 const AMBER = tone('217, 119, 6', '#b45309', '#fcd34d', '#d97706')
 const VIOLET = tone('124, 58, 237', '#6d28d9', '#c4b5fd', '#7c3aed')
 const TEAL = tone('13, 148, 136', '#0f766e', '#5eead4', '#0d9488')
 const GREEN = tone('22, 163, 74', '#15803d', '#86efac', '#16a34a')
-const INDIGO = tone('99, 102, 241', '#4f46e5', '#a5b4fc', '#6366f1')
+const INDIGO = tone('99, 102, 241', '#0b57d0', '#a8c7fa', '#1a73e8')
 /** 색 구분이 없는 고르기(원·역사 국가 등) — 고른 칩만 앱 강조색 */
 export const PICK_TONE = INDIGO
 /** quiet 칩의 고르지 않은 상태 — 면은 옅은 회색, 글자는 본문 보조색 */

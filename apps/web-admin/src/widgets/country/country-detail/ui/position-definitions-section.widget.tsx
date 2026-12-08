@@ -130,8 +130,8 @@ const POSITION_TYPE_COLOR: Record<
     dark: { bg: 'rgba(148, 163, 184, 0.14)', text: '#cbd5e1', border: 'rgba(148, 163, 184, 0.28)' },
   },
   DIPLOMATIC_POST: {
-    light: { bg: '#e0e7ff', text: '#3730a3', border: '#c7d2fe' },
-    dark: { bg: 'rgba(99, 102, 241, 0.18)', text: '#a5b4fc', border: 'rgba(99, 102, 241, 0.35)' },
+    light: { bg: '#d3e3fd', text: '#0842a0', border: '#c2e7ff' },
+    dark: { bg: 'rgba(26, 115, 232, 0.18)', text: '#a8c7fa', border: 'rgba(26, 115, 232, 0.35)' },
   },
   MILITARY_COMMANDER: {
     light: { bg: '#fff7ed', text: '#9a3412', border: '#fed7aa' },
@@ -286,8 +286,8 @@ const SearchInputWrap = styled.div`
     box-shadow: 0 0 0 2px
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(165, 180, 252, 0.22)'
-          : 'rgba(79, 70, 229, 0.14)'};
+          ? 'rgba(168, 199, 250, 0.22)'
+          : 'rgba(26, 115, 232, 0.14)'};
   }
 
   input {
@@ -563,13 +563,13 @@ const ScopeChip = styled.span<{ $global: boolean }>`
         ? 'rgba(255,255,255,0.06)'
         : '#f1f5f9'
       : theme.mode === 'dark'
-        ? 'rgba(99, 106, 242, 0.18)'
-        : '#eef2ff'};
+        ? 'rgba(26, 115, 232, 0.18)'
+        : '#e8f0fe'};
   color: ${({ $global, theme }) =>
     $global ? theme.colors.text.tertiary : theme.colors.primary};
   border: 1px solid
     ${({ $global, theme }) =>
-      $global ? theme.colors.border.default : 'rgba(99, 102, 241, 0.35)'};
+      $global ? theme.colors.border.default : 'rgba(26, 115, 232, 0.35)'};
 `
 
 /** 폼의 적용 범위 편집 — 칩 + 제거 버튼 */
@@ -589,9 +589,9 @@ const ScopeEditChip = styled.span`
   font-size: 12.5px;
   font-weight: 600;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 106, 242, 0.18)' : '#eef2ff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.18)' : '#e8f0fe'};
   color: ${({ theme }) => theme.colors.primary};
-  border: 1px solid rgba(99, 102, 241, 0.35);
+  border: 1px solid rgba(26, 115, 232, 0.35);
 
   button {
     display: inline-flex;
@@ -603,7 +603,7 @@ const ScopeEditChip = styled.span`
     border-radius: 50%;
   }
   button:hover {
-    background: rgba(99, 102, 241, 0.18);
+    background: rgba(26, 115, 232, 0.18);
   }
 `
 
@@ -635,14 +635,14 @@ const ConstitutionalHeadBadge = styled.span`
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.18)' : '#eef2ff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.18)' : '#e8f0fe'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.36)'
-        : 'rgba(99, 102, 241, 0.25)'};
+        ? 'rgba(168, 199, 250, 0.36)'
+        : 'rgba(26, 115, 232, 0.25)'};
 `
 
 const UsageStatBadge = styled.span`
@@ -734,8 +734,8 @@ const Textarea = styled.textarea`
   &::placeholder { color: ${({ theme }) => theme.colors.text.tertiary}; }
   &:hover { border-color: ${({ theme }) => theme.mode === 'dark' ? 'rgba(255,255,255,0.2)' : '#d1d5db'}; }
   &:focus {
-    border-color: ${({ theme }) => theme.mode === 'dark' ? 'rgba(99,102,241,0.6)' : '#4f46e5'};
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+    border-color: ${({ theme }) => theme.mode === 'dark' ? 'rgba(26, 115, 232,0.6)' : '#0b57d0'};
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
   }
 `
 
@@ -766,8 +766,8 @@ const SelectTrigger = styled.button<{ $hasValue?: boolean }>`
     border-color: ${({ theme }) => theme.mode === 'dark' ? 'rgba(255,255,255,0.2)' : '#d1d5db'};
   }
   &:focus {
-    border-color: ${({ theme }) => theme.mode === 'dark' ? 'rgba(99,102,241,0.6)' : '#4f46e5'};
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+    border-color: ${({ theme }) => theme.mode === 'dark' ? 'rgba(26, 115, 232,0.6)' : '#0b57d0'};
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
     background: ${({ theme }) => theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#fff'};
   }
 `
@@ -785,7 +785,7 @@ const CancelBtn = styled.button`
   border-radius: 12px;
   cursor: pointer;
   transition: border-color 0.2s, color 0.2s;
-  &:hover { border-color: #6366f1; color: ${({ theme }) => theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'}; }
+  &:hover { border-color: #1a73e8; color: ${({ theme }) => theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'}; }
 `
 
 const FormActions = styled.div`
@@ -1295,7 +1295,7 @@ export function PositionDefinitionsSection({
         <SectionTitleBlock>
           {!embeddedInModal && (
             <SectionTitle>
-              <FiLayers size={18} color="#6366f1" />
+              <FiLayers size={18} color="#1a73e8" />
               직위 정의
             </SectionTitle>
           )}
@@ -1869,9 +1869,9 @@ export function PositionDefinitionsSection({
                                 }
                                 style={{
                                   borderStyle: 'solid',
-                                  borderColor: active ? '#6366f1' : undefined,
-                                  background: active ? 'rgba(99, 102, 241, 0.1)' : undefined,
-                                  color: active ? '#4f46e5' : undefined,
+                                  borderColor: active ? '#1a73e8' : undefined,
+                                  background: active ? 'rgba(26, 115, 232, 0.1)' : undefined,
+                                  color: active ? '#0b57d0' : undefined,
                                 }}
                               >
                                 {preset.label}
@@ -2127,7 +2127,7 @@ export function PositionDefinitionsSection({
                                 style={{
                                   border: 'none',
                                   background: 'none',
-                                  color: '#6366f1',
+                                  color: '#1a73e8',
                                   fontWeight: 600,
                                   cursor: 'pointer',
                                   padding: 0,
@@ -2144,8 +2144,8 @@ export function PositionDefinitionsSection({
                                 marginTop: 10,
                                 padding: '14px 16px',
                                 borderRadius: 8,
-                                border: '1px solid rgba(99, 102, 241, 0.28)',
-                                background: 'rgba(99, 102, 241, 0.04)',
+                                border: '1px solid rgba(26, 115, 232, 0.28)',
+                                background: 'rgba(26, 115, 232, 0.04)',
                                 display: 'flex',
                                 flexDirection: 'column',
                                 gap: 10,
@@ -2202,12 +2202,12 @@ export function PositionDefinitionsSection({
                                     onClick={() => setInlineDeptKind(opt.value)}
                                     style={{
                                       borderStyle: 'solid',
-                                      borderColor: inlineDeptKind === opt.value ? '#6366f1' : undefined,
+                                      borderColor: inlineDeptKind === opt.value ? '#1a73e8' : undefined,
                                       background:
                                         inlineDeptKind === opt.value
-                                          ? 'rgba(99, 102, 241, 0.12)'
+                                          ? 'rgba(26, 115, 232, 0.12)'
                                           : undefined,
-                                      color: inlineDeptKind === opt.value ? '#4f46e5' : undefined,
+                                      color: inlineDeptKind === opt.value ? '#0b57d0' : undefined,
                                     }}
                                   >
                                     {opt.label}

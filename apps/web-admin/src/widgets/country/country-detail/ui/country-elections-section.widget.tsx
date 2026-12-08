@@ -365,7 +365,7 @@ const ElectionPartyIdeologyTag = styled.span`
   font-size: 12px;
   font-weight: 500;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.22)' : '#eef2ff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : '#e8f0fe'};
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -462,7 +462,7 @@ const ClearFieldBtn = styled.button`
   cursor: pointer;
   transition: border-color 0.15s ease;
   &:hover {
-    border-color: #6366f1;
+    border-color: #1a73e8;
   }
 `
 
@@ -925,7 +925,7 @@ async function uploadElectionRichTextImage(file: File): Promise<string> {
 /** 정당 집계 합계 행 */
 const PartyTotalsRow = styled.tr`
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.08)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.08)' : '#f1f5f9'};
   & td {
     padding: 10px 12px;
     border-top: 2px solid ${({ theme }) => theme.colors.border.default};
@@ -1087,16 +1087,16 @@ const LegendExpandBtn = styled.button`
   padding: 4px 10px;
   font-size: 11.5px;
   font-weight: 500;
-  color: #6366f1;
+  color: #1a73e8;
   background: transparent;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.35)' : '#c7d2fe'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.35)' : '#c2e7ff'};
   border-radius: 6px;
   cursor: pointer;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.12)' : '#eef2ff'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.12)' : '#e8f0fe'};
   }
 `
 
@@ -1132,8 +1132,8 @@ const ElectionListFilterInput = styled.input`
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
   &:focus-visible {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
   }
 `
 
@@ -1150,8 +1150,8 @@ const ElectionListFilterSelect = styled.select`
   border-radius: 8px;
   outline: none;
   &:focus-visible {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
   }
 `
 
@@ -1171,12 +1171,12 @@ const ElectionListFilterToggleBtn = styled.button<{ $active?: boolean }>`
   font-size: 11.5px;
   font-weight: 500;
   color: ${({ $active, theme }) =>
-    $active ? '#6366f1' : theme.colors.text.secondary};
+    $active ? '#1a73e8' : theme.colors.text.secondary};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.16)'
-        : '#eef2ff'
+        ? 'rgba(26, 115, 232,0.16)'
+        : '#e8f0fe'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
         : '#ffffff'};
@@ -1184,14 +1184,14 @@ const ElectionListFilterToggleBtn = styled.button<{ $active?: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99,102,241,0.4)'
-          : '#c7d2fe'
+          ? 'rgba(26, 115, 232,0.4)'
+          : '#c2e7ff'
         : theme.colors.border.default};
   border-radius: 8px;
   cursor: pointer;
   &:hover {
-    border-color: #6366f1;
-    color: #6366f1;
+    border-color: #1a73e8;
+    color: #1a73e8;
   }
 `
 
@@ -1206,7 +1206,7 @@ const FilterBadge = styled.span`
   font-size: 10px;
   font-weight: 700;
   color: #fff;
-  background: #6366f1;
+  background: #1a73e8;
   border-radius: 999px;
 `
 
@@ -1268,11 +1268,11 @@ const ElectionTimelineRow = styled.div<{
   background: ${({ $current, theme }) =>
     $current
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.14)'
-        : 'rgba(99,102,241,0.06)'
+        ? 'rgba(26, 115, 232,0.14)'
+        : 'rgba(26, 115, 232,0.06)'
       : 'transparent'};
   box-shadow: ${({ $current }) =>
-    $current ? 'inset 3px 0 0 #6366f1' : 'none'};
+    $current ? 'inset 3px 0 0 #1a73e8' : 'none'};
   transition: background 0.14s ease;
 
   &:last-child {
@@ -1283,8 +1283,8 @@ const ElectionTimelineRow = styled.div<{
     background: ${({ $current, $interactive, theme }) =>
       $current
         ? theme.mode === 'dark'
-          ? 'rgba(99,102,241,0.18)'
-          : 'rgba(99,102,241,0.09)'
+          ? 'rgba(26, 115, 232,0.18)'
+          : 'rgba(26, 115, 232,0.09)'
         : $interactive
           ? theme.mode === 'dark'
             ? 'rgba(255,255,255,0.04)'
@@ -1304,11 +1304,11 @@ const EntityTableLinkBtn = styled.button`
   cursor: pointer;
   text-align: left;
   &:hover {
-    color: #6366f1;
+    color: #1a73e8;
     text-decoration: underline;
   }
   &:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #1a73e8;
     outline-offset: 2px;
     border-radius: 3px;
   }
@@ -2248,8 +2248,8 @@ export function CountryElectionsSection({
       }))
 
     const palette = isSectionDark
-      ? ['#a5b4fc', '#38bdf8', '#34d399', '#fbbf24', '#c084fc', '#94a3b8']
-      : ['#4f46e5', '#0284c7', '#059669', '#d97706', '#7c3aed', '#64748b']
+      ? ['#a8c7fa', '#38bdf8', '#34d399', '#fbbf24', '#c084fc', '#94a3b8']
+      : ['#0b57d0', '#0284c7', '#059669', '#d97706', '#7c3aed', '#64748b']
 
     const sortedTypes = [...typeCounts.entries()].sort(
       (left, right) => right[1] - left[1],
@@ -2275,7 +2275,7 @@ export function CountryElectionsSection({
               key: 'completed',
               label: '확정·완료',
               value: completedCount,
-              color: isSectionDark ? '#a5b4fc' : '#4f46e5',
+              color: isSectionDark ? '#a8c7fa' : '#0b57d0',
               meta: `${completedCount}건`,
             },
           ]
@@ -2736,7 +2736,7 @@ export function CountryElectionsSection({
                               background: 'none',
                               border: 'none',
                               padding: 0,
-                              color: '#6366f1',
+                              color: '#1a73e8',
                               cursor: 'pointer',
                               font: 'inherit',
                               textDecoration: 'underline',
@@ -9539,18 +9539,18 @@ const ModalSecondaryBtn = styled.button`
   cursor: pointer;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.45)' : '#c7d2fe'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.45)' : '#c2e7ff'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.14)' : '#eef2ff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : '#e8f0fe'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : '#4338ca'};
+    theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
   transition:
     background 0.15s ease,
     border-color 0.15s ease;
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.24)' : '#e0e7ff'};
-    border-color: #6366f1;
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.24)' : '#d3e3fd'};
+    border-color: #1a73e8;
   }
   &:disabled {
     opacity: 0.5;
@@ -9575,7 +9575,7 @@ const ModalCandidacyResultHeader = styled.button`
   padding: 11px 14px;
   border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.1)' : '#eef2ff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.1)' : '#e8f0fe'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 13px;
   font-weight: 700;
@@ -9583,7 +9583,7 @@ const ModalCandidacyResultHeader = styled.button`
   text-align: left;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.18)' : '#e0e7ff'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#d3e3fd'};
   }
 `
 
@@ -9622,23 +9622,23 @@ const ModalOptionSwitcherPill = styled.button<{ $active?: boolean }>`
   border: 1px solid
     ${({ $active, theme }) =>
       $active
-        ? '#6366f1'
+        ? '#1a73e8'
         : theme.colors.border.default};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.22)'
-        : '#eef2ff'
+        ? 'rgba(26, 115, 232,0.22)'
+        : '#e8f0fe'
       : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? '#6366f1' : theme.colors.text.secondary};
+    $active ? '#1a73e8' : theme.colors.text.secondary};
   & small {
     font-size: 11px;
     opacity: 0.8;
     font-variant-numeric: tabular-nums;
   }
   &:hover {
-    border-color: #6366f1;
+    border-color: #1a73e8;
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
@@ -9691,10 +9691,10 @@ const PartyFormAutoCalcBtn = styled.button`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.18)' : '#eef2ff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#e8f0fe'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.4)' : '#c7d2fe'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.4)' : '#c2e7ff'};
   border-radius: 10px;
   cursor: pointer;
   flex-shrink: 0;
@@ -9703,8 +9703,8 @@ const PartyFormAutoCalcBtn = styled.button`
     border-color 0.15s ease;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.28)' : '#e0e7ff'};
-    border-color: #6366f1;
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.28)' : '#d3e3fd'};
+    border-color: #1a73e8;
   }
 `
 
@@ -9725,10 +9725,10 @@ const PartyFormPreviewCard = styled.div`
   padding: 12px 14px;
   margin-bottom: 4px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.08)' : '#f5f7ff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.08)' : '#e8f0fe'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.22)' : '#e0e7ff'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.22)' : '#d3e3fd'};
   border-radius: 10px;
 `
 
@@ -9852,11 +9852,11 @@ const ConfirmDialogPrimaryBtn = styled.button<{ $danger?: boolean }>`
   border: none;
   color: #fff;
   background: ${({ $danger }) =>
-    $danger ? 'var(--negative, #dc2626)' : '#6366f1'};
+    $danger ? 'var(--negative, #dc2626)' : '#1a73e8'};
   box-shadow: ${({ $danger }) =>
     $danger
       ? '0 4px 14px rgba(220, 38, 38, 0.28)'
-      : '0 4px 14px rgba(99, 102, 241, 0.28)'};
+      : '0 4px 14px rgba(26, 115, 232, 0.28)'};
   transition: filter 0.15s ease;
   &:hover {
     filter: brightness(1.05);
@@ -9865,7 +9865,7 @@ const ConfirmDialogPrimaryBtn = styled.button<{ $danger?: boolean }>`
     filter: brightness(0.95);
   }
   &:focus-visible {
-    outline: 2px solid ${({ $danger }) => ($danger ? '#b91c1c' : '#4338ca')};
+    outline: 2px solid ${({ $danger }) => ($danger ? '#b91c1c' : '#0842a0')};
     outline-offset: 2px;
   }
 `

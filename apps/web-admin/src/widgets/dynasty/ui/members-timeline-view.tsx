@@ -297,7 +297,7 @@ const Row = styled.div`
     background: ${({ theme }) =>
       isDark(theme.mode)
         ? 'rgba(255,255,255,0.03)'
-        : 'rgba(99,102,241,0.04)'};
+        : 'rgba(26, 115, 232,0.04)'};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};

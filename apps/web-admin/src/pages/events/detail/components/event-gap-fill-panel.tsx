@@ -223,6 +223,7 @@ export function EventGapFillPanel({ event, onPatch, onClose }: EventGapFillPanel
         ...pickedPersons.map((person) => ({
           personId: person.personId,
           ...(person.role?.trim() ? { role: person.role.trim() } : {}),
+          ...(person.note?.trim() ? { note: person.note.trim() } : {}),
         })),
       ]
       applied += pickedPersons.length
@@ -303,6 +304,7 @@ export function EventGapFillPanel({ event, onPatch, onClose }: EventGapFillPanel
           {
             personId: person.id,
             ...(candidate.role?.trim() ? { role: candidate.role.trim() } : {}),
+            ...(candidate.note?.trim() ? { note: candidate.note.trim() } : {}),
           },
         ],
       },

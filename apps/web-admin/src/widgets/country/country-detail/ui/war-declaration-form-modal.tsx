@@ -2923,7 +2923,7 @@ export function WarDeclarationFormModal({
                   <DominoChainStack>
                     {/* Step A: 소속 상위 전쟁 */}
                     <ChainNode>
-                      <ChainNodeDot $color="#4f46e5" />
+                      <ChainNodeDot $color="#0b57d0" />
                       <ChainNodeContent>
                         <ChainNodeTitle>
                           <FiGitCommit size={13.5} aria-hidden />
@@ -3451,9 +3451,9 @@ const StepNumberPill = styled.span<{ $tone: 'crimson' | 'indigo' | 'emerald' }>`
     }
     return css`
       background: ${theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(99, 102, 241, 0.1)'};
-      color: ${theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'};
+        ? 'rgba(26, 115, 232, 0.22)'
+        : 'rgba(26, 115, 232, 0.1)'};
+      color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
     `
   }}
 `
@@ -3548,8 +3548,8 @@ const PillActionBtn = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'};
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.06)'};
   }
 `
 
@@ -3908,8 +3908,8 @@ const DossierEmptyTrigger = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.1)'
-        : 'rgba(99, 102, 241, 0.045)'};
+        ? 'rgba(26, 115, 232, 0.1)'
+        : 'rgba(26, 115, 232, 0.045)'};
   }
 `
 
@@ -4212,9 +4212,9 @@ const SummaryToken = styled.span<{
     if ($tone === 'indigo') {
       return css`
         background: ${theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.22)'
-          : 'rgba(99, 102, 241, 0.1)'};
-        color: ${theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'};
+          ? 'rgba(26, 115, 232, 0.22)'
+          : 'rgba(26, 115, 232, 0.1)'};
+        color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
       `
     }
     if ($tone === 'emerald') {
@@ -4481,8 +4481,8 @@ const SparkChip = styled.button<{ $active?: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.1)'
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.1)'
       : theme.colors.background.secondary};
   color: ${({ theme, $active }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -4601,8 +4601,8 @@ const QuickLeaderChip = styled.button<{ $selected: boolean }>`
   background: ${({ theme, $selected }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.1)'
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.1)'
       : theme.colors.background.secondary};
   color: ${({ theme, $selected }) =>
     $selected ? theme.colors.primary : theme.colors.text.primary};
@@ -4992,8 +4992,8 @@ const RelatedEventTabBtn = styled.button<{ $active: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(99, 102, 241, 0.09)'
+        ? 'rgba(26, 115, 232, 0.22)'
+        : 'rgba(26, 115, 232, 0.09)'
       : theme.colors.background.secondary};
   color: ${({ theme, $active }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -5041,8 +5041,8 @@ const FooterStepBtn = styled.button`
   border: 1px solid ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.18)'
-      : 'rgba(99, 102, 241, 0.08)'};
+      ? 'rgba(26, 115, 232, 0.18)'
+      : 'rgba(26, 115, 232, 0.08)'};
   color: ${({ theme }) => theme.colors.primary};
   font: inherit;
   font-size: 12.5px;
@@ -5052,7 +5052,7 @@ const FooterStepBtn = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.28)'
-        : 'rgba(99, 102, 241, 0.14)'};
+        ? 'rgba(26, 115, 232, 0.28)'
+        : 'rgba(26, 115, 232, 0.14)'};
   }
 `

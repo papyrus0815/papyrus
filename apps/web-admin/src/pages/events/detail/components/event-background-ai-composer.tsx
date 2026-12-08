@@ -895,7 +895,7 @@ const GenerateBtn = styled.button`
   border-radius: 7px;
   border: none;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
   font: inherit;
   font-size: 12.5px;
   font-weight: 650;
@@ -1165,7 +1165,7 @@ const ApplyPrimaryBtn = styled.button`
   border-radius: 7px;
   border: none;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
   font: inherit;
   font-size: 12.5px;
   font-weight: 650;

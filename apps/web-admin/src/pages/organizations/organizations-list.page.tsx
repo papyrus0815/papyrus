@@ -284,7 +284,7 @@ function OrgMark({
 }) {
   const src = org.logoUrl ? getUploadImageUrl(org.logoUrl) : null
   const [broken, setBroken] = useState(false)
-  const hue = ORG_TYPE_HUE[org.type] ?? '#6366f1'
+  const hue = ORG_TYPE_HUE[org.type] ?? '#1a73e8'
   const initial = (
     org.shortName?.trim().slice(0, 2) ||
     org.name.trim().slice(0, 1) ||
@@ -312,7 +312,7 @@ function OrgLifespanBar({
 }) {
   const start = startYearOf(org)
   const end = endYearOf(org)
-  const hue = ORG_TYPE_HUE[org.type] ?? '#6366f1'
+  const hue = ORG_TYPE_HUE[org.type] ?? '#1a73e8'
   const ongoing = end == null
 
   if (!axis || start == null) {
@@ -1429,7 +1429,7 @@ export const OrganizationsListPage: React.FC = () => {
 
   const renderTreeNode = (node: any, depth = 0): React.ReactNode => {
     if (node.type === 'COMPANY') return null
-    const hue = ORG_TYPE_HUE[node.type as OrganizationType] ?? '#6366f1'
+    const hue = ORG_TYPE_HUE[node.type as OrganizationType] ?? '#1a73e8'
     return (
       <TreeNodeWrap key={node.id} $depth={depth}>
         <TreeRowBtn
@@ -1934,7 +1934,7 @@ export const OrganizationsListPage: React.FC = () => {
 
             <LedgerRows>
               {filteredOrganizations.map((org) => {
-                const hue = ORG_TYPE_HUE[org.type] ?? '#6366f1'
+                const hue = ORG_TYPE_HUE[org.type] ?? '#1a73e8'
                 const countryName = getCountryName(org)
                 const lifespanText = formatOrgLifespan(org)
                 const isSelected = selectedOrg?.id === org.id
@@ -2046,7 +2046,7 @@ export const OrganizationsListPage: React.FC = () => {
                 <InspectorMetaRow>
                   <TypeInlineBadge>
                     <TypeDot
-                      $hue={ORG_TYPE_HUE[selectedOrg.type] ?? '#6366f1'}
+                      $hue={ORG_TYPE_HUE[selectedOrg.type] ?? '#1a73e8'}
                       aria-hidden
                     />
                     <span>
@@ -3126,7 +3126,7 @@ function toneWash(tone: ForecastTone, mode: Mode): string {
 
 const Workspace = styled.div`
   display: flex;
-  height: calc(100vh - var(--header-height, 64px));
+  height: var(--canvas-height, calc(100vh - var(--header-height, 0px)));
   min-height: 0;
   overflow: hidden;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
@@ -3246,7 +3246,7 @@ const SolidActionBtn = styled.button`
   border-radius: ${RADIUS.SM};
   border: 1px solid ${({ theme }) => ledgerAccent(theme.mode)};
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
   font-size: 12.5px;
   font-weight: 700;
   display: inline-flex;
@@ -4068,7 +4068,7 @@ const SeriesPrimaryBtn = styled.button`
   border-radius: ${RADIUS.SM};
   border: none;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
   font-size: 11.5px;
   font-weight: 700;
   display: inline-flex;

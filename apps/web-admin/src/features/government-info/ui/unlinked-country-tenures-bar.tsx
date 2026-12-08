@@ -491,7 +491,7 @@ const PersonLinkBtn = styled.button`
   font-size: 13px;
   font-weight: 700;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#a5b4fc' : theme.colors.primary};
+    theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary};
   cursor: pointer;
 
   &:hover {
@@ -504,8 +504,8 @@ const RankChip = styled.span`
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 5px;
-  background: rgba(99, 102, 241, 0.14);
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4f46e5')};
+  background: rgba(26, 115, 232, 0.14);
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0b57d0')};
 `
 
 const RoleTitle = styled.span`
@@ -548,7 +548,7 @@ const LinkBtn = styled.button`
   padding: 0 11px;
   border-radius: 8px;
   border: none;
-  background: #4f46e5;
+  background: #0b57d0;
   color: #ffffff;
   font-size: 12px;
   font-weight: 700;
@@ -559,7 +559,7 @@ const LinkBtn = styled.button`
   transition: background 0.14s ease;
 
   &:hover:not(:disabled) {
-    background: #4338ca;
+    background: #0842a0;
   }
 
   &:disabled {

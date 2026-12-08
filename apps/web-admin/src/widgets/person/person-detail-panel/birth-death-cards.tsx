@@ -623,21 +623,21 @@ const InlineMapToggle = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(99, 102, 241, 0.1)'
+        ? 'rgba(26, 115, 232, 0.22)'
+        : 'rgba(26, 115, 232, 0.1)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.05)'
         : 'rgba(255, 255, 255, 0.85)'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
-        : '#4338ca'
+        ? '#c2e7ff'
+        : '#0842a0'
       : theme.colors.text.secondary};
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   }
 `
 
@@ -652,11 +652,11 @@ const InlineExternalAnchor = styled.a`
   text-decoration: none;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.08)'};
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.08)'};
   }
 `
 
@@ -761,13 +761,13 @@ const QuickTrajectoryBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.3)'
-        : 'rgba(99, 102, 241, 0.22)'};
+        ? 'rgba(26, 115, 232, 0.3)'
+        : 'rgba(26, 115, 232, 0.22)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.12)'
-      : 'rgba(99, 102, 241, 0.06)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+      ? 'rgba(26, 115, 232, 0.12)'
+      : 'rgba(26, 115, 232, 0.06)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;

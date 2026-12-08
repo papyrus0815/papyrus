@@ -1054,8 +1054,8 @@ const ResourceBox = styled.div`
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#ffffff'};
 
   &:focus-within {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
   }
 `
 
@@ -1075,8 +1075,8 @@ const ResourceChip = styled.span<{ $primary: boolean }>`
   ${({ $primary }) =>
     $primary &&
     css`
-      background: rgba(99, 102, 241, 0.14);
-      color: #6366f1;
+      background: rgba(26, 115, 232, 0.14);
+      color: #1a73e8;
 
       svg:first-child {
         fill: currentColor;
@@ -1140,8 +1140,8 @@ const SuggestionButton = styled.button`
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    border-color: #6366f1;
-    color: #6366f1;
+    border-color: #1a73e8;
+    color: #1a73e8;
   }
 
   &:disabled {

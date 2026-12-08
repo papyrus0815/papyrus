@@ -113,13 +113,15 @@ describe('useEventFormGrounding + EventFormGroundingChecks', () => {
 })
 
 describe('AiDraftReviewBar', () => {
-  it('반영 요약, 남은 일(누르면 그 칸으로), 근거 확인 필요를 한 줄에 둔다', () => {
+  it('반영 요약, 남은 일(누르면 그 칸으로), 근거 확인 필요, 되돌리기·다시 쓰기를 한 줄에 둔다', () => {
     const onJump = jest.fn()
     const onUndo = jest.fn()
+    const onReopen = jest.fn()
     renderWithTheme(
       <AiDraftReviewBar
         summaryNote="13개 항목 반영"
         onUndo={onUndo}
+        onReopen={onReopen}
         onDismiss={jest.fn()}
         grounding={ready}
         items={[
@@ -139,5 +141,8 @@ describe('AiDraftReviewBar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /이전 값으로 되돌리기/ }))
     expect(onUndo).toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: /다시 쓰기/ }))
+    expect(onReopen).toHaveBeenCalled()
   })
 })

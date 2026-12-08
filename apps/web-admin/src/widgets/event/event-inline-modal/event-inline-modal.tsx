@@ -739,7 +739,7 @@ const PrimaryButton = styled.button`
   border: none;
   border-radius: 8px;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
   font: inherit;
   font-size: 13px;
   font-weight: 650;

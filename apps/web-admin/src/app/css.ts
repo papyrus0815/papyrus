@@ -2,54 +2,78 @@ import { createGlobalStyle } from 'styled-components'
 
 export const GlobalStyle = createGlobalStyle`
   :root {
-    --color-primary: #ad46ff;
-    --color-primary-100: #f3e8ff;
-    /* 파생 색상 변수 */
-    --color-primary-200: #e9d1ff;
-    --color-primary-300: #d6aaff;
-    /* 전역 내비는 좌측 레일(NavRail)로 옮겼다 — 상단 바가 없으므로 0.
-       이 변수를 쓰는 곳이 58군데라 의미(=상단 오프셋)를 유지한 채 값만 0으로 둔다:
-       calc(100vh - var(--header-height)) / margin-top / top 이 전부 자동으로 맞는다. */
+    --color-primary: #0b57d0;
+    --color-primary-100: #e8f0fe;
+    --color-primary-200: #d3e3fd;
+    --color-primary-300: #a8c7fa;
+    /* ContentArea 자체가 상단 바 아래에서 시작하므로 내부 지면의 추가 오프셋(--header-height)은 0 유지 */
     --header-height: 0px;
-    /* 좌측 내비 레일 폭 — 본문은 이만큼 오른쪽에서 시작한다 */
-    --nav-rail-width: 80px;
-    /**
-     * 좌측 목록 사이드바(국가 목록·인물 목록 …) 펼침 폭 — **단일 정의**.
-     * 예전엔 MainGrid·--content-left-inset·ContentAreaShell 세 곳에 같은 숫자가 박혀 있어
-     * 한 곳만 고치면 본문 시작선과 fixed 지면의 인셋이 어긋났다.
-     */
-    --list-sidebar-full: 320px;
-    /* 우측 콘텐츠 안에서 position:fixed로 뷰포트를 쓰는 지면(사건 카탈로그)이 참조.
-       사이드바가 있는 지면은 ContentShell이 여기에 목록 폭을 더해 덮어쓴다. */
+    /* Google AI Studio 상단 글로벌 헤더 바 높이 (52px) */
+    --app-top-bar-height: 52px;
+    /* Google AI Studio 좌측 사이드바 기본 펼침 폭 (접힘 시 JS에서 64px로 전환) */
+    --nav-rail-width: 232px;
+    /* AI Studio 우·하단 프레임 인셋 및 둥근 메인 캔버스 반경 */
+    --canvas-inset: 12px;
+    --canvas-radius: 16px;
+    --canvas-height: calc(100vh - var(--app-top-bar-height) - var(--canvas-inset));
+    --app-chrome-bg: #f0f4f9;
+    --canvas-border: #dde3ea;
+    /* 좌측 목록 사이드바(국가 목록·정부 목록 등) 펼침 폭 */
+    --list-sidebar-full: 300px;
+    /* 우측 콘텐츠 안에서 position:fixed로 뷰포트를 쓰는 지면(사건 카탈로그 등)이 참조 */
     --content-left-inset: var(--nav-rail-width);
-    /* 좌측 하단 계정 패널 높이 — 레일·목록이 이만큼 아래를 비워 겹침을 피한다 */
-    --user-panel-height: 60px;
-    --sidebar-width: 280px;
-    --focus-ring: 0 0 0 3px rgba(173, 70, 255, 0.25);
-    --shadow-soft: 0 1px 3px rgba(0,0,0,0.08);
-    --shadow-lg: 0 10px 30px rgba(0,0,0,0.12);
+    /* 계정·유틸은 좌측 사이드바 하단 독에 내장되므로 플로팅 오버랩 여백 불필요 */
+    --user-panel-height: 0px;
+    --sidebar-width: 236px;
+    --focus-ring: 0 0 0 2px rgba(11, 87, 208, 0.32);
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
     --radius-8: 8px;
-    --radius-10: 10px;
-    --radius-12: 12px;
+    --radius-10: 12px;
+    --radius-12: 16px;
     --surface: #ffffff;
-    --surface-elevated: rgba(255,255,255,0.75);
-    --border-color: #dadce0;
-    --border-color-light: #e6e8eb;
-    --border-color-hover: #bdc1c6;
+    --surface-elevated: rgba(255, 255, 255, 0.92);
+    --border-color: #dde3ea;
+    --border-color-light: #edf2f7;
+    --border-color-hover: #c4c7c5;
     --glass-blur: 12px;
-    --gradient-subtle: radial-gradient(1200px 500px at 10% -10%, rgba(173,70,255,0.06), transparent 50%), radial-gradient(800px 400px at 90% -20%, rgba(90,0,255,0.05), transparent 55%);
+    --gradient-subtle: none;
   }
-  /* 좁은 화면에서는 레일을 줄인다 — 본문 폭이 더 급하다 */
+
+  body[data-theme='dark'] {
+    --color-primary: #a8c7fa;
+    --color-primary-100: rgba(168, 199, 250, 0.12);
+    --color-primary-200: rgba(168, 199, 250, 0.22);
+    --color-primary-300: #8ab4f8;
+    --app-chrome-bg: #131314;
+    --canvas-border: #2c2e30;
+    --focus-ring: 0 0 0 2px rgba(168, 199, 250, 0.36);
+    --surface: #1b1c1d;
+    --surface-elevated: #242628;
+    --border-color: #333537;
+    --border-color-light: #282a2c;
+    --border-color-hover: #444746;
+  }
+
+  body[data-theme='light'] {
+    --app-chrome-bg: #f0f4f9;
+    --canvas-border: #dde3ea;
+  }
+
+  /* 좁은 화면에서는 목록 사이드바 폭을 줄여 본문 폭 확보 */
   @media (max-width: 1280px) {
     :root {
-      --list-sidebar-full: 288px;
+      --list-sidebar-full: 276px;
     }
   }
 
-  /* 좁은 화면 — 레일은 서랍(NavRail)이 되어 본문을 밀지 않는다 */
+  /* 모바일 — 사이드바는 서랍(Drawer)으로 전환되고 상단 바(52px) 아래 풀폭 캔버스를 쓴다 */
   @media (max-width: 640px) {
     :root {
-      --nav-rail-width: 0px;
+      --nav-rail-width: 0px !important;
+      --canvas-inset: 0px;
+      --canvas-radius: 0px;
+      --canvas-height: calc(100vh - var(--app-top-bar-height));
     }
   }
 

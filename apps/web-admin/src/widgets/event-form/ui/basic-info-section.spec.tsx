@@ -1215,7 +1215,7 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     )
     expect(onQuickSelect).toHaveBeenCalledWith('REVOLUTION')
 
-    // 세부 분야 기록(recordsSlot)이 주어지면 안내 박스 대신 하단 전체폭 STEP 4 기록 슬롯과 요약 배지가 표시된다
+    // 세부 분야 기록(recordsSlot)이 주어지면 안내 박스 대신 우측 패널 참여 주체 바로 아래에 맞춤 기록 슬롯과 요약 배지가 표시된다
     rerender(
       <BasicInfoSection
         {...makeDefaultProps({
@@ -1231,7 +1231,7 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     )
 
     expect(
-      within(screen.getByTestId('event-form-split-bottom')).getByTestId(
+      within(screen.getByTestId('event-form-split-right')).getByTestId(
         'split-records-content',
       ),
     ).toBeInTheDocument()

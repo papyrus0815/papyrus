@@ -547,8 +547,8 @@ const MenuItem = styled.button<{ $current: boolean }>`
   background: ${({ $current, theme }) =>
     $current
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.16)'
-        : 'rgba(99,102,241,0.07)'
+        ? 'rgba(26, 115, 232,0.16)'
+        : 'rgba(26, 115, 232,0.07)'
       : 'transparent'};
   font: inherit;
   text-align: left;

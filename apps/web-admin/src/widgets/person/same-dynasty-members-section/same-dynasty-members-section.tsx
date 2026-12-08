@@ -278,7 +278,7 @@ const DynastyBadge = styled.span`
   font-weight: 600;
   border-radius: 999px;
   background: ${({ theme }) =>
-    isDark(theme.mode) ? 'rgba(99,106,242,0.14)' : 'rgba(99,102,241,0.08)'};
+    isDark(theme.mode) ? 'rgba(26, 115, 232,0.14)' : 'rgba(26, 115, 232,0.08)'};
   color: ${({ theme }) => theme.colors.primary};
 `
 
@@ -297,7 +297,7 @@ const InfographicBtn = styled.button`
     color: ${({ theme }) => theme.colors.primary};
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
-      isDark(theme.mode) ? 'rgba(99,106,242,0.12)' : 'rgba(99,102,241,0.06)'};
+      isDark(theme.mode) ? 'rgba(26, 115, 232,0.12)' : 'rgba(26, 115, 232,0.06)'};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};
@@ -356,8 +356,8 @@ const Card = styled.button<{ $current: boolean }>`
   background: ${({ $current, theme }) =>
     $current
       ? isDark(theme.mode)
-        ? 'rgba(99,106,242,0.14)'
-        : 'rgba(99,102,241,0.06)'
+        ? 'rgba(26, 115, 232,0.14)'
+        : 'rgba(26, 115, 232,0.06)'
       : theme.colors.background.primary};
   cursor: ${({ $current }) => ($current ? 'default' : 'pointer')};
   font: inherit;

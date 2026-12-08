@@ -414,7 +414,7 @@ export function ServiceManagerPage() {
 // Styled Components
 const Container = styled.div`
   min-height: 100vh;
-  background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+  background: linear-gradient(135deg, #1b1c1d 0%, #1a1a2e 100%);
   color: #e0e0e0;
   padding: calc(var(--header-height, 64px) + 2rem) 2rem 2rem;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -676,7 +676,7 @@ const LogBody = styled.pre`
   font-size: 0.85rem;
   line-height: 1.5;
   color: #e0e0e0;
-  background: #0a0a0f;
+  background: #1b1c1d;
 
   &::-webkit-scrollbar {
     width: 8px;

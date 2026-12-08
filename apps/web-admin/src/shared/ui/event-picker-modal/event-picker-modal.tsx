@@ -143,7 +143,7 @@ export const EventPickerLinkedChip = styled.span`
   font-weight: 600;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,106,242,0.16)' : 'rgba(99,102,241,0.1)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.1)'};
   color: ${({ theme }) => theme.colors.primary};
   span {
     overflow: hidden;

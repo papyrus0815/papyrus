@@ -45,7 +45,7 @@ import {
 const NO_COUNTRY = '__no-country__'
 
 const GROUP_PALETTE = [
-  '#4f46e5',
+  '#0b57d0',
   '#0284c7',
   '#059669',
   '#d97706',

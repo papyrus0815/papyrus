@@ -326,12 +326,12 @@ export const PartyMetricSegmentBtn = styled.button<{ $active?: boolean }>`
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
   box-shadow: ${({ $active }) =>
-    $active ? 'inset 0 0 0 1px rgba(99, 102, 241, 0.25)' : 'none'};
+    $active ? 'inset 0 0 0 1px rgba(26, 115, 232, 0.25)' : 'none'};
   &:not(:first-of-type) {
     border-left: 1px solid ${({ theme }) => theme.colors.border.default};
   }
   &:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #1a73e8;
     outline-offset: 1px;
   }
 `
@@ -1045,7 +1045,7 @@ export const InlineTextInput = styled.input`
   }
   &:focus {
     outline: none;
-    border-color: #6366f1;
+    border-color: #1a73e8;
   }
 `
 
@@ -1099,20 +1099,20 @@ export const PartyRowCard = styled.button<{ $active?: boolean }>`
   border-radius: 16px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active ? 'rgba(99, 102, 241, 0.42)' : theme.colors.border.default};
+      $active ? 'rgba(26, 115, 232, 0.42)' : theme.colors.border.default};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'linear-gradient(145deg, rgba(99, 102, 241, 0.18) 0%, rgba(99, 102, 241, 0.04) 100%)'
-        : 'linear-gradient(145deg, rgba(99, 102, 241, 0.1) 0%, rgba(255, 255, 255, 0.98) 100%)'
+        ? 'linear-gradient(145deg, rgba(26, 115, 232, 0.18) 0%, rgba(26, 115, 232, 0.04) 100%)'
+        : 'linear-gradient(145deg, rgba(26, 115, 232, 0.1) 0%, rgba(255, 255, 255, 0.98) 100%)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.03)'
         : 'rgba(248, 250, 252, 0.92)'};
   box-shadow: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '0 0 0 1px rgba(99, 102, 241, 0.15), 0 8px 22px rgba(0, 0, 0, 0.28)'
-        : '0 4px 16px rgba(99, 102, 241, 0.1), 0 1px 0 rgba(255, 255, 255, 0.85) inset'
+        ? '0 0 0 1px rgba(26, 115, 232, 0.15), 0 8px 22px rgba(0, 0, 0, 0.28)'
+        : '0 4px 16px rgba(26, 115, 232, 0.1), 0 1px 0 rgba(255, 255, 255, 0.85) inset'
       : '0 1px 2px rgba(15, 23, 42, 0.04)'};
   cursor: pointer;
   transition:
@@ -1134,7 +1134,7 @@ export const PartyRowCard = styled.button<{ $active?: boolean }>`
     outline: none;
   }
   &:focus-visible {
-    outline: 2px solid rgba(99, 102, 241, 0.65);
+    outline: 2px solid rgba(26, 115, 232, 0.65);
     outline-offset: 2px;
   }
 `
@@ -1191,7 +1191,7 @@ export const PartyRowMeta = styled.div`
 export const PartyRowChevron = styled.span<{ $active?: boolean }>`
   flex-shrink: 0;
   color: ${({ $active, theme }) =>
-    $active ? '#6366f1' : theme.colors.text.tertiary};
+    $active ? '#1a73e8' : theme.colors.text.tertiary};
   display: flex;
   align-items: center;
   transition: color 0.15s ease;
@@ -1268,8 +1268,8 @@ export const PartyIdeologySpectrumTrackBar = styled.div`
   border-radius: 999px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'linear-gradient(90deg, #ef4444 0%, #f97316 24%, #94a3b8 50%, #38bdf8 76%, #6366f1 100%)'
-      : 'linear-gradient(90deg, #dc2626 0%, #ea580c 24%, #94a3b8 50%, #0284c7 76%, #4f46e5 100%)'};
+      ? 'linear-gradient(90deg, #ef4444 0%, #f97316 24%, #94a3b8 50%, #38bdf8 76%, #1a73e8 100%)'
+      : 'linear-gradient(90deg, #dc2626 0%, #ea580c 24%, #94a3b8 50%, #0284c7 76%, #0b57d0 100%)'};
   box-shadow: none;
   opacity: 0.88;
 `
@@ -1436,7 +1436,7 @@ export const PartyInfographicCard = styled.button`
   }
 
   &:focus-visible {
-    outline: 2px solid rgba(99, 102, 241, 0.65);
+    outline: 2px solid rgba(26, 115, 232, 0.65);
     outline-offset: -2px;
   }
 `
@@ -1549,7 +1549,7 @@ export const PartyInfographicShortBadge = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(99, 102, 241, 0.09)'};
+      : 'rgba(26, 115, 232, 0.09)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   max-width: 100%;
   overflow: hidden;
@@ -1573,9 +1573,9 @@ export const PartyInfographicPositionChip = styled.span`
   border-radius: 5px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(129, 140, 248, 0.22)'
-      : 'rgba(99, 102, 241, 0.12)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+      ? 'rgba(168, 199, 250, 0.22)'
+      : 'rgba(26, 115, 232, 0.12)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
 `
 
 export const PartyInfographicFootHint = styled.div`
@@ -1968,16 +1968,16 @@ export const ElectionDetailTypeBadge = styled.span`
   letter-spacing: 0.02em;
   border-radius: 999px;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : '#4338ca'};
+    theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.22)'
-      : 'rgba(99, 102, 241, 0.1)'};
+      ? 'rgba(26, 115, 232, 0.22)'
+      : 'rgba(26, 115, 232, 0.1)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.38)'
-        : 'rgba(99, 102, 241, 0.28)'};
+        ? 'rgba(26, 115, 232, 0.38)'
+        : 'rgba(26, 115, 232, 0.28)'};
 `
 
 export const ElectionDetailStatusBadge = styled.span`
@@ -2131,8 +2131,8 @@ export const PartyTopLeaderRow = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.1)'
-        : 'rgba(99, 102, 241, 0.05)'};
+        ? 'rgba(26, 115, 232, 0.1)'
+        : 'rgba(26, 115, 232, 0.05)'};
   }
 `
 
@@ -2200,7 +2200,7 @@ export const PartyDescPrimaryBtn = styled.button`
   padding: 0 14px;
   font-size: 12.5px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
   background: ${({ theme }) => ledgerAccent(theme.mode)};
   border: none;
   border-radius: 8px;
@@ -2445,8 +2445,8 @@ export const PartyDetailLineageActionBtn = styled.button`
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.1)'
-        : 'rgba(99, 102, 241, 0.05)'};
+        ? 'rgba(26, 115, 232, 0.1)'
+        : 'rgba(26, 115, 232, 0.05)'};
   }
   &:disabled {
     opacity: 0.42;

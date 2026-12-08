@@ -55,8 +55,8 @@ const inputBase = css`
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
   }
 
   &::placeholder {
@@ -104,7 +104,7 @@ export const CheckboxRow = styled.label`
     width: 16px;
     height: 16px;
     cursor: pointer;
-    accent-color: #6366f1;
+    accent-color: #1a73e8;
   }
 `
 
@@ -132,12 +132,12 @@ export const FooterBtn = styled.button<{ $primary?: boolean }>`
   ${({ $primary, theme }) =>
     $primary
       ? css`
-          background: #6366f1;
+          background: #1a73e8;
           color: #ffffff;
-          border-color: #6366f1;
+          border-color: #1a73e8;
           &:hover:not(:disabled) {
-            background: #4f46e5;
-            border-color: #4f46e5;
+            background: #0b57d0;
+            border-color: #0b57d0;
           }
           &:disabled {
             opacity: 0.5;

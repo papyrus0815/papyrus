@@ -1019,8 +1019,8 @@ const SumApplyBtn = styled.button`
   border: 1px solid ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.14)'
-      : 'rgba(99, 102, 241, 0.06)'};
+      ? 'rgba(26, 115, 232, 0.14)'
+      : 'rgba(26, 115, 232, 0.06)'};
   color: ${({ theme }) => theme.colors.primary};
   font: inherit;
   font-size: 11.5px;

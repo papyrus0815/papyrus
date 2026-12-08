@@ -1572,7 +1572,7 @@ const InlineGroupLink = styled(Link)`
   padding: 1px 4px;
   border-radius: 6px;
   background: ${({ theme }) =>
-    isDark(theme.mode) ? 'rgba(99, 102, 241, 0.16)' : 'rgba(99, 102, 241, 0.10)'};
+    isDark(theme.mode) ? 'rgba(26, 115, 232, 0.16)' : 'rgba(26, 115, 232, 0.10)'};
   &:hover {
     text-decoration: underline;
   }

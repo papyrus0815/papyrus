@@ -846,8 +846,8 @@ const ResultItemBtn = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.08)'
       : 'transparent'};
   text-align: left;
   font: inherit;
@@ -856,8 +856,8 @@ const ResultItemBtn = styled.button<{ $active?: boolean }>`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.08)'};
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.08)'};
   }
 `
 
@@ -873,14 +873,14 @@ const ResultPinIcon = styled.span<{ $accent?: boolean }>`
     $accent
       ? '#ffffff'
       : theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'};
+        ? '#a8c7fa'
+        : '#0b57d0'};
   background: ${({ $accent, theme }) =>
     $accent
       ? kitC(theme).focus
       : theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.09)'};
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.09)'};
 `
 
 const ResultTextCol = styled.span`
@@ -912,11 +912,11 @@ const ResultActionBadge = styled.span`
   font-size: 10.5px;
   font-weight: 600;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#a5b4fc' : '#4338ca'};
+    theme.mode === 'dark' ? '#a8c7fa' : '#0842a0'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.18)'
-      : 'rgba(99, 102, 241, 0.09)'};
+      ? 'rgba(26, 115, 232, 0.18)'
+      : 'rgba(26, 115, 232, 0.09)'};
 `
 
 const HintChipRow = styled.div`
@@ -942,8 +942,8 @@ const HintChipBtn = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.08)'
       : kitC(theme).content};
   color: ${({ $active, theme }) =>
     $active ? kitC(theme).focus : kitC(theme).textSecondary};
@@ -1001,14 +1001,14 @@ const ModeTabBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(99, 102, 241, 0.12)'
+        ? 'rgba(26, 115, 232, 0.22)'
+        : 'rgba(26, 115, 232, 0.12)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : kitC(theme).textSecondary};
   font: inherit;
   font-size: 12px;
@@ -1052,14 +1052,14 @@ const MiniSwitchBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(99, 102, 241, 0.12)'
+        ? 'rgba(26, 115, 232, 0.22)'
+        : 'rgba(26, 115, 232, 0.12)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : kitC(theme).textSecondary};
   font: inherit;
   font-size: 11px;
@@ -1082,8 +1082,8 @@ const ExternalMapLink = styled.a`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.07)'};
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.07)'};
   }
 `
 
@@ -1258,14 +1258,14 @@ const SuggestChipBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.4)'
-        : 'rgba(99, 102, 241, 0.3)'};
+        ? 'rgba(26, 115, 232, 0.4)'
+        : 'rgba(26, 115, 232, 0.3)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.16)'
-      : 'rgba(99, 102, 241, 0.08)'};
+      ? 'rgba(26, 115, 232, 0.16)'
+      : 'rgba(26, 115, 232, 0.08)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'};
+    theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;

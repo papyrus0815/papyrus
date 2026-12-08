@@ -27,14 +27,14 @@ export const Panel = styled.div`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: rgba(22, 23, 32, 0.96);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+          background: #202124;
+          border: 1px solid #333537;
+          box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
         `
       : css`
           background: ${theme.colors.background.primary};
           border: 1px solid ${theme.colors.border.default};
-          box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+          box-shadow: 0 24px 64px rgba(15, 23, 42, 0.16);
         `}
 `
 
@@ -120,7 +120,7 @@ export const Row = styled.button<{ $active?: boolean }>`
   gap: 12px;
   padding: 10px 12px;
   border: none;
-  border-radius: 10px;
+  border-radius: 12px;
   cursor: pointer;
   text-align: left;
   font: inherit;
@@ -128,14 +128,20 @@ export const Row = styled.button<{ $active?: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : '#eef0ff'
+        ? 'rgba(168, 199, 250, 0.16)'
+        : '#d3e3fd'
       : 'transparent'};
   transition: background 0.1s ease;
 
   &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f4f5fb'};
+    background: ${({ theme, $active }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? 'rgba(168, 199, 250, 0.2)'
+          : '#d3e3fd'
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.06)'
+          : '#f0f4f9'};
   }
 `
 
@@ -195,9 +201,9 @@ export const TypeChip = styled.span<{ $historical?: boolean }>`
         `
       : css`
           background: ${theme.mode === 'dark'
-            ? 'rgba(99, 102, 241, 0.18)'
-            : '#eef0ff'};
-          color: ${theme.mode === 'dark' ? '#a5b4fc' : '#4338ca'};
+            ? 'rgba(168, 199, 250, 0.16)'
+            : '#e8f0fe'};
+          color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
         `}
 `
 

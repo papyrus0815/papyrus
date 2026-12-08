@@ -2079,11 +2079,11 @@ const ChapterChip = styled.span<{ $named?: boolean }>`
   height: 16px;
   padding: 0 5px;
   border-radius: 4px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(129,140,248,0.16)' : 'rgba(79,70,229,0.08)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250,0.16)' : 'rgba(26, 115, 232,0.08)')};
   font-size: var(--row-chip);
   font-weight: 700;
   line-height: 1;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   white-space: nowrap;
 `
 
@@ -2509,13 +2509,13 @@ const SeriesTag = styled.span`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(129, 140, 248, 0.28)'
-        : 'rgba(79, 70, 229, 0.2)'};
+        ? 'rgba(168, 199, 250, 0.28)'
+        : 'rgba(26, 115, 232, 0.2)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.14)'
-      : 'rgba(79, 70, 229, 0.06)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+      ? 'rgba(26, 115, 232, 0.14)'
+      : 'rgba(26, 115, 232, 0.06)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   font-family: inherit;
   font-size: 10.5px;
   font-weight: 600;
@@ -2532,8 +2532,8 @@ const SeriesTag = styled.span`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.22)'
-        : 'rgba(79, 70, 229, 0.12)'};
+        ? 'rgba(26, 115, 232, 0.22)'
+        : 'rgba(26, 115, 232, 0.12)'};
   }
 `
 

@@ -977,12 +977,12 @@ const MilitaryTenureGuideBanner = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.35)'
-        : 'rgba(99, 102, 241, 0.25)'};
+        ? 'rgba(26, 115, 232, 0.35)'
+        : 'rgba(26, 115, 232, 0.25)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.12)'
-      : 'rgba(99, 102, 241, 0.06)'};
+      ? 'rgba(26, 115, 232, 0.12)'
+      : 'rgba(26, 115, 232, 0.06)'};
 `
 
 const MilitaryTenureGuideText = styled.p`
@@ -1002,8 +1002,8 @@ const MilitaryTenureGuideText = styled.p`
 const MilitaryTenureSwitchBtn = styled.button`
   padding: 6px 12px;
   border-radius: 8px;
-  border: 1px solid #6366f1;
-  background: #6366f1;
+  border: 1px solid #1a73e8;
+  background: #1a73e8;
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 700;
@@ -1028,19 +1028,19 @@ const KindChip = styled.button<{ $active: boolean }>`
   border: 1px solid
     ${({ $active, theme }) =>
       $active
-        ? '#6366f1'
+        ? '#1a73e8'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.12)'
           : '#e2e8f0'};
   background: ${({ $active, theme }) =>
     $active
-      ? 'rgba(99,102,241,0.14)'
+      ? 'rgba(26, 115, 232,0.14)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
         : '#fff'};
   color: ${({ $active, theme }) =>
     $active
-      ? '#6366f1'
+      ? '#1a73e8'
       : theme.mode === 'dark'
         ? theme.colors.text.secondary
         : '#475569'};
@@ -1066,8 +1066,8 @@ const TextInput = styled.input`
   color: ${({ theme }) =>
     theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
   &:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
   }
   &::placeholder {
     color: ${({ theme }) =>
@@ -1087,8 +1087,8 @@ const TextArea = styled.textarea`
   color: ${({ theme }) =>
     theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
   &:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
   }
   &::placeholder {
     color: ${({ theme }) =>
@@ -1171,7 +1171,7 @@ const PickerItem = styled.button<{ $active: boolean; $highlighted: boolean }>`
         ? 'rgba(255,255,255,0.08)'
         : 'rgba(15,23,42,0.06)'
       : $active
-        ? 'rgba(99,102,241,0.12)'
+        ? 'rgba(26, 115, 232,0.12)'
         : 'transparent'};
 `
 
@@ -1218,7 +1218,7 @@ const baseBtn = `
 
 const SaveBtn = styled.button`
   ${baseBtn}
-  background: #6366f1;
+  background: #1a73e8;
   color: #fff;
   &:disabled {
     opacity: 0.55;
@@ -1232,14 +1232,14 @@ const SaveBtn = styled.button`
 const ContinueBtn = styled.button`
   ${baseBtn}
   background: transparent;
-  color: #6366f1;
-  border: 1px solid rgba(99, 102, 241, 0.55);
+  color: #1a73e8;
+  border: 1px solid rgba(26, 115, 232, 0.55);
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
   &:hover:not(:disabled) {
-    background: rgba(99, 102, 241, 0.08);
+    background: rgba(26, 115, 232, 0.08);
   }
 `
 

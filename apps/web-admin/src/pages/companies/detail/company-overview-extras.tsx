@@ -627,7 +627,7 @@ const LinkPanel = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.primary}55;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99,102,241,0.08)' : 'rgba(99,102,241,0.04)'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.08)' : 'rgba(26, 115, 232,0.04)'};
 `
 
 const LinkTarget = styled.div`

@@ -503,9 +503,9 @@ const DistanceTag = styled.span`
   border-radius: 999px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.16)'
-      : 'rgba(99, 102, 241, 0.08)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+      ? 'rgba(26, 115, 232, 0.16)'
+      : 'rgba(26, 115, 232, 0.08)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
 `
 
 const HeaderControls = styled.div`
@@ -541,14 +541,14 @@ const ToggleChip = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.1)'
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.1)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
-        : '#4338ca'
+        ? '#c2e7ff'
+        : '#0842a0'
       : theme.colors.text.secondary};
 `
 
@@ -616,7 +616,7 @@ const SmallExtLink = styled.a`
   gap: 3px;
   font-size: 11px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   text-decoration: none;
   white-space: nowrap;
 `
@@ -662,8 +662,8 @@ const StopPill = styled.button<{ $active: boolean; $kind: string }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : 'rgba(99, 102, 241, 0.07)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.07)'
       : 'transparent'};
   color: ${({ theme }) => theme.colors.text.primary};
 
@@ -689,7 +689,7 @@ const BadgeCircle = styled.span<{ $kind: string }>`
         ? '#475569'
         : $kind === 'BURIAL'
           ? '#d97706'
-          : '#4f46e5'};
+          : '#0b57d0'};
 `
 
 const StopPillBody = styled.span`

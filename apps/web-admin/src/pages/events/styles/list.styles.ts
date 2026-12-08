@@ -1636,7 +1636,7 @@ export const YearDivider = styled.button`
    *
    * ⚠️ 반투명 금지. alpha 0.94~0.95는 한 겹만으로도 아래 행이 5~6% 비친다(헤더가 여러 겹
    * stuck되던 시절엔 유령 텍스트로 누적됐다). 실측 표면색으로 완전 불투명하게 덮는다 —
-   * 라이트 #ffffff / 다크 #141414(카드 #0f0f0f + rgba(255,255,255,0.02) 합성 결과). */
+   * 라이트 #ffffff / 다크 #141414(카드 #1b1c1d + rgba(255,255,255,0.02) 합성 결과). */
   &::after {
     content: '';
     position: absolute;

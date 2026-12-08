@@ -4,7 +4,7 @@
 import styled from 'styled-components'
 
 const BORDER_COLOR = '#e5e7eb'
-const FOCUS_COLOR = '#4f46e5'
+const FOCUS_COLOR = '#0b57d0'
 const TEXT_MUTED = '#6b7280'
 
 export const FieldRow = styled.div`
@@ -120,12 +120,12 @@ export const PersonSelectButton = styled.button<{ $hasValue?: boolean }>`
     border-color: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.22)' : '#d1d5db'};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99,102,241,0.12)' : '#faf5ff'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.12)' : '#faf5ff'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
     border-color: ${FOCUS_COLOR};
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
   }
   &:disabled {
     cursor: not-allowed;
@@ -184,7 +184,7 @@ export const DateFieldButton = styled.button<{ $hasValue?: boolean }>`
   color: ${({ $hasValue }) => ($hasValue ? '#111827' : '#9ca3af')};
 
   > svg:first-child {
-    color: #6366f1;
+    color: #1a73e8;
     flex-shrink: 0;
   }
 `

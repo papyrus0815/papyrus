@@ -10,7 +10,16 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 
-import { FiBookOpen, FiCheck, FiChevronDown, FiChevronUp, FiRotateCcw, FiX } from 'react-icons/fi'
+import {
+  FiBookOpen,
+  FiCheck,
+  FiChevronDown,
+  FiChevronRight,
+  FiChevronUp,
+  FiEdit3,
+  FiRotateCcw,
+  FiX,
+} from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
 import type { EventFormAssistResponse } from '@/shared/api/ai-copilot'
@@ -194,6 +203,7 @@ export interface AiDraftReviewBarProps {
   /** '13개 항목 반영 · …' — 없으면(되돌리기 후 등) 확인할 것만 */
   summaryNote: string | null
   onUndo?: () => void
+  onReopen?: () => void
   onDismiss: () => void
   grounding: EventFormGrounding
   /** 각 칸 옆에서 마저 할 일 — 미등록 인물·참여국·조직 */
@@ -201,11 +211,18 @@ export interface AiDraftReviewBarProps {
 }
 
 /**
- * 등록 모달 맨 위의 AI 초안 요약 한 줄 — 반영 결과, 되돌리기, 확인할 것(누르면 그 칸으로), 근거 전체.
+ * 등록 모달 맨 위의 AI 초안 요약 한 줄 — 반영 결과, 되돌리기, 다시 쓰기, 확인할 것(누르면 그 칸으로), 근거 전체.
  * 예전엔 반영·미등록 인물·근거·미등록 참여국 띠가 3~4개 쌓여 양식을 화면 밖으로 밀었다.
- * 미등록 후보와 근거는 이제 각 칸(기간·참여국·참여 인물) 옆에 있다.
+ * 미등록 후보와 근거는 이제 각 칸(기간·참여국·참여 인물·연관 사건) 옆에 있다.
  */
-export function AiDraftReviewBar({ summaryNote, onUndo, onDismiss, grounding, items }: AiDraftReviewBarProps) {
+export function AiDraftReviewBar({
+  summaryNote,
+  onUndo,
+  onReopen,
+  onDismiss,
+  grounding,
+  items,
+}: AiDraftReviewBarProps) {
   const [expanded, setExpanded] = useState(false)
   const pending = items.filter((item) => item.count > 0)
   const checks = grounding.result?.checks ?? []
@@ -227,6 +244,7 @@ export function AiDraftReviewBar({ summaryNote, onUndo, onDismiss, grounding, it
         {pending.map((item) => (
           <ReviewJump key={item.key} type="button" onClick={item.onJump} title={`${item.label} 칸으로 가기`}>
             {item.label} <b>{item.count}</b>
+            <FiChevronRight size={11.5} aria-hidden />
           </ReviewJump>
         ))}
         {grounding.loading ? (
@@ -259,6 +277,12 @@ export function AiDraftReviewBar({ summaryNote, onUndo, onDismiss, grounding, it
               이전 값으로 되돌리기
             </ReviewUndoBtn>
           )}
+          {onReopen && (
+            <ReviewUndoBtn type="button" onClick={onReopen}>
+              <FiEdit3 size={11.5} aria-hidden />
+              다시 쓰기
+            </ReviewUndoBtn>
+          )}
           <DismissBtn type="button" onClick={onDismiss} aria-label="AI 초안 안내 닫기" title="닫기">
             <FiX size={13} />
           </DismissBtn>
@@ -283,7 +307,7 @@ export function AiDraftReviewBar({ summaryNote, onUndo, onDismiss, grounding, it
 }
 
 const accent = css`
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
 `
 
 
@@ -313,19 +337,28 @@ const CheckChip = styled.span<{ $tone: 'ok' | 'missing' }>`
   align-items: center;
   gap: 5px;
   height: 24px;
-  padding: 0 8px;
-  border-radius: 6px;
-  font-size: 12px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 550;
   color: ${({ theme }) => theme.colors.text.primary};
+  background: ${({ $tone, theme }) =>
+    $tone === 'ok'
+      ? theme.mode === 'dark'
+        ? 'rgba(26, 115, 232, 0.1)'
+        : 'rgba(26, 115, 232, 0.04)'
+      : theme.mode === 'dark'
+        ? 'rgba(251, 191, 36, 0.08)'
+        : 'rgba(245, 158, 11, 0.05)'};
   border: 1px ${({ $tone }) => ($tone === 'ok' ? 'solid' : 'dashed')}
     ${({ $tone, theme }) =>
       $tone === 'ok'
         ? theme.mode === 'dark'
-          ? 'rgba(129, 140, 248, 0.45)'
-          : 'rgba(79, 70, 229, 0.3)'
+          ? 'rgba(168, 199, 250, 0.38)'
+          : 'rgba(26, 115, 232, 0.24)'
         : theme.mode === 'dark'
-          ? 'rgba(251, 191, 36, 0.5)'
-          : 'rgba(217, 119, 6, 0.45)'};
+          ? 'rgba(251, 191, 36, 0.45)'
+          : 'rgba(217, 119, 6, 0.4)'};
 `
 
 const CheckKind = styled.span`
@@ -343,24 +376,44 @@ const ToggleBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 0;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
   border: none;
   background: transparent;
   font: inherit;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   ${accent}
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.06)'};
+  }
 `
 
 const RefList = styled.ol`
   flex-basis: 100%;
-  margin: 4px 0 0;
-  padding: 0;
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.02)'
+      : 'rgba(248, 250, 252, 0.85)'};
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
+
+  li + li {
+    padding-top: 8px;
+    border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  }
 `
 
 const RefHead = styled.div`
@@ -413,9 +466,20 @@ const ChecksLead = styled.span`
 `
 
 const ReviewBar = styled.div`
-  margin-bottom: 14px;
-  padding: 2px 0 2px 10px;
-  border-left: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#34d399' : '#059669')};
+  margin-bottom: 16px;
+  padding: 8px 12px 8px 13px;
+  border-radius: 10px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(52, 211, 153, 0.25)'
+        : 'rgba(16, 185, 129, 0.24)'};
+  border-left: 3px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#34d399' : '#10b981')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(16, 185, 129, 0.06)'
+      : 'rgba(16, 185, 129, 0.035)'};
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -426,59 +490,91 @@ const ReviewLine = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  min-height: 28px;
+  gap: 6px 8px;
+  min-height: 26px;
 `
 
 const ReviewLead = styled.strong`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-weight: 650;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#34d399' : '#047857')};
+  font-weight: 700;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
 `
 
 const ReviewNote = styled.span`
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11.5px;
   line-height: 1.5;
 `
 
 const ReviewDivider = styled.span`
   width: 1px;
-  height: 12px;
-  background: ${({ theme }) => theme.colors.border.medium};
+  height: 13px;
+  margin: 0 2px;
+  background: ${({ theme }) => theme.colors.border.light};
 `
 
 const ReviewJump = styled.button<{ $tone?: 'missing' }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 6px;
+  height: 25px;
+  padding: 0 10px;
+  border-radius: 999px;
   border: 1px ${({ $tone }) => ($tone === 'missing' ? 'dashed' : 'solid')}
     ${({ $tone, theme }) =>
       $tone === 'missing'
         ? theme.mode === 'dark'
           ? 'rgba(251, 191, 36, 0.5)'
-          : 'rgba(217, 119, 6, 0.45)'
+          : 'rgba(217, 119, 6, 0.42)'
         : theme.mode === 'dark'
-          ? 'rgba(129, 140, 248, 0.45)'
-          : 'rgba(79, 70, 229, 0.3)'};
-  background: transparent;
+          ? 'rgba(168, 199, 250, 0.42)'
+          : 'rgba(26, 115, 232, 0.28)'};
+  background: ${({ $tone, theme }) =>
+    $tone === 'missing'
+      ? theme.mode === 'dark'
+        ? 'rgba(251, 191, 36, 0.08)'
+        : 'rgba(254, 243, 199, 0.55)'
+      : theme.mode === 'dark'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : '#ffffff'};
   font: inherit;
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.primary};
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ $tone, theme }) =>
+    $tone === 'missing'
+      ? theme.mode === 'dark'
+        ? '#fcd34d'
+        : '#92400e'
+      : theme.mode === 'dark'
+        ? '#d3e3fd'
+        : '#0842a0'};
   cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease;
 
   b {
-    font-weight: 700;
+    font-weight: 750;
     font-variant-numeric: tabular-nums;
   }
 
   &:hover {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)')};
+    border-color: ${({ $tone, theme }) =>
+      $tone === 'missing'
+        ? theme.mode === 'dark'
+          ? '#fbbf24'
+          : '#d97706'
+        : theme.colors.primary};
+    background: ${({ $tone, theme }) =>
+      $tone === 'missing'
+        ? theme.mode === 'dark'
+          ? 'rgba(251, 191, 36, 0.15)'
+          : 'rgba(254, 243, 199, 0.85)'
+        : theme.mode === 'dark'
+          ? 'rgba(26, 115, 232, 0.24)'
+          : '#e8f0fe'};
   }
 `
 
@@ -486,24 +582,33 @@ const ReviewActions = styled.span`
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 `
 
 const ReviewUndoBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 0 4px;
+  height: 25px;
+  padding: 0 8px;
   border: none;
+  border-radius: 6px;
   background: transparent;
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease;
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(15, 23, 42, 0.05)'};
   }
 `
 
@@ -511,5 +616,7 @@ const ReviewDetail = styled.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-width: 880px;
+  padding-top: 6px;
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  max-width: 920px;
 `

@@ -1,13 +1,8 @@
 /**
- * 좌측 레일의 원형 버튼 — 디스코드 서버 아이콘과 같은 조작 모델.
+ * Google AI Studio 스타일 좌측 사이드바 내비게이션 버튼.
  *
- * - 활성 항목은 **좌측 가장자리의 흰 pill**로 표시한다(아이콘 색만 바꾸면 스캔이 안 된다).
- * - hover 시 오른쪽에 라벨 툴팁. 레일에는 글자가 없으므로 이름을 알 길이 툴팁뿐이다.
- * - 활성/hover에서 원이 각진 사각형(radius 16px)으로 풀리는 것도 디스코드 규약.
- *
- * ⚠️ 툴팁은 body로 portal 한다. 내비 구간은 항목이 11개라 세로 스크롤을 켜는데,
- * overflow를 한 축이라도 non-visible로 만들면 **다른 축도 함께 잘려** 레일 밖으로 나가는
- * 툴팁이 사라진다. 레일 폭은 고정이므로 x는 CSS 변수로, y는 버튼 rect로 잡는다.
+ * - 펼침 모드(`collapsed = false`): 아이콘 + 라벨 + 우측 보조 슬롯(단축키·배지)을 가로로 편 알약(Pill) 행.
+ * - 접힘 모드(`collapsed = true`): 40x40 원형 알약 아이콘 버튼 + 우측 body 포털 툴팁.
  */
 import React, { useCallback, useRef, useState } from 'react'
 
@@ -20,10 +15,12 @@ interface RailButtonProps {
   label: string
   icon: React.ReactNode
   active?: boolean
+  collapsed?: boolean
   onClick?: () => void
-  /** 홈(로고)처럼 항상 강조 톤을 쓰는 버튼 */
+  /** 상단 주 액션('+ 사료 리서치' 등) 강조 알약 스타일 */
   $accent?: boolean
-  /** 배지(알림 수 등) */
+  /** 우측 보조 요소(단축키 kbd, 알림 배지 등) */
+  trailing?: React.ReactNode
   badge?: React.ReactNode
   'aria-haspopup'?: boolean
   'aria-expanded'?: boolean
@@ -33,8 +30,10 @@ export function RailButton({
   label,
   icon,
   active,
+  collapsed = false,
   onClick,
   $accent,
+  trailing,
   badge,
   ...aria
 }: RailButtonProps) {
@@ -42,33 +41,50 @@ export function RailButton({
   const [tooltipTop, setTooltipTop] = useState<number | null>(null)
 
   const showTooltip = useCallback(() => {
+    if (!collapsed) return
     const rect = buttonRef.current?.getBoundingClientRect()
     if (rect) setTooltipTop(rect.top + rect.height / 2)
-  }, [])
+  }, [collapsed])
+
   const hideTooltip = useCallback(() => setTooltipTop(null), [])
 
   return (
     <Slot
+      $collapsed={collapsed}
       onMouseEnter={showTooltip}
       onMouseLeave={hideTooltip}
       onFocus={showTooltip}
       onBlur={hideTooltip}
     >
-      {active && <ActivePill aria-hidden />}
       <Button
         ref={buttonRef}
         type="button"
         $active={!!active}
         $accent={!!$accent}
+        $collapsed={collapsed}
         onClick={onClick}
         aria-label={label}
         aria-current={active ? 'page' : undefined}
         {...aria}
       >
-        {icon}
-        {badge}
+        <IconWrap $active={!!active} $accent={!!$accent}>
+          {icon}
+          {collapsed && badge}
+        </IconWrap>
+        {!collapsed && (
+          <>
+            <LabelText>{label}</LabelText>
+            {(trailing || badge) && (
+              <TrailingSlot>
+                {badge}
+                {trailing}
+              </TrailingSlot>
+            )}
+          </>
+        )}
       </Button>
-      {tooltipTop !== null &&
+      {collapsed &&
+        tooltipTop !== null &&
         typeof document !== 'undefined' &&
         createPortal(
           <Tooltip role="tooltip" style={{ top: tooltipTop }}>
@@ -82,78 +98,163 @@ export function RailButton({
 
 const Tooltip = styled.span`
   position: fixed;
-  left: calc(var(--nav-rail-width, 72px) + 6px);
+  left: calc(var(--nav-rail-width, 68px) + 6px);
   transform: translateY(-50%);
-  padding: 7px 11px;
+  padding: 6px 10px;
   border-radius: 8px;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#0b0b0b' : '#111827'};
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-  /* 레일(HEADER)·목록 사이드바보다 위. 다이얼로그(2000+)보다는 아래. */
+    theme.mode === 'dark' ? '#2d2f31' : '#1f1f1f'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e3e3e3' : '#ffffff')};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? '#444746' : 'rgba(255, 255, 255, 0.08)'};
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
   z-index: ${Z_INDEX.NAV};
 `
 
-const Slot = styled.div`
+const Slot = styled.div<{ $collapsed: boolean }>`
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: ${({ $collapsed }) => ($collapsed ? 'center' : 'stretch')};
   width: 100%;
 `
 
-/** 활성 표시 — 레일 좌측 가장자리에 붙는 세로 pill */
-const ActivePill = styled.span`
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 4px;
-  height: 26px;
-  border-radius: 0 4px 4px 0;
-  background: ${({ theme }) => theme.colors.text.primary};
-`
-
-const Button = styled.button<{ $active: boolean; $accent: boolean }>`
+const IconWrap = styled.span<{ $active: boolean; $accent: boolean }>`
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  border: none;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: ${({ theme, $active, $accent }) => {
+    if ($accent && $active) {
+      return theme.mode === 'dark' ? '#062e6f' : '#ffffff'
+    }
+    if ($accent) {
+      return theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'
+    }
+    if ($active) {
+      return theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'
+    }
+    return theme.colors.text.secondary
+  }};
+`
+
+const LabelText = styled.span`
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 13.5px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`
+
+const TrailingSlot = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex-shrink: 0;
+`
+
+const Button = styled.button<{
+  $active: boolean
+  $accent: boolean
+  $collapsed: boolean
+}>`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: ${({ $collapsed }) =>
+    $collapsed ? 'center' : 'flex-start'};
+  gap: ${({ $collapsed }) => ($collapsed ? '0' : '11px')};
+  width: ${({ $collapsed }) => ($collapsed ? '40px' : '100%')};
+  height: ${({ $collapsed }) => ($collapsed ? '40px' : '36px')};
+  padding: ${({ $collapsed }) => ($collapsed ? '0' : '0 12px')};
+  border-radius: 999px;
   cursor: pointer;
   flex-shrink: 0;
-  border-radius: ${({ $active }) => ($active ? '17px' : '50%')};
+  font-family: inherit;
+  font-weight: ${({ $active, $accent }) =>
+    $active || $accent ? 600 : 500};
   transition:
-    border-radius 0.16s ease,
-    background 0.16s ease,
-    color 0.16s ease;
+    background-color 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
 
   ${({ theme, $active, $accent }) => {
     const isDark = theme.mode === 'dark'
-    const idleBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'
-    const activeBg = $accent
-      ? theme.colors.primary
-      : isDark
-        ? 'rgba(255,255,255,0.14)'
-        : 'rgba(0,0,0,0.10)'
+
+    if ($accent) {
+      const accentBg = $active
+        ? isDark
+          ? '#a8c7fa'
+          : '#0b57d0'
+        : isDark
+          ? '#242628'
+          : '#ffffff'
+      const accentColor = $active
+        ? isDark
+          ? '#062e6f'
+          : '#ffffff'
+        : isDark
+          ? '#e3e3e3'
+          : '#1f1f1f'
+      const accentBorder = $active
+        ? 'transparent'
+        : isDark
+          ? '#37393b'
+          : '#dde3ea'
+
+      return css`
+        border: 1px solid ${accentBorder};
+        background: ${accentBg};
+        color: ${accentColor};
+        box-shadow: ${!$active && !isDark
+          ? '0 1px 2px rgba(15, 23, 42, 0.05)'
+          : 'none'};
+
+        &:hover {
+          background: ${$active
+            ? isDark
+              ? '#c2e7ff'
+              : '#0842a0'
+            : isDark
+              ? '#2d2f31'
+              : '#e8f0fe'};
+          border-color: ${$active
+            ? 'transparent'
+            : isDark
+              ? '#444746'
+              : '#c2d7f8'};
+        }
+      `
+    }
+
+    const activeBg = isDark ? 'rgba(168, 199, 250, 0.16)' : '#d3e3fd'
+    const activeColor = isDark ? '#d3e3fd' : '#041e49'
+    const hoverBg = isDark
+      ? 'rgba(255, 255, 255, 0.06)'
+      : 'rgba(31, 31, 31, 0.06)'
+
     return css`
-      background: ${$active ? activeBg : idleBg};
-      color: ${$active && $accent
-        ? '#ffffff'
-        : $active
-          ? theme.colors.text.primary
-          : theme.colors.text.secondary};
+      border: 1px solid transparent;
+      background: ${$active ? activeBg : 'transparent'};
+      color: ${$active ? activeColor : theme.colors.text.secondary};
 
       &:hover {
-        border-radius: 17px;
-        background: ${$active ? activeBg : isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'};
-        color: ${$active && $accent ? '#ffffff' : theme.colors.text.primary};
+        background: ${$active ? activeBg : hoverBg};
+        color: ${$active ? activeColor : theme.colors.text.primary};
       }
     `
   }}
@@ -161,10 +262,5 @@ const Button = styled.button<{ $active: boolean; $accent: boolean }>`
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.active};
     outline-offset: 2px;
-  }
-
-  @media (max-width: 640px) {
-    width: 42px;
-    height: 42px;
   }
 `

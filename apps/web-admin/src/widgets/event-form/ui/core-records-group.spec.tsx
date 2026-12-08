@@ -8,6 +8,7 @@ import {
   buildParentRecordsImportPlan,
   commitRegisterFacets,
   emptyRegisterFacetDrafts,
+  relatedPersonsPayload,
   suggestSideAssignment,
 } from '@/features/event-facets/model/register-facets'
 import { getTheme } from '@/shared/styles/theme'
@@ -1584,5 +1585,77 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     ).not.toBeInTheDocument()
     expect(screen.queryByText('주요 수치')).not.toBeInTheDocument()
     expect(screen.queryByText('등록 후 상세 화면 전용')).not.toBeInTheDocument()
+  })
+
+  it('참여 인물 행에서 구체적 배역 구절(role)과 주요 행적(note)을 각각 편집할 수 있고, 권력 승계 인물이어도 구체적 역할·행적이 저장 페이로드에 보존된다', () => {
+    const onDraftsChange = jest.fn()
+    const initialDrafts: RegisterFacetDrafts = {
+      ...emptyRegisterFacetDrafts(),
+      power: [
+        {
+          personId: 'p-charlemagne',
+          name: '카롤루스 1세',
+          role: '프랑크 공동 국왕 즉위 · 노용 대관',
+          note: '노용에서 대관식을 올리고 북부·서부 프랑크 영지를 승계하였다.',
+          historicalCountryId: 'hc-frank',
+        },
+      ],
+      persons: [
+        {
+          personId: 'p-charlemagne',
+          name: '카롤루스 1세',
+          role: '프랑크 공동 국왕 즉위 · 노용 대관',
+          note: '노용에서 대관식을 올리고 북부·서부 프랑크 영지를 승계하였다.',
+          historicalCountryId: 'hc-frank',
+        },
+      ],
+    }
+
+    renderGroup(
+      <CoreRecordsGroup
+        type="POWER_CHANGE"
+        domain="POLITICS"
+        drafts={initialDrafts}
+        onDraftsChange={onDraftsChange}
+        participants={[]}
+        participantName={() => ''}
+        onAddCountryWithRole={jest.fn()}
+        onRemoveParticipant={jest.fn()}
+        eventTitle="카롤루스 1세 즉위"
+        playClickSound={jest.fn()}
+      />,
+    )
+
+    const noteTextarea = screen.getByLabelText('카롤루스 1세 주요 행적')
+    expect(noteTextarea).toHaveValue(
+      '노용에서 대관식을 올리고 북부·서부 프랑크 영지를 승계하였다.',
+    )
+
+    fireEvent.change(noteTextarea, {
+      target: {
+        value: '768년 10월 9일 노용에서 즉위하여 아키텐 변경까지 통치권을 장악하였다.',
+      },
+    })
+    expect(onDraftsChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        persons: [
+          expect.objectContaining({
+            personId: 'p-charlemagne',
+            note: '768년 10월 9일 노용에서 즉위하여 아키텐 변경까지 통치권을 장악하였다.',
+          }),
+        ],
+      }),
+    )
+
+    expect(
+      relatedPersonsPayload(initialDrafts, 'POWER_CHANGE', 'POLITICS'),
+    ).toEqual([
+      {
+        personId: 'p-charlemagne',
+        role: '프랑크 공동 국왕 즉위 · 노용 대관',
+        note: '노용에서 대관식을 올리고 북부·서부 프랑크 영지를 승계하였다.',
+        historicalCountryId: 'hc-frank',
+      },
+    ])
   })
 })

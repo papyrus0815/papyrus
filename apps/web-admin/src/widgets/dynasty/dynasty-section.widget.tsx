@@ -291,7 +291,7 @@ export function DynastySection() {
         key: 'ongoing',
         label: '현존 · 진행',
         value: globalStats.ongoingCount,
-        color: isDarkMode ? '#a5b4fc' : '#4f46e5',
+        color: isDarkMode ? '#a8c7fa' : '#0b57d0',
         meta: `${globalStats.ongoingCount.toLocaleString('ko-KR')} (${ongoingPct}%)`,
       },
       {
@@ -968,8 +968,8 @@ const TopBarFill = styled.span<{ $ongoing: boolean }>`
     $ongoing
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(165,180,252,0.58)'
-        : 'rgba(79,70,229,0.62)'};
+        ? 'rgba(168, 199, 250,0.58)'
+        : 'rgba(26, 115, 232,0.62)'};
 `
 
 const TopDuration = styled.span`

@@ -51,20 +51,20 @@ export const ContextFilterChip = styled.button<{ $active?: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.45)'
-          : '#a5b4fc'
+          ? 'rgba(26, 115, 232, 0.45)'
+          : '#a8c7fa'
         : S.sidebarLine(theme)};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.18)'
-        : '#eef2ff'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : '#e8f0fe'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4338ca'
+        ? '#a8c7fa'
+        : '#0842a0'
       : theme.colors.text.tertiary};
 
   span {
@@ -78,14 +78,14 @@ export const ContextFilterChip = styled.button<{ $active?: boolean }>`
     color: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? '#c7d2fe'
-          : '#3730a3'
+          ? '#c2e7ff'
+          : '#0842a0'
         : theme.colors.primary};
     background: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.24)'
-          : '#e0e7ff'
+          ? 'rgba(26, 115, 232, 0.24)'
+          : '#d3e3fd'
         : S.sidebarFill(theme)};
   }
 
@@ -108,10 +108,10 @@ export const ActiveFilterChip = styled.button`
   cursor: pointer;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.35)' : '#c7d2fe'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.35)' : '#c2e7ff'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.14)' : '#eef2ff'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#3730a3')};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#e8f0fe'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
   transition: background 0.14s ease, border-color 0.14s ease;
 
   span {
@@ -122,7 +122,7 @@ export const ActiveFilterChip = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(99, 102, 241, 0.24)' : '#e0e7ff'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.24)' : '#d3e3fd'};
   }
 
   &:focus-visible {

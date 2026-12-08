@@ -4,12 +4,11 @@ import styled from 'styled-components'
 import { DIGIT_DISPLAY } from '@/entities/event/ui/ledger-tokens'
 
 const SANS =
-  "'Pretendard Variable', Pretendard, 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif"
+  "'Google Sans', 'Pretendard Variable', Pretendard, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
 
-// --- 메인 컨테이너 (기존 디자인틀 유지 + 안전한 세로 스크롤 허용) ---
 export const DashboardContainer = styled(motion.div)`
   width: 100%;
-  height: 100vh;
+  height: var(--canvas-height, 100vh);
   overflow-y: auto;
   overflow-x: hidden;
   padding: 0;
@@ -17,246 +16,325 @@ export const DashboardContainer = styled(motion.div)`
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.primary};
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  transition: background 0.25s ease;
 `
 
-export const CentralContent = styled.div`
-  margin-top: auto;
-  margin-bottom: auto;
-  padding: clamp(32px, 6vh, 64px) 24px 24px;
+export const StudioInner = styled.div`
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: clamp(28px, 4.5vh, 48px) clamp(20px, 3.5vw, 44px)
+    calc(48px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  width: min(760px, 100%);
+  gap: 28px;
   box-sizing: border-box;
 `
 
-// 환영 인사 (기존 스타일 그대로)
-export const Greeting = styled.div`
-  font-size: 13px;
-  font-weight: 500;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font-family: ${SANS};
-  margin-bottom: 10px;
-`
+/* ─── 1. Google AI Studio Hero & Prompt Capsule ─── */
 
-// 시계 (기존 스타일 그대로)
-export const ClockContainer = styled.div`
+export const HeroSection = styled.section`
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 18px;
+  gap: 18px;
 `
 
-export const Time = styled.div`
-  font-size: 30px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.primary};
-  font-family: ${SANS};
-  letter-spacing: -0.01em;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+export const HeroHeader = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 `
 
-export const DateText = styled.div`
-  font-size: 12px;
-  font-weight: 400;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font-family: ${SANS};
-`
-
-// 통합 검색 바 (⌘K — 기존 알약형 버튼 톤과 일체화)
-export const SearchPillButton = styled.button`
-  width: min(420px, calc(100vw - 96px));
-  height: 38px;
-  padding: 0 12px 0 15px;
-  margin-bottom: 20px;
-  border-radius: 24px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.primary};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font-family: ${SANS};
-  font-size: 12.5px;
+export const StudioEyebrow = styled.div`
   display: inline-flex;
   align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.12)' : '#e8f0fe'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  font-family: ${SANS};
+  font-size: 12px;
+  font-weight: 600;
+`
+
+export const HeroTitle = styled.h1`
+  margin: 0;
+  font-family: ${SANS};
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.24;
+  color: ${({ theme }) => theme.colors.text.primary};
+
+  span.gradient {
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'linear-gradient(90deg, #8ab4f8 0%, #a8c7fa 50%, #d3e3fd 100%)'
+        : 'linear-gradient(90deg, #0b57d0 0%, #1a73e8 55%, #4285f4 100%)'};
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+`
+
+export const HeroSubtitle = styled.p`
+  margin: 0;
+  font-family: ${SANS};
+  font-size: 14px;
+  line-height: 1.55;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+export const PromptCapsule = styled.form`
+  width: 100%;
+  border-radius: 24px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#37393b' : '#dde3ea')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242628' : '#f0f4f9'};
+  padding: 14px 16px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+
+  &:focus-within {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#282a2c' : '#ffffff'};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+    box-shadow: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? '0 6px 24px rgba(0, 0, 0, 0.32)'
+        : '0 6px 24px rgba(11, 87, 208, 0.08)'};
+  }
+`
+
+export const PromptInput = styled.input`
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.primary};
+  font-family: ${SANS};
+  font-size: 14.5px;
+  line-height: 1.5;
+
+  &::placeholder {
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+`
+
+export const PromptFooter = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+`
+
+export const PromptQuickChips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+`
+
+export const CapsuleActionChip = styled.button`
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#37393b' : '#d5dde7')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1b1c1d' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font-family: ${SANS};
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#5e5e5e' : '#b6c2d1'};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#2d2f31' : '#f8fafd'};
+  }
+`
+
+export const PromptSubmitBtn = styled.button`
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a73e8' : '#0b57d0'};
+  color: #ffffff;
+  font-family: ${SANS};
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#1967d2' : '#0842a0'};
+  }
+`
+
+/* ─── 2. Google AI Studio 4-Column Quick-Start Cards ─── */
+
+export const StudioCardsGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 960px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`
+
+export const StudioFeatureCard = styled.button`
+  text-align: left;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242628' : '#f8fafd'};
+  display: flex;
+  flex-direction: column;
   justify-content: space-between;
   gap: 12px;
   cursor: pointer;
+  font-family: ${SANS};
   transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.secondary};
-    border-color: ${({ theme }) => theme.colors.border.medium};
-    color: ${({ theme }) => theme.colors.text.primary};
-    box-shadow: 0 1px 3px ${({ theme }) => theme.colors.shadow.sm};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#2a2c2f' : '#eef3fa'};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.45)' : '#adc8f6'};
   }
 `
 
-export const SearchPillLead = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`
-
-export const SearchKbd = styled.kbd`
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.secondary};
-  font-size: 10.5px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  ${DIGIT_DISPLAY}
-`
-
-// 원형 아이콘 내비게이션 (기존 디자인틀 유지 + 도메인 확장)
-export const ButtonContainer = styled.div`
+export const StudioCardTop = styled.div`
   display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 18px 22px;
-  margin-bottom: 14px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
 `
 
-export const ButtonWrapper = styled.div`
+export const StudioCardIconBadge = styled.span`
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.14)' : '#d3e3fd'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+`
+
+export const StudioCardArrow = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  display: inline-flex;
+`
+
+export const StudioCardBody = styled.div`
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  text-align: center;
-  min-width: 48px;
+  gap: 4px;
 `
 
-export const CircleButton = styled.button<{ $primary?: boolean }>`
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: ${({ $primary, theme }) =>
-    $primary ? 'none' : `1px solid ${theme.colors.border.default}`};
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  background: ${({ $primary, theme }) =>
-    $primary ? theme.colors.primary : theme.colors.background.primary};
-  color: ${({ $primary, theme }) =>
-    $primary ? '#ffffff' : theme.colors.text.primary};
-  box-shadow: none;
-
-  &:hover {
-    background: ${({ $primary, theme }) =>
-      $primary ? theme.colors.button.hover : theme.colors.background.secondary};
-    border-color: ${({ $primary, theme }) =>
-      $primary ? 'transparent' : theme.colors.border.medium};
-    box-shadow: 0 1px 3px ${({ theme }) => theme.colors.shadow.sm};
-  }
-
-  &:active {
-    background: ${({ $primary, theme }) =>
-      $primary ? theme.colors.button.hover : theme.colors.background.tertiary};
-  }
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
+export const StudioCardTitle = styled.div`
+  font-size: 14px;
+  font-weight: 650;
+  color: ${({ theme }) => theme.colors.text.primary};
+  letter-spacing: -0.01em;
 `
 
-export const ButtonLabel = styled.span`
-  font-size: 11px;
-  font-weight: 500;
+export const StudioCardDesc = styled.div`
+  font-size: 12px;
+  line-height: 1.45;
   color: ${({ theme }) => theme.colors.text.secondary};
-  font-family: ${SANS};
-  line-height: 1.2;
 `
 
-export const ButtonSubCount = styled.span`
-  font-size: 10px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  line-height: 1;
-  ${DIGIT_DISPLAY}
-`
+/* ─── 3. Quick Domain Directory Pills ─── */
 
-export const ActionPillRow = styled.div`
+export const DomainPillStrip = styled.div`
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 `
 
 export const TextButton = styled.button<{ $subtle?: boolean }>`
   background: ${({ theme, $subtle }) =>
-    $subtle ? 'transparent' : theme.colors.background.primary};
+    $subtle
+      ? 'transparent'
+      : theme.mode === 'dark'
+        ? '#242628'
+        : '#f0f4f9'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 24px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
   transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
   font-family: ${SANS};
-  color: ${({ theme, $subtle }) =>
-    $subtle ? theme.colors.text.secondary : theme.colors.text.primary};
+  color: ${({ theme }) => theme.colors.text.secondary};
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.secondary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#2d2f31' : '#e4ebf5'};
     border-color: ${({ theme }) => theme.colors.border.medium};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
-  svg {
-    width: 12px;
-    height: 12px;
-    fill: currentColor;
+  span.count {
+    ${DIGIT_DISPLAY}
+    font-size: 11px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
   }
 `
 
-// --- 하단 큐레이션 · 인포그래픽 영역 (기존 BottomInner 프레임 유지) ---
-export const BottomContainer = styled(motion.div)`
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  padding: 8px 0 calc(22px + env(safe-area-inset-bottom, 0px));
-  background: transparent;
-  flex-shrink: 0;
-`
+/* ─── 4. 하단 큐레이션 · 인포그래픽 보드 ─── */
 
-export const BottomInner = styled.div`
-  width: min(880px, calc(100% - 48px));
+export const BottomSection = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 14px;
-
-  @media (max-width: 640px) {
-    width: calc(100% - 32px);
-  }
+  gap: 16px;
 `
 
 export const DeckModeBar = styled.div`
@@ -265,7 +343,7 @@ export const DeckModeBar = styled.div`
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding-bottom: 6px;
+  padding-bottom: 10px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
@@ -273,36 +351,52 @@ export const DeckTabGroup = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242628' : '#f0f4f9'};
   flex-wrap: wrap;
 `
 
 export const DeckTabBtn = styled.button<{ $active: boolean }>`
   background: ${({ theme, $active }) =>
-    $active ? theme.colors.activeLight : 'transparent'};
-  border: 1px solid
-    ${({ theme, $active }) =>
-      $active ? theme.colors.active : 'transparent'};
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(168, 199, 250, 0.18)'
+        : '#ffffff'
+      : 'transparent'};
+  box-shadow: ${({ theme, $active }) =>
+    $active && theme.mode !== 'dark'
+      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+      : 'none'};
+  border: none;
   color: ${({ theme, $active }) =>
-    $active ? theme.colors.active : theme.colors.text.secondary};
+    $active
+      ? theme.mode === 'dark'
+        ? '#d3e3fd'
+        : '#0b57d0'
+      : theme.colors.text.secondary};
   font-family: ${SANS};
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
-  padding: 5px 11px;
-  border-radius: 20px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   transition:
-    background-color 0.16s ease,
-    color 0.16s ease,
-    border-color 0.16s ease;
+    background-color 0.14s ease,
+    color 0.14s ease;
 
   &:hover {
-    background: ${({ theme, $active }) =>
-      $active ? theme.colors.activeLight : theme.colors.hover};
     color: ${({ theme, $active }) =>
-      $active ? theme.colors.active : theme.colors.text.primary};
+      $active
+        ? theme.mode === 'dark'
+          ? '#d3e3fd'
+          : '#0b57d0'
+        : theme.colors.text.primary};
   }
 `
 
@@ -328,8 +422,8 @@ export const SectionHeader = styled.div`
 
 export const SectionTitle = styled.h2`
   margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: ${SANS};
 `
@@ -340,18 +434,18 @@ export const ViewAllButton = styled.button`
   cursor: pointer;
   font-size: 12px;
   font-weight: 500;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   font-family: ${SANS};
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.15s ease;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.hover};
-    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.12)' : '#e8f0fe'};
   }
 `
 
@@ -367,40 +461,39 @@ export const EventGrid = styled.div`
 `
 
 export const EventCard = styled.button<{ $accentColor?: string }>`
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242628' : '#ffffff'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
-  padding: 14px 14px 12px 20px;
+  border-radius: 16px;
+  padding: 15px 16px 14px 22px;
   display: flex;
   flex-direction: column;
   gap: 7px;
   cursor: pointer;
   transition:
-    background 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+    background-color 0.15s ease,
+    border-color 0.15s ease;
   width: 100%;
   min-width: 0;
   position: relative;
   text-align: left;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.secondary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#2a2c2f' : '#f8fafd'};
     border-color: ${({ theme }) => theme.colors.border.medium};
-    box-shadow: 0 1px 2px ${({ theme }) => theme.colors.shadow.sm};
   }
 
-  /* 왼쪽 얇은 상태 바 (기존 디자인 유지 + 사건 분야 색상 반영) */
   &::before {
     content: '';
     position: absolute;
-    left: 10px;
-    top: 16px;
-    width: 2px;
-    height: 20px;
+    left: 11px;
+    top: 17px;
+    width: 3px;
+    height: 18px;
     background: ${({ $accentColor, theme }) =>
       $accentColor || theme.colors.active};
-    border-radius: 2px;
+    border-radius: 999px;
   }
 `
 
@@ -432,7 +525,7 @@ export const MetaDot = styled.span`
 `
 
 export const DescLine = styled.div`
-  font-size: 12px;
+  font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: ${SANS};
   overflow: hidden;
@@ -450,34 +543,35 @@ export const CardFooter = styled.div`
 export const OpenChip = styled.span`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.active};
-  background: ${({ theme }) => theme.colors.activeLight};
-  color: ${({ theme }) => theme.colors.active};
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.14)' : '#e8f0fe'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   font-size: 11.5px;
   font-weight: 600;
 
   svg {
-    width: 13px;
-    height: 13px;
-    fill: ${({ theme }) => theme.colors.active};
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
   }
 `
 
 export const EmptyState = styled.div`
   grid-column: 1 / -1;
-  padding: 20px;
+  padding: 24px;
   text-align: center;
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: ${SANS};
-  border: 1px dashed ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242628' : '#f8fafd'};
+  border-radius: 16px;
 `
 
-// --- 인포그래픽 카드 (기존 EventCard의 12px 테두리·배경 톤 통일) ---
 export const InfographicGrid = styled.div`
   width: 100%;
   display: grid;
@@ -490,10 +584,11 @@ export const InfographicGrid = styled.div`
 `
 
 export const SurfaceCard = styled.section`
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242628' : '#ffffff'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
-  padding: 14px 16px;
+  border-radius: 16px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -518,7 +613,7 @@ export const CardTitleGroup = styled.div`
 export const CardTitle = styled.h3`
   margin: 0;
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: ${SANS};
 `
@@ -527,10 +622,10 @@ export const CardBadge = styled.span`
   display: inline-flex;
   align-items: center;
   height: 20px;
-  padding: 0 7px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  padding: 0 8px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#2d2f31' : '#f0f4f9'};
   font-size: 11px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -540,20 +635,28 @@ export const CardBadge = styled.span`
 export const EraModeSwitch = styled.div`
   display: inline-flex;
   padding: 2px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1b1c1d' : '#f0f4f9'};
 `
 
 export const EraModeBtn = styled.button<{ $active: boolean }>`
-  height: 22px;
-  padding: 0 8px;
+  height: 24px;
+  padding: 0 10px;
   border: none;
-  border-radius: 6px;
+  border-radius: 999px;
   background: ${({ theme, $active }) =>
-    $active ? theme.colors.background.primary : 'transparent'};
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(168, 199, 250, 0.18)'
+        : '#ffffff'
+      : 'transparent'};
   color: ${({ theme, $active }) =>
-    $active ? theme.colors.active : theme.colors.text.secondary};
+    $active
+      ? theme.mode === 'dark'
+        ? '#a8c7fa'
+        : '#0b57d0'
+      : theme.colors.text.secondary};
   font-family: ${SANS};
   font-size: 11px;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
@@ -598,7 +701,8 @@ export const SimpleCenturyTrack = styled.div`
   flex: 1;
   min-height: 0;
   border-radius: 4px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1b1c1d' : '#f0f4f9'};
   display: flex;
   align-items: flex-end;
   overflow: hidden;
@@ -608,7 +712,7 @@ export const SimpleCenturyFill = styled.div<{ $color: string }>`
   width: 100%;
   border-radius: 4px 4px 0 0;
   background: ${({ $color }) => $color};
-  opacity: 0.88;
+  opacity: 0.9;
 `
 
 export const SimpleCenturyLabel = styled.span`
@@ -685,7 +789,7 @@ export const DomainBarRow = styled.button<{
   border: 1px solid
     ${({ theme, $active }) =>
       $active ? theme.colors.border.default : 'transparent'};
-  border-radius: 6px;
+  border-radius: 8px;
   background: ${({ theme, $active }) =>
     $active ? theme.colors.hover : 'transparent'};
   opacity: ${({ $dimmed }) => ($dimmed ? 0.45 : 1)};
@@ -742,11 +846,10 @@ export const DomainStatCell = styled.span`
   ${DIGIT_DISPLAY}
 `
 
-// --- 6대 도메인 수록 규모 그리드 (기존 EventCard 12px 톤 통일) ---
 export const VolumeGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 
   @media (max-width: 680px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -754,26 +857,26 @@ export const VolumeGrid = styled.div`
 `
 
 export const VolumeCard = styled.button`
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242628' : '#ffffff'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
-  padding: 13px 15px;
+  border-radius: 16px;
+  padding: 15px 16px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 5px;
   text-align: left;
   font-family: ${SANS};
   cursor: pointer;
   transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.secondary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#2a2c2f' : '#f8fafd'};
     border-color: ${({ theme }) => theme.colors.border.medium};
-    box-shadow: 0 1px 2px ${({ theme }) => theme.colors.shadow.sm};
   }
 `
 
@@ -782,7 +885,7 @@ export const VolumeTop = styled.span`
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
@@ -790,8 +893,8 @@ export const VolumeTop = styled.span`
 export const VolumeValue = styled.span`
   display: inline-flex;
   align-items: baseline;
-  gap: 3px;
-  font-size: 20px;
+  gap: 4px;
+  font-size: 22px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
   ${DIGIT_DISPLAY}
@@ -804,6 +907,6 @@ export const VolumeUnit = styled.span`
 `
 
 export const VolumeDesc = styled.span`
-  font-size: 11px;
+  font-size: 11.5px;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `

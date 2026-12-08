@@ -26,15 +26,15 @@ export default function ContentLayout() {
 
 const Root = styled.div`
   width: 100%;
-  min-height: 100vh;
+  height: 100%;
   display: block;
-  padding: var(--header-height) 0 0;
+  padding: 0;
   background: ${({ theme }) => theme.colors.background.primary};
 `
 
 const Content = styled.div`
   min-width: 0;
-  height: calc(100vh - var(--header-height));
+  height: var(--canvas-height, 100vh);
   overflow-y: auto;
   overflow-x: hidden;
   background: ${({ theme }) => theme.colors.background.primary};

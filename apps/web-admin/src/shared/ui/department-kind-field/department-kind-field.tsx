@@ -252,14 +252,14 @@ const MoreGuideIconBtn = styled.button<{ $open: boolean }>`
   background: ${({ $open, theme }) =>
     $open
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.2)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.2)'
+        : 'rgba(26, 115, 232, 0.08)'
       : kitC(theme).content};
   color: ${({ $open, theme }) =>
     $open
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : kitC(theme).textSecondary};
   cursor: pointer;
   flex-shrink: 0;
@@ -332,8 +332,8 @@ const GuideOptionCard = styled.button<{ $selected: boolean }>`
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.06)'
       : 'transparent'};
   text-align: left;
   font: inherit;
@@ -348,8 +348,8 @@ const GuideOptionCard = styled.button<{ $selected: boolean }>`
     background: ${({ $selected, theme }) =>
       $selected
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.18)'
-          : 'rgba(99, 102, 241, 0.09)'
+          ? 'rgba(26, 115, 232, 0.18)'
+          : 'rgba(26, 115, 232, 0.09)'
         : kitC(theme).section};
   }
 `
@@ -381,8 +381,8 @@ const GuideSmallIcon = styled.span<{ $selected: boolean }>`
   color: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4f46e5'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : kitC(theme).textSecondary};
 `
 
@@ -408,11 +408,11 @@ const SelectedCheckTag = styled.span`
   font-weight: 700;
   flex-shrink: 0;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c7d2fe' : '#4338ca'};
+    theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(99, 102, 241, 0.24)'
-      : 'rgba(99, 102, 241, 0.12)'};
+      ? 'rgba(26, 115, 232, 0.24)'
+      : 'rgba(26, 115, 232, 0.12)'};
 `
 
 const GuideCriteriaText = styled.span`

@@ -69,12 +69,12 @@ const BadgeRoot = styled.span<{ $tone: BadgeTone; $size: BadgeSize }>`
         color: ${theme.colors.text.secondary};
       `
     }
-    // primary
+    // primary — Google AI Studio Blue tonal pill
     return css`
       background: ${theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.32)'
-        : 'rgba(99, 102, 241, 0.18)'};
-      color: ${theme.mode === 'dark' ? '#c7d2fe' : '#4338ca'};
+        ? 'rgba(168, 199, 250, 0.18)'
+        : '#d3e3fd'};
+      color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
     `
   }}
 `

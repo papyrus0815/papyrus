@@ -552,7 +552,7 @@ export function MilitaryCatalogPage() {
         key: 'JOINT_OTHER',
         label: '합동·특수·기타',
         value: branchCounts.JOINT_OTHER,
-        color: isDarkMode ? '#a5b4fc' : '#4f46e5',
+        color: isDarkMode ? '#a8c7fa' : '#0b57d0',
       },
     ],
     [branchCounts, isDarkMode],
@@ -584,7 +584,7 @@ export function MilitaryCatalogPage() {
         key: 'HIGH_COMMAND',
         label: '상급사령부',
         value: highCommand,
-        color: isDarkMode ? '#a5b4fc' : '#4f46e5',
+        color: isDarkMode ? '#a8c7fa' : '#0b57d0',
       },
       {
         key: 'STRATEGIC',

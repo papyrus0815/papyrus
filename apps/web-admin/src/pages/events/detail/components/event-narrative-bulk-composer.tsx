@@ -24,6 +24,7 @@ import {
   type NarrativeComposeResponse,
 } from '@/shared/api/event-narrative-compose'
 import type { UpdateEventDto } from '@/shared/api/events'
+import { describeAiErrorForUser } from '@/shared/lib/ai-error-presenter'
 import { AiModelSelectDropdown } from '@/shared/ui/ai-form-assist-bar'
 import {
   getSavedPreferredAiFormModel,
@@ -393,11 +394,29 @@ export function EventNarrativeBulkComposer({
           )
         }
         if (state.status === 'error') {
+          const errInfo = describeAiErrorForUser(state.message)
           return (
             <S.Group key={kind}>
               <S.GroupLabel>{label}</S.GroupLabel>
               <S.GroupBody>
-                <ErrorLine role="alert">{state.message}</ErrorLine>
+                <ErrorStack role="alert">
+                  <ErrorHeadRow>
+                    {errInfo && (
+                      <>
+                        <ErrorCauseInline $severity={errInfo.severity}>
+                          {errInfo.badgeLabel}
+                        </ErrorCauseInline>
+                        <ErrorHeadSep aria-hidden="true">·</ErrorHeadSep>
+                      </>
+                    )}
+                    <ErrorHeadlineText>
+                      {errInfo ? errInfo.headline : state.message}
+                    </ErrorHeadlineText>
+                  </ErrorHeadRow>
+                  {errInfo && (
+                    <ErrorGuideText>{errInfo.actionGuide}</ErrorGuideText>
+                  )}
+                </ErrorStack>
                 <div>
                   <S.TextLinkBtn type="button" onClick={() => void runKind(kind, format)}>
                     {label} 다시 만들기
@@ -530,12 +549,60 @@ const PreviewItems = styled.ul`
   }
 `
 
-const ErrorLine = styled.p`
-  margin: 0;
-  padding-top: 4px;
+const ErrorStack = styled.div`
+  padding-top: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+`
+
+const ErrorHeadRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+`
+
+const ErrorCauseInline = styled.span<{ $severity: 'danger' | 'warn' }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: ${({ theme, $severity }) =>
+    $severity === 'warn'
+      ? theme.mode === 'dark'
+        ? '#fcd34d'
+        : '#b45309'
+      : theme.colors.error};
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+`
+
+const ErrorHeadSep = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const ErrorHeadlineText = styled.span`
   font-size: 12.5px;
-  line-height: 1.55;
-  color: ${({ theme }) => theme.colors.error};
+  font-weight: 600;
+  line-height: 1.45;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const ErrorGuideText = styled.p`
+  margin: 0;
+  padding-left: 11px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const LeadPreview = styled.p`

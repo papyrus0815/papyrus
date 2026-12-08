@@ -52,7 +52,7 @@ const SearchInput = styled.input`
     &::placeholder { color: #475569; }
     &:focus {
       outline: none;
-      border-color: rgba(99, 102, 241, 0.5);
+      border-color: rgba(26, 115, 232, 0.5);
       background: rgba(255, 255, 255, 0.07);
     }
   ` : css`
@@ -61,7 +61,7 @@ const SearchInput = styled.input`
     color: #0f172a;
     &:focus {
       outline: none;
-      border-color: #6366f1;
+      border-color: #1a73e8;
     }
   `}
 `
@@ -78,7 +78,7 @@ const Btn = styled.button<{ $primary?: boolean; $danger?: boolean }>`
   transition: all 0.2s;
   &:hover { opacity: 0.9; }
   ${({ theme, $primary, $danger }) => {
-    if ($primary) return css`background: #6366f1; color: white; border: none;`
+    if ($primary) return css`background: #1a73e8; color: white; border: none;`
     if ($danger && theme.mode === 'dark') return css`
       background: rgba(248, 113, 113, 0.1);
       color: #f87171;
@@ -116,8 +116,8 @@ const ListItem = styled.li<{ $selected?: boolean }>`
   cursor: pointer;
   transition: all 0.15s;
   ${({ theme, $selected }) => theme.mode === 'dark' ? css`
-    background: ${$selected ? 'rgba(99, 102, 241, 0.15)' : 'rgba(255, 255, 255, 0.04)'};
-    border: 1px solid ${$selected ? 'rgba(99, 102, 241, 0.35)' : 'rgba(255, 255, 255, 0.08)'};
+    background: ${$selected ? 'rgba(26, 115, 232, 0.15)' : 'rgba(255, 255, 255, 0.04)'};
+    border: 1px solid ${$selected ? 'rgba(26, 115, 232, 0.35)' : 'rgba(255, 255, 255, 0.08)'};
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     &:hover {
@@ -125,11 +125,11 @@ const ListItem = styled.li<{ $selected?: boolean }>`
       border-color: rgba(255, 255, 255, 0.14);
     }
   ` : css`
-    background: ${$selected ? '#eef2ff' : 'white'};
-    border: 1px solid ${$selected ? '#c7d2fe' : '#e5e7eb'};
+    background: ${$selected ? '#e8f0fe' : 'white'};
+    border: 1px solid ${$selected ? '#c2e7ff' : '#e5e7eb'};
     &:hover {
       background: #f8fafc;
-      border-color: #c7d2fe;
+      border-color: #c2e7ff;
     }
   `}
 `

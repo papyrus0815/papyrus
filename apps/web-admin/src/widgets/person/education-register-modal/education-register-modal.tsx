@@ -652,8 +652,8 @@ const TextInput = styled.input`
   color: ${({ theme }) =>
     theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
   &:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
   }
   &::placeholder {
     color: ${({ theme }) =>
@@ -673,8 +673,8 @@ const TextArea = styled.textarea`
   color: ${({ theme }) =>
     theme.mode === 'dark' ? theme.colors.text.primary : '#0f172a'};
   &:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
   }
   &::placeholder {
     color: ${({ theme }) =>
@@ -757,7 +757,7 @@ const PickerItem = styled.button<{ $active: boolean; $highlighted: boolean }>`
         ? 'rgba(255,255,255,0.08)'
         : 'rgba(15,23,42,0.06)'
       : $active
-        ? 'rgba(99,102,241,0.12)'
+        ? 'rgba(26, 115, 232,0.12)'
         : 'transparent'};
 `
 
@@ -804,7 +804,7 @@ const baseBtn = `
 
 const SaveBtn = styled.button`
   ${baseBtn}
-  background: #6366f1;
+  background: #1a73e8;
   color: #fff;
   &:disabled {
     opacity: 0.55;
@@ -818,14 +818,14 @@ const SaveBtn = styled.button`
 const ContinueBtn = styled.button`
   ${baseBtn}
   background: transparent;
-  color: #6366f1;
-  border: 1px solid rgba(99, 102, 241, 0.55);
+  color: #1a73e8;
+  border: 1px solid rgba(26, 115, 232, 0.55);
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
   &:hover:not(:disabled) {
-    background: rgba(99, 102, 241, 0.08);
+    background: rgba(26, 115, 232, 0.08);
   }
 `
 

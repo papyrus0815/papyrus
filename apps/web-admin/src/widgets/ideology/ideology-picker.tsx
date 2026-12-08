@@ -254,7 +254,7 @@ const Chip = styled.span<{ $primary: boolean }>`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme, $primary }) =>
-    $primary ? (theme.mode === 'dark' ? 'rgba(99,102,241,0.16)' : 'rgba(99,102,241,0.08)') : 'transparent'};
+    $primary ? (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)') : 'transparent'};
 
   .star {
     color: ${({ theme }) => theme.colors.primary};
@@ -309,7 +309,7 @@ const SearchInput = styled.input`
   &:focus {
     outline: none;
     border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 3px ${({ theme }) => (theme.mode === 'dark' ? 'rgba(99,102,241,0.28)' : 'rgba(99,102,241,0.16)')};
+    box-shadow: 0 0 0 3px ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.28)' : 'rgba(26, 115, 232,0.16)')};
   }
 `
 

@@ -906,9 +906,9 @@ const PeriodBand = styled.div`
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(99, 102, 241, 0.10);
-  border-left: 1px dashed rgba(99, 102, 241, 0.55);
-  border-right: 1px dashed rgba(99, 102, 241, 0.55);
+  background: rgba(26, 115, 232, 0.10);
+  border-left: 1px dashed rgba(26, 115, 232, 0.55);
+  border-right: 1px dashed rgba(26, 115, 232, 0.55);
   pointer-events: none;
   z-index: 3;
 `

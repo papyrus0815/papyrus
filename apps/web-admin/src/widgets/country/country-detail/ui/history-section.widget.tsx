@@ -1658,7 +1658,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                     eventTypeFilter === 'all' ? '#8b5cf6' : '#e5e7eb',
                   borderRadius: '8px',
                   background: eventTypeFilter === 'all'
-                    ? (isDark ? 'rgba(99,102,241,0.12)' : '#f3e8ff')
+                    ? (isDark ? 'rgba(26, 115, 232,0.12)' : '#f3e8ff')
                     : (isDark ? '#212121' : 'white'),
                   color: eventTypeFilter === 'all'
                     ? '#7c3aed'

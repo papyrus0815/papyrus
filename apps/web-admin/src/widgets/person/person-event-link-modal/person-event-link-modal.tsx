@@ -363,11 +363,11 @@ const PickRow = styled.button<{ $selected: boolean }>`
   border: none;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ $selected }) =>
-    $selected ? 'rgba(99, 102, 241, 0.08)' : 'transparent'};
+    $selected ? 'rgba(26, 115, 232, 0.08)' : 'transparent'};
   cursor: pointer;
 
   &:hover {
-    background: rgba(99, 102, 241, 0.05);
+    background: rgba(26, 115, 232, 0.05);
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};

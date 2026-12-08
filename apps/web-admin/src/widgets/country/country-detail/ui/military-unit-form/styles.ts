@@ -56,8 +56,8 @@ export const SectionJumpBadge = styled.span<{ $done?: boolean }>`
         ? 'rgba(16, 185, 129, 0.2)'
         : 'rgba(16, 185, 129, 0.14)'
       : theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.24)'
-        : 'rgba(99, 102, 241, 0.12)'};
+        ? 'rgba(26, 115, 232, 0.24)'
+        : 'rgba(26, 115, 232, 0.12)'};
   color: ${({ $done, theme }) =>
     $done
       ? theme.mode === 'dark'
@@ -77,19 +77,19 @@ export const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.35)'
-          : 'rgba(99, 102, 241, 0.28)'
+          ? 'rgba(26, 115, 232, 0.35)'
+          : 'rgba(26, 115, 232, 0.28)'
         : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.06)'
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.06)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
+        ? '#c2e7ff'
         : theme.colors.primary
       : theme.colors.text.secondary};
   font: inherit;
@@ -299,8 +299,8 @@ export const OptionalRevealBtn = styled.button<{ $open?: boolean }>`
   background: ${({ $open, theme }) =>
     $open
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.12)'
-        : 'rgba(99, 102, 241, 0.05)'
+        ? 'rgba(26, 115, 232, 0.12)'
+        : 'rgba(26, 115, 232, 0.05)'
       : 'transparent'};
   color: ${({ $open, theme }) =>
     $open ? theme.colors.primary : theme.colors.text.secondary};

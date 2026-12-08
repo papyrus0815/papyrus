@@ -80,7 +80,7 @@ const CloseButton = styled.button`
 
   &:hover {
     background: ${({ theme }) => theme.colors.background.tertiary};
-    color: #4f46e5;
+    color: #0b57d0;
   }
 `
 
@@ -108,8 +108,8 @@ const SearchInput = styled.input`
     box-shadow 0.2s ease;
 
   &:focus {
-    border-color: #4f46e5;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+    border-color: #0b57d0;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
   }
 
   &::placeholder {
@@ -313,7 +313,7 @@ function EntityLinkModalComponent({
                           color: '#64748b',
                           textTransform: 'uppercase',
                           letterSpacing: '0.5px',
-                          background: 'rgba(79, 70, 229, 0.06)',
+                          background: 'rgba(26, 115, 232, 0.06)',
                           borderRadius: '8px',
                           marginBottom: '4px',
                         }}

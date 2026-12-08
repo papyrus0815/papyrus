@@ -85,7 +85,7 @@ export const DetailPane = styled.div<{
   display: flex;
   flex-direction: column;
   gap: 0;
-  height: calc(100vh - var(--header-height));
+  height: var(--canvas-height, calc(100vh - var(--header-height)));
   min-height: 0;
   overflow-y: auto;
   border-left: none;

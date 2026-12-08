@@ -123,9 +123,36 @@ const PageLoadingBarSlot = styled.div`
 `
 
 const ContentArea = styled.div<{ $railed: boolean }>`
-  padding-left: ${({ $railed }) => ($railed ? 'var(--nav-rail-width, 72px)' : '0')};
-  min-height: 100vh;
+  ${({ $railed, theme }) =>
+    $railed
+      ? `
+    margin-top: var(--app-top-bar-height, 52px);
+    margin-left: var(--nav-rail-width, 232px);
+    margin-right: var(--canvas-inset, 12px);
+    margin-bottom: var(--canvas-inset, 12px);
+    height: var(--canvas-height, calc(100vh - 64px));
+    border-radius: var(--canvas-radius, 16px);
+    border: 1px solid var(--canvas-border, ${theme.colors.border.default});
+    background: ${theme.colors.background.primary};
+    overflow-y: auto;
+    overflow-x: hidden;
+    transition: margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  `
+      : `
+    min-height: 100vh;
+  `}
   outline: none;
+
+  @media (max-width: 640px) {
+    margin-top: ${({ $railed }) => ($railed ? 'var(--app-top-bar-height, 52px)' : '0')};
+    margin-left: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    height: ${({ $railed }) =>
+      $railed ? 'calc(100vh - var(--app-top-bar-height, 52px))' : '100vh'};
+    border-radius: 0;
+    border: none;
+  }
 `
 
 /** 목록 사이드바가 있는 지면은 상세 칸으로, 없으면 콘텐츠 영역 전체로 포커스를 옮긴다 */

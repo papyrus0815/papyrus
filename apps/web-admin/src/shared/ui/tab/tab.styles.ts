@@ -84,7 +84,7 @@ export const PillTabButton = styled.button<{ $active?: boolean }>`
     box-shadow 0.2s ease;
   white-space: nowrap;
   box-shadow: ${({ $active }) =>
-    $active ? '0 2px 8px rgba(79, 70, 229, 0.12)' : 'none'};
+    $active ? '0 2px 8px rgba(26, 115, 232, 0.12)' : 'none'};
 
   svg {
     flex-shrink: 0;

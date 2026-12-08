@@ -487,8 +487,8 @@ const MapChip = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.16)'
-        : 'rgba(99,102,241,0.08)'
+        ? 'rgba(26, 115, 232,0.16)'
+        : 'rgba(26, 115, 232,0.08)'
       : 'transparent'};
   font-family: inherit;
   font-size: ${FONT.meta};
@@ -618,8 +618,8 @@ const PinButton = styled.button<{ $pinned: boolean }>`
     $pinned &&
     css`
       color: ${theme.colors.primary};
-      border-color: ${theme.mode === 'dark' ? 'rgba(129,140,248,0.4)' : 'rgba(99,102,241,0.35)'};
-      background: ${theme.mode === 'dark' ? 'rgba(99,102,241,0.14)' : 'rgba(99,102,241,0.07)'};
+      border-color: ${theme.mode === 'dark' ? 'rgba(168, 199, 250,0.4)' : 'rgba(26, 115, 232,0.35)'};
+      background: ${theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : 'rgba(26, 115, 232,0.07)'};
     `}
 
   &:hover {

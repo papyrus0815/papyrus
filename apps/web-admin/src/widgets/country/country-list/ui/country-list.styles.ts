@@ -225,12 +225,12 @@ export const ListCollapseButton = styled.button<{ $collapsed?: boolean }>`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 106, 242, 0.2)'
+        ? 'rgba(26, 115, 232, 0.2)'
         : theme.colors.background.secondary};
     color: ${({ theme }) => theme.colors.primary};
     border-color: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 106, 242, 0.4)'
+        ? 'rgba(26, 115, 232, 0.4)'
         : theme.colors.activeLight};
   }
 
@@ -313,8 +313,8 @@ export const AddIconButton = styled.button`
   border: none;
   border-radius: 8px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#a5b4fc' : '#4f46e5'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0e0f12' : '#ffffff')};
+    theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
   cursor: pointer;
   box-shadow: none;
   transition:
@@ -323,7 +323,7 @@ export const AddIconButton = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#c7d2fe' : '#4338ca'};
+      theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
   }
 
   &:active {
@@ -345,8 +345,8 @@ export const FilterButton = styled.button<{ $active?: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99, 106, 242, 0.4)'
-          : 'rgba(99, 102, 241, 0.3)'
+          ? 'rgba(26, 115, 232, 0.4)'
+          : 'rgba(26, 115, 232, 0.3)'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.1)'
           : 'rgba(0, 0, 0, 0.08)'};
@@ -362,8 +362,8 @@ export const FilterButton = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 106, 242, 0.15)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.15)'
+        : 'rgba(26, 115, 232, 0.08)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.05)'
         : 'rgba(255, 255, 255, 0.8)'};
@@ -376,12 +376,12 @@ export const FilterButton = styled.button<{ $active?: boolean }>`
   &:hover {
     border-color: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 106, 242, 0.4)'
-        : 'rgba(99, 102, 241, 0.3)'};
+        ? 'rgba(26, 115, 232, 0.4)'
+        : 'rgba(26, 115, 232, 0.3)'};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 106, 242, 0.12)'
-        : 'rgba(99, 102, 241, 0.07)'};
+        ? 'rgba(26, 115, 232, 0.12)'
+        : 'rgba(26, 115, 232, 0.07)'};
     color: ${({ theme }) => theme.colors.primary};
   }
 
@@ -771,15 +771,15 @@ export const SelectOption = styled.button<{ $active?: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99, 106, 242, 0.3)'
-          : 'rgba(99, 102, 241, 0.2)'
+          ? 'rgba(26, 115, 232, 0.3)'
+          : 'rgba(26, 115, 232, 0.2)'
         : 'transparent'};
   border-radius: 12px;
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99, 106, 242, 0.12)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.12)'
+        : 'rgba(26, 115, 232, 0.08)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.active : theme.colors.text.primary};
@@ -793,8 +793,8 @@ export const SelectOption = styled.button<{ $active?: boolean }>`
     background: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(99, 106, 242, 0.16)'
-          : 'rgba(99, 102, 241, 0.1)'
+          ? 'rgba(26, 115, 232, 0.16)'
+          : 'rgba(26, 115, 232, 0.1)'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.06)'
           : 'rgba(0, 0, 0, 0.03)'};
@@ -816,12 +816,12 @@ export const SelectOptionIcon = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(99, 102, 241, 0.08)'};
+      : 'rgba(26, 115, 232, 0.08)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.1)'
-        : 'rgba(99, 102, 241, 0.12)'};
+        : 'rgba(26, 115, 232, 0.12)'};
   color: ${({ theme }) => theme.colors.primary};
 `
 

@@ -1,6 +1,6 @@
-/** 행정부(내각) UI 액센트 — 사건 페이지 원장 인디고(`#4f46e5`)와 통일 */
-export const CABINET_SECTION_MAIN = '#4f46e5'
-export const CABINET_SECTION_MAIN_HOVER = '#4338ca'
+/** 행정부(내각) UI 액센트 — 사건 페이지 원장 인디고(`#0b57d0`)와 통일 */
+export const CABINET_SECTION_MAIN = '#0b57d0'
+export const CABINET_SECTION_MAIN_HOVER = '#0842a0'
 
 /**
  * 수반(행정부 수반) 직위 선택 시 포함할 관직 유형
@@ -58,7 +58,7 @@ export const TL_MONARCH_BADGE_VISUAL = 52
 export const TL_MONARCH_HIT_MIN = 64
 
 export const TL_ROWS = [
-  { line: '#6366f1', textColor: '#3730a3' },
+  { line: '#1a73e8', textColor: '#0842a0' },
   { line: '#f59e0b', textColor: '#78350f' },
   { line: '#10b981', textColor: '#065f46' },
   { line: '#e11d48', textColor: '#881337' },
@@ -66,7 +66,7 @@ export const TL_ROWS = [
 
 /** 소속(현대·역사 국가)별 타임라인 강조색 — 4색 순환만 쓰면 서로 다른 국가가 같은 색으로 겹치기 쉬움 */
 export const TL_TERRITORY_PALETTE = [
-  { line: '#6366f1', textColor: '#3730a3' },
+  { line: '#1a73e8', textColor: '#0842a0' },
   { line: '#f59e0b', textColor: '#78350f' },
   { line: '#10b981', textColor: '#065f46' },
   { line: '#e11d48', textColor: '#881337' },
@@ -98,7 +98,7 @@ export const TL_POSITION_BADGE_LINE_HEXES: readonly string[] = [
   '#334155',
   '#1e40af',
   '#155e75',
-  '#3730a3',
+  '#0842a0',
   '#52525b',
 ] as const
 

@@ -56,20 +56,20 @@ interface PersonTrajectoryCanvasProps {
 const KIND_COLORS: Record<TrajectoryNodeKind, string> = {
   BIRTH: '#16a34a',
   LIFE_EVENT: '#0ea5e9',
-  EVENT: '#4f46e5',
+  EVENT: '#0b57d0',
   DEATH: '#475569',
   BURIAL: '#d97706',
   ALTERNATIVE: '#9333ea',
 }
 
 function makeDivIcon(pin: TrajectoryPinItem, selected: boolean) {
-  const bg = KIND_COLORS[pin.kind] ?? '#4f46e5'
+  const bg = KIND_COLORS[pin.kind] ?? '#0b57d0'
   const size = selected ? 30 : 25
   const border = pin.isAlternative
     ? '2px dashed #ffffff'
     : '2.5px solid #ffffff'
   const shadow = selected
-    ? `0 0 0 4px rgba(99, 102, 241, 0.35), 0 4px 10px rgba(15, 23, 42, 0.35)`
+    ? `0 0 0 4px rgba(26, 115, 232, 0.35), 0 4px 10px rgba(15, 23, 42, 0.35)`
     : '0 2px 6px rgba(15, 23, 42, 0.28)'
 
   return Leaflet.divIcon({
@@ -179,7 +179,7 @@ function OfficialGoogleMultiMap({
             icon: {
               path: gmaps.SymbolPath.CIRCLE,
               scale: selectedId === pin.id ? 13 : 11,
-              fillColor: KIND_COLORS[pin.kind] ?? '#4f46e5',
+              fillColor: KIND_COLORS[pin.kind] ?? '#0b57d0',
               fillOpacity: 1,
               strokeColor: '#ffffff',
               strokeWeight: 2.2,
@@ -197,7 +197,7 @@ function OfficialGoogleMultiMap({
             polyline = new gmaps.Polyline({
               path: ordered.map((p) => ({ lat: p.lat, lng: p.lng })),
               geodesic: true,
-              strokeColor: '#4f46e5',
+              strokeColor: '#0b57d0',
               strokeOpacity: 0.78,
               strokeWeight: 2.8,
               map,
@@ -281,7 +281,7 @@ export default function PersonTrajectoryCanvas({
           <Polyline
             positions={polylinePositions}
             pathOptions={{
-              color: '#4f46e5',
+              color: '#0b57d0',
               weight: 2.6,
               opacity: 0.78,
               dashArray: '6 5',

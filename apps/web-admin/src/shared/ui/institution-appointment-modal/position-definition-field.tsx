@@ -483,7 +483,7 @@ const QuickChip = styled.button<{ $active: boolean }>`
   ${chipBase}
   border: 1px solid ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.border.default)};
   background: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? 'rgba(99,102,241,0.16)' : 'rgba(99,102,241,0.08)') : 'transparent'};
+    $active ? (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)') : 'transparent'};
   color: ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.text.primary)};
 
   &:hover:not(:disabled) {
@@ -535,8 +535,8 @@ const Creator = styled.section`
   gap: 10px;
   padding: 12px;
   border-radius: 10px;
-  border: 1px dashed ${({ theme }) => (theme.mode === 'dark' ? 'rgba(129,140,248,0.4)' : 'rgba(99,102,241,0.35)')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(99,102,241,0.06)' : 'rgba(99,102,241,0.03)')};
+  border: 1px dashed ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250,0.4)' : 'rgba(26, 115, 232,0.35)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.06)' : 'rgba(26, 115, 232,0.03)')};
 `
 
 const CreatorHead = styled.div`
@@ -604,8 +604,8 @@ const TypeChip = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.18)'
-        : 'rgba(99,102,241,0.1)'
+        ? 'rgba(26, 115, 232,0.18)'
+        : 'rgba(26, 115, 232,0.1)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.05)'
         : 'rgba(15,23,42,0.05)'};

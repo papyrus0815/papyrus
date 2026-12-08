@@ -32,10 +32,10 @@ export const SidePanelFormTab = styled.button<{ $active?: boolean }>`
   font-size: 14px;
   font-weight: ${(p) => (p.$active ? 700 : 500)};
   color: ${(p) =>
-    p.$active ? '#4f46e5' : p.theme.mode === 'dark' ? '#94a3b8' : '#64748b'};
+    p.$active ? '#0b57d0' : p.theme.mode === 'dark' ? '#94a3b8' : '#64748b'};
   background: none;
   border: none;
-  border-bottom: 3px solid ${(p) => (p.$active ? '#6366f1' : 'transparent')};
+  border-bottom: 3px solid ${(p) => (p.$active ? '#1a73e8' : 'transparent')};
   margin-bottom: -1px;
   cursor: pointer;
   transition:
@@ -58,15 +58,15 @@ export const SidePanelFormListRow = styled.button<{ $selected?: boolean }>`
   border: 1.5px solid
     ${({ $selected, theme }) =>
       $selected
-        ? '#6366f1'
+        ? '#1a73e8'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.1)'
           : theme.colors.border.light};
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.12)'
-        : '#eef2ff'
+        ? 'rgba(26, 115, 232,0.12)'
+        : '#e8f0fe'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
         : '#fafbff'};
@@ -76,7 +76,7 @@ export const SidePanelFormListRow = styled.button<{ $selected?: boolean }>`
     background 0.15s;
   color: ${({ theme }) => theme.colors.text.primary};
   &:hover {
-    border-color: #a5b4fc;
+    border-color: #a8c7fa;
   }
 `
 

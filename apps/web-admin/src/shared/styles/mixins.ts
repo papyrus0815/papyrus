@@ -29,11 +29,11 @@ export const darkHoverMixin = css`
   }
 `
 
-/** 다크 모드 전용 액센트 활성 상태 (보라색 계열 반투명) */
+/** 다크 모드 전용 액센트 활성 상태 (Google AI Studio Blue 반투명) */
 export const darkAccentActiveMixin = css`
-  background: rgba(99, 106, 242, 0.2);
-  border: 1px solid rgba(99, 106, 242, 0.4);
-  color: #a5b4fc;
+  background: rgba(168, 199, 250, 0.16);
+  border: 1px solid rgba(168, 199, 250, 0.38);
+  color: #a8c7fa;
 `
 
 // ─── 테마 분기 함수 믹스인 ────────────────────────────────────────────────────
@@ -49,40 +49,31 @@ type ThemeBase = {
 }
 
 /**
- * 모달/카드 컨테이너 — 다크: 불투명 #181818, 라이트: 솔리드 화이트 (이름은 옛 글래스 시절 그대로)
- * @example
- *   const Modal = styled.div`${({ theme }) => glassCardMixin(theme)}`
+ * 모달/카드 컨테이너 — Google AI Studio 솔리드 M3 서피스 (다크: #202124, 라이트: #ffffff)
  */
 export function glassCardMixin(theme: ThemeBase) {
   if (theme.mode === 'dark') {
-    /*
-     * 다크도 **불투명**(2026-09-26 사용자 지시). 예전엔 rgba(20,20,20,0.92) + blur라 8%가 비쳐,
-     * 모달 뒤 목록 글자가 폼 칸 사이로 희미하게 읽혔다. 같은 톤(#181818 ≈ 20,20,20 위 합성)을
-     * 불투명으로 — 불투명 면 뒤의 backdrop blur는 아무 일도 안 하므로 함께 걷는다.
-     */
     return css`
-      background: #181818;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      background: #202124;
+      border: 1px solid #333537;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.48);
     `
   }
   return css`
     background: ${theme.colors.background.primary};
     border: 1px solid ${theme.colors.border.default};
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
   `
 }
 
 /**
- * 입력 필드 — 다크: 반투명, 라이트: 솔리드 화이트
- * @example
- *   const Input = styled.input`${({ theme }) => darkInputMixin(theme)}`
+ * 입력 필드 — Google AI Studio 인풋 서피스
  */
 export function darkInputMixin(theme: ThemeBase) {
   if (theme.mode === 'dark') {
     return css`
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #242628;
+      border: 1px solid #333537;
       color: ${theme.colors.text.primary};
     `
   }

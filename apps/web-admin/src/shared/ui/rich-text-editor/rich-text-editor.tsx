@@ -127,8 +127,8 @@ const EditorContainer = styled.div<{ $maxHeight?: string }>`
     `}
 
   &:focus-within {
-    border-color: #4f46e5;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+    border-color: #0b57d0;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
   }
 `
 
@@ -235,7 +235,7 @@ const EditorContent = styled.div<{ $hasTitle?: boolean; $minHeight?: string }>`
 
   h1 {
     font-size: 32px;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#4f46e5')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
   }
 
   h2 {
@@ -265,15 +265,15 @@ const EditorContent = styled.div<{ $hasTitle?: boolean; $minHeight?: string }>`
 
       &:hover {
         opacity: 0.9;
-        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+        box-shadow: 0 4px 12px rgba(26, 115, 232, 0.2);
       }
     }
   }
 
   a {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#4f46e5')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
     text-decoration: none;
-    border-bottom: 1px solid rgba(79, 70, 229, 0.3);
+    border-bottom: 1px solid rgba(26, 115, 232, 0.3);
     cursor: pointer;
     transition:
       color 0.2s ease,
@@ -281,20 +281,20 @@ const EditorContent = styled.div<{ $hasTitle?: boolean; $minHeight?: string }>`
     font-weight: 500;
 
     &:hover {
-      color: #4338ca;
-      border-bottom-color: #4f46e5;
-      background: rgba(79, 70, 229, 0.04);
+      color: #0842a0;
+      border-bottom-color: #0b57d0;
+      background: rgba(26, 115, 232, 0.04);
     }
   }
 
   blockquote {
-    border-left: 4px solid #4f46e5;
+    border-left: 4px solid #0b57d0;
     padding: 12px 20px;
     margin: 12px 0;
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(79,70,229,0.1)'
-        : 'rgba(79, 70, 229, 0.04)'};
+        ? 'rgba(26, 115, 232,0.1)'
+        : 'rgba(26, 115, 232, 0.04)'};
     border-radius: 0 12px 12px 0;
     color: ${({ theme }) => theme.colors.text.secondary};
     font-style: italic;
@@ -306,7 +306,7 @@ const EditorContent = styled.div<{ $hasTitle?: boolean; $minHeight?: string }>`
       top: 8px;
       left: 12px;
       font-size: 48px;
-      color: rgba(79, 70, 229, 0.12);
+      color: rgba(26, 115, 232, 0.12);
       font-family: Georgia, serif;
       line-height: 1;
     }
@@ -315,16 +315,16 @@ const EditorContent = styled.div<{ $hasTitle?: boolean; $minHeight?: string }>`
   code {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99,102,241,0.15)'
-        : 'rgba(79, 70, 229, 0.08)'};
+        ? 'rgba(26, 115, 232,0.15)'
+        : 'rgba(26, 115, 232, 0.08)'};
     padding: 4px 10px;
     border-radius: 6px;
     font-size: 13px;
     font-family:
       'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Courier New', monospace;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#4f46e5')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
     font-weight: 500;
-    border: 1px solid rgba(79, 70, 229, 0.15);
+    border: 1px solid rgba(26, 115, 232, 0.15);
   }
 
   pre {
@@ -450,7 +450,7 @@ const EditorContent = styled.div<{ $hasTitle?: boolean; $minHeight?: string }>`
       position: absolute;
       width: 12px;
       height: 12px;
-      background: #4f46e5;
+      background: #0b57d0;
       border: 2px solid #fff;
       border-radius: 50%;
       z-index: 10;
@@ -462,7 +462,7 @@ const EditorContent = styled.div<{ $hasTitle?: boolean; $minHeight?: string }>`
 
       &:hover {
         transform: scale(1.2);
-        box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+        box-shadow: 0 2px 8px rgba(26, 115, 232, 0.35);
       }
 
       &.tl {
@@ -496,7 +496,7 @@ const EditorContent = styled.div<{ $hasTitle?: boolean; $minHeight?: string }>`
 
     &.is-selected,
     &:focus-visible {
-      outline: 2px solid #4f46e5;
+      outline: 2px solid #0b57d0;
       outline-offset: 4px;
       border-radius: 16px;
     }

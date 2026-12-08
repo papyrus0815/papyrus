@@ -447,7 +447,7 @@ export function MapRegionAdministrativeView({
   const infographic = useMemo<AdminInfographicData>(() => {
     const tierColors = isDarkMode
       ? [
-          '#a5b4fc',
+          '#a8c7fa',
           '#38bdf8',
           '#34d399',
           '#fbbf24',
@@ -456,7 +456,7 @@ export function MapRegionAdministrativeView({
           '#94a3b8',
         ]
       : [
-          '#4f46e5',
+          '#0b57d0',
           '#0284c7',
           '#059669',
           '#d97706',
@@ -497,7 +497,7 @@ export function MapRegionAdministrativeView({
         key: 'pinned',
         label: '좌표 등록',
         value: pinnedCount,
-        color: isDarkMode ? '#a5b4fc' : '#4f46e5',
+        color: isDarkMode ? '#a8c7fa' : '#0b57d0',
       },
       {
         key: 'unpinned',

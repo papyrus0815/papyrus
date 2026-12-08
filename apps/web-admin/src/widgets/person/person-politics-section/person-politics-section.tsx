@@ -587,7 +587,7 @@ const ModalSelect = styled.select`
   cursor: pointer;
   &:focus {
     outline: none;
-    border-color: #6366f1;
+    border-color: #1a73e8;
   }
 `
 
@@ -620,7 +620,7 @@ const ClearFieldBtn = styled.button`
   cursor: pointer;
   transition: border-color 0.15s ease;
   &:hover {
-    border-color: #6366f1;
+    border-color: #1a73e8;
   }
 `
 
@@ -838,7 +838,7 @@ const OverviewSubTitle = styled.h4`
   color: ${({ theme }) => theme.colors.text.secondary};
   background: transparent;
   border-left: 2.5px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#6366f1')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#1a73e8')};
 `
 
 const OverviewSubCount = styled.span`
@@ -886,9 +886,9 @@ const OverviewItem = styled.div`
   &[data-highlighted='true'] {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.14)'
-        : 'rgba(99, 102, 241, 0.08)'};
-    box-shadow: inset 2px 0 0 #6366f1;
+        ? 'rgba(26, 115, 232, 0.14)'
+        : 'rgba(26, 115, 232, 0.08)'};
+    box-shadow: inset 2px 0 0 #1a73e8;
   }
 
   & + & {
@@ -931,8 +931,8 @@ const OverviewDateCol = styled.div<{
   color: ${({ theme, $ongoing, $muted }) =>
     $ongoing
       ? theme.mode === 'dark'
-        ? '#a5b4fc'
-        : '#4338ca'
+        ? '#a8c7fa'
+        : '#0842a0'
       : $muted
         ? theme.colors.text.tertiary
         : theme.colors.text.secondary};
@@ -960,9 +960,9 @@ const OverviewActionBtn = styled.button<{ $danger?: boolean }>`
     color 0.15s ease,
     background 0.15s ease;
   &:hover:not(:disabled) {
-    color: ${({ $danger }) => ($danger ? '#e11d48' : '#4f46e5')};
+    color: ${({ $danger }) => ($danger ? '#e11d48' : '#0b57d0')};
     background: ${({ $danger }) =>
-      $danger ? 'rgba(244, 63, 94, 0.1)' : 'rgba(99, 102, 241, 0.1)'};
+      $danger ? 'rgba(244, 63, 94, 0.1)' : 'rgba(26, 115, 232, 0.1)'};
   }
   &:disabled {
     opacity: 0.4;
@@ -992,8 +992,8 @@ const OverviewRoleBadge = styled.span<{ $accent?: boolean }>`
   color: ${({ theme, $accent }) =>
     $accent
       ? theme.mode === 'dark'
-        ? '#c7d2fe'
-        : '#4338ca'
+        ? '#c2e7ff'
+        : '#0842a0'
       : theme.colors.text.secondary};
   padding: 2px 7px;
   border-radius: 5px;
@@ -1001,8 +1001,8 @@ const OverviewRoleBadge = styled.span<{ $accent?: boolean }>`
   background: ${({ theme, $accent }) =>
     $accent
       ? theme.mode === 'dark'
-        ? 'rgba(99, 102, 241, 0.16)'
-        : 'rgba(99, 102, 241, 0.08)'
+        ? 'rgba(26, 115, 232, 0.16)'
+        : 'rgba(26, 115, 232, 0.08)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
         : 'rgba(15, 23, 42, 0.05)'};
@@ -1010,8 +1010,8 @@ const OverviewRoleBadge = styled.span<{ $accent?: boolean }>`
     ${({ theme, $accent }) =>
       $accent
         ? theme.mode === 'dark'
-          ? 'rgba(99, 102, 241, 0.28)'
-          : 'rgba(99, 102, 241, 0.18)'
+          ? 'rgba(26, 115, 232, 0.28)'
+          : 'rgba(26, 115, 232, 0.18)'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.08)'
           : 'rgba(15, 23, 42, 0.07)'};

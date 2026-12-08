@@ -1464,7 +1464,7 @@ describe('EventBasicForm — 분야 · 세부 분야 상호작용', () => {
       }),
     ).toBeInTheDocument()
 
-    // 2. 검색창에 '조약' 입력 → 외교 › 조약 세부 성격 카드가 즉시 노출되고 클릭 시 동기적으로 등록 화면 진입
+    // 2. 검색창에 '조약' 입력 → 외교 › 조약 세부 성격 카드가 즉시 노출되고 클릭 시 STEP 3('step3-core') 진입
     const searchInput = screen.getByLabelText('분야 및 세부 분야 검색')
     fireEvent.change(searchInput, { target: { value: '조약' } })
     expect(
@@ -1485,7 +1485,7 @@ describe('EventBasicForm — 분야 · 세부 분야 상호작용', () => {
       'DIPLOMACY:TREATY',
     )
 
-    // 3. STEP 3에서 '다음 단계: 진영·맥락·세부 기록 (STEP 4)' 클릭 → 전용 STEP 4 화면(진영 + 맥락·부가정보)으로 전환되고 다시 STEP 3로 복귀 가능
+    // 3. STEP 3에서 '다음 단계: 진영·맥락·세부 기록 (STEP 4)' 클릭 → STEP 4(진영·맞춤 기록 + 맥락·부가정보)로 전환되고 다시 STEP 3로 복귀 가능
     fireEvent.click(
       screen.getAllByRole('button', {
         name: /다음 단계: 진영·맥락·세부 기록 \(STEP 4\)/,

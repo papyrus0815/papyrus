@@ -1001,7 +1001,7 @@ export const CountryChip = styled.span<{ $interactive?: boolean }>`
   font-weight: 500;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : BRAND.primaryHover)};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : BRAND.primaryHover)};
   cursor: ${({ $interactive }) => ($interactive ? 'pointer' : 'default')};
   transition: filter 0.15s ease;
 

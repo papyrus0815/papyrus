@@ -299,23 +299,22 @@ export const PersonRegisterModalPrimaryBtn = styled.button`
   align-items: center;
   justify-content: center;
   height: 36px;
-  padding: 0 18px;
+  padding: 0 20px;
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: #fff;
   background: ${({ theme }) => theme.colors.primary};
   border: 1px solid transparent;
-  border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
+  border-radius: 999px;
+  box-shadow: none;
   cursor: pointer;
-  transition: background 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease, opacity 0.15s ease;
   &:hover:not(:disabled) {
     background: ${({ theme }) => theme.colors.button.hover};
   }
   &:disabled {
     opacity: 0.45;
-    box-shadow: none;
     cursor: not-allowed;
   }
 `
@@ -325,7 +324,7 @@ export const PersonRegisterModalCancelBtn = styled.button`
   align-items: center;
   justify-content: center;
   height: 36px;
-  padding: 0 15px;
+  padding: 0 18px;
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -333,19 +332,17 @@ export const PersonRegisterModalCancelBtn = styled.button`
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.04)'};
+  border-radius: 999px;
+  box-shadow: none;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
   &:hover:not(:disabled) {
     border-color: ${({ theme }) => theme.colors.border.medium};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f0f4f9'};
   }
   &:disabled {
     opacity: 0.45;
-    box-shadow: none;
     cursor: not-allowed;
   }
 `

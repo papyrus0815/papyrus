@@ -597,7 +597,7 @@ const SeriesProgressTrack = styled.div`
 const SeriesProgressFill = styled.div`
   height: 100%;
   border-radius: 2px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#818cf8' : '#4f46e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
   transform-origin: left center;
   transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -642,8 +642,8 @@ const SeriesIconBadge = styled.span`
   height: 20px;
   border-radius: 6px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(129,140,248,0.18)' : 'rgba(79,70,229,0.12)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a5b4fc' : '#4338ca')};
+    theme.mode === 'dark' ? 'rgba(168, 199, 250,0.18)' : 'rgba(26, 115, 232,0.12)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
 `
 
 const SeriesLink = styled(Link)`
@@ -663,8 +663,8 @@ const EditionChip = styled.span`
   font-size: 11.5px;
   font-weight: 700;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(129,140,248,0.22)' : 'rgba(79,70,229,0.12)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#3730a3')};
+    theme.mode === 'dark' ? 'rgba(168, 199, 250,0.22)' : 'rgba(26, 115, 232,0.12)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
 `
 
 const InlineEditBtn = styled.button`
@@ -769,9 +769,9 @@ function toneColors(
       }
     default:
       return {
-        bg: dark ? 'rgba(99,102,241,0.12)' : 'rgba(79,70,229,0.07)',
-        pillBg: dark ? 'rgba(99,102,241,0.24)' : 'rgba(79,70,229,0.15)',
-        text: dark ? '#a5b4fc' : '#4338ca',
+        bg: dark ? 'rgba(26, 115, 232,0.12)' : 'rgba(26, 115, 232,0.07)',
+        pillBg: dark ? 'rgba(26, 115, 232,0.24)' : 'rgba(26, 115, 232,0.15)',
+        text: dark ? '#a8c7fa' : '#0842a0',
       }
   }
 }
