@@ -19,6 +19,8 @@ import {
   FiBookmark,
   FiChevronDown,
   FiChevronRight,
+  FiChevronsDown,
+  FiChevronsUp,
   FiFilter,
   FiImage,
   FiInbox,
@@ -97,15 +99,25 @@ export interface EventBoardListProps {
   onSortChange?: (next: SortOption) => void
   onSortDirectionToggle?: () => void
   headerStats?: React.ReactNode
+  showFlatView?: boolean
+  childrenCollapsed?: boolean
+  hasCollapsibleChildren?: boolean
+  onCollapseAllChildren?: () => void
+  onExpandAllChildren?: () => void
   onToggleExpansion: (eventId: string) => void
   onSelectEvent: (eventId: string) => void
   onEnterAnchorScope?: (eventId: string) => void
   onFilterSeries?: (seriesId: string, seriesTitle?: string | null) => void
+  onFilterCategory?: (
+    domain: HistoricalEvent['domain'],
+    subtype?: HistoricalEvent['type'],
+  ) => void
+  onFilterKeyword?: (keyword: string) => void
   onOpenPerson?: (personId: string) => void
   onOpenCountryModal?: (target: CountryInlineModalTarget) => void
   onResetFilters: () => void
   onToggleBookmark?: (eventId: string) => void
-  onScroll?: (e: React.UIEvent<HTMLDivElement>) => void
+  onScroll?: (scrollEvent: React.UIEvent<HTMLDivElement>) => void
   rovingTargetId?: string | null
 }
 
@@ -278,10 +290,17 @@ export const EventBoardList: React.FC<EventBoardListProps> = ({
   onSortChange,
   onSortDirectionToggle,
   headerStats,
+  showFlatView = false,
+  childrenCollapsed = false,
+  hasCollapsibleChildren = false,
+  onCollapseAllChildren,
+  onExpandAllChildren,
   onToggleExpansion,
   onSelectEvent,
   onEnterAnchorScope,
   onFilterSeries,
+  onFilterCategory,
+  onFilterKeyword,
   onOpenPerson,
   onOpenCountryModal,
   onResetFilters,
@@ -289,6 +308,11 @@ export const EventBoardList: React.FC<EventBoardListProps> = ({
   onScroll,
   rovingTargetId = null,
 }) => {
+  const canToggleChildren =
+    !showFlatView &&
+    hasCollapsibleChildren &&
+    Boolean(onExpandAllChildren) &&
+    Boolean(onCollapseAllChildren)
   const showCategoryMeta = !hiddenColumns.includes('cat')
   const showEndDate = !hiddenColumns.includes('end')
   const showDuration = !hiddenColumns.includes('dur')
@@ -462,42 +486,75 @@ export const EventBoardList: React.FC<EventBoardListProps> = ({
           </List.GroupHeading>
 
           <FeedColumn>
-            {/* 비고정(스크롤 시 자연히 올라가는) 가벼운 1줄 건수 · 인라인 정렬 캡션 */}
-            {(headerStats || onSortChange) && (
+            {/* 비고정(스크롤 시 자연히 올라가는) 가벼운 1줄 건수 · 인라인 정렬 · 하위 일괄 펼치기/접기 캡션 */}
+            {(headerStats || onSortChange || canToggleChildren) && (
               <FeedContextCaption>
                 <CaptionStatsSlot>{headerStats}</CaptionStatsSlot>
-                {onSortChange && (
-                  <InlineSortGroup role="group" aria-label="피드 정렬 기준">
-                    {INLINE_SORT_ITEMS.map((sortItem, sortIdx) => {
-                      const isActiveSort = sortBy === sortItem.key
-                      return (
-                        <React.Fragment key={sortItem.key}>
-                          {sortIdx > 0 && (
-                            <InlineSep aria-hidden="true">·</InlineSep>
-                          )}
-                          <InlineSortBtn
-                            type="button"
-                            $active={isActiveSort}
-                            aria-pressed={isActiveSort}
-                            onClick={() => handleSortClick(sortItem.key)}
-                            title={
-                              isActiveSort
-                                ? `${sortItem.label} (${sortDirection === 'asc' ? '오름차순' : '내림차순'} — 클릭하여 방향 전환)`
-                                : `${sortItem.label}으로 정렬`
-                            }
-                          >
-                            <span>{sortItem.label}</span>
-                            {isActiveSort &&
-                              (sortDirection === 'asc' ? (
-                                <FiArrowUp size={11} aria-hidden="true" />
-                              ) : (
-                                <FiArrowDown size={11} aria-hidden="true" />
-                              ))}
-                          </InlineSortBtn>
-                        </React.Fragment>
-                      )
-                    })}
-                  </InlineSortGroup>
+                {(onSortChange || canToggleChildren) && (
+                  <CaptionControlsRight>
+                    {onSortChange && (
+                      <InlineSortGroup role="group" aria-label="피드 정렬 기준">
+                        {INLINE_SORT_ITEMS.map((sortItem, sortIdx) => {
+                          const isActiveSort = sortBy === sortItem.key
+                          return (
+                            <React.Fragment key={sortItem.key}>
+                              {sortIdx > 0 && (
+                                <InlineSep aria-hidden="true">·</InlineSep>
+                              )}
+                              <InlineSortBtn
+                                type="button"
+                                $active={isActiveSort}
+                                aria-pressed={isActiveSort}
+                                onClick={() => handleSortClick(sortItem.key)}
+                                title={
+                                  isActiveSort
+                                    ? `${sortItem.label} (${sortDirection === 'asc' ? '오름차순' : '내림차순'} — 클릭하여 방향 전환)`
+                                    : `${sortItem.label}으로 정렬`
+                                }
+                              >
+                                <span>{sortItem.label}</span>
+                                {isActiveSort &&
+                                  (sortDirection === 'asc' ? (
+                                    <FiArrowUp size={11} aria-hidden="true" />
+                                  ) : (
+                                    <FiArrowDown size={11} aria-hidden="true" />
+                                  ))}
+                              </InlineSortBtn>
+                            </React.Fragment>
+                          )
+                        })}
+                      </InlineSortGroup>
+                    )}
+                    {onSortChange && canToggleChildren && (
+                      <ClusterDivider aria-hidden="true">|</ClusterDivider>
+                    )}
+                    {canToggleChildren && (
+                      <InlineExpandAllBtn
+                        type="button"
+                        onClick={() => {
+                          if (childrenCollapsed) {
+                            onExpandAllChildren?.()
+                          } else {
+                            onCollapseAllChildren?.()
+                          }
+                        }}
+                        title={
+                          childrenCollapsed
+                            ? '하위 사건 모두 펼치기'
+                            : '하위 사건 모두 접기'
+                        }
+                      >
+                        {childrenCollapsed ? (
+                          <FiChevronsDown size={12} aria-hidden="true" />
+                        ) : (
+                          <FiChevronsUp size={12} aria-hidden="true" />
+                        )}
+                        <span>
+                          {childrenCollapsed ? '하위 펼치기' : '하위 접기'}
+                        </span>
+                      </InlineExpandAllBtn>
+                    )}
+                  </CaptionControlsRight>
                 )}
               </FeedContextCaption>
             )}
@@ -680,21 +737,39 @@ export const EventBoardList: React.FC<EventBoardListProps> = ({
                         {/* 1단: 조용한 아이브로우 메타 (분야 · 시기 · 장소 | 등록일 · 북마크 · 상세↗) */}
                         <EyebrowRow>
                           <EyebrowLeft>
-                            {showCategoryMeta && (
-                              <DomainText
-                                $lightColor={domain.soft.text}
-                                $darkColor={domain.soft.textDark}
-                                title={formatDomainPath(
-                                  event.domain,
-                                  event.type,
-                                )}
-                              >
-                                <span>{domain.label}</span>
-                                {subtypeShort && (
-                                  <SubtypeSpan>· {subtypeShort}</SubtypeSpan>
-                                )}
-                              </DomainText>
-                            )}
+                            {showCategoryMeta &&
+                              (onFilterCategory ? (
+                                <DomainFilterBtn
+                                  type="button"
+                                  tabIndex={isRoving ? 0 : -1}
+                                  $lightColor={domain.soft.text}
+                                  $darkColor={domain.soft.textDark}
+                                  title={`${formatDomainPath(event.domain, event.type)} 분류로 필터링`}
+                                  onClick={(clickEvent) => {
+                                    clickEvent.stopPropagation()
+                                    onFilterCategory(event.domain, event.type)
+                                  }}
+                                >
+                                  <span>{domain.label}</span>
+                                  {subtypeShort && (
+                                    <SubtypeSpan>· {subtypeShort}</SubtypeSpan>
+                                  )}
+                                </DomainFilterBtn>
+                              ) : (
+                                <DomainText
+                                  $lightColor={domain.soft.text}
+                                  $darkColor={domain.soft.textDark}
+                                  title={formatDomainPath(
+                                    event.domain,
+                                    event.type,
+                                  )}
+                                >
+                                  <span>{domain.label}</span>
+                                  {subtypeShort && (
+                                    <SubtypeSpan>· {subtypeShort}</SubtypeSpan>
+                                  )}
+                                </DomainText>
+                              ))}
                             {showCategoryMeta && (
                               <InlineSep aria-hidden="true">·</InlineSep>
                             )}
@@ -1032,9 +1107,24 @@ export const EventBoardList: React.FC<EventBoardListProps> = ({
 
                             {visibleKeywords.length > 0 && (
                               <InlineCluster>
-                                {visibleKeywords.map((kw) => (
-                                  <KeywordText key={kw}>#{kw}</KeywordText>
-                                ))}
+                                {visibleKeywords.map((kw) =>
+                                  onFilterKeyword ? (
+                                    <KeywordFilterBtn
+                                      key={kw}
+                                      type="button"
+                                      tabIndex={isRoving ? 0 : -1}
+                                      title={`'${kw}' 키워드로 검색`}
+                                      onClick={(clickEvent) => {
+                                        clickEvent.stopPropagation()
+                                        onFilterKeyword(kw)
+                                      }}
+                                    >
+                                      #{kw}
+                                    </KeywordFilterBtn>
+                                  ) : (
+                                    <KeywordText key={kw}>#{kw}</KeywordText>
+                                  ),
+                                )}
                               </InlineCluster>
                             )}
                           </FooterInlineRow>
@@ -1177,6 +1267,41 @@ const InlineSortGroup = styled.div`
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+`
+
+const CaptionControlsRight = styled.div`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+`
+
+const InlineExpandAllBtn = styled.button`
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: ${metaText};
+  cursor: pointer;
+  transition: color ${MOTION.fast} ease, background ${MOTION.fast} ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 1px;
+  }
 `
 
 const InlineSortBtn = styled.button<{ $active: boolean }>`
@@ -1338,6 +1463,37 @@ const DomainText = styled.span<{ $lightColor: string; $darkColor: string }>`
   font-weight: 600;
   color: ${({ theme, $lightColor, $darkColor }) =>
     theme.mode === 'dark' ? $darkColor : $lightColor};
+`
+
+const DomainFilterBtn = styled.button<{
+  $lightColor: string
+  $darkColor: string
+}>`
+  appearance: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme, $lightColor, $darkColor }) =>
+    theme.mode === 'dark' ? $darkColor : $lightColor};
+  cursor: pointer;
+  transition: opacity ${MOTION.fast} ease;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
 `
 
 const SubtypeSpan = styled.span`
@@ -1621,6 +1777,31 @@ const QuietStatText = styled.span`
 const KeywordText = styled.span`
   font-size: 11.5px;
   color: ${metaText};
+`
+
+const KeywordFilterBtn = styled.button`
+  appearance: none;
+  display: inline;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: ${metaText};
+  cursor: pointer;
+  transition: color ${MOTION.fast} ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
 `
 
 const ThumbBox = styled.div<{ $sub: boolean }>`

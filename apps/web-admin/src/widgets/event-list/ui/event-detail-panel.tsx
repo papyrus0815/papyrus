@@ -18,13 +18,16 @@ import {
   FiBookmark,
   FiBookOpen,
   FiCalendar,
+  FiChevronDown,
   FiChevronLeft,
   FiChevronRight,
   FiCornerLeftUp,
   FiGitBranch,
   FiGlobe,
+  FiHash,
   FiLayers,
   FiMapPin,
+  FiPlus,
   FiShare2,
   FiTag,
   FiTarget,
@@ -111,6 +114,23 @@ interface EventDetailPanelProps {
   }) => void
   /** 주요 인물 칩 클릭 시 인물 요약 모달 열기 */
   onOpenPersonModal?: (personId: string) => void
+  /** 현재 탐색 가능한 목록 내 1-based 순서 (예: 14) */
+  currentPosition?: number
+  /** 현재 탐색 가능한 목록 총 건수 (예: 180) */
+  totalNavigableCount?: number
+  /** 이 사건 아래에 새 하위 사건 등록 모달 열기 */
+  onCreateChildEvent?: (parent: {
+    id: string
+    title: string
+    domain: HistoricalEvent['domain']
+  }) => void
+  /** 분류 배지 클릭 시 해당 분야(및 세부 분야)로 목록 필터링 */
+  onFilterCategory?: (
+    domain: HistoricalEvent['domain'],
+    subtype?: HistoricalEvent['type'],
+  ) => void
+  /** 키워드 칩 클릭 시 검색어로 필터링 */
+  onFilterKeyword?: (keyword: string) => void
 }
 
 export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
@@ -134,17 +154,28 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
   onEnterAnchorScope,
   onOpenCountryModal,
   onOpenPersonModal,
+  currentPosition,
+  totalNavigableCount,
+  onCreateChildEvent,
+  onFilterCategory,
+  onFilterKeyword,
 }) => {
   const navigate = useNavigate()
   const [descExpanded, setDescExpanded] = useState(false)
   /** 하위 사건 미리보기 개수 — 이 수를 넘으면 '더 보기'가 붙는다. */
   const [childrenExpanded, setChildrenExpanded] = useState(false)
+  const [expandedSectionIndices, setExpandedSectionIndices] = useState<
+    Set<number>
+  >(() => new Set())
+  const [sectionsAllVisible, setSectionsAllVisible] = useState(false)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
 
-  // 새 사건 선택될 때마다 description clamp 및 하위 사건 펼침 초기화
+  // 새 사건 선택될 때마다 description clamp·하위 사건·본문 단락 펼침 초기화
   React.useEffect(() => {
     setDescExpanded(false)
     setChildrenExpanded(false)
+    setExpandedSectionIndices(new Set())
+    setSectionsAllVisible(false)
   }, [selectedNode?.id])
 
   /**
@@ -266,11 +297,35 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
     const relatedHistorical = selectedEvent.relatedHistoricalCountries ?? []
     const sections = selectedEvent.eventSections ?? []
     const sectionTitles = selectedEvent.sectionTitles ?? []
-    /* 두 소스(구조화 섹션 / 제목 배열)를 여기서 한 줄로 합친다 — 렌더 분기가 둘로 갈려
-       있으면 미리보기 상한·'외 N개' 계산을 양쪽에 중복해서 넣어야 한다. */
-    const sectionLabels: string[] =
-      sections.length > 0 ? sections.map((section) => section.title) : sectionTitles
-    const hasSections = sectionLabels.length > 0
+    const sectionEntries: Array<{ title: string; content: string }> =
+      sections.length > 0
+        ? sections.map((section) => ({
+            title: section.title,
+            content: section.content ?? '',
+          }))
+        : sectionTitles.map((sectionTitle) => ({
+            title: sectionTitle,
+            content: '',
+          }))
+    const hasSections = sectionEntries.length > 0
+    const visibleSections = sectionsAllVisible
+      ? sectionEntries
+      : sectionEntries.slice(0, SECTION_PREVIEW_COUNT)
+    const eventKeywords = (selectedEvent.keywords ?? []).filter((keyword) =>
+      Boolean(keyword?.trim()),
+    )
+
+    const toggleSectionPreview = (targetIndex: number) => {
+      setExpandedSectionIndices((previous) => {
+        const next = new Set(previous)
+        if (next.has(targetIndex)) {
+          next.delete(targetIndex)
+        } else {
+          next.add(targetIndex)
+        }
+        return next
+      })
+    }
 
     return (
       <Detail.InfoBlock>
@@ -281,7 +336,26 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
             <span>분류</span>
           </Detail.InfoLabel>
           <Detail.InfoValue>
-            <Detail.CategoryChip $color={eventDomainDef(selectedEvent.domain).badge}>
+            <Detail.CategoryChip
+              as={onFilterCategory ? 'button' : 'span'}
+              type={onFilterCategory ? 'button' : undefined}
+              $color={eventDomainDef(selectedEvent.domain).badge}
+              $interactive={Boolean(onFilterCategory)}
+              title={
+                onFilterCategory
+                  ? `${formatDomainPath(selectedEvent.domain, selectedEvent.type)} 분류로 목록 필터링`
+                  : undefined
+              }
+              onClick={
+                onFilterCategory
+                  ? () =>
+                      onFilterCategory(
+                        selectedEvent.domain,
+                        selectedEvent.type,
+                      )
+                  : undefined
+              }
+            >
               {formatDomainPath(selectedEvent.domain, selectedEvent.type)}
             </Detail.CategoryChip>
           </Detail.InfoValue>
@@ -523,25 +597,108 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
             </>
           )}
 
+          {eventKeywords.length > 0 && (
+            <>
+              <Detail.InfoLabel>
+                <FiHash size={ICON_SIZE.base} aria-hidden="true" />
+                <span>키워드</span>
+              </Detail.InfoLabel>
+              <Detail.ChipRow>
+                {eventKeywords.map((keyword) => (
+                  <Detail.CountryChip
+                    key={keyword}
+                    as={onFilterKeyword ? 'button' : 'span'}
+                    type={onFilterKeyword ? 'button' : undefined}
+                    $interactive={Boolean(onFilterKeyword)}
+                    title={
+                      onFilterKeyword
+                        ? `'${keyword}' 키워드로 목록 검색`
+                        : undefined
+                    }
+                    onClick={
+                      onFilterKeyword
+                        ? () => onFilterKeyword(keyword)
+                        : undefined
+                    }
+                  >
+                    #{keyword}
+                  </Detail.CountryChip>
+                ))}
+              </Detail.ChipRow>
+            </>
+          )}
+
           {hasSections && (
             <>
               <Detail.InfoLabel>
                 <FiBookOpen size={ICON_SIZE.base} aria-hidden="true" />
                 <span>본문 구성</span>
               </Detail.InfoLabel>
-              {/* 목차 — 상한을 넘으면 나머지는 숫자로만 알린다. 실측 사건당 최대 14개라
-                  전부 펴면 이 한 행이 패널의 다른 모든 정보를 합친 것보다 길어진다. */}
+              {/* 목차 — 본문이 실린 단락은 그 자리에서 아코디언으로 펼쳐 읽고, 제목만 있는 경우 상세 페이지로 이동한다. */}
               <Detail.SectionList>
-                {sectionLabels
-                  .slice(0, SECTION_PREVIEW_COUNT)
-                  .map((label, index) => (
-                    <Detail.SectionItem key={`${index}-${label}`}>
-                      <span>{label}</span>
+                {visibleSections.map((entry, index) => {
+                  const hasContent = entry.content.trim().length > 0
+                  const isSectionOpen = expandedSectionIndices.has(index)
+                  return (
+                    <Detail.SectionItem key={`${index}-${entry.title}`}>
+                      <div>
+                        <SectionToggleBtn
+                          type="button"
+                          aria-expanded={hasContent ? isSectionOpen : undefined}
+                          title={
+                            hasContent
+                              ? isSectionOpen
+                                ? `${entry.title} 단락 접기`
+                                : `${entry.title} 단락 본문 미리보기`
+                              : `${entry.title} — 상세 페이지에서 읽기`
+                          }
+                          onClick={() => {
+                            if (hasContent) {
+                              toggleSectionPreview(index)
+                            } else {
+                              navigate(pathKeys.events.detail(selectedNode.id))
+                            }
+                          }}
+                        >
+                          <span>{entry.title}</span>
+                          {hasContent ? (
+                            isSectionOpen ? (
+                              <FiChevronDown
+                                size={12}
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <FiChevronRight
+                                size={12}
+                                aria-hidden="true"
+                              />
+                            )
+                          ) : (
+                            <FiArrowRight size={11} aria-hidden="true" />
+                          )}
+                        </SectionToggleBtn>
+                        {hasContent && isSectionOpen && (
+                          <SectionPreviewBox>
+                            <RichTextReadView html={entry.content} />
+                          </SectionPreviewBox>
+                        )}
+                      </div>
                     </Detail.SectionItem>
-                  ))}
-                {sectionLabels.length > SECTION_PREVIEW_COUNT && (
+                  )
+                })}
+                {sectionEntries.length > SECTION_PREVIEW_COUNT && (
                   <Detail.SectionMore>
-                    외 {sectionLabels.length - SECTION_PREVIEW_COUNT}개 단락
+                    <SectionMoreBtn
+                      type="button"
+                      aria-expanded={sectionsAllVisible}
+                      onClick={() =>
+                        setSectionsAllVisible((previous) => !previous)
+                      }
+                    >
+                      {sectionsAllVisible
+                        ? '목차 접기'
+                        : `외 ${sectionEntries.length - SECTION_PREVIEW_COUNT}개 단락 더 보기`}
+                    </SectionMoreBtn>
                   </Detail.SectionMore>
                 )}
               </Detail.SectionList>
@@ -655,6 +812,17 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
                 >
                   <FiChevronLeft size={ICON_SIZE.base} aria-hidden="true" />
                 </Detail.ActionButton>
+                {!isOutOfScope &&
+                  typeof currentPosition === 'number' &&
+                  typeof totalNavigableCount === 'number' &&
+                  totalNavigableCount > 0 && (
+                    <NavPositionBadge
+                      aria-label={`현재 목록 ${totalNavigableCount.toLocaleString()}건 중 ${currentPosition.toLocaleString()}번째`}
+                    >
+                      {currentPosition.toLocaleString()} /{' '}
+                      {totalNavigableCount.toLocaleString()}
+                    </NavPositionBadge>
+                  )}
                 <Detail.ActionButton
                   $variant="ghost"
                   title={
@@ -760,69 +928,91 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
            * 잘라 보여 주면서 날짜가 없었다. 이 패널을 여는 흔한 이유 하나가
            * '이 사건 밑에 무엇이 있나'인데 그 답이 가장 멀리 있었다.
            */}
-          {selectedNode.children && selectedNode.children.length > 0 && (
+          {(Boolean(selectedNode.children && selectedNode.children.length > 0) ||
+            Boolean(onCreateChildEvent)) && (
             <Detail.DetailSection>
-              <Detail.DetailSectionTitle>
-                하위 사건 ({selectedNode.children.length}개)
-              </Detail.DetailSectionTitle>
-              <Detail.DetailChildrenList>
-                {(childrenExpanded
-                  ? selectedNode.children
-                  : selectedNode.children.slice(0, CHILD_PREVIEW_COUNT)
-                ).map((child) => (
-                  <Detail.DetailChildItem
-                    key={child.id}
+              <SectionTitleBar>
+                <Detail.DetailSectionTitle>
+                  {selectedNode.children && selectedNode.children.length > 0
+                    ? `하위 사건 (${selectedNode.children.length}개)`
+                    : '하위 사건'}
+                </Detail.DetailSectionTitle>
+                {onCreateChildEvent && (
+                  <AddChildButton
                     type="button"
-                    onClick={() => {
-                      if (onSelectEvent) {
-                        onSelectEvent(child.id)
-                        if (onExpandEvent) {
-                          onExpandEvent(selectedNode.id)
-                        }
-                      }
-                    }}
+                    title={`'${selectedNode.title}' 아래에 새 하위 사건 등록`}
+                    onClick={() =>
+                      onCreateChildEvent({
+                        id: selectedNode.id,
+                        title: selectedNode.title,
+                        domain: selectedEvent.domain,
+                      })
+                    }
                   >
-                    <strong>{child.title}</strong>
-                    {/* 날짜가 없으면 목록에서 보던 순서와 대조할 수 없다. */}
-                    <Detail.DetailChildDate>
-                      {formatDateRange(
-                        child.period.start,
-                        child.period.end,
-                        child.period.startPrecision,
-                        child.period.endPrecision,
+                    <FiPlus size={12} aria-hidden="true" />
+                    <span>하위 사건 추가</span>
+                  </AddChildButton>
+                )}
+              </SectionTitleBar>
+              {selectedNode.children && selectedNode.children.length > 0 && (
+                <>
+                  <Detail.DetailChildrenList>
+                    {(childrenExpanded
+                      ? selectedNode.children
+                      : selectedNode.children.slice(0, CHILD_PREVIEW_COUNT)
+                    ).map((child) => (
+                      <Detail.DetailChildItem
+                        key={child.id}
+                        type="button"
+                        onClick={() => {
+                          if (onSelectEvent) {
+                            onSelectEvent(child.id)
+                            if (onExpandEvent) {
+                              onExpandEvent(selectedNode.id)
+                            }
+                          }
+                        }}
+                      >
+                        <strong>{child.title}</strong>
+                        {/* 날짜가 없으면 목록에서 보던 순서와 대조할 수 없다. */}
+                        <Detail.DetailChildDate>
+                          {formatDateRange(
+                            child.period.start,
+                            child.period.end,
+                            child.period.startPrecision,
+                            child.period.endPrecision,
+                          )}
+                        </Detail.DetailChildDate>
+                        <span>{child.summary}</span>
+                      </Detail.DetailChildItem>
+                    ))}
+                  </Detail.DetailChildrenList>
+                  {(selectedNode.children.length > CHILD_PREVIEW_COUNT ||
+                    Boolean(onShowSummary)) && (
+                    <Detail.DetailChildrenMoreRow>
+                      {selectedNode.children.length > CHILD_PREVIEW_COUNT && (
+                        <Detail.DetailChildrenMoreButton
+                          type="button"
+                          onClick={() => setChildrenExpanded((open) => !open)}
+                          aria-expanded={childrenExpanded}
+                        >
+                          {childrenExpanded
+                            ? '접기'
+                            : `나머지 ${selectedNode.children.length - CHILD_PREVIEW_COUNT}개 더 보기`}
+                        </Detail.DetailChildrenMoreButton>
                       )}
-                    </Detail.DetailChildDate>
-                    <span>{child.summary}</span>
-                  </Detail.DetailChildItem>
-                ))}
-              </Detail.DetailChildrenList>
-              {(selectedNode.children.length > CHILD_PREVIEW_COUNT ||
-                Boolean(onShowSummary)) && (
-                <Detail.DetailChildrenMoreRow>
-                  {selectedNode.children.length > CHILD_PREVIEW_COUNT && (
-                    <Detail.DetailChildrenMoreButton
-                      type="button"
-                      onClick={() => setChildrenExpanded((open) => !open)}
-                      aria-expanded={childrenExpanded}
-                    >
-                      {childrenExpanded
-                        ? '접기'
-                        : `나머지 ${selectedNode.children.length - CHILD_PREVIEW_COUNT}개 더 보기`}
-                    </Detail.DetailChildrenMoreButton>
+                      {onShowSummary && (
+                        <Detail.ViewAllHierarchyButton
+                          type="button"
+                          onClick={() => onShowSummary(selectedNode.id)}
+                        >
+                          <FiGitBranch size={ICON_SIZE.base} aria-hidden="true" />
+                          전체 계층 구조 보기
+                        </Detail.ViewAllHierarchyButton>
+                      )}
+                    </Detail.DetailChildrenMoreRow>
                   )}
-                  {/* 손자까지 보는 유일한 진입점 — 자식이 5개 이하라고 사라지면 안 된다.
-                      예전에는 정보 행의 'N개' 링크가 그 자리를 대신하고 있었는데, 그 행이
-                      중복이라 없어졌으므로 여기가 정본이다. */}
-                  {onShowSummary && (
-                    <Detail.ViewAllHierarchyButton
-                      type="button"
-                      onClick={() => onShowSummary(selectedNode.id)}
-                    >
-                      <FiGitBranch size={ICON_SIZE.base} aria-hidden="true" />
-                      전체 계층 구조 보기
-                    </Detail.ViewAllHierarchyButton>
-                  )}
-                </Detail.DetailChildrenMoreRow>
+                </>
               )}
             </Detail.DetailSection>
           )}
@@ -1024,5 +1214,121 @@ const OutOfScopeAction = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(251,191,36,0.16)' : 'rgba(180,83,9,0.10)'};
+  }
+`
+
+const NavPositionBadge = styled.span`
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  padding: 0 4px;
+  white-space: nowrap;
+  user-select: none;
+`
+
+const SectionToggleBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  justify-content: space-between;
+  padding: 2px 6px 2px 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: left;
+  color: ${({ theme }) => theme.colors.text.primary};
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+
+  svg {
+    flex-shrink: 0;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.035)'};
+    svg {
+      color: ${({ theme }) => theme.colors.text.primary};
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(128, 128, 128, 0.3);
+  }
+`
+
+const SectionPreviewBox = styled.div`
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border-left: 2px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fafafa'};
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const SectionMoreBtn = styled.button`
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    text-decoration: underline solid;
+  }
+`
+
+const SectionTitleBar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+`
+
+const AddChildButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#222222' : '#fafafa'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#2a2a2a' : '#f0f0f0'};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#3d3d3d' : '#d4d4d4'};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(128, 128, 128, 0.3);
   }
 `

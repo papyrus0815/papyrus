@@ -203,4 +203,24 @@ describe('CatalogViewUtilities — 표시 설정 메뉴', () => {
     fireEvent.click(sw)
     expect(onToggleEraStrip).toHaveBeenCalledTimes(1)
   })
+
+  it('게시판 모드(isTimelineView=false)에서는 세기 개관·연표 표지·시대 분포 띠 등 연대표 전용 컨트롤을 숨긴다', () => {
+    openMenu({
+      isTimelineView: false,
+      centuriesOnly: false,
+      canToggleCenturiesOnly: false,
+      onToggleCenturiesOnly: jest.fn(),
+      onToggleLeaderKind: jest.fn(),
+      showEraStrip: false,
+      onToggleEraStrip: jest.fn(),
+    })
+
+    expect(screen.queryByRole('button', { name: /세기 개관/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /연표 표지/ })).toBeNull()
+    expect(screen.queryByRole('switch', { name: '세기만 보기' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: '시대 분포 띠' })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: /시대 분포 띠 숨김/ }),
+    ).toBeNull()
+  })
 })

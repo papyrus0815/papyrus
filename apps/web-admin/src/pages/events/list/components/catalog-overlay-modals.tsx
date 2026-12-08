@@ -26,7 +26,7 @@ interface Props {
   closeShortcutHelp: () => void
 
   showSummaryModal: boolean
-  setShowSummaryModal: (v: boolean) => void
+  setShowSummaryModal: (visible: boolean) => void
   summaryNode: EventHierarchyNode | null
   /** 트리 노드 선택 — 그 사건을 열고 모달을 닫는다(조상 펼침은 페이지가 담당) */
   onSelectNode?: (eventId: string) => void
@@ -76,7 +76,7 @@ export const CatalogOverlayModals: React.FC<Props> = ({
             >
               <PageStyles.ShortcutBox
                 ref={shortcutTrapRef}
-                onClick={(e) => e.stopPropagation()}
+                onClick={(clickEvent) => clickEvent.stopPropagation()}
                 tabIndex={-1}
               >
                 <PageStyles.ShortcutHeader>
@@ -96,44 +96,47 @@ export const CatalogOverlayModals: React.FC<Props> = ({
                   </li>
                   <li>
                     <kbd aria-label="슬래시">/</kbd>
-                    <span>검색 입력 포커스</span>
+                    <span>검색 입력창 포커스</span>
                   </li>
                   <li>
                     <kbd aria-label="위쪽 화살표">↑</kbd> /{' '}
                     <kbd aria-label="아래쪽 화살표">↓</kbd>
                     <span>
-                      이전 / 다음 행 — 사건과 연·세기 머리글을 함께 지납니다
+                      이전 / 다음 항목 이동 (연대표에서는 연·세기 머리글 포함)
                     </span>
                   </li>
                   <li>
                     <kbd aria-label="오른쪽 화살표">→</kbd>
                     <span>
-                      하위 사건 펼치기 · 이미 펼쳐져 있으면 첫 하위로 (연·세기
-                      머리글에서는 그 구간 펼치기)
+                      하위 사건 펼치기 · 펼쳐져 있으면 첫 하위로 (연대표 머리글 펼치기)
                     </span>
                   </li>
                   <li>
                     <kbd aria-label="왼쪽 화살표">←</kbd>
                     <span>
-                      하위 사건 접기 · 접혀 있으면 상위 사건으로 (연·세기
-                      머리글에서는 그 구간 접기)
+                      하위 사건 접기 · 접혀 있으면 상위로 (연대표 머리글 접기)
                     </span>
                   </li>
                   <li>
                     <kbd>Home</kbd> / <kbd>End</kbd>
-                    <span>맨 처음 / 맨 끝 (목록에 포커스가 있을 때)</span>
+                    <span>목록 맨 처음 / 맨 끝으로 이동</span>
                   </li>
                   <li>
                     <kbd>Enter</kbd> / <kbd>Space</kbd>
-                    <span>포커스한 사건 열기 (우측 상세 패널)</span>
+                    <span>포커스한 사건의 우측 상세 드로어 열기</span>
+                  </li>
+                  <li>
+                    <kbd>[</kbd> / <kbd>]</kbd> · <kbd>Alt</kbd>+<kbd>↑</kbd>/
+                    <kbd>↓</kbd>
+                    <span>열린 상세 드로어에서 이전 / 다음 사건 연속 탐색</span>
                   </li>
                   <li>
                     <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd>
-                    <span>상세 페이지로 이동 (목록을 떠남)</span>
+                    <span>사건 상세 페이지로 바로 이동</span>
                   </li>
                   <li>
                     <kbd>Esc</kbd>
-                    <span>열린 창 닫기 → 없으면 선택 해제</span>
+                    <span>열린 모달·상세 드로어 닫기 → 선택 해제</span>
                   </li>
                 </PageStyles.ShortcutList>
 

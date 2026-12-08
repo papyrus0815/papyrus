@@ -349,3 +349,119 @@ export const ErrorRetryButton = styled.button`
     box-shadow: ${BRAND.focusRing};
   }
 `
+
+/**
+ * 상위 사건 조망(?anchor=<id>) 컨텍스트 배너 — 현재 어떤 상위 사건 안을 들여다보고 있는지와
+ * 상위 상세 열기 · 하위 사건 즉시 추가 · 전체 목록 복귀 액션을 한 줄로 명확히 제시한다.
+ */
+export const AnchorScopeBanner = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 9px clamp(16px, 2vw, 28px);
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2b2b2b' : '#e5e7eb')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(37, 99, 235, 0.10)'
+      : 'rgba(37, 99, 235, 0.05)'};
+`
+
+export const AnchorScopeMain = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+`
+
+export const AnchorScopeBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(59, 130, 246, 0.22)'
+      : 'rgba(37, 99, 235, 0.12)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#1d4ed8')};
+  flex-shrink: 0;
+`
+
+export const AnchorScopeTitle = styled.strong`
+  font-size: 13.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
+  letter-spacing: -0.01em;
+`
+
+export const AnchorScopeMeta = styled.span`
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+export const AnchorScopeActions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
+`
+
+export const AnchorScopeBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#363636' : '#d1d5db')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1f1f1f' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background ${MOTION.fast}, border-color ${MOTION.fast};
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#292929' : '#f3f4f6'};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#4a4a4a' : '#9ca3af'};
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: ${BRAND.focusRing};
+  }
+`
+
+export const AnchorScopeExitBtn = styled(AnchorScopeBtn)`
+  background: transparent;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#1d4ed8')};
+  border-color: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(147, 197, 253, 0.32)'
+      : 'rgba(29, 78, 216, 0.28)'};
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(59, 130, 246, 0.16)'
+        : 'rgba(37, 99, 235, 0.08)'};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(147, 197, 253, 0.5)'
+        : 'rgba(29, 78, 216, 0.45)'};
+  }
+`

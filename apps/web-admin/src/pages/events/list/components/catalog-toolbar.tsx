@@ -525,6 +525,8 @@ interface ViewUtilitiesProps {
   /** 상단 시대 분포 띠(EraStrip) 표시 여부 */
   showEraStrip?: boolean
   onToggleEraStrip?: () => void
+  /** 연대표 모드 여부 — false(게시판 모드)일 때는 세기 개관·연표 표지·시대 분포 띠 등 연대표 전용 컨트롤을 숨긴다 */
+  isTimelineView?: boolean
 }
 
 const LEADER_TOGGLES: ReadonlyArray<{ kind: ReignMarkerKind; label: string }> = [
@@ -636,6 +638,7 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
   onToggleLeaderKind,
   showEraStrip = true,
   onToggleEraStrip,
+  isTimelineView = true,
 }) => {
   /**
    * 하위 일괄 접기/펼치기가 할 일이 있는가. 평면 보기는 자손이 이미 전부 depth 0으로
@@ -745,7 +748,7 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
      * ⋯ 메뉴 맨 아래에 있어 거의 발견되지 않았다(전체 스크롤 ≈ 화면 72장).
      * 메뉴 안의 스위치도 그대로 둔다(키보드 경로·설정 모음).
      */}
-    {onToggleCenturiesOnly && (
+    {isTimelineView && onToggleCenturiesOnly && (
       <ToolbarStyles.ToolbarBtn
         type="button"
         $active={centuriesOnly}
@@ -765,7 +768,7 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
         <span>세기 개관</span>
       </ToolbarStyles.ToolbarBtn>
     )}
-    {onToggleLeaderKind && (
+    {isTimelineView && onToggleLeaderKind && (
       <ToolbarStyles.ToolbarBtn
         type="button"
         $active={!allLeadersHidden}
@@ -790,15 +793,15 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
            순서를 만드는지 닫힌 상태에서도 읽혀야 한다(열 머리글의 캐럿과 한 쌍). */
         title={`표시 설정 — 정렬 ${activeSort?.label ?? ''} · 열 표시 · 밀도 · 하위 접기 · 개수${
           hiddenCount > 0 ? ` (열 ${hiddenCount}개 숨김)` : ''
-        }${!showEraStrip ? ' (시대 분포 띠 숨김)' : ''}`}
+        }${isTimelineView && !showEraStrip ? ' (시대 분포 띠 숨김)' : ''}`}
         aria-label={`표시 설정 — 현재 정렬 ${activeSort?.label ?? ''}${
           hiddenCount > 0 ? `, 열 ${hiddenCount}개 숨김` : ''
-        }${!showEraStrip ? ', 시대 분포 띠 숨김' : ''}`}
+        }${isTimelineView && !showEraStrip ? ', 시대 분포 띠 숨김' : ''}`}
         aria-haspopup="true"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((prev) => !prev)}
       >
-        <UtilityGlyph $marked={hiddenCount > 0 || !showEraStrip}>
+        <UtilityGlyph $marked={hiddenCount > 0 || (isTimelineView && !showEraStrip)}>
           <FiSliders size={ICON_SIZE.base} aria-hidden="true" />
         </UtilityGlyph>
       </ToolbarStyles.ToolbarBtn>
@@ -939,7 +942,7 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
                 : '폭이 좁으면 켜 둔 열도 자동으로 접힙니다'}
             </ColumnNote>
 
-            {onToggleLeaderKind && (
+            {isTimelineView && onToggleLeaderKind && (
               <>
                 <UtilityMenuDivider role="presentation" />
                 <ColumnSectionHead>
@@ -1032,7 +1035,7 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
               </span>
             </UtilityMenuItem>
 
-            {onToggleCenturiesOnly && (
+            {isTimelineView && onToggleCenturiesOnly && (
               <UtilityMenuItem
                 type="button"
                 role="switch"
@@ -1058,7 +1061,7 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
               </UtilityMenuItem>
             )}
 
-            {onToggleEraStrip && (
+            {isTimelineView && onToggleEraStrip && (
               <UtilityMenuItem
                 type="button"
                 role="switch"

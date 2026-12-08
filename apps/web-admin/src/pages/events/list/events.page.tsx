@@ -20,7 +20,13 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { FiAlertTriangle, FiPlus, FiRefreshCw } from 'react-icons/fi'
+import {
+  FiAlertTriangle,
+  FiCornerLeftUp,
+  FiLayers,
+  FiPlus,
+  FiRefreshCw,
+} from 'react-icons/fi'
 import {
   Navigate,
   useLocation,
@@ -41,6 +47,7 @@ import {
 } from '@/features/event-filters/model/reference-label'
 import {
   buildYearBuckets,
+  getEventDescendantCount,
   groupYearsByCentury,
   isCollectionEvent,
   isTreeRoot,
@@ -78,6 +85,7 @@ import type {
 } from '../create/events.types'
 import * as Layout from '../styles/layout.styles'
 import * as PageStyles from '../styles/list-page.styles'
+import { formatDateRange } from '../utils/events.utils'
 
 import { CatalogDetailDrawer } from './components/catalog-detail-drawer'
 import { CatalogEntityFilterModals } from './components/catalog-entity-filter-modals'
@@ -762,12 +770,18 @@ export const EventsCatalogPage: React.FC = () => {
   /** 삭제한 사건(휴지통) — ⋯ 메뉴에서 연다 */
   const [deletedEventsOpen, setDeletedEventsOpen] = useState(false)
 
-  /*
-   * (제거) `createParentPreset`·`handleCreateChildEvent` — 유일한 호출자였던 트리 뷰의
-   * 노드 '+ 하위 사건'과 함께 사라졌다. 목록 행에는 같은 어포던스가 없었고, 하위 사건
-   * 추가는 사건 상세의 '하위 사건' 블록이 계속 담당한다. 되살릴 땐 등록 모달의
-   * `initialParent` 계약(같은 모달 인스턴스에 프리셋만 다르게)을 그대로 쓸 것.
-   */
+  /** 드로어·조망 배너의 '+ 하위 사건 추가' 진입 시 등록 모달에 주입할 상위 사건 프리셋 */
+  const [createParentPreset, setCreateParentPreset] = useState<{
+    id: string
+    title: string
+    domain?: HistoricalEvent['domain']
+  } | null>(null)
+
+  useEffect(() => {
+    if (!createModalOpen) {
+      setCreateParentPreset(null)
+    }
+  }, [createModalOpen])
 
   // ===== 모달 상태 묶음 (스크롤 잠금 effect 포함) =====
   const {
@@ -1683,12 +1697,36 @@ export const EventsCatalogPage: React.FC = () => {
   }, [anchorId, events])
 
   const barFilterChips = useMemo<FilterChip[]>(
-    () => [
-      ...(anchorScopeChip ? [anchorScopeChip] : []),
-      ...filterSummaryChips.filter((chip) => chip.key !== 'keyword'),
-    ],
-    [anchorScopeChip, filterSummaryChips],
+    () => filterSummaryChips.filter((chip) => chip.key !== 'keyword'),
+    [filterSummaryChips],
   )
+
+  /** 상위 사건 조망(?anchor=<id>) 전용 컨텍스트 배너 데이터 */
+  const scopedAnchorInfo = useMemo(() => {
+    if (!anchorId) return null
+    const anchorEvent =
+      eventByIdMap.get(anchorId) ?? lazyEventById.get(anchorId) ?? null
+    const anchorNode =
+      nodeIndexMap.get(anchorId)?.node ?? anchorEvent?.hierarchy ?? null
+    const periodLabel = anchorNode
+      ? formatDateRange(
+          anchorNode.period.start,
+          anchorNode.period.end,
+          anchorNode.period.startPrecision,
+          anchorNode.period.endPrecision,
+        )
+      : ''
+    const descendantCount = anchorEvent
+      ? getEventDescendantCount(anchorEvent)
+      : (anchorNode?.children?.length ?? 0)
+    return {
+      id: anchorId,
+      title: anchorEvent?.title ?? anchorNode?.title ?? null,
+      domain: anchorEvent?.domain,
+      periodLabel,
+      descendantCount,
+    }
+  }, [anchorId, eventByIdMap, lazyEventById, nodeIndexMap])
 
   /**
    * ===== 빈 상태 칩 + drop-one-out 카운트 (검토 IA-12) =====
@@ -2002,7 +2040,42 @@ export const EventsCatalogPage: React.FC = () => {
    * 펼친 행)가 언마운트로 소멸하고, 돌아오는 경로도 필터가 빠진 `/events`였다.
    * 모달은 아무것도 언마운트하지 않아 복귀가 정확하다.
    */
-  const handleCreateEvent = useCallback(() => openCreateModal(), [openCreateModal])
+  const handleCreateEvent = useCallback(() => {
+    setCreateParentPreset(null)
+    openCreateModal()
+  }, [openCreateModal])
+
+  const handleCreateChildEvent = useCallback(
+    (parent: {
+      id: string
+      title: string
+      domain: HistoricalEvent['domain']
+    }) => {
+      setCreateParentPreset(parent)
+      openCreateModal()
+    },
+    [openCreateModal],
+  )
+
+  const handleFilterCategory = useCallback(
+    (
+      domain: HistoricalEvent['domain'],
+      subtype?: HistoricalEvent['type'],
+    ) => {
+      setSelectedCategory(domain)
+      setSelectedSubtype(subtype ?? FILTER_ALL)
+    },
+    [setSelectedCategory, setSelectedSubtype],
+  )
+
+  const handleFilterKeyword = useCallback(
+    (nextKeyword: string) => {
+      const trimmedKeyword = nextKeyword.trim()
+      setKeywordInput(trimmedKeyword)
+      setKeyword(trimmedKeyword)
+    },
+    [setKeyword],
+  )
   const handleExportJson = useCallback(async () => {
     /**
      * 행마다 `matchesFilter`를 함께 싣는다(검토 GAP-1) — 모집단에는 '매칭된 자손 때문에
@@ -2036,8 +2109,8 @@ export const EventsCatalogPage: React.FC = () => {
       return
     }
     exportEventsAsJson(exported, {
-      appliedFilters: barFilterChips
-        .map((chip) => chip.label)
+      appliedFilters: (anchorScopeChip ? [anchorScopeChip.label] : [])
+        .concat(barFilterChips.map((chip) => chip.label))
         .concat(bookmarksOnly ? ['북마크된 항목만'] : [])
         .concat(anchorsOnly ? ['최상위(앵커) 사건만'] : []),
       keyword: debouncedKeyword.trim() || undefined,
@@ -2049,6 +2122,7 @@ export const EventsCatalogPage: React.FC = () => {
     nodeIndexMap,
     serverTotal,
     hasMore,
+    anchorScopeChip,
     barFilterChips,
     bookmarksOnly,
     anchorsOnly,
@@ -2116,12 +2190,19 @@ export const EventsCatalogPage: React.FC = () => {
         onSortChange={handleSortChange}
         onSortDirectionToggle={handleSortDirectionToggle}
         headerStats={headerStatsNode}
+        showFlatView={showFlatView}
+        childrenCollapsed={childrenCollapsed}
+        hasCollapsibleChildren={hasCollapsibleChildren}
+        onCollapseAllChildren={collapseAllChildren}
+        onExpandAllChildren={expandAllChildren}
         onToggleExpansion={toggleEventExpansion}
         onSelectEvent={selectAndRevealEvent}
         onEnterAnchorScope={enterAnchorScope}
         onFilterSeries={(seriesId, seriesTitle) =>
           setSeriesParams({ series: seriesId, seriesOf: seriesTitle ?? null })
         }
+        onFilterCategory={handleFilterCategory}
+        onFilterKeyword={handleFilterKeyword}
         onOpenPerson={setModalPersonId}
         onOpenCountryModal={setModalCountry}
         onResetFilters={handleResetAll}
@@ -2369,6 +2450,11 @@ export const EventsCatalogPage: React.FC = () => {
       onAfterDelete={handleAfterDelete}
       onPrev={onDrawerPrev}
       onNext={onDrawerNext}
+      currentPosition={selectedIndex >= 0 ? selectedIndex + 1 : undefined}
+      totalNavigableCount={navigableItems.length}
+      onCreateChildEvent={handleCreateChildEvent}
+      onFilterCategory={handleFilterCategory}
+      onFilterKeyword={handleFilterKeyword}
       // 선택은 살아 있는데 화면에 보이는 행 목록에 없다 = 필터·검색·북마크로 잘려나갔거나
       // (딥링크로 해석된 손자처럼) 애초에 목록이 싣지 않는 사건이다. 트리 뷰가 있던 시절엔
       // 그 뷰에서만 행이 실제로 보여 예외가 하나 있었지만, 지면이 목록 하나가 되며 사라졌다.
@@ -2487,6 +2573,7 @@ export const EventsCatalogPage: React.FC = () => {
         onToggleLeaderKind={toggleLeaderKind}
         showEraStrip={showEraStrip}
         onToggleEraStrip={toggleEraStrip}
+        isTimelineView={viewMode === CATALOG_VIEW_MODES.TIMELINE}
       />
     ),
   }
@@ -2527,6 +2614,66 @@ export const EventsCatalogPage: React.FC = () => {
       </PageStyles.VisuallyHiddenPageTitle>
 
       <CatalogToolbar {...toolbarProps} />
+
+      {scopedAnchorInfo && (
+        <PageStyles.AnchorScopeBanner
+          role="region"
+          aria-label="상위 사건 조망 범위"
+        >
+          <PageStyles.AnchorScopeMain>
+            <PageStyles.AnchorScopeBadge>
+              <FiLayers size={11.5} aria-hidden="true" />
+              <span>조망 중</span>
+            </PageStyles.AnchorScopeBadge>
+            <PageStyles.AnchorScopeTitle>
+              {scopedAnchorInfo.title ?? '상위 사건 불러오는 중…'}
+            </PageStyles.AnchorScopeTitle>
+            {(scopedAnchorInfo.periodLabel ||
+              scopedAnchorInfo.descendantCount > 0) && (
+              <PageStyles.AnchorScopeMeta>
+                {[
+                  scopedAnchorInfo.periodLabel,
+                  scopedAnchorInfo.descendantCount > 0
+                    ? `하위 ${scopedAnchorInfo.descendantCount.toLocaleString()}건`
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </PageStyles.AnchorScopeMeta>
+            )}
+          </PageStyles.AnchorScopeMain>
+          <PageStyles.AnchorScopeActions>
+            <PageStyles.AnchorScopeBtn
+              type="button"
+              onClick={() => selectAndRevealEvent(scopedAnchorInfo.id)}
+            >
+              상위 상세
+            </PageStyles.AnchorScopeBtn>
+            {scopedAnchorInfo.title && scopedAnchorInfo.domain && (
+              <PageStyles.AnchorScopeBtn
+                type="button"
+                onClick={() =>
+                  handleCreateChildEvent({
+                    id: scopedAnchorInfo.id,
+                    title: scopedAnchorInfo.title!,
+                    domain: scopedAnchorInfo.domain!,
+                  })
+                }
+              >
+                <FiPlus size={12} aria-hidden="true" />
+                <span>하위 사건 등록</span>
+              </PageStyles.AnchorScopeBtn>
+            )}
+            <PageStyles.AnchorScopeExitBtn
+              type="button"
+              onClick={() => setAnchorId(null)}
+            >
+              <FiCornerLeftUp size={12} aria-hidden="true" />
+              <span>전체 목록으로</span>
+            </PageStyles.AnchorScopeExitBtn>
+          </PageStyles.AnchorScopeActions>
+        </PageStyles.AnchorScopeBanner>
+      )}
 
       {/* 시대 띠 — 연대표 모드에서만 노출(현재 필터 결과와 동기화, 세기·연도 클릭 시 접힘 자동 해제) */}
       {viewMode === CATALOG_VIEW_MODES.TIMELINE &&
@@ -2624,16 +2771,20 @@ export const EventsCatalogPage: React.FC = () => {
 
       <EventRegisterModal
         isOpen={createModalOpen}
-        onClose={closeCreateModal}
+        onClose={() => {
+          setCreateParentPreset(null)
+          closeCreateModal()
+        }}
         onDirtyChange={onCreateFormDirtyChange}
         initialParent={
-          anchorId && eventByIdMap.get(anchorId)
+          createParentPreset ??
+          (anchorId && eventByIdMap.get(anchorId)
             ? {
                 id: anchorId,
                 title: eventByIdMap.get(anchorId)!.title,
                 domain: eventByIdMap.get(anchorId)!.domain,
               }
-            : undefined
+            : undefined)
         }
         initialDomain={selectedCategory !== FILTER_ALL ? selectedCategory : undefined}
         initialEventType={selectedSubtype !== FILTER_ALL ? selectedSubtype : undefined}

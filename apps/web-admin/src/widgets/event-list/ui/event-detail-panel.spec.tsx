@@ -42,7 +42,9 @@ jest.mock('@/shared/api/upload', () => ({
 // 엔티티 클릭 배선(rich-text-prose-with-entity-clicks)이 dynasty/glossary API →
 // client.ts(import.meta)를 끌어온다 — 이 spec은 배경/여파를 비워 렌더하지 않으므로 스텁.
 jest.mock('@/shared/ui/rich-text-read-view', () => ({
-  RichTextReadView: () => null,
+  RichTextReadView: ({ html }: { html: string }) => (
+    <div data-testid="rich-text-stub">{html}</div>
+  ),
 }))
 
 import { EventDetailPanel } from './event-detail-panel'
@@ -218,5 +220,71 @@ describe('EventDetailPanel — 상위 사건 링크', () => {
       screen.getByRole('button', { name: '이순신 · 삼도수군통제사' }),
     )
     expect(onOpenPersonModal).toHaveBeenCalledWith('person-yi')
+  })
+
+  it('탐색 위치(N / M), 본문 단락 아코디언 미리보기, 하위 사건 추가, 분류·키워드 원클릭 필터가 동작한다', () => {
+    const onCreateChildEvent = jest.fn()
+    const onFilterCategory = jest.fn()
+    const onFilterKeyword = jest.fn()
+
+    const richEvent = {
+      ...event,
+      domain: 'MILITARY',
+      type: 'BATTLE',
+      keywords: ['참호전', '서부전선'],
+      eventSections: [
+        {
+          id: 'sec-1',
+          title: '전선 교착화',
+          content: '<p>벨기에부터 스위스 국경까지 참호선이 형성되었다.</p>',
+          order: 1,
+          sectionType: 'TEXT',
+        },
+      ],
+    } as unknown as HistoricalEvent
+
+    renderWithTheme(
+      withQueryClient(
+        <EventDetailPanel
+          {...baseProps}
+          selectedEvent={richEvent}
+          currentPosition={14}
+          totalNavigableCount={180}
+          onCreateChildEvent={onCreateChildEvent}
+          onFilterCategory={onFilterCategory}
+          onFilterKeyword={onFilterKeyword}
+        />,
+      ),
+    )
+
+    // 탐색 위치 표시
+    expect(screen.getByText('14 / 180')).toBeInTheDocument()
+
+    // 분류 클릭 시 분야·세부 필터 콜백 호출
+    fireEvent.click(screen.getByRole('button', { name: /군사 › 전투/ }))
+    expect(onFilterCategory).toHaveBeenCalledWith('MILITARY', 'BATTLE')
+
+    // 키워드 클릭 시 검색어 필터 콜백 호출
+    fireEvent.click(screen.getByRole('button', { name: '#참호전' }))
+    expect(onFilterKeyword).toHaveBeenCalledWith('참호전')
+
+    // 본문 단락 클릭 시 아코디언 미리보기 토글
+    const sectionBtn = screen.getByRole('button', { name: '전선 교착화' })
+    expect(sectionBtn).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByTestId('rich-text-stub')).toBeNull()
+
+    fireEvent.click(sectionBtn)
+    expect(sectionBtn).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByTestId('rich-text-stub')).toHaveTextContent(
+      '벨기에부터 스위스 국경까지 참호선이 형성되었다.',
+    )
+
+    // 자식이 0개인 사건에서도 '+ 하위 사건 추가' 진입 가능
+    fireEvent.click(screen.getByRole('button', { name: '하위 사건 추가' }))
+    expect(onCreateChildEvent).toHaveBeenCalledWith({
+      id: 'c1',
+      title: '서부 전선',
+      domain: 'MILITARY',
+    })
   })
 })

@@ -223,4 +223,60 @@ describe('EventBoardList — 헤더 없는 아티클 피드형 게시판', () =>
     fireEvent.click(screen.getByRole('button', { name: '등록순' }))
     expect(onSortChange).toHaveBeenCalledWith('created')
   })
+
+  it('상단 캡션의 하위 일괄 펼치기/접기 및 카드의 분야·키워드 원클릭 필터가 포스트 선택 전파 없이 동작한다', () => {
+    const rootEvent = makeArticleEvent('ev-1', '제1차 세계대전', '1914-07-28')
+    const rows: FlattenedHierarchyItem[] = [
+      {
+        node: rootEvent.hierarchy,
+        depth: 0,
+        parentEvent: rootEvent,
+        parentNodeId: null,
+        isMatch: true,
+        hiddenChildCount: 0,
+        canExpand: true,
+        visibleChildCount: 1,
+        isCollapsedAway: false,
+      },
+    ]
+
+    const onSelectEvent = jest.fn()
+    const onExpandAllChildren = jest.fn()
+    const onCollapseAllChildren = jest.fn()
+    const onFilterCategory = jest.fn()
+    const onFilterKeyword = jest.fn()
+
+    renderWithTheme(
+      <MemoryRouter>
+        <EventBoardList
+          isLoading={false}
+          flattenedHierarchy={rows}
+          events={[rootEvent]}
+          expandedEventIds={new Set()}
+          selectedEventId={null}
+          hasActiveFilters={false}
+          childrenCollapsed={true}
+          hasCollapsibleChildren={true}
+          onExpandAllChildren={onExpandAllChildren}
+          onCollapseAllChildren={onCollapseAllChildren}
+          onFilterCategory={onFilterCategory}
+          onFilterKeyword={onFilterKeyword}
+          onToggleExpansion={jest.fn()}
+          onSelectEvent={onSelectEvent}
+          onResetFilters={jest.fn()}
+        />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '하위 펼치기' }))
+    expect(onExpandAllChildren).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: /군사 · 전쟁/ }))
+    expect(onFilterCategory).toHaveBeenCalledWith('MILITARY', 'WAR')
+    expect(onSelectEvent).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: '#총력전' }))
+    expect(onFilterKeyword).toHaveBeenCalledWith('총력전')
+    expect(onSelectEvent).not.toHaveBeenCalled()
+  })
 })

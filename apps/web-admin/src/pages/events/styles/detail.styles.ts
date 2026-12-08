@@ -50,6 +50,10 @@ export const DetailPanel = styled.section`
   }
 
   /* drawer 안에서는 자체 border-left 제거 (DetailPanelHost가 border-left 가짐) */
+  [data-catalog-drawer] & {
+    border-left: none;
+  }
+
   @media (max-width: 1200px) {
     border-left: none;
     border-radius: 0;
@@ -1089,10 +1093,12 @@ export const SectionMore = styled.li`
 /** 분야 칩 — $color는 분야 레지스트리의 badge 색(흰 지면 위 비텍스트 3:1) */
 export const CategoryChip = styled.span<{
   $color: string
+  $interactive?: boolean
 }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-family: inherit;
   font-size: 12px;
   padding: 3px 10px 3px 8px;
   border-radius: 6px;
@@ -1103,6 +1109,8 @@ export const CategoryChip = styled.span<{
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5'};
+  cursor: ${({ $interactive }) => ($interactive ? 'pointer' : 'default')};
+  transition: background 0.15s ease, border-color 0.15s ease;
 
   &::before {
     content: '';
@@ -1112,6 +1120,19 @@ export const CategoryChip = styled.span<{
     background: ${({ $color }) => $color};
     flex-shrink: 0;
   }
+
+  ${({ $interactive, theme }) =>
+    $interactive &&
+    css`
+      &:hover {
+        background: ${theme.mode === 'dark' ? '#2a2a2a' : '#f0f0f0'};
+        border-color: ${theme.mode === 'dark' ? '#3d3d3d' : '#d4d4d4'};
+      }
+      &:focus-visible {
+        outline: none;
+        box-shadow: ${BRAND.focusRing};
+      }
+    `}
 `
 
 /**
