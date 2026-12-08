@@ -226,7 +226,7 @@ export class HistoricalCountryService {
   ): Promise<HistoricalCountry> {
     if (data.parentHistoricalCountryIds?.includes(id)) {
       throw new BadRequestException(
-        '자기 자신을 상위(후임) 역사적 국가로 지정할 수 없습니다.',
+        '자기 자신을 후임 역사적 국가로 지정할 수 없습니다.',
       )
     }
     const current = await this.repository.findById(id, accountId)

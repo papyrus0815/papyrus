@@ -172,7 +172,7 @@ export class UpdateHistoricalCountryDto {
   parentModernCountryIds?: string[]
 
   /**
-   * 상위 역사적 국가 ID 목록 (후임). 이 국가가 어떤 국가로 이어졌는지.
+   * 후임 역사적 국가 ID 목록 — 이 국가가 끝난 뒤 이어진 나라. 이름은 parent지만 상위국(소속·종주국)이 아니다: 상위국은 소속(Membership)으로 따로 둔다.
    */
   @IsOptional()
   @IsArray()

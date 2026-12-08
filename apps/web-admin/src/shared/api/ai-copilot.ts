@@ -1391,12 +1391,27 @@ export interface HistoricalCountryFormAssistResponse {
     | 'SECULARIZATION'
     | 'SPLIT'
     | 'OTHER'
+  /** 후임이 있을 때 전환 성격 — 모르면 null */
+  transitionScope?: 'STATE_SUCCESSION' | 'REGIME_CHANGE' | null
+  /** 상위국(종주국) — 존속 내내 '안에' 들어 있던 나라. 후신과 다르다(튀링겐 공국 → 상위국 프랑크 왕국) */
+  matchedSuzerainHistoricalCountry?: { id: string; name: string } | null
+  suzerainRole?: SuzerainMembershipRole | null
   modelName: string
   fallbackNotice?: string | null
   errorDetail?: string | null
   diagnostics?: string[]
   latencyMs: number
 }
+
+/** 상위국과의 소속 관계 — HistoricalMembershipRole 중 상위국 지정에 쓰는 값 */
+export type SuzerainMembershipRole =
+  | 'VASSAL_STATE'
+  | 'PROTECTORATE'
+  | 'COLONY'
+  | 'DOMINION'
+  | 'CONFEDERATION_MEMBER'
+  | 'FOEDERATUS'
+  | 'OTHER'
 
 export const assistHistoricalCountryForm = (input: {
   promptOrText: string

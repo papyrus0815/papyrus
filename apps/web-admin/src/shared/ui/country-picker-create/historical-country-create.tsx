@@ -19,6 +19,7 @@ import { FiPlus } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
 import { useCreateHistoricalCountry } from '@/features/historical-country'
+import { linkSuzerainMembership } from '@/shared/api/historical-countries'
 import { notify } from '@/shared/ui/toast'
 
 /** 타입 전용 참조 — 런타임 import가 아니라 순환이 생기지 않는다. */
@@ -100,6 +101,20 @@ export function HistoricalCountryCreateHost({
           transitionScope: data.transitionScope ?? null,
         })
         notify.success('등록되었습니다', { id: loadingToast })
+        if (created?.id && data.suzerain) {
+          // 상위국은 후임이 아니다 — 소속(Membership)으로 잇는다. 실패해도 나라 등록은 유지
+          await linkSuzerainMembership({
+            memberCountryId: created.id,
+            suzerainCountryId: data.suzerain.historicalCountryId,
+            role: data.suzerain.role,
+            start: { era: data.startEra, year: data.startYear, month: data.startMonth, day: data.startDay },
+            end: { era: data.endEra, year: data.endYear, month: data.endMonth, day: data.endDay },
+          }).catch((linkError: unknown) => {
+            notify.error(
+              `상위국 소속 연결 실패 — 상세의 관계 탭에서 다시 이어 주세요: ${(linkError as Error).message}`,
+            )
+          })
+        }
         if (created?.id) {
           onCreated({ id: created.id, name: created.name ?? data.name })
         }

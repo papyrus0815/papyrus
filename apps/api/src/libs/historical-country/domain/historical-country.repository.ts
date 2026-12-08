@@ -32,11 +32,11 @@ export interface CreateHistoricalCountryData {
   stateType: HistoricalStateType
   entityKind?: HistoricalEntityKind | null
   parentModernCountryIds?: string[] // 현대 국가 ID 배열
-  /** 상위 역사적 국가 = 후임 (이 국가가 이어간 국가). 예: 고려 → 조선 시 고려가 조선을 상위로 설정 */
+  /** 후임 역사적 국가(이 국가가 이어간 국가) — 이름은 parent지만 상위국이 아니다. 예: 고려 → 조선 시 고려에 [조선] */
   parentHistoricalCountryIds?: string[]
-  /** 상위(후임) 설정 시 변천 유형 (날짜는 후임 국가의 존속 시작 시점 참조) */
+  /** 후임 설정 시 변천 유형 (날짜는 후임 국가의 존속 시작 시점 참조) */
   transitionEventType?: TransitionEventType
-  /** 상위(후임) 설정 시 전환 성격: 국가 교체 vs 정권 교체 */
+  /** 후임 설정 시 전환 성격: 국가 교체 vs 정권 교체 */
   transitionScope?: TransitionScope | null
   accountId?: string // 등록 계정 (개인 정보 플랫폼)
 }
@@ -64,7 +64,7 @@ export interface UpdateHistoricalCountryData {
   stateType?: HistoricalStateType
   entityKind?: HistoricalEntityKind | null
   parentModernCountryIds?: string[] // 현대 국가 ID 배열
-  parentHistoricalCountryIds?: string[] // 상위(후임) ID 배열
+  parentHistoricalCountryIds?: string[] // 후임 ID 배열 — 이름은 parent지만 상위국(소속)이 아니라 뒤를 이은 나라다
   transitionEventType?: TransitionEventType
   transitionScope?: TransitionScope | null
 }

@@ -4,6 +4,7 @@
 import React, { useState } from 'react'
 
 import type { HistoricalCountry } from '@/entities/historical-country/api'
+import type { SuzerainMembershipRole } from '@/shared/api/ai-copilot'
 import type { TransitionEventType } from '@/shared/api/historical-countries'
 import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 import { CountryFormShell } from '@/widgets/country/country-form/ui/country-form-shell'
@@ -31,6 +32,8 @@ export interface HistoricalCountryFormModalProps {
       parentHistoricalCountryIds?: string[]
       transitionEventType?: TransitionEventType
       transitionScope?: 'STATE_SUCCESSION' | 'REGIME_CHANGE' | null
+      /** 상위국(종주국) — 신규 등록 때만. 저장 뒤 소속 관계로 잇는다(후임이 아니다) */
+      suzerain?: { historicalCountryId: string; role: SuzerainMembershipRole } | null
     },
   ) => Promise<void>
   onSuccess?: () => void

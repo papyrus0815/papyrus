@@ -8325,6 +8325,10 @@ export class AiFormAssistService {
           items: { type: 'STRING' },
         },
         transitionEventType: { type: 'STRING', nullable: true },
+        transitionScope: { type: 'STRING', nullable: true },
+        // 상위국(종주국) — 이 나라가 '안에' 들어 있던 나라. 후신(뒤를 이은 나라)과 다르다
+        suzerainHistoricalCountryName: { type: 'STRING', nullable: true },
+        suzerainRole: { type: 'STRING', nullable: true },
       },
       // 모르면 null로라도 모두 출력하게 — 선택 칸은 모델이 통째로 빼먹는다
       required: [
@@ -8343,6 +8347,9 @@ export class AiFormAssistService {
         'modernCountryNames',
         'successorHistoricalCountryNames',
         'transitionEventType',
+        'transitionScope',
+        'suzerainHistoricalCountryName',
+        'suzerainRole',
       ],
     }
 
@@ -8364,7 +8371,10 @@ export class AiFormAssistService {
         '3. 건국·성립 시점은 startDate, 멸망·해체 시점은 endDate에 "YYYY-MM-DD" 문자열로(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 확실한 단위까지만 적고, 기원은 startEra/endEra에 "AD" 또는 "BC"로 적으십시오. 현존 정체이면 isOngoing: true, endDate: null로 두십시오.',
         '4. enName에는 학술 영문 표기(예: Khazar Khaganate, Kingdom of Castile, Joseon)를 적으십시오. 아래 서술은 모두 객관적 백과사전 문체로, 구체적 연도·인물·지명을 들어 쓰고 확실하지 않은 사실은 지어내지 마십시오. nameOrigin(국호 유래)은 국호의 어원·뜻과 그 이름이 붙은 경위를 2~3문장(80~200자)으로. description(개요)은 정체의 성격, 수도, 최대 영역, 통치 구조, 주민·언어·종교, 경제 기반을 4~6문장, 최소 300자(300~500자)로. history(역사)는 건국 배경 → 성장과 전성기 → 주요 전쟁·사건 → 쇠퇴와 멸망 → 역사적 유산을 시간 순서대로 6~10문장, 최소 600자(600~1000자)로 쓰십시오.',
         '5. modernCountryNames에는 이 역사국가의 핵심 영역에 해당하는 오늘날의 현대 국가 한국어 명칭 1~4개(예: ["러시아", "우크라이나"], ["스페인"], ["대한민국"], ["튀르키예"])를 적고, 직접 계승한 후임 역사국가가 명확하면 successorHistoricalCountryNames(예: ["고려"], ["스페인 왕국 (부르봉)"])와 transitionEventType(SUCCESSION, CONQUEST, UNIFICATION, UNION, SPLIT, DISSOLVED, TREATY 중 하나)을 적으십시오.',
-        '6. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null(배열은 빈 배열)로 두십시오.',
+        '6. transitionScope는 후임이 있을 때만: 주권 단위가 바뀌면 "STATE_SUCCESSION"(신라→고려, 정복·통일·분열), 같은 나라 안에서 정권·시대만 바뀌면 "REGIME_CHANGE"(무로마치 막부→에도 막부). 후임이 없으면 null.',
+        '7. [상위국과 후신을 구분] 이 정체가 존속 내내 다른 나라 안의 공작령·제후국·속국·보호국·식민지·연방 구성국이었다면 그 상위국을 suzerainHistoricalCountryName에, 관계를 suzerainRole(VASSAL_STATE 속국·제후국·공작령, PROTECTORATE 보호국, COLONY 식민지, DOMINION 자치령, CONFEDERATION_MEMBER 연방·연합 구성국, FOEDERATUS 동맹부족, OTHER 중 하나)에 적으십시오. 그런 상위국이 없으면 둘 다 null.',
+        '8. 후신(successorHistoricalCountryNames)은 "이 나라가 끝난 뒤 그 주권·영역을 이어받은 별개의 나라"만입니다. 상위국 안의 공작령·속국이 공작위 소멸·직할 편입으로 끝났다면 그것은 멸망 후 계승이 아니므로 상위국을 후신에 넣지 말고 successorHistoricalCountryNames는 빈 배열로 두십시오(예: 튀링겐 공국(631~719)의 상위국은 프랑크 왕국이며 후신이 아니다). 반대로 독립국이 외부 세력에 정복·병합된 경우(예: 프리슬란트 왕국 → 프랑크 왕국, CONQUEST)는 후신으로 적습니다.',
+        '9. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null(배열은 빈 배열)로 두십시오.',
       ].join('\n')
 
       const userPrompt = [
@@ -8435,6 +8445,15 @@ export class AiFormAssistService {
       'OTHER',
     ])
     const VALID_ENTITY_KINDS = new Set(['STATE', 'REGIME', 'PERIOD', 'PEOPLE'])
+    const VALID_SUZERAIN_ROLES = new Set([
+      'VASSAL_STATE',
+      'PROTECTORATE',
+      'COLONY',
+      'DOMINION',
+      'CONFEDERATION_MEMBER',
+      'FOEDERATUS',
+      'OTHER',
+    ])
     const VALID_TRANSITIONS = new Set<
       HistoricalCountryFormAssistResponseDto['transitionEventType']
     >([
@@ -8593,12 +8612,52 @@ export class AiFormAssistService {
       }
     }
 
+    // 상위국(종주국) — 등록된 역사 국가와 이름이 정확히 맞을 때만 연결
+    const suzerainText = cleanStr(rawJson?.suzerainHistoricalCountryName, 100)
+    const suzerainNorm = suzerainText ? normalizeLookupName(suzerainText) : ''
+    const suzerainHit =
+      suzerainNorm && suzerainNorm !== selfNorm
+        ? polityRefs.historical.find(
+            (hc) => normalizeLookupName(hc.name) === suzerainNorm,
+          )
+        : undefined
+    const matchedSuzerainHistoricalCountry = suzerainHit
+      ? { id: suzerainHit.id, name: suzerainHit.name }
+      : null
+    const rawSuzerainRole = String(rawJson?.suzerainRole ?? '')
+      .trim()
+      .toUpperCase()
+    const suzerainRole: HistoricalCountryFormAssistResponseDto['suzerainRole'] =
+      matchedSuzerainHistoricalCountry
+        ? VALID_SUZERAIN_ROLES.has(rawSuzerainRole)
+          ? (rawSuzerainRole as NonNullable<
+              HistoricalCountryFormAssistResponseDto['suzerainRole']
+            >)
+          : 'VASSAL_STATE'
+        : null
+    // 상위국은 '뒤를 이은 나라'가 아니다 — 모델이 같은 나라를 후신에도 넣었으면 후신에서 뺀다
+    // (튀링겐 공국 → 프랑크 왕국 '멸망' 같은 잘못된 계승이 그렇게 생겼다)
+    if (matchedSuzerainHistoricalCountry) {
+      const suzerainIndex = matchedSuccessorHistoricalCountries.findIndex(
+        (hc) => hc.id === matchedSuzerainHistoricalCountry.id,
+      )
+      if (suzerainIndex >= 0) {
+        matchedSuccessorHistoricalCountries.splice(suzerainIndex, 1)
+      }
+    }
+
     const rawTrans = String(rawJson?.transitionEventType ?? 'SUCCESSION')
       .trim()
       .toUpperCase() as HistoricalCountryFormAssistResponseDto['transitionEventType']
     const transitionEventType = VALID_TRANSITIONS.has(rawTrans)
       ? rawTrans
       : 'SUCCESSION'
+    const rawScope = String(rawJson?.transitionScope ?? '').trim().toUpperCase()
+    const transitionScope: HistoricalCountryFormAssistResponseDto['transitionScope'] =
+      matchedSuccessorHistoricalCountries.length > 0 &&
+      (rawScope === 'STATE_SUCCESSION' || rawScope === 'REGIME_CHANGE')
+        ? rawScope
+        : null
 
     const latencyMs = Date.now() - startedAt
     const diagnostics: string[] = [`처리 모델: ${modelName} (${latencyMs}ms)`]
@@ -8636,6 +8695,9 @@ export class AiFormAssistService {
       matchedModernCountries,
       matchedSuccessorHistoricalCountries,
       transitionEventType,
+      transitionScope,
+      matchedSuzerainHistoricalCountry,
+      suzerainRole,
       modelName,
       fallbackNotice,
       errorDetail,

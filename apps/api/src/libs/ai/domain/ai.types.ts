@@ -1336,6 +1336,23 @@ export interface HistoricalCountryFormAssistResponseDto {
     | 'SECULARIZATION'
     | 'SPLIT'
     | 'OTHER'
+  /** 후임이 있을 때 전환 성격 — 국가 계승 vs 같은 나라 안의 정권 교체. 모르면 null */
+  transitionScope: 'STATE_SUCCESSION' | 'REGIME_CHANGE' | null
+  /**
+   * 상위국(종주국) — 이 나라가 존속 내내 '안에' 들어 있던 나라(공작령·속국·보호국 등의 상위).
+   * 후신(뒤를 이은 나라)과 다르다: 튀링겐 공국의 상위국은 프랑크 왕국이고 후신은 없다.
+   */
+  matchedSuzerainHistoricalCountry: { id: string; name: string } | null
+  /** 상위국과의 관계 — matchedSuzerainHistoricalCountry가 있을 때만 값이 있다 */
+  suzerainRole:
+    | 'VASSAL_STATE'
+    | 'PROTECTORATE'
+    | 'COLONY'
+    | 'DOMINION'
+    | 'CONFEDERATION_MEMBER'
+    | 'FOEDERATUS'
+    | 'OTHER'
+    | null
   modelName: string
   fallbackNotice?: string | null
   errorDetail?: string | null

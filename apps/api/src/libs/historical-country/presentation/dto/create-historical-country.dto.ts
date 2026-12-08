@@ -172,7 +172,7 @@ export class CreateHistoricalCountryDto {
   parentModernCountryIds?: string[]
 
   /**
-   * 상위 역사적 국가 ID 목록 (후임). 이 국가가 어떤 국가로 이어졌는지. 예: 고려 → 조선 시 고려가 [조선] 설정
+   * 후임 역사적 국가 ID 목록 — 이 국가가 끝난 뒤 이어진 나라. 이름은 parent지만 상위국(소속·종주국)이 아니다: 상위국은 소속(Membership)으로 따로 둔다. 예: 고려 → 조선 시 고려가 [조선] 설정
    * @example ["historical-country-uuid-1"]
    */
   @IsOptional()
@@ -181,14 +181,14 @@ export class CreateHistoricalCountryDto {
   parentHistoricalCountryIds?: string[]
 
   /**
-   * 상위(후임) 설정 시 변천 유형 (상위가 1개 이상일 때 사용)
+   * 후임 설정 시 변천 유형 (후임이 1개 이상일 때 사용)
    */
   @IsOptional()
   @IsEnum(TransitionEventType)
   transitionEventType?: TransitionEventType
 
   /**
-   * 상위(후임) 설정 시 전환 성격: 국가 교체(STATE_SUCCESSION) vs 정권 교체(REGIME_CHANGE)
+   * 후임 설정 시 전환 성격: 국가 교체(STATE_SUCCESSION) vs 정권 교체(REGIME_CHANGE)
    */
   @IsOptional()
   @IsEnum(TransitionScope)

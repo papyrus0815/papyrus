@@ -12,7 +12,10 @@ import type {
 import type { HistoricalStateType } from '@/shared/api/historical-countries'
 import { useHistoricalCountry } from '@/features/historical-country/use-historical-countries.hook'
 import { useFormDraft } from '@/shared/lib/use-form-draft'
-import { assistHistoricalCountryForm } from '@/shared/api/ai-copilot'
+import {
+  type SuzerainMembershipRole,
+  assistHistoricalCountryForm,
+} from '@/shared/api/ai-copilot'
 import type { TransitionEventType } from '@/shared/api/historical-countries'
 import {
   AiFormAssistPanel,
@@ -110,6 +113,21 @@ const TRANSITION_EVENT_LABELS: Record<TransitionEventType, string> = {
  * - 정권 차원: 같은 영토에서 정권만 교체
  * - 기타: 분류가 모호한 경우
  */
+/** 상위국과의 소속 관계 — 상위국은 '뒤를 이은 나라'가 아니라 이 나라가 '안에' 있던 나라다 */
+const SUZERAIN_ROLE_OPTIONS: Array<{
+  value: SuzerainMembershipRole
+  label: string
+  title: string
+}> = [
+  { value: 'VASSAL_STATE', label: '속국·제후국', title: '공작령·제후국처럼 상위국 안의 정치체' },
+  { value: 'PROTECTORATE', label: '보호국', title: '외교·군사를 상위국에 맡긴 나라' },
+  { value: 'COLONY', label: '식민지', title: '상위국이 직접 지배한 땅' },
+  { value: 'DOMINION', label: '자치령', title: '자치권을 가진 영토' },
+  { value: 'CONFEDERATION_MEMBER', label: '연방·연합 구성국', title: '연방·연합을 이루는 나라' },
+  { value: 'FOEDERATUS', label: '동맹부족', title: '조약으로 영내에 정착해 군역을 진 집단' },
+  { value: 'OTHER', label: '기타', title: '그 밖의 소속 관계' },
+]
+
 const TRANSITION_EVENT_GROUPS: Array<{
   label: string
   hint: string
@@ -256,6 +274,8 @@ interface HistoricalCountryFormProps {
       parentHistoricalCountryIds?: string[]
       transitionEventType?: TransitionEventType
       transitionScope?: 'STATE_SUCCESSION' | 'REGIME_CHANGE' | null
+      /** 상위국(종주국) — 신규 등록 때만. 저장 뒤 소속 관계로 잇는다(후임이 아니다) */
+      suzerain?: { historicalCountryId: string; role: SuzerainMembershipRole } | null
     },
   ) => Promise<void>
   /** RHF dirty 상태 변경 콜백 — 모달 close 가드 */
@@ -359,6 +379,8 @@ export function HistoricalCountryForm({
     values: HistoricalCountryFormData
     selectedModern: string[]
     selectedSuccessorHist: string[]
+    suzerain: { id: string | null; role: SuzerainMembershipRole }
+    scope: 'STATE_SUCCESSION' | 'REGIME_CHANGE' | ''
     transitionType: TransitionEventType
   } | null>(null)
   // ==================== 상태 관리 ====================
@@ -388,6 +410,10 @@ export function HistoricalCountryForm({
     useState<TransitionEventType>('SUCCESSION')
   /** 후임 설정 시 전환 성격: 국가 교체 vs 정권 교체 */
   const [transitionScope, setTransitionScope] = useState<'STATE_SUCCESSION' | 'REGIME_CHANGE' | ''>('')
+  /** 상위국(종주국) — 이 나라가 존속 내내 '안에' 있던 나라(신규 등록 때만, 저장 뒤 소속으로 잇는다) */
+  const [suzerainId, setSuzerainId] = useState<string | null>(null)
+  const [suzerainRole, setSuzerainRole] = useState<SuzerainMembershipRole>('VASSAL_STATE')
+  const [showSuzerainModal, setShowSuzerainModal] = useState(false)
   /** 리치 텍스트로 저장된 description을 일반 텍스트로 강제 편집할지 여부 */
   const [forcePlainDescriptionEdit, setForcePlainDescriptionEdit] = useState(false)
 
@@ -513,6 +539,8 @@ export function HistoricalCountryForm({
         setSelectedParentHistoricalIds([])
         setTransitionEventType('SUCCESSION')
         setTransitionScope('')
+        setSuzerainId(null)
+        setSuzerainRole('VASSAL_STATE')
         setForcePlainDescriptionEdit(false)
       }
     }
@@ -608,16 +636,22 @@ export function HistoricalCountryForm({
       payload.transitionEventType = transitionEventType
       payload.transitionScope = transitionScope || undefined
     }
+    // 상위국은 후임과 다른 관계 — 신규 등록일 때만 저장 뒤 소속(Membership)으로 잇는다
+    const suzerainPayload =
+      !isEditMode && suzerainId
+        ? { historicalCountryId: suzerainId, role: suzerainRole }
+        : null
 
     // 저장 및 폼 초기화 (성공 시에만 초안 삭제·폼 리셋·모달 닫기)
     try {
-      await onSave(payload)
+      await onSave({ ...payload, suzerain: suzerainPayload })
       clearDraft()
       reset()
       setThumbnailPreview('')
       setSelectedModernCountries([])
       setSelectedParentHistoricalIds([])
       setTransitionEventType('SUCCESSION')
+      setSuzerainId(null)
       onClose()
     } catch {
       // 저장 실패 시 입력값과 초안(localStorage)을 유지한 채 모달을 열어 둔다
@@ -634,6 +668,7 @@ export function HistoricalCountryForm({
     setSelectedModernCountries([])
     setSelectedParentHistoricalIds([])
     setTransitionEventType('SUCCESSION')
+    setSuzerainId(null)
     onClose()
   }
 
@@ -656,6 +691,9 @@ export function HistoricalCountryForm({
     setSelectedModernCountries(aiUndoSnapshot.selectedModern)
     setSelectedParentHistoricalIds(aiUndoSnapshot.selectedSuccessorHist)
     setTransitionEventType(aiUndoSnapshot.transitionType)
+    setTransitionScope(aiUndoSnapshot.scope)
+    setSuzerainId(aiUndoSnapshot.suzerain.id)
+    setSuzerainRole(aiUndoSnapshot.suzerain.role)
     setAiUndoSnapshot(null)
     setAiLastSummary(null)
     notify.info('AI 역사국가 초안 적용 전 상태로 되돌렸습니다.')
@@ -681,6 +719,8 @@ export function HistoricalCountryForm({
         values: { ...watchedAll },
         selectedModern: [...selectedModernCountries],
         selectedSuccessorHist: [...selectedParentHistoricalIds],
+        suzerain: { id: suzerainId, role: suzerainRole },
+        scope: transitionScope,
         transitionType: transitionEventType,
       })
 
@@ -787,8 +827,21 @@ export function HistoricalCountryForm({
             shouldDirty: true,
           })
           setTransitionEventType(res.transitionEventType)
+          if (res.transitionScope) setTransitionScope(res.transitionScope)
           filled += 1
         }
+      }
+
+      const aiSuzerain = res.matchedSuzerainHistoricalCountry
+      if (
+        isCreateMode &&
+        aiSuzerain &&
+        historicalCountries.some((opt) => opt.id === aiSuzerain.id) &&
+        (shouldOverwrite || !suzerainId)
+      ) {
+        setSuzerainId(aiSuzerain.id)
+        setSuzerainRole(res.suzerainRole ?? 'VASSAL_STATE')
+        filled += 1
       }
 
       const summaryMsg = `${filled}개 항목 채움 (${(res.latencyMs / 1000).toFixed(1)}초)`
@@ -1127,6 +1180,54 @@ export function HistoricalCountryForm({
 
         {historicalCountries.length > 0 && (
           <>
+            {isCreateMode && (
+              <S.FormField>
+                <S.FormLabel>
+                  상위국(소속)<S.OptionalTag>(선택)</S.OptionalTag>
+                </S.FormLabel>
+                <KitSelectedItems>
+                  {suzerainId && (
+                    <KitSelectedItem>
+                      <span>
+                        {historicalCountries.find((country) => country.id === suzerainId)?.name ??
+                          '선택한 국가'}
+                      </span>
+                      <KitRemoveButton
+                        type="button"
+                        aria-label="상위국 연결 해제"
+                        onClick={() => setSuzerainId(null)}
+                      >
+                        <FiX size={14} />
+                      </KitRemoveButton>
+                    </KitSelectedItem>
+                  )}
+                  <KitAddButton type="button" onClick={() => setShowSuzerainModal(true)}>
+                    <FiPlus size={16} />
+                    {suzerainId ? '변경' : '국가 선택'}
+                  </KitAddButton>
+                </KitSelectedItems>
+                {suzerainId && (
+                  <ChoiceChips
+                    ariaLabel="상위국과의 관계"
+                    value={suzerainRole}
+                    onChange={(next) => {
+                      if (next) setSuzerainRole(next)
+                    }}
+                    options={SUZERAIN_ROLE_OPTIONS}
+                  />
+                )}
+                <S.FormHelp>
+                  존속하는 동안 이 나라가 안에 들어 있던 나라입니다. 예: 튀링겐 공국 → 프랑크 왕국(속국).
+                  뒤를 이은 나라가 아니므로 아래 &lsquo;다음으로 이어진 국가&rsquo;와 다릅니다.
+                </S.FormHelp>
+                {suzerainId && selectedParentHistoricalIds.includes(suzerainId) && (
+                  <AlertBox variant="warning">
+                    상위국을 &lsquo;다음으로 이어진 국가&rsquo;에도 넣었습니다. 상위국 안의 공작령·속국이
+                    직할로 편입되며 끝났다면 멸망 후 계승이 아니니 아래에서 빼 주세요.
+                  </AlertBox>
+                )}
+              </S.FormField>
+            )}
             <S.FormField>
               <S.FormLabel htmlFor="parentHistoricalCountryIds">
                 다음으로 이어진 국가<S.OptionalTag>(선택)</S.OptionalTag>
@@ -1413,6 +1514,25 @@ export function HistoricalCountryForm({
         onCommit={(countries) =>
           setSelectedModernCountries(countries.map((c) => c.id))
         }
+        placeholder="국가명으로 검색..."
+      />
+
+      {/* 상위국 선택: 공용 모달 (역사적 국가만 표시, 하나만) */}
+      <CountryPicker
+        mode="single"
+        isOpen={showSuzerainModal}
+        onClose={() => setShowSuzerainModal(false)}
+        title="상위국 선택 (이 나라가 안에 들어 있던 나라)"
+        modernCountries={[]}
+        historicalCountries={historicalCountries.map((country) => ({
+          id: country.id,
+          name: country.name,
+        }))}
+        scope="historical"
+        onSelect={(country) => {
+          setSuzerainId(country.id)
+          setShowSuzerainModal(false)
+        }}
         placeholder="국가명으로 검색..."
       />
 

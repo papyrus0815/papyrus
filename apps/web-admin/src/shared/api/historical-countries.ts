@@ -326,6 +326,45 @@ export async function createHistoricalCountryMembership(
   return out?.data ?? out
 }
 
+/** 존속 시점 칸(기원·연·월·일) — 역사 국가 저장 페이로드와 AI 초안 양쪽에서 넘긴다 */
+interface PeriodFields {
+  era?: 'BC' | 'AD' | null
+  year?: number | null
+  month?: number | null
+  day?: number | null
+}
+
+function toStructuredPeriodInput(point: PeriodFields): StructuredPeriodInput | null {
+  if (!point.year) return null
+  return {
+    era: point.era ?? 'AD',
+    year: point.year,
+    month: point.month ?? null,
+    day: point.day ?? null,
+  }
+}
+
+/**
+ * 새로 등록한 역사 국가를 상위국(종주국) 아래 소속으로 잇는다 — 소속 기간은 이 나라의 존속 기간.
+ * 상위국은 '뒤를 이은 나라(후임)'가 아니므로 계승 관계가 아니라 소속(Membership)으로 남긴다.
+ * (튀링겐 공국 631~719 ⊂ 프랑크 왕국, 역할 속국)
+ */
+export async function linkSuzerainMembership(params: {
+  memberCountryId: string
+  suzerainCountryId: string
+  role: HistoricalMembershipRole
+  start: PeriodFields
+  end: PeriodFields
+}): Promise<HistoricalCountryMembershipDto> {
+  return createHistoricalCountryMembership({
+    historicalCountryId: params.suzerainCountryId,
+    memberCountryId: params.memberCountryId,
+    role: params.role,
+    start: toStructuredPeriodInput(params.start),
+    end: toStructuredPeriodInput(params.end),
+  })
+}
+
 export async function updateHistoricalCountryMembership(
   membershipId: string,
   data: UpdateHistoricalCountryMembershipDto,

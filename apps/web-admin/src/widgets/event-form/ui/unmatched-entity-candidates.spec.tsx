@@ -6,7 +6,7 @@ import type {
 } from '@/shared/api/ai-copilot'
 import { renderWithTheme } from '@/shared/test/render-with-theme'
 import '@testing-library/jest-dom'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { UnmatchedEntityCandidates } from './unmatched-entity-candidates'
 
@@ -17,6 +17,19 @@ jest.mock('@/shared/api/client', () => ({
 jest.mock('@/shared/api/api.service', () => ({
   nestiaApiService: { getConnection: jest.fn(() => ({})) },
   API_BASE_URL: 'http://localhost:3000',
+}))
+const mockAssistHistoricalCountryForm = jest.fn()
+jest.mock('@/shared/api/ai-copilot', () => ({
+  ...jest.requireActual('@/shared/api/ai-copilot'),
+  assistHistoricalCountryForm: (...args: unknown[]) =>
+    mockAssistHistoricalCountryForm(...args),
+}))
+const mockCreateHistoricalCountry = jest.fn()
+const mockLinkSuzerainMembership = jest.fn()
+jest.mock('@/shared/api/historical-countries', () => ({
+  ...jest.requireActual('@/shared/api/historical-countries'),
+  createHistoricalCountry: (...args: unknown[]) => mockCreateHistoricalCountry(...args),
+  linkSuzerainMembership: (...args: unknown[]) => mockLinkSuzerainMembership(...args),
 }))
 jest.mock(
   '@/shared/ui/country-picker-create/historical-country-create',
@@ -177,5 +190,56 @@ describe('UnmatchedEntityCandidates', () => {
       }),
     )
     expect(onQueueNextRelatedEvent).toHaveBeenCalledWith(rel)
+  })
+  it('AI 초안의 상위국은 후임이 아니라 소속(속국)으로 잇는다', async () => {
+    mockAssistHistoricalCountryForm.mockResolvedValue({
+      name: '튀링겐 공국',
+      enName: 'Duchy of Thuringia',
+      stateType: 'PRINCIPALITY',
+      entityKind: 'STATE',
+      start: { era: 'AD', year: 631, month: null, day: null },
+      end: { era: 'AD', year: 719, month: null, day: null },
+      isOngoing: false,
+      nameOrigin: null,
+      description: '프랑크 왕국 안의 공작령.',
+      history: null,
+      matchedModernCountries: [],
+      matchedSuccessorHistoricalCountries: [],
+      transitionEventType: 'SUCCESSION',
+      transitionScope: null,
+      matchedSuzerainHistoricalCountry: { id: 'franks', name: '프랑크 왕국' },
+      suzerainRole: 'VASSAL_STATE',
+      modelName: 'gemini-3.5-flash',
+      latencyMs: 10,
+    })
+    mockCreateHistoricalCountry.mockResolvedValue({ id: 'new-thuringia', name: '튀링겐 공국' })
+    mockLinkSuzerainMembership.mockResolvedValue({ id: 'membership-1' })
+    const thuringia: EventFormAssistParticipant = {
+      ...nitra,
+      name: '튀링겐 공국',
+      possibleMatches: [],
+    }
+    const props = renderPanel({ participants: [thuringia], organizations: [] })
+
+    fireEvent.click(screen.getByRole('button', { name: /AI 초안으로 바로 등록·잇기/ }))
+    expect(await screen.findByText(/상위국: 프랑크 왕국/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /이 초안으로 등록·잇기/ }))
+
+    await waitFor(() =>
+      expect(props.onLinkParticipant).toHaveBeenCalledWith(thuringia, {
+        id: 'new-thuringia',
+        isHistorical: true,
+      }),
+    )
+    expect(mockCreateHistoricalCountry).toHaveBeenCalledWith(
+      expect.objectContaining({ parentHistoricalCountryIds: [] }),
+    )
+    expect(mockLinkSuzerainMembership).toHaveBeenCalledWith({
+      memberCountryId: 'new-thuringia',
+      suzerainCountryId: 'franks',
+      role: 'VASSAL_STATE',
+      start: { era: 'AD', year: 631, month: null, day: null },
+      end: { era: 'AD', year: 719, month: null, day: null },
+    })
   })
 })

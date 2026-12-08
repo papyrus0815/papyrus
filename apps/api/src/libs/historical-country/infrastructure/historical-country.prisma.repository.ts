@@ -61,7 +61,7 @@ export class HistoricalCountryPrismaRepository
     if (uniqueTargets.length === 0) return
     if (uniqueTargets.includes(predecessorId)) {
       throw new BadRequestException(
-        '자기 자신을 상위(후임) 역사적 국가로 지정할 수 없습니다.',
+        '자기 자신을 후임 역사적 국가로 지정할 수 없습니다.',
       )
     }
     const queue = [...uniqueTargets]
@@ -248,7 +248,7 @@ export class HistoricalCountryPrismaRepository
       },
     })
 
-    // 상위 역사적 국가 = 후임. Transition만 생성 (Membership은 소속·구성 탭 전용)
+    // parentHistoricalCountryIds = 후임(뒤를 이은 나라). Transition만 생성 (Membership은 소속·구성 탭 전용)
     if (
       data.parentHistoricalCountryIds &&
       data.parentHistoricalCountryIds.length > 0
@@ -544,7 +544,7 @@ export class HistoricalCountryPrismaRepository
       })
     }
 
-    // 상위(후임) Transition을 diff 기반으로 반영 (F11) — Membership은 소속·구성 탭 전용.
+    // 후임 Transition을 diff 기반으로 반영 (F11) — Membership은 소속·구성 탭 전용.
     // 과거에는 predecessor=자신인 transition을 전량 deleteMany 후 폼의 단일 대표값으로
     // 재생성했다. 그러면 계승 탭에서 후임별로 개별 저작한 eventType·transitionScope가
     // 이름 하나 고쳐 저장하는 것만으로 대표값으로 평탄화되고 id도 재발급됐다.
