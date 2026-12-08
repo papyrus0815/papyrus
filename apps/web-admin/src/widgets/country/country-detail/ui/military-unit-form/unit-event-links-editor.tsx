@@ -1269,7 +1269,7 @@ const QuickSubmitBtn = styled.button`
   border-radius: 7px;
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 12px;
   font-weight: 650;

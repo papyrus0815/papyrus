@@ -841,7 +841,7 @@ const NextActionLink = styled(Link)`
   font-weight: 700;
   text-decoration: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   white-space: nowrap;
   &:hover {
     opacity: 0.92;
@@ -858,7 +858,7 @@ const NextActionButton = styled.button`
   font-size: 12px;
   font-weight: 700;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   white-space: nowrap;
   cursor: pointer;
   &:hover {
@@ -1167,7 +1167,7 @@ const SaveBtn = styled.button`
   border-radius: 9px;
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;

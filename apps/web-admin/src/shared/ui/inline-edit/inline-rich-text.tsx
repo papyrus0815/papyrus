@@ -349,8 +349,8 @@ const ReadHost = styled.div<{ $sticky?: boolean }>`
       $sticky &&
       css`
         position: sticky;
-        /* 헤더 높이(64) + 16px 여유. CSS var fallback 안전. */
-        top: calc(var(--header-height, 64px) + 16px);
+        /* 워크스페이스 상단 스티키 바(42px) + 12px 여유 */
+        top: calc(var(--header-height, 0px) + 54px);
       `}
   }
 `

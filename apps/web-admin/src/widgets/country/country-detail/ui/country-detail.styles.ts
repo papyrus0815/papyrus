@@ -238,7 +238,7 @@ export const EmptyStateContainer = styled.div`
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: calc(100vh - var(--header-height, 64px));
+  min-height: calc(100vh - var(--header-height, 0px));
   padding: 80px 40px;
   box-sizing: border-box;
   background: ${({ theme }) => theme.colors.background.primary};

@@ -711,7 +711,7 @@ const PrimarySmall = styled.button`
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   background: ${({ theme }) => theme.colors.primary};
   cursor: pointer;
 

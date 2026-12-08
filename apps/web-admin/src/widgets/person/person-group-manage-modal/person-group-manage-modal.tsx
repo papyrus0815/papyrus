@@ -1017,7 +1017,7 @@ const PrimaryBtn = styled.button`
   border-radius: 10px;
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   cursor: pointer;
   white-space: nowrap;
   &:disabled {
@@ -1162,7 +1162,7 @@ const SelfDot = styled.span`
   font-weight: 700;
   border-radius: 999px;
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
 `
 
 const RoleInput = styled.input`

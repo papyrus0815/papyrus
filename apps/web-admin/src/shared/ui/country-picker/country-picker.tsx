@@ -640,7 +640,7 @@ const ModalContent = styled.div`
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 8px;
   outline: none;
 `
 
@@ -649,13 +649,14 @@ const ModalHeader = styled.div`
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 16px 16px 12px 20px;
+  padding: 14px 16px 12px 20px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const ModalTitle = styled.h3`
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -667,18 +668,18 @@ const ModalHeaderActions = styled.div`
 `
 
 const ClearSelectionButton = styled.button`
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: none;
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
+    background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
@@ -687,21 +688,21 @@ const ModalCloseButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
 
   svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
   }
   &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
+    background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
@@ -712,39 +713,39 @@ const Controls = styled.div`
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 20px 12px;
+  padding: 12px 20px 10px;
 
   @media (max-width: 560px) {
-    padding: 0 16px 12px;
+    padding: 10px 16px;
   }
 `
 
 const TypeSegment = styled.div`
   display: inline-flex;
-  padding: 3px;
+  padding: 2px;
   gap: 2px;
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.background.tertiary};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#161616' : '#f4f4f4')};
   flex-shrink: 0;
 `
 
 const TypeSegmentBtn = styled.button<{ $active: boolean }>`
-  padding: 6px 12px;
+  padding: 5px 11px;
   border: none;
-  border-radius: 8px;
+  border-radius: 4px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   color: ${({ theme, $active }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
   background: ${({ theme, $active }) =>
-    $active ? (theme.mode === 'dark' ? '#27272a' : '#ffffff') : 'transparent'};
-  box-shadow: ${({ $active }) => ($active ? '0 1px 2px rgba(0, 0, 0, 0.12)' : 'none')};
+    $active ? (theme.mode === 'dark' ? '#262626' : '#ffffff') : 'transparent'};
 
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.active};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 1px;
   }
 `
@@ -755,20 +756,19 @@ const SearchWrapper = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#111113' : '#fafafa')};
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
+  transition: border-color 0.15s ease;
 
   svg {
     flex-shrink: 0;
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
   &:focus-within {
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 
   /* 좁으면 검색이 아래 한 줄을 통째로 쓴다(종류·정렬은 윗줄) */
@@ -811,14 +811,14 @@ const SortRow = styled.div`
 `
 
 const SortFieldSelect = styled.select`
-  height: 36px;
+  height: 34px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background-color: ${({ theme }) => (theme.mode === 'dark' ? '#111113' : '#ffffff')};
+  background-color: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   cursor: pointer;
 `
 
@@ -826,17 +826,18 @@ const SortOrderBtn = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#111113' : '#ffffff')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
@@ -844,11 +845,10 @@ const SortOrderBtn = styled.button`
 const ContinentRow = styled.div`
   display: flex;
   gap: 6px;
-  padding: 0 20px 12px;
+  padding: 0 20px 10px;
   overflow-x: auto;
   scrollbar-width: none;
   flex-shrink: 0;
-  /* 넘친 칩이 잘려 보이기만 하면 더 있다는 걸 모른다 — 오른쪽 끝을 흐려 이어짐을 알린다 */
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 
   &::-webkit-scrollbar {
@@ -858,16 +858,16 @@ const ContinentRow = styled.div`
 
 const ContinentChip = styled.button<{ $active: boolean }>`
   flex-shrink: 0;
-  padding: 5px 12px;
-  border-radius: 999px;
+  padding: 4px 10px;
+  border-radius: 6px;
   border: 1px solid
-    ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.border.default)};
+    ${({ theme, $active }) => ($active ? theme.colors.button.primary : theme.colors.border.default)};
   background: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#f0f0f0') : 'transparent'};
+    $active ? theme.colors.button.primary : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0') : theme.colors.text.secondary};
+    $active ? theme.colors.button.text : theme.colors.text.secondary};
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -880,7 +880,7 @@ const SelectedTray = styled.div`
   gap: 6px;
   max-height: 76px;
   overflow-y: auto;
-  padding: 0 20px 12px;
+  padding: 0 20px 10px;
   flex-shrink: 0;
 `
 
@@ -888,13 +888,13 @@ const SelectedChip = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 4px 3px 10px;
-  border-radius: 999px;
-  font-size: 12.5px;
+  padding: 2px 4px 2px 9px;
+  border-radius: 5px;
+  font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.14)' : '#f0f0f0')};
-  border: 1px solid transparent;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f2f2f2')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
 `
 
 const SelectedChipRemove = styled.button`
@@ -935,11 +935,13 @@ const RowCheck = styled.span<{ $selected: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  color: ${({ $selected, theme }) => ($selected ? '#ffffff' : theme.colors.text.tertiary)};
-  background: ${({ $selected, theme }) => ($selected ? theme.colors.primary : 'transparent')};
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  color: ${({ $selected, theme }) =>
+    $selected ? theme.colors.button.text : theme.colors.text.tertiary};
+  background: ${({ $selected, theme }) =>
+    $selected ? theme.colors.button.primary : 'transparent'};
   opacity: ${({ $selected }) => ($selected ? 1 : 0)};
   transition: opacity 0.12s ease;
 `
@@ -949,25 +951,25 @@ const CountryRow = styled.button<{ $selected: boolean }>`
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 42px;
+  min-height: 38px;
   flex-shrink: 0;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   text-align: left;
   font-family: inherit;
   cursor: pointer;
   background: ${({ $selected, theme }) =>
-    $selected ? (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.12)' : '#f0f0f0') : 'transparent'};
+    $selected ? (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.09)' : '#efefef') : 'transparent'};
   transition: background 0.12s ease;
 
   &:hover {
     background: ${({ $selected, theme }) =>
       $selected
         ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.18)'
-          : '#f0f0f0'
-        : theme.colors.background.tertiary};
+          ? 'rgba(255, 255, 255, 0.13)'
+          : '#eaeaea'
+        : theme.colors.hover};
   }
   &:hover ${RowCheck}, &:focus-visible ${RowCheck} {
     opacity: 1;
@@ -978,10 +980,11 @@ const CountryRow = styled.button<{ $selected: boolean }>`
     background: transparent;
   }
   &:disabled ${RowCheck} {
-    background: ${({ theme }) => theme.colors.text.tertiary};
+    background: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.active};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: -2px;
   }
 `
@@ -1034,25 +1037,26 @@ const FooterSummary = styled.span`
 `
 
 const DoneButton = styled.button`
-  padding: 8px 20px;
-  border: none;
-  border-radius: 10px;
+  height: 34px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 6px;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  color: #ffffff;
-  background: ${({ theme }) => theme.colors.primary};
+  font-size: 13px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.button.text};
+  background: ${({ theme }) => theme.colors.button.primary};
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    filter: brightness(1.06);
+    background: ${({ theme }) => theme.colors.button.hover};
   }
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.active};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
@@ -1080,10 +1084,10 @@ const HintNotice = styled.div`
 
 const HintChip = styled.span`
   flex-shrink: 0;
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 1px 7px;
+  border-radius: 4px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) => theme.colors.background.tertiary};
   border: 1px solid ${({ theme }) => theme.colors.border.default};

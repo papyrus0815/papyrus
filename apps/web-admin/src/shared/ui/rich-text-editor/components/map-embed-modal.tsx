@@ -271,7 +271,7 @@ const PrimaryButton = styled.button`
   ${buttonBase}
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   &:disabled {
     opacity: 0.45;
     cursor: default;

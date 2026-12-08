@@ -852,7 +852,7 @@ const AddSuggestionBtn = styled.button`
   border: none;
   border-radius: 7px;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 12.5px;
   font-weight: 650;

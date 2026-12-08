@@ -54,17 +54,14 @@ const FieldBox = styled.div<{ $disabled: boolean }>`
   width: 100%;
   box-sizing: border-box;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.background.primary};
+  border-radius: 6px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : theme.colors.background.primary};
   opacity: ${({ $disabled }) => ($disabled ? 0.6 : 1)};
-  transition:
-    border-color 0.18s,
-    box-shadow 0.18s;
+  transition: border-color 0.15s;
 
   &:focus-within {
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 3px
-      ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.25)' : 'rgba(26, 115, 232, 0.15)')};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -106,7 +103,7 @@ const TriggerText = styled.span<{ $placeholder: boolean }>`
 const KindTag = styled.span`
   flex-shrink: 0;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};

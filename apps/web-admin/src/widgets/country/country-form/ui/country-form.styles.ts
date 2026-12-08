@@ -259,7 +259,7 @@ export const SubmitButton = styled.button`
   border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   background: ${({ theme }) => theme.colors.primary};
   cursor: pointer;
   transition: background 0.2s ease;
@@ -588,7 +588,7 @@ export const SelectModalFooterButton = styled.button`
   padding: 10px 24px;
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   background: ${({ theme }) => theme.colors.primary};
   border: none;
   border-radius: 10px;

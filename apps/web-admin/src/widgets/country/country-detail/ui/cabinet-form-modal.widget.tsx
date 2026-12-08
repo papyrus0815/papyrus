@@ -6416,7 +6416,7 @@ const QuickSwitchChip = styled.button`
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.primary};
+  border: 1px solid ${({ theme }) => theme.colors.button.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.2)' : '#ffffff'};
   color: ${({ theme }) =>
@@ -6428,7 +6428,7 @@ const QuickSwitchChip = styled.button`
 
   &:hover {
     background: ${({ theme }) => theme.colors.primary};
-    color: #ffffff;
+    color: ${({ theme }) => theme.colors.button.text};
   }
 `
 
@@ -6901,7 +6901,7 @@ const QuickCreateBtn = styled.button`
   border: none;
   border-radius: 8px;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 13px;
   font-weight: 600;

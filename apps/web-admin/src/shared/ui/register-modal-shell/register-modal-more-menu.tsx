@@ -452,10 +452,10 @@ const CheckPill = styled.span<{ $checked: boolean }>`
   border-radius: 5px;
   border: 1.5px solid
     ${({ $checked, theme }) =>
-      $checked ? theme.colors.primary : kitC(theme).border};
+      $checked ? theme.colors.button.primary : kitC(theme).border};
   background: ${({ $checked, theme }) =>
     $checked ? theme.colors.primary : 'transparent'};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   transition:
     background-color 0.13s ease,
     border-color 0.13s ease;

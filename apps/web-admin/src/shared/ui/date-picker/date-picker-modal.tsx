@@ -942,8 +942,7 @@ const Overlay = styled.div<{ $anchored?: boolean }>`
   right: 0;
   bottom: 0;
   /* 드롭다운은 화면을 어둡히지 않는다 — 투명한 판은 '바깥 클릭으로 닫기'만 맡는다 */
-  background: ${({ $anchored }) => ($anchored ? 'transparent' : 'rgba(0, 0, 0, 0.4)')};
-  backdrop-filter: ${({ $anchored }) => ($anchored ? 'none' : 'blur(4px)')};
+  background: ${({ $anchored }) => ($anchored ? 'transparent' : 'rgba(0, 0, 0, 0.48)')};
   display: ${({ $anchored }) => ($anchored ? 'block' : 'flex')};
   align-items: center;
   justify-content: center;
@@ -965,7 +964,7 @@ const Overlay = styled.div<{ $anchored?: boolean }>`
 
 const ModalContainer = styled.div<{ $anchored?: boolean }>`
   ${({ theme }) => glassCardMixin(theme)}
-  border-radius: 16px;
+  border-radius: 8px;
   width: 92%;
   max-width: 440px;
   outline: none;
@@ -981,7 +980,7 @@ const ModalContainer = styled.div<{ $anchored?: boolean }>`
     position: fixed;
     width: ${DROPDOWN_WIDTH}px;
     max-width: calc(100vw - ${VIEWPORT_MARGIN * 2}px);
-    border-radius: 12px;
+    border-radius: 8px;
   `}
 
   @keyframes dropIn {
@@ -1093,16 +1092,16 @@ const PeriodGrid = styled.div<{ $columns: number }>`
 `
 
 const PeriodCell = styled.button<{ $isSelected: boolean }>`
-  height: 40px;
+  height: 36px;
   border: none;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: ${({ $isSelected }) => ($isSelected ? 700 : 500)};
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: ${({ $isSelected }) => ($isSelected ? 650 : 500)};
   font-variant-numeric: tabular-nums;
   color: ${({ $isSelected, theme }) =>
-    $isSelected ? '#fff' : theme.colors.text.primary};
+    $isSelected ? theme.colors.button.text : theme.colors.text.primary};
   background: ${({ $isSelected, theme }) =>
-    $isSelected ? theme.colors.primary : theme.colors.background.secondary};
+    $isSelected ? theme.colors.button.primary : theme.colors.background.secondary};
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -1110,7 +1109,7 @@ const PeriodCell = styled.button<{ $isSelected: boolean }>`
 
   &:hover:not(:disabled) {
     background: ${({ $isSelected, theme }) =>
-      $isSelected ? theme.colors.primary : theme.colors.background.tertiary};
+      $isSelected ? theme.colors.button.hover : theme.colors.background.tertiary};
   }
 
   &:disabled {
@@ -1119,12 +1118,8 @@ const PeriodCell = styled.button<{ $isSelected: boolean }>`
   }
 
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.96);
   }
 `
 
@@ -1197,19 +1192,14 @@ const InputGroup = styled.div<{ $invalid?: boolean }>`
   box-sizing: border-box;
   border: 1px solid
     ${({ $invalid, theme }) => ($invalid ? theme.colors.error : theme.colors.border.default)};
-  border-radius: 8px;
+  border-radius: 6px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
-  transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    theme.mode === 'dark' ? '#181818' : '#fff'};
+  transition: border-color 0.15s ease;
 
   &:focus-within {
     border-color: ${({ $invalid, theme }) =>
-      $invalid ? theme.colors.error : theme.colors.primary};
-    box-shadow: 0 0 0 3px
-      ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.20)' : 'rgba(26, 115, 232, 0.12)'};
+      $invalid ? theme.colors.error : theme.colors.text.primary};
   }
 `
 
@@ -1354,10 +1344,10 @@ const DayCell = styled.button<{
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
+  height: 34px;
   border: none;
-  border-radius: 10px;
-  font-size: 14px;
+  border-radius: 6px;
+  font-size: 13.5px;
   font-variant-numeric: tabular-nums;
   font-weight: ${({ $isSelected, $isToday }) =>
     $isSelected || $isToday ? '700' : '500'};
@@ -1365,18 +1355,18 @@ const DayCell = styled.button<{
     $isDisabled
       ? theme.colors.border.default
       : $isSelected
-        ? '#fff'
+        ? theme.colors.button.text
         : $isToday
-          ? theme.colors.primary
+          ? theme.colors.text.primary
           : $weekend
             ? weekendColor($weekend, theme.mode === 'dark')
             : theme.colors.text.primary};
   background: ${({ $isSelected, theme }) =>
-    $isSelected ? theme.colors.primary : 'transparent'};
-  /* 오늘 = 채움 대신 *링*(테두리)으로, 선택(채움)과 위계를 분리. */
+    $isSelected ? theme.colors.button.primary : 'transparent'};
+  /* 오늘 = 채움 대신 링(테두리)으로, 선택(채움)과 위계를 분리 */
   box-shadow: ${({ $isToday, $isSelected, theme }) =>
     $isToday && !$isSelected
-      ? `inset 0 0 0 1.5px ${theme.colors.primary}`
+      ? `inset 0 0 0 1px ${theme.colors.text.primary}`
       : 'none'};
   cursor: ${({ $isDisabled }) => ($isDisabled ? 'not-allowed' : 'pointer')};
   transition:
@@ -1387,19 +1377,15 @@ const DayCell = styled.button<{
   &:hover:not(:disabled) {
     background: ${({ $isSelected, $isDisabled, theme }) =>
       $isSelected
-        ? theme.colors.primary
+        ? theme.colors.button.hover
         : $isDisabled
           ? 'transparent'
-          : theme.colors.background.tertiary};
+          : theme.colors.hover};
   }
 
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.96);
   }
 `
 
@@ -1415,23 +1401,23 @@ const TodayButton = styled.button`
   height: 32px;
   padding: 0 10px;
   margin-left: -10px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: transparent;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
   transition:
-    background 0.18s ease,
-    color 0.18s ease;
+    background 0.15s ease,
+    color 0.15s ease;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
+    background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 1px;
   }
 `
@@ -1441,18 +1427,18 @@ const ApplyButton = styled.button`
   padding: 0 16px;
   font-size: 13px;
   font-weight: 600;
-  color: #fff;
-  background: ${({ theme }) => theme.colors.primary};
-  border: none;
-  border-radius: 8px;
+  color: ${({ theme }) => theme.colors.button.text};
+  background: ${({ theme }) => theme.colors.button.primary};
+  border: 1px solid transparent;
+  border-radius: 6px;
   cursor: pointer;
-  transition: opacity 0.18s ease;
+  transition: background 0.15s ease;
 
   &:hover {
-    opacity: 0.9;
+    background: ${({ theme }) => theme.colors.button.hover};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `

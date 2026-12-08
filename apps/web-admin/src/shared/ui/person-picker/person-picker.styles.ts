@@ -32,17 +32,17 @@ export const SearchBox = styled.label`
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
-  padding: 0 14px;
-  border: 1.5px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.background.primary};
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 6px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.tertiary};
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s;
   &:focus-within {
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 3px ${({ theme }) => `${theme.colors.primary}26`};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
   /* 전역 input:focus 테두리·그림자를 끈다 — 상자(focus-within)가 이미 강조해 링이 두 겹이 됐다 */
   input,
@@ -57,7 +57,7 @@ export const SearchBox = styled.label`
     box-shadow: none;
     background: transparent;
     font: inherit;
-    font-size: 15px;
+    font-size: 14px;
     color: ${({ theme }) => theme.colors.text.primary};
   }
   input::placeholder {
@@ -83,21 +83,21 @@ const buttonBase = css`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 44px;
+  height: 36px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: 6px;
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   &:disabled {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: not-allowed;
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
@@ -109,17 +109,18 @@ export const GhostButton = styled.button`
   color: ${({ theme }) => theme.colors.text.secondary};
   &:hover:not(:disabled) {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.text.tertiary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
 export const PrimaryButton = styled.button`
   ${buttonBase}
-  border: 1px solid ${({ theme }) => theme.colors.primary};
-  background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  border: 1px solid transparent;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   &:hover:not(:disabled) {
-    filter: brightness(1.06);
+    background: ${({ theme }) => theme.colors.button.hover};
   }
 `
 
@@ -140,22 +141,26 @@ export const FilterSelect = styled.select<{ $active?: boolean }>`
   field-sizing: content;
   width: auto;
   min-width: 0;
-  height: 32px;
+  height: 30px;
   max-width: 200px;
-  padding: 0 28px 0 12px;
+  padding: 0 26px 0 10px;
   border: 1px solid
-    ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.border.default)};
-  border-radius: 999px;
+    ${({ $active, theme }) => ($active ? theme.colors.text.primary : theme.colors.border.default)};
+  border-radius: 6px;
   background-color: ${({ $active, theme }) =>
-    $active ? `${theme.colors.primary}14` : theme.colors.background.primary};
+    $active
+      ? theme.mode === 'dark'
+        ? '#242424'
+        : '#f2f2f2'
+      : theme.colors.background.primary};
   font: inherit;
   font-size: 12.5px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
-  color: ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.text.secondary)};
+  font-weight: ${({ $active }) => ($active ? 650 : 500)};
+  color: ${({ $active, theme }) => ($active ? theme.colors.text.primary : theme.colors.text.secondary)};
   cursor: pointer;
   text-overflow: ellipsis;
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 1px;
   }
 `
@@ -213,17 +218,19 @@ export const SectionHead = styled.div`
 export const Row = styled.button<{ $active: boolean; $selected: boolean; $added: boolean }>`
   width: 100%;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
+  gap: 10px;
+  padding: 7px 10px;
   border: 1px solid
     ${({ $active, $selected, theme }) =>
-      $selected ? theme.colors.primary : $active ? theme.colors.border.default : 'transparent'};
-  border-radius: 12px;
+      $selected ? theme.colors.text.primary : $active ? theme.colors.border.default : 'transparent'};
+  border-radius: 6px;
   background: ${({ $active, $selected, theme }) =>
     $selected
-      ? `${theme.colors.primary}14`
+      ? theme.mode === 'dark'
+        ? 'rgba(255,255,255,0.09)'
+        : '#efefef'
       : $active
         ? theme.mode === 'dark'
           ? 'rgba(255,255,255,0.05)'
@@ -235,24 +242,24 @@ export const Row = styled.button<{ $active: boolean; $selected: boolean; $added:
   cursor: ${({ $added }) => ($added ? 'default' : 'pointer')};
   opacity: ${({ $added }) => ($added ? 0.6 : 1)};
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 1px;
   }
 `
 
 export const Avatar = styled.span<{ $hasImage: boolean }>`
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ $hasImage, theme }) =>
-    $hasImage ? 'transparent' : theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.06)'};
+    $hasImage ? 'transparent' : theme.mode === 'dark' ? '#262626' : '#f0f0f0'};
   img {
     width: 100%;
     height: 100%;
@@ -326,16 +333,18 @@ export const MetaLine = styled.span`
 
 /** 오른쪽 상태 — 선택됨·추가됨·관련, 강조 행엔 Enter 안내 */
 export const RowState = styled.span<{ $tone?: 'primary' | 'muted' | 'context' }>`
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 650;
   white-space: nowrap;
   color: ${({ $tone, theme }) =>
-    $tone === 'primary' ? theme.colors.primary : $tone === 'context' ? theme.colors.text.secondary : theme.colors.text.tertiary};
+    $tone === 'primary' ? theme.colors.text.primary : $tone === 'context' ? theme.colors.text.secondary : theme.colors.text.tertiary};
   background: ${({ $tone, theme }) =>
     $tone === 'primary'
-      ? `${theme.colors.primary}1a`
+      ? theme.mode === 'dark'
+        ? 'rgba(255,255,255,0.12)'
+        : '#eaeaea'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
         : 'rgba(0, 0, 0, 0.05)'};
@@ -396,12 +405,13 @@ export const AddedTray = styled.span`
 
 export const AddedChip = styled.span`
   flex-shrink: 0;
-  padding: 3px 9px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   font-size: 12px;
-  font-weight: 650;
-  color: ${({ theme }) => theme.colors.primary};
-  background: ${({ theme }) => `${theme.colors.primary}14`};
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.primary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
 `
 
 /* ── 새 인물 등록 ── */
@@ -446,19 +456,19 @@ export const CreateLabel = styled.label`
 `
 
 export const CreateInput = styled.input`
-  height: 40px;
+  height: 36px;
   min-width: 0;
-  padding: 0 12px;
+  padding: 0 11px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.background.primary};
+  border-radius: 6px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : theme.colors.background.primary};
   font: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   color: ${({ theme }) => theme.colors.text.primary};
   &:focus {
     outline: none;
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 3px ${({ theme }) => `${theme.colors.primary}26`};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -477,26 +487,27 @@ export const CreateYears = styled.div`
 
 export const Segment = styled.div`
   display: inline-flex;
-  padding: 3px;
+  padding: 2px;
   gap: 2px;
-  border-radius: 10px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)')};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#161616' : '#f4f4f4')};
 `
 
 export const SegmentItem = styled.button<{ $active: boolean }>`
-  height: 32px;
-  padding: 0 14px;
+  height: 30px;
+  padding: 0 12px;
   border: none;
-  border-radius: 8px;
-  background: ${({ $active, theme }) => ($active ? theme.colors.background.primary : 'transparent')};
-  box-shadow: ${({ $active }) => ($active ? '0 1px 2px rgba(0, 0, 0, 0.12)' : 'none')};
+  border-radius: 4px;
+  background: ${({ $active, theme }) =>
+    $active ? (theme.mode === 'dark' ? '#262626' : '#ffffff') : 'transparent'};
   font: inherit;
-  font-size: 13px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  font-size: 12.5px;
+  font-weight: ${({ $active }) => ($active ? 650 : 500)};
   color: ${({ $active, theme }) => ($active ? theme.colors.text.primary : theme.colors.text.secondary)};
   cursor: pointer;
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
   }
 `
 

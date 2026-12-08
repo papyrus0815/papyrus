@@ -317,7 +317,7 @@ const DoneButton = styled.button`
   padding: 7px 12px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   background: ${({ theme }) => theme.colors.primary};
   border: none;
   border-radius: 8px;

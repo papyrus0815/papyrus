@@ -1349,7 +1349,7 @@ const InlineSaveBtn = styled.button`
   border-radius: 6px;
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 600;

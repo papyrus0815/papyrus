@@ -749,9 +749,10 @@ const ChildDate = styled.span`
 const Aside = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 16px;
-  border-radius: 12px;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
   min-width: 0;
 `
@@ -888,9 +889,9 @@ const NavButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 32px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
@@ -936,12 +937,12 @@ const PrimaryButton = styled.button`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
+  height: 32px;
   padding: 0 14px;
   border: none;
-  border-radius: 8px;
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#111827' : '#fff')};
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;

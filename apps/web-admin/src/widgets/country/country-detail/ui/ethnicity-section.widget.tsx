@@ -1011,7 +1011,7 @@ const ModalSaveBtn = styled.button`
   border-radius: 8px;
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;

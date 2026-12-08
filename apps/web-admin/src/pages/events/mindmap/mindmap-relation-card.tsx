@@ -228,7 +228,7 @@ const Card = styled.div`
   overflow-y: auto;
   padding: 12px 14px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.primary};
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   font-size: 13px;
@@ -239,7 +239,7 @@ const Card = styled.div`
     box-sizing: border-box;
     padding: 6px 8px;
     border: 1px solid ${({ theme }) => theme.colors.border.default};
-    border-radius: 8px;
+    border-radius: 6px;
     background: transparent;
     font: inherit;
     font-size: 13px;
@@ -324,7 +324,7 @@ const Types = styled.div`
     gap: 4px;
     padding: 3px 8px;
     border: 1px solid ${({ theme }) => theme.colors.border.default};
-    border-radius: 999px;
+    border-radius: 5px;
     background: transparent;
     font: inherit;
     font-size: 12px;
@@ -347,7 +347,7 @@ const Actions = styled.div`
   button {
     padding: 4px 10px;
     border: 1px solid ${({ theme }) => theme.colors.border.default};
-    border-radius: 8px;
+    border-radius: 6px;
     background: transparent;
     font: inherit;
     font-size: 12.5px;

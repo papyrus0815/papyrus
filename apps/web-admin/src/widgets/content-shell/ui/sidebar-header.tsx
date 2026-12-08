@@ -61,7 +61,9 @@ const Root = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 12px 10px;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 7px 12px;
   background: transparent;
 `
 

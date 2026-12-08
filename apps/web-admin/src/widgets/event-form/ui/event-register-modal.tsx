@@ -1422,12 +1422,12 @@ const SectionJumpStepNum = styled.span<{ $active?: boolean }>`
   font-variant-numeric: tabular-nums;
   background: ${({ $active, theme }) =>
     $active
-      ? theme.colors.primary
+      ? theme.colors.button.primary
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
         : 'rgba(0, 0, 0, 0.06)'};
   color: ${({ $active, theme }) =>
-    $active ? '#ffffff' : theme.colors.text.tertiary};
+    $active ? theme.colors.button.text : theme.colors.text.tertiary};
   transition: background-color 0.15s ease, color 0.15s ease;
 `
 

@@ -238,7 +238,7 @@ const SubmitBtn = styled.button<{ $emphasis?: boolean }>`
   padding: 8px 16px;
   font-size: 13px;
   font-weight: 500;
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   background: ${({ theme }) => theme.colors.primary};
   border: none;
   border-radius: 6px;

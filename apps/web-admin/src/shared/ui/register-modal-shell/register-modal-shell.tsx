@@ -28,9 +28,7 @@ export const PersonRegisterModalOverlay = styled(motion.div)<{
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background: rgba(0, 0, 0, 0.48);
   z-index: ${Z_INDEX.MODAL_OVERLAY};
 
   ${({ $fullBleedOnMobile }) =>
@@ -89,7 +87,7 @@ export const PersonRegisterModalBox = styled(motion.div)<{
       : `
     min-height: ${$minHeight ?? '560px'};
   `}
-  border-radius: 16px;
+  border-radius: 8px;
   z-index: ${Z_INDEX.MODAL_CONTENT};
   display: flex;
   flex-direction: column;
@@ -128,15 +126,15 @@ export const PersonRegisterModalHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 20px 24px;
+  padding: 14px 20px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   flex-shrink: 0;
 `
 
 export const PersonRegisterModalTitle = styled.h2`
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
   letter-spacing: -0.02em;
 `
@@ -146,24 +144,24 @@ export const PersonRegisterModalCloseBtn = styled.button`
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.15s, color 0.15s;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
+    background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
   svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
   }
 `
 
@@ -196,10 +194,10 @@ export const RegisterModalNestedBackBtn = styled.button`
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-  height: 30px;
-  padding: 0 11px 0 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 8px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
@@ -207,10 +205,10 @@ export const RegisterModalNestedBackBtn = styled.button`
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.15s, color 0.15s;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
+    background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
@@ -252,17 +250,17 @@ export const PersonRegisterModalFormScroll = React.forwardRef<
 /** 스크롤 밖 하단 고정 — `PersonRegisterModalBox` flex 열에서 `FormScroll` 아래 */
 export const PersonRegisterModalStickyFooter = styled.div`
   flex-shrink: 0;
-  padding: 14px 28px;
+  padding: 12px 24px;
   border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.015)' : '#fafbfc'};
+    theme.mode === 'dark' ? '#1a1a1a' : '#fafafa'};
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 
   @media (max-width: 768px) {
-    padding: 12px 16px;
+    padding: 10px 16px;
   }
 `
 
@@ -298,15 +296,15 @@ export const PersonRegisterModalPrimaryBtn = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
-  padding: 0 20px;
-  font-size: 13.5px;
+  height: 34px;
+  padding: 0 16px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.button.text};
   background: ${({ theme }) => theme.colors.button.primary};
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 6px;
   box-shadow: none;
   cursor: pointer;
   transition: background 0.15s ease, opacity 0.15s ease;
@@ -323,23 +321,21 @@ export const PersonRegisterModalCancelBtn = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
-  padding: 0 18px;
-  font-size: 13.5px;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.text.primary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
+  background: transparent;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 999px;
+  border-radius: 6px;
   box-shadow: none;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
   &:hover:not(:disabled) {
     border-color: ${({ theme }) => theme.colors.border.medium};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f4f4f4'};
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:disabled {
     opacity: 0.45;
@@ -352,23 +348,20 @@ export const PersonRegisterModalTextarea = styled.textarea`
   width: 100%;
   box-sizing: border-box;
   padding: 8px 12px;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.6;
   border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f9fafb'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   resize: vertical;
   min-height: 80px;
   font-family: inherit;
-  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s, background 0.15s;
   &:focus {
     outline: none;
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};

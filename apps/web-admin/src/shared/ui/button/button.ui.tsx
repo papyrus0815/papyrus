@@ -2,14 +2,15 @@ import React from 'react'
 import styled from 'styled-components'
 
 const StyledButton = styled.button`
-  background: ${({ theme }) => theme.colors.button?.primary || '#0b57d0'};
-  color: ${({ theme }) => theme.colors.button?.text || '#ffffff'};
-  border: none;
-  padding: 10px 20px;
-  border-radius: 999px;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
+  border: 1px solid transparent;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
   cursor: pointer;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   transition:
     background-color 0.15s ease,
@@ -19,17 +20,17 @@ const StyledButton = styled.button`
   overflow: hidden;
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.colors.button?.hover || '#0842a0'};
+    background: ${({ theme }) => theme.colors.button.hover};
   }
 
   &:disabled {
-    background: ${({ theme }) => theme.colors.button?.disabled || '#9ca3af'};
+    background: ${({ theme }) => theme.colors.button.disabled};
     cursor: not-allowed;
-    opacity: 0.55;
+    opacity: 0.45;
   }
 
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.active || '#1a73e8'};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `

@@ -623,7 +623,7 @@ const TreatyLink = styled(Link)`
 const LinkKindBadge = styled.span`
   padding: 1px 7px;
   border-radius: ${RADIUS.PILL};
-  border: 1px solid ${({ theme }) => theme.colors.border};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   font-size: 11px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};

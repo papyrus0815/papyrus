@@ -1388,7 +1388,7 @@ const RecentSlotBtn = styled.button`
   }
 
   &:hover {
-    color: #fff;
+    color: ${({ theme }) => theme.colors.button.text};
     background: ${({ theme }) => theme.colors.primary};
   }
 `

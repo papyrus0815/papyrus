@@ -442,7 +442,7 @@ const PrimaryBtn = styled.button`
   padding: 0 14px;
   border: 1px solid transparent;
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
 `
 
 const StatusLine = styled.p`

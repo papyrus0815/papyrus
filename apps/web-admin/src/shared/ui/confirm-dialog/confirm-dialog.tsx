@@ -22,25 +22,27 @@ const Message = styled.p`
 `
 
 const FooterBtn = styled.button<{ $primary?: boolean; $danger?: boolean }>`
-  padding: 10px 18px;
-  font-size: 14px;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
   font-weight: 600;
-  border-radius: 10px;
+  border-radius: 6px;
   cursor: pointer;
-  border: none;
-  transition: background 0.15s ease, opacity 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 
   ${({ $primary, $danger, theme }) =>
     $primary
       ? `
+    border: 1px solid transparent;
     background: ${$danger ? theme.colors.error : theme.colors.button.primary};
-    color: ${theme.colors.button.text};
-    &:hover { opacity: 0.92; }
+    color: ${$danger ? '#ffffff' : theme.colors.button.text};
+    &:hover { opacity: 0.9; }
   `
       : `
-    background: ${theme.colors.background.tertiary};
+    border: 1px solid ${theme.colors.border.default};
+    background: transparent;
     color: ${theme.colors.text.primary};
-    &:hover { background: ${theme.colors.border.light}; }
+    &:hover { background: ${theme.colors.hover}; }
   `}
 `
 

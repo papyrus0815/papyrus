@@ -797,7 +797,7 @@ const DepartmentFlowPill = styled.span`
   gap: 5px;
   padding: 3px 8px;
   border-radius: ${RADIUS.PILL};
-  border: 1px solid ${({ theme }) => theme.colors.border};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fafafa'};
   font-size: 12px;
@@ -962,7 +962,7 @@ const Abbreviation = styled.span`
 const RoleBadge = styled.button`
   padding: 1px 7px;
   border-radius: ${RADIUS.PILL};
-  border: 1px solid ${({ theme }) => theme.colors.border};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
   font-family: inherit;
   font-size: 11px;

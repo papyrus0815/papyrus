@@ -699,20 +699,12 @@ const ModelDropdownRoot = styled.div`
 const ModelTriggerButton = styled.button<{ $open?: boolean }>`
   height: 26px;
   padding: 0 7px;
-  border-radius: 6px;
+  border-radius: 5px;
   border: 1px solid
     ${({ theme, $open }) =>
-      $open
-        ? theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.18)'
-          : 'rgba(15, 23, 42, 0.16)'
-        : 'transparent'};
+      $open ? theme.colors.border.default : 'transparent'};
   background: ${({ theme, $open }) =>
-    $open
-      ? theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.05)'
-      : 'transparent'};
+    $open ? theme.colors.hover : 'transparent'};
   color: ${({ theme }) => theme.colors.text.secondary};
   display: inline-flex;
   align-items: center;
@@ -728,10 +720,7 @@ const ModelTriggerButton = styled.button<{ $open?: boolean }>`
     border-color 0.12s ease;
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.045)'};
+    background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
@@ -761,17 +750,13 @@ const ModelPopoverMenu = styled.div`
   width: min(312px, calc(100vw - 32px));
   padding: 4px;
   z-index: ${Z_INDEX.DIALOG_OVERLAY + 10};
-  border-radius: 9px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.14)'
-        : 'rgba(15, 23, 42, 0.12)'};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1c23' : '#ffffff')};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
-      ? '0 14px 32px rgba(0, 0, 0, 0.55)'
-      : '0 12px 28px rgba(15, 23, 42, 0.12)'};
+      ? '0 12px 28px rgba(0, 0, 0, 0.5)'
+      : '0 10px 24px rgba(0, 0, 0, 0.09)'};
   max-height: 300px;
   overflow-y: auto;
   display: flex;
@@ -781,14 +766,14 @@ const ModelPopoverMenu = styled.div`
 
 const ModelOptionItem = styled.button<{ $selected?: boolean }>`
   width: 100%;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 4px;
   background: ${({ theme, $selected }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.16)'
-        : '#f0f0f0'
+        ? 'rgba(255, 255, 255, 0.09)'
+        : '#efefef'
       : 'transparent'};
   text-align: left;
   font: inherit;
@@ -802,11 +787,9 @@ const ModelOptionItem = styled.button<{ $selected?: boolean }>`
     background: ${({ theme, $selected }) =>
       $selected
         ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.2)'
+          ? 'rgba(255, 255, 255, 0.13)'
           : '#e6e6e6'
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.06)'
-          : '#f4f4f4'};
+        : theme.colors.hover};
   }
 `
 
@@ -843,9 +826,7 @@ const ModelTierText = styled.span<{ $paid?: boolean }>`
       ? theme.mode === 'dark'
         ? '#fcc934'
         : '#b06000'
-      : theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'};
+      : theme.colors.text.secondary};
 `
 
 const ModelOptionMetaRight = styled.span`
@@ -863,7 +844,7 @@ const ModelSpeedText = styled.span`
 
 const ModelSelectedCheck = styled.span`
   display: inline-flex;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const ModelOptionDesc = styled.span`
@@ -879,12 +860,12 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
   align-items: center;
   flex-shrink: 0;
   gap: 5px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
   font: inherit;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -893,56 +874,42 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
     color 0.14s ease;
 
   @media (max-width: 768px) {
-    height: 30px;
-    padding: 0 10px;
+    height: 28px;
+    padding: 0 9px;
   }
 
   ${({ theme, $active }) =>
     $active
       ? css`
-          border: 1px solid
-            ${theme.mode === 'dark'
-              ? 'rgba(168, 199, 250, 0.5)'
-              : 'rgba(11, 87, 208, 0.42)'};
-          background: ${theme.mode === 'dark'
-            ? 'rgba(168, 199, 250, 0.18)'
-            : '#e6e6e6'};
-          color: ${theme.mode === 'dark' ? '#e6e6e6' : '#041e49'};
+          border: 1px solid ${theme.colors.button.primary};
+          background: ${theme.colors.button.primary};
+          color: ${theme.colors.button.text};
         `
       : css`
-          border: 1px solid
-            ${theme.mode === 'dark'
-              ? 'rgba(168, 199, 250, 0.3)'
-              : 'rgba(11, 87, 208, 0.24)'};
-          background: ${theme.mode === 'dark'
-            ? 'rgba(168, 199, 250, 0.08)'
-            : '#f4f4f4'};
-          color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+          border: 1px solid ${theme.colors.border.default};
+          background: ${theme.mode === 'dark' ? '#202020' : '#f4f4f4'};
+          color: ${theme.colors.text.primary};
         `}
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.55)'
-        : 'rgba(11, 87, 208, 0.48)'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.16)'
-        : '#f0f0f0'};
+    border-color: ${({ theme, $active }) =>
+      $active ? theme.colors.button.hover : theme.colors.border.medium};
+    background: ${({ theme, $active }) =>
+      $active ? theme.colors.button.hover : theme.colors.hover};
   }
 
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 
   &:disabled {
-    opacity: 0.72;
+    opacity: 0.65;
     cursor: wait;
   }
 `
 
-// ─── Inline Quick Fill (Soft Pill Trigger Below Subject Field) ──────────────
+// ─── Inline Quick Fill ──────────────────────────────────────────────────────
 
 const QuickFillRow = styled.div`
   margin-top: 4px;
@@ -955,44 +922,33 @@ const QuickFillBtn = styled.button`
   align-items: center;
   gap: 6px;
   min-height: 28px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.34)'
-        : 'rgba(11, 87, 208, 0.24)'};
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(168, 199, 250, 0.1)'
-      : '#f4f4f4'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    theme.mode === 'dark' ? '#202020' : '#f4f4f4'};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
   transition:
     border-color 0.14s ease,
-    background-color 0.14s ease,
-    color 0.14s ease;
+    background-color 0.14s ease;
 
   > svg {
     flex-shrink: 0;
   }
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.18)'
-        : '#f0f0f0'};
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
 
   &:disabled {
-    opacity: 0.7;
+    opacity: 0.65;
     cursor: wait;
   }
 `
@@ -1007,22 +963,14 @@ const shimmerPulse = keyframes`
 const FlushSection = styled.div<{ $loading?: boolean }>`
   position: relative;
   overflow: hidden;
-  margin-bottom: 18px;
-  padding: 13px 16px 14px;
-  border-radius: 14px;
+  margin-bottom: 16px;
+  padding: 12px 14px 13px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme, $loading }) =>
-      $loading
-        ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.45)'
-          : 'rgba(11, 87, 208, 0.34)'
-        : theme.mode === 'dark'
-          ? '#333537'
-          : '#e5e5e5'};
+      $loading ? theme.colors.text.primary : theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? '#242628'
-      : '#fafafa'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#fafafa'};
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1038,7 +986,7 @@ const TopProgressRule = styled.div<{ $loading?: boolean }>`
   overflow: hidden;
   pointer-events: none;
 
-  ${({ $loading }) =>
+  ${({ $loading, theme }) =>
     $loading &&
     css`
       &::after {
@@ -1049,8 +997,7 @@ const TopProgressRule = styled.div<{ $loading?: boolean }>`
         background: linear-gradient(
           90deg,
           transparent,
-          #0b57d0,
-          #a8c7fa,
+          ${theme.colors.text.primary},
           transparent
         );
         animation: ${sweepLine} 1.15s ease-in-out infinite;
@@ -1080,13 +1027,11 @@ const AccentIconBadge = styled.span`
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
+  border-radius: 5px;
   flex-shrink: 0;
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(168, 199, 250, 0.18)'
-      : '#e6e6e6'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    theme.mode === 'dark' ? '#262626' : '#ebebeb'};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const SectionTitleText = styled.span`
@@ -1163,29 +1108,21 @@ const ExamplePrefix = styled.span`
 
 const ExampleLinkBtn = styled.button<{ $active?: boolean }>`
   height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
+  padding: 0 8px;
+  border-radius: 5px;
   border: 1px solid
     ${({ theme, $active }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.5)'
-          : 'rgba(11, 87, 208, 0.42)'
-        : theme.colors.border.default};
+      $active ? theme.colors.text.primary : theme.colors.border.default};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.16)'
-        : '#e6e6e6'
+        ? '#262626'
+        : '#ebebeb'
       : theme.mode === 'dark'
-        ? '#1b1c1d'
+        ? '#181818'
         : '#ffffff'};
   color: ${({ theme, $active }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
-      : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
   font-weight: ${({ $active }) => ($active ? 650 : 550)};
@@ -1196,11 +1133,8 @@ const ExampleLinkBtn = styled.button<{ $active?: boolean }>`
     background-color 0.12s ease;
 
   &:hover:not(:disabled) {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.5)'
-        : 'rgba(11, 87, 208, 0.38)'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 
   &:disabled {
@@ -1248,12 +1182,10 @@ const PromptTextarea = styled.textarea`
   max-height: 200px;
   resize: vertical;
   padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#2a2a2a' : '#e2e8f0'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a1a1a' : '#fafbfc'};
+    theme.mode === 'dark' ? '#161616' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13px;
@@ -1261,27 +1193,20 @@ const PromptTextarea = styled.textarea`
   outline: none;
   transition:
     border-color 0.15s ease,
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
+    background-color 0.15s ease;
 
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
 
   &:hover:not(:disabled):not(:focus) {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#3f3f46' : '#cbd5e1'};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 
   &:focus {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#1b1c1d' : '#ffffff'};
-    border-color: ${({ theme }) => theme.colors.active};
-    box-shadow: 0 0 0 2px
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.24)'
-          : 'rgba(11, 87, 208, 0.16)'};
+      theme.mode === 'dark' ? '#181818' : '#ffffff'};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 
   @media (max-width: 768px) {
@@ -1337,12 +1262,10 @@ const SwitchTrack = styled.span<{ $checked: boolean }>`
   align-items: center;
   background: ${({ theme, $checked }) =>
     $checked
-      ? theme.mode === 'dark'
-        ? '#1a73e8'
-        : '#0b57d0'
+      ? theme.colors.button.primary
       : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.16)'
-        : 'rgba(15, 23, 42, 0.16)'};
+        ? 'rgba(255, 255, 255, 0.18)'
+        : 'rgba(0, 0, 0, 0.18)'};
   transition: background-color 0.15s ease;
 `
 
@@ -1350,7 +1273,8 @@ const SwitchThumb = styled.span<{ $checked: boolean }>`
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #ffffff;
+  background: ${({ theme, $checked }) =>
+    $checked ? theme.colors.button.text : '#ffffff'};
   transform: ${({ $checked }) =>
     $checked ? 'translateX(12px)' : 'translateX(0)'};
   transition: transform 0.15s ease;
@@ -1368,7 +1292,7 @@ const ShortcutInlineText = styled.span`
 const LoadingInlineText = styled.span`
   font-size: 12px;
   font-weight: 550;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const ActionRightGroup = styled.div`
@@ -1396,7 +1320,7 @@ const DoneInlineText = styled.span`
 const UndoGhostBtn = styled.button`
   padding: 4px 6px;
   border: none;
-  border-radius: 6px;
+  border-radius: 5px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
@@ -1410,21 +1334,17 @@ const UndoGhostBtn = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.04)'};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
 const RunPrimaryBtn = styled.button`
-  height: 32px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: none;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a73e8' : '#0b57d0'};
-  color: #ffffff;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -1436,13 +1356,12 @@ const RunPrimaryBtn = styled.button`
   transition: opacity 0.14s ease, background-color 0.14s ease;
 
   @media (max-width: 640px) {
-    min-height: 36px;
-    padding: 0 16px;
+    min-height: 34px;
+    padding: 0 14px;
   }
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#1967d2' : '#0842a0'};
+    background: ${({ theme }) => theme.colors.button.hover};
   }
 
   &:disabled {
@@ -1570,16 +1489,12 @@ const AuditLogExternalLink = styled.a`
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => theme.colors.text.primary};
   font-size: 11.5px;
   font-weight: 600;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   white-space: nowrap;
-
-  &:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 `
 
 const DiagnosticList = styled.ul`
@@ -1593,11 +1508,7 @@ const DiagnosticList = styled.ul`
 
 const LoadingSkeletonStrip = styled.div`
   padding-top: 8px;
-  border-top: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.06)'};
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1606,7 +1517,7 @@ const LoadingSkeletonStrip = styled.div`
 const LoadingSkeletonCaption = styled.span`
   font-size: 11.5px;
   font-weight: 550;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const LoadingSkeletonBars = styled.div`
@@ -1619,20 +1530,20 @@ const LoadingSkeletonBar = styled.span<{ $width: string }>`
   display: block;
   width: ${({ $width }) => $width};
   height: 7px;
-  border-radius: 999px;
+  border-radius: 3px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(168, 199, 250, 0.2)'
-      : 'rgba(11, 87, 208, 0.14)'};
+      ? 'rgba(255, 255, 255, 0.14)'
+      : 'rgba(0, 0, 0, 0.1)'};
   animation: ${shimmerPulse} 1.3s ease-in-out infinite;
 `
 
-// ─── Flush Undo Inline Strip (Zero Card Box — Left Accent Rule Only) ────────
+// ─── Flush Undo Inline Strip ────────────────────────────────────────────────
 
 const UndoFlushBar = styled.div`
   margin-bottom: 14px;
-  padding: 8px 10px 8px 12px;
-  border-radius: 10px;
+  padding: 7px 10px 7px 12px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
@@ -1640,7 +1551,7 @@ const UndoFlushBar = styled.div`
         : 'rgba(16, 185, 129, 0.24)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(16, 185, 129, 0.09)'
+      ? 'rgba(16, 185, 129, 0.08)'
       : 'rgba(236, 253, 245, 0.78)'};
   display: flex;
   align-items: center;
@@ -1655,13 +1566,13 @@ const UndoCheckCircle = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 999px;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
   flex-shrink: 0;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(16, 185, 129, 0.26)'
+      ? 'rgba(16, 185, 129, 0.24)'
       : 'rgba(16, 185, 129, 0.16)'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
 `
@@ -1691,32 +1602,27 @@ const UndoFlushRight = styled.div`
 `
 
 const UndoActionPillBtn = styled.button`
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(148, 163, 184, 0.28)'
-        : 'rgba(15, 23, 42, 0.14)'};
+  height: 25px;
+  padding: 0 9px;
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.45)' : '#ffffff'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 11.5px;
-  font-weight: 650;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   cursor: pointer;
   transition:
     border-color 0.14s ease,
-    color 0.14s ease,
     background-color 0.14s ease;
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.active};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
@@ -1724,7 +1630,7 @@ const UndoDismissIconBtn = styled.button`
   width: 24px;
   height: 24px;
   border: none;
-  border-radius: 6px;
+  border-radius: 5px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   display: inline-flex;
@@ -1734,18 +1640,14 @@ const UndoDismissIconBtn = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.05)'};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
 const UnmatchedFlushBar = styled.div`
   margin-bottom: 14px;
   padding: 4px 0 4px 10px;
-  border-left: 2px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  border-left: 2px solid ${({ theme }) => theme.colors.text.primary};
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1764,7 +1666,7 @@ const UnmatchedItemsWrap = styled.div`
 
 const UnmatchedLeadLabel = styled.strong`
   font-weight: 650;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const UnmatchedEntry = styled.span`
@@ -1792,14 +1694,10 @@ const UnmatchedSubLabel = styled.span`
 const UnmatchedCreateBtn = styled.button`
   height: 23px;
   padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.36)'
-        : 'rgba(11, 87, 208, 0.28)'};
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -1807,13 +1705,11 @@ const UnmatchedCreateBtn = styled.button`
   align-items: center;
   gap: 3px;
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.16)'
-        : 'rgba(11, 87, 208, 0.08)'};
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 
   &:disabled {

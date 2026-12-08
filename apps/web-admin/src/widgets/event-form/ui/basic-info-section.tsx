@@ -7040,8 +7040,8 @@ const CountryCheckIndicator = styled.span<{ $selected?: boolean }>`
   justify-content: center;
   border: 1.5px solid
     ${({ $selected, theme }) =>
-      $selected ? theme.colors.primary : theme.colors.border.default};
-  color: #ffffff;
+      $selected ? theme.colors.button.primary : theme.colors.border.default};
+  color: ${({ theme }) => theme.colors.button.text};
   background: ${({ $selected, theme }) =>
     $selected ? theme.colors.primary : 'transparent'};
   transition: background-color 0.14s ease, border-color 0.14s ease;
@@ -7967,7 +7967,7 @@ const TitleApplyAllButton = styled.button`
   border-radius: 999px;
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -8123,10 +8123,10 @@ const KindChoiceRadio = styled.span<{ $active: boolean }>`
   flex-shrink: 0;
   border: 1.5px solid
     ${({ $active, theme }) =>
-      $active ? theme.colors.primary : theme.colors.border.default};
+      $active ? theme.colors.button.primary : theme.colors.border.default};
   background: ${({ $active, theme }) =>
     $active ? theme.colors.primary : 'transparent'};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
 `
 
 const KindChoiceDesc = styled.span`

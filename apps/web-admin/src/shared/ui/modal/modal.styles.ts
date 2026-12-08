@@ -17,7 +17,7 @@
  */
 import styled from 'styled-components'
 
-import { OVERLAY_STYLES, Z_INDEX } from '@/shared/styles/z-index'
+import { Z_INDEX } from '@/shared/styles/z-index'
 import { glassCardMixin, scrollbarMixin } from '@/shared/styles/mixins'
 
 // ─── 오버레이 ─────────────────────────────────────────────────────────────────
@@ -25,8 +25,7 @@ import { glassCardMixin, scrollbarMixin } from '@/shared/styles/mixins'
 export const ModalOverlay = styled.div`
   position: fixed;
   inset: 0;
-  background: ${OVERLAY_STYLES.BACKGROUND};
-  backdrop-filter: ${OVERLAY_STYLES.BACKDROP_FILTER};
+  background: rgba(0, 0, 0, 0.48);
   z-index: ${Z_INDEX.MODAL_OVERLAY};
   display: flex;
   align-items: center;
@@ -40,7 +39,7 @@ export const ModalOverlay = styled.div`
 // ─── 모달 컨테이너 ────────────────────────────────────────────────────────────
 
 /**
- * 기본 모달 박스 (다크: 리퀴드 글래스, 라이트: 솔리드).
+ * 기본 모달 박스 — Google AI Studio 플랫 솔리드 뉴트럴 서피스 (8px 곡률).
  * flex-column + overflow:hidden 기본 — 헤더·푸터 고정, ModalBody만 스크롤되도록.
  */
 export const ModalBox = styled.div<{
@@ -48,7 +47,7 @@ export const ModalBox = styled.div<{
   $maxHeight?: string
 }>`
   ${({ theme }) => glassCardMixin(theme)}
-  border-radius: 16px;
+  border-radius: 8px;
   max-width: ${({ $maxWidth }) => $maxWidth ?? '560px'};
   width: 100%;
   max-height: ${({ $maxHeight }) => $maxHeight ?? '90vh'};
@@ -78,22 +77,22 @@ export const ModalHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px;
+  padding: 14px 20px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   flex-shrink: 0;
 `
 
 export const ModalTitle = styled.h2`
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
   letter-spacing: -0.02em;
 `
 
 export const ModalSubtitle = styled.p`
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -103,24 +102,24 @@ export const ModalCloseButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.15s, color 0.15s;
   flex-shrink: 0;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.tertiary};
+    background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
   svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
   }
 `
 
@@ -134,10 +133,10 @@ export const ModalBody = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 20px 24px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   ${scrollbarMixin}
 `
 
@@ -145,8 +144,8 @@ export const ModalFooter = styled.div`
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
-  padding: 16px 24px;
+  gap: 8px;
+  padding: 12px 20px;
   border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   flex-shrink: 0;
   @media (max-width: 480px) {

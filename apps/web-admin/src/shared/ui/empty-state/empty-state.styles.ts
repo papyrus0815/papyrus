@@ -18,10 +18,10 @@ export const FillRoot = styled.div`
 `
 
 export const SimpleBox = styled.div<{ $border: 'dashed' | 'solid' | 'none' }>`
-  padding: 56px;
+  padding: 40px 28px;
   text-align: center;
-  font-size: 14px;
-  border-radius: 16px;
+  font-size: 13.5px;
+  border-radius: 6px;
   ${({ theme, $border }) => {
     const palette = sectionPalette(theme)
     const borderValue =
@@ -41,9 +41,9 @@ export const SimpleBox = styled.div<{ $border: 'dashed' | 'solid' | 'none' }>`
 export const FeatureCardWrap = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   width: 100%;
-  max-width: 520px;
+  max-width: 500px;
 `
 
 export const FeatureCardInner = styled.div<{
@@ -52,63 +52,42 @@ export const FeatureCardInner = styled.div<{
 }>`
   ${({ theme, $cardBorder, $flat }) => {
     const palette = sectionPalette(theme)
-    const boxShadow = $flat
-      ? 'none'
-      : theme.mode === 'dark'
-        ? '0 2px 8px rgba(0,0,0,0.3)'
-        : '0 2px 8px rgba(0,0,0,0.04)'
     return css`
-      padding: 48px 32px;
-      border-radius: 20px;
+      padding: 36px 28px;
+      border-radius: 8px;
       text-align: center;
       background: ${theme.mode === 'dark' && $flat
         ? 'transparent'
         : palette.cardBg};
       border: ${$cardBorder ? `1px solid ${palette.border}` : 'none'};
-      box-shadow: ${boxShadow};
     `
   }}
 `
 
 export const FeatureCardIconWrap = styled.div<{ $flat?: boolean }>`
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 20px;
-  border-radius: 20px;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  ${({ theme, $flat }) => {
-    const palette = sectionPalette(theme)
-    if (theme.mode === 'dark' && $flat) {
-      return css`
-        background: transparent;
-        border: 1px solid ${palette.borderMid};
-        color: ${palette.accent};
-        box-shadow: none;
-      `
-    }
-    return css`
-      background: linear-gradient(
-        145deg,
-        rgba(26, 115, 232, 0.12) 0%,
-        rgba(26, 115, 232, 0.06) 100%
-      );
-      color: ${palette.accent};
-    `
-  }}
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#222222' : '#f4f4f4'};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 export const FeatureCardTitle = styled.h3`
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
   color: ${({ theme }) => sectionPalette(theme).text};
 `
 
 export const FeatureCardDesc = styled.p`
-  margin: 0 0 24px;
+  margin: 0 0 20px;
   font-size: 13px;
   line-height: 1.55;
   color: ${({ theme }) => sectionPalette(theme).textMuted};
@@ -120,21 +99,21 @@ export const FeatureCardDesc = styled.p`
 export const PrimaryButton = styled.button<{ $flat?: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 11px 20px;
+  gap: 7px;
+  height: 34px;
+  padding: 0 16px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  border: none;
-  border-radius: 12px;
-  color: #fff;
-  ${({ theme, $flat }) => {
-    const palette = sectionPalette(theme)
-    return css`
-      background: ${palette.accent};
-      box-shadow: ${$flat ? 'none' : '0 4px 14px rgba(26, 115, 232, 0.35)'};
-    `
-  }}
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.button.hover};
+  }
 `
 
 export const SpotlightRoot = styled.div<{ $fill: boolean }>`
@@ -142,8 +121,8 @@ export const SpotlightRoot = styled.div<{ $fill: boolean }>`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  padding: 40px 20px 48px;
+  gap: 14px;
+  padding: 36px 20px 40px;
   text-align: center;
   box-sizing: border-box;
   ${({ $fill }) =>
@@ -158,51 +137,29 @@ export const SpotlightRoot = styled.div<{ $fill: boolean }>`
 `
 
 export const SpotlightIconWrap = styled.div<{ $flat: boolean }>`
-  width: 72px;
-  height: 72px;
-  border-radius: 22px;
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  ${({ theme, $flat }) => {
-    const palette = sectionPalette(theme)
-    if (theme.mode === 'dark' && $flat) {
-      return css`
-        background: transparent;
-        color: ${palette.accent};
-        box-shadow: none;
-        border: 1px solid ${palette.borderMid};
-      `
-    }
-    const background =
-      theme.mode === 'dark'
-        ? 'linear-gradient(145deg, rgba(26, 115, 232,0.22), rgba(26, 115, 232,0.08))'
-        : 'linear-gradient(145deg, #f0f0f0, #f0f0f0)'
-    const color = theme.mode === 'dark' ? '#a8c7fa' : palette.accent
-    const boxShadow = $flat
-      ? 'none'
-      : theme.mode === 'dark'
-        ? 'inset 0 1px 0 rgba(255,255,255,0.06)'
-        : '0 8px 24px rgba(26, 115, 232, 0.12)'
-    return css`
-      background: ${background};
-      color: ${color};
-      box-shadow: ${boxShadow};
-    `
-  }}
+  background: ${({ theme, $flat }) =>
+    $flat ? 'transparent' : theme.mode === 'dark' ? '#222222' : '#f4f4f4'};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 export const SpotlightTextBlock = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   max-width: 360px;
 `
 
 export const SpotlightTitle = styled.span`
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
   color: ${({ theme }) => sectionPalette(theme).text};
 `
 
@@ -214,7 +171,7 @@ export const SpotlightDesc = styled.span`
 
 export const SpotlightActionsRow = styled.div`
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   justify-content: center;
   margin-top: 4px;
@@ -223,19 +180,20 @@ export const SpotlightActionsRow = styled.div`
 export const SecondaryButton = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 11px 20px;
+  gap: 7px;
+  height: 34px;
+  padding: 0 15px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  border-radius: 12px;
-  box-shadow: none;
-  ${({ theme }) => {
-    const palette = sectionPalette(theme)
-    return css`
-      background: ${palette.accentSecondaryBg};
-      color: ${palette.accent};
-      border: 1px solid ${palette.accentSecondaryBorder};
-    `
-  }}
+  border-radius: 6px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.primary};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+  }
 `

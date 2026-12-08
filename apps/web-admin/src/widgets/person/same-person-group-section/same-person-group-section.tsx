@@ -463,7 +463,7 @@ const CurrentBadge = styled.span`
   font-weight: 700;
   border-radius: 999px;
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   letter-spacing: 0.04em;
 `
 

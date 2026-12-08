@@ -27,6 +27,7 @@ import {
 import {
   createHistoricalCountry,
   type HistoricalStateType,
+  linkSuzerainMembership,
 } from '@/shared/api/historical-countries'
 import {
   HistoricalCountryCreateHost,
@@ -269,7 +270,22 @@ export function UnmatchedEntityCandidates({
         parentHistoricalCountryIds:
           draft.matchedSuccessorHistoricalCountries.map((hc) => hc.id),
         transitionEventType: draft.transitionEventType || 'SUCCESSION',
+        transitionScope: draft.transitionScope ?? null,
       })
+      if (draft.matchedSuzerainHistoricalCountry) {
+        // 상위국(종주국)은 후임이 아니라 소속으로 잇는다 — 실패해도 참여국 연결은 계속한다
+        await linkSuzerainMembership({
+          memberCountryId: created.id,
+          suzerainCountryId: draft.matchedSuzerainHistoricalCountry.id,
+          role: draft.suzerainRole ?? 'VASSAL_STATE',
+          start: draft.start,
+          end: draft.isOngoing ? {} : draft.end,
+        }).catch((linkError: unknown) => {
+          notify.error(
+            `상위국(${draft.matchedSuzerainHistoricalCountry?.name}) 소속 연결 실패: ${linkError instanceof Error ? linkError.message : '알 수 없는 오류'}`,
+          )
+        })
+      }
       notify.success(`역사 국가 ‘${created.name}’을(를) 등록해 참여국에 이었습니다.`)
       setOpenCountryDraftFor(null)
       onLinkParticipant(participant, {
@@ -411,6 +427,12 @@ export function UnmatchedEntityCandidates({
                             {draftState.response.matchedModernCountries
                               .map((mc) => mc.name)
                               .join('·')}
+                          </span>
+                        )}
+                        {draftState.response.matchedSuzerainHistoricalCountry && (
+                          <span>
+                            상위국:{' '}
+                            {draftState.response.matchedSuzerainHistoricalCountry.name}
                           </span>
                         )}
                       </InlineDraftMeta>
@@ -1001,9 +1023,9 @@ const PrimaryInlineActionBtn = styled.button`
   height: 26px;
   padding: 0 10px;
   border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.primary};
+  border: 1px solid ${({ theme }) => theme.colors.button.primary};
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;

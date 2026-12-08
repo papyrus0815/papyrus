@@ -1403,12 +1403,12 @@ const TocChip = styled.button`
 const SectionItem = styled.div<{ $dragging?: boolean; $dropTarget?: boolean }>`
   border: 1px solid ${({ $dropTarget }) => ($dropTarget ? '#333333' : 'transparent')};
   border-top-color: ${({ theme, $dropTarget }) =>
-    $dropTarget ? '#333333' : theme.colors.border.light};
-  border-radius: ${({ $dropTarget }) => ($dropTarget ? '12px' : '0')};
+    $dropTarget ? theme.colors.text.primary : theme.colors.border.light};
+  border-radius: ${({ $dropTarget }) => ($dropTarget ? '6px' : '0')};
   padding: 20px 0 8px;
   background: transparent;
-  /* 고정 헤더 아래로 가리지 않도록 목차 점프 시 여백 확보. */
-  scroll-margin-top: calc(var(--header-height, 64px) + 16px);
+  /* 워크스페이스 상단 스티키 바(42px) 아래로 가리지 않도록 목차 점프 시 여백 확보. */
+  scroll-margin-top: calc(var(--header-height, 0px) + 54px);
   opacity: ${({ $dragging }) => ($dragging ? 0.5 : 1)};
   box-shadow: ${({ $dropTarget }) =>
     $dropTarget ? '0 0 0 2px rgba(128, 128, 128, 0.18)' : 'none'};
@@ -1458,9 +1458,9 @@ const SectionTypeBadge = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #333333;
-  background: rgba(128, 128, 128, 0.1);
-  border-radius: 6px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border-radius: 4px;
 `
 
 const SectionTitle = styled.h4`
@@ -1479,12 +1479,12 @@ const SectionTitleInput = styled.input`
   font-weight: 700;
   padding: 4px 8px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 7px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.primary};
   &:focus {
     outline: none;
-    border-color: #333333;
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -1542,7 +1542,7 @@ const TypeChip = styled.button<{ $active?: boolean }>`
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme, $active }) =>
       $active
@@ -1631,7 +1631,7 @@ const BodyReadCol = styled.div`
  */
 const StickyEditBtn = styled(IconBtn)`
   position: sticky;
-  top: calc(var(--header-height, 64px) + 16px);
+  top: calc(var(--header-height, 0px) + 54px);
   flex: 0 0 auto;
   align-self: flex-start;
   /* 평소엔 옅게 — 절마다 테두리 버튼이 서 있으면 글보다 도구가 먼저 보인다 */

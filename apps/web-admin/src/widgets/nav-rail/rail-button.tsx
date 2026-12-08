@@ -95,9 +95,9 @@ const Tooltip = styled.span`
   position: fixed;
   left: calc(var(--nav-rail-width, 64px) + 6px);
   transform: translateY(-50%);
-  padding: 6px 10px;
-  border-radius: 8px;
-  font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
@@ -162,10 +162,10 @@ const Button = styled.button<{
   justify-content: ${({ $collapsed }) =>
     $collapsed ? 'center' : 'flex-start'};
   gap: ${({ $collapsed }) => ($collapsed ? '0' : '10px')};
-  width: ${({ $collapsed }) => ($collapsed ? '38px' : '100%')};
-  height: ${({ $collapsed }) => ($collapsed ? '38px' : '34px')};
+  width: ${({ $collapsed }) => ($collapsed ? '36px' : '100%')};
+  height: ${({ $collapsed }) => ($collapsed ? '36px' : '33px')};
   padding: ${({ $collapsed }) => ($collapsed ? '0' : '0 10px')};
-  border-radius: ${({ $collapsed }) => ($collapsed ? '10px' : '8px')};
+  border-radius: 6px;
   cursor: pointer;
   flex-shrink: 0;
   font-family: inherit;

@@ -33,10 +33,10 @@ export const SectionJumpNav = styled.nav`
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
+  padding: 2px;
+  border-radius: 6px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.04)'};
+    theme.mode === 'dark' ? '#161616' : '#f4f4f4'};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 
   @media (max-width: 768px) {
@@ -46,15 +46,13 @@ export const SectionJumpNav = styled.nav`
 
 export const SectionJumpBtn = styled.button<{ $active?: boolean }>`
   height: 24px;
-  padding: 0 10px;
+  padding: 0 9px;
   border: none;
-  border-radius: 999px;
+  border-radius: 4px;
   background: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#ffffff') : 'transparent'};
+    $active ? (theme.mode === 'dark' ? '#262626' : '#ffffff') : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
-  box-shadow: ${({ $active, theme }) =>
-    $active && theme.mode !== 'dark' ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none'};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -64,7 +62,12 @@ export const SectionJumpBtn = styled.button<{ $active?: boolean }>`
   &:hover,
   &:focus-visible {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#ffffff')};
+    background: ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#262626'
+          : '#ffffff'
+        : theme.colors.hover};
     outline: none;
   }
 `
@@ -72,8 +75,8 @@ export const SectionJumpBtn = styled.button<{ $active?: boolean }>`
 export const HeaderResetBtn = styled.button`
   height: 28px;
   padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
@@ -105,23 +108,19 @@ export const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
   align-items: center;
   gap: 5px;
   height: 28px;
-  padding: 0 11px;
-  border-radius: 999px;
+  padding: 0 10px;
+  border-radius: 6px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.42)'
-          : 'rgba(11, 87, 208, 0.34)'
-        : theme.colors.border.light};
+      $active ? theme.colors.text.primary : theme.colors.border.default};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.14)'
+        ? 'rgba(255, 255, 255, 0.08)'
         : '#f0f0f0'
       : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary) : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -134,8 +133,8 @@ export const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
 
   &:hover,
   &:focus-visible {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary)};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary)};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.text.primary};
     outline: none;
   }
 `
@@ -162,26 +161,23 @@ export const FooterJumpButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.32)' : 'rgba(26, 115, 232, 0.24)'};
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.07)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary)};
+    theme.mode === 'dark' ? '#222222' : '#f3f3f3'};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &:hover,
   &:focus-visible {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.13)'};
-    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.text.primary};
     outline: none;
   }
 `
@@ -193,12 +189,12 @@ export const FooterJumpArrow = styled.span`
 
 export const FooterMissingCount = styled.span`
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.12)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e5e5e5'};
 `
 
 export const FooterReadyGroup = styled.span`
@@ -295,7 +291,7 @@ export const SectionJumpBadge = styled.span<{ $done?: boolean }>`
   min-width: 15px;
   height: 15px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 10px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -306,10 +302,10 @@ export const SectionJumpBadge = styled.span<{ $done?: boolean }>`
         ? 'rgba(16, 185, 129, 0.2)'
         : 'rgba(16, 185, 129, 0.14)'
       : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.12)'};
+        ? 'rgba(255, 255, 255, 0.1)'
+        : '#e5e5e5'};
   color: ${({ $done, theme }) =>
-    $done ? (theme.mode === 'dark' ? '#6ee7b7' : '#047857') : theme.colors.primary};
+    $done ? (theme.mode === 'dark' ? '#6ee7b7' : '#047857') : theme.colors.text.primary};
 `
 
 const BadgedSectionJumpBtn = styled(SectionJumpBtn)`
@@ -453,84 +449,76 @@ export const HeaderKindSwitchBtn = styled.button`
   align-items: center;
   gap: 5px;
   height: 28px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: none;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) =>
+      `rgba(var(--dom-rgb, 115, 115, 115), ${theme.mode === 'dark' ? 0.35 : 0.24})`};
   background: ${({ theme }) =>
-    `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.2 : 0.1})`};
+    `rgba(var(--dom-rgb, 115, 115, 115), ${theme.mode === 'dark' ? 0.18 : 0.08})`};
   color: ${({ theme }) =>
     theme.mode === 'dark'
-      ? `var(--dom-text-dark, ${theme.colors.primary})`
-      : `var(--dom-text, ${theme.colors.primary})`};
+      ? `var(--dom-text-dark, ${theme.colors.text.primary})`
+      : `var(--dom-text, ${theme.colors.text.primary})`};
   font: inherit;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 0.16s ease;
+  transition: background-color 0.14s ease;
 
   &:hover {
-    transform: translateY(-1px);
     background: ${({ theme }) =>
-      `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.3 : 0.17})`};
-  }
-  &:active {
-    transform: scale(0.96);
+      `rgba(var(--dom-rgb, 115, 115, 115), ${theme.mode === 'dark' ? 0.26 : 0.14})`};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
 
-/** 머리의 단계 알약 묶음(사건 모달 '3 기본 · 참여국가' · '4 진영 · 맥락') */
+/** 머리의 단계 묶음(사건 모달 '3 기본 · 참여국가' · '4 진영 · 맥락') */
 export const HeaderWizardSwitchGroup = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 `
 
 export const HeaderWizardStepBtn = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active
-        ? theme.colors.primary
-        : theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.35)'
-          : 'rgba(26, 115, 232, 0.26)'};
+      $active ? theme.colors.button.primary : theme.colors.border.default};
   background: ${({ $active, theme }) =>
-    $active
-      ? theme.colors.primary
-      : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.06)'};
+    $active ? theme.colors.button.primary : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? '#ffffff' : theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    $active ? theme.colors.button.text : theme.colors.text.secondary};
   outline: none;
   box-shadow: none;
   font: inherit;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 650;
   cursor: ${({ $active }) => ($active ? 'default' : 'pointer')};
   transition:
     border-color 140ms ease,
-    background 140ms ease;
+    background 140ms ease,
+    color 140ms ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.12)'};
+    border-color: ${({ $active, theme }) =>
+      $active ? theme.colors.button.primary : theme.colors.border.medium};
+    background: ${({ $active, theme }) =>
+      $active ? theme.colors.button.primary : theme.colors.hover};
+    color: ${({ $active, theme }) =>
+      $active ? theme.colors.button.text : theme.colors.text.primary};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
@@ -540,8 +528,8 @@ export const DraftSavedBadge = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
+  padding: 3px 8px;
+  border-radius: 5px;
   font-size: 11.5px;
   font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
@@ -575,10 +563,10 @@ export const FooterStepDot = styled.span<{ $filled: boolean }>`
   border-radius: 50%;
   background: ${({ $filled, theme }) =>
     $filled
-      ? theme.colors.primary
+      ? theme.colors.text.primary
       : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.22)'
-        : 'rgba(26, 115, 232, 0.25)'};
+        ? 'rgba(255, 255, 255, 0.2)'
+        : 'rgba(0, 0, 0, 0.18)'};
   transition: background-color 0.2s ease;
 `
 
@@ -588,28 +576,28 @@ export const WizardFooterStepBtn = styled.button`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 10px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   outline: none;
   box-shadow: none;
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 650;
   cursor: pointer;
   transition:
     border-color 140ms ease,
     background 140ms ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => theme.colors.background.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
@@ -620,26 +608,26 @@ export const WizardPrimaryNextBtn = styled.button`
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 42px;
-  min-width: 126px;
-  padding: 0 22px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => theme.colors.primary};
-  background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  height: 36px;
+  min-width: 112px;
+  padding: 0 18px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   outline: none;
   box-shadow: none;
   font: inherit;
-  font-size: 14px;
-  font-weight: 750;
+  font-size: 13.5px;
+  font-weight: 650;
   cursor: pointer;
-  transition: opacity 140ms ease;
+  transition: background 140ms ease, opacity 140ms ease;
 
   &:hover:not(:disabled) {
-    opacity: 0.92;
+    background: ${({ theme }) => theme.colors.button.hover};
   }
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
@@ -649,20 +637,20 @@ export const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{ $progr
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  height: 40px;
-  padding: 0 20px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 750;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 650;
   gap: 7px;
-  min-width: 120px;
+  min-width: 112px;
   box-shadow: none;
 
   &:disabled {
     opacity: 1;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : '#f0f0f0')};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.3)' : '#c2e7ff')};
+    color: ${({ theme }) => theme.colors.text.secondary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f2f2f2')};
+    border-color: ${({ theme }) => theme.colors.border.default};
   }
   &:disabled::before {
     content: '';
@@ -671,7 +659,7 @@ export const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{ $progr
     z-index: -1;
     width: ${({ $progress }) => `${Math.round($progress * 100)}%`};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.35)' : 'rgba(26, 115, 232, 0.24)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.1)'};
     transition: width 0.35s ease;
   }
 `

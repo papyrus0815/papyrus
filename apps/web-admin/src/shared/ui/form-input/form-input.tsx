@@ -6,29 +6,23 @@ import styled from 'styled-components'
 
 const StyledInput = styled.input<{ $error?: boolean }>`
   width: 100%;
-  height: 38px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 11px;
   font-size: 13.5px;
   line-height: 1.5;
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   border: 1px solid
     ${({ $error, theme }) =>
-      $error
-        ? theme.colors.alert.danger.fg
-        : theme.mode === 'dark'
-          ? 'rgba(255,255,255,0.08)'
-          : '#e2e8f0'};
-  border-radius: 8px;
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.02)'};
+      $error ? theme.colors.alert.danger.fg : theme.colors.border.default};
+  border-radius: 6px;
+  box-shadow: none;
   outline: none;
   transition:
     border-color 0.15s ease,
-    background 0.15s ease,
-    box-shadow 0.15s ease;
+    background 0.15s ease;
   box-sizing: border-box;
 
   &::placeholder {
@@ -37,16 +31,14 @@ const StyledInput = styled.input<{ $error?: boolean }>`
 
   &:hover:not(:disabled):not(:focus) {
     border-color: ${({ $error, theme }) =>
-      $error ? theme.colors.alert.danger.fg : '#cbd5e1'};
+      $error ? theme.colors.alert.danger.fg : theme.colors.border.medium};
   }
 
   &:focus {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
+      theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
     border-color: ${({ $error, theme }) =>
-      $error ? theme.colors.alert.danger.fg : theme.colors.primary};
-    box-shadow: ${({ $error, theme }) =>
-      $error ? theme.colors.focusRing.danger : theme.colors.focusRing.primary};
+      $error ? theme.colors.alert.danger.fg : theme.colors.text.primary};
   }
 
   &:disabled {
@@ -56,7 +48,7 @@ const StyledInput = styled.input<{ $error?: boolean }>`
 
   &::-webkit-autofill {
     -webkit-box-shadow: 0 0 0 1000px
-      ${({ theme }) => (theme.mode === 'dark' ? '#1e1e2e' : '#f9fafb')} inset;
+      ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fafafa')} inset;
     -webkit-text-fill-color: ${({ theme }) => theme.colors.text.primary};
     caret-color: ${({ theme }) => theme.colors.text.primary};
   }
@@ -81,28 +73,22 @@ const StyledTextarea = styled.textarea<{
   $resize?: 'none' | 'vertical' | 'both'
 }>`
   width: 100%;
-  padding: 9px 12px;
+  padding: 8px 11px;
   font-size: 13.5px;
   line-height: 1.55;
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   border: 1px solid
     ${({ $error, theme }) =>
-      $error
-        ? theme.colors.alert.danger.fg
-        : theme.mode === 'dark'
-          ? 'rgba(255,255,255,0.08)'
-          : '#e2e8f0'};
-  border-radius: 8px;
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.02)'};
+      $error ? theme.colors.alert.danger.fg : theme.colors.border.default};
+  border-radius: 6px;
+  box-shadow: none;
   outline: none;
   transition:
     border-color 0.15s ease,
-    background 0.15s ease,
-    box-shadow 0.15s ease;
+    background 0.15s ease;
   box-sizing: border-box;
   resize: ${({ $resize = 'vertical' }) => $resize};
   font-family: inherit;
@@ -123,11 +109,9 @@ const StyledTextarea = styled.textarea<{
 
   &:focus {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
+      theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
     border-color: ${({ $error, theme }) =>
-      $error ? theme.colors.alert.danger.fg : theme.colors.primary};
-    box-shadow: ${({ $error, theme }) =>
-      $error ? theme.colors.focusRing.danger : theme.colors.focusRing.primary};
+      $error ? theme.colors.alert.danger.fg : theme.colors.text.primary};
   }
 
   &:disabled {

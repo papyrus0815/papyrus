@@ -360,7 +360,7 @@ export const SaveButton = styled.button<{ $saving?: boolean }>`
   ${toolbarControlHeight}
   padding: 0 16px;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   border: 1px solid transparent;
   border-radius: 8px;
   font-family: inherit;

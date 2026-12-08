@@ -305,7 +305,7 @@ const CornerBadge = styled.span`
   border-radius: 50%;
   border: 3px solid ${({ theme }) => kitC(theme).content};
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
   transition: transform 0.15s ease;
 `

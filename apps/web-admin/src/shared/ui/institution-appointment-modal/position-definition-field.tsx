@@ -648,7 +648,7 @@ const PrimaryBtn = styled.button`
   border-radius: 8px;
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;

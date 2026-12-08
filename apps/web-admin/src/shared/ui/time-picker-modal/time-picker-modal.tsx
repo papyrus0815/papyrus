@@ -425,9 +425,11 @@ const TimeItem = styled.button<{ $selected: boolean }>`
   height: 34px;
   margin-bottom: 2px;
   border: none;
-  border-radius: 8px;
-  background: ${({ $selected, theme }) => ($selected ? theme.colors.primary : 'transparent')};
-  color: ${({ $selected, theme }) => ($selected ? '#fff' : theme.colors.text.primary)};
+  border-radius: 6px;
+  background: ${({ $selected, theme }) =>
+    $selected ? theme.colors.button.primary : 'transparent'};
+  color: ${({ $selected, theme }) =>
+    $selected ? theme.colors.button.text : theme.colors.text.primary};
   font-family: inherit;
   font-size: 14px;
   font-weight: ${({ $selected }) => ($selected ? 700 : 500)};
@@ -437,10 +439,10 @@ const TimeItem = styled.button<{ $selected: boolean }>`
 
   &:hover {
     background: ${({ $selected, theme }) =>
-      $selected ? theme.colors.primary : theme.colors.background.tertiary};
+      $selected ? theme.colors.button.hover : theme.colors.background.tertiary};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: -2px;
   }
 `
@@ -542,7 +544,7 @@ const ConfirmButton = styled.button`
   border: none;
   border-radius: 8px;
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;

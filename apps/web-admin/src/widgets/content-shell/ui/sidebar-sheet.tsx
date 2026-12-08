@@ -158,7 +158,7 @@ export const SidebarSheetTrigger = styled.button`
   border-radius: 50%;
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
   align-items: center;

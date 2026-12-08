@@ -144,8 +144,8 @@ const ActionButton = styled.button`
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  padding: 4px 12px;
-  border-radius: 999px;
+  padding: 4px 10px;
+  border-radius: 5px;
   transition: background 0.15s ease, color 0.15s ease;
   white-space: nowrap;
 

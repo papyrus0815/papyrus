@@ -554,7 +554,7 @@ const SaveSmallBtn = styled.button`
   border-radius: 7px;
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -672,7 +672,7 @@ const SmallCreateBtn = styled.button`
   border-radius: 6px;
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;

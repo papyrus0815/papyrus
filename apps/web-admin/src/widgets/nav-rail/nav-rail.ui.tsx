@@ -430,7 +430,7 @@ const Sidebar = styled.nav<{ $collapsed: boolean }>`
   width: var(--nav-rail-width, 236px);
   display: flex;
   flex-direction: column;
-  padding: 12px ${({ $collapsed }) => ($collapsed ? '8px' : '12px')} 12px;
+  padding: 0 ${({ $collapsed }) => ($collapsed ? '8px' : '10px')} 10px;
   gap: 6px;
   z-index: ${Z_INDEX.HEADER};
   background: ${({ theme }) =>
@@ -449,23 +449,23 @@ const Sidebar = styled.nav<{ $collapsed: boolean }>`
   }
 
   ${IconButton} {
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
     color: ${({ theme }) => theme.colors.text.secondary};
 
     &:hover {
       background: ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.08)'
-          : 'rgba(31, 31, 31, 0.07)'};
+          ? 'rgba(255, 255, 255, 0.07)'
+          : 'rgba(0, 0, 0, 0.055)'};
       color: ${({ theme }) => theme.colors.text.primary};
     }
   }
 
   @media (max-width: 640px) {
     width: 256px;
-    padding: 12px 12px 16px;
+    padding: 0 10px 14px;
     transform: translateX(-100%);
     transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     z-index: ${Z_INDEX.MODAL_OVERLAY + 1};
@@ -479,13 +479,16 @@ const Sidebar = styled.nav<{ $collapsed: boolean }>`
 `
 
 const SidebarTopRow = styled.div<{ $collapsed: boolean }>`
-  height: 40px;
+  height: 42px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: ${({ $collapsed }) =>
     $collapsed ? 'center' : 'space-between'};
-  padding: 0 ${({ $collapsed }) => ($collapsed ? '0' : '4px 2px 0 8px')};
-  margin-bottom: 4px;
+  margin: 0 ${({ $collapsed }) => ($collapsed ? '-8px' : '-10px')} 4px;
+  padding: ${({ $collapsed }) => ($collapsed ? '0' : '0 8px 0 14px')};
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
   flex-shrink: 0;
 `
 
@@ -527,10 +530,10 @@ const BrandWordmark = styled.span`
 `
 
 const CollapseToggleBtn = styled.button`
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border: none;
-  border-radius: 999px;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   display: inline-flex;
@@ -545,8 +548,8 @@ const CollapseToggleBtn = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(31, 31, 31, 0.07)'};
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(0, 0, 0, 0.055)'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
@@ -632,9 +635,9 @@ const StaticGroupLabel = styled.div`
 const AccordionGroupBtn = styled.button`
   width: 100%;
   height: 28px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   font: inherit;
@@ -709,12 +712,12 @@ const MobileNavToggle = styled.button`
     position: fixed;
     left: 16px;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    width: 48px;
-    height: 48px;
-    border-radius: 999px;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
     border: 1px solid ${({ theme }) => theme.colors.border.default};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#242628' : '#ffffff'};
+      theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
     color: ${({ theme }) => theme.colors.text.primary};
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
     z-index: ${Z_INDEX.HEADER};

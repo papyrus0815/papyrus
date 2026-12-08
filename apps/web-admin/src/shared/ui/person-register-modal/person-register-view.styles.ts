@@ -675,7 +675,7 @@ export const DraftRestoreBtn = styled.button`
   padding: 5px 12px;
   font-size: ${FONT.meta};
   font-weight: 600;
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   background: ${({ theme }) => theme.colors.primary};
   border: none;
   border-radius: ${RADIUS.control};
@@ -722,9 +722,9 @@ export const UndoToastButton = styled.button`
     color 0.15s,
     border-color 0.15s;
   &:hover {
-    color: #fff;
+    color: ${({ theme }) => theme.colors.button.text};
     background: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.button.primary};
   }
 `
 

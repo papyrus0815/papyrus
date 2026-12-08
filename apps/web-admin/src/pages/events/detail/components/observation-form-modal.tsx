@@ -3551,7 +3551,7 @@ const SourceCardItem = styled.li<{ $selected: boolean }>`
   border-radius: 10px;
   border: 1px solid
     ${({ $selected, theme }) =>
-      $selected ? theme.colors.primary : EventFormS.getC(theme).border.light};
+      $selected ? theme.colors.button.primary : EventFormS.getC(theme).border.light};
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
@@ -3563,7 +3563,7 @@ const SourceCardItem = styled.li<{ $selected: boolean }>`
 
   &:hover {
     border-color: ${({ $selected, theme }) =>
-      $selected ? theme.colors.primary : EventFormS.getC(theme).border.hover};
+      $selected ? theme.colors.button.primary : EventFormS.getC(theme).border.hover};
   }
 
   &:focus-visible {
@@ -3581,10 +3581,10 @@ const SourceCardItem = styled.li<{ $selected: boolean }>`
     justify-content: center;
     border: 1.5px solid
       ${({ $selected, theme }) =>
-        $selected ? theme.colors.primary : EventFormS.getC(theme).border.default};
+        $selected ? theme.colors.button.primary : EventFormS.getC(theme).border.default};
     background: ${({ $selected, theme }) =>
       $selected ? theme.colors.primary : 'transparent'};
-    color: #ffffff;
+    color: ${({ theme }) => theme.colors.button.text};
   }
 
   .info {

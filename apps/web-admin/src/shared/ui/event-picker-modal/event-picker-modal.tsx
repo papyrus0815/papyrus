@@ -64,9 +64,9 @@ const EventPickerRow = styled.button`
   align-items: flex-start;
   gap: 2px;
   width: 100%;
-  padding: 9px 12px;
+  padding: 8px 10px;
   border: none;
-  border-radius: 10px;
+  border-radius: 6px;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -79,7 +79,7 @@ const EventPickerRow = styled.button`
     opacity: 0.55;
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: -2px;
   }
 `
@@ -111,24 +111,23 @@ export const EventPickerLinkBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 7px 12px;
   font-size: 13px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: transparent;
-  border: 1px dashed
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.18)'};
-  border-radius: 999px;
+  border: 1px dashed ${({ theme }) => theme.colors.border.medium};
+  border-radius: 6px;
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s, background 0.15s;
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.text.primary};
     border-style: solid;
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
@@ -138,13 +137,14 @@ export const EventPickerLinkedChip = styled.span`
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  padding: 6px 8px 6px 14px;
+  padding: 5px 8px 5px 11px;
   font-size: 13px;
   font-weight: 600;
-  border-radius: 999px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.1)'};
-  color: ${({ theme }) => theme.colors.primary};
+    theme.mode === 'dark' ? '#222222' : '#f4f4f4'};
+  color: ${({ theme }) => theme.colors.text.primary};
   span {
     overflow: hidden;
     text-overflow: ellipsis;

@@ -155,8 +155,8 @@ const RetryButton = styled.button`
   cursor: pointer;
   padding: 0;
   font-size: 13px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.primary};
   text-decoration: underline;
 `
 
@@ -190,10 +190,10 @@ const AvatarFallback = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  font-weight: 800;
-  color: #fff;
-  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
+  font-size: 13px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.button.text};
+  background: ${({ theme }) => theme.colors.button.primary};
   flex-shrink: 0;
 `
 
@@ -249,27 +249,32 @@ const Textarea = styled.textarea`
   resize: vertical;
   min-height: 40px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 13px;
   font-family: inherit;
+
+  &:focus {
+    outline: none;
+    border-color: ${({ theme }) => theme.colors.text.primary};
+  }
 `
 
 const SubmitButton = styled.button`
   flex-shrink: 0;
   padding: 9px 16px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: none;
-  background: ${({ theme }) => theme.colors.primary ?? '#1a73e8'};
-  color: #fff;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `

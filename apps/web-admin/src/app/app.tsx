@@ -38,22 +38,20 @@ function ThemedToaster() {
   const textPrimary = theme.colors.text.primary
 
   const toastBase = {
-    background: isDark ? 'rgba(22, 22, 24, 0.94)' : 'rgba(255, 255, 255, 0.96)',
-    backdropFilter: 'blur(12px)',
-    WebkitBackdropFilter: 'blur(12px)',
+    background: isDark ? '#1e1e1e' : '#ffffff',
     color: textPrimary,
-    fontSize: '14px',
+    fontSize: '13px',
     lineHeight: 1.45,
-    borderRadius: '999px',
-    padding: '14px 22px',
-    fontWeight: '600',
-    letterSpacing: '-0.02em',
+    borderRadius: '6px',
+    padding: '10px 14px',
+    fontWeight: '500',
+    letterSpacing: '-0.01em',
     boxShadow: isDark
-      ? `0 12px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.06)`
-      : '0 12px 40px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.06)',
-    border: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : border}`,
+      ? '0 8px 24px rgba(0, 0, 0, 0.45)'
+      : '0 8px 24px rgba(0, 0, 0, 0.09)',
+    border: `1px solid ${isDark ? '#2e2e2e' : border}`,
     maxWidth: 'min(420px, calc(100vw - 32px))',
-    minWidth: '260px',
+    minWidth: '240px',
   } as const
 
   /*
@@ -65,8 +63,8 @@ function ThemedToaster() {
   return createPortal(
     <Toaster
       position="bottom-center"
-      gutter={12}
-      containerStyle={{ bottom: 28, zIndex: Z_INDEX.TOAST }}
+      gutter={8}
+      containerStyle={{ bottom: 24, zIndex: Z_INDEX.TOAST }}
       toastOptions={{
         duration: 3500,
         style: toastBase,
@@ -74,41 +72,31 @@ function ThemedToaster() {
           duration: 3200,
           style: {
             ...toastBase,
-            color: isDark ? '#a7f3d0' : '#065f46',
-            border: `1px solid ${isDark ? 'rgba(16,185,129,0.35)' : 'rgba(16,185,129,0.35)'}`,
-            boxShadow: isDark
-              ? `0 12px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(16,185,129,0.2)`
-              : `0 12px 40px rgba(16, 185, 129, 0.15), 0 4px 12px rgba(0,0,0,0.06)`,
+            border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.32)' : 'rgba(16, 185, 129, 0.32)'}`,
           },
           iconTheme: {
             primary: theme.colors.success,
-            secondary: isDark ? 'rgba(22,22,24,0.9)' : '#ecfdf5',
+            secondary: isDark ? '#1e1e1e' : '#ffffff',
           },
         },
         error: {
           duration: 4200,
           style: {
             ...toastBase,
-            color: isDark ? '#fecaca' : '#991b1b',
-            border: `1px solid ${isDark ? 'rgba(239,68,68,0.35)' : 'rgba(239,68,68,0.3)'}`,
-            boxShadow: isDark
-              ? `0 12px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(239,68,68,0.2)`
-              : `0 12px 40px rgba(239, 68, 68, 0.12), 0 4px 12px rgba(0,0,0,0.06)`,
+            border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.38)' : 'rgba(239, 68, 68, 0.32)'}`,
           },
           iconTheme: {
             primary: theme.colors.error,
-            secondary: isDark ? 'rgba(22,22,24,0.9)' : '#fef2f2',
+            secondary: isDark ? '#1e1e1e' : '#ffffff',
           },
         },
         loading: {
           style: {
             ...toastBase,
-            color: isDark ? '#bae6fd' : '#1e40af',
-            border: `1px solid ${isDark ? 'rgba(56,189,248,0.35)' : 'rgba(59,130,246,0.25)'}`,
           },
           iconTheme: {
-            primary: theme.colors.accent,
-            secondary: isDark ? 'rgba(22,22,24,0.9)' : '#eff6ff',
+            primary: theme.colors.text.primary,
+            secondary: isDark ? '#1e1e1e' : '#ffffff',
           },
         },
       }}

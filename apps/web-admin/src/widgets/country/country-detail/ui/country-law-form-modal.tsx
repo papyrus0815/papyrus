@@ -1639,7 +1639,7 @@ const InlineLawTypeSaveBtn = styled.button`
   border-radius: 8px;
   border: 1px solid transparent;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 13px;
   font-weight: 600;

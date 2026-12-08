@@ -11,9 +11,7 @@ export const SelectModalOverlay = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background: rgba(0, 0, 0, 0.48);
   z-index: ${Z_INDEX.MODAL_OVERLAY};
 `
 
@@ -22,7 +20,7 @@ export const SelectModal = styled.div`
   width: 480px;
   max-width: 90vw;
   max-height: min(80vh, calc(100dvh - 80px));
-  border-radius: 16px;
+  border-radius: 8px;
   z-index: ${Z_INDEX.MODAL_CONTENT};
   display: flex;
   flex-direction: column;
@@ -30,7 +28,7 @@ export const SelectModal = styled.div`
   position: relative;
   @media (max-width: 480px) {
     max-width: 100%;
-    border-radius: 12px;
+    border-radius: 8px;
   }
 `
 
@@ -38,14 +36,14 @@ export const SelectModalHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px 16px;
+  padding: 14px 20px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 export const SelectModalTitle = styled.h3`
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -53,17 +51,17 @@ export const SelectModalClose = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  border-radius: 8px;
-  transition: all 0.2s ease;
+  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background.secondary};
+    background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
@@ -130,10 +128,10 @@ export const SelectOption = styled.button<{ $active?: boolean }>`
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 18px;
-  margin-bottom: 4px;
+  padding: 10px 14px;
+  margin-bottom: 2px;
   border: none;
-  border-radius: 12px;
+  border-radius: 6px;
   background: ${({ $active, theme }) =>
     $active ? theme.colors.activeLight : 'transparent'};
   color: ${({ $active, theme }) =>

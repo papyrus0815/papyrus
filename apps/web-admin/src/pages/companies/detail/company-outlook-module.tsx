@@ -1485,12 +1485,12 @@ const ModeBtn = styled.button<{ $active: boolean }>`
   font-weight: 600;
   padding: 2px 10px;
   border: none;
-  border-radius: 999px;
+  border-radius: 4px;
   cursor: pointer;
   color: ${({ theme, $active }) =>
-    $active ? '#ffffff' : theme.colors.text.tertiary};
+    $active ? theme.colors.button.text : theme.colors.text.tertiary};
   background: ${({ theme, $active }) =>
-    $active ? theme.colors.primary : 'transparent'};
+    $active ? theme.colors.button.primary : 'transparent'};
 `
 
 const DriverBlock = styled.div`

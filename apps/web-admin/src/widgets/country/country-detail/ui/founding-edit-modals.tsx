@@ -352,7 +352,7 @@ const PrimaryButton = styled.button`
   ${buttonBase}
   border: none;
   background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
 `
 
 const SecondaryButton = styled.button`

@@ -604,7 +604,7 @@ const DoneButton = styled.button`
   background: ${({ theme }) => theme.colors.primary};
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
+  color: ${({ theme }) => theme.colors.button.text};
   cursor: pointer;
 
   &:focus-visible {

@@ -1,31 +1,26 @@
 /**
- * 프로젝트 공용 CSS 믹스인
- * - 다크/라이트 테마 조건부 스타일을 간결하게 작성하기 위한 헬퍼
+ * 프로젝트 공용 CSS 믹스인 — Google AI Studio 플랫 솔리드 뉴트럴 서피스 규격
  */
 import { css } from 'styled-components'
 
 // ─── 다크 전용 원시 믹스인 ────────────────────────────────────────────────────
 
-/** 다크 모드: 리퀴드 글래스 효과 (blur + 반투명 배경/보더) */
+/** 다크 모드: 솔리드 뉴트럴 서피스 (구 글래스 호환 심볼) */
 export const darkGlassMixin = css`
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: #1c1c1c;
+  border: 1px solid #2a2a2a;
 `
 
-/** 다크 모드: 약한 글래스 (blur 8px) */
+/** 다크 모드: 보조 솔리드 뉴트럴 서피스 */
 export const darkGlassSoftMixin = css`
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: #1a1a1a;
+  border: 1px solid #262626;
 `
 
 /** 다크 모드: 카드 hover 배경 */
 export const darkHoverMixin = css`
   &:hover {
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.05);
   }
 `
 
@@ -49,20 +44,20 @@ type ThemeBase = {
 }
 
 /**
- * 모달/카드 컨테이너 — Google AI Studio 솔리드 뉴트럴 서피스 (다크: #1e1e1e, 라이트: #ffffff)
+ * 모달/팝오버 컨테이너 — Google AI Studio 솔리드 뉴트럴 서피스 (다크: #1c1c1c, 라이트: #ffffff)
  */
 export function glassCardMixin(theme: ThemeBase) {
   if (theme.mode === 'dark') {
     return css`
-      background: #1e1e1e;
-      border: 1px solid #2e2e2e;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.48);
+      background: #1c1c1c;
+      border: 1px solid #2c2c2c;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
     `
   }
   return css`
     background: ${theme.colors.background.primary};
     border: 1px solid ${theme.colors.border.default};
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.1);
   `
 }
 
@@ -72,8 +67,8 @@ export function glassCardMixin(theme: ThemeBase) {
 export function darkInputMixin(theme: ThemeBase) {
   if (theme.mode === 'dark') {
     return css`
-      background: #222222;
-      border: 1px solid #2e2e2e;
+      background: #181818;
+      border: 1px solid #2c2c2c;
       color: ${theme.colors.text.primary};
     `
   }
@@ -85,15 +80,13 @@ export function darkInputMixin(theme: ThemeBase) {
 }
 
 /**
- * KPI 패널 — 다크: 글래스, 라이트: 솔리드
+ * KPI 패널 — 솔리드 뉴트럴 서피스
  */
 export function kpiPanelMixin(theme: ThemeBase) {
   if (theme.mode === 'dark') {
     return css`
-      background: rgba(255, 255, 255, 0.05);
+      background: #1c1c1c;
       border: 1px solid ${theme.colors.border.default};
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
     `
   }
   return css`
@@ -103,37 +96,29 @@ export function kpiPanelMixin(theme: ThemeBase) {
 }
 
 /**
- * 빈 상태 카드 — 다크: 글래스, 라이트: 솔리드
+ * 빈 상태 카드 — 솔리드 뉴트럴 서피스
  */
 export function emptyCardMixin(theme: ThemeBase) {
   if (theme.mode === 'dark') {
     return css`
-      background: rgba(255, 255, 255, 0.05);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: #1a1a1a;
       border: 1px solid ${theme.colors.border.light};
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     `
   }
   return css`
     background: ${theme.colors.background.primary};
     border: 1px solid ${theme.colors.border.light};
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   `
 }
 
 /**
- * 테마 모드에 따라 darkGlass / lightSolid 분기 (단순 배경+보더)
- * @example
- *   const Card = styled.div`${({ theme }) => glassOrSolidMixin(theme)}`
+ * 테마 모드에 따라 다크/라이트 솔리드 뉴트럴 서피스 분기
  */
 export function glassOrSolidMixin(theme: ThemeBase) {
   if (theme.mode === 'dark') {
     return css`
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: #1c1c1c;
+      border: 1px solid #2a2a2a;
     `
   }
   return css`

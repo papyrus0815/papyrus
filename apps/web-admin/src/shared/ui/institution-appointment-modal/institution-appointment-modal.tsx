@@ -2491,8 +2491,8 @@ const ContextScopeBadge = styled.span<{
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: 5px;
   font-size: 11.5px;
   font-weight: 600;
   background: ${({ $variant, theme }) =>
@@ -2502,8 +2502,8 @@ const ContextScopeBadge = styled.span<{
         : '#fef2f2'
       : $variant === 'CABINET'
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.16)'
-          : 'rgba(26, 115, 232, 0.08)'
+          ? '#242424'
+          : '#f2f2f2'
         : theme.mode === 'dark'
           ? 'rgba(16, 185, 129, 0.16)'
           : '#f0fdf4'};
@@ -2513,9 +2513,7 @@ const ContextScopeBadge = styled.span<{
         ? '#fca5a5'
         : '#b91c1c'
       : $variant === 'CABINET'
-        ? theme.mode === 'dark'
-          ? '#c2e7ff'
-          : theme.colors.primary
+        ? theme.colors.text.primary
         : theme.mode === 'dark'
           ? '#6ee7b7'
           : '#15803d'};
@@ -2563,12 +2561,12 @@ const AppointmentColumns = styled.div<{ $split: boolean }>`
 const BatchProgressPill = styled.span`
   flex-shrink: 0;
   align-self: center;
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: 2px 9px;
+  border-radius: 5px;
   font-size: 11.5px;
   font-weight: 700;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
 `
 
 const SubFieldHeaderRow = styled.div`
@@ -2585,10 +2583,11 @@ const InlineClearLink = styled.button`
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
 
   &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
     text-decoration: underline;
   }
 `
@@ -2605,8 +2604,8 @@ const DurationPill = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: 5px;
   font-size: 11.5px;
   font-weight: 600;
   background: ${({ theme }) =>
@@ -2623,10 +2622,10 @@ const CabinetPeriodHelperBar = styled.div`
   flex-wrap: wrap;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 9px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'};
+    theme.mode === 'dark' ? '#1a1a1a' : '#fafafa'};
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.secondary};
 
@@ -2636,7 +2635,7 @@ const CabinetPeriodHelperBar = styled.div`
     gap: 6px;
 
     svg {
-      color: ${({ theme }) => theme.colors.primary};
+      color: ${({ theme }) => theme.colors.text.secondary};
     }
 
     strong {
@@ -2648,24 +2647,20 @@ const CabinetPeriodHelperBar = styled.div`
 
 const QuickFillBtn = styled.button`
   padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.4)'
-        : 'rgba(26, 115, 232, 0.3)'};
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#ffffff'};
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#222222' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.primary};
-    color: #ffffff;
+    background: ${({ theme }) => theme.colors.button.primary};
+    color: ${({ theme }) => theme.colors.button.text};
+    border-color: ${({ theme }) => theme.colors.button.primary};
   }
 `
 
@@ -2673,12 +2668,12 @@ const SearchInputWrap = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 12px;
-  border-radius: 8px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f9fafb'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
 
   > svg {
     flex-shrink: 0;
@@ -2686,9 +2681,7 @@ const SearchInputWrap = styled.div`
   }
 
   &:focus-within {
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff'};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -2720,10 +2713,9 @@ const SmallGhostBtn = styled.button`
   gap: 5px;
   height: 34px;
   padding: 0 11px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#ffffff'};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12px;
@@ -2731,8 +2723,8 @@ const SmallGhostBtn = styled.button`
   cursor: pointer;
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
@@ -2742,7 +2734,7 @@ const MoreCandidatesBtn = styled.button`
   height: 28px;
   padding: 0 10px;
   border: none;
-  border-radius: 999px;
+  border-radius: 5px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
@@ -2751,8 +2743,8 @@ const MoreCandidatesBtn = styled.button`
   cursor: pointer;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => theme.colors.activeLight};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
@@ -2767,21 +2759,17 @@ const PersonCandidateBtn = styled.button<{ $contemporary: boolean }>`
   align-items: center;
   gap: 5px;
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid
     ${({ $contemporary, theme }) =>
-      $contemporary
-        ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.4)'
-          : 'rgba(26, 115, 232, 0.3)'
-        : theme.colors.border.default};
+      $contemporary ? theme.colors.border.medium : theme.colors.border.default};
   background: ${({ $contemporary, theme }) =>
     $contemporary
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.1)'
-        : 'rgba(26, 115, 232, 0.04)'
+        ? '#242424'
+        : '#f2f2f2'
       : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.02)'
+        ? '#181818'
         : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
@@ -2795,14 +2783,14 @@ const PersonCandidateBtn = styled.button<{ $contemporary: boolean }>`
   }
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 const EmptyHintBox = styled.div`
   width: 100%;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px dashed ${({ theme }) => theme.colors.border.default};
   font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -2813,17 +2801,11 @@ const SelectedPersonBox = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.35)'
-        : 'rgba(26, 115, 232, 0.25)'};
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.1)'
-      : 'rgba(26, 115, 232, 0.04)'};
+    theme.mode === 'dark' ? '#202020' : '#f7f7f7'};
 
   .person-summary {
     display: flex;
@@ -2846,14 +2828,14 @@ const SelectedPersonBox = styled.div`
 const PersonInitialAvatar = styled.div`
   width: 34px;
   height: 34px;
-  border-radius: 50%;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 13px;
   font-weight: 700;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   flex-shrink: 0;
 `
 
@@ -2862,10 +2844,10 @@ const QuickPersonCard = styled.div`
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#fafafa'};
 `
 
 const QuickCardTopBar = styled.div`
@@ -2893,24 +2875,24 @@ const NameOrderBar = styled.div`
 const NameOrderSegment = styled.div`
   display: inline-flex;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.2)' : '#ffffff'};
+    theme.mode === 'dark' ? '#161616' : '#f4f4f4'};
 `
 
 const NameOrderBtn = styled.button<{ $active: boolean }>`
   padding: 4px 10px;
   border: none;
-  border-radius: 6px;
+  border-radius: 4px;
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   background: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : 'transparent'};
+    $active ? theme.colors.button.primary : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? '#ffffff' : theme.colors.text.secondary};
+    $active ? theme.colors.button.text : theme.colors.text.secondary};
 `
 
 const QuickBottomRow = styled.div`
@@ -2924,19 +2906,19 @@ const QuickBottomRow = styled.div`
 `
 
 const QuickCreateBtn = styled.button`
-  height: 38px;
+  height: 36px;
   padding: 0 14px;
-  border: none;
-  border-radius: 8px;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
@@ -2946,7 +2928,7 @@ const QuickPreviewLine = styled.div`
   color: ${({ theme }) => theme.colors.text.secondary};
 
   strong {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
     font-weight: 700;
   }
 `
@@ -2961,8 +2943,8 @@ const RolePresetChip = styled.button<{ $active: boolean; $defined?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 11px;
-  border-radius: 999px;
+  padding: 5px 10px;
+  border-radius: 6px;
   font: inherit;
   font-size: 12px;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
@@ -2970,38 +2952,38 @@ const RolePresetChip = styled.button<{ $active: boolean; $defined?: boolean }>`
   border: 1px solid
     ${({ $active, $defined, theme }) =>
       $active
-        ? theme.colors.primary
+        ? theme.colors.button.primary
         : $defined
-          ? theme.mode === 'dark'
-            ? 'rgba(26, 115, 232, 0.45)'
-            : 'rgba(26, 115, 232, 0.35)'
+          ? theme.colors.border.medium
           : theme.colors.border.default};
   background: ${({ $active, $defined, theme }) =>
     $active
-      ? theme.colors.primary
+      ? theme.colors.button.primary
       : $defined
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.12)'
-          : 'rgba(26, 115, 232, 0.06)'
+          ? '#222222'
+          : '#f4f4f4'
         : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.025)'
+          ? '#181818'
           : '#ffffff'};
   color: ${({ $active, theme }) =>
-    $active ? '#ffffff' : theme.colors.text.primary};
+    $active ? theme.colors.button.text : theme.colors.text.primary};
 
   .def-tag {
     font-size: 10px;
     font-weight: 700;
     padding: 1px 5px;
-    border-radius: 999px;
+    border-radius: 4px;
     background: ${({ $active, theme }) =>
       $active
-        ? 'rgba(255, 255, 255, 0.22)'
+        ? theme.mode === 'dark'
+          ? 'rgba(0, 0, 0, 0.16)'
+          : 'rgba(255, 255, 255, 0.2)'
         : theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.24)'
-          : 'rgba(26, 115, 232, 0.14)'};
+          ? 'rgba(255, 255, 255, 0.1)'
+          : 'rgba(0, 0, 0, 0.07)'};
     color: ${({ $active, theme }) =>
-      $active ? '#ffffff' : theme.colors.primary};
+      $active ? theme.colors.button.text : theme.colors.text.secondary};
   }
 `
 
@@ -3032,13 +3014,13 @@ const OrdinalHint = styled.span`
 const AdornedNumberBox = styled.div`
   display: flex;
   align-items: center;
-  height: 38px;
+  height: 36px;
   padding: 0 11px;
   gap: 6px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f9fafb'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
 
   .prefix,
   .suffix {
@@ -3059,47 +3041,36 @@ const AdornedNumberBox = styled.div`
   }
 
   &:focus-within {
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff'};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 const NativeSelect = styled.select`
   width: 100%;
-  height: 38px;
+  height: 36px;
   padding: 0 11px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f9fafb'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13.5px;
   outline: none;
 
   &:focus {
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff'};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 const ContinueSubmitBtn = styled.button`
-  height: 38px;
+  height: 34px;
   padding: 0 14px;
-  border-radius: 9px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.45)'
-        : 'rgba(26, 115, 232, 0.35)'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.14)'
-      : 'rgba(26, 115, 232, 0.06)'};
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#222222' : '#f4f4f4'};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -3107,15 +3078,12 @@ const ContinueSubmitBtn = styled.button`
   transition: background-color 0.14s ease, border-color 0.14s ease;
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.12)'};
-    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `

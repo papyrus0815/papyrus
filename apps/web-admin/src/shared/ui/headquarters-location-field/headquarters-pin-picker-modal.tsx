@@ -1338,7 +1338,7 @@ const ApplyBtn = styled.button`
   border: none;
   border-radius: 8px;
   background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 13px;
   font-weight: 600;

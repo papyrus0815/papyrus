@@ -133,30 +133,27 @@ const Container = styled.div`
 `
 
 const TriggerButton = styled.button<{ $isOpen?: boolean }>`
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  background: ${({ $isOpen }) => ($isOpen ? '#f5f5f5' : '#fff')};
-  color: #666;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 6px;
+  background: ${({ theme, $isOpen }) =>
+    $isOpen ? theme.colors.background.tertiary : 'transparent'};
+  color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 
   &:hover:not(:disabled) {
-    background: #f5f5f5;
-    border-color: #ccc;
-    color: #333;
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.95);
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 `
@@ -178,11 +175,15 @@ const MenuDropdown = styled.div<{
     transform-origin: top right;
   `}
   left: ${({ $left }) => $left || 0}px;
-  min-width: 160px;
-  background: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  min-width: 152px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1e1e1e' : theme.colors.background.primary};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 6px;
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 10px 28px rgba(0, 0, 0, 0.45)'
+      : '0 8px 24px rgba(0, 0, 0, 0.08)'};
   padding: 4px;
   z-index: ${Z_INDEX.DROPDOWN};
 `
@@ -194,25 +195,30 @@ const MenuItem = styled.button<{
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 7px 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 4px;
   background: transparent;
-  color: ${({ $variant }) => ($variant === 'danger' ? '#dc3545' : '#333')};
-  font-size: 14px;
+  color: ${({ theme, $variant }) =>
+    $variant === 'danger'
+      ? theme.mode === 'dark'
+        ? '#f87171'
+        : '#dc2626'
+      : theme.colors.text.primary};
+  font-size: 13px;
   text-align: left;
   cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
-  opacity: ${({ $disabled }) => ($disabled ? 0.5 : 1)};
-  transition: all 0.2s;
+  opacity: ${({ $disabled }) => ($disabled ? 0.45 : 1)};
+  transition: background 0.12s ease;
 
   &:hover:not(:disabled) {
-    background: ${({ $variant }) =>
-      $variant === 'danger' ? 'rgba(220, 53, 69, 0.1)' : '#f5f5f5'};
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.98);
+    background: ${({ theme, $variant }) =>
+      $variant === 'danger'
+        ? theme.mode === 'dark'
+          ? 'rgba(239, 68, 68, 0.14)'
+          : 'rgba(220, 38, 38, 0.08)'
+        : theme.colors.hover};
   }
 `
 
