@@ -24,7 +24,6 @@ import {
   getCountryYearRange,
   toSignedYear,
 } from '@/shared/lib/country-period'
-import { glassCardMixin } from '@/shared/styles/mixins'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { notify } from '@/shared/ui/toast'
 import { OVERLAY_STYLES, Z_INDEX } from '@/shared/styles/z-index'
@@ -340,57 +339,60 @@ const Overlay = styled.div`
 `
 
 const Panel = styled.div`
-  ${({ theme }) => glassCardMixin(theme)}
   width: 100%;
   max-width: 680px;
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  background: ${({ theme }) => theme.colors.background.primary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   overflow: hidden;
   z-index: ${Z_INDEX.MODAL_CONTENT};
 `
 
 const PanelHeader = styled.div`
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 22px 16px;
+  gap: 12px;
+  padding: 12px 18px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const HeaderLead = styled.div`
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
 `
 
 const HeaderIcon = styled.div`
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
-  color: ${({ theme }) => theme.colors.primary};
-  background: ${({ theme }) => theme.colors.activeLight};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  color: ${({ theme }) => theme.colors.text.primary};
+  background: ${({ theme }) => theme.colors.background.secondary};
 `
 
 const PanelTitle = styled.h2`
-  margin: 0 0 4px;
-  font-size: 17px;
+  margin: 0 0 2px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const PanelSubtitle = styled.p`
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -399,26 +401,28 @@ const CloseBtn = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: none;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
   transition:
     color 0.15s ease,
-    background 0.15s ease;
+    background 0.15s ease,
+    border-color 0.15s ease;
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => theme.colors.background.tertiary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
 const HeaderActions = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 `
 
@@ -426,17 +430,20 @@ const AddBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 13px;
-  font-size: 12.5px;
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  border: none;
-  border-radius: 999px;
-  color: ${({ theme }) => theme.colors.button.text};
-  background: ${({ theme }) => theme.colors.primary};
-  transition: background 0.15s ease;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  border-radius: 6px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  transition: opacity 0.15s ease;
   &:hover {
-    background: ${({ theme }) => theme.colors.button.hover};
+    opacity: 0.9;
   }
 `
 
@@ -444,7 +451,7 @@ const Body = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px 22px 22px;
+  padding: 16px 18px 20px;
 `
 
 /* ─── rule list / card ──────────────────────────────────────────────────── */
@@ -452,12 +459,12 @@ const Body = styled.div`
 const RuleList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 `
 
 const RuleCard = styled.div`
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
   padding: 12px 14px;
   background: ${({ theme }) => theme.colors.background.primary};
 `
@@ -480,13 +487,14 @@ const RuleHead = styled.div`
 const KindBadge = styled.span<{ $modern: boolean }>`
   flex-shrink: 0;
   font-size: 10.5px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 4px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   color: ${({ theme, $modern }) =>
-    $modern ? theme.colors.text.secondary : theme.colors.primary};
+    $modern ? theme.colors.text.secondary : theme.colors.text.primary};
   background: ${({ theme, $modern }) =>
-    $modern ? theme.colors.background.tertiary : theme.colors.activeLight};
+    $modern ? theme.colors.background.secondary : theme.colors.activeLight};
 `
 
 const CountryName = styled.span`
@@ -510,20 +518,22 @@ const CardActions = styled.div`
 
 const EditBtn = styled.button`
   flex-shrink: 0;
-  padding: 5px 12px;
-  font-size: 12.5px;
+  padding: 4px 10px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   transition:
     border-color 0.12s,
-    color 0.12s;
+    color 0.12s,
+    background 0.12s;
   &:hover:not(:disabled) {
     border-color: ${({ theme }) => theme.colors.border.medium};
     color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:disabled {
     opacity: 0.5;

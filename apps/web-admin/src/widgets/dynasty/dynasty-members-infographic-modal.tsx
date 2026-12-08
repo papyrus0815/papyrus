@@ -18,7 +18,6 @@ import {
   toSignedYear,
 } from '@/shared/lib/country-period'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
-import { glassCardMixin } from '@/shared/styles/mixins'
 import { OVERLAY_STYLES, Z_INDEX } from '@/shared/styles/z-index'
 
 import { MembersControls, type MemberSort, type MemberView } from './ui/members-controls'
@@ -329,57 +328,60 @@ const Overlay = styled.div`
 `
 
 const Panel = styled.div`
-  ${({ theme }) => glassCardMixin(theme)}
   width: 100%;
   max-width: 1280px;
   height: 90vh;
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  background: ${({ theme }) => theme.colors.background.primary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   overflow: hidden;
   z-index: ${Z_INDEX.MODAL_CONTENT};
 `
 
 const PanelHeader = styled.div`
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 22px 16px;
+  gap: 12px;
+  padding: 12px 18px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const HeaderLead = styled.div`
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
 `
 
 const HeaderIcon = styled.div`
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
-  color: ${({ theme }) => theme.colors.primary};
-  background: ${({ theme }) => theme.colors.activeLight};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  color: ${({ theme }) => theme.colors.text.primary};
+  background: ${({ theme }) => theme.colors.background.secondary};
 `
 
 const PanelTitle = styled.h2`
-  margin: 0 0 4px;
-  font-size: 17px;
+  margin: 0 0 2px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const PanelSubtitle = styled.p`
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -446,17 +448,18 @@ const CloseBtn = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: none;
-  border-radius: 12px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
   cursor: pointer;
   color: ${({ theme }) => theme.colors.text.secondary};
-  background: ${({ theme }) => theme.colors.background.tertiary};
-  transition: background 0.15s ease, color 0.15s ease;
+  background: transparent;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => theme.colors.background.quaternary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
@@ -477,18 +480,16 @@ const EmptyWrap = styled.div`
 `
 
 const EmptyIcon = styled.div`
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   display: flex;
   align-items: center;
   justify-content: center;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(26, 115, 232,0.14)'
-      : 'rgba(26, 115, 232,0.08)'};
-  color: ${({ theme }) => theme.colors.primary};
-  margin-bottom: 18px;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  margin-bottom: 16px;
 `
 
 const EmptyTitle = styled.h3`

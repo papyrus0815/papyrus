@@ -43,66 +43,65 @@ const Wrap = styled(motion.div)`
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 72px 32px 80px;
+  margin: 16px;
+  padding: 64px 32px;
   background: ${({ theme }) => theme.colors.background.primary};
-  border-radius: 16px;
+  border-radius: 6px;
   border: 1px dashed ${({ theme }) => theme.colors.border.medium};
 `
 
 const IconBubble = styled.div`
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => primarySoft(theme.mode)};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 `
 
 const Title = styled.h3`
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
   letter-spacing: -0.01em;
 `
 
 const Desc = styled.p`
-  margin: 8px 0 0;
-  font-size: 13.5px;
+  margin: 6px 0 0;
+  font-size: 13px;
   color: ${({ theme }) => theme.colors.text.secondary};
   max-width: 280px;
   line-height: 1.55;
 `
 
 const CTA = styled.button`
-  margin-top: 24px;
+  margin-top: 20px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 20px;
-  background: ${({ theme }) => theme.colors.primary};
-  color: ${({ theme }) => theme.colors.button.text};
-  border: none;
-  border-radius: 10px;
-  font-size: 13px;
+  height: 32px;
+  padding: 0 14px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  border-radius: 6px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 8px
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.32)'
-        : 'rgba(26, 115, 232,0.22)'};
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: opacity 0.15s ease;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.button.hover};
-    transform: translateY(-1px);
+    opacity: 0.9;
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `

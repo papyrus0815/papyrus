@@ -357,9 +357,10 @@ const FormRoot = styled.div`
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border: 1px solid ${({ theme }) => theme.colors.primary};
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  border: 1px solid ${({ theme }) => theme.colors.border.medium};
+  border-radius: 6px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 `
 
 const FormError = styled.div`
@@ -395,13 +396,14 @@ const FixedCountry = styled.div`
 
 const KindTag = styled.span<{ $modern: boolean }>`
   font-size: 10.5px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 4px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   color: ${({ theme, $modern }) =>
-    $modern ? theme.colors.text.secondary : theme.colors.primary};
+    $modern ? theme.colors.text.secondary : theme.colors.text.primary};
   background: ${({ theme, $modern }) =>
-    $modern ? theme.colors.background.tertiary : theme.colors.activeLight};
+    $modern ? theme.colors.background.secondary : theme.colors.activeLight};
 `
 
 const KindToggle = styled.div`
@@ -410,29 +412,28 @@ const KindToggle = styled.div`
 `
 
 const KindBtn = styled.button<{ $active: boolean }>`
-  padding: 6px 12px;
-  font-size: 12.5px;
+  padding: 5px 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   border: 1px solid
     ${({ theme, $active }) =>
-      $active ? theme.colors.primary : theme.colors.border.default};
-  border-radius: 8px;
+      $active ? theme.colors.border.dark : theme.colors.border.light};
+  border-radius: 6px;
   background: ${({ theme, $active }) =>
-    $active ? theme.colors.activeLight : 'transparent'};
+    $active ? theme.colors.activeLight : theme.colors.background.primary};
   color: ${({ theme, $active }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
 `
 
 const PickCountryBtn = styled.button`
-  padding: 8px 12px;
+  padding: 8px 11px;
   font-size: 13px;
   text-align: left;
   cursor: pointer;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f9fafb'};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.primary};
   &:hover {
     border-color: ${({ theme }) => theme.colors.border.medium};
@@ -462,13 +463,12 @@ const TextInput = styled.input`
   padding: 8px 10px;
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.primary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f9fafb'};
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
+  background: ${({ theme }) => theme.colors.background.primary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
   outline: none;
   &:focus {
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.dark};
   }
 `
 
@@ -479,13 +479,12 @@ const TextArea = styled.textarea`
   font-family: inherit;
   resize: vertical;
   color: ${({ theme }) => theme.colors.text.primary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f9fafb'};
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
+  background: ${({ theme }) => theme.colors.background.primary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
   outline: none;
   &:focus {
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.dark};
   }
 `
 
@@ -496,14 +495,18 @@ const Actions = styled.div`
 `
 
 const CancelBtn = styled.button`
-  padding: 7px 14px;
-  font-size: 12.5px;
+  padding: 6px 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
-  background: transparent;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.secondary};
+  &:hover:not(:disabled) {
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
   &:disabled {
     opacity: 0.5;
     cursor: wait;
@@ -511,16 +514,18 @@ const CancelBtn = styled.button`
 `
 
 const SaveBtn = styled.button`
-  padding: 7px 18px;
-  font-size: 12.5px;
+  padding: 6px 15px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  border: none;
-  border-radius: 8px;
-  color: ${({ theme }) => theme.colors.button.text};
-  background: ${({ theme }) => theme.colors.primary};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  border-radius: 6px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.colors.button.hover};
+    opacity: 0.9;
   }
   &:disabled {
     opacity: 0.6;

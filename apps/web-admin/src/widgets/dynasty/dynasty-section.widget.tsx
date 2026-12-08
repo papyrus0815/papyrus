@@ -65,9 +65,9 @@ import {
   EraGroupMarker,
   HeaderTopRow,
   PageTitle,
+  PrimarySolidButton,
   RowList,
   ScrollBody,
-  SecondaryButton,
   SectionRoot,
   StatusPanel,
   StickyHeader,
@@ -291,14 +291,14 @@ export function DynastySection() {
         key: 'ongoing',
         label: '현존 · 진행',
         value: globalStats.ongoingCount,
-        color: isDarkMode ? '#a8c7fa' : '#0b57d0',
+        color: isDarkMode ? '#f0f0f0' : '#171717',
         meta: `${globalStats.ongoingCount.toLocaleString('ko-KR')} (${ongoingPct}%)`,
       },
       {
         key: 'ended',
         label: '단절 · 종료',
         value: globalStats.endedCount,
-        color: isDarkMode ? '#94a3b8' : '#64748b',
+        color: isDarkMode ? '#8a8a8a' : '#737373',
         meta: `${globalStats.endedCount.toLocaleString('ko-KR')} (${endedPct}%)`,
       },
       ...(undatedCount > 0
@@ -307,7 +307,7 @@ export function DynastySection() {
               key: 'undated',
               label: '연도 미상',
               value: undatedCount,
-              color: isDarkMode ? '#475569' : '#cbd5e1',
+              color: isDarkMode ? '#404040' : '#d4d4d4',
             },
           ]
         : []),
@@ -501,13 +501,13 @@ export function DynastySection() {
                 </BentoCardBadge>
               )}
             </TitleCluster>
-            <SecondaryButton type="button" onClick={openCreate} aria-label="새 가문 추가">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <PrimarySolidButton type="button" onClick={openCreate} aria-label="새 가문 추가">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
               새 가문 추가
-            </SecondaryButton>
+            </PrimarySolidButton>
           </HeaderTopRow>
 
           {totalCount > 0 && (
@@ -812,7 +812,10 @@ const InlineLinkBtn = styled.button`
 `
 
 const BentoSummarySection = styled.div`
-  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 `
 
 const CenturyResetBtn = styled.button`
@@ -954,8 +957,8 @@ const TopName = styled.span`
 
 const TopBarTrack = styled.span`
   display: block;
-  height: 7px;
-  border-radius: 999px;
+  height: 6px;
+  border-radius: 2px;
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
   overflow: hidden;
 `
@@ -963,13 +966,13 @@ const TopBarTrack = styled.span`
 const TopBarFill = styled.span<{ $ongoing: boolean }>`
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: 2px;
   background: ${({ theme, $ongoing }) =>
     $ongoing
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(168, 199, 250,0.58)'
-        : 'rgba(26, 115, 232,0.62)'};
+        ? '#737373'
+        : '#8c8c8c'};
 `
 
 const TopDuration = styled.span`

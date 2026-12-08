@@ -298,21 +298,26 @@ export function DynastyRow({
 
 const Row = styled.div<{ $expanded: boolean }>`
   background: ${({ theme }) => theme.colors.background.primary};
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 0;
   overflow: hidden;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease;
 
   ${({ $expanded, theme }) =>
     $expanded &&
     css`
-      border-color: ${theme.colors.primary};
-      box-shadow: 0 6px 18px ${theme.colors.shadow.sm};
+      box-shadow: inset 2px 0 0
+        ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+      background: ${theme.mode === 'dark' ? '#1b1b1b' : '#fdfdfd'};
     `}
 
   &:hover {
-    border-color: ${({ theme, $expanded }) =>
-      $expanded ? theme.colors.primary : theme.colors.border.medium};
+    background: ${({ theme, $expanded }) =>
+      $expanded
+        ? theme.mode === 'dark'
+          ? '#1b1b1b'
+          : '#fdfdfd'
+        : theme.colors.hover};
   }
 `
 
@@ -320,8 +325,8 @@ const RowMain = styled.button`
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 18px;
+  gap: 8px;
+  padding: 11px 16px;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -330,25 +335,24 @@ const RowMain = styled.button`
   color: inherit;
 
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: -2px;
-    border-radius: 12px;
   }
 `
 
 const TopLine = styled.div`
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 `
 
 const Crest = styled.div<{ $contain: boolean }>`
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.secondary};
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   display: flex;
   align-items: center;
   justify-content: center;
@@ -415,12 +419,13 @@ const ChipGroup = styled.span`
 
 const DurationChip = styled.span`
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) => primarySoft(theme.mode)};
-  padding: 2px 8px;
-  border-radius: 999px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  padding: 1px 7px;
+  border-radius: 4px;
   flex-shrink: 0;
   white-space: nowrap;
 `
@@ -430,12 +435,13 @@ const MemberCountChip = styled.span`
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.text.secondary};
-  background: ${({ theme }) => theme.colors.background.tertiary};
-  padding: 2px 8px;
-  border-radius: 999px;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  padding: 1px 7px;
+  border-radius: 4px;
   flex-shrink: 0;
   white-space: nowrap;
 
@@ -474,7 +480,7 @@ const TimelineRow = styled.div`
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-left: 58px; /* crest 44px + gap 14px = 58px — primary 콘텐츠와 정렬 */
+  padding-left: 50px; /* crest 38px + gap 12px = 50px — primary 콘텐츠와 정렬 */
 
   @media (max-width: 640px) {
     padding-left: 0;
@@ -484,7 +490,7 @@ const TimelineRow = styled.div`
 const TimelineTrack = styled.div`
   position: relative;
   height: 4px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: ${({ theme }) => theme.colors.background.tertiary};
   overflow: hidden;
 `
@@ -493,7 +499,7 @@ const TimelineBar = styled.div<{ $known: boolean; $dashed: boolean }>`
   position: absolute;
   top: 0;
   height: 100%;
-  border-radius: 999px;
+  border-radius: 2px;
   ${({ $dashed, theme }) =>
     $dashed
       ? css`
@@ -506,8 +512,8 @@ const TimelineBar = styled.div<{ $known: boolean; $dashed: boolean }>`
           );
         `
       : css`
-          background: ${theme.colors.primary};
-          opacity: 0.85;
+          background: ${theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
+          opacity: 0.82;
         `}
 `
 
@@ -535,13 +541,13 @@ const ExpandPanel = styled(motion.div)`
 `
 
 const ExpandInner = styled.div`
-  padding: 16px 20px 18px 78px;
+  padding: 14px 16px 16px 66px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 
   @media (max-width: 720px) {
-    padding: 16px 18px;
+    padding: 14px 16px;
   }
 `
 
@@ -579,15 +585,19 @@ const ReasonItem = styled.div`
 const ReasonLabel = styled.span<{ $end: boolean }>`
   flex-shrink: 0;
   font-size: 11px;
-  font-weight: 700;
-  padding: 1px 8px;
-  border-radius: 999px;
-  color: ${({ theme, $end }) => ($end ? theme.colors.error : theme.colors.primary)};
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 4px;
+  border: 1px solid
+    ${({ theme, $end }) =>
+      $end ? 'rgba(239,68,68,0.3)' : theme.colors.border.light};
+  color: ${({ theme, $end }) =>
+    $end ? theme.colors.error : theme.colors.text.primary};
   background: ${({ theme, $end }) =>
     $end
       ? theme.mode === 'dark'
         ? 'rgba(255,69,58,0.14)'
-        : 'rgba(239,68,68,0.09)'
+        : 'rgba(239,68,68,0.08)'
       : primarySoft(theme.mode)};
 `
 
@@ -627,74 +637,80 @@ const LeftCluster = styled.div`
 `
 
 const RulesBtn = styled.button`
-  padding: 7px 14px;
-  font-size: 12.5px;
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 999px;
-  background: transparent;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.secondary};
   transition:
     border-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    background 0.15s ease;
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.border.medium};
     color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
 
 const MembersBtn = styled.button`
-  padding: 7px 14px;
-  font-size: 12.5px;
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  border: none;
-  border-radius: 999px;
-  background: ${({ theme }) => primarySoft(theme.mode)};
-  color: ${({ theme }) => theme.colors.primary};
-  transition: background 0.15s ease;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  border-radius: 6px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  transition: opacity 0.15s ease;
 
   &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.22)'
-        : 'rgba(26, 115, 232,0.14)'};
+    opacity: 0.9;
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
 
 const ActionBtn = styled.button<{ $danger?: boolean }>`
-  padding: 6px 12px;
-  font-size: 12.5px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  border: none;
-  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
   &:hover:not(:disabled) {
     ${({ $danger, theme }) =>
       $danger
         ? css`
             color: ${theme.colors.error};
+            border-color: rgba(239, 68, 68, 0.4);
             background: ${theme.mode === 'dark'
               ? 'rgba(255,69,58,0.12)'
               : 'rgba(239,68,68,0.08)'};
           `
         : css`
             color: ${theme.colors.text.primary};
-            background: ${theme.colors.background.tertiary};
+            border-color: ${theme.colors.border.medium};
+            background: ${theme.colors.hover};
           `}
   }
   &:focus-visible {

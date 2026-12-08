@@ -6,7 +6,7 @@ import styled from 'styled-components'
 const isDark = (mode: 'light' | 'dark') => mode === 'dark'
 
 export const primarySoft = (mode: 'light' | 'dark') =>
-  isDark(mode) ? 'rgba(26, 115, 232,0.14)' : 'rgba(26, 115, 232,0.08)'
+  isDark(mode) ? 'rgba(255, 255, 255, 0.07)' : 'rgba(23, 23, 23, 0.05)'
 
 /* ─── Stats strip ───────────────────────────────────────────────────────── */
 
@@ -14,25 +14,22 @@ export const StatsStrip = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 14px 22px 16px;
+  padding: 10px 18px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => (isDark(theme.mode) ? '#1a1a1a' : '#fcfcfc')};
 `
 
 export const StatChip = styled.div<{ $accent?: boolean }>`
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  padding: 8px 14px;
-  border-radius: 10px;
+  padding: 6px 11px;
+  border-radius: 6px;
   background: ${({ theme, $accent }) =>
-    $accent ? primarySoft(theme.mode) : theme.colors.background.secondary};
+    $accent ? primarySoft(theme.mode) : theme.colors.background.primary};
   border: 1px solid
     ${({ theme, $accent }) =>
-      $accent
-        ? isDark(theme.mode)
-          ? 'rgba(26, 115, 232,0.3)'
-          : 'rgba(26, 115, 232,0.22)'
-        : theme.colors.border.light};
+      $accent ? theme.colors.border.medium : theme.colors.border.light};
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.secondary};
   white-space: nowrap;
@@ -47,8 +44,7 @@ export const StatValue = styled.strong<{ $accent?: boolean }>`
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: ${({ theme, $accent }) =>
-    $accent ? theme.colors.primary : theme.colors.text.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 export const StatSub = styled.span`
@@ -62,9 +58,9 @@ export const StatSub = styled.span`
 export const ControlsBar = styled.div`
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  padding: 12px 22px;
+  padding: 8px 18px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
@@ -76,7 +72,7 @@ export const SearchWrap = styled.div`
 
   svg {
     position: absolute;
-    left: 12px;
+    left: 10px;
     top: 50%;
     transform: translateY(-50%);
     color: ${({ theme }) => theme.colors.text.tertiary};
@@ -86,29 +82,30 @@ export const SearchWrap = styled.div`
 
 export const SearchInput = styled.input`
   width: 100%;
-  padding: 8px 12px 8px 34px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 9px;
-  font-size: 13px;
+  height: 28px;
+  padding: 0 10px 0 30px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) => theme.colors.background.primary};
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease;
 
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
   &:focus {
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 3px ${({ theme }) => primarySoft(theme.mode)};
+    border-color: ${({ theme }) => theme.colors.border.dark};
   }
 `
 
 export const SortSelect = styled.select`
-  padding: 8px 28px 8px 12px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 9px;
-  font-size: 12.5px;
+  height: 28px;
+  padding: 0 26px 0 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) => theme.colors.background.primary};
@@ -117,37 +114,44 @@ export const SortSelect = styled.select`
   appearance: none;
   background-image: ${({ theme }) =>
     `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='${encodeURIComponent(
-      isDark(theme.mode) ? '#a1a1aa' : '#6b7280',
+      isDark(theme.mode) ? '#a3a3a3' : '#666666',
     )}' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>")`};
   background-repeat: no-repeat;
-  background-position: right 9px center;
+  background-position: right 8px center;
 `
 
 export const ViewToggleGroup = styled.div`
   display: inline-flex;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 9px;
-  overflow: hidden;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.background.primary};
   margin-left: auto;
 `
 
 export const ViewToggleBtn = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  font-size: 12px;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 11.5px;
   font-weight: 600;
   border: none;
+  border-radius: 4px;
   cursor: pointer;
   background: ${({ $active, theme }) =>
-    $active ? primarySoft(theme.mode) : 'transparent'};
+    $active ? (isDark(theme.mode) ? '#f0f0f0' : '#171717') : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
+    $active
+      ? isDark(theme.mode)
+        ? '#141414'
+        : '#ffffff'
+      : theme.colors.text.secondary};
   transition: background 0.15s ease, color 0.15s ease;
 
   &:hover:not([aria-pressed='true']) {
-    background: ${({ theme }) => theme.colors.background.tertiary};
+    background: ${({ theme }) => theme.colors.hover};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
@@ -161,7 +165,7 @@ export const Counter = styled.span`
 /* ─── Body wrap ─────────────────────────────────────────────────────────── */
 
 export const ViewBody = styled.div`
-  padding: 18px 22px 24px;
+  padding: 16px 18px 20px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;

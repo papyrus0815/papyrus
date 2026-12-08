@@ -96,20 +96,23 @@ const FooterActions = styled.div`
 `
 
 const CancelBtn = styled.button`
-  padding: 8px 16px;
-  font-size: 13px;
-  font-weight: 500;
+  height: 30px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
-  background: transparent;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
+  background: ${({ theme }) => theme.colors.background.primary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
   cursor: pointer;
   transition:
     border-color 0.12s,
-    color 0.12s;
+    color 0.12s,
+    background 0.12s;
   &:hover:not(:disabled) {
     border-color: ${({ theme }) => theme.colors.border.medium};
     color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:disabled {
     opacity: 0.5;
@@ -118,19 +121,20 @@ const CancelBtn = styled.button`
 `
 
 const SaveBtn = styled.button`
-  padding: 8px 18px;
-  font-size: 13px;
+  height: 30px;
+  padding: 0 16px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.button.text};
-  background: ${({ theme }) => theme.colors.primary};
-  border: none;
-  border-radius: 8px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  border-radius: 6px;
   cursor: pointer;
-  transition:
-    background 0.12s,
-    opacity 0.12s;
+  transition: opacity 0.12s;
   &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.colors.button.hover};
+    opacity: 0.9;
   }
   &:disabled {
     opacity: 0.6;

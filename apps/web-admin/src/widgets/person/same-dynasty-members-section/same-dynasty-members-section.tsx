@@ -273,34 +273,33 @@ const HeaderTitle = styled.div`
 
 const DynastyBadge = styled.span`
   margin-left: 4px;
-  padding: 2px 8px;
+  padding: 1px 7px;
   font-size: 11px;
   font-weight: 600;
-  border-radius: 999px;
-  background: ${({ theme }) =>
-    isDark(theme.mode) ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.08)'};
-  color: ${({ theme }) => theme.colors.primary};
+  border-radius: 4px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const InfographicBtn = styled.button`
-  padding: 6px 12px;
+  padding: 5px 10px;
   font-size: 12px;
   font-weight: 600;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: transparent;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) =>
-      isDark(theme.mode) ? 'rgba(128, 128, 128, 0.12)' : 'rgba(128, 128, 128, 0.06)'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
@@ -363,19 +362,18 @@ const Card = styled.button<{ $current: boolean }>`
   font: inherit;
   color: inherit;
   scroll-snap-align: center;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 
   &:hover {
     ${({ $current, theme }) =>
       !$current &&
       `
-    transform: translateY(-2px);
-    border-color: ${theme.colors.primary};
-    box-shadow: 0 6px 16px ${theme.colors.shadow.sm};
+    border-color: ${theme.colors.border.dark};
+    background: ${theme.colors.hover};
   `}
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
@@ -384,10 +382,10 @@ const GenerationBadge = styled.span`
   position: absolute;
   top: 6px;
   left: 6px;
-  padding: 1px 6px;
+  padding: 1px 5px;
   font-size: 9.5px;
   font-weight: 700;
-  border-radius: 999px;
+  border-radius: 4px;
   background: ${({ theme }) =>
     isDark(theme.mode) ? 'rgba(255,214,10,0.18)' : 'rgba(245,158,11,0.14)'};
   color: ${({ theme }) => (isDark(theme.mode) ? '#ffd60a' : '#b45309')};
@@ -398,12 +396,13 @@ const CurrentBadge = styled.span`
   position: absolute;
   top: 6px;
   right: 6px;
-  padding: 1px 7px;
+  padding: 1px 6px;
   font-size: 9.5px;
   font-weight: 700;
-  border-radius: 999px;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #fff;
+  border-radius: 4px;
+  background: ${({ theme }) =>
+    isDark(theme.mode) ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (isDark(theme.mode) ? '#141414' : '#ffffff')};
   letter-spacing: 0.04em;
 `
 
@@ -466,7 +465,7 @@ const StatusMsg = styled.p<{ $err?: boolean }>`
     $err ? theme.colors.error : theme.colors.text.tertiary};
   background: ${({ theme }) => theme.colors.background.secondary};
   border: 1px dashed ${({ theme }) => theme.colors.border.medium};
-  border-radius: 10px;
+  border-radius: 6px;
 `
 
 const SkCard = styled.div`

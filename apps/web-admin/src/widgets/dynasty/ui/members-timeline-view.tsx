@@ -207,7 +207,7 @@ const ScrollArea = styled.div`
   position: relative;
   overflow: auto;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 12px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.primary};
   flex: 1;
   min-height: 0;
@@ -294,13 +294,10 @@ const Row = styled.div`
   transition: background 0.12s ease;
 
   &:hover {
-    background: ${({ theme }) =>
-      isDark(theme.mode)
-        ? 'rgba(255,255,255,0.03)'
-        : 'rgba(26, 115, 232,0.04)'};
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: -2px;
   }
   &:last-child {
@@ -321,8 +318,8 @@ const Bar = styled.div<{ $ruling: boolean; $alive: boolean }>`
   ${({ $ruling, $alive, theme }) => {
     if ($ruling) {
       return css`
-        background: ${theme.colors.primary};
-        color: #fff;
+        background: ${isDark(theme.mode) ? '#f0f0f0' : '#171717'};
+        color: ${isDark(theme.mode) ? '#141414' : '#ffffff'};
       `
     }
     if ($alive) {

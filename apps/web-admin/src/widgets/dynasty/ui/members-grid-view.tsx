@@ -141,7 +141,7 @@ export function MembersGridView({ persons }: Props) {
 const Grid = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
-  gap: 14px;
+  gap: 10px;
 `
 
 const Card = styled.button`
@@ -149,22 +149,21 @@ const Card = styled.button`
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 14px 12px 16px;
-  border-radius: 14px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  padding: 12px 10px 14px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
   cursor: pointer;
   font: inherit;
   color: inherit;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    transform: translateY(-2px);
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 8px 22px ${({ theme }) => theme.colors.shadow.md};
+    border-color: ${({ theme }) => theme.colors.border.dark};
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
@@ -183,18 +182,18 @@ const YearLine = styled.span`
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const RulingBadge = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 6px;
+  padding: 1px 6px;
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  border-radius: 999px;
+  border-radius: 4px;
   background: ${({ theme }) =>
     isDark(theme.mode) ? 'rgba(255,214,10,0.18)' : 'rgba(245,158,11,0.14)'};
   color: ${({ theme }) =>
