@@ -388,12 +388,12 @@ const MapShell = styled.div<{ $isDark: boolean }>`
   width: 100%;
   height: 100%;
   min-height: 360px;
-  border-radius: 12px;
+  border-radius: 0;
   overflow: hidden;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border: none;
 
   .leaflet-container {
-    background: ${({ $isDark }) => ($isDark ? '#0b1220' : '#dbe7f0')};
+    background: ${({ $isDark }) => ($isDark ? '#141414' : '#eaeaea')};
     font-family: inherit;
   }
 
@@ -402,7 +402,7 @@ const MapShell = styled.div<{ $isDark: boolean }>`
     css`
       .leaflet-tile-pane {
         filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.92)
-          saturate(0.6);
+          saturate(0.5);
       }
     `}
 
@@ -424,13 +424,13 @@ const MapShell = styled.div<{ $isDark: boolean }>`
     flex-direction: column;
     align-items: center;
     gap: 1px;
-    padding: 4px 9px 5px;
-    border-radius: 9px;
-    border: 2px solid var(--pin, #94a3b8);
+    padding: 4px 8px 5px;
+    border-radius: 6px;
+    border: 2px solid var(--pin, #737373);
     background: ${({ $isDark }) =>
-      $isDark ? 'rgba(12, 18, 32, 0.94)' : 'rgba(255, 255, 255, 0.96)'};
-    color: ${({ $isDark }) => ($isDark ? '#f8fafc' : '#0f172a')};
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      $isDark ? 'rgba(24, 24, 24, 0.95)' : 'rgba(255, 255, 255, 0.96)'};
+    color: ${({ $isDark }) => ($isDark ? '#f0f0f0' : '#171717')};
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
     white-space: nowrap;
     cursor: pointer;
     line-height: 1.2;
@@ -501,8 +501,8 @@ const MapShell = styled.div<{ $isDark: boolean }>`
   }
   .atlas-pin.is-selected {
     box-shadow:
-      0 0 0 3px ${({ $isDark }) => ($isDark ? '#f8fafc' : '#0f172a')},
-      0 8px 22px rgba(0, 0, 0, 0.35);
+      0 0 0 2.5px ${({ $isDark }) => ($isDark ? '#f0f0f0' : '#171717')},
+      0 4px 14px rgba(0, 0, 0, 0.28);
   }
   .atlas-pin.is-war-peer {
     box-shadow:
@@ -562,6 +562,6 @@ const EdgeTip = styled.div`
   small {
     display: block;
     margin-top: 2px;
-    color: #64748b;
+    color: #737373;
   }
 `

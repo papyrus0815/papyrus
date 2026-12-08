@@ -133,27 +133,19 @@ const Bubble = styled.div`
   pointer-events: none;
   min-width: 180px;
   max-width: min(320px, calc(100vw - 24px));
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(20, 20, 28, 0.97)'
-      : 'rgba(255, 255, 255, 0.98)'};
+    theme.mode === 'dark' ? '#1f1f1f' : '#ffffff'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#ffffff' : '#0f172a'};
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   font-size: 12px;
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.18),
-    0 2px 8px rgba(0, 0, 0, 0.10);
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.10)'
-        : 'rgba(15, 23, 42, 0.08)'};
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   white-space: normal;
   word-break: keep-all;
   @media (max-width: 600px) {

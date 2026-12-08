@@ -86,16 +86,13 @@ const Chip = styled.span<{ $clickable: boolean; $dim: boolean }>`
   gap: 4px;
   padding: 2px 8px;
   border: 1px solid;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: ${({ $clickable }) => ($clickable ? 'pointer' : 'default')};
   opacity: ${({ $dim }) => ($dim ? 0.35 : 1)};
-  transition: opacity 0.15s, transform 0.15s;
-  &:hover {
-    transform: ${({ $clickable }) => ($clickable ? 'translateY(-1px)' : 'none')};
-  }
+  transition: opacity 0.15s;
   &:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 1px;

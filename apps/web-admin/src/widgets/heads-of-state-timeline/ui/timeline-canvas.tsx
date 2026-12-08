@@ -708,13 +708,13 @@ const SchematicPreview = styled.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 16px;
+  padding: 14px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  border-radius: 6px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   margin-bottom: 8px;
   position: relative;
-  opacity: 0.95;
 `
 
 const SchematicLane = styled.div`
@@ -755,7 +755,6 @@ const SchematicBar = styled.div`
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
 `
 
 const SchematicGuide = styled.div`
@@ -789,17 +788,18 @@ const HeaderWrap = styled.div`
   top: 0;
   z-index: 4;
   background: ${({ theme }) => theme.colors.background.primary};
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.medium};
-  height: 44px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  height: 38px;
 `
 
 const HeaderLabelSlot = styled.div`
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  padding: 0 16px;
+  padding: 0 14px;
   border-right: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   position: sticky;
   left: 0;
   z-index: 1;
@@ -817,8 +817,8 @@ const HighlightChip = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 4px 4px 10px;
-  border-radius: 999px;
+  padding: 2px 4px 2px 8px;
+  border-radius: 4px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.22)' : 'rgba(239, 68, 68, 0.12)'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#fca5a5' : '#b91c1c')};
@@ -826,7 +826,7 @@ const HighlightChip = styled.span`
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   strong {
-    font-weight: 800;
+    font-weight: 700;
   }
 `
 
@@ -834,19 +834,18 @@ const ChipReset = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  font-size: 11px;
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
   font-weight: 700;
   border: none;
   background: rgba(239, 68, 68, 0.18);
   color: ${({ theme }) => (theme.mode === 'dark' ? '#fca5a5' : '#b91c1c')};
-  border-radius: 50%;
+  border-radius: 3px;
   cursor: pointer;
-  transition: background 0.15s, transform 0.15s;
+  transition: background 0.15s;
   &:hover {
     background: rgba(239, 68, 68, 0.28);
-    transform: scale(1.06);
   }
   &:focus-visible {
     outline: 2px solid #ef4444;
@@ -901,14 +900,25 @@ const ContentWrap = styled.div`
   position: relative;
 `
 
-/** 사건 클릭 시 그 기간을 회색 띠로 강조 — 가이드라인 외 추가 시각 단서 */
+/** 사건 클릭 시 그 기간을 모노크롬 띠로 강조 — 가이드라인 외 추가 시각 단서 */
 const PeriodBand = styled.div`
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(26, 115, 232, 0.10);
-  border-left: 1px dashed rgba(26, 115, 232, 0.55);
-  border-right: 1px dashed rgba(26, 115, 232, 0.55);
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.05)'
+      : 'rgba(23, 23, 23, 0.04)'};
+  border-left: 1px dashed
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.36)'
+        : 'rgba(23, 23, 23, 0.36)'};
+  border-right: 1px dashed
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.36)'
+        : 'rgba(23, 23, 23, 0.36)'};
   pointer-events: none;
   z-index: 3;
 `
@@ -918,16 +928,11 @@ const HighlightLine = styled.div`
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: linear-gradient(
-    to bottom,
-    rgba(239, 68, 68, 0.95) 0%,
-    rgba(239, 68, 68, 0.6) 100%
-  );
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: #ef4444;
   pointer-events: none;
   z-index: 5;
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
 `
 
 const HighlightYearChip = styled.span`
@@ -941,7 +946,6 @@ const HighlightYearChip = styled.span`
   font-size: 10px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45);
   white-space: nowrap;
 `
 
@@ -954,8 +958,8 @@ const HoverLine = styled.div`
   margin-left: 0;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.5)'
-      : 'rgba(17, 24, 39, 0.5)'};
+      ? 'rgba(240, 240, 240, 0.45)'
+      : 'rgba(23, 23, 23, 0.45)'};
   pointer-events: none;
   z-index: 4;
 `
@@ -967,11 +971,9 @@ const HoverYearChip = styled.span`
   padding: 2px 6px;
   border-radius: 4px;
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.92)'
-      : 'rgba(17, 24, 39, 0.92)'};
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#0f172a' : '#ffffff'};
+    theme.mode === 'dark' ? '#141414' : '#ffffff'};
   font-size: 10px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

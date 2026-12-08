@@ -254,8 +254,8 @@ const Track = styled.div`
 const Pill = styled.button<{ $active: boolean }>`
   position: absolute;
   border: 1px solid;
-  border-radius: 6px;
-  padding: 0 8px;
+  border-radius: 4px;
+  padding: 0 7px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -264,15 +264,16 @@ const Pill = styled.button<{ $active: boolean }>`
   align-items: center;
   overflow: hidden;
   white-space: nowrap;
-  transition: filter 0.15s, transform 0.15s, box-shadow 0.15s;
-  box-shadow: ${({ $active }) =>
-    $active ? '0 0 0 2px rgba(26, 115, 232, 0.55)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.25)'};
+  transition: filter 0.15s, box-shadow 0.15s;
+  box-shadow: ${({ $active, theme }) =>
+    $active
+      ? `0 0 0 1.5px ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'}`
+      : 'none'};
   &:hover {
-    filter: brightness(1.05);
-    transform: translateY(-1px);
+    filter: brightness(0.98);
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 1px;
   }
 `

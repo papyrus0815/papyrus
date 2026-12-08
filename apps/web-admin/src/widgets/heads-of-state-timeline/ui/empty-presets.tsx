@@ -152,10 +152,10 @@ const PresetGrid = styled.div`
 `
 
 const PresetCard = styled.button`
-  padding: 12px 14px;
+  padding: 10px 12px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
   text-align: left;
   display: flex;
@@ -163,8 +163,8 @@ const PresetCard = styled.button`
   gap: 4px;
   transition: border-color 0.15s, background 0.15s;
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => theme.colors.activeLight};
+    border-color: ${({ theme }) => theme.colors.border.dark};
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:disabled {
     opacity: 0.5;

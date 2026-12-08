@@ -245,11 +245,12 @@ const FlowStep = styled.div`
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
   b {
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 700;
     color: ${({ theme }) => theme.colors.text.primary};
   }
   span {
@@ -348,8 +349,8 @@ const RankChip = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 9px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   font-size: 11px;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -369,14 +370,15 @@ const Note = styled.p`
 const AuditLink = styled.button`
   margin-top: 8px;
   padding: 5px 11px;
-  border-radius: 7px;
-  border: 1px solid ${({ theme }) => theme.colors.primary};
-  background: transparent;
-  color: ${({ theme }) => theme.colors.primary};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.medium};
+  background: ${({ theme }) => theme.colors.background.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   &:hover {
-    background: ${({ theme }) => theme.colors.activeLight};
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.border.dark};
   }
 `

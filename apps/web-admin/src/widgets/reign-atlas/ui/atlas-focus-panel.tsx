@@ -234,10 +234,15 @@ const Panel = styled.aside`
   gap: 10px;
   min-height: 0;
   overflow: auto;
-  padding: 16px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.background.primary};
+  padding: 14px 16px;
+  border-left: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 0;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
+  @media (max-width: 1180px) {
+    border-left: none;
+    border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  }
 `
 
 const HeadRow = styled.div`
@@ -288,8 +293,9 @@ const Stats = styled.div`
 
 const Stat = styled.div`
   padding: 7px 10px;
-  border-radius: 8px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.primary};
   small {
     display: block;
     font-size: 10px;
@@ -297,7 +303,7 @@ const Stat = styled.div`
   }
   strong {
     font-size: 14px;
-    font-weight: 800;
+    font-weight: 700;
     color: ${({ theme }) => theme.colors.text.primary};
     font-variant-numeric: tabular-nums;
   }
@@ -308,18 +314,19 @@ const RulerCard = styled.div`
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   border-left: 3px solid;
-  border-radius: 8px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.background.primary};
 `
 
 const KindTag = styled.span`
   align-self: flex-start;
   padding: 1px 7px;
-  border-radius: 5px;
+  border-radius: 4px;
   color: #ffffff;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 `
 
 const RulerName = styled.button`
@@ -327,13 +334,12 @@ const RulerName = styled.button`
   padding: 0;
   border: none;
   background: none;
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 700;
   text-align: left;
   color: ${({ theme }) => theme.colors.text.primary};
   cursor: pointer;
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
     text-decoration: underline;
   }
 `
@@ -368,7 +374,7 @@ const RelationItem = styled.li<{ $tone: 'war' | 'ally' }>`
   flex-wrap: wrap;
   gap: 5px;
   padding: 6px 9px;
-  border-radius: 7px;
+  border-radius: 6px;
   font-size: 12px;
   border: 1px solid
     ${({ $tone }) =>

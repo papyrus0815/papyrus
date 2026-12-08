@@ -107,16 +107,16 @@ const Bar = styled.div<{ $hasWar: boolean }>`
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-left: 4px solid ${({ $hasWar }) => ($hasWar ? '#ef4444' : '#94a3b8')};
+  border-left: 3px solid ${({ $hasWar }) => ($hasWar ? '#ef4444' : '#737373')};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(12, 18, 32, 0.92)'
-      : 'rgba(255, 255, 255, 0.94)'};
-  backdrop-filter: blur(8px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+      ? 'rgba(24, 24, 24, 0.94)'
+      : 'rgba(255, 255, 255, 0.95)'};
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
   pointer-events: auto;
   @media (max-width: 640px) {
     flex-direction: column;
@@ -186,8 +186,8 @@ const Others = styled.div`
 
 const OtherChip = styled.button`
   max-width: 220px;
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 1px 7px;
+  border-radius: 4px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -197,8 +197,8 @@ const OtherChip = styled.button`
   white-space: nowrap;
   cursor: pointer;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 

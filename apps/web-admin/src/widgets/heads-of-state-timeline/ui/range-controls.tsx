@@ -195,45 +195,56 @@ function formatYearShort(year: number): string {
 const Wrap = styled.div`
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
-  padding: 10px 16px;
+  padding: 6px 16px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   @media (max-width: 760px) {
     gap: 8px;
-    padding: 8px 12px;
+    padding: 6px 12px;
   }
 `
 
 const PresetGroup = styled.div`
   display: inline-flex;
-  gap: 4px;
+  gap: 2px;
   padding: 2px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.primary};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const PresetButton = styled.button<{ $active: boolean }>`
-  padding: 5px 12px;
+  padding: 4px 10px;
   border: none;
   background: transparent;
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
-  border-radius: 8px;
+  border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s ease;
   ${({ $active, theme }) =>
     $active &&
     css`
-      background: ${theme.colors.activeLight};
-      color: ${theme.colors.primary};
+      background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+      color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
     `}
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => theme.colors.activeLight};
+    color: ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#141414'
+          : '#ffffff'
+        : theme.colors.text.primary};
+    background: ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#f0f0f0'
+          : '#171717'
+        : theme.colors.hover};
   }
 `
 
@@ -241,7 +252,7 @@ const CenturyGroup = styled.div`
   display: inline-flex;
   align-items: center;
   padding: 2px 4px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.primary};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 `
@@ -302,19 +313,19 @@ const EventBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.medium};
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.primary};
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   &:hover {
-    background: ${({ theme }) => theme.colors.activeLight};
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 `
 
@@ -325,11 +336,12 @@ const CountBadge = styled.span`
   min-width: 16px;
   height: 16px;
   padding: 0 5px;
-  border-radius: 999px;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  border-radius: 4px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 `
 
 const UserPresetGroup = styled.div`
@@ -344,10 +356,10 @@ const UserPreset = styled.span`
   align-items: center;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
-  border-radius: 999px;
+  border-radius: 6px;
   overflow: hidden;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 `
 
@@ -355,7 +367,7 @@ const UserPresetMain = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  padding: 4px 8px;
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -363,7 +375,7 @@ const UserPresetMain = styled.button`
   font-weight: 600;
   cursor: pointer;
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -388,16 +400,16 @@ const SavePresetBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  padding: 4px 9px;
   border: 1px dashed ${({ theme }) => theme.colors.border.medium};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `

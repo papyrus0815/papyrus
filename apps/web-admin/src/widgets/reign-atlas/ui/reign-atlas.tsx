@@ -269,13 +269,12 @@ export function ReignAtlas() {
   return (
     <Wrapper>
       <Header>
-        <div>
+        <TitleGroup>
           <Title>수장 지도</Title>
           <Subtitle>
-            한 해를 골라 그해 각국의 군주·수반을 지도 위에 놓고, 사건 진영·동맹
-            조약에서 교전(붉은 선)과 동맹(푸른 선)을 읽어 옵니다.
+            한 해를 골라 각국의 군주·수반을 지도 위에 놓고 사건 진영·동맹 조약에서 교전(붉은 선)과 동맹(푸른 선)을 그립니다.
           </Subtitle>
-        </div>
+        </TitleGroup>
         <HeaderActions>
           <KindFilters role="group" aria-label="수장 종류">
             {KIND_FILTERS.map(({ kind, label }) => (
@@ -321,6 +320,7 @@ export function ReignAtlas() {
       </Header>
 
       <YearScrubber
+        flush
         value={year}
         min={bounds.min}
         max={bounds.max}
@@ -470,71 +470,96 @@ export function ReignAtlas() {
 const Wrapper = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
   height: 100%;
   min-height: 0;
   overflow-y: auto;
-  padding: 20px 32px 32px;
+  padding: 0;
   background: ${({ theme }) => theme.colors.background.primary};
   font-variant-numeric: tabular-nums;
-  @media (max-width: 760px) {
-    padding: 14px 16px 24px;
-  }
 `
 
 const Header = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 950;
+  min-height: 42px;
+  padding: 6px 16px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.primary};
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 12px;
+  flex-shrink: 0;
+`
+
+const TitleGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
 `
 
 const Title = styled.h1`
   margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.text.primary};
+  white-space: nowrap;
 `
 
 const Subtitle = styled.p`
-  margin: 4px 0 0;
-  max-width: 68ch;
-  font-size: 13px;
-  line-height: 1.5;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
   color: ${({ theme }) => theme.colors.text.tertiary};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  @media (max-width: 1080px) {
+    display: none;
+  }
 `
 
 const HeaderActions = styled.div`
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 `
 
 const KindFilters = styled.div`
   display: inline-flex;
-  gap: 4px;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 `
 
 const KindChip = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   ${({ $active, theme }) =>
     $active &&
     css`
-      border-color: ${theme.colors.border.medium};
-      color: ${theme.colors.text.primary};
+      background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+      color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
     `}
 `
 
@@ -542,9 +567,9 @@ const TimelineLink = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -552,8 +577,9 @@ const TimelineLink = styled.button`
   font-weight: 600;
   cursor: pointer;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -561,16 +587,17 @@ const HelpBadge = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -578,9 +605,9 @@ const AuditButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -588,8 +615,9 @@ const AuditButton = styled.button`
   font-weight: 600;
   cursor: pointer;
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
   &:disabled {
     opacity: 0.5;
@@ -600,11 +628,11 @@ const AuditButton = styled.button`
 const AuditBadge = styled.span`
   min-width: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: #ef4444;
   color: #ffffff;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 16px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -615,15 +643,17 @@ const Summary = styled.span`
   color: ${({ theme }) => theme.colors.text.secondary};
   white-space: nowrap;
   strong {
-    font-weight: 800;
+    font-weight: 700;
   }
 `
 
 const Stage = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 14px;
+  gap: 0;
   height: 540px;
+  flex-shrink: 0;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   @media (max-width: 1180px) {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
@@ -635,6 +665,11 @@ const RankTabs = styled.div`
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+  padding: 6px 16px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
+  flex-shrink: 0;
 `
 
 const RankLabel = styled.span`
@@ -649,12 +684,12 @@ const RankTab = styled.button<{ $active: boolean; $empty?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 12px;
-  border-radius: 999px;
+  padding: 4px 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.secondary};
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   opacity: ${({ $empty }) => ($empty ? 0.45 : 1)};
@@ -664,18 +699,19 @@ const RankTab = styled.button<{ $active: boolean; $empty?: boolean }>`
     border-radius: 50%;
   }
   b {
-    font-weight: 800;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   &:hover {
     border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
   ${({ $active, theme }) =>
     $active &&
     css`
-      border-color: ${theme.colors.text.primary};
-      background: ${theme.colors.text.primary};
-      color: ${theme.colors.background.primary};
+      border-color: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+      background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+      color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
       opacity: 1;
     `}
 `
@@ -689,9 +725,10 @@ const MapSlot = styled.div`
 `
 
 const StateBox = styled.div`
+  margin: 16px;
   padding: 48px 16px;
   border: 1px dashed ${({ theme }) => theme.colors.border.medium};
-  border-radius: 12px;
+  border-radius: 6px;
   text-align: center;
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.tertiary};
@@ -699,6 +736,8 @@ const StateBox = styled.div`
 
 const Footnote = styled.p`
   margin: 0;
+  padding: 8px 16px;
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   font-size: 11px;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `

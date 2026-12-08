@@ -316,6 +316,9 @@ function HeadsOfStateTimelineInner() {
                   <strong>{totalCountries}</strong>개국
                 </PinBadge>
               )}
+              <Subtitle>
+                좌측에서 국가를 고르고 시간축의 연도를 클릭해 동시대 수장을 비교하세요.
+              </Subtitle>
             </TitleGroup>
             <HeaderActions>
               <AtlasLink
@@ -362,10 +365,6 @@ function HeadsOfStateTimelineInner() {
               </IconButton>
             </HeaderActions>
           </HeaderRow>
-          <Subtitle>
-            한 시점에 세계 각국이 누구의 통치 아래 있었는지 한눈에. 좌측에서
-            국가를 고르고, 시간축의 연도를 클릭해 동시대 수장을 비교하세요.
-          </Subtitle>
           <AnimatePresence initial={false}>
             {helpOpen && (
               <HelpRow
@@ -413,6 +412,7 @@ function HeadsOfStateTimelineInner() {
         {state.rows.length > 0 && (
           <ScrubberRow data-print-hide>
             <YearScrubber
+              flush
               value={state.highlightYear}
               min={state.range.startYear}
               max={state.range.endYear}
@@ -684,14 +684,17 @@ const Wrapper = styled(motion.div)`
 `
 
 const Header = styled.header`
-  padding: 18px 32px 12px;
+  min-height: 42px;
+  padding: 6px 16px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.primary};
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 6px;
   flex-shrink: 0;
   @media (max-width: 760px) {
-    padding: 12px 16px 10px;
+    padding: 6px 12px;
   }
 `
 
@@ -699,40 +702,43 @@ const HeaderRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+  min-height: 30px;
 `
 
 const TitleGroup = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
 `
 
 const Title = styled.h1`
   margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.text.primary};
-  @media (max-width: 760px) {
-    font-size: 18px;
-  }
+  white-space: nowrap;
 `
 
 const PinBadge = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: ${({ theme }) => theme.colors.activeLight};
-  color: ${({ theme }) => theme.colors.primary};
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   strong {
-    font-weight: 800;
+    color: ${({ theme }) => theme.colors.text.primary};
+    font-weight: 700;
   }
 `
 
@@ -740,22 +746,23 @@ const HeaderActions = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 `
 
 const IconButton = styled.button<{ $active?: boolean }>`
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active ? theme.colors.primary : theme.colors.border.light};
+      $active ? theme.colors.border.dark : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active ? theme.colors.activeLight : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
-  border-radius: 8px;
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
+  border-radius: 6px;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   &:hover {
@@ -768,21 +775,25 @@ const IconButton = styled.button<{ $active?: boolean }>`
 const Subtitle = styled.p`
   margin: 0;
   font-size: 12px;
-  font-weight: 500;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  max-width: 920px;
+  font-weight: 400;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  @media (max-width: 960px) {
+    display: none;
+  }
 `
 
 const HelpRow = styled(motion.div)`
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  padding: 10px 12px;
-  margin-top: 4px;
+  padding: 6px 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 8px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  border-radius: 6px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   overflow: hidden;
 `
 
@@ -811,11 +822,8 @@ const Kbd = styled.kbd`
 
 const ScrubberRow = styled.div`
   flex-shrink: 0;
-  padding: 8px 32px 0;
+  padding: 0;
   background: ${({ theme }) => theme.colors.background.primary};
-  @media (max-width: 760px) {
-    padding: 6px 16px 0;
-  }
 `
 
 const ConcurrentCount = styled.span`
@@ -824,7 +832,7 @@ const ConcurrentCount = styled.span`
   white-space: nowrap;
   strong {
     color: #ef4444;
-    font-weight: 800;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 `
@@ -833,26 +841,32 @@ const TableToggle = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
   border: 1px solid
-    ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.border.medium)};
+    ${({ $active, theme }) =>
+      $active ? theme.colors.border.dark : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active ? theme.colors.activeLight : theme.colors.background.primary};
-  color: ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.text.secondary)};
-  font-size: 12px;
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
 `
 
 const AtlasLink = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -860,8 +874,9 @@ const AtlasLink = styled.button`
   font-weight: 600;
   cursor: pointer;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -872,11 +887,11 @@ const LegendRow = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding: 8px 32px;
+  padding: 6px 16px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
   @media (max-width: 760px) {
-    padding: 6px 16px;
+    padding: 6px 12px;
   }
 `
 
@@ -906,15 +921,15 @@ const KindChoiceButton = styled.button`
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  padding: 14px 16px;
-  border: 1px solid ${({ theme }) => theme.colors.border.medium};
-  border-radius: 10px;
+  padding: 12px 14px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.secondary};
   cursor: pointer;
   text-align: left;
   transition: border-color 0.15s, background 0.15s;
   strong {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     color: ${({ theme }) => theme.colors.text.primary};
   }
@@ -923,7 +938,7 @@ const KindChoiceButton = styled.button`
     color: ${({ theme }) => theme.colors.text.secondary};
   }
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => theme.colors.activeLight};
+    border-color: ${({ theme }) => theme.colors.border.dark};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `

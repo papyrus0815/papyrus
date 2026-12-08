@@ -268,8 +268,8 @@ const Tab = styled.button<{ $active: boolean; $empty: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 8px;
+  padding: 5px 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -280,9 +280,9 @@ const Tab = styled.button<{ $active: boolean; $empty: boolean }>`
   ${({ $active, theme }) =>
     $active &&
     css`
-      border-color: ${theme.colors.primary};
+      border-color: ${theme.colors.border.dark};
       background: ${theme.colors.activeLight};
-      color: ${theme.colors.primary};
+      color: ${theme.colors.text.primary};
       opacity: 1;
     `}
 `
@@ -290,19 +290,20 @@ const Tab = styled.button<{ $active: boolean; $empty: boolean }>`
 const Count = styled.span<{ $empty: boolean }>`
   min-width: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 16px;
   text-align: center;
   color: #ffffff;
-  background: ${({ $empty }) => ($empty ? '#94a3b8' : '#ef4444')};
+  background: ${({ $empty }) => ($empty ? '#737373' : '#ef4444')};
 `
 
 const Guide = styled.div`
   margin-bottom: 10px;
   padding: 9px 12px;
-  border-radius: 8px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.secondary};
   font-size: 12px;
   line-height: 1.55;
@@ -380,16 +381,25 @@ const GhostButton = styled.button`
   font-weight: 600;
   cursor: pointer;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
 const PrimaryButton = styled(GhostButton)`
-  border-color: ${({ theme }) => theme.colors.primary};
-  color: ${({ theme }) => theme.colors.primary};
+  border-color: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   &:hover {
-    background: ${({ theme }) => theme.colors.activeLight};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+    opacity: 0.9;
   }
 `
 

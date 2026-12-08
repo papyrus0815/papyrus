@@ -436,17 +436,19 @@ export function PinSidebar({
 }
 
 const Wrapper = styled.aside`
-  width: 280px;
+  width: 272px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   border-right: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   overflow-y: auto;
 `
 
 const Header = styled.div`
-  padding: 16px 18px 12px;
+  min-height: 38px;
+  padding: 8px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -457,7 +459,7 @@ const Header = styled.div`
 const BulkActions = styled.div`
   display: flex;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 6px 12px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
@@ -467,19 +469,19 @@ const BulkBtn = styled.button<{ $danger?: boolean }>`
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 6px 8px;
+  padding: 5px 8px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: transparent;
+  background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ $danger, theme }) =>
     $danger ? '#b91c1c' : theme.colors.text.secondary};
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   &:hover:not(:disabled) {
-    background: ${({ $danger }) =>
-      $danger ? 'rgba(239, 68, 68, 0.08)' : 'inherit'};
+    background: ${({ $danger, theme }) =>
+      $danger ? 'rgba(239, 68, 68, 0.08)' : theme.colors.hover};
     border-color: ${({ $danger, theme }) =>
       $danger ? 'rgba(239, 68, 68, 0.4)' : theme.colors.border.medium};
     color: ${({ $danger, theme }) => ($danger ? '#991b1b' : theme.colors.text.primary)};
@@ -536,25 +538,27 @@ const CollapsedWrap = styled.aside`
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 12px 0;
+  padding: 10px 0;
   border-right: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 `
 
 const CollapsedToggle = styled.button`
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
   color: ${({ theme }) => theme.colors.text.secondary};
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
@@ -576,14 +580,14 @@ const SearchRow = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 8px 14px 0;
-  padding: 6px 10px;
+  margin: 8px 12px 0;
+  padding: 5px 9px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
-  border-radius: 8px;
+  border-radius: 6px;
   color: ${({ theme }) => theme.colors.text.tertiary};
   &:focus-within {
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.dark};
   }
 `
 
@@ -641,35 +645,35 @@ const AddBigButton = styled.button`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 9px 14px;
-  border: 1px solid ${({ theme }) => theme.colors.border.medium};
-  background: ${({ theme }) => theme.colors.background.primary};
-  color: ${({ theme }) => theme.colors.text.primary};
-  border-radius: 10px;
+  padding: 8px 12px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: opacity 0.15s;
   &:hover {
-    background: ${({ theme }) => theme.colors.activeLight};
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    opacity: 0.9;
   }
 `
 
 const List = styled.div`
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 `
 
 const RowCard = styled.div<{ $dragging: boolean; $dropTarget: boolean }>`
   background: ${({ theme }) => theme.colors.background.primary};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 10px;
-  padding: 10px 12px;
-  transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
+  border-radius: 6px;
+  padding: 8px 10px;
+  transition: border-color 0.15s, opacity 0.15s;
   cursor: grab;
   &:hover {
     border-color: ${({ theme }) => theme.colors.border.medium};
@@ -683,9 +687,7 @@ const RowCard = styled.div<{ $dragging: boolean; $dropTarget: boolean }>`
   ${({ $dropTarget, theme }) =>
     $dropTarget &&
     css`
-      border-color: ${theme.colors.primary};
-      box-shadow: 0 0 0 2px ${theme.colors.activeLight};
-      transform: translateY(-1px);
+      border-color: ${theme.colors.text.primary};
     `}
 `
 
@@ -707,19 +709,19 @@ const ExpandLineageButton = styled.button`
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border: 1px dashed ${({ theme }) => theme.colors.border.medium};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => theme.colors.activeLight};
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
@@ -761,21 +763,17 @@ const SegmentChip = styled.span<{ $kind: 'COUNTRY' | 'HISTORICAL' }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 3px 7px;
   font-size: 12px;
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: 6px;
   background: ${({ $kind, theme }) =>
     $kind === 'HISTORICAL'
       ? theme.colors.background.secondary
       : theme.colors.activeLight};
   color: ${({ $kind, theme }) =>
-    $kind === 'HISTORICAL' ? theme.colors.text.secondary : theme.colors.primary};
-  border: 1px solid
-    ${({ $kind, theme }) =>
-      $kind === 'HISTORICAL'
-        ? theme.colors.border.light
-        : 'transparent'};
+    $kind === 'HISTORICAL' ? theme.colors.text.secondary : theme.colors.text.primary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const SegmentName = styled.span`
@@ -841,17 +839,17 @@ const AddRowButton = styled.button`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border: 1px dashed ${({ theme }) => theme.colors.border.medium};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
-  border-radius: 10px;
+  border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
-    background: ${({ theme }) => theme.colors.activeLight};
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
 `

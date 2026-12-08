@@ -240,8 +240,8 @@ const Wrap = styled.section`
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 12px;
+  border: none;
+  border-radius: 0;
   background: ${({ theme }) => theme.colors.background.primary};
 `
 
@@ -251,7 +251,11 @@ const Toolbar = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 12px 16px 8px;
+  min-height: 38px;
+  padding: 6px 16px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 `
 
 const Title = styled.h2`
@@ -259,8 +263,8 @@ const Title = styled.h2`
   align-items: baseline;
   gap: 4px;
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -291,10 +295,10 @@ const Divider = styled.span`
 `
 
 const Chip = styled.button<{ $active: boolean; $tone?: 'war' }>`
-  padding: 4px 10px;
-  border-radius: 7px;
+  padding: 3px 9px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: transparent;
+  background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11px;
   font-weight: 600;
@@ -308,19 +312,19 @@ const Chip = styled.button<{ $active: boolean; $tone?: 'war' }>`
           color: #ffffff;
         `
       : css`
-          border-color: ${theme.colors.primary};
-          background: ${theme.colors.activeLight};
-          color: ${theme.colors.primary};
+          border-color: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+          color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
         `)}
 `
 
 const Scroll = styled.div`
   overflow-x: auto;
-  padding: 0 16px 12px;
+  padding: 0;
 `
 
 const Empty = styled.p`
-  margin: 20px 0;
+  margin: 24px 0;
   text-align: center;
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.tertiary};
@@ -330,20 +334,22 @@ const Table = styled.table`
   width: 100%;
   min-width: 720px;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   th {
-    padding: 7px 10px;
+    padding: 7px 16px;
     text-align: left;
     font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
     color: ${({ theme }) => theme.colors.text.tertiary};
-    border-bottom: 1px solid ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
+    border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
     white-space: nowrap;
   }
   td {
-    padding: 8px 10px;
+    padding: 8px 16px;
     vertical-align: middle;
     border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   }
@@ -405,11 +411,11 @@ const RulerCell = styled.span`
 
 const RankPill = styled.span`
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 2px 7px;
+  border-radius: 4px;
   color: #ffffff;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 `
 

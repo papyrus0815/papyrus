@@ -315,9 +315,9 @@ const List = styled.ul`
 `
 
 const Item = styled.li`
-  padding: 10px 12px;
+  padding: 9px 11px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 8px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.secondary};
 `
 
@@ -371,7 +371,7 @@ const RecordList = styled.ul`
 const RecordItem = styled.li`
   padding: 8px 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 8px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.secondary};
 `
 
@@ -435,20 +435,20 @@ const CabinetButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  padding: 7px 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition:
     background 0.15s,
     border-color 0.15s;
   &:hover {
     background: ${({ theme }) => theme.colors.hover};
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 `
 
@@ -456,16 +456,18 @@ const PersonButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid ${({ theme }) => theme.colors.primary};
-  border-radius: 8px;
-  background: ${({ theme }) => theme.colors.activeLight};
-  color: ${({ theme }) => theme.colors.primary};
+  padding: 7px 12px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  border-radius: 6px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: opacity 0.15s;
   &:hover {
-    background: ${({ theme }) => theme.colors.hover};
+    opacity: 0.9;
   }
 `

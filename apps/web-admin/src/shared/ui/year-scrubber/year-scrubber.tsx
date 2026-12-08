@@ -36,6 +36,8 @@ interface Props {
   milestones?: YearScrubberMilestone[]
   /** 재생 한 틱(ms) */
   intervalMs?: number
+  /** 워크스페이스 상단 띠로 매립할 때 외곽 라운드·테두리 제거 */
+  flush?: boolean
 }
 
 const STEP_OPTIONS = [1, 5, 10] as const
@@ -65,6 +67,7 @@ export function YearScrubber({
   trailing,
   milestones,
   intervalMs = 380,
+  flush = false,
 }: Props) {
   const [playing, setPlaying] = useState(false)
   const [stepSize, setStepSize] = useState<StepOption>(1)
@@ -118,7 +121,7 @@ export function YearScrubber({
   )
 
   return (
-    <Wrap>
+    <Wrap $flush={flush}>
       <Row>
         <ButtonCluster>
           <StepButton
@@ -225,20 +228,23 @@ export function YearScrubber({
   )
 }
 
-const Wrap = styled.div`
+const Wrap = styled.div<{ $flush: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 14px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.background.secondary};
+  gap: 6px;
+  padding: ${({ $flush }) => ($flush ? '7px 16px' : '8px 12px')};
+  border: ${({ $flush, theme }) =>
+    $flush ? 'none' : `1px solid ${theme.colors.border.light}`};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: ${({ $flush }) => ($flush ? '0' : '6px')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 `
 
 const Row = styled.div`
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 `
 
@@ -252,16 +258,16 @@ const StepButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.medium};
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.primary};
   cursor: pointer;
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.hover};
   }
   &:disabled {
     opacity: 0.4;
@@ -272,21 +278,24 @@ const StepButton = styled.button`
 const PlayButton = styled.button<{ $playing: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.primary};
-  background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   ${({ $playing, theme }) =>
     $playing &&
     css`
       background: ${theme.colors.background.primary};
-      color: ${theme.colors.primary};
+      border-color: ${theme.colors.border.medium};
+      color: ${theme.colors.text.primary};
     `}
 `
 
@@ -294,16 +303,16 @@ const Readout = styled.div`
   display: inline-flex;
   align-items: baseline;
   gap: 3px;
-  min-width: 84px;
+  min-width: 76px;
   font-variant-numeric: tabular-nums;
   strong {
-    font-size: 24px;
-    font-weight: 800;
+    font-size: 18px;
+    font-weight: 700;
     letter-spacing: -0.02em;
     color: ${({ theme }) => theme.colors.text.primary};
   }
   span {
-    font-size: 12px;
+    font-size: 11px;
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
 `
@@ -371,7 +380,7 @@ const Tick = styled.span`
 const StepGroup = styled.div`
   display: inline-flex;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
 `
@@ -379,7 +388,7 @@ const StepGroup = styled.div`
 const StepChip = styled.button<{ $active: boolean }>`
   padding: 3px 8px;
   border: none;
-  border-radius: 6px;
+  border-radius: 4px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11px;
@@ -389,7 +398,7 @@ const StepChip = styled.button<{ $active: boolean }>`
     $active &&
     css`
       background: ${theme.colors.activeLight};
-      color: ${theme.colors.primary};
+      color: ${theme.colors.text.primary};
     `}
 `
 
@@ -417,8 +426,8 @@ const MilestoneChip = styled.button<{ $active: boolean }>`
   align-items: baseline;
   gap: 5px;
   max-width: 260px;
-  padding: 3px 9px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -435,9 +444,10 @@ const MilestoneChip = styled.button<{ $active: boolean }>`
     white-space: nowrap;
   }
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
-  ${({ $active, theme }) =>
+  ${({ $active }) =>
     $active &&
     css`
       border-color: #ef4444;

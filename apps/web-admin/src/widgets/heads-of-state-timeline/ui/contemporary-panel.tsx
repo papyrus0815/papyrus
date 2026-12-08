@@ -433,7 +433,8 @@ const Wrap = styled(motion.aside)`
   display: flex;
   flex-direction: column;
   border-left: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   overflow-y: auto;
   overflow-x: hidden;
   @media (max-width: 700px) {
@@ -448,7 +449,8 @@ const Wrap = styled(motion.aside)`
 `
 
 const Header = styled.div`
-  padding: 14px 16px;
+  min-height: 38px;
+  padding: 8px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -462,7 +464,7 @@ const Header = styled.div`
 const HeaderTitle = styled.h3`
   margin: 0;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   display: inline-flex;
   align-items: center;
@@ -472,13 +474,13 @@ const HeaderTitle = styled.h3`
 const YearChip = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
-  border-radius: 999px;
+  padding: 2px 7px;
+  border-radius: 4px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.22)' : 'rgba(239, 68, 68, 0.12)'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#fca5a5' : '#b91c1c')};
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 `
 
@@ -516,7 +518,8 @@ const SortRow = styled.div`
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 12px 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   flex-wrap: wrap;
 `
 
@@ -532,20 +535,20 @@ const SortLabel = styled.span`
 const SortBtn = styled.button<{ $active: boolean }>`
   border: 1px solid
     ${({ $active, theme }) =>
-      $active ? theme.colors.primary : theme.colors.border.light};
+      $active ? theme.colors.border.dark : theme.colors.border.light};
   background: ${({ $active, theme }) =>
-    $active ? theme.colors.activeLight : 'transparent'};
+    $active ? theme.colors.activeLight : theme.colors.background.primary};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -567,7 +570,7 @@ const EmptyHint = styled.p`
 const Card = styled.div`
   background: ${({ theme }) => theme.colors.background.primary};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 10px 12px;
 `
 
@@ -590,7 +593,7 @@ const EmptyRowsSummary = styled.div`
   gap: 6px;
   padding: 10px 12px;
   border: 1px dashed ${({ theme }) => theme.colors.border.light};
-  border-radius: 10px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.primary};
 `
 
@@ -612,10 +615,10 @@ const EmptyRowChip = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 2px 7px;
   font-size: 11px;
   font-weight: 600;
-  border-radius: 999px;
+  border-radius: 4px;
   background: ${({ theme }) => theme.colors.background.secondary};
   color: ${({ theme }) => theme.colors.text.secondary};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
@@ -879,12 +882,12 @@ const EventsCount = styled.span`
   justify-content: center;
   min-width: 16px;
   height: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
+  padding: 0 5px;
+  border-radius: 4px;
   background: ${({ theme }) => theme.colors.activeLight};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 `
 
@@ -912,7 +915,7 @@ const EventItem = styled.li<{ $clickable: boolean }>`
   padding: 7px 9px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   border-left-width: 3px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.primary};
   text-align: left;
   font: inherit;

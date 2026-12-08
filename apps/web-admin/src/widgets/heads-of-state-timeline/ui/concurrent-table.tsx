@@ -250,7 +250,11 @@ const Head = styled.div`
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 10px 20px 8px;
+  min-height: 38px;
+  padding: 6px 16px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 `
 
 const Title = styled.h2`
@@ -258,8 +262,8 @@ const Title = styled.h2`
   align-items: baseline;
   gap: 4px;
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -287,20 +291,18 @@ const SortGroup = styled.div`
 `
 
 const SortChip = styled.button<{ $active: boolean }>`
-  padding: 3px 9px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  padding: 3px 8px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active ? theme.colors.border.medium : 'transparent'};
+  border-radius: 4px;
+  background: ${({ $active, theme }) =>
+    $active ? theme.colors.background.primary : 'transparent'};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  ${({ $active, theme }) =>
-    $active &&
-    css`
-      background: ${theme.colors.activeLight};
-      color: ${theme.colors.primary};
-    `}
 `
 
 const CloseButton = styled.button`
@@ -324,7 +326,7 @@ const Scroll = styled.div`
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 0 20px 12px;
+  padding: 0;
 `
 
 const Empty = styled.p`
@@ -337,25 +339,26 @@ const Empty = styled.p`
 const Table = styled.table`
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 
   th {
     position: sticky;
     top: 0;
     z-index: 1;
-    padding: 6px 10px;
+    padding: 7px 16px;
     text-align: left;
     font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
     color: ${({ theme }) => theme.colors.text.tertiary};
-    background: ${({ theme }) => theme.colors.background.primary};
-    border-bottom: 1px solid ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
+    border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
     white-space: nowrap;
   }
   td {
-    padding: 7px 10px;
+    padding: 7px 16px;
     vertical-align: middle;
     border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   }
@@ -433,8 +436,8 @@ const ProgressCell = styled.div`
 const Track = styled.span`
   position: relative;
   flex: 0 0 80px;
-  height: 6px;
-  border-radius: 999px;
+  height: 5px;
+  border-radius: 2px;
   overflow: hidden;
   background: ${({ theme }) => theme.colors.border.light};
 `
@@ -442,5 +445,5 @@ const Track = styled.span`
 const Fill = styled.span`
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 999px;
+  border-radius: 2px;
 `

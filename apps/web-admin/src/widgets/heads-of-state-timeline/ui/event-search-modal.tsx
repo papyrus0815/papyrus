@@ -276,8 +276,8 @@ const Modal = styled.div`
   flex-direction: column;
   background: ${({ theme }) => theme.colors.background.primary};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 16px;
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.28);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   z-index: ${Z_INDEX.MODAL_CONTENT};
   overflow: hidden;
 `
@@ -330,23 +330,23 @@ const FilterRow = styled.div`
 `
 
 const FilterChip = styled.button<{ $active: boolean }>`
-  padding: 4px 10px;
+  padding: 3px 9px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active ? theme.colors.primary : theme.colors.border.light};
+      $active ? theme.colors.border.dark : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active ? theme.colors.activeLight : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
-  border-radius: 999px;
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
+  border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -417,11 +417,11 @@ const Row = styled.button<{ $disabled: boolean; $selected: boolean }>`
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 9px 11px;
   border: none;
   background: ${({ $selected, theme }) =>
     $selected ? theme.colors.activeLight : 'transparent'};
-  border-radius: 10px;
+  border-radius: 6px;
   text-align: left;
   cursor: pointer;
   transition: background 0.15s, opacity 0.15s;
@@ -439,23 +439,27 @@ const Row = styled.button<{ $disabled: boolean; $selected: boolean }>`
 `
 
 const Checkbox = styled.span<{ $checked: boolean; $disabled: boolean }>`
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   border-radius: 4px;
   border: 1.5px solid
     ${({ $checked, $disabled, theme }) =>
       $disabled
         ? theme.colors.border.medium
         : $checked
-        ? theme.colors.primary
+        ? theme.mode === 'dark'
+          ? '#f0f0f0'
+          : '#171717'
         : theme.colors.border.medium};
   background: ${({ $checked, $disabled, theme }) =>
     $disabled
       ? theme.colors.border.light
       : $checked
-      ? theme.colors.primary
+      ? theme.mode === 'dark'
+        ? '#f0f0f0'
+        : '#171717'
       : 'transparent'};
-  color: #ffffff;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -504,31 +508,34 @@ const FooterActions = styled.div`
 `
 
 const CancelBtn = styled.button`
-  padding: 7px 14px;
-  border: 1px solid ${({ theme }) => theme.colors.border.medium};
-  background: transparent;
+  padding: 6px 13px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.primary};
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 6px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   &:hover {
     background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 `
 
 const ConfirmBtn = styled.button`
-  padding: 7px 16px;
-  border: none;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 700;
+  padding: 6px 14px;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s, background 0.15s;
+  transition: opacity 0.15s;
   &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.colors.button.hover};
+    opacity: 0.9;
   }
   &:disabled {
     opacity: 0.4;

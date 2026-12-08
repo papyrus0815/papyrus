@@ -675,17 +675,18 @@ const InlineGhostButton = styled.button`
 `
 
 const InlinePrimaryButton = styled.button`
-  border: none;
-  background: ${({ theme }) => theme.colors.activeLight};
-  color: ${({ theme }) => theme.colors.primary};
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   border-radius: 6px;
   padding: 3px 10px;
   cursor: pointer;
   &:hover {
-    background: ${({ theme }) => theme.colors.primary};
-    color: #ffffff;
+    opacity: 0.9;
   }
 `
 
@@ -700,7 +701,7 @@ const BarShell = styled.div<{
   display: flex;
   align-items: center;
   gap: 4px;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 0 6px;
   font-size: 11px;
   font-weight: 700;
@@ -708,10 +709,9 @@ const BarShell = styled.div<{
   white-space: nowrap;
   overflow: hidden;
   cursor: ${({ $clickable }) => ($clickable ? 'pointer' : 'default')};
-  transition: opacity 0.15s, box-shadow 0.15s, transform 0.15s;
+  transition: opacity 0.15s, box-shadow 0.15s;
   border: 1px solid transparent;
   outline: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 
   ${({ $category, theme }) => {
     const t = CATEGORY_TOKENS[$category].bar[theme.mode === 'dark' ? 'dark' : 'light']
@@ -731,11 +731,7 @@ const BarShell = styled.div<{
   ${({ $highlighted }) =>
     $highlighted &&
     css`
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.35),
-        0 0 0 2px #ef4444,
-        0 4px 14px rgba(239, 68, 68, 0.28);
-      transform: translateY(-1px);
+      box-shadow: 0 0 0 1.5px #ef4444;
       z-index: 2;
     `}
 
@@ -743,7 +739,7 @@ const BarShell = styled.div<{
     $ongoing &&
     css`
       border-right: 2px dashed currentColor;
-      border-radius: 6px 2px 2px 6px;
+      border-radius: 4px 2px 2px 4px;
       padding-right: 14px;
       &::after {
         content: '→';
@@ -759,12 +755,10 @@ const BarShell = styled.div<{
 
   &:hover, &:focus-visible {
     z-index: 3;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 4px 12px rgba(0, 0, 0, 0.18);
+    filter: brightness(0.98);
   }
   &:focus-visible {
-    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.primary};
+    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.text.primary};
   }
 `
 
