@@ -8,6 +8,7 @@ import {
   FiChevronUp,
   FiLink2,
   FiPlus,
+  FiSidebar,
 } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
 import styled, { css, keyframes } from 'styled-components'
@@ -67,6 +68,30 @@ interface DetailHeroProps {
   /** 원어 사건명 입력을 연다(장부의 '+ 원어 사건명') — 비어 있으면 평소엔 자리를 두지 않는다 */
   originalTitleOpen?: boolean
   onOriginalTitleClose?: () => void
+  /** 상단 메타·동작 줄을 고정 워크스페이스 바로 분리했을 때 히어로 내 중복 렌더를 생략한다 */
+  hideTopRow?: boolean
+}
+
+export interface DetailWorkspaceTopBarProps {
+  event: EventDetail
+  onPatch: (patch: UpdateEventDto) => void
+  /** 휴지통 사건 등 읽기 전용일 때 분류 인라인 편집을 잠근다(목록 복귀·인용 복사·패널 토글은 활성 유지) */
+  readOnly?: boolean
+  onOpenKindGuide?: () => void
+  menu?: ReactNode
+  /** 저장 상태 인디케이터 슬롯 */
+  statusSlot?: ReactNode
+  /** 스크롤 중 상단 바에 축약 표시할 사건 제목·현재 섹션 */
+  compactTitle?: {
+    title: string
+    sectionLabel?: string | null
+    onScrollTop: () => void
+  }
+  /** 우측 인스펙터(Aside) 패널 접기·펼치기 토글 */
+  inspectorToggle?: {
+    open: boolean
+    onToggle: () => void
+  }
 }
 
 /**
@@ -95,20 +120,16 @@ const subtypeOptions = (domain?: string | null): InlineSelectOption[] => {
   }))
 }
 
-export function DetailHero({
+function HeroTopBarContent({
   event,
   onPatch,
-  withSummary = true,
-  summaryAutoEdit = false,
-  showEmptySummaryPrompt = true,
-  onOpenMedia,
+  readOnly = false,
   onOpenKindGuide,
   menu,
-  subtitleOpen = false,
-  onSubtitleClose,
-  originalTitleOpen = false,
-  onOriginalTitleClose,
-}: DetailHeroProps) {
+  statusSlot,
+  compactTitle,
+  inspectorToggle,
+}: DetailWorkspaceTopBarProps) {
   const prefetchEvent = usePrefetchEventDetail()
   const [citationCopied, setCitationCopied] = useState(false)
   const copyTimerRef = useRef<number | null>(null)
@@ -143,14 +164,10 @@ export function DetailHero({
       /* 클립보드가 막힌 환경에서는 무시 */
     }
   }
+
   const category = eventDomainDef(event.domain)
-  /**
-   * 분류 글자색 — 원색(category.color)이 아니라 **AA 대비 shade**(soft.text)를 쓴다.
-   * 목록이 같은 이유로 soft 톤으로 옮겨 갔다(원색 텍스트는 소형에서 AA 미달).
-   */
   const categorySoft = category.soft
 
-  // 부모 사건 체인 — 표시 가능한 깊이(최대 3단)까지. 더 깊으면 truncated 플래그.
   const PARENT_CHAIN_CAP = 3
   const parentChain: Array<{ id: string; title: string }> = []
   let cursor = event.parentEvent
@@ -160,54 +177,74 @@ export function DetailHero({
     cursor = cursor.parentEvent
     safety += 1
   }
-  /* cap을 초과해 아직 부모가 더 남아 있으면 앞에 "..." 인디케이터를 렌더. */
   const parentChainTruncated = Boolean(cursor)
 
-  /* 추가 상위(다중 소속) — 주 체인 뒤 '+N' 배지로 신호. 주 상위가 유령(소프트삭제로
-   * parentEvent가 null)이라 체인이 비어도 extras만으로 배지를 단독 렌더한다. */
   const extraParents = event.extraParents ?? []
-  const extraParentTitles = extraParents
-    .map((extra) => extra.title)
-    .join(', ')
-
+  const extraParentTitles = extraParents.map((extra) => extra.title).join(', ')
 
   const kindLabel =
     event.kind === 'COLLECTION' ? (event.parentEvent ? '묶음 사건' : '최상위 사건') : '단일 사건'
-  const hasPrimaryImage = Boolean(onOpenMedia) && (event.eventImages?.length ?? 0) > 0
 
   return (
-    <S.Hero data-has-thumb={hasPrimaryImage || undefined}>
-      <S.HeroTopRow>
-        <BackLink to={pathKeys.events.root()} viewTransition aria-label="사건 목록">
-          <FiArrowLeft aria-hidden />
-          <BackLabel>목록</BackLabel>
-        </BackLink>
-        <Sep aria-hidden>·</Sep>
-        <S.CategoryChip data-shrink $color={categorySoft.text} $colorDark={categorySoft.textDark}>
-          <category.Icon aria-hidden size={12} />
-          {/* 분야는 필수 — 비우는 줄 없이 9개 중 하나로만 바꾼다 */}
-          <InlineSelect
-            value={category.key}
-            options={DOMAIN_OPTIONS}
-            onSave={(next) => onPatch({ domain: next } as UpdateEventDto)}
-            placeholder={category.label}
-            label="분야"
-            clearable={false}
-          />
-          {/* 분야 › 세부 — 한 줄의 2단 분류. 세부는 선택이고 붙는 기록(추천 기능·빈 섹션 안내)을 정한다 */}
-          <span aria-hidden>›</span>
-          <InlineSelect
-            value={event.type ?? ''}
-            options={subtypeOptions(event.domain)}
-            onSave={(next) => onPatch({ type: next || null } as UpdateEventDto)}
-            placeholder="세부 없음"
-            label="세부 분야"
-          />
-        </S.CategoryChip>
+    <>
+      <BackLink to={pathKeys.events.root()} viewTransition aria-label="사건 목록">
+        <FiArrowLeft aria-hidden />
+        <BackLabel>목록</BackLabel>
+      </BackLink>
+      <Sep aria-hidden>·</Sep>
+      <S.CategoryChip data-shrink $color={categorySoft.text} $colorDark={categorySoft.textDark}>
+        <category.Icon aria-hidden size={12} />
+        {readOnly ? (
+          <>
+            <span>{category.label}</span>
+            {event.type && EVENT_TYPES[event.type as keyof typeof EVENT_TYPES] && (
+              <>
+                <span aria-hidden>›</span>
+                <span>{EVENT_TYPES[event.type as keyof typeof EVENT_TYPES].label}</span>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <InlineSelect
+              value={category.key}
+              options={DOMAIN_OPTIONS}
+              onSave={(next) => onPatch({ domain: next } as UpdateEventDto)}
+              placeholder={category.label}
+              label="분야"
+              clearable={false}
+            />
+            <span aria-hidden>›</span>
+            <InlineSelect
+              value={event.type ?? ''}
+              options={subtypeOptions(event.domain)}
+              onSave={(next) => onPatch({ type: next || null } as UpdateEventDto)}
+              placeholder="세부 없음"
+              label="세부 분야"
+            />
+          </>
+        )}
+      </S.CategoryChip>
 
-        {/* 단일 상위만 있을 때는 제목 바로 아래 연대기 스텝퍼(ParentFlowStrip)가 상위명을 이미 크게 보여 주므로,
-            상단 브레드크럼은 2단 이상 상위 계보(예: 1차세계대전 › 7월 위기)나 다중 상위가 있을 때만 표시해 중복을 없앤다 */}
-        {(parentChain.length > 1 || extraParents.length > 0) && (
+      {compactTitle ? (
+        <CompactTitleCluster data-shrink>
+          <Sep aria-hidden>·</Sep>
+          <CompactTitleButton
+            type="button"
+            onClick={compactTitle.onScrollTop}
+            title="클릭하여 사건 맨 위로 이동"
+          >
+            <strong>{compactTitle.title}</strong>
+            {compactTitle.sectionLabel && (
+              <>
+                <CompactSectionSep aria-hidden>›</CompactSectionSep>
+                <CompactSectionCrumb>{compactTitle.sectionLabel}</CompactSectionCrumb>
+              </>
+            )}
+          </CompactTitleButton>
+        </CompactTitleCluster>
+      ) : (
+        (parentChain.length > 1 || extraParents.length > 0) && (
           <S.Breadcrumb data-shrink aria-label="상위 사건">
             {parentChainTruncated && (
               <ParentEllipsis title="더 상위 사건이 있습니다">…</ParentEllipsis>
@@ -234,35 +271,99 @@ export function DetailHero({
               </ExtraParentBadge>
             )}
           </S.Breadcrumb>
+        )
+      )}
+
+      <HeroRightCluster>
+        {statusSlot}
+
+        {onOpenKindGuide && (
+          <KindGuideButton
+            type="button"
+            onClick={onOpenKindGuide}
+            aria-label={`사건 종류 안내 — 지금 ${kindLabel}`}
+            title="클릭하여 단일 사건 ↔ 묶음 사건 구조 안내 보기"
+          >
+            <KindLabel>{kindLabel}</KindLabel>
+          </KindGuideButton>
         )}
 
-        <HeroRightCluster>
-          {onOpenKindGuide && (
-            <KindGuideButton
+        <CitationCopyButton
+          type="button"
+          $copied={citationCopied}
+          data-copied={citationCopied ? 'true' : undefined}
+          onClick={() => void handleCopyCitation()}
+          aria-label={citationCopied ? '사건 인용 및 링크 복사됨' : '사건 인용 · 링크 복사'}
+          title="사건 제목·시기·링크를 한 줄 인용문으로 복사"
+        >
+          {citationCopied ? <FiCheck aria-hidden /> : <FiLink2 aria-hidden />}
+          <CitationLabel>{citationCopied ? '복사됨' : '인용 복사'}</CitationLabel>
+        </CitationCopyButton>
+
+        {menu}
+
+        {inspectorToggle && (
+          <>
+            <TopBarDivider aria-hidden />
+            <InspectorToggleButton
               type="button"
-              onClick={onOpenKindGuide}
-              aria-label={`사건 종류 안내 — 지금 ${kindLabel}`}
-              title="클릭하여 단일 사건 ↔ 묶음 사건 구조 안내 보기"
+              $active={inspectorToggle.open}
+              aria-pressed={inspectorToggle.open}
+              aria-label={inspectorToggle.open ? '우측 개요·목차 패널 접기' : '우측 개요·목차 패널 펼치기'}
+              title={inspectorToggle.open ? '우측 개요·목차 패널 접기' : '우측 개요·목차 패널 펼치기'}
+              onClick={inspectorToggle.onToggle}
             >
-              <KindLabel>{kindLabel}</KindLabel>
-            </KindGuideButton>
-          )}
+              <FiSidebar aria-hidden />
+            </InspectorToggleButton>
+          </>
+        )}
+      </HeroRightCluster>
+    </>
+  )
+}
 
-          <CitationCopyButton
-            type="button"
-            $copied={citationCopied}
-            data-copied={citationCopied ? 'true' : undefined}
-            onClick={() => void handleCopyCitation()}
-            aria-label={citationCopied ? '사건 인용 및 링크 복사됨' : '사건 인용 · 링크 복사'}
-            title="사건 제목·시기·링크를 한 줄 인용문으로 복사"
-          >
-            {citationCopied ? <FiCheck aria-hidden /> : <FiLink2 aria-hidden />}
-            <CitationLabel>{citationCopied ? '복사됨' : '인용 복사'}</CitationLabel>
-          </CitationCopyButton>
+export function DetailWorkspaceTopBar(props: DetailWorkspaceTopBarProps) {
+  return (
+    <S.WorkspaceTopBar aria-label="사건 워크스페이스 상단 바">
+      <S.WorkspaceTopBarInner>
+        <HeroTopBarContent {...props} />
+      </S.WorkspaceTopBarInner>
+    </S.WorkspaceTopBar>
+  )
+}
 
-          {menu}
-        </HeroRightCluster>
-      </S.HeroTopRow>
+export function DetailHero({
+  event,
+  onPatch,
+  withSummary = true,
+  summaryAutoEdit = false,
+  showEmptySummaryPrompt = true,
+  onOpenMedia,
+  onOpenKindGuide,
+  menu,
+  subtitleOpen = false,
+  onSubtitleClose,
+  originalTitleOpen = false,
+  onOriginalTitleClose,
+  hideTopRow = false,
+}: DetailHeroProps) {
+  const hasPrimaryImage = Boolean(onOpenMedia) && (event.eventImages?.length ?? 0) > 0
+
+  return (
+    <S.Hero
+      data-has-thumb={hasPrimaryImage || undefined}
+      data-no-top={hideTopRow || undefined}
+    >
+      {!hideTopRow && (
+        <S.HeroTopRow>
+          <HeroTopBarContent
+            event={event}
+            onPatch={onPatch}
+            onOpenKindGuide={onOpenKindGuide}
+            menu={menu}
+          />
+        </S.HeroTopRow>
+      )}
 
       {/* 대표 이미지 — 넓으면 제목 오른쪽, 좁으면 제목 위 배너(S.Hero 격자) */}
       {onOpenMedia && <HeroThumbnail event={event} onPatch={onPatch} onOpenMedia={onOpenMedia} />}
@@ -683,8 +784,131 @@ const HeroRightCluster = styled.div`
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   flex-shrink: 0;
+`
+
+const CompactTitleCluster = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+`
+
+const CompactTitleButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: ${RADIUS.SM};
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: ${metaText};
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+
+  strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+  }
+`
+
+const CompactSectionSep = styled.span`
+  flex-shrink: 0;
+  opacity: 0.45;
+  font-size: 11.5px;
+
+  @container eventdetail (max-width: 639px) {
+    display: none;
+  }
+`
+
+const CompactSectionCrumb = styled.span`
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${metaText};
+
+  @container eventdetail (max-width: 639px) {
+    display: none;
+  }
+`
+
+const TopBarDivider = styled.span`
+  width: 1px;
+  height: 14px;
+  margin-inline: 3px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
+  flex-shrink: 0;
+
+  @container eventdetail (max-width: 919px) {
+    display: none;
+  }
+`
+
+const InspectorToggleButton = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: ${RADIUS.SM};
+  border: 1px solid
+    ${({ theme, $active }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#323232'
+          : '#dcdcdc'
+        : 'transparent'};
+  background: ${({ theme, $active }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? '#242424'
+        : '#f2f2f2'
+      : 'transparent'};
+  color: ${({ theme, $active }) =>
+    $active ? theme.colors.text.primary : metaText};
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    transform: scaleX(-1);
+  }
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+  }
+
+  @container eventdetail (max-width: 919px) {
+    display: none;
+  }
 `
 
 const CitationCopyButton = styled.button<{ $copied: boolean }>`

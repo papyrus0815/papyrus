@@ -493,6 +493,9 @@ interface ViewUtilitiesProps {
   /** 끈 연표 표지 종류 — 군주 즉위·대통령 취임·총리 취임 */
   hiddenLeaderKinds?: readonly ReignMarkerKind[]
   onToggleLeaderKind?: (kind: ReignMarkerKind) => void
+  /** 상단 시대 분포 띠(EraStrip) 표시 여부 */
+  showEraStrip?: boolean
+  onToggleEraStrip?: () => void
 }
 
 const LEADER_TOGGLES: ReadonlyArray<{ kind: ReignMarkerKind; label: string }> = [
@@ -602,6 +605,8 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
   onResetColumns,
   hiddenLeaderKinds = [],
   onToggleLeaderKind,
+  showEraStrip = true,
+  onToggleEraStrip,
 }) => {
   /**
    * 하위 일괄 접기/펼치기가 할 일이 있는가. 평면 보기는 자손이 이미 전부 depth 0으로
@@ -754,15 +759,15 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
            순서를 만드는지 닫힌 상태에서도 읽혀야 한다(열 머리글의 캐럿과 한 쌍). */
         title={`표시 설정 — 정렬 ${activeSort?.label ?? ''} · 열 표시 · 밀도 · 하위 접기 · 개수${
           hiddenCount > 0 ? ` (열 ${hiddenCount}개 숨김)` : ''
-        }`}
+        }${!showEraStrip ? ' (시대 분포 띠 숨김)' : ''}`}
         aria-label={`표시 설정 — 현재 정렬 ${activeSort?.label ?? ''}${
           hiddenCount > 0 ? `, 열 ${hiddenCount}개 숨김` : ''
-        }`}
+        }${!showEraStrip ? ', 시대 분포 띠 숨김' : ''}`}
         aria-haspopup="true"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((prev) => !prev)}
       >
-        <UtilityGlyph $marked={hiddenCount > 0}>
+        <UtilityGlyph $marked={hiddenCount > 0 || !showEraStrip}>
           <FiSliders size={ICON_SIZE.base} aria-hidden="true" />
         </UtilityGlyph>
       </ToolbarStyles.ToolbarBtn>
@@ -1018,6 +1023,26 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
                 <span>세기만 보기</span>
                 <MenuSwitch $active={centuriesOnly} aria-hidden="true">
                   <MenuSwitchThumb $active={centuriesOnly} />
+                </MenuSwitch>
+              </UtilityMenuItem>
+            )}
+
+            {onToggleEraStrip && (
+              <UtilityMenuItem
+                type="button"
+                role="switch"
+                aria-checked={showEraStrip}
+                title={
+                  showEraStrip
+                    ? '상단 시대 분포 띠를 숨겨 목록 행 높이를 더 확보합니다'
+                    : '상단 시대 분포 띠(세기별 사건 분포·큰 사건 기간)를 다시 표시합니다'
+                }
+                onClick={() => onToggleEraStrip()}
+              >
+                <FiBarChart2 size={13} aria-hidden="true" />
+                <span>시대 분포 띠</span>
+                <MenuSwitch $active={showEraStrip} aria-hidden="true">
+                  <MenuSwitchThumb $active={showEraStrip} />
                 </MenuSwitch>
               </UtilityMenuItem>
             )}

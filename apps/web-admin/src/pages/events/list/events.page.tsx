@@ -122,6 +122,16 @@ const LIST_DENSITY_KEY = 'papyrus.events.listDensity'
 const LIST_DENSITIES: ListDensity[] = ['compact', 'cozy', 'roomy']
 /** 끈 열 목록 영속 키 — 밀도와 같은 '표시 선호' 계열이라 같은 이름 공간을 쓴다. */
 const HIDDEN_COLUMNS_KEY = 'papyrus.events.hiddenColumns'
+/** 상단 시대 분포 띠(EraStrip) 표시 여부 영속 키 */
+const SHOW_ERA_STRIP_KEY = 'papyrus.events.showEraStrip'
+const readShowEraStrip = (): boolean => {
+  if (typeof window === 'undefined') return true
+  try {
+    return window.localStorage.getItem(SHOW_ERA_STRIP_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
 /** 끈 연표 표지 종류(군주 즉위·대통령 취임·총리 취임) — 열 표시와 같은 끄기 전용 축 */
 const HIDDEN_LEADERS_KEY = 'papyrus.events.hiddenLeaders'
 const LEADER_KINDS: readonly ReignMarkerKind[] = [
@@ -422,6 +432,37 @@ export const EventsCatalogPage: React.FC = () => {
       return next
     })
   }, [])
+
+  const [showEraStrip, setShowEraStrip] = useState<boolean>(readShowEraStrip)
+  const updateShowEraStrip = useCallback((next: boolean) => {
+    setShowEraStrip(next)
+    try {
+      if (next) window.localStorage.removeItem(SHOW_ERA_STRIP_KEY)
+      else window.localStorage.setItem(SHOW_ERA_STRIP_KEY, 'false')
+    } catch {
+      /* storage 비활성 — 세션 내 변경만 동작 */
+    }
+  }, [])
+  const toggleEraStrip = useCallback(() => {
+    setShowEraStrip((prev) => {
+      const next = !prev
+      try {
+        if (next) window.localStorage.removeItem(SHOW_ERA_STRIP_KEY)
+        else window.localStorage.setItem(SHOW_ERA_STRIP_KEY, 'false')
+      } catch {
+        /* storage 비활성 */
+      }
+      return next
+    })
+  }, [])
+  const handleHideEraStripFromBar = useCallback(() => {
+    updateShowEraStrip(false)
+    notify.action(
+      '시대 분포 띠를 접었습니다 (⋯ 표시 설정에서 다시 켤 수 있습니다)',
+      { label: '실행 취소', onClick: () => updateShowEraStrip(true) },
+      { type: 'info' },
+    )
+  }, [updateShowEraStrip])
 
   // ===== 북마크 / 최근 본 =====
   const { bookmarks, toggleBookmark, removeBookmark } = useBookmarks()
@@ -2256,6 +2297,8 @@ export const EventsCatalogPage: React.FC = () => {
         onResetColumns={resetColumns}
         hiddenLeaderKinds={hiddenLeaderKinds}
         onToggleLeaderKind={toggleLeaderKind}
+        showEraStrip={showEraStrip}
+        onToggleEraStrip={toggleEraStrip}
       />
     ),
   }
@@ -2298,7 +2341,9 @@ export const EventsCatalogPage: React.FC = () => {
       <CatalogToolbar {...toolbarProps} />
 
       {/* 시대 띠 — 전 시대 개관 한 줄(세기별 분포·큰 사건 기간·지금 보는 해). 누르면 그 해로 */}
-      {events.length > 0 && <EraStrip events={events} />}
+      {showEraStrip && events.length > 0 && (
+        <EraStrip events={events} onHide={handleHideEraStripFromBar} />
+      )}
 
       {isError && events.length === 0 ? (
         <PageStyles.ErrorBanner role="alert">

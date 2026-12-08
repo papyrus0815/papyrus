@@ -11,6 +11,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { FiChevronUp } from 'react-icons/fi'
 import styled, { useTheme } from 'styled-components'
 
 import {
@@ -64,7 +65,13 @@ interface DecadeBucket {
   segments: Array<{ domain: string | null; count: number }>
 }
 
-export function EraStrip({ events }: { events: ReadonlyArray<HistoricalEvent> }) {
+export function EraStrip({
+  events,
+  onHide,
+}: {
+  events: ReadonlyArray<HistoricalEvent>
+  onHide?: () => void
+}) {
   const theme = useTheme()
   const mode = theme.mode === 'dark' ? 'dark' : 'light'
 
@@ -170,6 +177,16 @@ export function EraStrip({ events }: { events: ReadonlyArray<HistoricalEvent> })
 
   return (
     <Strip ref={stripRef} aria-label="시대 띠 — 세기별 사건 분포와 큰 사건의 기간">
+      {onHide && (
+        <HideButton
+          type="button"
+          onClick={onHide}
+          aria-label="시대 분포 띠 접기"
+          title="시대 분포 띠 접기 (⋯ 표시 설정에서 다시 켤 수 있습니다)"
+        >
+          <FiChevronUp size={13} aria-hidden="true" />
+        </HideButton>
+      )}
       <Spans aria-hidden="true" style={{ height: `${SPAN_LANES * 5}px` }}>
         {lanes.map((span) => (
           <SpanLine
@@ -273,6 +290,7 @@ export function EraStrip({ events }: { events: ReadonlyArray<HistoricalEvent> })
 /* ── styled ── */
 
 const Strip = styled.div`
+  position: relative;
   flex-shrink: 0;
   margin: 0;
   padding: 8px clamp(16px, 1.4vw, 24px) 5px;
@@ -286,6 +304,49 @@ const Strip = styled.div`
 
   @media (max-width: 640px) {
     display: none;
+  }
+`
+
+const HideButton = styled.button`
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: ${metaText};
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
+
+  ${Strip}:hover &,
+  &:focus-visible {
+    opacity: 0.85;
+  }
+
+  &:hover {
+    opacity: 1;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#333333' : '#dedede'};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  &:focus-visible {
+    outline: 2px solid #737373;
+    outline-offset: 1px;
+  }
+
+  @media (hover: none) {
+    opacity: 0.7;
   }
 `
 

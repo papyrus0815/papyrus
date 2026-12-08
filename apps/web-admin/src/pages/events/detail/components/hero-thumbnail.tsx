@@ -182,8 +182,9 @@ const Frame = styled.div`
   aspect-ratio: 16 / 9;
   max-height: 184px;
   width: 100%;
-  border-radius: 10px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#14161c' : '#f1f3f6')};
+  border-radius: ${RADIUS.MD};
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1f1f1f' : '#f5f5f5')};
 
   @container eventdetail (min-width: 1240px) {
     aspect-ratio: 3 / 2;

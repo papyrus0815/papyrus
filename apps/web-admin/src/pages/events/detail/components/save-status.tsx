@@ -12,6 +12,8 @@ interface SaveStatusProps {
   isPending: boolean
   /** 마지막 성공 epoch — 변동 시 "방금 저장됨" 잠시 노출. */
   lastSavedAt: number | null
+  /** 상단 고정 워크스페이스 바 내부에 인라인으로 배치할 때 true */
+  inline?: boolean
 }
 
 /**
@@ -24,7 +26,7 @@ interface SaveStatusProps {
  * 인라인 편집은 patch 빈도가 높아 매 patch마다 toast를 띄우면 화면이 묶임 —
  * 이 인디케이터 한 곳에서만 시그널.
  */
-export function SaveStatus({ isPending, lastSavedAt }: SaveStatusProps) {
+export function SaveStatus({ isPending, lastSavedAt, inline = false }: SaveStatusProps) {
   const [savedFlash, setSavedFlash] = useState(false)
 
   useEffect(() => {
@@ -39,9 +41,9 @@ export function SaveStatus({ isPending, lastSavedAt }: SaveStatusProps) {
   // 라이브 리전 컨테이너는 idle에도 항상 마운트 — 노드가 콘텐츠 변경 *이전부터*
   // 존재해야 스크린리더가 '저장 중/방금 저장됨' 갱신을 읽는다. 시각적 Pill만 조건부 렌더.
   return (
-    <StatusLive aria-live="polite" aria-atomic="true">
+    <StatusLive $inline={inline} aria-live="polite" aria-atomic="true">
       {visible && (
-        <Pill $state={isPending ? 'pending' : 'saved'}>
+        <Pill $state={isPending ? 'pending' : 'saved'} $inline={inline}>
           {isPending ? (
             <>
               <SpinIcon>
@@ -70,7 +72,15 @@ export function SaveStatus({ isPending, lastSavedAt }: SaveStatusProps) {
 }
 
 /* idle에도 항상 마운트되는 빈 라이브 리전 래퍼 (레이아웃 영향 없음). */
-const StatusLive = styled.div``
+const StatusLive = styled.div<{ $inline?: boolean }>`
+  ${({ $inline }) =>
+    $inline &&
+    css`
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    `}
+`
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(-4px); }
@@ -92,21 +102,21 @@ const spin = keyframes`
   to { transform: rotate(360deg); }
 `
 
-const Pill = styled.div<{ $state: 'pending' | 'saved' }>`
-  position: sticky;
-  top: 12px;
+const Pill = styled.div<{ $state: 'pending' | 'saved'; $inline?: boolean }>`
+  position: ${({ $inline }) => ($inline ? 'static' : 'sticky')};
+  top: ${({ $inline }) => ($inline ? 'auto' : '12px')};
   z-index: 10;
-  display: flex;
+  display: inline-flex;
   width: fit-content;
-  margin-left: auto;
+  margin-left: ${({ $inline }) => ($inline ? '0' : 'auto')};
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: ${RADIUS.PILL};
-  font-size: 12px;
+  gap: 5px;
+  padding: ${({ $inline }) => ($inline ? '3px 8px' : '5px 12px')};
+  border-radius: ${({ $inline }) => ($inline ? RADIUS.SM : RADIUS.PILL)};
+  font-size: ${({ $inline }) => ($inline ? '11.5px' : '12px')};
   font-weight: 600;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => theme.colors.background.primary};
+  border: 1px solid ${({ theme, $inline }) => ($inline ? 'transparent' : ledgerHairlineStrong(theme.mode))};
+  background: ${({ theme, $inline }) => ($inline ? 'transparent' : theme.colors.background.primary)};
   color: ${({ theme }) => theme.colors.text.secondary};
   animation: ${fadeIn} 0.18s ease-out;
   pointer-events: none;

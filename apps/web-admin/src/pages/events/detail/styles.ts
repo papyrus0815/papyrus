@@ -85,6 +85,7 @@ export const WIDE_TRACK_QUERY = '(min-width: 1240px)'
  * scroll이 정상 동작한다 (ledger 페이지 동일 패턴).
  */
 export const Page = styled.div`
+  --detail-topbar-h: 42px;
   height: var(--canvas-height, calc(100vh - var(--header-height, 0px)));
   margin-top: var(--header-height, 0px);
   overflow-y: auto;
@@ -97,6 +98,51 @@ export const Page = styled.div`
 
   scrollbar-width: thin;
   scrollbar-color: ${({ theme }) => ledgerHairlineStrong(theme.mode)} transparent;
+`
+
+/**
+ * AI Studio 규격 상단 고정 워크스페이스 바(42px) — 목록 복귀 · 분야/세부 분류 · 상위 계보 ·
+ * 스크롤 시 사건 제목/현재 섹션 · 우측 사건 동작 및 인스펙터(Aside) 접기 토글을 한 줄에 고정한다.
+ */
+export const WorkspaceTopBar = styled.header`
+  container-type: inline-size;
+  container-name: eventdetail;
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  width: 100%;
+  background: ${({ theme }) => ledgerBackground(theme.mode)};
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+`
+
+export const WorkspaceTopBarInner = styled.div`
+  min-height: var(--detail-topbar-h, 42px);
+  padding: 5px 16px 5px clamp(16px, 2.5vw, 32px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  font-size: 12px;
+  color: ${metaText};
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  > [data-shrink] {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  > [data-shrink]:not(nav) {
+    flex-shrink: 0.2;
+  }
+
+  @container eventdetail (max-width: 639px) {
+    padding-inline: 12px;
+    gap: 7px;
+  }
 `
 
 /**
@@ -178,7 +224,7 @@ export const Body = styled.div`
     gap: 0 ${COLUMN_GAP};
     width: 100%;
     max-width: none;
-    min-height: 100vh;
+    min-height: calc(100vh - var(--detail-topbar-h, 42px));
   }
 
   /*
@@ -192,6 +238,21 @@ export const Body = styled.div`
         'main main';
     }
   }
+
+  /*
+   * 우측 인스펙터(Aside) 접힘 — 넓은 지면(≥920)에서만 장부 열을 접고 본문을 정돈된 여백으로 펼친다.
+   * 좁은 지면(<920)은 원래 한 열 인라인 요약이라 접힘 상태와 무관하게 그대로 유지한다.
+   */
+  &[data-inspector-collapsed] {
+    @container eventdetail (min-width: 920px) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'hero'
+        'tabs'
+        'main';
+      padding-right: clamp(24px, 3vw, 40px);
+    }
+  }
 `
 
 export const Aside = styled.aside`
@@ -202,9 +263,9 @@ export const Aside = styled.aside`
 
   @container eventdetail (min-width: 920px) {
     position: sticky;
-    top: 0;
-    min-height: 100vh;
-    max-height: 100vh;
+    top: var(--detail-topbar-h, 42px);
+    min-height: calc(100vh - var(--detail-topbar-h, 42px));
+    max-height: calc(100vh - var(--detail-topbar-h, 42px));
     padding: 24px 22px 48px;
     gap: 18px;
     border-left: 1px solid
@@ -223,16 +284,20 @@ export const Aside = styled.aside`
       border-bottom: 1px solid
         ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
     }
+
+    [data-inspector-collapsed] > & {
+      display: none;
+    }
   }
 `
 
 export const TabsArea = styled.div`
   grid-area: tabs;
   position: sticky;
-  top: 0;
-  z-index: 5;
+  top: var(--detail-topbar-h, 42px);
+  z-index: 8;
   min-width: 0;
-  padding: 4px 0 0;
+  padding: 2px 0 0;
   margin-bottom: 24px;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
   border-bottom: 1px solid
@@ -243,7 +308,7 @@ export const TabsArea = styled.div`
   }
 
   @container eventdetail (min-width: 920px) {
-    [data-wide] > & {
+    [data-wide]:not([data-inspector-collapsed]) > & {
       margin-right: 0;
       padding-right: clamp(24px, 3vw, 40px);
     }
@@ -518,7 +583,7 @@ export const Main = styled.main`
   @container eventdetail (min-width: 920px) {
     padding-bottom: 104px;
 
-    [data-wide] > & {
+    [data-wide]:not([data-inspector-collapsed]) > & {
       padding-right: clamp(24px, 3vw, 40px);
     }
   }
@@ -587,8 +652,21 @@ export const Hero = styled.section`
     }
   }
 
-  > :first-child {
-    grid-area: top;
+  &[data-no-top] {
+    grid-template-areas: 'text';
+
+    &[data-has-thumb] {
+      grid-template-areas:
+        'thumb'
+        'text';
+
+      @container eventdetail (min-width: 1180px) {
+        grid-template-columns: minmax(0, 1fr) clamp(280px, 24cqi, 360px);
+        grid-template-areas: 'text thumb';
+        gap: 16px 32px;
+        align-items: start;
+      }
+    }
   }
 
   /**
@@ -636,6 +714,7 @@ export const HeroText = styled.div`
  * 이유다 — 이 줄이 담은 '어느 사건 아래인가'는 화면에서 가장 안 읽히면 안 되는 축이다.
  */
 export const HeroTopRow = styled.div`
+  grid-area: top;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1111,7 +1190,7 @@ export const Section = styled.section`
   display: flex;
   flex-direction: column;
   gap: 28px;
-  scroll-margin-top: 76px;
+  scroll-margin-top: 108px;
 
   &[data-arrival-flash='true'] h2,
   & [data-arrival-flash='true'] {

@@ -14,8 +14,8 @@ import {
 interface ReadingProgressProps {
   /** 진행률을 측정할 내부 스크롤 컨테이너(=S.Page). 윈도우가 아닌 내부 스크롤. */
   targetRef: RefObject<HTMLElement | null>
-  /** 진행 바 색 — 사건 카테고리 톤. */
-  color: string
+  /** 진행 바 색 — 미지정 시 모노크롬 스튜디오 강조색을 쓴다. */
+  color?: string
 }
 
 /**
@@ -91,22 +91,22 @@ export function ReadingProgress({ targetRef, color }: ReadingProgressProps) {
 const Track = styled.div`
   position: sticky;
   top: 0;
-  z-index: 8;
+  z-index: 14;
   width: 100%;
-  height: 3px;
+  height: 2px;
+  margin-bottom: -2px;
   background: transparent;
   pointer-events: none;
 `
 
-const Fill = styled.div<{ $active: boolean; $color: string }>`
+const Fill = styled.div<{ $active: boolean; $color?: string }>`
   width: 100%;
   height: 100%;
   transform-origin: left center;
-  border-radius: 0 2px 2px 0;
-  background: ${({ $color }) => $color};
-  box-shadow: ${({ $active, $color }) =>
-    $active ? `0 0 10px ${$color}66` : 'none'};
-  transition: transform 0.08s linear, box-shadow 0.2s ease;
+  border-radius: 0;
+  background: ${({ $color, theme }) => $color ?? ledgerAccent(theme.mode)};
+  box-shadow: none;
+  transition: transform 0.08s linear;
 `
 
 const FloatingTopButton = styled.button<{ $visible: boolean }>`

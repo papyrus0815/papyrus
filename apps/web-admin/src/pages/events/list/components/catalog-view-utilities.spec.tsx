@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom'
 
+import type { ComponentProps } from 'react'
 import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/shared/test/render-with-theme'
@@ -42,7 +43,7 @@ const baseProps = {
   onResetColumns: jest.fn(),
 }
 
-const openMenu = (props: Partial<typeof baseProps> = {}) => {
+const openMenu = (props: Partial<ComponentProps<typeof CatalogViewUtilities>> = {}) => {
   renderWithTheme(<CatalogViewUtilities {...baseProps} {...props} />)
   fireEvent.click(screen.getByRole('button', { name: /표시 설정/ }))
 }
@@ -189,5 +190,17 @@ describe('CatalogViewUtilities — 표시 설정 메뉴', () => {
     expect(quickToggle).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(quickToggle)
     expect(onToggleLeaderKind).toHaveBeenCalledTimes(6)
+  })
+
+  it('onToggleEraStrip이 주어지면 시대 분포 띠 switch와 숨김 안내 라벨을 노출한다', () => {
+    const onToggleEraStrip = jest.fn()
+    openMenu({ showEraStrip: false, onToggleEraStrip })
+    expect(
+      screen.getByRole('button', { name: /시대 분포 띠 숨김/ }),
+    ).toBeInTheDocument()
+    const sw = screen.getByRole('switch', { name: '시대 분포 띠' })
+    expect(sw).not.toBeChecked()
+    fireEvent.click(sw)
+    expect(onToggleEraStrip).toHaveBeenCalledTimes(1)
   })
 })

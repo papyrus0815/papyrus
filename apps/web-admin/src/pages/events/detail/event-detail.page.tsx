@@ -32,7 +32,6 @@ import { FiCpu, FiPlus, FiZap } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
-  eventDomainDef,
   eventTypeFeatures,
   isMilitaryOperationsContext,
   participantKey,
@@ -55,7 +54,11 @@ import { CollectionWholeTextNotice } from './components/collection-whole-text-no
 import { CountryInfoModal } from './components/country-info-modal'
 import { DetailActors } from './components/detail-actors'
 import { DetailAppendix } from './components/detail-appendix'
-import { ContemporaryHeadsLink, DetailHero } from './components/detail-hero'
+import {
+  ContemporaryHeadsLink,
+  DetailHero,
+  DetailWorkspaceTopBar,
+} from './components/detail-hero'
 import {
   EventDetailLoading,
   gateForEntry,
@@ -763,12 +766,16 @@ function EventDetailContent({
    */
   useEffect(() => {
     const bar = tabsRef.current
-    const host = bar?.parentElement?.parentElement
-    if (!bar || !host || typeof ResizeObserver === 'undefined') return undefined
-    const observer = new ResizeObserver(() =>
-      host.style.setProperty('--event-tabs-height', `${bar.offsetHeight}px`),
-    )
-    observer.observe(bar)
+    const tabsArea = bar?.parentElement
+    const host = tabsArea?.parentElement
+    if (!bar || !tabsArea || !host || typeof ResizeObserver === 'undefined') return undefined
+    const TOPBAR_HEIGHT = 42
+    const syncTabsOffset = () => {
+      host.style.setProperty('--event-tabs-height', `${tabsArea.offsetHeight + TOPBAR_HEIGHT}px`)
+    }
+    syncTabsOffset()
+    const observer = new ResizeObserver(syncTabsOffset)
+    observer.observe(tabsArea)
     return () => observer.disconnect()
   }, [])
   /**
@@ -1195,11 +1202,29 @@ function EventDetailContent({
   const scrollRef = useRef<HTMLDivElement>(null)
   const overviewMainRef = useRef<HTMLElement>(null)
   const readingMeta = useMemo(() => estimateReadingMinutes(event), [event])
-  const domainDef = eventDomainDef(event.domain)
-  const accentColor = domainDef.color
 
   const activeTabOutline = sections.filter((item) => tabOf(item.id) === activeTab)
   const [stickySectionLabel, setStickySectionLabel] = useState<string | null>(null)
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true
+    try {
+      return window.localStorage.getItem('papyrus.events.detailInspectorOpen') !== '0'
+    } catch {
+      return true
+    }
+  })
+
+  const toggleInspector = useCallback(() => {
+    setInspectorOpen((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem('papyrus.events.detailInspectorOpen', next ? '1' : '0')
+      } catch {
+        /* ignore quota / privacy mode */
+      }
+      return next
+    })
+  }, [])
 
   useEffect(() => {
     const scroller = scrollRef.current
@@ -1211,7 +1236,7 @@ function EventDetailContent({
       if (!bar) return
       const scrollerTop = scroller.getBoundingClientRect().top
       const barTop = bar.getBoundingClientRect().top
-      const stuck = scroller.scrollTop > 160 && barTop - scrollerTop <= 48
+      const stuck = scroller.scrollTop > 140 && barTop - scrollerTop <= 58
       setTabsStuck(stuck)
       if (!stuck || activeTabOutline.length === 0) {
         setStickySectionLabel(null)
@@ -1221,7 +1246,7 @@ function EventDetailContent({
       for (const item of activeTabOutline) {
         const el = document.getElementById(item.id)
         if (!el || el.closest('[hidden]')) continue
-        if (el.getBoundingClientRect().top <= 140) {
+        if (el.getBoundingClientRect().top <= 172) {
           currentLabel = item.label
         }
       }
@@ -1315,12 +1340,73 @@ function EventDetailContent({
     event.startCalendar || event.startDateOriginal || event.endCalendar || event.endDateOriginal,
   )
 
+  const topBarMenu = isTrashed ? undefined : (
+    <>
+      <AiPanel.HeroAiTrigger
+        type="button"
+        $active={gapFillOpen}
+        aria-expanded={gapFillOpen}
+        onClick={() => {
+          if (gapFillOpen) {
+            setGapFillOpen(false)
+            return
+          }
+          setGapFillSeq((seq) => seq + 1)
+          setGapFillOpen(true)
+        }}
+        title="비어 있는 부제·장소·키워드·참여국·인물·조직·연관 사건을 AI가 찾아 제안합니다"
+      >
+        <FiZap aria-hidden />
+        <span>AI로 빈 칸 채우기</span>
+      </AiPanel.HeroAiTrigger>
+      <EventActionsMenu
+        onDelete={() => setDeleteOpen(true)}
+        parentTitle={event.parentEvent?.title ?? null}
+        onDetachFromParent={() => void detachFromParent()}
+        kindLabel={kindLabel}
+        onOpenKindGuide={() => setKindGuideOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onAddSubtitle={!event.subtitle?.trim() ? () => setSubtitleOpen(true) : undefined}
+        onAddOriginalTitle={
+          !event.originalTitle?.trim() ? () => setOriginalTitleOpen(true) : undefined
+        }
+        onAddOriginalDate={
+          !hasOriginalDate ? () => setOpenOriginalDateSeq((seq) => seq + 1) : undefined
+        }
+        onAddSeries={!event.seriesId ? () => setOpenSeriesSeq((seq) => seq + 1) : undefined}
+        onAddPrimaryImage={
+          (event.eventImages?.length ?? 0) === 0 ? () => revealSection('appendix') : undefined
+        }
+      />
+    </>
+  )
+
   return (
     <InlineEditProvider imageCategory="events">
       <S.Page ref={scrollRef}>
         <ReadingProgress targetRef={scrollRef} />
+        <DetailWorkspaceTopBar
+          event={event}
+          onPatch={onPatch}
+          readOnly={isTrashed}
+          onOpenKindGuide={isTrashed ? undefined : () => setKindGuideOpen(true)}
+          menu={topBarMenu}
+          statusSlot={<SaveStatus isPending={mutation.isPending} lastSavedAt={lastSavedAt} inline />}
+          compactTitle={
+            tabsStuck
+              ? {
+                  title: event.title,
+                  sectionLabel: stickySectionLabel,
+                  onScrollTop: () => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }),
+                }
+              : undefined
+          }
+          inspectorToggle={{
+            open: inspectorOpen,
+            onToggle: toggleInspector,
+          }}
+        />
         <S.PageInner>
-          <SaveStatus isPending={mutation.isPending} lastSavedAt={lastSavedAt} />
           {isTrashed && (
             <TrashBanner role="status">
               <TrashText>
@@ -1342,59 +1428,18 @@ function EventDetailContent({
             data-trashed={isTrashed || undefined}
             /* 조망은 대시보드라 본문이 장부 칸까지 넓게 쓴다(S.Body data-wide) */
             data-wide={activeTab === 'survey' || undefined}
+            data-inspector-collapsed={!inspectorOpen || undefined}
           >
             <DetailHero
               event={event}
               onPatch={onPatch}
+              hideTopRow
               withSummary
               summaryAutoEdit={summaryOpen && !hasSummary}
               showEmptySummaryPrompt={activeTab === 'overview' && !isOverviewTabEmpty && !trashedView}
               /* 휴지통 사건은 사진이 없으면 '대표 이미지 추가' 칸을 세우지 않는다 */
               onOpenMedia={
                 isTrashed && (event.eventImages?.length ?? 0) === 0 ? undefined : () => setActiveTab('media')
-              }
-              onOpenKindGuide={() => setKindGuideOpen(true)}
-              menu={
-                isTrashed ? undefined : (
-                  <>
-                    <AiPanel.HeroAiTrigger
-                      type="button"
-                      $active={gapFillOpen}
-                      aria-expanded={gapFillOpen}
-                      onClick={() => {
-                        if (gapFillOpen) {
-                          setGapFillOpen(false)
-                          return
-                        }
-                        setGapFillSeq((seq) => seq + 1)
-                        setGapFillOpen(true)
-                      }}
-                      title="비어 있는 부제·장소·키워드·참여국·인물·조직·연관 사건을 AI가 찾아 제안합니다"
-                    >
-                      <FiZap aria-hidden />
-                      <span>AI로 빈 칸 채우기</span>
-                    </AiPanel.HeroAiTrigger>
-                    <EventActionsMenu
-                      onDelete={() => setDeleteOpen(true)}
-                      parentTitle={event.parentEvent?.title ?? null}
-                      onDetachFromParent={() => void detachFromParent()}
-                      kindLabel={kindLabel}
-                      onOpenKindGuide={() => setKindGuideOpen(true)}
-                      onOpenShortcuts={() => setShortcutsOpen(true)}
-                      onAddSubtitle={!event.subtitle?.trim() ? () => setSubtitleOpen(true) : undefined}
-                      onAddOriginalTitle={
-                        !event.originalTitle?.trim() ? () => setOriginalTitleOpen(true) : undefined
-                      }
-                      onAddOriginalDate={
-                        !hasOriginalDate ? () => setOpenOriginalDateSeq((seq) => seq + 1) : undefined
-                      }
-                      onAddSeries={!event.seriesId ? () => setOpenSeriesSeq((seq) => seq + 1) : undefined}
-                      onAddPrimaryImage={
-                        (event.eventImages?.length ?? 0) === 0 ? () => revealSection('appendix') : undefined
-                      }
-                    />
-                  </>
-                )
               }
               subtitleOpen={subtitleOpen}
               onSubtitleClose={() => setSubtitleOpen(false)}
@@ -1404,24 +1449,6 @@ function EventDetailContent({
 
             <S.TabsArea data-stuck={tabsStuck ? 'true' : undefined}>
               <div ref={tabsAnchorRef} />
-              <S.StickyEventRibbon $visible={tabsStuck} aria-hidden={!tabsStuck}>
-                <S.StickyEventRibbonInner>
-                  <S.StickyRibbonTitleBtn
-                    type="button"
-                    tabIndex={tabsStuck ? 0 : -1}
-                    onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-                    title="클릭하여 사건 맨 위로 이동"
-                  >
-                    <domainDef.Icon size={12} aria-hidden />
-                    <strong>{event.title}</strong>
-                    {stickySectionLabel && (
-                      <S.StickyRibbonCrumb key={stickySectionLabel}>
-                        {stickySectionLabel}
-                      </S.StickyRibbonCrumb>
-                    )}
-                  </S.StickyRibbonTitleBtn>
-                </S.StickyEventRibbonInner>
-              </S.StickyEventRibbon>
               <S.TabBar
                 ref={tabsRef}
                 role="tablist"
