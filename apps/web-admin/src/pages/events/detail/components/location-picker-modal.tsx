@@ -542,7 +542,7 @@ const CandidateChipButton = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(255,255,255,0.08)'
-        : 'rgba(15,23,42,0.05)'
+        : 'rgba(0, 0, 0, 0.05)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
@@ -620,7 +620,7 @@ const ResultButton = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(255,255,255,0.08)'
-        : 'rgba(15,23,42,0.06)'
+        : 'rgba(0, 0, 0, 0.06)'
       : 'transparent'};
   text-align: left;
   font: inherit;
@@ -629,7 +629,7 @@ const ResultButton = styled.button<{ $active?: boolean }>`
   &:hover,
   &:focus-visible {
     outline: none;
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)')};
   }
 `
 

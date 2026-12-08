@@ -79,7 +79,7 @@ const Tile = styled.span<{ $historical: boolean }>`
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2f2f33' : '#e2e8f0')};
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2f2f33' : '#e5e5e5')};
   background: ${({ $historical, theme }) =>
     $historical
       ? theme.mode === 'dark'
@@ -87,7 +87,7 @@ const Tile = styled.span<{ $historical: boolean }>`
         : 'linear-gradient(160deg, #fef3c7, #fde68a66)'
       : theme.mode === 'dark'
         ? '#212121'
-        : '#f8fafc'};
+        : '#fafafa'};
 
   .flag {
     font-size: 22px;
@@ -114,7 +114,7 @@ const Face = styled.span`
     theme.mode === 'dark'
       ? 'linear-gradient(160deg, #2a2a2e 0%, #1f1f23 100%)'
       : 'linear-gradient(160deg, #eef0f6 0%, #e3e7f0 100%)'};
-  border: 1.5px solid ${({ theme }) => (theme.mode === 'dark' ? '#2f2f33' : '#e2e8f0')};
+  border: 1.5px solid ${({ theme }) => (theme.mode === 'dark' ? '#2f2f33' : '#e5e5e5')};
   box-shadow: none;
 
   img {

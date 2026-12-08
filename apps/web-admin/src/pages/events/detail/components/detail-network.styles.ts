@@ -111,7 +111,7 @@ export const StageCommitBtn = styled.button`
   &:disabled {
     /* 아직 고른 것이 없을 때 — 숨기지 않고 흐리게 둬서 '여기가 확정 지점'을 미리 알린다. */
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.10)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0, 0, 0, 0.10)'};
     color: ${({ theme }) => theme.colors.text.tertiary};
     cursor: default;
   }
@@ -482,7 +482,7 @@ export const RemoveChildBtn = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.05)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.05)'};
     color: ${({ theme }) => theme.colors.error};
   }
 
@@ -562,12 +562,12 @@ export const ChildRow = styled.li`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
-        : 'rgba(15,23,42,0.07)'};
+        : 'rgba(0, 0, 0, 0.07)'};
   transition: background 0.18s ease;
 
   /* 연결 지도와 함께 가리킴 — 지도 마디에 올리면 이 줄이 진해진다 */
   &[data-hot] {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)')};
   }
 
   /* 행 하이라이트 — 지속 서피스가 아니라 hover/focus 시에만 뜨는 라운드 워시.
@@ -912,11 +912,11 @@ export const FoldedLinkChip = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   }
 
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid #1f1f1f;
     outline-offset: 2px;
   }
 `

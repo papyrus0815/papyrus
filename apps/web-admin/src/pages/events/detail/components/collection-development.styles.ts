@@ -774,7 +774,7 @@ export const RootDrop = styled.div`
   border: 2px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerBackground(theme.mode)};
   box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? '0 6px 18px rgba(0, 0, 0, 0.45)' : '0 6px 18px rgba(15, 23, 42, 0.08)'};
+    theme.mode === 'dark' ? '0 6px 18px rgba(0, 0, 0, 0.45)' : '0 6px 18px rgba(0, 0, 0, 0.08)'};
   font-size: 13px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -1016,7 +1016,7 @@ export const ChapterFold = styled.button`
   &:hover,
   &:focus-visible {
     color: ${({ theme }) => ledgerAccent(theme.mode)};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)')};
   }
 `
 

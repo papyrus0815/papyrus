@@ -28,19 +28,19 @@ export const PromSearch = styled.div`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          background: #202020;
+          border: 1px solid #2e2e2e;
           &:focus-within {
-            border-color: ${BRAND.primaryBorderHover};
-            background: rgba(255, 255, 255, 0.06);
+            border-color: #4a4a4a;
+            background: #242424;
             box-shadow: ${BRAND.focusRing};
           }
         `
       : css`
-          background: #f8fafc;
-          border: 1px solid rgba(20, 19, 34, 0.08);
+          background: #fafafa;
+          border: 1px solid #e5e5e5;
           &:focus-within {
-            border-color: ${BRAND.primaryBorderHover};
+            border-color: #b5b5b5;
             background: #ffffff;
             box-shadow: ${BRAND.focusRing};
           }
@@ -53,13 +53,12 @@ export const PromSearch = styled.div`
   }
 `
 
-/* 한 톤 어두운 search icon — light mode `#94a3b8` → `#64748b` (대비 약 2.6:1 → 4.6:1) */
 export const PromSearchIcon = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0 10px 0 14px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#64748b')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#999999' : '#666666')};
   flex-shrink: 0;
   pointer-events: none;
 `
@@ -83,8 +82,9 @@ export const PromSearchSpinner = styled.span`
     height: 12px;
     border-radius: 50%;
     border: 1.5px solid
-      ${({ theme }) => (theme.mode === 'dark' ? 'rgba(147, 197, 253, 0.25)' : 'rgba(37, 99, 235, 0.25)')};
-    border-top-color: ${BRAND.primary};
+      ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.16)')};
+    border-top-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#f0f0f0' : '#1f1f1f'};
     animation: ${spin} 0.7s linear infinite;
   }
 
@@ -148,20 +148,19 @@ export const PromSearchKbd = styled.kbd`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: rgba(255, 255, 255, 0.06);
-          border: 1px solid rgba(255, 255, 255, 0.1);
+          background: #282828;
+          border: 1px solid #383838;
           box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
-          color: rgba(226, 232, 240, 0.65);
+          color: #a3a3a3;
         `
       : css`
           background: #ffffff;
-          border: 1px solid rgba(15, 23, 42, 0.12);
-          box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.04);
-          color: #64748b;
+          border: 1px solid #e0e0e0;
+          box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+          color: #737373;
         `}
   transition: opacity ${MOTION.fast};
 
-  /* 사용자가 검색바에 포커스하면 살짝 흐려져 시각적 간섭 없음 */
   ${PromSearch}:focus-within & {
     opacity: 0.4;
   }
@@ -179,7 +178,7 @@ export const PromSearchClear = styled.button`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255,255,255,0.08)'
-      : 'rgba(15,23,42,0.08)'};
+      : 'rgba(0,0,0,0.07)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   flex-shrink: 0;
@@ -189,7 +188,7 @@ export const PromSearchClear = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.14)'
-        : 'rgba(15,23,42,0.14)'};
+        : 'rgba(0,0,0,0.13)'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
@@ -236,18 +235,21 @@ export const ToolbarBtn = styled.button<{
   ${toolbarControlHeight}
   border-radius: 8px;
   border: 1px solid
-    ${({ $active }) => ($active ? BRAND.primaryBorderHover : 'transparent')};
+    ${({ theme, $active }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? '#3d3d3d'
+          : '#cccccc'
+        : 'transparent'};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? BRAND.primarySoftDark
-        : BRAND.primarySoftHover
+        ? '#282828'
+        : '#efefef'
       : 'transparent'};
   color: ${({ theme, $active }) =>
     $active
-      ? theme.mode === 'dark'
-        ? BRAND.primaryTextOnDark
-        : BRAND.primaryHover
+      ? theme.colors.text.primary
       : theme.colors.text.secondary};
   font-size: 12.5px;
   font-weight: 500;
@@ -260,22 +262,16 @@ export const ToolbarBtn = styled.button<{
     background: ${({ theme, $active }) =>
       $active
         ? theme.mode === 'dark'
-          ? BRAND.primaryFillDark
-          : BRAND.primaryFill
+          ? '#303030'
+          : '#e5e5e5'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.06)'
-          : 'rgba(15,23,42,0.04)'};
-    color: ${({ theme, $active }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? BRAND.primaryTextOnDark
-          : BRAND.primaryHover
-        : theme.colors.text.primary};
+          : 'rgba(0,0,0,0.045)'};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 
   &:focus-visible {
     outline: none;
-    border-color: ${BRAND.primaryBorderHover};
     box-shadow: ${BRAND.focusRing};
   }
 
@@ -344,30 +340,26 @@ export const ActiveFilterCount = styled.div`
   gap: 5px;
   padding: 0 6px;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.005em;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(191, 219, 254,0.85)' : '#1e40af'};
+  color: ${({ theme }) => theme.colors.text.secondary};
 
   svg {
     opacity: 0.65;
   }
 `
 
-/* 평면 톤 통일 — 이전 hover 시 translateY/box-shadow는 ledger polish 평면 정책과 충돌. 제거.
- * filter.styles.ts FilterChip과 시각 family 맞춤. */
 export const ActiveFilterChip = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px 5px 12px;
+  padding: 4px 10px 4px 11px;
   border-radius: 6px;
   border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? BRAND.primaryBorderHover : BRAND.primaryBorder};
+    ${({ theme }) => (theme.mode === 'dark' ? '#383838' : '#d4d4d4')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? BRAND.primaryFillDark : BRAND.primarySoft};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#e6e6e6' : '#1e40af')};
+    theme.mode === 'dark' ? '#242424' : '#f2f2f2'};
+  color: ${({ theme }) => theme.colors.text.primary};
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -381,10 +373,9 @@ export const ActiveFilterChip = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(37, 99, 235,0.28)'
-        : BRAND.primarySoftHover};
-    border-color: ${BRAND.primaryBorderHover};
+      theme.mode === 'dark' ? '#2e2e2e' : '#e8e8e8'};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#4a4a4a' : '#bfbfbf'};
   }
   &:hover > svg {
     opacity: 1;
@@ -404,18 +395,14 @@ export const ActiveFilterChip = styled.button`
 `
 
 export const ActiveFilterClearAll = styled.button`
-  /* 칩 바가 신축(flex:1)이므로 이 margin이 **이제 실제로 동작한다** — 인라인 시절에는
-     부모가 inline-flex라 남는 폭이 없어 무효 선언이었다.
-     앞의 hairline은 "칩 하나 지우려다 전체 초기화"를 막는 시각 분리다. */
   margin-left: auto;
   flex-shrink: 0;
   padding: 5px 12px 5px 14px;
   border-radius: 8px;
   border: 1px solid transparent;
-  /* ⚠️ 위 단축 border 뒤에 와야 한다 — 앞에 두면 단축 선언이 덮어쓴다. */
   border-left: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+      theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5'};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11.5px;
@@ -429,10 +416,10 @@ export const ActiveFilterClearAll = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
-        : 'rgba(15,23,42,0.04)'};
+        : 'rgba(0,0,0,0.045)'};
     color: ${({ theme }) => theme.colors.text.primary};
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+      theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5'};
   }
 
   &:focus-visible {

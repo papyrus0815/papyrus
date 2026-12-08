@@ -307,7 +307,7 @@ export function AiDraftReviewBar({
 }
 
 const accent = css`
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 `
 
 
@@ -345,8 +345,8 @@ const CheckChip = styled.span<{ $tone: 'ok' | 'missing' }>`
   background: ${({ $tone, theme }) =>
     $tone === 'ok'
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.1)'
-        : 'rgba(26, 115, 232, 0.04)'
+        ? 'rgba(128, 128, 128, 0.1)'
+        : 'rgba(128, 128, 128, 0.04)'
       : theme.mode === 'dark'
         ? 'rgba(251, 191, 36, 0.08)'
         : 'rgba(245, 158, 11, 0.05)'};
@@ -354,8 +354,8 @@ const CheckChip = styled.span<{ $tone: 'ok' | 'missing' }>`
     ${({ $tone, theme }) =>
       $tone === 'ok'
         ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.38)'
-          : 'rgba(26, 115, 232, 0.24)'
+          ? 'rgba(255, 255, 255, 0.247)'
+          : 'rgba(128, 128, 128, 0.24)'
         : theme.mode === 'dark'
           ? 'rgba(251, 191, 36, 0.45)'
           : 'rgba(217, 119, 6, 0.4)'};
@@ -390,8 +390,8 @@ const ToggleBtn = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.06)'};
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.06)'};
   }
 `
 
@@ -529,15 +529,15 @@ const ReviewJump = styled.button<{ $tone?: 'missing' }>`
           ? 'rgba(251, 191, 36, 0.5)'
           : 'rgba(217, 119, 6, 0.42)'
         : theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.42)'
-          : 'rgba(26, 115, 232, 0.28)'};
+          ? 'rgba(255, 255, 255, 0.273)'
+          : 'rgba(128, 128, 128, 0.28)'};
   background: ${({ $tone, theme }) =>
     $tone === 'missing'
       ? theme.mode === 'dark'
         ? 'rgba(251, 191, 36, 0.08)'
         : 'rgba(254, 243, 199, 0.55)'
       : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
+        ? 'rgba(128, 128, 128, 0.14)'
         : '#ffffff'};
   font: inherit;
   font-size: 11.5px;
@@ -549,7 +549,7 @@ const ReviewJump = styled.button<{ $tone?: 'missing' }>`
         : '#92400e'
       : theme.mode === 'dark'
         ? '#e6e6e6'
-        : '#0842a0'};
+        : '#1f1f1f'};
   cursor: pointer;
   transition:
     border-color 0.12s ease,
@@ -573,7 +573,7 @@ const ReviewJump = styled.button<{ $tone?: 'missing' }>`
           ? 'rgba(251, 191, 36, 0.15)'
           : 'rgba(254, 243, 199, 0.85)'
         : theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.24)'
+          ? 'rgba(128, 128, 128, 0.24)'
           : '#f0f0f0'};
   }
 `
@@ -608,7 +608,7 @@ const ReviewUndoBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
   }
 `
 

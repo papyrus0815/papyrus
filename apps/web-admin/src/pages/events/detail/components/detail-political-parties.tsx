@@ -91,7 +91,7 @@ function resolvePartyColor(party: {
   if (pos && POLITICAL_POSITION_COLOR[pos]) {
     return POLITICAL_POSITION_COLOR[pos]
   }
-  return '#64748b'
+  return '#6e6e6e'
 }
 
 export function DetailPoliticalParties({

@@ -1017,7 +1017,7 @@ function CandidateCard({
 // ─── styles ────────────────────────────────────────────────────────────────
 
 const accent = css`
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 `
 
 const TenureLines = styled.ul`
@@ -1033,7 +1033,7 @@ const Region = styled.div<{ $embedded?: boolean }>`
   margin-bottom: ${({ $embedded }) => ($embedded ? '0' : '14px')};
   padding: ${({ $embedded }) => ($embedded ? '0' : '4px 0 4px 10px')};
   border-left: ${({ $embedded, theme }) =>
-    $embedded ? 'none' : `2px solid ${theme.mode === 'dark' ? '#8ab4f8' : '#1a73e8'}`};
+    $embedded ? 'none' : `2px solid ${theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f'}`};
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1089,16 +1089,16 @@ const Chip = styled.button<{ $active: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.65)'
-          : 'rgba(26, 115, 232, 0.5)'
+          ? 'rgba(255, 255, 255, 0.32)'
+          : 'rgba(128, 128, 128, 0.5)'
         : theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.32)'
-          : 'rgba(26, 115, 232, 0.22)'};
+          ? 'rgba(255, 255, 255, 0.208)'
+          : 'rgba(128, 128, 128, 0.22)'};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(128, 128, 128, 0.22)'
+        : 'rgba(128, 128, 128, 0.1)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.03)'
         : '#ffffff'};
@@ -1116,7 +1116,7 @@ const Chip = styled.button<{ $active: boolean }>`
 
   &:hover {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0'};
+      theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f'};
   }
 
   strong {
@@ -1131,7 +1131,7 @@ const Chip = styled.button<{ $active: boolean }>`
 `
 
 const ChipCategory = styled.span`
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   font-size: 11px;
   font-weight: 650;
   flex-shrink: 0;
@@ -1164,7 +1164,7 @@ const Card = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.42)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.42)' : '#ffffff'};
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1302,8 +1302,8 @@ const GenderBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.18)'
-        : 'rgba(26, 115, 232, 0.08)'
+        ? 'rgba(128, 128, 128, 0.18)'
+        : 'rgba(128, 128, 128, 0.08)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};

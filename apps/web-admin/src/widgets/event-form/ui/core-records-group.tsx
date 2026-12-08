@@ -3424,7 +3424,7 @@ function StatehoodField({
           })}
         </StatehoodGrid>
         {isWarDeclaration && (
-          <div style={{ marginTop: 6, fontSize: 12, lineHeight: 1.45, color: '#64748b' }}>
+          <div style={{ marginTop: 6, fontSize: 12, lineHeight: 1.45, color: '#6e6e6e' }}>
             선전포고의 법적·헌정 정본(개전 유형·수반·의회 표결·종전 조약)은 국가 상세 › 군사 › 선전포고 원장에서 설정하며, 사건은 외교적 배경과 전달 경위 서술을 보조합니다.
           </div>
         )}
@@ -4532,7 +4532,7 @@ const ParentImportBanner = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => S.getC(theme).border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#fafafa'};
 `
 
 const ParentImportBannerText = styled.span`
@@ -4619,7 +4619,7 @@ const OrgRoleChipGroup = styled.div`
   border-radius: 9px;
   border: 1px solid ${({ theme }) => S.getC(theme).border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f2f2f2'};
 `
 
 const OrgRoleChipBtn = styled.button<{ $active: boolean }>`
@@ -4782,7 +4782,7 @@ const RowRoleTextarea = styled.textarea`
   border-radius: 8px;
   border: 1px solid ${({ theme }) => S.getC(theme).border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.16)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.16)' : '#fafafa'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 13px;
@@ -4896,7 +4896,7 @@ const InlineSideGroup = styled.div`
   border-radius: 8px;
   border: 1px solid ${({ theme }) => S.getC(theme).border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f2f2f2'};
   flex-shrink: 0;
 `
 
@@ -5043,7 +5043,7 @@ const UnassignedBar = styled.div<{ $dragOver?: boolean }>`
       ? `${theme.colors.primary}12`
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.02)'
-        : '#f8fafc'};
+        : '#fafafa'};
   transition: border-color 0.14s ease, background 0.14s ease;
 `
 
@@ -5124,7 +5124,7 @@ const QuickResultButton = styled.button<{ $active: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : '#f1f5f9'
+        : '#f2f2f2'
       : 'transparent'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
@@ -5182,7 +5182,7 @@ const QuickResultCreateButton = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#fafafa'};
   }
 `
 
@@ -5240,8 +5240,8 @@ const RowSelect = styled.select<{ $highlighted?: boolean }>`
   background-color: ${({ $highlighted, theme }) =>
     $highlighted
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.06)'
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.06)'
       : S.getC(theme).background.content};
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -5304,7 +5304,7 @@ const StatehoodCard = styled.div<{ $role?: CountryPairRole }>`
           ? '#1a73e8'
           : '#10b981'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafafa'};
   min-width: 0;
 `
 
@@ -5353,12 +5353,12 @@ const GhostAddButton = styled(KitAddButton)`
     border: 1px solid
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.35)'
-          : 'rgba(26, 115, 232, 0.24)'};
+          ? 'rgba(255, 255, 255, 0.227)'
+          : 'rgba(128, 128, 128, 0.24)'};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.16)'
-        : 'rgba(26, 115, 232, 0.07)'};
+        ? 'rgba(128, 128, 128, 0.16)'
+        : 'rgba(128, 128, 128, 0.07)'};
     box-shadow: none;
     color: ${({ theme }) => theme.colors.primary};
     font-weight: 700;
@@ -5367,8 +5367,8 @@ const GhostAddButton = styled(KitAddButton)`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.13)'};
+        ? 'rgba(128, 128, 128, 0.24)'
+        : 'rgba(128, 128, 128, 0.13)'};
     color: ${({ theme }) => theme.colors.primary};
   }
 `
@@ -5392,7 +5392,7 @@ const GhostIconButton = styled.button`
     transform 0.1s ease;
 
   &:hover {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)')};
     color: ${({ theme }) => theme.colors.primary};
   }
   &:active {

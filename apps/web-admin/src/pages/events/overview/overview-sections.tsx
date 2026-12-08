@@ -1772,7 +1772,7 @@ export function MilitaryUnitsPanel({
                     key={unitItem.militaryUnitId}
                     style={
                       isSelected
-                        ? { background: 'rgba(59, 130, 246, 0.08)' }
+                        ? { background: 'rgba(128, 128, 128, 0.08)' }
                         : undefined
                     }
                   >
@@ -1799,7 +1799,7 @@ export function MilitaryUnitsPanel({
                       </div>
                     </td>
                     <td>
-                      <S.SideChip $color={unitItem.sideColor ?? '#64748b'}>
+                      <S.SideChip $color={unitItem.sideColor ?? '#6e6e6e'}>
                         {unitItem.sideName}
                       </S.SideChip>
                     </td>
@@ -2406,7 +2406,7 @@ export function ContextAndWeaponsPanel({
                       <S.Muted>({kindMeta.label})</S.Muted>
                     </td>
                     <td>
-                      <S.SideChip $color={item.sideColor ?? '#64748b'}>{item.sideName}</S.SideChip>
+                      <S.SideChip $color={item.sideColor ?? '#6e6e6e'}>{item.sideName}</S.SideChip>
                     </td>
                     <td>
                       {item.events.map((ev, index) => (

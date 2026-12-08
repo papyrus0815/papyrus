@@ -441,7 +441,7 @@ const Utilities = styled.span`
   padding-left: 8px;
   border-left: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.10)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(0, 0, 0, 0.10)'};
 
   /* 좁은 폭에서는 액션 트랙이 이미 줄바꿈하므로 구분선이 줄 머리에 혼자 남는다. */
   @media (max-width: 640px) {
@@ -1132,7 +1132,7 @@ const UtilityMenu = styled.div`
          border: 1px solid rgba(255,255,255,0.08);
          box-shadow: ${SHADOW.mdDark};`
       : `background: #ffffff;
-         border: 1px solid rgba(15,23,42,0.08);
+         border: 1px solid rgba(0, 0, 0, 0.08);
          box-shadow: ${SHADOW.md};`}
 `
 
@@ -1198,7 +1198,7 @@ const ChoiceRow = styled.button<{ $active: boolean }>`
           : BRAND.primarySoftHover
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.07)'
-          : 'rgba(15,23,42,0.05)'};
+          : 'rgba(0, 0, 0, 0.05)'};
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1252,7 +1252,7 @@ const MenuSwitch = styled.span<{ $active: boolean }>`
         : BRAND.primary
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.14)'
-        : 'rgba(15,23,42,0.16)'};
+        : 'rgba(0, 0, 0, 0.16)'};
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -1330,7 +1330,7 @@ const ColumnRow = styled.button<{ $active: boolean }>`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.07)'
-        : 'rgba(15,23,42,0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
   }
 
   &:focus-visible {
@@ -1355,7 +1355,7 @@ const ColumnCheck = styled.span`
   color: ${({ theme }) =>
     theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primaryHover};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)'};
 `
 
 /** '폭 부족' 꼬리표 — 값이 아니라 **상태**라 라벨보다 한 단 뒤로 물러선다. */
@@ -1368,7 +1368,7 @@ const ColumnFoldedNote = styled.span`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.tertiary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.05)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.05)'};
 `
 
 const ColumnNote = styled.p`
@@ -1423,7 +1423,7 @@ const PageSizeBtn = styled.button<{ $active: boolean }>`
         : BRAND.primarySoftHover
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.05)'
-        : 'rgba(15,23,42,0.04)'};
+        : 'rgba(0, 0, 0, 0.04)'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
@@ -1434,7 +1434,7 @@ const PageSizeBtn = styled.button<{ $active: boolean }>`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.07)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0, 0, 0, 0.07)'};
   }
 `
 
@@ -1442,7 +1442,7 @@ const UtilityMenuDivider = styled.div`
   height: 1px;
   margin: 3px 4px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
 `
 
 const UtilityMenuItem = styled.button`
@@ -1464,7 +1464,7 @@ const UtilityMenuItem = styled.button`
 
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.05)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.05)'};
   }
 
   /* 할 일이 없는 항목 — 메뉴에서 지우지 않고 흐린다. 사라지면 '왜 없지'가 되고,
@@ -1487,5 +1487,5 @@ const UtilityMenuHint = styled.span`
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.tertiary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.05)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.05)'};
 `

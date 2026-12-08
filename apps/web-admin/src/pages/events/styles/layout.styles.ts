@@ -15,8 +15,8 @@ export const PageScene = styled.div`
   height: 100vh;
   border-radius: 0;
   border: none;
-  padding-top: 12px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-top: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -64,12 +64,9 @@ export const PageScene = styled.div`
 export const PageWrapper = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   width: 100%;
-  /* 전폭 거터 — 폭에 비례. 3440에서 20px는 시각적으로 0에 수렴해 '카드'라는 표면 인지가
-     사라지고, 768 이하에서는 16px이 필요하다. clamp 하한이 기존 ≤768 분기를 그대로
-     흡수한다(768px에서 1.2vw = 9.2px → 하한 16px로 클램프 = 현행과 동일). */
-  padding: 0 clamp(16px, 1.2vw, 32px);
+  padding: 0;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -89,8 +86,6 @@ export const PageWrapper = styled.div`
 export const CreateEventButton = styled.button`
   border-radius: 8px;
   padding: 8px 14px;
-  /* 툴바 한 줄 컨트롤 공통 규약 — 리터럴 34px이면 641~768 대역에서 primary CTA만 6px
-     작아 한 줄의 베이스라인이 어긋난다(나머지는 768에서 40px로 커진다). */
   ${toolbarControlHeight}
   font-size: 13px;
   font-weight: 600;
@@ -101,13 +96,16 @@ export const CreateEventButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: ${BRAND.primary};
-  border: 1px solid ${BRAND.primary};
-  color: #ffffff;
+  background: ${({ theme }) => theme.colors.button.primary};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? '#3a3a3a' : theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
 
   &:hover {
-    background: ${BRAND.primaryHover};
-    border-color: ${BRAND.primaryHover};
+    background: ${({ theme }) => theme.colors.button.hover};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#484848' : theme.colors.button.hover};
   }
 
   &:focus-visible {
@@ -125,9 +123,6 @@ export const CreateEventButton = styled.button`
   }
 `
 
-/** 모바일 우하단 floating action button — toolbar의 `+새 사건`을 대체.
- * iOS home indicator를 피해 safe-area-inset-bottom 만큼 위로 띄움.
- * 데스크톱(>640px)에선 hide. */
 export const CreateEventFab = styled.button`
   display: none;
 
@@ -141,16 +136,17 @@ export const CreateEventFab = styled.button`
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    border: none;
-    background: ${BRAND.primary};
-    color: #ffffff;
-    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.32);
+    border: 1px solid
+      ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : 'transparent')};
+    background: ${({ theme }) => theme.colors.button.primary};
+    color: ${({ theme }) => theme.colors.button.text};
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
     cursor: pointer;
     z-index: 1050;
     transition: background ${MOTION.fast}, transform ${MOTION.fast};
 
     &:hover {
-      background: ${BRAND.primaryHover};
+      background: ${({ theme }) => theme.colors.button.hover};
     }
 
     &:active {
@@ -159,7 +155,7 @@ export const CreateEventFab = styled.button`
 
     &:focus-visible {
       outline: none;
-      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.32), ${BRAND.focusRing};
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28), ${BRAND.focusRing};
     }
   }
 
@@ -185,56 +181,23 @@ export const CreateEventFab = styled.button`
  */
 export const TopFilterBarShell = styled.div`
   width: 100%;
+  padding: 0 clamp(16px, 1.4vw, 24px);
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => theme.colors.background.primary};
   container-type: inline-size;
   container-name: catalogtoolbar;
 `
 
 export const TopFilterBar = styled.div.attrs(
-  /* 실측 하네스가 툴바 hairline을 잡을 손잡이(`data-list-scroller` 전례).
-     스타일 훅이 아니라 "카드 우측 끝 == 툴바 우측 끝"을 한 줄로 검증하기 위한 것이다. */
   () => ({ 'data-catalog-toolbar': '' }) as Record<string, string>,
 )`
-  /* ── 넓은 폭: 명시 3존 격자 ────────────────────────────────────────────────
-   * 검색 | 필터 | (남는 폭을 먹는 액션 트랙)
-   *
-   * flex-start 패킹이던 시절, 신축 자식이 검색바 하나뿐이라 전폭에서 컨트롤이 좌측에
-   * 뭉치고 우측 1,000px 이상이 빈 border-bottom만 남았다 — "우측이 비었다"가 툴바
-   * 층위에서 그대로 재현된 것이다. 마지막 트랙이 1fr이라 남는 폭은 전부 액션 트랙
-   * 안에 들어오고, 액션군은 그 안에서 margin-left:auto로 우측 끝에 선다.
-   */
   display: grid;
-  /* 검색 트랙은 **컨테이너 비례**(cqw)다 — vw로 재면 좌측 사이드바 360px을 모르는 채
-     넓게 잡아, 같은 줄의 액션 트랙을 굶기고 '새 사건 등록'을 다음 줄로 밀어낸다
-     (실측 컨테이너 1240: 검색 369 + 필터 543 + 간격 20 = 932, 액션은 308만 받는데
-     필요량은 411). 하한 240px은 placeholder '제목·설명·키워드·장소 검색'의 잉크 폭이다. */
   grid-template-columns: clamp(240px, 20cqw, 520px) auto minmax(0, 1fr);
   column-gap: 10px;
   align-items: center;
-  /* 8/14 → 6/10. 세로 크롬에서 6px 회수(목록은 세로가 곧 행 수다). */
-  padding: 6px 0 10px;
-  /*
-   * (제거) border-bottom — 바로 아래 표의 열 머리글이 이미 같은 굵기의 선을 긋고 있어,
-   * 8px 간격으로 가로선이 두 줄 겹쳐 있었다. 도구줄과 표 머리가 각자 '머리'를 주장하는
-   * 모양이라, 지면 상단이 필요 이상으로 무겁게 읽혔다(사용자 판정 2026-09-24).
-   * 경계는 표가 긋는다 — 도구줄은 그 위에 떠 있는 컨트롤 묶음이다.
-   */
+  padding: 10px 0;
 
-  /* ── 좁은 폭: 기존 wrap 규약으로 복귀 ──────────────────────────────────────
-   * ⚠️ 이 분기를 빼면 태블릿에서 3존이 그대로 유지돼 컨트롤이 압착된다.
-   *
-   * 임계는 **툴바가 실제로 쓸 수 있는 폭**(TopFilterBarShell)으로 잰다 — 뷰포트로 재면
-   * 좌측 사이드바 360px이 빠져 1024~1450 대역에서 3존이 유지된 채 액션 트랙이 0px로
-   * 눌린다. 사이드바는 접을 수 있어 같은 뷰포트에서 폭이 두 가지이므로 미디어 쿼리로는
-   * 원리상 맞출 수 없다.
-   *
-   * 1080은 셋이 **한 줄에** 서는 최소 폭이다: 검색 240 + 필터 453 + 액션 358 + 간격 20.
-   * 액션 358 = 북마크 74 · 최상위 104 · 구분선과 표시 설정 45 · CTA 115 + 간격.
-   * 이 아래로는 3존을 유지해 봐야 액션이 안에서 두 줄이 되므로 통째로 wrap이 낫다.
-   *
-   * ⚠️ 임계는 1220이었다. 도구줄에서 '최근'(64px)과 '계층'(82px)이 빠지고 필터 그룹이
-   * 543 → 453으로 줄면서 같은 조판이 140px 좁은 폭에서도 선다 — 임계를 그대로 두면
-   * 한 줄로 설 수 있는 대역에서 공연히 세 줄로 접혔다. 컨트롤을 더하거나 빼면
-   * **이 숫자를 다시 유도할 것**(위 합계가 그 유도 과정이다). */
   @container catalogtoolbar (max-width: 1080px) {
     display: flex;
     gap: 10px;
@@ -242,68 +205,41 @@ export const TopFilterBar = styled.div.attrs(
   }
 `
 
-/**
- * 활성 필터 칩 **전용 행** — 툴바 바깥 형제.
- *
- * 예전엔 칩 바가 TopFilterBar 안에서 CTA 뒤에 인라인으로 흘렀다. 그래서 칩이 하나만
- * 생겨도 폭에 따라 툴바가 한 줄 늘어났다 줄었다 했고(1440에서 57 → 92px), 칩과 조작
- * 컨트롤이 같은 줄에서 경쟁했다. 전용 행으로 올리면 툴바 높이가 폭·필터 상태와
- * 무관해지고, 칩은 결과 목록 바로 위라는 제자리를 얻는다.
- *
- * 칩이 0개면 이 행 자체를 렌더하지 않는다(호출부 chipCount 게이트).
- */
 export const ActiveFiltersRow = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
   width: 100%;
-  min-height: 30px;
-  padding: 4px 0;
+  min-height: 32px;
+  padding: 6px clamp(16px, 1.4vw, 24px);
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  background: ${({ theme }) => theme.colors.background.primary};
 `
 
-/**
- * detail 패널 폭 — 1400+에서 440px / 1200~1400에서 380px / <1200은 drawer.
- *
- * `$hasSelection=false`일 땐 *우측 컬럼 자체 미할당* → 메인 뷰 풀 폭.
- *
- * ⚠️ `grid-template-columns`에 transition을 걸지 말 것. 트랙 **개수**가 1↔2로 바뀌므로
- * CSS 명세상 보간 대상이 아니다 — 예전 `transition: grid-template-columns 0.18s`는
- * 한 번도 실행된 적 없는 선언이었고, 실제로 애니메이션되는 건 gap뿐이라 결과는
- * '컬럼은 즉시 점프 + gap만 0.18s 흐물거림'이었다. gap만 남긴다.
- */
 export const CatalogSplit = styled.div<{ $hasSelection?: boolean }>`
   display: grid;
-  /* 전폭 전환 이후 440px 고정은 3440에서 패널을 화면의 18%로 만들어 '목록만 넓어지고
-     상세는 안 자란다'는 인상을 준다. 폭에 비례시키되 상·하한으로 묶는다.
-     ⚠️ grid-template-columns에 transition을 걸지 말 것 — 폭이 보간되는 동안
-     컨테이너 쿼리 단계가 여러 번 플립해 250여 행이 매 프레임 재조판된다.
-     (이 주석 안에서 백틱 금지 — styled 템플릿 리터럴이 끊겨 TS1005가 난다.) */
   grid-template-columns: ${({ $hasSelection }) =>
-    $hasSelection ? 'minmax(0, 1fr) clamp(400px, 22vw, 620px)' : 'minmax(0, 1fr)'};
-  gap: ${({ $hasSelection }) => ($hasSelection ? '20px' : '0')};
+    $hasSelection ? 'minmax(0, 1fr) clamp(400px, 24vw, 600px)' : 'minmax(0, 1fr)'};
+  gap: 0;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  transition: gap 0.18s ease;
 
   @media (max-width: 1400px) {
     grid-template-columns: ${({ $hasSelection }) =>
-      $hasSelection ? 'minmax(0, 1fr) clamp(340px, 26vw, 400px)' : 'minmax(0, 1fr)'};
-    gap: ${({ $hasSelection }) => ($hasSelection ? '18px' : '0')};
+      $hasSelection ? 'minmax(0, 1fr) clamp(350px, 27vw, 420px)' : 'minmax(0, 1fr)'};
+    gap: 0;
   }
 
   @media (max-width: 1200px) {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 0;
   }
 
   @media (max-width: 768px) {
     grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
+    gap: 0;
   }
 `
 

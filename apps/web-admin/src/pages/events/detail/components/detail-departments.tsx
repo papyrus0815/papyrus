@@ -799,7 +799,7 @@ const DepartmentFlowPill = styled.span`
   border-radius: ${RADIUS.PILL};
   border: 1px solid ${({ theme }) => theme.colors.border};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fafafa'};
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
@@ -940,16 +940,16 @@ const DomainTag = styled.span<{ $military: boolean }>`
         ? 'rgba(239, 68, 68, 0.16)'
         : 'rgba(220, 38, 38, 0.08)'
       : theme.mode === 'dark'
-        ? 'rgba(59, 130, 246, 0.16)'
-        : 'rgba(37, 99, 235, 0.08)'};
+        ? 'rgba(128, 128, 128, 0.16)'
+        : 'rgba(128, 128, 128, 0.08)'};
   color: ${({ $military, theme }) =>
     $military
       ? theme.mode === 'dark'
         ? '#fca5a5'
         : '#b91c1c'
       : theme.mode === 'dark'
-        ? '#93c5fd'
-        : '#1d4ed8'};
+        ? '#e5e5e5'
+        : '#1f1f1f'};
 `
 
 const Abbreviation = styled.span`

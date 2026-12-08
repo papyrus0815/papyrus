@@ -52,8 +52,8 @@ const ROLE_GROUP_CONFIG: ReadonlyArray<{
   { key: 'participant', label: '일반 참여', roles: ['PARTICIPANT', 'ALLY', 'ADVERSARY', 'OTHER'] },
 ]
 
-const ROLE_RAMP_LIGHT = ['#1e293b', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0'] as const
-const ROLE_RAMP_DARK = ['#f1f5f9', '#cbd5e1', '#94a3b8', '#64748b', '#475569', '#334155'] as const
+const ROLE_RAMP_LIGHT = ['#1f1f1f', '#525252', '#6e6e6e', '#9e9e9e', '#d4d4d4', '#e5e5e5'] as const
+const ROLE_RAMP_DARK = ['#f2f2f2', '#d4d4d4', '#9e9e9e', '#6e6e6e', '#525252', '#334155'] as const
 
 function sideMemberLabel(countryCount: number, personCount: number, unitCount = 0): string {
   return [

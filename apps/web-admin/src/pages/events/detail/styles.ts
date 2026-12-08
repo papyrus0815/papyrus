@@ -118,11 +118,10 @@ export const PageInner = styled.div`
   container-name: eventdetail;
   width: 100%;
   margin: 0;
-  padding: 40px clamp(28px, 3vw, 48px) 136px;
+  padding: 28px clamp(24px, 3vw, 40px) 104px;
 
   @media (max-width: 768px) {
-    /* 아래 116px — 좁은 화면엔 좌하단에 떠 있는 메뉴 버튼(전역)이 댓글 입력칸을 덮었다(390px 실측) */
-    padding: 24px 16px 116px;
+    padding: 20px 16px 116px;
   }
 `
 
@@ -231,16 +230,14 @@ export const TabsArea = styled.div`
   top: 0;
   z-index: 5;
   min-width: 0;
-  padding: 6px 0 0;
-  margin-bottom: 18px;
+  padding: 4px 0 0;
+  margin-bottom: 16px;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
-  transition: background-color 0.22s ease;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 
   &[data-stuck='true'] {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(18, 18, 22, 0.86)' : 'rgba(255, 255, 255, 0.86)'};
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: ${({ theme }) => ledgerBackground(theme.mode)};
   }
 `
 
@@ -383,8 +380,8 @@ export const Tab = styled.button<{ $active: boolean }>`
   border: 0;
   background: none;
   font: inherit;
-  font-size: 14px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  font-size: 13.5px;
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
   white-space: nowrap;
   color: ${({ theme, $active }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
@@ -427,22 +424,21 @@ export const TabCount = styled.span<{ $active?: boolean }>`
   padding: 0 6px;
   border-radius: 999px;
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 18px;
   text-align: center;
   font-variant-numeric: tabular-nums;
   color: ${({ $active, theme }) =>
-    $active ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.18)'
-        : 'rgba(26, 115, 232, 0.11)'
+        ? '#2e2e2e'
+        : '#e8e8e8'
       : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.08)'
-        : 'rgba(15,23,42,0.06)'};
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-  transform: ${({ $active }) => ($active ? 'scale(1.04)' : 'scale(1)')};
+        ? '#222222'
+        : '#f2f2f2'};
+  transition: background-color 0.16s ease, color 0.16s ease;
 `
 
 export const TabStage = styled.div`
@@ -1116,13 +1112,13 @@ export const Section = styled.section`
     }
     22% {
       background-color: ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.16)' : 'rgba(26, 115, 232, 0.1)'};
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.06)'};
       box-shadow: -6px 0 0 0
         ${({ theme }) =>
-          theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.16)' : 'rgba(26, 115, 232, 0.1)'},
+          theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.06)'},
         6px 0 0 0
         ${({ theme }) =>
-          theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.16)' : 'rgba(26, 115, 232, 0.1)'};
+          theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.06)'};
     }
     100% {
       background-color: transparent;

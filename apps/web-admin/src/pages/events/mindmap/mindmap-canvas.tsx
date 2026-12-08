@@ -965,7 +965,7 @@ const Drawer = styled.aside`
     cursor: grab;
 
     &:hover {
-      background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)')};
+      background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.04)')};
     }
     &[data-drop] {
       border-color: ${({ theme }) => theme.colors.text.primary};
@@ -1027,7 +1027,7 @@ const ReasonBubble = styled.ul`
   border-radius: 10px;
   list-style: none;
   background: ${({ theme }) => theme.colors.background.primary};
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
   pointer-events: none;
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.primary};
@@ -1331,7 +1331,7 @@ const Toggle = styled.button`
   cursor: pointer;
 
   &:hover {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)')};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};

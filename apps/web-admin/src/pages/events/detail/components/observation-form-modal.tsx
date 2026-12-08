@@ -2467,11 +2467,11 @@ const HeaderContextBadge = styled.button`
   border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.3)' : 'rgba(26, 115, 232, 0.22)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.3)' : 'rgba(128, 128, 128, 0.22)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.06)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.06)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -2481,7 +2481,7 @@ const HeaderContextBadge = styled.button`
   &:hover,
   &:focus-visible {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.12)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.22)' : 'rgba(128, 128, 128, 0.12)'};
     border-color: ${({ theme }) => theme.colors.primary};
     outline: none;
   }
@@ -2500,7 +2500,7 @@ const SectionJumpNav = styled.nav`
   padding: 3px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.04)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)'};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
@@ -2522,7 +2522,7 @@ const SectionJumpBtn = styled.button<{ $active?: boolean }>`
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
   box-shadow: ${({ $active, theme }) =>
     $active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+      ? '0 1px 2px rgba(0, 0, 0, 0.08)'
       : 'none'};
   font: inherit;
   font-size: 11.5px;
@@ -2557,8 +2557,8 @@ const SectionJumpBadge = styled.span<{ $done?: boolean }>`
         ? 'rgba(16, 185, 129, 0.2)'
         : 'rgba(16, 185, 129, 0.14)'
       : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.12)'};
+        ? 'rgba(128, 128, 128, 0.24)'
+        : 'rgba(128, 128, 128, 0.12)'};
   color: ${({ $done, theme }) =>
     $done
       ? theme.mode === 'dark'
@@ -2578,19 +2578,19 @@ const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.35)'
-          : 'rgba(26, 115, 232, 0.28)'
+          ? 'rgba(128, 128, 128, 0.35)'
+          : 'rgba(128, 128, 128, 0.28)'
         : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.06)'
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.06)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c2e7ff'
+        ? '#e5e5e5'
         : theme.colors.primary
       : theme.colors.text.secondary};
   font: inherit;
@@ -2775,12 +2775,12 @@ const FormGroupSummaryBadge = styled.span`
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.16)' : 'rgba(26, 115, 232, 0.08)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.16)' : 'rgba(128, 128, 128, 0.08)'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.28)' : 'rgba(26, 115, 232, 0.2)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.28)' : 'rgba(128, 128, 128, 0.2)'};
 `
 
 const OptionalTag = styled.span`
@@ -2809,7 +2809,7 @@ const RoleChipGroup = styled.div`
   border-radius: 9px;
   border: 1px solid ${({ theme }) => EventFormS.getC(theme).border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f2f2f2'};
 `
 
 const RoleChipBtn = styled.button<{ $active: boolean }>`
@@ -2828,7 +2828,7 @@ const RoleChipBtn = styled.button<{ $active: boolean }>`
       : 'transparent'};
   box-shadow: ${({ $active, theme }) =>
     $active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+      ? '0 1px 2px rgba(0, 0, 0, 0.08)'
       : 'none'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -2881,14 +2881,14 @@ const ChoicePill = styled.button<{
     $selected
       ? theme.mode === 'dark'
         ? theme.colors.text.primary
-        : `color-mix(in srgb, ${$tint ?? theme.colors.primary} 82%, #0f172a)`
+        : `color-mix(in srgb, ${$tint ?? theme.colors.primary} 82%, #171717)`
       : theme.colors.text.primary};
   box-shadow: ${({ $selected, theme }) =>
     theme.mode === 'dark'
       ? 'none'
       : $selected
-        ? '0 1px 2px rgba(26, 115, 232, 0.12)'
-        : '0 1px 2px rgba(15, 23, 42, 0.02)'};
+        ? '0 1px 2px rgba(128, 128, 128, 0.12)'
+        : '0 1px 2px rgba(0, 0, 0, 0.02)'};
   font: inherit;
   font-size: ${({ $compact }) => ($compact ? '12px' : '13px')};
   font-weight: ${({ $selected }) => ($selected ? 700 : 500)};
@@ -2938,7 +2938,7 @@ const SubjectTypeTag = styled.span`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5'};
 `
 
 /* ─── 지표 선택 & 빠른 검색 ─── */
@@ -2971,7 +2971,7 @@ const QuickFilterDropdown = styled.div`
   border: 1px solid ${({ theme }) => EventFormS.getC(theme).border.default};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? '#1e2028' : '#ffffff'};
-  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.16);
 `
 
 const QuickFilterItem = styled.button<{ $active: boolean }>`
@@ -2986,8 +2986,8 @@ const QuickFilterItem = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.18)'
-        : 'rgba(26, 115, 232, 0.08)'
+        ? 'rgba(128, 128, 128, 0.18)'
+        : 'rgba(128, 128, 128, 0.08)'
       : 'transparent'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
@@ -3004,7 +3004,7 @@ const QuickFilterItem = styled.button<{ $active: boolean }>`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fafafa'};
   }
 `
 
@@ -3037,8 +3037,8 @@ const ApproxChip = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.18)'
-        : 'rgba(26, 115, 232, 0.08)'
+        ? 'rgba(128, 128, 128, 0.18)'
+        : 'rgba(128, 128, 128, 0.08)'
       : EventFormS.getC(theme).background.content};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -3089,16 +3089,16 @@ const NumberInputShell = styled.div<{ $invalid: boolean }>`
         ? theme.colors.alert.danger.fg
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.08)'
-          : '#e2e8f0'};
+          : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff'};
   box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.02)'};
+    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(0, 0, 0, 0.02)'};
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover:not(:focus-within) {
     border-color: ${({ $invalid, theme }) =>
-      $invalid ? theme.colors.alert.danger.fg : '#cbd5e1'};
+      $invalid ? theme.colors.alert.danger.fg : '#d4d4d4'};
   }
 
   &:focus-within {
@@ -3135,7 +3135,7 @@ const NumberUnitBadge = styled.span`
   padding: 2px 8px;
   border-radius: 6px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f2f2f2'};
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -3200,9 +3200,9 @@ const PreviewCard = styled.section<{ $accent?: string }>`
   border: 1px solid ${({ theme }) => EventFormS.getC(theme).border.light};
   border-left: 3px solid ${({ $accent, theme }) => $accent ?? theme.colors.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafafa'};
   box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 3px rgba(15, 23, 42, 0.04)'};
+    theme.mode === 'dark' ? 'none' : '0 1px 3px rgba(0, 0, 0, 0.04)'};
 `
 
 const PreviewHeaderRow = styled.div`
@@ -3306,12 +3306,12 @@ const PreviewMetaTags = styled.div`
     font-weight: 650;
     color: ${({ theme }) => theme.colors.text.secondary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5'};
   }
   .tag.primary {
     color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : 'rgba(26, 115, 232, 0.1)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.2)' : 'rgba(128, 128, 128, 0.1)'};
   }
   .qualifier {
     font-size: 12px;
@@ -3387,7 +3387,7 @@ const CompareRow = styled.div<{ $color?: string; $current?: boolean }>`
     height: 7px;
     border-radius: 999px;
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15, 23, 42, 0.08)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
     overflow: hidden;
   }
   .bar {
@@ -3487,7 +3487,7 @@ const SearchInputWrap = styled.div`
   border-radius: 8px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.tertiary};
@@ -3555,8 +3555,8 @@ const SourceCardItem = styled.li<{ $selected: boolean }>`
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.05)'
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.05)'
       : EventFormS.getC(theme).background.content};
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease;
@@ -3629,7 +3629,7 @@ const TierBadge = styled.span<{ $warning?: boolean }>`
         : 'rgba(245, 158, 11, 0.12)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.08)'
-        : '#f1f5f9'};
+        : '#f2f2f2'};
 `
 
 const SourceEmptyBox = styled.li`
@@ -3715,11 +3715,11 @@ const FooterJumpButton = styled.button`
   border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.32)' : 'rgba(26, 115, 232, 0.24)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.32)' : 'rgba(128, 128, 128, 0.24)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.07)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.07)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -3730,7 +3730,7 @@ const FooterJumpButton = styled.button`
   &:hover,
   &:focus-visible {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.13)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.22)' : 'rgba(128, 128, 128, 0.13)'};
     border-color: ${({ theme }) => theme.colors.primary};
     outline: none;
   }
@@ -3813,8 +3813,8 @@ const BatchMetricCard = styled.div<{ $filled?: boolean; $invalid?: boolean }>`
   background: ${({ $filled, theme }) =>
     $filled
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.08)'
-        : 'rgba(26, 115, 232, 0.03)'
+        ? 'rgba(128, 128, 128, 0.08)'
+        : 'rgba(128, 128, 128, 0.03)'
       : EventFormS.getC(theme).background.content};
 `
 
@@ -3847,7 +3847,7 @@ const BatchPreviewPill = styled.span`
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : 'rgba(26, 115, 232, 0.1)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.2)' : 'rgba(128, 128, 128, 0.1)'};
 `
 
 const BatchInputRow = styled.div`

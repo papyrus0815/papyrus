@@ -471,7 +471,7 @@ const MenuTrigger = styled.button`
   &[aria-expanded='true'] {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)'};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
@@ -492,7 +492,7 @@ const MenuPanel = styled.div`
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
       ? '0 8px 24px rgba(0, 0, 0, 0.5)'
-      : '0 8px 24px rgba(15, 23, 42, 0.1)'};
+      : '0 8px 24px rgba(0, 0, 0, 0.1)'};
 `
 
 const MenuRow = styled.button`
@@ -575,7 +575,7 @@ const Bar = styled.div`
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerBackground(theme.mode)};
   box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? '0 6px 20px rgba(0, 0, 0, 0.5)' : '0 6px 20px rgba(15, 23, 42, 0.10)'};
+    theme.mode === 'dark' ? '0 6px 20px rgba(0, 0, 0, 0.5)' : '0 6px 20px rgba(0, 0, 0, 0.10)'};
 `
 
 const BarCount = styled.span`

@@ -2004,9 +2004,9 @@ const ActiveChip = styled.button`
   border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.16)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(0, 0, 0, 0.16)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.03)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.03)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 12px;
   font-weight: 500;
@@ -2019,7 +2019,7 @@ const ActiveChip = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)'};
     color: ${({ theme }) => theme.colors.text.primary};
     svg {
       opacity: 1;
@@ -2074,7 +2074,7 @@ const FallbackSection = styled.div`
   padding-top: 20px;
   border-top: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
   width: 100%;
   max-width: 480px;
 `
@@ -2099,7 +2099,7 @@ const FallbackItem = styled.button`
   padding: 8px 10px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
   background: transparent;
   border-radius: 6px;
   cursor: pointer;
@@ -2109,8 +2109,8 @@ const FallbackItem = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
-        : 'rgba(15,23,42,0.03)'};
-    border-color: rgba(37, 99, 235, 0.32);
+        : 'rgba(0, 0, 0, 0.03)'};
+    border-color: rgba(128, 128, 128, 0.32);
   }
   @media (prefers-reduced-motion: reduce) {
     transition: none;

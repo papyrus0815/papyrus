@@ -18,22 +18,16 @@ import { BRAND, DANGER, MOTION, SHADOW } from './theme'
  */
 export const DetailPanel = styled.section`
   height: 100%;
-  border-radius: 12px;
+  border-radius: 0;
   overflow-y: auto;
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
   position: relative;
-  ${({ theme }) =>
-    theme.mode === 'dark'
-      ? css`
-          background: rgba(255, 255, 255, 0.02);
-          border: 1px solid rgba(255, 255, 255, 0.07);
-        `
-      : css`
-          background: #ffffff;
-          border: 1px solid rgba(20, 19, 34, 0.08);
-        `}
+  background: ${({ theme }) => theme.colors.background.primary};
+  border: none;
+  border-left: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e5e5e5')};
 
   &::-webkit-scrollbar {
     width: 6px;
@@ -42,16 +36,22 @@ export const DetailPanel = styled.section`
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
-    background: ${BRAND.primarySoftHover};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.14)'
+        : 'rgba(0, 0, 0, 0.14)'};
     border-radius: 3px;
   }
   &::-webkit-scrollbar-thumb:hover {
-    background: ${BRAND.primaryFill};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.24)'
+        : 'rgba(0, 0, 0, 0.24)'};
   }
 
-  /* drawer 안에서는 자체 border 제거 (drawer가 border-left 가짐) */
+  /* drawer 안에서는 자체 border-left 제거 (DetailPanelHost가 border-left 가짐) */
   @media (max-width: 1200px) {
-    border: none;
+    border-left: none;
     border-radius: 0;
   }
 `
@@ -127,7 +127,8 @@ export const DetailPanelEmptyIcon = styled.div`
   svg {
     width: 18px;
     height: 18px;
-    color: ${BRAND.primary};
+    color: ${({ theme }) =>
+      theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
   }
 `
 
@@ -145,7 +146,7 @@ export const DetailPanelEmptyTitle = styled.h3`
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#94a3b8' : '#1e293b'};
+  color: ${({ theme }) => theme.colors.text.primary};
   @media (max-width: 768px) { font-size: 14px; }
 `
 
@@ -153,7 +154,7 @@ export const DetailPanelEmptyDescription = styled.p`
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#475569' : '#64748b')};
+  color: ${({ theme }) => theme.colors.text.secondary};
   animation: textPulse 3s ease-in-out infinite;
 
   @keyframes textPulse {
@@ -195,23 +196,15 @@ export const DetailPanelHeader = styled.div<{ $expanded?: boolean }>`
   position: ${({ $expanded }) => ($expanded ? 'static' : 'sticky')};
   top: 0;
   z-index: 2;
-  ${({ theme }) =>
-    theme.mode === 'dark'
-      ? css`
-          background: #0f0f12;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-        `
-      : css`
-          background: #ffffff;
-          border-bottom: 1px solid rgba(15, 23, 42, 0.07);
-        `}
+  background: ${({ theme }) => theme.colors.background.primary};
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 
   @media (max-width: 768px) {
     padding: 14px 16px;
   }
 `
 
-/* 제목 + X 닫기 버튼 row — 제목은 flex-grow, 닫기는 flex-shrink-none */
 export const DetailTitleRow = styled.div`
   display: flex;
   align-items: flex-start;
@@ -220,15 +213,15 @@ export const DetailTitleRow = styled.div`
 
 export const DetailTitle = styled.h2`
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.3;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#f1f5f9' : '#0f172a'};
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.32;
+  color: ${({ theme }) => theme.colors.text.primary};
   flex: 1;
   min-width: 0;
 `
 
-/* 데스크톱 column 모드에서도 X로 명시적 닫기 — 모바일 drawer 헤더와 동일한 톤 */
 export const DetailCloseButton = styled.button`
   flex-shrink: 0;
   display: inline-flex;
@@ -246,15 +239,15 @@ export const DetailCloseButton = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.045)'};
     color: ${({ theme }) => theme.colors.text.primary};
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+      theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5'};
   }
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    box-shadow: ${BRAND.focusRing};
   }
 `
 
@@ -262,7 +255,7 @@ export const DetailDescription = styled.p`
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#64748b' : '#475569'};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 export const DetailSection = styled.section`
@@ -298,30 +291,30 @@ export const DetailStatsGrid = styled.div`
 `
 
 export const DetailStatCard = styled.div`
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 12px;
   display: flex;
   gap: 8px;
   align-items: flex-start;
   ${({ theme }) => theme.mode === 'dark' ? css`
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: #202020;
+    border: 1px solid #2c2c2c;
   ` : css`
-    background: #fafbff;
-    border: 1px solid rgba(20, 19, 34, 0.08);
+    background: #fafafa;
+    border: 1px solid #e5e5e5;
   `}
 
-  svg { color: #2563eb; flex-shrink: 0; margin-top: 2px; width: 16px; height: 16px; }
+  svg { color: ${({ theme }) => theme.colors.text.secondary}; flex-shrink: 0; margin-top: 2px; width: 16px; height: 16px; }
   div { display: flex; flex-direction: column; gap: 3px; }
-  small { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: ${({ theme }) => theme.mode === 'dark' ? '#475569' : '#64748b'}; }
-  strong { font-size: 13px; font-weight: 600; color: ${({ theme }) => theme.mode === 'dark' ? '#e2e8f0' : '#0f172a'}; }
+  small { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: ${({ theme }) => theme.colors.text.tertiary}; }
+  strong { font-size: 13px; font-weight: 600; color: ${({ theme }) => theme.colors.text.primary}; }
 `
 
 export const DetailText = styled.p`
   margin: 0;
   font-size: 12px;
   line-height: 1.6;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#64748b' : '#475569'};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 export const DetailFiguresList = styled.div`
@@ -331,24 +324,24 @@ export const DetailFiguresList = styled.div`
 `
 
 export const DetailFigureCard = styled.div`
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 10px;
   display: flex;
   gap: 10px;
   align-items: center;
   div { display: flex; flex-direction: column; gap: 2px; }
   ${({ theme }) => theme.mode === 'dark' ? css`
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    strong { font-size: 12px; color: #e2e8f0; }
-    span { font-size: 11px; color: #64748b; }
-    small { font-size: 10px; color: #475569; }
+    background: #202020;
+    border: 1px solid #2c2c2c;
+    strong { font-size: 12px; color: ${theme.colors.text.primary}; }
+    span { font-size: 11px; color: ${theme.colors.text.secondary}; }
+    small { font-size: 10px; color: ${theme.colors.text.tertiary}; }
   ` : css`
-    background: #fafbff;
-    border: 1px solid rgba(20, 19, 34, 0.08);
-    strong { font-size: 12px; color: #0f172a; }
-    span { font-size: 11px; color: #475569; }
-    small { font-size: 10px; color: #64748b; }
+    background: #fafafa;
+    border: 1px solid #e5e5e5;
+    strong { font-size: 12px; color: ${theme.colors.text.primary}; }
+    span { font-size: 11px; color: ${theme.colors.text.secondary}; }
+    small { font-size: 10px; color: ${theme.colors.text.tertiary}; }
   `}
 `
 
@@ -356,8 +349,9 @@ export const DetailFigureAvatar = styled.span`
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(37, 99, 235, 0.12);
-  color: #2563eb;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#2a2a2a' : '#efefef'};
+  color: ${({ theme }) => theme.colors.text.primary};
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -375,8 +369,9 @@ export const DetailCountriesGrid = styled.div`
 export const DetailCountryTag = styled.span`
   padding: 4px 8px;
   border-radius: 6px;
-  background: rgba(37, 99, 235, 0.1);
-  color: #1d4ed8;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242424' : '#f2f2f2'};
+  color: ${({ theme }) => theme.colors.text.primary};
   font-size: 11px;
   font-weight: 600;
 `
@@ -415,7 +410,7 @@ export const DetailChildrenMoreButton = styled.button`
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: ${BRAND.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   cursor: pointer;
   text-decoration: underline dotted;
   text-underline-offset: 2px;
@@ -425,17 +420,8 @@ export const DetailChildrenMoreButton = styled.button`
   }
 `
 
-/**
- * 하위 사건 카드.
- *
- * 요약·날짜 글자가 라이트·다크 모두 `#64748b` 11px이었다 — 다크 카드 배경(#1b1b1b 상당)
- * 위에서 **3.62:1**로 WCAG AA(4.5:1) 미달이고, 라이트도 4.60:1로 경계선이었다.
- * 이 목록의 요약은 '어느 하위 사건인지'를 가르는 유일한 문장이라 가장 안 읽히면 안 되는
- * 자리다. 이 지면이 이미 쓰는 메타 토큰 짝(라이트 #6b7280 / 다크 #94a3b8)으로 옮긴다
- * — 각각 4.68:1 / 6.72:1.
- */
 export const DetailChildItem = styled.button`
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 10px 12px;
   text-align: left;
   cursor: pointer;
@@ -446,23 +432,23 @@ export const DetailChildItem = styled.button`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: rgba(255, 255, 255, 0.03);
-          border: 1px solid rgba(37, 99, 235, 0.12);
-          strong { font-size: 12px; font-weight: 600; color: #e2e8f0; }
-          span { font-size: 11px; line-height: 1.4; color: #94a3b8; }
+          background: #202020;
+          border: 1px solid #2c2c2c;
+          strong { font-size: 12px; font-weight: 600; color: #f0f0f0; }
+          span { font-size: 11px; line-height: 1.4; color: #a3a3a3; }
           &:hover {
-            border-color: ${BRAND.primaryBorder};
-            background: ${BRAND.primarySoftDark};
+            border-color: #3d3d3d;
+            background: #262626;
           }
         `
       : css`
-          background: #fafbff;
-          border: 1px solid rgba(37, 99, 235, 0.12);
-          strong { font-size: 12px; font-weight: 600; color: #0f172a; }
-          span { font-size: 11px; line-height: 1.4; color: #6b7280; }
+          background: #fafafa;
+          border: 1px solid #e5e5e5;
+          strong { font-size: 12px; font-weight: 600; color: #171717; }
+          span { font-size: 11px; line-height: 1.4; color: #666666; }
           &:hover {
-            border-color: ${BRAND.primaryBorder};
-            background: #f0f4ff;
+            border-color: #cccccc;
+            background: #f2f2f2;
           }
         `}
 
@@ -479,11 +465,11 @@ export const DetailChildItem = styled.button`
 export const DetailActions = styled.div`
   padding: 12px 16px;
   ${({ theme }) => theme.mode === 'dark' ? css`
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-    background: rgba(255, 255, 255, 0.02);
+    border-top: 1px solid #262626;
+    background: #1c1c1c;
   ` : css`
-    border-top: 1px solid rgba(37, 99, 235, 0.1);
-    background: rgba(248, 250, 252, 0.5);
+    border-top: 1px solid #e5e5e5;
+    background: #fafafa;
   `}
 `
 
@@ -496,7 +482,6 @@ export const SecondaryActionButton = styled.button`
   flex: 1;
   border-radius: 8px;
   padding: 8px 12px;
-  color: ${BRAND.primary};
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -510,21 +495,23 @@ export const SecondaryActionButton = styled.button`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: rgba(37, 99, 235, 0.08);
-          border: 1px solid ${BRAND.primaryBorder};
+          color: #e8e8e8;
+          background: #222222;
+          border: 1px solid #303030;
           &:hover {
-            border-color: ${BRAND.primaryBorderHover};
-            background: ${BRAND.primarySoftDark};
-            color: #93c5fd;
+            border-color: #404040;
+            background: #2a2a2a;
+            color: #ffffff;
           }
         `
       : css`
-          background: rgba(255, 255, 255, 0.8);
-          border: 1px solid rgba(37, 99, 235, 0.15);
+          color: #1f1f1f;
+          background: #ffffff;
+          border: 1px solid #e5e5e5;
           &:hover {
-            border-color: rgba(37, 99, 235, 0.3);
-            background: rgba(37, 99, 235, 0.06);
-            color: #1d4ed8;
+            border-color: #cccccc;
+            background: #f5f5f5;
+            color: #111111;
           }
         `}
 `
@@ -532,7 +519,6 @@ export const SecondaryActionButton = styled.button`
 export const ViewAllHierarchyButton = styled.button`
   border-radius: 8px;
   padding: 8px 12px;
-  color: #2563eb;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -545,19 +531,21 @@ export const ViewAllHierarchyButton = styled.button`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: rgba(37, 99, 235, 0.08);
-          border: 1px solid rgba(37, 99, 235, 0.2);
+          color: #e8e8e8;
+          background: #222222;
+          border: 1px solid #303030;
           &:hover {
-            border-color: rgba(37, 99, 235, 0.4);
-            background: rgba(37, 99, 235, 0.14);
+            border-color: #404040;
+            background: #2a2a2a;
           }
         `
       : css`
-          background: rgba(37, 99, 235, 0.05);
-          border: 1px solid rgba(37, 99, 235, 0.25);
+          color: #1f1f1f;
+          background: #fafafa;
+          border: 1px solid #e5e5e5;
           &:hover {
-            border-color: rgba(37, 99, 235, 0.4);
-            background: rgba(37, 99, 235, 0.1);
+            border-color: #cccccc;
+            background: #f0f0f0;
           }
         `}
 `
@@ -586,7 +574,7 @@ export const TreeNodeWrapper = styled.div<{ $depth: number }>`
       top: 20px;
       width: 12px;
       height: 2px;
-      background: rgba(37, 99, 235, 0.25);
+      background: rgba(128, 128, 128, 0.35);
     }
 
     &::after {
@@ -596,13 +584,11 @@ export const TreeNodeWrapper = styled.div<{ $depth: number }>`
       top: 0;
       bottom: 50%;
       width: 2px;
-      background: rgba(37, 99, 235, 0.15);
+      background: rgba(128, 128, 128, 0.22);
     }
   `}
 `
 
-/* TreeNodeCard — 2px 두꺼운 border + 중첩 box-shadow + hover translateX 모두 제거.
- * 좌측 1px stripe만 importance 색으로 (시각 단서 보존). */
 export const TreeNodeCard = styled.div<{
   $depth: number
   $importance: 'critical' | 'major' | 'notable'
@@ -611,20 +597,20 @@ export const TreeNodeCard = styled.div<{
   padding: 12px 14px;
   margin-bottom: 10px;
   transition: border-color 0.15s, background 0.15s;
-  border: 1px solid ${({ theme }) => theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.08)'};
-  border-left: 3px solid ${({ $importance }) => {
+  border: 1px solid ${({ theme }) => theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5'};
+  border-left: 3px solid ${({ $importance, theme }) => {
     switch ($importance) {
-      case 'critical': return 'rgba(239, 68, 68, 0.5)'
-      case 'major': return 'rgba(251, 191, 36, 0.5)'
-      default: return 'rgba(37, 99, 235, 0.4)'
+      case 'critical': return 'rgba(239, 68, 68, 0.55)'
+      case 'major': return 'rgba(251, 191, 36, 0.55)'
+      default: return theme.mode === 'dark' ? '#525252' : '#a3a3a3'
     }
   }};
   ${({ theme, $depth }) => theme.mode === 'dark' ? css`
-    background: ${$depth === 0 ? 'rgba(37, 99, 235, 0.06)' : 'rgba(255, 255, 255, 0.03)'};
-    &:hover { background: ${$depth === 0 ? 'rgba(37, 99, 235, 0.1)' : 'rgba(255, 255, 255, 0.06)'}; }
+    background: ${$depth === 0 ? '#222222' : '#1d1d1d'};
+    &:hover { background: #262626; }
   ` : css`
-    background: ${$depth === 0 ? 'rgba(37, 99, 235, 0.04)' : '#ffffff'};
-    &:hover { background: ${$depth === 0 ? 'rgba(37, 99, 235, 0.07)' : 'rgba(37, 99, 235, 0.03)'}; }
+    background: ${$depth === 0 ? '#fafafa' : '#ffffff'};
+    &:hover { background: #f4f4f4; }
   `}
 `
 
@@ -639,9 +625,9 @@ export const TreeNodeHeader = styled.div`
 export const TreeNodeTitle = styled.h4`
   margin: 0;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   flex: 1;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#f1f5f9' : '#0f172a'};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 export const TreeImportanceBadge = styled.span<{
@@ -653,25 +639,25 @@ export const TreeImportanceBadge = styled.span<{
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  background: ${({ $importance }) => {
+  background: ${({ $importance, theme }) => {
     switch ($importance) {
       case 'critical': return 'rgba(239, 68, 68, 0.15)'
       case 'major': return 'rgba(251, 191, 36, 0.15)'
-      default: return 'rgba(37, 99, 235, 0.1)'
+      default: return theme.mode === 'dark' ? '#2a2a2a' : '#efefef'
     }
   }};
-  color: ${({ $importance }) => {
+  color: ${({ $importance, theme }) => {
     switch ($importance) {
       case 'critical': return '#dc2626'
       case 'major': return '#d97706'
-      default: return '#2563eb'
+      default: return theme.colors.text.secondary
     }
   }};
 `
 
 export const TreeNodeDate = styled.div`
   font-size: 12px;
-  color: #2563eb;
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-weight: 600;
   margin-bottom: 6px;
 `
@@ -680,7 +666,7 @@ export const TreeNodeSummary = styled.p`
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#64748b' : '#475569'};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 export const TreeNodeChildren = styled.div`
@@ -691,10 +677,11 @@ export const TreeNodeChildren = styled.div`
 
 export const SummaryIconButton = styled.button`
   border: none;
-  background: ${BRAND.primarySoftHover};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'};
   padding: 4px 6px;
   border-radius: 6px;
-  color: ${BRAND.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -704,8 +691,8 @@ export const SummaryIconButton = styled.button`
   margin-left: 6px;
 
   &:hover {
-    background: ${BRAND.primaryFill};
-    color: ${BRAND.primaryHover};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.11)'};
   }
 
   &:focus-visible {
@@ -733,15 +720,15 @@ export const SummaryIconButton = styled.button`
 export const HeroFigure = styled.figure<{ $empty?: boolean }>`
   margin: 12px 16px 0;
   position: relative;
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
   height: ${({ $empty }) => ($empty ? '40px' : '200px')};
   background-color: ${({ theme, $empty }) =>
     $empty
       ? 'transparent'
       : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.04)'
-        : '#f1f5f9'};
+        ? '#202020'
+        : '#f4f4f4'};
 `
 
 export const HeroImg = styled.img`
@@ -757,13 +744,12 @@ export const HeroPlaceholder = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 세로 스택 → 가로 한 줄. 40px 띠 안에서 아이콘과 문구가 나란히 선다. */
   flex-direction: row;
   gap: 6px;
   background: transparent;
   border: 1px dashed
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.1)'};
+      theme.mode === 'dark' ? '#333333' : '#d8d8d8'};
   color: ${({ theme }) => theme.colors.text.tertiary};
   font-size: 12px;
   font-weight: 500;
@@ -777,10 +763,11 @@ export const HeroPlaceholder = styled.button`
   }
 
   &:hover {
-    border-color: ${BRAND.primaryBorder};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#4a4a4a' : '#b5b5b5'};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
-    color: ${BRAND.primary};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)'};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 
   &:focus-visible {
@@ -826,7 +813,7 @@ export const ActionDivider = styled.span`
   height: 16px;
   margin: 0 2px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.10)'};
+    theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5'};
 `
 
 type ActionVariant = 'ghost' | 'ghost-danger' | 'primary'
@@ -859,18 +846,20 @@ export const ActionButton = styled.button<{
 
   ${({ $variant, $active, theme }) => {
     if ($variant === 'primary') {
-      // CreateEventButton과 동일한 filled primary
       return css`
         height: 32px;
         padding: 0 12px;
         font-size: 12.5px;
         font-weight: 600;
-        background: ${BRAND.primary};
-        border: 1px solid ${BRAND.primary};
-        color: #ffffff;
+        background: ${theme.colors.button.primary};
+        border: 1px solid
+          ${theme.mode === 'dark' ? '#3a3a3a' : theme.colors.button.primary};
+        color: ${theme.colors.button.text};
         &:hover {
-          background: ${BRAND.primaryHover};
-          border-color: ${BRAND.primaryHover};
+          background: ${theme.colors.button.hover};
+          border-color: ${theme.mode === 'dark'
+            ? '#484848'
+            : theme.colors.button.hover};
         }
       `
     }
@@ -917,7 +906,7 @@ export const ActionButton = styled.button<{
             : 'rgba(245, 158, 11, 0.16)'
           : theme.mode === 'dark'
             ? 'rgba(255, 255, 255, 0.06)'
-            : 'rgba(15, 23, 42, 0.04)'};
+            : 'rgba(0, 0, 0, 0.045)'};
         color: ${$active
           ? theme.mode === 'dark'
             ? '#fcd34d'
@@ -996,20 +985,22 @@ export const CountryChip = styled.span<{ $interactive?: boolean }>`
   font-family: inherit;
   font-size: 12px;
   padding: 2px 7px;
-  border: none;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5')};
   border-radius: 6px;
   font-weight: 500;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : BRAND.primaryHover)};
+    theme.mode === 'dark' ? '#222222' : '#fafafa'};
+  color: ${({ theme }) => theme.colors.text.primary};
   cursor: ${({ $interactive }) => ($interactive ? 'pointer' : 'default')};
-  transition: filter 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 
-  ${({ $interactive }) =>
+  ${({ $interactive, theme }) =>
     $interactive &&
     css`
       &:hover {
-        filter: brightness(0.95);
+        background: ${theme.mode === 'dark' ? '#2a2a2a' : '#f0f0f0'};
+        border-color: ${theme.mode === 'dark' ? '#3d3d3d' : '#d4d4d4'};
       }
       &:focus-visible {
         outline: none;
@@ -1110,10 +1101,10 @@ export const CategoryChip = styled.span<{
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f8fafc'};
+    theme.mode === 'dark' ? '#222222' : '#fafafa'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+      theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5'};
 
   &::before {
     content: '';
@@ -1142,7 +1133,7 @@ export const DescriptionText = styled.p<{ $expanded: boolean }>`
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
+  color: ${({ theme }) => theme.colors.text.secondary};
 
   ${({ $expanded }) =>
     !$expanded &&
@@ -1159,15 +1150,17 @@ export const DescriptionToggle = styled.button`
   padding: 0;
   border: none;
   background: transparent;
-  color: ${BRAND.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
   transition: color ${MOTION.fast};
 
   &:hover {
-    color: ${BRAND.primaryHover};
+    text-decoration: underline solid;
   }
 
   &:focus-visible {

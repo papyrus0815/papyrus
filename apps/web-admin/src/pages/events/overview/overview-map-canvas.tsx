@@ -90,8 +90,8 @@ function pinIcon(cluster: PinCluster, hot: boolean): Leaflet.DivIcon {
   const html =
     `<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;` +
     `min-width:${width}px;height:${size}px;padding:0 ${many ? 7 : 0}px;border-radius:${size}px;` +
-    `background:#fff;border:3px solid ${first.color};color:#0f172a;font:700 ${hot ? 12 : 11}px/1 system-ui,sans-serif;` +
-    `box-shadow:0 0 0 2px rgba(255,255,255,0.9),0 1px 3px rgba(15,23,42,0.35);opacity:${allDimmed ? 0.35 : 1};` +
+    `background:#fff;border:3px solid ${first.color};color:#171717;font:700 ${hot ? 12 : 11}px/1 system-ui,sans-serif;` +
+    `box-shadow:0 0 0 2px rgba(255,255,255,0.9),0 1px 3px rgba(0, 0, 0, 0.35);opacity:${allDimmed ? 0.35 : 1};` +
     `white-space:nowrap">${escapeHtml(label)}</span>`
   return Leaflet.divIcon({ html, className: '', iconSize: [width, size], iconAnchor: [width / 2, size / 2] })
 }
@@ -315,7 +315,7 @@ export default function OverviewMapCanvas({
                         <span style={{ color: pin.color, fontWeight: 700 }}>{pin.number}</span>
                         <span>
                           {pin.title}
-                          {pin.dateLabel && <span style={{ color: '#64748b' }}> · {pin.dateLabel}</span>}
+                          {pin.dateLabel && <span style={{ color: '#6e6e6e' }}> · {pin.dateLabel}</span>}
                         </span>
                       </button>
                     ))}

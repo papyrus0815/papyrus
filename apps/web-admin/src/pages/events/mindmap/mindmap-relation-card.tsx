@@ -230,7 +230,7 @@ const Card = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   border-radius: 12px;
   background: ${({ theme }) => theme.colors.background.primary};
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.primary};
 

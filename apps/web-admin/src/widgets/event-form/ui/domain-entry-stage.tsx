@@ -856,12 +856,12 @@ const StageAiLoadingBanner = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.4)'
-        : 'rgba(26, 115, 232, 0.28)'};
+        ? 'rgba(255, 255, 255, 0.26)'
+        : 'rgba(128, 128, 128, 0.28)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.1)'
-      : 'rgba(26, 115, 232, 0.04)'};
+      ? 'rgba(128, 128, 128, 0.1)'
+      : 'rgba(128, 128, 128, 0.04)'};
 `
 
 const StageAiLoadingSweep = styled.div`
@@ -880,8 +880,8 @@ const StageAiLoadingSweep = styled.div`
     background: linear-gradient(
       90deg,
       transparent,
-      #1a73e8,
-      #8ab4f8,
+      ${({ theme }) => (theme.mode === 'dark' ? '#a3a3a3' : '#525252')},
+      ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')},
       transparent
     );
     animation: ${stageSweep} 1.15s ease-in-out infinite;
@@ -898,7 +898,7 @@ const StageAiLoadingTop = styled.div`
 
 const StageAiLoadingLead = styled.strong`
   font-weight: 750;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 `
 
 const StageAiLoadingCopy = styled.span`
@@ -918,8 +918,8 @@ const StageAiLoadingBar = styled.span<{ $width: string }>`
   border-radius: 999px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(168, 199, 250, 0.24)'
-      : 'rgba(26, 115, 232, 0.16)'};
+      ? 'rgba(255, 255, 255, 0.156)'
+      : 'rgba(128, 128, 128, 0.16)'};
   animation: ${stagePulse} 1.3s ease-in-out infinite;
 `
 
@@ -972,7 +972,7 @@ const StepCounterText = styled.span`
   border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   font-size: 11.5px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -1095,7 +1095,7 @@ const StageSearchHintKbd = styled.kbd`
   border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.035)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.035)'};
   color: ${({ theme }) => theme.colors.text.tertiary};
   font-family: inherit;
   font-size: 11px;
@@ -1116,13 +1116,13 @@ const StageSearchAiBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.45)'
-        : 'rgba(26, 115, 232, 0.3)'};
+        ? 'rgba(255, 255, 255, 0.293)'
+        : 'rgba(128, 128, 128, 0.3)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.22)'
-      : 'rgba(26, 115, 232, 0.09)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0b57d0')};
+      ? 'rgba(128, 128, 128, 0.22)'
+      : 'rgba(128, 128, 128, 0.09)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   font: inherit;
   font-size: 11.5px;
   font-weight: 700;
@@ -1131,11 +1131,11 @@ const StageSearchAiBtn = styled.button`
   transition: background 120ms ease, border-color 120ms ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.32)'
-        : 'rgba(26, 115, 232, 0.15)'};
+        ? 'rgba(128, 128, 128, 0.32)'
+        : 'rgba(128, 128, 128, 0.15)'};
   }
 
   &:disabled {
@@ -1154,7 +1154,7 @@ const StageSearchClearBtn = styled.button`
   border-radius: 50%;
   border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.07)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.07)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   outline: none;
   cursor: pointer;
@@ -1164,7 +1164,7 @@ const StageSearchClearBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.16)'
-        : 'rgba(15, 23, 42, 0.12)'};
+        : 'rgba(0, 0, 0, 0.12)'};
   }
 `
 
@@ -1337,7 +1337,7 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
     border-radius: 5px;
     border: 1px solid ${({ theme }) => theme.colors.border.light};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.03)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'};
     color: ${({ theme }) => theme.colors.text.tertiary};
     font-family: inherit;
     font-size: 10.5px;
@@ -1374,7 +1374,7 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.06)'};
+        : 'rgba(0, 0, 0, 0.06)'};
   }
 
   .selected-check {
@@ -1554,8 +1554,8 @@ const StageSkipButton = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.05)'};
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.05)'};
 
     .dir-arrow-right {
       transform: translateX(2px);
@@ -1578,12 +1578,12 @@ const AiQuickStartStrip = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.35)'
-        : 'rgba(26, 115, 232, 0.24)'};
+        ? 'rgba(255, 255, 255, 0.227)'
+        : 'rgba(128, 128, 128, 0.24)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.11)'
-      : 'rgba(26, 115, 232, 0.045)'};
+      ? 'rgba(128, 128, 128, 0.11)'
+      : 'rgba(128, 128, 128, 0.045)'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13px;
@@ -1595,7 +1595,7 @@ const AiQuickStartStrip = styled.button`
     flex-shrink: 0;
     font-size: 12px;
     font-weight: 700;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   }
 
   strong {
@@ -1620,11 +1620,11 @@ const AiQuickStartStrip = styled.button`
 
   &:hover:not(:disabled) {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0'};
+      theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f'};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.18)'
-        : 'rgba(26, 115, 232, 0.08)'};
+        ? 'rgba(128, 128, 128, 0.18)'
+        : 'rgba(128, 128, 128, 0.08)'};
   }
 
   &:disabled {
@@ -1641,17 +1641,18 @@ const AiQuickStartPrimaryBtn = styled.button`
   padding: 0 16px;
   border-radius: 10px;
   border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#1a73e8' : '#0b57d0')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#0b57d0' : '#0b57d0')};
-  color: #ffffff;
+    ${({ theme }) =>
+      theme.mode === 'dark' ? '#3a3a3a' : theme.colors.button.primary};
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 13.5px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: opacity 140ms ease, background 140ms ease;
 
   &:hover:not(:disabled) {
-    background: #0842a0;
+    background: ${({ theme }) => theme.colors.button.hover};
   }
 
   &:disabled {

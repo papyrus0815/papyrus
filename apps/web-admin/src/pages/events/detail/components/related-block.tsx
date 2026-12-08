@@ -1043,7 +1043,7 @@ const CausalFlowPill = styled.span<{ $hot?: boolean }>`
       ? ledgerAccentSubtle(theme.mode)
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.08)'
-        : 'rgba(15,23,42,0.06)'};
+        : 'rgba(0, 0, 0, 0.06)'};
   transform: ${({ $hot }) => ($hot ? 'translateY(-1px)' : 'none')};
   transition:
     background 0.16s ease,
@@ -1336,7 +1336,7 @@ const RelationTag = styled.small`
   line-height: 16px;
   padding: 0 6px;
   border-radius: 4px;
-  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)')};
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0, 0, 0, 0.12)')};
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0;

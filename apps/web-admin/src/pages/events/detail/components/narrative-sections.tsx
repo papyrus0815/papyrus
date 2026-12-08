@@ -903,7 +903,7 @@ const MoveMenu = styled.div`
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerBackground(theme.mode)};
   box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? '0 6px 18px rgba(0, 0, 0, 0.5)' : '0 6px 18px rgba(15, 23, 42, 0.1)'};
+    theme.mode === 'dark' ? '0 6px 18px rgba(0, 0, 0, 0.5)' : '0 6px 18px rgba(0, 0, 0, 0.1)'};
 `
 
 const MoveMenuItem = styled.button`
@@ -920,7 +920,7 @@ const MoveMenuItem = styled.button`
 
   &:hover,
   &:focus-visible {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)')};
     outline: none;
   }
 `

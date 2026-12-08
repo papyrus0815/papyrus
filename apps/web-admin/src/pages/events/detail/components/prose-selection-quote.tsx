@@ -380,7 +380,7 @@ const QuoteActionBtn = styled.button<{ $copied?: boolean; $ai?: boolean }>`
   border-radius: ${RADIUS.PILL};
   background: transparent;
   color: ${({ $copied, $ai }) =>
-    $copied ? '#a5f3fc' : $ai ? '#c2e7ff' : '#ffffff'};
+    $copied ? '#a5f3fc' : $ai ? '#e5e5e5' : '#ffffff'};
   font: inherit;
   font-size: 12px;
   font-weight: 600;

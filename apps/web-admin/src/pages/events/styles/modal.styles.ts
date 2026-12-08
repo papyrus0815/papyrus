@@ -35,22 +35,19 @@ export const Modal = styled.div`
 `
 
 export const ModalHeader = styled.div`
-  padding: 24px;
+  padding: 20px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  ${({ theme }) => theme.mode === 'dark' ? css`
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  ` : css`
-    border-bottom: 1px solid rgba(37, 99, 235, 0.1);
-  `}
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
 `
 
 export const ModalTitle = styled.h3`
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#f1f5f9' : '#0f172a'};
+  font-size: 17px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 export const ModalClose = styled.button`
@@ -63,13 +60,12 @@ export const ModalClose = styled.button`
   justify-content: center;
   border-radius: 8px;
   transition: background ${MOTION.fast}, color ${MOTION.fast};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#64748b' : '#64748b')};
+  color: ${({ theme }) => theme.colors.text.tertiary};
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : BRAND.primarySoftHover};
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 
   &:focus-visible {
@@ -91,12 +87,11 @@ export const ModalContent = styled.div`
 
   &::-webkit-scrollbar { width: 6px; }
   &::-webkit-scrollbar-track { background: transparent; }
-  &::-webkit-scrollbar-thumb { background: rgba(37, 99, 235, 0.2); border-radius: 3px; }
+  &::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.24); border-radius: 3px; }
 `
 
-/* 평면 톤 — gradient/box-shadow lift 제거. radius 14 → 10. */
 export const ModalOption = styled.button<{ $active: boolean }>`
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 12px 14px;
   cursor: pointer;
   transition: background ${MOTION.fast}, border-color ${MOTION.fast};
@@ -106,22 +101,22 @@ export const ModalOption = styled.button<{ $active: boolean }>`
   text-align: left;
   div { display: flex; flex-direction: column; gap: 4px; }
   ${({ theme, $active }) => theme.mode === 'dark' ? css`
-    background: ${$active ? BRAND.primarySoftDark : 'rgba(255,255,255,0.04)'};
-    border: 1px solid ${$active ? BRAND.primaryBorderHover : 'rgba(255,255,255,0.08)'};
-    strong { font-size: 14px; font-weight: 600; color: ${$active ? BRAND.primaryTextOnDark : '#e2e8f0'}; }
-    span { font-size: 12px; color: #64748b; }
+    background: ${$active ? '#282828' : '#202020'};
+    border: 1px solid ${$active ? '#484848' : '#2c2c2c'};
+    strong { font-size: 14px; font-weight: 600; color: ${theme.colors.text.primary}; }
+    span { font-size: 12px; color: ${theme.colors.text.secondary}; }
     &:hover {
-      border-color: ${BRAND.primaryBorder};
-      background: ${$active ? BRAND.primaryFillDark : 'rgba(255,255,255,0.07)'};
+      border-color: #404040;
+      background: ${$active ? '#2e2e2e' : '#252525'};
     }
   ` : css`
-    background: ${$active ? BRAND.primarySoft : '#ffffff'};
-    border: 1px solid ${$active ? BRAND.primaryBorderHover : 'rgba(20, 19, 34, 0.08)'};
-    strong { font-size: 14px; font-weight: 600; color: #0f172a; }
-    span { font-size: 12px; color: #6b7280; }
+    background: ${$active ? '#efefef' : '#ffffff'};
+    border: 1px solid ${$active ? '#cccccc' : '#e5e5e5'};
+    strong { font-size: 14px; font-weight: 600; color: #171717; }
+    span { font-size: 12px; color: #666666; }
     &:hover {
-      border-color: ${BRAND.primaryBorder};
-      background: ${$active ? BRAND.primarySoftHover : '#f8fafc'};
+      border-color: #cccccc;
+      background: ${$active ? '#e8e8e8' : '#fafafa'};
     }
   `}
 
@@ -138,9 +133,9 @@ export const ModalOption = styled.button<{ $active: boolean }>`
 export const ModalOptionIcon = styled.div`
   width: 40px;
   height: 40px;
-  border-radius: 12px;
-  background: rgba(37, 99, 235, 0.12);
-  color: #2563eb;
+  border-radius: 10px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f2f2f2')};
+  color: ${({ theme }) => theme.colors.text.primary};
   display: flex;
   align-items: center;
   justify-content: center;
@@ -174,7 +169,7 @@ export const SummarySubtitle = styled.p`
   margin: 4px 0 0;
   font-size: 13px;
   font-weight: 500;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#64748b' : '#64748b'};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 export const SummaryContent = styled.div`
@@ -183,9 +178,9 @@ export const SummaryContent = styled.div`
   padding: 24px;
 
   &::-webkit-scrollbar { width: 8px; }
-  &::-webkit-scrollbar-track { background: rgba(37, 99, 235, 0.04); }
-  &::-webkit-scrollbar-thumb { background: rgba(37, 99, 235, 0.2); border-radius: 4px; }
-  &::-webkit-scrollbar-thumb:hover { background: rgba(37, 99, 235, 0.3); }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.24); border-radius: 4px; }
+  &::-webkit-scrollbar-thumb:hover { background: rgba(128, 128, 128, 0.38); }
 `
 
 export const TreeContainer = styled.div`
@@ -206,7 +201,7 @@ export const TreeNodeWrapper = styled.div<{ $depth: number }>`
       top: 20px;
       width: 12px;
       height: 2px;
-      background: rgba(37, 99, 235, 0.25);
+      background: rgba(128, 128, 128, 0.35);
     }
 
     &::after {
@@ -216,18 +211,15 @@ export const TreeNodeWrapper = styled.div<{ $depth: number }>`
       top: 0;
       bottom: 50%;
       width: 2px;
-      background: rgba(37, 99, 235, 0.15);
+      background: rgba(128, 128, 128, 0.22);
     }
   `}
 `
 
-/* 평면 톤 — hover translateX/box-shadow lift 모두 제거. 보더 컬러만 변화. */
 export const TreeNodeCard = styled.div<{
   $depth: number
   $importance: 'critical' | 'major' | 'notable'
 }>`
-  /* 소비처가 onSelectNode를 주면 as="button"으로 승격된다(tree-view). 버튼 기본 표면·
-     정렬·폰트를 지워 div일 때와 픽셀이 같게 유지한다. */
   display: block;
   width: 100%;
   text-align: left;
@@ -236,36 +228,34 @@ export const TreeNodeCard = styled.div<{
   &:is(button) {
     cursor: pointer;
   }
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 12px 14px;
   margin-bottom: 10px;
   transition: border-color ${MOTION.fast}, background ${MOTION.fast};
-  border: 1.5px solid ${({ $importance }) => {
+  border: 1px solid ${({ $importance, theme }) => {
     switch ($importance) {
       case 'critical':
-        return 'rgba(239, 68, 68, 0.3)'
+        return 'rgba(239, 68, 68, 0.35)'
       case 'major':
-        return 'rgba(251, 191, 36, 0.35)'
+        return 'rgba(251, 191, 36, 0.4)'
       default:
-        return 'rgba(37, 99, 235, 0.2)'
+        return theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5'
     }
   }};
   ${({ theme, $depth }) =>
     theme.mode === 'dark'
       ? css`
-          background: ${$depth === 0
-            ? BRAND.primarySoftDark
-            : 'rgba(255,255,255,0.04)'};
+          background: ${$depth === 0 ? '#242424' : '#1e1e1e'};
           &:hover {
-            border-color: ${BRAND.primaryBorderHover};
+            border-color: #484848;
+            background: #282828;
           }
         `
       : css`
-          background: ${$depth === 0 ? BRAND.primarySoft : '#ffffff'};
-          box-shadow: ${SHADOW.xs};
+          background: ${$depth === 0 ? '#fafafa' : '#ffffff'};
           &:hover {
-            border-color: ${BRAND.primaryBorderHover};
-            background: #fafbfd;
+            border-color: #cccccc;
+            background: #f5f5f5;
           }
         `}
 
@@ -285,14 +275,14 @@ export const TreeNodeHeader = styled.div`
 export const TreeNodeTitle = styled.h4`
   margin: 0;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   flex: 1;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#f1f5f9' : '#0f172a'};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 export const TreeNodeDate = styled.div`
   font-size: 12px;
-  color: #2563eb;
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-weight: 600;
   margin-bottom: 6px;
 `
@@ -301,7 +291,7 @@ export const TreeNodeSummary = styled.p`
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  color: ${({ theme }) => theme.mode === 'dark' ? '#64748b' : '#475569'};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 export const TreeNodeChildren = styled.div`

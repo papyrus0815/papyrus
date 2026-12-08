@@ -896,15 +896,15 @@ const PanelDismissButton = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)'};
     color: ${({ theme }) => theme.colors.text.primary};
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
   }
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.25);
   }
 `
 
@@ -918,7 +918,7 @@ const ParentEventLink = styled.button`
   font-size: inherit;
   font-weight: 600;
   text-align: left;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#2563eb')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   cursor: pointer;
   word-break: keep-all;
 
@@ -929,7 +929,7 @@ const ParentEventLink = styled.button`
   &:focus-visible {
     outline: none;
     border-radius: 4px;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.25);
   }
 `
 
@@ -956,7 +956,7 @@ const NotFoundAction = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `

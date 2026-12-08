@@ -20,8 +20,8 @@
  * 라이트 #6b7280 = 4.83:1 / 다크 #a1a1aa = 7.48:1 (각각 #ffffff / #141414 기준).
  */
 export const META_TEXT = {
-  light: '#6b7280',
-  dark: '#a1a1aa',
+  light: '#666666',
+  dark: '#a3a3a3',
 } as const
 
 /** styled에서 바로 쓰는 헬퍼 — `color: ${metaText};` */
@@ -41,80 +41,41 @@ export const IMPORTANCE_COLORS = {
     color: '#d97706',
   },
   notable: {
-    background: 'rgba(37, 99, 235, 0.1)',
-    color: '#2563eb',
+    background: 'rgba(0, 0, 0, 0.06)',
+    color: '#404040',
   },
 } as const
 
 /**
- * Brand tokens — events 페이지 도구 톤(차분한 단색 indigo).
- *
- * 사용 규칙:
- *   - hover/active alpha의 *비율*은 고정 — 높이려면 모든 토큰을 같이 올림
- *   - 다크모드 분기는 토큰 선택만 다르게 (alpha 비율은 동일)
- *   - !매직 헥스 / rgba(37,99,235,*) 직접 사용 금지 — 모두 BRAND.* 경유
+ * Brand tokens — AI Studio 무채색 모노크롬 도구 톤.
  */
 export const BRAND = {
-  primary: '#2563eb',
-  primaryHover: '#1d4ed8',
-  primarySoft: 'rgba(37, 99, 235, 0.06)',
-  primarySoftHover: 'rgba(37, 99, 235, 0.12)',
-  primaryFill: 'rgba(37, 99, 235, 0.16)',
-  primaryBorder: 'rgba(37, 99, 235, 0.3)',
-  primaryBorderHover: 'rgba(37, 99, 235, 0.5)',
+  primary: '#1f1f1f',
+  primaryHover: '#333333',
+  primarySoft: 'rgba(0, 0, 0, 0.045)',
+  primarySoftHover: 'rgba(0, 0, 0, 0.08)',
+  primaryFill: 'rgba(0, 0, 0, 0.12)',
+  primaryBorder: 'rgba(0, 0, 0, 0.22)',
+  primaryBorderHover: 'rgba(0, 0, 0, 0.36)',
   /**
-   * 키보드 focus 링 — 모든 컨트롤 동일하게 사용.
-   *
-   * ⚠️ **반투명 금지.** 이전 값 `0 0 0 3px rgba(37,99,235,0.32)`은 배경과 합성되면
-   * 라이트 rgb(185,205,249) = **1.60:1**, 다크 **1.37:1**로 WCAG 1.4.11(비텍스트 3:1)에
-   * 한참 못 미쳤다(실측 확인). `outline: none`과 짝을 이루는 소비처가 26개소라 사실상
-   * 목록의 세기·연도 접기 버튼 같은 주요 조작에 포커스 표시가 없는 것과 같았다.
-   *
-   * 불투명 단색으로 바꾼다 — #2563eb는 라이트(#fff) 대비 5.17:1, 다크(#141414) 대비 3.41:1로
-   * 양쪽 테마에서 기준을 통과하므로 테마 분기 없이 한 값으로 유지할 수 있다.
+   * 키보드 focus 링 — 라이트(#ffffff 대비 4.74:1)와 다크(#181818 대비 3.55:1)
+   * 양쪽에서 WCAG 1.4.11(3:1)을 만족하는 중립 단색 링.
    */
-  focusRing: '0 0 0 2px #2563eb',
+  focusRing: '0 0 0 2px #737373',
   /** dark mode alt */
-  primaryTextOnDark: '#93c5fd',
-  primarySoftDark: 'rgba(37, 99, 235, 0.14)',
-  primaryFillDark: 'rgba(37, 99, 235, 0.22)',
+  primaryTextOnDark: '#f0f0f0',
+  primarySoftDark: 'rgba(255, 255, 255, 0.08)',
+  primaryFillDark: 'rgba(255, 255, 255, 0.13)',
 } as const
 
-/**
- * **클리핑 컨테이너 안** 컨트롤의 포커스 표시 — `BRAND.focusRing`의 대체재(검토 VIS-2/A11Y-7).
- *
- * `focusRing`은 `0 0 0 2px`, 즉 요소 **바깥으로 2px 번지는** box-shadow다. 그래서 조상이
- * `overflow: hidden`이면(필터 그룹이 정확히 그렇다 — 내부 hairline divider를 위해 클리핑한다)
- * 상·하 2px이 통째로 잘려 나가 "4개 컨트롤 중 어디에 포커스가 있는지" 구분이 불가능했다.
- *
- * `outline-offset: -2px`은 링을 요소 **안쪽**에 그리므로 클리핑과 무관하다. 색·굵기는
- * focusRing과 같은 값이라 두 규약이 화면에서 같은 인상을 준다.
- *
- * ⚠️ 클리핑 조상이 없는 컨트롤은 계속 `BRAND.focusRing`을 쓴다 — 안쪽 링은 컨트롤이 작을수록
- * 콘텐츠와 붙어 읽기 어렵기 때문에, 잘리지 않는 곳에서까지 바꿀 이유가 없다.
- */
 export const focusRingInset = `
-  outline: 2px solid ${BRAND.primary};
+  outline: 2px solid #737373;
   outline-offset: -2px;
   box-shadow: none;
 `
 
-/**
- * **브랜드 틴트 배경 위** 컨트롤의 포커스 표시 — 포커스 링 3규약의 세 번째.
- *
- *   기본            → `BRAND.focusRing`      (요소 바깥 2px box-shadow)
- *   클리핑 조상 안  → `focusRingInset`       (안쪽 outline — 잘리지 않게)
- *   틴트 배경 위    → `focusRingOnTinted`    (여기)
- *
- * 다크에서 활성 행 배경(rgba(37,99,235,0.22)) 위에 같은 파랑 링을 그리면 링 안쪽 경계
- * 대비가 2.93:1까지 떨어진다. ↑↓ 내비게이션은 선택과 포커스를 **함께** 옮기므로
- * '활성 행 위의 포커스'가 상시 상태라 실질 식별력이 낮았다.
- *
- * `outline-offset: 1px`(바깥)인 이유: -2px면 활성 행의 좌측 인디고 막대와 같은 모서리에서
- * 겹쳐 '선택됨'과 '포커스됨'이 한 신호로 뭉갠다.
- */
 export const focusRingOnTinted = ({ theme }: { theme: { mode: string } }) => `
-  outline: 2px solid ${theme.mode === 'dark' ? '#93c5fd' : BRAND.primary};
+  outline: 2px solid ${theme.mode === 'dark' ? '#f0f0f0' : BRAND.primary};
   outline-offset: 1px;
 `
 
@@ -176,20 +137,20 @@ export const toolbarSegmentHeight = `
  * 치환은 기계적 정리가 아니라 디자인 변경이므로, 이 배치에서는 값 동일 치환만 한다.
  */
 export const CONTROL = {
-  bgDark: 'rgba(255, 255, 255, 0.04)',
-  bgHoverDark: 'rgba(255, 255, 255, 0.06)',
-  borderDark: 'rgba(255, 255, 255, 0.1)',
-  textDark: '#94a3b8',
-  bgLight: '#f8fafc',
-  bgHoverLight: '#ffffff',
-  borderLight: 'rgba(203, 213, 225, 0.6)',
-  textLight: '#1e293b',
+  bgDark: '#202020',
+  bgHoverDark: '#262626',
+  borderDark: '#2e2e2e',
+  textDark: '#a8a8a8',
+  bgLight: '#fafafa',
+  bgHoverLight: '#f2f2f2',
+  borderLight: '#e5e5e5',
+  textLight: '#171717',
   /** 그룹 **안쪽** 컨트롤의 hover — 자기 배경이 없으므로 톤 시프트만 얹는다 */
   insetHoverDark: 'rgba(255, 255, 255, 0.06)',
-  insetHoverLight: 'rgba(15, 23, 42, 0.04)',
+  insetHoverLight: 'rgba(0, 0, 0, 0.045)',
   /** 그룹 안 형제 사이 hairline */
-  dividerDark: 'rgba(255, 255, 255, 0.08)',
-  dividerLight: 'rgba(15, 23, 42, 0.08)',
+  dividerDark: '#2c2c2c',
+  dividerLight: '#e5e5e5',
 } as const
 
 export const DANGER = {
@@ -231,19 +192,19 @@ export const ICON_SIZE = {
 export const SHADOW = {
   none: 'none',
   /** 1dp 정도의 hairline 음영 — 카드 base */
-  xs: '0 1px 2px rgba(15, 23, 42, 0.04)',
+  xs: '0 1px 2px rgba(0, 0, 0, 0.04)',
   /** hover 시 약간의 lift 대안 — 평면 톤에서는 거의 안 씀 */
-  sm: '0 2px 6px rgba(15, 23, 42, 0.06)',
+  sm: '0 2px 6px rgba(0, 0, 0, 0.06)',
   /** dropdown / popover */
-  md: '0 6px 16px rgba(15, 23, 42, 0.08)',
+  md: '0 6px 16px rgba(0, 0, 0, 0.08)',
   /** drawer 슬라이드 */
-  drawer: '-12px 0 32px rgba(15, 17, 29, 0.18)',
+  drawer: '-12px 0 32px rgba(0, 0, 0, 0.16)',
   /** modal float */
-  modal: '0 20px 60px rgba(15, 23, 42, 0.18)',
+  modal: '0 20px 60px rgba(0, 0, 0, 0.18)',
   /** 다크 모드 — solid 검정 톤. 알파 비율 동일 */
   xsDark: '0 1px 2px rgba(0, 0, 0, 0.3)',
   smDark: '0 2px 6px rgba(0, 0, 0, 0.35)',
-  mdDark: '0 6px 16px rgba(0, 0, 0, 0.4)',
+  mdDark: '0 6px 16px rgba(0, 0, 0, 0.45)',
   drawerDark: '-12px 0 32px rgba(0, 0, 0, 0.55)',
   modalDark: '0 20px 60px rgba(0, 0, 0, 0.55)',
 } as const
@@ -609,8 +570,8 @@ export const ROW_TYPE = {
  * 연 헤더 밴드의 축 재그리기 · 그 hover) 때문에 소비처는 반드시 railAxisOverlay()를 경유한다.
  */
 export const RAIL_AXIS = {
-  light: 'rgba(15, 23, 42, 0.46)',
-  dark: 'rgba(255, 255, 255, 0.36)',
+  light: 'rgba(0, 0, 0, 0.38)',
+  dark: 'rgba(255, 255, 255, 0.34)',
 } as const
 
 /**
@@ -632,7 +593,7 @@ export const RAIL_CONNECTOR = RAIL_AXIS
  * (속 빈 하위 눈금만 예외 — 커넥터가 원 안을 가로지르는 걸 막아야 한다).
  */
 export const RAIL_TICK = {
-  light: 'rgba(15, 23, 42, 0.62)',
+  light: 'rgba(0, 0, 0, 0.58)',
   dark: 'rgba(255, 255, 255, 0.48)',
 } as const
 
@@ -663,8 +624,8 @@ export const SPAN_GRID = {
    * 같은 이유로 함께 내려 두 테마의 위계 폭을 맞춘다).
    */
   light: {
-    year: 'rgba(15, 23, 42, 0.05)',
-    quarter: 'rgba(15, 23, 42, 0.03)',
+    year: 'rgba(0, 0, 0, 0.05)',
+    quarter: 'rgba(0, 0, 0, 0.03)',
   },
   dark: {
     year: 'rgba(255, 255, 255, 0.055)',
@@ -683,12 +644,8 @@ export const SPAN_GRID = {
  *    따로 두면 로딩 → 데이터 전환에서 선 굵기가 튄다.
  */
 export const ROW_HAIRLINE = {
-  light: 'rgba(15, 23, 42, 0.08)',
-  /* 다크는 0.08이었다. 목록 표면(#1c1c1c) 위 실측 대비 **1.25:1**로, 32px 조밀 행에서는
-     행 경계가 사실상 사라져 여러 행이 한 덩어리로 뭉쳤다(라이트는 흰 바탕이라 같은
-     alpha가 더 잘 선다). 0.12로 올려 ~1.4:1 — 여전히 SPAN_GRID(연 격자)보다 진해
-     '표가 모눈종이가 되지 않는다'는 규약은 유지된다. */
-  dark: 'rgba(255, 255, 255, 0.12)',
+  light: 'rgba(0, 0, 0, 0.075)',
+  dark: 'rgba(255, 255, 255, 0.09)',
 } as const
 
 /** styled에서 바로 쓰는 헬퍼 — `border-bottom: 1px solid ${rowHairline};` */
@@ -707,7 +664,7 @@ export const rowHairline = ({ theme }: { theme: { mode: string } }) =>
  */
 export const SURFACE = {
   light: { base: '#ffffff', raised: '#ffffff', overlay: '#ffffff' },
-  dark: { base: '#1b1c1d', raised: '#141414', overlay: '#18181b' },
+  dark: { base: '#181818', raised: '#181818', overlay: '#202020' },
 } as const
 
 /**
@@ -756,33 +713,33 @@ export const COLUMN_HEAD_BAND = {
  * 이라 눌러진다는 신호가 필요한데, 상시 밴드가 없으니 아주 옅은 한 단으로 충분하다.
  */
 export const GROUP_BAND_HOVER = {
-  light: { year: '#f3f5f8', century: '#eef1f6' },
-  dark: { year: '#1e1e21', century: '#232327' },
+  light: { year: '#f5f5f5', century: '#efefef' },
+  dark: { year: '#212121', century: '#262626' },
 } as const
 
 export const surfaceRaised = ({ theme }: { theme: { mode: string } }) =>
   theme.mode === 'dark' ? SURFACE.dark.raised : SURFACE.light.raised
 
 /**
- * 공통 색상
+ * 공통 색상 (AI Studio Neutral Monochrome)
  */
 export const COLORS = {
-  primary: '#2563eb',
-  primaryDark: '#1d4ed8',
-  primaryLight: 'rgba(37, 99, 235, 0.12)',
-  secondary: '#2563eb',
-  border: 'rgba(20, 19, 34, 0.08)',
-  borderLight: 'rgba(37, 99, 235, 0.12)',
+  primary: '#1f1f1f',
+  primaryDark: '#141414',
+  primaryLight: 'rgba(0, 0, 0, 0.08)',
+  secondary: '#404040',
+  border: '#e5e5e5',
+  borderLight: 'rgba(0, 0, 0, 0.08)',
   text: {
-    primary: '#0f172a',
-    secondary: '#475569',
-    tertiary: '#64748b',
+    primary: '#171717',
+    secondary: '#525252',
+    tertiary: '#737373',
   },
   background: {
     white: '#ffffff',
-    light: '#f8fafc',
-    lighter: '#fafbff',
-    gradient: 'linear-gradient(180deg, #fafbff, #ffffff)',
+    light: '#fafafa',
+    lighter: '#fcfcfc',
+    gradient: 'linear-gradient(180deg, #fcfcfc, #ffffff)',
   },
 } as const
 

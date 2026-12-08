@@ -74,71 +74,71 @@ type ColorSet = {
 
 const LIGHT_COLORS: ColorSet = {
   primary: {
-    main: '#1a73e8',
-    light: '#a8c7fa',
-    dark: '#0b57d0',
-    gradient: 'linear-gradient(135deg, #1a73e8 0%, #0b57d0 100%)',
+    main: '#1f1f1f',
+    light: '#404040',
+    dark: '#141414',
+    gradient: 'linear-gradient(135deg, #262626 0%, #141414 100%)',
   },
   background: {
-    page: '#f5f7fa',
+    page: '#fafafa',
     content: '#ffffff',
-    section: '#fafbfc',
-    hover: '#f8fafc',
-    input: '#f8fafc',
+    section: '#fafafa',
+    hover: '#f5f5f5',
+    input: '#fafafa',
   },
   border: {
-    default: '#e2e8f0',
-    hover: '#cbd5e1',
-    focus: '#1a73e8',
-    focusHalo: 'rgba(26, 115, 232, 0.12)',
-    light: '#f1f5f9',
+    default: '#e5e5e5',
+    hover: '#cccccc',
+    focus: '#1f1f1f',
+    focusHalo: 'rgba(0, 0, 0, 0.08)',
+    light: '#efefef',
   },
   text: {
-    primary: '#1e293b',
-    secondary: '#64748b',
-    muted: '#94a3b8',
+    primary: '#171717',
+    secondary: '#525252',
+    muted: '#737373',
     inverse: '#ffffff',
   },
   state: {
     success: '#10b981',
     error: '#ef4444',
     warning: '#f59e0b',
-    info: '#3b82f6',
+    info: '#525252',
   },
 }
 
 const DARK_COLORS: ColorSet = {
   primary: {
-    main: '#a8c7fa',
-    light: '#a8c7fa',
-    dark: '#1a73e8',
-    gradient: 'linear-gradient(135deg, #a8c7fa 0%, #1a73e8 100%)',
+    main: '#e8e8e8',
+    light: '#f0f0f0',
+    dark: '#2f2f2f',
+    gradient: 'linear-gradient(135deg, #333333 0%, #242424 100%)',
   },
   background: {
-    page: '#1b1c1d',
-    content: '#1a1a1a',
-    section: '#212121',
-    hover: '#2a2a2a',
-    input: '#212121',
+    page: '#181818',
+    content: '#181818',
+    section: '#202020',
+    hover: '#262626',
+    input: '#202020',
   },
   border: {
-    default: '#2a2a2a',
-    hover: '#3f3f46',
-    focus: '#a8c7fa',
-    focusHalo: 'rgba(26, 115, 232, 0.20)',
-    light: '#212121',
+    default: '#2c2c2c',
+    hover: '#404040',
+    focus: '#e8e8e8',
+    focusHalo: 'rgba(255, 255, 255, 0.12)',
+    light: '#242424',
   },
   text: {
-    primary: '#f5f5f5',
-    secondary: '#a1a1aa',
-    muted: '#71717a',
-    inverse: '#1b1c1d',
+    primary: '#f0f0f0',
+    secondary: '#a3a3a3',
+    muted: '#737373',
+    inverse: '#181818',
   },
   state: {
     success: '#30d158',
     error: '#ff453a',
     warning: '#ffd60a',
-    info: '#3b82f6',
+    info: '#a3a3a3',
   },
 }
 
@@ -599,7 +599,7 @@ export const UploadButton = styled.button`
   border: 1px solid ${({ theme }) => getC(theme).border.default};
   border-radius: 8px;
   box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.04)'};
+    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(0, 0, 0, 0.04)'};
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
@@ -646,7 +646,7 @@ export const AddButton = styled.button`
   border: 1px solid ${({ theme }) => getC(theme).border.default};
   border-radius: 8px;
   box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.04)'};
+    theme.mode === 'dark' ? 'none' : '0 1px 2px rgba(0, 0, 0, 0.04)'};
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;

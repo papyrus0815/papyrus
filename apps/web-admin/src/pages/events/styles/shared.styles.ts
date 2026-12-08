@@ -31,11 +31,11 @@ export const customScrollbar = css`
     border-radius: 3px;
   }
   &::-webkit-scrollbar-thumb {
-    background: rgba(37, 99, 235, 0.2);
+    background: rgba(128, 128, 128, 0.24);
     border-radius: 3px;
   }
   &::-webkit-scrollbar-thumb:hover {
-    background: rgba(37, 99, 235, 0.3);
+    background: rgba(128, 128, 128, 0.38);
   }
 `
 

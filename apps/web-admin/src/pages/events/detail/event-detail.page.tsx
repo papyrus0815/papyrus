@@ -2129,7 +2129,7 @@ const OverviewBackgroundPrompt = styled.div`
         : 'rgba(100, 116, 139, 0.26)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(15, 23, 42, 0.35)'
+      ? 'rgba(0, 0, 0, 0.35)'
       : 'rgba(248, 250, 252, 0.72)'};
 `
 
@@ -2165,8 +2165,8 @@ const OverviewBackgroundBtn = styled.button<{ $ai?: boolean }>`
     ${({ theme, $ai }) =>
       $ai
         ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.4)'
-          : 'rgba(26, 115, 232, 0.3)'
+          ? 'rgba(255, 255, 255, 0.26)'
+          : 'rgba(128, 128, 128, 0.3)'
         : theme.colors.border.light};
   background: ${({ theme, $ai }) =>
     $ai ? ledgerAccentSubtle(theme.mode) : 'transparent'};
@@ -2186,11 +2186,11 @@ const OverviewBackgroundBtn = styled.button<{ $ai?: boolean }>`
     background: ${({ theme, $ai }) =>
       $ai
         ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.22)'
-          : 'rgba(26, 115, 232, 0.14)'
+          ? 'rgba(255, 255, 255, 0.143)'
+          : 'rgba(128, 128, 128, 0.14)'
         : theme.mode === 'dark'
           ? 'rgba(148, 163, 184, 0.1)'
-          : 'rgba(15, 23, 42, 0.04)'};
+          : 'rgba(0, 0, 0, 0.04)'};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `

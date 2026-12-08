@@ -177,7 +177,7 @@ export const HeroPill = styled.span<{ $clickable?: boolean }>`
   background: ${({ theme }) =>
     `rgba(var(--hero-rgb), ${theme.mode === 'dark' ? 0.18 : 0.09})`};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#e2e8f0' : 'rgb(var(--hero-rgb))'};
+    theme.mode === 'dark' ? '#e5e5e5' : 'rgb(var(--hero-rgb))'};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -397,8 +397,8 @@ const DropVeil = styled.div`
   border-radius: 14px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.18)'
-      : 'rgba(26, 115, 232, 0.09)'};
+      ? 'rgba(128, 128, 128, 0.18)'
+      : 'rgba(128, 128, 128, 0.09)'};
   color: ${({ theme }) => theme.colors.primary};
   font-size: 14px;
   font-weight: 700;

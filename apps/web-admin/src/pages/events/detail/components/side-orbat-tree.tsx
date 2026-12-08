@@ -616,10 +616,10 @@ const OrbatContainer = styled.div`
   padding: 10px 12px;
   border-radius: ${RADIUS.SM};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.025)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(0, 0, 0, 0.025)'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.06)'};
 `
 
 const OrbatHeader = styled.div`
@@ -661,7 +661,7 @@ const SummaryPill = styled.span`
   font-size: 10.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.06)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.06)'};
 
   strong {
     font-weight: 700;
@@ -746,7 +746,7 @@ const NodeCard = styled.div<{
         : $highCommand
           ? theme.mode === 'dark'
             ? 'rgba(255,255,255,0.055)'
-            : 'rgba(15,23,42,0.045)'
+            : 'rgba(0, 0, 0, 0.045)'
           : theme.mode === 'dark'
             ? 'rgba(255,255,255,0.03)'
             : 'rgba(255,255,255,0.7)'};
@@ -758,7 +758,7 @@ const NodeCard = styled.div<{
           ? `color-mix(in srgb, ${$color} 35%, transparent)`
           : theme.mode === 'dark'
             ? 'rgba(255,255,255,0.07)'
-            : 'rgba(15,23,42,0.08)'};
+            : 'rgba(0, 0, 0, 0.08)'};
   box-shadow: ${({ theme, $focused }) =>
     $focused ? `0 0 0 1px ${ledgerAccentBorder(theme.mode)}` : 'none'};
 `
@@ -787,7 +787,7 @@ const CollapseBtn = styled.button`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)'};
   }
 `
 
@@ -813,7 +813,7 @@ const UnitTypeBadge = styled.span<{ $highCommand?: boolean }>`
         : 'rgba(245, 158, 11, 0.14)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.09)'
-        : 'rgba(15,23,42,0.07)'};
+        : 'rgba(0, 0, 0, 0.07)'};
   color: ${({ theme, $highCommand }) =>
     $highCommand
       ? theme.mode === 'dark'
@@ -853,16 +853,16 @@ const RoleSelectWrap = styled.span<{ $role: SideUnitRole | null }>`
         : 'rgba(239, 68, 68, 0.12)'
       : $role === 'SUPPORTING'
         ? theme.mode === 'dark'
-          ? 'rgba(59, 130, 246, 0.22)'
-          : 'rgba(59, 130, 246, 0.12)'
+          ? 'rgba(128, 128, 128, 0.22)'
+          : 'rgba(128, 128, 128, 0.12)'
         : $role === 'DEFENSE'
           ? theme.mode === 'dark'
             ? 'rgba(16, 185, 129, 0.22)'
             : 'rgba(16, 185, 129, 0.12)'
           : $role === 'RESERVE'
             ? theme.mode === 'dark'
-              ? 'rgba(26, 115, 232, 0.2)'
-              : 'rgba(26, 115, 232, 0.12)'
+              ? 'rgba(128, 128, 128, 0.2)'
+              : 'rgba(128, 128, 128, 0.12)'
             : 'transparent'};
   color: ${({ $role, theme }) =>
     $role === 'MAIN_EFFORT'
@@ -871,8 +871,8 @@ const RoleSelectWrap = styled.span<{ $role: SideUnitRole | null }>`
         : '#dc2626'
       : $role === 'SUPPORTING'
         ? theme.mode === 'dark'
-          ? '#93c5fd'
-          : '#2563eb'
+          ? '#e5e5e5'
+          : '#1f1f1f'
         : $role === 'DEFENSE'
           ? theme.mode === 'dark'
             ? '#6ee7b7'
@@ -978,7 +978,7 @@ const TinyActionBtn = styled.button`
   border-radius: 4px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0, 0, 0, 0.12)'};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   font: inherit;

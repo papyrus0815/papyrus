@@ -1525,7 +1525,7 @@ const QuickAssignBtn = styled.button<{ $initiator: boolean }>`
       ? ledgerAccentSubtle(theme.mode)
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.08)'
-        : 'rgba(15,23,42,0.06)'};
+        : 'rgba(0, 0, 0, 0.06)'};
   font-size: 11px;
   font-weight: 700;
   color: ${({ theme, $initiator }) =>

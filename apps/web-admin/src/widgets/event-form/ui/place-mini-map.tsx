@@ -99,7 +99,7 @@ const Pin = styled.span`
   transform: translate(-50%, -100%);
   display: inline-flex;
   color: ${({ theme }) => theme.colors.primary};
-  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.35));
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
 
   svg {
     fill: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#ffffff')};
@@ -114,5 +114,5 @@ const PinShadow = styled.span`
   height: 4px;
   transform: translate(-50%, -1px);
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.35);
+  background: rgba(0, 0, 0, 0.35);
 `

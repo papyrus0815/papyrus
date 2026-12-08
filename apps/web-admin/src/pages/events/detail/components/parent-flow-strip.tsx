@@ -542,7 +542,7 @@ const StepperRail = styled.div`
   transform: translateY(-50%);
   border-radius: 2px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.1)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0, 0, 0, 0.1)'};
   pointer-events: none;
 `
 
@@ -643,7 +643,7 @@ const StepDot = styled.span<{
     const domainColor = theme.mode === 'dark' ? $colorDark : $color
     if ($scrubbed) return domainColor
     if ($state === 'past') return withAlpha(domainColor, theme.mode === 'dark' ? 0.72 : 0.62)
-    return theme.mode === 'dark' ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.22)'
+    return theme.mode === 'dark' ? 'rgba(255,255,255,0.28)' : 'rgba(0, 0, 0, 0.22)'
   }};
   box-shadow: ${({ theme, $scrubbed, $color, $colorDark }) =>
     $scrubbed

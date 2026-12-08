@@ -714,7 +714,7 @@ export function UnmatchedEntityCandidates({
 }
 
 const accent = css`
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 `
 
 const Region = styled.div<{ $embedded?: boolean }>`
@@ -724,15 +724,15 @@ const Region = styled.div<{ $embedded?: boolean }>`
   border: ${({ $embedded, theme }) =>
     $embedded
       ? 'none'
-      : `1px solid ${theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.24)' : 'rgba(26, 115, 232, 0.2)'}`};
+      : `1px solid ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.156)' : 'rgba(128, 128, 128, 0.2)'}`};
   border-left: ${({ $embedded, theme }) =>
-    $embedded ? 'none' : `3px solid ${theme.mode === 'dark' ? '#8ab4f8' : '#1a73e8'}`};
+    $embedded ? 'none' : `3px solid ${theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f'}`};
   background: ${({ $embedded, theme }) =>
     $embedded
       ? 'transparent'
       : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.05)'
-        : 'rgba(26, 115, 232, 0.025)'};
+        ? 'rgba(128, 128, 128, 0.05)'
+        : 'rgba(128, 128, 128, 0.025)'};
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -810,9 +810,9 @@ const Category = styled.span`
   border-radius: 999px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.18)'
-      : 'rgba(26, 115, 232, 0.09)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+      ? 'rgba(128, 128, 128, 0.18)'
+      : 'rgba(128, 128, 128, 0.09)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   font-size: 11px;
   font-weight: 650;
 `
@@ -853,7 +853,7 @@ const SkipBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
   }
 `
 
@@ -864,13 +864,13 @@ const TextBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.36)'
-        : 'rgba(26, 115, 232, 0.26)'};
+        ? 'rgba(255, 255, 255, 0.234)'
+        : 'rgba(128, 128, 128, 0.26)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.14)'
+      ? 'rgba(128, 128, 128, 0.14)'
       : '#ffffff'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   font: inherit;
   font-size: 11.5px;
   font-weight: 650;
@@ -886,7 +886,7 @@ const TextBtn = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
+        ? 'rgba(128, 128, 128, 0.24)'
         : '#f0f0f0'};
   }
 
@@ -950,7 +950,7 @@ const MatchBtn = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
+        ? 'rgba(128, 128, 128, 0.14)'
         : '#f0f0f0'};
   }
 `

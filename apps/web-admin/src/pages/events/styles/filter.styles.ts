@@ -76,17 +76,13 @@ export const FilterGroup = styled.div<{ $overflowing?: boolean }>`
   }
 
   &:hover {
-    border-color: ${BRAND.primaryBorder};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#404040' : '#cccccc'};
   }
 
-  /**
-   * 포커스는 **개별 컨트롤**이 inset outline으로 말한다(focusRingInset 토큰).
-   * 그룹까지 halo를 그리면 "그룹 어딘가"와 "이 컨트롤"이 동시에 켜져 서로 경합하고,
-   * 어차피 그 halo는 아래 overflow:hidden에 상·하가 잘려 반쪽만 보였다.
-   * 그룹은 테두리 색만 거들어 '이 묶음이 활성'까지만 말한다(검토 VIS-2/A11Y-7).
-   */
   &:focus-within {
-    border-color: ${BRAND.primaryBorderHover};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#525252' : '#a3a3a3'};
   }
 
   /* 좁은 폭 — 트리거 4개 합폭이 뷰포트를 넘으면 우측이 overflow:hidden으로 잘려
@@ -212,7 +208,7 @@ export const FilterTriggerButton = styled.button<{ $inGroup?: boolean }>`
             : CONTROL.textLight};
 
           &:hover {
-            border-color: ${BRAND.primaryBorder};
+            border-color: ${theme.mode === 'dark' ? '#404040' : '#cccccc'};
             background: ${theme.mode === 'dark'
               ? CONTROL.bgHoverDark
               : CONTROL.bgHoverLight};
@@ -220,20 +216,16 @@ export const FilterTriggerButton = styled.button<{ $inGroup?: boolean }>`
 
           &:focus-visible {
             outline: none;
-            border-color: ${BRAND.primaryBorderHover};
             box-shadow: ${BRAND.focusRing};
           }
         `}
 
-  /* ── 활성(필터 적용 중) ─────────────────────────────────────────────
-   * variant 블록 뒤에 와야 배경·색이 이긴다(속성 선택자라 특이도도 한 단계 위). */
+  /* ── 활성(필터 적용 중) ───────────────────────────────────────────── */
   &[data-active='true'] {
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primaryHover};
-    /* 라이트는 0.12 — 그룹 배경(#f8fafc)이 이미 밝아 0.06 tint는 눈에 안 잡힌다.
-     * 활성 칩(rgba(37,99,235,0.12))과 같은 값이라 '활성'의 시각 어휘가 한 벌이 된다. */
+      theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoftHover};
+      theme.mode === 'dark' ? '#282828' : '#efefef'};
 
     &::before {
       content: '';
@@ -241,14 +233,15 @@ export const FilterTriggerButton = styled.button<{ $inGroup?: boolean }>`
       left: 0;
       top: 0;
       bottom: 0;
-      width: 3px;
-      background: ${BRAND.primary};
+      width: 2px;
+      background: ${({ theme }) =>
+        theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
     }
   }
 
   &[data-active='true']:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? BRAND.primaryFillDark : BRAND.primaryFill};
+      theme.mode === 'dark' ? '#303030' : '#e6e6e6'};
   }
 
   @media (prefers-reduced-motion: reduce) {

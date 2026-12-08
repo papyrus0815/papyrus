@@ -429,7 +429,7 @@ const MapLoading = styled.div`
   border-radius: 12px;
   font-size: 13px;
   color: ${metaText};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.04)')};
 `
 
 const TypeBlock = styled.section`
@@ -507,7 +507,7 @@ const Endpoint = styled.button`
 
   &:hover,
   &[data-hot] {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.06)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.06)')};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};

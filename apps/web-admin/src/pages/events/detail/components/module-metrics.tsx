@@ -116,7 +116,7 @@ interface ModuleMetricsProps {
   onOpenModulesWorkspace?: () => void
 }
 
-const NEUTRAL = '#64748b'
+const NEUTRAL = '#6e6e6e'
 
 /** 비교표 보기 — 그래프/표. 사람마다 고른 것을 기억한다(편의 상태라 브라우저 저장소) */
 type MetricsView = 'chart' | 'table'
@@ -1467,7 +1467,7 @@ const SourceBadge = styled.span<{ $unverified: boolean }>`
         : 'rgba(251,191,36,0.16)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.07)'
-        : 'rgba(15,23,42,0.06)'};
+        : 'rgba(0, 0, 0, 0.06)'};
   cursor: ${({ title }) => (title ? 'help' : 'default')};
 `
 
@@ -1530,7 +1530,7 @@ const SideTable = styled.table`
   }
   /* 선 대신 줄무늬 — 표에도 구분선을 쓰지 않는다 */
   tbody tr:nth-child(odd) > * {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.025)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(0, 0, 0, 0.025)')};
   }
   tbody tr > :first-child {
     padding-left: 10px;
@@ -1598,7 +1598,7 @@ const AddCellButton = styled.button<{ $always?: boolean }>`
   border: none;
   border-radius: ${RADIUS.SM};
   background: ${({ $always, theme }) =>
-    $always ? (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)') : 'transparent'};
+    $always ? (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)') : 'transparent'};
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -1619,7 +1619,7 @@ const AddCellButton = styled.button<{ $always?: boolean }>`
   tr:hover &,
   &:focus-visible {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)')};
   }
   tr:hover & .dash,
   &:focus-visible .dash {
@@ -1693,7 +1693,7 @@ const DerivedHint = styled.span`
   margin-left: 6px;
   padding: 0 5px;
   border-radius: ${RADIUS.PILL};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.06)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.06)')};
   font-size: 10.5px;
   font-style: normal;
   font-weight: 600;
@@ -1873,10 +1873,10 @@ const EstimateTag = styled.span<{ $role?: string }>`
       : $role === 'PREFERRED'
         ? theme.mode === 'dark'
           ? 'rgba(255,255,255,0.12)'
-          : 'rgba(15,23,42,0.1)'
+          : 'rgba(0, 0, 0, 0.1)'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.06)'
-          : 'rgba(15,23,42,0.05)'};
+          : 'rgba(0, 0, 0, 0.05)'};
 `
 
 /** 다른 추정치 — 채택값 아래 접힌 묶음 */
@@ -1909,7 +1909,7 @@ const AlternativeToggle = styled.button`
   &:hover,
   &:focus-visible {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)')};
   }
 `
 

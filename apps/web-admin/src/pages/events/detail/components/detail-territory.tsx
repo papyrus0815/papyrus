@@ -504,7 +504,7 @@ const Bar = styled.span`
   display: block;
   height: 8px;
   border-radius: 4px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)')};
 
   > span {
     display: block;
@@ -621,7 +621,7 @@ const Region = styled.span`
 const MethodTag = styled.span`
   padding: 0 6px;
   border-radius: 4px;
-  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.14)')};
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0, 0, 0, 0.14)')};
   font-size: 11px;
   font-weight: 600;
   line-height: 16px;
@@ -669,7 +669,7 @@ const IconButton = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)')};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};

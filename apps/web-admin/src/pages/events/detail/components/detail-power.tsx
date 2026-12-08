@@ -88,7 +88,7 @@ const PREDECESSOR_MAX_GAP = 1
 
 /** 막대에 그릴 정당 수 — 나머지는 '기타'로 접는다 */
 const PARTY_BAR_LIMIT = 6
-const FALLBACK_PARTY_COLORS = ['#64748b', '#94a3b8', '#475569', '#cbd5e1', '#334155', '#a8b3c4']
+const FALLBACK_PARTY_COLORS = ['#6e6e6e', '#9e9e9e', '#525252', '#d4d4d4', '#334155', '#a8b3c4']
 
 const yearLabel = (year: number | null) => formatCountryYearShort(year) ?? '?'
 const spanLabel = (start: number | null, end: number | null) =>
@@ -776,7 +776,7 @@ function partySlices(results: ElectionPartyResultDto[]): { slices: PartySlice[];
       {
         key: 'rest',
         label: `기타 ${rest.length}개`,
-        color: '#cbd5e1',
+        color: '#d4d4d4',
         seats: sum((slice) => slice.seats),
         share: sum((slice) => slice.share),
         weight: rest.reduce((total, slice) => total + slice.weight, 0),

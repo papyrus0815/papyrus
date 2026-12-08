@@ -323,26 +323,24 @@ export const CompactList = styled.div.attrs(
   &::-webkit-scrollbar-thumb {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.22)'
-        : 'rgba(15, 23, 42, 0.28)'};
+        ? 'rgba(255, 255, 255, 0.20)'
+        : 'rgba(0, 0, 0, 0.22)'};
     border-radius: 5px;
-    /* 트랙에 붙지 않게 안쪽으로 — 배경색 보더는 표면색을 따라간다 */
     border: 2px solid transparent;
     background-clip: content-box;
   }
   &::-webkit-scrollbar-thumb:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.34)'
-        : 'rgba(15, 23, 42, 0.40)'};
+        ? 'rgba(255, 255, 255, 0.32)'
+        : 'rgba(0, 0, 0, 0.36)'};
     background-clip: content-box;
   }
-  /* Firefox는 표준 속성이 없으면 OS 기본(약 15px)을 그려 임계 산식이 어긋난다. */
   scrollbar-width: thin;
   scrollbar-color: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.22)'
-        : 'rgba(15, 23, 42, 0.28)'}
+        ? 'rgba(255, 255, 255, 0.20)'
+        : 'rgba(0, 0, 0, 0.22)'}
     transparent;
   /* 스크롤바 유무로 행 폭이 흔들리지 않게 자리를 미리 예약한다 */
   scrollbar-gutter: stable;
@@ -885,7 +883,7 @@ export const DurationAxis = styled.span`
        축은 값이 아니라 눈금이지만, 이 열에서 **위치를 읽게 하는 유일한 기준선**이라
        배경 장식(행의 바탕 트랙선 0.07)이 아니라 그래픽 객체 쪽 기준을 쓴다. */
     const ink =
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.34)' : 'rgba(20,19,34,0.46)'
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.34)' : 'rgba(0,0,0,0.44)'
     const tick = `linear-gradient(${ink}, ${ink})`
     /* 연 경계(0·100%)는 4px, 분기 눈금(25·50·75%)은 3px — 축의 끝과 안이 갈린다. */
     return css`
@@ -975,9 +973,9 @@ export const LoadingSpinner = styled.div`
   height: 24px;
   border: 3px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+      theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5'};
   border-top-color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#2563eb' : '#94a3b8'};
+    theme.mode === 'dark' ? '#e5e5e5' : '#404040'};
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 
@@ -1232,11 +1230,11 @@ export const ReignMarkerList = styled.span`
   --bubble-bg: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.03)'
-      : 'rgba(15, 23, 42, 0.025)'};
+      : 'rgba(0, 0, 0, 0.025)'};
   --bubble-line: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.08)'
-      : 'rgba(15, 23, 42, 0.08)'};
+      : 'rgba(0, 0, 0, 0.08)'};
   position: relative;
   display: inline-flex;
   flex-wrap: wrap;
@@ -1331,8 +1329,7 @@ export const ReignMarkerName = styled.span`
     }
 
     &:focus-visible {
-      outline: 2px solid
-        ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#2563eb')};
+      outline: 2px solid #737373;
       outline-offset: 2px;
     }
   }
@@ -1423,7 +1420,7 @@ export const ReignMarkerYears = styled.span`
       text-decoration-color: currentColor;
     }
     &:focus-visible {
-      outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#2563eb')};
+      outline: 2px solid #737373;
       outline-offset: 2px;
     }
   }
@@ -1618,9 +1615,9 @@ export const YearDivider = styled.button`
      */
     /* 2026-10-10: 파랑 → 진한 중립. 연 도트·세기 도트·표지·동사가 전부 파래 레일이 한 색으로
        뭉갰다. 파랑은 세기(시대 분기)에만 남기고 연은 크기(7px)+진한 잉크로 행 눈금 위에 선다
-       (라이트 #475569 7.6:1 · 다크 #cbd5e1 — 둘 다 행 눈금보다 진하다). */
+       (라이트 #525252 7.6:1 · 다크 #d4d4d4 — 둘 다 행 눈금보다 진하다). */
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#cbd5e1' : '#475569'};
+      theme.mode === 'dark' ? '#d4d4d4' : '#525252'};
     box-shadow: 0 0 0 2.5px
       ${({ theme }) => (theme.mode === 'dark' ? SURFACE.dark.raised : SURFACE.light.raised)};
     z-index: 1;
@@ -1897,7 +1894,7 @@ export const CenturyDivider = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.14)'
-        : 'rgba(15, 23, 42, 0.13)'};
+        : 'rgba(0, 0, 0, 0.12)'};
   }
 
   /* 레일 축선 위 솔리드 큰 도트 — 시대 분기. 좌표는 --rail-x(카드 안쪽 가장자리 기준). */
@@ -1907,14 +1904,11 @@ export const CenturyDivider = styled.button`
     left: var(--rail-x);
     top: 50%;
     transform: translate(-50%, -50%);
-    /* 행 5 : 연 7 : 세기 10 — 축 위 눈금 3단. */
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    /* ⚠️ 다크에서도 #2563eb(3.71:1)를 쓰고 있었다 — 같은 축의 연 앵커가 7.11:1이라
-       3단 중 맨 위가 가운데보다 어두웠다. 다크는 밝은 파랑 원색(10.63:1)으로. */
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#93c5fd' : BRAND.primary};
+      theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
     /*
      * 지면색 링 하나만 남긴다(축선 위에 얹히므로 필요하다).
      *
@@ -2050,7 +2044,7 @@ export const CollapsedPeek = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.035)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.035)'};
     color: ${({ theme }) => theme.colors.text.secondary};
   }
 
@@ -2222,17 +2216,17 @@ export const EmptyIcon = styled.div`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: rgba(255, 255, 255, 0.05);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          background: #202020;
+          border: 1px solid #2c2c2c;
           svg {
-            color: #64748b;
+            color: #737373;
           }
         `
       : css`
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
+          background: #fafafa;
+          border: 1px solid #e5e5e5;
           svg {
-            color: #94a3b8;
+            color: #a3a3a3;
           }
         `}
 
@@ -2273,7 +2267,7 @@ export const EmptyTitle = styled.h3`
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.4;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
+  color: ${({ theme }) => theme.colors.text.primary};
 
   @media (max-width: 768px) {
     font-size: 14px;
@@ -2287,7 +2281,7 @@ export const EmptyDescription = styled.p`
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  /* ⚠️ 이전 값(dark #475569 / light #94a3b8)은 바로 위 EmptyTitle과 라이트/다크가
+  /* ⚠️ 이전 값(dark #525252 / light #9e9e9e)은 바로 위 EmptyTitle과 라이트/다크가
    * **정확히 뒤바뀐** 상태였다 — 다크 2.43:1 / 라이트 2.56:1로 둘 다 AA 미달이고,
    * 결과 0건 화면에서 '무엇을 하라'고 알려주는 유일한 문장이 제목보다 어두웠다. */
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -2322,7 +2316,6 @@ export const EmptyResetButton = styled.button`
   display: flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
   svg {
     width: 14px;
     height: 14px;
@@ -2330,22 +2323,21 @@ export const EmptyResetButton = styled.button`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          background: rgba(255, 255, 255, 0.04);
-          /* CTA 라벨이 3.87:1이라 버튼으로 안 읽혔다 → primary 텍스트로 승격 */
+          border: 1px solid #2e2e2e;
+          background: #202020;
           color: ${theme.colors.text.primary};
           &:hover {
-            background: rgba(255, 255, 255, 0.08);
-            border-color: rgba(255, 255, 255, 0.14);
+            background: #282828;
+            border-color: #3d3d3d;
           }
         `
       : css`
-          border: 1px solid #e2e8f0;
+          border: 1px solid #e5e5e5;
           background: #ffffff;
-          color: #64748b;
+          color: #525252;
           &:hover {
-            background: #f8fafc;
-            border-color: #cbd5e1;
+            background: #f5f5f5;
+            border-color: #d4d4d4;
           }
         `}
 
@@ -2359,7 +2351,7 @@ export const EmptyCreateButton = styled.button`
   border-radius: 8px;
   padding: 8px 16px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
   display: flex;
@@ -2372,25 +2364,16 @@ export const EmptyCreateButton = styled.button`
   &:active {
     transform: translateY(0);
   }
-  ${({ theme }) =>
-    theme.mode === 'dark'
-      ? css`
-          border: 1px solid rgba(37, 99, 235, 0.25);
-          background: rgba(37, 99, 235, 0.1);
-          color: #93c5fd;
-          &:hover {
-            background: rgba(37, 99, 235, 0.18);
-          }
-        `
-      : css`
-          border: 1px solid #e2e8f0;
-          background: #ffffff;
-          color: #0f172a;
-          &:hover {
-            background: #f8fafc;
-            border-color: #cbd5e1;
-          }
-        `}
+  background: ${({ theme }) => theme.colors.button.primary};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? '#3a3a3a' : theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
+  &:hover {
+    background: ${({ theme }) => theme.colors.button.hover};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#484848' : theme.colors.button.hover};
+  }
 
   @media (max-width: 480px) {
     padding: 10px 20px;
@@ -2447,16 +2430,11 @@ export const CatalogSection = styled.section`
    */
   container-type: inline-size;
   container-name: eventcard;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(20,19,34,0.08)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#ffffff'};
+  border-radius: 0;
+  border: none;
+  background: ${({ theme }) => theme.colors.background.primary};
 `
 
-/* 평면 톤 — hover lift 제거. */
-/* filter.styles의 SortSelect와 시각 family 통일 — radius 8 / 1px / focus halo 토큰 */
 export const SortSelect = styled.select`
   border-radius: 8px;
   padding: 7px 32px 7px 12px;
@@ -2466,36 +2444,35 @@ export const SortSelect = styled.select`
   cursor: pointer;
   transition: border-color ${MOTION.fast}, background ${MOTION.fast};
   appearance: none;
-  background-image: url('data:image/svg+xml,%3Csvg width="12" height="8" viewBox="0 0 12 8" fill="none" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath d="M1 1L6 6L11 1" stroke="%232563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/%3E%3C/svg%3E');
+  background-image: url('data:image/svg+xml,%3Csvg width="12" height="8" viewBox="0 0 12 8" fill="none" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath d="M1 1L6 6L11 1" stroke="%23737373" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/%3E%3C/svg%3E');
   background-repeat: no-repeat;
   background-position: calc(100% - 10px) 50%;
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background-color: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          color: #e2e8f0;
+          background-color: #202020;
+          border: 1px solid #2e2e2e;
+          color: #f0f0f0;
           option {
-            background: #1e1e2e;
-            color: #e2e8f0;
+            background: #202020;
+            color: #f0f0f0;
           }
           &:hover {
-            border-color: ${BRAND.primaryBorder};
+            border-color: #404040;
           }
         `
       : css`
-          background-color: #f8fafc;
-          border: 1px solid rgba(203, 213, 225, 0.6);
-          color: #1e293b;
+          background-color: #fafafa;
+          border: 1px solid #e5e5e5;
+          color: #171717;
           &:hover {
-            border-color: ${BRAND.primaryBorder};
+            border-color: #cccccc;
             background-color: #ffffff;
           }
         `}
 
   &:focus {
     outline: none;
-    border-color: ${BRAND.primaryBorderHover};
     box-shadow: ${BRAND.focusRing};
   }
 

@@ -390,7 +390,7 @@ const OutcomeBadge = styled.span<{ $outcome: SideOutcome }>`
           : 'rgba(244, 63, 94, 0.12)'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.1)'
-          : 'rgba(15, 23, 42, 0.08)'};
+          : 'rgba(0, 0, 0, 0.08)'};
   color: ${({ $outcome, theme }) =>
     $outcome === 'VICTORY'
       ? theme.mode === 'dark'

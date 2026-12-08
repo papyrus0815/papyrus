@@ -1678,7 +1678,7 @@ const Popover = styled.div`
          border: 1px solid rgba(255,255,255,0.1);
          box-shadow: ${SHADOW.mdDark};`
       : `background: #ffffff;
-         border: 1px solid rgba(15,23,42,0.1);
+         border: 1px solid rgba(0, 0, 0, 0.1);
          box-shadow: ${SHADOW.md};`}
   overflow: hidden;
 `
@@ -1690,7 +1690,7 @@ const SearchRow = styled.div`
   padding: 8px 10px;
   border-bottom: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f2f2f2'};
   color: ${({ theme }) => theme.colors.text.tertiary};
   transition: border-color ${MOTION.fast}, color ${MOTION.fast};
 
@@ -1741,7 +1741,7 @@ const SearchClearButton = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
@@ -1777,7 +1777,7 @@ const List = styled.div`
     width: 6px;
   }
   &::-webkit-scrollbar-thumb {
-    background: rgba(37, 99, 235, 0.2);
+    background: rgba(128, 128, 128, 0.2);
     border-radius: 3px;
   }
 `
@@ -1804,7 +1804,7 @@ const Item = styled.div<{ $selected: boolean; $active: boolean }>`
       : $active
         ? theme.mode === 'dark'
           ? 'rgba(255,255,255,0.07)'
-          : 'rgba(15,23,42,0.05)'
+          : 'rgba(0, 0, 0, 0.05)'
         : 'transparent'};
   color: ${({ $selected, theme }) =>
     $selected
@@ -1911,7 +1911,7 @@ const StatusRow = styled.div`
   color: ${({ theme }) => theme.colors.text.tertiary};
   border-bottom: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f2f2f2'};
 `
 
 /** 상태 행의 인라인 액션 — 참조 재조회(GAP-5)와 좁힘 해제(IA-1)가 함께 쓴다 */
@@ -1931,7 +1931,7 @@ const StatusActionButton = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(37, 99, 235, 0.14)'
+        ? 'rgba(128, 128, 128, 0.14)'
         : BRAND.primarySoftHover};
   }
 `
@@ -1944,7 +1944,7 @@ const Footer = styled.div`
   padding: 6px 10px;
   border-top: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f2f2f2'};
   font-size: 11px;
 `
 
@@ -1971,7 +1971,7 @@ const FooterAction = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(37, 99, 235, 0.14)'
+        ? 'rgba(128, 128, 128, 0.14)'
         : BRAND.primarySoftHover};
   }
 `

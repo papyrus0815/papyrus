@@ -257,7 +257,7 @@ const BulletTrack = styled.div`
   height: 6px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.07)'};
 `
 
 const BulletFill = styled.div`
@@ -462,7 +462,7 @@ const SegmentTrack = styled.div<{ $height: number }>`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.06)'
-      : 'rgba(15, 23, 42, 0.055)'};
+      : 'rgba(0, 0, 0, 0.055)'};
 
   @media (prefers-reduced-motion: no-preference) {
     animation: ${segmentReveal} 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -502,7 +502,7 @@ const LegendItem = styled.span<{ $hovered?: boolean; $dimmed?: boolean }>`
       ? ledgerHoverFill(theme.mode)
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.04)'
-        : 'rgba(15, 23, 42, 0.032)'};
+        : 'rgba(0, 0, 0, 0.032)'};
   font-size: 11px;
   color: ${({ theme, $hovered }) =>
     $hovered ? theme.colors.text.primary : theme.colors.text.secondary};
@@ -572,7 +572,7 @@ export function MiniSvgSparkline({
             <SingleGaugeFill
               style={{
                 width: `${clampedPct}%`,
-                background: `linear-gradient(90deg, ${strokeColor}, #1a73e8, #10b981)`,
+                background: strokeColor,
               }}
             />
           </SingleGaugeTrack>
@@ -791,7 +791,7 @@ export function SemiCircleGauge({
           stroke={
             theme.mode === 'dark'
               ? 'rgba(255,255,255,0.1)'
-              : 'rgba(15,23,42,0.08)'
+              : 'rgba(0, 0, 0, 0.08)'
           }
           strokeWidth="7.5"
           strokeLinecap="round"
@@ -892,7 +892,7 @@ export function MiniDonutRing({
           stroke={
             theme.mode === 'dark'
               ? 'rgba(255,255,255,0.08)'
-              : 'rgba(15,23,42,0.06)'
+              : 'rgba(0, 0, 0, 0.06)'
           }
           strokeWidth={strokeWidth}
         />
@@ -988,7 +988,7 @@ const SingleGaugeWrap = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.035)'
-      : 'rgba(15, 23, 42, 0.028)'};
+      : 'rgba(0, 0, 0, 0.028)'};
 `
 
 const SingleGaugeMeta = styled.div`
@@ -1013,7 +1013,7 @@ const SingleGaugeTrack = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.08)'
-      : 'rgba(15, 23, 42, 0.07)'};
+      : 'rgba(0, 0, 0, 0.07)'};
 `
 
 const SingleGaugeFill = styled.div`
@@ -1168,7 +1168,7 @@ const CenturyBarsRow = styled.div<{ $dense?: boolean }>`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.03)'
-      : 'rgba(15, 23, 42, 0.024)'};
+      : 'rgba(0, 0, 0, 0.024)'};
   overflow-x: auto;
 `
 
@@ -1221,7 +1221,7 @@ const CenturyBarWell = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.045)'
-      : 'rgba(15, 23, 42, 0.045)'};
+      : 'rgba(0, 0, 0, 0.045)'};
   display: flex;
   align-items: flex-end;
   overflow: hidden;

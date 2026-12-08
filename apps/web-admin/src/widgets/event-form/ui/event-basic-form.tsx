@@ -4436,9 +4436,9 @@ const WizardStepNumBadge = styled.span`
   letter-spacing: 0.03em;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.22)'
-      : 'rgba(26, 115, 232, 0.1)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+      ? 'rgba(128, 128, 128, 0.22)'
+      : 'rgba(128, 128, 128, 0.1)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 `
 
 const WizardStep3Title = styled.h2`
@@ -4459,14 +4459,14 @@ const WizardNextStepInlineBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.4)'
-        : 'rgba(26, 115, 232, 0.32)'};
+        ? 'rgba(255, 255, 255, 0.26)'
+        : 'rgba(128, 128, 128, 0.32)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.16)'
-      : 'rgba(26, 115, 232, 0.07)'};
+      ? 'rgba(128, 128, 128, 0.16)'
+      : 'rgba(128, 128, 128, 0.07)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
   outline: none;
   font: inherit;
   font-size: 12.5px;
@@ -4478,8 +4478,8 @@ const WizardNextStepInlineBtn = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.13)'};
+        ? 'rgba(128, 128, 128, 0.24)'
+        : 'rgba(128, 128, 128, 0.13)'};
   }
 `
 
@@ -4494,7 +4494,7 @@ const WizardStep4SummaryStrip = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafafa'};
 `
 
 const WizardStep4SummaryLeft = styled.div`

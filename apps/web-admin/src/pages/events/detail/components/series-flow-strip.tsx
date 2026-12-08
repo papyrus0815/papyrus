@@ -590,14 +590,14 @@ const SeriesProgressTrack = styled.div`
   height: 2px;
   border-radius: 2px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'};
   pointer-events: none;
 `
 
 const SeriesProgressFill = styled.div`
   height: 100%;
   border-radius: 2px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   transform-origin: left center;
   transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -642,8 +642,8 @@ const SeriesIconBadge = styled.span`
   height: 20px;
   border-radius: 6px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(168, 199, 250,0.18)' : 'rgba(26, 115, 232,0.12)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.117)' : 'rgba(128, 128, 128, 0.12)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 `
 
 const SeriesLink = styled(Link)`
@@ -663,8 +663,8 @@ const EditionChip = styled.span`
   font-size: 11.5px;
   font-weight: 700;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(168, 199, 250,0.22)' : 'rgba(26, 115, 232,0.12)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.143)' : 'rgba(128, 128, 128, 0.12)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 `
 
 const InlineEditBtn = styled.button`
@@ -765,13 +765,13 @@ function toneColors(
       return {
         bg: dark ? 'rgba(148,163,184,0.10)' : 'rgba(100,116,139,0.07)',
         pillBg: dark ? 'rgba(148,163,184,0.20)' : 'rgba(100,116,139,0.15)',
-        text: dark ? '#cbd5e1' : '#475569',
+        text: dark ? '#d4d4d4' : '#525252',
       }
     default:
       return {
-        bg: dark ? 'rgba(26, 115, 232,0.12)' : 'rgba(26, 115, 232,0.07)',
-        pillBg: dark ? 'rgba(26, 115, 232,0.24)' : 'rgba(26, 115, 232,0.15)',
-        text: dark ? '#a8c7fa' : '#0842a0',
+        bg: dark ? 'rgba(128, 128, 128, 0.12)' : 'rgba(128, 128, 128, 0.07)',
+        pillBg: dark ? 'rgba(128, 128, 128, 0.24)' : 'rgba(128, 128, 128, 0.15)',
+        text: dark ? '#e5e5e5' : '#1f1f1f',
       }
   }
 }

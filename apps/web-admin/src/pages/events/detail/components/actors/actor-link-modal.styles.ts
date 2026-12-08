@@ -224,11 +224,11 @@ export const CandidateRow = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.04)'};
   }
   &[aria-pressed='true'] {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.07)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(0, 0, 0, 0.07)'};
     box-shadow: inset 0 0 0 1px ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
@@ -543,8 +543,8 @@ export const ChoicePill = styled.button<{ $selected: boolean; $dotColor?: string
   background: ${({ theme, $selected }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.14)'
-        : 'rgba(26, 115, 232, 0.08)'
+        ? 'rgba(255, 255, 255, 0.091)'
+        : 'rgba(128, 128, 128, 0.08)'
       : 'transparent'};
   color: ${({ theme, $selected }) =>
     $selected ? theme.colors.text.primary : theme.colors.text.secondary};
@@ -587,7 +587,7 @@ export const Sentence = styled.p`
   line-height: 1.5;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.04)'};
 `
 
 export const Count = styled.span`

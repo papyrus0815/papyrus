@@ -158,7 +158,7 @@ const Trigger = styled.button<{ $open: boolean }>`
   border-radius: 999px;
   border: 1px solid
     ${({ theme, $open }) =>
-      $open ? ledgerAccent(theme.mode) : theme.mode === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.18)'};
+      $open ? ledgerAccent(theme.mode) : theme.mode === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(0, 0, 0, 0.18)'};
   background: transparent;
   color: ${({ theme, $open }) => ($open ? ledgerAccent(theme.mode) : theme.colors.text.tertiary)};
   font-size: 11px;
@@ -253,7 +253,7 @@ const Compare = styled.div`
   gap: 8px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.035)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.035)')};
 `
 
 const CompareRow = styled.div`

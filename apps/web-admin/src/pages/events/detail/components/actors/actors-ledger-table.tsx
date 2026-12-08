@@ -418,7 +418,7 @@ const Table = styled.table`
 
   tbody tr:nth-child(odd) > * {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.025)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(0, 0, 0, 0.025)'};
   }
 
   tbody tr > :first-child {

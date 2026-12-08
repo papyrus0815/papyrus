@@ -1363,17 +1363,14 @@ const Stop = styled.div<{
       }
     `}
 
-  /* 선택 행 — 눈금이 브랜드색으로. 크기는 6px까지만(연 앵커 7px을 넘지 않는다). */
-  ${({ $active }) =>
+  /* 선택 행 — 눈금이 무채색 주 잉크로. 크기는 6px까지만(연 앵커 7px을 넘지 않는다). */
+  ${({ $active, theme }) =>
     $active &&
     css`
       &::before {
         width: 6px;
         height: 6px;
-        background: ${BRAND.primary};
-        /* ⚠️ 지면색 링을 뺐다 — 선택 행은 배경이 **파란 tint**라, 지면색 링이 그 위에
-           흰 후광으로 떠올랐다(실측 스크린샷에서 확인). 구슬이 축보다 진하므로 링 없이도
-           선이 뒤로 사라진다. */
+        background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
       }
     `}
 
@@ -1416,27 +1413,19 @@ const Stop = styled.div<{
       &::after {
         content: '';
         position: absolute;
-        top: 3px;
-        bottom: 3px;
+        top: 2px;
+        bottom: 2px;
         left: calc(var(--rail-gutter) - 6px);
         right: max(8px, calc(var(--list-pad-r, 20px) - 8px));
         z-index: -1;
-        border-radius: 10px;
-        background: ${isDark
-          ? 'rgba(59, 130, 246, 0.14)'
-          : 'rgba(37, 99, 235, 0.055)'};
-        box-shadow:
-          inset 0 0 0 1px
-            ${isDark ? 'rgba(147, 197, 253, 0.38)' : 'rgba(37, 99, 235, 0.32)'},
-          0 1px 2px
-            ${isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(37, 99, 235, 0.08)'};
+        border-radius: 6px;
+        background: ${isDark ? '#252525' : '#efefef'};
+        box-shadow: inset 0 0 0 1px ${isDark ? '#383838' : '#d9d9d9'};
         pointer-events: none;
         transition: background ${MOTION.fast};
       }
       &:hover::after {
-        background: ${isDark
-          ? 'rgba(59, 130, 246, 0.2)'
-          : 'rgba(37, 99, 235, 0.085)'};
+        background: ${isDark ? '#2a2a2a' : '#eaeaea'};
       }
     `
   }}
@@ -1446,8 +1435,8 @@ const Stop = styled.div<{
       $active
         ? 'transparent'
         : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.06)'
-          : 'rgba(15, 23, 42, 0.05)'};
+          ? 'rgba(255, 255, 255, 0.045)'
+          : 'rgba(0, 0, 0, 0.035)'};
   }
 
   /* 강제 색 모드(Windows 고대비 등)에서는 box-shadow·배경 tint가 전부 제거된다 —
@@ -1877,7 +1866,7 @@ const Disclosure = styled.button<{ $expanded: boolean }>`
   }
   border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'};
   border-radius: 4px;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
@@ -1885,8 +1874,6 @@ const Disclosure = styled.button<{ $expanded: boolean }>`
   font-size: var(--row-chip);
   transition: background 0.12s;
 
-  /* ⚠️ 버튼 전체를 회전시키지 않는다 — 회전하면 안에 든 자식 수 숫자까지 눕는다.
-     글리프만 돌린다. */
   svg {
     transition: transform 0.15s;
     transform: rotate(${({ $expanded }) => ($expanded ? 90 : 0)}deg);
@@ -1899,38 +1886,21 @@ const Disclosure = styled.button<{ $expanded: boolean }>`
   }
 
   @media (max-width: 640px) {
-    /* 메타 줄 선두로 내린다. 제목 줄 앞에 두면 제목만 22+8=30px 안쪽으로 들여써져
-       한 행에 좌측 기준선이 두 개 생긴다(실측 제목 85px vs 메타 55px).
-       세로로 훑을 때 눈이 두 축을 오가야 하고, 제목이 쓸 수 있는 폭도 그만큼 준다. */
     order: 1;
     margin-block: 0;
-    /* 메타 줄 날짜 x가 행마다 흔들리지 않게 — 자식 없는 행의 스페이서와 같은 폭 */
     min-width: var(--row-disc-track);
   }
   &:hover {
-    background: rgba(37, 99, 235, 0.16);
-    color: #2563eb;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.09)'};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
-  /* 행 안의 액션은 전역 --focus-ring(연보라 반투명 번짐, 라이트 1.39:1 / 다크 1.32:1)을
-     그대로 받고 있었다 — 같은 목록의 행은 solid 2px, 밴드 버튼도 solid인데 여기만
-     판독이 곤란했다(검토 A11Y-2). 링은 목록 규약 3종 중 inset을 쓴다: 이 버튼은
-     제목 셀 서브격자 안의 20~26px 정사각이라 바깥 번짐이 옆 글자를 덮는다. */
   &:focus-visible {
     ${focusRingInset}
   }
 `
 
-/**
- * 디스클로저 안 자식 수 — 셰브론이 있을 때만.
- *
- * 9px 리터럴이었다. 행 타입 스케일은 제목 13/14/15 · 메타 11/12 · 칩 10/11인데
- * 이 숫자만 그 밖에 있었고, 조밀 밀도에서 20px 버튼 안에 11px 셰브론과 나란히 들어가
- * 내용 고유폭이 버튼을 넘겼다. 스케일 안으로 들여보낸다(검토 VIS-8).
- */
 const DiscCount = styled.span`
-  /* 숫자가 셰브론 버튼 오른쪽 끝에 맨 글자로 붙어 있어, 바로 뒤 제목과 6px 간격으로
-     '5 NSPM-2 서명'·'1 엔비디아 호퍼'처럼 **제목의 첫 낱말**로 읽혔다. 버튼 안 작은 알약으로
-     가둬 '셰브론의 부속'임을 형태로 말한다. */
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1939,7 +1909,7 @@ const DiscCount = styled.span`
   padding: 0 3px;
   border-radius: 7px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.075)'};
   font-size: calc(var(--row-chip) - 1px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -2027,7 +1997,7 @@ const AnchorChip = styled.button`
   height: 16px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.14)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.14)'};
   border-radius: 4px;
   background: transparent;
   font-family: inherit;
@@ -2037,8 +2007,9 @@ const AnchorChip = styled.button`
   cursor: pointer;
 
   &:hover {
-    border-color: #2563eb;
-    color: #2563eb;
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#737373' : '#404040'};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
     ${focusRingInset}
@@ -2049,8 +2020,6 @@ const AnchorChip = styled.button`
   }
 `
 
-/** 앵커 칩의 제목 부분 — 긴 상위 제목이 행을 밀지 않게 말줄임. */
-/** 관련 사건 개수 표지 — 아이콘 + 숫자만, 테·면 없이 메타 톤 */
 const RelatedTag = styled.span`
   flex-shrink: 0;
   display: inline-flex;
@@ -2063,10 +2032,8 @@ const RelatedTag = styled.span`
   white-space: nowrap;
 `
 
-/** 국면 표지 — 상위 사건의 몇 번째 장인지. 앵커 칩과 같은 크기, 테두리 대신 옅은 면 */
 const ChapterChip = styled.span<{ $named?: boolean }>`
   flex-shrink: 0;
-  /* 국면 이름이 붙은 칩은 제목보다 먼저 줄어든다 — 제목이 '재무장관 …'으로 잘리면 안 된다. 번호('2국면')는 남긴다 */
   ${({ $named }) =>
     $named &&
     css`
@@ -2079,11 +2046,11 @@ const ChapterChip = styled.span<{ $named?: boolean }>`
   height: 16px;
   padding: 0 5px;
   border-radius: 4px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250,0.16)' : 'rgba(26, 115, 232,0.08)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#282828' : '#efefef')};
   font-size: var(--row-chip);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#333333')};
   white-space: nowrap;
 `
 
@@ -2130,7 +2097,7 @@ const AnchorBadge = styled.span`
      주 버튼)과 겹쳐 '파랗다'가 구조 신호가 되지 못했다. 앵커 여부는 이미 셰브론+개수가 말한다.
      누를 수 있다는 신호(조망 진입)는 hover에서 파랑으로 되살린다. */
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.05)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)'};
   color: ${({ theme }) => theme.colors.text.secondary};
 
   &:is(button) {
@@ -2138,20 +2105,16 @@ const AnchorBadge = styled.span`
   }
   &:is(button):hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(37,99,235,0.30)' : 'rgba(37,99,235,0.14)'};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#93b4fc' : '#1d4ed8')};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.11)'};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
   &:is(button):focus-visible {
     ${focusRingInset}
   }
 `
 
-/* (제거) SoloToken — '· 단독'. 293행 중 160행(55%)이 달고 있어 두 층을 가르지 못했고,
-   설명이 제목 뒤를 잇게 되면서 그 자리는 실제 내용이 쓴다. */
-
 const FilteredOutHint = styled.span`
   flex-shrink: 0;
-  /* as="button"으로 렌더된다 — 기본 버튼 표면을 지우고 텍스트처럼 보이게. */
   border: none;
   background: transparent;
   padding: 0;
@@ -2162,13 +2125,10 @@ const FilteredOutHint = styled.span`
     order: 1;
   }
 
-  /* 이 목록의 **유일한 인터랙티브 텍스트**인데, 예전에는 39×13px에 정적 메타와 똑같은
-     회색이라 어포던스가 0이었다. metaText 한 토큰이 날짜·기간·근거·행동 4역할을 겸하던
-     것을 3층으로 나눈다 — datum(날짜) / measure(기간·근거) / action(여기). */
   font-size: var(--row-meta);
   font-weight: 600;
   letter-spacing: 0;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#2563eb')};
+  color: ${({ theme }) => theme.colors.text.primary};
   text-decoration: underline dotted;
   text-underline-offset: 2px;
   font-variant-numeric: tabular-nums;
@@ -2262,13 +2222,12 @@ const Year = styled.span`
   /* 이 목록의 정렬 축은 '언제'인데, 예전에는 날짜가 행에서 가장 옅고 가장 가는
      텍스트였다(4.83:1 / weight 500). 정보량이 가장 적은 분류 칩이 대비·굵기 양축에서
      이기고 있었다. 굵기를 600으로 올리고 색을 한 단계 진하게 해 축을 되돌린다. */
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d8' : '#4b5563')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#525252')};
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 
-  /* 선택 행은 날짜도 브랜드색 — 카드 테와 같은 색이 날짜 열에서 '여기'를 한 번 더 짚는다 */
   ${Stop}[data-active='true'] & {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#1d4ed8')};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
   /* 극단값(BC·헤더리스 승격 'YYYY.M.D')이 열을 넘기더라도 제목을 잠식하지 못하게
      여기서 흡수한다 — 격자에서 줄어들 수 있는 건 제목 트랙뿐이기 때문이다. */
@@ -2370,7 +2329,7 @@ const Title = styled.span<{ $withTrailing?: boolean }>`
 const Mark = styled.mark`
   background: ${({ theme }) =>
     theme.mode === 'dark' ? '#fbbf24' : '#fde68a'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#1c1917' : '#0f172a')};
+  color: #171717;
   padding: 0 1px;
   border-radius: 2px;
 `
@@ -2507,15 +2466,10 @@ const SeriesTag = styled.span`
   padding: 0 6px;
   border-radius: 999px;
   border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.28)'
-        : 'rgba(26, 115, 232, 0.2)'};
+    ${({ theme }) => (theme.mode === 'dark' ? '#383838' : '#dedede')};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.14)'
-      : 'rgba(26, 115, 232, 0.06)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+    theme.mode === 'dark' ? '#242424' : '#f4f4f4'};
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
   font-size: 10.5px;
   font-weight: 600;
@@ -2529,11 +2483,11 @@ const SeriesTag = styled.span`
   }
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#525252' : '#bdbdbd'};
     background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
-        : 'rgba(26, 115, 232, 0.12)'};
+      theme.mode === 'dark' ? '#2c2c2c' : '#eaeaea'};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -2652,7 +2606,7 @@ const SpanTrack = styled.span`
     top: 50%;
     height: 1px;
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(20,19,34,0.07)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)'};
   }
 
   /*
@@ -2690,9 +2644,7 @@ const SpanBar = styled.span<{
   $clippedStart: boolean
   $clippedEnd: boolean
 }>`
-  /* 지속 기간이 있는 막대는 당일 점(SpanPoint, 중립 회색) 및 배경 분기 격자선과
-     즉시 구분되도록 브랜드 블루 톤을 부여한다. */
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#60a5fa' : '#3b82f6')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#333333')};
   position: absolute;
   top: 50%;
   /* 눈금(::after)보다 위 — 안 그러면 분기 선이 막대를 가로질러 두 동강 내 보인다. */
@@ -3020,7 +2972,7 @@ const IconBtn = styled.button`
   background: transparent;
   border-radius: 6px;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.58)' : 'rgba(15,23,42,0.58)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.58)' : 'rgba(0,0,0,0.55)'};
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.12s, color 0.12s;
@@ -3029,9 +2981,8 @@ const IconBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
-        : 'rgba(15,23,42,0.05)'};
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#cbd5e1' : '#0f172a'};
+        : 'rgba(0,0,0,0.05)'};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -3046,15 +2997,12 @@ const BookmarkBtn = styled.button<{ $bookmarked: boolean }>`
   background: transparent;
   cursor: pointer;
   border-radius: 6px;
-  /* 켜짐은 **채워진 글리프 + 본문 색**으로 표현한다.
-   * 예전 amber(#f59e0b)는 라이트에서 2.15:1이라 꺼짐(4.00:1)보다 **덜 보였다** —
-   * 상태가 켜졌는데 신호가 약해지는 역전이었다. amber는 검색 하이라이트에 양보한다. */
   color: ${({ theme, $bookmarked }) =>
     $bookmarked
       ? theme.colors.text.primary
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.55)'
-        : 'rgba(15,23,42,0.55)'};
+        : 'rgba(0,0,0,0.52)'};
   transition: background 0.12s, color 0.12s;
   flex-shrink: 0;
 
@@ -3062,7 +3010,7 @@ const BookmarkBtn = styled.button<{ $bookmarked: boolean }>`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
-        : 'rgba(15,23,42,0.05)'};
+        : 'rgba(0,0,0,0.05)'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `

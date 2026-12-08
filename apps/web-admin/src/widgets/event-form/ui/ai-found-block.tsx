@@ -44,14 +44,14 @@ const Block = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.24)'
-        : 'rgba(26, 115, 232, 0.2)'};
+        ? 'rgba(255, 255, 255, 0.156)'
+        : 'rgba(128, 128, 128, 0.2)'};
   border-left: 3px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#1a73e8')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.055)'
-      : 'rgba(26, 115, 232, 0.025)'};
+      ? 'rgba(128, 128, 128, 0.055)'
+      : 'rgba(128, 128, 128, 0.025)'};
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -81,15 +81,15 @@ const LeadBadge = styled.span`
   flex-shrink: 0;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.22)'
-      : 'rgba(26, 115, 232, 0.1)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0b57d0')};
+      ? 'rgba(128, 128, 128, 0.22)'
+      : 'rgba(128, 128, 128, 0.1)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 `
 
 const Title = styled.strong`
   font-size: 12.5px;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 `
 
 const Hint = styled.span`

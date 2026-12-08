@@ -18,18 +18,18 @@ import {
 
 import type { RoleTone } from './event-overview.lib'
 
-/** 배역 색 — 넷만. 다크는 밝은 쌍 */
+/** 배역 색 — 주도/중립은 모노크롬, 대상·건국멸망만 의미 색 */
 export const ROLE_TONE_COLOR: Record<RoleTone, { light: string; dark: string; label: string }> = {
-  lead: { light: '#0b57d0', dark: '#a8c7fa', label: '주도' },
+  lead: { light: '#1f1f1f', dark: '#e8e8e8', label: '주도' },
   target: { light: '#b91c1c', dark: '#f87171', label: '대상·피해' },
   statehood: { light: '#4d7c0f', dark: '#a3e635', label: '건국·멸망' },
-  neutral: { light: '#64748b', dark: '#94a3b8', label: '참여·기타' },
+  neutral: { light: '#737373', dark: '#a3a3a3', label: '참여·기타' },
 }
 
 /** 줄무늬 — 반투명이면 스티키 첫 칸과 겹쳐 진해지므로 지면색에 섞은 불투명 색 */
 export const stripeFill = (mode: 'light' | 'dark') =>
-  mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.022)'
-const stripeSolid = (mode: 'light' | 'dark') => (mode === 'dark' ? '#1a1a1c' : '#f8f9fb')
+  mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.02)'
+const stripeSolid = (mode: 'light' | 'dark') => (mode === 'dark' ? '#1d1d1d' : '#fafafa')
 
 export const toneColor = (tone: RoleTone, mode: 'light' | 'dark') =>
   mode === 'dark' ? ROLE_TONE_COLOR[tone].dark : ROLE_TONE_COLOR[tone].light
@@ -303,8 +303,8 @@ export const SectionNavLink = styled.button<{ $active?: boolean }>`
   border: none;
   background: none;
   font: inherit;
-  font-size: 14px;
-  font-weight: ${({ $active }) => ($active ? 800 : 600)};
+  font-size: 13.5px;
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
   color: ${({ $active, theme }) => ($active ? theme.colors.text.primary : theme.colors.text.secondary)};
   cursor: pointer;
   &::after {
@@ -313,8 +313,8 @@ export const SectionNavLink = styled.button<{ $active?: boolean }>`
     left: 10px;
     right: 10px;
     bottom: -1px;
-    height: 3px;
-    border-radius: 3px 3px 0 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
     background: ${({ $active, theme }) => ($active ? ledgerAccent(theme.mode) : 'transparent')};
   }
   &:hover {
@@ -412,7 +412,7 @@ export const FilterChip = styled.button`
  */
 const GROUP_PALETTE = {
   light: ['#0d9488', '#d97706', '#db2777', '#0b57d0', '#65a30d', '#475569'],
-  dark: ['#2dd4bf', '#fbbf24', '#f472b6', '#8ab4f8', '#a3e635', '#94a3b8'],
+  dark: ['#2dd4bf', '#fbbf24', '#f472b6', '#e5e5e5', '#a3e635', '#9e9e9e'],
 } as const
 
 export const groupColor = (index: number, mode: 'light' | 'dark') =>
@@ -510,7 +510,7 @@ export const ListIndent = styled.span<{ $levels: number }>`
   width: ${({ $levels }) => $levels * 16}px;
   padding-right: 5px;
   text-align: right;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#4b5563' : '#94a3b8')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#4b5563' : '#9e9e9e')};
 `
 
 /** 접기 칸(빈 자리) — 묶음 머리 줄의 접기 단추와 같은 폭 */
@@ -543,13 +543,13 @@ export const TreeGuide = styled.span<{ $level: number; $kind: 'pass' | 'tee' | '
   left: ${({ $level }) => ($level - 2) * TREE_STEP + 3}px;
   width: ${({ $kind }) => ($kind === 'pass' || $kind === 'stem' ? 0 : TREE_STEP - 7)}px;
   height: ${({ $kind }) => ($kind === 'elbow' || $kind === 'stem' ? '50%' : '100%')};
-  border-left: 1.5px solid ${({ theme }) => (theme.mode === 'dark' ? '#4b5563' : '#cbd5e1')};
+  border-left: 1.5px solid ${({ theme }) => (theme.mode === 'dark' ? '#4b5563' : '#d4d4d4')};
   ${({ $kind, theme }) =>
     $kind === 'pass' || $kind === 'stem'
       ? ''
       : $kind === 'elbow'
-        ? `border-bottom: 1.5px solid ${theme.mode === 'dark' ? '#4b5563' : '#cbd5e1'}; border-bottom-left-radius: 6px;`
-        : `background: linear-gradient(${theme.mode === 'dark' ? '#4b5563' : '#cbd5e1'}, ${theme.mode === 'dark' ? '#4b5563' : '#cbd5e1'}) no-repeat 0 50% / 100% 1.5px;`}
+        ? `border-bottom: 1.5px solid ${theme.mode === 'dark' ? '#4b5563' : '#d4d4d4'}; border-bottom-left-radius: 6px;`
+        : `background: linear-gradient(${theme.mode === 'dark' ? '#4b5563' : '#d4d4d4'}, ${theme.mode === 'dark' ? '#4b5563' : '#d4d4d4'}) no-repeat 0 50% / 100% 1.5px;`}
 `
 
 /** 간트 묶음 머리 줄의 접기 단추 */
@@ -1948,7 +1948,7 @@ export const ActiveBar = styled.div<{ $pct: number }>`
   border-radius: 3px 3px 0 0;
   overflow: hidden;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(168, 199, 250,0.30)' : 'rgba(26, 115, 232,0.22)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.195)' : 'rgba(128, 128, 128, 0.22)'};
 `
 
 export const StartedBar = styled.div<{ $pct: number }>`

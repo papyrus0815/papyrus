@@ -253,7 +253,7 @@ const Switch = styled.div`
   gap: 2px;
   padding: 2px;
   border-radius: 8px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)')};
 
   button {
     padding: 4px 10px;
@@ -294,5 +294,5 @@ const Loading = styled.div`
   border-radius: 12px;
   font-size: 13px;
   color: ${metaText};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.04)')};
 `

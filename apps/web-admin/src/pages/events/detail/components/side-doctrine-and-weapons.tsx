@@ -637,7 +637,7 @@ export function SubEventSidesRollupPanel({
               {aggregatedGroups.map((group) => (
                 <RollupSideCard key={group.sideName} $color={group.color}>
                   <RollupSideTitle>
-                    <SideDot $color={group.color ?? '#64748b'} />
+                    <SideDot $color={group.color ?? '#6e6e6e'} />
                     {group.sideName}
                   </RollupSideTitle>
 
@@ -759,7 +759,7 @@ const DoctrineTable = styled.table`
 
   tbody tr:nth-child(odd) > * {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.022)' : 'rgba(15,23,42,0.022)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.022)' : 'rgba(0, 0, 0, 0.022)'};
   }
 
   tbody tr > :first-child {
@@ -941,7 +941,7 @@ const WeaponStatBadge = styled.span<{ $tone: 'deployed' | 'lost' }>`
   color: ${({ $tone, theme }) =>
     $tone === 'lost' ? '#ef4444' : theme.colors.text.primary};
   background: ${({ $tone }) =>
-    $tone === 'lost' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(59, 130, 246, 0.12)'};
+    $tone === 'lost' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(128, 128, 128, 0.12)'};
 `
 
 const WeaponNote = styled.span`

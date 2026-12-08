@@ -426,16 +426,16 @@ export function HeroCountryCards({
 /* ── styled — 본문과 동일한 평면 hairline 원장 톤 ── */
 
 const fill = (mode: string, light: number, dark: number) =>
-  mode === 'dark' ? `rgba(255,255,255,${dark})` : `rgba(15,23,42,${light})`
+  mode === 'dark' ? `rgba(255,255,255,${dark})` : `rgba(0,0,0,${light})`
 
 const hairline = (mode: string) =>
-  mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.09)'
+  mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0, 0, 0, 0.09)'
 
 const hairlineStrong = (mode: string) =>
-  mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.15)'
+  mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(0, 0, 0, 0.15)'
 
 const Wrap = styled.div`
-  --hero-neutral: #94a3b8;
+  --hero-neutral: #9e9e9e;
   min-width: 0;
   display: flex;
   flex-direction: column;

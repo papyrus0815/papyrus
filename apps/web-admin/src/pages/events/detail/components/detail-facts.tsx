@@ -1053,7 +1053,7 @@ const MiniMapButton = styled.button`
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'inset 0 0 0 1px rgba(255,255,255,0.08)'
-      : 'inset 0 0 0 1px rgba(15,23,42,0.06)'};
+      : 'inset 0 0 0 1px rgba(0, 0, 0, 0.06)'};
   cursor: zoom-in;
   isolation: isolate;
   transition:
@@ -1081,7 +1081,7 @@ const MiniMapButton = styled.button`
 
 const MiniMapLoading = styled.div`
   height: 140px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.04)')};
 `
 
 const LocationText = styled.div`

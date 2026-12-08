@@ -61,7 +61,7 @@ function placeQueryOf(node: EventOverviewNode): { query: string; from: 'text' | 
  * (검증: 밝은 바탕 명도·채도·색각 분리 통과). 여섯째부터와 묶음 밖은 '그 밖' 회색 — 새 색을 만들지 않는다.
  */
 const MAP_GROUP_COLORS = ['#0d9488', '#d97706', '#db2777', '#0b57d0', '#65a30d'] as const
-const MAP_OTHER_COLOR = '#64748b'
+const MAP_OTHER_COLOR = '#6e6e6e'
 
 interface MapPanelProps {
   rootId: string
@@ -113,7 +113,7 @@ export function MapPanel({
         dateLabel: dateLabelById.get(node.id) ?? null,
         lat: node.locationLatitude,
         lng: node.locationLongitude,
-        color: node.id === root.id ? '#0f172a' : colorOf(node.id),
+        color: node.id === root.id ? '#171717' : colorOf(node.id),
         dimmed: visibleIds !== null && node.id !== root.id && !visibleIds.has(node.id),
       })
     }
@@ -805,7 +805,7 @@ const MapLoading = styled.div`
   border-radius: 12px;
   font-size: 13px;
   color: ${metaText};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.04)')};
 `
 
 const MapEmpty = styled.div`
@@ -859,7 +859,7 @@ const Candidate = styled.div`
   gap: 8px;
   min-width: 0;
   font-size: 12px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 
   > span {
     min-width: 0;

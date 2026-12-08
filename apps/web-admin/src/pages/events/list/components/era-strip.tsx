@@ -274,13 +274,14 @@ export function EraStrip({ events }: { events: ReadonlyArray<HistoricalEvent> })
 
 const Strip = styled.div`
   flex-shrink: 0;
-  margin: 0 0 6px;
-  padding: 8px 12px 4px;
-  border-radius: 10px;
-  border: 1px solid
-    ${({ theme }) => ledgerHairline(theme.mode === 'dark' ? 'dark' : 'light')};
+  margin: 0;
+  padding: 8px clamp(16px, 1.4vw, 24px) 5px;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.02)'};
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   box-shadow: none;
 
   @media (max-width: 640px) {
@@ -299,7 +300,7 @@ const SpanLine = styled.span`
   min-width: 3px;
   border-radius: 2px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(168, 199, 250,0.6)' : 'rgba(26, 115, 232,0.5)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.36)' : 'rgba(0, 0, 0, 0.32)'};
 `
 
 const Bars = styled.div`
@@ -321,7 +322,7 @@ const Window = styled.span`
   border-right: 1.5px solid
     ${({ theme }) => ledgerAccent(theme.mode === 'dark' ? 'dark' : 'light')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(168, 199, 250,0.12)' : 'rgba(26, 115, 232,0.07)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.055)'};
   pointer-events: none;
   transition: left 0.15s ease, width 0.15s ease;
 `

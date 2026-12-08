@@ -310,7 +310,7 @@ const Content = styled.div`
   gap: 14px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.025)')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(0, 0, 0, 0.025)')};
 `
 
 const Block = styled.div`

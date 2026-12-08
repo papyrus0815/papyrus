@@ -1300,7 +1300,7 @@ const AssistActionBtn = styled.button`
   cursor: pointer;
 
   &:hover {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250,0.14)' : 'rgba(26, 115, 232,0.08)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.091)' : 'rgba(128, 128, 128, 0.08)')};
   }
 `
 
@@ -1309,13 +1309,13 @@ const AiHeaderBtn = styled(HeaderControlBtn)`
     $active
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.36)'
-        : 'rgba(26, 115, 232, 0.28)'};
+        ? 'rgba(255, 255, 255, 0.234)'
+        : 'rgba(128, 128, 128, 0.28)'};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.2)'
-        : 'rgba(26, 115, 232, 0.12)'
+        ? 'rgba(255, 255, 255, 0.13)'
+        : 'rgba(128, 128, 128, 0.12)'
       : ledgerAccentSubtle(theme.mode)};
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   font-weight: 650;
@@ -1324,8 +1324,8 @@ const AiHeaderBtn = styled(HeaderControlBtn)`
     border-color: ${({ theme }) => ledgerAccent(theme.mode)};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.22)'
-        : 'rgba(26, 115, 232, 0.14)'};
+        ? 'rgba(255, 255, 255, 0.143)'
+        : 'rgba(128, 128, 128, 0.14)'};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `

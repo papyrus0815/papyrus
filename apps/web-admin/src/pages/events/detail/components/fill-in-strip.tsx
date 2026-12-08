@@ -125,8 +125,8 @@ const AiChip = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.34)'
-        : 'rgba(26, 115, 232, 0.26)'};
+        ? 'rgba(255, 255, 255, 0.221)'
+        : 'rgba(128, 128, 128, 0.26)'};
   background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   font: inherit;
@@ -140,8 +140,8 @@ const AiChip = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.2)'
-        : 'rgba(26, 115, 232, 0.12)'};
+        ? 'rgba(255, 255, 255, 0.13)'
+        : 'rgba(128, 128, 128, 0.12)'};
     border-color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 

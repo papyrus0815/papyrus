@@ -1238,7 +1238,7 @@ const StyledRegisterModal = styled(RegisterModal)<{
     border-bottom-color: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.06)'};
+        : 'rgba(0, 0, 0, 0.06)'};
 
     @media (max-width: 768px) {
       padding: 13px 16px 12px;
@@ -1252,7 +1252,7 @@ const StyledRegisterModal = styled(RegisterModal)<{
     border-top-color: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.06)'};
+        : 'rgba(0, 0, 0, 0.06)'};
 
     @media (max-width: 768px) {
       padding: 11px 16px calc(11px + env(safe-area-inset-bottom, 0px));
@@ -1285,11 +1285,11 @@ const HeaderContextBadge = styled.button`
   border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.3)' : 'rgba(26, 115, 232, 0.22)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.3)' : 'rgba(128, 128, 128, 0.22)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.06)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.06)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -1303,7 +1303,7 @@ const HeaderContextBadge = styled.button`
   &:hover,
   &:focus-visible {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.12)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.22)' : 'rgba(128, 128, 128, 0.12)'};
     border-color: ${({ theme }) => theme.colors.primary};
     outline: none;
   }
@@ -1370,7 +1370,7 @@ const SectionJumpNav = styled.nav`
   padding: 4px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.045)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.045)'};
   border: none;
 
   @media (max-width: 768px) {
@@ -1425,7 +1425,7 @@ const SectionJumpStepNum = styled.span<{ $active?: boolean }>`
       ? theme.colors.primary
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.06)'};
+        : 'rgba(0, 0, 0, 0.06)'};
   color: ${({ $active, theme }) =>
     $active ? '#ffffff' : theme.colors.text.tertiary};
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -1449,8 +1449,8 @@ const SectionJumpBadge = styled.span<{ $done?: boolean }>`
         ? 'rgba(16, 185, 129, 0.2)'
         : 'rgba(16, 185, 129, 0.14)'
       : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.12)'};
+        ? 'rgba(128, 128, 128, 0.24)'
+        : 'rgba(128, 128, 128, 0.12)'};
   color: ${({ $done, theme }) =>
     $done
       ? theme.mode === 'dark'
@@ -1471,19 +1471,19 @@ const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.35)'
-          : 'rgba(26, 115, 232, 0.28)'
+          ? 'rgba(128, 128, 128, 0.35)'
+          : 'rgba(128, 128, 128, 0.28)'
         : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.06)'
+        ? 'rgba(128, 128, 128, 0.14)'
+        : 'rgba(128, 128, 128, 0.06)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c2e7ff'
+        ? '#e5e5e5'
         : theme.colors.primary
       : theme.colors.text.secondary};
   font: inherit;
@@ -1660,11 +1660,11 @@ const FooterJumpButton = styled.button`
   border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.32)' : 'rgba(26, 115, 232, 0.24)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.32)' : 'rgba(128, 128, 128, 0.24)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.07)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.07)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -1675,7 +1675,7 @@ const FooterJumpButton = styled.button`
   &:hover,
   &:focus-visible {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.13)'};
+      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.22)' : 'rgba(128, 128, 128, 0.13)'};
     border-color: ${({ theme }) => theme.colors.primary};
     outline: none;
   }
@@ -1697,7 +1697,7 @@ const FooterStepDot = styled.span<{ $filled: boolean }>`
       ? theme.colors.primary
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.22)'
-        : 'rgba(26, 115, 232, 0.25)'};
+        : 'rgba(128, 128, 128, 0.25)'};
   transition: background-color 0.2s ease, transform 0.2s ease;
   transform: ${({ $filled }) => ($filled ? 'scale(1.1)' : 'scale(1)')};
 `
@@ -1719,7 +1719,7 @@ const FooterMissingCount = styled.span`
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : 'rgba(26, 115, 232, 0.12)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.22)' : 'rgba(128, 128, 128, 0.12)'};
 `
 
 const FooterReadyGroup = styled.span`
@@ -1817,9 +1817,9 @@ const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{
 
   &:disabled {
     opacity: 1;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : '#f0f0f0')};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.3)' : '#c2e7ff')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.12)' : '#f0f0f0')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.195)' : '#e5e5e5')};
   }
 
   &:disabled::before {
@@ -1828,7 +1828,7 @@ const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{
     inset: 0 auto 0 0;
     z-index: -1;
     width: ${({ $progress }) => `${Math.round($progress * 100)}%`};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.35)' : 'rgba(26, 115, 232, 0.24)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.227)' : 'rgba(128, 128, 128, 0.24)')};
     transition: width 0.35s ease;
   }
 `

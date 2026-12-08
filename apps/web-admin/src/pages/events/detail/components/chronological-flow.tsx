@@ -226,8 +226,8 @@ const Row = styled.li`
   transition: background 0.2s;
 
   &[data-highlight] {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250,0.14)' : 'rgba(26, 115, 232,0.08)')};
-    box-shadow: 0 0 0 6px ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250,0.14)' : 'rgba(26, 115, 232,0.08)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.091)' : 'rgba(128, 128, 128, 0.08)')};
+    box-shadow: 0 0 0 6px ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.091)' : 'rgba(128, 128, 128, 0.08)')};
   }
   display: flex;
   flex-direction: column;

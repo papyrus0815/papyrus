@@ -55,7 +55,7 @@ export function NetworkZone({
 }
 
 const neutralInk = ({ theme }: { theme: { mode: string } }) =>
-  theme.mode === 'dark' ? '#cbd5e1' : '#475569'
+  theme.mode === 'dark' ? '#d4d4d4' : '#525252'
 
 const Zone = styled.section<{ $kind: NetworkZoneKind }>`
   display: flex;

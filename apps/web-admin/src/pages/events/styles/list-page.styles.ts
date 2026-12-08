@@ -33,7 +33,7 @@ export const VisuallyHiddenPageTitle = styled.h1`
 export const ActiveContent = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   min-height: 0;
   min-width: 0;
   flex: 1;
@@ -74,12 +74,12 @@ export const DetailPanelHost = styled.div<{ $open: boolean }>`
     width: min(420px, 92vw);
     z-index: 1100;
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#171717' : '#ffffff'};
+      theme.mode === 'dark' ? '#181818' : '#ffffff'};
     box-shadow: ${({ $open }) =>
-      $open ? '-12px 0 32px rgba(15, 17, 29, 0.18)' : 'none'};
+      $open ? '-12px 0 32px rgba(0, 0, 0, 0.22)' : 'none'};
     border-left: 1px solid
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+        theme.mode === 'dark' ? '#2a2a2a' : '#e5e5e5'};
     transform: translateX(${({ $open }) => ($open ? '0' : '100%')});
     transition: transform ${MOTION.drawer};
     pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
@@ -130,7 +130,7 @@ export const DetailDrawerBackdrop = styled.div<{ $open: boolean }>`
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.42);
+    background: rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
     opacity: ${({ $open }) => ($open ? 1 : 0)};
@@ -192,23 +192,20 @@ export const ShortcutOverlay = styled.div`
 
 export const ShortcutBox = styled.div`
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(28,28,32,0.96)' : '#fff'};
+    theme.mode === 'dark' ? '#202020' : '#ffffff'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e7eb'};
-  border-radius: 18px;
+      theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5'};
+  border-radius: 12px;
   padding: 20px 24px 22px;
   width: 100%;
   max-width: 460px;
-  /* 오버레이 패딩(24px×2)을 뺀 높이를 넘지 않게 하고, 넘치면 박스 안에서 스크롤한다.
-   * dvh가 이 폴더의 정본이다(layout.styles.ts:27, modal.styles.ts:168) — 100vh는 모바일에서
-   * 주소창 높이만큼 실제 뷰포트보다 커서, 상한을 걸어도 그만큼 잘린다. vh는 구형 폴백. */
   max-height: calc(100vh - 48px);
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
   box-shadow:
-    0 24px 64px rgba(15, 23, 42, 0.24),
-    0 2px 6px rgba(15, 23, 42, 0.06);
+    0 24px 64px rgba(0, 0, 0, 0.24),
+    0 2px 6px rgba(0, 0, 0, 0.06);
   animation: pop 0.18s ease-out;
 
   @keyframes pop {
@@ -239,7 +236,7 @@ export const ShortcutHeader = styled.div`
   padding-bottom: 12px;
   border-bottom: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+      theme.mode === 'dark' ? '#2a2a2a' : '#efefef'};
 `
 
 export const ShortcutClose = styled.button`
@@ -281,8 +278,8 @@ export const ShortcutList = styled.ul`
     &:hover {
       background: ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(255,255,255,0.03)'
-          : 'rgba(15,23,42,0.025)'};
+          ? 'rgba(255, 255, 255, 0.04)'
+          : 'rgba(0, 0, 0, 0.03)'};
     }
 
     & > span:last-child {
@@ -301,15 +298,14 @@ export const ShortcutList = styled.ul`
     border: 1px solid ${({ theme }) => theme.colors.border.default};
     border-bottom-width: 2px;
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f8fafc'};
+      theme.mode === 'dark' ? '#262626' : '#fafafa'};
     color: ${({ theme }) => theme.colors.text.primary};
     font: 600 11.5px/1
       ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
-    /* 다크 모드에서도 키 입체감이 보이도록 안쪽 highlight 강화 */
     box-shadow: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(0,0,0,0.3)'
-        : 'inset 0 -1px 0 rgba(15,23,42,0.04)'};
+        ? 'inset 0 1px 0 rgba(255,255,255,0.06), inset 0 -1px 0 rgba(0,0,0,0.3)'
+        : 'inset 0 -1px 0 rgba(0, 0, 0, 0.04)'};
   }
 `
 
@@ -346,10 +342,11 @@ export const ErrorRetryButton = styled.button`
   gap: 6px;
   height: 36px;
   padding: 0 16px;
-  border: none;
+  border: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : 'transparent')};
   border-radius: 8px;
-  background: ${BRAND.primary};
-  color: #fff;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -357,7 +354,7 @@ export const ErrorRetryButton = styled.button`
   transition: background ${MOTION.fast};
 
   &:hover {
-    background: ${BRAND.primaryHover};
+    background: ${({ theme }) => theme.colors.button.hover};
   }
 
   &:focus-visible {

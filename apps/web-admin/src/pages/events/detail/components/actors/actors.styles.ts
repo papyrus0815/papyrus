@@ -19,7 +19,7 @@ import * as S from '../../styles'
 import { CLAMP_LINES } from './actors.lib'
 
 export const mutedTextColor = (mode: 'light' | 'dark') =>
-  mode === 'dark' ? 'rgba(255,255,255,0.64)' : 'rgba(15,23,42,0.62)'
+  mode === 'dark' ? 'rgba(255,255,255,0.64)' : 'rgba(0, 0, 0, 0.62)'
 
 export type RoleVisualTone = 'blue' | 'rose' | 'emerald' | 'amber' | 'violet' | 'neutral'
 
@@ -47,8 +47,8 @@ const roleToneStyles = (tone: RoleVisualTone, mode: 'light' | 'dark') => {
   switch (tone) {
     case 'blue':
       return css`
-        color: ${mode === 'dark' ? '#93c5fd' : '#1d4ed8'};
-        background: ${mode === 'dark' ? 'rgba(59,130,246,0.16)' : 'rgba(37,99,235,0.08)'};
+        color: ${mode === 'dark' ? '#e5e5e5' : '#1f1f1f'};
+        background: ${mode === 'dark' ? 'rgba(128, 128, 128, 0.16)' : 'rgba(128, 128, 128, 0.08)'};
       `
     case 'rose':
       return css`
@@ -67,8 +67,8 @@ const roleToneStyles = (tone: RoleVisualTone, mode: 'light' | 'dark') => {
       `
     case 'violet':
       return css`
-        color: ${mode === 'dark' ? '#f0f0f0' : '#0b57d0'};
-        background: ${mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)'};
+        color: ${mode === 'dark' ? '#f0f0f0' : '#1f1f1f'};
+        background: ${mode === 'dark' ? 'rgba(128, 128, 128, 0.16)' : 'rgba(128, 128, 128, 0.08)'};
       `
     default:
       return css`
@@ -856,7 +856,7 @@ export const CountryForceTrack = styled.div`
   height: 4px;
   border-radius: ${RADIUS.PILL};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)'};
   overflow: hidden;
 `
 

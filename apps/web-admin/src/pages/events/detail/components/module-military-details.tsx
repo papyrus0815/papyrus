@@ -219,7 +219,7 @@ const ToggleChip = styled.button<{ $active: boolean }>`
         ? MODULE_COLOR['military-details']
         : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.16)'
-        : 'rgba(15,23,42,0.16)'};
+        : 'rgba(0, 0, 0, 0.16)'};
   background: ${({ $active }) =>
     $active ? `${MODULE_COLOR['military-details']}1a` : 'transparent'};
   color: ${({ theme, $active }) =>

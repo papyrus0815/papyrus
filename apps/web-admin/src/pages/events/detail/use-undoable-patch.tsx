@@ -499,7 +499,7 @@ const UndoBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.08)'
-        : 'rgba(15,23,42,0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
     outline: none;
   }
 `
@@ -514,7 +514,7 @@ const Kbd = styled.kbd`
   border-radius: ${RADIUS.SM};
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)'};
 `
 
 /* 소진 타이머 트랙 — 콘텐츠 폭 안쪽에 두어 pill 곡률과 충돌하지 않는다. */
@@ -525,7 +525,7 @@ const Track = styled.span`
   border-radius: ${RADIUS.PILL};
   overflow: hidden;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.07)'};
 `
 
 const deplete = keyframes`
