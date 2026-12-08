@@ -329,7 +329,7 @@ const StageSkipButton = styled.button`
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : 'rgba(26, 115, 232, 0.06)'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.14)' : 'rgba(115, 115, 115, 0.06)'};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};

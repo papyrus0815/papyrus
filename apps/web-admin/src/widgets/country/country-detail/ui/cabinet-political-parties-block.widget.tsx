@@ -67,7 +67,7 @@ const PartyRow = styled(CabS.CabDetailPartyRow)`
       appearance: none;
       border-color: transparent;
       background: ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+        theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f3f3f3'};
       color: ${({ theme }) => theme.colors.text.secondary};
     }
     ${CabS.CabDetailPartyRemoveBtn} {

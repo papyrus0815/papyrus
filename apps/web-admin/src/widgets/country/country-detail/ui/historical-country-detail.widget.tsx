@@ -1476,18 +1476,18 @@ const ModernLinkPill = styled.button`
   align-items: center;
   gap: 3px;
   padding: 2px 8px;
-  border: 1px solid rgba(26, 115, 232, 0.28);
+  border: 1px solid rgba(115, 115, 115, 0.28);
   border-radius: 5px;
-  background: rgba(26, 115, 232, 0.08);
+  background: rgba(115, 115, 115, 0.08);
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   cursor: pointer;
 
   &:hover {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+      theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f'};
   }
 `
 
@@ -1511,8 +1511,8 @@ const ModernLinkActionBtn = styled.button`
   cursor: pointer;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
-    border-color: rgba(26, 115, 232, 0.4);
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
+    border-color: rgba(115, 115, 115, 0.4);
   }
 `
 

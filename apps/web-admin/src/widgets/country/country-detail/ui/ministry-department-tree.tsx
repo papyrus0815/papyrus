@@ -80,14 +80,14 @@ function getLedgerTokens(isDark: boolean) {
   return {
     hairline: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(20, 19, 34, 0.06)',
     rail: isDark ? 'rgba(255, 255, 255, 0.13)' : 'rgba(20, 19, 34, 0.12)',
-    text: isDark ? '#f1f5f9' : '#0f172a',
+    text: isDark ? '#f3f3f3' : '#181818',
     textSub: isDark ? '#94a3b8' : '#64748b',
     textFaint: isDark ? '#64748b' : '#94a3b8',
     hoverBg: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(20, 19, 34, 0.025)',
     selectedBg: isDark ? GOV_BRAND.primarySoftDark : GOV_BRAND.primarySoft,
     chipBg: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(20, 19, 34, 0.045)',
     chipBorder: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(20, 19, 34, 0.1)',
-    sectionHeaderBg: isDark ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc',
+    sectionHeaderBg: isDark ? 'rgba(255, 255, 255, 0.025)' : '#fafafa',
   }
 }
 
@@ -342,8 +342,8 @@ function renderDeptMetaBadges({
             borderRadius: 4,
             fontSize: 10.5,
             fontWeight: 600,
-            background: isDark ? 'rgba(26, 115, 232, 0.15)' : '#f0f0f0',
-            color: isDark ? '#a8c7fa' : '#0842a0',
+            background: isDark ? 'rgba(115, 115, 115, 0.15)' : '#f0f0f0',
+            color: isDark ? '#e5e5e5' : '#171717',
           }}
         >
           <FiArrowRight size={9.5} />
@@ -657,7 +657,7 @@ export function MinistryDepartmentTree({
                     padding: '7px 12px',
                     border: 'none',
                     borderBottom: `1px solid ${tokens.hairline}`,
-                    background: isDark ? '#141925' : '#f8fafc',
+                    background: isDark ? '#141925' : '#fafafa',
                     color: tokens.text,
                     cursor: 'pointer',
                     textAlign: 'left',

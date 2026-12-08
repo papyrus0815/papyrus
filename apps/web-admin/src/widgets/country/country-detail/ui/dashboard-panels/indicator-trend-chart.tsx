@@ -322,7 +322,7 @@ export function IndicatorTrendChart({
             {chart.hasNegative && (
               <ReferenceLine
                 y={0}
-                stroke={isDark ? 'rgba(255,255,255,0.28)' : '#cbd5e1'}
+                stroke={isDark ? 'rgba(255,255,255,0.28)' : '#d4d4d4'}
               />
             )}
             {/* 평균선은 격자와 구분돼야 하므로 파선을 쓴다 — 무엇인지 끝에 적어 둔다 */}

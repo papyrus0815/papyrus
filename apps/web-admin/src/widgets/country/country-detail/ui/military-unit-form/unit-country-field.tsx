@@ -682,8 +682,8 @@ const KindBadge = styled.span<{ $historical: boolean }>`
         ? 'rgba(245, 158, 11, 0.18)'
         : 'rgba(245, 158, 11, 0.11)'
       : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.1)'};
+        ? 'rgba(115, 115, 115, 0.2)'
+        : 'rgba(115, 115, 115, 0.1)'};
   color: ${({ $historical, theme }) =>
     $historical
       ? theme.mode === 'dark'
@@ -713,7 +713,7 @@ const PeriodMeta = styled.span`
   border-radius: 999px;
   border: 1px solid ${({ theme }) => S.getC(theme).border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   font-size: 11.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -778,7 +778,7 @@ const EraChipGroup = styled.div`
   border-radius: 9px;
   border: 1px solid ${({ theme }) => S.getC(theme).border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f3f3f3'};
 `
 
 const EraChipBtn = styled.button<{ $active: boolean }>`
@@ -915,7 +915,7 @@ const CountryEraBadge = styled.span`
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(26, 115, 232, 0.14);
+  background: rgba(115, 115, 115, 0.14);
   color: ${({ theme }) => theme.colors.primary};
 `
 

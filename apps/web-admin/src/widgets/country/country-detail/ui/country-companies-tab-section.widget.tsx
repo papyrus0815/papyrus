@@ -147,7 +147,7 @@ function companyStatusColor(status: CompanyStatus, mode: Mode): string {
     case 'DISSOLVED':
       return mode === 'dark' ? '#94a3b8' : '#64748b'
     case 'MERGED':
-      return mode === 'dark' ? '#a8c7fa' : '#0b57d0'
+      return mode === 'dark' ? '#e5e5e5' : '#1f1f1f'
     case 'SUSPENDED':
       return mode === 'dark' ? '#fbbf24' : '#d97706'
     case 'OTHER':

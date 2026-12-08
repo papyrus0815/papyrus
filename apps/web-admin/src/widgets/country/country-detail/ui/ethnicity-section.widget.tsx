@@ -68,12 +68,12 @@ type EthnicityFilterKey = 'all' | 'local' | 'documented' | 'thumbnail'
 const UNCLASSIFIED_LINEAGE = '독립·미분류 계통'
 
 const LINEAGE_PALETTE: ReadonlyArray<{ light: string; dark: string }> = [
-  { light: '#0b57d0', dark: '#a8c7fa' },
+  { light: '#1f1f1f', dark: '#e5e5e5' },
   { light: '#0f766e', dark: '#5eead4' },
   { light: '#059669', dark: '#34d399' },
   { light: '#d97706', dark: '#fbbf24' },
   { light: '#1e40af', dark: '#93c5fd' },
-  { light: '#0b57d0', dark: '#a8c7fa' },
+  { light: '#1f1f1f', dark: '#e5e5e5' },
 ]
 
 function lineageColorAt(index: number, isUnclassified: boolean, mode: Mode): string {

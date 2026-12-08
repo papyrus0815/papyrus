@@ -380,7 +380,7 @@ const TriggerButton = styled.button<{
           : GOV_BRAND.primarySoft
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.07)'
-          : '#f8fafc'};
+          : '#fafafa'};
     color: ${({ $open, theme }) =>
       $open
         ? theme.mode === 'dark'
@@ -461,7 +461,7 @@ const SegmentedTrack = styled.div<{ $count: number }>`
   padding: 3px;
   border-radius: 8px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#f3f3f3'};
 `
 
 const SegmentedOptionBtn = styled.button<{ $active: boolean }>`
@@ -520,7 +520,7 @@ const ToggleRowButton = styled.button`
   &:hover,
   &:focus-visible {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#fafafa'};
     outline: none;
   }
 `
@@ -560,14 +560,14 @@ const CheckIndicator = styled.span<{ $checked: boolean }>`
           : GOV_BRAND.primary
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.18)'
-          : '#cbd5e1'};
+          : '#d4d4d4'};
   background: ${({ $checked, theme }) =>
     $checked
       ? theme.mode === 'dark'
         ? GOV_BRAND.primaryDark
         : GOV_BRAND.primary
       : 'transparent'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#0f172a' : '#ffffff')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
 `
 
 const ActionRowButton = styled.button<{
@@ -637,7 +637,7 @@ const ActionRowButton = styled.button<{
           : '#fef2f2'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.06)'
-          : '#f8fafc'};
+          : '#fafafa'};
     outline: none;
   }
 `
@@ -650,7 +650,7 @@ const ActionCountBadge = styled.span`
   font-weight: 700;
   ${govTabularNums}
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f3f3f3'};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -683,7 +683,7 @@ export const GovMoreNativeSelect = styled.select`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#fafafa'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
@@ -710,7 +710,7 @@ export const GovMoreTextInput = styled.input`
   ${govTabularNums}
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#fafafa'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'

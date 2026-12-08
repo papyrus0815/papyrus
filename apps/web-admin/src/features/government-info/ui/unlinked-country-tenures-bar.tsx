@@ -437,7 +437,7 @@ const HeaderTitle = styled.span`
 const HeaderSub = styled.span`
   font-size: 11.5px;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#cbd5e1' : theme.colors.text.secondary};
+    theme.mode === 'dark' ? '#d4d4d4' : theme.colors.text.secondary};
 `
 
 const ToggleBadge = styled.span`
@@ -491,7 +491,7 @@ const PersonLinkBtn = styled.button`
   font-size: 13px;
   font-weight: 700;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
   cursor: pointer;
 
   &:hover {
@@ -504,15 +504,15 @@ const RankChip = styled.span`
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 5px;
-  background: rgba(26, 115, 232, 0.14);
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0b57d0')};
+  background: rgba(115, 115, 115, 0.14);
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#1f1f1f')};
 `
 
 const RoleTitle = styled.span`
   font-size: 12.5px;
   font-weight: 600;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#f1f5f9' : theme.colors.text.primary};
+    theme.mode === 'dark' ? '#f3f3f3' : theme.colors.text.primary};
 `
 
 const EraChip = styled.span`
@@ -522,7 +522,7 @@ const EraChip = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(107, 114, 128, 0.12)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#cbd5e1' : theme.colors.text.secondary};
+    theme.mode === 'dark' ? '#d4d4d4' : theme.colors.text.secondary};
 `
 
 const PeriodSpan = styled.span`
@@ -548,7 +548,7 @@ const LinkBtn = styled.button`
   padding: 0 11px;
   border-radius: 8px;
   border: none;
-  background: #0b57d0;
+  background: #1f1f1f;
   color: #ffffff;
   font-size: 12px;
   font-weight: 700;
@@ -559,7 +559,7 @@ const LinkBtn = styled.button`
   transition: background 0.14s ease;
 
   &:hover:not(:disabled) {
-    background: #0842a0;
+    background: #171717;
   }
 
   &:disabled {
@@ -579,7 +579,7 @@ const CreateShortcutBtn = styled.button`
         : 'rgba(107, 114, 128, 0.28)'};
   background: transparent;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#cbd5e1' : theme.colors.text.secondary};
+    theme.mode === 'dark' ? '#d4d4d4' : theme.colors.text.secondary};
   font-size: 11.5px;
   font-weight: 600;
   display: inline-flex;

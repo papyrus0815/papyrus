@@ -58,27 +58,24 @@ export function SidebarHeader({
 
 const Root = styled.div`
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  /* 상단 여백 — 제목이 뷰포트 맨 위에 붙지 않을 만큼만. 크롬은 목록을 밀어내는 비용이라
-     '숨 쉴 자리'를 넉넉히 줬던 18/14는 첫 행을 y=187까지 내렸다(840px의 22%). */
-  padding: 14px 14px 12px;
-  /* 지면색은 ListPane이 칠한다 — 헤더가 따로 칠하면 톤이 어긋난다 */
+  padding: 12px 12px 10px;
   background: transparent;
 `
 
 const Left = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  gap: 7px;
   min-width: 0;
 `
 
 const Title = styled.span`
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.text.primary};
   white-space: nowrap;
   overflow: hidden;
@@ -86,8 +83,8 @@ const Title = styled.span`
 `
 
 const Subtitle = styled.span`
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 500;
   color: ${({ theme }) => theme.colors.text.tertiary};
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -96,22 +93,20 @@ const Subtitle = styled.span`
 const Right = styled.div`
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   flex-shrink: 0;
-  /* 제목 첫 줄과 눈높이를 맞춘다 */
-  margin-top: 1px;
 `
 
 const CollapseBtn = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
 
   &:hover {

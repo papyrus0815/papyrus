@@ -249,19 +249,7 @@ export const EmptyStateBgOrb = styled.div<{
   $y: string
   $size: string
 }>`
-  position: absolute;
-  left: ${(p) => p.$x};
-  top: ${(p) => p.$y};
-  width: ${(p) => p.$size};
-  height: ${(p) => p.$size};
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(26, 115, 232, 0.08) 0%,
-    transparent 70%
-  );
-  filter: blur(40px);
-  pointer-events: none;
+  display: none;
 `
 
 export const EmptyStateCard = styled(motion.div)`
@@ -349,38 +337,7 @@ export const FlagCirclePlaceholder = styled.div`
 `
 
 export const FlagGlow = styled.div`
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(66, 133, 244, 0.15) 0%,
-    rgba(66, 133, 244, 0.05) 50%,
-    transparent 70%
-  );
-  z-index: 1;
-  animation: pulse 3s ease-in-out infinite;
-
-  @keyframes pulse {
-    0%,
-    100% {
-      transform: translate(-50%, -50%) scale(1);
-      opacity: 1;
-    }
-    50% {
-      transform: translate(-50%, -50%) scale(1.1);
-      opacity: 0.8;
-    }
-  }
-
-  @media (max-width: 768px) {
-    width: 120px;
-    height: 120px;
-  }
+  display: none;
 `
 
 export const CompactCountryInfo = styled.div`
@@ -509,35 +466,17 @@ export const SimpleHeaderTitle = styled.h2`
 `
 
 export const SectionTitle = styled.h2`
-  margin: 0 0 40px 0;
-  padding: 0 0 20px 0;
-  font-size: 40px;
-  font-weight: 800;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#0f172a')};
-  letter-spacing: -0.04em;
+  margin: 0 0 24px 0;
+  padding: 0 0 14px 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.primary};
+  letter-spacing: -0.02em;
   display: flex;
   align-items: center;
-  gap: 16px;
-  line-height: 1.2;
-  border-bottom: 3px solid transparent;
-  border-image: linear-gradient(90deg, #4285f4, #34a853, #fbbc04, #ea4335) 1;
-  position: relative;
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -3px;
-    left: 0;
-    width: 80px;
-    height: 3px;
-    background: linear-gradient(90deg, #4285f4, #34a853, #fbbc04, #ea4335);
-    border-radius: 2px;
-  }
-
-  @media (max-width: 768px) {
-    font-size: 28px;
-    gap: 12px;
-  }
+  gap: 10px;
+  line-height: 1.25;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
 `
 
 /** 인물 탭 내 서브탭 바 — 국가선택 탭(대시보드, 역사적 국가, 행정구역)과 동일 디자인 + 하단 보더 */
@@ -642,16 +581,16 @@ export const PersonInnerPillBtn = styled.button<{ $active?: boolean }>`
   ${({ $active, theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: ${$active ? 'rgba(26, 115, 232, 0.25)' : 'transparent'};
+          background: ${$active ? 'rgba(115, 115, 115, 0.25)' : 'transparent'};
           color: ${$active ? '#ffffff' : theme.colors.text.secondary};
           font-weight: ${$active ? 600 : 500};
           box-shadow: ${$active
-            ? '0 2px 8px rgba(26, 115, 232, 0.25)'
+            ? '0 2px 8px rgba(115, 115, 115, 0.25)'
             : 'none'};
           &:hover {
             color: #ffffff;
             background: ${$active
-              ? 'rgba(26, 115, 232, 0.3)'
+              ? 'rgba(115, 115, 115, 0.3)'
               : 'rgba(255, 255, 255, 0.07)'};
           }
         `
@@ -878,7 +817,7 @@ export const HeroSection = styled(motion.div)<{
     props.$activeTab === 'overview' ? '24px' : '12px'};
   padding: ${(props) => (props.$activeTab === 'overview' ? '0 0 20px 0' : '0')};
   border-bottom: ${(props) =>
-    props.$activeTab === 'overview' ? '1px solid #f1f5f9' : 'none'};
+    props.$activeTab === 'overview' ? '1px solid #f3f3f3' : 'none'};
 `
 
 export const HeroContent = styled.div`
@@ -929,7 +868,7 @@ export const CountryTitleWrapper = styled.div``
 
 export const CountryTitle = styled(motion.h1)`
   font-weight: 800;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#181818')};
   margin: 0;
   line-height: 1.1;
   letter-spacing: -0.03em;
@@ -1096,7 +1035,7 @@ export const MapContainer = styled.div`
 `
 
 export const MapPlaceholder = styled.div`
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
   border-radius: 20px;
   border: 1px solid rgba(226, 232, 240, 0.8);
   padding: 24px;
@@ -1277,7 +1216,7 @@ export const DonutChart = styled.div`
   height: 120px;
   border-radius: 50%;
   background: conic-gradient(
-    #4285f4 0deg 130deg,
+    #262626 0deg 130deg,
     #34a853 130deg 240deg,
     #fbbc04 240deg 300deg,
     #ea4335 300deg 360deg
@@ -1871,7 +1810,7 @@ export const SimpleBadge = styled.div`
   font-weight: 500;
 `
 
-/* Info Badge - 메인 컬러 #1a73e8 액센트 */
+/* Info Badge - 메인 컬러 #1f1f1f 액센트 */
 export const InfoBadge = styled.div`
   display: flex;
   align-items: center;
@@ -1888,9 +1827,9 @@ export const InfoBadge = styled.div`
 
   &:hover {
     background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#ffffff')};
-    border-color: rgba(26, 115, 232, 0.35);
+    border-color: rgba(115, 115, 115, 0.35);
     box-shadow:
-      0 4px 16px rgba(26, 115, 232, 0.1),
+      0 4px 16px rgba(115, 115, 115, 0.1),
       0 2px 8px rgba(0, 0, 0, 0.06);
   }
 `
@@ -1948,7 +1887,7 @@ export const RegionSectionHeader = styled.div`
   background: ${({ theme }) => theme.colors.background.secondary};
 
   svg {
-    color: #4285f4;
+    color: #262626;
     transition: transform 0.3s ease;
   }
 
@@ -2276,7 +2215,7 @@ export const CityRank = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #4285f4 0%, #34a853 100%);
+  background: linear-gradient(135deg, #262626 0%, #34a853 100%);
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -2396,7 +2335,7 @@ export const EventListCardTitle = styled.h3`
 export const EventCategoryBadge = styled.span`
   padding: 4px 12px;
   background: linear-gradient(135deg, #f0f0f0 0%, #e6e6e6 100%);
-  color: #1967d2;
+  color: #1f1f1f;
   border-radius: 12px;
   font-size: 12px;
   font-weight: 600;
@@ -2454,8 +2393,8 @@ export const TimelineCount = styled.span`
   transition: all 0.3s ease;
 
   ${EventListCard}:hover & {
-    background: rgba(66, 133, 244, 0.15);
-    color: #4285f4;
+    background: rgba(115, 115, 115, 0.15);
+    color: #262626;
   }
 `
 
@@ -2567,10 +2506,10 @@ export const TimelineMarker = styled.div`
 export const TimelineMarkerDot = styled.div`
   width: 16px;
   height: 16px;
-  background: linear-gradient(135deg, #4285f4 0%, #34a853 100%);
+  background: linear-gradient(135deg, #262626 0%, #34a853 100%);
   border: 3px solid ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#fff')};
   border-radius: 50%;
-  box-shadow: 0 0 0 2px #4285f4;
+  box-shadow: 0 0 0 2px #262626;
 `
 
 export const TimelineMarkerLine = styled.div`
@@ -2582,7 +2521,7 @@ export const TimelineMarkerLine = styled.div`
   height: calc(100% + 24px);
   background: linear-gradient(
     180deg,
-    #4285f4 0%,
+    #262626 0%,
     ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e8eaed')} 100%
   );
 `
@@ -2613,7 +2552,7 @@ export const TimelineContentHeader = styled.div`
 
 export const TimelineLocation = styled.div`
   font-size: 14px;
-  color: #4285f4;
+  color: #262626;
   font-weight: 600;
   flex: 1;
 `
@@ -3065,136 +3004,64 @@ export const PremiumPercentageBadge = styled.div<{ positive?: boolean }>`
  */
 export const HeroBand = styled.div<{ $historical?: boolean }>`
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   align-items: center;
-  gap: 22px;
-  min-height: 168px;
-  padding: 32px clamp(26px, 3.2vw, 42px);
-  border-bottom: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.07)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#0f172a' : '#f8fafc'};
+  gap: 16px;
+  min-height: 76px;
+  padding: 18px clamp(24px, 3vw, 40px);
+  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  background: ${({ theme }) => ledgerBackground(theme.mode)};
 
   @media (max-width: 768px) {
-    min-height: 132px;
-    padding: 22px 18px;
-    gap: 14px;
+    min-height: 64px;
+    padding: 14px 16px;
+    gap: 12px;
   }
 `
 
 export const HeroBackdropWrap = styled.div`
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
+  display: none;
 `
 
-/** 국기 고유 색상을 추출해 좌측 국가명 뒤까지 은은한 그라데이션 광채로 번지게 하는 블러 레이어 */
 export const HeroFlagColorGlow = styled.img`
-  position: absolute;
-  top: -40%;
-  left: -4%;
-  width: 88%;
-  height: 180%;
-  object-fit: cover;
-  filter: blur(56px) saturate(1.75);
-  opacity: ${({ theme }) => (theme.mode === 'dark' ? 0.32 : 0.24)};
-  transform: scale(1.15);
+  display: none;
 `
 
-/** 국가명 뒤편까지 폭넓게 펼쳐지며 좌측으로 부드럽게 그라데이션 페이드되는 초대형 국기 배너 */
 export const HeroFlagBannerImg = styled.img`
-  position: absolute;
-  top: -22%;
-  right: -3%;
-  width: min(82%, 820px);
-  height: 144%;
-  object-fit: cover;
-  object-position: center;
-  opacity: ${({ theme }) => (theme.mode === 'dark' ? 0.48 : 0.46)};
-  filter: saturate(1.1) contrast(1.03);
-  transform: perspective(960px) rotateY(-5deg) scale(1.04);
-  mask-image: linear-gradient(
-    to left,
-    rgba(0, 0, 0, 0.98) 0%,
-    rgba(0, 0, 0, 0.78) 36%,
-    rgba(0, 0, 0, 0.34) 72%,
-    rgba(0, 0, 0, 0.08) 92%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to left,
-    rgba(0, 0, 0, 0.98) 0%,
-    rgba(0, 0, 0, 0.78) 36%,
-    rgba(0, 0, 0, 0.34) 72%,
-    rgba(0, 0, 0, 0.08) 92%,
-    transparent 100%
-  );
+  display: none;
 `
 
 export const HeroWatermarkGlyph = styled.div`
-  position: absolute;
-  right: 3%;
-  top: 50%;
-  transform: translateY(-50%) rotate(-6deg);
-  font-size: 168px;
-  line-height: 1;
-  opacity: ${({ theme }) => (theme.mode === 'dark' ? 0.2 : 0.16)};
-  filter: saturate(1.15);
+  display: none;
 `
 
 export const HeroHistoricalAura = styled.div`
-  position: absolute;
-  inset: 0;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'radial-gradient(ellipse 74% 130% at 78% 50%, rgba(26, 115, 232, 0.28), rgba(217, 119, 6, 0.12) 50%, transparent 84%)'
-      : 'radial-gradient(ellipse 74% 130% at 78% 50%, rgba(26, 115, 232, 0.16), rgba(245, 158, 11, 0.09) 50%, transparent 84%)'};
+  display: none;
 `
 
-/** 좌측 국가명 가독성을 보장하면서 뒷배경 대형 국기와 그라데이션으로 어우러지는 베일 */
 export const HeroGradientVeil = styled.div`
-  position: absolute;
-  inset: 0;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'linear-gradient(96deg, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.76) 32%, rgba(15, 23, 42, 0.42) 68%, rgba(15, 23, 42, 0.38) 100%), linear-gradient(180deg, rgba(15, 23, 42, 0.08) 0%, rgba(15, 23, 42, 0.5) 100%)'
-      : 'linear-gradient(96deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.76) 32%, rgba(255, 255, 255, 0.34) 68%, rgba(255, 255, 255, 0.32) 100%), linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(248, 250, 252, 0.46) 100%)'};
+  display: none;
 `
 
-/** 국기 타일 — 썸네일이면 이미지, 없으면 이모지, 그것도 없으면 이니셜 */
+/** 국기 타일 — 플랫 스튜디오 비율 타일 (그림자·글로우 없음) */
 export const HeroFlagTile = styled.div`
   position: relative;
   z-index: 1;
   flex-shrink: 0;
-  width: 76px;
-  height: 52px;
-  border-radius: 12px;
+  width: 46px;
+  height: 32px;
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32px;
+  font-size: 20px;
   line-height: 1;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(30, 41, 59, 0.85)'
-      : 'rgba(255, 255, 255, 0.92)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.14)'
-        : 'rgba(15, 23, 42, 0.1)'};
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? '0 8px 24px -6px rgba(0, 0, 0, 0.55)'
-      : '0 8px 22px -6px rgba(15, 23, 42, 0.16)'};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  box-shadow: none;
 
   img {
     width: 100%;
@@ -3203,16 +3070,16 @@ export const HeroFlagTile = styled.div`
   }
 
   @media (max-width: 768px) {
-    width: 60px;
-    height: 42px;
-    font-size: 26px;
+    width: 40px;
+    height: 28px;
+    font-size: 18px;
   }
 `
 
 /** 이니셜 폴백 — 이모지도 없는 국가 */
 export const HeroFlagInitial = styled.span`
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.03em;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
@@ -3222,40 +3089,40 @@ export const HeroTitleCol = styled.div`
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
   flex: 1;
 `
 
 export const HeroName = styled.h1`
   margin: 0;
-  font-size: clamp(34px, 3.6vw, 44px);
-  font-weight: 850;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  font-size: clamp(20px, 2vw, 24px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   color: ${({ theme }) => theme.colors.text.primary};
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 
   @media (max-width: 768px) {
-    font-size: 28px;
+    font-size: 19px;
   }
 `
 
-/** 로컬명 · 대륙 · ISO — 예전엔 국기 위 글래스 박스와 좌하단 배지로 흩어져 있었다 */
 export const HeroMetaRow = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 9px;
-  font-size: 13.5px;
+  gap: 5px 8px;
+  font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
   min-width: 0;
 `
 
 export const HeroLocalName = styled.span`
-  font-weight: 600;
+  font-weight: 400;
+  color: ${({ theme }) => theme.colors.text.secondary};
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3265,76 +3132,63 @@ export const HeroLocalName = styled.span`
 export const HeroMetaChip = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  color: ${({ theme }) => theme.colors.text.primary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(15, 23, 42, 0.62)'
-      : 'rgba(255, 255, 255, 0.78)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.1)'
-        : 'rgba(15, 23, 42, 0.07)'};
-  backdrop-filter: blur(8px);
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 `
 
 export const HeroMetaSep = styled.span`
   opacity: 0.4;
 `
 
-/** 우측 액션 묶음 — 국기 그라데이션 위에 이질감 없이 녹아드는 배경 없는 고스트 컨트롤 */
 export const HeroActions = styled.div`
   position: relative;
   z-index: 2;
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
 `
 
-/** 헤더 우측 인라인 정보 수정 버튼 — 뒷배경 제거 고스트 스타일 */
 export const HeroEditButton = styled.button`
   appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: none;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: transparent;
   box-shadow: none;
-  color: ${({ theme }) => theme.colors.text.primary};
-  text-shadow: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? '0 1px 10px rgba(15, 23, 42, 0.85)'
-      : '0 1px 10px rgba(255, 255, 255, 0.9)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 680;
+  font-size: 12.5px;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   transition:
     background ${MOTION.fast} ease,
+    border-color ${MOTION.fast} ease,
     color ${MOTION.fast} ease;
 
   svg {
-    width: 13.5px;
-    height: 13.5px;
+    width: 13px;
+    height: 13px;
     flex-shrink: 0;
   }
 
   &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.08)'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => ledgerHairlineHover(theme.mode)};
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
 
   &:focus-visible {
@@ -3343,40 +3197,34 @@ export const HeroEditButton = styled.button`
   }
 `
 
-/** 헤더 우측 점세개(케밥) 버튼 — 정보 수정과 동일한 무배경·무테두리 고스트 아이콘 버튼 */
 export const HeroKebabButton = styled.button`
   appearance: none;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border-radius: 999px;
-  border: none;
+  border-radius: 7px;
+  border: 1px solid transparent;
   background: transparent;
   box-shadow: none;
-  color: ${({ theme }) => theme.colors.text.primary};
-  filter: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'drop-shadow(0 1px 6px rgba(15, 23, 42, 0.85))'
-      : 'drop-shadow(0 1px 6px rgba(255, 255, 255, 0.9))'};
+  color: ${({ theme }) => theme.colors.text.secondary};
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition:
     background ${MOTION.fast} ease,
+    border-color ${MOTION.fast} ease,
     color ${MOTION.fast} ease;
 
   svg {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
     flex-shrink: 0;
   }
 
   &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.08)'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
 
   &:focus-visible {

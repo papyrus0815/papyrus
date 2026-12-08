@@ -175,7 +175,7 @@ export function BondYieldCurve({ title, caption, series }: Props) {
           {chart.hasNegative && (
             <ReferenceLine
               y={0}
-              stroke={isDark ? 'rgba(255,255,255,0.28)' : '#cbd5e1'}
+              stroke={isDark ? 'rgba(255,255,255,0.28)' : '#d4d4d4'}
             />
           )}
           <Tooltip

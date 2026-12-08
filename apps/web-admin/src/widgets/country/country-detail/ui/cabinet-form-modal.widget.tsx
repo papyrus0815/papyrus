@@ -5974,9 +5974,9 @@ const CABINET_KIND_TONES: Record<
   CabinetEntryChoiceKey,
   Pick<RegisterKindCard, 'Icon' | 'rgb' | 'text' | 'textDark' | 'accent'>
 > = {
-  head_new: { Icon: FiUser, rgb: '99, 102, 241', text: '#0b57d0', textDark: '#a8c7fa', accent: '#1a73e8' },
+  head_new: { Icon: FiUser, rgb: '99, 102, 241', text: '#1f1f1f', textDark: '#e5e5e5', accent: '#1f1f1f' },
   head_reshuffle: { Icon: FiLayers, rgb: '13, 148, 136', text: '#0f766e', textDark: '#5eead4', accent: '#0d9488' },
-  collective: { Icon: FiUsers, rgb: '124, 58, 237', text: '#0b57d0', textDark: '#a8c7fa', accent: '#0b57d0' },
+  collective: { Icon: FiUsers, rgb: '124, 58, 237', text: '#1f1f1f', textDark: '#e5e5e5', accent: '#1f1f1f' },
   monarch: { Icon: FiAward, rgb: '217, 119, 6', text: '#b45309', textDark: '#fcd34d', accent: '#d97706' },
 }
 
@@ -6282,11 +6282,11 @@ const ExtraFilledBadge = styled.span`
   font-size: 11px;
   font-weight: 600;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#f0f0f0' : theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.2)'
-      : 'rgba(26, 115, 232, 0.1)'};
+      ? 'rgba(115, 115, 115, 0.2)'
+      : 'rgba(115, 115, 115, 0.1)'};
 `
 
 const BatchSavedBadge = styled.span`
@@ -6375,15 +6375,15 @@ const SmartSuggestionCard = styled.div<{ $tone: 'warning' | 'info' }>`
       $tone === 'warning'
         ? theme.colors.alert.warning.border
         : theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.3)'
-          : 'rgba(26, 115, 232, 0.22)'};
+          ? 'rgba(115, 115, 115, 0.3)'
+          : 'rgba(115, 115, 115, 0.22)'};
   background: ${({ $tone, theme }) =>
     $tone === 'warning'
       ? theme.mode === 'dark'
         ? 'rgba(245, 158, 11, 0.09)'
         : '#fffbeb'
       : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.09)'
+        ? 'rgba(115, 115, 115, 0.09)'
         : '#f0f0f0'};
 
   .guide-text {
@@ -6418,9 +6418,9 @@ const QuickSwitchChip = styled.button`
   border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.2)' : '#ffffff'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#f0f0f0' : theme.colors.primary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -6440,7 +6440,7 @@ const SmallBadge = styled.span`
   font-size: 11px;
   font-weight: 600;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.09)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.09)' : '#f3f3f3'};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -6513,8 +6513,8 @@ const ExistingTenureItemBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.16)'
-        : 'rgba(26, 115, 232, 0.07)'
+        ? 'rgba(115, 115, 115, 0.16)'
+        : 'rgba(115, 115, 115, 0.07)'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.02)'
         : '#ffffff'};
@@ -6537,15 +6537,15 @@ const CabinetStatePill = styled.span<{ $hasCabinet: boolean }>`
   background: ${({ $hasCabinet, theme }) =>
     $hasCabinet
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(115, 115, 115, 0.2)'
+        : 'rgba(115, 115, 115, 0.1)'
       : theme.mode === 'dark'
         ? 'rgba(16, 185, 129, 0.18)'
         : 'rgba(16, 185, 129, 0.1)'};
   color: ${({ $hasCabinet, theme }) =>
     $hasCabinet
       ? theme.mode === 'dark'
-        ? '#c2e7ff'
+        ? '#f0f0f0'
         : theme.colors.primary
       : theme.mode === 'dark'
         ? '#6ee7b7'
@@ -6828,7 +6828,7 @@ const QuickPersonCard = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafafa'};
 `
 
 const QuickCardTopBar = styled.div`
@@ -6932,10 +6932,10 @@ const ReappointmentHelperBox = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.3)'
-        : 'rgba(26, 115, 232, 0.2)'};
+        ? 'rgba(115, 115, 115, 0.3)'
+        : 'rgba(115, 115, 115, 0.2)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.07)' : '#f8faff'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.07)' : '#f8faff'};
 
   .helper-header {
     display: flex;
@@ -6965,7 +6965,7 @@ const ReappointmentHelperBox = styled.div`
     border-radius: 8px;
     border: 1px solid ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#ffffff'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.14)' : '#ffffff'};
 
     .title-line {
       display: flex;
@@ -7119,7 +7119,7 @@ const OnboardingBanner = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.08)' : '#f8faff'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.08)' : '#f8faff'};
   font-size: 13px;
   line-height: 1.55;
   color: ${({ theme }) => theme.colors.text.primary};
@@ -7149,8 +7149,8 @@ const SuggestedItemLabel = styled.label<{ $checked: boolean }>`
   background: ${({ $checked, theme }) =>
     $checked
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.05)'
+        ? 'rgba(115, 115, 115, 0.14)'
+        : 'rgba(115, 115, 115, 0.05)'
       : 'transparent'};
 `
 

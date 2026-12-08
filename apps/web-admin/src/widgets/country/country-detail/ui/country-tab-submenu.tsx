@@ -491,7 +491,7 @@ const Menu = styled.div`
   padding: 6px;
   border-radius: 12px;
   border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0')};
+    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5')};
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1f' : '#ffffff')};
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark' ? '0 12px 32px rgba(0,0,0,0.5)' : '0 12px 32px rgba(15,23,42,0.14)'};
@@ -547,8 +547,8 @@ const MenuItem = styled.button<{ $current: boolean }>`
   background: ${({ $current, theme }) =>
     $current
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.16)'
-        : 'rgba(26, 115, 232,0.07)'
+        ? 'rgba(115, 115, 115,0.16)'
+        : 'rgba(115, 115, 115,0.07)'
       : 'transparent'};
   font: inherit;
   text-align: left;

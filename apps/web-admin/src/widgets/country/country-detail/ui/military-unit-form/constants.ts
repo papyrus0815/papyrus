@@ -395,7 +395,7 @@ export const MILITARY_BRANCHES: ReadonlyArray<{
     label: '기타 · 독립군종',
     rgb: '71, 85, 105',
     text: '#334155',
-    textDark: '#cbd5e1',
+    textDark: '#d4d4d4',
     accent: '#475569',
   },
 ]

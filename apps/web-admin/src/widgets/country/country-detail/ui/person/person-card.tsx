@@ -331,8 +331,8 @@ const RoleBadge = styled.span`
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(168, 199, 250, 0.12)'
-      : 'rgba(26, 115, 232, 0.08)'};
+      ? 'rgba(255, 255, 255, 0.12)'
+      : 'rgba(115, 115, 115, 0.08)'};
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

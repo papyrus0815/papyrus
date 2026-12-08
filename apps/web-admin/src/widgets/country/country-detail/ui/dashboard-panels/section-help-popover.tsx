@@ -258,21 +258,21 @@ const Trigger = styled.button<{ $open: boolean }>`
   border: 1px solid
     ${({ theme, $open }) =>
       $open
-        ? '#1a73e8'
+        ? '#1f1f1f'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.16)'
           : 'rgba(15,23,42,0.16)'};
   background: ${({ theme, $open }) =>
     $open
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.24)'
-        : 'rgba(26, 115, 232,0.12)'
+        ? 'rgba(115, 115, 115,0.24)'
+        : 'rgba(115, 115, 115,0.12)'
       : 'transparent'};
   color: ${({ theme, $open }) =>
     $open
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
+        ? '#e5e5e5'
+        : '#1f1f1f'
       : theme.colors.text.tertiary};
   font-size: 11px;
   font-weight: 800;
@@ -284,12 +284,12 @@ const Trigger = styled.button<{ $open: boolean }>`
     background 0.15s ease;
 
   &:hover {
-    border-color: #1a73e8;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    border-color: #1f1f1f;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.18)'
-        : 'rgba(26, 115, 232,0.08)'};
+        ? 'rgba(115, 115, 115,0.18)'
+        : 'rgba(115, 115, 115,0.08)'};
   }
 `
 
@@ -391,8 +391,8 @@ const TipBadge = styled.span`
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  background: rgba(26, 115, 232, 0.14);
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+  background: rgba(115, 115, 115, 0.14);
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
 `
 
 const TipText = styled.span`

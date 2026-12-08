@@ -28,10 +28,10 @@ const space = {
   xxxl: 32,
 }
 
-const PRIMARY = '#1a73e8'
-const PRIMARY_INK = '#0b57d0'
-const PRIMARY_SOFT_BG = 'rgba(26, 115, 232, 0.08)'
-const PRIMARY_SOFT_BORDER = 'rgba(26, 115, 232, 0.2)'
+const PRIMARY = '#1f1f1f'
+const PRIMARY_INK = '#171717'
+const PRIMARY_SOFT_BG = 'rgba(0, 0, 0, 0.06)'
+const PRIMARY_SOFT_BORDER = 'rgba(0, 0, 0, 0.16)'
 
 const SUCCESS = '#10b981'
 const SUCCESS_SOFT_BG = 'rgba(16, 185, 129, 0.12)'
@@ -56,12 +56,12 @@ interface AccentDef {
 
 const ACCENTS: Record<AccentKey, AccentDef> = {
   indigo: {
-    base: '#1a73e8',
-    ink: '#0b57d0',
-    soft: 'rgba(26, 115, 232, 0.10)',
-    border: 'rgba(26, 115, 232, 0.22)',
-    glow: 'rgba(26, 115, 232, 0.28)',
-    watermark: 'rgba(26, 115, 232, 0.06)',
+    base: '#525252',
+    ink: '#262626',
+    soft: 'rgba(115, 115, 115, 0.12)',
+    border: 'rgba(115, 115, 115, 0.25)',
+    glow: 'rgba(115, 115, 115, 0.24)',
+    watermark: 'rgba(115, 115, 115, 0.06)',
   },
   violet: {
     base: '#8b5cf6',
@@ -141,14 +141,13 @@ export const DashboardRoot = styled.div`
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 28px clamp(28px, 3.6vw, 48px) 72px;
-  gap: 28px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#0f172a' : '#ffffff'};
+  padding: 24px clamp(24px, 3vw, 40px) 64px;
+  gap: 24px;
+  background: ${({ theme }) => ledgerBackground(theme.mode)};
 
   @media (max-width: 768px) {
-    padding: 20px 18px 40px;
-    gap: 22px;
+    padding: 18px 16px 40px;
+    gap: 20px;
   }
 `
 
@@ -354,7 +353,8 @@ export const DonutTrackCircle = styled.circle`
 
 export const DonutFillCircle = styled.circle<{ $full: boolean }>`
   fill: none;
-  stroke: ${({ $full }) => ($full ? SUCCESS : PRIMARY)};
+  stroke: ${({ $full, theme }) =>
+    $full ? SUCCESS : ledgerAccent(theme.mode)};
   stroke-width: 10;
   stroke-linecap: round;
   transition:
@@ -1142,7 +1142,7 @@ export const Fact = styled.div<{ $missing?: boolean; $clickable?: boolean }>`
       &:hover {
         background: ${theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.035)'
-          : 'rgba(26, 115, 232, 0.035)'};
+          : 'rgba(115, 115, 115, 0.035)'};
       }
       &:focus-visible {
         outline: 2px solid ${PRIMARY};
@@ -1325,8 +1325,8 @@ export const FactDescriptionEditBtn = styled.button`
   cursor: pointer;
 
   &:hover {
-    border-color: #1a73e8;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    border-color: #1f1f1f;
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   }
 `
 
@@ -1373,7 +1373,7 @@ export const AtAGlanceCell = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.035)'
-        : 'rgba(26, 115, 232, 0.035)'};
+        : 'rgba(115, 115, 115, 0.035)'};
   }
 
   &:focus-visible {
@@ -2114,23 +2114,23 @@ export const IndicatorsLedgerIcon = styled.span<{ $filled?: boolean }>`
   background: ${({ theme, $filled }) =>
     $filled
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.16)'
-        : 'rgba(26, 115, 232, 0.08)'
+        ? 'rgba(115, 115, 115, 0.16)'
+        : 'rgba(115, 115, 115, 0.08)'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.05)'
         : 'rgba(15, 23, 42, 0.04)'};
   color: ${({ theme, $filled }) =>
     $filled
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'
+        ? '#e5e5e5'
+        : '#1f1f1f'
       : theme.colors.text.secondary};
   border: 1px solid
     ${({ theme, $filled }) =>
       $filled
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.35)'
-          : 'rgba(26, 115, 232, 0.22)'
+          ? 'rgba(115, 115, 115, 0.35)'
+          : 'rgba(115, 115, 115, 0.22)'
         : theme.colors.border.light};
 
   svg {

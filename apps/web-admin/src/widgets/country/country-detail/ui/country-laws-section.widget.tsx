@@ -275,8 +275,8 @@ export function CountryLawsSection({
 
   const lawInfographic = useMemo(() => {
     const palette = isDark
-      ? ['#a8c7fa', '#38bdf8', '#34d399', '#fbbf24', '#c084fc', '#94a3b8']
-      : ['#0b57d0', '#0284c7', '#059669', '#d97706', '#0b57d0', '#64748b']
+      ? ['#e5e5e5', '#38bdf8', '#34d399', '#fbbf24', '#c084fc', '#94a3b8']
+      : ['#1f1f1f', '#0284c7', '#059669', '#d97706', '#1f1f1f', '#64748b']
 
     const hierarchySorted = [...typeChipItems].sort((left, right) => {
       const rLeft = getLawTypeHierarchyRank(left.label)
@@ -1403,8 +1403,8 @@ const LawHistFill = styled.div<{ $peak?: boolean }>`
     $peak
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.42)'
-        : 'rgba(26, 115, 232, 0.35)'};
+        ? 'rgba(255, 255, 255, 0.42)'
+        : 'rgba(115, 115, 115, 0.35)'};
 `
 
 const LawHistAxis = styled.span`

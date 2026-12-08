@@ -1,6 +1,6 @@
-/** 행정부(내각) UI 액센트 — 사건 페이지 원장 인디고(`#0b57d0`)와 통일 */
-export const CABINET_SECTION_MAIN = '#0b57d0'
-export const CABINET_SECTION_MAIN_HOVER = '#0842a0'
+/** 행정부(내각) UI 액센트 — AI Studio 모노크롬 잉크와 통일 */
+export const CABINET_SECTION_MAIN = '#1f1f1f'
+export const CABINET_SECTION_MAIN_HOVER = '#333333'
 
 /**
  * 수반(행정부 수반) 직위 선택 시 포함할 관직 유형

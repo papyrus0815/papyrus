@@ -13,30 +13,30 @@ import styled, { css } from 'styled-components'
 import { PrimaryActionButton } from '@/shared/ui/primary-action-button'
 
 export const GOV_BRAND = {
-  primary: '#0b57d0',
-  primaryDark: '#a8c7fa',
-  primaryHover: '#0842a0',
-  primaryHoverDark: '#c2e7ff',
-  primarySoft: 'rgba(26, 115, 232, 0.08)',
-  primarySoftDark: 'rgba(168, 199, 250, 0.14)',
-  primaryBorder: 'rgba(26, 115, 232, 0.28)',
-  primaryBorderDark: 'rgba(168, 199, 250, 0.36)',
-  primaryInk: '#0b57d0',
-  primaryInkDark: '#a8c7fa',
+  primary: '#1f1f1f',
+  primaryDark: '#f0f0f0',
+  primaryHover: '#333333',
+  primaryHoverDark: '#ffffff',
+  primarySoft: 'rgba(0, 0, 0, 0.055)',
+  primarySoftDark: 'rgba(255, 255, 255, 0.09)',
+  primaryBorder: 'rgba(0, 0, 0, 0.22)',
+  primaryBorderDark: 'rgba(255, 255, 255, 0.24)',
+  primaryInk: '#171717',
+  primaryInkDark: '#f0f0f0',
 } as const
 
 export const GOV_ROW_HAIRLINE = {
-  light: 'rgba(15, 23, 42, 0.08)',
-  dark: 'rgba(255, 255, 255, 0.08)',
+  light: '#e5e5e5',
+  dark: '#2a2a2a',
 } as const
 
 export const GOV_PANEL_BORDER = {
-  light: 'rgba(15, 23, 42, 0.1)',
-  dark: 'rgba(255, 255, 255, 0.1)',
+  light: '#e5e5e5',
+  dark: '#2c2c2c',
 } as const
 
 export const GOV_RAIL_AXIS = {
-  light: 'rgba(15, 23, 42, 0.36)',
+  light: 'rgba(0, 0, 0, 0.32)',
   dark: 'rgba(255, 255, 255, 0.32)',
 } as const
 
@@ -49,7 +49,7 @@ export const GovLedgerPage = styled.div`
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px clamp(20px, 2.5vw, 32px) 48px;
+  padding: 20px clamp(24px, 3vw, 40px) 48px;
   min-height: calc(100vh - 200px);
   width: 100%;
   min-width: 0;
@@ -112,8 +112,8 @@ export const GovSubTabBtn = styled.button<{ $active?: boolean }>`
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#f8fafc'
-        : '#0f172a'
+        ? '#fafafa'
+        : '#181818'
       : theme.colors.text.secondary};
   transition: color 0.14s ease;
 
@@ -200,7 +200,7 @@ export const GovPromSearch = styled.div`
   padding: 0 8px 0 11px;
   border-radius: 8px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'

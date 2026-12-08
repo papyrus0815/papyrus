@@ -909,7 +909,7 @@ const BasisSegmentGroup = styled.div`
   border-radius: 9px;
   border: 1px solid ${({ theme }) => S.getC(theme).border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f3f3f3'};
 `
 
 const BasisSegmentBtn = styled.button<{ $active: boolean }>`
@@ -1019,8 +1019,8 @@ const SumApplyBtn = styled.button`
   border: 1px solid ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.14)'
-      : 'rgba(26, 115, 232, 0.06)'};
+      ? 'rgba(115, 115, 115, 0.14)'
+      : 'rgba(115, 115, 115, 0.06)'};
   color: ${({ theme }) => theme.colors.primary};
   font: inherit;
   font-size: 11.5px;

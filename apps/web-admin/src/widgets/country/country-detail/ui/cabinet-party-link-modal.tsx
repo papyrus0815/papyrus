@@ -286,13 +286,13 @@ export function CabinetPartyLinkModal({
                     borderRadius: 8,
                     border:
                       linkMode === 'manual'
-                        ? '1px solid #1a73e8'
-                        : '1px solid #e2e8f0',
+                        ? '1px solid #1f1f1f'
+                        : '1px solid #e5e5e5',
                     background:
                       linkMode === 'manual'
-                        ? 'rgba(26, 115, 232, 0.12)'
+                        ? 'rgba(115, 115, 115, 0.12)'
                         : 'transparent',
-                    color: linkMode === 'manual' ? '#0842a0' : palette.textMuted,
+                    color: linkMode === 'manual' ? '#171717' : palette.textMuted,
                     cursor: 'pointer',
                   }}
                 >
@@ -312,14 +312,14 @@ export function CabinetPartyLinkModal({
                     borderRadius: 8,
                     border:
                       linkMode === 'election'
-                        ? '1px solid #1a73e8'
-                        : '1px solid #e2e8f0',
+                        ? '1px solid #1f1f1f'
+                        : '1px solid #e5e5e5',
                     background:
                       linkMode === 'election'
-                        ? 'rgba(26, 115, 232, 0.12)'
+                        ? 'rgba(115, 115, 115, 0.12)'
                         : 'transparent',
                     color:
-                      linkMode === 'election' ? '#0842a0' : palette.textMuted,
+                      linkMode === 'election' ? '#171717' : palette.textMuted,
                     cursor: 'pointer',
                   }}
                 >

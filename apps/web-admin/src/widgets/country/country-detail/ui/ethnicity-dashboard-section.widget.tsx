@@ -19,7 +19,7 @@ import {
   PillTabNav,
 } from '@/shared/ui/tab/tab.styles'
 
-const MAIN = '#1a73e8'
+const MAIN = '#1f1f1f'
 
 export function EthnicityDashboardSection() {
   const { mode } = useThemeStore()
@@ -143,7 +143,7 @@ export function EthnicityDashboardSection() {
               margin: 0,
               fontSize: 26,
               fontWeight: 800,
-              color: isDark ? '#f5f5f5' : '#0f172a',
+              color: isDark ? '#f5f5f5' : '#181818',
               letterSpacing: '-0.04em',
               lineHeight: 1.25,
             }}
@@ -212,7 +212,7 @@ export function EthnicityDashboardSection() {
         >
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: isDark ? '#a1a1aa' : '#64748b', letterSpacing: '0.04em', textTransform: 'uppercase' }}>등록 민족</span>
-            <span style={{ fontSize: 20, fontWeight: 700, color: isDark ? '#f5f5f5' : '#0f172a', letterSpacing: '-0.03em' }}>
+            <span style={{ fontSize: 20, fontWeight: 700, color: isDark ? '#f5f5f5' : '#181818', letterSpacing: '-0.03em' }}>
               {list.length}
               <span style={{ fontSize: 14, fontWeight: 500, color: isDark ? '#a1a1aa' : '#64748b', marginLeft: 2 }}>개</span>
             </span>
@@ -264,7 +264,7 @@ export function EthnicityDashboardSection() {
                     }}
                     onMouseOver={(e) => {
                       e.currentTarget.style.color = isDark ? '#d1d5db' : '#475569'
-                      e.currentTarget.style.background = isDark ? '#2a2a2a' : '#f1f5f9'
+                      e.currentTarget.style.background = isDark ? '#2a2a2a' : '#f3f3f3'
                     }}
                     onMouseOut={(e) => {
                       e.currentTarget.style.color = isDark ? '#a1a1aa' : '#64748b'
@@ -294,7 +294,7 @@ export function EthnicityDashboardSection() {
                       fontSize: 14,
                       fontWeight: 600,
                       cursor: isSaving ? 'wait' : 'pointer',
-                      boxShadow: '0 2px 8px rgba(26, 115, 232,0.25)',
+                      boxShadow: '0 2px 8px rgba(115, 115, 115,0.25)',
                       opacity: isSaving ? 0.7 : 1,
                     }}
                   >
@@ -463,7 +463,7 @@ export function EthnicityDashboardSection() {
         ) : (
           <>
             <div style={{ marginBottom: 28 }}>
-              <h3 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: isDark ? '#f5f5f5' : '#0f172a', letterSpacing: '-0.02em' }}>민족 현황</h3>
+              <h3 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: isDark ? '#f5f5f5' : '#181818', letterSpacing: '-0.02em' }}>민족 현황</h3>
               <p style={{ margin: '6px 0 0', fontSize: 14, color: isDark ? '#a1a1aa' : '#64748b', fontWeight: 500 }}>등록된 민족 목록입니다. 수정·삭제는 카드에서 할 수 있습니다.</p>
             </div>
             {isLoading ? (
@@ -494,7 +494,7 @@ export function EthnicityDashboardSection() {
                   padding: '64px 40px 72px',
                   background: isDark ? '#212121' : '#ffffff',
                   borderRadius: 20,
-                  border: isDark ? '1px solid #2a2a2a' : '1px solid #f1f5f9',
+                  border: isDark ? '1px solid #2a2a2a' : '1px solid #f3f3f3',
                   boxShadow: isDark ? '0 1px 3px rgba(255,255,255,0.08)' : '0 1px 3px rgba(0,0,0,0.04)',
                   overflow: 'hidden',
                 }}
@@ -509,13 +509,13 @@ export function EthnicityDashboardSection() {
                     marginLeft: -140,
                     marginTop: -140,
                     borderRadius: '50%',
-                    background: 'radial-gradient(circle, rgba(26, 115, 232,0.06) 0%, transparent 70%)',
+                    background: 'radial-gradient(circle, rgba(115, 115, 115,0.06) 0%, transparent 70%)',
                     filter: 'blur(32px)',
                     pointerEvents: 'none',
                   }}
                 />
                 <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: isDark ? '#f5f5f5' : '#0f172a', letterSpacing: '-0.02em' }}>등록된 민족이 없습니다</h3>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: isDark ? '#f5f5f5' : '#181818', letterSpacing: '-0.02em' }}>등록된 민족이 없습니다</h3>
                   <p style={{ margin: '10px 0 0', fontSize: 14, color: isDark ? '#a1a1aa' : '#64748b', maxWidth: 300, lineHeight: 1.55, fontWeight: 500 }}>
                     위 <strong style={{ color: isDark ? '#d1d5db' : '#475569', fontWeight: 600 }}>새 민족 추가</strong> 버튼을 눌러 첫 민족을 등록해 보세요.
                   </p>
@@ -553,7 +553,7 @@ export function EthnicityDashboardSection() {
                               width: 72,
                               height: 72,
                               borderRadius: 14,
-                              background: isDark ? '#2a2a2a' : 'linear-gradient(145deg, #f1f5f9 0%, #e2e8f0 100%)',
+                              background: isDark ? '#2a2a2a' : 'linear-gradient(145deg, #f3f3f3 0%, #e5e5e5 100%)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -565,7 +565,7 @@ export function EthnicityDashboardSection() {
                           </div>
                         )}
                         <div style={{ flex: 1, minWidth: 0, paddingTop: 2 }}>
-                          <div style={{ fontSize: 18, fontWeight: 700, color: isDark ? '#f5f5f5' : '#0f172a', letterSpacing: '-0.02em', lineHeight: 1.3 }}>{e.name}</div>
+                          <div style={{ fontSize: 18, fontWeight: 700, color: isDark ? '#f5f5f5' : '#181818', letterSpacing: '-0.02em', lineHeight: 1.3 }}>{e.name}</div>
                           {e.nameLocal && <div style={{ fontSize: 13, color: isDark ? '#a1a1aa' : '#64748b', marginTop: 4 }}>{e.nameLocal}</div>}
                           {e.parent && <div style={{ fontSize: 12, color: isDark ? '#71717a' : '#94a3b8', marginTop: 6 }}>상위: {e.parent.name}</div>}
                           {e.description && (
@@ -594,7 +594,7 @@ export function EthnicityDashboardSection() {
                             padding: '10px 18px',
                             fontSize: 13,
                             cursor: 'pointer',
-                            border: isDark ? '1px solid #2a2a2a' : '1px solid #e2e8f0',
+                            border: isDark ? '1px solid #2a2a2a' : '1px solid #e5e5e5',
                             borderRadius: 12,
                             background: isDark ? '#212121' : '#fff',
                             fontWeight: 600,

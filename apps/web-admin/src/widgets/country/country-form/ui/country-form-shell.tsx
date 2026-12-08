@@ -366,7 +366,7 @@ const CancelBtn = styled.button`
     border-color: ${({ theme }) => theme.colors.border.medium};
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fafafa'};
   }
   &:disabled {
     opacity: 0.5;

@@ -186,7 +186,7 @@ export function GovernmentStatisticsTab({
           }}
         >
           <StatCard
-            accentColor="#1a73e8"
+            accentColor="#1f1f1f"
             icon={<FiBookOpen size={17} />}
             title="정체 · 헌정 체제"
             value={totalPoliticalSystems}
@@ -310,7 +310,7 @@ export function GovernmentStatisticsTab({
                 >
                   {governmentFormBreakdown.map((row, idx) => {
                     const formColors = [
-                      '#1a73e8',
+                      '#1f1f1f',
                       ACCENT.sky,
                       ACCENT.emerald,
                       ACCENT.amber,
@@ -343,7 +343,7 @@ export function GovernmentStatisticsTab({
                 >
                   {governmentFormBreakdown.map((row, idx) => {
                     const formColors = [
-                      '#1a73e8',
+                      '#1f1f1f',
                       ACCENT.sky,
                       ACCENT.emerald,
                       ACCENT.amber,
@@ -446,8 +446,8 @@ export function GovernmentStatisticsTab({
                               borderRadius: 999,
                               fontSize: 10.5,
                               fontWeight: 700,
-                              background: 'rgba(26, 115, 232, 0.14)',
-                              color: '#1a73e8',
+                              background: 'rgba(115, 115, 115, 0.14)',
+                              color: '#1f1f1f',
                             }}
                           >
                             현행
@@ -855,8 +855,8 @@ export function GovernmentStatisticsTab({
                       eventItem.type === 'regime'
                         ? {
                             label: '헌정',
-                            bg: isDark ? 'rgba(26, 115, 232,0.18)' : '#f0f0f0',
-                            color: isDark ? '#a8c7fa' : '#0842a0',
+                            bg: isDark ? 'rgba(115, 115, 115,0.18)' : '#f0f0f0',
+                            color: isDark ? '#e5e5e5' : '#171717',
                           }
                         : eventItem.type === 'cabinet'
                           ? {
@@ -877,8 +877,8 @@ export function GovernmentStatisticsTab({
                                   label: '폐지',
                                   bg: isDark
                                     ? 'rgba(148,163,184,0.16)'
-                                    : '#f1f5f9',
-                                  color: isDark ? '#cbd5e1' : '#475569',
+                                    : '#f3f3f3',
+                                  color: isDark ? '#d4d4d4' : '#475569',
                                 }
                               : eventItem.type === 'merger'
                                 ? {

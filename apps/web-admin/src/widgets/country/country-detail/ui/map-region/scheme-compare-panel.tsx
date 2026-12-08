@@ -206,8 +206,8 @@ function CompareColumn({
     walk(roots, 1)
 
     const colors = palette.isDark
-      ? ['#a8c7fa', '#38bdf8', '#34d399', '#fbbf24', '#c084fc']
-      : ['#0b57d0', '#0284c7', '#059669', '#d97706', '#0b57d0']
+      ? ['#e5e5e5', '#38bdf8', '#34d399', '#fbbf24', '#c084fc']
+      : ['#1f1f1f', '#0284c7', '#059669', '#d97706', '#1f1f1f']
 
     const slices: SegmentSlice[] = [...tierCounts.values()]
       .sort((a, b) => a.level - b.level || b.count - a.count)

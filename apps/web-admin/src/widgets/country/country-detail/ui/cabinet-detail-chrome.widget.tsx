@@ -468,7 +468,7 @@ const EditCabinetPillBtn = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#fafafa'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
@@ -482,7 +482,7 @@ const ContinuityStripWrap = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafafa'};
 `
 
 const ContinuityNavRow = styled.div`
@@ -551,7 +551,7 @@ const ContinuityIndexPill = styled.span`
   padding: 2px 8px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : '#e2e8f0'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : '#e5e5e5'};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 

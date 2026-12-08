@@ -48,7 +48,7 @@ export const UnderlineTabButton = styled.button<{ $active?: boolean }>`
   justify-content: center;
   gap: 6px;
   margin: 0;
-  padding: 11px 12px 10px;
+  padding: 10px 11px 9px;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -56,9 +56,9 @@ export const UnderlineTabButton = styled.button<{ $active?: boolean }>`
   cursor: pointer;
   white-space: nowrap;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.35;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
   letter-spacing: -0.01em;
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};

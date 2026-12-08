@@ -68,16 +68,16 @@ export const BentoCanvas = styled.div`
   flex-direction: column;
   gap: 0;
   width: 100%;
-  padding: 6px 0 56px;
+  padding: 0 0 48px;
   box-sizing: border-box;
 
   > * {
-    padding: 52px 0;
+    padding: 32px 0;
   }
 
   > *:first-child {
-    padding-top: 12px;
-    padding-bottom: 52px;
+    padding-top: 4px;
+    padding-bottom: 32px;
   }
 
   > *:last-child {
@@ -85,21 +85,17 @@ export const BentoCanvas = styled.div`
   }
 
   > * + * {
-    border-top: 1px solid
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.085)'
-          : 'rgba(15, 23, 42, 0.08)'};
+    border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   }
 
   @media (max-width: 768px) {
     > * {
-      padding: 36px 0;
+      padding: 24px 0;
     }
 
     > *:first-child {
-      padding-top: 8px;
-      padding-bottom: 36px;
+      padding-top: 4px;
+      padding-bottom: 24px;
     }
   }
 `
@@ -115,16 +111,12 @@ export const BentoGridAsym = styled.div<{
   align-items: start;
 
   > *:first-child {
-    padding-right: 42px;
+    padding-right: 32px;
   }
 
   > *:nth-child(2) {
-    padding-left: 42px;
-    border-left: 1px solid
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.085)'
-          : 'rgba(15, 23, 42, 0.075)'};
+    padding-left: 32px;
+    border-left: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   }
 
   @media (max-width: 1040px) {
@@ -137,13 +129,9 @@ export const BentoGridAsym = styled.div<{
     > *:nth-child(2) {
       padding-left: 0;
       border-left: none;
-      margin-top: 38px;
-      padding-top: 38px;
-      border-top: 1px solid
-        ${({ theme }) =>
-          theme.mode === 'dark'
-            ? 'rgba(255, 255, 255, 0.085)'
-            : 'rgba(15, 23, 42, 0.075)'};
+      margin-top: 28px;
+      padding-top: 28px;
+      border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
     }
   }
 `
@@ -155,16 +143,12 @@ export const BentoGrid2Col = styled.div`
   align-items: start;
 
   > *:first-child {
-    padding-right: 42px;
+    padding-right: 32px;
   }
 
   > *:nth-child(2) {
-    padding-left: 42px;
-    border-left: 1px solid
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.085)'
-          : 'rgba(15, 23, 42, 0.075)'};
+    padding-left: 32px;
+    border-left: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   }
 
   @media (max-width: 980px) {
@@ -177,13 +161,9 @@ export const BentoGrid2Col = styled.div`
     > *:nth-child(2) {
       padding-left: 0;
       border-left: none;
-      margin-top: 38px;
-      padding-top: 38px;
-      border-top: 1px solid
-        ${({ theme }) =>
-          theme.mode === 'dark'
-            ? 'rgba(255, 255, 255, 0.085)'
-            : 'rgba(15, 23, 42, 0.075)'};
+      margin-top: 28px;
+      padding-top: 28px;
+      border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
     }
   }
 `
@@ -219,8 +199,8 @@ export const BentoCardHeader = styled.div`
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  padding: 0 0 22px 0;
+  gap: 8px 14px;
+  padding: 0 0 16px 0;
   background: transparent;
 `
 
@@ -228,7 +208,7 @@ export const BentoCardTitleGroup = styled.div`
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 `
 
@@ -237,9 +217,9 @@ export const BentoCardTitle = styled.h2`
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 19px;
-  font-weight: 820;
-  letter-spacing: -0.028em;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -323,18 +303,13 @@ export const BentoPill = styled.span<{ $accent?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
-  border-radius: 999px;
+  padding: 3px 8px;
+  border-radius: 6px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   background: ${({ theme, $accent }) =>
-    $accent
-      ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.16)'
-        : 'rgba(26, 115, 232, 0.08)'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.055)'
-        : 'rgba(15, 23, 42, 0.042)'};
+    $accent ? ledgerAccentSubtle(theme.mode) : ledgerSubtleFill(theme.mode)};
+  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   color: ${({ theme, $accent }) =>
     $accent ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
   ${DIGIT_DISPLAY}
@@ -451,9 +426,9 @@ const BRANCH_META: Record<
   },
   AIR_FORCE: {
     label: '공군',
-    light: '#0b57d0',
-    dark: '#8ab4f8',
-    gradient: 'linear-gradient(90deg, #0b57d0 0%, #8ab4f8 100%)',
+    light: '#1f1f1f',
+    dark: '#d4d4d4',
+    gradient: 'linear-gradient(90deg, #1f1f1f 0%, #d4d4d4 100%)',
   },
   MARINE_CORPS: {
     label: '해병대',
@@ -463,9 +438,9 @@ const BRANCH_META: Record<
   },
   JOINT: {
     label: '합동·통합',
-    light: '#0b57d0',
+    light: '#1f1f1f',
     dark: '#c084fc',
-    gradient: 'linear-gradient(90deg, #0b57d0 0%, #c084fc 100%)',
+    gradient: 'linear-gradient(90deg, #1f1f1f 0%, #c084fc 100%)',
   },
   COAST_GUARD: {
     label: '해안경비',
@@ -2052,7 +2027,7 @@ const ChronoSpineList = styled.div`
     border-radius: 999px;
     background: linear-gradient(
       180deg,
-      #1a73e8 0%,
+      #1f1f1f 0%,
       #0ea5e9 38%,
       #10b981 72%,
       #f59e0b 100%
@@ -2088,8 +2063,8 @@ const ChronoNodeBtn = styled.button<{ $accentColor: string }>`
     border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.12)'
-        : 'rgba(26, 115, 232, 0.055)'};
+        ? 'rgba(115, 115, 115, 0.12)'
+        : 'rgba(115, 115, 115, 0.055)'};
     transform: translateX(2px);
   }
 

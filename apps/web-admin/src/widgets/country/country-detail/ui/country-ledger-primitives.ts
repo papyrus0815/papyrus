@@ -5,7 +5,7 @@
  * 편집·원장(Flat Ledger) 디자인 언어를 국가 페이지 전 지면에 일관되게 적용하기 위한 공용 프리미티브.
  *
  * 핵심 규율:
- * 1. 단일 강조색(Indigo `#0b57d0` / 다크 `#a8c7fa`), 평소 컨트롤은 무채색 + 1px 헤어라인
+ * 1. 단일 강조색(Indigo `#1f1f1f` / 다크 `#e5e5e5`), 평소 컨트롤은 무채색 + 1px 헤어라인
  * 2. 평면(Flat) 표면 정책 — 휴지·호버 상태에서 `box-shadow: none`, `translateY` 들썩임 금지
  * 3. 툴바 컨트롤 단일 높이 `34px` (모바일 `<=768px` `40px`), 모서리 반경 `6px`(`RADIUS.SM`) / `8px` / `10px`(`RADIUS.MD`) 통일
  * 4. 파괴적(삭제) 동작은 평소에 중립 회색, `:hover` 시에만 `error` 붉은색 전환
@@ -53,7 +53,7 @@ export {
 
 /** 국가 상세 모든 하위 탭 지면이 공유하는 표준 캔버스 패딩 (탭 전환 시 제목 X/Y 점프 방지) */
 export const countryTabCanvasPadding = css`
-  padding: 20px clamp(20px, 2.5vw, 32px) 48px;
+  padding: 20px clamp(24px, 3vw, 40px) 48px;
 
   @media (max-width: 768px) {
     padding: 14px 16px 36px;
@@ -367,7 +367,7 @@ export const LedgerSearchBox = styled.div`
   padding: 0 8px 0 11px;
   border-radius: 8px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   transition:
     background ${MOTION.fast} ease,

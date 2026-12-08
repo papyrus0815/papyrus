@@ -450,7 +450,7 @@ const KindBtn = styled.button<{ $active: boolean }>`
   cursor: pointer;
   color: ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.text.secondary)};
   background: ${({ theme, $active }) =>
-    $active ? (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : 'rgba(26, 115, 232,0.1)') : 'transparent'};
+    $active ? (theme.mode === 'dark' ? 'rgba(115, 115, 115,0.18)' : 'rgba(115, 115, 115,0.1)') : 'transparent'};
 
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};

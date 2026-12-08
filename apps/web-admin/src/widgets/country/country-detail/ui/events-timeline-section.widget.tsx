@@ -337,8 +337,8 @@ export function EventsTimelineSection({
         : '연도 미상'
 
     const palette = isDark
-      ? ['#a8c7fa', '#fbbf24', '#38bdf8', '#34d399', '#c084fc', '#94a3b8']
-      : ['#0b57d0', '#d97706', '#0284c7', '#059669', '#0b57d0', '#64748b']
+      ? ['#e5e5e5', '#fbbf24', '#38bdf8', '#34d399', '#c084fc', '#94a3b8']
+      : ['#1f1f1f', '#d97706', '#0284c7', '#059669', '#1f1f1f', '#64748b']
 
     // Card 1 세그먼트: 브리지 존재 시 정치체 비중, 단일 국가 시 사건 형태 비중
     const scopeSlices: Array<SegmentSlice & { polityId: string | null }> = []
@@ -404,7 +404,7 @@ export function EventsTimelineSection({
         key: 'single',
         label: '단년·단일 사건',
         value: singleYearCount,
-        color: isDark ? '#a8c7fa' : '#0b57d0',
+        color: isDark ? '#e5e5e5' : '#1f1f1f',
         meta: `${singleYearCount}건`,
       },
     ].filter((s) => s.value > 0)
@@ -2086,8 +2086,8 @@ const CenturySection = styled.section`
   @keyframes centuryArrive {
     0%,
     60% {
-      background: rgba(26, 115, 232, 0.1);
-      box-shadow: inset 3px 0 0 #0b57d0;
+      background: rgba(115, 115, 115, 0.1);
+      box-shadow: inset 3px 0 0 #1f1f1f;
     }
     100% {
       background: transparent;

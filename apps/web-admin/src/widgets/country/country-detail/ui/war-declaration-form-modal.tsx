@@ -250,7 +250,7 @@ const KIND_TONE_SPEC: Record<
     rgb: '147, 51, 234',
     text: '#7e22ce',
     textDark: '#d8b4fe',
-    accent: '#0b57d0',
+    accent: '#1f1f1f',
     vectorBadge: '무선전 기습 개전',
     friendlySub: '사전 통보 없이 기습 공격으로 시작',
     example: '예: 1904 여순 기습 · 1941 바르바로사 작전',
@@ -277,7 +277,7 @@ const KIND_TONE_SPEC: Record<
     Icon: FiSlash,
     rgb: '71, 85, 105',
     text: '#334155',
-    textDark: '#cbd5e1',
+    textDark: '#d4d4d4',
     accent: '#64748b',
     vectorBadge: '외교 관계 단절 (단교)',
     friendlySub: '대사 소환 및 공식 국교 단절',
@@ -2923,7 +2923,7 @@ export function WarDeclarationFormModal({
                   <DominoChainStack>
                     {/* Step A: 소속 상위 전쟁 */}
                     <ChainNode>
-                      <ChainNodeDot $color="#0b57d0" />
+                      <ChainNodeDot $color="#1f1f1f" />
                       <ChainNodeContent>
                         <ChainNodeTitle>
                           <FiGitCommit size={13.5} aria-hidden />
@@ -3451,9 +3451,9 @@ const StepNumberPill = styled.span<{ $tone: 'crimson' | 'indigo' | 'emerald' }>`
     }
     return css`
       background: ${theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
-        : 'rgba(26, 115, 232, 0.1)'};
-      color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+        ? 'rgba(115, 115, 115, 0.22)'
+        : 'rgba(115, 115, 115, 0.1)'};
+      color: ${theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f'};
     `
   }}
 `
@@ -3548,8 +3548,8 @@ const PillActionBtn = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.06)'};
+        ? 'rgba(115, 115, 115, 0.14)'
+        : 'rgba(115, 115, 115, 0.06)'};
   }
 `
 
@@ -3637,7 +3637,7 @@ const CrisisStatusBadge = styled.span<{
           background: ${theme.mode === 'dark'
             ? `rgba(${$rgb}, 0.24)`
             : `rgba(${$rgb}, 0.11)`};
-          color: ${theme.mode === 'dark' ? '#f8fafc' : $accent};
+          color: ${theme.mode === 'dark' ? '#fafafa' : $accent};
         `}
 `
 
@@ -3908,8 +3908,8 @@ const DossierEmptyTrigger = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.1)'
-        : 'rgba(26, 115, 232, 0.045)'};
+        ? 'rgba(115, 115, 115, 0.1)'
+        : 'rgba(115, 115, 115, 0.045)'};
   }
 `
 
@@ -3933,7 +3933,7 @@ const VectorBadge = styled.div<{ $rgb: string; $accent: string }>`
       : `rgba(${$rgb}, 0.12)`};
   border: 1px solid ${({ $rgb }) => `rgba(${$rgb}, 0.4)`};
   color: ${({ theme, $accent }) =>
-    theme.mode === 'dark' ? '#f8fafc' : $accent};
+    theme.mode === 'dark' ? '#fafafa' : $accent};
   font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -4141,7 +4141,7 @@ const WaxSealMedallion = styled.div<{ $rgb: string; $ready: boolean }>`
     !$ready
       ? theme.colors.text.tertiary
       : theme.mode === 'dark'
-        ? '#f8fafc'
+        ? '#fafafa'
         : `rgb(${$rgb})`};
   font-size: 16px;
   font-weight: 900;
@@ -4212,9 +4212,9 @@ const SummaryToken = styled.span<{
     if ($tone === 'indigo') {
       return css`
         background: ${theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.22)'
-          : 'rgba(26, 115, 232, 0.1)'};
-        color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+          ? 'rgba(115, 115, 115, 0.22)'
+          : 'rgba(115, 115, 115, 0.1)'};
+        color: ${theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f'};
       `
     }
     if ($tone === 'emerald') {
@@ -4481,8 +4481,8 @@ const SparkChip = styled.button<{ $active?: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(115, 115, 115, 0.24)'
+        : 'rgba(115, 115, 115, 0.1)'
       : theme.colors.background.secondary};
   color: ${({ theme, $active }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -4601,8 +4601,8 @@ const QuickLeaderChip = styled.button<{ $selected: boolean }>`
   background: ${({ theme, $selected }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(115, 115, 115, 0.24)'
+        : 'rgba(115, 115, 115, 0.1)'
       : theme.colors.background.secondary};
   color: ${({ theme, $selected }) =>
     $selected ? theme.colors.primary : theme.colors.text.primary};
@@ -4992,8 +4992,8 @@ const RelatedEventTabBtn = styled.button<{ $active: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
-        : 'rgba(26, 115, 232, 0.09)'
+        ? 'rgba(115, 115, 115, 0.22)'
+        : 'rgba(115, 115, 115, 0.09)'
       : theme.colors.background.secondary};
   color: ${({ theme, $active }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -5041,8 +5041,8 @@ const FooterStepBtn = styled.button`
   border: 1px solid ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.18)'
-      : 'rgba(26, 115, 232, 0.08)'};
+      ? 'rgba(115, 115, 115, 0.18)'
+      : 'rgba(115, 115, 115, 0.08)'};
   color: ${({ theme }) => theme.colors.primary};
   font: inherit;
   font-size: 12.5px;
@@ -5052,7 +5052,7 @@ const FooterStepBtn = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.28)'
-        : 'rgba(26, 115, 232, 0.14)'};
+        ? 'rgba(115, 115, 115, 0.28)'
+        : 'rgba(115, 115, 115, 0.14)'};
   }
 `

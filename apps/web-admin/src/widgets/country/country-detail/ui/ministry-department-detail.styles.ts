@@ -243,7 +243,7 @@ export const DeptEmblemFrame = styled.div<{ $isDefense?: boolean }>`
         : '#f0fdfa'
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.04)'
-        : '#f8fafc'};
+        : '#fafafa'};
   color: ${({ theme, $isDefense }) =>
     $isDefense
       ? theme.mode === 'dark'
@@ -287,7 +287,7 @@ export const DeptStatusBadge = styled.span<{
   color: ${({ theme, $abolished, $tone }) => {
     const resolved = $tone ?? ($abolished ? 'abolished' : 'active')
     if (resolved === 'superseded') {
-      return theme.mode === 'dark' ? '#a8c7fa' : '#0842a0'
+      return theme.mode === 'dark' ? '#e5e5e5' : '#171717'
     }
     if (resolved === 'historical') {
       return theme.mode === 'dark' ? '#fcd34d' : '#b45309'
@@ -300,7 +300,7 @@ export const DeptStatusBadge = styled.span<{
   background: ${({ theme, $abolished, $tone }) => {
     const resolved = $tone ?? ($abolished ? 'abolished' : 'active')
     if (resolved === 'superseded') {
-      return theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.16)' : '#f0f0f0'
+      return theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.16)' : '#f0f0f0'
     }
     if (resolved === 'historical') {
       return theme.mode === 'dark' ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb'
@@ -323,7 +323,7 @@ export const DeptStatusDot = styled.span<{
   border-radius: 50%;
   background: ${({ $abolished, $tone }) => {
     const resolved = $tone ?? ($abolished ? 'abolished' : 'active')
-    if (resolved === 'superseded') return '#1a73e8'
+    if (resolved === 'superseded') return '#1f1f1f'
     if (resolved === 'historical') return '#f59e0b'
     if (resolved === 'abolished') return '#94a3b8'
     return '#10b981'
@@ -442,7 +442,7 @@ export const DeptHqMetaTag = styled.span`
   svg {
     flex-shrink: 0;
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#a8c7fa' : GOV_BRAND.primary};
+      theme.mode === 'dark' ? '#e5e5e5' : GOV_BRAND.primary};
   }
 `
 

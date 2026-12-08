@@ -599,25 +599,16 @@ function CountryListInner({
                                         </svg>
                                       </S.ContinentCaret>
                                       {group.continentId === '__pinned__' ? (
-                                        <S.ContinentLeadIcon
-                                          aria-hidden
-                                          style={{ color: accent }}
-                                        >
+                                        <S.ContinentLeadIcon aria-hidden>
                                           <FiStar size={10} />
                                         </S.ContinentLeadIcon>
                                       ) : group.continentId ===
                                         '__recent__' ? (
-                                        <S.ContinentLeadIcon
-                                          aria-hidden
-                                          style={{ color: accent }}
-                                        >
+                                        <S.ContinentLeadIcon aria-hidden>
                                           <FiClock size={10} />
                                         </S.ContinentLeadIcon>
                                       ) : (
-                                        <S.ContinentDot
-                                          aria-hidden
-                                          style={{ background: accent }}
-                                        />
+                                        <S.ContinentDot aria-hidden />
                                       )}
                                       <S.ContinentTitle>
                                         {group.name}

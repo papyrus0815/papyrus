@@ -749,8 +749,8 @@ const TopProgressLine = styled.div<{ $busy?: boolean }>`
         background: linear-gradient(
           90deg,
           transparent,
-          #1a73e8,
-          #8ab4f8,
+          #1f1f1f,
+          #d4d4d4,
           transparent
         );
         animation: ${sweep} 1.2s ease-in-out infinite;
@@ -934,7 +934,7 @@ const PrimaryBtn = styled.button`
   padding: 0 14px;
   border-radius: 7px;
   border: none;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a73e8' : '#0b57d0')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1f1f1f' : '#1f1f1f')};
   color: #ffffff;
   font: inherit;
   font-size: 12.5px;
@@ -1320,7 +1320,7 @@ const DraftClauseTable = styled.table`
     white-space: nowrap;
 
     input[type='checkbox'] {
-      accent-color: #0b57d0;
+      accent-color: #1f1f1f;
       cursor: pointer;
     }
   }
@@ -1337,7 +1337,7 @@ const DraftClauseTable = styled.table`
     line-height: 1.45;
 
     input[type='checkbox'] {
-      accent-color: #0b57d0;
+      accent-color: #1f1f1f;
       cursor: pointer;
     }
   }

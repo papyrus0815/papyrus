@@ -108,18 +108,18 @@ function getLawTypeTone(label: string): ToneSpec {
     return {
       Icon: FiShield,
       rgb: '124, 58, 237',
-      text: '#0b57d0',
-      textDark: '#a8c7fa',
-      accent: '#0b57d0',
+      text: '#1f1f1f',
+      textDark: '#e5e5e5',
+      accent: '#1f1f1f',
     }
   }
   if (/법률|법전|율령|대전|통전/.test(label)) {
     return {
       Icon: FiBookOpen,
       rgb: '99, 102, 241',
-      text: '#0b57d0',
-      textDark: '#a8c7fa',
-      accent: '#1a73e8',
+      text: '#1f1f1f',
+      textDark: '#e5e5e5',
+      accent: '#1f1f1f',
     }
   }
   if (/조약|협약|국제법/.test(label)) {
@@ -153,7 +153,7 @@ function getLawTypeTone(label: string): ToneSpec {
     Icon: FiBookmark,
     rgb: '100, 116, 139',
     text: '#475569',
-    textDark: '#cbd5e1',
+    textDark: '#d4d4d4',
     accent: '#64748b',
   }
 }
@@ -1625,7 +1625,7 @@ const InlineLawTypeBox = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafafa'};
 
   > input {
     flex: 1 1 200px;

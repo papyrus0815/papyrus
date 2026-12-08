@@ -223,15 +223,9 @@ export const ListCollapseButton = styled.button<{ $collapsed?: boolean }>`
   }
 
   &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : theme.colors.background.secondary};
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.4)'
-        : theme.colors.activeLight};
+    background: ${({ theme }) => theme.colors.background.secondary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 
   @media (max-width: 1024px) {
@@ -307,14 +301,13 @@ export const AddIconButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 7px;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   cursor: pointer;
   box-shadow: none;
   transition:
@@ -322,8 +315,7 @@ export const AddIconButton = styled.button`
     opacity 0.14s ease;
 
   &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
+    background: ${({ theme }) => theme.colors.button.hover};
   }
 
   &:active {
@@ -339,50 +331,26 @@ export const FilterButton = styled.button<{ $active?: boolean }>`
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
+  height: 34px;
   padding: 0 12px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.4)'
-          : 'rgba(26, 115, 232, 0.3)'
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.1)'
-          : 'rgba(0, 0, 0, 0.08)'};
-  border-radius: 8px;
-  font-size: 13px;
+      $active ? theme.colors.border.strong : theme.colors.border.default};
+  border-radius: 7px;
+  font-size: 12.5px;
   font-weight: 500;
   color: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#ffffff'
-        : theme.colors.primary
-      : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.15)'
-        : 'rgba(26, 115, 232, 0.08)'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.05)'
-        : 'rgba(255, 255, 255, 0.8)'};
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+    $active ? theme.colors.activeLight : 'transparent'};
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s ease;
 
   &:hover {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.4)'
-        : 'rgba(26, 115, 232, 0.3)'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.12)'
-        : 'rgba(26, 115, 232, 0.07)'};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.strong};
+    background: ${({ theme }) => theme.colors.hover};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 
   @media (max-width: 768px) {
@@ -765,39 +733,24 @@ export const SelectOption = styled.button<{ $active?: boolean }>`
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 18px;
+  padding: 12px 16px;
   margin-bottom: 4px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.3)'
-          : 'rgba(26, 115, 232, 0.2)'
-        : 'transparent'};
-  border-radius: 12px;
+      $active ? theme.colors.border.strong : 'transparent'};
+  border-radius: 10px;
   background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.12)'
-        : 'rgba(26, 115, 232, 0.08)'
-      : 'transparent'};
-  color: ${({ $active, theme }) =>
-    $active ? theme.colors.active : theme.colors.text.primary};
+    $active ? theme.colors.activeLight : 'transparent'};
+  color: ${({ theme }) => theme.colors.text.primary};
   cursor: pointer;
   transition: all 0.15s ease;
   text-align: left;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: ${({ $active }) => ($active ? '600' : '500')};
 
   &:hover {
     background: ${({ $active, theme }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.16)'
-          : 'rgba(26, 115, 232, 0.1)'
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.06)'
-          : 'rgba(0, 0, 0, 0.03)'};
+      $active ? theme.colors.activeLight : theme.colors.hover};
   }
 
   &:last-child {
@@ -809,20 +762,13 @@ export const SelectOptionIcon = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
-  border-radius: 10px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(26, 115, 232, 0.08)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.1)'
-        : 'rgba(26, 115, 232, 0.12)'};
-  color: ${({ theme }) => theme.colors.primary};
+  border-radius: 8px;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 export const SelectOptionTextGroup = styled.div`

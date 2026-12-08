@@ -26,7 +26,7 @@ export const FormSelectBtn = styled.button<{ $hasValue?: boolean }>`
   color: ${(props) =>
     props.$hasValue
       ? props.theme.mode === 'dark'
-        ? '#f1f5f9'
+        ? '#f3f3f3'
         : '#111827'
       : props.theme.mode === 'dark'
         ? '#64748b'
@@ -72,7 +72,7 @@ export const FormTextareaField = styled.textarea`
   }
   &:focus {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.6)' : '#1a73e8'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.6)' : '#1f1f1f'};
   }
 `
 export const FormInputField = styled.input`
@@ -97,7 +97,7 @@ export const FormInputField = styled.input`
   }
   &:focus {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.6)' : '#1a73e8'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.6)' : '#1f1f1f'};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#fff'};
   }

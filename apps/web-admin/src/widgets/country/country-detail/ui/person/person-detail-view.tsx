@@ -543,8 +543,8 @@ export function PersonDetailView({
 }
 
 /* 인물 등록 모달 폼(PersonRegisterModal·PersonRegisterView·register-form-layout)과 동일한 디자인 토큰 */
-const ACCENT = '#1a73e8'
-const ACCENT_HOVER = '#0b57d0'
+const ACCENT = '#1f1f1f'
+const ACCENT_HOVER = '#1f1f1f'
 const RADIUS_CARD = 12
 const RADIUS_BTN = 8
 const RADIUS_TAB = 14
@@ -628,7 +628,7 @@ const HeroPlaceholder = styled.div`
   justify-content: center;
   flex-shrink: 0;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#fafafa'};
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
@@ -680,7 +680,7 @@ const TabMenu = styled.nav`
           -webkit-backdrop-filter: blur(10px);
         `
       : css`
-          background: #f1f5f9;
+          background: #f3f3f3;
           border: 1px solid transparent;
         `}
 `
@@ -701,16 +701,16 @@ const TabButton = styled.button<{ $active?: boolean }>`
   ${({ $active, theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: ${$active ? 'rgba(26, 115, 232, 0.25)' : 'transparent'};
+          background: ${$active ? 'rgba(115, 115, 115, 0.25)' : 'transparent'};
           color: ${$active ? '#ffffff' : theme.colors.text.secondary};
           font-weight: ${$active ? 600 : 500};
           box-shadow: ${$active
-            ? '0 2px 8px rgba(26, 115, 232, 0.25)'
+            ? '0 2px 8px rgba(115, 115, 115, 0.25)'
             : 'none'};
           &:hover {
             color: #ffffff;
             background: ${$active
-              ? 'rgba(26, 115, 232, 0.3)'
+              ? 'rgba(115, 115, 115, 0.3)'
               : 'rgba(255,255,255,0.07)'};
           }
         `
@@ -718,7 +718,7 @@ const TabButton = styled.button<{ $active?: boolean }>`
           background: ${$active ? '#ffffff' : 'transparent'};
           color: ${$active ? ACCENT_HOVER : '#6b7280'};
           font-weight: ${$active ? 600 : 500};
-          box-shadow: ${$active ? '0 2px 8px rgba(26, 115, 232, 0.12)' : 'none'};
+          box-shadow: ${$active ? '0 2px 8px rgba(115, 115, 115, 0.12)' : 'none'};
           &:hover {
             color: ${$active ? ACCENT_HOVER : '#475569'};
             background: ${$active ? '#ffffff' : 'rgba(255,255,255,0.6)'};
@@ -727,7 +727,7 @@ const TabButton = styled.button<{ $active?: boolean }>`
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.3);
+    box-shadow: 0 0 0 2px rgba(115, 115, 115, 0.3);
   }
 `
 
@@ -872,7 +872,7 @@ const EmptyState = styled.div`
   font-size: 14px;
   font-weight: 500;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#fafafa'};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -932,13 +932,13 @@ const TenureAddBtn = styled.button`
   border-radius: 12px;
   cursor: pointer;
   transition: background 0.2s ease;
-  box-shadow: 0 2px 8px rgba(26, 115, 232, 0.25);
+  box-shadow: 0 2px 8px rgba(115, 115, 115, 0.25);
   &:hover {
     background: ${ACCENT_HOVER};
   }
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
+    box-shadow: 0 0 0 3px rgba(115, 115, 115, 0.08);
   }
 `
 
@@ -970,18 +970,18 @@ const TenureRowEditBtn = styled.button`
   color: ${ACCENT};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.25)' : '#e5e7eb'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.25)' : '#e5e7eb'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.12)' : '#fff'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115,0.12)' : '#fff'};
   &:hover {
     border-color: ${ACCENT};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.2)' : '#faf5ff'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.2)' : '#faf5ff'};
   }
   &:focus-visible {
     outline: none;
     border-color: ${ACCENT_HOVER};
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
+    box-shadow: 0 0 0 3px rgba(115, 115, 115, 0.08);
   }
 `
 
@@ -995,7 +995,7 @@ const ActivityItem = styled.div`
   padding: 12px 14px;
   border-radius: ${RADIUS_BTN}px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fafafa'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e7eb'};
@@ -1061,13 +1061,13 @@ const EventItem = styled.div`
   gap: 8px;
   transition: border-color 0.15s;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fafafa'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e7eb'};
   &:hover {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.4)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.4)' : '#d4d4d4'};
   }
 `
 
@@ -1120,8 +1120,8 @@ const RoleBadge = styled.span`
   color: ${ACCENT_HOVER};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232,0.18)'
-      : 'rgba(26, 115, 232, 0.08)'};
+      ? 'rgba(115, 115, 115,0.18)'
+      : 'rgba(115, 115, 115, 0.08)'};
 `
 
 const EventRoleDesc = styled.div`
@@ -1196,7 +1196,7 @@ const TimelineItem = styled.div`
   flex-direction: column;
   gap: 6px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fafafa'};
   &:last-child {
     margin-bottom: 0;
   }

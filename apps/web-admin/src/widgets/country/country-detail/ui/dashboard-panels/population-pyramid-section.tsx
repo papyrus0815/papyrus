@@ -536,7 +536,7 @@ export function PopulationPyramidSection({
                   />
                   <ReferenceLine
                     x={0}
-                    stroke={isDark ? 'rgba(255,255,255,0.22)' : '#cbd5e1'}
+                    stroke={isDark ? 'rgba(255,255,255,0.22)' : '#d4d4d4'}
                   />
                   <Tooltip
                     cursor={{
@@ -880,7 +880,7 @@ const AgeStructureTrack = styled.div`
 
 const AGE_SEGMENT_COLOR = {
   young: { light: '#38bdf8', dark: '#38bdf8' },
-  working: { light: '#1a73e8', dark: '#8ab4f8' },
+  working: { light: '#1f1f1f', dark: '#d4d4d4' },
   old: { light: '#f59e0b', dark: '#fbbf24' },
 } as const
 

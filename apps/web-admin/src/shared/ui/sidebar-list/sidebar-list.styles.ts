@@ -227,7 +227,7 @@ export const FilterRow = styled.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0 14px 10px;
+  padding: 0 12px 10px;
   ${({ theme }) => stickyBar(theme)}
 `
 
@@ -269,7 +269,7 @@ export const SearchWrapper = styled.div`
 
 export const SearchIcon = styled.div`
   position: absolute;
-  left: 11px;
+  left: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -278,21 +278,21 @@ export const SearchIcon = styled.div`
   z-index: 1;
 
   > svg {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
   }
 `
 
 export const SearchInput = styled.input`
   width: 100%;
-  height: 36px;
-  padding: 0 32px 0 36px;
-  border-radius: 10px;
-  font-size: 13px;
+  height: 32px;
+  padding: 0 28px 0 31px;
+  border-radius: 7px;
+  font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.primary};
-  /* 흰 지면에 흰 칸은 보이지 않는다 — 한 톤 내려 채워야 '칸'으로 읽힌다(테두리 대신 채움) */
-  background-color: ${({ theme }) => sidebarFill(theme)};
-  border: 1px solid transparent;
+  background-color: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1c1c1c' : '#fafafa'};
+  border: 1px solid ${({ theme }) => sidebarLine(theme)};
   transition:
     border-color 0.12s ease,
     background-color 0.12s ease;
@@ -301,7 +301,6 @@ export const SearchInput = styled.input`
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
 
-  /* type="search"의 네이티브 X를 감춘다 — 우리 ClearButton과 겹쳐 X가 두 개로 보였다 */
   &::-webkit-search-cancel-button,
   &::-webkit-search-decoration {
     -webkit-appearance: none;
@@ -309,15 +308,14 @@ export const SearchInput = styled.input`
   }
 
   &:hover {
-    background-color: ${({ theme }) => sidebarFillHover(theme)};
-    border-color: transparent;
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 
-  /* 포커스는 반대로 채움을 걷고 테두리로 말한다 — 입력 중엔 글자가 지면 위에 바로 놓인다 */
   &:focus {
     outline: none;
-    border-color: ${({ theme }) => theme.colors.active};
-    background-color: transparent;
+    border-color: ${({ theme }) => theme.colors.border.strong};
+    background-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#202020' : '#ffffff'};
   }
 `
 
@@ -484,9 +482,9 @@ export const DiscoveryHint = styled.span<{ $tone?: 'warn' | 'accent' }>`
     const palette =
       $tone === 'accent'
         ? {
-            border: dark ? 'rgba(168, 199, 250, 0.34)' : '#c2d7f8',
-            background: dark ? 'rgba(168, 199, 250, 0.14)' : '#f0f0f0',
-            color: dark ? '#a8c7fa' : '#0b57d0',
+            border: dark ? '#343434' : '#dedede',
+            background: dark ? 'rgba(255, 255, 255, 0.08)' : '#f0f0f0',
+            color: dark ? '#e8e8e8' : '#1f1f1f',
           }
         : {
             border: dark ? 'rgba(245,158,11,0.32)' : '#fde68a',
@@ -504,19 +502,16 @@ export const DiscoveryHint = styled.span<{ $tone?: 'warn' | 'accent' }>`
 export const FilterSelect = styled.select<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
-  height: 30px;
-  padding: 0 22px 0 10px;
-  border: 1px solid
-    ${({ $active, theme }) => ($active ? 'transparent' : 'transparent')};
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  height: 28px;
+  padding: 0 22px 0 9px;
+  border: 1px solid ${({ theme }) => sidebarLine(theme)};
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.active : theme.colors.text.secondary};
-  /* ⚠️ background-**color**로만 덮는다. shorthand를 쓰면 아래 화살표 SVG가
-     background-image째로 지워져 칩이 그냥 알약이 된다. */
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   background-color: ${({ $active, theme }) =>
-    $active ? theme.colors.activeLight : sidebarFill(theme)};
+    $active ? sidebarRowSelected(theme) : 'transparent'};
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 8px center;
@@ -566,11 +561,11 @@ export const GroupSectionHeader = styled.button`
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 14px 12px 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  letter-spacing: 0.02em;
+  padding: 11px 10px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  letter-spacing: 0.01em;
   border: none;
   cursor: pointer;
   text-align: left;
@@ -616,8 +611,8 @@ export const GroupTitle = styled.span`
 `
 
 export const GroupCount = styled.span`
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   color: ${({ theme }) => theme.colors.text.tertiary};
   margin-left: 8px;
   letter-spacing: 0;
@@ -636,11 +631,13 @@ export const GroupLeadIcon = styled.span`
 
 export const GroupDot = styled.span`
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   margin-right: 6px;
   flex-shrink: 0;
+  background: ${({ theme }) => theme.colors.text.tertiary};
+  opacity: 0.55;
 `
 
 /**
@@ -670,57 +667,33 @@ export const ListRow = styled.div<{
   $compact?: boolean
 }>`
   width: 100%;
-  padding: ${({ $compact }) => ($compact ? '10px 12px' : '13px 12px')};
+  padding: ${({ $compact }) => ($compact ? '7px 9px' : '8px 10px')};
   display: flex;
   flex-direction: column;
   gap: 2px;
   cursor: pointer;
   text-align: left;
-  border-radius: 10px;
+  border-radius: 7px;
   transition: background 0.12s ease;
-  min-height: ${({ $compact }) => ($compact ? '52px' : '64px')};
-  /* sticky 그룹 헤더(약 34px)에 가리지 않게 자동 스크롤 여백 확보 (F1) */
-  scroll-margin-top: 40px;
-  line-height: 1.2;
+  min-height: ${({ $compact }) => ($compact ? '42px' : '48px')};
+  scroll-margin-top: 36px;
+  line-height: 1.25;
   position: relative;
   flex-shrink: 0;
   box-sizing: border-box;
-  /* 가상화-라이트: 화면 밖 행은 브라우저가 렌더를 건너뜀.
-     팝오버·컨텍스트 메뉴는 행 바깥(sibling)에 렌더되므로 paint containment에 안 잘림. */
   content-visibility: auto;
-  contain-intrinsic-size: auto 64px;
-  /* 구분선을 두지 않는다 — 행 높이가 커지고 hover/선택 배경이 생기면서 선까지 있으면
-     좌측 컬럼이 표로 보인다(디스코드 채널 목록도 선이 없다). */
-
-  /* 선택 행 좌측 accent strip — 그룹(대륙·시대) 색으로 '어느 묶음의 선택인지'를 표시한다.
-     $accentColor는 오래 전부터 넘어오고 있었지만 조판에서 쓰이지 않던 값이다. */
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: ${({ $accentColor }) => $accentColor ?? 'transparent'};
-    opacity: ${({ $active, $historicalActive }) =>
-      $active || $historicalActive ? 1 : 0};
-    transition: opacity 0.12s ease;
-  }
+  contain-intrinsic-size: auto 48px;
 
   ${({ $active, $historicalActive, theme }) => css`
     background: ${$active || $historicalActive
       ? sidebarRowSelected(theme)
       : 'transparent'};
-    color: ${$active || $historicalActive
-      ? theme.colors.active
-      : theme.colors.text.primary};
+    color: ${theme.colors.text.primary};
 
-    /* 활성 행 — CodeText 굵게, AvatarBadge 색 강화 */
     ${($active || $historicalActive) &&
     css`
       ${CodeText} {
-        font-weight: 700;
+        font-weight: 600;
       }
     `}
 
@@ -737,12 +710,12 @@ export const ListRow = styled.div<{
   }
 
   @media (max-width: 768px) {
-    padding: 8px 8px 8px 9px;
-    min-height: 46px;
+    padding: 7px 8px;
+    min-height: 44px;
   }
   @media (max-width: 480px) {
-    padding: 8px 8px;
-    min-height: 46px;
+    padding: 7px 8px;
+    min-height: 44px;
   }
 `
 
@@ -822,22 +795,23 @@ export const AvatarBadge = styled.div<{ $size?: 'sm' | 'md' }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: ${({ $size }) => ($size === 'sm' ? '26px' : '32px')};
-  height: ${({ $size }) => ($size === 'sm' ? '26px' : '32px')};
-  border-radius: 8px;
-  font-size: ${({ $size }) => ($size === 'sm' ? '10px' : '12px')};
-  font-weight: 700;
+  width: ${({ $size }) => ($size === 'sm' ? '24px' : '28px')};
+  height: ${({ $size }) => ($size === 'sm' ? '24px' : '28px')};
+  border-radius: 6px;
+  font-size: ${({ $size }) => ($size === 'sm' ? '9.5px' : '10.5px')};
+  font-weight: 600;
   letter-spacing: 0.02em;
   flex-shrink: 0;
   font-family: 'SF Mono', 'Roboto Mono', ui-monospace, Menlo, monospace;
   text-transform: uppercase;
   line-height: 1;
   background: ${({ theme }) => sidebarFill(theme)};
+  border: 1px solid ${({ theme }) => sidebarLine(theme)};
   color: ${({ theme }) => theme.colors.text.secondary};
 
   > svg {
-    width: 16px;
-    height: 16px;
+    width: 13px;
+    height: 13px;
   }
 `
 
@@ -907,9 +881,10 @@ export const CollapsedHint = styled.div`
 `
 
 export const ThumbnailAvatar = styled.div<{ $size?: 'sm' | 'md' }>`
-  width: ${({ $size }) => ($size === 'sm' ? '26px' : '32px')};
-  height: ${({ $size }) => ($size === 'sm' ? '26px' : '32px')};
-  border-radius: 8px;
+  width: ${({ $size }) => ($size === 'sm' ? '24px' : '28px')};
+  height: ${({ $size }) => ($size === 'sm' ? '24px' : '28px')};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => sidebarLine(theme)};
   overflow: hidden;
   flex-shrink: 0;
   background: ${({ theme }) => sidebarFill(theme)};
@@ -930,12 +905,12 @@ export const ThumbnailAvatar = styled.div<{ $size?: 'sm' | 'md' }>`
  * 꼬리를 먼저 잘라낸다. 기본값(1줄 말줄임)은 이름이 짧은 도메인(국가·인물)의 조판 그대로다.
  */
 export const CodeText = styled.div<{ $unread?: boolean; $lines?: number }>`
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: inherit; /* ListRow의 active/비활성 색 따라감 */
   letter-spacing: -0.01em;
   overflow: hidden;
-  line-height: 1.4;
+  line-height: 1.35;
   flex: 1;
   min-width: 0;
 
@@ -969,7 +944,7 @@ export const CodeText = styled.div<{ $unread?: boolean; $lines?: number }>`
 
 /** 행 두 번째 줄 — 수도·인구·연도 등 부가 정보 (I2) */
 export const SubMeta = styled.div`
-  font-size: 12px;
+  font-size: 11.5px;
   color: ${({ theme }) => theme.colors.text.tertiary};
   font-weight: 400;
   overflow: hidden;

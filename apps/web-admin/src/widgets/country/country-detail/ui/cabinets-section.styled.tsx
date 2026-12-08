@@ -83,7 +83,7 @@ export const CabinetFormDesc = styled.div`
   }
   strong {
     font-weight: 600;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#cbd5e1' : '#374151')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#374151')};
   }
 `
 
@@ -164,7 +164,7 @@ export const MonarchFormDescWarning = styled.div`
   }
 `
 
-/** 탭: register-form-layout과 동일 (pill 20px, 배경 #f1f5f9, 활성 흰색+인디고) */
+/** 탭: register-form-layout과 동일 (pill 20px, 배경 #f3f3f3, 활성 흰색+인디고) */
 export const CabinetTabWrap = styled.div`
   margin-bottom: 24px;
   & > div {
@@ -187,7 +187,7 @@ export const CabinetSelectSectionTitle = styled.h3`
   margin: 0 0 14px;
   font-size: 14px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#cbd5e1' : '#374151')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#374151')};
   letter-spacing: -0.01em;
 `
 export const CabinetSearchWrap = styled.div`
@@ -220,12 +220,12 @@ export const CabinetList = styled.ul`
   }
   &::-webkit-scrollbar-track {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f1f5f9'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f3f3f3'};
     border-radius: 3px;
   }
   &::-webkit-scrollbar-thumb {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.15)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.15)' : '#d4d4d4'};
     border-radius: 3px;
   }
 `
@@ -285,10 +285,10 @@ export const CabinetHeadTenureCardBadge = styled.span`
   font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f3f3f3'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   padding: 4px 10px;
   border-radius: 8px;
   letter-spacing: 0.01em;
@@ -296,7 +296,7 @@ export const CabinetHeadTenureCardBadge = styled.span`
 export const CabinetHeadTenureCardName = styled.span`
   font-size: 15px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#111827')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#111827')};
   line-height: 1.35;
 `
 export const CabinetHeadTenureCardMeta = styled.span`
@@ -341,7 +341,7 @@ export const CabinetEmptyHint = styled.div`
   border-radius: 16px;
   border: 1px dashed
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#d4d4d4'};
   line-height: 1.6;
   display: flex;
   flex-direction: column;
@@ -349,7 +349,7 @@ export const CabinetEmptyHint = styled.div`
   gap: 14px;
   strong {
     font-weight: 600;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#e2e8f0' : '#0f172a')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#181818')};
   }
   svg {
     color: #94a3b8;
@@ -370,7 +370,7 @@ export const CabinetSelectTrigger = styled.button<{ $hasValue?: boolean }>`
   color: ${(p) =>
     p.$hasValue
       ? p.theme.mode === 'dark'
-        ? '#f1f5f9'
+        ? '#f3f3f3'
         : '#111827'
       : p.theme.mode === 'dark'
         ? '#475569'
@@ -389,7 +389,7 @@ export const CabinetSelectTrigger = styled.button<{ $hasValue?: boolean }>`
       theme.mode === 'dark' ? 'rgba(255,255,255,0.2)' : '#64748b'};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#faf5ff'};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#111827')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#111827')};
   }
   &:focus-visible {
     border-color: #64748b;
@@ -410,7 +410,7 @@ export const CabinetSelectNative = styled.select`
   max-width: 360px;
   padding: 12px 16px;
   font-size: 14px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#111827')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#111827')};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
   border: 1px solid
@@ -425,7 +425,7 @@ export const CabinetSelectNative = styled.select`
   }
   option {
     background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fff')};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#111827')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#111827')};
   }
 `
 
@@ -446,7 +446,7 @@ export const CabinetDateTrigger = styled.button<{ $hasValue?: boolean }>`
   color: ${(p) =>
     p.$hasValue
       ? p.theme.mode === 'dark'
-        ? '#f1f5f9'
+        ? '#f3f3f3'
         : '#111'
       : p.theme.mode === 'dark'
         ? '#475569'
@@ -493,7 +493,7 @@ export const EditingTextarea = styled.textarea`
   border-radius: 10px;
   padding: 10px 12px;
   font-size: 13px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
   outline: none;
@@ -579,7 +579,7 @@ export const MinisterPersonThumb = styled.div<{ $hasImage?: boolean }>`
         ? 'rgba(255,255,255,0.07)'
         : 'rgba(226, 232, 240, 0.6)'};
   border: 2px dashed
-    ${(p) => (p.$hasImage ? 'transparent' : 'rgba(26, 115, 232, 0.35)')};
+    ${(p) => (p.$hasImage ? 'transparent' : 'rgba(115, 115, 115, 0.35)')};
   display: flex;
   align-items: center;
   justify-content: center;
@@ -589,7 +589,7 @@ export const MinisterPersonThumb = styled.div<{ $hasImage?: boolean }>`
 
   ${MinisterPersonTrigger}:hover & {
     border-color: ${(p) =>
-      p.$hasImage ? 'transparent' : 'rgba(26, 115, 232, 0.6)'};
+      p.$hasImage ? 'transparent' : 'rgba(115, 115, 115, 0.6)'};
     background: ${(p) =>
       p.$hasImage
         ? 'transparent'
@@ -614,7 +614,7 @@ export const MinisterPersonLabel = styled.span`
   min-width: 0;
   font-size: 15px;
   font-weight: 500;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
   &.placeholder {
     color: ${({ theme }) => (theme.mode === 'dark' ? '#475569' : '#64748b')};
   }
@@ -719,23 +719,23 @@ export const CabCountryFilterTab = styled.button<{ $active?: boolean }>`
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#1a73e8'
+        ? '#e5e5e5'
+        : '#1f1f1f'
       : theme.mode === 'dark'
         ? '#94a3b8'
         : '#64748b'};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.15)'
+        ? 'rgba(115, 115, 115,0.15)'
         : '#f0f0f0'
       : 'transparent'};
   border: 1px solid
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232,0.4)'
-          : '#c2e7ff'
+          ? 'rgba(115, 115, 115,0.4)'
+          : '#f0f0f0'
         : 'transparent'};
   border-radius: 8px;
   cursor: pointer;
@@ -749,27 +749,27 @@ export const CabCountryFilterTab = styled.button<{ $active?: boolean }>`
     color: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? '#a8c7fa'
-          : '#1a73e8'
+          ? '#e5e5e5'
+          : '#1f1f1f'
         : theme.mode === 'dark'
-          ? '#cbd5e1'
+          ? '#d4d4d4'
           : '#475569'};
     background: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232,0.2)'
+          ? 'rgba(115, 115, 115,0.2)'
           : '#f0f0f0'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.06)'
-          : '#f8fafc'};
+          : '#fafafa'};
     border-color: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232,0.5)'
-          : '#c2e7ff'
+          ? 'rgba(115, 115, 115,0.5)'
+          : '#f0f0f0'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.12)'
-          : '#e2e8f0'};
+          : '#e5e5e5'};
   }
 `
 
@@ -836,7 +836,7 @@ export const CabTimelineLegendRow = styled.div`
   overflow-y: hidden;
   scrollbar-width: thin;
   scrollbar-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.2)' : '#cbd5e1'}
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.2)' : '#d4d4d4'}
     transparent;
   -webkit-overflow-scrolling: touch;
   &::-webkit-scrollbar {
@@ -844,7 +844,7 @@ export const CabTimelineLegendRow = styled.div`
   }
   &::-webkit-scrollbar-thumb {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.18)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.18)' : '#d4d4d4'};
     border-radius: 4px;
   }
 `
@@ -867,14 +867,14 @@ export const CabTimelineMonarchLegendBand = styled.div`
   overflow-y: hidden;
   scrollbar-width: thin;
   scrollbar-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.15)' : '#cbd5e1'}
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.15)' : '#d4d4d4'}
     transparent;
   &::-webkit-scrollbar {
     height: 4px;
   }
   &::-webkit-scrollbar-thumb {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
     border-radius: 4px;
   }
 `
@@ -959,8 +959,8 @@ export const CabListSearchInput = styled.input<{ $hasTrailing: boolean }>`
     box-shadow: 0 0 0 2px
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.22)'
-          : 'rgba(26, 115, 232, 0.14)'};
+          ? 'rgba(255, 255, 255, 0.22)'
+          : 'rgba(115, 115, 115, 0.14)'};
   }
   @media (max-width: 768px) {
     height: 40px;
@@ -1101,7 +1101,7 @@ export const CabSearchInput = styled.input`
   border-radius: 10px;
   padding: 0 10px 0 36px;
   font-size: 13px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
   outline: none;
@@ -1131,7 +1131,7 @@ export const CabSearchClear = styled.button`
   &:hover {
     color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f1f5f9'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f3f3f3'};
   }
 `
 export const CabResultCount = styled.span`
@@ -1210,7 +1210,7 @@ export const CabRegisterBtn = styled.button`
   font-size: 13px;
   font-weight: 600;
   color: #fff;
-  background: #1a73e8;
+  background: #1f1f1f;
   border: none;
   border-radius: 9px;
   cursor: pointer;
@@ -1221,7 +1221,7 @@ export const CabRegisterBtn = styled.button`
     box-shadow 0.15s;
   box-shadow: none;
   &:hover {
-    background: #1a73e8;
+    background: #1f1f1f;
     box-shadow: none;
   }
 `
@@ -1434,7 +1434,7 @@ export const MinisterCard = styled.div<{ $selected?: boolean }>`
   background: ${(p) =>
     p.$selected
       ? p.theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.15)'
+        ? 'rgba(115, 115, 115,0.15)'
         : '#f0f0f0'
       : p.theme.mode === 'dark'
         ? 'rgba(255,255,255,0.03)'
@@ -1442,7 +1442,7 @@ export const MinisterCard = styled.div<{ $selected?: boolean }>`
   cursor: pointer;
   transition: background 0.12s;
   border-left: ${(p) =>
-    p.$selected ? '3px solid #1a73e8' : '3px solid transparent'};
+    p.$selected ? '3px solid #1f1f1f' : '3px solid transparent'};
   &:first-child {
     border-radius: 12px 12px 0 0;
   }
@@ -1456,11 +1456,11 @@ export const MinisterCard = styled.div<{ $selected?: boolean }>`
     background: ${(p) =>
       p.$selected
         ? p.theme.mode === 'dark'
-          ? 'rgba(26, 115, 232,0.2)'
+          ? 'rgba(115, 115, 115,0.2)'
           : '#e6e6e6'
         : p.theme.mode === 'dark'
           ? 'rgba(255,255,255,0.06)'
-          : '#f8fafc'};
+          : '#fafafa'};
   }
 `
 export const MinisterCardThumb = styled.div`
@@ -1487,7 +1487,7 @@ export const MinisterCardThumbPlaceholder = styled.div`
   align-items: center;
   justify-content: center;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f3f3f3'};
   border: 1.5px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e9edf5'};
@@ -1567,7 +1567,7 @@ export const MinisterCardBadge = styled.span`
   justify-content: center;
   padding: 0 3px;
   border: 1.5px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#1e293b' : '#fff')};
+    ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#fff')};
   line-height: 1;
 `
 export const MinisterCardChevron = styled.span`
@@ -1593,7 +1593,7 @@ export const HeadProfileBlock = styled.div`
   margin-bottom: 16px;
   padding: ${HEAD_PROFILE_AVATAR_RADIUS + 24}px 24px 32px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fafafa'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e8ecf0'};
@@ -1614,9 +1614,9 @@ export const HeadProfileAvatar = styled.div`
   overflow: hidden;
   border: 3px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f3f3f3'};
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1633,7 +1633,7 @@ export const HeadProfileAvatar = styled.div`
     outline: none;
     box-shadow: none;
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(168, 199, 250,0.85)' : '#1a73e8'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255,0.85)' : '#1f1f1f'};
   }
 `
 export const HeadProfileMeta = styled.div`
@@ -1660,12 +1660,12 @@ export const HeadProfileDetailChipTerm = styled.span`
   border-radius: 999px;
   letter-spacing: -0.01em;
   max-width: 100%;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#1a73e8')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : '#f0f0f0'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.2)' : '#f0f0f0'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.35)' : '#e6e6e6'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.35)' : '#e6e6e6'};
 `
 export const HeadProfileDetailChipPosition = styled.span`
   font-size: 11px;
@@ -1676,16 +1676,16 @@ export const HeadProfileDetailChipPosition = styled.span`
   max-width: 100%;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : '#f3f3f3'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#e5e5e5'};
 `
 export const HeadProfileHeadline = styled.h3`
   margin: 0;
   font-size: 22px;
   font-weight: 800;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f8fafc' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fafafa' : '#181818')};
   letter-spacing: -0.035em;
   line-height: 1.35;
   word-break: keep-all;
@@ -1699,7 +1699,7 @@ export const HeadProfileDivider = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'linear-gradient(90deg, transparent, rgba(255,255,255,0.14) 35%, rgba(255,255,255,0.14) 65%, transparent)'
-      : 'linear-gradient(90deg, transparent, #e2e8f0 35%, #e2e8f0 65%, transparent)'};
+      : 'linear-gradient(90deg, transparent, #e5e5e5 35%, #e5e5e5 65%, transparent)'};
 `
 export const HeadTenureRow = styled.div`
   display: flex;
@@ -1723,7 +1723,7 @@ export const HeadTenureDuration = styled.span`
   font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#64748b' : '#94a3b8')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f3f3f3'};
   border-radius: 5px;
   padding: 1px 7px;
 `
@@ -1732,7 +1732,7 @@ export const HeadTenureAge = styled.span`
   font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#64748b' : '#94a3b8')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f3f3f3'};
   border-radius: 5px;
   padding: 1px 7px;
 `
@@ -1812,11 +1812,11 @@ export const MinisterEmptyText = styled.span`
 export const EmptyStateBox = styled.div`
   padding: 40px 24px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fafafa'};
   border-radius: 14px;
   border: 1.5px dashed
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   font-size: 13px;
   color: ${({ theme }) =>
     getCabinetsSectionPalette(theme.mode === 'dark').textMuted};
@@ -1841,7 +1841,7 @@ export const CabDetailEmptyStack = styled.div<{ $padding?: string }>`
   padding: 11px 14px;
   border: 1px dashed
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   border-radius: 10px;
   text-align: left;
 
@@ -1992,13 +1992,13 @@ export const CabDetailPartyRoleChip = styled.span`
   color: ${MAIN};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.2)'
-      : 'rgba(26, 115, 232, 0.1)'};
+      ? 'rgba(115, 115, 115, 0.2)'
+      : 'rgba(115, 115, 115, 0.1)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.32)'
-        : 'rgba(26, 115, 232, 0.22)'};
+        ? 'rgba(115, 115, 115, 0.32)'
+        : 'rgba(115, 115, 115, 0.22)'};
 `
 
 export const CabDetailPartyNotes = styled.span`
@@ -2122,7 +2122,7 @@ export const CabDetailTreatyExpandedPanel = styled.div`
   margin: 0;
   border-top: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2188,7 +2188,7 @@ export const CabDetailTreatyTermItem = styled.li`
   border-radius: 8px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fff'};
 `
@@ -2256,9 +2256,9 @@ export const CabDetailTreatyImageThumb = styled.img`
   border-radius: 7px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f3f3f3'};
 `
 
 export const CabDetailTreatySignatoryRow = styled.div`
@@ -2299,7 +2299,7 @@ export const CardIconButton = styled.button<{ $danger?: boolean }>`
   padding: 0;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   border-radius: 7px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
@@ -2317,9 +2317,9 @@ export const CardIconButton = styled.button<{ $danger?: boolean }>`
           : '#fef2f2'
         : p.theme.mode === 'dark'
           ? 'rgba(255,255,255,0.08)'
-          : '#f8fafc'};
+          : '#fafafa'};
     color: ${(p) =>
-      p.$danger ? '#dc2626' : p.theme.mode === 'dark' ? '#cbd5e1' : '#475569'};
+      p.$danger ? '#dc2626' : p.theme.mode === 'dark' ? '#d4d4d4' : '#475569'};
     border-color: ${(p) =>
       p.$danger
         ? p.theme.mode === 'dark'
@@ -2354,7 +2354,7 @@ export const MinisterHistoryTarget = styled.div`
   font-size: 14px;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
   strong {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
   }
 `
 export const MinisterHistorySection = styled.section`
@@ -2379,10 +2379,10 @@ export const HistoryItemList = styled.ul`
 export const HistoryItem = styled.li`
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5'};
   border-radius: 10px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fafafa'};
   padding: 10px 12px;
 `
 export const HistoryItemTop = styled.div`
@@ -2394,7 +2394,7 @@ export const HistoryItemTop = styled.div`
 export const HistoryItemTitle = styled.div`
   font-size: 14px;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
 `
 export const HistoryItemMeta = styled.div`
   margin-top: 4px;
@@ -2416,7 +2416,7 @@ export const MinisterHistoryActions = styled.div`
 export const HistorySecondaryButton = styled.button`
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#64748b')};
@@ -2427,8 +2427,8 @@ export const HistorySecondaryButton = styled.button`
   cursor: pointer;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f8fafc'};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#334155')};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#fafafa'};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#334155')};
   }
 `
 
@@ -2487,7 +2487,7 @@ export const TenureHistoryHorizScroll = styled.div`
   &::-webkit-scrollbar-thumb {
     border-radius: 3px;
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(148,163,184,0.35)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(148,163,184,0.35)' : '#d4d4d4'};
   }
 `
 /** 가로 스크롤 한 줄 — 열(말풍선·축·메타) 정렬 */
@@ -2636,7 +2636,7 @@ export const TenureHistoryHorizCard = styled.div<{ $linkagePeer?: boolean }>`
     pointer-events: none;
     filter: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'drop-shadow(0 1px 0 rgba(26, 115, 232, 0.25))'
+        ? 'drop-shadow(0 1px 0 rgba(115, 115, 115, 0.25))'
         : 'none'};
   }
 
@@ -2773,7 +2773,7 @@ export const HistoryCardList = styled.div`
   flex-direction: column;
   gap: 1px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f3f3f3'};
   border-radius: 10px;
   overflow: hidden;
 `
@@ -2828,7 +2828,7 @@ export const HistoryCard = styled.div`
   }
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fafafa'};
   }
   &:hover ${HistoryCardDeleteBtn} {
     opacity: 1;
@@ -2837,7 +2837,7 @@ export const HistoryCard = styled.div`
 export const HistoryCardTitle = styled.div`
   font-size: 13px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
   line-height: 1.35;
   margin-bottom: 3px;
 `
@@ -2866,7 +2866,7 @@ export const HistoryCardPeersRow = styled.div`
   padding-top: 6px;
   border-top: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f3f3f3'};
 `
 export const HistoryCardPeerChip = styled.span`
   display: inline-flex;
@@ -2879,9 +2879,9 @@ export const HistoryCardPeerChip = styled.span`
   overflow: hidden;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e5e5e5'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   font-size: 16px;
   line-height: 1;
 `
@@ -2913,9 +2913,9 @@ export const HistoryArticlePeerChip = styled.span`
   overflow: hidden;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e5e5e5'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   font-size: 17px;
   line-height: 1;
 `
@@ -2944,9 +2944,9 @@ export const HistoryCardPeerBracket = styled.span`
   border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e5e5e5'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   font-size: 11px;
   font-weight: 600;
   color: ${({ theme }) =>
@@ -2963,9 +2963,9 @@ export const HistoryArticlePeerBracket = styled.span`
   border-radius: 7px;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e5e5e5'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) =>
@@ -2995,7 +2995,7 @@ export const MinisterProfileBlock = styled.div<{ $articleMode?: boolean }>`
     p.$articleMode
       ? 'none'
       : `1px solid ${
-          p.theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f1f5f9'
+          p.theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f3f3f3'
         }`};
 `
 export const MinisterProfileAvatar = styled.div`
@@ -3005,7 +3005,7 @@ export const MinisterProfileAvatar = styled.div`
   overflow: hidden;
   flex-shrink: 0;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f3f3f3'};
   border: 2px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e9edf5'};
@@ -3028,7 +3028,7 @@ export const MinisterProfileName = styled.h3`
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
   letter-spacing: -0.02em;
   line-height: 1.25;
 `
@@ -3043,10 +3043,10 @@ export const MinisterPosBadge = styled.span`
   font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f3f3f3'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   border-radius: 5px;
   padding: 2px 7px;
 `
@@ -3055,7 +3055,7 @@ export const MinisterDeptTag = styled.span`
   font-weight: 500;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#64748b' : '#64748b')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f3f3f3'};
   border-radius: 5px;
   padding: 2px 7px;
 `
@@ -3079,7 +3079,7 @@ export const MinisterStatAge = styled.span`
   font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f3f3f3'};
   border-radius: 4px;
   padding: 1px 6px;
 `
@@ -3104,10 +3104,10 @@ export const MinisterEditHistoryBtn = styled.button`
   font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fafafa'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
@@ -3117,7 +3117,7 @@ export const MinisterEditHistoryBtn = styled.button`
     border-color 0.14s;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f1f5f9'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f3f3f3'};
     border-color: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.2)' : '#94a3b8'};
   }
@@ -3181,25 +3181,25 @@ export const HistoryArticleToolbarActions = styled.div`
 /** 다국 행정부 묶기 — accent 고스트 (툴바 공통 터치 영역) */
 export const HistoryArticleToolbarSecondaryBtn = styled.button`
   ${historyArticleBtnPhysical};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#1a73e8')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#1f1f1f')};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.12)'
-      : 'rgba(26, 115, 232, 0.07)'};
+      ? 'rgba(115, 115, 115, 0.12)'
+      : 'rgba(115, 115, 115, 0.07)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.28)'
-        : 'rgba(26, 115, 232, 0.2)'};
+        ? 'rgba(255, 255, 255, 0.28)'
+        : 'rgba(115, 115, 115, 0.2)'};
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
-        : 'rgba(26, 115, 232, 0.12)'};
+        ? 'rgba(115, 115, 115, 0.22)'
+        : 'rgba(115, 115, 115, 0.12)'};
     border-color: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.4)'
-        : 'rgba(26, 115, 232, 0.35)'};
+        ? 'rgba(255, 255, 255, 0.4)'
+        : 'rgba(115, 115, 115, 0.35)'};
   }
 `
 /** 툴바 삭제 — danger 고스트 */
@@ -3234,7 +3234,7 @@ export const HistoryArticleBackBtn = styled.button`
   cursor: pointer;
   transition: color 0.15s;
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#cbd5e1' : '#475569')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#475569')};
   }
   &:focus-visible {
     outline: none;
@@ -3274,13 +3274,13 @@ export const HistoryArticleEditBtn = styled.button`
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fff'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e5e5e5'};
   &:hover:not(:disabled) {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#e2e8f0' : '#0f172a')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#181818')};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#fafafa'};
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.16)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.16)' : '#d4d4d4'};
   }
 `
 /* 제목/날짜 영역 — 본문 열(HistoryArticleInner 720px)과 가로 정렬 */
@@ -3319,13 +3319,13 @@ export const HistoryMetaEditBtn = styled.button`
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fff'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e5e5e5'};
   &:hover:not(:disabled) {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#fafafa'};
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.18)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.18)' : '#d4d4d4'};
   }
 `
 export const HistoryMetaForm = styled.div`
@@ -3341,7 +3341,7 @@ export const HistoryMetaInput = styled.input`
   font-size: 17px;
   font-weight: 700;
   font-family: ${NYT_FONT};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
   border: 1.5px solid
@@ -3352,7 +3352,7 @@ export const HistoryMetaInput = styled.input`
   transition: border-color 0.15s;
   &:focus {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#1a73e8' : '#1a73e8'};
+      theme.mode === 'dark' ? '#1f1f1f' : '#1f1f1f'};
   }
 `
 export const HistoryMetaDateRow = styled.div`
@@ -3375,7 +3375,7 @@ export const HistoryMetaDateInput = styled.input`
   transition: border-color 0.15s;
   &:focus {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#1a73e8' : '#1a73e8'};
+      theme.mode === 'dark' ? '#1f1f1f' : '#1f1f1f'};
   }
 `
 /* 본문 영역: 가운데 정렬, max-width 720px */
@@ -3399,7 +3399,7 @@ export const HistoryArticleHeadline = styled.h2`
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
   margin: 0;
   flex: 1;
   min-width: 0;
@@ -3430,7 +3430,7 @@ export const HistoryArticleLinkageMeta = styled.div<{
     margin-top: 4px;
   }
   & a {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#1a73e8')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
     font-weight: 600;
     text-decoration: none;
     &:hover {
@@ -3492,13 +3492,13 @@ export const HistoryArticleCancelBtn = styled.button`
   background: transparent;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#e5e5e5'};
   &:hover:not(:disabled) {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f3f3f3' : '#181818')};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#fafafa'};
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#d4d4d4'};
   }
 `
 export const HistoryArticleSaveBtn = styled.button<{ $isRegister?: boolean }>`
@@ -3506,9 +3506,9 @@ export const HistoryArticleSaveBtn = styled.button<{ $isRegister?: boolean }>`
   padding: 0 16px;
   border: none;
   color: #fff;
-  background: ${(p) => (p.$isRegister ? '#059669' : '#1a73e8')};
+  background: ${(p) => (p.$isRegister ? '#059669' : '#1f1f1f')};
   &:hover:not(:disabled) {
-    background: ${(p) => (p.$isRegister ? '#047857' : '#1a73e8')};
+    background: ${(p) => (p.$isRegister ? '#047857' : '#1f1f1f')};
   }
   &:disabled {
     opacity: 0.55;
@@ -3557,7 +3557,7 @@ export const HistoryArticleProse = styled(RichTextReadView)`
   }
   h1 {
     font-size: 32px;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#1a73e8' : '#1a73e8')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#1f1f1f' : '#1f1f1f')};
   }
   h2 {
     font-size: 24px;
@@ -3566,13 +3566,13 @@ export const HistoryArticleProse = styled(RichTextReadView)`
     font-size: 20px;
   }
   blockquote {
-    border-left: 4px solid #1a73e8;
+    border-left: 4px solid #1f1f1f;
     padding: 12px 20px;
     margin: 12px 0;
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.1)'
-        : 'rgba(26, 115, 232, 0.04)'};
+        ? 'rgba(115, 115, 115,0.1)'
+        : 'rgba(115, 115, 115, 0.04)'};
     border-radius: 0 12px 12px 0;
     color: ${({ theme }) =>
       getCabinetsSectionPalette(theme.mode === 'dark').textMuted};
@@ -3584,7 +3584,7 @@ export const HistoryArticleProse = styled(RichTextReadView)`
       top: 8px;
       left: 12px;
       font-size: 48px;
-      color: rgba(26, 115, 232, 0.12);
+      color: rgba(115, 115, 115, 0.12);
       font-family: Georgia, serif;
       line-height: 1;
     }
@@ -3597,33 +3597,33 @@ export const HistoryArticleProse = styled(RichTextReadView)`
     ${proseHrSmallStyles}
   }
   a {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#1a73e8' : '#1a73e8')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#1f1f1f' : '#1f1f1f')};
     text-decoration: none;
-    border-bottom: 1px solid rgba(26, 115, 232, 0.3);
+    border-bottom: 1px solid rgba(115, 115, 115, 0.3);
     cursor: pointer;
     transition:
       color 0.2s ease,
       border-color 0.2s ease;
     font-weight: 500;
     &:hover {
-      color: #1a73e8;
-      border-bottom-color: #1a73e8;
-      background: rgba(26, 115, 232, 0.04);
+      color: #1f1f1f;
+      border-bottom-color: #1f1f1f;
+      background: rgba(115, 115, 115, 0.04);
     }
   }
   code {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.15)'
-        : 'rgba(26, 115, 232, 0.08)'};
+        ? 'rgba(115, 115, 115,0.15)'
+        : 'rgba(115, 115, 115, 0.08)'};
     padding: 4px 10px;
     border-radius: 6px;
     font-size: 13px;
     font-family:
       'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Courier New', monospace;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#1a73e8' : '#1a73e8')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#1f1f1f' : '#1f1f1f')};
     font-weight: 500;
-    border: 1px solid rgba(26, 115, 232, 0.15);
+    border: 1px solid rgba(115, 115, 115, 0.15);
   }
   pre {
     background: ${({ theme }) =>
@@ -3661,7 +3661,7 @@ export const HistoryArticleProse = styled(RichTextReadView)`
     text-underline-offset: 2px;
   }
   .term {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#2dd4bf' : '#1a73e8')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#2dd4bf' : '#1f1f1f')};
     cursor: pointer;
     padding: 0 2px;
     border-radius: 3px;
@@ -3670,7 +3670,7 @@ export const HistoryArticleProse = styled(RichTextReadView)`
       color 0.15s;
   }
   .term:hover {
-    background: rgba(26, 115, 232, 0.12);
+    background: rgba(115, 115, 115, 0.12);
   }
 `
 
@@ -3778,7 +3778,7 @@ export const HistoryProseDynastyTooltipPopover = styled.div<{
     display: block;
     margin-bottom: 6px;
     font-size: 12px;
-    color: #1a73e8;
+    color: #1f1f1f;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     max-width: 100%;
@@ -3869,11 +3869,11 @@ export const HeadTenureInfoBadge = styled.div<{
   font-size: 12px;
   font-weight: 600;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fafafa'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#94a3b8' : '#475569')};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
 `
 export const HeadTenureInfoBadgeLabel = styled.span`
   font-size: 10px;
@@ -3901,9 +3901,9 @@ export const HeadTenureInfoLabel = styled.span`
 export const HeadTenureInfoValue = styled.span`
   font-size: 12.5px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#cbd5e1' : '#374151')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#374151')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f3f3f3'};
   border-radius: 5px;
   padding: 2px 8px;
 `
@@ -3988,10 +3988,10 @@ export const TreatyFieldModeBtn = styled.button<{ $active?: boolean }>`
   background: ${(p) =>
     p.$active
       ? p.theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
+        ? 'rgba(115, 115, 115, 0.22)'
         : '#f0f0f0'
       : 'transparent'};
-  color: ${(p) => (p.$active ? '#1a73e8' : p.theme.colors.text.secondary)};
+  color: ${(p) => (p.$active ? '#1f1f1f' : p.theme.colors.text.secondary)};
   transition:
     background 0.15s ease,
     color 0.15s ease;
@@ -4027,7 +4027,7 @@ export const TreatyFormSelect = styled.select`
   outline: none;
   cursor: pointer;
   &:focus {
-    border-color: #1a73e8;
+    border-color: #1f1f1f;
     box-shadow: none;
   }
 `
@@ -4043,14 +4043,14 @@ export const TreatyListRow = styled.button<{ $selected?: boolean }>`
   border: 1.5px solid
     ${({ $selected, theme }) =>
       $selected
-        ? '#1a73e8'
+        ? '#1f1f1f'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.1)'
           : theme.colors.border.light};
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.12)'
+        ? 'rgba(115, 115, 115,0.12)'
         : '#f0f0f0'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
@@ -4060,7 +4060,7 @@ export const TreatyListRow = styled.button<{ $selected?: boolean }>`
     border-color 0.15s,
     background 0.15s;
   &:hover {
-    border-color: #a8c7fa;
+    border-color: #e5e5e5;
   }
 `
 
@@ -4072,7 +4072,7 @@ export const TreatyModeTabBar = styled.div`
   padding: 0 8px 0 24px;
   flex-shrink: 0;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#fafafa'};
 `
 
 export const TreatyModeTab = styled.button<{ $active?: boolean }>`
@@ -4080,10 +4080,10 @@ export const TreatyModeTab = styled.button<{ $active?: boolean }>`
   font-size: 14px;
   font-weight: ${(p) => (p.$active ? 700 : 500)};
   color: ${(p) =>
-    p.$active ? '#1a73e8' : p.theme.mode === 'dark' ? '#94a3b8' : '#64748b'};
+    p.$active ? '#1f1f1f' : p.theme.mode === 'dark' ? '#94a3b8' : '#64748b'};
   background: none;
   border: none;
-  border-bottom: 3px solid ${(p) => (p.$active ? '#1a73e8' : 'transparent')};
+  border-bottom: 3px solid ${(p) => (p.$active ? '#1f1f1f' : 'transparent')};
   margin-bottom: -1px;
   cursor: pointer;
   transition:
@@ -4138,7 +4138,7 @@ export const TreatyExampleSummary = styled.summary`
 
   svg {
     flex-shrink: 0;
-    color: #1a73e8;
+    color: #1f1f1f;
     transition: transform 0.2s ease;
   }
 `
@@ -4148,7 +4148,7 @@ export const TreatyExamplePanel = styled.details`
   border-radius: 12px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.1)' : '#f0f0f0'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.1)' : '#f0f0f0'};
   overflow: hidden;
 
   &[open] ${TreatyExampleSummary} svg {
@@ -4180,7 +4180,7 @@ export const TreatyExampleTable = styled.table`
     vertical-align: top;
     border-bottom: 1px solid
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'};
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e5e5e5'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
@@ -4191,7 +4191,7 @@ export const TreatyExampleTable = styled.table`
     letter-spacing: 0;
     color: ${({ theme }) => theme.colors.text.secondary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   }
 
   tbody tr:last-child td {
@@ -4465,7 +4465,7 @@ export const CabinetDetailPrintGlobalStyle = createGlobalStyle`
       margin: 0;
       padding: 0;
       background: #fff !important;
-      color: #0f172a !important;
+      color: #181818 !important;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }

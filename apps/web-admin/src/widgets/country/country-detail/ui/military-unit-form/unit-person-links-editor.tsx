@@ -1137,8 +1137,8 @@ const RoleChip = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.12)'
+        ? 'rgba(115, 115, 115, 0.24)'
+        : 'rgba(115, 115, 115, 0.12)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -1215,12 +1215,12 @@ const SelectedRankChip = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.35)'
-        : 'rgba(26, 115, 232, 0.25)'};
+        ? 'rgba(115, 115, 115, 0.35)'
+        : 'rgba(115, 115, 115, 0.25)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.12)'
-      : 'rgba(26, 115, 232, 0.05)'};
+      ? 'rgba(115, 115, 115, 0.12)'
+      : 'rgba(115, 115, 115, 0.05)'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 12.5px;
 `

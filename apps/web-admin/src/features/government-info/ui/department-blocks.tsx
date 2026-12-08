@@ -62,11 +62,11 @@ function getBlockTokens(isDark: boolean) {
   return {
     hairline: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(20, 19, 34, 0.06)',
     border: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(20, 19, 34, 0.1)',
-    text: isDark ? '#f1f5f9' : '#0f172a',
+    text: isDark ? '#f3f3f3' : '#181818',
     textSub: isDark ? '#a1a1aa' : '#64748b',
     textFaint: isDark ? '#71717a' : '#94a3b8',
     chipBg: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(20, 19, 34, 0.045)',
-    subtleBg: isDark ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc',
+    subtleBg: isDark ? 'rgba(255, 255, 255, 0.025)' : '#fafafa',
     accent: isDark ? GOV_BRAND.primaryInkDark : GOV_BRAND.primary,
     accentSoft: isDark ? GOV_BRAND.primarySoftDark : GOV_BRAND.primarySoft,
     primaryFill: isDark ? GOV_BRAND.primaryDark : GOV_BRAND.primary,

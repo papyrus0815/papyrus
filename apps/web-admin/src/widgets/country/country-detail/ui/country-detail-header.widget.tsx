@@ -120,30 +120,11 @@ export function CountryDetailHeader({
   return (
     <S.HeroBand
       as={motion.div}
-      initial={{ opacity: 0, y: -6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18 }}
       $historical={country.type === 'historical'}
     >
-      {/* 대형 국기 · 엠블럼 그라데이션 백드롭 레이어 */}
-      <S.HeroBackdropWrap aria-hidden="true">
-        {activeFlagUrl ? (
-          <>
-            <S.HeroFlagColorGlow src={activeFlagUrl} alt="" />
-            <S.HeroFlagBannerImg
-              src={activeFlagUrl}
-              alt=""
-              onError={() => setFlagLoadFailed(true)}
-            />
-          </>
-        ) : country.flagEmoji ? (
-          <S.HeroWatermarkGlyph>{country.flagEmoji}</S.HeroWatermarkGlyph>
-        ) : (
-          <S.HeroHistoricalAura />
-        )}
-        <S.HeroGradientVeil />
-      </S.HeroBackdropWrap>
-
       <S.HeroFlagTile aria-hidden={!activeFlagUrl}>
         {activeFlagUrl ? (
           <img

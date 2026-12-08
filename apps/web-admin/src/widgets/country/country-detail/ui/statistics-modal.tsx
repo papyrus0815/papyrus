@@ -498,12 +498,12 @@ export const StatisticsModal: React.FC<StatisticsModalProps> = ({
                               >
                                 <stop
                                   offset="5%"
-                                  stopColor="#4285f4"
+                                  stopColor="#262626"
                                   stopOpacity={0.3}
                                 />
                                 <stop
                                   offset="95%"
-                                  stopColor="#4285f4"
+                                  stopColor="#262626"
                                   stopOpacity={0.05}
                                 />
                               </linearGradient>
@@ -541,11 +541,11 @@ export const StatisticsModal: React.FC<StatisticsModalProps> = ({
                             <Area
                               type="monotone"
                               dataKey="value"
-                              stroke="#4285f4"
+                              stroke="#262626"
                               strokeWidth={2}
                               fill="url(#colorValue)"
                               dot={{
-                                fill: '#4285f4',
+                                fill: '#262626',
                                 radius: 4,
                                 strokeWidth: 2,
                                 stroke: '#fff',
@@ -901,7 +901,7 @@ const LoadingSpinner = styled.div`
   height: 48px;
   border: 4px solid
     ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e8eaed')};
-  border-top-color: #4285f4;
+  border-top-color: #262626;
   border-radius: 50%;
   animation: spin 0.8s ease-in-out infinite;
 

@@ -1361,7 +1361,7 @@ const EmptySpecPill = styled.span`
     theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#ffffff'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5'};
 `
 
 /* 연도 칸 · 축 칸 폭과 노드 높이(이름 줄 가운데) — 행정부 연표와 같은 값 */

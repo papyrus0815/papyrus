@@ -638,16 +638,16 @@ const HostedKindTag = styled.span<{ $Estimated: boolean }>`
   background: ${({ $Estimated, theme }) =>
     $Estimated
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.22)'
-        : 'rgba(26, 115, 232,0.12)'
+        ? 'rgba(115, 115, 115,0.22)'
+        : 'rgba(115, 115, 115,0.12)'
       : theme.mode === 'dark'
         ? 'rgba(16,185,129,0.22)'
         : 'rgba(16,185,129,0.14)'};
   color: ${({ $Estimated, theme }) =>
     $Estimated
       ? theme.mode === 'dark'
-        ? '#c2e7ff'
-        : '#0842a0'
+        ? '#f0f0f0'
+        : '#171717'
       : theme.mode === 'dark'
         ? '#6ee7b7'
         : '#047857'};
@@ -779,7 +779,7 @@ const RoleBadge = styled.span<{ $role: OrganizationCountryRole }>`
           ? 'rgba(244,63,94,0.2)'
           : '#ffe4e6'
         : theme.mode === 'dark'
-          ? 'rgba(26, 115, 232,0.2)'
+          ? 'rgba(115, 115, 115,0.2)'
           : '#f0f0f0'};
   color: ${({ $role, theme }) =>
     $role === 'FOUNDER'
@@ -791,8 +791,8 @@ const RoleBadge = styled.span<{ $role: OrganizationCountryRole }>`
           ? '#fda4af'
           : '#be123c'
         : theme.mode === 'dark'
-          ? '#c2e7ff'
-          : '#0842a0'};
+          ? '#f0f0f0'
+          : '#171717'};
 `
 
 const RemoveIconBtn = styled.button`

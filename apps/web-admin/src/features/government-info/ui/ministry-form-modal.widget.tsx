@@ -3649,14 +3649,14 @@ const HeaderContextBadge = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.3)'
-        : 'rgba(26, 115, 232, 0.22)'};
+        ? 'rgba(115, 115, 115, 0.3)'
+        : 'rgba(115, 115, 115, 0.22)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.14)'
-      : 'rgba(26, 115, 232, 0.06)'};
+      ? 'rgba(115, 115, 115, 0.14)'
+      : 'rgba(115, 115, 115, 0.06)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+    theme.mode === 'dark' ? '#f0f0f0' : theme.colors.primary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -3669,8 +3669,8 @@ const HeaderContextBadge = styled.button`
   &:focus-visible {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
-        : 'rgba(26, 115, 232, 0.12)'};
+        ? 'rgba(115, 115, 115, 0.22)'
+        : 'rgba(115, 115, 115, 0.12)'};
     border-color: ${({ theme }) => theme.colors.primary};
     outline: none;
   }
@@ -3799,18 +3799,18 @@ const TitleSuggestionChip = styled.button<{
   border: 1px solid
     ${({ $active, $accent, theme }) =>
       $active || $accent
-        ? 'rgba(26, 115, 232, 0.5)'
+        ? 'rgba(115, 115, 115, 0.5)'
         : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(115, 115, 115, 0.2)'
+        : 'rgba(115, 115, 115, 0.1)'
       : 'transparent'};
   color: ${({ $active, $accent, theme }) =>
     $active || $accent
       ? theme.mode === 'dark'
-        ? '#a8c7fa'
+        ? '#e5e5e5'
         : theme.colors.primary
       : theme.colors.text.secondary};
   font: inherit;
@@ -3824,13 +3824,13 @@ const TitleSuggestionChip = styled.button<{
     color 0.14s ease;
 
   &:hover {
-    border-color: rgba(26, 115, 232, 0.55);
+    border-color: rgba(115, 115, 115, 0.55);
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#c2e7ff' : theme.colors.primary};
+      theme.mode === 'dark' ? '#f0f0f0' : theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.06)'};
+        ? 'rgba(115, 115, 115, 0.14)'
+        : 'rgba(115, 115, 115, 0.06)'};
   }
 `
 
@@ -3857,10 +3857,10 @@ const PeriodBadge = styled.div`
   font-size: 11px;
   font-weight: 600;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
   background: ${({ theme }) =>
-    `rgba(26, 115, 232, ${theme.mode === 'dark' ? 0.18 : 0.1})`};
-  border: 1px solid rgba(26, 115, 232, 0.22);
+    `rgba(115, 115, 115, ${theme.mode === 'dark' ? 0.18 : 0.1})`};
+  border: 1px solid rgba(115, 115, 115, 0.22);
   border-radius: 999px;
   padding: 2px 8px;
   display: inline-flex;
@@ -3899,8 +3899,8 @@ const DateQuickActionBtn = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.primary};
-    border-color: rgba(26, 115, 232, 0.4);
-    background: rgba(26, 115, 232, 0.06);
+    border-color: rgba(115, 115, 115, 0.4);
+    background: rgba(115, 115, 115, 0.06);
   }
 `
 
@@ -3949,11 +3949,11 @@ const CategoryCompareCard = styled.div`
     font-size: 10.5px;
     font-weight: 700;
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary};
+      theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.1)'};
+        ? 'rgba(115, 115, 115, 0.2)'
+        : 'rgba(115, 115, 115, 0.1)'};
   }
 `
 
@@ -3965,7 +3965,7 @@ const CompareCatalogLink = styled(Link)`
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
   text-decoration: none;
 
   &:hover {
@@ -3981,7 +3981,7 @@ const ModalLineageFlowBoard = styled.div`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#fafafa'};
 `
 
 const ModalLineageGrid = styled.div`
@@ -4120,27 +4120,27 @@ const TransitionDirectionTag = styled.span<{ $tone: 'pred' | 'succ' | 'mil' }>`
   color: ${({ $tone, theme }) =>
     $tone === 'pred'
       ? theme.mode === 'dark'
-        ? '#cbd5e1'
+        ? '#d4d4d4'
         : '#475569'
       : $tone === 'mil'
         ? theme.mode === 'dark'
           ? '#5eead4'
           : '#0f766e'
         : theme.mode === 'dark'
-          ? '#a8c7fa'
+          ? '#e5e5e5'
           : theme.colors.primary};
   background: ${({ $tone, theme }) =>
     $tone === 'pred'
       ? theme.mode === 'dark'
         ? 'rgba(148, 163, 184, 0.16)'
-        : '#f1f5f9'
+        : '#f3f3f3'
       : $tone === 'mil'
         ? theme.mode === 'dark'
           ? 'rgba(13, 148, 136, 0.16)'
           : '#f0fdfa'
         : theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.18)'
-          : 'rgba(26, 115, 232, 0.09)'};
+          ? 'rgba(115, 115, 115, 0.18)'
+          : 'rgba(115, 115, 115, 0.09)'};
 `
 
 const TransitionTargetName = styled.strong`
@@ -4215,6 +4215,6 @@ const SubtleExpandLink = styled.button`
   &:hover {
     color: ${({ theme }) => theme.colors.primary};
     border-color: ${({ theme }) => theme.colors.primary};
-    background: rgba(26, 115, 232, 0.05);
+    background: rgba(115, 115, 115, 0.05);
   }
 `

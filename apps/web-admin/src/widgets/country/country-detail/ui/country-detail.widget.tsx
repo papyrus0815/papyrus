@@ -2502,8 +2502,8 @@ const ContinentFill = styled.div<{ $pct: number; $active: boolean }>`
     $active
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.65)'
-        : 'rgba(26, 115, 232, 0.68)'};
+        ? 'rgba(255, 255, 255, 0.45)'
+        : 'rgba(0, 0, 0, 0.42)'};
   transition: width ${MOTION.normal} ease;
 `
 
@@ -2640,8 +2640,8 @@ const EraColumnBar = styled.div<{ $pct: number; $zero: boolean }>`
     $zero
       ? 'transparent'
       : theme.mode === 'dark'
-        ? '#a8c7fa'
-        : '#0b57d0'};
+        ? '#d4d4d4'
+        : '#262626'};
   transition: height ${MOTION.normal} ease;
 `
 
@@ -2661,10 +2661,10 @@ type PolityTone = 'indigo' | 'amber' | 'teal' | 'slate'
 
 function polityToneColor(tone: PolityTone, mode?: string): string {
   const isDark = mode === 'dark'
-  if (tone === 'indigo') return isDark ? '#a8c7fa' : '#0b57d0'
-  if (tone === 'amber') return isDark ? '#fcd34d' : '#d97706'
-  if (tone === 'teal') return isDark ? '#5eead4' : '#0d9488'
-  return isDark ? '#94a3b8' : '#64748b'
+  if (tone === 'indigo') return isDark ? '#e5e5e5' : '#262626'
+  if (tone === 'amber') return isDark ? '#d4a373' : '#b45309'
+  if (tone === 'teal') return isDark ? '#9ca3af' : '#525252'
+  return isDark ? '#6b7280' : '#a3a3a3'
 }
 
 const PolityTypeFooter = styled.div`
@@ -2807,9 +2807,7 @@ const WorldAtlasFrame = styled.div`
   border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   border-radius: 8px;
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(15, 23, 42, 0.42)'
-      : 'rgba(248, 250, 252, 0.72)'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#fafafa'};
   overflow: hidden;
 `
 
@@ -2898,12 +2896,12 @@ const WorldGraticuleLine = styled.line<{ $major?: boolean }>`
 const WorldLandmassPolygon = styled.polygon`
   fill: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(148, 163, 184, 0.13)'
-      : 'rgba(100, 116, 139, 0.11)'};
+      ? 'rgba(255, 255, 255, 0.07)'
+      : 'rgba(0, 0, 0, 0.06)'};
   stroke: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(148, 163, 184, 0.26)'
-      : 'rgba(100, 116, 139, 0.24)'};
+      ? 'rgba(255, 255, 255, 0.16)'
+      : 'rgba(0, 0, 0, 0.16)'};
   stroke-width: 0.7;
   stroke-linejoin: round;
 `
@@ -2926,12 +2924,12 @@ const WorldBubbleHalo = styled.circle<{ $hovered: boolean }>`
   fill: ${({ theme, $hovered }) =>
     $hovered
       ? theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.24)'
-        : 'rgba(26, 115, 232, 0.18)'
+        ? 'rgba(255, 255, 255, 0.18)'
+        : 'rgba(0, 0, 0, 0.12)'
       : 'transparent'};
   stroke: ${({ theme }) => ledgerAccent(theme.mode)};
   stroke-width: ${({ $hovered }) => ($hovered ? 1.2 : 0.85)};
-  opacity: ${({ $hovered }) => ($hovered ? 0.95 : 0.55)};
+  opacity: ${({ $hovered }) => ($hovered ? 0.95 : 0.45)};
 `
 
 const WorldBubbleDot = styled.circle<{
@@ -2943,11 +2941,11 @@ const WorldBubbleDot = styled.circle<{
       ? ledgerAccent(theme.mode)
       : $highlighted
         ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.86)'
-          : 'rgba(26, 115, 232, 0.82)'
+          ? 'rgba(255, 255, 255, 0.82)'
+          : 'rgba(0, 0, 0, 0.78)'
         : theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.52)'
-          : 'rgba(26, 115, 232, 0.5)'};
+          ? 'rgba(255, 255, 255, 0.42)'
+          : 'rgba(0, 0, 0, 0.38)'};
   stroke: ${({ theme }) => ledgerBackground(theme.mode)};
   stroke-width: 0.9;
   transition: r ${MOTION.fast} ease, fill ${MOTION.fast} ease;
@@ -3041,8 +3039,8 @@ const RankingFill = styled.span<{ $pct: number; $top: boolean }>`
     $top
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.52)'
-        : 'rgba(26, 115, 232, 0.55)'};
+        ? 'rgba(255, 255, 255, 0.42)'
+        : 'rgba(0, 0, 0, 0.36)'};
 `
 
 const ExplorerSection = styled.section`

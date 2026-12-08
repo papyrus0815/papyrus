@@ -365,7 +365,7 @@ const ElectionPartyIdeologyTag = styled.span`
   font-size: 12px;
   font-weight: 500;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : '#f0f0f0'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.22)' : '#f0f0f0'};
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -462,7 +462,7 @@ const ClearFieldBtn = styled.button`
   cursor: pointer;
   transition: border-color 0.15s ease;
   &:hover {
-    border-color: #1a73e8;
+    border-color: #1f1f1f;
   }
 `
 
@@ -925,7 +925,7 @@ async function uploadElectionRichTextImage(file: File): Promise<string> {
 /** 정당 집계 합계 행 */
 const PartyTotalsRow = styled.tr`
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.08)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115,0.08)' : '#f3f3f3'};
   & td {
     padding: 10px 12px;
     border-top: 2px solid ${({ theme }) => theme.colors.border.default};
@@ -1087,16 +1087,16 @@ const LegendExpandBtn = styled.button`
   padding: 4px 10px;
   font-size: 11.5px;
   font-weight: 500;
-  color: #1a73e8;
+  color: #1f1f1f;
   background: transparent;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.35)' : '#c2e7ff'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.35)' : '#f0f0f0'};
   border-radius: 6px;
   cursor: pointer;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.12)' : '#f0f0f0'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.12)' : '#f0f0f0'};
   }
 `
 
@@ -1132,8 +1132,8 @@ const ElectionListFilterInput = styled.input`
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
   &:focus-visible {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+    border-color: #1f1f1f;
+    box-shadow: 0 0 0 2px rgba(115, 115, 115, 0.2);
   }
 `
 
@@ -1150,8 +1150,8 @@ const ElectionListFilterSelect = styled.select`
   border-radius: 8px;
   outline: none;
   &:focus-visible {
-    border-color: #1a73e8;
-    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+    border-color: #1f1f1f;
+    box-shadow: 0 0 0 2px rgba(115, 115, 115, 0.2);
   }
 `
 
@@ -1171,11 +1171,11 @@ const ElectionListFilterToggleBtn = styled.button<{ $active?: boolean }>`
   font-size: 11.5px;
   font-weight: 500;
   color: ${({ $active, theme }) =>
-    $active ? '#1a73e8' : theme.colors.text.secondary};
+    $active ? '#1f1f1f' : theme.colors.text.secondary};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.16)'
+        ? 'rgba(115, 115, 115,0.16)'
         : '#f0f0f0'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
@@ -1184,14 +1184,14 @@ const ElectionListFilterToggleBtn = styled.button<{ $active?: boolean }>`
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232,0.4)'
-          : '#c2e7ff'
+          ? 'rgba(115, 115, 115,0.4)'
+          : '#f0f0f0'
         : theme.colors.border.default};
   border-radius: 8px;
   cursor: pointer;
   &:hover {
-    border-color: #1a73e8;
-    color: #1a73e8;
+    border-color: #1f1f1f;
+    color: #1f1f1f;
   }
 `
 
@@ -1206,7 +1206,7 @@ const FilterBadge = styled.span`
   font-size: 10px;
   font-weight: 700;
   color: #fff;
-  background: #1a73e8;
+  background: #1f1f1f;
   border-radius: 999px;
 `
 
@@ -1268,11 +1268,11 @@ const ElectionTimelineRow = styled.div<{
   background: ${({ $current, theme }) =>
     $current
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.14)'
-        : 'rgba(26, 115, 232,0.06)'
+        ? 'rgba(115, 115, 115,0.14)'
+        : 'rgba(115, 115, 115,0.06)'
       : 'transparent'};
   box-shadow: ${({ $current }) =>
-    $current ? 'inset 3px 0 0 #1a73e8' : 'none'};
+    $current ? 'inset 3px 0 0 #1f1f1f' : 'none'};
   transition: background 0.14s ease;
 
   &:last-child {
@@ -1283,8 +1283,8 @@ const ElectionTimelineRow = styled.div<{
     background: ${({ $current, $interactive, theme }) =>
       $current
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232,0.18)'
-          : 'rgba(26, 115, 232,0.09)'
+          ? 'rgba(115, 115, 115,0.18)'
+          : 'rgba(115, 115, 115,0.09)'
         : $interactive
           ? theme.mode === 'dark'
             ? 'rgba(255,255,255,0.04)'
@@ -1304,11 +1304,11 @@ const EntityTableLinkBtn = styled.button`
   cursor: pointer;
   text-align: left;
   &:hover {
-    color: #1a73e8;
+    color: #1f1f1f;
     text-decoration: underline;
   }
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid #1f1f1f;
     outline-offset: 2px;
     border-radius: 3px;
   }
@@ -2248,8 +2248,8 @@ export function CountryElectionsSection({
       }))
 
     const palette = isSectionDark
-      ? ['#a8c7fa', '#38bdf8', '#34d399', '#fbbf24', '#c084fc', '#94a3b8']
-      : ['#0b57d0', '#0284c7', '#059669', '#d97706', '#0b57d0', '#64748b']
+      ? ['#e5e5e5', '#38bdf8', '#34d399', '#fbbf24', '#c084fc', '#94a3b8']
+      : ['#1f1f1f', '#0284c7', '#059669', '#d97706', '#1f1f1f', '#64748b']
 
     const sortedTypes = [...typeCounts.entries()].sort(
       (left, right) => right[1] - left[1],
@@ -2275,7 +2275,7 @@ export function CountryElectionsSection({
               key: 'completed',
               label: '확정·완료',
               value: completedCount,
-              color: isSectionDark ? '#a8c7fa' : '#0b57d0',
+              color: isSectionDark ? '#e5e5e5' : '#1f1f1f',
               meta: `${completedCount}건`,
             },
           ]
@@ -2736,7 +2736,7 @@ export function CountryElectionsSection({
                               background: 'none',
                               border: 'none',
                               padding: 0,
-                              color: '#1a73e8',
+                              color: '#1f1f1f',
                               cursor: 'pointer',
                               font: 'inherit',
                               textDecoration: 'underline',
@@ -4231,7 +4231,7 @@ function ElectionDetailPanel({
 
     let acc = 0
     const otherFill =
-      theme.mode === 'dark' ? 'rgba(148,163,184,0.55)' : '#cbd5e1'
+      theme.mode === 'dark' ? 'rgba(148,163,184,0.55)' : '#d4d4d4'
     const segments = sorted.map((row, index) => {
       const frac = fractions[index] ?? 0
       const startDeg = acc * 360
@@ -6282,7 +6282,7 @@ function ElectionDetailPanel({
                                   $fill={
                                     theme.mode === 'dark'
                                       ? 'rgba(148,163,184,0.55)'
-                                      : '#cbd5e1'
+                                      : '#d4d4d4'
                                   }
                                   aria-hidden
                                 />
@@ -6470,7 +6470,7 @@ function ElectionDetailPanel({
                               : null}
                             {row.otherValue > 0 && row.total > 0 ? (
                               <ElectionTimelineBarSegment
-                                $fill={'#cbd5e1'}
+                                $fill={'#d4d4d4'}
                                 $pct={(row.otherValue / row.total) * 100}
                                 title={`기타 ${formatValue(row.otherValue)}`}
                               />
@@ -9522,7 +9522,7 @@ const ModalCancelBtn = styled.button`
   &:hover:not(:disabled) {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fafafa'};
   }
   &:disabled {
     opacity: 0.5;
@@ -9539,18 +9539,18 @@ const ModalSecondaryBtn = styled.button`
   cursor: pointer;
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.45)' : '#c2e7ff'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.45)' : '#f0f0f0'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : '#f0f0f0'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115,0.14)' : '#f0f0f0'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   transition:
     background 0.15s ease,
     border-color 0.15s ease;
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.24)' : '#e6e6e6'};
-    border-color: #1a73e8;
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.24)' : '#e6e6e6'};
+    border-color: #1f1f1f;
   }
   &:disabled {
     opacity: 0.5;
@@ -9563,7 +9563,7 @@ const ModalCandidacyResultBox = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   border-radius: 10px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#fafafa'};
   overflow: hidden;
 `
 
@@ -9575,7 +9575,7 @@ const ModalCandidacyResultHeader = styled.button`
   padding: 11px 14px;
   border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.1)' : '#f0f0f0'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115,0.1)' : '#f0f0f0'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 13px;
   font-weight: 700;
@@ -9583,7 +9583,7 @@ const ModalCandidacyResultHeader = styled.button`
   text-align: left;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#e6e6e6'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.18)' : '#e6e6e6'};
   }
 `
 
@@ -9596,7 +9596,7 @@ const ModalTargetContextBanner = styled.div`
   padding: 10px 14px;
   border-radius: 10px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fafafa'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   color: ${({ theme }) => theme.colors.text.primary};
 `
@@ -9622,23 +9622,23 @@ const ModalOptionSwitcherPill = styled.button<{ $active?: boolean }>`
   border: 1px solid
     ${({ $active, theme }) =>
       $active
-        ? '#1a73e8'
+        ? '#1f1f1f'
         : theme.colors.border.default};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.22)'
+        ? 'rgba(115, 115, 115,0.22)'
         : '#f0f0f0'
       : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? '#1a73e8' : theme.colors.text.secondary};
+    $active ? '#1f1f1f' : theme.colors.text.secondary};
   & small {
     font-size: 11px;
     opacity: 0.8;
     font-variant-numeric: tabular-nums;
   }
   &:hover {
-    border-color: #1a73e8;
+    border-color: #1f1f1f;
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
@@ -9691,10 +9691,10 @@ const PartyFormAutoCalcBtn = styled.button`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#f0f0f0'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115,0.18)' : '#f0f0f0'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.4)' : '#c2e7ff'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.4)' : '#f0f0f0'};
   border-radius: 10px;
   cursor: pointer;
   flex-shrink: 0;
@@ -9703,8 +9703,8 @@ const PartyFormAutoCalcBtn = styled.button`
     border-color 0.15s ease;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.28)' : '#e6e6e6'};
-    border-color: #1a73e8;
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.28)' : '#e6e6e6'};
+    border-color: #1f1f1f;
   }
 `
 
@@ -9725,10 +9725,10 @@ const PartyFormPreviewCard = styled.div`
   padding: 12px 14px;
   margin-bottom: 4px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.08)' : '#f0f0f0'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115,0.08)' : '#f0f0f0'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.22)' : '#e6e6e6'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.22)' : '#e6e6e6'};
   border-radius: 10px;
 `
 
@@ -9833,7 +9833,7 @@ const ConfirmDialogCancelBtn = styled.button`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f3f3f3'};
   }
   &:focus-visible {
     outline: 2px solid #94a3b8;
@@ -9852,11 +9852,11 @@ const ConfirmDialogPrimaryBtn = styled.button<{ $danger?: boolean }>`
   border: none;
   color: #fff;
   background: ${({ $danger }) =>
-    $danger ? 'var(--negative, #dc2626)' : '#1a73e8'};
+    $danger ? 'var(--negative, #dc2626)' : '#1f1f1f'};
   box-shadow: ${({ $danger }) =>
     $danger
       ? '0 4px 14px rgba(220, 38, 38, 0.28)'
-      : '0 4px 14px rgba(26, 115, 232, 0.28)'};
+      : '0 4px 14px rgba(115, 115, 115, 0.28)'};
   transition: filter 0.15s ease;
   &:hover {
     filter: brightness(1.05);
@@ -9865,7 +9865,7 @@ const ConfirmDialogPrimaryBtn = styled.button<{ $danger?: boolean }>`
     filter: brightness(0.95);
   }
   &:focus-visible {
-    outline: 2px solid ${({ $danger }) => ($danger ? '#b91c1c' : '#0842a0')};
+    outline: 2px solid ${({ $danger }) => ($danger ? '#b91c1c' : '#171717')};
     outline-offset: 2px;
   }
 `

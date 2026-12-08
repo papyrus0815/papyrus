@@ -47,7 +47,7 @@ const liquidHover = (theme: DefaultTheme) =>
         box-shadow:
           0 8px 28px rgba(0, 0, 0, 0.6),
           inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        border-color: rgba(26, 115, 232, 0.4);
+        border-color: rgba(115, 115, 115, 0.4);
       `
     : css`
         box-shadow: 0 4px 16px ${theme.colors.shadow.md};
@@ -137,8 +137,8 @@ export const HeroBackground = styled.div`
       ellipse at 15% 50%,
       ${({ theme }) =>
           theme.mode === 'dark'
-            ? 'rgba(26, 115, 232, 0.1)'
-            : 'rgba(26, 115, 232, 0.06)'}
+            ? 'rgba(115, 115, 115, 0.1)'
+            : 'rgba(115, 115, 115, 0.06)'}
         0%,
       transparent 60%
     ),
@@ -147,7 +147,7 @@ export const HeroBackground = styled.div`
       ${({ theme }) =>
           theme.mode === 'dark'
             ? 'rgba(159, 122, 234, 0.07)'
-            : 'rgba(26, 115, 232, 0.04)'}
+            : 'rgba(115, 115, 115, 0.04)'}
         0%,
       transparent 55%
     );
@@ -179,8 +179,8 @@ export const HeroIcon = styled.div`
     0 8px 20px
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.4)'
-          : 'rgba(26, 115, 232, 0.3)'},
+          ? 'rgba(115, 115, 115, 0.4)'
+          : 'rgba(115, 115, 115, 0.3)'},
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 
   svg {
@@ -341,8 +341,8 @@ export const GlobalMetricIcon = styled.div`
   box-shadow: 0 4px 12px
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.35)'
-        : 'rgba(26, 115, 232, 0.25)'};
+        ? 'rgba(115, 115, 115, 0.35)'
+        : 'rgba(115, 115, 115, 0.25)'};
 
   svg {
     width: 20px;
@@ -539,7 +539,7 @@ export const BarChartFill = styled.div<{ $percent: number; $rank?: 1 | 2 | 3 }>`
     p.$rank === 1
       ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
       : p.$rank === 2
-        ? 'linear-gradient(90deg, #94a3b8, #cbd5e1)'
+        ? 'linear-gradient(90deg, #94a3b8, #d4d4d4)'
         : p.$rank === 3
           ? 'linear-gradient(90deg, #92400e, #b45309)'
           : p.theme.colors.gradient.primary};
@@ -551,7 +551,7 @@ export const BarChartFill = styled.div<{ $percent: number; $rank?: 1 | 2 | 3 }>`
           ? '0 0 4px rgba(148, 163, 184, 0.3)'
           : p.$rank === 3
             ? '0 0 5px rgba(146, 64, 14, 0.4)'
-            : '0 0 6px rgba(26, 115, 232, 0.4)'
+            : '0 0 6px rgba(115, 115, 115, 0.4)'
       : 'none'};
 `
 
@@ -570,7 +570,7 @@ export const BarChartRank = styled.div<{ $rank: number }>`
     p.$rank === 1
       ? 'linear-gradient(135deg, #fef3c7, #fde68a)'
       : p.$rank === 2
-        ? 'linear-gradient(135deg, #f1f5f9, #e2e8f0)'
+        ? 'linear-gradient(135deg, #f3f3f3, #e5e5e5)'
         : p.$rank === 3
           ? 'linear-gradient(135deg, #fef3c7, #fcd34d)'
           : p.theme.colors.background.tertiary};
@@ -736,11 +736,11 @@ export const ContinentBadge = styled.span`
   color: ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.15)'
+      ? 'rgba(115, 115, 115, 0.15)'
       : theme.colors.activeLight};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.25)' : 'transparent'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.25)' : 'transparent'};
   border-radius: 8px;
 `
 
@@ -778,7 +778,7 @@ export const EmptyGlobalIcon = styled.div`
           backdrop-filter: blur(8px);
           -webkit-backdrop-filter: blur(8px);
           border: 1px solid rgba(255, 255, 255, 0.1);
-          box-shadow: 0 8px 24px rgba(26, 115, 232, 0.25);
+          box-shadow: 0 8px 24px rgba(115, 115, 115, 0.25);
         `
       : css`
           background: ${theme.colors.activeLight};

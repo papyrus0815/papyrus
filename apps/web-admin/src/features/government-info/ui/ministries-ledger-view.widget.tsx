@@ -451,7 +451,7 @@ const Th = styled.th`
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.tertiary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#141925' : '#f8fafc'};
+    theme.mode === 'dark' ? '#141925' : '#fafafa'};
   border-bottom: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
@@ -508,7 +508,7 @@ const StatusDot = styled.span<{ $status: DepartmentLifecycleStatus }>`
     $status === 'ACTIVE'
       ? '#10b981'
       : $status === 'SUPERSEDED'
-        ? '#1a73e8'
+        ? '#1f1f1f'
         : $status === 'HISTORICAL_ENDED'
           ? '#f59e0b'
           : '#94a3b8'};

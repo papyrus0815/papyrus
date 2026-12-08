@@ -84,7 +84,7 @@ export const CategoryModalCloseBtn = styled.button`
   }
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.3);
+    box-shadow: 0 0 0 2px rgba(115, 115, 115, 0.3);
   }
 `
 export const CategoryModalBody = styled.div`
@@ -148,7 +148,7 @@ export const CategoryInput = styled.input`
   }
   &:focus {
     border-color: ${({ theme }) => theme.gov!.accent};
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+    box-shadow: 0 0 0 3px rgba(115, 115, 115, 0.12);
   }
 `
 export const CategoryBtnRow = styled.div`
@@ -167,11 +167,11 @@ export const CategoryPrimaryBtn = styled.button`
   cursor: pointer;
   transition: background 0.15s ease;
   &:hover:not(:disabled) {
-    background: #0b57d0;
+    background: #1f1f1f;
   }
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.3);
+    box-shadow: 0 0 0 2px rgba(115, 115, 115, 0.3);
   }
   &:disabled {
     opacity: 0.5;

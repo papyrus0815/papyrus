@@ -185,16 +185,16 @@ const TREATY_TYPE_TONE_SPEC: Record<
   TERRITORIAL: {
     Icon: FiMap,
     rgb: '124, 58, 237',
-    text: '#0b57d0',
-    textDark: '#a8c7fa',
-    accent: '#0b57d0',
+    text: '#1f1f1f',
+    textDark: '#e5e5e5',
+    accent: '#1f1f1f',
   },
   BORDER: {
     Icon: FiCompass,
     rgb: '67, 56, 202',
-    text: '#0842a0',
-    textDark: '#a8c7fa',
-    accent: '#0b57d0',
+    text: '#171717',
+    textDark: '#e5e5e5',
+    accent: '#1f1f1f',
   },
   FRIENDSHIP: {
     Icon: FiHeart,
@@ -207,7 +207,7 @@ const TREATY_TYPE_TONE_SPEC: Record<
     Icon: FiSliders,
     rgb: '71, 85, 105',
     text: '#475569',
-    textDark: '#cbd5e1',
+    textDark: '#d4d4d4',
     accent: '#64748b',
   },
   MULTILATERAL: {
@@ -4077,7 +4077,7 @@ const EventRolePreSelect = styled.select`
   border-radius: 8px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12.5px;
@@ -4183,7 +4183,7 @@ const PartyParticipationSelect = styled.select`
   border-radius: 7px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12px;

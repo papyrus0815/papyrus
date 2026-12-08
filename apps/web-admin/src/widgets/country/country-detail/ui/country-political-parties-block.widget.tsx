@@ -521,7 +521,7 @@ const PartyRelationTh = styled.th`
   color: ${({ theme }) => theme.colors.text.secondary};
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fafafa'};
 `
 
 const PartyRelationTd = styled.td`
@@ -542,11 +542,11 @@ const PartyRelationTr = styled.tr<{ onClick?: () => void }>`
       onClick
         ? theme.mode === 'dark'
           ? 'rgba(255,255,255,0.03)'
-          : '#f8fafc'
+          : '#fafafa'
         : 'transparent'};
   }
   &:focus-visible {
-    outline: 2px solid #1a73e8;
+    outline: 2px solid #1f1f1f;
     outline-offset: -2px;
     border-radius: 4px;
   }
@@ -577,13 +577,13 @@ const PartyRelationShowMoreBtn = styled.button`
   background: none;
   border: none;
   padding: 0;
-  color: #1a73e8;
+  color: #1f1f1f;
   cursor: pointer;
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   }
 `
 
@@ -2278,7 +2278,7 @@ export function CountryPoliticalPartiesBlock({
         key: 'active',
         label: '활동 중',
         value: activeCount,
-        color: theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0',
+        color: theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f',
       },
       {
         key: 'dissolved',
@@ -2973,7 +2973,7 @@ export function CountryPoliticalPartiesBlock({
                           className="dot"
                           style={{
                             background:
-                              theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0',
+                              theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f',
                           }}
                         />
                         <span className="lbl">활동 중 정당</span>

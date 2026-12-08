@@ -81,7 +81,7 @@ export const OrgSearchInput = styled.input`
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fafafa'};
   border: 1px solid ${BORDER_COLOR};
   border-radius: 10px;
   outline: none;
@@ -97,7 +97,7 @@ export const OrgSearchInput = styled.input`
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#fff'};
     border-color: ${MAIN};
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
+    box-shadow: 0 0 0 3px rgba(115, 115, 115, 0.08);
   }
 `
 export const OrgCreateButton = styled.button`
@@ -112,14 +112,14 @@ export const OrgCreateButton = styled.button`
   border: none;
   border-radius: 10px;
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(26, 115, 232, 0.2);
+  box-shadow: 0 1px 4px rgba(115, 115, 115, 0.2);
   transition:
     background 0.15s ease,
     box-shadow 0.15s ease,
     transform 0.1s ease;
   &:hover:not(:disabled) {
-    background: #0b57d0;
-    box-shadow: 0 2px 8px rgba(26, 115, 232, 0.3);
+    background: #1f1f1f;
+    box-shadow: 0 2px 8px rgba(115, 115, 115, 0.3);
     transform: translateY(-1px);
   }
   &:active {
@@ -148,7 +148,7 @@ export const OrgCard = styled.div`
   overflow: hidden;
   &:hover {
     border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.5)' : '#c2e7ff'};
+      theme.mode === 'dark' ? 'rgba(115, 115, 115,0.5)' : '#f0f0f0'};
     transform: translateY(-1px);
   }
 `
@@ -178,7 +178,7 @@ export const OrgModalBody = styled.div`
   }
   &::-webkit-scrollbar-thumb {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.15)' : '#cbd5e1'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.15)' : '#d4d4d4'};
     border-radius: 3px;
   }
 `
@@ -189,7 +189,7 @@ export const OrgFormDesc = styled.div`
   color: ${({ theme }) => theme.colors.text.secondary};
   line-height: 1.5;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fafafa'};
   border-radius: 10px;
   border-left: 3px solid ${({ theme }) => theme.colors.border.default};
   display: flex;
@@ -230,7 +230,7 @@ export const OrgInput = styled.input`
   }
   &:focus {
     border-color: ${MAIN};
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+    box-shadow: 0 0 0 3px rgba(115, 115, 115, 0.12);
   }
 `
 export const OrgSelect = styled.select`
@@ -248,7 +248,7 @@ export const OrgSelect = styled.select`
     box-shadow 0.2s ease;
   &:focus {
     border-color: ${MAIN};
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+    box-shadow: 0 0 0 3px rgba(115, 115, 115, 0.12);
   }
 `
 export const OrgTextArea = styled.textarea`
@@ -269,7 +269,7 @@ export const OrgTextArea = styled.textarea`
     box-shadow 0.2s ease;
   &:focus {
     border-color: ${MAIN};
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+    box-shadow: 0 0 0 3px rgba(115, 115, 115, 0.12);
   }
 `
 export const OrgErrorText = styled.span`
@@ -298,11 +298,11 @@ export const OrgPrimaryBtn = styled.button`
   cursor: pointer;
   transition: background 0.15s ease;
   &:hover:not(:disabled) {
-    background: #0b57d0;
+    background: #1f1f1f;
   }
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.3);
+    box-shadow: 0 0 0 2px rgba(115, 115, 115, 0.3);
   }
   &:disabled {
     opacity: 0.5;
@@ -324,12 +324,12 @@ export const OrgCancelBtn = styled.button`
     border-color 0.15s ease;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#f8fafc'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#fafafa'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
     outline: none;
     border-color: ${MAIN};
-    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+    box-shadow: 0 0 0 2px rgba(115, 115, 115, 0.2);
   }
 `

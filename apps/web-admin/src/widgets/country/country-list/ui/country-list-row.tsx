@@ -13,14 +13,13 @@
 import React from 'react'
 
 import { FiChevronRight, FiCompass, FiStar } from 'react-icons/fi'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import type { UnifiedCountry } from '@/entities/country/model/unified-types'
 import { getUploadImageUrl } from '@/shared/api/upload'
 import { formatCountryPeriod } from '@/shared/lib/country-period'
 
 import { useCountryListState } from '../country-list-state.context'
-import { getBadgeTextColor, withAlpha } from '../model/continent-colors'
 import * as S from './country-list.styles'
 
 /** 브리지(현대 국가 연결) 없는 역사국가 표식 — 저작 유도용 (F37) */
@@ -111,8 +110,6 @@ export function CountryListRow({
   onContextMenu,
 }: CountryListRowProps) {
   const { unlinkedHistoricalIds, sortBy } = useCountryListState()
-  const theme = useTheme()
-  const isDark = theme.mode === 'dark'
   const hasChildren =
     !isQuickAccess &&
     country.type === 'modern' &&
@@ -167,17 +164,7 @@ export function CountryListRow({
                 />
               </S.ThumbnailAvatar>
             ) : (
-              <S.IsoBadge
-                style={
-                  accentColor
-                    ? {
-                        background: withAlpha(accentColor, 0.14),
-                        color: getBadgeTextColor(accentColor, isDark),
-                      }
-                    : undefined
-                }
-                aria-hidden
-              >
+              <S.IsoBadge aria-hidden>
                 {country.type === 'modern' ? (
                   country.isoCode ? (
                     country.isoCode

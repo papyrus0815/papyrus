@@ -559,14 +559,14 @@ const ModalHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: 20px 24px;
-  border-bottom: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f1f5f9')};
+  border-bottom: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f3f3f3')};
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#fafbfc')};
 `
 
 const ModalTitle = styled.h3`
   font-size: 18px;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#181818')};
   margin: 0;
 `
 
@@ -584,8 +584,8 @@ const ModalClose = styled.button`
   transition: all 0.2s;
 
   &:hover {
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f1f5f9')};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#0f172a')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f3f3f3')};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#181818')};
   }
 `
 
@@ -631,7 +631,7 @@ const ModalOptionText = styled.div`
   text-align: left;
   font-size: 15px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#0f172a')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#181818')};
 `
 
 const ModalOptionCheck = styled.div`

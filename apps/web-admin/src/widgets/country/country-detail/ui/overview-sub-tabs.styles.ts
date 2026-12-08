@@ -27,7 +27,7 @@ export const CompactContextBar = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px clamp(20px, 2.5vw, 32px) 2px;
+  padding: 8px clamp(24px, 3vw, 40px) 2px;
   min-width: 0;
 
   @media (max-width: 768px) {
@@ -163,7 +163,7 @@ export const Row = styled.div`
   align-items: stretch;
   gap: 12px;
   margin: 0;
-  padding: 0 clamp(20px, 2.5vw, 32px);
+  padding: 0 clamp(24px, 3vw, 40px);
 
   @media (max-width: 768px) {
     padding: 0 16px;
@@ -182,7 +182,7 @@ export const TopUnderlineTabNav = styled(UnderlineTabNav)`
   gap: 2px;
 
   button {
-    padding: 12px 10px 11px;
+    padding: 10px 10px 9px;
     font-size: 13px;
   }
 `

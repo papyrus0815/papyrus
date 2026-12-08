@@ -480,7 +480,7 @@ export function LinkedHistoricalCountriesSection({
           filterKey: 'PREDECESSOR',
           label: '직계 전신',
           value: classification.predecessors.length,
-          color: isDark ? '#a8c7fa' : '#0b57d0',
+          color: isDark ? '#e5e5e5' : '#1f1f1f',
           meta: `${classification.predecessors.length}개국`,
         },
         {
@@ -504,14 +504,14 @@ export function LinkedHistoricalCountriesSection({
 
     const stateColorMap: Record<StateGroupKey, string> = isDark
       ? {
-          monarchy: '#a8c7fa',
+          monarchy: '#e5e5e5',
           empire: '#fbbf24',
           republic: '#34d399',
           principality: '#38bdf8',
           other: '#94a3b8',
         }
       : {
-          monarchy: '#0b57d0',
+          monarchy: '#1f1f1f',
           empire: '#d97706',
           republic: '#059669',
           principality: '#0284c7',
@@ -1683,8 +1683,8 @@ const LongestFill = styled.div<{ $pct: number; $top?: boolean }>`
     $top
       ? ledgerAccent(theme.mode)
       : theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.5)'
-        : 'rgba(26, 115, 232, 0.5)'};
+        ? 'rgba(255, 255, 255, 0.5)'
+        : 'rgba(115, 115, 115, 0.5)'};
 `
 
 const EmptyDurationHint = styled.p`

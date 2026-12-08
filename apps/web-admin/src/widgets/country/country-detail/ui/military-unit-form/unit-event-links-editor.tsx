@@ -1171,7 +1171,7 @@ const QuickCreateFromSearchBtn = styled.button`
   border: none;
   border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : 'rgba(26, 115, 232, 0.05)'};
+    theme.mode === 'dark' ? 'rgba(115, 115, 115, 0.12)' : 'rgba(115, 115, 115, 0.05)'};
   color: ${({ theme }) => theme.colors.primary};
   font: inherit;
   font-size: 12px;
@@ -1182,8 +1182,8 @@ const QuickCreateFromSearchBtn = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.1)'};
+        ? 'rgba(115, 115, 115, 0.2)'
+        : 'rgba(115, 115, 115, 0.1)'};
   }
 `
 
@@ -1200,8 +1200,8 @@ const QuickCreateToggleBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.08)'
+        ? 'rgba(115, 115, 115, 0.2)'
+        : 'rgba(115, 115, 115, 0.08)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -1370,8 +1370,8 @@ const TrackChip = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(115, 115, 115, 0.22)'
+        : 'rgba(115, 115, 115, 0.1)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};
@@ -1431,8 +1431,8 @@ const SidePill = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.08)'
+        ? 'rgba(115, 115, 115, 0.2)'
+        : 'rgba(115, 115, 115, 0.08)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.primary : theme.colors.text.secondary};

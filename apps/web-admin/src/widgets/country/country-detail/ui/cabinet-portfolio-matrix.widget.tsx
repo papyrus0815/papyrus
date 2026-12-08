@@ -441,7 +441,7 @@ const MatrixSummaryBar = styled.div`
   padding: 8px 12px;
   border-radius: 10px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#fafafa'};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
@@ -631,7 +631,7 @@ const DeptSmallTag = styled.span`
   padding: 1px 6px;
   border-radius: 4px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f3f3f3'};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -730,7 +730,7 @@ const HolderAvatar = styled.div`
   align-items: center;
   justify-content: center;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f3f3f3'};
   color: ${({ theme }) => theme.colors.text.tertiary};
 
   img {
@@ -773,7 +773,7 @@ const HolderPartyTag = styled.span`
   padding: 1px 6px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : '#f3f3f3'};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -862,7 +862,7 @@ const EmptyIconCircle = styled.div`
   align-items: center;
   justify-content: center;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f3f3f3'};
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
