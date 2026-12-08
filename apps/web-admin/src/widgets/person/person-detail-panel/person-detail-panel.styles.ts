@@ -2082,13 +2082,13 @@ export const TenureEmptyAddBtn = styled.button`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(139, 92, 246, 0.4)'
+        ? 'rgba(26, 115, 232, 0.4)'
         : 'rgba(109, 40, 217, 0.28)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(139, 92, 246, 0.14)'
+      ? 'rgba(26, 115, 232, 0.14)'
       : 'rgba(109, 40, 217, 0.06)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c4b5fd' : '#6d28d9')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;

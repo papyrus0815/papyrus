@@ -32,10 +32,11 @@ interface FloatingLabelProps {
 const FloatingLabel = styled.label<FloatingLabelProps>`
   position: absolute;
   left: 1rem;
-  top: ${({ $active }) => ($active ? '0.5rem' : '1.5rem')};
-  font-size: ${({ $active }) => ($active ? '0.75rem' : '1rem')};
-  color: ${({ $active }) => ($active ? '#A855F7' : '#777')};
-  transition: all 0.2s ease;
+  top: ${({ $active }) => ($active ? '0.45rem' : '1.25rem')};
+  font-size: ${({ $active }) => ($active ? '0.75rem' : '0.95rem')};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.active : theme.colors.text.tertiary};
+  transition: all 0.16s ease;
   pointer-events: none;
 `;
 
@@ -49,21 +50,27 @@ const StyledInput = styled.input<{
 }>`
   width: ${({ width }) =>
     typeof width === 'number' ? `${width}px` : width || '100%'};
-  padding: ${({ padding }) => padding || '1.5rem 1rem'};
+  padding: ${({ padding }) => padding || '1.35rem 1rem 0.65rem'};
   border: 1px solid
-    ${({ $error, borderColor }) =>
-      $error ? '#f56565' : borderColor || 'rgba(209, 213, 219, 0.5)'};
-  border-radius: ${({ borderRadius }) => borderRadius || '0.75rem'};
-  background: #fff;
+    ${({ $error, borderColor, theme }) =>
+      $error ? theme.colors.error : borderColor || theme.colors.border.default};
+  border-radius: ${({ borderRadius }) => borderRadius || '12px'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242628' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.primary};
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
   outline: none;
 
   &:focus {
-    border-color: ${({ $error, focusRingColor }) =>
-      $error ? '#f56565' : focusRingColor || '#A855F7'};
-    box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.3);
+    border-color: ${({ $error, focusRingColor, theme }) =>
+      $error ? theme.colors.error : focusRingColor || theme.colors.active};
+    box-shadow: 0 0 0 2px
+      ${({ theme }) =>
+        theme.mode === 'dark'
+          ? 'rgba(168, 199, 250, 0.22)'
+          : 'rgba(11, 87, 208, 0.16)'};
   }
 `;
 

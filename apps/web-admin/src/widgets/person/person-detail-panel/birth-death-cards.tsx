@@ -671,8 +671,8 @@ const MetaBadge = styled.span<{ $tone: 'probable' | 'unknown' | 'alt' }>`
   background: ${({ $tone, theme }) =>
     $tone === 'alt'
       ? theme.mode === 'dark'
-        ? 'rgba(168, 85, 247, 0.18)'
-        : 'rgba(168, 85, 247, 0.1)'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : 'rgba(26, 115, 232, 0.1)'
       : $tone === 'probable'
         ? theme.mode === 'dark'
           ? 'rgba(245, 158, 11, 0.16)'

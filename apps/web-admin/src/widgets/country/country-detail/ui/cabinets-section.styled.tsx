@@ -1662,10 +1662,10 @@ export const HeadProfileDetailChipTerm = styled.span`
   max-width: 100%;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#1a73e8')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : '#ede9fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : '#e8f0fe'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(167, 139, 250, 0.35)' : '#d3e3fd'};
+      theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.35)' : '#d3e3fd'};
 `
 export const HeadProfileDetailChipPosition = styled.span`
   font-size: 11px;

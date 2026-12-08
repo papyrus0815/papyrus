@@ -185,9 +185,9 @@ const TREATY_TYPE_TONE_SPEC: Record<
   TERRITORIAL: {
     Icon: FiMap,
     rgb: '124, 58, 237',
-    text: '#6d28d9',
-    textDark: '#c4b5fd',
-    accent: '#7c3aed',
+    text: '#0b57d0',
+    textDark: '#a8c7fa',
+    accent: '#0b57d0',
   },
   BORDER: {
     Icon: FiCompass,

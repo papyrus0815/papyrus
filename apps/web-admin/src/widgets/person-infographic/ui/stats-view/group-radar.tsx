@@ -52,7 +52,7 @@ const GROUP_OPTIONS: Array<{ key: GroupKey; label: string }> = [
 ]
 
 const PALETTE = [
-  '#1a73e8', '#dc2626', '#0891b2', '#7c3aed', '#f59e0b', '#10b981', '#ec4899', '#14b8a6',
+  '#1a73e8', '#dc2626', '#0891b2', '#0b57d0', '#f59e0b', '#10b981', '#ec4899', '#14b8a6',
 ]
 
 interface Props {

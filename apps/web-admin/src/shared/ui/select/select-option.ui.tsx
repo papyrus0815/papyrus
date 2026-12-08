@@ -34,32 +34,38 @@ interface StyledSelectProps {
   ------------------------------ */
 const StyledSelect = styled.select<StyledSelectProps>`
   width: ${({ width }) => width || '100%'};
-  padding: ${({ padding }) => padding || '0.75rem 1rem'};
+  padding: ${({ padding }) => padding || '0.65rem 1rem'};
   border: 1px solid
-    ${({ $error, borderColor }) => ($error ? '#f56565' : borderColor || '#ccc')};
-  border-radius: ${({ borderRadius }) => borderRadius || '0.5rem'};
+    ${({ $error, borderColor, theme }) =>
+      $error ? theme.colors.error : borderColor || theme.colors.border.default};
+  border-radius: ${({ borderRadius }) => borderRadius || '10px'};
   outline: none;
-  background-color: #fff;
-  /* 기본 select 화살표 제거 및 커스텀 아이콘 추가 */
+  background-color: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242628' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.primary};
   appearance: none;
-  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg width='10' height='7' viewBox='0 0 10 7' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23999' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg width='10' height='7' viewBox='0 0 10 7' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%238e918f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   transition:
-    box-shadow 0.2s ease-in-out,
-    border-color 0.2s ease-in-out;
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
 
   &:hover {
-    border-color: ${({ $error, borderColor }) =>
-      $error ? '#f56565' : borderColor ? borderColor : '#999'};
+    border-color: ${({ $error, borderColor, theme }) =>
+      $error ? theme.colors.error : borderColor || theme.colors.border.medium};
   }
 
   &:focus {
     box-shadow: 0 0 0 2px
-      ${({ $error, focusRingColor }) =>
-        $error ? '#f56565' : focusRingColor || '#A855F7'};
-    border-color: ${({ $error, focusRingColor }) =>
-      $error ? '#f56565' : focusRingColor || '#A855F7'};
+      ${({ $error, theme }) =>
+        $error
+          ? 'rgba(242, 139, 130, 0.28)'
+          : theme.mode === 'dark'
+            ? 'rgba(168, 199, 250, 0.22)'
+            : 'rgba(11, 87, 208, 0.16)'};
+    border-color: ${({ $error, focusRingColor, theme }) =>
+      $error ? theme.colors.error : focusRingColor || theme.colors.active};
   }
 `;
 
@@ -70,10 +76,10 @@ const FieldGroup = styled.div`
 `;
 
 const GroupLabel = styled.label`
-  margin-bottom: 0.5rem;
-  font-size: 0.875rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  color: #333;
+  color: ${({ theme }) => theme.colors.text.secondary};
 `;
 
 /* ------------------------------

@@ -73,7 +73,7 @@ const LINEAGE_PALETTE: ReadonlyArray<{ light: string; dark: string }> = [
   { light: '#059669', dark: '#34d399' },
   { light: '#d97706', dark: '#fbbf24' },
   { light: '#1e40af', dark: '#93c5fd' },
-  { light: '#7c3aed', dark: '#c4b5fd' },
+  { light: '#0b57d0', dark: '#a8c7fa' },
 ]
 
 function lineageColorAt(index: number, isUnclassified: boolean, mode: Mode): string {

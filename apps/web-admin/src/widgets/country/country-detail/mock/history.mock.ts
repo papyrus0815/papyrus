@@ -783,7 +783,7 @@ export const mockCountrySuccession: CountrySuccession = {
       ],
       description: '광복~현재',
       characteristics: ['대한민국 수립', '6.25전쟁', '민주화', '경제 발전'],
-      color: '#8b5cf6',
+      color: '#1a73e8',
     },
   ],
 }

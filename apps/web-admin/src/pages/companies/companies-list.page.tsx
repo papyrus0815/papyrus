@@ -166,7 +166,7 @@ type CountryGroup = {
  * 해시로 고르면 나라가 몇 개 안 될 때도 색이 겹쳤다(7색에 3국인데 둘이 같은 초록) →
  * 등록 전체의 국가를 id순으로 줄 세워 차례로 배정한다. 필터·정렬과 무관하게 같은 나라는 같은 색.
  */
-const GROUP_HUES = ['#2563eb', '#0d9488', '#7c3aed', '#0284c7', '#059669', '#0b57d0', '#0891b2']
+const GROUP_HUES = ['#2563eb', '#0d9488', '#0b57d0', '#0284c7', '#059669', '#0b57d0', '#0891b2']
 const NEUTRAL_HUE = '#64748b'
 
 const buildHueMap = (companies: Company[]): Map<string, string> => {

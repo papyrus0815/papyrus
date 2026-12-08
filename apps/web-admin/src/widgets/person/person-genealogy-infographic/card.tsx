@@ -973,7 +973,7 @@ export const NodeBadge = styled.span<{ $role: string }>`
       case 'parent':
         return pill(dark ? 'rgba(26, 115, 232,0.2)' : 'rgba(26, 115, 232,0.1)', dark ? '#a8c7fa' : '#0b57d0')
       case 'parentAlt':
-        return pill(dark ? 'rgba(139,92,246,0.2)' : 'rgba(139,92,246,0.1)', dark ? '#c4b5fd' : '#6d28d9')
+        return pill(dark ? 'rgba(26, 115, 232,0.2)' : 'rgba(26, 115, 232,0.1)', dark ? '#a8c7fa' : '#0b57d0')
       case 'ego':
         return pill(dark ? 'rgba(45,212,191,0.15)' : 'rgba(13,148,136,0.1)', dark ? '#a8c7fa' : '#1a73e8')
       case 'spouse':

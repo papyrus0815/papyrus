@@ -861,8 +861,8 @@ const RoleSelectWrap = styled.span<{ $role: SideUnitRole | null }>`
             : 'rgba(16, 185, 129, 0.12)'
           : $role === 'RESERVE'
             ? theme.mode === 'dark'
-              ? 'rgba(168, 85, 247, 0.2)'
-              : 'rgba(168, 85, 247, 0.12)'
+              ? 'rgba(26, 115, 232, 0.2)'
+              : 'rgba(26, 115, 232, 0.12)'
             : 'transparent'};
   color: ${({ $role, theme }) =>
     $role === 'MAIN_EFFORT'

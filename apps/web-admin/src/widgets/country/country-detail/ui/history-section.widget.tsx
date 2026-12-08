@@ -112,7 +112,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
       treaty: '#3b82f6',
       reform: '#10b981',
       revolution: '#f59e0b',
-      diplomatic: '#8b5cf6',
+      diplomatic: '#1a73e8',
       economic: '#06b6d4',
       cultural: '#ec4899',
       disaster: '#64748b',
@@ -208,15 +208,15 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                         style={{
                           minWidth: '280px',
                           background: isSelected
-                            ? 'linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%)'
+                            ? 'linear-gradient(135deg, #e8f0fe 0%, #e9d5ff 100%)'
                             : 'white',
                           borderRadius: '12px',
                           padding: '20px',
                           boxShadow: isSelected
-                            ? '0 6px 12px rgba(139, 92, 246, 0.3)'
+                            ? '0 6px 12px rgba(26, 115, 232, 0.3)'
                             : '0 4px 6px rgba(0,0,0,0.1)',
                           border: isSelected
-                            ? '2px solid #8b5cf6'
+                            ? '2px solid #1a73e8'
                             : '2px solid #e5e7eb',
                           cursor: 'pointer',
                           position: 'relative',
@@ -232,7 +232,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                               right: '12px',
                               width: '24px',
                               height: '24px',
-                              background: '#8b5cf6',
+                              background: '#1a73e8',
                               borderRadius: '50%',
                               display: 'flex',
                               alignItems: 'center',
@@ -255,7 +255,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                             transform: 'translateX(-50%)',
                             width: '16px',
                             height: '16px',
-                            background: isSelected ? '#8b5cf6' : '#8b5cf6',
+                            background: isSelected ? '#1a73e8' : '#1a73e8',
                             borderRadius: '50%',
                             border: '3px solid white',
                             boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
@@ -282,7 +282,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                             margin: '0 0 4px 0',
                             fontSize: '18px',
                             fontWeight: 'bold',
-                            color: isSelected ? '#6d28d9' : '#1f2937',
+                            color: isSelected ? '#0b57d0' : '#1f2937',
                           }}
                         >
                           {country.name}
@@ -291,7 +291,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           style={{
                             margin: '0 0 8px 0',
                             fontSize: '12px',
-                            color: isSelected ? '#7c3aed' : '#6b7280',
+                            color: isSelected ? '#0b57d0' : '#6b7280',
                           }}
                         >
                           {country.nameEn}
@@ -301,11 +301,11 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           style={{
                             display: 'inline-block',
                             padding: '4px 10px',
-                            background: isSelected ? '#8b5cf6' : '#f3e8ff',
+                            background: isSelected ? '#1a73e8' : '#e8f0fe',
                             borderRadius: '6px',
                             fontSize: '12px',
                             fontWeight: '600',
-                            color: isSelected ? 'white' : '#7c3aed',
+                            color: isSelected ? 'white' : '#0b57d0',
                             marginBottom: '12px',
                           }}
                         >
@@ -324,7 +324,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           style={{
                             padding: '8px',
                             background: isSelected
-                              ? 'rgba(139, 92, 246, 0.2)'
+                              ? 'rgba(26, 115, 232, 0.2)'
                               : '#f9fafb',
                             borderRadius: '6px',
                             marginBottom: '12px',
@@ -333,7 +333,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           <div
                             style={{
                               fontSize: '11px',
-                              color: isSelected ? '#6d28d9' : '#6b7280',
+                              color: isSelected ? '#0b57d0' : '#6b7280',
                               marginBottom: '2px',
                             }}
                           >
@@ -343,7 +343,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                             style={{
                               fontSize: '20px',
                               fontWeight: 'bold',
-                              color: isSelected ? '#8b5cf6' : '#1f2937',
+                              color: isSelected ? '#1a73e8' : '#1f2937',
                             }}
                           >
                             {countryEventCount}건
@@ -354,7 +354,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           style={{
                             margin: '0 0 8px 0',
                             fontSize: '13px',
-                            color: isSelected ? '#6d28d9' : '#374151',
+                            color: isSelected ? '#0b57d0' : '#374151',
                             lineHeight: '1.5',
                           }}
                         >
@@ -364,7 +364,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           style={{
                             margin: '0 0 12px 0',
                             fontSize: '13px',
-                            color: isSelected ? '#7c3aed' : '#4b5563',
+                            color: isSelected ? '#0b57d0' : '#4b5563',
                             lineHeight: '1.5',
                           }}
                         >
@@ -379,7 +379,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                                 style={{
                                   fontSize: '11px',
                                   fontWeight: '600',
-                                  color: isSelected ? '#7c3aed' : '#6b7280',
+                                  color: isSelected ? '#0b57d0' : '#6b7280',
                                   marginBottom: '6px',
                                 }}
                               >
@@ -401,14 +401,14 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                                         fontSize: '11px',
                                         padding: '3px 8px',
                                         background: isSelected
-                                          ? 'rgba(139, 92, 246, 0.2)'
+                                          ? 'rgba(26, 115, 232, 0.2)'
                                           : '#f9fafb',
                                         border: isSelected
-                                          ? '1px solid #8b5cf6'
+                                          ? '1px solid #1a73e8'
                                           : '1px solid #e5e7eb',
                                         borderRadius: '4px',
                                         color: isSelected
-                                          ? '#6d28d9'
+                                          ? '#0b57d0'
                                           : '#374151',
                                       }}
                                     >
@@ -451,17 +451,17 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                       minWidth: '280px',
                       background:
                         selectedCountryId === 'all'
-                          ? 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)'
+                          ? 'linear-gradient(135deg, #1a73e8 0%, #0b57d0 100%)'
                           : 'linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%)',
                       borderRadius: '12px',
                       padding: '20px',
                       boxShadow:
                         selectedCountryId === 'all'
-                          ? '0 6px 12px rgba(139, 92, 246, 0.3)'
+                          ? '0 6px 12px rgba(26, 115, 232, 0.3)'
                           : '0 4px 6px rgba(0,0,0,0.1)',
                       border:
                         selectedCountryId === 'all'
-                          ? '2px solid #7c3aed'
+                          ? '2px solid #0b57d0'
                           : '2px solid #d1d5db',
                       color: selectedCountryId === 'all' ? 'white' : '#1f2937',
                       position: 'relative',
@@ -482,7 +482,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          color: '#8b5cf6',
+                          color: '#1a73e8',
                           fontSize: '14px',
                           fontWeight: 'bold',
                         }}
@@ -501,11 +501,11 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                         width: '20px',
                         height: '20px',
                         background:
-                          selectedCountryId === 'all' ? 'white' : '#8b5cf6',
+                          selectedCountryId === 'all' ? 'white' : '#1a73e8',
                         borderRadius: '50%',
                         border:
                           selectedCountryId === 'all'
-                            ? '3px solid #8b5cf6'
+                            ? '3px solid #1a73e8'
                             : '3px solid white',
                         boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
                       }}
@@ -549,13 +549,13 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                         background:
                           selectedCountryId === 'all'
                             ? 'rgba(255,255,255,0.2)'
-                            : 'rgba(139, 92, 246, 0.1)',
+                            : 'rgba(26, 115, 232, 0.1)',
                         borderRadius: '6px',
                         fontSize: '13px',
                         fontWeight: '600',
                         marginBottom: '12px',
                         color:
-                          selectedCountryId === 'all' ? 'white' : '#8b5cf6',
+                          selectedCountryId === 'all' ? 'white' : '#1a73e8',
                       }}
                     >
                       1948년 ~ 현재
@@ -568,7 +568,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                         background:
                           selectedCountryId === 'all'
                             ? 'rgba(255,255,255,0.2)'
-                            : 'rgba(139, 92, 246, 0.1)',
+                            : 'rgba(26, 115, 232, 0.1)',
                         borderRadius: '8px',
                         marginBottom: '12px',
                       }}
@@ -632,10 +632,10 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                     <div
                       style={{
                         background:
-                          'linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%)',
+                          'linear-gradient(135deg, #e8f0fe 0%, #e9d5ff 100%)',
                         borderRadius: '12px',
                         padding: '24px',
-                        border: '2px solid #8b5cf6',
+                        border: '2px solid #1a73e8',
                       }}
                     >
                       <div
@@ -651,7 +651,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                             width: '64px',
                             height: '64px',
                             background:
-                              'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
+                              'linear-gradient(135deg, #1a73e8 0%, #0b57d0 100%)',
                             borderRadius: '12px',
                             display: 'flex',
                             alignItems: 'center',
@@ -667,7 +667,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                               margin: '0 0 4px 0',
                               fontSize: '28px',
                               fontWeight: 'bold',
-                              color: '#6d28d9',
+                              color: '#0b57d0',
                             }}
                           >
                             {selectedCountry.name}
@@ -676,7 +676,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                             style={{
                               margin: 0,
                               fontSize: '14px',
-                              color: '#7c3aed',
+                              color: '#0b57d0',
                             }}
                           >
                             {selectedCountry.nameEn} • {selectedCountry.dynasty}
@@ -686,14 +686,14 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           style={{
                             textAlign: 'right',
                             padding: '12px 16px',
-                            background: 'rgba(139, 92, 246, 0.3)',
+                            background: 'rgba(26, 115, 232, 0.3)',
                             borderRadius: '8px',
                           }}
                         >
                           <div
                             style={{
                               fontSize: '12px',
-                              color: '#6d28d9',
+                              color: '#0b57d0',
                               marginBottom: '4px',
                             }}
                           >
@@ -703,7 +703,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                             style={{
                               fontSize: '28px',
                               fontWeight: 'bold',
-                              color: '#8b5cf6',
+                              color: '#1a73e8',
                             }}
                           >
                             {countryEvents}건
@@ -905,12 +905,12 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                                     style={{
                                       padding: '8px 12px',
                                       background:
-                                        'linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%)',
-                                      border: '1px solid #8b5cf6',
+                                        'linear-gradient(135deg, #e8f0fe 0%, #e9d5ff 100%)',
+                                      border: '1px solid #1a73e8',
                                       borderRadius: '6px',
                                       fontSize: '13px',
                                       fontWeight: '500',
-                                      color: '#6d28d9',
+                                      color: '#0b57d0',
                                     }}
                                   >
                                     {achievement}
@@ -1339,10 +1339,10 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                   padding: '8px 16px',
                   border: '2px solid',
                   borderColor:
-                    eventTypeFilter === 'all' ? '#8b5cf6' : '#e5e7eb',
+                    eventTypeFilter === 'all' ? '#1a73e8' : '#e5e7eb',
                   borderRadius: '8px',
-                  background: eventTypeFilter === 'all' ? '#f3e8ff' : 'white',
-                  color: eventTypeFilter === 'all' ? '#7c3aed' : '#6b7280',
+                  background: eventTypeFilter === 'all' ? '#e8f0fe' : 'white',
+                  color: eventTypeFilter === 'all' ? '#0b57d0' : '#6b7280',
                   fontWeight: eventTypeFilter === 'all' ? '600' : '400',
                   cursor: 'pointer',
                   fontSize: '14px',
@@ -1655,13 +1655,13 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                   padding: '8px 16px',
                   border: '2px solid',
                   borderColor:
-                    eventTypeFilter === 'all' ? '#8b5cf6' : '#e5e7eb',
+                    eventTypeFilter === 'all' ? '#1a73e8' : '#e5e7eb',
                   borderRadius: '8px',
                   background: eventTypeFilter === 'all'
-                    ? (isDark ? 'rgba(26, 115, 232,0.12)' : '#f3e8ff')
+                    ? (isDark ? 'rgba(26, 115, 232,0.12)' : '#e8f0fe')
                     : (isDark ? '#212121' : 'white'),
                   color: eventTypeFilter === 'all'
-                    ? '#7c3aed'
+                    ? '#0b57d0'
                     : (isDark ? '#a1a1aa' : '#6b7280'),
                   fontWeight: eventTypeFilter === 'all' ? '600' : '400',
                   cursor: 'pointer',
@@ -1730,7 +1730,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                         padding: '20px',
                         boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
                         border: hasSubEvents
-                          ? '2px solid #8b5cf6'
+                          ? '2px solid #1a73e8'
                           : (isDark ? '2px solid #2a2a2a' : '2px solid #e5e7eb'),
                       }}
                     >
@@ -1775,8 +1775,8 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                               <span
                                 style={{
                                   padding: '4px 10px',
-                                  background: '#f3e8ff',
-                                  color: '#7c3aed',
+                                  background: '#e8f0fe',
+                                  color: '#0b57d0',
                                   borderRadius: '6px',
                                   fontSize: '11px',
                                   fontWeight: '600',
@@ -1875,11 +1875,11 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                               width: '40px',
                               height: '40px',
                               borderRadius: '8px',
-                              border: '2px solid #8b5cf6',
+                              border: '2px solid #1a73e8',
                               background: isExpanded
-                                ? '#8b5cf6'
+                                ? '#1a73e8'
                                 : (isDark ? '#212121' : 'white'),
-                              color: isExpanded ? 'white' : '#8b5cf6',
+                              color: isExpanded ? 'white' : '#1a73e8',
                               fontSize: '20px',
                               cursor: 'pointer',
                               display: 'flex',
@@ -1924,7 +1924,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           marginTop: '12px',
                           marginLeft: '40px',
                           paddingLeft: '20px',
-                          borderLeft: '3px solid #8b5cf6',
+                          borderLeft: '3px solid #1a73e8',
                         }}
                       >
                         {subEvents.map((subEvent, subIndex) => (
@@ -2072,7 +2072,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
             {/* 사건 헤더 */}
             <div
               style={{
-                background: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
+                background: 'linear-gradient(135deg, #1a73e8 0%, #0b57d0 100%)',
                 borderRadius: '12px',
                 padding: '30px',
                 color: 'white',
@@ -2252,7 +2252,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           cursor: 'pointer',
                           border:
                             eventImageIndex === imageIndex
-                              ? '3px solid #8b5cf6'
+                              ? '3px solid #1a73e8'
                               : '3px solid transparent',
                           opacity: eventImageIndex === imageIndex ? 1 : 0.6,
                           transition: 'all 0.2s',
@@ -2304,7 +2304,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                 padding: '24px',
                 marginBottom: '20px',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                border: '2px solid #f3e8ff',
+                border: '2px solid #e8f0fe',
               }}
             >
               <div
@@ -2321,7 +2321,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                     height: '32px',
                     borderRadius: '8px',
                     background:
-                      'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
+                      'linear-gradient(135deg, #1a73e8 0%, #0b57d0 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -2478,7 +2478,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                   padding: '24px',
                   marginBottom: '20px',
                   boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                  border: '2px solid #f3e8ff',
+                  border: '2px solid #e8f0fe',
                 }}
               >
                 <h3
@@ -2732,7 +2732,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                             <span
                               style={{
                                 padding: '3px 8px',
-                                background: '#8b5cf6',
+                                background: '#1a73e8',
                                 color: 'white',
                                 borderRadius: '4px',
                                 fontSize: '10px',

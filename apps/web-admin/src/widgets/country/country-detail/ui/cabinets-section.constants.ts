@@ -71,7 +71,7 @@ export const TL_TERRITORY_PALETTE = [
   { line: '#10b981', textColor: '#065f46' },
   { line: '#e11d48', textColor: '#881337' },
   { line: '#0ea5e9', textColor: '#0c4a6e' },
-  { line: '#8b5cf6', textColor: '#4c1d95' },
+  { line: '#1a73e8', textColor: '#4c1d95' },
   { line: '#65a30d', textColor: '#365314' },
   { line: '#c026d3', textColor: '#86198f' },
   { line: '#0d9488', textColor: '#134e4a' },

@@ -2590,14 +2590,14 @@ export function ModernLineageCard({
               const LINEAGE_ERA_GRADIENTS = [
                 'linear-gradient(90deg, #d97706, #fbbf24)',
                 'linear-gradient(90deg, #e11d48, #fb7185)',
-                'linear-gradient(90deg, #7c3aed, #a78bfa)',
+                'linear-gradient(90deg, #0b57d0, #a8c7fa)',
                 'linear-gradient(90deg, #0284c7, #38bdf8)',
                 'linear-gradient(90deg, #059669, #34d399)',
               ]
               const LINEAGE_ERA_DOTS = [
                 '#d97706',
                 '#e11d48',
-                '#7c3aed',
+                '#0b57d0',
                 '#0284c7',
                 '#059669',
               ]
@@ -5571,8 +5571,8 @@ export function DiplomacyTreatyLawBentoCard({
         key: 'LAWS',
         label: '헌법·법령',
         value: lawCount,
-        color: '#7c3aed',
-        gradient: 'linear-gradient(90deg, #7c3aed, #a78bfa)',
+        color: '#0b57d0',
+        gradient: 'linear-gradient(90deg, #0b57d0, #a8c7fa)',
         meta: `${lawCount}건`,
       })
     }

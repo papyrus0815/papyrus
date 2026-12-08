@@ -3191,7 +3191,7 @@ const RelAvatar = styled.div<{
     display: block;
   }
   color: ${({ $tone }) => {
-    if ($tone === 'mentor') return '#7c3aed'
+    if ($tone === 'mentor') return '#0b57d0'
     if ($tone === 'positive') return '#e11d48'
     if ($tone === 'negative') return '#475569'
     return '#64748b'
@@ -3199,7 +3199,7 @@ const RelAvatar = styled.div<{
   background: ${({ $tone, theme }) => {
     const dark = theme.mode === 'dark'
     if ($tone === 'mentor')
-      return dark ? 'rgba(139, 92, 246, 0.18)' : 'rgba(237, 233, 254, 0.95)'
+      return dark ? 'rgba(26, 115, 232, 0.18)' : 'rgba(237, 233, 254, 0.95)'
     if ($tone === 'positive')
       return dark ? 'rgba(244, 63, 94, 0.14)' : 'rgba(255, 241, 242, 0.95)'
     if ($tone === 'negative')
@@ -3255,12 +3255,12 @@ const RelBadge = styled.span<{
     if ($variant === 'mentor') {
       return dark
         ? css`
-            color: #ddd6fe;
-            background: rgba(139, 92, 246, 0.15);
-            border: 1px solid rgba(167, 139, 250, 0.2);
+            color: #e8f0fe;
+            background: rgba(26, 115, 232, 0.15);
+            border: 1px solid rgba(168, 199, 250, 0.2);
           `
         : css`
-            color: #6d28d9;
+            color: #0b57d0;
             background: rgba(245, 243, 255, 0.95);
             border: 1px solid rgba(196, 181, 253, 0.45);
           `
@@ -4122,16 +4122,16 @@ const CompactRolePill = styled.label<{ $active: boolean }>`
   border: 1px solid
     ${({ $active, theme }) =>
       $active
-        ? 'rgba(124, 58, 237, 0.55)'
+        ? 'rgba(26, 115, 232, 0.55)'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.1)'
           : '#e2e8f0'};
   color: ${({ $active, theme }) =>
-    $active ? '#5b21b6' : theme.colors.text.secondary};
+    $active ? '#0b57d0' : theme.colors.text.secondary};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(124, 58, 237, 0.14)'
+        ? 'rgba(26, 115, 232, 0.14)'
         : 'rgba(237, 233, 254, 0.85)'
       : theme.mode === 'dark'
         ? 'rgba(0,0,0,0.1)'
@@ -4140,7 +4140,7 @@ const CompactRolePill = styled.label<{ $active: boolean }>`
     border-color 0.12s ease,
     background 0.12s ease;
   &:hover {
-    border-color: rgba(124, 58, 237, 0.35);
+    border-color: rgba(26, 115, 232, 0.35);
   }
 `
 
@@ -4410,7 +4410,7 @@ const LineageNodeRow = styled.div<{ $tone: 'ancestor' | 'descendant' }>`
 
 const LineageNodeBullet = styled.span<{ $tone: 'ancestor' | 'descendant' }>`
   font-weight: 900;
-  color: ${({ $tone }) => ($tone === 'ancestor' ? '#7c3aed' : '#0d9488')};
+  color: ${({ $tone }) => ($tone === 'ancestor' ? '#0b57d0' : '#0d9488')};
 `
 
 const LineageNodeLink = styled(Link)`

@@ -1434,7 +1434,7 @@ const PickerQuickCreateBtn = styled.button`
         ? 'rgba(255, 255, 255, 0.08)'
         : 'rgba(15, 23, 42, 0.08)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#f5f3ff'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#e8f0fe'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0b57d0')};
   font-family: inherit;
   font-size: 12px;
@@ -1444,6 +1444,6 @@ const PickerQuickCreateBtn = styled.button`
 
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : '#ede9fe'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : '#e8f0fe'};
   }
 `

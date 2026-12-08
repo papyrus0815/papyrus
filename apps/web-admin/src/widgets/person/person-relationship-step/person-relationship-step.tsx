@@ -674,12 +674,12 @@ const KindTag = styled.span<{ $mentor: boolean }>`
   color: ${({ $mentor, theme }) =>
     $mentor
       ? theme.mode === 'dark'
-        ? '#c4b5fd'
-        : '#6d28d9'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : theme.colors.text.secondary};
   background: ${({ $mentor, theme }) =>
     $mentor
-      ? `rgba(124, 58, 237, ${theme.mode === 'dark' ? 0.22 : 0.1})`
+      ? `rgba(26, 115, 232, ${theme.mode === 'dark' ? 0.22 : 0.1})`
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
         : 'rgba(15, 23, 42, 0.05)'};

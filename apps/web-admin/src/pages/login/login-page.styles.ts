@@ -6,7 +6,8 @@ export const LoginContainer = styled.div`
   min-height: 100dvh;
   width: 100%;
   overflow-x: hidden;
-  background: transparent;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#131314' : '#f0f4f9'};
 `
 
 export const LoadingOverlay = styled.div`
@@ -17,16 +18,19 @@ export const LoadingOverlay = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(10, 10, 15, 0.8);
-  backdrop-filter: blur(10px);
-  gap: 1.5rem;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(19, 19, 20, 0.85)'
+      : 'rgba(240, 244, 249, 0.85)'};
+  backdrop-filter: blur(8px);
+  gap: 1.25rem;
 `
 
 export const Spinner = styled.div`
-  width: 48px;
-  height: 48px;
-  border: 3px solid rgba(255, 255, 255, 0.1);
-  border-top-color: rgba(255, 255, 255, 0.8);
+  width: 40px;
+  height: 40px;
+  border: 3px solid ${({ theme }) => theme.colors.border.default};
+  border-top-color: ${({ theme }) => theme.colors.active};
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 
@@ -38,9 +42,8 @@ export const Spinner = styled.div`
 `
 
 export const LoadingText = styled.p`
-  color: rgba(255, 255, 255, 0.6);
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 0.875rem;
-  letter-spacing: 0.05em;
 `
 
 export const ContentContainer = styled.div`
@@ -55,82 +58,59 @@ export const ContentContainer = styled.div`
   padding-top: max(2rem, env(safe-area-inset-top));
   padding-bottom: max(2rem, env(safe-area-inset-bottom));
 
-  @media (max-width: 768px) {
-    padding: 1.25rem;
-  }
-
   @media (max-width: 480px) {
-    padding: 0.75rem;
-    align-items: flex-start;
-    padding-top: max(4.5rem, env(safe-area-inset-top));
+    padding: 1rem;
   }
 `
 
 export const LoginPanel = styled.div`
   position: relative;
-  background: rgba(24, 24, 27, 0.7);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1e1f20' : '#ffffff'};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   border-radius: 24px;
-  padding: 3rem 2.5rem;
-  max-width: 480px;
+  padding: 40px 36px 36px;
+  max-width: 440px;
   width: 100%;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 16px 48px rgba(0, 0, 0, 0.42)'
+      : '0 12px 36px rgba(15, 23, 42, 0.08)'};
   z-index: 1;
-
-  /* 포커스 문제 해결 */
   pointer-events: auto;
 
-  /* 모든 자식 요소에 pointer-events 활성화 */
   * {
     pointer-events: auto;
   }
 
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-
-  @media (max-width: 768px) {
-    padding: 2rem 1.5rem;
-    max-width: 100%;
-    gap: 1.5rem;
-  }
+  gap: 28px;
 
   @media (max-width: 480px) {
-    padding: 1.5rem 1.125rem;
-    border-radius: 18px;
-    gap: 1.25rem;
+    padding: 28px 20px;
+    border-radius: 20px;
+    gap: 22px;
   }
 `
 
 export const SoundController = styled.div`
   position: fixed;
-  top: 2rem;
-  right: 2rem;
+  top: 16px;
+  right: 16px;
   z-index: 100;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  background: rgba(24, 24, 27, 0.8);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  padding: 0.75rem 1rem;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
-
-  @media (max-width: 768px) {
-    top: 1rem;
-    right: 1rem;
-    padding: 0.5rem 0.75rem;
-    gap: 0.5rem;
-  }
+  gap: 10px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1e1f20' : '#ffffff'};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 999px;
+  padding: 6px 14px 6px 10px;
+  box-shadow: 0 4px 14px ${({ theme }) => theme.colors.shadow.sm};
 
   @media (max-width: 480px) {
-    top: max(0.75rem, env(safe-area-inset-top));
-    right: 0.75rem;
-    padding: 0.5rem;
+    padding: 6px;
     gap: 0;
   }
 `
@@ -141,28 +121,26 @@ export const SoundButton = styled.button`
   justify-content: center;
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.9);
+  color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  padding: 0.25rem;
-  border-radius: 6px;
-  transition: all 0.2s ease;
+  padding: 4px;
+  border-radius: 999px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
   flex-shrink: 0;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 1);
-  }
-
-  &:active {
-    transform: scale(0.95);
+    background: ${({ theme }) => theme.colors.hover};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 export const VolumeSlider = styled.input`
-  width: 100px;
+  width: 84px;
   height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: ${({ theme }) => theme.colors.border.default};
   outline: none;
   -webkit-appearance: none;
   appearance: none;
@@ -171,36 +149,20 @@ export const VolumeSlider = styled.input`
   &::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.9);
+    background: ${({ theme }) => theme.colors.active};
     cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  &::-webkit-slider-thumb:hover {
-    background: rgba(255, 255, 255, 1);
-    transform: scale(1.1);
   }
 
   &::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.9);
+    background: ${({ theme }) => theme.colors.active};
     cursor: pointer;
     border: none;
-    transition: all 0.2s ease;
-  }
-
-  &::-moz-range-thumb:hover {
-    background: rgba(255, 255, 255, 1);
-    transform: scale(1.1);
-  }
-
-  @media (max-width: 768px) {
-    width: 80px;
   }
 
   @media (max-width: 480px) {

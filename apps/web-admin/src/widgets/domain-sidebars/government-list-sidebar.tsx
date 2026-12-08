@@ -45,7 +45,7 @@ const GROUP_PALETTE = [
   '#0ea5e9',
   '#10b981',
   '#f59e0b',
-  '#8b5cf6',
+  '#1a73e8',
   '#ec4899',
   '#14b8a6',
 ]

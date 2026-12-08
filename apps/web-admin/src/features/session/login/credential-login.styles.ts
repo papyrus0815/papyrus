@@ -1,13 +1,12 @@
-import styled, { keyframes, css } from 'styled-components'
 import { motion } from 'framer-motion'
+import styled, { css, keyframes } from 'styled-components'
 
-// --- 키프레임 애니메이션 ---
 const shake = keyframes`
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-8px); }
-  40% { transform: translateX(8px); }
-  60% { transform: translateX(-4px); }
-  80% { transform: translateX(4px); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
 `
 
 const spin = keyframes`
@@ -18,7 +17,7 @@ const spin = keyframes`
 const slideUp = keyframes`
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -26,74 +25,6 @@ const slideUp = keyframes`
   }
 `
 
-const pulse = keyframes`
-  0%, 100% { 
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% { 
-    transform: scale(1.05);
-    opacity: 0.8;
-  }
-`
-
-const glow = keyframes`
-  0%, 100% { 
-    box-shadow: 
-      0 0 0 4px rgba(0, 190, 255, 0.1),
-      0 4px 12px rgba(0, 190, 255, 0.2);
-  }
-  50% { 
-    box-shadow: 
-      0 0 0 4px rgba(0, 190, 255, 0.15),
-      0 4px 16px rgba(0, 190, 255, 0.3);
-  }
-`
-
-// 💧 리퀴드 글라스 효과 (대시보드와 동일)
-const liquidGlassEffect = css`
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  border: 1px solid transparent;
-  border-radius: 24px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
-  transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
-
-  // 그라데이션 테두리를 위한 가상 요소
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: 24px;
-    border: 1px solid transparent;
-    background: linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.2),
-        rgba(255, 255, 255, 0.1)
-      )
-      border-box;
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: destination-out;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
-  &:hover {
-    transform: translateY(-5px) scale(1.01);
-    border-color: rgba(0, 190, 255, 0.5);
-    animation: ${glow} 2s ease-in-out infinite;
-  }
-`
-
-// --- 로딩 오버레이 ---
 export const FullScreenLoadingOverlay = styled.div`
   position: fixed;
   inset: 0;
@@ -102,33 +33,31 @@ export const FullScreenLoadingOverlay = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(10, 10, 15, 0.6);
-  backdrop-filter: blur(10px);
-  gap: 1.5rem;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(19, 19, 20, 0.72)'
+      : 'rgba(240, 244, 249, 0.72)'};
+  backdrop-filter: blur(8px);
+  gap: 1.25rem;
 `
 
 export const BigLoadingSpinner = styled.div`
-  width: 48px;
-  height: 48px;
-  border: 3px solid rgba(255, 255, 255, 0.1);
-  border-top-color: rgba(255, 255, 255, 0.8);
+  width: 42px;
+  height: 42px;
+  border: 3px solid ${({ theme }) => theme.colors.border.default};
+  border-top-color: ${({ theme }) => theme.colors.active};
   border-radius: 50%;
   animation: ${spin} 0.8s linear infinite;
 `
 
 export const LoadingText = styled.p`
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 1rem;
+  color: ${({ theme }) => theme.colors.text.primary};
+  font-size: 0.95rem;
   font-weight: 500;
-  letter-spacing: 0.05em;
-  animation: ${pulse} 2s ease-in-out infinite;
 `
 
-// --- 메인 컴포넌트 ---
 export const LoginFormWrapper = styled.div`
   width: 100%;
-
-  /* 포커스 문제 해결: 모든 이벤트 활성화 */
   pointer-events: auto !important;
 
   * {
@@ -143,57 +72,46 @@ export const LoginForm = styled.form<{
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-
-  @media (max-width: 480px) {
-    gap: 16px;
-  }
+  gap: 18px;
 
   ${({ $hasError }) =>
     $hasError &&
     css`
-      animation: ${shake} 0.5s ease-in-out;
+      animation: ${shake} 0.4s ease-in-out;
     `}
 
-  /* 로딩 중에도 입력 가능하도록 pointer-events 제거 */
   ${({ $isLoading }) =>
     $isLoading &&
-    `
-      opacity: 0.8;
+    css`
+      opacity: 0.82;
     `}
 `
 
 export const InputGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 20px;
-
-  @media (max-width: 480px) {
-    gap: 14px;
-  }
+  gap: 16px;
 `
 
 export const InputField = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 
-  /* focus 시 label 색상 변경 */
   &:focus-within label {
-    color: #00beff;
+    color: ${({ theme }) => theme.colors.active};
   }
 `
 
 export const InputLabel = styled.label<{ $isFocused: boolean }>`
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.3px;
-  color: ${({ $isFocused }) => ($isFocused ? '#00beff' : '#e5e7eb')};
-  transition: color 0.3s ease;
+  color: ${({ $isFocused, theme }) =>
+    $isFocused ? theme.colors.active : theme.colors.text.secondary};
+  transition: color 0.15s ease;
   display: flex;
   align-items: center;
-  gap: 8px;
-  text-transform: uppercase;
+  gap: 6px;
 `
 
 export const InputWrapper = styled.div<{
@@ -202,61 +120,30 @@ export const InputWrapper = styled.div<{
   position: relative;
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.03);
-  border: 2px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#242628' : '#f8fafd'};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 12px;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
   overflow: hidden;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-
-  /* 포커스 문제 해결 */
   pointer-events: auto !important;
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    border-radius: 16px;
-    padding: 2px;
-    background: linear-gradient(
-      135deg,
-      rgba(0, 190, 255, 0),
-      rgba(0, 190, 255, 0)
-    );
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-  }
-
   &:focus-within {
-    border-color: rgba(0, 190, 255, 0.4);
-    background: rgba(255, 255, 255, 0.06);
-    box-shadow:
-      0 0 0 4px rgba(0, 190, 255, 0.08),
-      0 8px 24px rgba(0, 190, 255, 0.15),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    transform: translateY(-2px);
-
-    &::before {
-      opacity: 1;
-      background: linear-gradient(
-        135deg,
-        rgba(0, 190, 255, 0.3),
-        rgba(0, 190, 255, 0.1)
-      );
-    }
+    border-color: ${({ theme }) => theme.colors.active};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#282a2c' : '#ffffff'};
+    box-shadow: 0 0 0 2px
+      ${({ theme }) =>
+        theme.mode === 'dark'
+          ? 'rgba(168, 199, 250, 0.22)'
+          : 'rgba(11, 87, 208, 0.14)'};
   }
 
   &:hover:not(:focus-within) {
-    border-color: rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.05);
-    transform: translateY(-1px);
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 `
 
@@ -264,53 +151,38 @@ export const InputIcon = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 56px;
-  color: #9ca3af;
-  font-size: 20px;
-  transition: color 0.3s ease;
+  width: 42px;
+  height: 46px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 17px;
+  transition: color 0.15s ease;
 
   ${InputWrapper}:focus-within & {
-    color: #00beff;
-  }
-
-  @media (max-width: 480px) {
-    width: 40px;
-    height: 48px;
-    font-size: 18px;
+    color: ${({ theme }) => theme.colors.active};
   }
 `
 
 export const Input = styled.input`
   flex: 1;
-  padding: 18px 16px 18px 0;
+  padding: 13px 14px 13px 0;
   border: none;
   outline: none;
-  font-size: 15px;
-  font-weight: 500;
-  color: #f9fafb;
+  font-size: 14.5px;
+  font-weight: 450;
+  color: ${({ theme }) => theme.colors.text.primary};
   background: transparent;
-  letter-spacing: 0.3px;
   min-width: 0;
-
-  @media (max-width: 480px) {
-    padding: 14px 12px 14px 0;
-    /* iOS 자동 줌 방지: 16px 이상 */
-    font-size: 16px;
-  }
-
-  /* 포커스 문제 해결 */
   pointer-events: auto !important;
   user-select: text !important;
   -webkit-user-select: text !important;
 
-  &::placeholder {
-    color: #6b7280;
-    font-weight: 400;
+  @media (max-width: 480px) {
+    font-size: 16px;
   }
 
-  &:focus::placeholder {
-    opacity: 0.5;
+  &::placeholder {
+    color: ${({ theme }) => theme.colors.text.tertiary};
+    font-weight: 400;
   }
 `
 
@@ -318,34 +190,26 @@ export const PasswordToggle = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 56px;
+  width: 38px;
+  height: 38px;
   border: none;
   background: transparent;
-  color: #9ca3af;
+  color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
-  transition: all 0.3s ease;
-  border-radius: 12px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+  border-radius: 999px;
   margin-right: 4px;
   flex-shrink: 0;
 
-  @media (max-width: 480px) {
-    width: 40px;
-    height: 48px;
-    margin-right: 2px;
-  }
-
   &:hover {
-    color: #00beff;
-    background: rgba(0, 190, 255, 0.1);
-  }
-
-  &:active {
-    transform: scale(0.95);
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.hover};
   }
 
   svg {
-    font-size: 18px;
+    font-size: 17px;
   }
 `
 
@@ -353,60 +217,45 @@ export const FormOptions = styled.div`
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 16px;
-  margin-top: 4px;
+  gap: 12px;
 `
 
 export const CheckboxWrapper = styled.div`
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
-  padding: 8px 12px;
-  border-radius: 12px;
-  transition: background 0.2s ease;
+  padding: 4px 6px;
+  border-radius: 8px;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.03);
+    background: ${({ theme }) => theme.colors.hover};
   }
 `
 
 export const Checkbox = styled.input`
-  width: 20px;
-  height: 20px;
-  accent-color: #00beff;
+  width: 16px;
+  height: 16px;
+  accent-color: ${({ theme }) => theme.colors.primary};
   cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-
-  &:hover {
-    transform: scale(1.1);
-  }
+  border-radius: 4px;
 `
 
 export const CheckboxLabel = styled.label`
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
-  color: #d1d5db;
+  color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   user-select: none;
-  letter-spacing: 0.2px;
-  transition: color 0.2s ease;
-
-  ${CheckboxWrapper}:hover & {
-    color: #e5e7eb;
-  }
 `
 
 export const ForgotLink = styled.a`
-  font-size: 14px;
-  color: #00beff;
+  font-size: 13px;
+  color: ${({ theme }) => theme.colors.active};
   text-decoration: none;
   font-weight: 500;
-  transition: color 0.2s ease;
 
   &:hover {
-    color: #0099cc;
     text-decoration: underline;
   }
 `
@@ -414,34 +263,38 @@ export const ForgotLink = styled.a`
 export const ErrorAlert = styled.div`
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 16px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  gap: 10px;
+  padding: 11px 14px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(242, 139, 130, 0.12)'
+      : 'rgba(179, 38, 30, 0.08)'};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(242, 139, 130, 0.35)'
+        : 'rgba(179, 38, 30, 0.25)'};
   border-radius: 12px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  animation: ${slideUp} 0.3s ease;
-  margin-bottom: 16px;
+  animation: ${slideUp} 0.2s ease;
   word-wrap: break-word;
   overflow-wrap: break-word;
 `
 
 export const ErrorIcon = styled.span`
-  font-size: 16px;
+  font-size: 15px;
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 1px;
 `
 
 export const ErrorMessage = styled.span`
-  font-size: 14px;
-  color: #fca5a5;
+  font-size: 13px;
+  color: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f2b8b5' : '#b3261e'};
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.45;
   flex: 1;
   min-width: 0;
   word-break: keep-all;
-  overflow-wrap: break-word;
 `
 
 export const SubmitButton = styled(motion.button)<{
@@ -452,143 +305,78 @@ export const SubmitButton = styled(motion.button)<{
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: 18px 32px;
-  margin-top: 8px;
+  height: 44px;
+  padding: 0 24px;
+  margin-top: 4px;
   border: none;
-  border-radius: 16px;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   cursor: ${({ $isValid, $isLoading }) =>
     $isValid && !$isLoading ? 'pointer' : 'not-allowed'};
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
 
-  @media (max-width: 480px) {
-    padding: 14px 24px;
-    font-size: 15px;
-    border-radius: 14px;
-  }
-
-  ${({ $isValid, $isLoading }) => {
+  ${({ $isValid, $isLoading, theme }) => {
     if ($isValid && !$isLoading) {
-      return `
-        background: linear-gradient(135deg, #00beff 0%, #0096d6 50%, #0077b6 100%);
+      return css`
+        background: ${theme.colors.button.primary};
         color: #ffffff;
-        box-shadow: 
-          0 8px 24px rgba(0, 190, 255, 0.35),
-          0 4px 12px rgba(0, 150, 214, 0.25),
-          inset 0 1px 0 rgba(255, 255, 255, 0.2);
 
         &:hover {
-          background: linear-gradient(135deg, #0096d6 0%, #0077b6 50%, #005f99 100%);
-          box-shadow: 
-            0 12px 32px rgba(0, 190, 255, 0.45),
-            0 6px 16px rgba(0, 150, 214, 0.35),
-            inset 0 1px 0 rgba(255, 255, 255, 0.3);
-          transform: translateY(-3px) scale(1.01);
-        }
-
-        &:active {
-          transform: translateY(-1px) scale(0.99);
-          box-shadow: 
-            0 4px 16px rgba(0, 190, 255, 0.3),
-            0 2px 8px rgba(0, 150, 214, 0.2);
+          background: ${theme.colors.button.hover};
         }
       `
     }
-    return `
-      background: rgba(255, 255, 255, 0.05);
-      color: #6b7280;
-      cursor: not-allowed;
-      box-shadow: none;
+    return css`
+      background: ${theme.mode === 'dark' ? '#2d2f31' : '#e1e6ed'};
+      color: ${theme.colors.text.tertiary};
     `
   }}
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.3),
-      transparent
-    );
-    transition: left 0.6s ease;
-  }
-
-  &:hover::before {
-    left: 100%;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 16px;
-    padding: 2px;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.3),
-      rgba(255, 255, 255, 0)
-    );
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: ${({ $isValid }) => ($isValid ? 1 : 0)};
-  }
 `
 
 export const ButtonContent = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
 `
 
 export const ButtonIcon = styled.span`
-  font-size: 18px;
+  font-size: 16px;
   display: flex;
   align-items: center;
 `
 
 export const LoadingSpinner = styled.div`
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top: 2px solid white;
+  border-top: 2px solid #ffffff;
   border-radius: 50%;
-  animation: ${spin} 1s linear infinite;
+  animation: ${spin} 0.8s linear infinite;
 `
 
 export const CardFooter = styled.div`
-  padding: 24px 0 0;
+  padding: 16px 0 0;
   text-align: center;
 `
 
 export const FooterText = styled.p`
   margin: 0;
-  font-size: 14px;
-  color: #d1d5db;
+  font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 export const SignupLink = styled.a`
-  color: #00beff;
+  color: ${({ theme }) => theme.colors.active};
   text-decoration: none;
   font-weight: 600;
-  transition: color 0.2s ease;
 
   &:hover {
-    color: #0099cc;
     text-decoration: underline;
   }
 `

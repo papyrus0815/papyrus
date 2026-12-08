@@ -3601,7 +3601,7 @@ export function PersonDetailPanel({
                         storageKey: 'activities',
                         label: '활동·이력',
                         count: activitiesCount,
-                        color: '#8b5cf6',
+                        color: '#1a73e8',
                       },
                       {
                         id: 'career-section-politics',

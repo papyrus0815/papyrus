@@ -67,8 +67,8 @@ const roleToneStyles = (tone: RoleVisualTone, mode: 'light' | 'dark') => {
       `
     case 'violet':
       return css`
-        color: ${mode === 'dark' ? '#ddd6fe' : '#6d28d9'};
-        background: ${mode === 'dark' ? 'rgba(139,92,246,0.16)' : 'rgba(124,58,237,0.08)'};
+        color: ${mode === 'dark' ? '#e8f0fe' : '#0b57d0'};
+        background: ${mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)'};
       `
     default:
       return css`

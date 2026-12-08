@@ -83,7 +83,7 @@ export async function setArtifactDisplay(userArtifactId: string, displayed: bool
 export const RARITY_META: Record<string, { label: string; color: string }> = {
   COMMON: { label: '일반', color: '#64748b' },
   RARE: { label: '보물', color: '#2563eb' },
-  LEGENDARY: { label: '국보급', color: '#a855f7' },
+  LEGENDARY: { label: '국보급', color: '#1a73e8' },
 }
 
 export function rarityMeta(rarity: string): { label: string; color: string } {

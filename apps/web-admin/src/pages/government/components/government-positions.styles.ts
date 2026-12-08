@@ -466,7 +466,7 @@ const TONE_PALETTE = {
   emerald: { lightBg: '#d1fae5', lightFg: '#065f46', darkBg: 'rgba(16,185,129,0.16)', darkFg: '#6ee7b7' },
   teal: { lightBg: '#ccfbf1', lightFg: '#115e59', darkBg: 'rgba(20,184,166,0.16)', darkFg: '#5eead4' },
   sky: { lightBg: '#e0f2fe', lightFg: '#0369a1', darkBg: 'rgba(14,165,233,0.16)', darkFg: '#7dd3fc' },
-  violet: { lightBg: '#ede9fe', lightFg: '#5b21b6', darkBg: 'rgba(139,92,246,0.18)', darkFg: '#c4b5fd' },
+  violet: { lightBg: '#e8f0fe', lightFg: '#0b57d0', darkBg: 'rgba(26, 115, 232,0.18)', darkFg: '#a8c7fa' },
   rose: { lightBg: '#ffe4e6', lightFg: '#9f1239', darkBg: 'rgba(244,63,94,0.16)', darkFg: '#fda4af' },
   orange: { lightBg: '#ffedd5', lightFg: '#9a3412', darkBg: 'rgba(249,115,22,0.16)', darkFg: '#fdba74' },
   slate: { lightBg: '#f1f5f9', lightFg: '#334155', darkBg: 'rgba(148,163,184,0.14)', darkFg: '#cbd5e1' },
@@ -566,8 +566,8 @@ export const ScopePill = styled.span<{
           : '#bae6fd'
         : $kind === 'institution'
           ? theme.mode === 'dark'
-            ? 'rgba(167,139,250,0.32)'
-            : '#ddd6fe'
+            ? 'rgba(168, 199, 250,0.32)'
+            : '#e8f0fe'
           : ledgerHairlineStrong(theme.mode)};
   background: ${({ theme, $kind }) =>
     $kind === 'universal'
@@ -576,8 +576,8 @@ export const ScopePill = styled.span<{
         : '#f0f9ff'
       : $kind === 'institution'
         ? theme.mode === 'dark'
-          ? 'rgba(139,92,246,0.12)'
-          : '#f5f3ff'
+          ? 'rgba(26, 115, 232,0.12)'
+          : '#e8f0fe'
         : ledgerChipFill(theme.mode)};
   color: ${({ theme, $kind }) =>
     $kind === 'universal'
@@ -586,8 +586,8 @@ export const ScopePill = styled.span<{
         : '#0369a1'
       : $kind === 'institution'
         ? theme.mode === 'dark'
-          ? '#c4b5fd'
-          : '#5b21b6'
+          ? '#a8c7fa'
+          : '#0b57d0'
         : theme.colors.text.secondary};
 `
 

@@ -35,7 +35,7 @@ const FAMILY_LABEL: Record<LifeRecordFamily, string> = {
 /** 재임 카드의 종류 색(unifiedKindColor)과 같은 계열 — 막대와 카드가 같은 색으로 짝지어진다 */
 const FAMILY_COLOR: Record<LifeRecordFamily, { light: string; dark: string }> = {
   office: { light: '#1a73e8', dark: '#8ab4f8' },
-  noble: { light: '#a78bfa', dark: '#c4b5fd' },
+  noble: { light: '#a8c7fa', dark: '#a8c7fa' },
   reign: { light: '#0d9488', dark: '#2dd4bf' },
 }
 

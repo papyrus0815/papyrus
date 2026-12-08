@@ -463,9 +463,9 @@ const BRANCH_META: Record<
   },
   JOINT: {
     label: '합동·통합',
-    light: '#7c3aed',
+    light: '#0b57d0',
     dark: '#c084fc',
-    gradient: 'linear-gradient(90deg, #7c3aed 0%, #c084fc 100%)',
+    gradient: 'linear-gradient(90deg, #0b57d0 0%, #c084fc 100%)',
   },
   COAST_GUARD: {
     label: '해안경비',

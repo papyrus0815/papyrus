@@ -108,9 +108,9 @@ function getLawTypeTone(label: string): ToneSpec {
     return {
       Icon: FiShield,
       rgb: '124, 58, 237',
-      text: '#6d28d9',
-      textDark: '#c4b5fd',
-      accent: '#7c3aed',
+      text: '#0b57d0',
+      textDark: '#a8c7fa',
+      accent: '#0b57d0',
     }
   }
   if (/법률|법전|율령|대전|통전/.test(label)) {

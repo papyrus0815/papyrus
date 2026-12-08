@@ -5,7 +5,6 @@ import { FiVolume2, FiVolumeX } from 'react-icons/fi'
 
 import {
   LoginFormFeature,
-  ParticleSystem,
   WelcomeSection,
   useErrorHandler,
 } from '@/features/auth/login'
@@ -38,15 +37,11 @@ export default function LoginPage() {
   }
 
   useEffect(() => {
-    setBackgroundEnabled(true)
-    return () => setBackgroundEnabled(false)
+    setBackgroundEnabled(false)
   }, [setBackgroundEnabled])
 
   return (
     <S.LoginContainer>
-      {/* 파티클 시스템 */}
-      <ParticleSystem />
-
       {/* 사운드 컨트롤러 */}
       <S.SoundController>
         <S.SoundButton

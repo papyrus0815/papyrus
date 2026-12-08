@@ -374,7 +374,7 @@ export function SuccessionSection({ country }: { country: UnifiedCountry }) {
   const transitionTypeSlices = useMemo<SegmentSlice[]>(() => {
     const palette = isDark
       ? ['#a8c7fa', '#fbbf24', '#f87171', '#34d399', '#38bdf8', '#c084fc']
-      : ['#0b57d0', '#d97706', '#dc2626', '#059669', '#0284c7', '#7c3aed']
+      : ['#0b57d0', '#d97706', '#dc2626', '#059669', '#0284c7', '#0b57d0']
     const counts = new Map<string, number>()
     for (const tr of transitions) {
       counts.set(tr.eventType, (counts.get(tr.eventType) ?? 0) + 1)
@@ -985,7 +985,7 @@ export function MembershipSection({ country }: { country: UnifiedCountry }) {
   >(() => {
     const palette = isDark
       ? ['#a8c7fa', '#38bdf8', '#fbbf24', '#34d399', '#f87171', '#c084fc']
-      : ['#0b57d0', '#0284c7', '#d97706', '#059669', '#dc2626', '#7c3aed']
+      : ['#0b57d0', '#0284c7', '#d97706', '#059669', '#dc2626', '#0b57d0']
     const counts = new Map<HistoricalMembershipRole, number>()
     for (const m of memberships) {
       counts.set(m.role, (counts.get(m.role) ?? 0) + 1)

@@ -460,7 +460,7 @@ export function MapRegionAdministrativeView({
           '#0284c7',
           '#059669',
           '#d97706',
-          '#7c3aed',
+          '#0b57d0',
           '#e11d48',
           '#64748b',
         ]

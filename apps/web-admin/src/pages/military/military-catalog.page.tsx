@@ -590,7 +590,7 @@ export function MilitaryCatalogPage() {
         key: 'STRATEGIC',
         label: '전구·집단군',
         value: strategic,
-        color: isDarkMode ? '#c4b5fd' : '#7c3aed',
+        color: isDarkMode ? '#a8c7fa' : '#0b57d0',
       },
       {
         key: 'OPERATIONAL',

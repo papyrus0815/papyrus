@@ -1,40 +1,44 @@
-import React, { useMemo } from 'react'
+import React from 'react'
 
 import * as S from './welcome-section.styles'
 
-/** 환경변수 미설정 시 사용할 기본 앱 표시명 */
-const DEFAULT_APP_TITLE = 'PAPYRUS'
-const APP_TITLE = import.meta.env.VITE_APP_TITLE?.trim() || DEFAULT_APP_TITLE
+const DEFAULT_APP_TITLE = 'Papyrus'
+const RAW_TITLE = import.meta.env.VITE_APP_TITLE?.trim()
+const APP_TITLE =
+  !RAW_TITLE || RAW_TITLE.toUpperCase() === 'PAPYRUS'
+    ? DEFAULT_APP_TITLE
+    : RAW_TITLE
 
-/**
- * 환영 섹션 컴포넌트
- * FSD: Features/UI - 로그인 기능의 환영 메시지 UI
- */
 export const WelcomeSection: React.FC = React.memo(() => {
-  const welcomeTitle = useMemo(
-    () => (
-      <span
-        style={{
-          background:
-            'linear-gradient(90deg, #7c6cff 0%, #48bb78 50%, #ed8936 100%)',
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          color: 'transparent',
-        }}
-      >
-        {APP_TITLE}
-      </span>
-    ),
-    [],
-  )
-
   return (
     <S.WelcomeContainer>
-      <S.WelcomeTitle>{welcomeTitle}</S.WelcomeTitle>
+      <S.StudioLogoBadge aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <defs>
+            <linearGradient
+              id="login-studio-sparkle"
+              x1="2"
+              y1="2"
+              x2="22"
+              y2="22"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor="#4285f4" />
+              <stop offset="55%" stopColor="#8ab4f8" />
+              <stop offset="100%" stopColor="#a8c7fa" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M12 2.5C12.45 7.4 16.6 11.55 21.5 12C16.6 12.45 12.45 16.6 12 21.5C11.55 16.6 7.4 12.45 2.5 12C7.4 11.55 11.55 7.4 12 2.5Z"
+            fill="url(#login-studio-sparkle)"
+          />
+        </svg>
+      </S.StudioLogoBadge>
+      <S.WelcomeTitle>
+        {APP_TITLE} <span>AI Studio</span>
+      </S.WelcomeTitle>
       <S.WelcomeSubtitle>
-        관리 콘솔에 로그인하여
-        <br />
-        강력한 도구들을 사용해보세요
+        계정에 로그인하여 사료 리서치와 역사 아카이브 워크스페이스를 시작하세요
       </S.WelcomeSubtitle>
     </S.WelcomeContainer>
   )

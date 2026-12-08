@@ -250,7 +250,7 @@ const KIND_TONE_SPEC: Record<
     rgb: '147, 51, 234',
     text: '#7e22ce',
     textDark: '#d8b4fe',
-    accent: '#9333ea',
+    accent: '#0b57d0',
     vectorBadge: '무선전 기습 개전',
     friendlySub: '사전 통보 없이 기습 공격으로 시작',
     example: '예: 1904 여순 기습 · 1941 바르바로사 작전',

@@ -74,10 +74,10 @@ type ColorSet = {
 
 const LIGHT_COLORS: ColorSet = {
   primary: {
-    main: '#8b5cf6',
-    light: '#a78bfa',
-    dark: '#7c3aed',
-    gradient: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
+    main: '#1a73e8',
+    light: '#a8c7fa',
+    dark: '#0b57d0',
+    gradient: 'linear-gradient(135deg, #1a73e8 0%, #0b57d0 100%)',
   },
   background: {
     page: '#f5f7fa',
@@ -89,7 +89,7 @@ const LIGHT_COLORS: ColorSet = {
   border: {
     default: '#e2e8f0',
     hover: '#cbd5e1',
-    focus: '#8b5cf6',
+    focus: '#1a73e8',
     focusHalo: 'rgba(26, 115, 232, 0.12)',
     light: '#f1f5f9',
   },
@@ -109,10 +109,10 @@ const LIGHT_COLORS: ColorSet = {
 
 const DARK_COLORS: ColorSet = {
   primary: {
-    main: '#a78bfa',
-    light: '#c4b5fd',
-    dark: '#8b5cf6',
-    gradient: 'linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%)',
+    main: '#a8c7fa',
+    light: '#a8c7fa',
+    dark: '#1a73e8',
+    gradient: 'linear-gradient(135deg, #a8c7fa 0%, #1a73e8 100%)',
   },
   background: {
     page: '#1b1c1d',
@@ -124,7 +124,7 @@ const DARK_COLORS: ColorSet = {
   border: {
     default: '#2a2a2a',
     hover: '#3f3f46',
-    focus: '#a78bfa',
+    focus: '#a8c7fa',
     focusHalo: 'rgba(26, 115, 232, 0.20)',
     light: '#212121',
   },
@@ -146,7 +146,7 @@ const DARK_COLORS: ColorSet = {
  * 라이트/다크 색상 셋 선택 — styled-components 내부에서만 사용.
  *
  * **브랜드색(primary·focus)은 앱 테마를 단일 출처로 덮어쓴다.** 이 파일의 원래 primary는
- * `#8b5cf6`인데 그건 앱 테마의 *secondary*라, 사건 등록 폼만 앱에서 유일하게 다른 색을
+ * `#1a73e8`인데 그건 앱 테마의 *secondary*라, 사건 등록 폼만 앱에서 유일하게 다른 색을
  * 강조색으로 쓰고 있었다. 나머지(배경·테두리·텍스트·상태색)는 이 파일 값을 그대로 둔다.
  *
  * 분야별 색(분야 레지스트리)은 분류의 정체성이라 브랜드색과 무관 — 건드리지 않는다.

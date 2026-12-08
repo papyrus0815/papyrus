@@ -59,7 +59,7 @@ const KIND_COLORS: Record<TrajectoryNodeKind, string> = {
   EVENT: '#0b57d0',
   DEATH: '#475569',
   BURIAL: '#d97706',
-  ALTERNATIVE: '#9333ea',
+  ALTERNATIVE: '#0b57d0',
 }
 
 function makeDivIcon(pin: TrajectoryPinItem, selected: boolean) {

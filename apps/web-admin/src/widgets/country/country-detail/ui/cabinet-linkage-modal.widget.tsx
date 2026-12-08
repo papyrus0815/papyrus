@@ -907,7 +907,7 @@ export function CabinetLinkageModal({
                             : 'pointer',
                         opacity:
                           showFallbackEventPicker && !fallbackEventId ? 0.45 : 1,
-                        background: `linear-gradient(135deg, ${C.accent} 0%, #8b5cf6 100%)`,
+                        background: `linear-gradient(135deg, ${C.accent} 0%, #1a73e8 100%)`,
                       }}
                     >
                       {linkingId === cab.id ? '연결 중…' : '묶기'}

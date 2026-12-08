@@ -413,7 +413,7 @@ export default function PersonGroupDetailPage() {
         key: 'WITHDRAWAL',
         label: '철수',
         value: withdrawal,
-        color: dark ? '#c4b5fd' : '#7c3aed',
+        color: dark ? '#a8c7fa' : '#0b57d0',
       },
       {
         key: 'DEFEAT',

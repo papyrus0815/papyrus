@@ -12,7 +12,7 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      mode: 'light',
+      mode: 'dark',
       toggleTheme: () =>
         set((state) => ({
           mode: state.mode === 'light' ? 'dark' : 'light',
@@ -21,6 +21,8 @@ export const useThemeStore = create<ThemeState>()(
     }),
     {
       name: 'theme-storage',
+      version: 1,
+      migrate: () => ({ mode: 'dark' as ThemeMode }),
     },
   ),
 )

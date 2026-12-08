@@ -64,7 +64,7 @@ const CATEGORY_FILTERS: { key: ItemCategory | 'all'; label: string }[] = [
 ]
 
 function rarityOf(price: number): { label: string; color: string } {
-  if (price >= 100) return { label: '에픽', color: '#a855f7' }
+  if (price >= 100) return { label: '에픽', color: '#1a73e8' }
   if (price >= 60) return { label: '레어', color: '#3b82f6' }
   return { label: '일반', color: '#64748b' }
 }

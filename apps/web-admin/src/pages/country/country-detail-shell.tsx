@@ -38,7 +38,10 @@ import type { CountryDetailTabKey } from '@/widgets/country/country-detail/ui/co
 
 /** 페이지 마운트 동안 전역 배경색 동기화 + 배경 이미지 숨김 — DOM 직접 조작 대신 styled GlobalStyle. */
 const CountryDetailPageGlobalStyle = createGlobalStyle`
-  body { background-color: ${({ theme }) => theme.colors.background.primary}; }
+  body {
+    background-color: ${({ theme }) =>
+      theme.mode === 'dark' ? '#131314' : '#f0f4f9'};
+  }
   #global-bg { display: none; }
 `
 

@@ -286,9 +286,9 @@ const PeriodBadge = styled.div`
   margin-top: 8px;
   font-size: 11px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c4b5fd' : '#6d28d9')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(167, 139, 250, 0.14)' : '#f3effe'};
+    theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.14)' : '#f3effe'};
   border-radius: 6px;
   padding: 3px 8px;
   display: inline-flex;
@@ -617,21 +617,21 @@ const TriggerKindTag = styled.em<{ $historical?: boolean }>`
   color: ${({ $historical, theme }) =>
     $historical
       ? theme.mode === 'dark'
-        ? '#c4b5fd'
-        : '#5b21b6'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : kitC(theme).textSecondary};
   background: ${({ $historical, theme }) =>
     $historical
       ? theme.mode === 'dark'
-        ? 'rgba(139, 92, 246, 0.16)'
-        : '#f5f3ff'
+        ? 'rgba(26, 115, 232, 0.16)'
+        : '#e8f0fe'
       : kitC(theme).content};
   border: 1px solid
     ${({ $historical, theme }) =>
       $historical
         ? theme.mode === 'dark'
-          ? 'rgba(167, 139, 250, 0.32)'
-          : '#ddd6fe'
+          ? 'rgba(168, 199, 250, 0.32)'
+          : '#e8f0fe'
         : kitC(theme).border};
 `
 
@@ -777,14 +777,14 @@ const AffiliatedPolityChip = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(139, 92, 246, 0.16)'
-        : '#f5f3ff'
+        ? 'rgba(26, 115, 232, 0.16)'
+        : '#e8f0fe'
       : kitC(theme).section};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#c4b5fd'
-        : '#5b21b6'
+        ? '#a8c7fa'
+        : '#0b57d0'
       : kitC(theme).textPrimary};
   font-size: 12px;
   font-weight: 600;
@@ -899,14 +899,14 @@ const PositionOptionItemBtn = styled.button<{ $active?: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(139, 92, 246, 0.18)'
-        : '#f5f3ff'
+        ? 'rgba(26, 115, 232, 0.18)'
+        : '#e8f0fe'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#ddd6fe'
-        : '#5b21b6'
+        ? '#e8f0fe'
+        : '#0b57d0'
       : kitC(theme).textPrimary};
   font-size: 13px;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
@@ -917,8 +917,8 @@ const PositionOptionItemBtn = styled.button<{ $active?: boolean }>`
     background: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(139, 92, 246, 0.24)'
-          : '#ede9fe'
+          ? 'rgba(26, 115, 232, 0.24)'
+          : '#e8f0fe'
         : kitC(theme).section};
   }
 `
@@ -1296,8 +1296,8 @@ const TrackCardBtn = styled.button<{ $active?: boolean; $reignTone?: boolean }>`
           ? 'rgba(217, 119, 6, 0.17)'
           : '#fffbeb'
         : theme.mode === 'dark'
-          ? 'rgba(139, 92, 246, 0.16)'
-          : '#f5f3ff'
+          ? 'rgba(26, 115, 232, 0.16)'
+          : '#e8f0fe'
       : kitC(theme).section};
   color: ${({ $active, $reignTone, theme }) =>
     $active
@@ -1306,7 +1306,7 @@ const TrackCardBtn = styled.button<{ $active?: boolean; $reignTone?: boolean }>`
           ? '#fde68a'
           : '#92400e'
         : theme.mode === 'dark'
-          ? '#ddd6fe'
+          ? '#e8f0fe'
           : '#4c1d95'
       : kitC(theme).textPrimary};
   text-align: left;

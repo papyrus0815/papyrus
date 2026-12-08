@@ -5976,7 +5976,7 @@ const CABINET_KIND_TONES: Record<
 > = {
   head_new: { Icon: FiUser, rgb: '99, 102, 241', text: '#0b57d0', textDark: '#a8c7fa', accent: '#1a73e8' },
   head_reshuffle: { Icon: FiLayers, rgb: '13, 148, 136', text: '#0f766e', textDark: '#5eead4', accent: '#0d9488' },
-  collective: { Icon: FiUsers, rgb: '124, 58, 237', text: '#6d28d9', textDark: '#c4b5fd', accent: '#7c3aed' },
+  collective: { Icon: FiUsers, rgb: '124, 58, 237', text: '#0b57d0', textDark: '#a8c7fa', accent: '#0b57d0' },
   monarch: { Icon: FiAward, rgb: '217, 119, 6', text: '#b45309', textDark: '#fcd34d', accent: '#d97706' },
 }
 

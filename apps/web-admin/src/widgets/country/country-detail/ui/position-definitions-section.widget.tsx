@@ -98,8 +98,8 @@ const POSITION_TYPE_COLOR: Record<
     dark: { bg: 'rgba(245, 158, 11, 0.14)', text: '#fde68a', border: 'rgba(245, 158, 11, 0.3)' },
   },
   HEIR_APPARENT: {
-    light: { bg: '#f3e8ff', text: '#6b21a8', border: '#e9d5ff' },
-    dark: { bg: 'rgba(168, 85, 247, 0.18)', text: '#d8b4fe', border: 'rgba(168, 85, 247, 0.35)' },
+    light: { bg: '#e8f0fe', text: '#6b21a8', border: '#e9d5ff' },
+    dark: { bg: 'rgba(26, 115, 232, 0.18)', text: '#d8b4fe', border: 'rgba(26, 115, 232, 0.35)' },
   },
   REGENT: {
     light: { bg: '#fce7f3', text: '#9d174d', border: '#fbcfe8' },

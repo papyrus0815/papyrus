@@ -147,7 +147,7 @@ export const HeroBackground = styled.div`
       ${({ theme }) =>
           theme.mode === 'dark'
             ? 'rgba(159, 122, 234, 0.07)'
-            : 'rgba(139, 92, 246, 0.04)'}
+            : 'rgba(26, 115, 232, 0.04)'}
         0%,
       transparent 55%
     );

@@ -276,7 +276,7 @@ export function CountryLawsSection({
   const lawInfographic = useMemo(() => {
     const palette = isDark
       ? ['#a8c7fa', '#38bdf8', '#34d399', '#fbbf24', '#c084fc', '#94a3b8']
-      : ['#0b57d0', '#0284c7', '#059669', '#d97706', '#7c3aed', '#64748b']
+      : ['#0b57d0', '#0284c7', '#059669', '#d97706', '#0b57d0', '#64748b']
 
     const hierarchySorted = [...typeChipItems].sort((left, right) => {
       const rLeft = getLawTypeHierarchyRank(left.label)
