@@ -68,11 +68,24 @@ export const FilterGroup = styled.div<{ $overflowing?: boolean }>`
       theme.mode === 'dark' ? CONTROL.borderDark : CONTROL.borderLight};
 
   /* 형제 **사이**의 hairline — '사이'는 컨테이너의 관심사라 여기 남는다.
-   * 자손 결합자도 !important도 필요 없다: 직속 자식(PopoverWrap)은 자기 보더가 없다. */
+   * 자손 결합자도 !important도 필요 없다: 직속 자식(PopoverWrap)은 자기 보더가 없다.
+   * 단, 세기 우측에 종속 부착되는 범위 확장 슬롯([data-joined-left='true'])은
+   * 강한 칸막이 대신 옅은 점선/헤어라인으로 이어 한 묶음(15세기 ~ 17세기까지)으로 읽히게 한다. */
   & > * + * {
     border-left: 1px solid
       ${({ theme }) =>
         theme.mode === 'dark' ? CONTROL.dividerDark : CONTROL.dividerLight};
+  }
+
+  & > [data-joined-left='true'] {
+    border-left-color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(0, 0, 0, 0.07)'};
+  }
+
+  & > [data-joined-left='true'][data-range-active='true'] {
+    border-left-color: transparent;
   }
 
   &:hover {
@@ -128,7 +141,11 @@ export const FilterGroup = styled.div<{ $overflowing?: boolean }>`
  * 즉 활성/비활성 트리거의 유일한 차이가 **라벨 문자열**이었다. 색 단독은 금지라
  * ⑴ 값 굵기(700) ⑵ 좌측 3px 인디케이터 ⑶ 색·배경 **3중 인코딩**으로 낸다.
  */
-export const FilterTriggerButton = styled.button<{ $inGroup?: boolean }>`
+export const FilterTriggerButton = styled.button<{
+  $inGroup?: boolean
+  $compact?: boolean
+  $joinedRightActive?: boolean
+}>`
   /* 활성 좌측 인디케이터(::before)의 기준 */
   position: relative;
   display: inline-flex;
@@ -164,21 +181,21 @@ export const FilterTriggerButton = styled.button<{ $inGroup?: boolean }>`
     color: inherit;
   }
 
-  ${({ $inGroup, theme }) =>
+  ${({ $inGroup, $compact, theme }) =>
     $inGroup
       ? css`
           /* 껍데기(보더·radius·배경)는 그룹이 그린다 — 여기서는 비운다.
            * 비활성 상태에서는 라벨 고유폭에 맞춰 불필요한 빈 여백을 없애고,
-           * 값이 선택되면 TriggerValue(max-width: 12ch)만큼 자연스럽게 확장된다. */
+           * 값이 선택되면 TriggerValue(max-width: 15ch)만큼 자연스럽게 확장된다. */
           height: 100%;
           min-width: 0;
-          padding: 7px 12px;
+          padding: ${$compact ? '7px 10px 7px 9px' : '7px 12px'};
           border: none;
           border-radius: 0;
           background: transparent;
           color: ${theme.mode === 'dark'
             ? CONTROL.textDark
-            : CONTROL.textLight};
+            : theme.colors.text.secondary};
 
           @media (max-width: 768px) {
             min-width: 0;
@@ -188,6 +205,7 @@ export const FilterTriggerButton = styled.button<{ $inGroup?: boolean }>`
             background: ${theme.mode === 'dark'
               ? CONTROL.insetHoverDark
               : CONTROL.insetHoverLight};
+            color: ${theme.colors.text.primary};
           }
 
           /* 바깥 spread 링은 그룹의 overflow:hidden에 잘린다 — 안쪽으로 그린다. */
@@ -220,20 +238,28 @@ export const FilterTriggerButton = styled.button<{ $inGroup?: boolean }>`
           }
         `}
 
-  /* ── 활성(필터 적용 중) ───────────────────────────────────────────── */
+  /* ── 활성(필터 적용 중) ─────────────────────────────────────────────
+   * 라이트 모드에서 기존 좌측 2px 검정 세로선(::before left:0)이 그룹 구분선(#e5e5e5) 및
+   * 세기 ~ 범위(~까지) 연결부 한가운데를 까만 세로줄로 찍어 가르던 시각 결함을 제거하고,
+   * 정제된 토널 워시 + 하단 2px 인셋 언더라인으로 통일한다. */
   &[data-active='true'] {
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
+      theme.mode === 'dark' ? BRAND.primaryTextOnDark : '#111111'};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#282828' : '#efefef'};
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(0, 0, 0, 0.05)'};
 
-    &::before {
+    &::after {
       content: '';
       position: absolute;
-      left: 0;
-      top: 0;
+      left: ${({ $compact }) => ($compact ? '0px' : '9px')};
+      right: ${({ $joinedRightActive }) =>
+        $joinedRightActive ? '0px' : '9px'};
       bottom: 0;
-      width: 2px;
+      height: 2px;
+      border-radius: ${({ $compact, $joinedRightActive }) =>
+        `${$compact ? '0' : '2px'} ${$joinedRightActive ? '0' : '2px'} 0 0`};
       background: ${({ theme }) =>
         theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
     }
@@ -241,7 +267,9 @@ export const FilterTriggerButton = styled.button<{ $inGroup?: boolean }>`
 
   &[data-active='true']:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#303030' : '#e6e6e6'};
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.12)'
+        : 'rgba(0, 0, 0, 0.08)'};
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -268,8 +296,8 @@ export const TriggerSeparator = styled.span`
 `
 
 export const TriggerValue = styled.span`
-  /* 12ch = 한글 6자 남짓. 이보다 길면 말줄임 — 폭은 여기서 끝난다. */
-  max-width: 12ch;
+  /* '기원전 12세기까지' 등 범위 라벨이 잘리지 않도록 15ch 허용 */
+  max-width: 15ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

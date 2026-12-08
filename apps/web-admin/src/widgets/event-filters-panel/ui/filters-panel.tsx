@@ -650,6 +650,9 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
           icon={<FiCalendar size={13} />}
           axisLabel="세기"
           valueLabel={centuryValue}
+          joinedRightActive={
+            typeof selectedCentury === 'number' && selectedCenturyTo != null
+          }
           isActive={selectedCentury !== FILTER_ALL}
           options={centuryOptions}
           selectedId={
@@ -672,13 +675,15 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
          */}
         {typeof selectedCentury === 'number' && onSelectCenturyTo && (
           <InlineFilterPopover
-            icon={<FiCalendar size={13} />}
-            axisLabel="~ 까지"
+            icon={null}
+            axisLabel={selectedCenturyTo != null ? '~' : '~ 까지'}
             valueLabel={
               selectedCenturyTo != null
-                ? formatCenturyOptionLabel(selectedCenturyTo)
+                ? `${formatCenturyOptionLabel(selectedCenturyTo)}까지`
                 : undefined
             }
+            hideSeparator
+            joinedLeft
             isActive={selectedCenturyTo != null}
             options={centuryToOptions}
             selectedId={
@@ -841,6 +846,12 @@ interface InlineFilterPopoverProps {
   axisLabel: string
   /** 적용된 값 — `undefined`면 미적용이라 트리거는 축 이름만 렌더한다 */
   valueLabel?: string
+  /** 축 이름과 값 사이의 '·' 구분점을 생략할지 여부 (예: `~ 17세기까지`) */
+  hideSeparator?: boolean
+  /** 직전 축에 종속 연결된 보조 슬롯인가 (예: 세기 옆의 `~ 까지`) */
+  joinedLeft?: boolean
+  /** 우측에 종속 연결된 범위 끝 슬롯이 함께 활성 상태인가 (하단 활성 선을 하나로 잇는다) */
+  joinedRightActive?: boolean
   isActive: boolean
   options: InlineFilterOption[]
   selectedId: string
@@ -872,6 +883,9 @@ const InlineFilterPopover: React.FC<InlineFilterPopoverProps> = ({
   icon,
   axisLabel,
   valueLabel,
+  hideSeparator = false,
+  joinedLeft = false,
+  joinedRightActive = false,
   isActive,
   options,
   selectedId,
@@ -1406,7 +1420,11 @@ const InlineFilterPopover: React.FC<InlineFilterPopoverProps> = ({
   }
 
   return (
-    <PopoverWrap ref={wrapRef}>
+    <PopoverWrap
+      ref={wrapRef}
+      data-joined-left={joinedLeft ? 'true' : undefined}
+      data-range-active={joinedLeft && isActive ? 'true' : undefined}
+    >
       <Filter.FilterTriggerButton
         ref={triggerRef}
         type="button"
@@ -1428,6 +1446,8 @@ const InlineFilterPopover: React.FC<InlineFilterPopoverProps> = ({
          */
         aria-labelledby={showValue ? `${axisNameId} ${valueNameId}` : axisNameId}
         data-active={isActive ? 'true' : undefined}
+        $compact={joinedLeft}
+        $joinedRightActive={joinedRightActive}
         onClick={() => (open ? closePopover(true) : openPopover())}
         onKeyDown={handleTriggerKeyDown}
       >
@@ -1436,9 +1456,11 @@ const InlineFilterPopover: React.FC<InlineFilterPopoverProps> = ({
         <Filter.TriggerAxis id={axisNameId}>{axisLabel}</Filter.TriggerAxis>
         {showValue && (
           <>
-            <Filter.TriggerSeparator aria-hidden="true">
-              ·
-            </Filter.TriggerSeparator>
+            {!hideSeparator && (
+              <Filter.TriggerSeparator aria-hidden="true">
+                ·
+              </Filter.TriggerSeparator>
+            )}
             {/* 말줄임되면 화면에서 전체를 못 읽는다 — title로 복구 경로를 둔다. */}
             <Filter.TriggerValue id={valueNameId} title={valueLabel}>
               {valueLabel}
@@ -1800,17 +1822,17 @@ const Item = styled.div<{ $selected: boolean; $active: boolean }>`
     $selected
       ? theme.mode === 'dark'
         ? BRAND.primaryFillDark
-        : BRAND.primarySoftHover
+        : 'rgba(0, 0, 0, 0.065)'
       : $active
         ? theme.mode === 'dark'
           ? 'rgba(255,255,255,0.07)'
-          : 'rgba(0, 0, 0, 0.05)'
+          : 'rgba(0, 0, 0, 0.045)'
         : 'transparent'};
   color: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
         ? BRAND.primaryTextOnDark
-        : BRAND.primaryHover
+        : theme.colors.text.primary
       : theme.colors.text.secondary};
   /* 활성(키보드 커서) 표시 — 선택(체크)과 색이 겹치지 않게 안쪽 테두리로 낸다. */
   box-shadow: ${({ $active, theme }) =>

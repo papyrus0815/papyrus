@@ -20,7 +20,11 @@ import { useEffect, useRef } from 'react'
 import type { useSearchParams } from 'react-router-dom'
 
 import type { CenturyFilter } from '@/entities/event/model'
-import { FILTER_ALL } from '@/features/event-list/lib'
+import {
+  type CatalogViewMode,
+  DEFAULT_CATALOG_VIEW,
+  FILTER_ALL,
+} from '@/features/event-list/lib'
 import type { SortOption } from '@/features/event-list/lib/constants'
 
 import {
@@ -63,6 +67,8 @@ interface CatalogUrlSyncArgs {
   sortBy: SortOption
   sortDirection: 'asc' | 'desc'
   showFlatView: boolean
+  /** 보기 방식 — `board`(기본) | `timeline` */
+  viewMode: CatalogViewMode
   /** 페이지 크기 — 표시 선호. 새로고침·공유 시 보존 */
   pageSize: number
 
@@ -81,6 +87,7 @@ interface CatalogUrlSyncArgs {
   setSortBy: (value: SortOption) => void
   setSortDirection: (value: 'asc' | 'desc') => void
   setShowFlatView: (value: boolean) => void
+  setViewMode: (value: CatalogViewMode) => void
   setPageSize: (value: number) => void
 }
 
@@ -103,6 +110,7 @@ export function useCatalogUrlSync(args: CatalogUrlSyncArgs) {
     sortBy,
     sortDirection,
     showFlatView,
+    viewMode,
     pageSize,
     setKeywordInput,
     setSelectedEventId,
@@ -118,6 +126,7 @@ export function useCatalogUrlSync(args: CatalogUrlSyncArgs) {
     setSortBy,
     setSortDirection,
     setShowFlatView,
+    setViewMode,
     setPageSize,
   } = args
 
@@ -204,6 +213,8 @@ export function useCatalogUrlSync(args: CatalogUrlSyncArgs) {
 
     if (next.showFlatView !== showFlatView) setShowFlatView(next.showFlatView)
 
+    if (next.viewMode !== viewMode) setViewMode(next.viewMode)
+
     // 의도적: 마운트 시·뒤로가기 시 한 번씩 끌어오면 충분. 양방향 동기화는 아래 effect에서.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
@@ -251,10 +262,8 @@ export function useCatalogUrlSync(args: CatalogUrlSyncArgs) {
     setOrDel('sort', sortBy, DEFAULT_SORT)
     setOrDel('dir', sortDirection, DEFAULT_SORT_DIRECTION)
     setOrDel('flat', showFlatView ? '1' : null)
-    /* 폐지된 뷰들이 남긴 파라미터 — 구 URL에 실려 오면 첫 write에서 정리한다.
-       `view`는 뷰 6종(지도·격자·통계·트리·갤러리·시대) 제거로, `lane`은 타임라인 v3,
-       `tlw`·`hide`는 v4~v6에서 죽었다. 배포된 링크를 깨뜨리지 않고 목록으로 받는다. */
-    next.delete('view')
+    setOrDel('view', viewMode, DEFAULT_CATALOG_VIEW)
+    /* 폐지된 타임라인 전용 파라미터 — 구 URL에 실려 오면 첫 write에서 정리한다. */
     next.delete('lane')
     next.delete('tlw')
     next.delete('hide')
@@ -286,6 +295,7 @@ export function useCatalogUrlSync(args: CatalogUrlSyncArgs) {
     sortBy,
     sortDirection,
     showFlatView,
+    viewMode,
     pageSize,
   ])
 }

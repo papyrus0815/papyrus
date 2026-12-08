@@ -778,4 +778,43 @@ describe('FiltersPanel — 세부 분야 팝오버', () => {
     renderWithTheme(<FiltersPanel {...baseProps} selectedSubtype="NONE" onSelectSubtype={jest.fn()} />)
     expect(screen.getByRole('button', { name: '세부 세부 없음' })).toBeInTheDocument()
   })
+
+  it("세기 범위(~까지) 선택 시 '~ 20세기까지' 라벨과 연속 범위 활성 속성이 함께 적용된다", () => {
+    const onSelectCenturyTo = jest.fn()
+    const { rerender } = renderWithTheme(
+      <FiltersPanel
+        {...baseProps}
+        availableCenturies={[18, 19, 20]}
+        selectedCentury={18}
+        selectedCenturyTo={null}
+        onSelectCenturyTo={onSelectCenturyTo}
+      />,
+    )
+
+    const idleRangeTrigger = screen.getByRole('combobox', { name: '~ 까지' })
+    expect(idleRangeTrigger).not.toHaveAttribute('data-active')
+
+    fireEvent.click(idleRangeTrigger)
+    fireEvent.click(popoverOption('20세기까지'))
+    expect(onSelectCenturyTo).toHaveBeenCalledWith(20)
+
+    rerender(
+      <FiltersPanel
+        {...baseProps}
+        availableCenturies={[18, 19, 20]}
+        selectedCentury={18}
+        selectedCenturyTo={20}
+        onSelectCenturyTo={onSelectCenturyTo}
+      />,
+    )
+
+    const activeRangeTrigger = screen.getByRole('combobox', {
+      name: '~ 20세기까지',
+    })
+    expect(activeRangeTrigger).toHaveAttribute('data-active', 'true')
+    expect(activeRangeTrigger.parentElement).toHaveAttribute(
+      'data-range-active',
+      'true',
+    )
+  })
 })

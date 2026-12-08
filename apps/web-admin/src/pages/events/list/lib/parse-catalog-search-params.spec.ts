@@ -105,6 +105,7 @@ describe('parseCatalogSearchParams', () => {
     expect(state.sortBy).toBe('recent')
     expect(state.sortDirection).toBe('desc')
     expect(state.showFlatView).toBe(false)
+    expect(state.viewMode).toBe('board')
   })
 
   it('정상 딥링크를 그대로 복원한다', () => {
@@ -167,12 +168,14 @@ describe('parseCatalogSearchParams', () => {
     )
   })
 
-  it('폐지된 뷰의 링크가 와도 나머지 축은 정상 복원된다', () => {
-    // 뷰 축(`view`)은 더 이상 파싱되지 않는다 — 목록 하나뿐이라 고를 것이 없다.
-    // 죽은 키가 상태를 오염시키지 않는지만 고정한다(URL에서 걷어내는 일은 url-sync 몫).
-    const state = parse('view=timeline&tlw=y1901..2000&cat=cat-1')
-    expect(state).not.toHaveProperty('viewMode')
-    expect(state.selectedCategory).toBe('cat-1')
+  it('view=timeline은 연대표 모드로 복원되고, 폐지된 뷰(grid·list 등)는 기본 board로 낙하한다', () => {
+    const timelineState = parse('view=timeline&tlw=y1901..2000&cat=cat-1')
+    expect(timelineState.viewMode).toBe('timeline')
+    expect(timelineState.selectedCategory).toBe('cat-1')
+
+    const legacyState = parse('view=grid&cat=cat-1')
+    expect(legacyState.viewMode).toBe('board')
+    expect(legacyState.selectedCategory).toBe('cat-1')
   })
 
   it('bookmarks는 정확히 "1"일 때만 켜진다', () => {

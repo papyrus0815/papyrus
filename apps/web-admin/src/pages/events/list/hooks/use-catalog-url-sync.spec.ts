@@ -45,6 +45,7 @@ const makeArgs = (
   sortBy: 'recent',
   sortDirection: 'desc',
   showFlatView: false,
+  viewMode: 'board',
   pageSize: DEFAULT_PAGE_SIZE,
   setKeywordInput: noopSetter,
   setSelectedEventId: noopSetter,
@@ -60,6 +61,7 @@ const makeArgs = (
   setSortBy: noopSetter,
   setSortDirection: noopSetter,
   setShowFlatView: noopSetter,
+  setViewMode: noopSetter,
   setPageSize: noopSetter,
   ...overrides,
 })
@@ -194,6 +196,7 @@ describe('useCatalogUrlSync — 마운트 왕복(검토 URL-5)', () => {
       sortBy: seed.sortBy,
       sortDirection: seed.sortDirection,
       showFlatView: seed.showFlatView,
+      viewMode: seed.viewMode,
       pageSize: seed.pageSize,
     }
   }
@@ -206,11 +209,8 @@ describe('useCatalogUrlSync — 마운트 왕복(검토 URL-5)', () => {
     expect(setSearchParams).not.toHaveBeenCalled()
   })
 
-  it('폐지된 뷰 파라미터(view·tlw·hide)는 첫 write 한 번으로 정리된다', () => {
-    // 타임라인이 목록에 합쳐지고(tlw·hide), 뒤이어 뷰 6종이 사라지며 view 축까지 죽었다.
-    // 배포된 딥링크는 그대로 **열리되**(전부 목록으로 받는다), 죽은 파라미터를 URL에
-    // 계속 끌고 다니지는 않는다.
-    const search = 'tlw=y1871..1880&hide=%EC%A0%84%EC%9F%81&view=timeline&cat=c1'
+  it('폐지된 뷰 파라미터(view=grid·tlw·hide)는 첫 write 한 번으로 정리되고 view=timeline은 유지된다', () => {
+    const search = 'tlw=y1871..1880&hide=%EC%A0%84%EC%9F%81&view=grid&cat=c1'
     const setSearchParams = renderSync(search, seedFromUrl(search))
     expect(setSearchParams).toHaveBeenCalledTimes(1)
     const written = lastWritten(setSearchParams)
@@ -218,6 +218,11 @@ describe('useCatalogUrlSync — 마운트 왕복(검토 URL-5)', () => {
     expect(written.has('hide')).toBe(false)
     expect(written.has('view')).toBe(false)
     expect(written.get('cat')).toBe('c1')
+
+    const timelineSearch = 'view=timeline&cat=c1'
+    expect(
+      renderSync(timelineSearch, seedFromUrl(timelineSearch)),
+    ).not.toHaveBeenCalled()
   })
 
   it('무효값은 첫 write 한 번으로 URL에서 사라지고 정상 축은 그대로 남는다', () => {
@@ -290,12 +295,16 @@ describe('useCatalogUrlSync — 마운트 왕복(검토 URL-5)', () => {
     expect(renderSync(search, seedFromUrl(search))).not.toHaveBeenCalled()
   })
 
-  it('죽은 view 축은 어떤 값이 와도 되쓰이지 않는다', () => {
-    // 예전엔 '사용자가 명시한 view'만 URL에 남기는 규약이 있었다(URL-12). 뷰가 목록
-    // 하나가 된 뒤로는 명시든 추론이든 남길 값 자체가 없다.
+  it('폐지된 view=list나 기본값 view=board는 URL에서 정리되고, view=timeline만 기록된다', () => {
     const search = 'cat=c1&view=list'
     const setSearchParams = renderSync(search, seedFromUrl(search))
     expect(setSearchParams).toHaveBeenCalledTimes(1)
     expect(lastWritten(setSearchParams).has('view')).toBe(false)
+
+    const switchedToTimeline = renderSync('cat=c1', {
+      ...seedFromUrl('cat=c1'),
+      viewMode: 'timeline',
+    })
+    expect(lastWritten(switchedToTimeline).get('view')).toBe('timeline')
   })
 })

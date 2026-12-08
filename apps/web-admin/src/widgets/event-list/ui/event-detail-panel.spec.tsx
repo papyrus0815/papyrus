@@ -186,4 +186,37 @@ describe('EventDetailPanel — 상위 사건 링크', () => {
       '/country/kr/elections?electionId=el-13pres',
     )
   })
+
+  it('주요 인물(keyFigures)이 있으면 드로어 정보 표에 표시하고 클릭 시 인물 모달을 연다', () => {
+    const onOpenPersonModal = jest.fn()
+    const eventWithFigures = {
+      ...event,
+      keyFigures: [
+        {
+          id: 'pe-1',
+          personId: 'person-yi',
+          name: '이순신',
+          role: '삼도수군통제사',
+          nation: '조선',
+          contribution: '',
+        },
+      ],
+    } as unknown as HistoricalEvent
+
+    renderWithTheme(
+      withQueryClient(
+        <EventDetailPanel
+          {...baseProps}
+          selectedEvent={eventWithFigures}
+          onOpenPersonModal={onOpenPersonModal}
+        />,
+      ),
+    )
+
+    expect(screen.getByText('주요 인물')).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: '이순신 · 삼도수군통제사' }),
+    )
+    expect(onOpenPersonModal).toHaveBeenCalledWith('person-yi')
+  })
 })

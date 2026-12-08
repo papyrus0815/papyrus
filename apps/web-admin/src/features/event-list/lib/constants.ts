@@ -31,19 +31,20 @@ export const SORT_OPTIONS = {
 
 export type SortOption = (typeof SORT_OPTIONS)[keyof typeof SORT_OPTIONS]
 
-/*
- * (제거) 뷰 모드 — `VIEW_MODES`·`ViewMode`.
- *
- * 한때 사건 카탈로그에는 뷰가 일곱 개 있었다(타임라인·목록·지도·격자·통계·트리·갤러리,
- * 나중에 '시대'까지 여덟). 타임라인이 목록에 흡수된 뒤로도 나머지 여섯이 남아 있었지만,
- * 전부 **같은 사건 집합을 다르게 칠한 변주**였고 목록만이 검색·정렬·필터·상세·계층을
- * 모두 지원하는 정본이었다. 뷰 전환 세그먼트·`?view=` 축·디바이스별 기본값 추론·
- * lazy 슬롯 스위치가 그 여섯을 살려 두기 위한 배선이었다.
- *
- * 2026-09-24 사용자 결정으로 목록 하나만 남기고 전부 제거했다. 뷰를 다시 늘리려면
- * 이 상수를 되살리는 것이 아니라, 새 지면을 별도 라우트로 두는 쪽을 먼저 검토할 것 —
- * 여덟 개가 한 지면에 겹쳐 있던 시절의 근인이 '축 하나에 지면 여덟'이었다.
+/**
+ * 사건 카탈로그 보기 방식
+ * - `board`: 세기·연도 디바이더와 즉위·건국 표지가 없는 평면 게시판(표) (기본값)
+ * - `timeline`: 세기›연도 그룹 + 타임라인 레일 + 연표 표지가 결합된 연대표
  */
+export const CATALOG_VIEW_MODES = {
+  BOARD: 'board',
+  TIMELINE: 'timeline',
+} as const
+
+export type CatalogViewMode =
+  (typeof CATALOG_VIEW_MODES)[keyof typeof CATALOG_VIEW_MODES]
+
+export const DEFAULT_CATALOG_VIEW: CatalogViewMode = CATALOG_VIEW_MODES.BOARD
 
 /**
  * 사용자가 끌 수 있는 목록 열 — 키는 행 격자의 **트랙 이름**과 같다(`--track-<key>`,

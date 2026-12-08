@@ -110,6 +110,8 @@ interface HierarchyFilterOptions {
   matchesEvent?: (event: HistoricalEvent) => boolean
   /** 내용을 좁히는 필터가 하나라도 걸려 있는가 — false면 자식 필터링 자체를 건너뛴다 */
   hasNarrowingFilters?: boolean
+  /** 초기 진입 시 하위 사건을 기본 접힘 상태로 시작할지 여부 (게시판 모드 스캔 밀도용) */
+  defaultCollapsed?: boolean
 }
 
 export const useEventHierarchy = (
@@ -120,7 +122,11 @@ export const useEventHierarchy = (
   sortDirection: 'asc' | 'desc' = 'desc',
   filterOptions: HierarchyFilterOptions = {},
 ) => {
-  const { matchesEvent, hasNarrowingFilters = false } = filterOptions
+  const {
+    matchesEvent,
+    hasNarrowingFilters = false,
+    defaultCollapsed = false,
+  } = filterOptions
   const [expandedEventIds, setExpandedEventIds] = useState<Set<string>>(
     new Set(),
   )
@@ -136,7 +142,7 @@ export const useEventHierarchy = (
    * 접기가 계속 되돌려진다(autoLoadAll이 페이지를 연쇄 소진하므로 실제로 그렇게 된다).
    * 사용자가 '모두 펼치기'를 누르거나 개별 셰브론을 열면 해제된다(검토 CR-5).
    */
-  const collapseAllRef = useRef(false)
+  const collapseAllRef = useRef(defaultCollapsed)
 
   const collapseAllChildren = useCallback(() => {
     collapseAllRef.current = true

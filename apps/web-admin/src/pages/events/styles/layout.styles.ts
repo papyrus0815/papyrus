@@ -217,30 +217,17 @@ export const ActiveFiltersRow = styled.div`
   background: ${({ theme }) => theme.colors.background.primary};
 `
 
+/**
+ * 본문 컨테이너 — 상세 패널이 전 해상도 오버레이 드로어로 전환되어
+ * 사건을 선택해도 본문 폭이 줄어들거나 행이 리플로우되지 않고 100% 전폭을 유지한다.
+ */
 export const CatalogSplit = styled.div<{ $hasSelection?: boolean }>`
   display: grid;
-  grid-template-columns: ${({ $hasSelection }) =>
-    $hasSelection ? 'minmax(0, 1fr) clamp(400px, 24vw, 600px)' : 'minmax(0, 1fr)'};
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-
-  @media (max-width: 1400px) {
-    grid-template-columns: ${({ $hasSelection }) =>
-      $hasSelection ? 'minmax(0, 1fr) clamp(350px, 27vw, 420px)' : 'minmax(0, 1fr)'};
-    gap: 0;
-  }
-
-  @media (max-width: 1200px) {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
 `
 
 /*

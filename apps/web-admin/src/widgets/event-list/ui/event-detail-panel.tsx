@@ -21,7 +21,6 @@ import {
   FiChevronLeft,
   FiChevronRight,
   FiCornerLeftUp,
-  FiEdit2,
   FiGitBranch,
   FiGlobe,
   FiLayers,
@@ -30,6 +29,7 @@ import {
   FiTag,
   FiTarget,
   FiTrash2,
+  FiUsers,
   FiX,
 } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
@@ -109,6 +109,8 @@ interface EventDetailPanelProps {
     kind: 'modern' | 'historical'
     id: string
   }) => void
+  /** 주요 인물 칩 클릭 시 인물 요약 모달 열기 */
+  onOpenPersonModal?: (personId: string) => void
 }
 
 export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
@@ -131,6 +133,7 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
   onToggleBookmark,
   onEnterAnchorScope,
   onOpenCountryModal,
+  onOpenPersonModal,
 }) => {
   const navigate = useNavigate()
   const [descExpanded, setDescExpanded] = useState(false)
@@ -406,6 +409,43 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
             </>
           )}
 
+          {(selectedEvent.keyFigures?.length ?? 0) > 0 && (
+            <>
+              <Detail.InfoLabel>
+                <FiUsers size={ICON_SIZE.base} aria-hidden="true" />
+                <span>주요 인물</span>
+              </Detail.InfoLabel>
+              <Detail.ChipRow>
+                {(selectedEvent.keyFigures ?? []).map((figure) => {
+                  const canOpen = Boolean(
+                    figure.personId && onOpenPersonModal,
+                  )
+                  const labelText = figure.role
+                    ? `${figure.name} · ${figure.role}`
+                    : figure.name
+                  return (
+                    <Detail.CountryChip
+                      key={figure.id}
+                      as={canOpen ? 'button' : 'span'}
+                      type={canOpen ? 'button' : undefined}
+                      $interactive={canOpen}
+                      title={
+                        canOpen ? `${figure.name} 인물 정보 보기` : undefined
+                      }
+                      onClick={
+                        canOpen
+                          ? () => onOpenPersonModal!(figure.personId!)
+                          : undefined
+                      }
+                    >
+                      {labelText}
+                    </Detail.CountryChip>
+                  )
+                })}
+              </Detail.ChipRow>
+            </>
+          )}
+
           {(selectedEvent.politicalSystemsFounded?.length ?? 0) > 0 && (
             <>
               <Detail.InfoLabel>
@@ -607,7 +647,7 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
                   title={
                     isOutOfScope
                       ? '이 사건이 목록 조건 밖이라 이동할 수 없습니다'
-                      : '이전 사건 (↑)'
+                      : '이전 사건 ([ 또는 Alt+↑)'
                   }
                   aria-label="이전 사건"
                   disabled={!onPrev}
@@ -620,7 +660,7 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
                   title={
                     isOutOfScope
                       ? '이 사건이 목록 조건 밖이라 이동할 수 없습니다'
-                      : '다음 사건 (↓)'
+                      : '다음 사건 (] 또는 Alt+↓)'
                   }
                   aria-label="다음 사건"
                   disabled={!onNext}
@@ -666,15 +706,6 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
                 >
                   <FiShare2 size={ICON_SIZE.base} aria-hidden="true" />
                 </Detail.ActionButton>
-                <Detail.ActionButton
-                  $variant="ghost"
-                  title="수정"
-                  aria-label="이 사건 수정"
-                  /* 수정 표면은 상세 인라인 편집 하나 — 별도 편집 페이지는 흡수됐다. */
-                  onClick={() => navigate(pathKeys.events.detail(selectedNode.id))}
-                >
-                  <FiEdit2 size={ICON_SIZE.base} aria-hidden="true" />
-                </Detail.ActionButton>
                 <Detail.ActionDivider aria-hidden="true" />
                 <Detail.ActionButton
                   $variant="ghost-danger"
@@ -710,7 +741,7 @@ export const EventDetailPanel: React.FC<EventDetailPanelProps> = ({
               {selectedNode.summary.length > 160 && (
                 <Detail.DescriptionToggle
                   type="button"
-                  onClick={() => setDescExpanded((v) => !v)}
+                  onClick={() => setDescExpanded((prev) => !prev)}
                   aria-expanded={descExpanded}
                 >
                   {descExpanded ? '접기' : '더 보기'}

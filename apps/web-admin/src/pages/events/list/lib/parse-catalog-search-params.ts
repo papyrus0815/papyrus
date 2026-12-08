@@ -32,6 +32,9 @@ import {
   EVENTS_PAGE_SIZE_ALL,
 } from '@/entities/event/model/types'
 import {
+  CATALOG_VIEW_MODES,
+  type CatalogViewMode,
+  DEFAULT_CATALOG_VIEW,
   FILTER_ALL,
   SORT_OPTIONS,
   type SortOption,
@@ -91,10 +94,8 @@ export interface CatalogUrlState {
   sortBy: SortOption
   sortDirection: 'asc' | 'desc'
   showFlatView: boolean
-  /*
-   * (제거) `viewMode`·`viewExplicit` — 뷰가 목록 하나뿐이라 고를 것이 없다.
-   * `?view=` 키는 이제 파싱되지 않고, use-catalog-url-sync가 구 링크에서 걷어낸다.
-   */
+  /** `view` — `board`(기본, URL 생략) | `timeline` */
+  viewMode: CatalogViewMode
 }
 
 /** 빈 문자열·공백만 있는 값은 '없음'과 같다 — `?cat=`이 '이름 없는 카테고리' 필터가 되면 결과가 0건이 된다 */
@@ -173,6 +174,15 @@ export const serializePageSizeParam = (size: number): string | null => {
   return size !== DEFAULT_PAGE_SIZE ? String(size) : null
 }
 
+/** 보기 방식 파라미터 — `timeline`만 명시 허용하고 그 외(구 링크 `list`·`grid` 등 포함)는 기본 `board`로 낙하 */
+export const parseViewModeParam = (raw: string | null): CatalogViewMode => {
+  if (raw === null) return DEFAULT_CATALOG_VIEW
+  const value = raw.trim().toLowerCase()
+  return value === CATALOG_VIEW_MODES.TIMELINE
+    ? CATALOG_VIEW_MODES.TIMELINE
+    : DEFAULT_CATALOG_VIEW
+}
+
 /**
  * 검색 파라미터 전체를 한 번에 해석한다.
  *
@@ -204,5 +214,6 @@ export function parseCatalogSearchParams(
         ? directionParam
         : DEFAULT_SORT_DIRECTION,
     showFlatView: searchParams.get('flat') === '1',
+    viewMode: parseViewModeParam(searchParams.get('view')),
   }
 }

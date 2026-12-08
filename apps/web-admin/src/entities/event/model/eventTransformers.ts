@@ -13,6 +13,7 @@
  */
 import { getAllEvents } from '@/shared/api/events'
 import { compareByDate } from '@/shared/lib/iso-date'
+import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { richTextToPlainText } from '@/shared/lib/rich-text-plain'
 
 import { isEventDomainKey } from './event-domain'
@@ -59,8 +60,8 @@ export const transformEventsFromApi = (
   ): EventHierarchyNode => {
     const kids = seen.has(evt.id)
       ? []
-      : [...(childMap.get(evt.id) ?? [])].sort((a, b) =>
-          compareByDate(a.startDate, b.startDate, 'asc'),
+      : [...(childMap.get(evt.id) ?? [])].sort((left, right) =>
+          compareByDate(left.startDate, right.startDate, 'asc'),
         )
     const nextSeen = new Set(seen).add(evt.id)
     return {
@@ -123,7 +124,29 @@ export const transformEventsFromApi = (
       hierarchy: buildHierarchy(evt, new Set<string>()),
       timeline: [],
       theaters: [],
-      keyFigures: [],
+      keyFigures:
+        evt.relatedPersons
+          ?.map((personRow) => ({
+            id: personRow.id,
+            personId: personRow.personId,
+            name: personRow.person
+              ? getPersonDisplayName(
+                  {
+                    name: personRow.person.name ?? '',
+                    surname: personRow.person.surname ?? null,
+                    middleName: personRow.person.middleName ?? null,
+                    nameDisplayOrder: personRow.person.nameDisplayOrder ?? null,
+                    country: personRow.person.country ?? null,
+                  },
+                  true,
+                )
+              : '',
+            role: personRow.role ?? '',
+            nation: personRow.participationCountryName ?? '',
+            portraitUrl: personRow.person?.profileImageUrl ?? undefined,
+            contribution: personRow.note ?? '',
+          }))
+          .filter((figure) => figure.name.length > 0) ?? [],
       countries: [],
       influence: [],
       visuals: {

@@ -50,6 +50,8 @@ import {
   useEventHierarchy,
 } from '@/features/event-hierarchy/model'
 import {
+  CATALOG_VIEW_MODES,
+  type CatalogViewMode,
   FILTER_ALL,
   HIDEABLE_COLUMNS,
   type ListColumnKey,
@@ -82,6 +84,7 @@ import { CatalogEntityFilterModals } from './components/catalog-entity-filter-mo
 import { CatalogOverlayModals } from './components/catalog-overlay-modals'
 import { CatalogHeaderStats } from './components/catalog-header-stats'
 import { EraStrip } from './components/era-strip'
+import { EventBoardList } from './components/event-board-list'
 import {
   CatalogToolbar,
   CatalogViewUtilities,
@@ -658,6 +661,10 @@ export const EventsCatalogPage: React.FC = () => {
     },
   )
 
+  const [viewMode, setViewMode] = useState<CatalogViewMode>(
+    initialUrlState.viewMode,
+  )
+
   // ===== Feature: 계층 / 직책 =====
   const {
     expandedEventIds,
@@ -675,16 +682,28 @@ export const EventsCatalogPage: React.FC = () => {
     sortBy,
     sortDirection,
     // 자식에도 같은 필터를 적용 — 매칭된 부모 밑에 조건 밖 자식이 섞이던 문제 수정
-    { matchesEvent, hasNarrowingFilters },
+    // 게시판 뷰에서는 최상위 사건 스캔 밀도를 위해 하위 사건을 기본 접힘으로 시작한다.
+    {
+      matchesEvent,
+      hasNarrowingFilters,
+      defaultCollapsed: initialUrlState.viewMode === CATALOG_VIEW_MODES.BOARD,
+    },
+  )
+
+  const handleChangeViewMode = useCallback(
+    (nextMode: CatalogViewMode) => {
+      if (nextMode === viewMode) return
+      setViewMode(nextMode)
+      if (nextMode === CATALOG_VIEW_MODES.BOARD) {
+        collapseAllChildren()
+      } else {
+        expandAllChildren()
+      }
+    },
+    [viewMode, collapseAllChildren, expandAllChildren],
   )
 
   // ===== UI 상태 =====
-  /*
-   * (제거) `viewMode`·`viewExplicit`·`changeViewMode` — 뷰가 목록 하나뿐이다.
-   * 2026-09-24까지 이 페이지는 지도·격자·통계·트리·갤러리·시대까지 일곱 지면을
-   * 겸했고, 그 전환을 위해 상태 둘·URL 축 하나·startTransition·lazy 슬롯 스위치가
-   * 있었다. 전부 사라졌으므로 아래 파이프라인은 **항상 목록 기준**으로 읽으면 된다.
-   */
   const [selectedEventId, setSelectedEventId] = useState<string | null>(
     initialUrlState.selectedEventId,
   )
@@ -826,6 +845,7 @@ export const EventsCatalogPage: React.FC = () => {
     sortBy,
     sortDirection,
     showFlatView,
+    viewMode,
     pageSize,
     setKeywordInput,
     setSelectedEventId,
@@ -841,6 +861,7 @@ export const EventsCatalogPage: React.FC = () => {
     setSortBy,
     setSortDirection,
     setShowFlatView,
+    setViewMode,
     setPageSize,
   })
 
@@ -1107,7 +1128,7 @@ export const EventsCatalogPage: React.FC = () => {
     Boolean(anchorId) ||
     Boolean(seriesParam)
   const allReignMarkers = useReignMarkers(
-    listRenderedHierarchy,
+    viewMode === CATALOG_VIEW_MODES.TIMELINE ? listRenderedHierarchy : [],
     eventByIdMap,
     selectedCountry,
     historicalCountries,
@@ -1207,6 +1228,7 @@ export const EventsCatalogPage: React.FC = () => {
    * 같은 회귀가 재발한다.
    */
   const listGrouped =
+    viewMode === CATALOG_VIEW_MODES.TIMELINE &&
     // '등록순'은 전역 순서 자체가 목적이라 연도 그룹이 켜져 있으면 화면이 전혀 안 바뀐다.
     sortBy !== 'created' &&
     // '하위 많은 순'도 마찬가지다 — 연도 그룹이 켜지면 정렬이 그룹 **내부**로 갇혀,
@@ -1359,7 +1381,8 @@ export const EventsCatalogPage: React.FC = () => {
     searchInputRef,
     setShortcutHelpOpen,
     closeTopOverlay,
-    // 미발견 패널도 Esc로 닫힌다 — 데스크톱 컬럼은 백드롭이 없어 ✕와 Esc가 전부다(URL-4).
+    hasBlockingOverlay: anyOverlayOpen,
+    // 미발견 패널도 Esc로 닫힌다(URL-4).
     selectedEventId: selectedEventId ?? (showMissingEvent ? missingEventId : null),
     clearSelectedEvent,
   })
@@ -1714,9 +1737,11 @@ export const EventsCatalogPage: React.FC = () => {
      * ⚠️ `expandedEventIds.size === 0`으로 판정하면 안 된다. 자식이 있는 사건이 하나도
      * 없는 데이터에서도 그 집합은 비어 있어 '펼쳤다'고 거짓말하게 된다.
      */
+    const isTimelineMode = viewMode === CATALOG_VIEW_MODES.TIMELINE
     const releasedCollapse =
-      collapsedYears.size + collapsedCenturies.size > 0 ||
-      visibleFlattenedHierarchy.length !== listRenderedHierarchy.length
+      isTimelineMode &&
+      (collapsedYears.size + collapsedCenturies.size > 0 ||
+        visibleFlattenedHierarchy.length !== listRenderedHierarchy.length)
 
     handleResetFilters()
     clearPeriod()
@@ -1725,10 +1750,27 @@ export const EventsCatalogPage: React.FC = () => {
     setBookmarksOnly(false)
     setAnchorsOnly(false)
     setAnchorId(null)
-    // 접힘도 함께 푼다 — 이 버튼이 '보이게 해 준다'고 약속하기 때문이다(URL-6).
     setCollapsedYears(new Set())
     setCollapsedCenturies(new Set())
-    expandAllChildren()
+    if (isTimelineMode) {
+      expandAllChildren()
+    } else {
+      collapseAllChildren()
+      if (selectedEventId) {
+        const parentById = new Map(
+          events.map((ev) => [ev.id, ev.parentEventId ?? null]),
+        )
+        const ancestors = new Set<string>()
+        let cursor = parentById.get(selectedEventId) ?? null
+        while (cursor && !ancestors.has(cursor)) {
+          ancestors.add(cursor)
+          cursor = parentById.get(cursor) ?? null
+        }
+        if (ancestors.size > 0) {
+          setExpandedEventIds(ancestors)
+        }
+      }
+    }
 
     if (releasedFilters === 0 && !releasedCollapse) return
     notify.action(
@@ -1783,6 +1825,10 @@ export const EventsCatalogPage: React.FC = () => {
     collapsedCenturies,
     expandedEventIds,
     expandAllChildren,
+    collapseAllChildren,
+    viewMode,
+    selectedEventId,
+    events,
     visibleFlattenedHierarchy,
     listRenderedHierarchy,
     setSelectedCategory,
@@ -1809,7 +1855,11 @@ export const EventsCatalogPage: React.FC = () => {
    * 고른 노드가 접힌 조상 아래일 수 있으므로 **조상 체인을 함께 펼친다**. 그러지 않으면
    * 선택은 되는데 그 행이 목록에 없어 드로어의 '목록 조건 밖' 배너가 뜬다.
    */
-  const handleSelectFromTree = useCallback(
+  /**
+   * 접힌 조상 아래의 하위 사건을 선택할 때(예: 피드 카드의 하위 미리보기 링크·드로어 하위 목록·트리 모달)
+   * 조상 체인을 함께 펼쳐 목록에 드러나게 하고 '목록 조건 밖' 오발동을 막는다.
+   */
+  const selectAndRevealEvent = useCallback(
     (eventId: string) => {
       const parentById = new Map(
         visibleFlattenedHierarchy.map((item) => [
@@ -1833,9 +1883,16 @@ export const EventsCatalogPage: React.FC = () => {
         })
       }
       setSelectedEventId(eventId)
-      setShowSummaryModal(false)
     },
     [visibleFlattenedHierarchy, setExpandedEventIds, setSelectedEventId],
+  )
+
+  const handleSelectFromTree = useCallback(
+    (eventId: string) => {
+      selectAndRevealEvent(eventId)
+      setShowSummaryModal(false)
+    },
+    [selectAndRevealEvent, setShowSummaryModal],
   )
   /**
    * 접어 둔 연·세기 밴드만 편다 — 필터·검색어·하위 접힘은 그대로 둔다(검토 CTRL-3).
@@ -1938,118 +1995,158 @@ export const EventsCatalogPage: React.FC = () => {
     setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'))
   }, [setSortDirection])
 
-  /**
-   * 목록 슬롯 — 이 페이지가 그리는 **유일한** 본문이다.
-   *
-   * 예전에는 `switch (viewMode)`가 일곱 슬롯 중 하나를 골랐다(지도·격자·통계·트리·
-   * 갤러리·시대·목록). 뷰 여섯이 사라지면서 분기도 함께 사라졌다 — 새 표현이 필요하면
-   * 여기에 case를 되살리지 말고 별도 라우트를 검토할 것.
-   */
-  const activeSlot = (
-    <EventCompactList
-      density={listDensity}
-      hiddenColumns={hiddenColumns}
-      onCreateEvent={handleCreateEvent}
-      isLoading={isLoading && events.length === 0}
-      // 목록은 접힘으로 숨긴 행을 뺀 배열만 받는다. 완전한 모집단은 내보내기(JSON) 몫.
-      flattenedHierarchy={listRenderedHierarchy}
-      // 연도 버킷은 페이지가 계산한 **바로 그 객체**를 내려준다(검토 PERF-4).
-      // 위젯이 다시 계산하면 입력 한 톨 차이로 DOM과 내비 모수가 갈린다.
-      yearBuckets={yearBuckets}
-      reignMarkers={reignMarkers}
-      onOpenPerson={setModalPersonId}
-      onOpenHistoricalCountry={(country) =>
-        setModalCountry({
-          id: country.id,
-          name: country.name,
-          kind: 'historical',
-          focus: country.focus,
-        })
-      }
-      onOpenCompany={(companyId) =>
-        navigate(pathKeys.companies.detail(companyId))
-      }
-      onFilterSeries={(seriesId, seriesTitle) =>
-        setSeriesParams({ series: seriesId, seriesOf: seriesTitle ?? null })
-      }
-      onFilterPeriod={(marker) => {
-        // 건국·멸망·기업 설립 표지 — 나라·기업의 존속 기간으로 거른다
-        const lifespan = marker.statehood ?? marker.company
-        if (lifespan) {
-          setPeriodParams({
-            period: `${lifespan.startYear}_${lifespan.endYear ?? new Date().getFullYear()}`,
-            periodOf: `${marker.name} 존속`,
-          })
-          return
-        }
-        const role = marker.roleTitle ? `${marker.roleTitle} ` : ''
-        const noun = marker.kind === 'monarch' ? '재위' : '재임'
-        setPeriodParams({
-          period: `${marker.startYear}_${marker.endYear ?? new Date().getFullYear()}`,
-          periodOf: `${role}${marker.name} ${noun}`,
-        })
-      }}
-      events={events}
-      expandedEventIds={expandedEventIds}
-      selectedEventId={selectedEventId}
-      hasActiveFilters={filtersOrSearchActive}
-      // 칩마다 '이 축만 풀면 몇 건'이 붙어 있다 — 0건에서 범인을 지목한다(검토 IA-12).
-      activeFilterChips={emptyStateFilterChips}
-      // 북마크는 브라우저 로컬이라 공유 링크의 `bookmarks=1`은 받는 쪽에서 항상
-      // 0건이 된다 — 그 사실을 빈 상태에서 밝힌다(검토 URL-11).
-      showBookmarkStorageHint={bookmarksOnly && bookmarks.size === 0}
-      isLoadingMore={isFetchingNextPage}
-      loadMoreFailed={loadMoreFailed}
-      onRetryLoadMore={fetchMoreEvents}
-      // 세기·연도 밴드 접힘까지 반영한 '실제 표시 행' — 접어도 값이 안 변하면
-      // 라이브 영역 고지(A11Y-12)와 하단 '표시 N행'이 화면과 어긋난다.
-      displayedCount={navigableItems.length}
-      displayedRootCount={
-        navigableItems.filter((item) => {
-          const event = eventByIdMap.get(item.node.id) ?? item.parentEvent
-          return event ? isTreeRoot(event) : item.depth === 0
-        }).length
-      }
-      hasMoreData={hasMore}
-      bookmarks={bookmarks}
-      searchQuery={deferredSearchQuery}
-      recentEventIds={recentEvents}
-      // 열 머리글이 '지금 어느 열이 순서를 만드는가'를 표시한다 — 도구줄의
-      // 정렬 컨트롤과 표를 잇는 유일한 시각 고리다.
-      sortBy={sortBy}
-      sortDirection={sortDirection}
-      // 열 머리글 클릭 = 정렬의 **1차 진입점**(마우스). ⋯ 표시 설정 메뉴가 같은 핸들러를
-      // 받아 네 축 전부와 키보드 경로를 책임진다 — 머리글은 aria-hidden 시각 보조다.
-      onSortChange={handleSortChange}
-      onSortDirectionToggle={handleSortDirectionToggle}
-      // 건수 스트립은 표의 머리글이 싣는다 — 숫자가 설명하는 대상이 바로 아래 표다.
-      // 모수 규약(검토 IA-13): statsEvents = 총계와 같은 모수.
-      headerStats={
-        <CatalogHeaderStats
-          events={statsEvents}
-          visibleCount={filtersOrSearchActive ? matchedCount : undefined}
-          serverTotal={serverTotal}
-          authoritativeTotal={serverTotal ?? rootLoadedCount}
-        />
-      }
-      collapsedYears={collapsedYears}
-      collapsedCenturies={collapsedCenturies}
-      onToggleYearCollapse={toggleYearCollapse}
-      onToggleCenturyCollapse={toggleCenturyCollapse}
-      onToggleExpansion={toggleEventExpansion}
-      onSelectEvent={setSelectedEventId}
-      onShowSummary={openSummary}
-      // 목록 행의 ⚑ 배지 = 조망 진입점. 신규 지면 없이 모수만 좁힌다.
-      onEnterAnchorScope={enterAnchorScope}
-      onResetFilters={handleResetAll}
-      onToggleBookmark={handleToggleBookmark}
-      onScroll={handleScroll}
-      // 접힌 밴드가 반영된 첫 '보이는 행' — 위젯이 접힘을 재계산하지 않게 페이지가 내린다.
-      rovingTargetId={rovingTargetId}
-      // ⚠️ 위젯의 렌더 분기와 페이지의 navigableItems가 **같은 변수**를 읽는다(검토 GAP-2).
-      grouped={listGrouped}
+  const displayedRootCount = useMemo(
+    () =>
+      navigableItems.filter((item) => {
+        const event = eventByIdMap.get(item.node.id) ?? item.parentEvent
+        return event ? isTreeRoot(event) : item.depth === 0
+      }).length,
+    [navigableItems, eventByIdMap],
+  )
+
+  const headerStatsNode = (
+    <CatalogHeaderStats
+      events={statsEvents}
+      visibleCount={filtersOrSearchActive ? matchedCount : undefined}
+      serverTotal={serverTotal}
+      authoritativeTotal={serverTotal ?? rootLoadedCount}
     />
   )
+
+  const activeSlot =
+    viewMode === CATALOG_VIEW_MODES.BOARD ? (
+      <EventBoardList
+        density={listDensity}
+        hiddenColumns={hiddenColumns}
+        onCreateEvent={handleCreateEvent}
+        isLoading={isLoading && events.length === 0}
+        flattenedHierarchy={listRenderedHierarchy}
+        events={events}
+        expandedEventIds={expandedEventIds}
+        selectedEventId={selectedEventId}
+        hasActiveFilters={filtersOrSearchActive}
+        activeFilterChips={emptyStateFilterChips}
+        showBookmarkStorageHint={bookmarksOnly && bookmarks.size === 0}
+        isLoadingMore={isFetchingNextPage}
+        loadMoreFailed={loadMoreFailed}
+        onRetryLoadMore={fetchMoreEvents}
+        displayedCount={navigableItems.length}
+        displayedRootCount={displayedRootCount}
+        hasMoreData={hasMore}
+        bookmarks={bookmarks}
+        searchQuery={deferredSearchQuery}
+        recentEventIds={recentEvents}
+        sortBy={sortBy}
+        sortDirection={sortDirection}
+        onSortChange={handleSortChange}
+        onSortDirectionToggle={handleSortDirectionToggle}
+        headerStats={headerStatsNode}
+        onToggleExpansion={toggleEventExpansion}
+        onSelectEvent={selectAndRevealEvent}
+        onEnterAnchorScope={enterAnchorScope}
+        onFilterSeries={(seriesId, seriesTitle) =>
+          setSeriesParams({ series: seriesId, seriesOf: seriesTitle ?? null })
+        }
+        onOpenPerson={setModalPersonId}
+        onOpenCountryModal={setModalCountry}
+        onResetFilters={handleResetAll}
+        onToggleBookmark={handleToggleBookmark}
+        onScroll={handleScroll}
+        rovingTargetId={rovingTargetId}
+      />
+    ) : (
+      <EventCompactList
+        density={listDensity}
+        hiddenColumns={hiddenColumns}
+        onCreateEvent={handleCreateEvent}
+        isLoading={isLoading && events.length === 0}
+        // 목록은 접힘으로 숨긴 행을 뺀 배열만 받는다. 완전한 모집단은 내보내기(JSON) 몫.
+        flattenedHierarchy={listRenderedHierarchy}
+        // 연도 버킷은 페이지가 계산한 **바로 그 객체**를 내려준다(검토 PERF-4).
+        // 위젯이 다시 계산하면 입력 한 톨 차이로 DOM과 내비 모수가 갈린다.
+        yearBuckets={yearBuckets}
+        reignMarkers={reignMarkers}
+        onOpenPerson={setModalPersonId}
+        onOpenHistoricalCountry={(country) =>
+          setModalCountry({
+            id: country.id,
+            name: country.name,
+            kind: 'historical',
+            focus: country.focus,
+          })
+        }
+        onOpenCompany={(companyId) =>
+          navigate(pathKeys.companies.detail(companyId))
+        }
+        onFilterSeries={(seriesId, seriesTitle) =>
+          setSeriesParams({ series: seriesId, seriesOf: seriesTitle ?? null })
+        }
+        onFilterPeriod={(marker) => {
+          // 건국·멸망·기업 설립 표지 — 나라·기업의 존속 기간으로 거른다
+          const lifespan = marker.statehood ?? marker.company
+          if (lifespan) {
+            setPeriodParams({
+              period: `${lifespan.startYear}_${lifespan.endYear ?? new Date().getFullYear()}`,
+              periodOf: `${marker.name} 존속`,
+            })
+            return
+          }
+          const role = marker.roleTitle ? `${marker.roleTitle} ` : ''
+          const noun = marker.kind === 'monarch' ? '재위' : '재임'
+          setPeriodParams({
+            period: `${marker.startYear}_${marker.endYear ?? new Date().getFullYear()}`,
+            periodOf: `${role}${marker.name} ${noun}`,
+          })
+        }}
+        events={events}
+        expandedEventIds={expandedEventIds}
+        selectedEventId={selectedEventId}
+        hasActiveFilters={filtersOrSearchActive}
+        // 칩마다 '이 축만 풀면 몇 건'이 붙어 있다 — 0건에서 범인을 지목한다(검토 IA-12).
+        activeFilterChips={emptyStateFilterChips}
+        // 북마크는 브라우저 로컬이라 공유 링크의 `bookmarks=1`은 받는 쪽에서 항상
+        // 0건이 된다 — 그 사실을 빈 상태에서 밝힌다(검토 URL-11).
+        showBookmarkStorageHint={bookmarksOnly && bookmarks.size === 0}
+        isLoadingMore={isFetchingNextPage}
+        loadMoreFailed={loadMoreFailed}
+        onRetryLoadMore={fetchMoreEvents}
+        // 세기·연도 밴드 접힘까지 반영한 '실제 표시 행' — 접어도 값이 안 변하면
+        // 라이브 영역 고지(A11Y-12)와 하단 '표시 N행'이 화면과 어긋난다.
+        displayedCount={navigableItems.length}
+        displayedRootCount={displayedRootCount}
+        hasMoreData={hasMore}
+        bookmarks={bookmarks}
+        searchQuery={deferredSearchQuery}
+        recentEventIds={recentEvents}
+        // 열 머리글이 '지금 어느 열이 순서를 만드는가'를 표시한다 — 도구줄의
+        // 정렬 컨트롤과 표를 잇는 유일한 시각 고리다.
+        sortBy={sortBy}
+        sortDirection={sortDirection}
+        // 열 머리글 클릭 = 정렬의 **1차 진입점**(마우스). ⋯ 표시 설정 메뉴가 같은 핸들러를
+        // 받아 네 축 전부와 키보드 경로를 책임진다 — 머리글은 aria-hidden 시각 보조다.
+        onSortChange={handleSortChange}
+        onSortDirectionToggle={handleSortDirectionToggle}
+        // 건수 스트립은 표의 머리글이 싣는다 — 숫자가 설명하는 대상이 바로 아래 표다.
+        // 모수 규약(검토 IA-13): statsEvents = 총계와 같은 모수.
+        headerStats={headerStatsNode}
+        collapsedYears={collapsedYears}
+        collapsedCenturies={collapsedCenturies}
+        onToggleYearCollapse={toggleYearCollapse}
+        onToggleCenturyCollapse={toggleCenturyCollapse}
+        onToggleExpansion={toggleEventExpansion}
+        onSelectEvent={setSelectedEventId}
+        onShowSummary={openSummary}
+        // 목록 행의 ⚑ 배지 = 조망 진입점. 신규 지면 없이 모수만 좁힌다.
+        onEnterAnchorScope={enterAnchorScope}
+        onResetFilters={handleResetAll}
+        onToggleBookmark={handleToggleBookmark}
+        onScroll={handleScroll}
+        // 접힌 밴드가 반영된 첫 '보이는 행' — 위젯이 접힘을 재계산하지 않게 페이지가 내린다.
+        rovingTargetId={rovingTargetId}
+        // ⚠️ 위젯의 렌더 분기와 페이지의 navigableItems가 **같은 변수**를 읽는다(검토 GAP-2).
+        grouped={listGrouped}
+      />
+    )
 
   const handleAfterDelete = useCallback(
     (deletedId: string) => {
@@ -2178,7 +2275,7 @@ export const EventsCatalogPage: React.FC = () => {
       selectedNode={selectedNode}
       // 상위 사건 링크 — 평탄화 parentNodeId 기반, 없으면 행 미표시(위 memo 주석 참고).
       parentEventRef={selectedParentRef}
-      onSelectEvent={setSelectedEventId}
+      onSelectEvent={selectAndRevealEvent}
       onExpandEvent={handleExpandEvent}
       onShowSummary={openSummary}
       onAfterDelete={handleAfterDelete}
@@ -2194,6 +2291,7 @@ export const EventsCatalogPage: React.FC = () => {
       onToggleBookmark={handleToggleBookmark}
       onEnterAnchorScope={enterAnchorScope}
       onOpenCountryModal={setModalCountry}
+      onOpenPersonModal={setModalPersonId}
     />
   )
 
@@ -2259,6 +2357,8 @@ export const EventsCatalogPage: React.FC = () => {
     onExpandAllChildren: expandAllChildren,
     onExportJson: handleExportJson,
     onOpenShortcutHelp: openShortcutHelp,
+    viewMode,
+    onChangeViewMode: handleChangeViewMode,
     onCreateEvent: handleCreateEvent,
     /**
      * ⚠️ 툴바가 렌더할 칩 **그 자체**를 넘긴다(검토 IA-17). 검색어 칩은 이미 제외돼
@@ -2335,15 +2435,17 @@ export const EventsCatalogPage: React.FC = () => {
       {/* 제목은 시각 층에서 제거하고 접근성 트리에만 남긴다 — 좌측 nav의 활성 탭
           '사건'이 같은 말을 이미 하고 있고, 이 27px는 스크롤해도 회수되지 않았다. */}
       <PageStyles.VisuallyHiddenPageTitle>
-        사건 연대표
+        {viewMode === CATALOG_VIEW_MODES.BOARD ? '사건 게시판' : '사건 연대표'}
       </PageStyles.VisuallyHiddenPageTitle>
 
       <CatalogToolbar {...toolbarProps} />
 
-      {/* 시대 띠 — 전 시대 개관 한 줄(세기별 분포·큰 사건 기간·지금 보는 해). 누르면 그 해로 */}
-      {showEraStrip && events.length > 0 && (
-        <EraStrip events={events} onHide={handleHideEraStripFromBar} />
-      )}
+      {/* 시대 띠 — 연대표 모드에서만 노출(게시판 모드에서는 상단 타임라인 크롬을 걷어낸다) */}
+      {viewMode === CATALOG_VIEW_MODES.TIMELINE &&
+        showEraStrip &&
+        events.length > 0 && (
+          <EraStrip events={events} onHide={handleHideEraStripFromBar} />
+        )}
 
       {isError && events.length === 0 ? (
         <PageStyles.ErrorBanner role="alert">
@@ -2363,33 +2465,28 @@ export const EventsCatalogPage: React.FC = () => {
           </PageStyles.ErrorRetryButton>
         </PageStyles.ErrorBanner>
       ) : (
-        /**
-         * 사건 미선택 = 우측 상세 패널 *완전 미렌더* → CatalogSplit이 1-col로 메인 뷰가 풀 폭.
-         * 사건 클릭 시에만 drawer 마운트되어 데스크톱 column 표시 / 모바일 슬라이드인.
-         */
         <Layout.CatalogSplit $hasSelection={drawerMounted}>
-        {/* 목록 — 예전에는 `CatalogMainContent`가 뷰 전환 행을 얹어 감쌌다. 그 행이
-            사라지면서 남은 일은 폭·스크롤 컨테이너를 쓰는 것뿐이라 지면이 직접 든다. */}
-        <PageStyles.ActiveContent>{activeSlot}</PageStyles.ActiveContent>
-        <PageStyles.DrawerAnnouncer role="status" aria-live="polite">
-          {drawerAnnouncement}
-        </PageStyles.DrawerAnnouncer>
-        {/* 미발견 상태도 패널을 유지한다 — 링크가 왜 아무 것도 안 여는지 설명할 지면이
-            사라지면 사용자는 '앱이 멈췄다'로 읽는다(검토 URL-4). */}
-        {drawerMounted && (
-          <CatalogDetailDrawer
-            open={drawerOpen}
-            contentKey={selectedEventId}
-            onClose={clearSelectedEvent}
-            title={
-              showMissingEvent
-                ? '사건을 찾을 수 없습니다'
-                : (selectedEvent?.title ?? selectedNode?.title ?? null)
-            }
-          >
-            {detailPanelSlot}
-          </CatalogDetailDrawer>
-        )}
+          <PageStyles.ActiveContent>{activeSlot}</PageStyles.ActiveContent>
+          <PageStyles.DrawerAnnouncer role="status" aria-live="polite">
+            {drawerAnnouncement}
+          </PageStyles.DrawerAnnouncer>
+          {drawerMounted && (
+            <CatalogDetailDrawer
+              open={drawerOpen}
+              contentKey={selectedEventId}
+              onClose={clearSelectedEvent}
+              suspendFocusTrap={anyOverlayOpen}
+              onPrev={onDrawerPrev}
+              onNext={onDrawerNext}
+              title={
+                showMissingEvent
+                  ? '사건을 찾을 수 없습니다'
+                  : (selectedEvent?.title ?? selectedNode?.title ?? null)
+              }
+            >
+              {detailPanelSlot}
+            </CatalogDetailDrawer>
+          )}
         </Layout.CatalogSplit>
       )}
     </>

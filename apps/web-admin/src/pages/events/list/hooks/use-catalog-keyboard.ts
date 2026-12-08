@@ -106,7 +106,7 @@ const isEscapeReservedTarget = (target: EventTarget | null): boolean => {
   if (element.isContentEditable) return true
   return Boolean(
     element.closest?.(
-      '[role="dialog"], [role="menu"], [role="listbox"], [contenteditable="true"]',
+      '[role="dialog"]:not([data-catalog-drawer]), [role="menu"], [role="listbox"], [contenteditable="true"]',
     ),
   )
 }
@@ -132,6 +132,8 @@ interface CatalogShortcutsArgs {
   setShortcutHelpOpen: (updater: (value: boolean) => boolean) => void
   /** 가장 위 오버레이 하나만 닫고 닫았는지 반환 — Escape 우선순위의 단일 출처 */
   closeTopOverlay: () => boolean
+  /** closeTopOverlay 밖에서 자체 Esc를 처리하는 상위 모달(인물·국가·등록·휴지통 모달)이 열려 있는가 */
+  hasBlockingOverlay?: boolean
   selectedEventId: string | null
   clearSelectedEvent: () => void
 }
@@ -142,6 +144,7 @@ export function useCatalogShortcuts(args: CatalogShortcutsArgs) {
     searchInputRef,
     setShortcutHelpOpen,
     closeTopOverlay,
+    hasBlockingOverlay = false,
     selectedEventId,
     clearSelectedEvent,
   } = args
@@ -161,6 +164,7 @@ export function useCatalogShortcuts(args: CatalogShortcutsArgs) {
         // 그 외에는 무조건 선택을 해제해, 요약 모달을 띄운 채 Esc를 누르면 모달은
         // 남고 뒤의 상세 선택이 조용히 풀렸다.
         if (closeTopOverlay()) return
+        if (hasBlockingOverlay) return
         // Esc에 자기 계약이 있는 대상만 비켜준다 — 상세 패널의 ✕·이전/다음 같은
         // **버튼은 더 이상 막지 않는다**(isEscapeReservedTarget 주석 참고).
         if (escapeReserved) return
@@ -174,6 +178,7 @@ export function useCatalogShortcuts(args: CatalogShortcutsArgs) {
     searchInputRef,
     setShortcutHelpOpen,
     closeTopOverlay,
+    hasBlockingOverlay,
     clearSelectedEvent,
   ])
 }

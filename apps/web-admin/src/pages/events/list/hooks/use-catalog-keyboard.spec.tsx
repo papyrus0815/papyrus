@@ -342,8 +342,13 @@ const ShortcutHarness = ({
   return (
     <div>
       harness
-      {/* 상세 패널을 흉내낸다 — 데스크톱은 region(모바일만 dialog) */}
-      <div role="region" aria-label="사건 상세: 테스트">
+      {/* 오버레이 드로어로 전환된 상세 패널(role="dialog" + data-catalog-drawer) */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        data-catalog-drawer=""
+        aria-label="사건 상세: 테스트"
+      >
         <button type="button" title="닫기 (Esc)" aria-label="상세 닫기">
           ✕
         </button>

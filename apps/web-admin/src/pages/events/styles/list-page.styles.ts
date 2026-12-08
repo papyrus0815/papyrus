@@ -4,6 +4,8 @@
  */
 import styled from 'styled-components'
 
+import { Z_INDEX } from '@/shared/styles/z-index'
+
 import { BRAND, MOTION } from './theme'
 
 /**
@@ -40,62 +42,47 @@ export const ActiveContent = styled.div`
 `
 
 /**
- * 상세 패널 컨테이너:
- * - >=1200px: Layout.CatalogSplit grid의 두 번째 컬럼으로 자연스럽게 자리잡음
- * - <1200px: 우측에서 슬라이드인하는 fixed drawer로 동작
- *
- * 다크 모드 drawer 배경은 PageScene(`#1b1c1d`)보다 한 톤 위(`#171717`)로 경계 인지 강화.
+ * 상세 패널 컨테이너 (전 해상도 우측 슬라이드인 오버레이 드로어):
+ * - 본문 표 폭을 줄이지 않고 뒷배경 블러 백드롭 위로 우측에서 열린다.
+ * - Z_INDEX.DRAWER_CONTENT(3001)를 사용해 드로어 안에서 여는 인물·국가 모달(9999+)이 자연스럽게 위에 뜬다.
  */
 export const DetailPanelHost = styled.div<{ $open: boolean }>`
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-
-  /* 데스크톱(그리드 두 번째 열) — 오른쪽에서 16px 미끄러지며 나타나고, 닫힐 때 거꾸로.
-     열 폭 자체는 보간하지 않는다(CatalogSplit 주석: 목록 250행이 매 프레임 재조판). */
-  @media (min-width: 1201px) {
-    opacity: ${({ $open }) => ($open ? 1 : 0)};
-    transform: translateX(${({ $open }) => ($open ? '0' : '16px')});
-    transition:
-      opacity 0.2s ease,
-      transform ${MOTION.drawer};
-  }
-  @media (min-width: 1201px) and (prefers-reduced-motion: reduce) {
-    transition: none;
-    transform: none;
-  }
+  position: fixed;
+  top: var(--header-height, 0px);
+  right: 0;
+  bottom: 0;
+  width: clamp(480px, 38vw, 640px);
+  z-index: ${Z_INDEX.DRAWER_CONTENT};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
+  box-shadow: ${({ $open, theme }) =>
+    $open
+      ? theme.mode === 'dark'
+        ? '-16px 0 48px rgba(0, 0, 0, 0.55)'
+        : '-16px 0 40px rgba(15, 23, 42, 0.16)'
+      : 'none'};
+  border-left: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e5e5e5')};
+  transform: translateX(${({ $open }) => ($open ? '0' : '100%')});
+  transition: transform ${MOTION.drawer};
+  pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
+  overscroll-behavior: contain;
 
   @media (max-width: 1200px) {
-    position: fixed;
-    top: var(--header-height, 0);
-    right: 0;
-    bottom: 0;
-    width: min(420px, 92vw);
-    z-index: 1100;
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#181818' : '#ffffff'};
-    box-shadow: ${({ $open }) =>
-      $open ? '-12px 0 32px rgba(0, 0, 0, 0.22)' : 'none'};
-    border-left: 1px solid
-      ${({ theme }) =>
-        theme.mode === 'dark' ? '#2a2a2a' : '#e5e5e5'};
-    transform: translateX(${({ $open }) => ($open ? '0' : '100%')});
-    transition: transform ${MOTION.drawer};
-    pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
-    /* drawer 내부 스크롤이 body로 새는 것 방지 (iOS rubber band 포함) */
-    overscroll-behavior: contain;
+    width: min(460px, 92vw);
   }
 
-  /* 모바일 — drawer를 풀폭으로. 92vw로 8vw만 backdrop 노출하던 이전엔
-   * 정확한 backdrop tap이 어려워 닫기가 사실상 헤더 X 버튼 한 가지뿐이었음. */
   @media (max-width: 640px) {
     width: 100vw;
     width: 100dvw;
     border-left: none;
   }
 
-  @media (max-width: 1200px) and (prefers-reduced-motion: reduce) {
+  @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
 `
@@ -124,22 +111,22 @@ export const DetailPanelSwap = styled.div`
 `
 
 export const DetailDrawerBackdrop = styled.div<{ $open: boolean }>`
-  display: none;
+  display: block;
+  position: fixed;
+  inset: 0;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(0, 0, 0, 0.52)'
+      : 'rgba(15, 23, 42, 0.28)'};
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: ${({ $open }) => ($open ? 1 : 0)};
+  pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
+  transition: opacity 0.22s ease;
+  overscroll-behavior: contain;
+  z-index: ${Z_INDEX.DRAWER_OVERLAY};
 
-  @media (max-width: 1200px) {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    opacity: ${({ $open }) => ($open ? 1 : 0)};
-    pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
-    transition: opacity 0.2s ease;
-    z-index: 1099;
-  }
-
-  @media (max-width: 1200px) and (prefers-reduced-motion: reduce) {
+  @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
 `

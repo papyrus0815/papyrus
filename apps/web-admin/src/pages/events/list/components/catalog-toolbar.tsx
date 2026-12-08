@@ -13,7 +13,9 @@ import styled from 'styled-components'
 
 import {
   FiBarChart2,
+  FiBookOpen,
   FiBookmark,
+  FiClock,
   FiChevronsDown,
   FiChevronsUp,
   FiCheck,
@@ -35,11 +37,17 @@ import type { CenturyFilter, FilterChip } from '@/entities/event/model'
    실행 불가가 된다(파서 파일 상단의 같은 주의와 한 쌍). */
 import { EVENTS_PAGE_SIZE_ALL } from '@/entities/event/model/types'
 import {
+  CATALOG_VIEW_MODES,
+  type CatalogViewMode,
   HIDEABLE_COLUMNS,
   LIST_COLUMNS,
   type ListColumnKey,
   type SortOption,
 } from '@/features/event-list/lib'
+import {
+  LedgerViewSwitch,
+  LedgerViewSwitchItem,
+} from '@/widgets/country/country-detail/ui/country-ledger-primitives'
 import { LIST_STEPS, type ListDensity } from '@/pages/events/styles/theme'
 import type { FilterOptionCounts } from '@/features/event-filters/model/option-facets'
 import type { FilterReferenceState } from '@/features/event-filters/model/reference-label'
@@ -142,6 +150,8 @@ interface Props {
    * 필터 바는 그 대역에서 이미 wrap 상태라 아이콘 3개를 남는 자리에 흡수한다.
    */
   viewUtilities?: React.ReactNode
+  viewMode?: CatalogViewMode
+  onChangeViewMode?: (nextMode: CatalogViewMode) => void
   onCreateEvent: () => void
 
   /**
@@ -197,6 +207,8 @@ export const CatalogToolbar: React.FC<Props> = ({
   onOpenShortcutHelp,
   onCreateEvent,
   viewUtilities,
+  viewMode,
+  onChangeViewMode,
   filterSummaryChips,
   handleResetAll,
 }) => {
@@ -290,13 +302,30 @@ export const CatalogToolbar: React.FC<Props> = ({
         />
 
         <ToolbarStyles.ToolbarActions>
-          {/*
-           * (제거) '최근 본 사건' 드롭다운 — 좌측 사건 목록 사이드바가 같은 것을
-           * **상시** 보여준다(클릭 한 번이 아예 필요 없다). 게다가 둘은 저장소가 달라
-           * (`papyrus.events.recent` vs `event-sidebar-recents`) 같은 화면에서 서로 다른
-           * 목록을 내놓을 수 있었다 — 한 개념에 진실이 둘이던 상태.
-           * 데이터(useRecentEvents)는 그대로 살아 있다: 필터 0건 빈 상태의 추천이 그것을 쓴다.
-           */}
+          {viewMode && onChangeViewMode && (
+            <LedgerViewSwitch role="group" aria-label="사건 목록 보기 방식">
+              <LedgerViewSwitchItem
+                type="button"
+                $active={viewMode === CATALOG_VIEW_MODES.BOARD}
+                aria-pressed={viewMode === CATALOG_VIEW_MODES.BOARD}
+                onClick={() => onChangeViewMode(CATALOG_VIEW_MODES.BOARD)}
+                title="요약·썸네일·참여 국가/인물이 보이는 아티클 피드형 게시판"
+              >
+                <FiBookOpen size={13} aria-hidden="true" />
+                <span>게시판</span>
+              </LedgerViewSwitchItem>
+              <LedgerViewSwitchItem
+                type="button"
+                $active={viewMode === CATALOG_VIEW_MODES.TIMELINE}
+                aria-pressed={viewMode === CATALOG_VIEW_MODES.TIMELINE}
+                onClick={() => onChangeViewMode(CATALOG_VIEW_MODES.TIMELINE)}
+                title="세기·연도 구분 및 즉위·건국 표지가 있는 1줄 연대표"
+              >
+                <FiClock size={13} aria-hidden="true" />
+                <span>연대표</span>
+              </LedgerViewSwitchItem>
+            </LedgerViewSwitch>
+          )}
           <ToolbarStyles.ToolbarBtn
             type="button"
             $active={bookmarksOnly}
