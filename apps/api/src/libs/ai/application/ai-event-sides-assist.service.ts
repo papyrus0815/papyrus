@@ -431,7 +431,7 @@ export class AiEventSidesAssistService {
       promptInjectionDetected: parsedDoc.promptInjectionDetected,
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
-      note: `[진영 정리] ${event.title.slice(0, 60)} · 진영 ${suggestion.sides.length} · 배정 ${suggestion.assignments.length}${errorDetail ? ` · 오류 ${errorDetail.slice(0, 80)}` : ''}`,
+      note: `[진영 정리] ${event.title.slice(0, 60)} · 진영 ${suggestion.sides.length} · 배정 ${suggestion.assignments.length}${errorDetail ? ` · 오류 ${errorDetail.slice(0, 300)}` : ''}`,
     })
 
     return {

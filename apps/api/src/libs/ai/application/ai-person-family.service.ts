@@ -267,7 +267,7 @@ export class AiPersonFamilyService {
       promptInjectionDetected: parsedDoc.promptInjectionDetected,
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
-      note: `[가족 찾기] ${egoName.slice(0, 40)} · 후보 ${candidates.length}${errorDetail ? ` · 오류 ${errorDetail.slice(0, 80)}` : ''}`,
+      note: `[가족 찾기] ${egoName.slice(0, 40)} · 후보 ${candidates.length}${errorDetail ? ` · 오류 ${errorDetail.slice(0, 300)}` : ''}`,
     })
 
     return { candidates, modelName, fallbackNotice, errorDetail, latencyMs }

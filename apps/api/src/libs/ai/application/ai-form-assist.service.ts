@@ -234,10 +234,11 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
           name: { type: 'STRING' },
           originalName: { type: 'STRING', nullable: true },
           role: { type: 'STRING', nullable: true },
+          note: { type: 'STRING', nullable: true },
           side: { type: 'STRING', nullable: true },
           isPowerHolder: { type: 'BOOLEAN', nullable: true },
         },
-        required: ['name'],
+        required: ['name', 'role', 'note'],
       },
     },
     treatyName: { type: 'STRING', nullable: true },
@@ -383,6 +384,7 @@ interface RawEventAssistJson {
     name?: unknown
     originalName?: unknown
     role?: unknown
+    note?: unknown
     side?: unknown
     isPowerHolder?: unknown
   }>
@@ -1198,7 +1200,7 @@ export class AiFormAssistService {
         '5. originalTitle에는 당대·현지의 공식/통용 원어 사건명(예: Westfälischer Friede, Schlacht auf dem Lechfeld, 壬辰倭亂, Treaty of Nanjing; 현대 한국 단독 사건이면 null)을 적으십시오.',
         '6. participants에는 핵심 관련 국가(당대 역사 국가명 우선, 예: 청나라, 조선, 대영제국, 트란실바니아 공국, 신성 로마 제국, 스페인 제국, 오스만 제국, 스웨덴 제국, 바이마르 공화국 등; 현대 사건이면 대한민국, 미국 등)를 1~6개 넣고, role은 INITIATOR, TARGET, PARTICIPANT, ALLY, ADVERSARY, MEDIATOR, FOUNDED, DISSOLVED 중 하나, roleDescription에는 핵심 행동(20~50자), 대립·다자 구도가 있는 사건이면 side에 A·B(다자 내전·3자 이상 구도일 때만 C·D 추가)를 지정하십시오.',
         '7. [4단계 진영] 전쟁·전투·봉기·내분·위기 등 대립 구도가 있는 사건이면 sideAName(1편 진영명, 예: 반합스부르크 동맹군)과 sideBName(2편 진영명, 예: 합스부르크 제국군), 3·4진영이 실재하는 다자 사건이면 sideCName·sideDName(없으면 null), 그리고 역사적 결말이 명확할 때 각 진영의 Outcome(VICTORY, DEFEAT, DRAW, WITHDRAWAL 중 하나, 미정이면 null)을 채우십시오.',
-        '8. [4단계 인물·조약·선거·조직] persons에는 사건의 핵심 인물 1~5명을 한국어 통용 표기(예: 라코치 죄르지 1세, 페르디난트 3세, 임칙서, 이순신)로 넣고, originalName에는 그 인물의 원어 이름을 라틴 문자 표기로(예: Rákóczi György I, Ferdinand III, Spytihněv I; 한자권 인물은 null) 적은 뒤 role(주도, 지휘관, 국가원수, 협상 대표, 집권, 취임·즉위, 퇴위·실각, 반대파, 숙청·처형, 피살, 전사, 사망, 중재 중 하나), side(A/B/C/D/null), 즉위·취임·집권 당사자 여부(isPowerHolder)를 적으십시오. 이때 role은 평생 직함이 아니라 **이 사건에서 수행하거나 겪은 배역**으로 적으십시오 — 특히 즉위·취임·권력 승계(POWER_CHANGE 등) 사건에서 병사·자연사·붕어하여 승계의 원인이 된 선왕·전임자(예: 카롤루스 1세 즉위에서의 피핀 3세)는 사건 당시 이미 숨졌으므로 절대 국가원수로 적지 말고 반드시 사망(isPowerHolder: false)으로 적으며(암살은 피살, 처형은 숙청·처형, 전사는 전사, 양위·퇴위·폐위·해임으로 물러난 전임자는 퇴위·실각, 새로 즉위·취임한 당사자는 취임·즉위 및 isPowerHolder: true), 국가원수는 사건 당시 생존·재위(재임)하며 통치·승인·교전·외교 행위를 한 현직 수장에게만 쓰십시오. 체결된 조약·화약이 있으면 treatyName(예: 린츠 평화조약, 난징 조약)과 핵심 약정 요지 treatySummary(2~3문장, 120~240자, 조약 사건이 아니면 null)를 적고, 선거 사건(ELECTION)이면 electionHint에 공식 선거명(예: 1932년 7월 독일 국가의회 선거, 대한민국 제13대 대통령 선거; 아니면 null)을 적으십시오. 핵심 동맹·국제기구·정당·기업이 있으면 organizations(role은 PRINCIPAL, FOUNDED, DISSOLVED, PARTICIPANT, BENEFICIARY, VICTIM, OTHER 중 하나, kind는 ORGANIZATION·POLITICAL_PARTY·COMPANY 중 하나)에 적으십시오.',
+        '8. [4단계 인물·조약·선거·조직] persons에는 사건의 핵심 인물 1~5명을 한국어 통용 표기(예: 라코치 죄르지 1세, 페르디난트 3세, 임칙서, 이순신)로 넣고, originalName에는 그 인물의 원어 이름을 라틴 문자 표기로(예: Rákóczi György I, Ferdinand III, Spytihněv I; 한자권 인물은 null) 적은 뒤 role(구체적 배역 구절, 10~45자 내외), note(사건 내 구체적 행적 서술, 1~2문장 45~160자), side(A/B/C/D/null), 즉위·취임·집권 당사자 여부(isPowerHolder)를 적으십시오. 이때 role에는 "지휘관", "주도", "국가원수"처럼 한 단어 단답을 쓰지 말고 **당시 직책·지위 + 이 사건에서 수행하거나 겪은 구체적 역할/사유**가 한눈에 읽히는 구절(예: "프랑크 원정군 총지휘 · 다뉴브 친정", "프리울리 공작 · 795년 아바르 링 함락 선봉", "청나라 흠차대신 · 광저우 아편 몰수 주도", "조선 전권대관 · 강화도 회담 수석대표", "프랑크 공동 국왕 즉위 · 노용 대관", "직전 선왕 사망 · 왕국 분할 승계의 계기")로 적고, note에는 그 인물이 이 사건에서 실제로 내린 결정·작전·협상·결말을 1~2문장으로 구체적으로 서술하십시오(사건 상세 행적 및 인물 연보에 그대로 수록됨). 특히 즉위·취임·권력 승계(POWER_CHANGE 등) 사건에서 병사·자연사·붕어하여 승계 원인이 된 선왕·전임자(예: 카롤루스 1세 즉위에서의 피핀 3세)는 사건 당시 이미 숨졌으므로 현직 국왕·국가원수처럼 적지 말고 반드시 role에 사망(암살은 피살, 처형은 숙청·처형, 전사는 전사, 양위·퇴위·폐위·해임은 퇴위·실각) 사실이 명시된 구절(예: "직전 선왕 사망 · 왕국 분할 유언", isPowerHolder: false)로 적으며, 새로 즉위·취임한 당사자는 즉위·취임 구절과 isPowerHolder: true로 적으십시오. 체결된 조약·화약이 있으면 treatyName(예: 린츠 평화조약, 난징 조약)과 핵심 약정 요지 treatySummary(2~3문장, 120~240자, 조약 사건이 아니면 null)를 적고, 선거 사건(ELECTION)이면 electionHint에 공식 선거명(예: 1932년 7월 독일 국가의회 선거, 대한민국 제13대 대통령 선거; 아니면 null)을 적으십시오. 핵심 동맹·국제기구·정당·기업이 있으면 organizations(role은 PRINCIPAL, FOUNDED, DISSOLVED, PARTICIPANT, BENEFICIARY, VICTIM, OTHER 중 하나, kind는 ORGANIZATION·POLITICAL_PARTY·COMPANY 중 하나)에 적으십시오.',
         '9. [4단계 상위·연관 사건 및 위치 좌표] 이 사건을 포괄하는 상위 전쟁·대사건이 있으면 parentEventHint(예: 30년 전쟁, 제1차 아편전쟁, 제2차 세계 대전; 본 사건 자체가 최상위 대사건이면 null)에 적고, 직접 연결되는 선행 원인(CAUSE)·배경(BACKGROUND)·후속 결과(EFFECT)·동시대(CONCURRENT) 사건 1~4개를 relatedEventHints에 관계 설명(description, 20~50자)과 함께 적으십시오.',
         '10. location에는 대표 발생·체결 지명(예: 린츠, 난징, 베르사유 궁전)을 적고, 실제 지리 좌표가 명확한 도시·유적이면 WGS84 위도(locationLatitude)·경도(locationLongitude)와 현 행정구역·세부 장소 메모(locationNote, 15~50자)를 함께 채우십시오.',
         '11. description은 백과사전처럼 객관적·중립적 문체로 3~5문장, 최소 250자(250~450자)로 쓰십시오 — 언제·어디서·누가 무엇을 했는지, 핵심 경과, 결과와 역사적 의의를 차례로 담고, 확실하지 않은 수치는 추측하지 마십시오.',
@@ -1525,7 +1527,7 @@ export class AiFormAssistService {
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
       note: errorDetail
-        ? `[사건 등록 도우미 · 오류 폴백] ${title} · ${errorDetail.slice(0, 140)}`
+        ? `[사건 등록 도우미 · 오류 폴백] ${title} · ${errorDetail.slice(0, 300)}`
         : `[사건 등록 도우미] ${title} · 참여국 ${participants.length}건 · 인물 ${step4Matched.persons.length}명`,
     })
 
@@ -1782,7 +1784,7 @@ export class AiFormAssistService {
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
       note: errorDetail
-        ? `[법령 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 140)}`
+        ? `[법령 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 300)}`
         : `[법령 등록 도우미] ${name}`,
     })
 
@@ -2052,6 +2054,7 @@ export class AiFormAssistService {
       name?: unknown
       originalName?: unknown
       role?: unknown
+      note?: unknown
       side?: unknown
       isPowerHolder?: unknown
     }>
@@ -2416,7 +2419,11 @@ export class AiFormAssistService {
       const isPowerHolder = Boolean(rawP.isPowerHolder)
       const rawRole =
         typeof rawP.role === 'string' && rawP.role.trim()
-          ? rawP.role.trim().slice(0, 40)
+          ? rawP.role.trim().slice(0, 95)
+          : null
+      const cleanNote =
+        typeof rawP.note === 'string' && rawP.note.trim()
+          ? clipToSentence(rawP.note.trim(), 280)
           : null
       const cleanRole = refineEventPersonRole({
         rawRole,
@@ -2451,6 +2458,7 @@ export class AiFormAssistService {
             name: mention.slice(0, 60),
             originalName: mentionOriginalName,
             role: cleanRole,
+            note: cleanNote,
             side: parseSide(rawP.side),
             isPowerHolder,
             possibleMatches,
@@ -2463,6 +2471,7 @@ export class AiFormAssistService {
         personId: best.person.id,
         name: best.displayName,
         role: cleanRole,
+        note: cleanNote,
         side: parseSide(rawP.side),
         isPowerHolder,
         countryId: best.person.countryId ?? null,
@@ -5155,7 +5164,7 @@ export class AiFormAssistService {
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
       note: errorDetail
-        ? `[인물 등록 도우미 · 오류 폴백] ${displayFullLabel} · ${errorDetail.slice(0, 140)}`
+        ? `[인물 등록 도우미 · 오류 폴백] ${displayFullLabel} · ${errorDetail.slice(0, 300)}`
         : `[인물 등록 도우미] ${displayFullLabel} · 국적:${matchedEntities.matchedCountryName ?? suggestedCountryName ?? '미상'} · 별칭 ${nicknames.length}건 · 가족 ${(matchedEntities.father ? 1 : 0) + (matchedEntities.mother ? 1 : 0) + matchedEntities.spouses.length}명 · 재위·재임 ${tenures.length}건 · 인간관계 ${relationships.length}건`,
     })
 
@@ -7170,7 +7179,7 @@ export class AiFormAssistService {
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
       note: errorDetail
-        ? `[재임·재위 등록 도우미 · 오류 폴백] ${resolvedPersonName ?? '인물'} · ${errorDetail.slice(0, 140)}`
+        ? `[재임·재위 등록 도우미 · 오류 폴백] ${resolvedPersonName ?? '인물'} · ${errorDetail.slice(0, 300)}`
         : `[재임·재위 등록 도우미] ${resolvedPersonName ?? '인물'} · ${matchedDef?.title ?? customTitle ?? effectivePositionType} (${effectiveIsMonarchical ? '재위' : '재임'})`,
     })
 
@@ -8245,7 +8254,7 @@ export class AiFormAssistService {
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
       note: errorDetail
-        ? `[조약 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 120)}`
+        ? `[조약 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 300)}`
         : `[조약 등록 도우미] ${name} · 당사국 ${parties.length}개국`,
     })
 
@@ -8609,7 +8618,7 @@ export class AiFormAssistService {
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
       note: errorDetail
-        ? `[역사국가 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 120)}`
+        ? `[역사국가 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 300)}`
         : `[역사국가 등록 도우미] ${name} (${stateType}) · 현대국가 ${matchedModernCountries.length}개 연결`,
     })
 
@@ -8841,7 +8850,7 @@ export class AiFormAssistService {
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
       note: errorDetail
-        ? `[가문 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 120)}`
+        ? `[가문 등록 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 300)}`
         : `[가문 등록 도우미] ${name} · 발상지:${cleanStr(rawJson?.originPlace, 40) ?? '미상'}`,
     })
 

@@ -694,5 +694,65 @@ describe('AiFormAssistService — 즉위·권력 승계 사건의 인물 배역(
       }),
     ])
   })
+
+  it('단답 배역 대신 구체적 배역 구절(role)과 사건 내 주요 행적(note)을 보존하고, 선왕의 단순 군주 직함도 사망 구절로 보정한다', async () => {
+    const pepinDeath = new Date(0)
+    pepinDeath.setUTCFullYear(768, 8, 24)
+    const service = createMatchService([
+      buildPerson({
+        id: 'pepin-3',
+        name: '피핀 3세',
+        originalName: 'Pepin the Short',
+        deathDate: pepinDeath,
+        deathType: 'ILLNESS',
+      }),
+    ])
+
+    const result = await service.matchEventStep4Entities({
+      title: '카롤루스 1세 즉위',
+      description:
+        '768년 9월 24일 피핀 3세가 병사함에 따라 프랑크 왕국이 분할되어 카롤루스 1세가 노용에서 즉위하였다.',
+      kind: 'SINGLE',
+      eventType: 'POWER_CHANGE',
+      signedEventYear: 768,
+      startPoint: { signedYear: 768, month: 10, day: 9 },
+      endPoint: null,
+      rawPersons: [
+        {
+          name: '피핀 3세',
+          originalName: 'Pepin the Short',
+          role: '프랑크 국왕',
+          note: '생드니에서 병사하기 직전 프랑크 왕국을 두 아들에게 분할 상속하도록 유언하였다.',
+          isPowerHolder: false,
+        } as never,
+        {
+          name: '카를로만 1세',
+          originalName: 'Carloman I',
+          role: '프랑크 공동 국왕 즉위 · 수아송 대관',
+          note: '형 카롤루스 1세와 같은 날 수아송에서 대관식을 치르고 남부 영지를 분할 통치하였다.',
+          isPowerHolder: true,
+        } as never,
+      ],
+      rawTreatyName: null,
+      rawOrganizations: [],
+      parentEventHint: null,
+      relatedEventHints: [],
+    })
+
+    expect(result.persons).toEqual([
+      expect.objectContaining({
+        personId: 'pepin-3',
+        role: '프랑크 국왕 · 사망',
+        note: '생드니에서 병사하기 직전 프랑크 왕국을 두 아들에게 분할 상속하도록 유언하였다.',
+      }),
+    ])
+    expect(result.unmatchedPersons).toEqual([
+      expect.objectContaining({
+        name: '카를로만 1세',
+        role: '프랑크 공동 국왕 즉위 · 수아송 대관',
+        note: '형 카롤루스 1세와 같은 날 수아송에서 대관식을 치르고 남부 영지를 분할 통치하였다.',
+      }),
+    ])
+  })
 })
 

@@ -24,7 +24,10 @@ import {
   restorePseudonymsInText,
   wrapUntrustedDocumentBoundary,
 } from '../domain/pii-security-guardrail'
-import { GeminiClientService } from '../infrastructure/gemini.service'
+import {
+  GeminiClientService,
+  isGeminiQuotaOrBillingError,
+} from '../infrastructure/gemini.service'
 import { QdrantVectorService, toSignedYear } from '../infrastructure/qdrant-vector.service'
 import { AiSecurityAuditService } from './ai-security-audit.service'
 import { htmlToNarrativeText, narrativeTextToHtml } from './narrative-text-html'
@@ -33,6 +36,11 @@ import { htmlToNarrativeText, narrativeTextToHtml } from './narrative-text-html'
 const EXISTING_SECTION_CHARS = 700
 const EXISTING_TOTAL_CHARS = 9000
 const AVOID_TOTAL_CHARS = 6000
+/**
+ * 첫 갈래 호출이 끝나기를 기다리는 최대 시간. 할당량·크레딧 문제는 대개 1초 안에 거절되므로
+ * 그 사이 첫 갈래가 막히면 나머지 갈래는 보내지 않아 실패 요청 폭주와 남은 한도 낭비를 막는다.
+ */
+const FIRST_KIND_GATE_MS = 2500
 
 function kindOfSectionType(sectionType: string | null): NarrativeKind {
   return sectionType === 'background' ? 'background' : sectionType === 'aftermath' ? 'aftermath' : 'narrative'
@@ -362,8 +370,27 @@ export class AiEventNarrativeComposeService {
       const kindErrors: string[] = []
       const mergedDraft: ComposedDraft = {}
 
+      let quotaBlockedMessage: string | null = null
+      let releaseFirstKindGate: () => void = () => undefined
+      const firstKindGate = new Promise<void>((resolve) => {
+        releaseFirstKindGate = resolve
+      })
+      const gateTimer = setTimeout(() => releaseFirstKindGate(), FIRST_KIND_GATE_MS)
+      if (typeof gateTimer.unref === 'function') gateTimer.unref()
+
       const perKindResults = await Promise.all(
-        kinds.map(async (singleKind) => {
+        kinds.map(async (singleKind, kindIndex) => {
+          if (kindIndex > 0) {
+            await firstKindGate
+            if (quotaBlockedMessage) {
+              return {
+                kind: singleKind,
+                cloudResponse: null,
+                parsedKindDraft: null,
+                errorMessage: quotaBlockedMessage,
+              }
+            }
+          }
           try {
             const cloudResponse = await this.geminiClient.generateTextOrJson({
               systemInstruction: buildComposeInstruction({
@@ -395,15 +422,22 @@ export class AiEventNarrativeComposeService {
                 : `모델(${cloudResponse.modelName}) ${NARRATIVE_KIND_LABEL[singleKind]} 응답을 읽지 못했습니다.`,
             }
           } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : String(error)
+            if (isGeminiQuotaOrBillingError(error)) {
+              quotaBlockedMessage ??= errorMessage
+            }
             return {
               kind: singleKind,
               cloudResponse: null,
               parsedKindDraft: null,
-              errorMessage: error instanceof Error ? error.message : String(error),
+              errorMessage,
             }
+          } finally {
+            if (kindIndex === 0) releaseFirstKindGate()
           }
         }),
       )
+      clearTimeout(gateTimer)
 
       for (const item of perKindResults) {
         if (item.cloudResponse) {
@@ -474,7 +508,7 @@ export class AiEventNarrativeComposeService {
       promptInjectionDetected: parsedFocus.promptInjectionDetected,
       promptSourceForHash: `${eventRecord.title}:${kinds.join(',')}:${focusRaw}`.slice(0, 2000),
       latencyMs,
-      note: `[사건 서술 ${kinds.map((kind) => NARRATIVE_KIND_LABEL[kind]).join('·')}] ${eventRecord.title.slice(0, 40)} · 단락 ${drafts.reduce((sum, item) => sum + item.sections.length, 0)} · 겹침 ${removedRepeats} · 미래 ${droppedFutureSections}${errorDetail ? ` · 오류 ${errorDetail.slice(0, 80)}` : ''}`,
+      note: `[사건 서술 ${kinds.map((kind) => NARRATIVE_KIND_LABEL[kind]).join('·')}] ${eventRecord.title.slice(0, 40)} · 단락 ${drafts.reduce((sum, item) => sum + item.sections.length, 0)} · 겹침 ${removedRepeats} · 미래 ${droppedFutureSections}${errorDetail ? ` · 오류 ${errorDetail.slice(0, 300)}` : ''}`,
     })
 
     return {

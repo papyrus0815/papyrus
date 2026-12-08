@@ -561,6 +561,7 @@ export interface EventFormAssistPerson {
   personId: string
   name: string
   role: string | null
+  note?: string | null
   side: EventFormAssistSideSlot | null
   isPowerHolder: boolean
   countryId: string | null
@@ -646,6 +647,7 @@ export interface EventFormAssistUnmatchedPerson {
   /** AI가 준 원어(라틴 문자) 이름 */
   originalName?: string | null
   role: string | null
+  note?: string | null
   side: EventFormAssistSideSlot | null
   isPowerHolder: boolean
   /** 이미 등록된 인물일 수 있는 후보(최대 3명) */

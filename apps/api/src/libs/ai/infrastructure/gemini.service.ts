@@ -89,10 +89,134 @@ function formatFallbackNotice(
   if (statusCode === 429) {
     return `선택한 ${requestedModel} 모델의 호출 한도에 도달하여 ${actualModel} 모델로 자동 전환했습니다.`
   }
+  if (statusCode === 503) {
+    return `선택한 ${requestedModel} 모델의 요청 혼잡(503)으로 ${actualModel} 모델로 자동 전환하여 응답했습니다.`
+  }
   if (statusCode === 404) {
     return `선택한 모델(${requestedModel})을 찾을 수 없어 ${actualModel} 모델로 응답했습니다.`
   }
-  return `선택한 ${requestedModel} 모델 오류(${rawErrorMessage.slice(0, 80)})로 ${actualModel} 모델로 자동 전환했습니다.`
+  return `선택한 ${requestedModel} 모델 오류(${formatGeminiErrorForUser(rawErrorMessage, statusCode)})로 ${actualModel} 모델로 자동 전환했습니다.`
+}
+
+/**
+ * Google Gemini API 원문 에러(영문)를 사용자가 즉시 원인과 조치 방법을 알 수 있는 한국어 안내문으로 변환한다.
+ */
+export function formatGeminiErrorForUser(
+  rawErrorMessage: string,
+  statusCode?: number,
+): string {
+  const raw = (rawErrorMessage || '').trim()
+  const lower = raw.toLowerCase()
+
+  if (
+    lower.includes('prepayment credits are depleted') ||
+    (lower.includes('prepayment') && lower.includes('depleted'))
+  ) {
+    return 'AI Studio 선불 크레딧 소진 — 연결된 프로젝트의 크레딧 잔액이 0원입니다. AI Studio에서 크레딧을 충전하거나 결제가 연결되지 않은 무료(Free tier) 프로젝트의 새 API 키로 교체해 주세요.'
+  }
+
+  if (
+    lower.includes('api key not valid') ||
+    lower.includes('api_key_invalid') ||
+    lower.includes('invalid api key') ||
+    statusCode === 401
+  ) {
+    return '유효하지 않은 API 키 — 설정된 GEMINI_API_KEY가 잘못되었거나 만료되었습니다. 환경 설정(.env)의 API 키를 확인해 주세요.'
+  }
+
+  if (
+    lower.includes('billing account') ||
+    lower.includes('billing must be enabled')
+  ) {
+    return '결제 계정 확인 필요 — 선택한 프로젝트의 결제 상태에 문제가 있습니다. AI Studio 프로젝트 결제 설정을 확인하거나 무료 프로젝트 API 키로 교체해 주세요.'
+  }
+
+  const quota = readQuotaTag(raw)
+  if (quota) {
+    const modelPart = quota.model ? `${quota.model} 모델의 ` : ''
+    const tierPart = quota.freeTier ? '무료 등급 ' : ''
+    const retryPart =
+      quota.retryDelaySec !== null
+        ? `${quota.retryDelaySec}초 뒤 다시 시도하거나`
+        : '잠시 후 다시 시도하거나'
+    if (quota.limit === 0) {
+      return `무료 등급 미지원 모델/기능 — ${modelPart || '선택한 모델(또는 검색 기능)의 '}${tierPart}할당량이 0입니다. 이 키로는 기다려도 호출되지 않으니 Flash 계열 모델을 선택하거나 AI Studio 결제를 연동해 주세요.`
+    }
+    if (quota.searchQuota) {
+      return `구글 검색 그라운딩 호출 한도(할당량) 초과 — ${tierPart}검색 도구 한도${quota.limit !== null ? `(${quota.limit}회)` : ''}에 도달했습니다. ${retryPart} 검색 없이 생성해 주세요.`
+    }
+    if (quota.scope === 'DAY') {
+      return `일일 호출 한도(할당량) 초과 — ${modelPart}${tierPart}하루 요청 한도${quota.limit !== null ? `(${quota.limit}회)` : ''}를 모두 썼습니다. 몇 분 기다려도 풀리지 않으며, 태평양 시간 자정(한국 시간 오후 4~5시)에 초기화됩니다. 다른 모델을 선택하거나 AI Studio 결제를 연동해 주세요.`
+    }
+    if (quota.scope === 'MINUTE') {
+      const unit = quota.tokenQuota ? '입력 토큰' : '요청'
+      return `분당 ${unit} 호출 한도(할당량) 초과 — ${modelPart}${tierPart}분당 ${unit} 한도${quota.limit !== null ? `(${quota.limit.toLocaleString('ko-KR')}${quota.tokenQuota ? '토큰' : '회'})` : ''}에 도달했습니다. ${retryPart} 다른 모델을 선택해 주세요.${quota.tokenQuota ? ' 입력 원문을 줄여도 도움이 됩니다.' : ''}`
+    }
+    return `API 호출 한도(할당량) 초과 — ${modelPart}${tierPart}호출 한도에 도달했습니다. ${retryPart} AI Studio에서 사용량(Rate Limit)을 확인해 주세요.`
+  }
+
+  if (
+    lower.includes('limit: 0') &&
+    (lower.includes('free_tier') || lower.includes('free tier'))
+  ) {
+    return '무료 등급 미지원 모델/기능 — 현재 무료(Free tier) API 키에서는 할당량이 0입니다. Flash 모델을 선택하거나 AI Studio 결제를 연동해 주세요.'
+  }
+
+  if (
+    lower.includes('exceeded your current quota') ||
+    lower.includes('quota exceeded') ||
+    lower.includes('resource_exhausted') ||
+    lower.includes('rate limit') ||
+    statusCode === 429
+  ) {
+    return 'API 호출 한도(할당량) 초과 — 분당 또는 일일 호출 한도에 도달했습니다. 잠시 후 다시 시도하거나 AI Studio에서 사용량(Rate Limit)을 확인해 주세요.'
+  }
+
+  if (
+    lower.includes('experiencing high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('service unavailable') ||
+    statusCode === 503
+  ) {
+    return 'Google AI 서버 일시 혼잡(503) — 현재 Gemini 모델에 요청이 몰려 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.'
+  }
+
+  if (
+    lower.includes('timeout:') ||
+    lower.includes('시간 초과') ||
+    lower.includes('aborted') ||
+    statusCode === 499 ||
+    statusCode === 504
+  ) {
+    return 'AI 응답 시간 초과 — 입력 분량이 길거나 모델 응답이 지연되었습니다. 원문을 줄이거나 빠른 모델(Gemini 3.5 Flash)로 다시 시도해 주세요.'
+  }
+
+  if (
+    lower.includes('max_tokens') ||
+    lower.includes('json_truncated') ||
+    lower.includes('구조화 응답 절단') ||
+    statusCode === 422
+  ) {
+    return 'AI 응답 길이 한도 초과 — 생성 결과가 길어 중간에 잘렸습니다. 범위를 나누거나 다시 시도해 주세요.'
+  }
+
+  if (
+    lower.includes('no longer available') ||
+    lower.includes('not found') ||
+    statusCode === 404
+  ) {
+    return '지원 종료 또는 없는 모델(404) — 요청한 모델을 사용할 수 없습니다. 기본 모델(Gemini 3.5 Flash)로 변경해 주세요.'
+  }
+
+  if (
+    lower.includes('permission denied') ||
+    lower.includes('caller does not have permission') ||
+    statusCode === 403
+  ) {
+    return 'API 접근 권한 거부(403) — 현재 API 키에 해당 모델 또는 기능 호출 권한이 없습니다. AI Studio 프로젝트 설정을 확인해 주세요.'
+  }
+
+  return raw || 'Gemini API 호출 중 알 수 없는 오류가 발생했습니다.'
 }
 
 export interface GeminiToolDeclaration {
@@ -144,10 +268,178 @@ interface GeminiApiResponse {
       groundingChunks?: GeminiGroundingChunk[]
     }
   }>
-  error?: {
-    code?: number
-    message?: string
+  error?: GeminiApiError
+}
+
+interface GeminiApiError {
+  code?: number
+  message?: string
+  status?: string
+  details?: Array<Record<string, unknown>>
+}
+
+/**
+ * 429 RESOURCE_EXHAUSTED 응답에서 "어떤 한도가 몇으로, 어느 모델에서" 막혔는지 뽑아낸 정보.
+ * 영문 원문은 길고 핵심(limit·model·metric)이 뒤쪽에 있어 잘리면 원인 구분이 불가능하므로 구조화해 보존한다.
+ */
+export interface GeminiQuotaInfo {
+  /** DAY: 일일 한도, MINUTE: 분당 한도, UNKNOWN: 구분 불가 */
+  scope: 'DAY' | 'MINUTE' | 'UNKNOWN'
+  freeTier: boolean
+  limit: number | null
+  model: string | null
+  /** 요청 수가 아니라 입력 토큰 한도에 걸린 경우 */
+  tokenQuota: boolean
+  /** 구글 검색 그라운딩 도구 자체 한도에 걸린 경우 */
+  searchQuota: boolean
+  retryDelaySec: number | null
+}
+
+const QUOTA_TAG_PREFIX = '[quota '
+
+function parseRetryDelaySeconds(raw: unknown): number | null {
+  if (typeof raw !== 'string') return null
+  const match = /^([\d.]+)s$/.exec(raw.trim())
+  if (!match) return null
+  const seconds = Math.ceil(Number(match[1]))
+  return Number.isFinite(seconds) ? seconds : null
+}
+
+/**
+ * Google API 오류 본문(details의 QuotaFailure·RetryInfo 또는 message 문구)에서 할당량 정보를 구조화한다.
+ * 할당량 단서가 하나도 없으면 null.
+ */
+export function parseGeminiQuotaInfo(
+  error: GeminiApiError | null | undefined,
+): GeminiQuotaInfo | null {
+  if (!error) return null
+  const message = error.message ?? ''
+  const details = Array.isArray(error.details) ? error.details : []
+
+  const metricTexts: string[] = []
+  let limit: number | null = null
+  let model: string | null = null
+  let retryDelaySec: number | null = null
+
+  for (const detail of details) {
+    const typeName = String(detail['@type'] ?? '')
+    if (typeName.endsWith('google.rpc.QuotaFailure')) {
+      const violations = Array.isArray(detail.violations)
+        ? (detail.violations as Array<Record<string, unknown>>)
+        : []
+      for (const violation of violations) {
+        metricTexts.push(
+          `${String(violation.quotaMetric ?? '')} ${String(violation.quotaId ?? '')}`,
+        )
+        const dims = violation.quotaDimensions as
+          | Record<string, unknown>
+          | undefined
+        if (!model && typeof dims?.model === 'string') model = dims.model
+        if (limit === null && violation.quotaValue !== undefined) {
+          const parsedLimit = Number(violation.quotaValue)
+          if (Number.isFinite(parsedLimit)) limit = parsedLimit
+        }
+      }
+    } else if (typeName.endsWith('google.rpc.RetryInfo')) {
+      retryDelaySec = parseRetryDelaySeconds(detail.retryDelay)
+    }
   }
+
+  const metricInMessage = /quota exceeded for metric:\s*([^,\n]+)/i.exec(message)
+  if (metricInMessage) metricTexts.push(metricInMessage[1])
+  const limitInMessage = /limit:\s*(\d+)/i.exec(message)
+  if (limit === null && limitInMessage) limit = Number(limitInMessage[1])
+  const modelInMessage = /model:\s*([a-z0-9._-]+)/i.exec(message)
+  if (!model && modelInMessage) model = modelInMessage[1]
+  const retryInMessage = /retry in\s*([\d.]+)\s*s/i.exec(message)
+  if (retryDelaySec === null && retryInMessage) {
+    retryDelaySec = Math.ceil(Number(retryInMessage[1]))
+  }
+
+  if (metricTexts.length === 0 && limit === null && retryDelaySec === null) {
+    return null
+  }
+
+  const metricBlob = metricTexts.join(' ').toLowerCase()
+  const scope: GeminiQuotaInfo['scope'] =
+    /perday|per_day|requests_per_day|daily/.test(metricBlob)
+      ? 'DAY'
+      : /perminute|per_minute|per minute/.test(metricBlob)
+        ? 'MINUTE'
+        : 'UNKNOWN'
+
+  return {
+    scope,
+    freeTier: /free_tier|freetier|free tier/.test(metricBlob),
+    limit,
+    model,
+    tokenQuota: /token/.test(metricBlob),
+    searchQuota: /search|grounding/.test(metricBlob),
+    retryDelaySec,
+  }
+}
+
+/** 할당량 정보를 오류 문자열 끝에 붙이는 기계 판독용 태그(쿨다운 캐시·사용자 안내문 변환에 그대로 실려 간다) */
+function formatQuotaTag(info: GeminiQuotaInfo): string {
+  return `${QUOTA_TAG_PREFIX}scope=${info.scope} tier=${info.freeTier ? 'FREE' : 'PAID'} limit=${info.limit ?? '?'} model=${info.model ?? '?'} tokens=${info.tokenQuota ? 1 : 0} search=${info.searchQuota ? 1 : 0} retry=${info.retryDelaySec ?? '?'}]`
+}
+
+function readQuotaTag(raw: string): GeminiQuotaInfo | null {
+  const start = raw.lastIndexOf(QUOTA_TAG_PREFIX)
+  if (start < 0) return null
+  const body = raw.slice(start + QUOTA_TAG_PREFIX.length).replace(/\].*$/s, '')
+  const fields = new Map(
+    body.split(/\s+/).map((pair) => {
+      const eq = pair.indexOf('=')
+      return [pair.slice(0, eq), pair.slice(eq + 1)] as const
+    }),
+  )
+  const scope = fields.get('scope')
+  const limitRaw = fields.get('limit')
+  const retryRaw = fields.get('retry')
+  const modelRaw = fields.get('model')
+  return {
+    scope: scope === 'DAY' || scope === 'MINUTE' ? scope : 'UNKNOWN',
+    freeTier: fields.get('tier') === 'FREE',
+    limit: limitRaw && limitRaw !== '?' ? Number(limitRaw) : null,
+    model: modelRaw && modelRaw !== '?' ? modelRaw : null,
+    tokenQuota: fields.get('tokens') === '1',
+    searchQuota: fields.get('search') === '1',
+    retryDelaySec: retryRaw && retryRaw !== '?' ? Number(retryRaw) : null,
+  }
+}
+
+/**
+ * generateTextOrJson이 모든 후보 모델에서 실패했을 때 던지는 오류.
+ * message는 사용자용 한국어 안내문이고, 호출부는 quotaOrBilling으로 "다시 쏴도 소용없는 실패"인지 판단한다.
+ */
+export class GeminiCallError extends Error {
+  constructor(
+    message: string,
+    readonly statusCode: number | undefined,
+    readonly quotaOrBilling: boolean,
+  ) {
+    super(message)
+    this.name = 'GeminiCallError'
+  }
+}
+
+export function isGeminiQuotaOrBillingError(error: unknown): boolean {
+  return error instanceof GeminiCallError && error.quotaOrBilling
+}
+
+function isQuotaOrBillingFailure(
+  statusCode: number | undefined,
+  rawErrorMessage: string,
+): boolean {
+  const lower = rawErrorMessage.toLowerCase()
+  return (
+    statusCode === 429 ||
+    statusCode === 402 ||
+    lower.includes('prepayment credits are depleted') ||
+    lower.includes('exceeded your current quota') ||
+    lower.includes('billing account')
+  )
 }
 
 export interface GeminiGroundingSource {
@@ -192,6 +484,12 @@ export class GeminiClientService {
    * 해당 모델에서는 불필요한 400 왕복 없이 곧장 검색 + 텍스트 JSON 모드로 호출한다.
    */
   private readonly searchWithJsonSchemaUnsupportedModels = new Set<string>()
+  /**
+   * 무료 등급(Free tier) 키 등에서 google_search 그라운딩 도구 할당량이 429/403으로 거절된 경우
+   * 일정 시간 동안 검색 도구를 자동으로 생략하고 일반 생성으로 곧바로 진행한다.
+   */
+  private googleSearchQuotaCooldownUntil = 0
+  private lastResolvedApiKey: string | null = null
 
   private getModelCooldown(
     modelId: string,
@@ -210,7 +508,19 @@ export class GeminiClientService {
     status: number,
     message: string,
   ): void {
-    if (status === 404 || (status === 429 && message.includes('limit: 0'))) {
+    const quota = status === 429 ? readQuotaTag(message) : null
+    if (quota?.scope === 'DAY' && quota.model === modelId) {
+      // 일일 한도는 몇 분 안에 풀리지 않는다: 같은 모델을 계속 두드려 실패 왕복·남은 한도를 낭비하지 않게 길게 막는다
+      this.modelCooldownUntil.set(modelId, {
+        status,
+        message,
+        until: Date.now() + 60 * 60_000,
+      })
+    } else if (
+      status === 404 ||
+      (status === 429 &&
+        (message.includes('limit: 0') || quota?.limit === 0))
+    ) {
       this.modelCooldownUntil.set(modelId, {
         status,
         message,
@@ -231,14 +541,27 @@ export class GeminiClientService {
   }
 
   /**
-   * 서버 재시작 없이도 .env 또는 env.development에 추가된 GEMINI_API_KEY를 즉시 감지한다.
+   * 서버 재시작 없이도 .env 또는 env.development에 변경된 GEMINI_API_KEY를 즉시 감지한다.
+   * API 키가 교체되면 이전 키에서 기록된 모델/검색 쿨다운 캐시도 함께 초기화한다.
    */
   resolveApiKey(): string | null {
-    const direct =
-      process.env.GEMINI_API_KEY?.trim() ||
-      process.env.GOOGLE_API_KEY?.trim() ||
-      ''
-    if (direct) return direct
+    const applyResolved = (nextKey: string): string => {
+      if (this.lastResolvedApiKey && this.lastResolvedApiKey !== nextKey) {
+        this.modelCooldownUntil.clear()
+        this.googleSearchQuotaCooldownUntil = 0
+      }
+      this.lastResolvedApiKey = nextKey
+      process.env.GEMINI_API_KEY = nextKey
+      return nextKey
+    }
+
+    if (process.env.NODE_ENV === 'test') {
+      const testEnvKey =
+        process.env.GEMINI_API_KEY?.trim() ||
+        process.env.GOOGLE_API_KEY?.trim() ||
+        ''
+      if (testEnvKey) return applyResolved(testEnvKey)
+    }
 
     const candidateFiles = [
       path.resolve(process.cwd(), '.env'),
@@ -252,15 +575,19 @@ export class GeminiClientService {
           const fromFile =
             parsed.GEMINI_API_KEY?.trim() || parsed.GOOGLE_API_KEY?.trim() || ''
           if (fromFile) {
-            process.env.GEMINI_API_KEY = fromFile
-            return fromFile
+            return applyResolved(fromFile)
           }
         }
       } catch {
         // 환경 파일 파싱 실패 시 다음 경로 시도
       }
     }
-    return null
+
+    const direct =
+      process.env.GEMINI_API_KEY?.trim() ||
+      process.env.GOOGLE_API_KEY?.trim() ||
+      ''
+    return direct ? applyResolved(direct) : null
   }
 
   getModelName(): string {
@@ -295,6 +622,7 @@ export class GeminiClientService {
       ...new Set([
         primary,
         'gemini-3-flash-preview',
+        'gemini-3.5-flash',
         'gemini-3.5-flash-lite',
         'gemini-4-hydrogen',
       ]),
@@ -492,6 +820,7 @@ export class GeminiClientService {
     const requestedModel = chain[0]
     let primaryFailure: { status: number; message: string } | null = null
     let lastErrorMsg = 'Gemini API 호출 실패'
+    let lastErrorStatus: number | undefined
 
     for (let idx = 0; idx < chain.length; idx += 1) {
       const candidateModel = chain[idx]
@@ -504,6 +833,7 @@ export class GeminiClientService {
           primaryFailure = cooldown
         }
         lastErrorMsg = cooldown.message
+        lastErrorStatus = cooldown.status
         continue
       }
 
@@ -519,13 +849,17 @@ export class GeminiClientService {
       let response: Response
       let payload: GeminiApiResponse
       try {
-        const wantSearch = Boolean(params.useGoogleSearch)
+        const searchAllowed =
+          Boolean(params.useGoogleSearch) &&
+          this.googleSearchQuotaCooldownUntil <= Date.now()
         const canTrySearchWithSchema =
-          wantSearch &&
+          searchAllowed &&
           (!params.responseJsonSchema ||
             !this.searchWithJsonSchemaUnsupportedModels.has(candidateModel))
+        let usedSearchTool = false
 
         if (canTrySearchWithSchema) {
+          usedSearchTool = true
           const firstAttempt = await sendGenerateRequest(
             candidateModel,
             {
@@ -545,7 +879,7 @@ export class GeminiClientService {
           if (response.status === 400 && params.responseJsonSchema) {
             this.searchWithJsonSchemaUnsupportedModels.add(candidateModel)
           }
-        } else if (wantSearch && params.responseJsonSchema) {
+        } else if (searchAllowed && params.responseJsonSchema) {
           response = new Response(null, { status: 400 })
           payload = {}
         } else {
@@ -566,7 +900,8 @@ export class GeminiClientService {
 
         // google_search + JSON 스키마 동시 사용이 400으로 거부된 경우:
         // 1차로 google_search를 유지한 채 순수 JSON 텍스트 출력으로 시도하고, JSON이 아니면 스키마 전용으로 안전 복귀한다
-        if (wantSearch && params.responseJsonSchema && response.status === 400) {
+        if (searchAllowed && params.responseJsonSchema && response.status === 400) {
+          usedSearchTool = true
           const jsonPromptInstruction = `${params.systemInstruction}\n\n[출력 형식 절대 규칙]\n반드시 설명 문구나 마크다운 없이 다음 JSON 스키마를 만족하는 유효한 JSON 객체 하나만 출력하십시오:\n${JSON.stringify(params.responseJsonSchema)}`
           const searchTextAttempt = await sendGenerateRequest(
             candidateModel,
@@ -593,7 +928,14 @@ export class GeminiClientService {
           ) {
             response = searchTextAttempt.response
             payload = searchTextAttempt.payload
+          } else if (
+            searchTextAttempt.response.status === 429 ||
+            searchTextAttempt.response.status === 403
+          ) {
+            response = searchTextAttempt.response
+            payload = searchTextAttempt.payload
           } else {
+            usedSearchTool = false
             const schemaOnlyAttempt = await sendGenerateRequest(
               candidateModel,
               {
@@ -609,12 +951,63 @@ export class GeminiClientService {
             payload = schemaOnlyAttempt.payload
           }
         }
+
+        // 무료 등급 키 등에서 google_search 도구 자체의 할당량이 429/403으로 거절된 경우:
+        // 모델 자체의 유료 전용(limit: 0 + model 명시) 에러가 아니라면 google_search를 빼고 동일 모델로 즉시 재시도한다.
+        if (
+          usedSearchTool &&
+          (response.status === 429 || response.status === 403)
+        ) {
+          const errText = payload.error?.message ?? ''
+          const isModelPaidOnlyZeroLimit =
+            errText.includes('limit: 0') &&
+            errText.includes(`model: ${candidateModel}`)
+          const isPrepaymentDepleted = errText
+            .toLowerCase()
+            .includes('prepayment credits are depleted')
+          // 검색 도구가 아니라 모델 생성 요청·토큰 한도에 걸린 것이 확인되면 검색을 빼도 똑같이 막히므로 재전송하지 않는다
+          const rejectedQuota =
+            response.status === 429 ? parseGeminiQuotaInfo(payload.error) : null
+          const isGenerationQuota = Boolean(
+            rejectedQuota && !rejectedQuota.searchQuota,
+          )
+
+          if (
+            !isModelPaidOnlyZeroLimit &&
+            !isPrepaymentDepleted &&
+            !isGenerationQuota
+          ) {
+            const withoutSearchAttempt = await sendGenerateRequest(
+              candidateModel,
+              {
+                systemInstruction: {
+                  parts: [{ text: params.systemInstruction }],
+                },
+                contents: [{ role: 'user', parts: userParts }],
+                generationConfig: schemaGenerationConfig,
+              },
+              attemptTimeoutMs,
+            )
+            if (
+              withoutSearchAttempt.response.ok &&
+              !withoutSearchAttempt.payload.error
+            ) {
+              this.googleSearchQuotaCooldownUntil = Date.now() + 5 * 60_000
+              this.logger.warn(
+                `[GeminiClient] ${candidateModel} google_search 그라운딩 할당량 제한(${response.status}) → 5분간 검색 도구를 생략하고 일반 생성으로 폴백`,
+              )
+            }
+            response = withoutSearchAttempt.response
+            payload = withoutSearchAttempt.payload
+          }
+        }
       } catch (fetchErr) {
         const isAbort = Boolean(
           (fetchErr as Error & { isAbort?: boolean })?.isAbort,
         )
         lastErrorMsg =
           fetchErr instanceof Error ? fetchErr.message : String(fetchErr)
+        lastErrorStatus = isAbort ? 499 : 503
         this.logger.warn(
           `[GeminiClient] ${candidateModel} 호출 실패: ${lastErrorMsg}`,
         )
@@ -627,7 +1020,7 @@ export class GeminiClientService {
         if (hasNextCandidate) {
           continue
         }
-        throw new Error(lastErrorMsg)
+        throw new Error(formatGeminiErrorForUser(lastErrorMsg, lastErrorStatus))
       }
 
       if (response.ok && !payload.error) {
@@ -683,14 +1076,36 @@ export class GeminiClientService {
         }
       }
 
-      lastErrorMsg =
+      const quotaInfo =
+        response.status === 429 ? parseGeminiQuotaInfo(payload.error) : null
+      const rawMessage =
         payload.error?.message || `Gemini API 오류 (HTTP ${response.status})`
+      lastErrorMsg = quotaInfo
+        ? `${rawMessage} ${formatQuotaTag(quotaInfo)}`
+        : rawMessage
+      lastErrorStatus = response.status
       this.logger.warn(
         `[GeminiClient] ${candidateModel} HTTP ${response.status}: ${lastErrorMsg}`,
       )
       this.recordModelFailure(candidateModel, response.status, lastErrorMsg)
       if (idx === 0) {
         primaryFailure = { status: response.status, message: lastErrorMsg }
+      }
+      // 크레딧 소진·결제 문제나 모델과 무관한 프로젝트 단위 한도는 다음 모델로 넘어가도 똑같이 거절된다.
+      // 남은 후보를 줄줄이 호출하면 실패 왕복만 늘고 다른 모델 한도까지 깎이므로 즉시 멈춘다.
+      const lowerRaw = rawMessage.toLowerCase()
+      const projectWideFailure =
+        lowerRaw.includes('prepayment credits are depleted') ||
+        lowerRaw.includes('billing account') ||
+        lowerRaw.includes('billing must be enabled') ||
+        Boolean(
+          quotaInfo &&
+            quotaInfo.limit !== null &&
+            !quotaInfo.model &&
+            !quotaInfo.searchQuota,
+        )
+      if (projectWideFailure) {
+        break
       }
       if (
         response.status !== 503 &&
@@ -704,7 +1119,11 @@ export class GeminiClientService {
     }
 
     this.logger.error(`[GeminiClient] 모든 후보 모델 호출 실패: ${lastErrorMsg}`)
-    throw new Error(lastErrorMsg)
+    throw new GeminiCallError(
+      formatGeminiErrorForUser(lastErrorMsg, lastErrorStatus),
+      lastErrorStatus,
+      isQuotaOrBillingFailure(lastErrorStatus, lastErrorMsg),
+    )
   }
 
   /**
@@ -814,7 +1233,7 @@ export class GeminiClientService {
       }
 
       if (!payload) {
-        throw new Error(lastErr)
+        throw new Error(formatGeminiErrorForUser(lastErr, stepPrimaryFailure?.status))
       }
 
       const modelParts = payload.candidates?.[0]?.content?.parts ?? []

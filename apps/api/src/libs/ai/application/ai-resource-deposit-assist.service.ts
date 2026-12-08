@@ -478,7 +478,7 @@ export class AiResourceDepositAssistService {
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
       note: errorDetail
-        ? `[자원 매장지 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 120)}`
+        ? `[자원 매장지 도우미 · 오류 폴백] ${name} · ${errorDetail.slice(0, 300)}`
         : `[자원 매장지 도우미] ${country.name} · ${name} (${TYPE_LABEL[type]})`,
     })
 

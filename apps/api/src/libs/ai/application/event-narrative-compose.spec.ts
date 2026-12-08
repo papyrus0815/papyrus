@@ -1,4 +1,5 @@
 import { AiEventNarrativeComposeService } from './ai-event-narrative-compose.service'
+import { GeminiCallError } from '../infrastructure/gemini.service'
 import {
   buildComposeInstruction,
   type ComposedDraft,
@@ -300,5 +301,102 @@ describe('AiEventNarrativeComposeService — 갈래별 병렬 추론 및 검색 
         docKind: 'WEB_SEARCH',
       },
     ])
+  })
+})
+
+describe('AiEventNarrativeComposeService — 할당량·크레딧 실패 시 요청 폭주 차단', () => {
+  function buildServiceWith(generateTextOrJson: jest.Mock) {
+    const emptyRelations = {
+      parentEvent: null,
+      childEvents: [],
+      countryRelations: [],
+      persons: [],
+      organizationRelations: [],
+      politicalPartyRelations: [],
+      territoryTransfers: [],
+      tenureAccessions: [],
+      treatyLinks: [],
+      relatedByEvents: [],
+      relatedEvents: [],
+      sides: [],
+      eventSections: [],
+    }
+    const prisma = {
+      event: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'ev-788',
+          title: '바이에른 총독 게롤트 전사 및 아우둘프 취임',
+          subtitle: null,
+          originalTitle: null,
+          domain: 'POLITICS',
+          type: 'POWER_CHANGE',
+          kind: 'SINGLE',
+          startEra: 'AD',
+          startYear: 799,
+          startMonth: null,
+          startDay: null,
+          endEra: null,
+          endYear: null,
+          endMonth: null,
+          endDay: null,
+          location: null,
+          locationNote: null,
+          description: '게롤트가 아바르 원정 중 전사하고 아우둘프가 뒤를 이었다.',
+          background: null,
+          aftermath: null,
+          ...emptyRelations,
+        }),
+      },
+      observation: { findMany: jest.fn().mockResolvedValue([]) },
+    }
+    const securityAudit = {
+      preparePiiSession: jest.fn(async (rawText: string) => ({
+        maskedText: rawText,
+        redactedCount: 0,
+        categories: [],
+        restoreMap: new Map(),
+      })),
+      recordAudit: jest.fn().mockResolvedValue(undefined),
+    }
+    const service = new AiEventNarrativeComposeService(
+      prisma as never,
+      { isConfigured: () => true, generateTextOrJson } as never,
+      securityAudit as never,
+      { searchHybrid: jest.fn().mockResolvedValue([]) } as never,
+    )
+    return { service, securityAudit }
+  }
+
+  it('첫 갈래가 일일 한도로 막히면 나머지 두 갈래는 보내지 않고 같은 안내로 끝낸다', async () => {
+    const dailyMessage =
+      '일일 호출 한도(할당량) 초과 — gemini-4-hydrogen 모델의 무료 등급 하루 요청 한도(20회)를 모두 썼습니다.'
+    const generateTextOrJson = jest
+      .fn()
+      .mockRejectedValue(new GeminiCallError(dailyMessage, 429, true))
+    const { service, securityAudit } = buildServiceWith(generateTextOrJson)
+
+    const response = await service.compose(
+      { eventId: 'ev-788', kinds: ['background', 'narrative', 'aftermath'] },
+      'acc-1',
+    )
+
+    expect(generateTextOrJson).toHaveBeenCalledTimes(1)
+    expect(response.errorDetail).toBe(dailyMessage)
+    const auditNote = securityAudit.recordAudit.mock.calls[0][0].note as string
+    expect(auditNote).toContain(`· 오류 ${dailyMessage}`)
+  })
+
+  it('한도와 무관한 실패(형식 오류 등)면 나머지 갈래는 그대로 시도한다', async () => {
+    const generateTextOrJson = jest
+      .fn()
+      .mockRejectedValue(new GeminiCallError('AI 응답 길이 한도 초과 — 잘렸습니다.', 422, false))
+    const { service } = buildServiceWith(generateTextOrJson)
+
+    await service.compose(
+      { eventId: 'ev-788', kinds: ['background', 'narrative', 'aftermath'] },
+      'acc-1',
+    )
+
+    expect(generateTextOrJson).toHaveBeenCalledTimes(3)
   })
 })

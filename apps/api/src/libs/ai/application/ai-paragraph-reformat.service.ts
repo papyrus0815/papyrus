@@ -158,7 +158,7 @@ export class AiParagraphReformatService {
       promptInjectionDetected: parsedDoc.promptInjectionDetected,
       promptSourceForHash: parsedDoc.normalizedText.slice(0, 2000),
       latencyMs,
-      note: `[단락 양식 바꾸기] ${dto.title.slice(0, 60)}${errorDetail ? ` · 오류 ${errorDetail.slice(0, 80)}` : ''}`,
+      note: `[단락 양식 바꾸기] ${dto.title.slice(0, 60)}${errorDetail ? ` · 오류 ${errorDetail.slice(0, 300)}` : ''}`,
     })
 
     return {

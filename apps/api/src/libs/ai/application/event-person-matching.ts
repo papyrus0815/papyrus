@@ -424,6 +424,11 @@ function hasExplicitDeathClauseForPerson(
  * 대표 사례: '카롤루스 1세 즉위'(768-10-09)에서 선왕 피핀 3세(768-09-24 사망)는 이미 사망하여
  * 승계의 원인이 된 인물인데도 모델이 평생 신분만 보고 '국가원수'로 적는 경우 → '사망'으로 교정한다.
  */
+const ALREADY_MARKED_DEATH_OR_STEP_DOWN_RE =
+  /사망|서거|붕어|승하|병사|급사|죽음|피살|암살|처형|숙청|전사|퇴위|양위|폐위|실각|사임|선위/
+const GENERIC_HEAD_OF_STATE_ROLE_RE =
+  /^(?:[가-힣A-Za-z0-9·\s]{0,18}\s)?(?:국가원수|국왕|황제|군주|대통령|총리|칸|칼리프|공작|대공|선왕)$/
+
 export function refineEventPersonRole(params: {
   rawRole: string | null
   isPowerHolder: boolean
@@ -460,9 +465,25 @@ export function refineEventPersonRole(params: {
     return rawRole
   }
 
-  // 이미 구체적 배역(사망·피살·전사·지휘관·주도·협상 대표 등)이 적혀 있으면 그대로 존중한다
-  if (rawRole !== '국가원수' && rawRole !== null) {
+  // 이미 사망·피살·전사·퇴위 등이 배역 구절에 명시되어 있으면 구체적 구절을 그대로 존중한다
+  if (rawRole && ALREADY_MARKED_DEATH_OR_STEP_DOWN_RE.test(rawRole)) {
     return rawRole
+  }
+
+  const isGenericHeadRole =
+    rawRole === '국가원수' ||
+    (isSuccessionEvent &&
+      rawRole !== null &&
+      GENERIC_HEAD_OF_STATE_ROLE_RE.test(rawRole.trim()))
+
+  // 이미 구체적 배역 구절이 적혀 있고 단순 국가원수·군주 직함이 아니면 그대로 존중한다
+  if (!isGenericHeadRole && rawRole !== null) {
+    return rawRole
+  }
+
+  const formatCorrectedPredecessorRole = (baseOutcome: string): string => {
+    if (!rawRole || rawRole === '국가원수') return baseOutcome
+    return `${rawRole.trim()} · ${baseOutcome}`
   }
 
   const deathPoint = personSnapshot?.deathPoint ?? null
@@ -482,11 +503,13 @@ export function refineEventPersonRole(params: {
   if (deathPoint && eventStart) {
     // 1) 사건 시작 시점에 이미 사망한 인물(직전 2년 이내 사망한 선왕·전임자 등)은 현직 '국가원수'일 수 없다
     if (
-      (rawRole === '국가원수' || isSuccessionEvent) &&
+      (isGenericHeadRole || isSuccessionEvent) &&
       isStrictlyBeforeAtSharedPrecision(deathPoint, eventStart) &&
       eventStart.signedYear - deathPoint.signedYear <= 2
     ) {
-      return deathRoleFromDeathType(personSnapshot?.deathType)
+      return formatCorrectedPredecessorRole(
+        deathRoleFromDeathType(personSnapshot?.deathType),
+      )
     }
 
     const diedAfterEventEnd =
@@ -500,7 +523,9 @@ export function refineEventPersonRole(params: {
       !diedAfterEventEnd &&
       !hasStepDownTenureInEventYear
     ) {
-      return deathRoleFromDeathType(personSnapshot?.deathType)
+      return formatCorrectedPredecessorRole(
+        deathRoleFromDeathType(personSnapshot?.deathType),
+      )
     }
 
     // 3) 단일 일자 사망·암살·처형·전투 사건 당일에 정확히 사망한 인물
@@ -516,18 +541,20 @@ export function refineEventPersonRole(params: {
         eventType === 'JUSTICE' ||
         DEATH_OR_VIOLENT_EVENT_TITLE_RE.test(eventTitle))
     ) {
-      return deathRoleFromDeathType(personSnapshot?.deathType)
+      return formatCorrectedPredecessorRole(
+        deathRoleFromDeathType(personSnapshot?.deathType),
+      )
     }
   }
 
   // 4) 즉위·권력 교체 사건에서 사망이 아니라 양위·퇴위·폐위·사임으로 물러난 전임자
-  if (isSuccessionEvent && hasStepDownTenureInEventYear && rawRole === '국가원수') {
-    return '퇴위·실각'
+  if (isSuccessionEvent && hasStepDownTenureInEventYear && isGenericHeadRole) {
+    return formatCorrectedPredecessorRole('퇴위·실각')
   }
 
   // 5) 미등록 인물이거나 DB 사망일이 비어 있어도, 즉위·사망 사건 본문에 해당 인물의 사망이 명시된 경우
   if (
-    rawRole === '국가원수' &&
+    isGenericHeadRole &&
     (isSuccessionEvent || /사망|서거|붕어|승하|병사/.test(eventTitle))
   ) {
     const candidateNames = [mentionName, matchedDisplayName ?? ''].filter(
@@ -539,7 +566,7 @@ export function refineEventPersonRole(params: {
         `${eventTitle}. ${eventDescription}`,
       )
     ) {
-      return '사망'
+      return formatCorrectedPredecessorRole('사망')
     }
   }
 

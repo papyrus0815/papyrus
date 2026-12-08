@@ -532,6 +532,8 @@ export interface EventFormAssistPersonDto {
   personId: string
   name: string
   role: string | null
+  /** 사건에서의 구체적 행적·경위 서술(1~2문장) — 사건 상세 및 인물 연보에 수록 */
+  note?: string | null
   side: EventFormAssistSideSlot | null
   isPowerHolder: boolean
   countryId: string | null
@@ -622,6 +624,8 @@ export interface EventFormAssistUnmatchedPersonDto {
   /** AI가 준 원어(라틴 문자) 이름 */
   originalName?: string | null
   role: string | null
+  /** 사건에서의 구체적 행적·경위 서술(1~2문장) */
+  note?: string | null
   side: EventFormAssistSideSlot | null
   isPowerHolder: boolean
   /** 이미 등록된 인물일 수 있는 후보(최대 3명) — 비어 있으면 새 인물로 보인다 */

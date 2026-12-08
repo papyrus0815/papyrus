@@ -173,8 +173,10 @@ export function inferDefaultRelationRole(
 export interface PickedPerson {
   personId: string
   name: string
-  /** 이 사건에서 한 일(선택) */
+  /** 이 사건에서의 배역·역할(선택, 최대 100자) */
   role?: string
+  /** 이 사건에서의 구체적 행적·비고 서술(선택, 장문 — 인물 연보에도 수록) */
+  note?: string
   countryId?: string | null
   historicalCountryId?: string | null
 }
@@ -586,7 +588,7 @@ export function buildParentRecordsImportPlan(
 
 const POWER_ROLE = '취임·즉위'
 
-/** 생성 요청에 실을 참여 인물 — 참여 인물 ∪ 취임·즉위한 인물(같은 인물은 한 번) */
+/** 생성 요청에 실을 참여 인물 — 참여 인물 ∪ 취임·즉위한 인물(같은 인물은 한 번, 더 구체적인 역할·행적 우선) */
 export function relatedPersonsPayload(
   drafts: RegisterFacetDrafts,
   type?: EventTypeKey | null,
@@ -594,6 +596,7 @@ export function relatedPersonsPayload(
 ): Array<{
   personId: string
   role?: string
+  note?: string
   countryId?: string
   historicalCountryId?: string
 }> {
@@ -603,16 +606,38 @@ export function relatedPersonsPayload(
     {
       personId: string
       role?: string
+      note?: string
       countryId?: string
       historicalCountryId?: string
     }
   >()
-  for (const person of active.power) rows.set(person.personId, { personId: person.personId, role: POWER_ROLE })
+  for (const person of active.power) {
+    const trimmedNote = person.note?.trim() || undefined
+    rows.set(person.personId, {
+      personId: person.personId,
+      role: person.role?.trim() || POWER_ROLE,
+      ...(trimmedNote ? { note: trimmedNote } : {}),
+      ...relatedPersonCountryFields(person),
+    })
+  }
   for (const person of active.persons) {
-    if (!rows.has(person.personId)) {
+    const existing = rows.get(person.personId)
+    const trimmedRole = person.role?.trim() || undefined
+    const trimmedNote = person.note?.trim() || undefined
+    if (!existing) {
       rows.set(person.personId, {
         personId: person.personId,
-        role: person.role?.trim() || undefined,
+        role: trimmedRole,
+        ...(trimmedNote ? { note: trimmedNote } : {}),
+        ...relatedPersonCountryFields(person),
+      })
+    } else {
+      const mergedNote = trimmedNote ?? existing.note
+      rows.set(person.personId, {
+        personId: person.personId,
+        role: trimmedRole ?? existing.role,
+        ...(mergedNote ? { note: mergedNote } : {}),
+        ...relatedPersonCountryFields(existing),
         ...relatedPersonCountryFields(person),
       })
     }
