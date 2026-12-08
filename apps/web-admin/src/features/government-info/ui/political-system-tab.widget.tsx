@@ -1305,12 +1305,12 @@ const EmptyCard = styled.div`
   text-align: center;
   gap: 10px;
   padding: 36px 24px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(20, 19, 34, 0.08)'};
+        : 'rgba(0, 0, 0, 0.08)'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.015)' : '#ffffff'};
 `
@@ -1318,7 +1318,7 @@ const EmptyCard = styled.div`
 const EmptyIconCircle = styled.div`
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1457,7 +1457,7 @@ const AxisNode = styled.span<{ $current: boolean }>`
   transform: translate(-50%, -50%);
   border: 2px solid
     ${({ $current, theme }) =>
-      $current ? ledgerAccent(theme.mode) : theme.mode === 'dark' ? '#64748b' : '#94a3b8'};
+      $current ? ledgerAccent(theme.mode) : theme.mode === 'dark' ? '#737373' : '#a3a3a3'};
   background: ${({ $current, theme }) =>
     $current ? ledgerAccent(theme.mode) : theme.colors.background.primary};
   /* 현행 체제는 바탕색 틈을 둘러 축 위에서 한 단 또렷하게 */
@@ -1715,7 +1715,7 @@ const BasisLinkChip = styled.button`
 `
 
 const DiagnosticsSurface = styled.div`
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'

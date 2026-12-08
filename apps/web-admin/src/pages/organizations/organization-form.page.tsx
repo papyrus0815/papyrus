@@ -57,48 +57,73 @@ const ORGANIZATION_TYPES: { value: OrganizationType; label: string }[] = [
 ]
 
 const Page = styled.div`
-  padding: calc(var(--header-height, 64px) + 24px) 20px 48px;
-  max-width: 680px;
-  margin: 0 auto;
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 56px;
+  background: ${({ theme }) => theme.colors.background.primary};
 `
+
+const TopBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 42px;
+  padding: 6px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
+`
+
 const FormWrap = styled.div`
-  max-width: 680px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 24px 0;
+  box-sizing: border-box;
 `
 const BackButton = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 0 16px;
-  font-size: 0.8125rem;
-  font-weight: 500;
+  gap: 5px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
-  background: none;
-  border: none;
+  background: transparent;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 6px;
   cursor: pointer;
-  transition: color 0.18s;
+  transition: color 0.15s, background 0.15s;
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f5f5f5'};
   }
 `
-const FormTitle = styled.h2`
-  margin: 0 0 6px;
-  font-size: 1.5rem;
+const FormTitle = styled.h1`
+  margin: 0;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 const FormDesc = styled.p`
-  margin: 0 0 24px;
-  font-size: 0.875rem;
+  margin: 0 0 18px;
+  font-size: 13px;
   line-height: 1.55;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 const Form = styled.form`
-  padding: 1.5rem;
-  border-radius: 16px;
-  background: ${({ theme }) => theme.colors.background.primary};
+  padding: 20px;
+  border-radius: 6px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  box-shadow: 0 1px 3px ${({ theme }) => theme.colors.shadow.sm};
 `
 
 function describeSelectedCountry(
@@ -145,27 +170,20 @@ const Hint = styled.div`
 `
 const fieldStyles = css`
   width: 100%;
-  padding: 0.6rem 0.75rem;
-  font-size: 0.9375rem;
+  padding: 9px 11px;
+  font-size: 13.5px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 10px;
+  border-radius: 6px;
   box-sizing: border-box;
   background: ${({ theme }) => theme.colors.background.primary};
   color: ${({ theme }) => theme.colors.text.primary};
-  transition:
-    border-color 0.18s,
-    box-shadow 0.18s;
+  transition: border-color 0.15s;
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
   &:focus {
     outline: none;
     border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 0 0 3px
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.25)'
-          : 'rgba(26, 115, 232, 0.15)'};
   }
 `
 const Input = styled.input`
@@ -195,31 +213,38 @@ const SubmitBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0.6rem 1.25rem;
-  font-size: 0.9375rem;
+  padding: 8px 16px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.button.text};
-  background: ${({ theme }) => theme.colors.gradient.primary};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
   border: none;
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
-  box-shadow: 0 4px 14px ${({ theme }) => theme.colors.shadow.md};
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#ffffff' : '#2e2e2e'};
+  }
 `
 const CancelBtn = styled.button`
-  padding: 0.6rem 1.25rem;
-  font-size: 0.9375rem;
+  padding: 8px 16px;
+  font-size: 13.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) => theme.colors.background.primary};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
 `
 const HeadsSection = styled.div`
-  margin-top: 20px;
-  padding: 16px 20px;
-  background: ${({ theme }) => theme.colors.background.secondary};
-  border-radius: 12px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: ${({ theme }) => theme.colors.background.primary};
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
 `
 const HeadsTitle = styled.h3`
@@ -278,9 +303,9 @@ function OrganizationHeadsSection({ organizationId }: { organizationId: string }
         역대 수장·사무총장 ({heads.length}명)
       </HeadsTitle>
       {heads.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>
+        <Hint style={{ margin: 0, fontSize: 13 }}>
           이 기구·조직에 연결된 직위(관직 정의)의 재임 기록이 없습니다. 상세 패널의 직위 설정에서 사무총장·의장 등을 지정한 뒤 인물 재임으로 등록하면 여기에 표시됩니다.
-        </p>
+        </Hint>
       ) : (
         <HeadsList>
           {(heads as any[]).map((t: any) => (
@@ -439,7 +464,7 @@ export const OrganizationFormPage: React.FC = () => {
 
   return (
     <Page>
-      <FormWrap>
+      <TopBar>
         <BackButton
           type="button"
           onClick={() => {
@@ -447,10 +472,14 @@ export const OrganizationFormPage: React.FC = () => {
             navigate(-1)
           }}
         >
-          <FiArrowLeft size={18} />
+          <FiArrowLeft size={14} />
           목록으로
         </BackButton>
-        <FormTitle>{isEdit ? '기구·조직 수정' : '기구·협의체·조직 등록'}</FormTitle>
+        <FormTitle>
+          {isEdit ? '기구·조직 수정' : '기구·협의체·조직 등록'}
+        </FormTitle>
+      </TopBar>
+      <FormWrap>
         <FormDesc>
           유엔·아세안·WTO 같은 국제기구, 쿼드(Quad)·G7·G20·APEC·BRICS 같은 다자 협의체, 군사 동맹, 또는 비정부기구(NGO)·노조·학술·종교·민간단체를 등록합니다. 정당은{' '}
           <a

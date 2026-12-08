@@ -193,7 +193,7 @@ export const LifecycleIndicator = styled.span<{ $disbanded: boolean }>`
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: ${({ $disbanded }) => ($disbanded ? '#94a3b8' : '#10b981')};
+    background: ${({ $disbanded }) => ($disbanded ? '#8a8a8a' : '#10b981')};
   }
 `
 
@@ -207,10 +207,10 @@ export const HeroIdentityRow = styled.div`
 export const InsigniaImg = styled.img<{ $compact?: boolean }>`
   width: ${({ $compact }) => ($compact ? '48px' : '64px')};
   height: ${({ $compact }) => ($compact ? '48px' : '64px')};
-  border-radius: 10px;
+  border-radius: 6px;
   object-fit: contain;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.02)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)'};
   padding: 4px;
   flex-shrink: 0;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
@@ -484,7 +484,7 @@ export const RankBreakdownTrack = styled.div`
   overflow: hidden;
   gap: 1.5px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'};
 `
 
 export const RankBreakdownSeg = styled.span<{ $pct: number; $color: string }>`
@@ -847,7 +847,7 @@ export const FormSelect = styled.select`
   border-radius: 7px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background-color: ${({ theme }) => ledgerBackground(theme.mode)};
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 8px center;
   color: ${({ theme }) => theme.colors.text.primary};
@@ -955,7 +955,7 @@ export const PersonAvatarCircle = styled.span`
   font-size: 11px;
   font-weight: 700;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.06)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   overflow: hidden;
 
@@ -985,7 +985,7 @@ export const PartyTag = styled.span<{ $color?: string | null }>`
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: ${({ $color }) => $color || '#94a3b8'};
+    background: ${({ $color }) => $color || '#8a8a8a'};
   }
 `
 
@@ -1104,7 +1104,7 @@ export const OutcomeSpan = styled.span<{
           ? '#ef4444'
           : $tone === 'draw'
             ? '#f59e0b'
-            : '#94a3b8'};
+            : '#8a8a8a'};
   }
 `
 
@@ -1360,7 +1360,7 @@ export const TenureBarTrack = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(15, 23, 42, 0.06)'};
+      : 'rgba(0, 0, 0, 0.06)'};
   overflow: hidden;
 `
 

@@ -1673,7 +1673,7 @@ export const MilitaryUnitDetailContent = forwardRef<
                                   key: 'officers',
                                   label: '장교',
                                   val: officersNum,
-                                  color: '#0b57d0',
+                                  color: '#525252',
                                 }
                               : null,
                             ncosNum != null

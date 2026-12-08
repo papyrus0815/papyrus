@@ -134,7 +134,7 @@ function partyAccentColor(party: {
   if (party.position && POLITICAL_POSITION_COLOR[party.position]) {
     return POLITICAL_POSITION_COLOR[party.position]
   }
-  return '#64748b'
+  return '#737373'
 }
 
 function partyPolityLabel(party: PoliticalParty): string | null {
@@ -639,7 +639,7 @@ export function PoliticalPartiesCatalogPage() {
                       key={pos}
                       $color={
                         pos === 'UNSPECIFIED'
-                          ? '#94a3b8'
+                          ? '#8a8a8a'
                           : POLITICAL_POSITION_COLOR[pos]
                       }
                       $ratio={(cnt / summaryStats.total) * 100}
@@ -687,7 +687,7 @@ export function PoliticalPartiesCatalogPage() {
                       )
                     }
                   >
-                    <Dot $color="#94a3b8" />
+                    <Dot $color="#8a8a8a" />
                     미분류
                     <span>{summaryStats.spectrumCounts.UNSPECIFIED}</span>
                   </SpectrumChip>
@@ -1160,7 +1160,7 @@ export function PoliticalPartiesCatalogPage() {
                                 >
                                   <Dot
                                     $color={
-                                      edge.fromParty?.brandColor || '#64748b'
+                                      edge.fromParty?.brandColor || '#737373'
                                     }
                                   />
                                   <strong>
@@ -1214,7 +1214,7 @@ export function PoliticalPartiesCatalogPage() {
                                 >
                                   <Dot
                                     $color={
-                                      edge.toParty?.brandColor || '#64748b'
+                                      edge.toParty?.brandColor || '#737373'
                                     }
                                   />
                                   <strong>
@@ -1289,8 +1289,8 @@ export function PoliticalPartiesCatalogPage() {
                                 {ROLE_LABEL_MAP[row.role] ?? row.role}
                               </ShortBadge>
                               {row.side && (
-                                <SideTag $color={row.side.color || '#64748b'}>
-                                  <Dot $color={row.side.color || '#64748b'} />
+                                <SideTag $color={row.side.color || '#737373'}>
+                                  <Dot $color={row.side.color || '#737373'} />
                                   {row.side.name}
                                 </SideTag>
                               )}
@@ -1470,30 +1470,29 @@ const TopChrome = styled.header`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 16px 24px 12px;
+  gap: 14px;
+  min-height: 42px;
+  padding: 6px 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) => ledgerSurface(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
 `
 
 const TopHeadlineGroup = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 `
 
 const AccentBar = styled.span`
-  width: 3px;
-  height: 32px;
-  border-radius: 2px;
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
+  display: none;
 `
 
 const PageTitle = styled.h1`
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -1550,19 +1549,21 @@ const PrimaryActionBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  font-size: 0.8rem;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
   font-weight: 600;
   border-radius: ${RADIUS.SM};
   border: 1px solid transparent;
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   cursor: pointer;
   transition: background ${MOTION.fast} ease;
 
   &:hover {
-    background: ${({ theme }) => ledgerAccentHover(theme.mode)};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#ffffff' : '#2e2e2e'};
   }
 `
 
@@ -1645,10 +1646,11 @@ const FilterBar = styled.div`
 const FilterArea = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 24px;
+  gap: 8px;
+  padding: 9px 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) => ledgerSurface(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 `
 
 const SpectrumRow = styled.div`
@@ -1759,8 +1761,8 @@ const PartyRow = styled.div<{ $selected: boolean }>`
   grid-template-columns: ${ROW_GRID};
   align-items: center;
   column-gap: 16px;
-  min-height: 56px;
-  padding: 8px 24px;
+  min-height: 54px;
+  padding: 8px 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   box-shadow: ${({ $selected, theme }) =>
     $selected ? `inset 3px 0 0 ${ledgerAccent(theme.mode)}` : 'none'};
@@ -1792,9 +1794,10 @@ const ColumnHead = styled.div`
   align-items: center;
   column-gap: 16px;
   height: 30px;
-  padding: 0 24px;
+  padding: 0 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fafafa'};
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -1834,7 +1837,7 @@ const GroupHead = styled.div`
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 18px 24px 6px;
+  padding: 14px 16px 6px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 
   .name {
@@ -1853,7 +1856,7 @@ const GroupHead = styled.div`
 const PartyBadge = styled.div<{ $color: string }>`
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2045,7 +2048,8 @@ const InspectorPane = styled.aside`
   max-width: 46vw;
   display: flex;
   flex-direction: column;
-  background: ${({ theme }) => ledgerSurface(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   transition: width ${MOTION.normal} ease, opacity ${MOTION.normal} ease;
 
   @media (max-width: 960px) {
@@ -2271,7 +2275,7 @@ const InlineColorVal = styled.span`
 const SubCard = styled.section`
   padding: 12px 14px;
   border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-radius: ${RADIUS.MD};
+  border-radius: 6px;
   background: ${({ theme }) => theme.colors.background.primary};
   display: flex;
   flex-direction: column;
@@ -2384,12 +2388,14 @@ const SmallPrimaryBtn = styled.button`
   font-weight: 600;
   border-radius: ${RADIUS.SM};
   border: none;
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) => ledgerAccentHover(theme.mode)};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#ffffff' : '#2e2e2e'};
   }
 
   &:disabled {

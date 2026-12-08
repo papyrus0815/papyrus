@@ -18,6 +18,7 @@ import {
   ledgerAccentSubtle,
   ledgerChipFill,
   ledgerHairline,
+  ledgerHairlineStrong,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 import {
@@ -389,10 +390,11 @@ const Strip = styled.div`
   align-items: center;
   gap: 10px;
   margin: 0;
-  padding: 8px 14px 5px;
-  border-radius: 10px;
+  padding: 8px 16px 6px;
+  border-radius: 0;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(20,19,34,0.025)'};
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 
   @media (max-width: 640px) {
     display: none;
@@ -415,8 +417,8 @@ const SpanLine = styled.span`
   border-radius: 2px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(168, 199, 250, 0.55)'
-      : 'rgba(26, 115, 232, 0.45)'};
+      ? 'rgba(240, 240, 240, 0.42)'
+      : 'rgba(23, 23, 23, 0.36)'};
 `
 
 const Bars = styled.div`
@@ -424,24 +426,19 @@ const Bars = styled.div`
   height: 32px;
   margin-top: 3px;
   border-bottom: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(20, 19, 34, 0.12)'};
+    ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 `
 
 const Window = styled.span`
   position: absolute;
   top: -16px;
   bottom: -1px;
-  border-left: 1.5px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
-  border-right: 1.5px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
+  border-left: 1.5px solid ${({ theme }) => ledgerAccent(theme.mode)};
+  border-right: 1.5px solid ${({ theme }) => ledgerAccent(theme.mode)};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(168, 199, 250, 0.12)'
-      : 'rgba(26, 115, 232, 0.07)'};
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(0, 0, 0, 0.05)'};
   pointer-events: none;
   transition:
     left 0.15s ease,
@@ -484,17 +481,9 @@ const Century = styled.div<{ $active?: boolean }>`
   grid-template-columns: repeat(10, 1fr);
   gap: 1px;
   padding: 0 1px;
-  border-left: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(20, 19, 34, 0.06)'};
+  border-left: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   background: ${({ theme, $active }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.08)'
-        : 'rgba(26, 115, 232, 0.05)'
-      : 'transparent'};
+    $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
 `
 
 const Decade = styled.button<{ $active?: boolean }>`
@@ -533,8 +522,7 @@ const Decade = styled.button<{ $active?: boolean }>`
   }
 
   &:focus-visible {
-    outline: 2px solid
-      ${({ theme }) => (theme.mode === 'dark' ? '#8ab4f8' : '#0b57d0')};
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
     outline-offset: 1px;
   }
 `

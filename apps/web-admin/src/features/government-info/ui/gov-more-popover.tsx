@@ -350,7 +350,7 @@ const TriggerButton = styled.button<{
           : GOV_BRAND.primaryBorder
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.1)'
-          : 'rgba(15, 23, 42, 0.1)'};
+          : 'rgba(0, 0, 0, 0.1)'};
   background: ${({ $open, theme }) =>
     $open
       ? theme.mode === 'dark'
@@ -406,18 +406,18 @@ const PopoverSurface = styled.div`
   position: fixed;
   z-index: ${POPOVER_Z};
   max-width: calc(100vw - 24px);
-  border-radius: 12px;
+  border-radius: 8px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#181a20' : '#ffffff'};
+    theme.mode === 'dark' ? '#1e1e1e' : '#ffffff'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.1)'};
+        : 'rgba(0, 0, 0, 0.12)'};
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
-      ? '0 18px 40px -12px rgba(0, 0, 0, 0.65)'
-      : '0 16px 36px -12px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.06)'};
+      ? '0 16px 36px -10px rgba(0, 0, 0, 0.65)'
+      : '0 14px 32px -10px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.06)'};
   overflow: hidden;
 `
 
@@ -431,7 +431,7 @@ const PopoverBlock = styled.div<{ $withDivider: boolean }>`
       ? `1px solid ${
           theme.mode === 'dark'
             ? 'rgba(255, 255, 255, 0.08)'
-            : 'rgba(15, 23, 42, 0.07)'
+            : 'rgba(0, 0, 0, 0.07)'
         }`
       : 'none'};
 `
@@ -476,7 +476,7 @@ const SegmentedOptionBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#262932'
+        ? '#2a2a2a'
         : '#ffffff'
       : 'transparent'};
   color: ${({ $active, theme }) =>
@@ -490,7 +490,7 @@ const SegmentedOptionBtn = styled.button<{ $active: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? '0 1px 2px rgba(0, 0, 0, 0.4)'
-        : '0 1px 2px rgba(15, 23, 42, 0.08)'
+        : '0 1px 2px rgba(0, 0, 0, 0.06)'
       : 'none'};
 
   .seg-icon {
@@ -688,7 +688,7 @@ export const GovMoreNativeSelect = styled.select`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.1)'
-        : 'rgba(15, 23, 42, 0.1)'};
+        : 'rgba(0, 0, 0, 0.1)'};
   outline: none;
   cursor: pointer;
 
@@ -715,7 +715,7 @@ export const GovMoreTextInput = styled.input`
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.1)'
-        : 'rgba(15, 23, 42, 0.1)'};
+        : 'rgba(0, 0, 0, 0.1)'};
   outline: none;
 
   &::placeholder {

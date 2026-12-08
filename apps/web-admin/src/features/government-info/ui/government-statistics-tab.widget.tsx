@@ -128,7 +128,7 @@ export function GovernmentStatisticsTab({
         key: 'ministry',
         title: '중앙부처 (성·부·조)',
         count: totalMinistries,
-        accentColor: MAIN,
+        accentColor: isDark ? '#f0f0f0' : MAIN,
         examples: ministryExamples,
       },
       {
@@ -162,6 +162,7 @@ export function GovernmentStatisticsTab({
       specialExamples,
       totalLocal,
       organizationExamples,
+      isDark,
     ],
   )
 
@@ -186,7 +187,7 @@ export function GovernmentStatisticsTab({
           }}
         >
           <StatCard
-            accentColor="#1f1f1f"
+            accentColor={isDark ? '#f0f0f0' : '#1f1f1f'}
             icon={<FiBookOpen size={17} />}
             title="정체 · 헌정 체제"
             value={totalPoliticalSystems}
@@ -202,7 +203,7 @@ export function GovernmentStatisticsTab({
             onClick={onSelectTab ? () => onSelectTab('cabinets') : undefined}
           />
           <StatCard
-            accentColor={MAIN}
+            accentColor={isDark ? '#f0f0f0' : MAIN}
             icon={<FiBriefcase size={17} />}
             title="중앙부처 · 국가기관"
             value={totalDepartments}
@@ -250,7 +251,7 @@ export function GovernmentStatisticsTab({
             style={{
               background: palette.bgSubtle,
               border: `1px solid ${palette.border}`,
-              borderRadius: 14,
+              borderRadius: 6,
               padding: '16px 18px',
               display: 'flex',
               flexDirection: 'column',
@@ -310,13 +311,13 @@ export function GovernmentStatisticsTab({
                 >
                   {governmentFormBreakdown.map((row, idx) => {
                     const formColors = [
-                      '#1f1f1f',
+                      isDark ? '#e5e5e5' : '#1f1f1f',
                       ACCENT.sky,
                       ACCENT.emerald,
                       ACCENT.amber,
                       ACCENT.teal,
                       '#ec4899',
-                      '#64748b',
+                      '#737373',
                     ]
                     const barColor = formColors[idx % formColors.length]
                     return (
@@ -343,13 +344,13 @@ export function GovernmentStatisticsTab({
                 >
                   {governmentFormBreakdown.map((row, idx) => {
                     const formColors = [
-                      '#1f1f1f',
+                      isDark ? '#e5e5e5' : '#1f1f1f',
                       ACCENT.sky,
                       ACCENT.emerald,
                       ACCENT.amber,
                       ACCENT.teal,
                       '#ec4899',
-                      '#64748b',
+                      '#737373',
                     ]
                     const barColor = formColors[idx % formColors.length]
                     return (
@@ -446,8 +447,10 @@ export function GovernmentStatisticsTab({
                               borderRadius: 999,
                               fontSize: 10.5,
                               fontWeight: 700,
-                              background: 'rgba(115, 115, 115, 0.14)',
-                              color: '#1f1f1f',
+                              background: isDark
+                                ? 'rgba(255, 255, 255, 0.12)'
+                                : 'rgba(0, 0, 0, 0.08)',
+                              color: isDark ? '#f0f0f0' : '#171717',
                             }}
                           >
                             현행
@@ -511,7 +514,7 @@ export function GovernmentStatisticsTab({
             style={{
               background: palette.bgSubtle,
               border: `1px solid ${palette.border}`,
-              borderRadius: 14,
+              borderRadius: 6,
               padding: '16px 18px',
             }}
           >
@@ -585,7 +588,7 @@ export function GovernmentStatisticsTab({
                       height: 1,
                       background: isDark
                         ? palette.divider
-                        : 'rgba(15,23,42,0.06)',
+                        : 'rgba(0, 0, 0, 0.06)',
                     }}
                   />
                 ))}
@@ -655,13 +658,15 @@ export function GovernmentStatisticsTab({
                         maxWidth: 52,
                         minHeight: 26,
                         height: `${Math.max(barHeight, 26)}px`,
-                        background: GOV_BRAND.primary,
-                        borderRadius: '6px 6px 2px 2px',
+                        background: isDark
+                          ? GOV_BRAND.primaryDark
+                          : GOV_BRAND.primary,
+                        borderRadius: '4px 4px 2px 2px',
                         display: 'flex',
                         alignItems: 'flex-start',
                         justifyContent: 'center',
                         paddingTop: 5,
-                        color: '#ffffff',
+                        color: isDark ? '#141414' : '#ffffff',
                         fontSize: 12,
                         fontWeight: 700,
                         fontVariantNumeric: 'tabular-nums',
@@ -722,7 +727,7 @@ export function GovernmentStatisticsTab({
             style={{
               background: palette.bgSubtle,
               border: `1px solid ${palette.border}`,
-              borderRadius: 14,
+              borderRadius: 6,
               padding: '15px 16px',
             }}
           >
@@ -835,7 +840,7 @@ export function GovernmentStatisticsTab({
                     fontSize: 12.5,
                     color: palette.textMuted,
                     background: palette.cardBg,
-                    borderRadius: 10,
+                    borderRadius: 6,
                     border: `1px dashed ${palette.borderMid}`,
                   }}
                 >
@@ -946,7 +951,7 @@ export function GovernmentStatisticsTab({
                             fontVariantNumeric: 'tabular-nums',
                             background: palette.cardBg,
                             border: `1px solid ${palette.borderHairline}`,
-                            color: MAIN,
+                            color: isDark ? '#f0f0f0' : MAIN,
                           }}
                         >
                           {eventItem.year}
@@ -975,7 +980,7 @@ export function GovernmentStatisticsTab({
                             alignItems: 'center',
                             gap: 10,
                             padding: '9px 12px',
-                            borderRadius: 10,
+                            borderRadius: 6,
                             background: palette.cardBg,
                             border: `1px solid ${palette.borderHairline}`,
                             cursor: isInteractiveItem ? 'pointer' : 'default',
@@ -1089,7 +1094,7 @@ export function GovernmentStatisticsTab({
             style={{
               background: palette.bgSubtle,
               border: `1px solid ${palette.border}`,
-              borderRadius: 14,
+              borderRadius: 6,
               padding: '15px 16px',
               display: 'flex',
               flexDirection: 'column',
@@ -1152,7 +1157,7 @@ export function GovernmentStatisticsTab({
                       borderRadius: 999,
                       background: isDark
                         ? 'rgba(255,255,255,0.06)'
-                        : 'rgba(15,23,42,0.06)',
+                        : 'rgba(0, 0, 0, 0.06)',
                       overflow: 'hidden',
                     }}
                   >
@@ -1225,7 +1230,7 @@ function StatCard({
       style={{
         background: cardPalette.bgSubtle,
         border: `1px solid ${cardPalette.borderMid}`,
-        borderRadius: 14,
+        borderRadius: 6,
         padding: '15px 16px',
         display: 'flex',
         flexDirection: 'column',
@@ -1254,7 +1259,7 @@ function StatCard({
           style={{
             width: 32,
             height: 32,
-            borderRadius: 9,
+            borderRadius: 6,
             background: cardPalette.avatarBg,
             display: 'flex',
             alignItems: 'center',

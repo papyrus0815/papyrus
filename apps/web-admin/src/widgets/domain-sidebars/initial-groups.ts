@@ -22,8 +22,8 @@ const MERGE: Record<string, string> = {
 const BASE_CHOSUNG = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ']
 
 const PALETTE = [
-  '#ef4444', '#f59e0b', '#10b981', '#3b82f6',
-  '#1a73e8', '#1a73e8', '#ec4899', '#14b8a6',
+  '#525252', '#737373', '#404040', '#8a8a8a',
+  '#666666', '#525252', '#737373', '#8a8a8a',
 ]
 
 /** 이름 → 그룹 id (초성 한 글자, 영문은 'A-Z', 그 외 '기타') */
@@ -45,6 +45,6 @@ export const INITIAL_GROUPS: EntitySidebarGroup[] = [
     name: chosung,
     accent: PALETTE[index % PALETTE.length],
   })),
-  { id: 'A-Z', name: 'A–Z', accent: '#64748b' },
-  { id: '기타', name: '기타', accent: '#a1a1aa' },
+  { id: 'A-Z', name: 'A–Z', accent: '#737373' },
+  { id: '기타', name: '기타', accent: '#a3a3a3' },
 ]

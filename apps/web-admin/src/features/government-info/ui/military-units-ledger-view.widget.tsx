@@ -632,20 +632,21 @@ const Th = styled.th`
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 9px 10px;
+  padding: 8px 12px;
   font-size: 11.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  background: ${({ theme }) => ledgerBackground(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fafafa'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   white-space: nowrap;
 
   &:first-child {
-    padding-left: 4px;
+    padding-left: 16px;
   }
 
   &:last-child {
-    padding-right: 4px;
+    padding-right: 16px;
   }
 `
 
@@ -684,16 +685,16 @@ const Tr = styled.tr<{ $selected: boolean }>`
 `
 
 const Td = styled.td`
-  padding: 11px 10px;
+  padding: 10px 12px;
   vertical-align: middle;
   font-size: 13px;
 
   &:first-child {
-    padding-left: 4px;
+    padding-left: 16px;
   }
 
   &:last-child {
-    padding-right: 4px;
+    padding-right: 16px;
   }
 `
 
@@ -708,7 +709,7 @@ const StatusDot = styled.span<{ $disbanded: boolean }>`
   height: 6px;
   border-radius: 999px;
   flex-shrink: 0;
-  background: ${({ $disbanded }) => ($disbanded ? '#94a3b8' : '#10b981')};
+  background: ${({ $disbanded }) => ($disbanded ? '#8a8a8a' : '#10b981')};
   opacity: ${({ $disbanded }) => ($disbanded ? 0.55 : 0.85)};
 `
 

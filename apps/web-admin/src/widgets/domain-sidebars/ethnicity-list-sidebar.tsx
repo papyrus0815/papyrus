@@ -19,7 +19,7 @@ import {
 } from '@/widgets/entity-list-sidebar'
 
 const ROOT_GROUP = '__root__'
-const PALETTE = ['#1a73e8', '#ef4444', '#10b981', '#f59e0b', '#1a73e8', '#14b8a6']
+const PALETTE = ['#525252', '#737373', '#404040', '#8a8a8a', '#666666', '#737373']
 
 interface EthnicityListSidebarProps {
   collapsed?: boolean
@@ -62,7 +62,7 @@ export function EthnicityListSidebar({
     // 대분류(상위 없음)를 맨 위에, 나머지는 이름순
     const ordered: EntitySidebarGroup[] = []
     if (groupMeta.has(ROOT_GROUP)) {
-      ordered.push({ id: ROOT_GROUP, name: '대분류', accent: '#64748b' })
+      ordered.push({ id: ROOT_GROUP, name: '대분류', accent: '#737373' })
       groupMeta.delete(ROOT_GROUP)
     }
     ;[...groupMeta.entries()]

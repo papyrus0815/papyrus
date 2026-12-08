@@ -375,7 +375,7 @@ const BannerWrap = styled.div`
     theme.mode === 'dark'
       ? 'rgba(245, 158, 11, 0.08)'
       : 'rgba(245, 158, 11, 0.05)'};
-  border-radius: 12px;
+  border-radius: 6px;
   overflow: hidden;
 `
 
@@ -528,7 +528,7 @@ const EraChip = styled.span`
 const PeriodSpan = styled.span`
   font-size: 11.5px;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#94a3b8' : theme.colors.text.secondary};
+    theme.mode === 'dark' ? '#a3a3a3' : theme.colors.text.secondary};
 `
 
 const AssignControls = styled.div`
@@ -546,10 +546,11 @@ const SelectSlot = styled.div`
 const LinkBtn = styled.button`
   height: 34px;
   padding: 0 11px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: none;
-  background: #1f1f1f;
-  color: #ffffff;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
@@ -559,7 +560,8 @@ const LinkBtn = styled.button`
   transition: background 0.14s ease;
 
   &:hover:not(:disabled) {
-    background: #171717;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#ffffff' : '#2e2e2e'};
   }
 
   &:disabled {
@@ -571,12 +573,12 @@ const LinkBtn = styled.button`
 const CreateShortcutBtn = styled.button`
   height: 34px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.16)'
-        : 'rgba(107, 114, 128, 0.28)'};
+        : 'rgba(0, 0, 0, 0.18)'};
   background: transparent;
   color: ${({ theme }) =>
     theme.mode === 'dark' ? '#d4d4d4' : theme.colors.text.secondary};
@@ -591,6 +593,6 @@ const CreateShortcutBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255,255,255,0.06)'
-        : 'rgba(15, 23, 42, 0.04)'};
+        : 'rgba(0, 0, 0, 0.04)'};
   }
 `

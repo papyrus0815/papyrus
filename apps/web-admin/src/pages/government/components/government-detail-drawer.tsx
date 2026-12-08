@@ -1194,17 +1194,11 @@ const DrawerShell = styled.aside`
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-radius: ${RADIUS.MD};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => ledgerSurface(theme.mode)};
+  border-radius: 0;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   overflow: hidden;
-
-  @media (max-width: 1200px) {
-    border-radius: 0;
-    border-top: none;
-    border-right: none;
-    border-bottom: none;
-  }
 `
 
 const OutOfScopeBanner = styled.div`
@@ -1262,7 +1256,8 @@ const DrawerToolbar = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 14px;
+  min-height: 42px;
+  padding: 6px 14px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   flex-shrink: 0;
 `

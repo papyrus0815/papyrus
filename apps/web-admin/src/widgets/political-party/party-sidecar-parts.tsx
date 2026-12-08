@@ -196,7 +196,7 @@ export const IconBtn = styled.button`
 
   &:hover:not(:disabled) {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)')};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};

@@ -18,6 +18,7 @@ import styled from 'styled-components'
 import {
   ledgerAccent,
   ledgerBackground,
+  ledgerHairline,
   ledgerHoverFill,
 } from '@/entities/event/ui/ledger-tokens'
 import { militaryUnitQueryKeys } from '@/entities/military-unit'
@@ -265,17 +266,19 @@ export function MilitaryUnitDetailPage() {
         ) : null}
       </TopBar>
 
-      <MilitaryUnitDetailContent
-        ref={detailActionsRef}
-        unitId={unitId}
-        variant="page"
-        onUnitLoaded={setLoadedUnit}
-        onAncestorsResolved={setAncestorUnits}
-        onSelectUnit={handleSelectUnit}
-        onEditUnit={handleEditUnit}
-        onCreateSubUnit={handleCreateSubUnit}
-        onDeleted={handleDeleted}
-      />
+      <DetailBodyWrap>
+        <MilitaryUnitDetailContent
+          ref={detailActionsRef}
+          unitId={unitId}
+          variant="page"
+          onUnitLoaded={setLoadedUnit}
+          onAncestorsResolved={setAncestorUnits}
+          onSelectUnit={handleSelectUnit}
+          onEditUnit={handleEditUnit}
+          onCreateSubUnit={handleCreateSubUnit}
+          onDeleted={handleDeleted}
+        />
+      </DetailBodyWrap>
 
       <MilitaryUnitFormModal
         isOpen={unitFormOpen}
@@ -313,24 +316,37 @@ export function MilitaryUnitDetailPage() {
 const PageCanvas = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 0;
   width: 100%;
   min-height: 100%;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
-  padding: 28px clamp(22px, 3vw, 48px) 96px;
+  padding: 0;
   box-sizing: border-box;
-
-  @media (max-width: 768px) {
-    padding: 18px 16px 80px;
-  }
 `
 
 const TopBar = styled.div`
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 42px;
+  padding: 6px 20px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
+`
+
+const DetailBodyWrap = styled.div`
+  padding: 22px clamp(20px, 2.6vw, 40px) 84px;
+  box-sizing: border-box;
+
+  @media (max-width: 768px) {
+    padding: 16px 16px 72px;
+  }
 `
 
 const TopBarLeft = styled.nav`

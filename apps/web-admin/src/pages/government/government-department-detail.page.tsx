@@ -1074,20 +1074,29 @@ export default GovernmentDepartmentDetailPage
 /* ─── Styled Components ─────────────────────────────────────────────────── */
 
 const DetailShell = styled.div`
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 22px 28px 64px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 64px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 0;
 `
 
 const TopNavBar = styled.div`
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 42px;
+  padding: 6px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
 `
 
 const NavActionGroup = styled.div`
@@ -1120,17 +1129,19 @@ const ActionPrimaryBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 13px;
+  padding: 6px 12px;
   border-radius: ${RADIUS.SM};
   border: none;
-  background: #0b57d0;
-  color: #ffffff;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 
   &:hover {
-    background: #0842a0;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#ffffff' : '#2e2e2e'};
   }
 `
 
@@ -1171,10 +1182,12 @@ const HeroCard = styled.section`
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px 22px;
-  border-radius: ${RADIUS.MD};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => ledgerSurface(theme.mode)};
+  padding: 20px 24px;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 `
 
 const HeroMetaRow = styled.div`
@@ -1365,11 +1378,12 @@ const ContinuityFlowStrip = styled.nav`
   grid-template-columns: minmax(0, 1fr) minmax(220px, 1.15fr) minmax(0, 1fr);
   align-items: stretch;
   gap: 10px;
-  padding: 10px 14px;
-  border-radius: ${RADIUS.MD};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 10px 24px;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#f8fafc'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
 
   @media (max-width: 760px) {
     grid-template-columns: 1fr;
@@ -1534,9 +1548,11 @@ const DetailBodyGrid = styled.div`
   grid-template-columns: minmax(0, 1fr) 300px;
   align-items: start;
   gap: 20px;
+  padding: 20px 24px 0;
 
   @media (max-width: 960px) {
     grid-template-columns: minmax(0, 1fr);
+    padding: 16px 16px 0;
   }
 `
 
@@ -1549,7 +1565,7 @@ const DetailMainColumn = styled.div`
 
 const DetailFactsRail = styled.aside`
   position: sticky;
-  top: 84px;
+  top: 62px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1563,7 +1579,7 @@ const DetailFactsRail = styled.aside`
 const FactsCard = styled.div`
   display: flex;
   flex-direction: column;
-  border-radius: ${RADIUS.MD};
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerSurface(theme.mode)};
   overflow: hidden;
@@ -1709,7 +1725,7 @@ const LineageCard = styled(Link)`
   flex-direction: column;
   gap: 4px;
   padding: 11px 14px;
-  border-radius: ${RADIUS.MD};
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerSurface(theme.mode)};
   text-decoration: none;
@@ -1737,7 +1753,7 @@ const LineageName = styled.span`
 const TenureTable = styled.div`
   display: flex;
   flex-direction: column;
-  border-radius: ${RADIUS.MD};
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerSurface(theme.mode)};
   overflow: hidden;
@@ -1839,7 +1855,7 @@ const CompactEmptyHint = styled.div`
   gap: 12px;
   flex-wrap: wrap;
   padding: 14px 16px;
-  border-radius: ${RADIUS.MD};
+  border-radius: 6px;
   border: 1px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerSurface(theme.mode)};
   font-size: 12.5px;
@@ -1853,10 +1869,10 @@ const FillInStrip = styled.section`
   gap: 10px;
   flex-wrap: wrap;
   padding: 12px 15px;
-  border-radius: ${RADIUS.MD};
+  border-radius: 6px;
   border: 1px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.015)' : '#f8fafc'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.015)' : '#fafafa'};
 `
 
 const FillInLabel = styled.span`
@@ -1908,7 +1924,7 @@ const FillInLink = styled(Link)`
 const EmptyCard = styled.div`
   padding: 28px 18px;
   text-align: center;
-  border-radius: ${RADIUS.MD};
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerSurface(theme.mode)};
   font-size: 12.5px;

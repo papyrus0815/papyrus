@@ -213,10 +213,10 @@ function readInitialLayoutMode(): 'split' | 'single' {
   return 'split'
 }
 
-/** '#1a73e8' → '99, 102, 241' — 섹션 점·배지의 rgba() 재료 */
+/** '#525252' → '82, 82, 82' — 섹션 점·배지의 rgba() 재료 */
 function hexToRgbTriplet(hex: string): string {
   const matched = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim())
-  if (!matched) return '99, 102, 241'
+  if (!matched) return '82, 82, 82'
   return [matched[1], matched[2], matched[3]].map((part) => Number.parseInt(part, 16)).join(', ')
 }
 
@@ -554,7 +554,7 @@ export function OrganizationQuickCreateModal({
     },
   ]
 
-  const typeHue = ORGANIZATION_TYPE_HUE[type] ?? '#1a73e8'
+  const typeHue = ORGANIZATION_TYPE_HUE[type] ?? '#525252'
   const typeToneStyle = {
     '--org-type-accent': typeHue,
     '--org-type-rgb': hexToRgbTriplet(typeHue),

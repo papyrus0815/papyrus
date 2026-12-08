@@ -5,7 +5,7 @@
  * - 상단 중복 크롬 배너(아이콘 박스·그라데이션 카드) 제거 → 1px 헤어라인 서브탭 & 34px 단일 높이 툴바
  * - 모든 툴바 컨트롤 높이 34px(모바일 ≤768px 40px), radius 8px 통일
  * - hover 시 translateY 들썩임·두꺼운 그림자 금지, 색/배경 틴트로만 피드백
- * - 브랜드 블루(#2563eb)는 인터랙션·선택 인디케이터·주 CTA에만 절제 사용, 계층 레일·구획 제목은 무채색 잉크 유지
+ * - AI Studio 모노크롬 규격: 무채색 잉크·보더를 기본으로 하고 주 CTA는 테마 반전 솔리드 톤 사용
  * - 숫자 카운트·연도는 `font-variant-numeric: tabular-nums` 고정
  */
 import styled, { css } from 'styled-components'
@@ -165,7 +165,7 @@ export const GovSubTabCount = styled.span<{ $active?: boolean }>`
         : GOV_BRAND.primarySoft
       : theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
@@ -267,7 +267,7 @@ export const GovPromSearchClear = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.06)'};
+        : 'rgba(0, 0, 0, 0.06)'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
@@ -294,7 +294,7 @@ export const GovToolbarDivider = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.1)'
-      : 'rgba(15, 23, 42, 0.1)'};
+      : 'rgba(0, 0, 0, 0.1)'};
   flex-shrink: 0;
 `
 
@@ -343,7 +343,7 @@ export const GovToolbarBtn = styled.button<{ $active?: boolean }>`
           : GOV_BRAND.primarySoft
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.06)'
-          : 'rgba(15, 23, 42, 0.05)'};
+          : 'rgba(0, 0, 0, 0.05)'};
     color: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
@@ -429,13 +429,13 @@ export const GovClearFiltersBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
   }
 `
 
 /** 플랫 원장 패널 — 그림자·그라데이션 없이 1px 보더만 */
 export const GovLedgerPanel = styled.div`
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? GOV_PANEL_BORDER.dark : GOV_PANEL_BORDER.light};

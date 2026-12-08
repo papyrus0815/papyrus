@@ -1710,16 +1710,16 @@ const PeriodBadge = styled.span`
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.16)'
-      : 'rgba(26, 115, 232, 0.08)'};
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(0, 0, 0, 0.055)'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.35)'
-        : 'rgba(26, 115, 232, 0.24)'};
+        ? 'rgba(255, 255, 255, 0.18)'
+        : 'rgba(0, 0, 0, 0.16)'};
 `
 
 const AutoMatchPill = styled.span`
@@ -1732,14 +1732,14 @@ const AutoMatchPill = styled.span`
   font-weight: 700;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(26, 115, 232, 0.16)'
-      : 'rgba(26, 115, 232, 0.08)'};
-  color: ${({ theme }) => theme.colors.primary};
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(0, 0, 0, 0.055)'};
+  color: ${({ theme }) => theme.colors.text.primary};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.35)'
-        : 'rgba(26, 115, 232, 0.24)'};
+        ? 'rgba(255, 255, 255, 0.18)'
+        : 'rgba(0, 0, 0, 0.16)'};
 `
 
 const BatchSavedBadge = styled.span`

@@ -41,13 +41,13 @@ import {
 const NO_COUNTRY_GROUP = '__no-country__'
 const SIDEBAR_FETCH_LIMIT = 2500
 const GROUP_PALETTE = [
-  '#1a73e8',
-  '#0ea5e9',
-  '#10b981',
-  '#f59e0b',
-  '#1a73e8',
-  '#ec4899',
-  '#14b8a6',
+  '#525252',
+  '#737373',
+  '#404040',
+  '#8a8a8a',
+  '#525252',
+  '#666666',
+  '#737373',
 ]
 
 export interface GovernmentListSidebarProps {
@@ -274,7 +274,7 @@ export function GovernmentListSidebar({
         orderedGroups.push({
           id: NO_COUNTRY_GROUP,
           name: '국가 미지정',
-          accent: '#94a3b8',
+          accent: '#8a8a8a',
         })
       }
 
@@ -380,7 +380,7 @@ export function GovernmentListSidebar({
       orderedDeptGroups.push({
         id: NO_COUNTRY_GROUP,
         name: '국가 미지정',
-        accent: '#94a3b8',
+        accent: '#8a8a8a',
       })
     }
 

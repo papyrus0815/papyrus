@@ -45,13 +45,13 @@ import {
 const NO_COUNTRY = '__no-country__'
 
 const GROUP_PALETTE = [
-  '#0b57d0',
-  '#0284c7',
-  '#059669',
-  '#d97706',
-  '#0b57d0',
-  '#0d9488',
-  '#dc2626',
+  '#525252',
+  '#737373',
+  '#404040',
+  '#8a8a8a',
+  '#525252',
+  '#666666',
+  '#737373',
 ]
 
 interface LocationMilitaryState {
@@ -407,7 +407,7 @@ export function MilitaryUnitListSidebar({
       orderedGroups.push({
         id: NO_COUNTRY,
         name: '국가 미지정',
-        accent: '#94a3b8',
+        accent: '#8a8a8a',
       })
     }
 

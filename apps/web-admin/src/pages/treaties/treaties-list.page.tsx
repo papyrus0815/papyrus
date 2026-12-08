@@ -1421,55 +1421,55 @@ export default TreatiesListPage
 const PageCanvas = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 0;
   width: 100%;
-  max-width: 1480px;
-  margin: 0 auto;
-  padding: 24px clamp(20px, 2.8vw, 36px) 84px;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 64px;
   box-sizing: border-box;
-
-  @media (max-width: 768px) {
-    padding: 16px 16px 72px;
-    gap: 14px;
-  }
 `
 
 const TopChromeBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: 10px 16px;
+  min-height: 42px;
+  padding: 6px 16px;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
 `
 
 const TopHeadlineGroup = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 `
 
 const HeadlineAccentBar = styled.span`
-  width: 3.5px;
-  height: 36px;
-  border-radius: 999px;
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
-  flex-shrink: 0;
+  display: none;
 `
 
 const HeadlineTextStack = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   min-width: 0;
 `
 
 const PageTitle = styled.h1`
   margin: 0;
-  font-size: clamp(20px, 1.9vw, 23px);
-  font-weight: 850;
-  letter-spacing: -0.028em;
-  line-height: 1.2;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -1541,15 +1541,17 @@ const UtilityToggleBtn = styled.button<{ $active?: boolean }>`
 const EditorialSummaryGrid = styled.section`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 6px 0 22px;
+  padding: 14px 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 
   > *:first-child {
-    padding-right: 32px;
+    padding-right: 24px;
   }
 
   > *:nth-child(2) {
-    padding-left: 32px;
+    padding-left: 24px;
     border-left: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   }
 
@@ -1563,8 +1565,8 @@ const EditorialSummaryGrid = styled.section`
     > *:nth-child(2) {
       padding-left: 0;
       border-left: none;
-      margin-top: 20px;
-      padding-top: 20px;
+      margin-top: 16px;
+      padding-top: 16px;
       border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
     }
   }
@@ -1736,6 +1738,9 @@ const TopTabBarRow = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
+  padding: 0 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 
   ${UnderlineTabNav} {
@@ -1760,7 +1765,9 @@ const CatalogControlRow = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 14px;
-  padding: 11px 0;
+  padding: 8px 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
@@ -1852,7 +1859,7 @@ const ActiveFilterBar = styled.div`
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 8px 0;
+  padding: 6px 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
@@ -1910,20 +1917,21 @@ const Th = styled.th`
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 9px 10px;
+  padding: 8px 12px;
   font-size: 11.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  background: ${({ theme }) => ledgerBackground(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fafafa'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   white-space: nowrap;
 
   &:first-child {
-    padding-left: 4px;
+    padding-left: 16px;
   }
 
   &:last-child {
-    padding-right: 4px;
+    padding-right: 16px;
   }
 `
 
@@ -1962,16 +1970,16 @@ const Tr = styled.tr`
 `
 
 const Td = styled.td`
-  padding: 11.5px 10px;
+  padding: 10.5px 12px;
   vertical-align: middle;
   font-size: 13px;
 
   &:first-child {
-    padding-left: 4px;
+    padding-left: 16px;
   }
 
   &:last-child {
-    padding-right: 4px;
+    padding-right: 16px;
   }
 `
 
@@ -2172,8 +2180,8 @@ const RecordCountSpan = styled.span<{ $accent?: boolean }>`
 const CenturyGroupStack = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding-top: 8px;
+  gap: 0;
+  padding-top: 0;
 `
 
 const CenturyChapterBlock = styled.section`
@@ -2185,7 +2193,9 @@ const CenturyBandRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 4px;
+  padding: 8px 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 `
 

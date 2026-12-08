@@ -394,10 +394,12 @@ const SortPillBtn = styled.button<{ $active: boolean }>`
   border: 1px solid
     ${({ theme, $active }) =>
       $active
-        ? GOV_BRAND.primary
+        ? theme.mode === 'dark'
+          ? GOV_BRAND.primaryBorderDark
+          : GOV_BRAND.primaryBorder
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.1)'
-          : 'rgba(20, 19, 34, 0.1)'};
+          : 'rgba(0, 0, 0, 0.1)'};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
@@ -407,7 +409,7 @@ const SortPillBtn = styled.button<{ $active: boolean }>`
   color: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#93c5fd'
+        ? GOV_BRAND.primaryInkDark
         : GOV_BRAND.primary
       : theme.colors.text.secondary};
 `
@@ -451,12 +453,12 @@ const Th = styled.th`
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.tertiary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#141925' : '#fafafa'};
+    theme.mode === 'dark' ? '#1a1a1a' : '#fafafa'};
   border-bottom: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(20, 19, 34, 0.08)'};
+        : 'rgba(0, 0, 0, 0.08)'};
   white-space: nowrap;
 `
 
@@ -465,25 +467,25 @@ const Tr = styled.tr<{ $selected: boolean }>`
   background: ${({ theme, $selected }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(59, 130, 246, 0.14)'
-        : 'rgba(37, 99, 235, 0.07)'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(0, 0, 0, 0.055)'
       : 'transparent'};
   border-bottom: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.05)'
-        : 'rgba(20, 19, 34, 0.05)'};
+        : 'rgba(0, 0, 0, 0.05)'};
   transition: background 0.12s ease;
 
   &:hover {
     background: ${({ theme, $selected }) =>
       $selected
         ? theme.mode === 'dark'
-          ? 'rgba(59, 130, 246, 0.18)'
-          : 'rgba(37, 99, 235, 0.1)'
+          ? 'rgba(255, 255, 255, 0.11)'
+          : 'rgba(0, 0, 0, 0.075)'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.035)'
-          : 'rgba(20, 19, 34, 0.025)'};
+          : 'rgba(0, 0, 0, 0.025)'};
   }
 `
 
@@ -504,14 +506,16 @@ const StatusDot = styled.span<{ $status: DepartmentLifecycleStatus }>`
   height: 6px;
   border-radius: 999px;
   flex-shrink: 0;
-  background: ${({ $status }) =>
+  background: ${({ $status, theme }) =>
     $status === 'ACTIVE'
       ? '#10b981'
       : $status === 'SUPERSEDED'
-        ? '#1f1f1f'
+        ? theme.mode === 'dark'
+          ? '#d4d4d4'
+          : '#525252'
         : $status === 'HISTORICAL_ENDED'
           ? '#f59e0b'
-          : '#94a3b8'};
+          : '#8a8a8a'};
 `
 
 const PeriodText = styled.span<{ $muted: boolean }>`
@@ -583,7 +587,7 @@ const KindBadge = styled.span`
 
 const CatBadge = styled(KindBadge)`
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#93c5fd' : GOV_BRAND.primary};
+    theme.mode === 'dark' ? GOV_BRAND.primaryInkDark : GOV_BRAND.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? GOV_BRAND.primarySoftDark : GOV_BRAND.primarySoft};
 `
@@ -633,7 +637,7 @@ const MetricChip = styled.span<{ $defense?: boolean; $primary?: boolean }>`
         : '#047857'
       : $primary
         ? theme.mode === 'dark'
-          ? '#93c5fd'
+          ? GOV_BRAND.primaryInkDark
           : GOV_BRAND.primary
         : theme.colors.text.secondary};
 `

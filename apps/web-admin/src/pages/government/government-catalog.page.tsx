@@ -4159,8 +4159,7 @@ const PageScene = styled.div`
   height: 100vh;
   border-radius: 0;
   border: none;
-  padding-top: 8px;
-  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  padding: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -4198,9 +4197,9 @@ const DrawerAnnouncer = styled.div`
 const PageWrapper = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   width: 100%;
-  padding: 0 clamp(16px, 1.2vw, 32px);
+  padding: 0;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -4210,32 +4209,31 @@ const TopChrome = styled.header`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 4px 0 8px;
+  gap: 14px;
+  min-height: 42px;
+  padding: 6px 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   flex-shrink: 0;
 `
 
 const TopHeadlineGroup = styled.div`
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   min-width: 0;
 `
 
 const AccentBar = styled.span`
-  width: 3px;
-  height: 30px;
-  border-radius: 2px;
-  background: ${({ theme }) => theme.colors.primary};
-  flex-shrink: 0;
+  display: none;
 `
 
 const PageTitle = styled.h1`
   margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   line-height: 1.25;
   color: ${({ theme }) => theme.colors.text.primary};
 `
@@ -4319,8 +4317,11 @@ const TopToolbarCard = styled.div`
   container-name: govtoolbar;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0;
   flex-shrink: 0;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
 const TopFilterRow = styled.div`
@@ -4328,7 +4329,7 @@ const TopFilterRow = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 2px 0;
+  padding: 7px 16px;
   flex-wrap: wrap;
 `
 
@@ -4363,7 +4364,7 @@ const DomainSegment = styled.div`
   border-radius: ${RADIUS.SM};
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f3f3f3'};
 
   @media (pointer: coarse) {
     height: 40px;
@@ -4385,14 +4386,14 @@ const SegmentBtn = styled.button<{ $active: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.22)'
+        ? '#2a2a2a'
         : '#ffffff'
       : 'transparent'};
   color: ${({ theme, $active }) =>
     $active ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
   box-shadow: ${({ theme, $active }) =>
     $active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+      ? '0 1px 2px rgba(0, 0, 0, 0.06)'
       : 'none'};
 
   &:hover {
@@ -4633,8 +4634,9 @@ const FilterCountBadge = styled.span`
   justify-content: center;
   font-size: 10px;
   font-weight: 800;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
 `
 
 const CreateGovFab = styled.button`
@@ -4651,14 +4653,16 @@ const CreateGovFab = styled.button`
     height: 48px;
     border-radius: 50%;
     border: none;
-    background: ${({ theme }) => theme.colors.primary};
-    color: #ffffff;
-    box-shadow: 0 8px 24px rgba(26, 115, 232, 0.38);
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
     cursor: pointer;
     z-index: ${Z_INDEX.ACTION_MENU};
 
     &:hover {
-      background: ${({ theme }) => theme.colors.button.hover};
+      background: ${({ theme }) =>
+        theme.mode === 'dark' ? '#ffffff' : '#2e2e2e'};
     }
   }
 `
@@ -4671,11 +4675,11 @@ const FilterPopover = styled.div`
   position: fixed;
   width: 304px;
   padding: 14px;
-  border-radius: ${RADIUS.MD};
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#18181b' : '#ffffff'};
-  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.24);
+    theme.mode === 'dark' ? '#1e1e1e' : '#ffffff'};
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -4693,11 +4697,11 @@ const DisplayPopover = styled.div`
   position: fixed;
   width: 284px;
   padding: 13px;
-  border-radius: ${RADIUS.MD};
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#18181b' : '#ffffff'};
-  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.24);
+    theme.mode === 'dark' ? '#1e1e1e' : '#ffffff'};
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -4723,7 +4727,7 @@ const PopoverSegment = styled.div<{ $cols?: number }>`
   padding: 2px;
   border-radius: ${RADIUS.SM};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f1f5f9'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f3f3f3'};
 `
 
 const PopoverSegBtn = styled.button<{ $active: boolean }>`
@@ -4740,7 +4744,7 @@ const PopoverSegBtn = styled.button<{ $active: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
+        ? '#2a2a2a'
         : '#ffffff'
       : 'transparent'};
   color: ${({ theme, $active }) =>
@@ -4753,7 +4757,7 @@ const PopoverSelect = styled.select`
   border-radius: ${RADIUS.XS};
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#222226' : '#ffffff'};
+    theme.mode === 'dark' ? '#242424' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 12px;
   font-weight: 600;
@@ -4793,11 +4797,19 @@ const ColumnCheckBox = styled.span<{ $checked: boolean }>`
   justify-content: center;
   flex-shrink: 0;
   background: ${({ theme, $checked }) =>
-    $checked ? ledgerAccent(theme.mode) : 'transparent'};
+    $checked
+      ? theme.mode === 'dark'
+        ? '#f0f0f0'
+        : '#171717'
+      : 'transparent'};
   border: 1px solid
     ${({ theme, $checked }) =>
-      $checked ? ledgerAccent(theme.mode) : ledgerHairlineStrong(theme.mode)};
-  color: #ffffff;
+      $checked
+        ? theme.mode === 'dark'
+          ? '#f0f0f0'
+          : '#171717'
+        : ledgerHairlineStrong(theme.mode)};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
 `
 
 const PopoverFooterRow = styled.div`
@@ -4826,7 +4838,7 @@ const ActiveFiltersRow = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 2px 0 4px;
+  padding: 0 16px 7px;
   flex-wrap: wrap;
 `
 
@@ -4893,9 +4905,9 @@ const CatalogSplit = styled.div<{ $drawerOpen: boolean }>`
   display: grid;
   grid-template-columns: ${({ $drawerOpen }) =>
     $drawerOpen
-      ? 'minmax(0, 1fr) clamp(400px, 24vw, 560px)'
+      ? 'minmax(0, 1fr) clamp(400px, 26vw, 540px)'
       : 'minmax(0, 1fr)'};
-  gap: 10px;
+  gap: 0;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -4912,9 +4924,9 @@ const LedgerCardSurface = styled.main`
   flex-direction: column;
   min-height: 0;
   min-width: 0;
-  border-radius: ${RADIUS.MD};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  background: ${({ theme }) => ledgerSurface(theme.mode)};
+  border-radius: 0;
+  border: none;
+  background: ${({ theme }) => theme.colors.background.primary};
   overflow: hidden;
 
   /* User-toggled hidden columns */
@@ -5276,8 +5288,8 @@ const CabinetLedgerRow = styled.div<{
     $reshuffleGrouped && !$selected
       ? `box-shadow: inset 3px 0 0 ${
           theme.mode === 'dark'
-            ? 'rgba(96, 165, 250, 0.55)'
-            : 'rgba(37, 99, 235, 0.45)'
+            ? 'rgba(255, 255, 255, 0.28)'
+            : 'rgba(0, 0, 0, 0.26)'
         };`
       : ''}
 `
@@ -5293,7 +5305,7 @@ const ReshuffleOrderPill = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.06)'
-      : 'rgba(15, 23, 42, 0.045)'};
+      : 'rgba(0, 0, 0, 0.045)'};
   color: ${({ theme }) => META_TEXT[theme.mode]};
 `
 
@@ -5347,10 +5359,10 @@ const TimelineNodeDot = styled.span<{ $active: boolean; $ongoing?: boolean }>`
       : $ongoing
         ? '#10b981'
         : theme.mode === 'dark'
-          ? '#52525b'
-          : '#cbd5e1'};
+          ? '#525252'
+          : '#d4d4d4'};
   box-shadow: ${({ theme }) =>
-    `0 0 0 2px ${theme.mode === 'dark' ? '#141417' : '#ffffff'}`};
+    `0 0 0 2px ${theme.mode === 'dark' ? '#181818' : '#ffffff'}`};
 `
 
 const PolityDot = styled.span<{ $historical: boolean }>`
@@ -5767,7 +5779,7 @@ const ComparisonCard = styled.div<{ $selected: boolean }>`
   flex-direction: column;
   gap: 10px;
   padding: 13px 14px;
-  border-radius: ${RADIUS.MD};
+  border-radius: 6px;
   border: 1px solid
     ${({ theme, $selected }) =>
       $selected ? ledgerAccentBorder(theme.mode) : ledgerHairlineStrong(theme.mode)};
@@ -5851,15 +5863,16 @@ const DrawerHostColumn = styled.div`
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  border-left: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 
   @media (max-width: 1200px) {
     position: fixed;
-    top: var(--header-height, 64px);
+    top: 0;
     right: 0;
     bottom: 0;
     width: min(440px, 94vw);
     z-index: ${Z_INDEX.DRAWER_CONTENT};
-    box-shadow: -12px 0 32px rgba(15, 23, 42, 0.24);
+    box-shadow: -12px 0 32px rgba(0, 0, 0, 0.36);
   }
 
   @media (max-width: 640px) {
@@ -5874,7 +5887,7 @@ const MobileDrawerBackdrop = styled.div`
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.42);
+    background: rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(2px);
     z-index: ${Z_INDEX.DRAWER_OVERLAY};
   }

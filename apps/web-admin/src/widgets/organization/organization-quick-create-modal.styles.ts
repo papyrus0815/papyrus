@@ -58,10 +58,10 @@ export const SectionJumpBadge = styled.span<{ $done?: boolean }>`
         ? 'rgba(16, 185, 129, 0.2)'
         : 'rgba(16, 185, 129, 0.14)'
       : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.24)'
-        : 'rgba(26, 115, 232, 0.12)'};
+        ? 'rgba(255, 255, 255, 0.12)'
+        : 'rgba(0, 0, 0, 0.08)'};
   color: ${({ $done, theme }) =>
-    $done ? (theme.mode === 'dark' ? '#6ee7b7' : '#047857') : theme.colors.primary};
+    $done ? (theme.mode === 'dark' ? '#6ee7b7' : '#047857') : theme.colors.text.primary};
 `
 
 export const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
@@ -70,26 +70,22 @@ export const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
   gap: 5px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid
     ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(26, 115, 232, 0.35)'
-          : 'rgba(26, 115, 232, 0.28)'
+          ? 'rgba(255, 255, 255, 0.28)'
+          : 'rgba(0, 0, 0, 0.24)'
         : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.14)'
-        : 'rgba(26, 115, 232, 0.06)'
+        ? 'rgba(255, 255, 255, 0.09)'
+        : 'rgba(0, 0, 0, 0.055)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#c2e7ff'
-        : theme.colors.primary
-      : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -299,8 +295,8 @@ export const FieldSelect = styled.select`
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff')};
   border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e2e8f0')};
-  border-radius: 8px;
+    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e5e5e5')};
+  border-radius: 6px;
   outline: none;
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;

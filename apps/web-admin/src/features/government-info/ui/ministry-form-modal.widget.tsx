@@ -3978,7 +3978,7 @@ const ModalLineageFlowBoard = styled.div`
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#fafafa'};
@@ -4096,7 +4096,7 @@ const TransitionCard = styled.div`
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => kitC(theme).border};
   background: ${({ theme }) => kitC(theme).content};
 `
@@ -4121,7 +4121,7 @@ const TransitionDirectionTag = styled.span<{ $tone: 'pred' | 'succ' | 'mil' }>`
     $tone === 'pred'
       ? theme.mode === 'dark'
         ? '#d4d4d4'
-        : '#475569'
+        : '#525252'
       : $tone === 'mil'
         ? theme.mode === 'dark'
           ? '#5eead4'
@@ -4132,7 +4132,7 @@ const TransitionDirectionTag = styled.span<{ $tone: 'pred' | 'succ' | 'mil' }>`
   background: ${({ $tone, theme }) =>
     $tone === 'pred'
       ? theme.mode === 'dark'
-        ? 'rgba(148, 163, 184, 0.16)'
+        ? 'rgba(255, 255, 255, 0.08)'
         : '#f3f3f3'
       : $tone === 'mil'
         ? theme.mode === 'dark'

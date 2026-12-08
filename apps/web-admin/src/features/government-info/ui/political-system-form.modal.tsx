@@ -2471,10 +2471,10 @@ const InlineQuickAddBtn = styled.button`
 const InlineCreatorCard = styled.div`
   margin-top: 6px;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.025)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fafafa'};
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2507,14 +2507,20 @@ const InlineSaveMiniBtn = styled.button`
   align-items: center;
   gap: 4px;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: none;
-  background: ${({ theme }) => theme.colors.active};
-  color: #ffffff;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#ffffff' : '#2e2e2e'};
+  }
 
   &:disabled {
     opacity: 0.6;

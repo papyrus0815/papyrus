@@ -534,7 +534,7 @@ export function MilitaryCatalogPage() {
         key: 'NAVY',
         label: '해군·해안경비대',
         value: branchCounts.NAVY,
-        color: isDarkMode ? '#60a5fa' : '#2563eb',
+        color: isDarkMode ? '#60a5fa' : '#1d4ed8',
       },
       {
         key: 'AIR_FORCE',
@@ -552,7 +552,7 @@ export function MilitaryCatalogPage() {
         key: 'JOINT_OTHER',
         label: '합동·특수·기타',
         value: branchCounts.JOINT_OTHER,
-        color: isDarkMode ? '#a8c7fa' : '#0b57d0',
+        color: isDarkMode ? '#d4d4d4' : '#404040',
       },
     ],
     [branchCounts, isDarkMode],
@@ -584,13 +584,13 @@ export function MilitaryCatalogPage() {
         key: 'HIGH_COMMAND',
         label: '상급사령부',
         value: highCommand,
-        color: isDarkMode ? '#a8c7fa' : '#0b57d0',
+        color: isDarkMode ? '#f0f0f0' : '#171717',
       },
       {
         key: 'STRATEGIC',
         label: '전구·집단군',
         value: strategic,
-        color: isDarkMode ? '#a8c7fa' : '#0b57d0',
+        color: isDarkMode ? '#a3a3a3' : '#525252',
       },
       {
         key: 'OPERATIONAL',
@@ -621,7 +621,7 @@ export function MilitaryCatalogPage() {
         key: 'DISBANDED',
         label: '해체·폐지',
         value: disbandedCount,
-        color: isDarkMode ? '#94a3b8' : '#64748b',
+        color: isDarkMode ? '#737373' : '#8a8a8a',
         meta: `${disbandedCount.toLocaleString('ko-KR')} (${disbandedPct}%)`,
       },
     ]
@@ -1570,31 +1570,28 @@ export function MilitaryCatalogPage() {
 const PageCanvas = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 0;
   width: 100%;
-  max-width: 1480px;
-  margin: 0 auto;
-  padding: 24px clamp(20px, 2.8vw, 36px) 56px;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 56px;
   box-sizing: border-box;
-
-  @media (max-width: 768px) {
-    padding: 16px 16px 40px;
-    gap: 14px;
-  }
 `
 
 const EditorialSummaryGrid = styled.section`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 6px 0 22px;
+  padding: 14px 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 
   > *:first-child {
-    padding-right: 32px;
+    padding-right: 24px;
   }
 
   > *:nth-child(2) {
-    padding-left: 32px;
+    padding-left: 24px;
     border-left: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   }
 
@@ -1608,8 +1605,8 @@ const EditorialSummaryGrid = styled.section`
     > *:nth-child(2) {
       padding-left: 0;
       border-left: none;
-      margin-top: 22px;
-      padding-top: 22px;
+      margin-top: 16px;
+      padding-top: 16px;
       border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
     }
   }
@@ -1649,41 +1646,46 @@ const EditorialSummaryTitle = styled.h2`
 `
 
 const TopChromeBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 15;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: 10px 16px;
+  min-height: 42px;
+  padding: 6px 16px;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
 `
 
 const TopHeadlineGroup = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 `
 
 const HeadlineAccentBar = styled.span`
-  width: 3.5px;
-  height: 36px;
-  border-radius: 999px;
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
-  flex-shrink: 0;
+  display: none;
 `
 
 const HeadlineTextStack = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   min-width: 0;
 `
 
 const PageTitle = styled.h1`
   margin: 0;
-  font-size: clamp(20px, 1.9vw, 23px);
-  font-weight: 850;
-  letter-spacing: -0.028em;
-  line-height: 1.2;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -1764,6 +1766,9 @@ const TopTabBarRow = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
+  padding: 0 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 
   ${UnderlineTabNav} {
@@ -1788,7 +1793,9 @@ const CatalogControlRow = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 14px;
-  padding: 11px 0;
+  padding: 8px 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
@@ -1863,7 +1870,7 @@ const ActiveFilterBar = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 8px 0;
+  padding: 6px 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
@@ -1936,7 +1943,7 @@ const LoadingBox = styled.div`
 const CountryTreeContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 0;
 `
 
 const CountryTreeSection = styled.div`
@@ -1949,8 +1956,9 @@ const CountryGroupBand = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 2px 8px;
-  background: transparent;
+  padding: 8px 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 `
 
@@ -2005,7 +2013,7 @@ const CatalogTreeNodeWrap = styled.div<{ $child?: boolean }>`
 const CatalogTreeChildrenRail = styled.div`
   display: flex;
   flex-direction: column;
-  margin-left: 14px;
+  margin-left: 24px;
   padding-left: 16px;
   border-left: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 `
@@ -2017,7 +2025,7 @@ const TreeUnitRow = styled.div<{ $root?: boolean }>`
   gap: 12px;
   width: 100%;
   text-align: left;
-  padding: ${({ $root }) => ($root ? '11px 6px' : '8.5px 6px')};
+  padding: ${({ $root }) => ($root ? '10px 16px' : '8px 16px 8px 6px')};
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};

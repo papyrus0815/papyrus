@@ -284,7 +284,7 @@ function OrgMark({
 }) {
   const src = org.logoUrl ? getUploadImageUrl(org.logoUrl) : null
   const [broken, setBroken] = useState(false)
-  const hue = ORG_TYPE_HUE[org.type] ?? '#1a73e8'
+  const hue = ORG_TYPE_HUE[org.type] ?? '#525252'
   const initial = (
     org.shortName?.trim().slice(0, 2) ||
     org.name.trim().slice(0, 1) ||
@@ -312,7 +312,7 @@ function OrgLifespanBar({
 }) {
   const start = startYearOf(org)
   const end = endYearOf(org)
-  const hue = ORG_TYPE_HUE[org.type] ?? '#1a73e8'
+  const hue = ORG_TYPE_HUE[org.type] ?? '#525252'
   const ongoing = end == null
 
   if (!axis || start == null) {
@@ -1429,7 +1429,7 @@ export const OrganizationsListPage: React.FC = () => {
 
   const renderTreeNode = (node: any, depth = 0): React.ReactNode => {
     if (node.type === 'COMPANY') return null
-    const hue = ORG_TYPE_HUE[node.type as OrganizationType] ?? '#1a73e8'
+    const hue = ORG_TYPE_HUE[node.type as OrganizationType] ?? '#525252'
     return (
       <TreeNodeWrap key={node.id} $depth={depth}>
         <TreeRowBtn
@@ -1934,7 +1934,7 @@ export const OrganizationsListPage: React.FC = () => {
 
             <LedgerRows>
               {filteredOrganizations.map((org) => {
-                const hue = ORG_TYPE_HUE[org.type] ?? '#1a73e8'
+                const hue = ORG_TYPE_HUE[org.type] ?? '#525252'
                 const countryName = getCountryName(org)
                 const lifespanText = formatOrgLifespan(org)
                 const isSelected = selectedOrg?.id === org.id
@@ -2046,7 +2046,7 @@ export const OrganizationsListPage: React.FC = () => {
                 <InspectorMetaRow>
                   <TypeInlineBadge>
                     <TypeDot
-                      $hue={ORG_TYPE_HUE[selectedOrg.type] ?? '#1a73e8'}
+                      $hue={ORG_TYPE_HUE[selectedOrg.type] ?? '#525252'}
                       aria-hidden
                     />
                     <span>
@@ -3102,7 +3102,7 @@ function toneColor(tone: ForecastTone, mode: Mode): string {
     case 'rose':
       return dark ? '#fb7185' : '#e11d48'
     case 'slate':
-      return dark ? '#94a3b8' : '#64748b'
+      return dark ? '#a3a3a3' : '#666666'
     default:
       return ledgerAccent(mode)
   }
@@ -3118,7 +3118,7 @@ function toneWash(tone: ForecastTone, mode: Mode): string {
     case 'rose':
       return dark ? 'rgba(244,63,94,0.10)' : 'rgba(244,63,94,0.06)'
     case 'slate':
-      return dark ? 'rgba(148,163,184,0.08)' : 'rgba(100,116,139,0.05)'
+      return dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.045)'
     default:
       return ledgerAccentSubtle(mode)
   }
@@ -3126,7 +3126,7 @@ function toneWash(tone: ForecastTone, mode: Mode): string {
 
 const Workspace = styled.div`
   display: flex;
-  height: var(--canvas-height, calc(100vh - var(--header-height, 0px)));
+  height: var(--canvas-height, 100vh);
   min-height: 0;
   overflow: hidden;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
@@ -3143,32 +3143,33 @@ const CatalogPane = styled.div<{ $detailOpen: boolean }>`
 `
 
 const TopChrome = styled.header`
-  padding: 16px 24px 12px;
+  min-height: 42px;
+  padding: 6px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
   flex-shrink: 0;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
 `
 
 const TopHeadlineGroup = styled.div`
   display: flex;
-  align-items: stretch;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
 `
 
 const AccentBar = styled.span`
-  width: 3px;
-  border-radius: 2px;
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
-  flex-shrink: 0;
+  display: none;
 `
 
 const PageTitle = styled.h1`
   margin: 0;
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 700;
   letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
@@ -3241,12 +3242,13 @@ const OutlineActionBtn = styled.button`
 `
 
 const SolidActionBtn = styled.button`
-  height: 32px;
-  padding: 0 13px;
+  height: 30px;
+  padding: 0 12px;
   border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerAccent(theme.mode)};
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#1b1c1d' : '#ffffff')};
+  border: 1px solid transparent;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   font-size: 12.5px;
   font-weight: 700;
   display: inline-flex;
@@ -3254,9 +3256,10 @@ const SolidActionBtn = styled.button`
   gap: 5px;
   white-space: nowrap;
   cursor: pointer;
-  transition: opacity 0.12s;
+  transition: background 0.12s;
   &:hover {
-    opacity: 0.9;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#ffffff' : '#2e2e2e'};
   }
 `
 
@@ -3276,8 +3279,10 @@ const ViewTabsBar = styled.div`
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 0 24px;
+  padding: 0 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   overflow-x: auto;
   flex-shrink: 0;
 `
@@ -3320,8 +3325,10 @@ const TabCount = styled.span<{ $active: boolean }>`
 /* ── Filter Bar ── */
 
 const FilterBar = styled.div`
-  padding: 10px 24px;
+  padding: 8px 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
   display: flex;
   align-items: center;
   gap: 8px 10px;
@@ -3519,8 +3526,9 @@ const LedgerTableHead = styled.div<{ $compact: boolean }>`
   ${({ $compact }) => tableGridColumns($compact)}
   align-items: center;
   gap: 14px;
-  padding: 8px 24px;
-  background: ${({ theme }) => ledgerSurfaceSolid(theme.mode)};
+  padding: 7px 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fafafa'};
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
 `
 
@@ -3608,7 +3616,7 @@ const LedgerOrgRow = styled.div<{ $selected: boolean; $compact: boolean }>`
   ${({ $compact }) => tableGridColumns($compact)}
   align-items: center;
   gap: 14px;
-  padding: 10px 24px;
+  padding: 9px 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   background: ${({ theme, $selected }) =>
     $selected ? ledgerAccentSubtle(theme.mode) : 'transparent'};
@@ -4289,18 +4297,19 @@ const InspectorPane = styled.aside`
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: ${({ theme }) => ledgerSurfaceSolid(theme.mode)};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
 
   @media (max-width: 900px) {
     position: fixed;
-    top: var(--header-height, 64px);
+    top: 0;
     right: 0;
     bottom: 0;
     width: min(560px, 100vw);
     min-width: 0;
     z-index: 30;
     border-left: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-    box-shadow: -16px 0 40px rgba(0, 0, 0, 0.28);
+    box-shadow: -16px 0 40px rgba(0, 0, 0, 0.34);
   }
 `
 
@@ -4718,7 +4727,7 @@ const EditFooterBar = styled.div`
 const EmptyLedgerBox = styled.div`
   margin: 12px 0;
   padding: 28px 20px;
-  border-radius: ${RADIUS.MD};
+  border-radius: 6px;
   border: 1px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerSurface(theme.mode)};
   text-align: center;
