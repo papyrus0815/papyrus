@@ -98,7 +98,7 @@ const POSITION_TYPE_COLOR: Record<
     dark: { bg: 'rgba(245, 158, 11, 0.14)', text: '#fde68a', border: 'rgba(245, 158, 11, 0.3)' },
   },
   HEIR_APPARENT: {
-    light: { bg: '#e8f0fe', text: '#6b21a8', border: '#e9d5ff' },
+    light: { bg: '#f0f0f0', text: '#6b21a8', border: '#e9d5ff' },
     dark: { bg: 'rgba(26, 115, 232, 0.18)', text: '#d8b4fe', border: 'rgba(26, 115, 232, 0.35)' },
   },
   REGENT: {
@@ -130,7 +130,7 @@ const POSITION_TYPE_COLOR: Record<
     dark: { bg: 'rgba(148, 163, 184, 0.14)', text: '#cbd5e1', border: 'rgba(148, 163, 184, 0.28)' },
   },
   DIPLOMATIC_POST: {
-    light: { bg: '#d3e3fd', text: '#0842a0', border: '#c2e7ff' },
+    light: { bg: '#e6e6e6', text: '#0842a0', border: '#c2e7ff' },
     dark: { bg: 'rgba(26, 115, 232, 0.18)', text: '#a8c7fa', border: 'rgba(26, 115, 232, 0.35)' },
   },
   MILITARY_COMMANDER: {
@@ -564,7 +564,7 @@ const ScopeChip = styled.span<{ $global: boolean }>`
         : '#f1f5f9'
       : theme.mode === 'dark'
         ? 'rgba(26, 115, 232, 0.18)'
-        : '#e8f0fe'};
+        : '#f0f0f0'};
   color: ${({ $global, theme }) =>
     $global ? theme.colors.text.tertiary : theme.colors.primary};
   border: 1px solid
@@ -589,7 +589,7 @@ const ScopeEditChip = styled.span`
   font-size: 12.5px;
   font-weight: 600;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.18)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.18)' : '#f0f0f0'};
   color: ${({ theme }) => theme.colors.primary};
   border: 1px solid rgba(26, 115, 232, 0.35);
 
@@ -637,7 +637,7 @@ const ConstitutionalHeadBadge = styled.span`
   font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.18)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.18)' : '#f0f0f0'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'

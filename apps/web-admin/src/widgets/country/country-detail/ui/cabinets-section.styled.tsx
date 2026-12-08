@@ -728,7 +728,7 @@ export const CabCountryFilterTab = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232,0.15)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : 'transparent'};
   border: 1px solid
     ${({ $active, theme }) =>
@@ -758,7 +758,7 @@ export const CabCountryFilterTab = styled.button<{ $active?: boolean }>`
       $active
         ? theme.mode === 'dark'
           ? 'rgba(26, 115, 232,0.2)'
-          : '#e8f0fe'
+          : '#f0f0f0'
         : theme.mode === 'dark'
           ? 'rgba(255,255,255,0.06)'
           : '#f8fafc'};
@@ -1435,7 +1435,7 @@ export const MinisterCard = styled.div<{ $selected?: boolean }>`
     p.$selected
       ? p.theme.mode === 'dark'
         ? 'rgba(26, 115, 232,0.15)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : p.theme.mode === 'dark'
         ? 'rgba(255,255,255,0.03)'
         : '#fff'};
@@ -1457,7 +1457,7 @@ export const MinisterCard = styled.div<{ $selected?: boolean }>`
       p.$selected
         ? p.theme.mode === 'dark'
           ? 'rgba(26, 115, 232,0.2)'
-          : '#d3e3fd'
+          : '#e6e6e6'
         : p.theme.mode === 'dark'
           ? 'rgba(255,255,255,0.06)'
           : '#f8fafc'};
@@ -1662,10 +1662,10 @@ export const HeadProfileDetailChipTerm = styled.span`
   max-width: 100%;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#1a73e8')};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.2)' : '#f0f0f0'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.35)' : '#d3e3fd'};
+      theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.35)' : '#e6e6e6'};
 `
 export const HeadProfileDetailChipPosition = styled.span`
   font-size: 11px;
@@ -3989,7 +3989,7 @@ export const TreatyFieldModeBtn = styled.button<{ $active?: boolean }>`
     p.$active
       ? p.theme.mode === 'dark'
         ? 'rgba(26, 115, 232, 0.22)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : 'transparent'};
   color: ${(p) => (p.$active ? '#1a73e8' : p.theme.colors.text.secondary)};
   transition:
@@ -4051,7 +4051,7 @@ export const TreatyListRow = styled.button<{ $selected?: boolean }>`
     $selected
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232,0.12)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
         : '#fafbff'};
@@ -4148,7 +4148,7 @@ export const TreatyExamplePanel = styled.details`
   border-radius: 12px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.1)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.1)' : '#f0f0f0'};
   overflow: hidden;
 
   &[open] ${TreatyExampleSummary} svg {

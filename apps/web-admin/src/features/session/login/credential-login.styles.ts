@@ -35,8 +35,8 @@ export const FullScreenLoadingOverlay = styled.div`
   justify-content: center;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(19, 19, 20, 0.72)'
-      : 'rgba(240, 244, 249, 0.72)'};
+      ? 'rgba(20, 20, 20, 0.72)'
+      : 'rgba(247, 247, 247, 0.72)'};
   backdrop-filter: blur(8px);
   gap: 1.25rem;
 `
@@ -121,9 +121,9 @@ export const InputWrapper = styled.div<{
   display: flex;
   align-items: center;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#242628' : '#f8fafd'};
+    theme.mode === 'dark' ? '#242424' : '#f7f7f7'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
+  border-radius: 10px;
   transition:
     border-color 0.15s ease,
     background-color 0.15s ease,
@@ -132,14 +132,14 @@ export const InputWrapper = styled.div<{
   pointer-events: auto !important;
 
   &:focus-within {
-    border-color: ${({ theme }) => theme.colors.active};
+    border-color: ${({ theme }) => theme.colors.border.strong};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#282a2c' : '#ffffff'};
+      theme.mode === 'dark' ? '#282828' : '#ffffff'};
     box-shadow: 0 0 0 2px
       ${({ theme }) =>
         theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.22)'
-          : 'rgba(11, 87, 208, 0.14)'};
+          ? 'rgba(255, 255, 255, 0.1)'
+          : 'rgba(0, 0, 0, 0.07)'};
   }
 
   &:hover:not(:focus-within) {
@@ -324,7 +324,7 @@ export const SubmitButton = styled(motion.button)<{
     if ($isValid && !$isLoading) {
       return css`
         background: ${theme.colors.button.primary};
-        color: #ffffff;
+        color: ${theme.colors.button.text};
 
         &:hover {
           background: ${theme.colors.button.hover};
@@ -332,7 +332,7 @@ export const SubmitButton = styled(motion.button)<{
       `
     }
     return css`
-      background: ${theme.mode === 'dark' ? '#2d2f31' : '#e1e6ed'};
+      background: ${theme.mode === 'dark' ? '#2a2a2a' : '#e8e8e8'};
       color: ${theme.colors.text.tertiary};
     `
   }}

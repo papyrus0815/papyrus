@@ -2395,7 +2395,7 @@ export const EventListCardTitle = styled.h3`
 
 export const EventCategoryBadge = styled.span`
   padding: 4px 12px;
-  background: linear-gradient(135deg, #e8f0fe 0%, #d3e3fd 100%);
+  background: linear-gradient(135deg, #f0f0f0 0%, #e6e6e6 100%);
   color: #1967d2;
   border-radius: 12px;
   font-size: 12px;

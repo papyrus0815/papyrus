@@ -177,7 +177,7 @@ export const SpotlightIconWrap = styled.div<{ $flat: boolean }>`
     const background =
       theme.mode === 'dark'
         ? 'linear-gradient(145deg, rgba(26, 115, 232,0.22), rgba(26, 115, 232,0.08))'
-        : 'linear-gradient(145deg, #e8f0fe, #e8f0fe)'
+        : 'linear-gradient(145deg, #f0f0f0, #f0f0f0)'
     const color = theme.mode === 'dark' ? '#a8c7fa' : palette.accent
     const boxShadow = $flat
       ? 'none'

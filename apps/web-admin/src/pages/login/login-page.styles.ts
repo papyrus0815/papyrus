@@ -7,7 +7,7 @@ export const LoginContainer = styled.div`
   width: 100%;
   overflow-x: hidden;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#131314' : '#f0f4f9'};
+    theme.mode === 'dark' ? '#141414' : '#f7f7f7'};
 `
 
 export const LoadingOverlay = styled.div`
@@ -20,8 +20,8 @@ export const LoadingOverlay = styled.div`
   justify-content: center;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(19, 19, 20, 0.85)'
-      : 'rgba(240, 244, 249, 0.85)'};
+      ? 'rgba(20, 20, 20, 0.85)'
+      : 'rgba(247, 247, 247, 0.85)'};
   backdrop-filter: blur(8px);
   gap: 1.25rem;
 `
@@ -66,9 +66,9 @@ export const ContentContainer = styled.div`
 export const LoginPanel = styled.div`
   position: relative;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1e1f20' : '#ffffff'};
+    theme.mode === 'dark' ? '#1e1e1e' : '#ffffff'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 24px;
+  border-radius: 16px;
   padding: 40px 36px 36px;
   max-width: 440px;
   width: 100%;
@@ -103,7 +103,7 @@ export const SoundController = styled.div`
   align-items: center;
   gap: 10px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1e1f20' : '#ffffff'};
+    theme.mode === 'dark' ? '#1e1e1e' : '#ffffff'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   border-radius: 999px;
   padding: 6px 14px 6px 10px;

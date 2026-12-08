@@ -414,7 +414,7 @@ export const ThumbnailCircle = styled.label<{ $hasImage?: boolean }>`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(26, 115, 232,0.1)'
-        : 'linear-gradient(145deg, #e8f0fe 0%, #d3e3fd 100%)'};
+        : 'linear-gradient(145deg, #f0f0f0 0%, #e6e6e6 100%)'};
     box-shadow: 0 2px 8px rgba(26, 115, 232, 0.15);
   }
 `

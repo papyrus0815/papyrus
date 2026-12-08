@@ -863,7 +863,7 @@ const ContinentChip = styled.button<{ $active: boolean }>`
   border: 1px solid
     ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.border.default)};
   background: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#e8f0fe') : 'transparent'};
+    $active ? (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#f0f0f0') : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0') : theme.colors.text.secondary};
   font-family: inherit;
@@ -893,7 +893,7 @@ const SelectedChip = styled.span`
   font-size: 12.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.14)' : '#e8f0fe')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.14)' : '#f0f0f0')};
   border: 1px solid transparent;
 `
 
@@ -958,7 +958,7 @@ const CountryRow = styled.button<{ $selected: boolean }>`
   font-family: inherit;
   cursor: pointer;
   background: ${({ $selected, theme }) =>
-    $selected ? (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.12)' : '#e8f0fe') : 'transparent'};
+    $selected ? (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.12)' : '#f0f0f0') : 'transparent'};
   transition: background 0.12s ease;
 
   &:hover {
@@ -966,7 +966,7 @@ const CountryRow = styled.button<{ $selected: boolean }>`
       $selected
         ? theme.mode === 'dark'
           ? 'rgba(168, 199, 250, 0.18)'
-          : '#e8f0fe'
+          : '#f0f0f0'
         : theme.colors.background.tertiary};
   }
   &:hover ${RowCheck}, &:focus-visible ${RowCheck} {

@@ -2998,7 +2998,7 @@ const SaveRow = styled.div`
   padding-top: 16px;
   border-top: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#e8f0fe'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f0f0f0'};
 `
 
 const GhostButton = styled.button`
@@ -3255,7 +3255,7 @@ const RelBadge = styled.span<{
     if ($variant === 'mentor') {
       return dark
         ? css`
-            color: #e8f0fe;
+            color: #f0f0f0;
             background: rgba(26, 115, 232, 0.15);
             border: 1px solid rgba(168, 199, 250, 0.2);
           `

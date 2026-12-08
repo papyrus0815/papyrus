@@ -126,13 +126,10 @@ const ContentArea = styled.div<{ $railed: boolean }>`
   ${({ $railed, theme }) =>
     $railed
       ? `
-    margin-top: var(--canvas-inset, 8px);
-    margin-left: var(--nav-rail-width, 236px);
-    margin-right: var(--canvas-inset, 8px);
-    margin-bottom: var(--canvas-inset, 8px);
-    height: var(--canvas-height, calc(100vh - 16px));
-    border-radius: var(--canvas-radius, 16px);
-    border: 1px solid var(--canvas-border, ${theme.colors.border.default});
+    margin: 0 0 0 var(--nav-rail-width, 236px);
+    height: 100vh;
+    border-radius: 0;
+    border: none;
     background: ${theme.colors.background.primary};
     overflow-y: auto;
     overflow-x: hidden;
@@ -146,8 +143,6 @@ const ContentArea = styled.div<{ $railed: boolean }>`
   @media (max-width: 640px) {
     margin: 0;
     height: 100vh;
-    border-radius: 0;
-    border: none;
   }
 `
 

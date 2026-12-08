@@ -1434,7 +1434,7 @@ const DraftBanner = styled.div`
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 12.5px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#d3e3fd' : '#0842a0')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e6e6e6' : '#0842a0')};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)'};
   border: 1px solid
@@ -1783,7 +1783,7 @@ const SegmentedBtn = styled.button<{ $active: boolean }>`
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#d3e3fd'
+        ? '#e6e6e6'
         : '#0842a0'
       : theme.colors.text.tertiary};
   box-shadow: ${({ $active, theme }) =>

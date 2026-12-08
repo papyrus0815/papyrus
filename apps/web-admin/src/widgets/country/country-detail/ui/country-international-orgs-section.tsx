@@ -780,7 +780,7 @@ const RoleBadge = styled.span<{ $role: OrganizationCountryRole }>`
           : '#ffe4e6'
         : theme.mode === 'dark'
           ? 'rgba(26, 115, 232,0.2)'
-          : '#e8f0fe'};
+          : '#f0f0f0'};
   color: ${({ $role, theme }) =>
     $role === 'FOUNDER'
       ? theme.mode === 'dark'

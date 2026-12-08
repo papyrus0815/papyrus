@@ -2,20 +2,20 @@ import { createGlobalStyle } from 'styled-components'
 
 export const GlobalStyle = createGlobalStyle`
   :root {
-    --color-primary: #0b57d0;
-    --color-primary-100: #e8f0fe;
-    --color-primary-200: #d3e3fd;
-    --color-primary-300: #a8c7fa;
+    --color-primary: #1f1f1f;
+    --color-primary-100: #f2f2f2;
+    --color-primary-200: #e5e5e5;
+    --color-primary-300: #d4d4d4;
     /* Google AI Studio는 상단 글로벌 헤더가 없음 (0px) */
     --header-height: 0px;
     /* Google AI Studio 좌측 사이드바 기본 펼침 폭 (접힘 시 JS에서 64px로 전환) */
     --nav-rail-width: 236px;
-    /* AI Studio 바깥 프레임 인셋 및 둥근 메인 캔버스 반경 */
-    --canvas-inset: 8px;
-    --canvas-radius: 16px;
-    --canvas-height: calc(100vh - 16px);
-    --app-chrome-bg: #f0f4f9;
-    --canvas-border: #dde3ea;
+    /* AI Studio는 컨텐츠 영역 바깥 여백·둥근 모서리 없는 완전 평면(Flush) 분할 */
+    --canvas-inset: 0px;
+    --canvas-radius: 0px;
+    --canvas-height: 100vh;
+    --app-chrome-bg: #ffffff;
+    --canvas-border: #e5e5e5;
     /* 좌측 목록 사이드바(국가 목록·정부 목록 등) 펼침 폭 */
     --list-sidebar-full: 300px;
     /* 우측 콘텐츠 안에서 position:fixed로 뷰포트를 쓰는 지면(사건 카탈로그 등)이 참조 */
@@ -23,39 +23,39 @@ export const GlobalStyle = createGlobalStyle`
     /* 계정·유틸은 좌측 사이드바 하단 독에 내장되므로 플로팅 오버랩 여백 불필요 */
     --user-panel-height: 0px;
     --sidebar-width: 236px;
-    --focus-ring: 0 0 0 2px rgba(11, 87, 208, 0.32);
-    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.06);
-    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+    --focus-ring: 0 0 0 2px rgba(31, 31, 31, 0.18);
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.1);
     --radius-8: 8px;
-    --radius-10: 12px;
-    --radius-12: 16px;
+    --radius-10: 10px;
+    --radius-12: 12px;
     --surface: #ffffff;
-    --surface-elevated: rgba(255, 255, 255, 0.92);
-    --border-color: #dde3ea;
-    --border-color-light: #edf2f7;
-    --border-color-hover: #c4c7c5;
+    --surface-elevated: rgba(255, 255, 255, 0.96);
+    --border-color: #e5e5e5;
+    --border-color-light: #efefef;
+    --border-color-hover: #d4d4d4;
     --glass-blur: 12px;
     --gradient-subtle: none;
   }
 
   body[data-theme='dark'] {
-    --color-primary: #a8c7fa;
-    --color-primary-100: rgba(168, 199, 250, 0.12);
-    --color-primary-200: rgba(168, 199, 250, 0.22);
-    --color-primary-300: #8ab4f8;
-    --app-chrome-bg: #131314;
-    --canvas-border: #2c2e30;
-    --focus-ring: 0 0 0 2px rgba(168, 199, 250, 0.36);
-    --surface: #1b1c1d;
-    --surface-elevated: #242628;
-    --border-color: #333537;
-    --border-color-light: #282a2c;
-    --border-color-hover: #444746;
+    --color-primary: #e8e8e8;
+    --color-primary-100: rgba(255, 255, 255, 0.06);
+    --color-primary-200: rgba(255, 255, 255, 0.12);
+    --color-primary-300: #a3a3a3;
+    --app-chrome-bg: #181818;
+    --canvas-border: #2c2c2c;
+    --focus-ring: 0 0 0 2px rgba(255, 255, 255, 0.24);
+    --surface: #181818;
+    --surface-elevated: #202020;
+    --border-color: #2c2c2c;
+    --border-color-light: #242424;
+    --border-color-hover: #3d3d3d;
   }
 
   body[data-theme='light'] {
-    --app-chrome-bg: #f0f4f9;
-    --canvas-border: #dde3ea;
+    --app-chrome-bg: #ffffff;
+    --canvas-border: #e5e5e5;
   }
 
   /* 좁은 화면에서는 목록 사이드바 폭을 줄여 본문 폭 확보 */

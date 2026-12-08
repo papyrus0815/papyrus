@@ -1818,7 +1818,7 @@ const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{
   &:disabled {
     opacity: 1;
     color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : '#e8f0fe')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : '#f0f0f0')};
     border-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.3)' : '#c2e7ff')};
   }
 

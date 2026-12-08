@@ -31,7 +31,7 @@ const TabNav = styled.nav`
   gap: 4px;
   padding: 4px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#242628' : '#f0f4f9'};
+    theme.mode === 'dark' ? '#202020' : '#f2f2f2'};
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   border-radius: 999px;
   overflow-x: auto;
@@ -55,20 +55,16 @@ const TabButton = styled.button<{ $active: boolean; $equalWidth?: boolean }>`
   font-size: 13px;
   font-weight: ${(p) => (p.$active ? 600 : 500)};
   color: ${({ theme, $active }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#d3e3fd'
-        : '#0b57d0'
-      : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.18)'
+        ? '#303030'
         : '#ffffff'
       : 'transparent'};
   box-shadow: ${({ theme, $active }) =>
     $active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+      ? '0 1px 2px rgba(0, 0, 0, 0.08)'
       : 'none'};
   border: none;
   border-radius: 999px;
@@ -83,20 +79,15 @@ const TabButton = styled.button<{ $active: boolean; $equalWidth?: boolean }>`
   }
 
   &:hover {
-    color: ${({ theme, $active }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? '#d3e3fd'
-          : '#0b57d0'
-        : theme.colors.text.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme, $active }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.22)'
+          ? '#353535'
           : '#ffffff'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.05)'
-          : 'rgba(31, 31, 31, 0.05)'};
+          : 'rgba(0, 0, 0, 0.045)'};
   }
 
   @media (max-width: 768px) {

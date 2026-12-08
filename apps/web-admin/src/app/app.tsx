@@ -137,8 +137,7 @@ const BlackOverlay = styled.div<{ $isVisible: boolean }>`
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#131314' : '#f0f4f9'};
+  background: ${({ theme }) => theme.colors.background.primary};
   opacity: ${({ $isVisible }) => ($isVisible ? 1 : 0)};
   transition: opacity 0.3s ease;
   pointer-events: none;
@@ -151,11 +150,7 @@ const ContentContainer = styled.div<{ $hasGlobalBackground: boolean }>`
   width: 100%;
   min-height: 100vh;
   background: ${({ $hasGlobalBackground, theme }) =>
-    $hasGlobalBackground
-      ? 'transparent'
-      : theme.mode === 'dark'
-        ? '#131314'
-        : '#f0f4f9'};
+    $hasGlobalBackground ? 'transparent' : theme.colors.background.primary};
 `
 
 // 전역 로딩 오버레이
@@ -205,7 +200,7 @@ export default function App() {
   // 테마 변경 시 body에 data-theme 속성 + 바깥 크롬 배경색 동기화
   useEffect(() => {
     document.body.setAttribute('data-theme', mode)
-    document.body.style.backgroundColor = mode === 'dark' ? '#131314' : '#f0f4f9'
+    document.body.style.backgroundColor = getTheme(mode).colors.background.primary
     document.documentElement.style.colorScheme = mode === 'dark' ? 'dark' : 'light'
   }, [mode])
 

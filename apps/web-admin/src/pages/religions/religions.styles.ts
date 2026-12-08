@@ -148,7 +148,7 @@ export const ListItem = styled.li<{ $selected?: boolean }>`
           }
         `
       : css`
-          background: ${$selected ? '#e8f0fe' : 'white'};
+          background: ${$selected ? '#f0f0f0' : 'white'};
           border: 1px solid ${$selected ? '#c2e7ff' : '#e5e7eb'};
           &:hover {
             background: #f8fafc;
@@ -168,7 +168,7 @@ export const Badge = styled.div`
   font-weight: 700;
   font-size: 1rem;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : '#e8f0fe')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : '#f0f0f0')};
 `
 
 export const ItemContent = styled.div`

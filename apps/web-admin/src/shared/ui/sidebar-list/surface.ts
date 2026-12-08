@@ -9,6 +9,6 @@
  * 떼어 둔다 — styled-components를 끌고 오지 않아야 순수 유틸·테스트가 가볍게 쓴다.
  */
 export const SIDEBAR_SURFACE = {
-  light: '#ffffff',
-  dark: '#1b1c1d',
+  light: '#fcfcfc',
+  dark: '#161616',
 } as const

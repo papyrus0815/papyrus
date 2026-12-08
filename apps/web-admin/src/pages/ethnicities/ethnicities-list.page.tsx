@@ -125,7 +125,7 @@ const ListItem = styled.li<{ $selected?: boolean }>`
       border-color: rgba(255, 255, 255, 0.14);
     }
   ` : css`
-    background: ${$selected ? '#e8f0fe' : 'white'};
+    background: ${$selected ? '#f0f0f0' : 'white'};
     border: 1px solid ${$selected ? '#c2e7ff' : '#e5e7eb'};
     &:hover {
       background: #f8fafc;

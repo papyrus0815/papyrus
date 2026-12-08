@@ -68,29 +68,15 @@ const detectIsMac = (): boolean => {
 function StudioSparkleIcon() {
   return (
     <svg
-      width="19"
-      height="19"
+      width="18"
+      height="18"
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient
-          id="papyrus-studio-sparkle"
-          x1="2"
-          y1="2"
-          x2="22"
-          y2="22"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#4285f4" />
-          <stop offset="55%" stopColor="#8ab4f8" />
-          <stop offset="100%" stopColor="#a8c7fa" />
-        </linearGradient>
-      </defs>
       <path
         d="M12 2.5C12.45 7.4 16.6 11.55 21.5 12C16.6 12.45 12.45 16.6 12 21.5C11.55 16.6 7.4 12.45 2.5 12C7.4 11.55 11.55 7.4 12 2.5Z"
-        fill="url(#papyrus-studio-sparkle)"
+        fill="currentColor"
       />
     </svg>
   )
@@ -448,7 +434,9 @@ const Sidebar = styled.nav<{ $collapsed: boolean }>`
   gap: 6px;
   z-index: ${Z_INDEX.HEADER};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#131314' : '#f0f4f9'};
+    theme.mode === 'dark' ? '#141414' : '#fcfcfc'};
+  border-right: 1px solid
+    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
   transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 
   /* 하단 푸터 드롭다운은 위·오른쪽 방향으로 펼쳐 뷰포트 밖 잘림 방지 */

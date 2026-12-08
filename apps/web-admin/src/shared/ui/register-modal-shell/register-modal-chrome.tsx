@@ -118,7 +118,7 @@ export const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(168, 199, 250, 0.14)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? (theme.mode === 'dark' ? '#a8c7fa' : theme.colors.primary) : theme.colors.text.secondary};
@@ -661,7 +661,7 @@ export const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{ $progr
   &:disabled {
     opacity: 1;
     color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : '#e8f0fe')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.12)' : '#f0f0f0')};
     border-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.3)' : '#c2e7ff')};
   }
   &:disabled::before {

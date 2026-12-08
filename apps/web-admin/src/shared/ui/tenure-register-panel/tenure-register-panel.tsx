@@ -624,14 +624,14 @@ const TriggerKindTag = styled.em<{ $historical?: boolean }>`
     $historical
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232, 0.16)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : kitC(theme).content};
   border: 1px solid
     ${({ $historical, theme }) =>
       $historical
         ? theme.mode === 'dark'
           ? 'rgba(168, 199, 250, 0.32)'
-          : '#e8f0fe'
+          : '#f0f0f0'
         : kitC(theme).border};
 `
 
@@ -778,7 +778,7 @@ const AffiliatedPolityChip = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232, 0.16)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : kitC(theme).section};
   color: ${({ $active, theme }) =>
     $active
@@ -900,12 +900,12 @@ const PositionOptionItemBtn = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232, 0.18)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#e8f0fe'
+        ? '#f0f0f0'
         : '#0b57d0'
       : kitC(theme).textPrimary};
   font-size: 13px;
@@ -918,7 +918,7 @@ const PositionOptionItemBtn = styled.button<{ $active?: boolean }>`
       $active
         ? theme.mode === 'dark'
           ? 'rgba(26, 115, 232, 0.24)'
-          : '#e8f0fe'
+          : '#f0f0f0'
         : kitC(theme).section};
   }
 `
@@ -1297,7 +1297,7 @@ const TrackCardBtn = styled.button<{ $active?: boolean; $reignTone?: boolean }>`
           : '#fffbeb'
         : theme.mode === 'dark'
           ? 'rgba(26, 115, 232, 0.16)'
-          : '#e8f0fe'
+          : '#f0f0f0'
       : kitC(theme).section};
   color: ${({ $active, $reignTone, theme }) =>
     $active
@@ -1306,7 +1306,7 @@ const TrackCardBtn = styled.button<{ $active?: boolean; $reignTone?: boolean }>`
           ? '#fde68a'
           : '#92400e'
         : theme.mode === 'dark'
-          ? '#e8f0fe'
+          ? '#f0f0f0'
           : '#4c1d95'
       : kitC(theme).textPrimary};
   text-align: left;
@@ -1512,7 +1512,7 @@ const ReignModeOptionBtn = styled.button<{
           : '#fffbeb'
         : theme.mode === 'dark'
           ? 'rgba(26, 115, 232, 0.16)'
-          : '#e8f0fe'
+          : '#f0f0f0'
       : kitC(theme).content};
   text-align: left;
   font: inherit;
@@ -1587,7 +1587,7 @@ const ReignModeOptionTitle = styled.span<{
           ? '#fde68a'
           : '#92400e'
         : theme.mode === 'dark'
-          ? '#d3e3fd'
+          ? '#e6e6e6'
           : '#0842a0'
       : kitC(theme).textPrimary};
 `

@@ -27,8 +27,8 @@ export const Panel = styled.div`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: #202124;
-          border: 1px solid #333537;
+          background: #202020;
+          border: 1px solid #303030;
           box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
         `
       : css`
@@ -128,8 +128,8 @@ export const Row = styled.button<{ $active?: boolean }>`
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.16)'
-        : '#d3e3fd'
+        ? '#2c2c2c'
+        : '#eaeaea'
       : 'transparent'};
   transition: background 0.1s ease;
 
@@ -137,11 +137,11 @@ export const Row = styled.button<{ $active?: boolean }>`
     background: ${({ theme, $active }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.2)'
-          : '#d3e3fd'
+          ? '#303030'
+          : '#e5e5e5'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.06)'
-          : '#f0f4f9'};
+          : '#f4f4f4'};
   }
 `
 
@@ -201,9 +201,9 @@ export const TypeChip = styled.span<{ $historical?: boolean }>`
         `
       : css`
           background: ${theme.mode === 'dark'
-            ? 'rgba(168, 199, 250, 0.16)'
-            : '#e8f0fe'};
-          color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
+            ? 'rgba(255, 255, 255, 0.08)'
+            : '#f0f0f0'};
+          color: ${theme.mode === 'dark' ? '#e5e5e5' : '#262626'};
         `}
 `
 

@@ -303,8 +303,8 @@ export const PersonRegisterModalPrimaryBtn = styled.button`
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #fff;
-  background: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.button.text};
+  background: ${({ theme }) => theme.colors.button.primary};
   border: 1px solid transparent;
   border-radius: 999px;
   box-shadow: none;
@@ -339,7 +339,7 @@ export const PersonRegisterModalCancelBtn = styled.button`
   &:hover:not(:disabled) {
     border-color: ${({ theme }) => theme.colors.border.medium};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f0f4f9'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f4f4f4'};
   }
   &:disabled {
     opacity: 0.45;

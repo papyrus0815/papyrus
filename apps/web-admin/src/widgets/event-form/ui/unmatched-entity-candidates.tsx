@@ -887,7 +887,7 @@ const TextBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(26, 115, 232, 0.24)'
-        : '#e8f0fe'};
+        : '#f0f0f0'};
   }
 
   &:disabled {
@@ -951,7 +951,7 @@ const MatchBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(26, 115, 232, 0.14)'
-        : '#e8f0fe'};
+        : '#f0f0f0'};
   }
 `
 

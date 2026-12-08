@@ -1854,7 +1854,7 @@ const PathHighlightBanner = styled.div`
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#d3e3fd' : '#312e81')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e6e6e6' : '#312e81')};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(30, 27, 75, 0.92)' : 'rgba(238, 242, 255, 0.95)'};
   border: 1px solid

@@ -73,7 +73,7 @@ const BadgeRoot = styled.span<{ $tone: BadgeTone; $size: BadgeSize }>`
     return css`
       background: ${theme.mode === 'dark'
         ? 'rgba(168, 199, 250, 0.18)'
-        : '#d3e3fd'};
+        : '#e6e6e6'};
       color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
     `
   }}

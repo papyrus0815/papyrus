@@ -220,7 +220,7 @@ export const Logo = styled.div<{ $hasLogo?: boolean }>`
         : '#f1f5f9'
       : theme.mode === 'dark'
         ? 'rgba(26, 115, 232,0.2)'
-        : '#e8f0fe'};
+        : '#f0f0f0'};
   border: 1px solid ${({ theme }) => hairline(theme.mode)};
 
   img {
@@ -908,7 +908,7 @@ export const CategoryChip = styled.span`
   padding: 5px 6px 5px 12px;
   border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.15)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.15)' : '#f0f0f0'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
 `
 

@@ -45,41 +45,41 @@ const BASE_THEME = {
 
 const lightColors = {
   button: {
-    primary: '#0b57d0',
-    hover: '#0842a0',
-    disabled: '#9ca3af',
+    primary: '#1f1f1f',
+    hover: '#333333',
+    disabled: '#a3a3a3',
     text: '#ffffff',
   },
   header: {
     primary: 'rgba(255, 255, 255, 0.96)',
-    secondary: '#f0f4f9',
+    secondary: '#fcfcfc',
   },
   background: {
     primary: '#ffffff',
-    secondary: '#f8fafd',
-    tertiary: '#f0f4f9',
-    quaternary: '#e1e6ed',
+    secondary: '#f7f7f7',
+    tertiary: '#efefef',
+    quaternary: '#e4e4e4',
   },
   white: '#ffffff',
-  primary: '#0b57d0',
-  secondary: '#1a73e8',
-  accent: '#0b57d0',
+  primary: '#1f1f1f',
+  secondary: '#404040',
+  accent: '#1f1f1f',
   success: '#146c2e',
   warning: '#b06000',
   error: '#b3261e',
-  active: '#0b57d0',
-  activeLight: '#d3e3fd',
-  hover: '#f0f4f9',
+  active: '#1f1f1f',
+  activeLight: '#ededed',
+  hover: '#f2f2f2',
   text: {
     primary: '#1f1f1f',
-    secondary: '#444746',
-    tertiary: '#5f6368',
+    secondary: '#5e5e5e',
+    tertiary: '#8a8a8a',
   },
   border: {
-    light: '#edf2f7',
-    default: '#dde3ea',
-    medium: '#c4c7c5',
-    dark: '#8e918f',
+    light: '#efefef',
+    default: '#e5e5e5',
+    medium: '#d4d4d4',
+    dark: '#a3a3a3',
   },
   shadow: {
     sm: 'rgba(0, 0, 0, 0.04)',
@@ -88,10 +88,10 @@ const lightColors = {
     xl: 'rgba(0, 0, 0, 0.16)',
   },
   gradient: {
-    primary: 'linear-gradient(135deg, #0b57d0 0%, #1a73e8 100%)',
-    secondary: 'linear-gradient(135deg, #1a73e8 0%, #4285f4 100%)',
+    primary: 'linear-gradient(135deg, #1f1f1f 0%, #333333 100%)',
+    secondary: 'linear-gradient(135deg, #333333 0%, #525252 100%)',
     accent: 'linear-gradient(135deg, #146c2e 0%, #1e8e3e 100%)',
-    blue: 'linear-gradient(135deg, #e8f0fe 0%, #d3e3fd 100%)',
+    blue: 'linear-gradient(135deg, #f5f5f5 0%, #ebebeb 100%)',
     pink: 'linear-gradient(135deg, #fce8e6 0%, #fad2cf 100%)',
   },
   alert: {
@@ -107,8 +107,8 @@ const lightColors = {
     },
     info: {
       bg: 'transparent',
-      fg: '#444746',
-      border: '#c4c7c5',
+      fg: '#5e5e5e',
+      border: '#d4d4d4',
     },
     success: {
       bg: 'transparent',
@@ -117,48 +117,48 @@ const lightColors = {
     },
   },
   focusRing: {
-    primary: '0 0 0 2px #0b57d0',
+    primary: '0 0 0 2px rgba(31, 31, 31, 0.25)',
     danger: '0 0 0 2px #b3261e',
   },
 }
 
 const darkColors = {
   button: {
-    primary: '#1a73e8',
-    hover: '#1967d2',
-    disabled: '#333537',
-    text: '#ffffff',
+    primary: '#2f2f2f',
+    hover: '#3a3a3a',
+    disabled: '#262626',
+    text: '#f2f2f2',
   },
   header: {
-    primary: 'rgba(27, 28, 29, 0.97)',
-    secondary: '#131314',
+    primary: 'rgba(24, 24, 24, 0.97)',
+    secondary: '#141414',
   },
   background: {
-    primary: '#1b1c1d', // Google AI Studio 메인 캔버스 서피스
-    secondary: '#242628', // 카드·패널 2레벨
-    tertiary: '#2d2f31', // 호버·입력 3레벨
-    quaternary: '#37393b', // 강조·칩 4레벨
+    primary: '#181818',
+    secondary: '#202020',
+    tertiary: '#282828',
+    quaternary: '#333333',
   },
-  white: '#1b1c1d',
-  primary: '#1a73e8',
-  secondary: '#8ab4f8',
-  accent: '#a8c7fa',
+  white: '#181818',
+  primary: '#333333',
+  secondary: '#a3a3a3',
+  accent: '#e5e5e5',
   success: '#6dd58c',
   warning: '#fcc934',
   error: '#f2b8b5',
-  active: '#a8c7fa',
-  activeLight: 'rgba(168, 199, 250, 0.16)',
-  hover: '#282a2c',
+  active: '#f0f0f0',
+  activeLight: 'rgba(255, 255, 255, 0.09)',
+  hover: '#242424',
   text: {
-    primary: '#e3e3e3',
-    secondary: '#c4c7c5',
-    tertiary: '#8e918f',
+    primary: '#ebebeb',
+    secondary: '#a3a3a3',
+    tertiary: '#787878',
   },
   border: {
-    light: '#282a2c',
-    default: '#333537',
-    medium: '#444746',
-    dark: '#5e5e5e',
+    light: '#242424',
+    default: '#2c2c2c',
+    medium: '#3d3d3d',
+    dark: '#525252',
   },
   shadow: {
     sm: 'rgba(0, 0, 0, 0.22)',
@@ -167,10 +167,10 @@ const darkColors = {
     xl: 'rgba(0, 0, 0, 0.52)',
   },
   gradient: {
-    primary: 'linear-gradient(135deg, #1a73e8 0%, #4285f4 100%)',
-    secondary: 'linear-gradient(135deg, #4285f4 0%, #8ab4f8 100%)',
+    primary: 'linear-gradient(135deg, #2b2b2b 0%, #3a3a3a 100%)',
+    secondary: 'linear-gradient(135deg, #333333 0%, #484848 100%)',
     accent: 'linear-gradient(135deg, #1e8e3e 0%, #34a853 100%)',
-    blue: 'linear-gradient(135deg, #1a283d 0%, #1f3556 100%)',
+    blue: 'linear-gradient(135deg, #202020 0%, #2a2a2a 100%)',
     pink: 'linear-gradient(135deg, #3c1f22 0%, #53262b 100%)',
   },
   alert: {
@@ -186,7 +186,7 @@ const darkColors = {
     },
     info: {
       bg: 'transparent',
-      fg: '#c4c7c5',
+      fg: '#a3a3a3',
       border: 'rgba(255, 255, 255, 0.16)',
     },
     success: {
@@ -196,7 +196,7 @@ const darkColors = {
     },
   },
   focusRing: {
-    primary: '0 0 0 2px #a8c7fa',
+    primary: '0 0 0 2px rgba(255, 255, 255, 0.28)',
     danger: '0 0 0 2px #f28b82',
   },
 }

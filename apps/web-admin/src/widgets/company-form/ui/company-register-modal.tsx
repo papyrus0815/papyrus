@@ -1167,7 +1167,7 @@ const LogoTile = styled.span<{ $hasLogo: boolean }>`
       ? theme.colors.background.tertiary
       : theme.mode === 'dark'
         ? 'rgba(26, 115, 232, 0.2)'
-        : '#e8f0fe'};
+        : '#f0f0f0'};
   border: 1px solid ${({ theme }) => EventFormS.getC(theme).border.light};
 
   img {

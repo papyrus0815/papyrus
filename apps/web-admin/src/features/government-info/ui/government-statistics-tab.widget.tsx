@@ -855,7 +855,7 @@ export function GovernmentStatisticsTab({
                       eventItem.type === 'regime'
                         ? {
                             label: '헌정',
-                            bg: isDark ? 'rgba(26, 115, 232,0.18)' : '#e8f0fe',
+                            bg: isDark ? 'rgba(26, 115, 232,0.18)' : '#f0f0f0',
                             color: isDark ? '#a8c7fa' : '#0842a0',
                           }
                         : eventItem.type === 'cabinet'

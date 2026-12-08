@@ -548,7 +548,7 @@ const ReviewJump = styled.button<{ $tone?: 'missing' }>`
         ? '#fcd34d'
         : '#92400e'
       : theme.mode === 'dark'
-        ? '#d3e3fd'
+        ? '#e6e6e6'
         : '#0842a0'};
   cursor: pointer;
   transition:
@@ -574,7 +574,7 @@ const ReviewJump = styled.button<{ $tone?: 'missing' }>`
           : 'rgba(254, 243, 199, 0.85)'
         : theme.mode === 'dark'
           ? 'rgba(26, 115, 232, 0.24)'
-          : '#e8f0fe'};
+          : '#f0f0f0'};
   }
 `
 

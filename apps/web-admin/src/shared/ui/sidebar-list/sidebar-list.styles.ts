@@ -97,18 +97,18 @@ export const sidebarSurface = (theme: DefaultTheme) =>
 
 export const sidebarLine = (theme: DefaultTheme) =>
   theme.mode === 'dark'
-    ? 'var(--sidebar-line, #333537)'
-    : 'var(--sidebar-line, #dde3ea)'
+    ? 'var(--sidebar-line, #2a2a2a)'
+    : 'var(--sidebar-line, #e5e5e5)'
 
 export const sidebarFill = (theme: DefaultTheme) =>
-  theme.mode === 'dark' ? '#242628' : '#f0f4f9'
+  theme.mode === 'dark' ? '#222222' : '#f3f3f3'
 
 export const sidebarFillHover = (theme: DefaultTheme) =>
-  theme.mode === 'dark' ? '#2d2f31' : '#e8eef5'
+  theme.mode === 'dark' ? '#2a2a2a' : '#ebebeb'
 
-/** 선택 행 — Google AI Studio Blue 알약 강조 */
+/** 선택 행 — Google AI Studio 순수 뉴트럴 모노크롬 선택 강조 */
 export const sidebarRowSelected = (theme: DefaultTheme) =>
-  theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.16)' : '#d3e3fd'
+  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.09)' : '#eaeaea'
 
 /** 사이드바 sticky 상단 영역 공통 스타일 (다크: 리퀴드 / 라이트: 솔리드) */
 export const stickyBar = (theme: DefaultTheme) => css`
@@ -485,7 +485,7 @@ export const DiscoveryHint = styled.span<{ $tone?: 'warn' | 'accent' }>`
       $tone === 'accent'
         ? {
             border: dark ? 'rgba(168, 199, 250, 0.34)' : '#c2d7f8',
-            background: dark ? 'rgba(168, 199, 250, 0.14)' : '#e8f0fe',
+            background: dark ? 'rgba(168, 199, 250, 0.14)' : '#f0f0f0',
             color: dark ? '#a8c7fa' : '#0b57d0',
           }
         : {

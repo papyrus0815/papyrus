@@ -521,7 +521,7 @@ const PaginationInfo = styled.div`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(173, 70, 255, 0.12)'
-      : 'linear-gradient(135deg, #e8f0fe 0%, #e9d1ff 100%)'};
+      : 'linear-gradient(135deg, #f0f0f0 0%, #e9d1ff 100%)'};
   border-radius: 12px;
   border: 2px solid rgba(173, 70, 255, 0.2);
 `
@@ -606,7 +606,7 @@ const ModalOption = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(173, 70, 255, 0.12)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : 'transparent'};
   border: ${({ $active }) => ($active ? '2px solid #ad46ff' : 'none')};
   border-radius: 12px;
@@ -619,7 +619,7 @@ const ModalOption = styled.button<{ $active?: boolean }>`
       $active
         ? theme.mode === 'dark'
           ? 'rgba(173, 70, 255, 0.12)'
-          : '#e8f0fe'
+          : '#f0f0f0'
         : theme.mode === 'dark'
           ? '#1d1d1d'
           : '#fafbfc'};

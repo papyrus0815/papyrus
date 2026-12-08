@@ -66,7 +66,7 @@ export const SidePanelFormListRow = styled.button<{ $selected?: boolean }>`
     $selected
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232,0.12)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
         : '#fafbff'};

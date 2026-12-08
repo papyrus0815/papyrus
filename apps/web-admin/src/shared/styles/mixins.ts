@@ -29,11 +29,11 @@ export const darkHoverMixin = css`
   }
 `
 
-/** 다크 모드 전용 액센트 활성 상태 (Google AI Studio Blue 반투명) */
+/** 다크 모드 전용 액센트 활성 상태 (AI Studio 뉴트럴 강조) */
 export const darkAccentActiveMixin = css`
-  background: rgba(168, 199, 250, 0.16);
-  border: 1px solid rgba(168, 199, 250, 0.38);
-  color: #a8c7fa;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f0f0f0;
 `
 
 // ─── 테마 분기 함수 믹스인 ────────────────────────────────────────────────────
@@ -49,20 +49,20 @@ type ThemeBase = {
 }
 
 /**
- * 모달/카드 컨테이너 — Google AI Studio 솔리드 M3 서피스 (다크: #202124, 라이트: #ffffff)
+ * 모달/카드 컨테이너 — Google AI Studio 솔리드 뉴트럴 서피스 (다크: #1e1e1e, 라이트: #ffffff)
  */
 export function glassCardMixin(theme: ThemeBase) {
   if (theme.mode === 'dark') {
     return css`
-      background: #202124;
-      border: 1px solid #333537;
+      background: #1e1e1e;
+      border: 1px solid #2e2e2e;
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.48);
     `
   }
   return css`
     background: ${theme.colors.background.primary};
     border: 1px solid ${theme.colors.border.default};
-    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.1);
   `
 }
 
@@ -72,8 +72,8 @@ export function glassCardMixin(theme: ThemeBase) {
 export function darkInputMixin(theme: ThemeBase) {
   if (theme.mode === 'dark') {
     return css`
-      background: #242628;
-      border: 1px solid #333537;
+      background: #222222;
+      border: 1px solid #2e2e2e;
       color: ${theme.colors.text.primary};
     `
   }

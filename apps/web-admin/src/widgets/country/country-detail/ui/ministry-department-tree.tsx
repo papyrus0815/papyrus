@@ -342,7 +342,7 @@ function renderDeptMetaBadges({
             borderRadius: 4,
             fontSize: 10.5,
             fontWeight: 600,
-            background: isDark ? 'rgba(26, 115, 232, 0.15)' : '#e8f0fe',
+            background: isDark ? 'rgba(26, 115, 232, 0.15)' : '#f0f0f0',
             color: isDark ? '#a8c7fa' : '#0842a0',
           }}
         >

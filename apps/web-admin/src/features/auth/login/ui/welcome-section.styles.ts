@@ -9,19 +9,16 @@ export const WelcomeContainer = styled.div`
 `
 
 export const StudioLogoBadge = styled.div`
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(168, 199, 250, 0.12)' : '#e8f0fe'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(168, 199, 250, 0.24)'
-        : 'rgba(11, 87, 208, 0.16)'};
+    theme.mode === 'dark' ? '#262626' : '#f2f2f2'};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   margin-bottom: 4px;
 `
 

@@ -17,13 +17,13 @@ import { COLUMN_HEAD_BAND, ROW_HAIRLINE } from '@/pages/events/styles/theme'
 
 export const PageScene = styled.div`
   position: fixed;
-  top: var(--canvas-inset, 8px);
+  top: 0;
   left: var(--content-left-inset, 0px);
-  right: var(--canvas-inset, 8px);
-  bottom: var(--canvas-inset, 8px);
-  height: auto;
-  border-radius: var(--canvas-radius, 16px);
-  border: 1px solid var(--canvas-border, transparent);
+  right: 0;
+  bottom: 0;
+  height: 100vh;
+  border-radius: 0;
+  border: none;
   padding-top: 8px;
   padding-bottom: max(14px, env(safe-area-inset-bottom));
   overflow: hidden;
@@ -31,12 +31,8 @@ export const PageScene = styled.div`
   flex-direction: column;
   background: ${({ theme }) => theme.colors.background.primary};
 
-  @media (max-width: 640px) {
-    top: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: 0;
-    border: none;
+  @media (max-width: 768px) {
+    height: 100dvh;
   }
 `
 
@@ -466,7 +462,7 @@ const TONE_PALETTE = {
   emerald: { lightBg: '#d1fae5', lightFg: '#065f46', darkBg: 'rgba(16,185,129,0.16)', darkFg: '#6ee7b7' },
   teal: { lightBg: '#ccfbf1', lightFg: '#115e59', darkBg: 'rgba(20,184,166,0.16)', darkFg: '#5eead4' },
   sky: { lightBg: '#e0f2fe', lightFg: '#0369a1', darkBg: 'rgba(14,165,233,0.16)', darkFg: '#7dd3fc' },
-  violet: { lightBg: '#e8f0fe', lightFg: '#0b57d0', darkBg: 'rgba(26, 115, 232,0.18)', darkFg: '#a8c7fa' },
+  violet: { lightBg: '#f0f0f0', lightFg: '#0b57d0', darkBg: 'rgba(26, 115, 232,0.18)', darkFg: '#a8c7fa' },
   rose: { lightBg: '#ffe4e6', lightFg: '#9f1239', darkBg: 'rgba(244,63,94,0.16)', darkFg: '#fda4af' },
   orange: { lightBg: '#ffedd5', lightFg: '#9a3412', darkBg: 'rgba(249,115,22,0.16)', darkFg: '#fdba74' },
   slate: { lightBg: '#f1f5f9', lightFg: '#334155', darkBg: 'rgba(148,163,184,0.14)', darkFg: '#cbd5e1' },
@@ -567,7 +563,7 @@ export const ScopePill = styled.span<{
         : $kind === 'institution'
           ? theme.mode === 'dark'
             ? 'rgba(168, 199, 250,0.32)'
-            : '#e8f0fe'
+            : '#f0f0f0'
           : ledgerHairlineStrong(theme.mode)};
   background: ${({ theme, $kind }) =>
     $kind === 'universal'
@@ -577,7 +573,7 @@ export const ScopePill = styled.span<{
       : $kind === 'institution'
         ? theme.mode === 'dark'
           ? 'rgba(26, 115, 232,0.12)'
-          : '#e8f0fe'
+          : '#f0f0f0'
         : ledgerChipFill(theme.mode)};
   color: ${({ theme, $kind }) =>
     $kind === 'universal'

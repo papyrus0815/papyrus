@@ -365,7 +365,7 @@ const ElectionPartyIdeologyTag = styled.span`
   font-size: 12px;
   font-weight: 500;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : '#f0f0f0'};
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -1096,7 +1096,7 @@ const LegendExpandBtn = styled.button`
   cursor: pointer;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.12)' : '#e8f0fe'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.12)' : '#f0f0f0'};
   }
 `
 
@@ -1176,7 +1176,7 @@ const ElectionListFilterToggleBtn = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232,0.16)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : theme.mode === 'dark'
         ? 'rgba(255,255,255,0.04)'
         : '#ffffff'};
@@ -9541,7 +9541,7 @@ const ModalSecondaryBtn = styled.button`
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(26, 115, 232,0.45)' : '#c2e7ff'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.14)' : '#f0f0f0'};
   color: ${({ theme }) =>
     theme.mode === 'dark' ? '#c2e7ff' : '#0842a0'};
   transition:
@@ -9549,7 +9549,7 @@ const ModalSecondaryBtn = styled.button`
     border-color 0.15s ease;
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.24)' : '#d3e3fd'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.24)' : '#e6e6e6'};
     border-color: #1a73e8;
   }
   &:disabled {
@@ -9575,7 +9575,7 @@ const ModalCandidacyResultHeader = styled.button`
   padding: 11px 14px;
   border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.1)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.1)' : '#f0f0f0'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 13px;
   font-weight: 700;
@@ -9583,7 +9583,7 @@ const ModalCandidacyResultHeader = styled.button`
   text-align: left;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#d3e3fd'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#e6e6e6'};
   }
 `
 
@@ -9628,7 +9628,7 @@ const ModalOptionSwitcherPill = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232,0.22)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? '#1a73e8' : theme.colors.text.secondary};
@@ -9691,7 +9691,7 @@ const PartyFormAutoCalcBtn = styled.button`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.18)' : '#f0f0f0'};
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(26, 115, 232,0.4)' : '#c2e7ff'};
@@ -9703,7 +9703,7 @@ const PartyFormAutoCalcBtn = styled.button`
     border-color 0.15s ease;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.28)' : '#d3e3fd'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.28)' : '#e6e6e6'};
     border-color: #1a73e8;
   }
 `
@@ -9725,10 +9725,10 @@ const PartyFormPreviewCard = styled.div`
   padding: 12px 14px;
   margin-bottom: 4px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.08)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.08)' : '#f0f0f0'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.22)' : '#d3e3fd'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.22)' : '#e6e6e6'};
   border-radius: 10px;
 `
 

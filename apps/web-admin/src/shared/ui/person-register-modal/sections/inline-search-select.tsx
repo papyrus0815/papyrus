@@ -591,13 +591,13 @@ const CreateRow = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232,0.10)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : 'transparent'};
   border: none;
   border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   cursor: pointer;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.10)' : '#e8f0fe'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232,0.10)' : '#f0f0f0'};
   }
 `

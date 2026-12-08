@@ -788,7 +788,7 @@ const ModelOptionItem = styled.button<{ $selected?: boolean }>`
     $selected
       ? theme.mode === 'dark'
         ? 'rgba(168, 199, 250, 0.16)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : 'transparent'};
   text-align: left;
   font: inherit;
@@ -803,10 +803,10 @@ const ModelOptionItem = styled.button<{ $selected?: boolean }>`
       $selected
         ? theme.mode === 'dark'
           ? 'rgba(168, 199, 250, 0.2)'
-          : '#d3e3fd'
+          : '#e6e6e6'
         : theme.mode === 'dark'
           ? 'rgba(255, 255, 255, 0.06)'
-          : '#f0f4f9'};
+          : '#f4f4f4'};
   }
 `
 
@@ -906,8 +906,8 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
               : 'rgba(11, 87, 208, 0.42)'};
           background: ${theme.mode === 'dark'
             ? 'rgba(168, 199, 250, 0.18)'
-            : '#d3e3fd'};
-          color: ${theme.mode === 'dark' ? '#d3e3fd' : '#041e49'};
+            : '#e6e6e6'};
+          color: ${theme.mode === 'dark' ? '#e6e6e6' : '#041e49'};
         `
       : css`
           border: 1px solid
@@ -916,7 +916,7 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
               : 'rgba(11, 87, 208, 0.24)'};
           background: ${theme.mode === 'dark'
             ? 'rgba(168, 199, 250, 0.08)'
-            : '#f0f4f9'};
+            : '#f4f4f4'};
           color: ${theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0'};
         `}
 
@@ -928,7 +928,7 @@ const HeaderTriggerBtn = styled.button<{ $active?: boolean }>`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(168, 199, 250, 0.16)'
-        : '#e8f0fe'};
+        : '#f0f0f0'};
   }
 
   &:focus-visible {
@@ -965,7 +965,7 @@ const QuickFillBtn = styled.button`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(168, 199, 250, 0.1)'
-      : '#f0f4f9'};
+      : '#f4f4f4'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
   font: inherit;
   font-size: 12px;
@@ -988,7 +988,7 @@ const QuickFillBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(168, 199, 250, 0.18)'
-        : '#e8f0fe'};
+        : '#f0f0f0'};
   }
 
   &:disabled {
@@ -1018,11 +1018,11 @@ const FlushSection = styled.div<{ $loading?: boolean }>`
           : 'rgba(11, 87, 208, 0.34)'
         : theme.mode === 'dark'
           ? '#333537'
-          : '#dde3ea'};
+          : '#e5e5e5'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? '#242628'
-      : '#f8fafd'};
+      : '#fafafa'};
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1085,7 +1085,7 @@ const AccentIconBadge = styled.span`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(168, 199, 250, 0.18)'
-      : '#d3e3fd'};
+      : '#e6e6e6'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0b57d0')};
 `
 
@@ -1176,7 +1176,7 @@ const ExampleLinkBtn = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(168, 199, 250, 0.16)'
-        : '#d3e3fd'
+        : '#e6e6e6'
       : theme.mode === 'dark'
         ? '#1b1c1d'
         : '#ffffff'};

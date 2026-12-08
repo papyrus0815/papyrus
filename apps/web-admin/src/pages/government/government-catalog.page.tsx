@@ -4152,13 +4152,13 @@ const spinKeyframes = keyframes`
 
 const PageScene = styled.div`
   position: fixed;
-  top: var(--canvas-inset, 8px);
+  top: 0;
   left: var(--content-left-inset, 0px);
-  right: var(--canvas-inset, 8px);
-  bottom: var(--canvas-inset, 8px);
-  height: auto;
-  border-radius: var(--canvas-radius, 16px);
-  border: 1px solid var(--canvas-border, transparent);
+  right: 0;
+  bottom: 0;
+  height: 100vh;
+  border-radius: 0;
+  border: none;
   padding-top: 8px;
   padding-bottom: max(14px, env(safe-area-inset-bottom));
   overflow: hidden;
@@ -4166,12 +4166,8 @@ const PageScene = styled.div`
   flex-direction: column;
   background: ${({ theme }) => theme.colors.background.primary};
 
-  @media (max-width: 640px) {
-    top: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: 0;
-    border: none;
+  @media (max-width: 768px) {
+    height: 100dvh;
   }
 `
 

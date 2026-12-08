@@ -390,7 +390,7 @@ const QuoteActionBtn = styled.button<{ $copied?: boolean; $ai?: boolean }>`
 
   &:hover {
     background: rgba(255, 255, 255, 0.12);
-    color: ${({ $ai }) => ($ai ? '#d3e3fd' : '#ffffff')};
+    color: ${({ $ai }) => ($ai ? '#e6e6e6' : '#ffffff')};
   }
 `
 

@@ -58,7 +58,7 @@ export const ContextFilterChip = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232, 0.18)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active
@@ -85,7 +85,7 @@ export const ContextFilterChip = styled.button<{ $active?: boolean }>`
       $active
         ? theme.mode === 'dark'
           ? 'rgba(26, 115, 232, 0.24)'
-          : '#d3e3fd'
+          : '#e6e6e6'
         : S.sidebarFill(theme)};
   }
 
@@ -110,7 +110,7 @@ export const ActiveFilterChip = styled.button`
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.35)' : '#c2e7ff'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#f0f0f0'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#a8c7fa' : '#0842a0')};
   transition: background 0.14s ease, border-color 0.14s ease;
 
@@ -122,7 +122,7 @@ export const ActiveFilterChip = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.24)' : '#d3e3fd'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.24)' : '#e6e6e6'};
   }
 
   &:focus-visible {

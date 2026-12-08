@@ -73,8 +73,8 @@ const StyledPrimaryActionButton = styled.button<{
   justify-content: center;
   gap: 6px;
   border: 1px solid transparent;
-  background: ${({ theme }) => theme.colors.primary};
-  color: #ffffff;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   font-family: inherit;
   font-weight: 600;
   letter-spacing: -0.01em;

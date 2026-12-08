@@ -313,7 +313,7 @@ const FilterButton = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? 'rgba(173, 70, 255, 0.12)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : theme.mode === 'dark'
         ? '#212121'
         : '#ffffff'};
@@ -326,7 +326,7 @@ const FilterButton = styled.button<{ $active?: boolean }>`
   &:hover {
     border-color: #ad46ff;
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(173, 70, 255, 0.12)' : '#e8f0fe'};
+      theme.mode === 'dark' ? 'rgba(173, 70, 255, 0.12)' : '#f0f0f0'};
     color: #ad46ff;
   }
 
@@ -384,7 +384,7 @@ const ClearAllFiltersButton = styled.button`
     color: ${({ theme }) => (theme.mode === 'dark' ? '#f5f5f5' : '#202124')};
     border-color: #ad46ff;
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(173, 70, 255, 0.12)' : '#e8f0fe'};
+      theme.mode === 'dark' ? 'rgba(173, 70, 255, 0.12)' : '#f0f0f0'};
   }
 
   &:active {

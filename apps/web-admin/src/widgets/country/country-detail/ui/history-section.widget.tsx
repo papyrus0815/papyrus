@@ -208,7 +208,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                         style={{
                           minWidth: '280px',
                           background: isSelected
-                            ? 'linear-gradient(135deg, #e8f0fe 0%, #e9d5ff 100%)'
+                            ? 'linear-gradient(135deg, #f0f0f0 0%, #e9d5ff 100%)'
                             : 'white',
                           borderRadius: '12px',
                           padding: '20px',
@@ -301,7 +301,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                           style={{
                             display: 'inline-block',
                             padding: '4px 10px',
-                            background: isSelected ? '#1a73e8' : '#e8f0fe',
+                            background: isSelected ? '#1a73e8' : '#f0f0f0',
                             borderRadius: '6px',
                             fontSize: '12px',
                             fontWeight: '600',
@@ -632,7 +632,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                     <div
                       style={{
                         background:
-                          'linear-gradient(135deg, #e8f0fe 0%, #e9d5ff 100%)',
+                          'linear-gradient(135deg, #f0f0f0 0%, #e9d5ff 100%)',
                         borderRadius: '12px',
                         padding: '24px',
                         border: '2px solid #1a73e8',
@@ -905,7 +905,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                                     style={{
                                       padding: '8px 12px',
                                       background:
-                                        'linear-gradient(135deg, #e8f0fe 0%, #e9d5ff 100%)',
+                                        'linear-gradient(135deg, #f0f0f0 0%, #e9d5ff 100%)',
                                       border: '1px solid #1a73e8',
                                       borderRadius: '6px',
                                       fontSize: '13px',
@@ -1341,7 +1341,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                   borderColor:
                     eventTypeFilter === 'all' ? '#1a73e8' : '#e5e7eb',
                   borderRadius: '8px',
-                  background: eventTypeFilter === 'all' ? '#e8f0fe' : 'white',
+                  background: eventTypeFilter === 'all' ? '#f0f0f0' : 'white',
                   color: eventTypeFilter === 'all' ? '#0b57d0' : '#6b7280',
                   fontWeight: eventTypeFilter === 'all' ? '600' : '400',
                   cursor: 'pointer',
@@ -1658,7 +1658,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                     eventTypeFilter === 'all' ? '#1a73e8' : '#e5e7eb',
                   borderRadius: '8px',
                   background: eventTypeFilter === 'all'
-                    ? (isDark ? 'rgba(26, 115, 232,0.12)' : '#e8f0fe')
+                    ? (isDark ? 'rgba(26, 115, 232,0.12)' : '#f0f0f0')
                     : (isDark ? '#212121' : 'white'),
                   color: eventTypeFilter === 'all'
                     ? '#0b57d0'
@@ -1775,7 +1775,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                               <span
                                 style={{
                                   padding: '4px 10px',
-                                  background: '#e8f0fe',
+                                  background: '#f0f0f0',
                                   color: '#0b57d0',
                                   borderRadius: '6px',
                                   fontSize: '11px',
@@ -2304,7 +2304,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                 padding: '24px',
                 marginBottom: '20px',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                border: '2px solid #e8f0fe',
+                border: '2px solid #f0f0f0',
               }}
             >
               <div
@@ -2478,7 +2478,7 @@ export const HistorySection = ({ selectedCountry }: HistorySectionProps) => {
                   padding: '24px',
                   marginBottom: '20px',
                   boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                  border: '2px solid #e8f0fe',
+                  border: '2px solid #f0f0f0',
                 }}
               >
                 <h3

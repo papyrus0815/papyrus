@@ -1274,7 +1274,7 @@ const PersonPickTriggerBtn = styled.button<{ $open: boolean }>`
     $open
       ? theme.mode === 'dark'
         ? 'rgba(26, 115, 232, 0.12)'
-        : '#e8f0fe'
+        : '#f0f0f0'
       : 'transparent'};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
@@ -1304,7 +1304,7 @@ const AssignedPersonPill = styled.div`
         ? 'rgba(168, 199, 250, 0.4)'
         : 'rgba(26, 115, 232, 0.28)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.16)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.16)' : '#f0f0f0'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
 
   .person-main {
@@ -1434,7 +1434,7 @@ const PickerQuickCreateBtn = styled.button`
         ? 'rgba(255, 255, 255, 0.08)'
         : 'rgba(15, 23, 42, 0.08)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#e8f0fe'};
+    theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.14)' : '#f0f0f0'};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0b57d0')};
   font-family: inherit;
   font-size: 12px;
@@ -1444,6 +1444,6 @@ const PickerQuickCreateBtn = styled.button`
 
   &:hover:not(:disabled) {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : '#e8f0fe'};
+      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.22)' : '#f0f0f0'};
   }
 `
