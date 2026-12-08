@@ -18,8 +18,8 @@ export const COMPANY_EVENT_ROLE_META: Record<CompanyEventRole, { label: string; 
     BENEFICIARY: { label: '수혜', tone: '#65a30d' },
     VICTIM: { label: '피해', tone: '#dc2626' },
     CONTRACTOR: { label: '시공', tone: '#0d9488' },
-    DISSOLVED: { label: '해산', tone: '#64748b' },
-    OTHER: { label: '기타', tone: '#64748b' },
+    DISSOLVED: { label: '해산', tone: '#666666' },
+    OTHER: { label: '기타', tone: '#666666' },
   }
 
 export const COMPANY_EVENT_ROLE_ORDER = Object.keys(

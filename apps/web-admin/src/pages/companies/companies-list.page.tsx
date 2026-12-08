@@ -166,8 +166,8 @@ type CountryGroup = {
  * 해시로 고르면 나라가 몇 개 안 될 때도 색이 겹쳤다(7색에 3국인데 둘이 같은 초록) →
  * 등록 전체의 국가를 id순으로 줄 세워 차례로 배정한다. 필터·정렬과 무관하게 같은 나라는 같은 색.
  */
-const GROUP_HUES = ['#2563eb', '#0d9488', '#0b57d0', '#0284c7', '#059669', '#0b57d0', '#0891b2']
-const NEUTRAL_HUE = '#64748b'
+const GROUP_HUES = ['#475569', '#0d9488', '#0284c7', '#059669', '#7c3aed', '#0891b2', '#d97706']
+const NEUTRAL_HUE = '#737373'
 
 const buildHueMap = (companies: Company[]): Map<string, string> => {
   const keys = [...new Set(companies.map(countryKeyOf))]
@@ -1223,23 +1223,24 @@ export const CompaniesListPage: React.FC = () => {
 // ───────────────────────── Styled ─────────────────────────
 // 값은 사건 목록(pages/events/styles/theme.ts)의 토큰과 같다 — 페이지 간 import를 피하려
 // 필요한 몇 개만 옮겨 둔다: 브랜드 #2563eb · 메타 텍스트 #6b7280/#a1a1aa ·
-// 행 헤어라인 rgba(15,23,42,.08)/rgba(255,255,255,.12) · 툴바 컨트롤 34px.
+// 행 헤어라인 rgba(0, 0, 0, .08)/rgba(255,255,255,.12) · 툴바 컨트롤 34px.
 
-const BRAND = '#0b57d0'
+const brandInk = ({ theme }: { theme: { mode: string } }) =>
+  theme.mode === 'dark' ? '#f0f0f0' : '#171717'
 const metaText = ({ theme }: { theme: { mode: string } }) =>
-  theme.mode === 'dark' ? '#a1a1aa' : '#6b7280'
+  theme.mode === 'dark' ? '#9e9e9e' : '#666666'
 const rowHairline = ({ theme }: { theme: { mode: string } }) =>
-  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.08)'
-/* 행 hover 틴트 — theme.colors.hover는 다크에서 지면과 거의 구분되지 않았다 */
+  theme.mode === 'dark' ? '#262626' : '#e5e5e5'
+/* 행 hover 틴트 */
 const rowHover = ({ theme }: { theme: { mode: string } }) =>
-  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.035)'
+  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.045)' : 'rgba(0, 0, 0, 0.035)'
 /* 지면색 — sticky 머리글·행 위 오버레이가 불투명해야 해서 명시한다 */
 const surface = ({ theme }: { theme: { mode: string; colors: { background: { primary: string } } } }) =>
   theme.mode === 'dark' ? theme.colors.background.primary : '#ffffff'
 const focusRing = css`
   &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px ${BRAND};
+    outline: 2px solid ${brandInk};
+    outline-offset: 1px;
   }
 `
 
@@ -1269,14 +1270,14 @@ const hideNarrow = css`
 
 /* 축 격자선·'현재' 선 색 — 행 헤어라인보다 한 단 옅게 */
 const gridLineColor = ({ theme }: { theme: { mode: string } }) =>
-  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.06)'
+  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.055)'
 
 const Page = styled.div`
-  /* 헤더 오프셋과 스크롤 컨테이너는 ContentLayout이 준다 */
+  --companies-gutter: clamp(16px, 2.5vw, 32px);
   min-height: 100%;
   width: 100%;
   box-sizing: border-box;
-  padding: 20px clamp(16px, 2.5vw, 32px) 48px;
+  padding: 0 var(--companies-gutter) 48px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1296,39 +1297,33 @@ const VisuallyHidden = styled.span`
 `
 
 const Header = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 8;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  position: relative;
-  padding: 2px 0 2px 12px;
-
-  /* 사건 목록과 같은 시그니처 — 좌측 강조 막대 */
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 4px;
-    bottom: 4px;
-    width: 3px;
-    border-radius: 2px;
-    background: ${BRAND};
-  }
+  min-height: 42px;
+  margin: 0 calc(-1 * var(--companies-gutter));
+  padding: 5px var(--companies-gutter);
+  background: ${surface};
+  border-bottom: 1px solid ${rowHairline};
 `
 
 const HeaderTitle = styled.div`
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   min-width: 0;
 `
 
 const TitleText = styled.span`
-  font-size: 19px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -1367,60 +1362,53 @@ const HeaderActions = styled.div`
 const buttonBase = css`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 13px;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s;
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
   ${focusRing}
 `
 
 const PrimaryBtn = styled.button`
   ${buttonBase}
-  border: 1px solid ${BRAND};
-  background: ${BRAND};
-  color: #fff;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   box-shadow: none;
 
   &:hover {
-    background: #0842a0;
-    border-color: #0842a0;
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
   }
 `
 
 const GhostBtn = styled.button`
   ${buttonBase}
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.border.medium};
-    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#404040' : '#bdbdbd')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f5f5f5')};
   }
 `
 
-/*
- * 필터 패널 — 검색·정렬 한 줄 + 패싯(국가·시기·상태) 칩 줄 + 걸린 조건 줄.
- * 예전엔 검색창 하나와 (상태가 한 종류면 사라지는) 세그먼트뿐이라 걸러 볼 축이 없었다.
- */
 const FilterPanel = styled.section`
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafbfc'};
+  border-radius: 6px;
+  border: 1px solid ${rowHairline};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
 `
 
 const PanelTop = styled.div`
@@ -1554,17 +1542,17 @@ const Chip = styled.button<{ $active: boolean }>`
   ${({ $active, theme }) =>
     $active
       ? css`
-          border: 1px solid ${theme.mode === 'dark' ? 'rgba(96, 165, 250, 0.55)' : BRAND};
-          background: ${theme.mode === 'dark' ? 'rgba(37, 99, 235, 0.22)' : '#eff6ff'};
-          color: ${theme.mode === 'dark' ? '#bfdbfe' : '#1d4ed8'};
+          border: 1px solid ${theme.mode === 'dark' ? '#525252' : '#171717'};
+          background: ${theme.mode === 'dark' ? '#262626' : '#171717'};
+          color: ${theme.mode === 'dark' ? '#f0f0f0' : '#ffffff'};
           font-weight: 600;
         `
       : css`
-          border: 1px solid ${theme.colors.border.default};
+          border: 1px solid ${theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0'};
           background: ${surface};
           color: ${theme.colors.text.secondary};
           &:hover:not(:disabled) {
-            border-color: ${theme.colors.border.medium};
+            border-color: ${theme.mode === 'dark' ? '#404040' : '#bdbdbd'};
             color: ${theme.colors.text.primary};
           }
         `}
@@ -1605,7 +1593,7 @@ const DirBtn = styled.button`
   cursor: pointer;
 
   svg {
-    color: ${BRAND};
+    color: ${brandInk};
   }
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
@@ -1650,8 +1638,9 @@ const ActiveChip = styled.button`
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(37, 99, 235, 0.22)' : '#eff6ff')};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#bfdbfe' : '#1d4ed8')};
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f4f4f4')};
+  color: ${({ theme }) => theme.colors.text.primary};
 
   svg {
     opacity: 0.7;
@@ -1718,7 +1707,7 @@ const SearchInput = styled.input`
   }
   &:focus {
     outline: none;
-    border-color: ${BRAND};
+    border-color: ${brandInk};
     background: ${({ theme }) => theme.colors.background.primary};
   }
 `
@@ -1751,7 +1740,7 @@ const Segment = styled.div`
   padding: 2px;
   border-radius: 8px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9'};
+    theme.mode === 'dark' ? '#202020' : '#f4f4f4'};
 `
 
 const SegmentBtn = styled.button<{ $active: boolean }>`
@@ -1809,13 +1798,12 @@ const Table = styled.div`
 const HeadRow = styled.div`
   ${rowGrid}
   position: sticky;
-  top: 0;
+  top: 42px;
   z-index: 2;
   height: 32px;
   padding: 0 8px;
-  /* sticky라 불투명해야 한다 — 아래로 지나가는 행이 비치면 안 된다 */
   background: ${surface};
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-bottom: 1px solid ${rowHairline};
 `
 
 const HeadCell = styled.div<{ $first?: boolean }>`
@@ -1857,13 +1845,19 @@ const AxisTick = styled.span<{ $minor?: boolean; $now?: boolean }>`
   width: 1px;
   height: ${({ $minor }) => ($minor ? '3px' : '5px')};
   background: ${({ $now, theme }) =>
-    $now ? BRAND : theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.28)' : 'rgba(15, 23, 42, 0.22)'};
+    $now
+      ? theme.mode === 'dark'
+        ? '#f0f0f0'
+        : '#171717'
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.24)'
+        : 'rgba(0, 0, 0, 0.2)'};
 `
 
 const AxisNow = styled.span`
   ${axisLabelBase}
   right: 0;
-  color: ${BRAND};
+  color: ${brandInk};
 `
 
 const SortBtn = styled.button<{ $active: boolean }>`
@@ -1885,7 +1879,7 @@ const SortBtn = styled.button<{ $active: boolean }>`
     color: ${({ theme }) => theme.colors.text.primary};
   }
   svg {
-    color: ${BRAND};
+    color: ${brandInk};
   }
   ${focusRing}
 `
@@ -1991,7 +1985,8 @@ const NameLink = styled(Link)`
   text-decoration: none;
 
   ${Row}:hover & {
-    color: ${BRAND};
+    color: ${({ theme }) => theme.colors.text.primary};
+    text-decoration: underline;
   }
   &:hover {
     text-decoration: underline;
@@ -2110,7 +2105,7 @@ const GroupTag = styled.span`
   font-weight: 600;
   color: ${metaText};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)'};
 `
 
 /* ── 존속 축 칸 ── */
@@ -2145,7 +2140,7 @@ const NowLine = styled.span`
   bottom: 0;
   right: 0;
   border-right: 1px dashed
-    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(96, 165, 250, 0.35)' : 'rgba(37, 99, 235, 0.3)')};
+    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.22)')};
 `
 
 /*
@@ -2341,7 +2336,7 @@ const IconAction = styled.button<{ $danger?: boolean }>`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'};
     color: ${({ theme, $danger }) =>
       $danger ? theme.colors.error : theme.colors.text.primary};
   }

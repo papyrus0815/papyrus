@@ -81,7 +81,7 @@ export const HISTORY_TYPE_LABELS = {
  * 위기·규제)끼리 색상환에서 가깝게 두어, 색만 봐도 대강의 성격이 읽히게 한다.
  */
 export const HISTORY_TYPE_TONES = {
-  GENERAL: '#64748b',
+  GENERAL: '#666666',
   PRODUCT_LAUNCH: '#2563eb',
   MILESTONE: '#0b57d0',
   CAPITAL_INVESTMENT: '#0891b2',
@@ -94,7 +94,7 @@ export const HISTORY_TYPE_TONES = {
   REGULATORY: '#ca8a04',
   LEGAL: '#b45309',
   INCIDENT: '#dc2626',
-  OTHER: '#94a3b8',
+  OTHER: '#8c8c8c',
 } satisfies Record<CompanyHistoryType, string>
 
 /**
@@ -1160,7 +1160,7 @@ const FinanceLine = styled.div`
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.03)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(0, 0, 0, 0.03)'};
 `
 
 /**

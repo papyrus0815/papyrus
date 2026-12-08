@@ -89,7 +89,7 @@ export const COMPANY_STATUS_META: Record<
   DISSOLVED: { label: '해산', tone: '#dc2626' },
   MERGED: { label: '합병', tone: '#2563eb' },
   SUSPENDED: { label: '중단', tone: '#d97706' },
-  OTHER: { label: '기타', tone: '#64748b' },
+  OTHER: { label: '기타', tone: '#666666' },
 }
 
 export const COMPANY_STATUS_ORDER: CompanyStatus[] = [
@@ -109,7 +109,7 @@ const STATUS_TONE: Record<CompanyStatus, Omit<ToneChipOption<CompanyStatus>, 'va
   DISSOLVED: { Icon: FiXCircle, rgb: '220, 38, 38', text: '#b91c1c', textDark: '#fca5a5', accent: '#dc2626', title: '청산·폐업으로 사라진 기업' },
   MERGED: { Icon: FiGitMerge, rgb: '37, 99, 235', text: '#1d4ed8', textDark: '#93c5fd', accent: '#2563eb', title: '다른 기업에 합쳐진 기업' },
   SUSPENDED: { Icon: FiPauseCircle, rgb: '217, 119, 6', text: '#b45309', textDark: '#fcd34d', accent: '#d97706', title: '국유화·전시 몰수 등으로 활동이 멈춘 기업' },
-  OTHER: { Icon: FiMoreHorizontal, rgb: '100, 116, 139', text: '#475569', textDark: '#cbd5e1', accent: '#64748b' },
+  OTHER: { Icon: FiMoreHorizontal, rgb: '100, 116, 139', text: '#475569', textDark: '#d4d4d4', accent: '#666666' },
 }
 
 const STATUS_CHIP_OPTIONS: ToneChipOption<CompanyStatus>[] = COMPANY_STATUS_ORDER.map((status) => ({
@@ -1154,20 +1154,15 @@ const LogoTile = styled.span<{ $hasLogo: boolean }>`
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 16px;
   font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
-  background: ${({ $hasLogo, theme }) =>
-    $hasLogo
-      ? theme.colors.background.tertiary
-      : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : '#f0f0f0'};
+  color: ${({ theme }) => theme.colors.text.primary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
   border: 1px solid ${({ theme }) => EventFormS.getC(theme).border.light};
 
   img {

@@ -441,7 +441,7 @@ const EventList = styled.ul`
   max-width: 760px;
   border-top: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
 `
 
 /** 행 + 행 밖 해제 버튼 — 링크 안에 버튼을 넣지 않으려고 형제로 둔다 */
@@ -458,14 +458,14 @@ const EventRow = styled(Link)`
   padding: 11px 40px 11px 6px;
   border-bottom: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
   color: inherit;
   text-decoration: none;
   transition: background 0.12s;
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.03)'};
+      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.03)'};
   }
   &:hover h4 {
     color: ${({ theme }) => theme.colors.primary};
@@ -547,12 +547,12 @@ const HistoryList = styled.ol`
     padding: 10px 6px;
     border-bottom: 1px solid
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+        theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
   }
   li:first-child {
     border-top: 1px solid
       ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'};
+        theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
   }
 `
 
@@ -624,10 +624,9 @@ const LinkPanel = styled.div`
   gap: 10px;
   max-width: 760px;
   padding: 14px 16px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => theme.colors.primary}55;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.08)' : 'rgba(26, 115, 232,0.04)'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#333333' : '#dcdcdc')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1e1e1e' : '#fafafa')};
 `
 
 const LinkTarget = styled.div`

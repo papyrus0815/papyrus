@@ -14,7 +14,7 @@ export type Tone = 'positive' | 'negative' | 'neutral' | 'warning'
 const PALETTE: Record<Tone, { light: string; dark: string }> = {
   positive: { light: '#16a34a', dark: '#4ade80' },
   negative: { light: '#dc2626', dark: '#f87171' },
-  neutral: { light: '#64748b', dark: '#a1a1aa' },
+  neutral: { light: '#666666', dark: '#a1a1aa' },
   warning: { light: '#d97706', dark: '#fbbf24' },
 }
 

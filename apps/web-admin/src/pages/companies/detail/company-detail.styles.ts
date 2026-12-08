@@ -7,9 +7,9 @@ import { Link } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
 
 const hairline = (mode: 'light' | 'dark') =>
-  mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'
+  mode === 'dark' ? '#262626' : '#e5e5e5'
 const hairlineStrong = (mode: 'light' | 'dark') =>
-  mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.1)'
+  mode === 'dark' ? '#303030' : '#dcdcdc'
 
 /* ───────────────────────── Page Shell ───────────────────────── */
 
@@ -18,12 +18,14 @@ const hairlineStrong = (mode: 'light' | 'dark') =>
  * sticky·hash scroll이 정상 동작한다(사건 상세 동일 패턴).
  */
 export const Page = styled.div`
-  /* 헤더 오프셋·스크롤 컨테이너는 ContentLayout이 준다 (좌측 기업 목록 사이드바 도입 시
-     companiesRoutes가 그 안으로 이동). 자체 오프셋을 유지하면 두 번 밀린다. */
+  --company-topbar-h: 42px;
+  --company-gutter: clamp(20px, 3vw, 44px);
   min-height: 100%;
-  /* 자체 스크롤 컨테이너를 만들지 않는다 — overflow:auto/hidden이면 탭 바 sticky가 이 상자에
-     붙어(실제로는 스크롤하지 않으므로) 영영 붙지 않는다. 가로 넘침만 clip으로 자른다. */
   overflow-x: clip;
+
+  @media (max-width: 768px) {
+    --company-gutter: 16px;
+  }
 
   /*
    * 빈 선택 칸 안내('출처 (선택)', '리포트 제목 (선택)', '투자의견 근거…')가 기울임 본문색으로
@@ -46,13 +48,60 @@ export const Page = styled.div`
   scrollbar-color: ${({ theme }) => hairlineStrong(theme.mode)} transparent;
 `
 
+export const WorkspaceTopBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: var(--company-topbar-h, 42px);
+  padding: 5px var(--company-gutter, 28px);
+  background: ${({ theme }) => theme.colors.background.primary};
+  border-bottom: 1px solid ${({ theme }) => hairline(theme.mode)};
+`
+
+export const TopBarLeft = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+`
+
+export const TopBarRight = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+`
+
+export const TopBarSep = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  opacity: 0.5;
+  font-size: 12px;
+`
+
+export const TopBarCrumb = styled(Link)`
+  font-size: 12px;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
 export const PageInner = styled.div`
-  /* 전체 화면 — 폭 캡 없이 뷰포트 끝까지(좌우 패딩만). */
   width: 100%;
-  padding: 28px clamp(24px, 3vw, 56px) 96px;
+  padding: 22px var(--company-gutter, 28px) 96px;
 
   @media (max-width: 768px) {
-    padding: 16px 16px 72px;
+    padding: 16px var(--company-gutter, 16px) 72px;
   }
 `
 
@@ -65,10 +114,10 @@ export const Breadcrumb = styled.nav`
 export const BackLink = styled(Link)`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.secondary};
   text-decoration: none;
 
   &:hover {
@@ -163,7 +212,7 @@ export const GridCell = styled.div<{
 }>`
   min-width: 0;
   ${({ $wide }) => ($wide ? 'grid-column: 1 / -1;' : '')}
-  ${({ $sticky }) => ($sticky ? 'position: sticky; top: 64px;' : '')}
+  ${({ $sticky }) => ($sticky ? 'position: sticky; top: 102px;' : '')}
   ${({ theme, $card }) =>
     $card
       ? `border-top: 1px solid ${hairline(theme.mode)}; padding-top: 28px;`
@@ -202,25 +251,18 @@ export const HeroIdentity = styled.div`
 `
 
 export const Logo = styled.div<{ $hasLogo?: boolean }>`
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
-  font-weight: 750;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
-  background: ${({ theme, $hasLogo }) =>
-    $hasLogo
-      ? theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.06)'
-        : '#f1f5f9'
-      : theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.2)'
-        : '#f0f0f0'};
+  font-size: 24px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#f4f4f4')};
   border: 1px solid ${({ theme }) => hairline(theme.mode)};
 
   img {
@@ -230,8 +272,8 @@ export const Logo = styled.div<{ $hasLogo?: boolean }>`
   }
 
   svg {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
   }
 `
 
@@ -241,7 +283,7 @@ export const LogoUpload = styled.button`
   flex-shrink: 0;
   padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 8px;
   background: none;
   cursor: pointer;
 
@@ -260,9 +302,9 @@ export const LogoOverlay = styled.span<{ $busy: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
+  border-radius: 8px;
   color: #fff;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(0, 0, 0, 0.48);
   opacity: ${({ $busy }) => ($busy ? 1 : 0)};
   transition: opacity 0.14s;
 
@@ -324,7 +366,7 @@ export const StatusPill = styled.span<{ $tone: string | null }>`
   font-size: 12.5px;
   font-weight: 600;
   background: ${({ $tone, theme }) =>
-    $tone ? `${$tone}1f` : theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    $tone ? `${$tone}1f` : theme.mode === 'dark' ? '#242424' : '#f4f4f4'};
   color: ${({ theme }) => theme.colors.text.primary};
 
   &::before {
@@ -358,9 +400,9 @@ export const DeleteBtn = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => hairlineStrong(theme.mode)};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
@@ -383,8 +425,8 @@ export const DeleteBtn = styled.button`
   }
 
   svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
   }
 `
 
@@ -392,14 +434,14 @@ export const EditBasicsBtn = styled.button`
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => hairlineStrong(theme.mode)};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -479,7 +521,7 @@ export const FactNote = styled.span`
   border-radius: 4px;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f1f5f9'};
+    theme.mode === 'dark' ? '#242424' : '#f4f4f4'};
 `
 
 export const FactLink = styled.button`
@@ -536,15 +578,16 @@ export const ExternalLink = styled.a`
  */
 export const TabBar = styled.div`
   position: sticky;
-  top: 0;
-  z-index: 5;
-  margin-top: 22px;
+  top: var(--company-topbar-h, 42px);
+  z-index: 8;
+  margin: 18px calc(-1 * var(--company-gutter, 28px)) 0;
+  padding: 0 var(--company-gutter, 28px);
   display: flex;
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
   background: ${({ theme }) => theme.colors.background.primary};
-  border-bottom: 1px solid ${({ theme }) => hairlineStrong(theme.mode)};
+  border-bottom: 1px solid ${({ theme }) => hairline(theme.mode)};
 
   &::-webkit-scrollbar {
     display: none;
@@ -556,12 +599,12 @@ export const Tab = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 12px 12px 11px;
+  padding: 10px 11px 9px;
   border: 0;
   background: none;
   font: inherit;
-  font-size: 14px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  font-size: 13.5px;
+  font-weight: ${({ $active }) => ($active ? 650 : 500)};
   white-space: nowrap;
   color: ${({ theme, $active }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
@@ -571,12 +614,13 @@ export const Tab = styled.button<{ $active: boolean }>`
   &::after {
     content: '';
     position: absolute;
-    left: 10px;
-    right: 10px;
+    left: 8px;
+    right: 8px;
     bottom: -1px;
     height: 2px;
-    border-radius: 2px 2px 0 0;
-    background: ${({ theme, $active }) => ($active ? theme.colors.primary : 'transparent')};
+    border-radius: 0;
+    background: ${({ theme, $active }) =>
+      $active ? (theme.mode === 'dark' ? '#f0f0f0' : '#171717') : 'transparent'};
   }
 
   &:hover {
@@ -584,8 +628,8 @@ export const Tab = styled.button<{ $active: boolean }>`
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};
-    outline-offset: -4px;
-    border-radius: 8px;
+    outline-offset: -3px;
+    border-radius: 4px;
   }
 `
 
@@ -600,7 +644,7 @@ export const TabCount = styled.span`
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f1f5f9'};
+    theme.mode === 'dark' ? '#262626' : '#f2f2f2'};
 `
 
 /* ───────────────────────── Section frame ───────────────────────── */
@@ -904,12 +948,13 @@ export const CategoryChip = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  padding: 5px 6px 5px 12px;
-  border-radius: 999px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(26, 115, 232,0.15)' : '#f0f0f0'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#c2e7ff' : '#0842a0')};
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 4px 6px 4px 10px;
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => hairlineStrong(theme.mode)};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f5f5f5')};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 export const ChipRemove = styled.button`
@@ -945,10 +990,9 @@ export const ChipRemove = styled.button`
 export const EmptyState = styled.div`
   display: block;
   padding: 14px 16px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px dashed ${({ theme }) => hairlineStrong(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(15,23,42,0.02)'};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fafafa')};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 13.5px;
   line-height: 1.6;

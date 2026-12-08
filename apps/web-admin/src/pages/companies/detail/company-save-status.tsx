@@ -11,6 +11,8 @@ interface SaveStatusProps {
   isError?: boolean
   /** 실패 사유 — hover 툴팁(title)으로 노출. */
   errorMessage?: string | null
+  /** 상단 워크스페이스 바 내부 인라인 슬롯 배치 */
+  inline?: boolean
 }
 
 /**
@@ -27,6 +29,7 @@ export function CompanySaveStatus({
   lastSavedAt,
   isError = false,
   errorMessage,
+  inline = false,
 }: SaveStatusProps) {
   const [savedFlash, setSavedFlash] = useState(false)
 
@@ -45,9 +48,10 @@ export function CompanySaveStatus({
   // aria-live는 정적 'polite' 고정 — 같은 노드에서 polite↔assertive를 토글하면 다수
   // 스크린리더가 첫 파싱 시점의 정중함을 캐시해 실패 전환을 못 읽는다(사건 상세 동일 교훈).
   return (
-    <Live aria-live="polite" aria-atomic="true">
+    <Live $inline={inline} aria-live="polite" aria-atomic="true">
       {visible && (
         <Pill
+          $inline={inline}
           $saved={!isPending && savedFlash}
           $error={showError}
           title={showError ? errorMessage ?? undefined : undefined}
@@ -76,15 +80,24 @@ export function CompanySaveStatus({
   )
 }
 
-const Live = styled.div`
-  position: sticky;
-  top: 8px;
-  z-index: 20;
-  display: flex;
-  justify-content: flex-end;
-  height: 0;
-  overflow: visible;
-  pointer-events: none;
+const Live = styled.div<{ $inline?: boolean }>`
+  ${({ $inline }) =>
+    $inline
+      ? css`
+          display: inline-flex;
+          align-items: center;
+          flex-shrink: 0;
+        `
+      : css`
+          position: sticky;
+          top: 8px;
+          z-index: 20;
+          display: flex;
+          justify-content: flex-end;
+          height: 0;
+          overflow: visible;
+          pointer-events: none;
+        `}
 `
 
 const spin = keyframes`to { transform: rotate(360deg); }`
@@ -94,22 +107,25 @@ const Spin = styled.span`
   animation: ${spin} 0.9s linear infinite;
 `
 
-const Pill = styled.div<{ $saved: boolean; $error: boolean }>`
+const Pill = styled.div<{ $saved: boolean; $error: boolean; $inline?: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 12px;
+  gap: 5px;
+  padding: ${({ $inline }) => ($inline ? '3px 8px' : '5px 12px')};
+  border-radius: ${({ $inline }) => ($inline ? '5px' : '999px')};
+  font-size: ${({ $inline }) => ($inline ? '11.5px' : '12px')};
   font-weight: 600;
   border: 1px solid
-    ${({ $error, theme }) =>
+    ${({ $error, $inline, theme }) =>
       $error
         ? theme.colors.error ?? '#dc2626'
-        : theme.mode === 'dark'
-          ? 'rgba(255,255,255,0.1)'
-          : 'rgba(15,23,42,0.1)'};
-  background: ${({ theme }) => theme.colors.background.primary};
+        : $inline
+          ? 'transparent'
+          : theme.mode === 'dark'
+            ? '#303030'
+            : '#e5e5e5'};
+  background: ${({ $inline, theme }) =>
+    $inline ? 'transparent' : theme.colors.background.primary};
   ${({ $saved, $error, theme }) =>
     $error
       ? css`

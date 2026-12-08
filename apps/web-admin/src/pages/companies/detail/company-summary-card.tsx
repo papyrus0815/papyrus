@@ -72,7 +72,7 @@ const RATING_SLICE_COLORS: Record<
 > = {
   STRONG_BUY: { light: '#059669', dark: '#34d399' },
   BUY: { light: '#0d9488', dark: '#2dd4bf' },
-  HOLD: { light: '#64748b', dark: '#94a3b8' },
+  HOLD: { light: '#666666', dark: '#8c8c8c' },
   SELL: { light: '#ef4444', dark: '#fca5a5' },
   STRONG_SELL: { light: '#b91c1c', dark: '#f87171' },
 }

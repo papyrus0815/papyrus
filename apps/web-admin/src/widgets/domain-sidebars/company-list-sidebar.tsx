@@ -21,7 +21,7 @@ import {
 } from '@/widgets/entity-list-sidebar'
 
 const NO_COUNTRY = '__no-country__'
-const PALETTE = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#1a73e8', '#14b8a6', '#ec4899']
+const PALETTE = ['#525252', '#0d9488', '#0284c7', '#059669', '#7c3aed', '#d97706', '#e11d48']
 
 /** 상태 라벨 — 등록 모달·목록과 같은 출처(옛 사본은 존재하지 않는 ACQUIRED/BANKRUPT를 들고 있었다) */
 const STATUS_LABEL: Record<string, string> = Object.fromEntries(

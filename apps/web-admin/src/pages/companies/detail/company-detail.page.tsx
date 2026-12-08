@@ -300,22 +300,45 @@ function CompanyDetailContent({ companyId }: { companyId: string }) {
   return (
     <InlineEditProvider imageCategory="attachments">
       <S.Page>
-        <S.PageInner>
-          <CompanySaveStatus
-            isPending={mutation.isPending}
-            lastSavedAt={lastSavedAt}
-            isError={mutation.isError}
-            errorMessage={
-              mutation.error instanceof Error ? mutation.error.message : null
-            }
-          />
-
-          <S.Breadcrumb aria-label="위치">
+        <S.WorkspaceTopBar aria-label="기업 워크스페이스 상단 바">
+          <S.TopBarLeft>
             <S.BackLink to={pathKeys.companies.root()}>
-              <FiArrowLeft /> 기업
+              <FiArrowLeft /> 기업 목록
             </S.BackLink>
-          </S.Breadcrumb>
-
+            {country && (
+              <>
+                <S.TopBarSep aria-hidden>·</S.TopBarSep>
+                <S.TopBarCrumb to={pathKeys.countryDetail(country.id)}>
+                  {country.name}
+                </S.TopBarCrumb>
+              </>
+            )}
+          </S.TopBarLeft>
+          <S.TopBarRight>
+            <CompanySaveStatus
+              inline
+              isPending={mutation.isPending}
+              lastSavedAt={lastSavedAt}
+              isError={mutation.isError}
+              errorMessage={
+                mutation.error instanceof Error ? mutation.error.message : null
+              }
+            />
+            <S.EditBasicsBtn type="button" onClick={() => setEditOpen(true)}>
+              <FiSliders aria-hidden /> 기본 정보 수정
+            </S.EditBasicsBtn>
+            <S.DeleteBtn
+              type="button"
+              onClick={() => void handleDelete()}
+              disabled={deleting}
+              aria-label={`${company.name} 삭제`}
+              title="기업 삭제"
+            >
+              <FiTrash2 aria-hidden />
+            </S.DeleteBtn>
+          </S.TopBarRight>
+        </S.WorkspaceTopBar>
+        <S.PageInner>
           <S.Hero>
             <S.HeroIdentity>
               {/* 로고 — 눌러서 이미지 파일을 올린다(검토 F12). 예전엔 등록 모달에 URL을 붙여넣는 길뿐이었다 */}
@@ -390,20 +413,6 @@ function CompanyDetailContent({ companyId }: { companyId: string }) {
                   />
                 </S.HeroSubName>
               </S.HeroNameRow>
-              <S.HeroActions>
-                <S.EditBasicsBtn type="button" onClick={() => setEditOpen(true)}>
-                  <FiSliders aria-hidden /> 기본 정보 수정
-                </S.EditBasicsBtn>
-                <S.DeleteBtn
-                  type="button"
-                  onClick={() => void handleDelete()}
-                  disabled={deleting}
-                  aria-label={`${company.name} 삭제`}
-                  title="기업 삭제"
-                >
-                  <FiTrash2 aria-hidden />
-                </S.DeleteBtn>
-              </S.HeroActions>
             </S.HeroIdentity>
 
             {/* 사실 띠 — 흩어져 있던 메타 3줄을 라벨·값 칸으로 한 줄에.

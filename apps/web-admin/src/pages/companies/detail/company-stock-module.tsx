@@ -563,7 +563,7 @@ const DateWarn = styled.div`
 `
 
 const ChartBox = styled.div`
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) => theme.colors.background.primary};
   padding: 0.75rem 0.5rem 0.25rem;

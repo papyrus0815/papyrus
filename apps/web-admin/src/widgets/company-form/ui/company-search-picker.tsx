@@ -16,12 +16,11 @@ const SelectedBox = styled.div`
   align-items: center;
   gap: 0.5rem;
   padding: 6px 6px 6px 10px;
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 13px;
-  background: ${({ theme }) => theme.colors.activeLight};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f5f5f5')};
   border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(26, 115, 232, 0.4)' : '#c2e7ff'};
+    ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
   color: ${({ theme }) => theme.colors.text.primary};
 
   .label {
@@ -56,24 +55,19 @@ const PickerInputWrap = styled.div`
     width: 100%;
     box-sizing: border-box;
     padding: 8px 10px 8px 30px;
-    border-radius: 8px;
+    border-radius: 6px;
     font-size: 13px;
     background: ${({ theme }) => theme.colors.background.primary};
     border: 1px solid ${({ theme }) => theme.colors.border.default};
     color: ${({ theme }) => theme.colors.text.primary};
-    transition: border-color 0.18s, box-shadow 0.18s;
+    transition: border-color 0.14s ease;
 
     &::placeholder {
       color: ${({ theme }) => theme.colors.text.tertiary};
     }
     &:focus {
       outline: none;
-      border-color: ${({ theme }) => theme.colors.primary};
-      box-shadow: 0 0 0 3px
-        ${({ theme }) =>
-          theme.mode === 'dark'
-            ? 'rgba(26, 115, 232, 0.25)'
-            : 'rgba(26, 115, 232, 0.15)'};
+      border-color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     }
   }
 `
