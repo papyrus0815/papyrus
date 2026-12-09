@@ -317,14 +317,14 @@ const PopoverCard = styled.div`
   z-index: ${POPOVER_Z};
   width: ${MENU_WIDTH}px;
   padding: 6px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid ${({ theme }) => kitC(theme).border};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#18181b' : '#ffffff'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
       ? '0 16px 38px rgba(0, 0, 0, 0.55)'
-      : '0 14px 34px rgba(15, 23, 42, 0.14)'};
+      : '0 12px 30px rgba(0, 0, 0, 0.12)'};
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -362,8 +362,8 @@ const SegmentedTrack = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3px;
-  padding: 3px;
-  border-radius: 9px;
+  padding: 2px;
+  border-radius: 6px;
   background: ${({ theme }) => kitC(theme).section};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 `
@@ -376,7 +376,7 @@ const SegmentedBtn = styled.button<{ $active: boolean }>`
   height: 28px;
   padding: 0 8px;
   border: none;
-  border-radius: 6px;
+  border-radius: 5px;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -384,15 +384,11 @@ const SegmentedBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
+        ? '#282828'
         : '#ffffff'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
-  box-shadow: ${({ $active, theme }) =>
-    $active && theme.mode !== 'dark'
-      ? '0 1px 2px rgba(15, 23, 42, 0.08)'
-      : 'none'};
   transition:
     background-color 0.14s ease,
     color 0.14s ease;
@@ -410,7 +406,7 @@ const ToggleRowBtn = styled.button`
   width: 100%;
   padding: 7px 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   text-align: left;
   font: inherit;
@@ -449,12 +445,12 @@ const CheckPill = styled.span<{ $checked: boolean }>`
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: 4px;
   border: 1.5px solid
     ${({ $checked, theme }) =>
       $checked ? theme.colors.button.primary : kitC(theme).border};
   background: ${({ $checked, theme }) =>
-    $checked ? theme.colors.primary : 'transparent'};
+    $checked ? theme.colors.button.primary : 'transparent'};
   color: ${({ theme }) => theme.colors.button.text};
   transition:
     background-color 0.13s ease,
@@ -467,23 +463,17 @@ const ActionRowBtn = styled.button<{ $danger?: boolean; $active?: boolean }>`
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  padding: 8px 8px;
+  padding: 7px 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.15)'
-        : 'rgba(26, 115, 232, 0.07)'
+        ? 'rgba(255, 255, 255, 0.09)'
+        : '#efefef'
       : 'transparent'};
-  color: ${({ $danger, $active, theme }) =>
-    $danger
-      ? theme.colors.error
-      : $active
-        ? theme.mode === 'dark'
-          ? '#a8c7fa'
-          : theme.colors.primary
-        : kitC(theme).textPrimary};
+  color: ${({ $danger, theme }) =>
+    $danger ? theme.colors.error : kitC(theme).textPrimary};
   text-align: left;
   font: inherit;
   font-size: 12.5px;

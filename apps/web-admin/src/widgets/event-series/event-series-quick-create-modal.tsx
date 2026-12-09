@@ -720,7 +720,6 @@ const Overlay = styled.div`
   inset: 0;
   z-index: ${Z_INDEX.MODAL_OVERLAY};
   background: ${({ theme }) => ledgerScrim(theme.mode)};
-  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;

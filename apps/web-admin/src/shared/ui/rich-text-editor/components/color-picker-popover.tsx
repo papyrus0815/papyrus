@@ -37,21 +37,15 @@ const COLOR_PALETTE = [
 ] as const
 
 const ColorPickerDropdown = styled.div`
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(30,30,30,0.95)' : '#fff'};
-  backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(20px)' : 'none'};
-  -webkit-backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(20px)' : 'none'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
-  border-radius: 14px;
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.08),
-    0 1px 3px rgba(0, 0, 0, 0.04);
-  padding: 14px;
-  min-width: 260px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 8px;
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 12px 32px rgba(0, 0, 0, 0.5)'
+      : '0 8px 24px rgba(0, 0, 0, 0.12)'};
+  padding: 12px;
+  min-width: 248px;
 `
 
 const ColorPickerGrid = styled.div`
@@ -64,28 +58,35 @@ const ColorPickerGrid = styled.div`
 const ColorPickerItem = styled.div<{ $color: string; $selected: boolean }>`
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: 5px;
   background: ${({ $color }) => $color};
   cursor: pointer;
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
   border: 2px solid
-    ${({ $selected }) => ($selected ? '#4f46e5' : 'rgba(0, 0, 0, 0.1)')};
-  box-shadow: ${({ $selected }) =>
-    $selected
-      ? '0 0 0 2px rgba(79, 70, 229, 0.15)'
-      : '0 1px 3px rgba(0, 0, 0, 0.08)'};
+    ${({ $selected, theme }) =>
+      $selected ? theme.colors.text.primary : 'rgba(128, 128, 128, 0.24)'};
+  box-shadow: ${({ $selected, theme }) =>
+    $selected ? theme.colors.focusRing.primary : 'none'};
 
   &:hover {
-    border-color: rgba(79, 70, 229, 0.5);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border-color: ${({ theme }) => theme.colors.text.secondary};
   }
 `
 
 const ColorPickerInputWrapper = styled.div`
   padding-top: 8px;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+`
+
+const NativeColorInput = styled.input`
+  width: 100%;
+  height: 30px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
 `
 
 interface ColorPickerPopoverProps {
@@ -144,20 +145,13 @@ function ColorPickerPopoverComponent({
             ))}
           </ColorPickerGrid>
           <ColorPickerInputWrapper>
-            <input
+            <NativeColorInput
               type="color"
               value={currentColor}
               onMouseDown={(event) => event.preventDefault()}
               onChange={(event) =>
                 onApplyColor(event.target.value, { close: false })
               }
-              style={{
-                width: '100%',
-                height: '32px',
-                border: '1px solid #e5e7eb',
-                borderRadius: '8px',
-                cursor: 'pointer',
-              }}
             />
           </ColorPickerInputWrapper>
         </ColorPickerDropdown>

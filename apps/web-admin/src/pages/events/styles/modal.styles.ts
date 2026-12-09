@@ -12,19 +12,16 @@ export const ModalOverlay = styled.div`
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   z-index: 1000;
 `
 
-/* Modal — radius 24 → 14 (admin 톤), shadow는 토큰 사용. */
 export const Modal = styled.div`
   ${({ theme }) => glassCardMixin(theme)}
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  border-radius: 16px;
+  border-radius: 8px;
   z-index: 1001;
   width: 90%;
   max-width: 480px;
@@ -35,7 +32,7 @@ export const Modal = styled.div`
 `
 
 export const ModalHeader = styled.div`
-  padding: 20px 24px;
+  padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -45,7 +42,7 @@ export const ModalHeader = styled.div`
 
 export const ModalTitle = styled.h3`
   margin: 0;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
 `
@@ -58,7 +55,7 @@ export const ModalClose = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 6px;
   transition: background ${MOTION.fast}, color ${MOTION.fast};
   color: ${({ theme }) => theme.colors.text.tertiary};
 
@@ -91,19 +88,19 @@ export const ModalContent = styled.div`
 `
 
 export const ModalOption = styled.button<{ $active: boolean }>`
-  border-radius: 8px;
-  padding: 12px 14px;
+  border-radius: 6px;
+  padding: 11px 13px;
   cursor: pointer;
   transition: background ${MOTION.fast}, border-color ${MOTION.fast};
   display: flex;
-  gap: 14px;
+  gap: 12px;
   align-items: center;
   text-align: left;
-  div { display: flex; flex-direction: column; gap: 4px; }
+  div { display: flex; flex-direction: column; gap: 3px; }
   ${({ theme, $active }) => theme.mode === 'dark' ? css`
     background: ${$active ? '#282828' : '#202020'};
     border: 1px solid ${$active ? '#484848' : '#2c2c2c'};
-    strong { font-size: 14px; font-weight: 600; color: ${theme.colors.text.primary}; }
+    strong { font-size: 13.5px; font-weight: 600; color: ${theme.colors.text.primary}; }
     span { font-size: 12px; color: ${theme.colors.text.secondary}; }
     &:hover {
       border-color: #404040;
@@ -112,7 +109,7 @@ export const ModalOption = styled.button<{ $active: boolean }>`
   ` : css`
     background: ${$active ? '#efefef' : '#ffffff'};
     border: 1px solid ${$active ? '#cccccc' : '#e5e5e5'};
-    strong { font-size: 14px; font-weight: 600; color: #171717; }
+    strong { font-size: 13.5px; font-weight: 600; color: #171717; }
     span { font-size: 12px; color: #666666; }
     &:hover {
       border-color: #cccccc;
@@ -131,16 +128,16 @@ export const ModalOption = styled.button<{ $active: boolean }>`
 `
 
 export const ModalOptionIcon = styled.div`
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
   background: ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#f2f2f2')};
   color: ${({ theme }) => theme.colors.text.primary};
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  svg { width: 20px; height: 20px; }
+  svg { width: 18px; height: 18px; }
 `
 
 export const SummaryModal = styled.div`
@@ -149,7 +146,7 @@ export const SummaryModal = styled.div`
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  border-radius: 16px;
+  border-radius: 8px;
   z-index: 1001;
   width: 90%;
   max-width: 1000px;
@@ -161,7 +158,7 @@ export const SummaryModal = styled.div`
     width: 100%;
     max-width: calc(100vw - 24px);
     max-height: calc(100dvh - 32px);
-    border-radius: 12px;
+    border-radius: 8px;
   }
 `
 

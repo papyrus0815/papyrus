@@ -236,8 +236,7 @@ const Overlay = styled.div<{ $anchored?: boolean }>`
   right: 0;
   bottom: 0;
   /* 드롭다운은 화면을 어둡히지 않는다 — 투명한 판은 바깥 클릭 닫기만 맡는다 */
-  background: ${({ $anchored }) => ($anchored ? 'transparent' : 'rgba(0, 0, 0, 0.6)')};
-  backdrop-filter: ${({ $anchored }) => ($anchored ? 'none' : 'blur(4px)')};
+  background: ${({ $anchored }) => ($anchored ? 'transparent' : 'rgba(0, 0, 0, 0.52)')};
   display: ${({ $anchored }) => ($anchored ? 'block' : 'flex')};
   align-items: center;
   justify-content: center;
@@ -256,7 +255,7 @@ const Overlay = styled.div<{ $anchored?: boolean }>`
 
 const ModalContainer = styled.div<{ $anchored?: boolean }>`
   ${({ theme }) => glassCardMixin(theme)}
-  border-radius: 16px;
+  border-radius: 8px;
   width: 420px;
   max-width: 90%;
   max-height: 90vh;
@@ -269,7 +268,7 @@ const ModalContainer = styled.div<{ $anchored?: boolean }>`
     position: fixed;
     width: ${DROPDOWN_WIDTH}px;
     max-width: calc(100vw - 16px);
-    border-radius: 12px;
+    border-radius: 8px;
     animation: dropIn 0.16s ease;
   `}
 
@@ -368,7 +367,7 @@ const TimeDisplay = styled.div`
   gap: 6px;
   padding: 12px;
   background: ${({ theme }) => theme.colors.background.secondary};
-  border-radius: 12px;
+  border-radius: 6px;
 `
 
 const TimeValue = styled.div`
@@ -377,7 +376,7 @@ const TimeValue = styled.div`
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const TimeSeparator = styled.div`
@@ -414,7 +413,7 @@ const ScrollContainer = styled.div`
   overflow-y: auto;
   padding: 4px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 10px;
+  border-radius: 6px;
   scrollbar-width: thin;
 `
 
@@ -524,7 +523,7 @@ const CancelButton = styled.button`
   height: 32px;
   padding: 0 14px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 13px;
@@ -537,25 +536,24 @@ const CancelButton = styled.button`
   }
 `
 
-/* 달력 '적용'과 같은 단색 primary — 그라데이션·그림자·뜨는 hover 제거 */
 const ConfirmButton = styled.button`
   height: 32px;
   padding: 0 16px;
   border: none;
-  border-radius: 8px;
-  background: ${({ theme }) => theme.colors.primary};
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.button.primary};
   color: ${({ theme }) => theme.colors.button.text};
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: opacity 0.18s ease;
+  transition: background 0.14s ease;
 
   &:hover {
-    opacity: 0.9;
+    background: ${({ theme }) => theme.colors.button.hover};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `

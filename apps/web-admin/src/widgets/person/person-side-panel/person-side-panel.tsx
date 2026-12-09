@@ -484,9 +484,7 @@ const Backdrop = styled.div<{ $open: boolean }>`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(0, 0, 0, 0.52)'
-      : 'rgba(15, 23, 42, 0.28)'};
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+      : 'rgba(0, 0, 0, 0.32)'};
   opacity: ${({ $open }) => ($open ? 1 : 0)};
   pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
   transition: opacity 0.22s ease;

@@ -329,12 +329,12 @@ const Item = styled.li<{ $highlighted?: boolean }>`
   gap: 12px;
   padding: 8px 6px;
   margin: 0 -6px;
-  border-radius: 6px;
+  border-radius: 5px;
   background: ${({ $highlighted, theme }) =>
     $highlighted
       ? theme.mode === 'dark'
-        ? 'rgba(59, 130, 246, 0.12)'
-        : 'rgba(37, 99, 235, 0.06)'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : '#f2f2f2'
       : 'transparent'};
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
 
@@ -349,10 +349,9 @@ const ScrubberBar = styled.div`
   gap: 7px;
   margin-bottom: 10px;
   padding: 9px 11px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc'};
+  background: ${({ theme }) => theme.colors.background.secondary};
 `
 
 const ScrubberHead = styled.div`
@@ -387,16 +386,16 @@ const YearChipsRow = styled.div`
 
 const StepChip = styled.button<{ $active: boolean }>`
   height: 23px;
-  padding: 0 9px;
-  border-radius: 999px;
+  padding: 0 8px;
+  border-radius: 5px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active ? theme.colors.primary : theme.colors.border.default};
+      $active ? theme.colors.text.primary : theme.colors.border.default};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(59, 130, 246, 0.22)'
-        : 'rgba(37, 99, 235, 0.1)'
+        ? 'rgba(255, 255, 255, 0.1)'
+        : '#eaeaea'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
@@ -413,7 +412,7 @@ const StepNavBtn = styled.button`
   justify-content: center;
   width: 24px;
   height: 23px;
-  border-radius: 6px;
+  border-radius: 5px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -500,11 +499,9 @@ const MapBadge = styled.span`
   gap: 3px;
   padding: 0 6px;
   border-radius: 4px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(59, 130, 246, 0.16)'
-      : 'rgba(37, 99, 235, 0.08)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#2563eb')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 10.5px;
   font-weight: 600;
   line-height: 16px;

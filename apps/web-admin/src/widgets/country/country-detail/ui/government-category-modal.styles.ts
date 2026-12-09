@@ -10,9 +10,7 @@ export const CategoryModalOverlay = styled.div`
   position: fixed;
   inset: 0;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.72)' : 'rgba(15, 23, 42, 0.4)'};
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+    theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.72)' : 'rgba(0, 0, 0, 0.45)'};
   z-index: ${Z_INDEX.MODAL_OVERLAY};
   display: flex;
   align-items: center;
@@ -26,11 +24,12 @@ export const CategoryModalBox = styled(motion.div)`
   display: flex;
   flex-direction: column;
   background: ${({ theme }) => theme.gov!.bg};
-  border-radius: 16px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.gov!.borderMid};
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
-      ? '0 24px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.08)'
-      : '0 20px 40px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.06)'};
+      ? '0 20px 48px rgba(0, 0, 0, 0.55)'
+      : '0 16px 36px rgba(0, 0, 0, 0.14)'};
   z-index: ${Z_INDEX.MODAL_CONTENT};
   overflow: hidden;
 `
@@ -40,58 +39,58 @@ export const CategoryModalHeader = styled.div`
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 24px 28px;
+  padding: 20px 24px;
   border-bottom: 1px solid ${({ theme }) => theme.gov!.divider};
 `
 export const CategoryModalTitle = styled.h3`
   margin: 0;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 600;
   color: ${({ theme }) => theme.gov!.text};
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   svg {
     color: ${({ theme }) => theme.gov!.textMuted};
     flex-shrink: 0;
   }
 `
 export const CategoryModalDesc = styled.p`
-  margin: 8px 0 0 0;
-  font-size: 14px;
+  margin: 6px 0 0 0;
+  font-size: 13px;
   color: ${({ theme }) => theme.gov!.textMuted};
 `
 export const CategoryModalCloseBtn = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
-  border-radius: 10px;
-  background: ${({ theme }) => theme.gov!.bgSubtle};
+  border-radius: 6px;
+  background: transparent;
   color: ${({ theme }) => theme.gov!.textMuted};
   cursor: pointer;
   flex-shrink: 0;
   transition:
-    background 0.15s ease,
-    color 0.15s ease;
+    background 0.14s ease,
+    color 0.14s ease;
   &:hover {
     background: ${({ theme }) => theme.gov!.cardBgHover};
     color: ${({ theme }) => theme.gov!.text};
   }
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(115, 115, 115, 0.3);
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
 `
 export const CategoryModalBody = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 24px 28px 28px;
+  padding: 20px 24px 24px;
   &::-webkit-scrollbar {
     width: 6px;
   }
@@ -105,10 +104,10 @@ export const CategoryModalBody = styled.div`
   }
 `
 export const CategoryFormBlock = styled.div`
-  margin-bottom: 24px;
-  padding: 20px;
+  margin-bottom: 20px;
+  padding: 16px;
   background: ${({ theme }) => theme.gov!.bgSubtle};
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.gov!.borderMid};
 `
 export const CategorySectionTitle = styled.div`
@@ -117,61 +116,61 @@ export const CategorySectionTitle = styled.div`
   color: ${({ theme }) => theme.gov!.textMuted};
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 `
 export const CategoryFormLabel = styled.label`
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   font-size: 13px;
   font-weight: 600;
   color: ${({ theme }) => theme.gov!.text};
 `
 export const CategoryInput = styled.input`
   width: 100%;
-  padding: 14px 16px;
-  margin-bottom: 16px;
-  font-size: 15px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 14px;
   color: ${({ theme }) => theme.gov!.text};
   border: 1px solid ${({ theme }) => theme.gov!.inputBorder};
-  border-radius: 12px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.gov!.inputBg};
   outline: none;
   box-sizing: border-box;
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
   &::placeholder {
     color: ${({ theme }) => theme.gov!.placeholderText};
   }
   &:last-of-type {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
   &:focus {
     border-color: ${({ theme }) => theme.gov!.accent};
-    box-shadow: 0 0 0 3px rgba(115, 115, 115, 0.12);
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
 `
 export const CategoryBtnRow = styled.div`
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 `
 export const CategoryPrimaryBtn = styled.button`
-  padding: 12px 24px;
-  font-size: 14px;
+  padding: 9px 18px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: #fff;
-  background: ${({ theme }) => theme.gov!.accent};
+  color: ${({ theme }) => theme.colors.button.text};
+  background: ${({ theme }) => theme.colors.button.primary};
   border: none;
-  border-radius: 10px;
+  border-radius: 6px;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.14s ease;
   &:hover:not(:disabled) {
-    background: #1f1f1f;
+    background: ${({ theme }) => theme.colors.button.hover};
   }
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(115, 115, 115, 0.3);
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
   &:disabled {
     opacity: 0.5;
@@ -179,16 +178,17 @@ export const CategoryPrimaryBtn = styled.button`
   }
 `
 export const CategorySecondaryBtn = styled.button`
-  padding: 12px 20px;
-  font-size: 14px;
+  padding: 9px 16px;
+  font-size: 13.5px;
   font-weight: 500;
   color: ${({ theme }) => theme.gov!.textMuted};
   background: ${({ theme }) => theme.gov!.btnBg};
   border: 1px solid ${({ theme }) => theme.gov!.borderMid};
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
   &:hover {
     background: ${({ theme }) => theme.gov!.btnHover};
+    color: ${({ theme }) => theme.gov!.text};
   }
 `
 export const CategoryListSectionTitle = styled.div`
@@ -197,7 +197,7 @@ export const CategoryListSectionTitle = styled.div`
   color: ${({ theme }) => theme.gov!.textMuted};
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 `
 export const CategoryList = styled.ul`
   margin: 0;
@@ -205,20 +205,20 @@ export const CategoryList = styled.ul`
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 `
 export const CategoryListItem = styled.li`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  padding: 12px 14px;
   gap: 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: ${({ theme }) => theme.gov!.cardBg};
   border: 1px solid ${({ theme }) => theme.gov!.borderMid};
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
+    background 0.14s ease,
+    border-color 0.14s ease;
   &:hover {
     background: ${({ theme }) => theme.gov!.cardBgHover};
     border-color: ${({ theme }) => theme.gov!.borderEmphasis};
@@ -227,57 +227,57 @@ export const CategoryListItem = styled.li`
 export const CategoryListItemLabel = styled.div`
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.gov!.text};
   span {
     color: ${({ theme }) => theme.gov!.textMuted};
     margin-left: 6px;
     font-weight: 500;
-    font-size: 13px;
+    font-size: 12.5px;
   }
 `
 export const CategoryItemActions = styled.div`
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 `
 export const CategoryEditBtn = styled.button`
-  padding: 8px 14px;
-  font-size: 13px;
+  padding: 6px 12px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: ${({ theme }) => theme.gov!.accent};
+  color: ${({ theme }) => theme.gov!.text};
   background: ${({ theme }) => theme.gov!.btnBg};
   border: 1px solid ${({ theme }) => theme.gov!.borderMid};
-  border-radius: 10px;
+  border-radius: 6px;
   cursor: pointer;
   &:hover {
     background: ${({ theme }) => theme.gov!.btnHover};
-    border-color: ${({ theme }) => theme.gov!.accentBorder};
+    border-color: ${({ theme }) => theme.gov!.borderEmphasis};
   }
 `
 export const CategoryDeleteBtn = styled.button`
-  padding: 8px 14px;
-  font-size: 13px;
+  padding: 6px 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.gov!.danger};
   background: ${({ theme }) => theme.gov!.dangerBg};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(225,29,72,0.35)' : '#fecaca'};
-  border-radius: 10px;
+      theme.mode === 'dark' ? 'rgba(225, 29, 72, 0.35)' : '#fecaca'};
+  border-radius: 6px;
   cursor: pointer;
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(225,29,72,0.22)' : '#fee2e2'};
+      theme.mode === 'dark' ? 'rgba(225, 29, 72, 0.22)' : '#fee2e2'};
   }
 `
 export const CategoryEmptyMessage = styled.li`
-  padding: 32px 24px;
-  font-size: 14px;
+  padding: 28px 20px;
+  font-size: 13.5px;
   color: ${({ theme }) => theme.gov!.textMuted};
   background: ${({ theme }) => theme.gov!.bgSubtle};
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px dashed ${({ theme }) => theme.gov!.borderMid};
   text-align: center;
   line-height: 1.55;

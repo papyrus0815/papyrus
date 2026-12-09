@@ -533,14 +533,9 @@ const Container = styled.div`
   display: flex;
   flex-direction: column;
   margin-bottom: 8px;
-  border-radius: 10px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.1)'
-        : 'rgba(15, 23, 42, 0.1)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
   overflow: hidden;
 `
 
@@ -566,18 +561,18 @@ const MapBadge = styled.span<{ $active: boolean }>`
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: 5px;
   flex-shrink: 0;
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.tertiary};
+    $active ? theme.colors.text.primary : theme.colors.text.tertiary};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.1)'
+        ? 'rgba(255, 255, 255, 0.1)'
+        : 'rgba(0, 0, 0, 0.06)'
       : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.05)'};
+        ? 'rgba(255, 255, 255, 0.05)'
+        : 'rgba(0, 0, 0, 0.04)'};
 `
 
 const StatusLabel = styled.span<{ $muted?: boolean }>`
@@ -605,38 +600,41 @@ const ActionBtn = styled.button`
   gap: 5px;
   height: 27px;
   padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.14)' : '#cbd5e1'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff'};
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.14s ease, color 0.14s ease;
+  transition:
+    border-color 0.12s ease,
+    background 0.12s ease;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.background.tertiary};
   }
 `
 
-const PrimaryTriggerBtn = styled.button<{ $accent: string }>`
+const PrimaryTriggerBtn = styled.button<{ $accent?: string }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 27px;
   padding: 0 11px;
-  border-radius: 7px;
+  border-radius: 5px;
   border: none;
-  background: ${({ $accent }) => $accent};
-  color: #ffffff;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.button.hover};
+  }
 `
 
 const DangerIconBtn = styled.button`
@@ -645,10 +643,8 @@ const DangerIconBtn = styled.button`
   justify-content: center;
   width: 27px;
   height: 27px;
-  border-radius: 7px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#e2e8f0'};
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
@@ -661,14 +657,9 @@ const DangerIconBtn = styled.button`
 const LayerSwitch = styled.div`
   display: inline-flex;
   padding: 2px;
-  border-radius: 6px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.1)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#161616' : '#f2f2f2')};
 `
 
 const LayerBtn = styled.button<{ $active: boolean }>`
@@ -682,11 +673,11 @@ const LayerBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.25)'
-        : 'rgba(26, 115, 232, 0.12)'
+        ? '#282828'
+        : '#ffffff'
       : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   font: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -698,13 +689,8 @@ const DrawToolbar = styled.div`
   flex-direction: column;
   gap: 7px;
   padding: 8px 11px;
-  border-top: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.08)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.18)' : '#ffffff'};
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#161616' : '#ffffff')};
 `
 
 const TypeSwitch = styled.div`
@@ -716,22 +702,18 @@ const TypeSwitch = styled.div`
 const TypeBtn = styled.button<{ $active: boolean }>`
   height: 26px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid
     ${({ $active, theme }) =>
-      $active
-        ? theme.colors.primary
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.14)'
-          : '#cbd5e1'};
+      $active ? theme.colors.text.primary : theme.colors.border.default};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232, 0.2)'
-        : 'rgba(26, 115, 232, 0.09)'
+        ? 'rgba(255, 255, 255, 0.1)'
+        : '#efefef'
       : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -751,12 +733,9 @@ const SearchInputBox = styled.div`
   gap: 6px;
   height: 28px;
   padding: 0 9px;
-  border-radius: 7px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.14)' : '#cbd5e1'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
   color: ${({ theme }) => theme.colors.text.tertiary};
   min-width: 210px;
   flex: 1;
@@ -780,18 +759,17 @@ const JumpResultRow = styled.div`
 const JumpChip = styled.button`
   height: 24px;
   padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#ffffff'};
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.background.secondary};
   }
 `
 
@@ -805,14 +783,18 @@ const EditQuickActions = styled.div`
 const AreaFillBtn = styled.button`
   margin-left: 6px;
   padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.primary};
+  border-radius: 4px;
+  border: 1px solid ${({ theme }) => theme.colors.border.medium};
   background: transparent;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.background.tertiary};
+  }
 `
 
 const JumpChipGroup = styled.span`
@@ -827,17 +809,18 @@ const ImportBoundaryBtn = styled.button`
   gap: 3px;
   height: 24px;
   padding: 0 7px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.primary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(37, 99, 235, 0.2)'
-      : 'rgba(37, 99, 235, 0.08)'};
-  color: ${({ theme }) => theme.colors.primary};
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.medium};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.background.tertiary};
+  }
 `
 
 const GeoJsonBox = styled.div`
@@ -849,10 +832,10 @@ const GeoJsonBox = styled.div`
     flex: 1;
     min-width: 0;
     padding: 6px 8px;
-    border-radius: 6px;
-    border: 1px solid ${({ theme }) => theme.colors.border.light};
+    border-radius: 5px;
+    border: 1px solid ${({ theme }) => theme.colors.border.default};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'};
+      theme.mode === 'dark' ? '#181818' : '#ffffff'};
     color: ${({ theme }) => theme.colors.text.primary};
     font: inherit;
     font-size: 11.5px;
@@ -867,14 +850,18 @@ const SmallBtn = styled.button`
   gap: 4px;
   height: 24px;
   padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
+  &:hover:not(:disabled) {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.background.tertiary};
+  }
   &:disabled {
     opacity: 0.4;
     cursor: default;
@@ -882,11 +869,7 @@ const SmallBtn = styled.button`
 `
 
 const CanvasShell = styled.div`
-  border-top: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.08)'};
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const MapFallback = styled.div`

@@ -25,20 +25,14 @@ const Toolbar = styled.div<{ $top: number; $left: number }>`
   top: ${({ $top }) => $top}px;
   left: ${({ $left }) => $left}px;
   transform: translateX(-50%);
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(25,25,25,0.95)' : '#fff'};
-  backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(20px)' : 'none'};
-  -webkit-backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(20px)' : 'none'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
-  border-radius: 12px;
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.12),
-    0 1px 3px rgba(0, 0, 0, 0.06);
-  padding: 6px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 8px;
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 10px 28px rgba(0, 0, 0, 0.48)'
+      : '0 6px 20px rgba(0, 0, 0, 0.12)'};
+  padding: 4px;
   z-index: ${Z_INDEX.RICH_TEXT_EDITOR_OVERLAY};
   display: flex;
   align-items: center;
@@ -54,39 +48,49 @@ const IconButton = styled.button.attrs({ type: 'button' })<{
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 32px;
-  min-width: 32px;
+  height: 30px;
+  min-width: 30px;
   padding: 0 8px;
   border: none;
-  border-radius: 8px;
-  background: ${({ $active }) =>
-    $active ? 'rgba(26, 115, 232, 0.12)' : 'transparent'};
+  border-radius: 5px;
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.12)'
+        : '#eaeaea'
+      : 'transparent'};
   color: ${({ theme, $active, $danger }) =>
-    $danger ? '#dc2626' : $active ? '#0b57d0' : theme.colors.text.secondary};
+    $danger
+      ? '#dc2626'
+      : $active
+        ? theme.colors.text.primary
+        : theme.colors.text.secondary};
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    color 0.15s ease;
+    background 0.12s ease,
+    color 0.12s ease;
 
   &:hover {
-    background: ${({ $danger }) =>
-      $danger ? 'rgba(220, 38, 38, 0.08)' : 'rgba(26, 115, 232, 0.08)'};
-    color: ${({ $danger }) => ($danger ? '#dc2626' : '#0b57d0')};
+    background: ${({ $danger, theme }) =>
+      $danger
+        ? 'rgba(220, 38, 38, 0.1)'
+        : theme.colors.background.tertiary};
+    color: ${({ $danger, theme }) =>
+      $danger ? '#dc2626' : theme.colors.text.primary};
   }
 
   svg {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
   }
 `
 
 const Divider = styled.span`
   width: 1px;
-  height: 18px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
+  height: 16px;
+  background: ${({ theme }) => theme.colors.border.default};
   margin: 0 2px;
 `
 

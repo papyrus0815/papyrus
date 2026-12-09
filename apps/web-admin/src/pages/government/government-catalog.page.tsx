@@ -5022,7 +5022,6 @@ const ColumnHeader = styled.div`
   padding: 6px 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => COLUMN_HEAD_BAND[theme.mode]};
-  backdrop-filter: blur(8px);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -5040,7 +5039,6 @@ const CardsHeaderStrip = styled.div`
   padding: 7px 16px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => COLUMN_HEAD_BAND[theme.mode]};
-  backdrop-filter: blur(8px);
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.secondary};
 
@@ -5888,7 +5886,6 @@ const MobileDrawerBackdrop = styled.div`
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(2px);
     z-index: ${Z_INDEX.DRAWER_OVERLAY};
   }
 `

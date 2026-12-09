@@ -6,9 +6,7 @@ export const Backdrop = styled.div`
   position: fixed;
   inset: 0;
   z-index: ${Z_INDEX.MODAL_OVERLAY};
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.45);
 `
 
 export const Panel = styled.div`

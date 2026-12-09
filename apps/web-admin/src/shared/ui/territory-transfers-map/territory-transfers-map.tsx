@@ -162,14 +162,9 @@ const MapCard = styled.div`
   display: flex;
   flex-direction: column;
   margin: 8px 0 12px;
-  border-radius: 10px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.11)'
-        : 'rgba(15, 23, 42, 0.1)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#f8fafc'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
   overflow: hidden;
 `
 
@@ -195,12 +190,12 @@ const MapIconBadge = styled.span`
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: 5px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(59, 130, 246, 0.2)'
-      : 'rgba(37, 99, 235, 0.1)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#2563eb')};
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(0, 0, 0, 0.05)'};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const MapTitle = styled.span`
@@ -210,16 +205,16 @@ const MapTitle = styled.span`
 `
 
 const CountChip = styled.span`
-  padding: 1px 7px;
-  border-radius: 999px;
+  padding: 1px 6px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(15, 23, 42, 0.06)'};
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(0, 0, 0, 0.05)'};
 `
 
 const ControlSide = styled.div`
@@ -246,19 +241,15 @@ const LegendChip = styled.button<{
   gap: 5px;
   height: 24px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid
     ${({ $active, $color, theme }) =>
-      $active
-        ? $color
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.14)'
-          : 'rgba(15, 23, 42, 0.13)'};
+      $active ? $color : theme.colors.border.default};
   background: ${({ $active, $color, theme }) =>
     $active
       ? `${$color}1c`
       : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.03)'
+        ? '#181818'
         : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   opacity: ${({ $dimmed }) => ($dimmed ? 0.52 : 1)};
@@ -266,7 +257,9 @@ const LegendChip = styled.button<{
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.14s ease, border-color 0.14s ease;
+  transition:
+    opacity 0.14s ease,
+    border-color 0.14s ease;
 
   small {
     font-size: 10.5px;
@@ -286,12 +279,11 @@ const Swatch = styled.span<{ $color: string }>`
 
 const LayerSwitch = styled.div`
   display: inline-flex;
-  border-radius: 6px;
+  border-radius: 5px;
   padding: 2px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.06)'
-      : 'rgba(15, 23, 42, 0.06)'};
+    theme.mode === 'dark' ? '#161616' : '#f2f2f2'};
 `
 
 const LayerBtn = styled.button<{ $active: boolean }>`
@@ -301,7 +293,7 @@ const LayerBtn = styled.button<{ $active: boolean }>`
   height: 21px;
   padding: 0 8px;
   border: none;
-  border-radius: 5px;
+  border-radius: 4px;
   font: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -311,7 +303,7 @@ const LayerBtn = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.14)'
+        ? '#282828'
         : '#ffffff'
       : 'transparent'};
 `
@@ -322,12 +314,8 @@ const CollapseBtn = styled.button`
   gap: 3px;
   height: 24px;
   padding: 0 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.12)'};
-  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 5px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
@@ -337,15 +325,12 @@ const CollapseBtn = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 `
 
 const CanvasFrame = styled.div`
-  border-top: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.08)'};
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const MapFallback = styled.div`

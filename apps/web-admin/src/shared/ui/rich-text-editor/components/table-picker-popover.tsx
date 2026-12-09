@@ -13,15 +13,13 @@ import styled from 'styled-components'
 import { TABLE_GRID_MAX } from '../utils/table-helpers'
 
 const Popover = styled.div`
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(30, 30, 30, 0.96)' : '#fff'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e5e7eb'};
-  border-radius: 14px;
-  box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.12),
-    0 2px 8px rgba(0, 0, 0, 0.06);
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 8px;
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 12px 32px rgba(0, 0, 0, 0.5)'
+      : '0 8px 24px rgba(0, 0, 0, 0.12)'};
   padding: 12px 14px 10px;
   min-width: auto;
 `
@@ -43,22 +41,13 @@ const Cell = styled.button.attrs({ type: 'button' })<{
   border: none;
   border-radius: 2px;
   cursor: pointer;
-  transition:
-    background 0.1s ease,
-    transform 0.1s ease;
+  transition: background 0.1s ease;
   background: ${({ $inSelection, theme }) =>
     $inSelection
-      ? theme.mode === 'dark'
-        ? 'rgba(249, 115, 22, 0.85)'
-        : '#f97316'
+      ? theme.colors.text.primary
       : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.12)'
-        : '#e8e8ed'};
-
-  &:hover {
-    transform: scale(1.08);
-    filter: brightness(1.05);
-  }
+        ? 'rgba(255, 255, 255, 0.12)'
+        : '#e5e5e5'};
 `
 
 const Hint = styled.div`

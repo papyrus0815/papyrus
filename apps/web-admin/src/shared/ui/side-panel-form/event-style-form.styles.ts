@@ -11,9 +11,6 @@
  */
 import styled from 'styled-components'
 
-const BRAND_BLUE = '#2563eb'
-const BRAND_BLUE_HOVER = '#1d4ed8'
-
 export const PanelHeaderActionsBar = styled.div`
   display: flex;
   align-items: center;
@@ -26,16 +23,13 @@ export const PanelHeaderContextBadge = styled.span`
   align-items: center;
   gap: 5px;
   max-width: 220px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
   font-size: 11.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.06)'
-      : 'rgba(15, 23, 42, 0.045)'};
+  background: ${({ theme }) => theme.colors.background.secondary};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   white-space: nowrap;
   overflow: hidden;
@@ -50,12 +44,9 @@ export const SectionJumpNav = styled.nav`
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.04)'
-      : 'rgba(15, 23, 42, 0.04)'};
+  padding: 2px;
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.background.secondary};
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 
   @media (max-width: 640px) {
@@ -68,44 +59,38 @@ export const SectionJumpBtn = styled.button<{ $active?: boolean }>`
   align-items: center;
   gap: 5px;
   height: 24px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 999px;
+  padding: 0 9px;
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active ? theme.colors.border.default : 'transparent'};
+  border-radius: 4px;
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
+        ? '#262626'
         : '#ffffff'
       : 'transparent'};
-  box-shadow: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '0 1px 2px rgba(0, 0, 0, 0.35)'
-        : '0 1px 2px rgba(15, 23, 42, 0.08)'
-      : 'none'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
   font-family: inherit;
   font-size: 11.5px;
-  font-weight: ${({ $active }) => ($active ? 700 : 600)};
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
   letter-spacing: -0.01em;
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
+    background 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ $active, theme }) =>
       $active
         ? theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.12)'
+          ? '#262626'
           : '#ffffff'
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.07)'
-          : 'rgba(255, 255, 255, 0.72)'};
+        : theme.colors.background.tertiary};
   }
 `
 
@@ -116,16 +101,15 @@ export const SectionJumpBadge = styled.span`
   min-width: 15px;
   height: 15px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 10px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#93c5fd' : BRAND_BLUE};
+  color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(96, 165, 250, 0.16)'
-      : 'rgba(37, 99, 235, 0.1)'};
+      ? 'rgba(255, 255, 255, 0.1)'
+      : 'rgba(0, 0, 0, 0.06)'};
 `
 
 export const SectionJumpDone = styled.span`
@@ -169,11 +153,7 @@ export const FlatSectionHeader = styled.div`
   justify-content: space-between;
   gap: 10px;
   padding: 0 0 8px;
-  border-bottom: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.1)'};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
 `
 
 export const FlatSectionTitle = styled.h3`
@@ -215,8 +195,7 @@ export const FlatFormLabel = styled.label`
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#a1a1aa' : '#64748b'};
+  color: ${({ theme }) => theme.colors.text.secondary};
   padding-top: 9px;
   margin: 0;
 
@@ -260,18 +239,16 @@ export const FlatNameAbbrGrid = styled.div`
   }
 `
 
-/** 38px / 8px radius — EventBasicForm 입력창과 1:1 치수 */
+/** 38px / 6px radius — AI Studio 플랫 모노크롬 입력창 */
 export const FlatInput = styled.input`
   width: 100%;
   height: 38px;
   padding: 0 12px;
   box-sizing: border-box;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#2a2a2a' : '#e2e8f0'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a1a1a' : '#ffffff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 13.5px;
@@ -285,17 +262,12 @@ export const FlatInput = styled.input`
   }
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#3f3f46' : '#cbd5e1'};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 
   &:focus {
-    border-color: ${BRAND_BLUE};
-    box-shadow: 0 0 0 3px
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(59, 130, 246, 0.2)'
-          : 'rgba(37, 99, 235, 0.12)'};
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
 
   &:disabled {
@@ -308,12 +280,10 @@ export const FlatSelect = styled.select`
   height: 38px;
   padding: 0 10px;
   box-sizing: border-box;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#2a2a2a' : '#e2e8f0'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a1a1a' : '#ffffff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 13px;
@@ -325,17 +295,12 @@ export const FlatSelect = styled.select`
     box-shadow 0.14s ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#3f3f46' : '#cbd5e1'};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 
   &:focus {
-    border-color: ${BRAND_BLUE};
-    box-shadow: 0 0 0 3px
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(59, 130, 246, 0.2)'
-          : 'rgba(37, 99, 235, 0.12)'};
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
 `
 
@@ -343,12 +308,10 @@ export const FlatTextarea = styled.textarea`
   width: 100%;
   padding: 9px 12px;
   box-sizing: border-box;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#2a2a2a' : '#e2e8f0'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a1a1a' : '#ffffff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 13.5px;
@@ -365,17 +328,12 @@ export const FlatTextarea = styled.textarea`
   }
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#3f3f46' : '#cbd5e1'};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 
   &:focus {
-    border-color: ${BRAND_BLUE};
-    box-shadow: 0 0 0 3px
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(59, 130, 246, 0.2)'
-          : 'rgba(37, 99, 235, 0.12)'};
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
 `
 
@@ -385,7 +343,6 @@ export const FlatHint = styled.span`
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
-/** 사건 생성 폼 CategoryGrid + CategoryCard(알약 칩) 그대로 계승 */
 export const PillChoiceRow = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -396,55 +353,39 @@ export const PillChoiceChip = styled.button<{ $selected?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 36px;
-  padding: 0 13px 0 9px;
-  border-radius: 999px;
+  height: 34px;
+  padding: 0 12px 0 8px;
+  border-radius: 6px;
   border: 1px solid
     ${({ $selected, theme }) =>
-      $selected
-        ? BRAND_BLUE
-        : theme.mode === 'dark'
-          ? '#2a2a2a'
-          : '#e2e8f0'};
+      $selected ? theme.colors.text.primary : theme.colors.border.default};
   background: ${({ $selected, theme }) =>
     $selected
       ? theme.mode === 'dark'
-        ? 'rgba(37, 99, 235, 0.18)'
-        : 'rgba(37, 99, 235, 0.08)'
+        ? 'rgba(255, 255, 255, 0.1)'
+        : '#f2f2f2'
       : theme.mode === 'dark'
-        ? '#1a1a1a'
+        ? '#181818'
         : '#ffffff'};
-  color: ${({ $selected, theme }) =>
-    $selected
-      ? theme.mode === 'dark'
-        ? '#93c5fd'
-        : BRAND_BLUE_HOVER
-      : theme.colors.text.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 12.5px;
   font-weight: ${({ $selected }) => ($selected ? 600 : 500)};
   cursor: pointer;
   white-space: nowrap;
   transition:
-    border-color 0.14s ease,
-    background 0.14s ease,
-    color 0.14s ease;
+    border-color 0.12s ease,
+    background 0.12s ease;
 
   &:hover {
     border-color: ${({ $selected, theme }) =>
-      $selected
-        ? BRAND_BLUE
-        : theme.mode === 'dark'
-          ? '#3f3f46'
-          : '#cbd5e1'};
+      $selected ? theme.colors.text.primary : theme.colors.border.medium};
     background: ${({ $selected, theme }) =>
       $selected
         ? theme.mode === 'dark'
-          ? 'rgba(37, 99, 235, 0.22)'
-          : 'rgba(37, 99, 235, 0.1)'
-        : theme.mode === 'dark'
-          ? '#242424'
-          : '#f8fafc'};
+          ? 'rgba(255, 255, 255, 0.13)'
+          : '#ebebeb'
+        : theme.colors.background.secondary};
   }
 `
 
@@ -452,87 +393,65 @@ export const PillChoiceIcon = styled.span<{ $selected?: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
   font-size: 12px;
   background: ${({ $selected, theme }) =>
     $selected
-      ? theme.mode === 'dark'
-        ? 'rgba(96, 165, 250, 0.2)'
-        : 'rgba(37, 99, 235, 0.12)'
-      : theme.mode === 'dark'
-        ? '#262626'
-        : '#f1f5f9'};
+      ? theme.colors.button.primary
+      : theme.colors.background.secondary};
   color: ${({ $selected, theme }) =>
-    $selected
-      ? theme.mode === 'dark'
-        ? '#93c5fd'
-        : BRAND_BLUE
-      : theme.colors.text.secondary};
+    $selected ? theme.colors.button.text : theme.colors.text.secondary};
 `
 
-/** 작은 보조 프리셋/시대 알약 */
+/** 작은 보조 프리셋/시대 칩 */
 export const QuickPresetChip = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
   height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
+  padding: 0 9px;
+  border-radius: 5px;
   font-family: inherit;
   font-size: 11.5px;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
   border: 1px solid
     ${({ $active, theme }) =>
-      $active
-        ? BRAND_BLUE
-        : theme.mode === 'dark'
-          ? '#2a2a2a'
-          : '#e2e8f0'};
+      $active ? theme.colors.text.primary : theme.colors.border.default};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(37, 99, 235, 0.18)'
-        : 'rgba(37, 99, 235, 0.08)'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.03)'
-        : '#f8fafc'};
+        ? 'rgba(255, 255, 255, 0.1)'
+        : '#efefef'
+      : theme.colors.background.secondary};
   color: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#93c5fd'
-        : BRAND_BLUE_HOVER
-      : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   cursor: pointer;
   white-space: nowrap;
 
   &:hover {
-    border-color: ${BRAND_BLUE};
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#93c5fd' : BRAND_BLUE_HOVER};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
-/** 문장·휘장 인라인 업로드 스트립 (EventBasicForm KitUploadStrip 톤) */
+/** 문장·휘장 인라인 업로드 스트립 */
 export const CompactUploadStrip = styled.div`
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 52px;
   padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px dashed
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#333333' : '#cbd5e1'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#fafbfc'};
+  border-radius: 6px;
+  border: 1px dashed ${({ theme }) => theme.colors.border.medium};
+  background: ${({ theme }) => theme.colors.background.secondary};
 `
 
 export const CompactUploadThumb = styled.div`
   width: 40px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
   flex-shrink: 0;
   display: flex;
@@ -540,7 +459,7 @@ export const CompactUploadThumb = styled.div`
   justify-content: center;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a1a1a' : '#ffffff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.tertiary};
 
   img {
@@ -566,12 +485,10 @@ export const InlineIconBtn = styled.button<{ $danger?: boolean }>`
   height: 38px;
   min-width: 38px;
   padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#2a2a2a' : '#e2e8f0'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a1a1a' : '#ffffff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   color: ${({ $danger, theme }) =>
     $danger ? '#ef4444' : theme.colors.text.secondary};
   font-family: inherit;
@@ -582,11 +499,7 @@ export const InlineIconBtn = styled.button<{ $danger?: boolean }>`
 
   &:hover:not(:disabled) {
     border-color: ${({ $danger, theme }) =>
-      $danger
-        ? '#ef4444'
-        : theme.mode === 'dark'
-          ? '#3f3f46'
-          : '#cbd5e1'};
+      $danger ? '#ef4444' : theme.colors.border.medium};
     color: ${({ $danger, theme }) =>
       $danger ? '#dc2626' : theme.colors.text.primary};
   }
@@ -597,18 +510,15 @@ export const InlineIconBtn = styled.button<{ $danger?: boolean }>`
   }
 `
 
-/** 연결된 전신·후신·지휘관 등 플랫 행 아이템 (SelectedItem 계승) */
+/** 연결된 전신·후신·지휘관 등 플랫 행 아이템 */
 export const LinkedRecordRow = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#2a2a2a' : '#e2e8f0'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#fafbfc'};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
 `
 
 export const OutlineAddBtn = styled.button`
@@ -616,30 +526,25 @@ export const OutlineAddBtn = styled.button`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#2a2a2a' : '#e2e8f0'};
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a1a1a' : '#ffffff'};
+    theme.mode === 'dark' ? '#181818' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   cursor: pointer;
   align-self: flex-start;
   transition:
-    background 0.14s ease,
-    border-color 0.14s ease;
+    background 0.12s ease,
+    border-color 0.12s ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#3f3f46' : '#cbd5e1'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#242424' : '#f8fafc'};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) => theme.colors.background.secondary};
   }
 
   &:disabled {
@@ -677,7 +582,7 @@ export const FooterJumpBtn = styled.button`
   gap: 6px;
   max-width: 100%;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
@@ -760,16 +665,15 @@ export const FooterCancelButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
-  padding: 0 15px;
-  border-radius: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 
   &:hover {
@@ -783,21 +687,23 @@ export const FooterSubmitButton = styled.button`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 18px;
-  border-radius: 8px;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 6px;
   border: 1px solid transparent;
-  background: ${BRAND_BLUE};
-  color: #ffffff;
+  background: ${({ theme }) => theme.colors.button.primary};
+  color: ${({ theme }) => theme.colors.button.text};
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
-  transition: background 0.14s ease, opacity 0.14s ease;
+  transition:
+    background 0.12s ease,
+    opacity 0.12s ease;
 
   &:hover:not(:disabled) {
-    background: ${BRAND_BLUE_HOVER};
+    background: ${({ theme }) => theme.colors.button.hover};
   }
 
   &:disabled {

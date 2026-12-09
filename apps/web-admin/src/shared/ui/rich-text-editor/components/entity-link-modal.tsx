@@ -19,8 +19,7 @@ import { Z_INDEX } from '@/shared/styles/z-index'
 const Overlay = styled.div`
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.5);
   z-index: ${Z_INDEX.RICH_TEXT_EDITOR_OVERLAY};
   display: flex;
   align-items: center;
@@ -28,19 +27,13 @@ const Overlay = styled.div`
 `
 
 const ModalCard = styled.div`
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(25,25,25,0.92)' : '#fff'};
-  backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(24px)' : 'none'};
-  -webkit-backdrop-filter: ${({ theme }) =>
-    theme.mode === 'dark' ? 'blur(24px)' : 'none'};
-  border-radius: 20px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.08),
-    0 1px 3px rgba(0, 0, 0, 0.04);
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 16px 40px rgba(0, 0, 0, 0.5)'
+      : '0 12px 32px rgba(0, 0, 0, 0.14)'};
   width: 90%;
   max-width: 600px;
   max-height: 80vh;
@@ -50,7 +43,7 @@ const ModalCard = styled.div`
 `
 
 const Header = styled.div`
-  padding: 20px 24px;
+  padding: 16px 20px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   display: flex;
   align-items: center;
@@ -59,8 +52,8 @@ const Header = styled.div`
 
 const Title = styled.h3`
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
@@ -73,43 +66,43 @@ const CloseButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 6px;
   transition:
-    background 0.2s ease,
-    color 0.2s ease;
+    background 0.14s ease,
+    color 0.14s ease;
 
   &:hover {
     background: ${({ theme }) => theme.colors.background.tertiary};
-    color: #0b57d0;
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 const Content = styled.div`
-  padding: 24px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   flex: 1;
   overflow-y: auto;
 `
 
 const SearchInput = styled.input`
   width: 100%;
-  padding: 12px 16px;
+  padding: 10px 14px;
+  box-sizing: border-box;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
-  font-size: 14px;
+  border-radius: 6px;
+  font-size: 13.5px;
   color: ${({ theme }) => theme.colors.text.primary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#fff'};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#161616' : '#ffffff')};
   outline: none;
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
 
   &:focus {
-    border-color: #0b57d0;
-    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.08);
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
 
   &::placeholder {
@@ -118,25 +111,87 @@ const SearchInput = styled.input`
 `
 
 const SelectedText = styled.div`
-  padding: 12px 16px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(245,158,11,0.08)'
-      : 'rgba(245, 158, 11, 0.06)'};
-  border: 1px solid rgba(245, 158, 11, 0.2);
-  border-radius: 12px;
+  padding: 10px 14px;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
   font-size: 13px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#78350f')};
+  color: ${({ theme }) => theme.colors.text.primary};
   font-weight: 500;
 
   strong {
     display: block;
-    margin-bottom: 4px;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#f59e0b' : '#92400e')};
+    margin-bottom: 3px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
     font-size: 11px;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.04em;
   }
+`
+
+const EmptyNotice = styled.div`
+  padding: 24px;
+  text-align: center;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 13px;
+`
+
+const EmptySubHint = styled.div`
+  font-size: 11px;
+  margin-top: 10px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const GroupHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border-radius: 5px;
+  margin-bottom: 4px;
+`
+
+const GroupCount = styled.span`
+  margin-left: auto;
+  font-size: 10px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const EntityRow = styled.div<{ $selected: boolean }>`
+  padding: 10px 12px;
+  cursor: pointer;
+  background: ${({ $selected, theme }) =>
+    $selected
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : '#f2f2f2'
+      : 'transparent'};
+  border-radius: 6px;
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid
+    ${({ $selected, theme }) =>
+      $selected ? theme.colors.border.default : 'transparent'};
+`
+
+const EntityName = styled.span`
+  flex: 1;
+  font-weight: 500;
+  font-size: 13.5px;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const EntitySubtitle = styled.span`
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const ResultsList = styled.div`
@@ -228,27 +283,13 @@ function EntityLinkModalComponent({
 
           <ResultsList>
             {loading ? (
-              <div
-                style={{
-                  padding: '24px',
-                  textAlign: 'center',
-                  color: '#94a3b8',
-                  fontSize: '13px',
-                }}
-              >
+              <EmptyNotice>
                 {remote && query.trim().length > 0
                   ? '서버에서 검색 중입니다…'
                   : '인물·사건·국가·정당 등 목록을 불러오는 중입니다…'}
-              </div>
+              </EmptyNotice>
             ) : results.length === 0 ? (
-              <div
-                style={{
-                  padding: '24px',
-                  textAlign: 'center',
-                  color: '#94a3b8',
-                  fontSize: '13px',
-                }}
-              >
+              <EmptyNotice>
                 {query.trim() === '' ? (
                   <>
                     {remote && !hasMentionEntities ? (
@@ -264,22 +305,16 @@ function EntityLinkModalComponent({
                         연결할 수 있는 항목이 없습니다. (등록된
                         인물·사건·국가·정당 등이 없거나, 이 편집기에 넘긴 목록이
                         비어 있습니다.)
-                        <div
-                          style={{
-                            fontSize: '11px',
-                            marginTop: '10px',
-                            color: '#cbd5e1',
-                          }}
-                        >
+                        <EmptySubHint>
                           검색어를 입력하면 목록에서 좁혀 볼 수 있습니다.
-                        </div>
+                        </EmptySubHint>
                       </>
                     )}
                   </>
                 ) : (
                   '검색 결과가 없습니다'
                 )}
-              </div>
+              </EmptyNotice>
             ) : (
               (() => {
                 // 타입별로 그룹화
@@ -302,22 +337,7 @@ function EntityLinkModalComponent({
 
                   return (
                     <div key={type} style={{ marginBottom: '12px' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          padding: '8px 12px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          color: '#64748b',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.5px',
-                          background: 'rgba(26, 115, 232, 0.06)',
-                          borderRadius: '8px',
-                          marginBottom: '4px',
-                        }}
-                      >
+                      <GroupHeader>
                         {typeConfig && typeConfig.icon && (
                           <span style={{ color: typeConfig.color }}>
                             {React.createElement(typeConfig.icon, {
@@ -325,41 +345,15 @@ function EntityLinkModalComponent({
                             })}
                           </span>
                         )}
-                        <span style={{ color: '#64748b' }}>
-                          {typeConfig?.label || type}
-                        </span>
-                        <span
-                          style={{
-                            marginLeft: 'auto',
-                            fontSize: '10px',
-                            color: '#94a3b8',
-                          }}
-                        >
-                          {items.length}
-                        </span>
-                      </div>
+                        <span>{typeConfig?.label || type}</span>
+                        <GroupCount>{items.length}</GroupCount>
+                      </GroupHeader>
                       {items.map((item, itemIndex) => {
                         const currentIndex = startIndex + itemIndex
                         return (
-                          <div
+                          <EntityRow
                             key={`${item.type}-${item.id}`}
-                            style={{
-                              padding: '12px 14px',
-                              cursor: 'pointer',
-                              background:
-                                currentIndex === selectedIndex
-                                  ? 'rgba(245, 158, 11, 0.08)'
-                                  : 'transparent',
-                              borderRadius: '10px',
-                              marginBottom: '4px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '12px',
-                              border:
-                                currentIndex === selectedIndex
-                                  ? '1px solid rgba(245, 158, 11, 0.25)'
-                                  : '1px solid transparent',
-                            }}
+                            $selected={currentIndex === selectedIndex}
                             onMouseEnter={() =>
                               onSelectedIndexChange(currentIndex)
                             }
@@ -412,27 +406,11 @@ function EntityLinkModalComponent({
                               }
                               return null
                             })()}
-                            <span
-                              style={{
-                                flex: 1,
-                                fontWeight: 500,
-                                fontSize: '14px',
-                                color: '#0f172a',
-                              }}
-                            >
-                              {item.name}
-                            </span>
+                            <EntityName>{item.name}</EntityName>
                             {item.subtitle && (
-                              <span
-                                style={{
-                                  fontSize: '12px',
-                                  color: '#64748b',
-                                }}
-                              >
-                                {item.subtitle}
-                              </span>
+                              <EntitySubtitle>{item.subtitle}</EntitySubtitle>
                             )}
-                          </div>
+                          </EntityRow>
                         )
                       })}
                     </div>

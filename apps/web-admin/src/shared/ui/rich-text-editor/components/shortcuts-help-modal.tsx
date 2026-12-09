@@ -16,8 +16,7 @@ import { Z_INDEX } from '@/shared/styles/z-index'
 const Overlay = styled.div`
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.5);
   z-index: ${Z_INDEX.RICH_TEXT_EDITOR_OVERLAY};
   display: flex;
   align-items: center;
@@ -25,22 +24,22 @@ const Overlay = styled.div`
 `
 
 const ModalCard = styled.div`
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(30,30,30,0.95)' : '#fff'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e7eb'};
-  border-radius: 20px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 8px;
   width: 92%;
   max-width: 560px;
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 16px 40px rgba(0, 0, 0, 0.5)'
+      : '0 12px 32px rgba(0, 0, 0, 0.14)'};
 `
 
 const Header = styled.div`
-  padding: 18px 22px;
+  padding: 16px 20px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   display: flex;
   align-items: center;
@@ -49,8 +48,8 @@ const Header = styled.div`
 
 const Title = styled.h3`
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
@@ -58,9 +57,9 @@ const Title = styled.h3`
 const CloseButton = styled.button`
   background: transparent;
   border: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -68,6 +67,7 @@ const CloseButton = styled.button`
   color: ${({ theme }) => theme.colors.text.secondary};
   &:hover {
     background: ${({ theme }) => theme.colors.background.tertiary};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -113,10 +113,9 @@ const Row = styled.div`
     align-items: center;
     height: 22px;
     padding: 0 7px;
-    border-radius: 6px;
+    border-radius: 4px;
     border: 1px solid ${({ theme }) => theme.colors.border.default};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f8fafc'};
+    background: ${({ theme }) => theme.colors.background.secondary};
     color: ${({ theme }) => theme.colors.text.primary};
     font: 600 11.5px/1
       ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;

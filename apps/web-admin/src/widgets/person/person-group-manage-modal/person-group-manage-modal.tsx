@@ -829,8 +829,7 @@ const Overlay = styled.div`
   position: fixed;
   inset: 0;
   z-index: ${Z_INDEX.MODAL_OVERLAY};
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(3px);
+  background: rgba(0, 0, 0, 0.52);
   display: flex;
   align-items: center;
   justify-content: center;

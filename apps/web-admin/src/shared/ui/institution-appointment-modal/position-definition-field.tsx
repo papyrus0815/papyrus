@@ -457,17 +457,17 @@ const QuickChips = styled.div`
 const chipBase = css`
   display: inline-flex;
   align-items: center;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition:
-    border-color 0.14s ease,
-    background 0.14s ease,
-    color 0.14s ease;
+    border-color 0.12s ease,
+    background 0.12s ease,
+    color 0.12s ease;
 
   &:focus-visible {
     outline: none;
@@ -481,13 +481,26 @@ const chipBase = css`
 
 const QuickChip = styled.button<{ $active: boolean }>`
   ${chipBase}
-  border: 1px solid ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.border.default)};
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active ? theme.colors.text.primary : theme.colors.border.default};
   background: ${({ $active, theme }) =>
-    $active ? (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.16)' : 'rgba(26, 115, 232,0.08)') : 'transparent'};
-  color: ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.text.primary)};
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.1)'
+        : '#efefef'
+      : 'transparent'};
+  color: ${({ theme }) => theme.colors.text.primary};
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ $active, theme }) =>
+      $active ? theme.colors.text.primary : theme.colors.border.medium};
+    background: ${({ $active, theme }) =>
+      $active
+        ? theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.13)'
+          : '#e8e8e8'
+        : theme.colors.background.secondary};
   }
 `
 
@@ -497,7 +510,8 @@ const LegacyNotice = styled.div`
   flex-wrap: wrap;
   gap: 6px 8px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.alert.warning.border};
   font-size: 12px;
   line-height: 1.45;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -514,8 +528,8 @@ const LegacyNotice = styled.div`
 
 const LegacyAction = styled.button`
   margin-left: auto;
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: 3px 9px;
+  border-radius: 5px;
   border: 1px solid ${({ theme }) => theme.colors.alert.warning.border};
   background: transparent;
   color: ${({ theme }) => theme.colors.alert.warning.fg};
@@ -525,7 +539,8 @@ const LegacyAction = styled.button`
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(245,158,11,0.12)' : '#fff')};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(245, 158, 11, 0.12)' : '#ffffff'};
   }
 `
 
@@ -534,9 +549,9 @@ const Creator = styled.section`
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border-radius: 10px;
-  border: 1px dashed ${({ theme }) => (theme.mode === 'dark' ? 'rgba(168, 199, 250,0.4)' : 'rgba(26, 115, 232,0.35)')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(26, 115, 232,0.06)' : 'rgba(26, 115, 232,0.03)')};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
 `
 
 const CreatorHead = styled.div`
@@ -548,7 +563,7 @@ const CreatorHead = styled.div`
   color: ${({ theme }) => theme.colors.text.primary};
 
   svg {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.secondary};
   }
   em {
     font-style: normal;
@@ -570,11 +585,11 @@ const CreatorRow = styled.div`
 const CreatorInput = styled.input<{ $narrow?: boolean }>`
   box-sizing: border-box;
   width: 100%;
-  height: 36px;
+  height: 34px;
   padding: 0 11px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13px;
@@ -584,7 +599,7 @@ const CreatorInput = styled.input<{ $narrow?: boolean }>`
   }
   &:focus {
     outline: none;
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.text.primary};
     box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
 `
@@ -598,18 +613,21 @@ const TypeChips = styled.div`
 const TypeChip = styled.button<{ $active: boolean }>`
   ${chipBase}
   height: 26px;
-  padding: 0 10px;
+  padding: 0 9px;
   font-size: 11.5px;
-  border: 1px solid ${({ $active, theme }) => ($active ? theme.colors.primary : 'transparent')};
+  border: 1px solid
+    ${({ $active, theme }) =>
+      $active ? theme.colors.text.primary : theme.colors.border.light};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(26, 115, 232,0.18)'
-        : 'rgba(26, 115, 232,0.1)'
+        ? 'rgba(255, 255, 255, 0.1)'
+        : '#eaeaea'
       : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.05)'
-        : 'rgba(15,23,42,0.05)'};
-  color: ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.text.secondary)};
+        ? '#181818'
+        : '#ffffff'};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
 `
 
 const CreatorError = styled.div`
@@ -629,14 +647,19 @@ const CreatorActions = styled.div`
 const GhostBtn = styled.button`
   height: 30px;
   padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.background.tertiary};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
 `
 
 const PrimaryBtn = styled.button`
@@ -645,14 +668,18 @@ const PrimaryBtn = styled.button`
   gap: 5px;
   height: 30px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: none;
-  background: ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) => theme.colors.button.primary};
   color: ${({ theme }) => theme.colors.button.text};
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => theme.colors.button.hover};
+  }
 
   &:disabled {
     opacity: 0.6;

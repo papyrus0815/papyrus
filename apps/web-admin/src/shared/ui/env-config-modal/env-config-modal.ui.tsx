@@ -10,7 +10,6 @@ const ModalOverlay = styled.div`
   right: 0;
   bottom: 0;
   background: ${OVERLAY_STYLES.BACKGROUND};
-  backdrop-filter: ${OVERLAY_STYLES.BACKDROP_FILTER};
   display: flex;
   justify-content: center;
   align-items: center;
@@ -19,46 +18,47 @@ const ModalOverlay = styled.div`
 
 const ModalContent = styled.div`
   ${({ theme }) => glassCardMixin(theme)}
-  padding: 2rem;
-  border-radius: 16px;
+  padding: 1.75rem;
+  border-radius: 8px;
   max-width: 500px;
   width: 90%;
 `
 
 const Title = styled.h2`
-  color: #dc2626;
-  font-size: 1.5rem;
-  font-weight: bold;
-  margin-bottom: 1rem;
+  color: ${({ theme }) => theme.colors.error};
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.875rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
 `
 
 const Message = styled.p`
-  color: #374151;
+  color: ${({ theme }) => theme.colors.text.secondary};
   line-height: 1.6;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
 `
 
 const CodeBlock = styled.pre`
-  background: #f3f4f6;
-  padding: 1rem;
-  border-radius: 4px;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  padding: 0.875rem 1rem;
+  border-radius: 6px;
   margin: 1rem 0;
   overflow-x: auto;
-  font-family: 'Asta Sans', sans-serif;
-  font-size: 0.875rem;
-  color: #1f2937;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const ActionButton = styled.button`
   background: #dc2626;
-  color: white;
-  padding: 0.75rem 1.5rem;
+  color: #ffffff;
+  padding: 0.625rem 1.25rem;
   border: none;
-  border-radius: 4px;
-  font-weight: 500;
+  border-radius: 6px;
+  font-weight: 600;
   cursor: pointer;
   margin-right: 0.5rem;
 
@@ -68,16 +68,17 @@ const ActionButton = styled.button`
 `
 
 const SecondaryButton = styled.button`
-  background: #6b7280;
-  color: white;
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 4px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  padding: 0.625rem 1.25rem;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 6px;
   font-weight: 500;
   cursor: pointer;
 
   &:hover {
-    background: #4b5563;
+    background: ${({ theme }) => theme.colors.background.tertiary};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 

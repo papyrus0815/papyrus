@@ -117,9 +117,7 @@ export const DetailDrawerBackdrop = styled.div<{ $open: boolean }>`
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(0, 0, 0, 0.52)'
-      : 'rgba(15, 23, 42, 0.28)'};
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+      : 'rgba(0, 0, 0, 0.32)'};
   opacity: ${({ $open }) => ($open ? 1 : 0)};
   pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
   transition: opacity 0.22s ease;
@@ -149,24 +147,13 @@ export const ShortcutOverlay = styled.div`
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(8px);
   z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  /**
-   * 짧은 뷰포트 대비 — 모달이 열린 동안 body는 overflow:hidden이고 셸도 position:fixed라
-   * 문서 스크롤이 아예 없다. 오버레이에 스크롤이 없으면 내용(13항목 + 섹션 제목 ≈ 600px)이
-   * 뷰포트 높이 ~660px 미만에서 위아래로 잘린 채 **읽을 방법이 사라진다**(검토 RWD-5).
-   * 내용이 넘칠 때만 세로 스크롤이 생기도록 하고, 중앙 정렬이 넘침을 잘라먹지 않게
-   * align-items를 safe center로 둔다.
-   */
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* 위의 align-items:center 는 의도적인 폴백이다 — safe 키워드 미지원 브라우저에서는
-   * 중앙 정렬이 유지되고(넘치면 위쪽이 잘릴 수 있음), 지원 브라우저에서는 넘칠 때
-   * start 정렬로 떨어져 잘림 없이 스크롤된다. */
   align-items: safe center;
   animation: fadein 0.15s ease-out;
 
@@ -179,11 +166,11 @@ export const ShortcutOverlay = styled.div`
 
 export const ShortcutBox = styled.div`
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#202020' : '#ffffff'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5'};
-  border-radius: 12px;
+      theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5'};
+  border-radius: 8px;
   padding: 20px 24px 22px;
   width: 100%;
   max-width: 460px;
@@ -191,7 +178,7 @@ export const ShortcutBox = styled.div`
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.24),
+    0 20px 56px rgba(0, 0, 0, 0.28),
     0 2px 6px rgba(0, 0, 0, 0.06);
   animation: pop 0.18s ease-out;
 
@@ -361,12 +348,8 @@ export const AnchorScopeBanner = styled.div`
   flex-wrap: wrap;
   gap: 10px 16px;
   padding: 9px clamp(16px, 2vw, 28px);
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2b2b2b' : '#e5e7eb')};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(37, 99, 235, 0.10)'
-      : 'rgba(37, 99, 235, 0.05)'};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => theme.colors.background.secondary};
 `
 
 export const AnchorScopeMain = styled.div`
@@ -381,16 +364,14 @@ export const AnchorScopeBadge = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 2px 7px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.01em;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(59, 130, 246, 0.22)'
-      : 'rgba(37, 99, 235, 0.12)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#1d4ed8')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#ffffff')};
+  color: ${({ theme }) => theme.colors.text.primary};
   flex-shrink: 0;
 `
 
@@ -422,10 +403,9 @@ export const AnchorScopeBtn = styled.button`
   height: 28px;
   padding: 0 10px;
   border-radius: 6px;
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#363636' : '#d1d5db')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1f1f1f' : '#ffffff'};
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 12px;
@@ -434,10 +414,8 @@ export const AnchorScopeBtn = styled.button`
   transition: background ${MOTION.fast}, border-color ${MOTION.fast};
 
   &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#292929' : '#f3f4f6'};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#4a4a4a' : '#9ca3af'};
+    background: ${({ theme }) => theme.colors.background.tertiary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 
   &:focus-visible {
@@ -448,20 +426,12 @@ export const AnchorScopeBtn = styled.button`
 
 export const AnchorScopeExitBtn = styled(AnchorScopeBtn)`
   background: transparent;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#93c5fd' : '#1d4ed8')};
-  border-color: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(147, 197, 253, 0.32)'
-      : 'rgba(29, 78, 216, 0.28)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  border-color: ${({ theme }) => theme.colors.border.default};
 
   &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(59, 130, 246, 0.16)'
-        : 'rgba(37, 99, 235, 0.08)'};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(147, 197, 253, 0.5)'
-        : 'rgba(29, 78, 216, 0.45)'};
+    background: ${({ theme }) => theme.colors.background.tertiary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
   }
 `

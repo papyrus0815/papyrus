@@ -85,9 +85,7 @@ const Overlay = styled(motion.div)`
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background: rgba(0, 0, 0, 0.5);
   z-index: ${Z_INDEX.MODAL_OVERLAY};
 
   @media (max-width: 768px) {
@@ -103,7 +101,7 @@ const ModalBox = styled(motion.div)<{ $fit?: boolean }>`
     $fit
       ? `height: auto; max-height: min(90vh, 1200px);`
       : `height: 90vh; max-height: 1200px;`}
-  border-radius: 16px;
+  border-radius: 8px;
   z-index: ${Z_INDEX.MODAL_CONTENT};
   display: flex;
   flex-direction: column;

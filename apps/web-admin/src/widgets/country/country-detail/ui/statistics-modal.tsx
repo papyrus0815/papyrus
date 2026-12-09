@@ -801,8 +801,7 @@ const Overlay = styled.div`
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.52);
   z-index: 9998;
   display: flex;
   align-items: center;
@@ -810,29 +809,29 @@ const Overlay = styled.div`
 `
 
 const ModalContainer = styled.div`
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#ffffff')};
-  border-radius: 16px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 8px;
   width: 90%;
   max-width: 1200px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 20px 56px rgba(0, 0, 0, 0.55)'
+      : '0 16px 40px rgba(0, 0, 0, 0.16)'};
   z-index: 9999;
 `
 
 const ModalHeader = styled.div`
-  padding: 24px;
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e8eaed')};
+  padding: 18px 22px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? '#212121'
-      : 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)'};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
 `
 
 const ModalTitle = styled.h2`
@@ -923,13 +922,11 @@ const YearSelectorContainer = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  margin-bottom: 28px;
-  padding: 16px 20px;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#ffffff')};
-  border-radius: 12px;
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e8ebed')};
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  margin-bottom: 24px;
+  padding: 14px 18px;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
 `
 
 const YearArrowButton = styled.button`
@@ -1072,23 +1069,15 @@ const GenderStatsGrid = styled.div`
 `
 
 const SimpleStatCard = styled.div<{ $highlight?: boolean }>`
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#ffffff')};
-  padding: 20px 22px;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e8ebed')};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  padding: 18px 20px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
-  transition: all 0.2s ease;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  }
+  gap: 10px;
 `
 
 const StatIcon = styled.div<{ $highlight?: boolean }>`
@@ -1154,19 +1143,17 @@ const SectionTitle = styled.h3`
 `
 
 const PyramidChartContainer = styled.div`
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#ffffff')};
-  padding: 20px;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e8ebed')};
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  background: ${({ theme }) => theme.colors.background.secondary};
+  padding: 18px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
 `
 
 const StatsGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-bottom: 28px;
+  gap: 16px;
+  margin-bottom: 24px;
 
   @media (max-width: 1024px) {
     grid-template-columns: repeat(2, 1fr);
@@ -1178,33 +1165,23 @@ const StatsGrid = styled.div`
 `
 
 const StatCard = styled.div`
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#ffffff')};
-  padding: 18px 20px;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e8ebed')};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  padding: 16px 18px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: all 0.2s ease;
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  }
 `
 
 const ChartSection = styled.div`
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 `
 
 const ChartContainer = styled.div`
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#ffffff')};
-  padding: 20px;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2a2a2a' : '#e8ebed')};
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  margin-top: 16px;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  padding: 18px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  margin-top: 14px;
 `
