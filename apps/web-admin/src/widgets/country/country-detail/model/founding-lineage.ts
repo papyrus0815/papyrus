@@ -1,13 +1,16 @@
 /**
- * 역사 국가 멸망 카드 — '후신'을 정확히 가려 보여 주기 위한 판정.
+ * 역사 국가 멸망 카드 — 계승 기록을 '후신'과 '분리 독립'으로 나누고, 끝날 때의 상위국을 보여 준다.
  *
  * 계승(Transition) 표에는 두 종류가 섞여 있다.
- *   - 후신: 이 나라가 끝나며 그 자리를 이은 나라 (고려 → 조선)
+ *   - 후신: 이 나라를 이은(정복·병합·통일·계승한) 나라 (고려 → 조선, 대한제국 → 일본 제국)
  *   - 분리 독립: 이 나라가 살아 있는 동안 떨어져 나간 나라 (오스만 제국 → 1878 불가리아 공국)
- * 멸망 카드에 둘을 한 줄로 '후신'이라 적으면 오스만 제국의 후신이 1878년 불가리아처럼 읽힌다.
+ * 날짜만으로 가르면 안 된다 — 정복·병합하는 쪽은 대개 더 오래된 나라라서, '끝나기 전에 이미 있던
+ * 나라'를 분리 독립으로 보면 일본 제국이 대한제국에서 떨어져 나간 나라처럼 읽힌다(검토 2026-12-10).
+ * 그래서 계승 종류가 분리(SPLIT)·독립(INDEPENDENCE)이고 이 나라가 끝나기 전에 선 나라만 분리 독립이다.
  *
- * 또 상위국 안의 공작령·속국이 직할로 편입되며 끝난 경우(튀링겐 공국 631~719 ⊂ 프랑크 왕국)는
- * 후신이 없다 — 대신 소속(Membership)에서 '직할 편입된 상위국'을 찾아 보여 준다.
+ * 상위국은 판정하지 않고 사실만 보여 준다 — '끝날 때 어느 나라 안에 있었나'.
+ * '직할 편입'처럼 결말을 단정하면, 속국 관계의 끝이 제3국의 정복·독립과 겹치는 경우
+ * (크림 칸국 ⊂ 오스만 → 러시아 병합, 스페인 부왕령 → 독립)에 틀린 문장이 된다.
  */
 import type {
   FoundingLinkedCountry,
@@ -15,11 +18,17 @@ import type {
   HistoricalMembershipRole,
 } from '@/shared/api/historical-countries'
 
-/** 이 나라가 끝나기 이만큼(년) 넘게 먼저 선 나라는 후신이 아니라 분리 독립으로 본다 */
+/** 분리 독립으로 볼 수 있는 계승 종류 — 정복·병합·통일·조약은 후신이다 */
+const SPLIT_OFF_EVENT_TYPES = new Set(['SPLIT', 'INDEPENDENCE'])
+
+/** 이 나라가 끝나기 이 햇수 이상 먼저 선 나라만 분리 독립(끝날 때 함께 갈라진 나라는 후신) */
 const SPLIT_OFF_MIN_LEAD_YEARS = 2
 
-/** 소속 종료가 나라의 끝과 이만큼(년) 안이면 '끝날 때까지 상위국 안에 있었다'로 본다 */
-const SUZERAIN_END_TOLERANCE_YEARS = 2
+/**
+ * 소속 종료가 나라의 끝과 이 햇수 안이면 '끝날 때 그 상위국 안에 있었다'로 본다.
+ * 2년이면 조선(~1897)이 청의 속국(~1895, 시모노세키 조약)인 채 끝난 것처럼 읽혀 1년으로 둔다.
+ */
+const SUZERAIN_END_TOLERANCE_YEARS = 1
 
 const signed = (era: 'BC' | 'AD' | null | undefined, year: number | null | undefined) =>
   year == null ? null : era === 'BC' ? -year : year
@@ -33,7 +42,11 @@ export function partitionSuccessors(
   const splitOffs: FoundingLinkedCountry[] = []
   for (const country of successors) {
     const start = signed(country.startEra, country.startYear)
-    if (start != null && countryEndSigned - start >= SPLIT_OFF_MIN_LEAD_YEARS) {
+    const isSplitOff =
+      SPLIT_OFF_EVENT_TYPES.has(country.eventType) &&
+      start != null &&
+      countryEndSigned - start >= SPLIT_OFF_MIN_LEAD_YEARS
+    if (isSplitOff) {
       splitOffs.push(country)
     } else {
       kept.push(country)
@@ -42,35 +55,28 @@ export function partitionSuccessors(
   return { successors: kept, splitOffs }
 }
 
-export interface AbsorbingSuzerain {
+export interface LastSuzerain {
   id: string
   name: string
   role: HistoricalMembershipRole
 }
 
 /**
- * 후신이 없고, 이 나라가 끝날 때까지 어떤 상위국 안에 있었다면 그 상위국 — '직할 편입' 표시용.
- * 소속이 일찍 끝난 경우(마요르카 왕국 1279~1343 속국, 1349 병합)는 끝까지 안에 있던 것이 아니므로 고르지 않는다.
- * 상위국도 같은 무렵 끝났으면(작센코부르크고타 공국 1918 ⊂ 독일 제국 1918 — 혁명으로 함께 사라짐)
- * 편입될 곳이 없었으므로 고르지 않는다. 상위국의 끝(부호 연도)을 모르면 이 검사는 건너뛴다.
+ * 이 나라가 끝날 때 들어 있던 상위국 — 소속 종료 연도가 **기록돼 있고** 나라의 끝과 맞을 때만.
+ * 종료 연도가 빈 소속은 언제까지였는지 모르므로 고르지 않는다(날짜 없는 신성로마제국 소속을
+ * 1795년 플랑드르 백국의 끝까지 이어진 것처럼 읽지 않게).
  */
-export function findAbsorbingSuzerain(
+export function findLastSuzerain(
   memberships: HistoricalCountryMembershipDto[],
   countryId: string,
   countryEndSigned: number | null,
-  suzerainEndSigned: (suzerainId: string) => number | null | undefined = () => undefined,
-): AbsorbingSuzerain | null {
+): LastSuzerain | null {
   if (countryEndSigned == null) return null
   for (const membership of memberships) {
-    if (membership.memberCountryId !== countryId) continue
-    const endSigned = membership.end ? signed(membership.end.era, membership.end.year) : null
-    const reachesEnd =
-      endSigned == null ||
-      Math.abs(endSigned - countryEndSigned) <= SUZERAIN_END_TOLERANCE_YEARS ||
-      endSigned > countryEndSigned
-    if (!reachesEnd) continue
-    const suzerainEnd = suzerainEndSigned(membership.historicalCountryId)
-    if (suzerainEnd != null && suzerainEnd - countryEndSigned <= SUZERAIN_END_TOLERANCE_YEARS) continue
+    if (membership.memberCountryId !== countryId || !membership.end) continue
+    const endSigned = signed(membership.end.era, membership.end.year)
+    if (endSigned == null) continue
+    if (Math.abs(endSigned - countryEndSigned) > SUZERAIN_END_TOLERANCE_YEARS) continue
     return {
       id: membership.historicalCountryId,
       name: membership.parentName ?? '상위국',

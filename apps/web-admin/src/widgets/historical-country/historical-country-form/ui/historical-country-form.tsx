@@ -114,6 +114,13 @@ const TRANSITION_EVENT_LABELS: Record<TransitionEventType, string> = {
  * - 기타: 분류가 모호한 경우
  */
 /** 상위국과의 소속 관계 — 상위국은 '뒤를 이은 나라'가 아니라 이 나라가 '안에' 있던 나라다 */
+/** 상위국을 후신(다음으로 이어진 국가)에도 둘 수 있는 전환 유형 — 보호국·속국의 병합 */
+const SUZERAIN_AS_SUCCESSOR_EVENT_TYPES = new Set<TransitionEventType>([
+  'CONQUEST',
+  'UNION',
+  'TREATY',
+])
+
 const SUZERAIN_ROLE_OPTIONS: Array<{
   value: SuzerainMembershipRole
   label: string
@@ -581,6 +588,20 @@ export function HistoricalCountryForm({
    * - 저장 성공 후 폼 초기화 및 닫기
    */
   const onSubmit = async (data: HistoricalCountryFormData) => {
+    // 상위국을 후신에도 넣는 것은 보호국·속국이 그 상위국에 병합된 경우(대한제국 → 일본 제국)뿐이다.
+    // 그 밖의 유형(멸망·계승 등)이면 상위국 안의 공작령이 직할로 끝난 것을 계승으로 잘못 적는 것이라
+    // 저장을 막는다 — 서버 검사는 소속이 계승보다 나중에 생기는 신규 등록에서는 이를 잡지 못한다.
+    if (
+      !editing?.id &&
+      suzerainId &&
+      selectedParentHistoricalIds.includes(suzerainId) &&
+      !SUZERAIN_AS_SUCCESSOR_EVENT_TYPES.has(transitionEventType)
+    ) {
+      notify.error(
+        '상위국이 다음으로 이어진 국가에도 들어 있습니다 — 병합됐다면 전환 유형을 정복·합병·조약으로 고르고, 아니면 다음으로 이어진 국가에서 빼 주세요.',
+      )
+      return
+    }
     // API 페이로드 구성
     // 건국·멸망 배경(foundingNote·dissolutionNote)은 개요 탭 카드가 소유한다 — 폼이 null을
     // 실어 보내면 폼 저장 한 번에 써 둔 배경이 지워진다. 타입에서 빼 아예 싣지 않는다(undefined=그대로).
@@ -1222,8 +1243,9 @@ export function HistoricalCountryForm({
                 </S.FormHelp>
                 {suzerainId && selectedParentHistoricalIds.includes(suzerainId) && (
                   <AlertBox variant="warning">
-                    상위국을 &lsquo;다음으로 이어진 국가&rsquo;에도 넣었습니다. 상위국 안의 공작령·속국이
-                    직할로 편입되며 끝났다면 멸망 후 계승이 아니니 아래에서 빼 주세요.
+                    상위국을 &lsquo;다음으로 이어진 국가&rsquo;에도 넣었습니다. 보호국·속국이 그 상위국에
+                    병합됐다면 전환 유형을 정복·합병·조약으로 고르세요. 공작령·속국이 직할로 편입되며
+                    끝났다면 계승이 아니니 아래에서 빼 주세요 — 그대로는 저장되지 않습니다.
                   </AlertBox>
                 )}
               </S.FormField>

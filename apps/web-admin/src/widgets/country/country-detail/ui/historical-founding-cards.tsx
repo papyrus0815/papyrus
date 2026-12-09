@@ -8,8 +8,8 @@
  *   배경  — 사용자가 쓰는 글(HistoricalCountry.foundingNote / dissolutionNote, 리치 텍스트)
  *   사건  — 참여국 역할 '건국'·'멸망'으로 이 나라를 건 사건(여기서 연결·해제)
  *   초대  — 재위·재임 기록에서 파생(제1대, 없으면 가장 이른 기록) — 건국 카드만
- *   전신·후신 — 계승 관계에서 파생. 멸망 카드는 이 나라가 살아 있을 때 선 나라를 '분리 독립'으로
- *              따로 두고, 후신이 없으면 끝까지 안에 있던 상위국을 '직할 편입'으로 보여 준다
+ *   전신·후신 — 계승 관계에서 파생. 멸망 카드는 이 나라가 살아 있을 때 분리·독립한 나라를
+ *              '분리 독립'으로 따로 두고, 끝날 때 들어 있던 상위국을 보여 준다(model/founding-lineage)
  *   세운 쪽·멸망시킨 쪽 — 사용자가 지정(인물·나라·자유 입력, HistoricalCountryStatehoodAgent)
  *
  * 새로 저장하는 것은 배경 글 두 칸뿐이다. 초대·전신을 따로 적는 칸을 두면 재위 표·계승 표와
@@ -32,7 +32,6 @@ import {
   type FirstRuler,
   type FoundingLinkedCountry,
   type StatehoodAgent,
-  getAllHistoricalCountries,
   getHistoricalCountryFoundingSummary,
   getMembershipsByHistoricalCountryId,
   updateHistoricalCountry,
@@ -47,9 +46,9 @@ import { RichTextReadView } from '@/shared/ui/rich-text-read-view/rich-text-read
 import { notify } from '@/shared/ui/toast'
 
 import {
-  type AbsorbingSuzerain,
+  type LastSuzerain,
   MEMBERSHIP_ROLE_LABEL,
-  findAbsorbingSuzerain,
+  findLastSuzerain,
   partitionSuccessors,
 } from '../model/founding-lineage'
 import { historicalDashboardKeys } from '../model/use-historical-country-dashboard'
@@ -166,12 +165,6 @@ function FoundingCardsInner({
     queryFn: () => getMembershipsByHistoricalCountryId(historicalCountryId),
     staleTime: 60_000,
   })
-  // 상위국이 이 나라와 함께 끝났는지 보려고 — 개요 대시보드가 이미 받아 두는 목록(캐시 공유)
-  const { data: allCountries } = useQuery({
-    queryKey: historicalDashboardKeys.allCountries,
-    queryFn: getAllHistoricalCountries,
-    staleTime: 1000 * 60 * 30,
-  })
 
   if (isSummaryLoading) {
     return <ChartSkeleton variant="bars" rows={3} />
@@ -202,13 +195,7 @@ function FoundingCardsInner({
   const dissolvedEventCount = statehood?.dissolved.length ?? 0
   const totalStatehoodEvents = foundedEventCount + dissolvedEventCount
   const { successors, splitOffs } = partitionSuccessors(summary.successors, endYear)
-  const absorbedInto =
-    successors.length === 0
-      ? findAbsorbingSuzerain(memberships ?? [], historicalCountryId, endYear, (suzerainId) => {
-          const suzerain = allCountries?.find((country) => country.id === suzerainId)
-          return suzerain ? signedYear(suzerain.endEra, suzerain.endYear) : undefined
-        })
-      : null
+  const lastSuzerain = findLastSuzerain(memberships ?? [], historicalCountryId, endYear)
   const predCount = summary.predecessors.length
   const succCount = successors.length
 
@@ -280,9 +267,7 @@ function FoundingCardsInner({
                     : null,
                   successors[0]?.name
                     ? `후신 ${successors[0].name}`
-                    : absorbedInto
-                      ? `직할 편입 ${absorbedInto.name}`
-                      : null,
+                    : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')
@@ -320,7 +305,7 @@ function FoundingCardsInner({
           linked={successors}
           linkedLabel="후신"
           splitOffs={splitOffs}
-          absorbedInto={absorbedInto}
+          lastSuzerain={lastSuzerain}
           onGoToHeads={onGoToHeads}
           onGoToSuccession={onGoToSuccession}
         />
@@ -345,8 +330,8 @@ interface FoundingCardProps {
   linkedLabel: string
   /** 멸망 카드 — 이 나라가 살아 있을 때 떨어져 나간 나라(후신과 따로) */
   splitOffs?: FoundingLinkedCountry[]
-  /** 멸망 카드 — 후신 없이 끝까지 안에 있던 상위국(직할 편입) */
-  absorbedInto?: AbsorbingSuzerain | null
+  /** 멸망 카드 — 끝날 때 들어 있던 상위국(소속 종료 연도가 기록된 경우만) */
+  lastSuzerain?: LastSuzerain | null
   onGoToHeads?: () => void
   onGoToSuccession?: () => void
 }
@@ -364,7 +349,7 @@ function FoundingCard({
   linked,
   linkedLabel,
   splitOffs = [],
-  absorbedInto = null,
+  lastSuzerain = null,
   onGoToHeads,
   onGoToSuccession,
 }: FoundingCardProps) {
@@ -789,36 +774,6 @@ function FoundingCard({
           </GroupHead>
           {linked.length > 0 ? (
             <LinkedCountryRows countries={linked} />
-          ) : absorbedInto ? (
-            <RowList>
-              <FoundingRow
-                to={pathKeys.countryDetail(absorbedInto.id)}
-                onOpen={previewOnClick(() =>
-                  preview.openCountry({
-                    id: absorbedInto.id,
-                    kind: 'historical',
-                    name: absorbedInto.name,
-                  }),
-                )}
-                openLabel={`${absorbedInto.name} 미리보기`}
-                thumb={
-                  <FoundingThumb
-                    src={null}
-                    name={absorbedInto.name}
-                    shape="rect"
-                    size={24}
-                    placeholderIcon={<FiFlag aria-hidden />}
-                  />
-                }
-                title={absorbedInto.name}
-                meta={
-                  <>
-                    <span>직할 편입</span>
-                    <span>{MEMBERSHIP_ROLE_LABEL[absorbedInto.role]}이던 상위국</span>
-                  </>
-                }
-              />
-            </RowList>
           ) : (
             <EmptySpecRow>
               <EmptySpecText>
@@ -832,6 +787,38 @@ function FoundingCard({
             </EmptySpecRow>
           )}
         </Group>
+
+        {lastSuzerain && (
+          <Group>
+            <GroupHead>
+              <span>끝날 때 상위국</span>
+            </GroupHead>
+            <RowList>
+              <FoundingRow
+                to={pathKeys.countryDetail(lastSuzerain.id)}
+                onOpen={previewOnClick(() =>
+                  preview.openCountry({
+                    id: lastSuzerain.id,
+                    kind: 'historical',
+                    name: lastSuzerain.name,
+                  }),
+                )}
+                openLabel={`${lastSuzerain.name} 미리보기`}
+                thumb={
+                  <FoundingThumb
+                    src={null}
+                    name={lastSuzerain.name}
+                    shape="rect"
+                    size={24}
+                    placeholderIcon={<FiFlag aria-hidden />}
+                  />
+                }
+                title={lastSuzerain.name}
+                meta={<span>{MEMBERSHIP_ROLE_LABEL[lastSuzerain.role]}</span>}
+              />
+            </RowList>
+          </Group>
+        )}
 
         {splitOffs.length > 0 && (
           <Group>
