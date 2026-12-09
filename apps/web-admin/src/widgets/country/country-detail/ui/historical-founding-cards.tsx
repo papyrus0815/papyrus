@@ -32,6 +32,7 @@ import {
   type FirstRuler,
   type FoundingLinkedCountry,
   type StatehoodAgent,
+  getAllHistoricalCountries,
   getHistoricalCountryFoundingSummary,
   getMembershipsByHistoricalCountryId,
   updateHistoricalCountry,
@@ -165,6 +166,12 @@ function FoundingCardsInner({
     queryFn: () => getMembershipsByHistoricalCountryId(historicalCountryId),
     staleTime: 60_000,
   })
+  // 상위국이 이 나라와 함께 끝났는지 보려고 — 개요 대시보드가 이미 받아 두는 목록(캐시 공유)
+  const { data: allCountries } = useQuery({
+    queryKey: historicalDashboardKeys.allCountries,
+    queryFn: getAllHistoricalCountries,
+    staleTime: 1000 * 60 * 30,
+  })
 
   if (isSummaryLoading) {
     return <ChartSkeleton variant="bars" rows={3} />
@@ -197,7 +204,10 @@ function FoundingCardsInner({
   const { successors, splitOffs } = partitionSuccessors(summary.successors, endYear)
   const absorbedInto =
     successors.length === 0
-      ? findAbsorbingSuzerain(memberships ?? [], historicalCountryId, endYear)
+      ? findAbsorbingSuzerain(memberships ?? [], historicalCountryId, endYear, (suzerainId) => {
+          const suzerain = allCountries?.find((country) => country.id === suzerainId)
+          return suzerain ? signedYear(suzerain.endEra, suzerain.endYear) : undefined
+        })
       : null
   const predCount = summary.predecessors.length
   const succCount = successors.length

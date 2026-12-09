@@ -51,11 +51,14 @@ export interface AbsorbingSuzerain {
 /**
  * 후신이 없고, 이 나라가 끝날 때까지 어떤 상위국 안에 있었다면 그 상위국 — '직할 편입' 표시용.
  * 소속이 일찍 끝난 경우(마요르카 왕국 1279~1343 속국, 1349 병합)는 끝까지 안에 있던 것이 아니므로 고르지 않는다.
+ * 상위국도 같은 무렵 끝났으면(작센코부르크고타 공국 1918 ⊂ 독일 제국 1918 — 혁명으로 함께 사라짐)
+ * 편입될 곳이 없었으므로 고르지 않는다. 상위국의 끝(부호 연도)을 모르면 이 검사는 건너뛴다.
  */
 export function findAbsorbingSuzerain(
   memberships: HistoricalCountryMembershipDto[],
   countryId: string,
   countryEndSigned: number | null,
+  suzerainEndSigned: (suzerainId: string) => number | null | undefined = () => undefined,
 ): AbsorbingSuzerain | null {
   if (countryEndSigned == null) return null
   for (const membership of memberships) {
@@ -66,6 +69,8 @@ export function findAbsorbingSuzerain(
       Math.abs(endSigned - countryEndSigned) <= SUZERAIN_END_TOLERANCE_YEARS ||
       endSigned > countryEndSigned
     if (!reachesEnd) continue
+    const suzerainEnd = suzerainEndSigned(membership.historicalCountryId)
+    if (suzerainEnd != null && suzerainEnd - countryEndSigned <= SUZERAIN_END_TOLERANCE_YEARS) continue
     return {
       id: membership.historicalCountryId,
       name: membership.parentName ?? '상위국',

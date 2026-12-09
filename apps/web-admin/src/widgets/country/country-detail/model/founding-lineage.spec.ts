@@ -83,4 +83,14 @@ describe('findAbsorbingSuzerain — 직할 편입된 상위국', () => {
     const asParent = membership({ historicalCountryId: 'thuringia', memberCountryId: 'other' })
     expect(findAbsorbingSuzerain([asParent], 'thuringia', 719)).toBeNull()
   })
+
+  it('상위국도 같은 무렵 끝났으면 편입이 아니다 (작센코부르크고타 1918 ⊂ 독일 제국 1918)', () => {
+    const coburg = membership({
+      historicalCountryId: 'german-empire',
+      memberCountryId: 'coburg',
+      end: { era: 'AD', year: 1918, month: null, day: null, precision: 'year' },
+    })
+    expect(findAbsorbingSuzerain([coburg], 'coburg', 1918, () => 1918)).toBeNull()
+    expect(findAbsorbingSuzerain([membership({})], 'thuringia', 719, () => 843)?.id).toBe('franks')
+  })
 })
