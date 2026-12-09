@@ -37,20 +37,9 @@ import {
   usePersonInfographicFilterStore,
 } from '@/widgets/person-infographic'
 
+import { useSelectedPersonUrlSync } from './use-selected-person-url-sync'
+
 const SCROLL_KEY = 'person-list-scroll'
-const SELECTED_PERSON_KEY = 'person-list-selected-id'
-
-function readInitialSelectedPerson(): string | null {
-  try {
-    const fromUrl = new URLSearchParams(window.location.search).get('selected')
-    if (fromUrl && fromUrl.trim()) return fromUrl.trim()
-    const fromSession = sessionStorage.getItem(SELECTED_PERSON_KEY)
-    return fromSession && fromSession.trim() ? fromSession.trim() : null
-  } catch {
-    return null
-  }
-}
-
 /** 가장 가까운 스크롤 가능 조상(overflow-y auto/scroll) — 실제 스크롤은 window가 아니라 레이아웃 Content. */
 function findScrollParent(el: HTMLElement | null): HTMLElement | null {
   let node = el?.parentElement ?? null
@@ -132,15 +121,6 @@ export default function PersonsTimelinePage() {
     [navigate],
   )
 
-  // 목록 지면의 인물 클릭 → 우측 블러 오버레이 드로어(사건 목록과 동일한 포털 드로어).
-  // 패널 헤더의 '상세 페이지'로 전용 상세 진입. 목록 스크롤·필터·선택 상태가 그대로 남는다.
-  const [panelPersonId, setPanelPersonId] = useState<string | null>(() =>
-    readInitialSelectedPerson(),
-  )
-  const [activePanelPersonId, setActivePanelPersonId] = useState<string | null>(
-    () => readInitialSelectedPerson(),
-  )
-
   const allPeople = useAdaptedPersons()
   const scopes = usePersonInfographicFilterStore((state) => state.scopes)
   const minInfluence = usePersonInfographicFilterStore(
@@ -197,7 +177,7 @@ export default function PersonsTimelinePage() {
     eraGroupOrder,
   ])
 
-  const syncSelectedParam = useCallback(
+  const writeSelectedParam = useCallback(
     (nextSelectedId: string | null) => {
       setSearchParams(
         (previousParams) => {
@@ -219,72 +199,34 @@ export default function PersonsTimelinePage() {
     [setSearchParams],
   )
 
-  // 마운트 시 sessionStorage 복원값과 URL(?selected=) 정합화 + 브라우저 뒤로가기/외부 링크 동기화
-  const urlSelectedParam = searchParams.get('selected')
-  const prevUrlSelectedRef = useRef<string | null>(urlSelectedParam)
-  useEffect(() => {
-    if (personId) return
-    if (panelPersonId && !urlSelectedParam && prevUrlSelectedRef.current === null) {
-      syncSelectedParam(panelPersonId)
-      return
-    }
-    if (urlSelectedParam === prevUrlSelectedRef.current) return
-    prevUrlSelectedRef.current = urlSelectedParam
-    const nextSelected = urlSelectedParam?.trim() || null
-    setPanelPersonId(nextSelected)
-    setActivePanelPersonId(nextSelected)
-    try {
-      if (nextSelected) {
-        sessionStorage.setItem(SELECTED_PERSON_KEY, nextSelected)
-      } else {
-        sessionStorage.removeItem(SELECTED_PERSON_KEY)
-      }
-    } catch {
-      /* ignore */
-    }
-  }, [personId, panelPersonId, urlSelectedParam, syncSelectedParam])
-
+  // 목록 지면의 인물 클릭 → 우측 블러 오버레이 드로어(사건 목록과 동일한 포털 드로어).
+  // 패널 헤더의 '상세 페이지'로 전용 상세 진입. 목록 스크롤·필터·선택 상태가 그대로 남는다.
   // 패널로 연 인물도 URL(?selected=)·'최근 본 인물'·세션에 기록 — 공유·새로고침·상세 복귀 시 유지
+  const {
+    panelPersonId,
+    activePanelPersonId,
+    openPanel,
+    markShown,
+    closePanel: closePersonPanel,
+  } = useSelectedPersonUrlSync({
+    enabled: !personId,
+    urlSelected: searchParams.get('selected'),
+    writeUrlSelected: writeSelectedParam,
+  })
   const openPersonPanel = useCallback(
     (id: string) => {
-      prevUrlSelectedRef.current = id
-      setPanelPersonId(id)
-      setActivePanelPersonId(id)
+      openPanel(id)
       pushRecentPerson(id)
-      syncSelectedParam(id)
-      try {
-        sessionStorage.setItem(SELECTED_PERSON_KEY, id)
-      } catch {
-        /* ignore */
-      }
     },
-    [pushRecentPerson, syncSelectedParam],
+    [openPanel, pushRecentPerson],
   )
   const handlePanelPersonShown = useCallback(
     (id: string) => {
-      prevUrlSelectedRef.current = id
-      setActivePanelPersonId(id)
+      markShown(id)
       pushRecentPerson(id)
-      syncSelectedParam(id)
-      try {
-        sessionStorage.setItem(SELECTED_PERSON_KEY, id)
-      } catch {
-        /* ignore */
-      }
     },
-    [pushRecentPerson, syncSelectedParam],
+    [markShown, pushRecentPerson],
   )
-  const closePersonPanel = useCallback(() => {
-    prevUrlSelectedRef.current = null
-    setPanelPersonId(null)
-    setActivePanelPersonId(null)
-    syncSelectedParam(null)
-    try {
-      sessionStorage.removeItem(SELECTED_PERSON_KEY)
-    } catch {
-      /* ignore */
-    }
-  }, [syncSelectedParam])
   const openEditModal = useCallback((id: string) => {
     setEditingPersonId(id)
     setEditModalOpen(true)
