@@ -118,6 +118,7 @@ const MEMBERSHIP_ROLE_LABELS: Record<HistoricalMembershipRole, string> = {
   CONFEDERATION_MEMBER: '연방 구성원',
   VASSAL_STATE: '속국',
   FOEDERATUS: '동맹부족',
+  PARTITION: '분국',
   ALLY: '동맹',
   UNION: '연합',
   SUCCESSION: '계승',
@@ -321,13 +322,33 @@ async function confirmRemove(what: string) {
 
 // ─── 계승 ────────────────────────────────────────────────────────────────────
 
-export function SuccessionSection({ country }: { country: UnifiedCountry }) {
+export function SuccessionSection({
+  country,
+  onGoToMembership,
+}: {
+  country: UnifiedCountry
+  /** '소속·구성' 탭으로 — 이 나라 안에 있던 나라(분국·속국)와 상위국은 계승이 아니라 거기에 있다 */
+  onGoToMembership?: () => void
+}) {
   const theme = useTheme()
   const isDark = theme.mode === 'dark'
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const historicalCountryId = country.id
   const queryKey = ['historical-country-transitions', historicalCountryId]
+  // 분국·속국·상위국은 계승이 아니라 소속 — 계승 탭에서 못 찾는 일이 없게 소속·구성 탭을 가리킨다
+  const { data: membershipsForHint = [] } = useQuery({
+    queryKey: ['historical-country-memberships', historicalCountryId],
+    queryFn: () => getMembershipsByHistoricalCountryId(historicalCountryId),
+  })
+  const memberNamesForHint = membershipsForHint
+    .filter((membership) => membership.historicalCountryId === historicalCountryId)
+    .map((membership) => membership.memberName ?? '')
+    .filter(Boolean)
+  const parentNamesForHint = membershipsForHint
+    .filter((membership) => membership.memberCountryId === historicalCountryId)
+    .map((membership) => membership.parentName ?? '')
+    .filter(Boolean)
   const [addOpen, setAddOpen] = useState(false)
   const [directionFilter, setDirectionFilter] = useState<
     'all' | 'predecessor' | 'successor'
@@ -469,6 +490,31 @@ export function SuccessionSection({ country }: { country: UnifiedCountry }) {
           addLabel="계승 관계 추가"
           onAdd={() => setAddOpen(true)}
         />
+
+        {(memberNamesForHint.length > 0 || parentNamesForHint.length > 0) && (
+          <MembershipHint role="note">
+            <span>
+              {[
+                parentNamesForHint.length > 0
+                  ? `상위국 ${[...new Set(parentNamesForHint)].slice(0, 2).join('·')}`
+                  : null,
+                memberNamesForHint.length > 0
+                  ? `이 나라 안에 있던 나라 ${memberNamesForHint.length}곳(${memberNamesForHint
+                      .slice(0, 3)
+                      .join('·')}${memberNamesForHint.length > 3 ? ' 등' : ''})`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+              은(는) 뒤를 이은 관계가 아니라 소속 관계라 &lsquo;소속·구성&rsquo;에 있습니다.
+            </span>
+            {onGoToMembership && (
+              <TextButton type="button" onClick={onGoToMembership}>
+                소속·구성 보기
+              </TextButton>
+            )}
+          </MembershipHint>
+        )}
 
         {transitions.length > 0 && (
           <DiagramBentoWrap>
@@ -2203,6 +2249,21 @@ const Title = styled.h3`
 const Description = styled.p`
   margin: 0;
   font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+/** 계승 탭 → 소속·구성 안내 — 플랫 1px 테두리(좌측 강조선 금지) */
+const MembershipHint = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 8px;
+  font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 

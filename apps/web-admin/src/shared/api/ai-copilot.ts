@@ -1411,6 +1411,7 @@ export type SuzerainMembershipRole =
   | 'DOMINION'
   | 'CONFEDERATION_MEMBER'
   | 'FOEDERATUS'
+  | 'PARTITION'
   | 'OTHER'
 
 export const assistHistoricalCountryForm = (input: {

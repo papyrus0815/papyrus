@@ -132,6 +132,11 @@ const SUZERAIN_ROLE_OPTIONS: Array<{
   { value: 'DOMINION', label: '자치령', title: '자치권을 가진 영토' },
   { value: 'CONFEDERATION_MEMBER', label: '연방·연합 구성국', title: '연방·연합을 이루는 나라' },
   { value: 'FOEDERATUS', label: '동맹부족', title: '조약으로 영내에 정착해 군역을 진 집단' },
+  {
+    value: 'PARTITION',
+    label: '분국',
+    title: '한 왕국을 왕가 상속으로 나눠 다스린 하위 왕국 (프랑크 왕국의 아우스트라시아·아키텐 분국)',
+  },
   { value: 'OTHER', label: '기타', title: '그 밖의 소속 관계' },
 ]
 

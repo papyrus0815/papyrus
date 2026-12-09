@@ -606,7 +606,10 @@ export function HistoricalCountryDetail({
                     </div>
                   )}
                   {activeTab === 'succession' && (
-                    <SuccessionSection country={country} />
+                    <SuccessionSection
+                      country={country}
+                      onGoToMembership={() => handleTabChange('membership')}
+                    />
                   )}
                   {activeTab === 'membership' && (
                     <MembershipSection country={country} />

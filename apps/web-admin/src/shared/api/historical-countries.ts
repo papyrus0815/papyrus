@@ -231,6 +231,7 @@ export type HistoricalMembershipRole =
   | 'CONFEDERATION_MEMBER'
   | 'VASSAL_STATE'
   | 'FOEDERATUS'
+  | 'PARTITION'
   | 'ALLY'
   | 'UNION'
   | 'SUCCESSION'

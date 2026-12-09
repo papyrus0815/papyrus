@@ -93,6 +93,7 @@ export const MEMBERSHIP_ROLE_LABEL: Record<HistoricalMembershipRole, string> = {
   CONFEDERATION_MEMBER: '연방·연합 구성국',
   VASSAL_STATE: '속국',
   FOEDERATUS: '동맹부족',
+  PARTITION: '분국',
   ALLY: '동맹',
   UNION: '연합',
   SUCCESSION: '계승',

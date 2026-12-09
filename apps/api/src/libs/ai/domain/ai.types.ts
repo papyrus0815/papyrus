@@ -1351,6 +1351,7 @@ export interface HistoricalCountryFormAssistResponseDto {
     | 'DOMINION'
     | 'CONFEDERATION_MEMBER'
     | 'FOEDERATUS'
+    | 'PARTITION'
     | 'OTHER'
     | null
   modelName: string

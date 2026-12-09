@@ -8372,7 +8372,7 @@ export class AiFormAssistService {
         '4. enName에는 학술 영문 표기(예: Khazar Khaganate, Kingdom of Castile, Joseon)를 적으십시오. 아래 서술은 모두 객관적 백과사전 문체로, 구체적 연도·인물·지명을 들어 쓰고 확실하지 않은 사실은 지어내지 마십시오. nameOrigin(국호 유래)은 국호의 어원·뜻과 그 이름이 붙은 경위를 2~3문장(80~200자)으로. description(개요)은 정체의 성격, 수도, 최대 영역, 통치 구조, 주민·언어·종교, 경제 기반을 4~6문장, 최소 300자(300~500자)로. history(역사)는 건국 배경 → 성장과 전성기 → 주요 전쟁·사건 → 쇠퇴와 멸망 → 역사적 유산을 시간 순서대로 6~10문장, 최소 600자(600~1000자)로 쓰십시오.',
         '5. modernCountryNames에는 이 역사국가의 핵심 영역에 해당하는 오늘날의 현대 국가 한국어 명칭 1~4개(예: ["러시아", "우크라이나"], ["스페인"], ["대한민국"], ["튀르키예"])를 적고, 직접 계승한 후임 역사국가가 명확하면 successorHistoricalCountryNames(예: ["고려"], ["스페인 왕국 (부르봉)"])와 transitionEventType(SUCCESSION, CONQUEST, UNIFICATION, UNION, SPLIT, DISSOLVED, TREATY 중 하나)을 적으십시오.',
         '6. transitionScope는 후임이 있을 때만: 주권 단위가 바뀌면 "STATE_SUCCESSION"(신라→고려, 정복·통일·분열), 같은 나라 안에서 정권·시대만 바뀌면 "REGIME_CHANGE"(무로마치 막부→에도 막부). 후임이 없으면 null.',
-        '7. [상위국과 후신을 구분] 이 정체가 존속 내내 다른 나라 안의 공작령·제후국·속국·보호국·식민지·연방 구성국이었다면 그 상위국을 suzerainHistoricalCountryName에, 관계를 suzerainRole(VASSAL_STATE 속국·제후국·공작령, PROTECTORATE 보호국, COLONY 식민지, DOMINION 자치령, CONFEDERATION_MEMBER 연방·연합 구성국, FOEDERATUS 동맹부족, OTHER 중 하나)에 적으십시오. 그런 상위국이 없으면 둘 다 null.',
+        '7. [상위국과 후신을 구분] 이 정체가 존속 내내 다른 나라 안의 공작령·제후국·속국·보호국·식민지·연방 구성국이었다면 그 상위국을 suzerainHistoricalCountryName에, 관계를 suzerainRole(VASSAL_STATE 속국·제후국·공작령, PROTECTORATE 보호국, COLONY 식민지, DOMINION 자치령, CONFEDERATION_MEMBER 연방·연합 구성국, FOEDERATUS 동맹부족, PARTITION 분국 — 한 왕국을 왕가 상속으로 나눠 다스린 하위 왕국(프랑크 왕국의 아우스트라시아·네우스트리아·아키텐 분국), OTHER 중 하나)에 적으십시오. 그런 상위국이 없으면 둘 다 null.',
         '8. 후신(successorHistoricalCountryNames)은 "이 나라가 끝난 뒤 그 주권·영역을 이어받은 별개의 나라"만입니다. 상위국 안의 공작령·속국이 공작위 소멸·직할 편입으로 끝났다면 그것은 멸망 후 계승이 아니므로 상위국을 후신에 넣지 말고 successorHistoricalCountryNames는 빈 배열로 두십시오(예: 튀링겐 공국(631~719)의 상위국은 프랑크 왕국이며 후신이 아니다). 반대로 독립국이 외부 세력에 정복·병합된 경우(예: 프리슬란트 왕국 → 프랑크 왕국, CONQUEST)는 후신으로 적습니다.',
         '9. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null(배열은 빈 배열)로 두십시오.',
       ].join('\n')
@@ -8452,6 +8452,7 @@ export class AiFormAssistService {
       'DOMINION',
       'CONFEDERATION_MEMBER',
       'FOEDERATUS',
+      'PARTITION',
       'OTHER',
     ])
     const VALID_TRANSITIONS = new Set<
