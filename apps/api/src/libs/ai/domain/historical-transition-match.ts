@@ -2,6 +2,7 @@
  * 역사국가 '계승' AI 찾기 — AI가 준 전신·후신을 DB 역사국가와 맞추고 상태를 붙이는 순수 로직.
  * 서비스(ai-historical-transition.service)가 DB를 읽어 넘기고, 여기서는 아무것도 쓰지 않는다.
  */
+import { outlivesOrEndsWithSuzerain } from '../../historical-country/domain/suzerain-successor-guard'
 import type {
   HistoricalTransitionCandidateStatus,
   HistoricalTransitionDirection,
@@ -38,20 +39,40 @@ export interface TransitionCountryRow {
   id: string
   name: string
   enName: string | null
-  startEra: string | null
+  startEra: 'BC' | 'AD' | null
   startYear: number | null
-  endEra: string | null
+  endEra: 'BC' | 'AD' | null
   endYear: number | null
+}
+
+/** 이미 걸린 계승 한 건 — 이 나라 쪽에서 본 상대 나라 기준 */
+export interface ExistingTransitionRef {
+  id: string
+  eventType: HistoricalTransitionEventType
+  transitionScope: 'STATE_SUCCESSION' | 'REGIME_CHANGE' | null
 }
 
 /** 이 나라와 이미 이어진 나라들 — 상태를 가르는 데 쓴다 */
 export interface TransitionEgoContext {
   id: string
-  predecessorIds: Set<string>
-  successorIds: Set<string>
-  /** 상위국·하위국(분국·속국 등) — 계승이 아니라 소속 관계 */
-  membershipIds: Set<string>
+  endEra: 'BC' | 'AD' | null
+  endYear: number | null
+  /** 상대 나라 id → 이 나라의 전신으로 걸린 계승 */
+  predecessors: Map<string, ExistingTransitionRef>
+  /** 상대 나라 id → 이 나라의 후신으로 걸린 계승 */
+  successors: Map<string, ExistingTransitionRef>
+  /** 상위국 id → 소속 종류들 (이 나라가 그 안에 있었다) */
+  parentRoles: Map<string, Set<string>>
+  /** 하위국 id → 소속 종류들 (그 나라가 이 나라 안에 있었다) */
+  memberRoles: Map<string, Set<string>>
 }
+
+/** 상위국이 하위국을 끝내고 이어받은 경우에만 쓰는 전환 유형 — 등록 화면·서버 검사와 같은 규칙 */
+export const SUZERAIN_ANNEXATION_EVENT_TYPES: readonly HistoricalTransitionEventType[] = [
+  'CONQUEST',
+  'UNION',
+  'TREATY',
+]
 
 const MAX_PER_DIRECTION = 8
 /** AI 연도와 DB 존속기간이 이만큼 어긋나도 같은 나라로 본다 */
@@ -195,30 +216,80 @@ export function matchingRowsFor(
 }
 
 /**
+ * 소속 관계로 이어진 나라를 계승으로 이을 수 있나.
+ * 상위국이 하위국을 정복·합병·조약으로 끝내고 이어받은 경우(아키텐 공국 1453 → 프랑스 왕국)만 된다 —
+ * 하위국이 상위국과 함께(또는 더 오래) 존속했거나, 분국(왕가 상속으로 나눈 하위 왕국)이면 소속일 뿐이다.
+ * 서버 저장 검사(assertSuccessorsAreNotEnclosingSuzerain)와 같은 기간 규칙을 쓴다.
+ */
+function canAnnexAcrossMembership(
+  roles: Set<string>,
+  member: Pick<TransitionCountryRow, 'endEra' | 'endYear'>,
+  suzerain: Pick<TransitionCountryRow, 'endEra' | 'endYear'>,
+  eventType: HistoricalTransitionEventType,
+): boolean {
+  if (roles.has('PARTITION')) return false
+  if (!SUZERAIN_ANNEXATION_EVENT_TYPES.includes(eventType)) return false
+  return !outlivesOrEndsWithSuzerain(member, suzerain)
+}
+
+export interface ClassifiedTransitionCandidate {
+  status: HistoricalTransitionCandidateStatus
+  matches: TransitionCountryRow[]
+  /** 상위국·하위국 사이의 병합 — 전환 유형은 정복·합병·조약만 */
+  suzerainAnnexation: boolean
+  /** LINKED일 때 이미 걸린 계승 */
+  existing: ExistingTransitionRef | null
+}
+
+/**
  * LINKED — 이미 그 방향으로 이어져 있다
- * MATCHED — DB 나라 하나와 맞았고 이을 수 있다
+ * MATCHED — DB 나라 하나와 맞았고 이을 수 있다 (상위국 병합이면 suzerainAnnexation)
  * AMBIGUOUS — 같은 이름이 여럿 — 화면에서 고른다
  * REVERSED — 반대 방향으로 이어져 있다(전신으로 찾았는데 후신으로 등록됨)
- * MEMBERSHIP — 상위국·하위국으로 이어져 있다 — 계승이 아니다
+ * MEMBERSHIP — 상위국·하위국으로 이어져 있고 병합도 아니다 — 계승이 아니다
  * UNREGISTERED — DB에 없는 나라
  */
 export function classifyTransitionCandidate(
   mention: AiTransitionMention,
   matches: TransitionCountryRow[],
   ego: TransitionEgoContext,
-): { status: HistoricalTransitionCandidateStatus; matches: TransitionCountryRow[] } {
-  if (matches.length === 0) return { status: 'UNREGISTERED', matches: [] }
-  const sameDirectionIds = mention.direction === 'predecessor' ? ego.predecessorIds : ego.successorIds
-  const oppositeIds = mention.direction === 'predecessor' ? ego.successorIds : ego.predecessorIds
+): ClassifiedTransitionCandidate {
+  const result = (
+    status: HistoricalTransitionCandidateStatus,
+    rows: TransitionCountryRow[],
+    extra: Partial<Pick<ClassifiedTransitionCandidate, 'suzerainAnnexation' | 'existing'>> = {},
+  ): ClassifiedTransitionCandidate => ({
+    status,
+    matches: rows,
+    suzerainAnnexation: extra.suzerainAnnexation ?? false,
+    existing: extra.existing ?? null,
+  })
+  if (matches.length === 0) return result('UNREGISTERED', [])
+  const sameDirection = mention.direction === 'predecessor' ? ego.predecessors : ego.successors
+  const opposite = mention.direction === 'predecessor' ? ego.successors : ego.predecessors
 
-  const alreadyLinked = matches.find((row) => sameDirectionIds.has(row.id))
-  if (alreadyLinked) return { status: 'LINKED', matches: [alreadyLinked] }
-  if (matches.length > 1) return { status: 'AMBIGUOUS', matches }
+  const alreadyLinked = matches.find((row) => sameDirection.has(row.id))
+  if (alreadyLinked) {
+    return result('LINKED', [alreadyLinked], { existing: sameDirection.get(alreadyLinked.id) ?? null })
+  }
+  if (matches.length > 1) return result('AMBIGUOUS', matches)
 
   const only = matches[0]
-  if (oppositeIds.has(only.id)) return { status: 'REVERSED', matches }
-  if (ego.membershipIds.has(only.id)) return { status: 'MEMBERSHIP', matches }
-  return { status: 'MATCHED', matches }
+  if (opposite.has(only.id)) return result('REVERSED', matches)
+
+  // 이 나라 → 상위국(후신) 또는 하위국 → 이 나라(전신): 상위국 병합일 때만
+  const annexRoles =
+    mention.direction === 'successor' ? ego.parentRoles.get(only.id) : ego.memberRoles.get(only.id)
+  if (annexRoles) {
+    const member = mention.direction === 'successor' ? ego : only
+    const suzerain = mention.direction === 'successor' ? only : ego
+    return canAnnexAcrossMembership(annexRoles, member, suzerain, mention.eventType)
+      ? result('MATCHED', matches, { suzerainAnnexation: true })
+      : result('MEMBERSHIP', matches)
+  }
+  // 상위국을 전신으로, 하위국을 후신으로 — 소속일 뿐 계승이 아니다
+  if (ego.parentRoles.has(only.id) || ego.memberRoles.has(only.id)) return result('MEMBERSHIP', matches)
+  return result('MATCHED', matches)
 }
 
 export function toTransitionMatchDto(row: TransitionCountryRow): HistoricalTransitionMatchDto {

@@ -32,6 +32,14 @@ export interface HistoricalTransitionCandidate {
   evidence: string | null
   status: HistoricalTransitionCandidateStatus
   matches: HistoricalTransitionMatch[]
+  /** 상위국·하위국 사이의 병합 — 계승으로 이을 수 있지만 전환 유형은 정복·합병·조약만 */
+  suzerainAnnexation: boolean
+  /** LINKED일 때 이미 걸린 계승 */
+  existingTransition: {
+    id: string
+    eventType: TransitionEventType
+    transitionScope: TransitionScope | null
+  } | null
 }
 
 export interface HistoricalTransitionAssistResponse {

@@ -32,10 +32,19 @@ const mention = (overrides: Partial<AiTransitionMention>): AiTransitionMention =
 
 const ego = (overrides: Partial<TransitionEgoContext> = {}): TransitionEgoContext => ({
   id: 'ego',
-  predecessorIds: new Set(),
-  successorIds: new Set(),
-  membershipIds: new Set(),
+  endEra: 'AD',
+  endYear: 1453,
+  predecessors: new Map(),
+  successors: new Map(),
+  parentRoles: new Map(),
+  memberRoles: new Map(),
   ...overrides,
+})
+
+const linked = (eventType: AiTransitionMention['eventType'] = 'SPLIT') => ({
+  id: 'transition-1',
+  eventType,
+  transitionScope: null,
 })
 
 describe('historical-transition-match', () => {
@@ -71,11 +80,52 @@ describe('historical-transition-match', () => {
 
   it('이미 이어짐·반대 방향·소속 관계·동명이인·미등록을 가른다', () => {
     const target = row('west', '서프랑크 왕국', 843, 987)
-    expect(classifyTransitionCandidate(mention({}), [target], ego({ successorIds: new Set(['west']) })).status).toBe('LINKED')
-    expect(classifyTransitionCandidate(mention({}), [target], ego({ predecessorIds: new Set(['west']) })).status).toBe('REVERSED')
-    expect(classifyTransitionCandidate(mention({}), [target], ego({ membershipIds: new Set(['west']) })).status).toBe('MEMBERSHIP')
+    const linkedResult = classifyTransitionCandidate(
+      mention({}),
+      [target],
+      ego({ successors: new Map([['west', linked('SUCCESSION')]]) }),
+    )
+    expect(linkedResult.status).toBe('LINKED')
+    expect(linkedResult.existing?.eventType).toBe('SUCCESSION')
+    expect(classifyTransitionCandidate(mention({}), [target], ego({ predecessors: new Map([['west', linked()]]) })).status).toBe('REVERSED')
+    expect(classifyTransitionCandidate(mention({}), [target], ego({ memberRoles: new Map([['west', new Set(['VASSAL_STATE'])]]) })).status).toBe('MEMBERSHIP')
     expect(classifyTransitionCandidate(mention({}), [target, row('w2', '서프랑크 왕국', 843, 987)], ego()).status).toBe('AMBIGUOUS')
     expect(classifyTransitionCandidate(mention({}), [], ego()).status).toBe('UNREGISTERED')
     expect(classifyTransitionCandidate(mention({}), [target], ego()).status).toBe('MATCHED')
+  })
+
+  it('상위국이 정복·합병·조약으로 끝냈으면 계승으로 이을 수 있다 (아키텐 공국 1453 → 프랑스 왕국)', () => {
+    const france = row('france', '프랑스 왕국', 987, 1792)
+    const aquitaine = ego({ parentRoles: new Map([['france', new Set(['VASSAL_STATE'])]]) })
+    const conquest = classifyTransitionCandidate(mention({ name: '프랑스 왕국', eventType: 'CONQUEST' }), [france], aquitaine)
+    expect(conquest).toMatchObject({ status: 'MATCHED', suzerainAnnexation: true })
+    // 병합이 아닌 유형, 분국, 상위국보다 오래 존속한 하위국은 소속일 뿐
+    expect(classifyTransitionCandidate(mention({ name: '프랑스 왕국', eventType: 'SUCCESSION' }), [france], aquitaine).status).toBe('MEMBERSHIP')
+    expect(
+      classifyTransitionCandidate(
+        mention({ name: '프랑스 왕국', eventType: 'CONQUEST' }),
+        [france],
+        ego({ parentRoles: new Map([['france', new Set(['PARTITION'])]]) }),
+      ).status,
+    ).toBe('MEMBERSHIP')
+    expect(
+      classifyTransitionCandidate(mention({ name: '프랑스 왕국', eventType: 'CONQUEST' }), [france], { ...aquitaine, endYear: 1800 }).status,
+    ).toBe('MEMBERSHIP')
+  })
+
+  it('하위국을 이 나라가 병합했으면 전신으로 이을 수 있다', () => {
+    const vassal = row('vassal', '그라나다 토후국', 1230, 1492)
+    const castile = ego({ endYear: 1715, memberRoles: new Map([['vassal', new Set(['VASSAL_STATE'])]]) })
+    expect(
+      classifyTransitionCandidate(mention({ direction: 'predecessor', name: '그라나다 토후국', eventType: 'CONQUEST' }), [vassal], castile),
+    ).toMatchObject({ status: 'MATCHED', suzerainAnnexation: true })
+    // 상위국을 전신으로 — 소속일 뿐
+    expect(
+      classifyTransitionCandidate(
+        mention({ direction: 'predecessor', name: '그라나다 토후국', eventType: 'CONQUEST' }),
+        [vassal],
+        ego({ parentRoles: new Map([['vassal', new Set(['VASSAL_STATE'])]]) }),
+      ).status,
+    ).toBe('MEMBERSHIP')
   })
 })

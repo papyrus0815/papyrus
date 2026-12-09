@@ -3,21 +3,27 @@
  *
  * AI가 기록에서 바로 앞 나라(전신)와 바로 뒤 나라(후신)를 찾고, 서버가 DB 역사국가와 맞춰 상태를 붙인다.
  * - 이을 수 있는 것(MATCHED)은 기본으로 고르고, 같은 이름이 여럿(AMBIGUOUS)이면 어느 나라인지 고른 뒤 고를 수 있다.
- * - 전환 유형은 AI 값으로 채우되 줄마다 바꿀 수 있다.
- * - 이미 이어짐(LINKED)·반대 방향(REVERSED)·소속 관계(MEMBERSHIP)는 이유만 보이고 고를 수 없다.
- * - DB에 없는 나라(UNREGISTERED)는 이름·존속기간·근거만 보인다.
+ * - 전환 유형은 AI 값으로 채우되 줄마다 바꿀 수 있다. 상위국 병합(아키텐 공국 → 프랑스 왕국 1453 정복)은
+ *   정복·합병·조약만 고를 수 있다(등록 화면·서버 검사와 같은 규칙).
+ * - 이미 이어짐(LINKED)인데 AI가 본 전환 유형이 다르면 두 값을 보여 주고 바꾸기를 제안한다.
+ * - 반대 방향(REVERSED)·소속 관계(MEMBERSHIP)는 이유만 보이고 고를 수 없다.
+ * - DB에 없는 나라(UNREGISTERED)는 그 자리에서 등록(이름을 채운 등록 창)하고, 등록하면 이을 수 있게 된다.
  * 잇는 것은 수동 추가와 같은 createHistoricalCountryTransition을 하나씩 부른다
  * (순환·상위국 후신 같은 검사는 서버가 그대로 한다).
  * 섹션 안에 놓이므로 카드로 감싸지 않는다 — 위아래 가는 선만.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+
+import { useQuery } from '@tanstack/react-query'
 
 import { FiCheck, FiRefreshCw, FiX, FiZap } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
 import {
   createHistoricalCountryTransition,
+  getAllHistoricalCountries,
   type TransitionEventType,
+  updateHistoricalCountryTransition,
 } from '@/shared/api/historical-countries'
 import {
   findHistoricalTransitionsWithAi,
@@ -26,6 +32,7 @@ import {
   type HistoricalTransitionDirection,
 } from '@/shared/api/historical-transition-assist'
 import { getSavedPreferredAiModel } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
+import { HistoricalCountryCreateHost } from '@/shared/ui/country-picker-create/historical-country-create'
 
 const DIRECTION_LABEL: Record<HistoricalTransitionDirection, string> = {
   predecessor: '전신',
@@ -40,6 +47,9 @@ const STATUS_LABEL: Record<HistoricalTransitionCandidate['status'], string> = {
   MEMBERSHIP: '소속 관계 — 계승 아님',
   UNREGISTERED: '미등록',
 }
+
+/** 상위국 병합에 쓰는 전환 유형 — 등록 화면 SUZERAIN_AS_SUCCESSOR_EVENT_TYPES와 같다 */
+const SUZERAIN_ANNEXATION_EVENT_TYPES: TransitionEventType[] = ['CONQUEST', 'UNION', 'TREATY']
 
 const candidateKey = (candidate: HistoricalTransitionCandidate, index: number) =>
   `${candidate.direction}:${candidate.name}:${index}`
@@ -85,6 +95,13 @@ export function HistoricalTransitionAiPanel({
   const [eventTypeOverride, setEventTypeOverride] = useState<Record<string, TransitionEventType>>({})
   /** 이번에 이은 후보 — 화면에서 '이미 이어짐'으로 바꿔 보인다 */
   const [linkedNow, setLinkedNow] = useState<Set<string>>(new Set())
+  /** 이번에 등록한 미등록 나라 — 그 줄을 이을 수 있게 바꾼다 */
+  const [registeredNow, setRegisteredNow] = useState<Record<string, { id: string; name: string }>>({})
+  /** 등록 창을 연 줄 */
+  const [registeringKey, setRegisteringKey] = useState<string | null>(null)
+  /** 기존 계승의 전환 유형을 AI 값으로 바꾼 줄 */
+  const [retypedNow, setRetypedNow] = useState<Record<string, TransitionEventType>>({})
+  const [retypingKey, setRetypingKey] = useState<string | null>(null)
   const [applying, setApplying] = useState(false)
   const [applyReport, setApplyReport] = useState<{ done: number; failures: string[] } | null>(null)
 
@@ -107,6 +124,8 @@ export function HistoricalTransitionAiPanel({
         setPickedMatch({})
         setEventTypeOverride({})
         setLinkedNow(new Set())
+        setRegisteredNow({})
+        setRetypedNow({})
         setApplyReport(null)
       })
       .catch((error: unknown) => {
@@ -129,15 +148,70 @@ export function HistoricalTransitionAiPanel({
     [result],
   )
 
+  /** 등록 창의 '전임/후임 역사국가' 선택지 — 창을 열 때만 받는다 */
+  const { data: allHistoricalCountries = [] } = useQuery({
+    queryKey: ['historical-countries-list'],
+    queryFn: getAllHistoricalCountries,
+    enabled: registeringKey != null,
+  })
+  const historicalCountryOptions = useMemo(
+    () => allHistoricalCountries.map((country) => ({ id: country.id, name: country.name })),
+    [allHistoricalCountries],
+  )
+
+  /** 등록하고 나면 미등록 줄도 이을 수 있는 줄이다 */
+  const statusOf = (candidate: HistoricalTransitionCandidate, key: string): HistoricalTransitionCandidate['status'] => {
+    if (linkedNow.has(key)) return 'LINKED'
+    if (candidate.status === 'UNREGISTERED' && registeredNow[key]) return 'MATCHED'
+    return candidate.status
+  }
+
   const targetIdOf = (candidate: HistoricalTransitionCandidate, key: string): string | null => {
+    if (registeredNow[key]) return registeredNow[key].id
     if (candidate.status === 'MATCHED') return candidate.matches[0]?.historicalCountryId ?? null
     if (candidate.status === 'AMBIGUOUS') return pickedMatch[key] ?? null
     return null
   }
 
-  const selectable = (candidate: HistoricalTransitionCandidate, key: string) =>
-    !linkedNow.has(key) &&
-    (candidate.status === 'MATCHED' || (candidate.status === 'AMBIGUOUS' && Boolean(pickedMatch[key])))
+  const selectable = (candidate: HistoricalTransitionCandidate, key: string) => {
+    const status = statusOf(candidate, key)
+    return status === 'MATCHED' || (status === 'AMBIGUOUS' && Boolean(pickedMatch[key]))
+  }
+
+  const eventTypeOptionsOf = (candidate: HistoricalTransitionCandidate): string[] =>
+    candidate.suzerainAnnexation ? SUZERAIN_ANNEXATION_EVENT_TYPES : Object.keys(eventTypeLabels)
+
+  /** 상위국 병합인데 AI 유형이 셋 밖이면 정복으로 */
+  const eventTypeOf = (candidate: HistoricalTransitionCandidate, key: string): TransitionEventType => {
+    const chosen = eventTypeOverride[key] ?? candidate.eventType
+    return candidate.suzerainAnnexation && !SUZERAIN_ANNEXATION_EVENT_TYPES.includes(chosen) ? 'CONQUEST' : chosen
+  }
+
+  const handleRegistered = useCallback(
+    (country: { id: string; name: string }) => {
+      if (!registeringKey) return
+      const key = registeringKey
+      setRegisteredNow((previous) => ({ ...previous, [key]: country }))
+      setChecked((previous) => new Set(previous).add(key))
+      setRegisteringKey(null)
+    },
+    [registeringKey],
+  )
+
+  const retype = async (candidate: HistoricalTransitionCandidate, key: string) => {
+    const existing = candidate.existingTransition
+    if (!existing) return
+    setRetypingKey(key)
+    try {
+      await updateHistoricalCountryTransition(existing.id, { eventType: candidate.eventType })
+      setRetypedNow((previous) => ({ ...previous, [key]: candidate.eventType }))
+      onApplied()
+    } catch (error) {
+      setApplyReport({ done: 0, failures: [`${candidate.name}: ${errorMessageOf(error)}`] })
+    } finally {
+      setRetypingKey(null)
+    }
+  }
 
   const selectedEntries = entries.filter(({ candidate, key }) => checked.has(key) && selectable(candidate, key))
 
@@ -161,7 +235,7 @@ export function HistoricalTransitionAiPanel({
         await createHistoricalCountryTransition({
           predecessorId: candidate.direction === 'predecessor' ? targetId : historicalCountryId,
           successorId: candidate.direction === 'predecessor' ? historicalCountryId : targetId,
-          eventType: eventTypeOverride[key] ?? candidate.eventType,
+          eventType: eventTypeOf(candidate, key),
           transitionScope: candidate.transitionScope,
         })
         succeeded.add(key)
@@ -229,22 +303,26 @@ export function HistoricalTransitionAiPanel({
       ) : (
         <>
           <Hint>
-            근거와 전환 유형을 확인한 뒤 고르세요. 상위국·분국 같은 소속 관계는 잇지 않아요 — &lsquo;소속·구성&rsquo;에서
-            관리합니다.
+            근거와 전환 유형을 확인한 뒤 고르세요. 상위국·분국 같은 소속 관계는 잇지 않아요(상위국이 병합해 끝낸 경우만
+            정복·합병·조약으로) — 소속은 &lsquo;소속·구성&rsquo;에서 관리합니다. 미등록 나라는 그 자리에서 등록할 수 있어요.
           </Hint>
           {groups.map((group) => (
             <Group key={group.direction}>
               <GroupLabel>{DIRECTION_LABEL[group.direction]}</GroupLabel>
               <Rows>
                 {group.items.map(({ candidate, key }) => {
-                  const done = linkedNow.has(key)
-                  const status = done ? 'LINKED' : candidate.status
+                  const status = statusOf(candidate, key)
                   const canSelect = selectable(candidate, key)
+                  const registered = registeredNow[key]
                   const single = candidate.matches.length === 1 ? candidate.matches[0] : null
-                  const shownName = single?.name ?? candidate.name
+                  const shownName = registered?.name ?? single?.name ?? candidate.name
                   const periodLabel = single?.periodLabel ?? candidate.periodLabel
-                  const eventType = eventTypeOverride[key] ?? candidate.eventType
+                  const eventType = eventTypeOf(candidate, key)
                   const isPickable = status === 'MATCHED' || status === 'AMBIGUOUS'
+                  const existing = candidate.existingTransition
+                  const existingType = retypedNow[key] ?? existing?.eventType
+                  const typeDiffers =
+                    status === 'LINKED' && !linkedNow.has(key) && existing != null && existingType !== candidate.eventType
                   return (
                     <Row key={key} $muted={!isPickable}>
                       <RowMain>
@@ -273,17 +351,40 @@ export function HistoricalTransitionAiPanel({
                               }))
                             }
                           >
-                            {Object.keys(eventTypeLabels).map((typeKey) => (
+                            {eventTypeOptionsOf(candidate).map((typeKey) => (
                               <option key={typeKey} value={typeKey}>
                                 {eventTypeLabels[typeKey]}
                               </option>
                             ))}
                           </EventSelect>
                         ) : (
-                          <Tag>{eventTypeLabels[eventType] ?? eventType}</Tag>
+                          <Tag>{eventTypeLabels[existingType ?? eventType] ?? eventType}</Tag>
                         )}
-                        <StatusTag $status={status}>{STATUS_LABEL[status]}</StatusTag>
+                        {candidate.suzerainAnnexation && isPickable && <Tag>상위국 병합</Tag>}
+                        <StatusTag $status={status}>
+                          {registered ? '방금 등록함' : STATUS_LABEL[status]}
+                        </StatusTag>
+                        {status === 'UNREGISTERED' && (
+                          <InlineBtn type="button" onClick={() => setRegisteringKey(key)} disabled={applying}>
+                            등록
+                          </InlineBtn>
+                        )}
                       </RowMain>
+                      {typeDiffers && (
+                        <SubLine>
+                          지금 유형은 {eventTypeLabels[existingType ?? ''] ?? existingType}, AI는{' '}
+                          {eventTypeLabels[candidate.eventType] ?? candidate.eventType}(으)로 봐요
+                          <InlineBtn
+                            type="button"
+                            onClick={() => void retype(candidate, key)}
+                            disabled={retypingKey != null || applying}
+                          >
+                            {retypingKey === key
+                              ? '바꾸는 중…'
+                              : `${eventTypeLabels[candidate.eventType] ?? candidate.eventType}(으)로 바꾸기`}
+                          </InlineBtn>
+                        </SubLine>
+                      )}
                       {status === 'AMBIGUOUS' && (
                         <Choices role="radiogroup" aria-label={`${candidate.name} 중 어느 나라인지`}>
                           {candidate.matches.map((match) => (
@@ -331,6 +432,14 @@ export function HistoricalTransitionAiPanel({
           </Footer>
         </>
       )}
+      <HistoricalCountryCreateHost
+        isOpen={registeringKey != null}
+        onClose={() => setRegisteringKey(null)}
+        initialName={entries.find(({ key }) => key === registeringKey)?.candidate.name}
+        modernCountries={[]}
+        historicalCountries={historicalCountryOptions}
+        onCreated={handleRegistered}
+      />
     </Panel>
   )
 }
@@ -514,6 +623,17 @@ const EventSelect = styled.select`
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
+const InlineBtn = styled.button`
+  ${buttonBase}
+  height: 22px;
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: transparent;
+  font-size: 11.5px;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
 const STATUS_TONE: Record<HistoricalTransitionCandidate['status'], { light: string; dark: string }> = {
   LINKED: { light: '#15803d', dark: '#86efac' },
   MATCHED: { light: '#262626', dark: '#e5e5e5' },
@@ -546,6 +666,9 @@ const ChoiceLabel = styled.label`
 `
 
 const SubLine = styled.span`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
   padding-left: 23px;
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.secondary};
