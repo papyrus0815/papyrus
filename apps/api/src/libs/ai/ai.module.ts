@@ -13,6 +13,7 @@ import { AiEventTerritoryAssistService } from './application/ai-event-territory-
 import { AiEventFormGroundingService } from './application/ai-event-form-grounding.service'
 import { AiParagraphReformatService } from './application/ai-paragraph-reformat.service'
 import { AiPersonFamilyService } from './application/ai-person-family.service'
+import { AiHistoricalTransitionService } from './application/ai-historical-transition.service'
 import { AiEventNarrativeComposeService } from './application/ai-event-narrative-compose.service'
 import { AiSecurityAuditService } from './application/ai-security-audit.service'
 import { CitationRagService } from './application/citation-rag.service'
@@ -27,6 +28,7 @@ import { AiEventTerritoryAssistController } from './presentation/ai-event-territ
 import { AiEventFormGroundingController } from './presentation/ai-event-form-grounding.controller'
 import { AiParagraphReformatController } from './presentation/ai-paragraph-reformat.controller'
 import { AiPersonFamilyController } from './presentation/ai-person-family.controller'
+import { AiHistoricalTransitionController } from './presentation/ai-historical-transition.controller'
 import { AiEventNarrativeComposeController } from './presentation/ai-event-narrative-compose.controller'
 
 @Module({
@@ -40,6 +42,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     AiEventFormGroundingController,
     AiParagraphReformatController,
     AiPersonFamilyController,
+    AiHistoricalTransitionController,
     AiEventNarrativeComposeController,
   ],
   providers: [
@@ -58,6 +61,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     AiEventFormGroundingService,
     AiParagraphReformatService,
     AiPersonFamilyService,
+    AiHistoricalTransitionService,
     AiEventNarrativeComposeService,
   ],
   exports: [

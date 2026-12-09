@@ -12,7 +12,7 @@
  */
 import { CountryTabEmptyState } from './country-tab-empty-state'
 import { PrimaryActionButton } from '@/shared/ui/primary-action-button'
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -23,6 +23,7 @@ import {
   FiLayers,
   FiPlus,
   FiX,
+  FiZap,
 } from 'react-icons/fi'
 import { Link, useNavigate } from 'react-router-dom'
 import styled, { useTheme } from 'styled-components'
@@ -94,6 +95,7 @@ import {
 } from '@/widgets/historical-country/historical-country-form/ui/period-date-field'
 
 import * as DashboardStyles from './country-detail-dashboard.styles'
+import { HistoricalTransitionAiPanel } from './historical-transition-ai-panel'
 
 // ─── 라벨 ────────────────────────────────────────────────────────────────────
 
@@ -245,11 +247,14 @@ function SectionHead({
   description,
   addLabel,
   onAdd,
+  extraAction,
 }: {
   title: string
   description: string
   addLabel: string
   onAdd: () => void
+  /** 추가 버튼 앞에 놓는 보조 버튼(예: AI로 찾기) */
+  extraAction?: ReactNode
 }) {
   return (
     <Head>
@@ -257,9 +262,12 @@ function SectionHead({
         <Title>{title}</Title>
         <Description>{description}</Description>
       </HeadText>
-      <PrimaryActionButton onClick={onAdd}>
-        <FiPlus aria-hidden /> {addLabel}
-      </PrimaryActionButton>
+      <HeadActions>
+        {extraAction}
+        <PrimaryActionButton onClick={onAdd}>
+          <FiPlus aria-hidden /> {addLabel}
+        </PrimaryActionButton>
+      </HeadActions>
     </Head>
   )
 }
@@ -350,6 +358,7 @@ export function SuccessionSection({
     .map((membership) => membership.parentName ?? '')
     .filter(Boolean)
   const [addOpen, setAddOpen] = useState(false)
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
   const [directionFilter, setDirectionFilter] = useState<
     'all' | 'predecessor' | 'successor'
   >('all')
@@ -489,7 +498,27 @@ export function SuccessionSection({
           description="전신 → 현재 국가 → 후신으로 이어지는 국가 주권·정통성 변천 다이어그램과 원장입니다."
           addLabel="계승 관계 추가"
           onAdd={() => setAddOpen(true)}
+          extraAction={
+            <AiFindButton
+              type="button"
+              aria-expanded={aiPanelOpen}
+              onClick={() => setAiPanelOpen((open) => !open)}
+              title="AI가 기록에서 전신·후신을 찾아 등록된 나라와 맞춰 줍니다"
+            >
+              <FiZap aria-hidden size={13} /> AI로 계승 찾기
+            </AiFindButton>
+          }
         />
+
+        {aiPanelOpen && (
+          <HistoricalTransitionAiPanel
+            historicalCountryId={historicalCountryId}
+            countryName={country.name}
+            eventTypeLabels={TRANSITION_EVENT_LABELS}
+            onClose={() => setAiPanelOpen(false)}
+            onApplied={invalidateSuccession}
+          />
+        )}
 
         {(memberNamesForHint.length > 0 || parentNamesForHint.length > 0) && (
           <MembershipHint role="note">
@@ -2230,6 +2259,39 @@ const Head = styled.div`
   gap: 16px;
   flex-wrap: wrap;
   padding-bottom: 14px;
+`
+
+const HeadActions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+`
+
+const AiFindButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 15px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#eef2f7')};
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
+  }
 `
 
 const HeadText = styled.div`
