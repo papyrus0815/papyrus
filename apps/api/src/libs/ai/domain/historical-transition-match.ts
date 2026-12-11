@@ -24,6 +24,9 @@ export const TRANSITION_EVENT_TYPES: readonly HistoricalTransitionEventType[] = 
   'OTHER',
 ]
 
+/** 나라 이름 매칭에 필요한 것만 — 민족 '관련 국가' 찾기도 같은 매칭을 쓴다 */
+export type CountryNameMention = Pick<AiTransitionMention, 'name' | 'originalName' | 'startYear' | 'endYear'>
+
 export interface AiTransitionMention {
   direction: HistoricalTransitionDirection
   name: string
@@ -162,7 +165,7 @@ export function parseAiTransitions(text: string): AiTransitionMention[] | null {
 }
 
 /** DB 검색어 — 이름과 괄호를 뗀 핵심 이름 */
-export function searchNamesFor(mention: AiTransitionMention): string[] {
+export function searchNamesFor(mention: CountryNameMention): string[] {
   return [
     ...new Set(
       [mention.name, coreCountryName(mention.name), mention.originalName]
@@ -172,7 +175,7 @@ export function searchNamesFor(mention: AiTransitionMention): string[] {
   ]
 }
 
-function periodDistance(mention: AiTransitionMention, row: TransitionCountryRow): number | null {
+function periodDistance(mention: CountryNameMention, row: TransitionCountryRow): number | null {
   const rowStart = signedCountryYear(row.startYear, row.startEra)
   const rowEnd = signedCountryYear(row.endYear, row.endEra)
   const gaps: number[] = []
@@ -181,12 +184,40 @@ function periodDistance(mention: AiTransitionMention, row: TransitionCountryRow)
   return gaps.length > 0 ? Math.max(...gaps) : null
 }
 
+/** 같은 이름이라도 이만큼 시작·끝이 모두 어긋나면 다른 나라로 본다 */
+const SAME_COUNTRY_MAX_GAP_YEARS = 100
+
+/**
+ * AI가 말한 나라와 DB 나라가 같은 시기의 나라인가 — 이름만 같은 다른 시기 나라를 걸러 낸다.
+ * (폴란드 입헌왕국 → '폴란드 왕국(1916–1918)'을 DB 폴란드 왕국(1025–1569)에 잇던 문제)
+ * 존속기간이 겹치지 않거나, 아는 시작·끝 연도가 모두 100년 넘게 어긋나면 다른 나라다.
+ * 연도를 모르면 판단하지 않고 같은 나라로 둔다.
+ */
+export function isPeriodCompatible(mention: CountryNameMention, row: TransitionCountryRow): boolean {
+  const rowStart = signedCountryYear(row.startYear, row.startEra)
+  const rowEnd = signedCountryYear(row.endYear, row.endEra)
+  const mentionStart = mention.startYear
+  const mentionEnd = mention.endYear
+  if (mentionStart == null && mentionEnd == null) return true
+  if (rowStart == null && rowEnd == null) return true
+
+  const overlaps =
+    (mentionStart == null || rowEnd == null || mentionStart <= rowEnd) &&
+    (rowStart == null || mentionEnd == null || rowStart <= mentionEnd)
+  if (!overlaps) return false
+
+  const knownGaps: number[] = []
+  if (mentionStart != null && rowStart != null) knownGaps.push(Math.abs(mentionStart - rowStart))
+  if (mentionEnd != null && rowEnd != null) knownGaps.push(Math.abs(mentionEnd - rowEnd))
+  return knownGaps.length === 0 || Math.min(...knownGaps) <= SAME_COUNTRY_MAX_GAP_YEARS
+}
+
 /**
  * 이름이 맞는 DB 나라 — 정확한 이름(또는 영문명)이 먼저, 없으면 괄호를 뗀 핵심 이름.
  * 여럿이면 AI 연도와 존속기간이 가까운 것만 남긴다(같은 이름의 제1기·제2기 공국 등).
  */
 export function matchingRowsFor(
-  mention: AiTransitionMention,
+  mention: CountryNameMention,
   rows: TransitionCountryRow[],
   egoId: string,
 ): TransitionCountryRow[] {
@@ -268,14 +299,18 @@ export function classifyTransitionCandidate(
   const sameDirection = mention.direction === 'predecessor' ? ego.predecessors : ego.successors
   const opposite = mention.direction === 'predecessor' ? ego.successors : ego.predecessors
 
+  // 이미 걸린 계승은 AI 연도가 어긋나도 그대로 알아본다
   const alreadyLinked = matches.find((row) => sameDirection.has(row.id))
   if (alreadyLinked) {
     return result('LINKED', [alreadyLinked], { existing: sameDirection.get(alreadyLinked.id) ?? null })
   }
-  if (matches.length > 1) return result('AMBIGUOUS', matches)
+  // 이름만 같은 다른 시기 나라는 버린다 — 남는 게 없으면 그 나라는 아직 등록되지 않은 것
+  const samePeriod = matches.filter((row) => isPeriodCompatible(mention, row))
+  if (samePeriod.length === 0) return result('UNREGISTERED', [])
+  if (samePeriod.length > 1) return result('AMBIGUOUS', samePeriod)
 
-  const only = matches[0]
-  if (opposite.has(only.id)) return result('REVERSED', matches)
+  const only = samePeriod[0]
+  if (opposite.has(only.id)) return result('REVERSED', samePeriod)
 
   // 이 나라 → 상위국(후신) 또는 하위국 → 이 나라(전신): 상위국 병합일 때만
   const annexRoles =
@@ -284,12 +319,12 @@ export function classifyTransitionCandidate(
     const member = mention.direction === 'successor' ? ego : only
     const suzerain = mention.direction === 'successor' ? only : ego
     return canAnnexAcrossMembership(annexRoles, member, suzerain, mention.eventType)
-      ? result('MATCHED', matches, { suzerainAnnexation: true })
-      : result('MEMBERSHIP', matches)
+      ? result('MATCHED', samePeriod, { suzerainAnnexation: true })
+      : result('MEMBERSHIP', samePeriod)
   }
   // 상위국을 전신으로, 하위국을 후신으로 — 소속일 뿐 계승이 아니다
-  if (ego.parentRoles.has(only.id) || ego.memberRoles.has(only.id)) return result('MEMBERSHIP', matches)
-  return result('MATCHED', matches)
+  if (ego.parentRoles.has(only.id) || ego.memberRoles.has(only.id)) return result('MEMBERSHIP', samePeriod)
+  return result('MATCHED', samePeriod)
 }
 
 export function toTransitionMatchDto(row: TransitionCountryRow): HistoricalTransitionMatchDto {
