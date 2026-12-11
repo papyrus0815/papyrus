@@ -607,10 +607,17 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     void queryClient.invalidateQueries?.({ queryKey: ['organizations'] })
   }, [queryClient])
 
+  /**
+   * 저장 전에 '저장 후 이어서 등록'으로 예약한 연관 사건 — 저장 완료 창의 버튼이 그 이름이 된다.
+   * 예약은 '이어서 등록'(= 계속 등록)에서만 쓰이고, 상세 보기·닫기를 고르면 사라진다.
+   */
+  const [queuedNextTitle, setQueuedNextTitle] = useState<string | null>(null)
+
   const handleSaved = useCallback(
     (id: string) => {
       markDirty(false)
       onSaved?.(id)
+      setQueuedNextTitle(formRef.current?.getQueuedNextRelatedTitle?.() ?? null)
       if (continueAfterSaveRef.current) {
         continueAfterSaveRef.current = false
         formRef.current?.reset({ keepCategory: true, keepRelatedCountries: true })
@@ -651,6 +658,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
   /** 계속 등록 — 연속 입력은 대개 같은 카테고리·같은 국가 묶음이라 그 둘은 남긴다 */
   const handleRegisterAnother = useCallback(() => {
     setSavedEventId(null)
+    setQueuedNextTitle(null)
     formRef.current?.reset({ keepCategory: true, keepRelatedCountries: true })
     scrollToTopAndFocusTitle()
     refetchMountedLists()
@@ -1143,6 +1151,12 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
           ) : (
             <>
               등록했습니다. 상세로 이동해 본문·인물·군사 기록을 이어서 채우거나, 사건을 계속 등록할 수 있습니다.
+              {queuedNextTitle && (
+                <QueuedNextNote role="note">
+                  예약한 <strong>‘{queuedNextTitle}’</strong> — 아래 &lsquo;이어서 등록&rsquo;을 누르면 제목과 연관
+                  사건(방금 등록한 사건)이 채워진 새 폼이 열립니다. 상세 보기·닫기를 고르면 예약은 사라집니다.
+                </QueuedNextNote>
+              )}
               <SavedAiShortcuts>
                 <SavedAiShortcutBtn
                   type="button"
@@ -1161,7 +1175,13 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
           )
         }
         confirmLabel="상세 보기"
-        altLabel={isEditMode ? undefined : '사건 계속 등록'}
+        altLabel={
+          isEditMode
+            ? undefined
+            : queuedNextTitle
+              ? `‘${shortTitle(queuedNextTitle)}’ 이어서 등록`
+              : '사건 계속 등록'
+        }
         onAlt={isEditMode ? undefined : handleRegisterAnother}
         cancelLabel="닫기"
         onConfirm={handleViewDetail}
@@ -1170,6 +1190,26 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     </>
   )
 }
+
+/** 버튼에 넣을 제목 — 길면 줄인다 */
+function shortTitle(title: string): string {
+  return title.length > 14 ? `${title.slice(0, 13)}…` : title
+}
+
+const QueuedNextNote = styled.span`
+  display: block;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  strong {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
 
 const SavedAiShortcuts = styled.span`
   margin-top: 10px;

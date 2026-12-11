@@ -182,6 +182,8 @@ export interface EventBasicFormHandle {
   goToStep?: (step: 3 | 4) => void
   /** AI 초안 도우미 패널 열기/닫기 전환 */
   toggleAiAssist?: () => void
+  /** '저장 후 이어서 등록'으로 예약한 연관 사건 제목 — 저장 완료 창이 버튼 이름에 쓴다 */
+  getQueuedNextRelatedTitle?: () => string | null
 }
 
 /** 셸이 헤더·버튼·오버레이를 그리는 데 필요한 본체 상태 */
@@ -3071,6 +3073,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       openDomainIntro: handleOpenDomainIntro,
       goToStep: handleGoToContentStep,
       toggleAiAssist: handleToggleAiAssist,
+      getQueuedNextRelatedTitle: () => queuedNextRelatedRef.current?.title ?? null,
     }),
     [
       handleSubmit,

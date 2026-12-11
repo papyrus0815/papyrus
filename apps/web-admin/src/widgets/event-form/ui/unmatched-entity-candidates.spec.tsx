@@ -186,7 +186,7 @@ describe('UnmatchedEntityCandidates', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: /이 사건 등록 직후 다음 사건으로 이어 작성/,
+        name: /저장 후 이 사건 이어서 등록/,
       }),
     )
     expect(onQueueNextRelatedEvent).toHaveBeenCalledWith(rel)

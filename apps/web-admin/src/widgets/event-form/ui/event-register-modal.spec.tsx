@@ -46,6 +46,8 @@ jest.mock('@/shared/ui/confirm-dialog', () => ({
 const resetSpy = jest.fn()
 const submitSpy = jest.fn()
 const toggleAiAssistSpy = jest.fn()
+/** 폼이 '저장 후 이어서 등록'으로 예약한 연관 사건 제목 */
+let queuedNextTitle: string | null = null
 let suppressInitialStateReport = false
 
 /**
@@ -61,6 +63,7 @@ jest.mock('./event-basic-form', () => ({
           submit: submitSpy,
           reset: resetSpy,
           toggleAiAssist: toggleAiAssistSpy,
+          getQueuedNextRelatedTitle: () => queuedNextTitle,
         }
       }
       if (suppressInitialStateReport) return
@@ -337,6 +340,23 @@ it('"사건 계속 등록"은 모달을 닫지 않고 폼만 비운다 (카테�
   await waitFor(() =>
     expect(screen.queryByText('사건 등록 완료')).not.toBeInTheDocument(),
   )
+})
+
+it('이어서 등록을 예약했으면 완료 창 버튼이 그 사건 이름이 되고, 누르면 계속 등록처럼 폼을 비운다', async () => {
+  queuedNextTitle = '퐁트누아 전투'
+  try {
+    const { onClose } = setup()
+    await waitForBody()
+
+    fireEvent.click(screen.getByText('_saved'))
+    expect(await screen.findByRole('note')).toHaveTextContent('예약한 ‘퐁트누아 전투’')
+    fireEvent.click(screen.getByRole('button', { name: '‘퐁트누아 전투’ 이어서 등록' }))
+
+    expect(resetSpy).toHaveBeenCalledWith({ keepCategory: true, keepRelatedCountries: true })
+    expect(onClose).not.toHaveBeenCalled()
+  } finally {
+    queuedNextTitle = null
+  }
 })
 
 it('완료 분기에서 "닫기"를 고르면 확인 없이 닫힌다 (저장했으므로 잃을 게 없다)', async () => {

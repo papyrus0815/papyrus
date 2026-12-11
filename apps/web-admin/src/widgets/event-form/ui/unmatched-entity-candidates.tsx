@@ -630,6 +630,12 @@ export function UnmatchedEntityCandidates({
                 <CreateLine>
                   <TextBtn
                     type="button"
+                    aria-pressed={isQueued}
+                    title={
+                      isQueued
+                        ? '예약 해제'
+                        : '지금 사건을 저장한 뒤, 이 사건을 연관 관계가 이어진 채로 바로 등록합니다'
+                    }
                     onClick={() =>
                       onQueueNextRelatedEvent(isQueued ? null : rel)
                     }
@@ -637,15 +643,20 @@ export function UnmatchedEntityCandidates({
                     {isQueued ? (
                       <>
                         <FiCheck size={12} aria-hidden="true" />
-                        저장 후 다음 사건으로 이어 작성 예약됨 (해제)
+                        저장 후 이어서 등록 예약됨 · 해제
                       </>
                     ) : (
                       <>
                         <FiPlus size={12} aria-hidden="true" />
-                        이 사건 등록 직후 다음 사건으로 이어 작성
+                        저장 후 이 사건 이어서 등록 (예약)
                       </>
                     )}
                   </TextBtn>
+                  {isQueued && (
+                    <Sub>
+                      저장 완료 창에서 &lsquo;이어서 등록&rsquo;을 누르면 제목과 연관 관계가 채워진 새 폼이 열려요.
+                    </Sub>
+                  )}
                 </CreateLine>
               )}
             </Row>
