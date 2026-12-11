@@ -899,6 +899,11 @@ export interface PersonFormAssistRequestDto {
   historicalCountryId?: string | null
   excludePersonId?: string | null
   preferredModel?: string
+  /**
+   * 누구인지 가려내는 단서(예: 사건 AI에서 부를 때 그 사건 제목).
+   * 동명이인 구분에만 쓰고 약력은 인물 생애 전체로 쓴다 — promptOrText에 섞으면 약력이 그 사건 위주가 된다.
+   */
+  contextHint?: string | null
 }
 
 export interface PersonFormAssistDateDto {

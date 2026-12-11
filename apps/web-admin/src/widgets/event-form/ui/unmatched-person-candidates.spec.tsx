@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 
 import '@testing-library/jest-dom'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { renderWithTheme } from '@/shared/test/render-with-theme'
 
@@ -9,13 +9,29 @@ import { UnmatchedPersonCandidates } from './unmatched-person-candidates'
 
 jest.mock('@/shared/api/client', () => ({ getApiConnection: () => ({}) }))
 jest.mock('@/shared/api/api.service', () => ({}))
-jest.mock('@/shared/api/ai-copilot', () => ({}))
+const mockAssistPersonForm = jest.fn()
+jest.mock('@/shared/api/ai-copilot', () => ({
+  assistPersonForm: (...args: unknown[]) => mockAssistPersonForm(...args),
+}))
 jest.mock('@/shared/api/person-career', () => ({ personCareerApi: {} }))
 jest.mock('@/shared/api/persons', () => ({}))
-jest.mock('@/shared/api/persons-detail', () => ({}))
+const mockGetPersonDetailById = jest.fn()
+jest.mock('@/shared/api/persons-detail', () => ({
+  getPersonDetailById: (...args: unknown[]) => mockGetPersonDetailById(...args),
+}))
 jest.mock('@/shared/ui/toast', () => ({ notify: { success: jest.fn(), error: jest.fn(), info: jest.fn() } }))
+/** 등록 모달 스텁 — 저장(onPersonCreated)과 닫기(onClose)를 따로 누를 수 있게 */
 jest.mock('@/widgets/country/country-list/ui/person-register-view-modal', () => ({
-  PersonRegisterViewModal: () => null,
+  PersonRegisterViewModal: (props: { onPersonCreated?: (id: string) => void; onClose: () => void }) => (
+    <div data-testid="person-register-modal">
+      <button type="button" onClick={() => props.onPersonCreated?.('p-new')}>
+        가짜 저장
+      </button>
+      <button type="button" onClick={props.onClose}>
+        가짜 닫기
+      </button>
+    </div>
+  ),
 }))
 jest.mock('@/shared/ui/country-picker', () => ({ CountryPicker: () => null }))
 
@@ -60,6 +76,65 @@ function ModalLikeRoot({ onModalEsc }: { onModalEsc: () => void }) {
 }
 
 describe('UnmatchedPersonCandidates', () => {
+  it('AI 초안은 이름만 원문으로, 사건 제목은 단서(contextHint)로 보낸다 — 약력이 사건 위주가 되지 않게', async () => {
+    mockAssistPersonForm.mockRejectedValue(new Error('시간 초과'))
+    renderWithTheme(
+      <UnmatchedPersonCandidates
+        candidates={[{ ...CANDIDATE, originalName: '申櫶', possibleMatches: [] }]}
+        eventTitle="강화도 조약"
+        fallbackCountryFor={() => null}
+        countryNameOf={() => null}
+        modernCountries={[]}
+        historicalCountries={[]}
+        onLinked={jest.fn()}
+        onDismiss={jest.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /신헌/ }))
+    await waitFor(() => expect(mockAssistPersonForm).toHaveBeenCalled())
+    expect(mockAssistPersonForm.mock.calls[0][0]).toMatchObject({
+      promptOrText: '신헌 [申櫶]',
+      contextHint: '‘강화도 조약’에 관련된 인물',
+    })
+  })
+
+  it('자세히 등록으로 저장해도 모달을 닫을 때까지 사건에 잇지 않는다 — 마지막 후보면 블록째 내려가 재위·재임 단계가 사라졌다', async () => {
+    mockAssistPersonForm.mockRejectedValue(new Error('시간 초과'))
+    mockGetPersonDetailById.mockResolvedValue({
+      id: 'p-new',
+      name: '헌',
+      surname: '신',
+      countryId: null,
+      historicalCountryId: 'h-joseon',
+    })
+    const onLinked = jest.fn()
+    renderWithTheme(
+      <UnmatchedPersonCandidates
+        candidates={[{ ...CANDIDATE, possibleMatches: [] }]}
+        eventTitle="강화도 조약"
+        fallbackCountryFor={() => null}
+        countryNameOf={() => null}
+        modernCountries={[]}
+        historicalCountries={[]}
+        onLinked={onLinked}
+        onDismiss={jest.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /신헌/ }))
+    fireEvent.click(await screen.findByRole('button', { name: '직접 등록' }))
+    fireEvent.click(screen.getByRole('button', { name: '가짜 저장' }))
+    await waitFor(() => expect(mockGetPersonDetailById).toHaveBeenCalledWith('p-new'))
+    // 저장 직후 — 모달은 그대로, 아직 잇지 않음
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(onLinked).not.toHaveBeenCalled()
+    expect(screen.getByTestId('person-register-modal')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '가짜 닫기' }))
+    expect(onLinked).toHaveBeenCalledTimes(1)
+    expect(onLinked.mock.calls[0][0]).toMatchObject({ id: 'p-new', historicalCountryId: 'h-joseon' })
+    expect(screen.queryByTestId('person-register-modal')).not.toBeInTheDocument()
+  })
+
   it('끼워 넣으면 머리줄 없이 칩만, 칩에 근거 여부가 붙는다', () => {
     renderWithTheme(<ModalLikeRoot onModalEsc={jest.fn()} />)
     expect(screen.queryByText('미등록 연관 후보')).not.toBeInTheDocument()

@@ -15,7 +15,7 @@ import {
   buildRelationshipCreateFromAiSuggestion,
   formatAiRelationshipPeriod,
   toRelationshipCreatePreset,
-  aiRelationshipPersonPrompt,
+  aiRelationshipPersonRequest,
   matchedPersonFromAiDraft,
 } from './person-ai-relationship'
 
@@ -192,10 +192,14 @@ describe('표시·비교 헬퍼', () => {
   })
 
   it('미등록 상대 등록 — 관계 맥락을 붙인 초안 입력, 초안으로 만든 연결 인물', () => {
-    expect(aiRelationshipPersonPrompt({ personName: '원균' }, '이순신')).toBe(
-      '원균 (이순신와(과) 관계가 있는 인물)',
-    )
-    expect(aiRelationshipPersonPrompt({ personName: '원균' }, ' ')).toBe('원균')
+    expect(aiRelationshipPersonRequest({ personName: '원균' }, '이순신')).toEqual({
+      promptOrText: '원균',
+      contextHint: '이순신와(과) 관계가 있는 인물',
+    })
+    expect(aiRelationshipPersonRequest({ personName: '원균' }, ' ')).toEqual({
+      promptOrText: '원균',
+      contextHint: null,
+    })
     const draft = {
       name: '균',
       surname: '원',

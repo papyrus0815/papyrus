@@ -174,13 +174,13 @@ function placeLabel(
 const familyName = (member: PersonFormAssistFamilyMember) =>
   getPersonDisplayName({ name: member.name, surname: member.surname })
 
-const promptFor = (
-  candidate: EventFormAssistUnmatchedPerson,
-  eventTitle: string,
-) =>
-  `${candidate.name}${candidate.originalName ? ` [${candidate.originalName}]` : ''} (${eventTitle || ''})`
-    .replace(/\s*\(\)$/, '')
-    .trim()
+/** AI 인물 초안 입력 — 이름(원어)만. 사건 제목은 contextHint로 따로 보낸다(섞으면 약력이 사건 위주가 된다) */
+const promptFor = (candidate: EventFormAssistUnmatchedPerson) =>
+  `${candidate.name}${candidate.originalName ? ` [${candidate.originalName}]` : ''}`.trim()
+
+/** 동명이인 구분 단서 — 이 사건에 나온 인물 */
+const contextHintFor = (eventTitle: string) =>
+  eventTitle.trim() ? `‘${eventTitle.trim()}’에 관련된 인물` : null
 
 const hasPossibleMatches = (candidate: EventFormAssistUnmatchedPerson) =>
   (candidate.possibleMatches?.length ?? 0) > 0
@@ -246,7 +246,8 @@ export function UnmatchedPersonCandidates({
       }))
       const fallbackCountry = fallbackCountryFor(candidate)
       void assistPersonForm({
-        promptOrText: promptFor(candidate, eventTitle),
+        promptOrText: promptFor(candidate),
+        contextHint: contextHintFor(eventTitle),
         countryId: fallbackCountry?.countryId || null,
         historicalCountryId: fallbackCountry?.historicalCountryId || null,
       })
@@ -321,7 +322,7 @@ export function UnmatchedPersonCandidates({
     }
   }
 
-  const linkCreated = useCallback(
+  const summaryOf = useCallback(
     async (personId: string, candidate: EventFormAssistUnmatchedPerson) => {
       const detail = await getPersonDetailById(personId)
       const summary: LinkedPersonSummary = {
@@ -333,11 +334,43 @@ export function UnmatchedPersonCandidates({
           : (detail?.countryId ?? null),
         historicalCountryId: detail?.historicalCountryId ?? null,
       }
-      onLinked(summary, candidate)
       return { summary, detail }
     },
-    [onLinked],
+    [],
   )
+
+  const linkCreated = useCallback(
+    async (personId: string, candidate: EventFormAssistUnmatchedPerson) => {
+      const result = await summaryOf(personId, candidate)
+      onLinked(result.summary, candidate)
+      return result
+    },
+    [onLinked, summaryOf],
+  )
+
+  /**
+   * '자세히 등록'으로 저장했지만 아직 사건에 잇지 않은 인물 — 모달을 닫을 때 잇는다.
+   * 저장 즉시 이으면 후보가 목록에서 빠지고, 마지막 후보였다면 호스트가 이 블록째 내려
+   * 모달이 3단계(재위·재임)·4단계(인간관계) 도중에 사라졌다.
+   */
+  const pendingDetailLinksRef = useRef<
+    Array<{ summary: LinkedPersonSummary; candidate: EventFormAssistUnmatchedPerson }>
+  >([])
+  const onLinkedRef = useRef(onLinked)
+  onLinkedRef.current = onLinked
+  const detailOpenRef = useRef(false)
+
+  const flushPendingDetailLinks = useCallback(() => {
+    const pending = pendingDetailLinksRef.current
+    pendingDetailLinksRef.current = []
+    for (const { summary, candidate } of pending) {
+      onLinkedRef.current(summary, candidate)
+      notify.success(`‘${summary.displayName}’ 인물을 사건 핵심 인물에 연결했습니다.`)
+    }
+  }, [])
+
+  // 모달이 열린 채 블록이 내려가도(사건 폼 닫기 등) 저장한 인물은 잇는다
+  useEffect(() => flushPendingDetailLinks, [flushPendingDetailLinks])
 
   const linkExisting = async (
     match: EventFormAssistPossiblePersonMatch,
@@ -431,7 +464,10 @@ export function UnmatchedPersonCandidates({
     const candidate = detailCandidate
     if (!candidate || !personId) return
     try {
-      const { summary, detail } = await linkCreated(personId, candidate)
+      const { summary, detail } = await summaryOf(personId, candidate)
+      pendingDetailLinksRef.current.push({ summary, candidate })
+      // 조회가 끝나기 전에 모달을 이미 닫았으면 바로 잇는다
+      if (!detailOpenRef.current) flushPendingDetailLinks()
       const state = drafts[candidate.name]
       const extras = pickPersonAiDraftExtras(
         state?.status === 'ready' ? state.response : null,
@@ -445,9 +481,6 @@ export function UnmatchedPersonCandidates({
         }
         if (Object.keys(missing).length) await updatePerson(personId, missing)
       }
-      notify.success(
-        `‘${summary.displayName}’ 인물을 사건 핵심 인물에 연결했습니다.`,
-      )
     } catch (error) {
       notify.error(
         error instanceof Error
@@ -473,14 +506,18 @@ export function UnmatchedPersonCandidates({
           }
         : {}),
     }
-    return { prompt: promptFor(candidate, eventTitle), response }
+    return { prompt: promptFor(candidate), response }
   }
 
+  detailOpenRef.current = detailCandidate !== null
   // 자세히 등록 모달은 후보가 다 연결돼 목록이 비어도(저장 → 재위·재임 단계) 열려 있어야 한다
   const detailModal = detailCandidate && (
     <PersonRegisterViewModal
       isOpen
-      onClose={() => setDetailCandidate(null)}
+      onClose={() => {
+        setDetailCandidate(null)
+        flushPendingDetailLinks()
+      }}
       onViewDetail={false}
       initialAiDraft={draftForModal(detailCandidate)}
       onPersonCreated={(personId) => void handleDetailCreated(personId)}

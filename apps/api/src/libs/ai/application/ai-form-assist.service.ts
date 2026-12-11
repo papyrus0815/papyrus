@@ -4647,9 +4647,13 @@ export class AiFormAssistService {
         `11. [인간관계] 가족(부모·양부모·배우자·자녀·형제자매·이복형제)과 사촌·숙질 같은 혈족을 뺀 사람 중, 이 인물과 생전에 직접 교류한 관계가 역사적으로 분명히 기록된 인물을 relationships(최대 ${MAX_PERSON_RELATIONSHIP_SUGGESTIONS}명, 비중 큰 순)에 적으십시오 — 스승·제자, 맹우·협력자, 후원자, 정적·원수, 라이벌, 절친, 연인 등. 해당 없으면 빈 배열. personName은 그 인물의 가장 널리 쓰이는 한국어 통칭(가족 이름과 같은 표기 규칙). 사제 관계는 생전에 직접 가르치고 배운 경우에만 relationshipType "MENTOR"와 subjectRole(이 인물이 가르친 쪽이면 "MENTOR", 배운 쪽이면 "STUDENT")로 적고, 저작을 통한 영향·사숙(私淑)·사후 계승은 사제로도 일반 관계로도 넣지 마십시오(만난 적 없는 선대 인물은 제외). 그 밖에는 relationshipType "GENERAL"과 subjectRole null. tags는 FRIEND(친구), CLOSE_FRIEND(절친), LOVER(연인), RIVAL(라이벌), ENEMY(정적·원수), ALLY(협력자·맹우), COLLEAGUE(동료), PATRON(이 인물을 후원한 사람), CLIENT(이 인물이 후원한 사람), RELATIVE(사돈·외척처럼 혼인으로 맺은 친척), OTHER 중 맞는 것 1~2개(사제 관계에는 PATRON·CLIENT를 쓰지 마십시오). affinityLevel은 관계의 우호도(-2 매우 적대, -1 적대, 0 중립, 1 우호, 2 매우 우호)로 사료상 분명할 때만, 모르면 null. 관계 시작·끝은 startDate/endDate에 "YYYY"(확실하면 "YYYY-MM")로, 기원전이면 startEra/endEra "BC". note에는 관계의 근거가 되는 사실을 연도와 함께 1~2문장(60~150자)으로 쓰십시오. 신뢰도나 권력 관계는 적지 마십시오. 관계를 지어내지 마십시오.`,
       ].join('\n')
 
+      const contextHint = (dto.contextHint ?? '').trim().slice(0, 200)
       const userPrompt = [
         seedFullName ? `현재 입력된 인물명: ${seedFullName}` : '',
         countryContextLabel ? `현재 선택된 소속 국가 컨텍스트: ${countryContextLabel}` : '',
+        contextHint
+          ? `누구인지 가려내는 단서(이 인물이 관련된 사건·맥락): ${contextHint} — 이 단서는 동명이인을 구분하는 데만 쓰십시오. biography·sections·tenures·relationships는 이 사건이 아니라 인물의 생애 전체를 고르게 다루고, 이 사건은 생애의 한 대목으로 비중에 맞게만 언급하십시오.`
+          : '',
         isBareQuery
           ? `분석 대상 인물(검증된 역사·인명사전 지식을 적극 활용하여 양식 전체 JSON을 빠짐없이 작성하시오): ${piiSession.maskedText.slice(0, 500)}`
           : wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),

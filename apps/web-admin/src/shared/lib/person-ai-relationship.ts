@@ -203,17 +203,18 @@ export function toRelationshipCreatePreset(
 }
 
 /**
- * 미등록 상대를 등록할 때 AI 인물 초안에 줄 입력 — 이름만 주면 동명이인을 고를 수 있어 관계 맥락을 붙인다
- * (사건 미등록 후보의 '이름 (사건 제목)'과 같은 꼴).
+ * 미등록 상대를 등록할 때 AI 인물 초안에 줄 입력 — 이름만 주면 동명이인을 고를 수 있어 관계 맥락을 단서로 붙인다.
+ * 맥락은 입력 원문(promptOrText)이 아니라 contextHint로 — 원문에 섞으면 약력이 그 관계 위주로 쓰인다.
  */
-export function aiRelationshipPersonPrompt(
+export function aiRelationshipPersonRequest(
   suggestion: Pick<PersonFormAssistRelationship, 'personName'>,
   subjectName: string,
-): string {
+): { promptOrText: string; contextHint: string | null } {
   const context = subjectName.trim()
-  return context
-    ? `${suggestion.personName} (${context}와(과) 관계가 있는 인물)`
-    : suggestion.personName
+  return {
+    promptOrText: suggestion.personName,
+    contextHint: context ? `${context}와(과) 관계가 있는 인물` : null,
+  }
 }
 
 /** 방금 AI 초안으로 등록한 인물 → 관계 후보의 matchedPerson(이름·생몰은 초안 값) */

@@ -1118,6 +1118,8 @@ export const assistPersonForm = (input: {
   historicalCountryId?: string | null
   excludePersonId?: string | null
   preferredModel?: string
+  /** 누구인지 가려내는 단서(관련 사건·관계) — 동명이인 구분에만 쓰이고 약력은 생애 전체로 쓰인다 */
+  contextHint?: string | null
 }) =>
   request<PersonFormAssistResponse>('POST', '/ai/assist/person-form', {
     ...input,

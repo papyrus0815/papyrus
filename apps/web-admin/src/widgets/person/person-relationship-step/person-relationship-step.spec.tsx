@@ -308,10 +308,12 @@ describe('PersonRelationshipStep', () => {
 
     fireEvent.click(within(rowOf('원균')).getByRole('button', { name: '원균 인물 등록' }))
     const modal = await screen.findByTestId('register-modal')
+    // 관계 맥락은 원문이 아니라 단서로 — 약력이 이순신과의 관계 위주가 되지 않게
     expect(mockAssistPersonForm).toHaveBeenCalledWith({
-      promptOrText: '원균 (이순신와(과) 관계가 있는 인물)',
+      promptOrText: '원균',
+      contextHint: '이순신와(과) 관계가 있는 인물',
     })
-    expect(modal).toHaveTextContent('원균 (이순신')
+    expect(modal).toHaveTextContent('원균')
 
     fireEvent.click(within(modal).getByRole('button', { name: '가짜 저장' }))
     await waitFor(() => expect(mockCreateHumanRelationship).toHaveBeenCalledTimes(1))

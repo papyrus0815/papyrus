@@ -38,7 +38,7 @@ import {
   type RelationshipCreatePreset,
   aiRelationshipMatchesRow,
   aiRelationshipPersonName,
-  aiRelationshipPersonPrompt,
+  aiRelationshipPersonRequest,
   aiRelationshipRoleLabel,
   aiRelationshipTagLabels,
   buildRelationshipCreateFromAiSuggestion,
@@ -215,9 +215,10 @@ export function PersonRelationshipStep({
   ) => {
     if (draftLoadingIndex !== null) return
     setDraftLoadingIndex(index)
-    const prompt = aiRelationshipPersonPrompt(suggestion, person.displayName)
+    const request = aiRelationshipPersonRequest(suggestion, person.displayName)
+    const prompt = request.promptOrText
     try {
-      const response = await assistPersonForm({ promptOrText: prompt })
+      const response = await assistPersonForm(request)
       registerLinkedRef.current = false
       setRegisterTarget({ index, prompt, response })
     } catch (error) {
