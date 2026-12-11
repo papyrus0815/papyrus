@@ -5,7 +5,6 @@
 export { CompanyListSidebar } from './company-list-sidebar'
 export { ContinentListSidebar } from './continent-list-sidebar'
 export { DynastyListSidebar } from './dynasty-list-sidebar'
-export { EthnicityListSidebar } from './ethnicity-list-sidebar'
 export { GovernmentListSidebar } from './government-list-sidebar'
 export { MilitaryUnitListSidebar } from './military-unit-list-sidebar'
 export { OrganizationListSidebar } from './organization-list-sidebar'

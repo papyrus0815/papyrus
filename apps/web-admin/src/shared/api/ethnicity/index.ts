@@ -7,9 +7,71 @@ export type Ethnicity = {
   description: string | null
   thumbnailUrl: string | null
   parentId: string | null
+  /** 언어 계통 (예: 인도유럽어족 › 게르만어파) */
+  languageFamily?: string | null
+  /** 이후 — 동화·소멸·후손 민족 */
+  legacyNote?: string | null
   parent?: { id: string; name: string } | null
+  /** 전체 목록에서만 — 하위 민족 수 */
+  childCount?: number
+  /** 전체 목록에서만 — 연결된 현대 국가 수 */
+  countryCount?: number
+  /** 전체 목록에서만 — 연결된 역사 국가 수 */
+  historicalCountryCount?: number
+  /** 전체 목록에서만 — 기원·이동 기록 수 */
+  presenceCount?: number
+  /** 전체 목록에서만 — 활동 시기(음수 = 기원전) */
+  spanStartYear?: number | null
+  spanEndYear?: number | null
   createdAt: string
   updatedAt: string
+}
+
+/** 민족에 연결된 나라 */
+export type EthnicityLinkedCountry = {
+  id: string
+  name: string
+  /** 역사 국가의 존속기간 — 현대 국가는 null */
+  periodLabel: string | null
+  /** 지도용 위치 */
+  latitude?: number | null
+  longitude?: number | null
+  /** 부호 있는 연도(음수 = 기원전) — 현대 국가는 null */
+  startYear?: number | null
+  endYear?: number | null
+  /** STATE/REGIME/PERIOD/PEOPLE — 현대 국가는 null */
+  entityKind?: string | null
+}
+
+export type EthnicityPresenceKind = 'ORIGIN' | 'HOMELAND' | 'MIGRATION' | 'SETTLEMENT'
+
+/** 기원지·거주지·이동·정착 기록 */
+export type EthnicityPresence = {
+  id: string
+  ethnicityId: string
+  kind: EthnicityPresenceKind
+  /** 음수 = 기원전 */
+  startYear: number | null
+  endYear: number | null
+  regionLabel: string
+  latitude: number | null
+  longitude: number | null
+  radiusKm: number | null
+  /** [[lat, lng], ...] — 이동 경로 */
+  path: Array<[number, number]> | null
+  note: string | null
+}
+
+export type EthnicityPresenceInput = Omit<EthnicityPresence, 'id' | 'ethnicityId'>
+
+export type EthnicityLinks = {
+  countries: EthnicityLinkedCountry[]
+  historicalCountries: EthnicityLinkedCountry[]
+}
+
+export type EthnicityLinksChange = {
+  countryIds?: string[]
+  historicalCountryIds?: string[]
 }
 
 export type CreateEthnicityInput = {
@@ -18,6 +80,8 @@ export type CreateEthnicityInput = {
   description?: string | null
   thumbnailUrl?: string | null
   parentId?: string | null
+  languageFamily?: string | null
+  legacyNote?: string | null
 }
 
 export type UpdateEthnicityInput = {
@@ -26,6 +90,8 @@ export type UpdateEthnicityInput = {
   description?: string | null
   thumbnailUrl?: string | null
   parentId?: string | null
+  languageFamily?: string | null
+  legacyNote?: string | null
 }
 
 async function request<T>(
@@ -92,6 +158,48 @@ export const ethnicityApi = {
     await request<void>(`/ethnicities/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 
+  /** 이 민족에 연결된 현대·역사 국가 */
+  getLinks: async (id: string): Promise<EthnicityLinks> => {
+    return request<EthnicityLinks>(`/ethnicities/${encodeURIComponent(id)}/links`)
+  },
+
+  /** 나라 잇기 — 나라 쪽의 다른 민족 연결은 그대로 둔다 */
+  connectLinks: async (id: string, change: EthnicityLinksChange): Promise<EthnicityLinks> => {
+    return request<EthnicityLinks>(`/ethnicities/${encodeURIComponent(id)}/links`, {
+      method: 'POST',
+      body: change,
+    })
+  },
+
+  /** 나라 끊기 */
+  disconnectLinks: async (id: string, change: EthnicityLinksChange): Promise<EthnicityLinks> => {
+    return request<EthnicityLinks>(`/ethnicities/${encodeURIComponent(id)}/links/remove`, {
+      method: 'POST',
+      body: change,
+    })
+  },
+
+  /** 기원지·거주지·이동·정착 기록 (연도 순) */
+  getPresences: async (id: string): Promise<EthnicityPresence[]> => {
+    const list = await request<EthnicityPresence[]>(`/ethnicities/${encodeURIComponent(id)}/presences`)
+    return Array.isArray(list) ? list : []
+  },
+  /** 기록 여러 개 더하기 — 하나라도 틀리면 아무것도 저장하지 않는다 */
+  createPresences: async (id: string, items: EthnicityPresenceInput[]): Promise<EthnicityPresence[]> => {
+    return request<EthnicityPresence[]>(`/ethnicities/${encodeURIComponent(id)}/presences`, {
+      method: 'POST',
+      body: { items },
+    })
+  },
+  updatePresence: async (presenceId: string, input: EthnicityPresenceInput): Promise<EthnicityPresence> => {
+    return request<EthnicityPresence>(`/ethnicities/presences/${encodeURIComponent(presenceId)}`, {
+      method: 'PATCH',
+      body: input,
+    })
+  },
+  deletePresence: async (presenceId: string): Promise<void> => {
+    await request<void>(`/ethnicities/presences/${encodeURIComponent(presenceId)}`, { method: 'DELETE' })
+  },
   setCountryEthnicities: async (
     countryId: string,
     ethnicityIds: string[],

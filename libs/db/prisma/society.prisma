@@ -181,6 +181,12 @@ model Ethnicity {
   /// 상위 민족 ID (예: 동슬라브족 → 슬라브족)
   parentId String? @map("parent_id") @db.Char(36)
 
+  /// 언어 계통 (예: 인도유럽어족 › 게르만어파 › 동게르만어군)
+  languageFamily String? @map("language_family") @db.VarChar(200)
+
+  /// 이후 — 동화·소멸·후손 민족 (예: 6세기 이후 이베리아·이탈리아 주민에 동화)
+  legacyNote String? @map("legacy_note") @db.Text
+
   //--- 관계 필드
   parent   Ethnicity?  @relation("EthnicityHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children Ethnicity[] @relation("EthnicityHierarchy")
@@ -188,6 +194,8 @@ model Ethnicity {
   countries          Country[]           @relation("CountryEthnicities")
   /// 이 민족이 구성원으로 포함된 역사적 국가 (예: 슬라브족 → 키예프 루스, 게르만족 → 프랑크 왕국)
   historicalCountries HistoricalCountry[] @relation("HistoricalCountryEthnicities")
+  /// 기원지·거주지·이동·정착 기록 — 민족 지도의 재료
+  presences EthnicityPresence[]
 
   //--- 메타데이터 필드
   createdAt DateTime @default(now()) @map("created_at")
@@ -195,4 +203,56 @@ model Ethnicity {
 
   @@index([parentId], name: "idx_ethnicity_parentId")
   @@map("ethnicity")
+}
+
+/// 민족 분포·이동 기록의 종류
+enum EthnicityPresenceKind {
+  /// 기원지 — 처음 나타난 곳 (예: 고트족 → 비스와강 하류)
+  ORIGIN
+  /// 주 거주지 — 한 시기에 주로 살던 지역 (예: 고트족 → 흑해 북안 3–4세기)
+  HOMELAND
+  /// 이동 — 어디서 어디로 옮겨 감 (예: 376 도나우강 도하 → 발칸)
+  MIGRATION
+  /// 정착 — 이동을 마치고 자리 잡은 곳 (예: 서고트 → 이베리아 반도)
+  SETTLEMENT
+}
+
+/// 민족 분포·이동 기록 — 언제(시작·끝 연도), 어디(중심점+반경 또는 이동 경로)에 있었나.
+/// 옛 민족의 거주지는 경계가 흐릿하므로 다각형 대신 '대략 이 근처'(중심점+반경 km)로 둔다.
+/// 연도는 부호 있는 정수(음수 = 기원전, 예: -500 = 기원전 500년).
+model EthnicityPresence {
+  id String @id @default(uuid()) @db.Char(36)
+
+  ethnicityId String    @map("ethnicity_id") @db.Char(36)
+  ethnicity   Ethnicity @relation(fields: [ethnicityId], references: [id], onDelete: Cascade)
+
+  kind EthnicityPresenceKind
+
+  /// 시작 연도 (음수 = 기원전)
+  startYear Int? @map("start_year")
+  /// 끝 연도 (음수 = 기원전, null = 이어짐·모름)
+  endYear   Int? @map("end_year")
+
+  /// 지역 이름 (예: '흑해 북안', '판노니아')
+  regionLabel String @map("region_label") @db.VarChar(200)
+
+  /// 중심점 — 기원지·거주지·정착지
+  latitude  Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
+  /// 대략의 반경 (km)
+  radiusKm  Int?     @map("radius_km")
+
+  /// 이동 경로 — [[lat, lng], ...] (MIGRATION)
+  path Json? @db.Json
+
+  /// 근거·설명 한 줄
+  note String? @db.Text
+
+  sortOrder Int @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([ethnicityId, sortOrder], name: "idx_ethnicity_presence_ethnicityId")
+  @@map("ethnicity_presence")
 }

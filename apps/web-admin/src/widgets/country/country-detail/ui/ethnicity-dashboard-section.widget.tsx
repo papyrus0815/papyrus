@@ -1,333 +1,338 @@
 /**
- * 민족 섹션 (`/ethnicity` 우측 본문) — AI Studio 플랫 모노크롬 규격
- * 전역 민족 목록 + 등록/수정 폼 (`list | form`)
- * 좌측 EthnicityListSidebar(`?ethnicityId=`) 선택 행 앵커 및 하이라이트 연동
+ * 민족 페이지 (`/ethnicity` 본문) — 좌측 목록 사이드바 없이 한 화면.
+ *
+ * - 계보 목록: 상위 민족(parentId) 아래로 들여 쓴 전체 폭 목록. 검색하면 맞는 민족과 그 조상만 남는다.
+ * - 줄을 누르면 전용 상세 화면(EthnicityDetailView): 지도(기원·거주·이동·정착·세운 나라)·연대 막대·개요·기원·이동 연대표·나라.
+ * - 상세는 `?ethnicityId=`로 URL에 남는다(다른 화면에서 바로 열기, 브라우저 뒤로 가기로 목록).
+ * - 등록·수정은 AI 초안 도우미가 있는 모달(EthnicityFormModal).
  */
-import React, { useEffect, useState } from 'react'
-import { FiArrowLeft, FiEdit2, FiPlus, FiSave, FiTrash2, FiUsers } from 'react-icons/fi'
-import { useSearchParams } from 'react-router-dom'
-import styled, { css } from 'styled-components'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { DIGIT_DISPLAY } from '@/entities/event/ui/ledger-tokens'
+import { FiChevronRight, FiPlus, FiSearch, FiUsers, FiX } from 'react-icons/fi'
+import { useSearchParams } from 'react-router-dom'
+import styled from 'styled-components'
+
 import {
   useCreateEthnicity,
   useDeleteEthnicity,
   useEthnicities,
   useUpdateEthnicity,
 } from '@/features/ethnicity/use-ethnicities.hook'
-import type { Ethnicity } from '@/shared/api/ethnicity'
+import type { CreateEthnicityInput, Ethnicity } from '@/shared/api/ethnicity'
 import { getUploadImageUrl } from '@/shared/api/upload'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import { notify } from '@/shared/ui/toast'
+import { formatSignedYear } from '@/widgets/ethnicity/model/ethnicity-map-model'
+import {
+  axisPercent,
+  buildTimeAxis,
+  spansWithDescendants,
+  tickLabel,
+} from '@/widgets/ethnicity/model/ethnicity-time-axis'
+import { buildEthnicityTree } from '@/widgets/ethnicity/model/ethnicity-tree'
+import { EthnicityDetailView } from '@/widgets/ethnicity/ui/ethnicity-detail-view'
+import { GhostButton, SolidButton } from '@/widgets/ethnicity/ui/ethnicity.styles'
+import { EthnicityFormModal } from '@/widgets/ethnicity/ui/ethnicity-form-modal'
+
+const SELECTED_PARAM = 'ethnicityId'
+const INDENT_PX = 22
+
+type ModalState =
+  | { mode: 'closed' }
+  | { mode: 'create'; presetParentId: string | null }
+  | { mode: 'edit'; ethnicity: Ethnicity }
 
 export function EthnicityDashboardSection() {
-  const [searchParams] = useSearchParams()
-  const activeEthnicityId = searchParams.get('ethnicityId')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const selectedId = searchParams.get(SELECTED_PARAM)
+  const [query, setQuery] = useState('')
+  const [modal, setModal] = useState<ModalState>({ mode: 'closed' })
 
-  const { data: ethnicities = [], isLoading } = useEthnicities()
+  const { data: ethnicities = [], isLoading, isError, refetch } = useEthnicities()
   const createEthnicity = useCreateEthnicity()
   const updateEthnicity = useUpdateEthnicity()
   const deleteEthnicity = useDeleteEthnicity()
 
-  const [view, setView] = useState<'list' | 'form'>('list')
-  const [editing, setEditing] = useState<Ethnicity | null>(null)
-  const [form, setForm] = useState({
-    name: '',
-    nameLocal: '',
-    description: '',
-    thumbnailUrl: '',
-    parentId: '',
-  })
-  const [formError, setFormError] = useState<string | null>(null)
+  const list = useMemo(() => (Array.isArray(ethnicities) ? ethnicities : []), [ethnicities])
+  const rows = useMemo(() => buildEthnicityTree(list, query), [list, query])
+  const linkedTotal = list.filter(
+    (ethnicity) => (ethnicity.countryCount ?? 0) + (ethnicity.historicalCountryCount ?? 0) > 0,
+  ).length
+  const mappedTotal = list.filter((ethnicity) => (ethnicity.presenceCount ?? 0) > 0).length
+  const spans = useMemo(() => spansWithDescendants(list), [list])
+  const timeAxis = useMemo(
+    () => buildTimeAxis([...spans.values()].map((span) => ({ start: span.start, end: span.end }))),
+    [spans],
+  )
+  /** 언어 계통이 하나도 없으면 칸을 숨긴다 */
+  const showLanguage = list.some((ethnicity) => Boolean(ethnicity.languageFamily?.trim()))
 
-  const list = Array.isArray(ethnicities) ? ethnicities : []
-  const parentOptions = list.filter((e) => !editing || e.id !== editing.id)
+  const selectedEthnicity = selectedId ? list.find((ethnicity) => ethnicity.id === selectedId) ?? null : null
 
-  useEffect(() => {
-    if (editing) {
-      setForm({
-        name: editing.name ?? '',
-        nameLocal: editing.nameLocal ?? '',
-        description: editing.description ?? '',
-        thumbnailUrl: editing.thumbnailUrl ?? '',
-        parentId: editing.parentId ?? '',
-      })
-    } else {
-      setForm({
-        name: '',
-        nameLocal: '',
-        description: '',
-        thumbnailUrl: '',
-        parentId: '',
-      })
-    }
-    setFormError(null)
-  }, [editing, view])
-
-  const goToList = () => {
-    setView('list')
-    setEditing(null)
-  }
-  const openCreate = () => {
-    setEditing(null)
-    setView('form')
-  }
-  const openEdit = (e: Ethnicity) => {
-    setEditing(e)
-    setView('form')
-  }
-
-  const handleSave = async () => {
-    setFormError(null)
-    if (!form.name.trim()) {
-      setFormError('민족명을 입력해주세요.')
-      return
-    }
-    try {
-      const payload = {
-        name: form.name.trim(),
-        nameLocal: form.nameLocal.trim() || null,
-        description: form.description.trim() || null,
-        thumbnailUrl: form.thumbnailUrl.trim() || null,
-        parentId: form.parentId || null,
-      }
-      if (editing) {
-        await updateEthnicity.mutateAsync({ id: editing.id, data: payload })
-      } else {
-        await createEthnicity.mutateAsync(payload)
-      }
-      goToList()
-    } catch (err: unknown) {
-      const msg = (err as Error)?.message?.includes('Unique constraint failed')
-        ? '이미 존재하는 민족명입니다. 다른 이름을 사용해주세요.'
-        : (err as Error)?.message || '저장 중 오류가 발생했습니다.'
-      setFormError(msg)
-    }
-  }
-
-  const handleDelete = async (id: string) => {
-    if (
-      !(await confirm({
-        title: '삭제 확인',
-        message: '이 민족을 삭제하시겠습니까?',
-        danger: true,
-      }))
+  /** 상세 열기·닫기 — 열 때는 기록을 남겨 브라우저 뒤로 가기로 목록에 돌아온다 */
+  const select = (ethnicityId: string | null) => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous)
+        if (ethnicityId) next.set(SELECTED_PARAM, ethnicityId)
+        else next.delete(SELECTED_PARAM)
+        return next
+      },
+      { replace: !ethnicityId },
     )
-      return
-    await deleteEthnicity.mutateAsync(id)
-    if (editing?.id === id) goToList()
   }
+
+  // 목록으로 돌아오면 보던 줄로 스크롤
+  const listRef = useRef<HTMLUListElement>(null)
+  const lastSelectedRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (selectedId) {
+      lastSelectedRef.current = selectedId
+      window.scrollTo?.({ top: 0 })
+      return
+    }
+    const lastId = lastSelectedRef.current
+    if (!lastId || isLoading) return
+    const row = listRef.current?.querySelector(`[data-ethnicity-id="${CSS.escape(lastId)}"]`)
+    row?.scrollIntoView({ block: 'nearest' })
+  }, [selectedId, isLoading])
 
   const isSaving = createEthnicity.isPending || updateEthnicity.isPending
 
-  return (
-    <Wrap>
-      <TopBar>
-        {view === 'form' ? (
-          <>
-            <TitleGroup>
-              <ActionBtn type="button" onClick={goToList}>
-                <FiArrowLeft size={14} /> 목록으로
-              </ActionBtn>
-              <Title>{editing ? '민족 수정' : '민족 등록'}</Title>
-            </TitleGroup>
-            <ActionBtn
-              type="button"
-              $primary
-              onClick={handleSave}
-              disabled={isSaving}
-            >
-              <FiSave size={14} />
-              {isSaving ? '저장 중…' : editing ? '저장' : '등록'}
-            </ActionBtn>
-          </>
+  const handleSubmit = async (payload: CreateEthnicityInput) => {
+    if (modal.mode === 'edit') {
+      await updateEthnicity.mutateAsync({ id: modal.ethnicity.id, data: payload })
+      notify.success('민족을 고쳤습니다')
+    } else {
+      const created = await createEthnicity.mutateAsync(payload)
+      notify.success('민족을 등록했습니다')
+      if (created?.id) select(created.id)
+    }
+    setModal({ mode: 'closed' })
+  }
+
+  const handleDelete = async (ethnicity: Ethnicity) => {
+    const childCount = list.filter((item) => item.parentId === ethnicity.id).length
+    const ok = await confirm({
+      title: '민족 삭제',
+      message:
+        childCount > 0
+          ? `'${ethnicity.name}'을(를) 지웁니다. 하위 민족 ${childCount}곳은 맨 위 갈래로 올라갑니다.`
+          : `'${ethnicity.name}'을(를) 지웁니다. 나라와의 연결도 함께 사라집니다.`,
+      danger: true,
+    })
+    if (!ok) return
+    await deleteEthnicity.mutateAsync(ethnicity.id)
+    if (selectedId === ethnicity.id) select(null)
+    notify.success('민족을 지웠습니다')
+  }
+
+  const formModal = (
+    <EthnicityFormModal
+      isOpen={modal.mode !== 'closed'}
+      editing={modal.mode === 'edit' ? modal.ethnicity : null}
+      presetParentId={modal.mode === 'create' ? modal.presetParentId : null}
+      ethnicities={list}
+      isSaving={isSaving}
+      onClose={() => setModal({ mode: 'closed' })}
+      onSubmit={handleSubmit}
+    />
+  )
+
+  if (selectedId && !isLoading) {
+    return (
+      <Page>
+        {selectedEthnicity ? (
+          <EthnicityDetailView
+            key={selectedEthnicity.id}
+            ethnicity={selectedEthnicity}
+            list={list}
+            onBack={() => select(null)}
+            onSelect={select}
+            onEdit={() => setModal({ mode: 'edit', ethnicity: selectedEthnicity })}
+            onAddChild={() => setModal({ mode: 'create', presetParentId: selectedEthnicity.id })}
+            onDelete={() => void handleDelete(selectedEthnicity)}
+            deleting={deleteEthnicity.isPending}
+          />
         ) : (
-          <>
-            <TitleGroup>
-              <FiUsers size={15} />
-              <Title>민족</Title>
-              <CountBadge>{list.length}</CountBadge>
-            </TitleGroup>
-            <ActionBtn
-              type="button"
-              $primary
-              onClick={openCreate}
-              aria-label="새 민족 추가"
-            >
-              <FiPlus size={14} /> 새 민족 추가
-            </ActionBtn>
-          </>
+          <Body>
+            <StatusLine role="alert">
+              민족을 찾을 수 없어요.{' '}
+              <GhostButton type="button" onClick={() => select(null)}>
+                목록으로
+              </GhostButton>
+            </StatusLine>
+          </Body>
         )}
+        {formModal}
+      </Page>
+    )
+  }
+
+  return (
+    <Page>
+      <TopBar>
+        <TitleGroup>
+          <FiUsers size={15} aria-hidden />
+          <Title>민족</Title>
+          <Count>{list.length}</Count>
+        </TitleGroup>
+        <SearchBox>
+          <FiSearch size={13} aria-hidden />
+          <SearchInput
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="이름·원어 이름 검색"
+            aria-label="민족 검색"
+          />
+          {query && (
+            <ClearSearch type="button" aria-label="검색 지우기" onClick={() => setQuery('')}>
+              <FiX size={12} />
+            </ClearSearch>
+          )}
+        </SearchBox>
+        <SolidButton type="button" onClick={() => setModal({ mode: 'create', presetParentId: null })}>
+          <FiPlus size={14} aria-hidden /> 새 민족
+        </SolidButton>
       </TopBar>
 
-      <SubBar>
-        슬라브족·게르만족 등 구성 민족을 등록하고 관리합니다. 국가 상세의 민족 탭에서 해당 국가에 연결할 수 있습니다.
-      </SubBar>
+      {list.length > 0 && (
+        <Summary aria-label="요약">
+          <SummaryItem>
+            <SummaryValue>{list.length}</SummaryValue>민족
+          </SummaryItem>
+          <SummaryItem>
+            <SummaryValue>{mappedTotal}</SummaryValue>지도 기록 있음
+          </SummaryItem>
+          <SummaryItem>
+            <SummaryValue>{linkedTotal}</SummaryValue>나라와 이어짐
+          </SummaryItem>
+          <SummaryHint>민족을 누르면 기원지·거주지·이동·세운 나라를 지도로 보고, AI로 채울 수 있어요.</SummaryHint>
+        </Summary>
+      )}
 
-      <Section aria-label="민족 현황">
-        {view === 'form' ? (
-          <FormWrap>
-            {formError && <ErrorBanner>{formError}</ErrorBanner>}
-
-            <FormRow>
-              <FormLabel htmlFor="eth-dash-name">
-                민족명 <RequiredStar>*</RequiredStar>
-              </FormLabel>
-              <FormControl>
-                <Input
-                  id="eth-dash-name"
-                  type="text"
-                  value={form.name}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, name: e.target.value }))
-                  }
-                  placeholder="예: 슬라브족"
-                />
-              </FormControl>
-            </FormRow>
-
-            <FormRow>
-              <FormLabel htmlFor="eth-dash-local">현지명 / 원어명</FormLabel>
-              <FormControl>
-                <Input
-                  id="eth-dash-local"
-                  type="text"
-                  value={form.nameLocal}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, nameLocal: e.target.value }))
-                  }
-                  placeholder="예: Slavs"
-                />
-              </FormControl>
-            </FormRow>
-
-            <FormRow>
-              <FormLabel htmlFor="eth-dash-parent">상위 민족</FormLabel>
-              <FormControl>
-                <Select
-                  id="eth-dash-parent"
-                  value={form.parentId}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, parentId: e.target.value }))
-                  }
-                >
-                  <option value="">— 없음 —</option>
-                  {parentOptions.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                      {p.nameLocal ? ` (${p.nameLocal})` : ''}
-                    </option>
-                  ))}
-                </Select>
-              </FormControl>
-            </FormRow>
-
-            <FormRow>
-              <FormLabel htmlFor="eth-dash-thumb">썸네일 URL</FormLabel>
-              <FormControl>
-                <Input
-                  id="eth-dash-thumb"
-                  type="text"
-                  value={form.thumbnailUrl}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, thumbnailUrl: e.target.value }))
-                  }
-                  placeholder="이미지 URL 입력"
-                />
-                {form.thumbnailUrl && (
-                  <ThumbPreview>
-                    <img
-                      src={getUploadImageUrl(form.thumbnailUrl)}
-                      alt=""
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none'
-                      }}
-                    />
-                  </ThumbPreview>
-                )}
-              </FormControl>
-            </FormRow>
-
-            <FormRow $noBorder>
-              <FormLabel htmlFor="eth-dash-desc">설명</FormLabel>
-              <FormControl>
-                <Textarea
-                  id="eth-dash-desc"
-                  value={form.description}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, description: e.target.value }))
-                  }
-                  placeholder="민족에 대한 설명"
-                  rows={3}
-                />
-              </FormControl>
-            </FormRow>
-          </FormWrap>
-        ) : isLoading ? (
-          <StatusBox>불러오는 중…</StatusBox>
+      <Body>
+        {isLoading ? (
+          <StatusLine role="status">불러오는 중…</StatusLine>
+        ) : isError ? (
+          <StatusLine role="alert">
+            민족 목록을 불러오지 못했어요.{' '}
+            <GhostButton type="button" onClick={() => void refetch()}>
+              다시 시도
+            </GhostButton>
+          </StatusLine>
         ) : list.length === 0 ? (
-          <StatusBox>
+          <Empty>
             <EmptyTitle>등록된 민족이 없습니다</EmptyTitle>
-            <EmptyDesc>
-              상단 <strong>새 민족 추가</strong> 버튼을 눌러 첫 민족을 등록해 보세요.
-            </EmptyDesc>
-          </StatusBox>
+            <EmptyText>&lsquo;새 민족&rsquo;에서 이름만 넣고 AI로 나머지를 채울 수 있어요.</EmptyText>
+          </Empty>
+        ) : rows.length === 0 ? (
+          <StatusLine>&lsquo;{query}&rsquo;에 맞는 민족이 없어요.</StatusLine>
         ) : (
-          <List>
-            {list.map((e) => (
-              <ListRow
-                key={e.id}
-                data-entity-id={e.id}
-                $selected={activeEthnicityId === e.id}
-              >
-                <RowThumb>
-                  {e.thumbnailUrl ? (
-                    <img
-                      src={getUploadImageUrl(e.thumbnailUrl)}
-                      alt=""
-                      onError={(ev) => {
-                        ev.currentTarget.style.display = 'none'
-                      }}
-                    />
-                  ) : (
-                    <FiUsers size={15} />
-                  )}
-                </RowThumb>
-                <RowMain>
-                  <RowHeader>
-                    <RowName>{e.name}</RowName>
-                    {e.nameLocal && <RowLocal>{e.nameLocal}</RowLocal>}
-                    {e.parent && <ParentChip>상위: {e.parent.name}</ParentChip>}
-                  </RowHeader>
-                  {e.description && <RowDesc>{e.description}</RowDesc>}
-                </RowMain>
-                <RowActions>
-                  <ActionBtn
-                    type="button"
-                    $compact
-                    onClick={() => openEdit(e)}
-                  >
-                    <FiEdit2 size={13} /> 수정
-                  </ActionBtn>
-                  <ActionBtn
-                    type="button"
-                    $compact
-                    $danger
-                    onClick={() => handleDelete(e.id)}
-                    disabled={deleteEthnicity.isPending}
-                  >
-                    <FiTrash2 size={13} /> 삭제
-                  </ActionBtn>
-                </RowActions>
-              </ListRow>
-            ))}
-          </List>
+          <Table>
+            <HeaderRow aria-hidden $withLanguage={showLanguage}>
+              <HeaderCell>민족 계보</HeaderCell>
+              {showLanguage && <HeaderCell $hideNarrow>언어</HeaderCell>}
+              <HeaderCell>
+                {timeAxis ? (
+                  <AxisLabels>
+                    {timeAxis.ticks.map((tick) => (
+                      <AxisLabel key={tick} style={{ left: `${axisPercent(timeAxis, tick)}%` }}>
+                        {tickLabel(tick)}
+                      </AxisLabel>
+                    ))}
+                  </AxisLabels>
+                ) : (
+                  '활동 시기'
+                )}
+              </HeaderCell>
+              <HeaderCell $alignEnd>기록 · 나라</HeaderCell>
+            </HeaderRow>
+            <TreeList ref={listRef} aria-label="민족 계보">
+              {rows.map((row) => {
+                const ethnicity = row.ethnicity
+                const linkedCount = (ethnicity.countryCount ?? 0) + (ethnicity.historicalCountryCount ?? 0)
+                const presenceCount = ethnicity.presenceCount ?? 0
+                const span = spans.get(ethnicity.id) ?? null
+                const spanLabel = span
+                  ? `${formatSignedYear(span.start)}–${formatSignedYear(span.end)}${span.derived ? ' (하위 민족 합)' : ''}`
+                  : null
+                const languageLeaf = ethnicity.languageFamily?.split('›').pop()?.trim() || null
+                return (
+                  <TreeItem key={ethnicity.id} data-ethnicity-id={ethnicity.id}>
+                    <RowButton type="button" onClick={() => select(ethnicity.id)} $withLanguage={showLanguage}>
+                      <NameCell style={{ paddingLeft: row.depth * INDENT_PX }}>
+                        {row.depth > 0 && <Branch aria-hidden>{row.isLastSibling ? '└' : '├'}</Branch>}
+                        {ethnicity.thumbnailUrl ? (
+                          <Thumb
+                            src={getUploadImageUrl(ethnicity.thumbnailUrl)}
+                            alt=""
+                            onError={(event) => {
+                              event.currentTarget.style.visibility = 'hidden'
+                            }}
+                          />
+                        ) : null}
+                        <RowName $root={row.depth === 0} $dim={Boolean(query) && !row.matched}>
+                          {ethnicity.name}
+                        </RowName>
+                        {ethnicity.nameLocal && <RowLocal>{ethnicity.nameLocal}</RowLocal>}
+                        {row.childCount > 0 && <ChildCount>하위 {row.childCount}</ChildCount>}
+                      </NameCell>
+                      {showLanguage && (
+                        <LanguageCell $hideNarrow title={ethnicity.languageFamily ?? undefined}>
+                          {languageLeaf ?? <Faint>—</Faint>}
+                        </LanguageCell>
+                      )}
+                      <SpanCell>
+                        {timeAxis && (
+                          <SpanTrack aria-hidden>
+                            {timeAxis.ticks.map((tick) => (
+                              <SpanGrid key={tick} style={{ left: `${axisPercent(timeAxis, tick)}%` }} />
+                            ))}
+                            {span && (
+                              <SpanBar
+                                $mapped={presenceCount > 0}
+                                $derived={span.derived}
+                                title={spanLabel ?? undefined}
+                                style={{
+                                  left: `${axisPercent(timeAxis, span.start)}%`,
+                                  width: `max(6px, ${axisPercent(timeAxis, span.end) - axisPercent(timeAxis, span.start)}%)`,
+                                }}
+                              />
+                            )}
+                          </SpanTrack>
+                        )}
+                        <VisuallyHidden>{spanLabel ? `활동 시기 ${spanLabel}` : '활동 시기 모름'}</VisuallyHidden>
+                      </SpanCell>
+                      <CountCell>
+                        <CountValue $empty={presenceCount === 0}>기록 {presenceCount}</CountValue>
+                        <CountValue $empty={linkedCount === 0}>나라 {linkedCount}</CountValue>
+                        <FiChevronRight size={14} aria-hidden />
+                      </CountCell>
+                    </RowButton>
+                  </TreeItem>
+                )
+              })}
+            </TreeList>
+            {timeAxis && (
+              <Legend>
+                <LegendSwatch $mapped /> 지도 기록 있음
+                <LegendSwatch $mapped={false} /> 이어진 나라 연도만
+                <LegendSwatch $mapped={false} $derived /> 하위 민족 합
+                <span>· 막대 = 기록·이어진 역사 국가의 가장 이른 해부터 늦은 해까지</span>
+              </Legend>
+            )}
+          </Table>
         )}
-      </Section>
-    </Wrap>
+      </Body>
+
+      {formModal}
+    </Page>
   )
 }
 
-const Wrap = styled.div`
+const Page = styled.div`
   width: 100%;
   min-height: 100%;
   display: flex;
@@ -339,14 +344,12 @@ const TopBar = styled.header`
   position: sticky;
   top: 0;
   z-index: 15;
-  min-height: 42px;
-  padding: 6px 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  min-height: 52px;
+  padding: 8px 24px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) => (theme.mode === 'dark' ? '#181818' : '#ffffff')};
 `
 
@@ -354,367 +357,369 @@ const TitleGroup = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const Title = styled.h2`
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.015em;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
 `
 
-const CountBadge = styled.span`
-  ${DIGIT_DISPLAY}
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 4px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a3a3a3' : '#525252')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
-`
-
-const SubBar = styled.div`
-  padding: 8px 20px;
-  font-size: 12.5px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
-`
-
-const Section = styled.section`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-`
-
-const ActionBtn = styled.button<{
-  $primary?: boolean
-  $danger?: boolean
-  $compact?: boolean
-}>`
-  height: ${({ $compact }) => ($compact ? '28px' : '30px')};
-  padding: ${({ $compact }) => ($compact ? '0 10px' : '0 12px')};
-  border-radius: 6px;
+const Count = styled.span`
   font-size: 12.5px;
   font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  ${({ theme, $primary, $danger }) => {
-    if ($primary) {
-      return css`
-        background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
-        color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
-        border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
-        &:hover:not(:disabled) {
-          opacity: 0.88;
-        }
-      `
-    }
-    if ($danger) {
-      return theme.mode === 'dark'
-        ? css`
-            background: transparent;
-            color: #f87171;
-            border: 1px solid rgba(248, 113, 113, 0.28);
-            &:hover:not(:disabled) {
-              background: rgba(248, 113, 113, 0.1);
-            }
-          `
-        : css`
-            background: #ffffff;
-            color: #b91c1c;
-            border: 1px solid #fecaca;
-            &:hover:not(:disabled) {
-              background: #fef2f2;
-            }
-          `
-    }
-    return theme.mode === 'dark'
-      ? css`
-          background: transparent;
-          color: #d4d4d4;
-          border: 1px solid #2c2c2c;
-          &:hover:not(:disabled) {
-            background: #242424;
-            color: #f0f0f0;
-          }
-        `
-      : css`
-          background: #ffffff;
-          color: #262626;
-          border: 1px solid #e0e0e0;
-          &:hover:not(:disabled) {
-            background: #f5f5f5;
-            color: #171717;
-          }
-        `
-  }}
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-variant-numeric: tabular-nums;
 `
 
-const List = styled.div`
-  display: flex;
-  flex-direction: column;
-`
-
-const ListRow = styled.div<{ $selected?: boolean }>`
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 11px 20px;
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#ececec')};
-  transition: background 0.12s;
-
-  ${({ theme, $selected }) =>
-    $selected
-      ? css`
-          background: ${theme.mode === 'dark' ? '#242424' : '#f3f3f3'};
-          box-shadow: inset 2px 0 0
-            ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
-        `
-      : css`
-          &:hover {
-            background: ${theme.mode === 'dark' ? '#1e1e1e' : '#fafafa'};
-          }
-        `}
-`
-
-const RowThumb = styled.div`
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
-  overflow: hidden;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-`
-
-const RowMain = styled.div`
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-`
-
-const RowHeader = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-`
-
-const RowName = styled.span`
-  font-size: 13.5px;
-  font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
-`
-
-const RowLocal = styled.span`
-  font-size: 12px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
-`
-
-const ParentChip = styled.span`
-  display: inline-flex;
-  align-items: center;
-  height: 19px;
-  padding: 0 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#a3a3a3' : '#525252')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#222222' : '#f4f4f4')};
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
-`
-
-const RowDesc = styled.p`
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#b5b5b5' : '#404040')};
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-`
-
-const RowActions = styled.div`
+const SearchBox = styled.label`
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
-`
-
-const FormWrap = styled.div`
-  width: 100%;
-  max-width: 720px;
-  padding: 16px 24px 48px;
-  display: flex;
-  flex-direction: column;
-`
-
-const ErrorBanner = styled.div`
-  margin-bottom: 14px;
-  padding: 9px 12px;
+  width: min(280px, 40vw);
+  height: 30px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
   border-radius: 6px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f87171' : '#b91c1c')};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(248, 113, 113, 0.1)' : '#fef2f2'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(248, 113, 113, 0.28)' : '#fecaca'};
-`
+  color: ${({ theme }) => theme.colors.text.tertiary};
 
-const FormRow = styled.div<{ $noBorder?: boolean }>`
-  display: grid;
-  grid-template-columns: 160px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  padding: 14px 0;
-  border-bottom: ${({ $noBorder, theme }) =>
-    $noBorder
-      ? 'none'
-      : `1px solid ${theme.mode === 'dark' ? '#242424' : '#ececec'}`};
-
-  @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+  &:focus-within {
+    border-color: ${({ theme }) => theme.colors.border.dark};
   }
 `
 
-const FormLabel = styled.label`
-  padding-top: 7px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#d4d4d4' : '#262626')};
+const SearchInput = styled.input`
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.primary};
+
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
 `
 
-const RequiredStar = styled.span`
-  color: #ef4444;
+const ClearSearch = styled.button`
+  display: inline-flex;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 `
 
-const FormControl = styled.div`
+const Summary = styled.div`
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  padding: 14px 24px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+`
+
+const SummaryItem = styled.span`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const SummaryValue = styled.strong`
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: ${({ theme }) => theme.colors.text.primary};
+  font-variant-numeric: tabular-nums;
+`
+
+const SummaryHint = styled.span`
+  margin-left: auto;
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const Body = styled.div`
+  flex: 1;
+  width: 100%;
+  padding: 8px 24px 40px;
+`
+
+const StatusLine = styled.p`
+  display: flex;
+  align-items: center;
   gap: 8px;
-`
-
-const inputStyles = css`
-  width: 100%;
-  max-width: 420px;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  border-radius: 6px;
+  margin: 24px 0;
   font-size: 13px;
-  font-family: inherit;
-  transition: border-color 0.15s;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
-
-  &::placeholder {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#737373' : '#8a8a8a')};
-  }
-  &:focus {
-    outline: none;
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
-  }
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
-const Input = styled.input`
-  ${inputStyles}
-`
-
-const Select = styled.select`
-  ${inputStyles}
-  option {
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#ffffff')};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
-  }
-`
-
-const Textarea = styled.textarea`
-  ${inputStyles}
-  max-width: 520px;
-  min-height: 84px;
-  resize: vertical;
-  line-height: 1.55;
-`
-
-const ThumbPreview = styled.div`
-  width: 100%;
-  max-width: 220px;
-  aspect-ratio: 16 / 10;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1d1d1d' : '#fafafa')};
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-`
-
-const StatusBox = styled.div`
-  padding: 64px 24px;
+const Empty = styled.div`
+  padding: 56px 0;
   text-align: center;
-  font-size: 13px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
 `
 
-const EmptyTitle = styled.h3`
+const EmptyTitle = styled.p`
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
-const EmptyDesc = styled.p`
-  margin: 0 auto;
-  max-width: 300px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#9e9e9e' : '#666666')};
+const EmptyText = styled.p`
+  margin: 0;
+  font-size: 12.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
 
-  strong {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
-    font-weight: 600;
+/** 민족 | 언어 | 활동 시기 | 기록·나라 — 줄과 머리가 같은 칸 */
+const GRID_COLUMNS = 'minmax(260px, 1.3fr) minmax(110px, 0.6fr) minmax(240px, 1.7fr) 148px'
+const GRID_COLUMNS_NO_LANGUAGE = 'minmax(260px, 1.2fr) minmax(280px, 2fr) 148px'
+const GRID_COLUMNS_NARROW = 'minmax(200px, 1fr) minmax(160px, 1fr) 120px'
+const gridColumnsOf = (withLanguage: boolean) => (withLanguage ? GRID_COLUMNS : GRID_COLUMNS_NO_LANGUAGE)
+
+const Table = styled.div`
+  width: 100%;
+`
+
+const HeaderRow = styled.div<{ $withLanguage: boolean }>`
+  display: grid;
+  grid-template-columns: ${({ $withLanguage }) => gridColumnsOf($withLanguage)};
+  gap: 16px;
+  align-items: end;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+
+  @media (max-width: 960px) {
+    grid-template-columns: ${GRID_COLUMNS_NARROW};
   }
+`
+
+const HeaderCell = styled.div<{ $hideNarrow?: boolean; $alignEnd?: boolean }>`
+  position: relative;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  text-align: ${({ $alignEnd }) => ($alignEnd ? 'right' : 'left')};
+
+  @media (max-width: 960px) {
+    display: ${({ $hideNarrow }) => ($hideNarrow ? 'none' : 'block')};
+  }
+`
+
+const AxisLabels = styled.div`
+  position: relative;
+  height: 14px;
+`
+
+const AxisLabel = styled.span`
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  &:first-child {
+    transform: none;
+  }
+  &:last-child {
+    transform: translateX(-100%);
+  }
+`
+
+const TreeList = styled.ul`
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`
+
+const TreeItem = styled.li`
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+`
+
+const RowButton = styled.button<{ $withLanguage: boolean }>`
+  display: grid;
+  grid-template-columns: ${({ $withLanguage }) => gridColumnsOf($withLanguage)};
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: ${({ theme }) => theme.colors.text.primary};
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.035)' : '#f7f7f7')};
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset ${({ theme }) => theme.colors.focusRing.primary};
+  }
+
+  @media (max-width: 960px) {
+    grid-template-columns: ${GRID_COLUMNS_NARROW};
+  }
+`
+
+const NameCell = styled.span`
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+`
+
+const Branch = styled.span`
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const Thumb = styled.img`
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: cover;
+`
+
+const RowName = styled.span<{ $dim: boolean; $root: boolean }>`
+  font-size: ${({ $root }) => ($root ? '14.5px' : '13.5px')};
+  font-weight: ${({ $root }) => ($root ? 700 : 600)};
+  white-space: nowrap;
+  color: ${({ theme, $dim }) => ($dim ? theme.colors.text.tertiary : theme.colors.text.primary)};
+`
+
+const RowLocal = styled.span`
+  overflow: hidden;
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  white-space: nowrap;
+  text-overflow: ellipsis;
+`
+
+const ChildCount = styled.span`
+  flex-shrink: 0;
+  font-size: 11px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const LanguageCell = styled.span<{ $hideNarrow?: boolean }>`
+  overflow: hidden;
+  font-size: 12.5px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  @media (max-width: 960px) {
+    display: ${({ $hideNarrow }) => ($hideNarrow ? 'none' : 'block')};
+  }
+`
+
+const Faint = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const SpanCell = styled.span`
+  position: relative;
+  display: block;
+`
+
+const SpanTrack = styled.span`
+  position: relative;
+  display: block;
+  height: 16px;
+`
+
+const SpanGrid = styled.span`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: ${({ theme }) => theme.colors.border.light};
+`
+
+const SpanBar = styled.span<{ $mapped: boolean; $derived: boolean }>`
+  position: absolute;
+  top: 5px;
+  height: 6px;
+  box-sizing: border-box;
+  border-radius: 3px;
+  border: ${({ theme, $derived }) =>
+    $derived ? `1px dashed ${theme.mode === 'dark' ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)'}` : 'none'};
+  background: ${({ theme, $mapped, $derived }) =>
+    $derived
+      ? 'transparent'
+      : $mapped
+        ? theme.colors.text.primary
+        : theme.mode === 'dark'
+          ? 'rgba(255,255,255,0.32)'
+          : 'rgba(0,0,0,0.28)'};
+`
+
+const VisuallyHidden = styled.span`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+`
+
+const CountCell = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const CountValue = styled.span<{ $empty: boolean }>`
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: ${({ theme, $empty }) => ($empty ? theme.colors.text.tertiary : theme.colors.text.secondary)};
+  opacity: ${({ $empty }) => ($empty ? 0.6 : 1)};
+`
+
+const Legend = styled.p`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0 12px;
+  font-size: 11.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const LegendSwatch = styled.span<{ $mapped: boolean; $derived?: boolean }>`
+  display: inline-block;
+  width: 16px;
+  height: 6px;
+  margin-left: 6px;
+  box-sizing: border-box;
+  border-radius: 3px;
+  border: ${({ theme, $derived }) =>
+    $derived ? `1px dashed ${theme.mode === 'dark' ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)'}` : 'none'};
+  background: ${({ theme, $mapped, $derived }) =>
+    $derived
+      ? 'transparent'
+      : $mapped
+        ? theme.colors.text.primary
+        : theme.mode === 'dark'
+          ? 'rgba(255,255,255,0.32)'
+          : 'rgba(0,0,0,0.28)'};
 `

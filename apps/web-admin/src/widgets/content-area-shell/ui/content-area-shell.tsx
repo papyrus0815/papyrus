@@ -26,7 +26,6 @@ import {
   CompanyListSidebar,
   ContinentListSidebar,
   DynastyListSidebar,
-  EthnicityListSidebar,
   GovernmentListSidebar,
   MilitaryUnitListSidebar,
   OrganizationListSidebar,
@@ -183,12 +182,6 @@ function specFor(pathname: string): DomainSpec | null {
     return {
       storageKey: 'continents-list-collapsed',
       render: (context) => <ContinentListSidebar {...context} />,
-    }
-  }
-  if (pathname.startsWith('/ethnicity')) {
-    return {
-      storageKey: 'ethnicity-list-collapsed',
-      render: (context) => <EthnicityListSidebar {...context} />,
     }
   }
   if (pathname.startsWith('/legislature')) {
