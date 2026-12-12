@@ -261,6 +261,13 @@ jest.mock('@/widgets/event-form/ui/basic-info-section', () => ({
     }
     onOpenDomainIntro?: () => void
     wizardViewMode?: 'full' | 'step3-core' | 'step4-context'
+    similarEventsSlot?: {
+      exactDuplicate?: {
+        candidate: { title: string }
+        acknowledged: boolean
+        onAcknowledge: () => void
+      }
+    }
   }) => (
     <div>
       <output data-testid="wizardViewMode">{props.wizardViewMode ?? 'full'}</output>
@@ -285,6 +292,20 @@ jest.mock('@/widgets/event-form/ui/basic-info-section', () => ({
         onChange={(event) => props.setCategory(event.target.value)}
       />
       <output data-testid="category">{props.category}</output>
+      {props.similarEventsSlot?.exactDuplicate && (
+        <>
+          <output data-testid="exactDuplicate">
+            {props.similarEventsSlot.exactDuplicate.candidate.title}:
+            {String(props.similarEventsSlot.exactDuplicate.acknowledged)}
+          </output>
+          <button
+            type="button"
+            onClick={props.similarEventsSlot.exactDuplicate.onAcknowledge}
+          >
+            _acknowledgeDuplicate
+          </button>
+        </>
+      )}
       <output data-testid="participantsCoreOf">{props.participantsCoreOf ?? ''}</output>
       <output data-testid="roleDescriptionPlaceholder">
         {props.roleDescriptionPlaceholder ?? ''}
@@ -650,6 +671,39 @@ describe('EventBasicForm — 저장', () => {
 
     expect(eventsApi.createEvent).not.toHaveBeenCalled()
     expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it('이름이 같은 사건이 이미 있으면 "그래도 새로 등록"을 누르기 전까지 저장하지 않는다', async () => {
+    eventsApi.getEventLinkCandidates.mockResolvedValue([
+      { id: 'evt-dup', title: '30년 전쟁', kind: 'COLLECTION', startEra: 'AD', startYear: 1618 },
+    ])
+    eventsApi.createEvent.mockResolvedValue({ id: 'evt-new', title: '30년전쟁' })
+    const client = makeClient()
+    jest.spyOn(client, 'ensureQueryData').mockResolvedValue({} as never)
+    const formRef = { current: null } as React.RefObject<
+      import('./event-basic-form').EventBasicFormHandle | null
+    >
+    render(<EventBasicForm formRef={formRef} onSaved={jest.fn()} />, {
+      wrapper: wrap(client),
+    })
+
+    // 띄어쓰기만 다른 이름도 같은 이름으로 본다
+    fireEvent.change(screen.getByLabelText('사건명'), { target: { value: '30년전쟁' } })
+    fireEvent.change(screen.getByLabelText('시작일'), { target: { value: '1618-01-01' } })
+    fireEvent.change(screen.getByLabelText('분야'), { target: { value: 'MILITARY' } })
+
+    expect(await screen.findByTestId('exactDuplicate')).toHaveTextContent('30년 전쟁:false')
+    await act(async () => {
+      await formRef.current?.submit()
+    })
+    expect(eventsApi.createEvent).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByText('_acknowledgeDuplicate'))
+    expect(screen.getByTestId('exactDuplicate')).toHaveTextContent('30년 전쟁:true')
+    await act(async () => {
+      await formRef.current?.submit()
+    })
+    expect(eventsApi.createEvent).toHaveBeenCalledTimes(1)
   })
 
   it('onSaved 콜백이 있어도 캐시 시딩·프리페치를 건너뛰지 않는다 (수정 경로)', async () => {

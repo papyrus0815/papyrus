@@ -41,7 +41,7 @@ import {
   KitGroupLabel,
 } from '@/shared/ui/register-form-kit/register-form-kit'
 // 칸·버튼 테는 폼 공용 팔레트(getC = 공용 FormInput과 같은 slate)로 — 이 파일만 테마 gray라 테가 두 벌이었다
-import { getC } from '@/pages/events/create/event-create.styles'
+import { activeInk, getC } from '@/pages/events/create/event-create.styles'
 
 export interface EventTypeFieldProps {
   /** 고른 분야 키(MILITARY…) — 앞에 보일 세부를 정한다. 없으면 자주 쓰는 세부 + 전체 보기 */
@@ -655,7 +655,7 @@ const SuggestionButton = styled.button`
   border: 1px solid ${({ theme }) => theme.colors.primary};
   border-radius: 999px;
   background: rgba(128, 128, 128, 0.08);
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => activeInk(theme)};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -693,14 +693,14 @@ const RecentChip = styled.button<{ $active: boolean }>`
   background: ${({ $active, theme }) =>
     $active ? theme.colors.background.secondary : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
+    $active ? activeInk(theme) : theme.colors.text.secondary};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
   }
 

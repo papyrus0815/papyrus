@@ -139,6 +139,7 @@ import {
   UnmatchedPersonCandidates,
 } from '@/widgets/event-form/ui/unmatched-person-candidates'
 import { AiFoundBlock } from '@/widgets/event-form/ui/ai-found-block'
+import { activeInk } from '@/pages/events/create/event-create.styles'
 import {
   AiDraftReviewBar,
   EventFormGroundingChecks,
@@ -1227,6 +1228,22 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     retry: 1,
   })
 
+  /* 이름이 똑같은 기존 사건 — 서버는 같은 계정의 같은 제목만, 그것도 4단계 저장 때에야 거절한다.
+     다른 계정 사건이면 그대로 중복이 생긴다. '그래도 새로 등록'을 누르기 전까지 저장을 막는다. */
+  const [acknowledgedDuplicateId, setAcknowledgedDuplicateId] = useState<
+    string | null
+  >(null)
+  const titleKey = eventTitleKey(title)
+  const exactDuplicateCandidate =
+    isEditMode || !titleKey
+      ? null
+      : (titleSimilarRaw.find(
+          (candidate) => eventTitleKey(candidate.title) === titleKey,
+        ) ?? null)
+  const duplicateBlocking =
+    exactDuplicateCandidate != null &&
+    acknowledgedDuplicateId !== exactDuplicateCandidate.id
+
   const debouncedLocationQuery = useDebouncedValue(location.trim(), 300)
   const {
     data: locationQuickRaw = [],
@@ -1671,7 +1688,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
 
   /* 분야는 필수 — 사건의 분류이자 색·필터의 기준이다. 세부(2단계)는 선택 */
   const categoryError = category ? undefined : '분야를 골라 주세요'
-  const isValid = isBasicInfoValid() && validation.ok && Boolean(category)
+  const isValid =
+    isBasicInfoValid() && validation.ok && Boolean(category) && !duplicateBlocking
+  // '사건명'을 담아야 셸이 이 오류에서 사건명 칸으로 포커스를 옮긴다
+  const duplicateError = duplicateBlocking
+    ? '사건명 — 같은 이름의 사건이 이미 있습니다'
+    : undefined
   const missingCount =
     (title.trim() ? 0 : 1) +
     (startDate && !dateInputErrors.start && !validation.fields.startDate ? 0 : 1) +
@@ -1711,7 +1733,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       isLoading: isLoadingEvent,
       isSubmitting,
       isValid,
-      firstError: validation.firstError ?? categoryError ?? undefined,
+      firstError:
+        validation.firstError ?? duplicateError ?? categoryError ?? undefined,
       missingCount,
       ...(draftSavedAt !== null && { draftSavedAt }),
       parentEventTitle: parentEvent?.title ?? null,
@@ -1734,6 +1757,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     isSubmitting,
     isValid,
     validation.firstError,
+    duplicateError,
     categoryError,
     missingCount,
     draftSavedAt,
@@ -1763,7 +1787,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         startDateInputError: dateInputErrors.start,
         endDateInputError: dateInputErrors.end,
       })
-      if (!basicOk || !category) {
+      if (!basicOk || !category || duplicateBlocking) {
         if (!isEditMode && enableDomainIntro && contentWizardStep === 4) {
           setContentWizardStep(3)
           onDomainIntroChange?.(false, category, eventType, 3)
@@ -1980,15 +2004,21 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       if (targetId) onSaved?.(targetId, isEditMode ? 'edit' : 'create')
     } catch (error) {
       console.error('[EventBasicForm] 사건 저장 실패:', error)
+      const rawMessage = error instanceof Error ? error.message : ''
+      // 서버의 같은 제목 거절은 영어 원문(응답 본문 JSON)으로 와서 토스트에 그대로 찍혔다
+      const isTitleConflict = /Event with title .* already exists/.test(rawMessage)
       notify.error(
-        `사건 ${isEditMode ? '수정' : '등록'}에 실패했습니다: ${
-          error instanceof Error ? error.message : '알 수 없는 오류'
-        }`,
+        isTitleConflict
+          ? '같은 이름의 사건이 이미 있습니다 — 사건명을 바꾸거나 기존 사건을 수정해 주세요.'
+          : `사건 ${isEditMode ? '수정' : '등록'}에 실패했습니다: ${
+              rawMessage || '알 수 없는 오류'
+            }`,
       )
       setIsSubmitting(false)
     }
   }, [
     isSubmitting,
+    duplicateBlocking,
     title,
     startDate,
     description,
@@ -3662,7 +3692,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 .filter(
                   (candidate) =>
                     candidate.kind === 'COLLECTION' &&
-                    !linkedRelatedIdSet.has(candidate.id),
+                    !linkedRelatedIdSet.has(candidate.id) &&
+                    // 이름이 같은 사건은 지금 쓰는 사건 자신일 공산이 커 상위로 권하지 않는다
+                    candidate.id !== exactDuplicateCandidate?.id,
                 )
                 .slice(0, 3)
                 .map(toSimpleCandidate),
@@ -3715,9 +3747,23 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           ? undefined
           : {
               candidates: titleSimilarRaw
-                .filter((candidate) => !linkedRelatedIdSet.has(candidate.id))
+                .filter(
+                  (candidate) =>
+                    !linkedRelatedIdSet.has(candidate.id) &&
+                    candidate.id !== exactDuplicateCandidate?.id,
+                )
                 .slice(0, 3)
                 .map(toSimpleCandidate),
+              exactDuplicate: exactDuplicateCandidate
+                ? {
+                    candidate: toSimpleCandidate(exactDuplicateCandidate),
+                    href: `/events/${exactDuplicateCandidate.id}`,
+                    acknowledged: !duplicateBlocking,
+                    onAcknowledge: () =>
+                      setAcknowledgedDuplicateId(exactDuplicateCandidate.id),
+                    onUndoAcknowledge: () => setAcknowledgedDuplicateId(null),
+                  }
+                : undefined,
               onSelectAsParent: (candidate) =>
                 setParentEvent({ id: candidate.id, title: candidate.title }),
               onAddAsRelated: (candidate) => {
@@ -3984,8 +4030,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 )}
                 {startDate && (
                   <WizardContextChip>
-                    {startDate}
-                    {endDate && endDate !== startDate ? ` ~ ${endDate}` : ''}
+                    {/* 원시 ISO('1618-01-01')가 아니라 입력한 정밀도대로 — 연도만 넣었으면 '1618년' */}
+                    {formatDateRange(
+                      startDate,
+                      endDate || undefined,
+                      startDatePrecision,
+                      endDatePrecision,
+                    )}
                   </WizardContextChip>
                 )}
                 <WizardContextChip>
@@ -4247,6 +4298,11 @@ function candidateDateLabel(candidate: EventLinkCandidate): string | undefined {
   return formatCompactYear(startYear)
 }
 
+/** 같은 이름 판별 키 — 공백·대소문자 차이는 같은 이름으로 본다('30년 전쟁' = '30년전쟁') */
+function eventTitleKey(value: string): string {
+  return value.replace(/\s+/g, '').toLowerCase()
+}
+
 function toSimpleCandidate(candidate: EventLinkCandidate) {
   return {
     id: candidate.id,
@@ -4403,7 +4459,7 @@ const DraftRestoreBtn = styled.button`
   transition: border-color 0.14s ease, color 0.14s ease;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
   }
 `
@@ -4469,7 +4525,7 @@ const WizardNextStepInlineBtn = styled.button`
       ? 'rgba(128, 128, 128, 0.16)'
       : 'rgba(128, 128, 128, 0.07)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : activeInk(theme)};
   outline: none;
   font: inherit;
   font-size: 12.5px;
@@ -4549,7 +4605,7 @@ const WizardStepBackPill = styled.button`
   transition: border-color 140ms ease, color 140ms ease;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
   }
 `

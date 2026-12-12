@@ -96,3 +96,19 @@ it('일에 5를 입력하면 40일~99일 등은 없으므로 자동으로 05가 
   expect(dayInput).toHaveValue('05')
   expect(onChange).toHaveBeenLastCalledWith('1950-06-05', 'day')
 })
+
+it('다른 칸을 따라 채워진 값은 칸에 들어가면 통째로 선택돼 바로 덮어쓴다', () => {
+  setup({ value: '1618-01-01', precision: 'year', followsOther: true })
+  const yearInput = screen.getByRole('textbox', { name: '연도' }) as HTMLInputElement
+  fireEvent.focus(yearInput)
+  expect(yearInput.selectionStart).toBe(0)
+  expect(yearInput.selectionEnd).toBe(4)
+})
+
+it('직접 넣은 값은 칸에 들어가도 선택하지 않는다', () => {
+  setup({ value: '1618-01-01', precision: 'year' })
+  const yearInput = screen.getByRole('textbox', { name: '연도' }) as HTMLInputElement
+  yearInput.setSelectionRange(4, 4)
+  fireEvent.focus(yearInput)
+  expect(yearInput.selectionStart).toBe(4)
+})

@@ -9,6 +9,7 @@ import {
   FiX,
 } from 'react-icons/fi'
 import styled, { keyframes, useTheme } from 'styled-components'
+import { activeInk } from '@/pages/events/create/event-create.styles'
 
 import {
   DOMAIN_SUBTYPES,
@@ -1193,7 +1194,7 @@ const SearchResetTextBtn = styled.button`
   padding: 0;
   border: none;
   background: transparent;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => activeInk(theme)};
   outline: none;
   font: inherit;
   font-size: 12.5px;
@@ -1536,7 +1537,7 @@ const StageSkipButton = styled.button`
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) => theme.colors.background.primary};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => activeInk(theme)};
   outline: none;
   box-shadow: none;
   font: inherit;

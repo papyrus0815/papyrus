@@ -27,6 +27,7 @@ import { formatDateRange } from '@/shared/lib/iso-date'
 import { Z_INDEX } from '@/shared/styles/z-index'
 import { useModalBehavior } from '@/shared/ui/modal'
 import { ModalBox, ModalOverlay } from '@/shared/ui/modal/modal.styles'
+import { activeInk } from '@/pages/events/create/event-create.styles'
 
 export type SavedAiMode = 'narrative' | 'gap-fill'
 
@@ -401,7 +402,7 @@ const NextRow = styled.button`
 const NextIcon = styled.span`
   flex-shrink: 0;
   display: inline-flex;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => activeInk(theme)};
 `
 
 const NextText = styled.span`

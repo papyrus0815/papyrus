@@ -12,6 +12,7 @@
  */
 import type { IconType } from 'react-icons'
 import {
+  FiActivity,
   FiBook,
   FiCpu,
   FiGlobe,
@@ -113,7 +114,7 @@ export const EVENT_DOMAINS: Record<EventDomainKey, EventDomainDef> = {
     card: card('180, 83, 9', '#9a3412', '#b45309'),
   },
   SOCIETY: {
-    key: 'SOCIETY', label: '사회', tagline: '봉기·운동·재해·이주', Icon: FiGlobe,
+    key: 'SOCIETY', label: '사회', tagline: '봉기·운동·재해·이주', Icon: FiActivity,
     color: '#0d9488', dark: '#2dd4bf', badge: '#0d9488',
     soft: { rgb: '13, 148, 136', text: '#0f766e', textDark: '#5eead4', sparkEnd: '#2dd4bf' },
     card: card('13, 148, 136', '#0f766e', '#0d9488'),

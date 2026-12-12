@@ -10,6 +10,7 @@
  * 함께 `onInputErrorChange(문구)`로 알린다 — 폼은 그 오류로 저장을 막는다.
  */
 import React, { useEffect, useId, useRef, useState } from 'react'
+import styled from 'styled-components'
 
 import {
   DatePickerModal,
@@ -44,6 +45,12 @@ export interface EventDateFieldProps {
   onPickedFromCalendar?: () => void
   /** 칸(드롭다운 기준 요소)의 id — 바깥에서 이 칸으로 포커스를 옮길 때 */
   anchorId?: string
+  /**
+   * 값이 다른 칸(시작일)을 따라 자동으로 채워진 상태 — 글자를 흐리게 보이고, 칸에 들어가면
+   * 숫자를 통째로 선택해 바로 덮어쓰게 한다. 연도 칸은 4자리에서 자르므로, 자동으로 찬 '1618'
+   * 뒤에 이어 친 '1648'은 조용히 버려졌다.
+   */
+  followsOther?: boolean
 }
 
 function withPaddedMonth(rawParts: EventDateParts): EventDateParts {
@@ -69,6 +76,7 @@ export function EventDateField({
   maxDate,
   onPickedFromCalendar,
   anchorId: anchorIdProp,
+  followsOther = false,
 }: EventDateFieldProps) {
   const generatedId = useId()
   const anchorId = anchorIdProp ?? generatedId
@@ -104,7 +112,14 @@ export function EventDateField({
   }
 
   return (
-    <>
+    <FollowWrap
+      data-follows-other={followsOther || undefined}
+      onFocusCapture={(event) => {
+        if (!followsOther) return
+        const target = event.target
+        if (target instanceof HTMLInputElement) target.select()
+      }}
+    >
       <InlineDateField
         appearance="field"
         anchorId={anchorId}
@@ -142,6 +157,15 @@ export function EventDateField({
           anchorEl={document.getElementById(anchorId)}
         />
       )}
-    </>
+    </FollowWrap>
   )
 }
+
+/* 칸 배치에 끼어들지 않는 감싸개 — 포커스 잡기와 '따라 채워짐' 흐린 글자만 맡는다 */
+const FollowWrap = styled.div`
+  display: contents;
+
+  &[data-follows-other] input {
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+`

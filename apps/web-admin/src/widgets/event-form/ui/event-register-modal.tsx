@@ -63,6 +63,7 @@ import {
   isEventTypeKey,
 } from '@/entities/event/model/event-type-registry'
 import type { EventRelatedDraft } from '@/features/event-facets/model/register-facets'
+import { activeInk } from '@/pages/events/create/event-create.styles'
 import {
   EventBasicForm,
   type EventBasicFormHandle,
@@ -1245,7 +1246,7 @@ const HeaderContextBadge = styled.button`
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.06)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : activeInk(theme)};
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -1412,7 +1413,7 @@ const SectionJumpBadge = styled.span<{ $done?: boolean }>`
       ? theme.mode === 'dark'
         ? '#6ee7b7'
         : '#047857'
-      : theme.colors.primary};
+      : activeInk(theme)};
 `
 
 /* 머리 막대 컨트롤 높이 = 32 — 섹션 내비 바깥(24+여백 6+테 2)·셸 닫기 버튼과 한 줄 */
@@ -1440,7 +1441,7 @@ const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? '#e5e5e5'
-        : theme.colors.primary
+        : activeInk(theme)
       : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
@@ -1454,7 +1455,7 @@ const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
 
   &:hover,
   &:focus-visible {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
     outline: none;
   }
@@ -1620,7 +1621,7 @@ const FooterJumpButton = styled.button`
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.07)'};
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : activeInk(theme)};
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -1750,6 +1751,24 @@ const FooterActions = styled.div`
     border-radius: 10px;
     font-size: 13.5px;
     font-weight: 650;
+  }
+
+  /* 좁은 폭: 4단계는 버튼이 넷(취소·이전·등록 후 계속·사건 등록)이라 390px에서 '사건 등록'이
+     화면 밖으로 잘렸다 — 줄을 나누고 주 버튼(마지막)은 한 줄을 통째로 쓴다 */
+  @media (max-width: 560px) {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    width: 100%;
+    margin-left: 0;
+
+    > button {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+
+    > button:last-child {
+      flex-basis: 100%;
+    }
   }
 `
 

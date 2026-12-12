@@ -4550,7 +4550,7 @@ const ParentImportButton = styled.button`
   border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.primary};
   background: ${({ theme }) => `${theme.colors.primary}12`};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -4636,7 +4636,7 @@ const OrgRoleChipBtn = styled.button<{ $active: boolean }>`
   box-shadow: none;
   color: ${({ $active, theme }) =>
     $active
-      ? `var(--active-domain-text, ${theme.colors.primary})`
+      ? `var(--active-domain-text, ${S.activeInk(theme)})`
       : theme.colors.text.secondary};
   font: inherit;
   font-size: 12px;
@@ -4823,7 +4823,7 @@ const PersonRolePresetChip = styled.button<{ $active?: boolean }>`
         : `${theme.colors.primary}12`
       : S.getC(theme).background.content};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
+    $active ? S.activeInk(theme) : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
   font-weight: ${({ $active }) => ($active ? 700 : 600)};
@@ -4832,7 +4832,7 @@ const PersonRolePresetChip = styled.button<{ $active?: boolean }>`
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
   }
 `
 
@@ -4870,7 +4870,7 @@ const TreatySuggestBtn = styled.button`
   border-radius: 999px;
   border: 1px solid ${({ theme }) => `${theme.colors.primary}45`};
   background: ${({ theme }) => `${theme.colors.primary}12`};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   font: inherit;
   font-size: 11.5px;
   font-weight: 700;
@@ -4914,7 +4914,7 @@ const InlineSideBtn = styled.button<{ $active: boolean }>`
   box-shadow: none;
   color: ${({ $active, theme }) =>
     $active
-      ? `var(--active-domain-text, ${theme.colors.primary})`
+      ? `var(--active-domain-text, ${S.activeInk(theme)})`
       : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
@@ -4989,7 +4989,7 @@ const SideNewGroupBtn = styled.button`
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
   }
 `
 
@@ -5088,7 +5088,7 @@ const UnassignedAssignButton = styled.button`
   transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) => `${theme.colors.primary}12`};
   }
@@ -5173,7 +5173,7 @@ const QuickResultCreateButton = styled.button`
   border: none;
   border-top: 1px solid ${({ theme }) => S.getC(theme).border.light};
   background: transparent;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -5247,7 +5247,7 @@ const RowSelect = styled.select<{ $highlighted?: boolean }>`
   background-repeat: no-repeat;
   background-position: right 8px center;
   color: ${({ $highlighted, theme }) =>
-    $highlighted ? theme.colors.primary : theme.colors.text.primary};
+    $highlighted ? S.activeInk(theme) : theme.colors.text.primary};
   font-size: 12px;
   font-weight: ${({ $highlighted }) => ($highlighted ? 700 : 600)};
   cursor: pointer;
@@ -5335,7 +5335,7 @@ const SearchLeadIcon = styled.span`
   top: 20px;
   transform: translateY(-50%);
   display: inline-flex;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   opacity: 0.75;
   pointer-events: none;
   z-index: 1;
@@ -5360,7 +5360,7 @@ const GhostAddButton = styled(KitAddButton)`
         ? 'rgba(128, 128, 128, 0.16)'
         : 'rgba(128, 128, 128, 0.07)'};
     box-shadow: none;
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     font-weight: 700;
   }
   &&:hover:not(:disabled) {
@@ -5369,7 +5369,7 @@ const GhostAddButton = styled(KitAddButton)`
       theme.mode === 'dark'
         ? 'rgba(128, 128, 128, 0.24)'
         : 'rgba(128, 128, 128, 0.13)'};
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
   }
 `
 
@@ -5393,7 +5393,7 @@ const GhostIconButton = styled.button`
 
   &:hover {
     background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)')};
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
   }
   &:active {
     transform: scale(0.94);

@@ -7,6 +7,7 @@ import {
   FiCamera,
   FiCheck,
   FiClock,
+  FiExternalLink,
   FiFileText,
   FiFlag,
   FiGlobe,
@@ -345,6 +346,17 @@ interface BasicInfoSectionProps {
     candidates: SimilarEventCandidate[]
     onSelectAsParent?: (candidate: SimilarEventCandidate) => void
     onAddAsRelated?: (candidate: SimilarEventCandidate) => void
+    /**
+     * 이름이 똑같은 기존 사건 — 유사 사건 한 줄에 묻어 두면 그대로 4단계까지 채운 뒤 저장에서야
+     * 거절된다(다른 계정 사건이면 그대로 중복 생성). '그래도 새로 등록'을 누르기 전까지 저장을 막는다.
+     */
+    exactDuplicate?: {
+      candidate: SimilarEventCandidate
+      href: string
+      acknowledged: boolean
+      onAcknowledge: () => void
+      onUndoAcknowledge: () => void
+    }
   }
 
   /** 분야를 안 고르고 제출했을 때 */
@@ -2373,6 +2385,49 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
               )}
             </TitleSuggestionRow>
           )}
+          {similarEventsSlot?.exactDuplicate &&
+            (similarEventsSlot.exactDuplicate.acknowledged ? (
+              <DuplicateAcknowledgedLine>
+                같은 이름이지만 새 사건으로 등록합니다
+                <DuplicateUndoBtn
+                  type="button"
+                  onClick={similarEventsSlot.exactDuplicate.onUndoAcknowledge}
+                >
+                  되돌리기
+                </DuplicateUndoBtn>
+              </DuplicateAcknowledgedLine>
+            ) : (
+              <DuplicateNotice role="alert">
+                <DuplicateNoticeText>
+                  같은 이름의 사건이 이미 있습니다 —{' '}
+                  <strong>
+                    {similarEventsSlot.exactDuplicate.candidate.title}
+                    {similarEventsSlot.exactDuplicate.candidate.dateLabel
+                      ? ` (${similarEventsSlot.exactDuplicate.candidate.dateLabel})`
+                      : ''}
+                  </strong>
+                </DuplicateNoticeText>
+                <DuplicateNoticeActions>
+                  <DuplicateOpenLink
+                    href={similarEventsSlot.exactDuplicate.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    기존 사건 열기
+                    <FiExternalLink size={12} aria-hidden="true" />
+                  </DuplicateOpenLink>
+                  <SimilarEventActionBtn
+                    type="button"
+                    onClick={() => {
+                      playClickSound()
+                      similarEventsSlot.exactDuplicate?.onAcknowledge()
+                    }}
+                  >
+                    그래도 새로 등록
+                  </SimilarEventActionBtn>
+                </DuplicateNoticeActions>
+              </DuplicateNotice>
+            ))}
           {similarEventsSlot && similarEventsSlot.candidates.length > 0 && (
             <SimilarEventsBar role="region" aria-label="유사·중복 사건 안내">
               <SimilarEventsLabel>유사 사건</SimilarEventsLabel>
@@ -2580,7 +2635,12 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
 
               <S.DateRangeColumn id="event-form-end-date">
                 <DateColumnHeaderRow>
-                  <S.DateRangeLabel>종료</S.DateRangeLabel>
+                  <S.DateRangeLabel>
+                    종료
+                    {endFollowsStart && Boolean(endDate) && (
+                      <EndFollowsHint>시작과 같게 채워짐 · 다르면 눌러서 덮어쓰기</EndFollowsHint>
+                    )}
+                  </S.DateRangeLabel>
                   {(Boolean(endDate) || Boolean(startDate)) && (
                     <DateQuickActions>
                       {startDate &&
@@ -2632,6 +2692,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                     onInputErrorChange={(message) => reportDateInputError('end', message)}
                     ariaLabel="종료 날짜"
                     pickerTitle="종료 일자 선택"
+                    followsOther={endFollowsStart && Boolean(endDate)}
                     error={Boolean(endInputError || endDateError || getDateError())}
                     minDate={startDate || undefined}
                   />
@@ -6142,7 +6203,7 @@ const ParentPeriodPositionBadge = styled.span<{ $warning?: boolean }>`
       ? theme.mode === 'dark'
         ? '#fbbf24'
         : '#b45309'
-      : theme.colors.primary};
+      : S.activeInk(theme)};
 `
 
 const ParentPeriodTrackRow = styled.div`
@@ -6295,7 +6356,7 @@ const ModalCausalArrow = styled.div`
   justify-content: center;
   font-size: 11.5px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   user-select: none;
 
   @media (max-width: 600px) {
@@ -6320,7 +6381,7 @@ const ModalCausalSelfBox = styled.div`
 const ModalCausalSelfBadge = styled.span`
   font-size: 10px;
   font-weight: 800;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
 `
 
 const ModalCausalSelfTitle = styled.span`
@@ -6522,7 +6583,7 @@ const ParticipantRoleChipBtn = styled.button<{ $active: boolean }>`
   box-shadow: none;
   color: ${({ $active, theme }) =>
     $active
-      ? `var(--active-domain-text, ${theme.colors.primary})`
+      ? `var(--active-domain-text, ${S.activeInk(theme)})`
       : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
@@ -6563,7 +6624,7 @@ const ParticipantSideBtn = styled.button<{ $active: boolean }>`
   box-shadow: none;
   color: ${({ $active, theme }) =>
     $active
-      ? `var(--active-domain-text, ${theme.colors.primary})`
+      ? `var(--active-domain-text, ${S.activeInk(theme)})`
       : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
@@ -6658,7 +6719,7 @@ const RecentParticipantChip = styled.button`
     color 0.14s ease;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
@@ -6701,7 +6762,7 @@ const SuggestAllChip = styled.button`
   border-radius: 999px;
   border: 1px solid rgba(var(--active-domain-rgb, 99, 102, 241), 0.45);
   background: rgba(var(--active-domain-rgb, 99, 102, 241), 0.1);
-  color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
+  color: ${({ theme }) => `var(--active-domain-text, ${S.activeInk(theme)})`};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -6721,7 +6782,7 @@ const LifespanReplaceBtn = styled.button`
   border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -6840,7 +6901,7 @@ const CountryCommandModalBtn = styled.button`
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     background: ${({ theme }) => theme.colors.background.primary};
   }
 `
@@ -6925,7 +6986,7 @@ const CountryDeckScopeBtn = styled.button<{ $active: boolean }>`
   cursor: pointer;
   white-space: nowrap;
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
+    $active ? S.activeInk(theme) : theme.colors.text.secondary};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
@@ -6940,7 +7001,7 @@ const CountryDeckScopeBtn = styled.button<{ $active: boolean }>`
 
   &:hover {
     color: ${({ $active, theme }) =>
-      $active ? theme.colors.primary : theme.colors.text.primary};
+      $active ? S.activeInk(theme) : theme.colors.text.primary};
   }
 `
 
@@ -6972,7 +7033,7 @@ const CountryRegionChip = styled.button<{ $active: boolean }>`
     $active
       ? theme.mode === 'dark'
         ? '#e5e5e5'
-        : theme.colors.primary
+        : S.activeInk(theme)
       : theme.colors.text.secondary};
   box-shadow: none;
   outline: none;
@@ -6984,7 +7045,7 @@ const CountryRegionChip = styled.button<{ $active: boolean }>`
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
   }
 `
 
@@ -7132,7 +7193,7 @@ const CountryTileSelectedMark = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
 `
 
 const CountryDeckOpenAllCard = styled.button`
@@ -7150,7 +7211,7 @@ const CountryDeckOpenAllCard = styled.button`
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   background: transparent;
   transition: border-color 0.14s ease, background-color 0.14s ease;
 
@@ -7240,7 +7301,7 @@ const CountryQuickBatchButton = styled.button`
   border: none;
   border-radius: 10px;
   background: rgba(var(--active-domain-rgb, 99, 102, 241), 0.12);
-  color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
+  color: ${({ theme }) => `var(--active-domain-text, ${S.activeInk(theme)})`};
   font: inherit;
   font-size: 12.5px;
   font-weight: 750;
@@ -7283,7 +7344,7 @@ const CountryQuickPickTag = styled.span`
   border-radius: 999px;
   font-size: 11px;
   font-weight: 750;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(128, 128, 128, 0.18)'
@@ -7309,7 +7370,7 @@ const CountryEraBadge = styled.span`
   font-size: 11px;
   font-weight: 700;
   background: rgba(var(--active-domain-rgb, 99, 102, 241), 0.14);
-  color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
+  color: ${({ theme }) => `var(--active-domain-text, ${S.activeInk(theme)})`};
 `
 
 const CountryQuickEmpty = styled.p`
@@ -7398,7 +7459,7 @@ const RoleSelect = styled.select<{ $highlighted?: boolean }>`
         : 'rgba(128, 128, 128, 0.06)'
       : S.getC(theme).background.content};
   color: ${({ $highlighted, theme }) =>
-    $highlighted ? theme.colors.primary : theme.colors.text.secondary};
+    $highlighted ? S.activeInk(theme) : theme.colors.text.secondary};
   font-size: 11.5px;
   font-weight: ${({ $highlighted }) => ($highlighted ? 700 : 600)};
   cursor: pointer;
@@ -7520,7 +7581,7 @@ const RolePresetChip = styled.button<{ $active?: boolean }>`
         : 'rgba(128, 128, 128, 0.08)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.tertiary};
+    $active ? S.activeInk(theme) : theme.colors.text.tertiary};
   font: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -7529,7 +7590,7 @@ const RolePresetChip = styled.button<{ $active?: boolean }>`
 
   &:hover,
   &:focus-visible {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.12)' : 'rgba(128, 128, 128, 0.06)'};
@@ -7589,7 +7650,7 @@ const SubtitleSplitBtn = styled.button`
 
   &:hover,
   &:focus-visible {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
     outline: none;
   }
@@ -7775,7 +7836,7 @@ const FormGroupSummaryBadge = styled.span`
   font-size: 11.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
+  color: ${({ theme }) => `var(--active-domain-text, ${S.activeInk(theme)})`};
   background: ${({ theme }) =>
     `rgba(var(--active-domain-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.18 : 0.1})`};
   border: none;
@@ -7912,7 +7973,7 @@ const SmartSuggestBadge = styled.span`
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 800;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(128, 128, 128, 0.24)'
@@ -7929,7 +7990,7 @@ const TitleSuggestionButton = styled.button`
   border: none;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.09)' : '#ffffff'};
-  color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
+  color: ${({ theme }) => `var(--active-domain-text, ${S.activeInk(theme)})`};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -8008,6 +8069,74 @@ const SimilarEventTitle = styled.span`
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
+/* 같은 이름 사건 안내 — 4면 1px 플랫 테(좌측 강조선 없음), 경고색은 글자·테에만 */
+const DuplicateNotice = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.alert.warning.border};
+  font-size: 12.5px;
+`
+
+const DuplicateNoticeText = styled.span`
+  color: ${({ theme }) => theme.colors.alert.warning.fg};
+  font-weight: 600;
+  word-break: keep-all;
+
+  strong {
+    color: ${({ theme }) => theme.colors.text.primary};
+    font-weight: 700;
+  }
+`
+
+const DuplicateNoticeActions = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+`
+
+const DuplicateOpenLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => theme.colors.border.medium};
+  color: ${({ theme }) => S.activeInk(theme)};
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+`
+
+const DuplicateAcknowledgedLine = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const DuplicateUndoBtn = styled.button`
+  padding: 0;
+  border: none;
+  background: none;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+`
+
 const SimilarEventActionBtn = styled.button`
   display: inline-flex;
   align-items: center;
@@ -8016,7 +8145,7 @@ const SimilarEventActionBtn = styled.button`
   border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -8086,7 +8215,7 @@ const KindChoiceIcon = styled.span<{ $active: boolean }>`
   border-radius: 6px;
   flex-shrink: 0;
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.tertiary};
+    $active ? S.activeInk(theme) : theme.colors.text.tertiary};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
@@ -8103,7 +8232,7 @@ const KindChoiceTitle = styled.span<{ $active: boolean }>`
   font-weight: 750;
   letter-spacing: -0.01em;
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.primary};
+    $active ? S.activeInk(theme) : theme.colors.text.primary};
 `
 
 const KindChoiceRadio = styled.span<{ $active: boolean }>`
@@ -8210,7 +8339,7 @@ const EventCoverIconFrame = styled.span`
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#ffffff'};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
 `
 
 const EventCoverCopyCol = styled.div`
@@ -8238,7 +8367,7 @@ const EventCoverEyebrow = styled.em`
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.02em;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
 `
 
 const EventCoverFilledFrame = styled.div`
@@ -8367,7 +8496,7 @@ const CoverMediaBtn = styled.button<{ $danger?: boolean }>`
     border-color: ${({ $danger, theme }) =>
       $danger ? theme.colors.error : theme.colors.primary};
     color: ${({ $danger, theme }) =>
-      $danger ? theme.colors.error : theme.colors.primary};
+      $danger ? theme.colors.error : S.activeInk(theme)};
   }
 `
 
@@ -8416,7 +8545,7 @@ const DateQuickActionBtn = styled.button`
 
   &:hover,
   &:focus-visible {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.12)' : 'rgba(128, 128, 128, 0.06)'};
@@ -8506,7 +8635,7 @@ const LocationCoordBar = styled.div`
   width: fit-content;
 
   svg {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     flex-shrink: 0;
   }
 `
@@ -8535,6 +8664,13 @@ const FormGroupRightCluster = styled.div`
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+`
+
+const EndFollowsHint = styled.span`
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const SplitRatioGroup = styled.div`
@@ -8569,7 +8705,7 @@ const SplitRatioBtn = styled.button<{ $active: boolean }>`
   box-shadow: none;
   color: ${({ $active, theme }) =>
     $active
-      ? `var(--active-domain-text, ${theme.colors.primary})`
+      ? `var(--active-domain-text, ${S.activeInk(theme)})`
       : theme.colors.text.tertiary};
   font: inherit;
   font-size: 11px;
@@ -8832,7 +8968,7 @@ const CollapsedClassificationSummary = styled.div`
 
 const CollapsedClassificationBadge = styled.span`
   font-weight: 700;
-  color: ${({ theme }) => `var(--active-domain-text, ${theme.colors.primary})`};
+  color: ${({ theme }) => `var(--active-domain-text, ${S.activeInk(theme)})`};
 `
 
 const CollapsedClassificationSub = styled.span`
@@ -9085,7 +9221,7 @@ const LinkSearchIcon = styled.span`
   top: 20px;
   transform: translateY(-50%);
   display: inline-flex;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   opacity: 0.75;
   pointer-events: none;
 `
@@ -9114,7 +9250,7 @@ const LinkPickButton = styled(RowAddButton)`
     color 0.14s ease;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) => theme.colors.background.primary};
   }
@@ -9374,7 +9510,7 @@ const PlaceNameIcon = styled.span`
   top: 19px;
   transform: translateY(-50%);
   display: inline-flex;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   pointer-events: none;
 `
 
@@ -9469,7 +9605,7 @@ const KeywordBoxMark = styled.span`
   margin-left: 2px;
   border-radius: 6px;
   background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.16)' : 'rgba(128, 128, 128, 0.08)')};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   font-size: 13px;
   font-weight: 800;
 `
@@ -9477,7 +9613,7 @@ const KeywordBoxMark = styled.span`
 const KeywordHash = styled.span`
   margin-right: 1px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   opacity: 0.7;
 `
 
@@ -9611,7 +9747,7 @@ const ParentTimelineExplorerLabel = styled.span`
   font-size: 13px;
   font-weight: 750;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : S.activeInk(theme)};
 `
 
 const ParentTimelineEraContextPill = styled.span<{ $hasDate?: boolean }>`
@@ -9627,7 +9763,7 @@ const ParentTimelineEraContextPill = styled.span<{ $hasDate?: boolean }>`
     $hasDate
       ? theme.mode === 'dark'
         ? '#e5e5e5'
-        : theme.colors.primary
+        : S.activeInk(theme)
       : theme.colors.text.tertiary};
   background: ${({ $hasDate, theme }) =>
     $hasDate
@@ -9699,7 +9835,7 @@ const ParentResultSpanPill = styled.span`
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
+    theme.mode === 'dark' ? '#e5e5e5' : S.activeInk(theme)};
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(128, 128, 128, 0.2)'
@@ -9730,7 +9866,7 @@ const ParentResultConnectTag = styled.span`
   flex: none;
   font-size: 12px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
 `
 
 const ParentTimelineSuggestionsWrap = styled.div`
@@ -9788,7 +9924,7 @@ const ParentTimelineSuggestionCard = styled.button`
       left: 65%;
     }
     .action {
-      color: ${({ theme }) => theme.colors.primary};
+      color: ${({ theme }) => S.activeInk(theme)};
     }
   }
 `
@@ -9805,7 +9941,7 @@ const ParentSuggestionTrackRow = styled.div`
     font-weight: 750;
     font-variant-numeric: tabular-nums;
     color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#e5e5e5' : theme.colors.primary};
+      theme.mode === 'dark' ? '#e5e5e5' : S.activeInk(theme)};
   }
 
   .rail {
@@ -10191,7 +10327,7 @@ const HeroTitleBlock = styled(TitleBlock)<{ $filled?: boolean }>`
 
   && ${SubtitleSplitBtn}, && ${SubtitleClearBtn} {
     border: none;
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.18)' : 'rgba(128, 128, 128, 0.1)'};
   }
@@ -10284,7 +10420,7 @@ const StoryCueChip = styled.button<{ $active?: boolean }>`
   letter-spacing: -0.01em;
   cursor: pointer;
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
+    $active ? S.activeInk(theme) : theme.colors.text.secondary};
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
@@ -10298,7 +10434,7 @@ const StoryCueChip = styled.button<{ $active?: boolean }>`
     color 0.14s ease;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ $active, theme }) =>
       $active
@@ -10344,7 +10480,7 @@ const DomainKeywordSparkChip = styled.button`
     color 0.14s ease;
 
   &:hover {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
@@ -10435,7 +10571,7 @@ const Step4InductionJumpBtn = styled.button`
         ? 'rgba(255, 255, 255, 0.227)'
         : 'rgba(128, 128, 128, 0.28)'};
   background: ${({ theme }) => theme.colors.background.primary};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
   outline: none;
   box-shadow: none;
   font: inherit;
@@ -10503,7 +10639,7 @@ const SelectedNationsCountBadge = styled.span<{ $filled?: boolean }>`
     $filled
       ? theme.mode === 'dark'
         ? '#e5e5e5'
-        : theme.colors.primary
+        : S.activeInk(theme)
       : theme.colors.text.tertiary};
 `
 
@@ -10539,7 +10675,7 @@ const NationEmptyIconCircle = styled.span`
     theme.mode === 'dark'
       ? 'rgba(128, 128, 128, 0.2)'
       : 'rgba(128, 128, 128, 0.1)'};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => S.activeInk(theme)};
 `
 
 const NationEmptyTextCol = styled.div`

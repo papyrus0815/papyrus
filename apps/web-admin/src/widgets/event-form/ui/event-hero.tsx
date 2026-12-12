@@ -12,6 +12,7 @@ import React, { useState } from 'react'
 import type { IconType } from 'react-icons'
 import { FiCamera, FiImage, FiTrash2 } from 'react-icons/fi'
 import styled, { keyframes } from 'styled-components'
+import { activeInk } from '@/pages/events/create/event-create.styles'
 
 export interface EventHeroProps {
   /** 표지 그림 주소(업로드 전엔 blob: 미리보기) — 빈 문자열이면 표지 배너 숨김 */
@@ -304,7 +305,7 @@ const CoverActionBtn = styled.button<{ $danger?: boolean }>`
 
   &:hover {
     color: ${({ $danger, theme }) =>
-      $danger ? theme.colors.error : theme.colors.primary};
+      $danger ? theme.colors.error : activeInk(theme)};
     border-color: ${({ $danger, theme }) =>
       $danger ? theme.colors.error : theme.colors.primary};
     background: ${({ $danger, theme }) =>
@@ -399,7 +400,7 @@ const DropVeil = styled.div`
     theme.mode === 'dark'
       ? 'rgba(128, 128, 128, 0.18)'
       : 'rgba(128, 128, 128, 0.09)'};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => activeInk(theme)};
   font-size: 14px;
   font-weight: 700;
   pointer-events: none;

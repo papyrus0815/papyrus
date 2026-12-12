@@ -166,6 +166,13 @@ export const getC = (theme: DefaultTheme) => {
   }
 }
 
+/**
+ * 선택·강조 글자색 — 라이트는 primary(진한 잉크), 다크는 본문 글자색.
+ * 다크 테마의 colors.primary는 #333(면 색)이라 글자로 쓰면 어두운 배경 위에서 1.35:1로 보이지 않는다.
+ */
+export const activeInk = (theme: DefaultTheme) =>
+  theme.mode === 'dark' ? theme.colors.text.primary : theme.colors.primary
+
 /** 라이트/다크 분기 단축 헬퍼 */
 export const pickC = (theme: DefaultTheme, light: string, dark: string) =>
   theme.mode === 'dark' ? dark : light
@@ -237,7 +244,8 @@ export const PeriodBadge = styled.div`
   margin-top: 6px;
   font-size: 11px;
   font-weight: 600;
-  color: ${({ theme }) => `var(--active-domain-text, ${getC(theme).primary.dark})`};
+  /* 다크에서 primary.dark(#3a3a3a)는 어두운 바탕 위 글자로 보이지 않았다 */
+  color: ${({ theme }) => `var(--active-domain-text, ${activeInk(theme)})`};
   background: ${({ theme }) =>
     `rgba(var(--active-domain-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.18 : 0.1})`};
   border: 1px solid rgba(var(--active-domain-rgb, 99, 102, 241), 0.22);

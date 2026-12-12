@@ -58,6 +58,7 @@ import {
 } from '@/shared/ui/country-picker'
 import { notify } from '@/shared/ui/toast'
 import { PersonRegisterViewModal } from '@/widgets/country/country-list/ui/person-register-view-modal'
+import { activeInk } from '@/pages/events/create/event-create.styles'
 
 export interface LinkedPersonSummary {
   id: string
@@ -1352,7 +1353,7 @@ const GenderBtn = styled.button<{ $active: boolean }>`
         : 'rgba(128, 128, 128, 0.08)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primary : theme.colors.text.secondary};
+    $active ? activeInk(theme) : theme.colors.text.secondary};
   font: inherit;
   font-size: 12px;
   font-weight: ${({ $active }) => ($active ? 650 : 500)};
@@ -1366,7 +1367,7 @@ const LinkBtn = styled.button`
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => activeInk(theme)};
   cursor: pointer;
 
   &:hover {

@@ -9,6 +9,7 @@ import React from 'react'
 
 import { FiMapPin } from 'react-icons/fi'
 import styled from 'styled-components'
+import { activeInk } from '@/pages/events/create/event-create.styles'
 
 const TILE = 256
 
@@ -98,7 +99,7 @@ const Pin = styled.span`
   top: 50%;
   transform: translate(-50%, -100%);
   display: inline-flex;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => activeInk(theme)};
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
 
   svg {

@@ -114,7 +114,7 @@ export const QuietLinkBtn = styled.button`
   &:hover,
   &:focus-visible {
     outline: none;
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
   }
 `
 
@@ -353,7 +353,7 @@ export const AddLink = styled.button`
   &:hover,
   &:focus-visible {
     outline: none;
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => S.activeInk(theme)};
   }
 `
 
