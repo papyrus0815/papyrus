@@ -49,6 +49,9 @@ export type Person = {
   biography?: string | null
   profileImageUrl?: string | null
   isAlive?: boolean | null
+  /** 생몰 연도가 '약 ~년'(추정)인지 — API 인물 응답에 그대로 실린다 */
+  isBirthDateApproximate?: boolean
+  isDeathDateApproximate?: boolean
   /** 역사적 영향력 (0–100) */
   influence?: number | null
   /** 사망 유형 */

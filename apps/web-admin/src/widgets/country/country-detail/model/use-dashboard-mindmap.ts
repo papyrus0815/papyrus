@@ -1367,7 +1367,7 @@ export function useDashboardMindMap({
       'AIR_FORCE_COMMAND',
     ])
     const topPool = units.filter(
-      (u) => !u.parentId || HIGH_TYPES.has(String(u.unitType ?? '')),
+      (unit) => !unit.parentUnitId || HIGH_TYPES.has(String(unit.unitType ?? '')),
     )
     const selectedPool = (topPool.length > 0 ? topPool : units).slice(0, 16)
     const allTenures = (tenuresQuery.data ?? []) as RawTenureRow[]

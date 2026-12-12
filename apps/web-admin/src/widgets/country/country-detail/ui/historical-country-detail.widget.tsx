@@ -1434,7 +1434,7 @@ function HistoricalRegionsSection({ country }: { country: UnifiedCountry }) {
     name: string
   } | null>(null)
 
-  const { data: divisions = [] } = useAdministrativeDivisions(null, country.id)
+  const { data: divisions = [] } = useAdministrativeDivisions({ historicalCountryId: country.id })
   const { data: territoryChanges = [] } = useQuery({
     queryKey: territoryTransferKeys.party('historical', country.id),
     queryFn: () => getHistoricalCountryTerritoryChanges(country.id),

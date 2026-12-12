@@ -371,7 +371,7 @@ export function ObservationFormModal({
       .map((key) => availableMetrics.find((candidate) => candidate.key === key))
       .filter(
         (candidate): candidate is MetricDefinition =>
-          Boolean(candidate) && candidate.valueKind !== 'MONEY',
+          candidate != null && candidate.valueKind !== 'MONEY',
       )
       .slice(0, 6)
       .map((candidate) => ({

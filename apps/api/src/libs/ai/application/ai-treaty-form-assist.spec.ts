@@ -31,7 +31,7 @@ describe('AiFormAssistService.assistTreatyForm — 날짜', () => {
     internals.getPolityReferenceLists = jest
       .fn()
       .mockResolvedValue({ modern: [], historical: [] })
-    return { service, geminiClient }
+    return { service, geminiClient, prisma }
   }
 
   const base = {
@@ -111,5 +111,47 @@ describe('AiFormAssistService.assistTreatyForm — 날짜', () => {
       'acc-1',
     )
     expect(res.signDate).toBe('1648-10-24')
+  })
+
+  it('양자 당사국·가입국·배경 사건 같은 AI 어휘를 저장 가능한 DB 값으로 바꿔 준다', async () => {
+    const { service, prisma } = createService({
+      ...base,
+      signEra: 'AD',
+      signDate: '1939-08-23',
+      parties: [
+        { countryName: '나치 독일', participationType: 'BILATERAL_PARTY', role: null, note: null },
+        { countryName: '소련', participationType: 'acceding', role: null, note: null },
+        { countryName: '이탈리아 왕국', participationType: 'DEPOSITARY', role: null, note: null },
+      ],
+      relatedEventHints: [
+        { title: '폴란드 침공', linkType: 'BACKGROUND' },
+        { title: '바르바로사 작전', linkType: 'EXPIRY' },
+      ],
+    })
+    prisma.event.findMany.mockResolvedValue([
+      { id: 'event-poland', title: '폴란드 침공', startEra: 'AD', startYear: 1939, startDate: null },
+      { id: 'event-barbarossa', title: '바르바로사 작전', startEra: 'AD', startYear: 1941, startDate: null },
+    ])
+    const internals = service as unknown as Record<string, unknown>
+    internals.matchSinglePolity = jest.fn((mention: string) => ({
+      countryId: null,
+      historicalCountryId: `hc-${mention}`,
+      countryName: mention,
+    }))
+
+    const res = await service.assistTreatyForm(
+      { promptOrText: '독소 불가침 조약' },
+      'acc-1',
+    )
+
+    expect(res.parties.map((party) => party.participationType)).toEqual([
+      'SIGNATORY',
+      'RATIFIER',
+      'SIGNATORY',
+    ])
+    expect(res.relatedEvents.map((link) => link.linkType)).toEqual([
+      'RELATED',
+      'RELATED',
+    ])
   })
 })

@@ -21,6 +21,8 @@ import {
   FiChevronDown,
   FiChevronRight,
   FiClock,
+  FiAlertCircle,
+  FiFileText,
   FiList,
   FiPlus,
   FiRotateCcw,
@@ -1301,6 +1303,7 @@ export function TreatiesListPage() {
             </div>
           ) : isError ? (
             <EmptyStateSpotlight
+              icon={<FiAlertCircle size={30} strokeWidth={1.75} />}
               title="조약 목록을 불러오지 못했습니다"
               description="네트워크 연결 또는 서버 상태를 확인한 뒤 다시 시도해 주세요."
               actions={
@@ -1311,6 +1314,7 @@ export function TreatiesListPage() {
             />
           ) : allTreaties.length === 0 ? (
             <EmptyStateSpotlight
+              icon={<FiFileText size={30} strokeWidth={1.75} />}
               title="등록된 조약이 없습니다"
               description="강화·동맹·불가침·무역 협정 등 역사적 조약을 등록하면 시대·당사국별로 정리됩니다."
               actions={
@@ -1325,6 +1329,7 @@ export function TreatiesListPage() {
             />
           ) : filteredTreaties.length === 0 ? (
             <EmptyStateSpotlight
+              icon={<FiSearch size={30} strokeWidth={1.75} />}
               title="조건에 일치하는 조약이 없습니다"
               description="검색어나 선택한 당사국·효력 필터를 완화해 보세요."
               actions={

@@ -9,7 +9,12 @@ import {
   type PersonNameFields,
   getPersonDisplayName,
 } from '@/shared/lib/person-display-name'
-import type { NodePerson, PersonMetaSource, PersonTooltipLine } from './types'
+import type {
+  NodePerson,
+  PersonMetaSource,
+  PersonTooltipLine,
+  PlaceLabelSource,
+} from './types'
 
 // 레이아웃 기하는 순수 모듈(geometry.ts)로 분리 — API 의존이 없어 단위 테스트 가능.
 // 기존 import 경로(`./utils`) 호환을 위해 재노출.
@@ -264,8 +269,10 @@ export function buildPersonTooltipLines(person: PersonMetaSource): PersonTooltip
     }
     lines.push({ label: '서열', value: parts.join(' · ') })
   }
-  if (person.birthPlace) lines.push({ label: '출생', value: person.birthPlace })
-  if (person.deathPlace) lines.push({ label: '사망', value: person.deathPlace })
+  const birthPlaceLabel = placeLabelOf(person.birthPlace)
+  const deathPlaceLabel = placeLabelOf(person.deathPlace)
+  if (birthPlaceLabel) lines.push({ label: '출생', value: birthPlaceLabel })
+  if (deathPlaceLabel) lines.push({ label: '사망', value: deathPlaceLabel })
   if (person.marriageRank && MARRIAGE_RANK_LABELS[person.marriageRank]) {
     const viewerPersonId =
       person.rankHolderId && person.id && person.rankHolderId !== person.id
@@ -312,4 +319,11 @@ export function buildPersonTooltip(person: PersonMetaSource): string | undefined
   const lines = buildPersonTooltipLines(person)
   if (lines.length === 0) return undefined
   return lines.map((l) => `${l.label} — ${l.value}`).join('\n')
+}
+
+/** 출생·사망지 표시 글자 — 문자열이든 장소 객체든 이름만 */
+export function placeLabelOf(place: PlaceLabelSource): string | null {
+  if (!place) return null
+  const label = typeof place === 'string' ? place : place.name
+  return label.trim() || null
 }

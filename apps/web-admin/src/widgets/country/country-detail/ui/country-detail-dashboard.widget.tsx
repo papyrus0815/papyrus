@@ -4,7 +4,6 @@ import { useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
-import { useCountry } from '@/entities/country/api'
 import {
   useBondYields,
   useDemographicIndicators,
@@ -72,13 +71,8 @@ export function CountryDetailDashboard({
   const stats = preloadedStats ?? fallbackStats
   const rootRef = useRef<HTMLDivElement | null>(null)
   const isModern = country.type === 'modern'
-  const fullCountryQuery = useCountry(
-    isModern && country.description === undefined ? country.id : '',
-  )
-  const resolvedDescription =
-    country.description !== undefined
-      ? country.description
-      : fullCountryQuery.data?.description
+  // 현대 국가 API에는 설명 칸이 없다 — 예전엔 설명을 얻으려 상세를 한 번 더 불러왔지만 늘 비어 있었다
+  const resolvedDescription = country.description
 
   const { data: economicIndicators = [], isLoading: economicLoading } =
     useEconomicIndicators(isModern ? country.id : undefined)

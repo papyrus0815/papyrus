@@ -154,8 +154,9 @@ export const PARTY_SYSTEM_ORDER: PartySystem[] = [
 /**
  * 단원제일 때 lowerHouse*는 '하원'이 아니라 그냥 '의회'다.
  * 한 쌍의 컬럼을 두 뜻으로 쓰므로 라벨은 항상 이 함수를 거친다.
+ * 좌석 요약처럼 유형을 문자열로만 가진 곳도 쓸 수 있게 string도 받는다.
  */
-export function primaryHouseLabel(type: LegislatureType | null): string {
+export function primaryHouseLabel(type: LegislatureType | (string & {}) | null): string {
   return type === 'BICAMERAL' ? '하원' : '의회'
 }
 

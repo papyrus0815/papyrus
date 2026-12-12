@@ -108,7 +108,7 @@ export function ModelSelectorPopover({
           size={12}
           style={{
             transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
-            transition: `transform ${MOTION.snappy}`,
+            transition: `transform ${MOTION.fast}`,
           }}
         />
       </TriggerBtn>
@@ -220,7 +220,7 @@ const TriggerBtn = styled.button<{ $open?: boolean }>`
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all ${MOTION.snappy};
+  transition: all ${MOTION.fast};
 
   &:hover {
     border-color: ${({ theme }) => ledgerHairlineHover(theme.mode)};
@@ -304,7 +304,7 @@ const OptionCard = styled.button<{ $selected?: boolean }>`
   flex-shrink: 0;
   text-align: left;
   padding: 9px 10px;
-  border-radius: ${RADIUS.sm};
+  border-radius: ${RADIUS.SM};
   border: 1px solid
     ${({ theme, $selected }) =>
       $selected ? ledgerAccentBorder(theme.mode) : ledgerHairline(theme.mode)};
@@ -314,7 +314,7 @@ const OptionCard = styled.button<{ $selected?: boolean }>`
   flex-direction: column;
   gap: 3px;
   cursor: pointer;
-  transition: all ${MOTION.snappy};
+  transition: all ${MOTION.fast};
 
   &:hover {
     border-color: ${({ theme, $selected }) =>
@@ -434,7 +434,7 @@ const CustomInput = styled.input`
   flex: 1;
   height: 28px;
   padding: 0 8px;
-  border-radius: ${RADIUS.sm};
+  border-radius: ${RADIUS.SM};
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
   color: ${({ theme }) => theme.colors.text.primary};
@@ -449,7 +449,7 @@ const CustomInput = styled.input`
 const ApplyBtn = styled.button`
   height: 28px;
   padding: 0 10px;
-  border-radius: ${RADIUS.sm};
+  border-radius: ${RADIUS.SM};
   border: 1px solid ${({ theme }) => ledgerAccentBorder(theme.mode)};
   background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   color: ${({ theme }) => ledgerAccent(theme.mode)};

@@ -45,7 +45,13 @@ function exactNumber(raw: string): string {
   return Number(raw).toLocaleString('ko-KR', { maximumFractionDigits: 6 })
 }
 
-function unitOf(observation: Pick<Observation, 'metric' | 'currency'>): { prefix: string; suffix: string } {
+/** 단위를 정하는 데 필요한 것만 — 지표 전체 정의가 없는 요약 목록에서도 쓸 수 있게 */
+type UnitSource = {
+  metric: Pick<Observation['metric'], 'valueKind' | 'unit'>
+  currency?: Pick<NonNullable<Observation['currency']>, 'name'> | null
+}
+
+function unitOf(observation: UnitSource): { prefix: string; suffix: string } {
   if (observation.metric.valueKind === 'MONEY' && observation.currency) {
     return { prefix: '', suffix: ` ${observation.currency.name}` }
   }
@@ -54,11 +60,11 @@ function unitOf(observation: Pick<Observation, 'metric' | 'currency'>): { prefix
 }
 
 /** 값 뒤 단위 글자 — 입력칸 꼬리표용('명'·'척'·' 파운드'). 단위 없는 지표는 '' */
-export function unitSuffixOf(observation: Pick<Observation, 'metric' | 'currency'>): string {
+export function unitSuffixOf(observation: UnitSource): string {
   return unitOf(observation).suffix.trim()
 }
 
-type Formattable = Pick<Observation, 'value' | 'low' | 'high' | 'approx' | 'atLeast' | 'metric' | 'currency'>
+type Formattable = Pick<Observation, 'value' | 'low' | 'high' | 'approx' | 'atLeast'> & UnitSource
 
 function build(observation: Formattable, render: (raw: string) => string): string {
   const { suffix } = unitOf(observation)

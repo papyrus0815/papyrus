@@ -5076,16 +5076,32 @@ export class AiFormAssistService {
       'SECRET',
       'OTHER',
     ])
-    const VALID_PARTICIPATION = new Set<
+    // 모델은 양자 당사국·기탁국·가입국처럼 더 잘게 답한다. 저장하는 값은 DB 열거형뿐이라 여기서 바꿔 담는다
+    // (예전엔 AI 어휘를 그대로 돌려줘 초안을 그대로 저장하면 거절됐다)
+    const PARTICIPATION_FROM_AI: Record<
+      string,
       TreatyFormAssistPartyDto['participationType']
-    >(['BILATERAL_PARTY', 'DEPOSITARY', 'SIGNATORY', 'ACCEDING', 'OBSERVER'])
-    const VALID_EVENT_LINK = new Set<TreatyFormAssistEventLinkDto['linkType']>([
-      'SIGNING',
-      'BACKGROUND',
-      'RATIFICATION',
-      'VIOLATION',
-      'EXPIRY',
-    ])
+    > = {
+      BILATERAL_PARTY: 'SIGNATORY',
+      DEPOSITARY: 'SIGNATORY',
+      SIGNATORY: 'SIGNATORY',
+      ACCEDING: 'RATIFIER',
+      RATIFIER: 'RATIFIER',
+      GUARANTOR: 'GUARANTOR',
+      MEDIATOR: 'MEDIATOR',
+      OBSERVER: 'OBSERVER',
+    }
+    const EVENT_LINK_FROM_AI: Record<
+      string,
+      TreatyFormAssistEventLinkDto['linkType']
+    > = {
+      SIGNING: 'SIGNING',
+      RATIFICATION: 'RATIFICATION',
+      VIOLATION: 'VIOLATION',
+      BACKGROUND: 'RELATED',
+      EXPIRY: 'RELATED',
+      RELATED: 'RELATED',
+    }
 
     const name =
       cleanStr(rawJson?.name, 160) ??
@@ -5162,7 +5178,7 @@ export class AiFormAssistService {
     const unmatchedPartyNames: string[] = []
     const seenPartyKeys = new Set<string>()
     const defaultParticipation: TreatyFormAssistPartyDto['participationType'] =
-      rawParties.length === 2 ? 'BILATERAL_PARTY' : 'SIGNATORY'
+      'SIGNATORY'
 
     for (const rp of rawParties.slice(0, 8)) {
       const cName = cleanStr(rp.countryName, 100)
@@ -5185,15 +5201,13 @@ export class AiFormAssistService {
       seenPartyKeys.add(key)
       const pTypeRaw = String(rp.participationType ?? '')
         .trim()
-        .toUpperCase() as TreatyFormAssistPartyDto['participationType']
+        .toUpperCase()
       parties.push({
         countryId: matched.countryId,
         historicalCountryId: matched.historicalCountryId,
         countryName: matched.countryName ?? cName,
         isHistorical: Boolean(matched.historicalCountryId),
-        participationType: VALID_PARTICIPATION.has(pTypeRaw)
-          ? pTypeRaw
-          : defaultParticipation,
+        participationType: PARTICIPATION_FROM_AI[pTypeRaw] ?? defaultParticipation,
         role: cleanStr(rp.role, 120),
         note: cleanStr(rp.note, 200),
       })
@@ -5224,12 +5238,12 @@ export class AiFormAssistService {
           : ''
       const lTypeRaw = String(re.linkType ?? 'SIGNING')
         .trim()
-        .toUpperCase() as TreatyFormAssistEventLinkDto['linkType']
+        .toUpperCase()
       relatedEvents.push({
         eventId: found.id,
         title: found.title,
         yearLabel,
-        linkType: VALID_EVENT_LINK.has(lTypeRaw) ? lTypeRaw : 'SIGNING',
+        linkType: EVENT_LINK_FROM_AI[lTypeRaw] ?? 'SIGNING',
         note: null,
       })
     }

@@ -1065,7 +1065,7 @@ function TreatyFormModal({
       if (existingKeys.has(localKey)) continue
       if (
         mod.name.toLowerCase().includes(trimmed) ||
-        mod.code?.toLowerCase().includes(trimmed)
+        mod.isoCode?.toLowerCase().includes(trimmed)
       ) {
         results.push({
           localKey,
@@ -1982,7 +1982,7 @@ function TreatyFormModal({
 
           {violationDate || violationReason.trim() ? (
             <ViolationReasonWrap>
-              <FormS.SubTitleLabel htmlFor="treaty-form-violation-reason">
+              <FormS.SubTitleLabel as="label" htmlFor="treaty-form-violation-reason">
                 파기·위반 사유 (선택 · 파기 사건 연결 시 자동 입력)
               </FormS.SubTitleLabel>
               <EventFormS.Input
@@ -2382,7 +2382,7 @@ function TreatyFormModal({
               {legacyNarrativeOpen ? (
                 <LegacyFieldsStack>
                   <div>
-                    <FormS.SubTitleLabel htmlFor="treaty-legacy-bg">
+                    <FormS.SubTitleLabel as="label" htmlFor="treaty-legacy-bg">
                       기존 조약 배경 (비우면 연결 사건의 배경을 자동 표시)
                     </FormS.SubTitleLabel>
                     <EventFormS.Textarea
@@ -2393,7 +2393,7 @@ function TreatyFormModal({
                     />
                   </div>
                   <div>
-                    <FormS.SubTitleLabel htmlFor="treaty-legacy-after">
+                    <FormS.SubTitleLabel as="label" htmlFor="treaty-legacy-after">
                       기존 조약 결과·여파 (비우면 연결 사건의 여파를 자동 표시)
                     </FormS.SubTitleLabel>
                     <EventFormS.Textarea

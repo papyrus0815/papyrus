@@ -27,8 +27,8 @@ function formatLifespan(p: Person): string {
       birthYear: p.birthYear != null ? signedYear(p.birthEra, p.birthYear) : null,
       deathYear: p.deathYear != null ? signedYear(p.deathEra, p.deathYear) : null,
       isAlive: p.isAlive ?? undefined,
-      isBirthDateApproximate: p.isBirthDateApproximate,
-      isDeathDateApproximate: p.isDeathDateApproximate,
+      birthApproximate: p.isBirthDateApproximate,
+      deathApproximate: p.isDeathDateApproximate,
       floruitStartYear:
         p.floruitStartYear != null
           ? signedYear(p.floruitEra, p.floruitStartYear)

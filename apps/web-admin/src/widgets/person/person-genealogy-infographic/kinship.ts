@@ -28,7 +28,7 @@ export function formatChildRoleBadge(child: {
   gender?: string | null
   birthOrder?: number | null
   genderBirthOrder?: number | null
-  isAdopted?: boolean
+  isAdopted?: boolean | null
 }): string {
   const g = (child.gender ?? '').toUpperCase()
   const order = child.birthOrder

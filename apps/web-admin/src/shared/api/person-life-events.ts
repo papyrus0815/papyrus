@@ -71,6 +71,11 @@ export interface PersonLifeEvent {
   category: PersonLifeEventCategory | null
   startDate: string | null
   startDatePrecision: DatePrecision | null
+  /** 구조화 시작일(정본) — BC·서기 1000년 이전도 담는다. 응답에 없으면 startDate로 대신한다 */
+  startEra?: 'BC' | 'AD' | null
+  startYear?: number | null
+  startMonth?: number | null
+  startDay?: number | null
   endDate: string | null
   endDatePrecision: DatePrecision | null
   sortOrder: number | null

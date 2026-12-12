@@ -1,5 +1,6 @@
 import { getApiConnection } from './client'
 import type { PersonRelationshipTag } from './person-human-relationships'
+import type { TreatyEventLinkType, TreatyParticipationType } from './treaty'
 
 export type DetectedDocumentKind = 'TREATY' | 'LAW' | 'HISTORICAL_SOURCE' | 'MIXED'
 
@@ -1297,12 +1298,8 @@ export interface TreatyFormAssistParty {
   historicalCountryId: string | null
   countryName: string
   isHistorical: boolean
-  participationType:
-    | 'BILATERAL_PARTY'
-    | 'DEPOSITARY'
-    | 'SIGNATORY'
-    | 'ACCEDING'
-    | 'OBSERVER'
+  /** 서버가 DB 값으로 바꿔 담아 준다 — 그대로 저장 가능 */
+  participationType: TreatyParticipationType
   role: string | null
   note: string | null
 }
@@ -1311,7 +1308,7 @@ export interface TreatyFormAssistEventLink {
   eventId: string
   title: string
   yearLabel: string
-  linkType: 'SIGNING' | 'BACKGROUND' | 'RATIFICATION' | 'VIOLATION' | 'EXPIRY'
+  linkType: TreatyEventLinkType
   note: string | null
 }
 

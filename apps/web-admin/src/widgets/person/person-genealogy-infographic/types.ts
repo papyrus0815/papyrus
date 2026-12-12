@@ -33,8 +33,8 @@ export type NodePerson = PersonNameFields & {
   floruitEndYear?: number | null
   floruitEra?: string | null
   originalName?: string | null
-  birthPlace?: string | null
-  deathPlace?: string | null
+  birthPlace?: PlaceLabelSource
+  deathPlace?: PlaceLabelSource
   illegitimate?: boolean | null
   parentMarriageId?: string | null
   /**
@@ -105,8 +105,8 @@ export type PersonMetaSource = {
   adoptiveFatherId?: string | null
   adoptiveMotherId?: string | null
   originalName?: string | null
-  birthPlace?: string | null
-  deathPlace?: string | null
+  birthPlace?: PlaceLabelSource
+  deathPlace?: PlaceLabelSource
   birthOrder?: number | null
   genderBirthOrder?: number | null
   /** 배우자 카드 전용 — 혼인 서열·해소 사유·혼인 기간·비고 */
@@ -125,3 +125,9 @@ export type PersonMetaSource = {
 }
 
 export type PersonTooltipLine = { label: string; value: string }
+
+/**
+ * 출생·사망지 — 인물 상세 API는 장소 객체({ name, … })로, 가계도 API는 문자열로 준다.
+ * 툴팁은 placeLabelOf로 글자만 꺼내 쓴다(객체를 그대로 그리면 React가 멈춘다).
+ */
+export type PlaceLabelSource = string | { name: string } | null | undefined

@@ -1,5 +1,40 @@
 [
   {
+    "id": "wl-20261212-009",
+    "date": "2026-12-12",
+    "title": "웹 타입 오류 50건 정리 — 그 뒤에 숨어 있던 화면 버그 수정",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "SDK 재생성 뒤 쌓인 웹 타입 오류 50건을 0건으로 정리했다. 상당수가 실제 버그였다(생애 지도 켜면 인물 패널이 멈춤, 역사 국가 행정구역 0개, 조약 AI 초안 저장 거절 등).",
+    "details": [
+      "인물 상세: 생애 이동 지도가 없는 변수(displayName)를 읽어 켜는 순간 패널이 멈추던 것 → fullName",
+      "인물 상세: 입양 형제 수를 공유축으로 세 늘 0 → 판별 결과(ADOPTIVE)로 셈, 부모 교체 버튼 제목의 없는 nameKo/nameEn → name",
+      "가계도: 인물 상세 API의 출생·사망지는 장소 객체라 툴팁에 객체를 그대로 그리던 것 → placeLabelOf로 이름만",
+      "역사 국가 상세: useAdministrativeDivisions(null, id)로 불러 늘 빈 목록 → { historicalCountryId }",
+      "조약 AI 초안: DB에 없는 참여 유형(BILATERAL_PARTY·DEPOSITARY·ACCEDING)·사건 연결(BACKGROUND·EXPIRY)을 그대로 돌려줘 저장이 거절되던 것 → 서버에서 SIGNATORY·RATIFIER·RELATED로 바꿔 담음(테스트 추가)",
+      "조약 입력: 현대 국가 검색이 없는 code 칸을 보던 것 → isoCode, span에 붙은 htmlFor → label",
+      "사건 조망 지도: editingFeatureId를 선언 전에 읽던 순서 → 선언을 위로",
+      "군 부대 목록: 군종 필터에 '전체' 항목이 없어 한 번 고르면 되돌릴 수 없던 것 → '전체 군종' 추가",
+      "국가 대시보드 마인드맵: 없는 parentId 대신 parentUnitId로 최상위 부대 판별",
+      "AI 모델 선택 창: 없는 MOTION.snappy·RADIUS.sm(undefined로 들어감) → MOTION.fast·RADIUS.SM",
+      "조약 목록 빈 상태에 아이콘, 시대 띠의 '현직만' 관련 속성은 선택 사항으로",
+      "왕조 구성원 그리드: 생몰 추정 표기 칸 이름(birthApproximate) 맞춤",
+      "국가 대시보드: 현대 국가 API에 없는 설명을 얻으려 상세를 한 번 더 부르던 것 제거",
+      "검증: 웹·API tsc exit 0, 관련 웹 테스트 137건·조약 AI 테스트 4건 통과, 바꾼 줄 신규 lint 0"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.tsx",
+      "apps/web-admin/src/widgets/person/person-genealogy-infographic/",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-country-detail.widget.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/treaty-form-modal.tsx",
+      "apps/api/src/libs/ai/application/ai-form-assist.service.ts",
+      "apps/web-admin/src/pages/events/overview/overview-map-panel.tsx",
+      "apps/web-admin/src/widgets/domain-sidebars/military-unit-list-sidebar.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-007",
     "date": "2026-12-12",
     "title": "통감부·조선총독부·대만총독부와 통감·조선총독·정무총감·대만총독 직위 시드",

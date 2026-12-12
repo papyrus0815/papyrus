@@ -59,11 +59,12 @@ export interface GovernmentEraStripProps {
   activeCenturyKey: string | null
   onJumpToCentury: (centuryKey: string) => void
   onJumpToDecade?: (decadeBucket: GovernmentDecadeBucket) => void
-  activeYearValue: string
-  currentOnly: boolean
-  showCurrentToggle: boolean
+  /** 시점 단면 연도 입력값 — 없는 화면(조약 목록 등)은 비워 둔다 */
+  activeYearValue?: string
+  currentOnly?: boolean
+  showCurrentToggle?: boolean
   onSelectPresetYear?: (presetYear: number) => void
-  onToggleCurrentOnly: () => void
+  onToggleCurrentOnly?: () => void
   undatedCount: number
 }
 
@@ -76,9 +77,9 @@ export const GovernmentEraStrip: React.FC<GovernmentEraStripProps> = ({
   activeCenturyKey,
   onJumpToCentury,
   onJumpToDecade,
-  activeYearValue,
-  currentOnly,
-  showCurrentToggle,
+  activeYearValue = '',
+  currentOnly = false,
+  showCurrentToggle = false,
   onToggleCurrentOnly,
   undatedCount,
 }) => {

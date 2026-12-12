@@ -202,6 +202,9 @@ export function MapPanel({
     return list
   }, [allNodesForMap, root.id, numberById, visibleIds])
 
+  // 아래 combinedCanvasFeatures가 읽으므로 그보다 먼저 선언한다(선언 전 접근은 렌더 중 ReferenceError)
+  const [editingFeatureId, setEditingFeatureId] = useState<string | null>(null)
+
   const combinedCanvasFeatures = useMemo(() => {
     const baseVectors = editingFeatureId
       ? vectorFeatures.filter((feat) => feat.id !== editingFeatureId)
@@ -213,7 +216,6 @@ export function MapPanel({
 
   const [vectorEditorOpen, setVectorEditorOpen] = useState(false)
   const [vectorSaving, setVectorSaving] = useState(false)
-  const [editingFeatureId, setEditingFeatureId] = useState<string | null>(null)
   const [vectorTargetEventId, setVectorTargetEventId] = useState<string>(rootId)
   const [vectorType, setVectorType] = useState<EventMapGeometryType>('ARROW')
   const [vectorTitle, setVectorTitle] = useState('')

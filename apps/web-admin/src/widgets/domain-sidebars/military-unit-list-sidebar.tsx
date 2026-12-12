@@ -425,16 +425,20 @@ export function MilitaryUnitListSidebar({
   const sidebarSelects = useMemo<EntitySidebarSelect[]>(
     () => [
       {
-        ariaLabel: '군종 필터',
+        id: 'branch',
+        label: '군종 필터',
         value: branchFilter,
         onChange: setBranchFilter,
-        placeholder: '전체 군종',
-        options: MILITARY_BRANCH_TABS.filter((tab) => tab.key !== 'ALL').map(
-          (tab) => ({
-            value: tab.key,
-            label: tab.label,
-          }),
-        ),
+        // 예전엔 placeholder 칸(타입에 없음)에 적어 '전체' 항목이 없었다 — 한 번 고르면 되돌릴 수 없었다
+        options: [
+          { value: '', label: '전체 군종' },
+          ...MILITARY_BRANCH_TABS.filter((tab) => tab.key !== 'ALL').map(
+            (tab) => ({
+              value: tab.key,
+              label: tab.label,
+            }),
+          ),
+        ],
       },
     ],
     [branchFilter],

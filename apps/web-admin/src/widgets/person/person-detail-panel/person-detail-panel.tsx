@@ -1796,8 +1796,8 @@ export function PersonDetailPanel({
           if (!otherAlreadySet) {
             const crossLineageParentIds = pendingChildIsAdoptive
               ? [
-                  target?.father?.id ?? target?.fatherId,
-                  target?.mother?.id ?? target?.motherId,
+                  target?.fatherId,
+                  target?.motherId,
                 ]
               : [
                   targetAny?.adoptiveFather?.id ?? targetAny?.adoptiveFatherId,
@@ -2150,12 +2150,8 @@ export function PersonDetailPanel({
               if (n.adoptiveMotherId) addDir(n.adoptiveMotherId, n.id)
             }
             for (const e of familyTreeData.edges ?? []) {
-              if (
-                e.type === 'parent-child' ||
-                e.type === 'adoptive-parent-child'
-              ) {
-                addDir(e.source, e.target)
-              }
+              // 양부모 간선은 서버가 따로 보내지 않는다 — 위에서 노드의 adoptive*Id로 잇는다
+              if (e.type === 'parent-child') addDir(e.source, e.target)
             }
             const directParentSet = new Set(
               [fatherId, motherId, adoptFatherId, adoptMotherId].filter(Boolean),
@@ -3045,11 +3041,13 @@ export function PersonDetailPanel({
                       continue
                     }
                     hasFkData = true
-                    const shared = classifySiblingKinship(egoFks, sib).sharedAxis
+                    const kinship = classifySiblingKinship(egoFks, sib)
+                    const shared = kinship.sharedAxis
                     if (shared === 'both') fullCount += 1
                     else if (shared === 'father') fatherOnlyCount += 1
                     else if (shared === 'mother') motherOnlyCount += 1
-                    else if (shared === 'adoptive') adoptiveCount += 1
+                    // 입양 형제는 공유축이 아니라 판별 결과(ADOPTIVE)로 온다 — 예전엔 늘 0으로 셌다
+                    else if (kinship.kinship === 'ADOPTIVE') adoptiveCount += 1
                   }
                   const parts: string[] = []
                   if (fullCount > 0) parts.push(`부모 모두 공유 ${fullCount}`)
@@ -4937,7 +4935,7 @@ export function PersonDetailPanel({
                         onClick={() => setFamilyAddMode('father')}
                         title={
                           person.father
-                            ? `현재 아버지(${person.father.nameKo || person.father.nameEn})를 다른 인물로 교체합니다`
+                            ? `현재 아버지(${person.father.name})를 다른 인물로 교체합니다`
                             : undefined
                         }
                       >
@@ -4948,7 +4946,7 @@ export function PersonDetailPanel({
                         onClick={() => setFamilyAddMode('mother')}
                         title={
                           person.mother
-                            ? `현재 어머니(${person.mother.nameKo || person.mother.nameEn})를 다른 인물로 교체합니다`
+                            ? `현재 어머니(${person.mother.name})를 다른 인물로 교체합니다`
                             : undefined
                         }
                       >
@@ -5796,7 +5794,7 @@ export function PersonDetailPanel({
 
                         {showLifeTrajectoryMap && trajectoryStops.length > 0 && (
                           <PersonLifeTrajectoryMap
-                            personName={displayName}
+                            personName={fullName}
                             stops={trajectoryStops}
                             onEventClick={(eventId) => setViewingEventId(eventId)}
                           />

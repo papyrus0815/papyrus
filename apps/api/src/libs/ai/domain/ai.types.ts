@@ -1251,12 +1251,8 @@ export interface TreatyFormAssistPartyDto {
   historicalCountryId: string | null
   countryName: string
   isHistorical: boolean
-  participationType:
-    | 'BILATERAL_PARTY'
-    | 'DEPOSITARY'
-    | 'SIGNATORY'
-    | 'ACCEDING'
-    | 'OBSERVER'
+  /** DB TreatyParticipationType 값만 — AI 어휘(양자 당사국·기탁국·가입국)는 서버에서 바꿔 담는다 */
+  participationType: 'SIGNATORY' | 'GUARANTOR' | 'MEDIATOR' | 'RATIFIER' | 'OBSERVER'
   role: string | null
   note: string | null
 }
@@ -1265,7 +1261,8 @@ export interface TreatyFormAssistEventLinkDto {
   eventId: string
   title: string
   yearLabel: string
-  linkType: 'SIGNING' | 'BACKGROUND' | 'RATIFICATION' | 'VIOLATION' | 'EXPIRY'
+  /** DB TreatyEventLinkType 값만 — 배경·만료는 RELATED로 담는다 */
+  linkType: 'SIGNING' | 'RATIFICATION' | 'VIOLATION' | 'RELATED'
   note: string | null
 }
 
