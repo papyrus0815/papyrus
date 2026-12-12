@@ -9,6 +9,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 
 import {
+  FiCheckSquare,
   FiChevronDown,
   FiChevronRight,
   FiCpu,
@@ -263,6 +264,17 @@ const NavRailBody = React.memo(function NavRailBody({
             onClick={() => {
               playClickSound()
               navigate('/ai-copilot')
+            }}
+          />
+
+          <RailButton
+            label="작업 게시판"
+            collapsed={effectiveCollapsed}
+            active={pathname.startsWith('/dev-worklog')}
+            icon={<FiCheckSquare size={17} />}
+            onClick={() => {
+              playClickSound()
+              navigate('/dev-worklog')
             }}
           />
 

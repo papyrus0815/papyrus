@@ -1,0 +1,476 @@
+[
+  {
+    "id": "wl-20261212-002",
+    "date": "2026-12-12",
+    "title": "직위 데이터 — 프랑크 왕국 '궁재(Mayor of the Palace)' 등록",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "직위 정의에 궁재가 없어 프랑크 왕국 궁재를 재임 등록할 수 없었다. 정부수반·서열 1·비군주 직위로 만들고 프랑크 왕국(481–751) 전용 범위를 붙였다.",
+    "details": [
+      "government_position_definition: 궁재 / Mayor of the Palace / maior domus, HEAD_OF_GOVERNMENT, 설명 포함",
+      "government_position_definition_scope: 프랑크 왕국 AD 481–751, 아우스트라시아·네우스트리아·부르군트 궁재는 보직·부임지 상세 표기로 구분",
+      "되돌리기: logs/mayor-of-the-palace-rollback-20261212.sql",
+      "실화면: 프랑크 왕국 인물 재임 등록 → 직책 검색 '궁재' → 정부수반 · 서열 1 확인"
+    ],
+    "files": [
+      "logs/mayor-of-the-palace-rollback-20261212.sql"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261212-001",
+    "date": "2026-12-12",
+    "title": "재위·재임 등록 — 국가·정체를 그 자리에서 펼쳐 검색하는 드롭다운으로",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "국가·정체 칸을 누르면 국가 선택 창(모달 위 모달)이 열리던 것을 공용 SearchableSelect 드롭다운으로 바꿨다. 인물 소속 국가 → 그 시기에 있던 나라 → 나머지 역사 국가 → 현대 국가 순으로 묶고 이름·영문명으로 검색한다.",
+    "details": [
+      "tenure-country-options: 값 h:/m: 구분, 존속기간 배지, 영문·현지명 검색어, 시기 단서(취임·퇴임 연도 또는 생몰년)로 '…에 있던 나라' 묶음",
+      "인물 응답 countryId에 실려 온 역사 국가 id는 역사 국가 하나로(중복 제거)",
+      "국가 카드·CountryPicker 창 제거, 필수 입력 이동은 드롭다운 단추로, Esc는 드롭다운만 닫음(실화면 확인)"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/tenure-register-panel/tenure-register-panel.tsx",
+      "apps/web-admin/src/shared/ui/tenure-register-panel/tenure-country-options.ts"
+    ],
+    "commit": "7f00b14d1",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261211-003",
+    "date": "2026-12-11",
+    "title": "사건 AI 인물 등록 — 약력은 생애 전체로, '자세히 등록' 모달이 재위·재임 단계에서 사라지던 문제",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "사건 제목을 인물 AI 입력 원문에 '이름 (사건)'으로 섞던 것을 동명이인 구분 단서(contextHint)로 분리하고 약력·단락은 생애 전체로 쓰게 했다. 자세히 등록으로 저장하면 후보가 즉시 빠져 마지막 후보일 때 블록째 내려가며 모달이 3·4단계 도중 닫히던 문제를, 사건 연결을 모달을 닫을 때로 미뤄 고쳤다.",
+    "details": [
+      "API PersonFormAssistRequestDto.contextHint — 프롬프트에 '구분에만 쓰고 biography·sections·tenures·relationships는 생애 전체로' 지시",
+      "사건 미등록 인물 후보: promptOrText는 '이름 [원어]'만, contextHint '‘사건’에 관련된 인물'",
+      "인간관계 단계 미등록 상대도 같은 방식(aiRelationshipPersonRequest)",
+      "UnmatchedPersonCandidates: 자세히 등록 저장 → 대기 목록, 모달 닫을 때(또는 언마운트) onLinked — 마지막 후보여도 재위·재임→인간관계 단계 유지"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-form-assist.service.ts",
+      "apps/api/src/libs/ai/domain/ai.types.ts",
+      "apps/web-admin/src/widgets/event-form/ui/unmatched-person-candidates.tsx",
+      "apps/web-admin/src/widgets/person/person-relationship-step/person-relationship-step.tsx",
+      "apps/web-admin/src/shared/lib/person-ai-relationship.ts",
+      "apps/web-admin/src/shared/api/ai-copilot.ts"
+    ],
+    "commit": "68b9891ee",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261211-002",
+    "date": "2026-12-11",
+    "title": "사건 등록 — '저장 후 이어서 등록' 예약이 저장 완료 창에 보이게",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "AI가 찾은 미등록 연관 사건을 예약하면 저장 완료 창의 버튼이 '‘사건명’ 이어서 등록'이 되고 안내가 붙는다. 예전에는 '사건 계속 등록'을 눌러야만 적용된다는 것이 보이지 않아, 상세 보기·닫기로 예약이 말없이 사라졌다.",
+    "details": [
+      "EventBasicFormHandle.getQueuedNextRelatedTitle — 모달이 저장 시점에 예약 제목을 읽는다",
+      "저장 완료 창: 예약 안내(상세 보기·닫기를 고르면 예약이 사라짐) + 버튼 이름 '‘사건명’ 이어서 등록'",
+      "후보 줄 문구: '저장 후 이 사건 이어서 등록 (예약)' / '저장 후 이어서 등록 예약됨 · 해제' + 예약 시 안내 한 줄"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/event-register-modal.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/unmatched-entity-candidates.tsx"
+    ],
+    "commit": "edfdc5954",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261211-001",
+    "date": "2026-12-11",
+    "title": "민족 페이지 디자인 개선 — 활동 시기 막대 목록, 아틀라스 상세(고정 지도·재생), 옛 지도 톤",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "목록을 계보 + 공통 시간축 활동 시기 막대 표로 바꾸고, 상세를 왼쪽 고정 지도·오른쪽 정보의 아틀라스 배치로 바꿨다. 옛 지도를 양피지(라이트)·먹색(다크) 음영 기복도로 바꾸고 라벨을 가볍게 했다.",
+    "details": [
+      "목록: 요약(민족·지도 기록·나라 이어짐), 민족 계보 | 언어(있을 때만) | 활동 시기 막대(공통 축) | 기록·나라 — 자기 시기가 없는 갈래는 하위 민족 합을 점선 막대로",
+      "API 목록에 spanStartYear·spanEndYear(기록·이어진 역사 국가 연도)",
+      "상세: 넓은 화면에서 지도 고정(sticky) + 정보 스크롤, 연대 막대 재생·전 시기, 지도 위 연도 배지, 빈 지도 안내",
+      "개요는 있는 정보만(언어 계통 경로·이후·하위 민족), 기록 없으면 'AI로 기원·이동 채우기' 안내 블록, 나라는 줄 목록(이동기 집단 표시, 도구는 hover)",
+      "지도: Leaflet 옛 지도 = Esri 음영 기복도 + 필터, 현대 = CARTO light/dark, 구글은 옛 지도 스타일 라이트·다크, 나라 이름표 상자 제거, 크기 바뀌면 다시 맞춤"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-detail/ui/ethnicity-dashboard-section.widget.tsx",
+      "apps/web-admin/src/widgets/ethnicity/ui/ethnicity-detail-view.tsx",
+      "apps/web-admin/src/widgets/ethnicity/ui/ethnicity-map.tsx",
+      "apps/web-admin/src/widgets/ethnicity/model/ethnicity-time-axis.ts",
+      "apps/api/src/libs/ethnicity/presentation/ethnicity.controller.ts"
+    ],
+    "commit": "a3186d14f",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261210-007",
+    "date": "2026-12-10",
+    "title": "민족 지도 — 기원지·거주지·이동·정착 기록, 구글 지도, 연대 막대, AI 기원·이동 초안",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "민족마다 기원지·거주지·이동·정착 기록(중심점+반경, 이동 경로)과 언어 계통·이후를 저장하고, 전용 상세 화면에서 구글 지도(키 없으면 Leaflet)와 연대 막대로 보인다. AI가 초안을 만들고 지도 미리보기 후 고른 것만 저장한다.",
+    "details": [
+      "스키마: Ethnicity.languageFamily·legacyNote, EthnicityPresence(종류·부호 있는 연도·지역 이름·중심점·반경·경로 JSON·근거) + 마이그레이션 add_ethnicity_presence",
+      "API: GET/POST /ethnicities/:id/presences, PATCH·DELETE /ethnicities/presences/:id (좌표·반경·연도 검증), 연결 나라에 위치·부호 있는 연도, 목록에 presenceCount",
+      "AI: POST /ai/assist/ethnicity-presences — 이어진 나라 연도·위치를 주어 어긋나지 않게, 이미 있는 기록 표시 (선택 값도 required로 해야 좌표를 생략하지 않음)",
+      "상세 화면: 지도(옛 지도=현대 국경·지명 숨김 / 현대 / 위성), 층 켜고 끄기, 시기별 연대 막대, 개요·기원·이동 연대표·세운 나라",
+      "기록 추가·고치기 모달: 지도 클릭으로 중심점·경로 점 찍기, 기원전/기원후 연도",
+      "튀링겐 민족 행 정정(튀링겐족, 서게르만족 아래, 설명 교체) — 되돌리기 logs/thuringii-ethnicity-rollback-20261210.sql"
+    ],
+    "files": [
+      "libs/db/prisma/society.prisma",
+      "apps/api/prisma/migrations/20261210172228_add_ethnicity_presence",
+      "apps/api/src/libs/ethnicity/",
+      "apps/api/src/libs/ai/application/ai-ethnicity-assist.service.ts",
+      "apps/web-admin/src/widgets/ethnicity/",
+      "apps/web-admin/src/widgets/country/country-detail/ui/ethnicity-dashboard-section.widget.tsx"
+    ],
+    "commit": "a3186d14f",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261210-006",
+    "date": "2026-12-10",
+    "title": "민족 페이지 개편 — 좌측 목록 제거, 계보 목록·펼침 상세, AI 초안·AI 관련 국가 찾기",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "/ethnicity의 좌측 민족 목록 사이드바를 없애고 전체 폭 계보 목록(줄 클릭 시 그 자리 상세)으로 바꿨다. 등록 모달에 AI 초안 도우미, 상세에 AI 관련 국가 찾기·연결/끊기를 넣었다.",
+    "details": [
+      "content-area-shell의 /ethnicity 사이드바 분기와 EthnicityListSidebar 삭제",
+      "계보 목록: 상위 민족 아래 들여쓰기, 검색 시 맞은 민족+조상만, ?ethnicityId= 유지, 하위·연결 나라 수 표시",
+      "펼침 상세(카드 없음): 계보 경로, 설명, 하위 민족 칩, 연결된 역사·현대 국가(끊기), 하위 민족 추가·고치기·지우기",
+      "RegisterModal 기반 등록·수정 모달 + AI 초안(원어명·설명·상위 민족; 상위는 등록된 민족만, 중복 경고)",
+      "AI 관련 국가 찾기: 세운 나라/주요 구성 구분, DB 매칭(이미 이어짐·이을 수 있음·동명 선택·미등록 즉석 등록), 세운 나라만 기본 선택",
+      "서버: GET/POST /ethnicities/:id/links(+remove), 목록에 childCount·countryCount·historicalCountryCount, POST /ai/assist/ethnicity-form·ethnicity-countries",
+      "상위 갈래 검색 시 하위 갈래가 세운 나라는 제외하도록 프롬프트 지정"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-detail/ui/ethnicity-dashboard-section.widget.tsx",
+      "apps/web-admin/src/widgets/ethnicity/",
+      "apps/web-admin/src/shared/api/ethnicity/index.ts",
+      "apps/web-admin/src/shared/api/ethnicity-ai-assist.ts",
+      "apps/web-admin/src/widgets/content-area-shell/ui/content-area-shell.tsx",
+      "apps/api/src/libs/ethnicity/presentation/ethnicity.controller.ts",
+      "apps/api/src/libs/ai/application/ai-ethnicity-assist.service.ts",
+      "apps/api/src/libs/ai/domain/ethnicity-assist-match.ts"
+    ],
+    "commit": "a3186d14f",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261210-005",
+    "date": "2026-12-10",
+    "title": "AI 계승 전체 점검(419곳) · 같은 이름 다른 시기 나라 매칭 차단",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "역사국가 419곳 전체에 AI 계승 찾기를 돌려 빠진 계승 후보를 모았고, 이름만 같은 다른 시기 나라(폴란드 왕국 1916 → DB 1025–1569 등)에 잇던 매칭을 막았습니다. DB 반영은 확인 후.",
+    "details": [
+      "매칭: 존속기간이 겹치지 않거나 아는 시작·끝 연도가 모두 100년 넘게 어긋나면 다른 나라로 보고 미등록 처리 — 이미 걸린 계승은 그대로 알아봄",
+      "점검 결과: 빠진 계승 후보 144건 → 시기 불일치 제거 후 110건(추천 69 · 보류 41), 전환 유형 차이 134건(양쪽 나라에서 같은 판단 41), 반대 방향 5건, 오류 1(비밀 조항 표시 기록)",
+      "DB 쓰기 없음 — 반영은 사용자 확인 후"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/domain/historical-transition-match.ts"
+    ],
+    "commit": "a42a3b35e",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261210-004",
+    "date": "2026-12-10",
+    "title": "AI 계승 찾기 개선 — 상위국 병합 허용·미등록 나라 바로 등록·기존 전환 유형 점검·프롬프트 보강",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "11개 나라 실측에서 나온 문제를 고쳤습니다. 상위국이 병합해 끝낸 경우를 이을 수 있게 하고, 미등록 나라를 패널에서 바로 등록하며, 기존 계승의 전환 유형이 AI 판단과 다르면 바꾸기를 제안합니다.",
+    "details": [
+      "상위국 병합: 아키텐 공국 1453 → 프랑스 왕국처럼 상위국이 정복·합병·조약으로 끝냈으면 '소속 관계'로 막지 않고 이을 수 있음(유형은 그 셋만). 분국이거나 상위국과 함께 존속했으면 여전히 소속 — 서버 저장 검사와 같은 기간 규칙(outlivesOrEndsWithSuzerain) 재사용",
+      "미등록 나라: 줄마다 '등록' → 이름을 채운 공용 역사국가 등록 창, 등록하면 그 줄을 바로 이을 수 있음",
+      "기존 계승 점검: 이미 이어진 계승의 전환 유형이 AI와 다르면 두 값을 보이고 'AI 값으로 바꾸기' (신성로마제국 → 라인 연방 멸망≠조약 등)",
+      "프롬프트: 전신·후신의 끝 연도를 반드시 채우게(같은 이름 가려내기), 기존 유형을 따르지 말고 스스로 판단. 첫 모델 시간 제한 60초 → 35초",
+      "실측(11곳): 끝 연도 누락 대부분 해소, 응답 2.5~12초(이전 최대 58초)"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/domain/historical-transition-match.ts",
+      "apps/api/src/libs/ai/application/ai-historical-transition.service.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-transition-ai-panel.tsx"
+    ],
+    "commit": "92e639ff6",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261210-003",
+    "date": "2026-12-10",
+    "title": "역사국가 계승 탭 — AI로 전신·후신 찾기",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "계승 탭에 'AI로 계승 찾기'를 추가했습니다. AI가 바로 앞·뒤 나라를 찾고 서버가 등록된 역사국가와 맞춰, 고른 것만 기존 계승 추가 API로 잇습니다.",
+    "details": [
+      "API: POST /ai/assist/historical-country-transitions — 이름·괄호 뗀 이름·영문명으로 맞추고, 같은 이름이 여럿이면 존속기간으로 좁힘",
+      "상태: 이미 이어짐·이을 수 있음·같은 이름 여럿·반대 방향·소속 관계(상위국·분국 — 계승 아님)·미등록",
+      "프롬프트에 지금 이어진 전신·후신과 상위국·하위국을 넘겨, 소속 관계를 계승으로 넣지 않게 함 (상위국이 병합한 경우만 정복·합병·조약 후신)",
+      "화면: 계승 탭 머리 'AI로 계승 찾기' 버튼 → 카드 없는 패널, 줄마다 전환 유형을 바꿀 수 있고 고른 것만 잇기 (순환·상위국 후신 검사는 서버 그대로)"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-historical-transition.service.ts",
+      "apps/api/src/libs/ai/domain/historical-transition-match.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-transition-ai-panel.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-relations-sections.tsx"
+    ],
+    "commit": "6258d9e22",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261210-002",
+    "date": "2026-12-10",
+    "title": "소속 관계 '분국' 추가 · 계승 탭에 소속·구성 안내 · 아키텐 분국 잘못된 계승 삭제",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "프랑크 왕국의 아키텐 분국처럼 한 왕국을 나눠 다스린 하위 왕국을 속국과 구분하는 소속 종류 '분국(PARTITION)'을 추가하고, 계승 탭에서 분국·속국·상위국을 찾지 못하는 일이 없게 소속·구성 탭 안내를 넣었습니다.",
+    "details": [
+      "스키마: HistoricalMembershipRole에 PARTITION(분국) 추가 — 마이그레이션 add_membership_partition_role (shadow DB 재생이 기존 마이그레이션에서 실패해 migrate diff로 생성 후 deploy)",
+      "화면 라벨·등록 화면 상위국 관계 선택지·AI 등록 도우미 허용값과 규칙에 분국 반영",
+      "계승 탭: 상위국·이 나라 안에 있던 나라가 있으면 '소속·구성에 있습니다' 안내와 이동 버튼",
+      "데이터: 아키텐 분국(메로빙거) → 동프랑크 왕국 잘못된 계승 삭제, 아키텐 분국·아키텐 왕국(781~877) 소속 종류를 속국 → 분국 (되돌리기 logs/aquitaine-subkingdom-transition-rollback-20261210.sql, logs/partition-role-rollback-20261210.sql)"
+    ],
+    "files": [
+      "libs/db/prisma/historical.prisma",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-relations-sections.tsx",
+      "apps/api/src/libs/ai/application/ai-form-assist.service.ts"
+    ],
+    "commit": "ab171643a",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261210-001",
+    "date": "2026-12-10",
+    "title": "멸망 카드 '분리 독립'·'직할 편입' 오표시 수정 및 상위국 겸 후신 저장 차단",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "전체 검토에서 멸망 카드가 정복·병합한 나라를 '분리 독립'으로, 독립·제3국 병합으로 끝난 나라를 '직할 편입'으로 잘못 보여 주던 것을 고쳤습니다. 분리 독립은 계승 종류(분리·독립)로 가르고, 상위국은 판정 없이 '끝날 때 상위국'으로만 표시합니다.",
+    "details": [
+      "분리 독립: 계승 종류가 SPLIT·INDEPENDENCE이고 나라가 끝나기 2년 이상 전에 선 나라만 — 대한제국 → 일본 제국 같은 정복·병합 115건이 분리 독립으로 나오던 문제 해소",
+      "'직할 편입' 판정 제거 → '끝날 때 상위국'(소속 종료 연도가 기록되고 나라의 끝과 1년 안일 때만) — 스페인 부왕령·크림 칸국·플랑드르 등 약 70곳의 틀린 '직할 편입' 표시 해소",
+      "등록 화면: 상위국을 다음으로 이어진 국가에도 넣으면 전환 유형이 정복·합병·조약일 때만 저장, 그 밖에는 저장 차단",
+      "데이터: 아키텐 공국(제1기 660~768)의 존속 기간 밖 소속 3건을 프랑크 왕국 660~768 속국 1건으로 교체(되돌리기 logs/aquitaine-membership-rollback-20261210.sql)"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-detail/model/founding-lineage.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-founding-cards.tsx",
+      "apps/web-admin/src/widgets/historical-country/historical-country-form/ui/historical-country-form.tsx"
+    ],
+    "commit": "c8065e855",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261209-010",
+    "date": "2026-12-09",
+    "title": "인물 목록 우측 드로어 열고 닫을 때 깜빡임(닫힘→다시 열림→닫힘) 수정",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "드로어를 닫거나 열 때 라우터가 주소(?selected=)를 한 박자 늦게 반영하는 사이, 주소↔패널 동기화가 옛 주소를 '바깥에서 바뀐 주소'로 오인해 패널을 되돌렸다가 다시 바꿔 깜빡였습니다. 주소 값이 실제로 바뀔 때만 반응하고 자기가 쓴 값이 늦게 반영된 것은 무시하도록 고쳤습니다.",
+    "details": [
+      "원인 재현: 수정 전 로직에서 닫기 = 닫힘 → 이전 인물 다시 열림 → 닫힘, 열기 = 열림 → 닫힘 → 열림",
+      "persons-timeline.page.tsx의 주소·패널·세션 동기화를 use-selected-person-url-sync 훅으로 분리",
+      "바깥 클릭(인물 카드 포함)·X·Esc는 모두 그냥 닫힘 — 드로어 동작 자체는 그대로",
+      "뒤로 가기·외부 링크로 바뀐 주소와 세션 복원은 그대로 반영"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/persons-timeline/persons-timeline.page.tsx",
+      "apps/web-admin/src/pages/persons-timeline/use-selected-person-url-sync.ts"
+    ],
+    "commit": "f992ec64e",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261209-009",
+    "date": "2026-12-09",
+    "title": "상위국이 비어 있던 공국·백국·번 17곳에 소속 기록 추가",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "상위국(소속)이 비어 있던 공국·변경백령·선제후국 32곳 중 종주 관계가 분명한 17곳에 소속 28건을 넣고, 칭호만 바뀐 나라 2쌍의 계승을 이었습니다. 독립국이었거나 종주 관계가 바뀌던 15곳은 비워 두었습니다.",
+    "details": [
+      "프랑스 봉토(아키텐·앙주·멘·아르투아·부르고뉴), 신성로마제국 영방(사보이 백국·공국·오스트리아령 네덜란드), 루스 분령(체르니고프·페레야슬라우·갈리치아-볼히니아 — 키예프 루스·금장 칸국), 에도 번(고후·기이·다테바야시 — 막부, 1868~1871 일본 제국), 작센코부르크 두 공국(신성로마제국·라인 연방·독일 연방·북독일 연방·독일 제국), 세르비아 공국(오스만 1817~1878)",
+      "계승 추가: 사보이 백국 → 사보이 공국, 작센코부르크잘펠트 → 작센코부르크고타 (칭호·영역만 바뀐 같은 나라)",
+      "멸망 카드 '직할 편입' 판정: 상위국도 같은 무렵 끝났으면(작센코부르크고타 1918 ⊂ 독일 제국 1918) 편입으로 보지 않음",
+      "비워 둔 15곳: 코르도바 토후국·타이파 4·키예프 루스·헝가리 대공국·폴란드 공국·에페이로스·몬테네그로 공국(독립), 라슈카·크로아티아 공국·두클랴·세르비아 전제공국·토스카나 대공국(종주 관계가 시기마다 바뀌거나 논쟁적)",
+      "되돌리기: logs/fill-suzerains-rollback-20261209.sql"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-detail/model/founding-lineage.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-founding-cards.tsx"
+    ],
+    "commit": "6b1c8ec5f",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261209-008",
+    "date": "2026-12-09",
+    "title": "역사 국가 계승 정리 — 상위국 후임 차단·멸망 카드 분리 독립/직할 편입 표시",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "상위국 안에서 끝까지 존속한 나라에 상위국을 후임으로 거는 계승을 서버에서 막고, 멸망 카드에서 존속 중 떨어져 나간 나라를 '분리 독립'으로 따로 보이며 후신 없이 상위국에 흡수된 나라는 '직할 편입'으로 표시합니다. 잘못 기록된 기존 계승·소속 데이터도 정리했습니다(되돌리기 logs/suzerain-lineage-rollback-20261209.sql).",
+    "details": [
+      "서버: 계승 생성·국가 수정 시 새 후임이 전임국의 상위국(소속)이고 전임국이 상위국과 함께/더 오래 존속했으면 거부 — 기존 계승은 재검사하지 않음",
+      "멸망 카드: 나라가 끝나기 2년 넘게 먼저 선 후임은 '분리 독립' 그룹으로 분리(오스만 제국 → 1878 불가리아 공국 등)",
+      "멸망 카드: 후신이 없고 끝날 때까지 상위국 안에 있었으면 '직할 편입: 상위국'(튀링겐 공국 → 프랑크 왕국)",
+      "데이터 정리: 소련 구성 공화국 15·독일 제국 구성국 5·리투아니아 대공국의 상위국 계승 21건 삭제, 합병으로 사라진 나라의 잘못된 소속 6건 삭제, 계승 성격 빈칸 4건을 국가 계승으로 채움 — 니트라 공국 2건은 나라 분할 여부 확인 필요로 보류"
+    ],
+    "files": [
+      "apps/api/src/libs/historical-country/domain/suzerain-successor-guard.ts",
+      "apps/api/src/libs/historical-country/infrastructure/suzerain-successor.guard.ts",
+      "apps/web-admin/src/widgets/country/country-detail/model/founding-lineage.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-founding-cards.tsx"
+    ],
+    "commit": "9ce69507e",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261209-007",
+    "date": "2026-12-09",
+    "title": "역사 국가 상위국(소속)과 후신(계승) 구분 — 튀링겐 공국 정정·AI 등록 도우미·등록 화면",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "튀링겐 공국이 '멸망 → 후신 프랑크 왕국'으로 잘못 기록된 원인(상위국 칸 부재)을 고쳐, AI 등록 도우미와 등록 화면에서 상위국을 소속(Membership)으로 잇게 했습니다.",
+    "details": [
+      "데이터: 튀링겐 공국·알레만니아·카란타니아 → 프랑크 왕국 계승 삭제, 튀링겐 공국 ⊂ 프랑크 왕국 속국(631~719) 소속 추가, 중복 튀링겐 왕국 삭제(되돌리기 logs/thuringia-lineage-rollback-20261209.sql)",
+      "AI 역사국가 등록 도우미: 상위국·관계·전환 성격 칸, 상위국을 후신으로 쓰지 않는 규칙, 같은 나라가 양쪽이면 후신에서 제외",
+      "등록 화면·빠른 등록 두 경로: 상위국(소속) 칸 — 저장 뒤 존속 기간으로 소속 생성",
+      "API 설명의 '상위(후임)' 표기를 '후임'으로 정정(parentHistoricalCountryIds는 후임)"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-form-assist.service.ts",
+      "apps/web-admin/src/widgets/historical-country/historical-country-form/ui/historical-country-form.tsx",
+      "apps/web-admin/src/shared/api/historical-countries.ts"
+    ],
+    "commit": "cfecb19ca",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261209-006",
+    "date": "2026-12-09",
+    "title": "사건 등록 모달 AI 카드 좌측 강조선 제거 및 개발자 작업 목록 게시판 구축",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "사건·인물 등록 모달 내 AI 초안 배너와 후보 카드의 border-left 강조선을 모두 1px 평면 테두리로 정리하고, 작업 내역을 상시 기록·조회하는 개발자 작업 게시판을 신설했습니다.",
+    "details": [
+      "사건 등록 모달 'AI 초안 반영됨'(ReviewBar), 'AI가 찾은 …'(AiFoundBlock), 미등록 인물·주체 후보 카드 및 연관 사건 카드의 border-left 강조선 전면 제거",
+      "공용 AI 폼 도우미 바(UnmatchedFlushBar) 및 인물 등록 모달 AI 요약 배너·경고 줄도 1px 균일 테두리 플랫 규격으로 통일",
+      "Git 추적 JSON 정본(dev-worklog.json)과 백엔드 CRUD API(/dev-worklog)가 연동되는 개발자 작업 게시판(/dev-worklog) 페이지(리스트·칸반 보기, 검색·도메인/상태 필터, 작업 등록·수정·상태 전환) 구축",
+      "좌측 내비게이션 레일·통합 검색 및 CLAUDE.md / AGENTS.md에 작업 완료 시 게시판 의무 기록 규칙 등록"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/event-form-grounding-strip.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/ai-found-block.tsx",
+      "apps/web-admin/src/pages/dev-worklog/dev-worklog.page.tsx",
+      "apps/api/src/libs/dev-worklog/dev-worklog.service.ts",
+      "CLAUDE.md",
+      "AGENTS.md"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261209-005",
+    "date": "2026-12-09",
+    "title": "영토 이전 다각형·경계선 지도·국가 강역 변천 슬라이더 및 AI 초안 제안 구현",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "모든 사건 유형에서 영토 이전과 다각형·경계선 지도를 기록할 수 있게 확장하고, 국가 상세 영토 변천 서브탭·시점 슬라이더·OSM 지리 경계 불러오기·AI 제안까지 통합했습니다.",
+    "details": [
+      "event_territory_transfer.geometry(JSON) 컬럼 마이그레이션 및 GlobalValidationPipe 호환 WGS84 좌표 정규화 검증 추가",
+      "모든 사건 유형(건국·멸망·전쟁·전투·조약 등)에 '+ 영토 이전' 진입점 노출, 소멸국→승전국 분할 자동 추론 및 고대·중세(면적 미상) 지역 수·지역명 흐름 요약 개선",
+      "다각형 편집기에 인접 분할 조각 참고 오버레이, 꼭짓점 자석 스냅, 변 중간점(+) 삽입, 구면 면적(km²) 자동 계산, OSM Nominatim 지리 경계 초안 불러오기 및 GeoJSON 붙여넣기 구현",
+      "현대·역사 국가 상세 지도·행정구역 탭에 '영토 변천' 서브탭과 연도 누적 슬라이더를 정식 마운트하고 사건 조망 지도(/events/:id/overview)에 영토 이전 레이어 통합",
+      "POST /ai/assist/event-territory AI 초안 제안, 참여국 기준 분할 N줄 일괄 초안 생성, 자유 이름 주체의 정식 국가 원클릭 연결 추가"
+    ],
+    "files": [
+      "libs/db/prisma/event.prisma",
+      "apps/api/src/libs/event/application/event-territory-transfer.service.ts",
+      "apps/api/src/libs/ai/application/ai-event-territory-assist.service.ts",
+      "apps/web-admin/src/pages/events/detail/components/detail-territory.tsx",
+      "apps/web-admin/src/shared/ui/territory-transfers-map/territory-transfers-map.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/territory-changes-section.tsx"
+    ],
+    "commit": "576a14fb6",
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261209-004",
+    "date": "2026-12-09",
+    "title": "인물 페이지 우측 오버레이 드로어 전환·URL 동기화·분포 패널 통합 및 원클릭 필터",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "인물 클릭 시 본문을 압축하던 2열 그리드를 우측 슬라이드 오버레이 드로어로 전환하고 좌측 내비게이션 오작동 차단, ?selected URL 양방향 동기화, 통계 패널 통합을 적용했습니다.",
+    "details": [
+      "PersonSidePanel을 document.body 포털 슬라이드 오버레이 드로어로 전환하고 열림 중 좌측 NavRail inert 잠금, Esc 닫기, [/] 연속 탐색 및 국가 인라인 모달 연동",
+      "persons-timeline 페이지 ?selected=<id> 및 ?pinned=1 URL 쿼리 양방향 동기화(브라우저 뒤로가기 닫기 포함)",
+      "중복되던 상단 3열 요약과 분포 패널을 단일 [분포 · 통계] 스위치(핵심 요약 | 상세 분포 · 지표)로 통합",
+      "인물 카드·리스트 행에서 소속 국가·분야·계파 원클릭 필터 드릴다운 지원"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-side-panel/person-side-panel.tsx",
+      "apps/web-admin/src/pages/persons-timeline/persons-timeline.page.tsx",
+      "apps/web-admin/src/widgets/person-infographic/ui/infographic-content.tsx",
+      "apps/web-admin/src/widgets/person-infographic/ui/_shared/person-card.tsx"
+    ],
+    "commit": "c340d36c0",
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261209-003",
+    "date": "2026-12-09",
+    "title": "공용 모달·피커·토스트·전역 크롬 및 다크모드 대비 AI Studio 플랫 규격 통일",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "전역 모달·피커·토스트와 다크모드 반전 대비를 Google AI Studio 플랫 디자인 토큰 규격으로 정리했습니다.",
+    "details": [
+      "공용 모달·국가/인물 피커·확인 다이얼로그·토스트의 그림자·테두리·배경 계층 평탄화",
+      "다크모드 채움 버튼 및 강조 배지의 전경/배경 명도 대비 보정"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/modal",
+      "apps/web-admin/src/shared/ui/country-picker"
+    ],
+    "commit": "87c72da29",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261209-002",
+    "date": "2026-12-09",
+    "title": "독립 Axios 클라이언트 401 자동 토큰 갱신 및 Bearer 동기화 적용",
+    "category": "INFRA",
+    "status": "DONE",
+    "summary": "개별 도메인 API 클라이언트의 401 만료 응답 시 토큰 자동 갱신 및 Authorization 헤더 재시도를 일원화했습니다.",
+    "details": [
+      "세션 스토어 토큰 갱신 시 독립 Axios/Fetcher 연결의 Bearer 헤더 동기화 및 동시 요청 큐 재시도 처리"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/api/api.service.ts",
+      "apps/web-admin/src/shared/api/client.ts"
+    ],
+    "commit": "dce8176de",
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261208-001",
+    "date": "2026-12-08",
+    "title": "사건 카탈로그 상세 드로어 단락 프리뷰·하위 추가·조망 배너 및 필터 드릴다운 강화",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "사건 목록 우측 드로어에서 본문 단락 아코디언 프리뷰와 하위 사건 즉시 등록을 지원하고, 보드 뷰·앵커 범위 배너·카테고리/키워드 원클릭 필터를 개선했습니다.",
+    "details": [
+      "우측 사건 드로어 내 단락별 아코디언 미리보기, '+ 하위 사건 추가' 프리셋 모달 연동, N/M 위치 표시 및 좌측 이중 테두리 수정",
+      "보드 뷰 상단 '하위 펼치기/접기' 토글 추가 및 타임라인 전용 컨트롤 숨김 정리",
+      "?anchor= 하위 범위 탐색 전용 안내 배너와 목록 내 분류·#키워드 1클릭 필터 드릴다운 추가"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events",
+      "apps/web-admin/src/widgets/event"
+    ],
+    "commit": "0725c9f57",
+    "author": "Antigravity"
+  }
+]

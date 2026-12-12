@@ -17,6 +17,7 @@ export const pathKeys = {
   register: () => `/${ROUTES.REGISTER}/`,
   settings: () => `/${ROUTES.SETTINGS}/`,
   services: () => `/${ROUTES.SERVICES}/`,
+  devWorklog: () => `/${ROUTES.DEV_WORKLOG}`,
   page404: () => `/${ROUTES.PAGE_404}/`,
   /** 가문 풀 페이지 */
   dynasty: () => `/dynasty`,

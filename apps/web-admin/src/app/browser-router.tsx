@@ -23,6 +23,7 @@ import {
 import { companiesRoutes } from '@/pages/companies/companies.route'
 import { sourcesRoutes } from '@/pages/sources/sources.route'
 import { aiCopilotRoute } from '@/pages/ai-copilot/ai-copilot.route'
+import { devWorklogRoute } from '@/pages/dev-worklog/dev-worklog.route'
 import { treatiesRoutes } from '@/pages/treaties/treaties.route'
 import { governmentRoutes } from '@/pages/government/government.route'
 import { politicalPartiesPageRoute } from '@/pages/political-parties/political-parties.route'
@@ -183,6 +184,8 @@ const appRouterConfig = [
           dashboardRoute,
           // AI 규범·조약·사료 인텔리전스 스튜디오 (풀폭)
           aiCopilotRoute,
+          // 개발자 작업 목록 게시판 (풀폭)
+          devWorklogRoute,
           // 사건 옛 주소 넘기기(/events/create → 등록 모달, /events/:id/edit → 상세)
           ...eventFormRoutes,
           // 인물 등록/수정 풀 페이지 폼 — /persons-timeline/* URL이지만 ContentLayout 셸 없음

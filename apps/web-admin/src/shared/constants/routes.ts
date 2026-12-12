@@ -36,6 +36,8 @@ export const ROUTES = {
   SOURCES: 'sources',
   /** AI 규범·조약·사료 인텔리전스 스튜디오 */
   AI_COPILOT: 'ai-copilot',
+  /** 개발자 작업 목록 게시판 */
+  DEV_WORKLOG: 'dev-worklog',
 
   // Genealogy (standalone full-screen)
   GENEALOGY: 'genealogy',
