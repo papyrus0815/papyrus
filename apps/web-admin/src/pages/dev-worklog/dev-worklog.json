@@ -1,5 +1,25 @@
 [
   {
+    "id": "wl-20261212-007",
+    "date": "2026-12-12",
+    "title": "통감부·조선총독부·대만총독부와 통감·조선총독·정무총감·대만총독 직위 시드",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "재임 등록에서 조선총독·정무총감을 고를 직위도 소속 기관도 없었다. 일본 제국 소속 식민 통치 기구 3곳과 그 장 4개 직위를 만들고 일본사·한국사 어느 쪽에서도 보이게 적용 범위를 걸었다.",
+    "details": [
+      "기관(COLONIAL_GOVERNMENT): 통감부(1906.2.1~1910.10.1)·조선총독부(1910.10.1~1945.9)·대만총독부(1895.5~1945.10.25) — 소속 일본 제국, 표시 국가는 통치 대상 지역(대한민국·대만)",
+      "직위: 통감·조선총독·대만총독(LOCAL_GOVERNMENT, '총독' 빠른 보직과 같은 유형), 정무총감(SPECIAL_POSITION)",
+      "적용 범위: 일본 제국 + 현대 일본·대상 지역, 통감은 대한제국도 — 직책 피커 API로 일본 제국·대한민국·대한제국 각각 노출 확인",
+      "멱등: 기관 (이름, 역사국가), 직위 (직함, 기관) — 재실행 시 신규 0건"
+    ],
+    "files": [
+      "apps/api/prisma/seeds/administrationDepartment.japanEmpireColonial.seed.ts",
+      "apps/api/prisma/scripts/run-japan-empire-colonial-seed.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-005",
     "date": "2026-12-12",
     "title": "새 기구·협의체·조직 등록 모달에 AI 초안 도우미",
