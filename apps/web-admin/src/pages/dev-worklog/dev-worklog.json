@@ -16,7 +16,7 @@
       "apps/api/prisma/seeds/administrationDepartment.japanEmpireColonial.seed.ts",
       "apps/api/prisma/scripts/run-japan-empire-colonial-seed.ts"
     ],
-    "commit": null,
+    "commit": "851d206c9",
     "author": "Claude"
   },
   {
@@ -62,11 +62,11 @@
       "apps/api/prisma/seeds/administrationDepartment.japanEmpireMinistries.seed.ts",
       "apps/api/prisma/scripts/run-japan-empire-ministries-seed.ts"
     ],
-    "commit": null,
+    "commit": "9bb16bf00",
     "author": "Claude"
   },
   {
-    "id": "wl-20261212-005",
+    "id": "wl-20261212-008",
     "date": "2026-12-12",
     "title": "역사적 국가 폼 '다음으로 이어진 국가'를 검색형 드롭다운으로",
     "category": "COUNTRY",
