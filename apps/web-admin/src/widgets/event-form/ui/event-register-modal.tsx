@@ -1279,13 +1279,18 @@ const HeaderDomainSwitchBtn = styled.button`
   height: 32px;
   padding: 0 12px;
   border-radius: 8px;
-  border: 1px solid rgba(var(--dom-rgb, 99, 102, 241), 0.26);
-  background: ${({ theme }) =>
-    `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.16 : 0.08})`};
-  color: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? `var(--dom-text-dark, ${theme.colors.primary})`
-      : `var(--dom-text, ${theme.colors.primary})`};
+  /* 면·글자는 중립 — 군사 빨강 면이 머리 막대에서 오류 배지처럼 보였다. 분야 색은 아이콘에만 */
+  border: 1px solid ${({ theme }) => theme.colors.border.medium};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.primary};
+
+  > svg {
+    flex: none;
+    color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? `var(--dom-text-dark, ${theme.colors.text.primary})`
+        : `var(--dom-text, ${theme.colors.primary})`};
+  }
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -1309,9 +1314,9 @@ const HeaderDomainSwitchBtn = styled.button`
   }
 
   &:hover {
-    border-color: rgba(var(--dom-rgb, 99, 102, 241), 0.5);
+    border-color: ${({ theme }) => theme.colors.border.dark};
     background: ${({ theme }) =>
-      `rgba(var(--dom-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.24 : 0.14})`};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)'};
   }
 
   &:focus-visible {

@@ -432,6 +432,8 @@ interface BasicInfoSectionProps {
   kindSlot?: {
     value: 'SINGLE' | 'COLLECTION'
     onChange: (value: 'SINGLE' | 'COLLECTION') => void
+    /** 세부 분야 때문에 자동으로 정해졌을 때의 사유 — 손으로 고르면 null */
+    autoReason?: string | null
   }
 
   /**
@@ -687,6 +689,11 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   onGoToStep4,
   wizardViewMode = 'full',
 }) => {
+  /* 위저드(3·4단계 화면)에서는 머리 막대가 '3 기본·참여국가 / 4 진영·맥락'으로 번호를 매긴다.
+     본문 묶음 머리까지 'STEP 1~4'를 달면 4단계 화면에 '4 / 4'와 'STEP 3'이 함께 보여 번호가 두 벌이 된다
+     — 위저드에서는 번호 대신 점(채우면 초록)만 남긴다. 한 화면 편집(수정 등)은 그대로 STEP 번호. */
+  const groupStepNumber = (step: number) =>
+    wizardViewMode === 'full' ? step : undefined
   const theme = useTheme()
   const isDark = theme.mode === 'dark'
   const thumbnailInputRef = useRef<HTMLInputElement>(null)
@@ -2025,7 +2032,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       >
         <FormGroupTitle
           id="event-form-group-basic-title"
-          $step={1}
+          $step={groupStepNumber(1)}
           $done={requiredDoneCount === 3}
         >
           기본 정보
@@ -2163,7 +2170,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           onFile={() => undefined}
           onRemove={() => undefined}
           coverEnabled={false}
-          toneRgb={activeDomainTone?.soft.rgb ?? null}
+          // 분야 색(군사=빨강)이 사건명 밑줄·기간 칩을 물들이면 오류 표시처럼 읽힌다 — 잉크는 중립,
+          // 분야 정체성은 분야 칩·아이콘이 맡는다(2026-11 검토 F6과 같은 규칙)
+          toneRgb={theme.mode === 'dark' ? '229, 229, 229' : '31, 31, 31'}
           Icon={activeDomainTone?.Icon ?? null}
           topLeft={heroTopLeft}
           footer={heroPills}
@@ -2491,20 +2500,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                       </span>
                     )}
                 </S.PeriodBadge>
-              ) : (
-                (() => {
-                  const sYear = signedYearFromIsoLike(startDate)
-                  const eYear = signedYearFromIsoLike(endDate)
-                  if (sYear != null && eYear != null && eYear > sYear) {
-                    return (
-                      <S.PeriodBadge>
-                        <FiClock size={12} />약 {eYear - sYear}년
-                      </S.PeriodBadge>
-                    )
-                  }
-                  return null
-                })()
-              ))}
+              ) : null)}
+            {/* 햇수('약 30년')는 사건명 아래 요약 알약('1618 – 1648 · 30년')과 같은 계산이라 두 번 보였다 —
+                여기서는 일 단위로 셀 수 있을 때(시각까지 넣은 경우)의 일수만 보탠다 */}
           </S.FormLabel>
           <S.FormField>
             <DateRangeGrid>
@@ -3002,6 +3000,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   )
                 })}
               </KindChoiceGrid>
+              {kindSlot.autoReason && (
+                <KindAutoNote role="status">{kindSlot.autoReason}</KindAutoNote>
+              )}
             </S.FormField>
           </S.FormRow>
         )}
@@ -3057,7 +3058,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
         >
           <FormGroupTitle
             id="event-form-group-participants-title"
-            $step={2}
+            $step={groupStepNumber(2)}
             $done={Boolean(participantsSummaryText)}
           >
             <span>
@@ -3305,8 +3306,10 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 </CountryContextChipBar>
               ) : (
                 eraParticipantSuggestions.length > 0 && (
-                  <CountryContextChipBar aria-label="시대별 추천 참여국">
-                    <RecentParticipantLabel>시대 추천</RecentParticipantLabel>
+                  // 기준은 '그 연도에 있던 나라'뿐이다(참전 여부와 무관) — '추천'이라 부르면 30년 전쟁에
+                  // 조선이 참여국 후보처럼 보였다. 기준을 그대로 이름에 적는다
+                  <CountryContextChipBar aria-label="같은 시기에 있던 나라">
+                    <RecentParticipantLabel>같은 시기 나라</RecentParticipantLabel>
                     {eraParticipantSuggestions.map((candidate) => (
                       <RecentParticipantChip
                         key={candidate.key}
@@ -4132,7 +4135,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       >
         <FormGroupTitle
           id="event-form-group-records-title"
-          $step={3}
+          $step={groupStepNumber(3)}
           $done={Boolean(recordsSlot?.summary)}
         >
           <span>{recordsGroupTitleText}</span>
@@ -4225,7 +4228,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       >
         <FormGroupTitle
           id="event-form-group-context-title"
-          $step={recordsGroup ? 4 : 3}
+          $step={groupStepNumber(recordsGroup ? 4 : 3)}
           $done={Boolean(contextSummaryText)}
         >
           <span>맥락 · 부가 정보</span>
@@ -6929,15 +6932,14 @@ const CountryContextChipBar = styled.div`
   padding: 0 2px;
 `
 
+/* 테 두른 상자 안에 테 두른 국가 타일이 또 들어가 카드 안 카드였다 — 바깥 상자는 테·면 없이 묶음만 */
 const CountryQuickPalette = styled.div`
   display: flex;
   flex-direction: column;
   gap: 9px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.018)' : '#fafbfc'};
+  padding: 0;
+  border: none;
+  background: transparent;
 `
 
 const CountryPaletteHeader = styled.div`
@@ -7073,7 +7075,9 @@ const CountryDeckGrid = styled.div<{ $hasSelection?: boolean }>`
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
-  max-height: ${({ $hasSelection }) => ($hasSelection ? '208px' : '296px')};
+  /* 296px 안에서 따로 굴러가고 그 아래 오른쪽 열은 비어 있었다(1600px 기준 약 490px) — 화면 높이에 맞춰 늘린다 */
+  max-height: ${({ $hasSelection }) =>
+    $hasSelection ? 'min(320px, 36vh)' : 'min(520px, 52vh)'};
   overflow-y: auto;
   scrollbar-gutter: stable;
   padding: 0;
@@ -7784,7 +7788,7 @@ const FormGroupTitle = styled.h3<{ $step?: number; $done?: boolean }>`
       height: 8px;
       padding: 0;
       border-radius: 50%;
-      background: ${$done ? '#16a34a' : theme.colors.primary};
+      background: ${$done ? '#16a34a' : S.activeInk(theme)};
     `
         : `
       padding: 3px 10px;
@@ -8154,6 +8158,15 @@ const SimilarEventActionBtn = styled.button`
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
   }
+`
+
+/* 세부 분야가 사건 구성(Event.kind)을 조용히 바꾸던 것 — 바뀐 사유를 한 줄로 */
+const KindAutoNote = styled.p`
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  word-break: keep-all;
 `
 
 const KindChoiceGrid = styled.div`

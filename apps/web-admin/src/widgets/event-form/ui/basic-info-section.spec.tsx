@@ -1063,7 +1063,7 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     )
 
     // 1. 참여국이 비어 있고 시작 연도가 있으면 시대 추천 칩 노출
-    const eraBar = screen.getByLabelText('시대별 추천 참여국')
+    const eraBar = screen.getByLabelText('같은 시기에 있던 나라')
     fireEvent.click(within(eraBar).getByRole('button', { name: '+ 조선' }))
     expect(setRelatedCountries).toHaveBeenCalledWith([
       { historicalCountryId: 'h-joseon', role: 'PARTICIPANT' },
@@ -1469,7 +1469,7 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     )
 
     // 이미 추가된 '조선'을 제외하고 남은 시대 추천 국가('명나라') 칩이 계속 노출된다
-    const eraBar = screen.getByLabelText('시대별 추천 참여국')
+    const eraBar = screen.getByLabelText('같은 시기에 있던 나라')
     expect(
       within(eraBar).queryByRole('button', { name: '+ 조선' }),
     ).not.toBeInTheDocument()

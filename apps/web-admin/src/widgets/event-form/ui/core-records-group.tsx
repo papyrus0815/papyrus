@@ -4277,7 +4277,10 @@ function PersonListField({
             role="group"
             aria-label={`${label} 추천`}
           >
-            <OrgRoleLabel>추천 인물</OrgRoleLabel>
+            {/* 참여국이 없으면 연도만 맞춘 목록(30년 전쟁에 도쿠가와 쇼군) — 기준을 이름에 적는다 */}
+            <OrgRoleLabel>
+              {personContext?.countryIds?.length ? '참여국 인물' : '같은 시기 인물'}
+            </OrgRoleLabel>
             {(isPersonSuggestionsExpanded
               ? contextualPersonSuggestions
               : contextualPersonSuggestions.slice(0, 3)

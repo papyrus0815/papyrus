@@ -3614,6 +3614,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 kindTouchedRef.current = true
                 setKind(next)
               },
+              autoReason:
+                !kindTouchedRef.current &&
+                kind === 'COLLECTION' &&
+                eventType &&
+                EVENT_TYPES[eventType].usuallyCollection
+                  ? `세부 분야(${EVENT_TYPES[eventType].label})에 맞춰 상위 묶음 사건으로 정했습니다. 하나로 끝나는 사건이면 '개별 사건'을 고르세요.`
+                  : null,
             }
       }
       parentCountriesSlot={
