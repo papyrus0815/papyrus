@@ -1,5 +1,47 @@
 [
   {
+    "id": "wl-20261212-006",
+    "date": "2026-12-12",
+    "title": "일본 제국 성(省)·대신 직위 시드 — 재임 등록에 육군대신 등이 안 나오던 문제",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "직위 정의에 일본 제국 각료가 내각총리대신뿐이라 재임 등록에서 육군대신을 고를 수 없었다. 부처 틀(jp-imperial)과 같은 11개 성과 그 대신을 일본 제국·현대 일본 적용 범위로 만들었다.",
+    "details": [
+      "성 10곳 신설(내무·대장·육군·해군·사법·문부·체신·농상무·척무·궁내), 기존 외무성은 재사용 — 일본 제국(역사)+일본(현대) dual-fill, 설치·폐지일(태음력 시절은 연 단위)",
+      "대신 11개를 각 성에 묶은 직위 정의로 생성, 적용 범위 시대 창은 내각 발족(1885.12.22)~성 폐지(최대 1947)",
+      "궁내대신은 내각 밖(궁중·부중의 구별)이라 SPECIAL_POSITION, 나머지는 CABINET_MINISTER",
+      "멱등: 성은 (이름, 역사국가), 대신은 (직함, 성)으로 찾아 있으면 건너뜀 — 로컬 재실행으로 확인, 직책 피커 API에서 일본 제국 기준 대신 11개 노출 확인",
+      "기존 '외무장관'으로 저장된 일본 제국 재임 1건은 그대로 둠(이관은 별도 결정)"
+    ],
+    "files": [
+      "apps/api/prisma/seeds/administrationDepartment.japanEmpireMinistries.seed.ts",
+      "apps/api/prisma/scripts/run-japan-empire-ministries-seed.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261212-005",
+    "date": "2026-12-12",
+    "title": "역사적 국가 폼 '다음으로 이어진 국가'를 검색형 드롭다운으로",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "후임 국가 선택을 모달(CountryPicker)에서 SearchableSelect 드롭다운으로 바꿔 바로 검색·추가하게 했다. 후보에 존속 기간을 보조 표기해 동명 국가를 구분한다.",
+    "details": [
+      "고른 나라는 칩으로 유지, 드롭다운 후보는 이미 고른 나라 제외·이름순",
+      "후보 옆 존속 기간(BC 57 – 935) 표기 — 폼을 여는 두 곳에서 시작·끝 연도를 함께 전달",
+      "칩·관계 미리보기를 고른 순서대로 표시, 저장 페이로드(parentHistoricalCountryIds)는 그대로"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/historical-country/historical-country-form/ui/historical-country-form.tsx",
+      "apps/web-admin/src/widgets/historical-country/historical-country-form/ui/historical-country-form-modal.tsx",
+      "apps/web-admin/src/pages/country/country-detail-shell.tsx",
+      "apps/web-admin/src/widgets/country/country-list/ui/country-sidebar.tsx"
+    ],
+    "commit": "08aef9538",
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-004",
     "date": "2026-12-12",
     "title": "수장 지도 영역 레이어·분국 연표 — 프랑크 세계 시범(권역 33곳, 481~887년)",
