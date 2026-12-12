@@ -4,6 +4,7 @@ import { EntityGraphModule } from '../entity-graph/entity-graph.module'
 import { EvidenceModule } from '../evidence/evidence.module'
 import { PrismaModule } from '../shared/database'
 import { AiBenchmarkService } from './application/ai-benchmark.service'
+import { AiEventFormAssistService } from './application/ai-event-form-assist.service'
 import { AiFormAssistService } from './application/ai-form-assist.service'
 import { AiPersonBiographyService } from './application/ai-person-biography.service'
 import { AiResourceDepositAssistService } from './application/ai-resource-deposit-assist.service'
@@ -56,6 +57,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     LegalHistoricalAgentService,
     AiBenchmarkService,
     AiFormAssistService,
+    AiEventFormAssistService,
     AiPersonBiographyService,
     AiResourceDepositAssistService,
     AiEventGapFillService,

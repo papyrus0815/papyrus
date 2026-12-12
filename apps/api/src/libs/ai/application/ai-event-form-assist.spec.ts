@@ -1,11 +1,14 @@
-import { AiFormAssistService, scoreEventTitleMatch } from './ai-form-assist.service'
+import {
+  AiEventFormAssistService,
+  scoreEventTitleMatch,
+} from './ai-event-form-assist.service'
 import { AiSecurityAuditService } from './ai-security-audit.service'
 
 /**
  * 사건 등록 도우미 — 날짜는 문자열('1597-10-26')로 받는다.
  * 정수 연·월·일 칸이면 모델이 연도 칸에서 숫자를 끝없이 이어 써(19400510100000…) 응답이 잘린다.
  */
-describe('AiFormAssistService.assistEventForm — 날짜', () => {
+describe('AiEventFormAssistService.assistEventForm — 날짜', () => {
   function createService(geminiJson: Record<string, unknown>) {
     const prisma = {
       aiAuditLog: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
@@ -20,7 +23,7 @@ describe('AiFormAssistService.assistEventForm — 날짜', () => {
         fallbackNotice: null,
       }),
     }
-    const service = new AiFormAssistService(
+    const service = new AiEventFormAssistService(
       prisma as never,
       geminiClient as never,
       {} as never,
@@ -156,7 +159,7 @@ describe('scoreEventTitleMatch — AI 연관 사건 이름과 DB 사건 제목',
   })
 })
 
-describe('AiFormAssistService.matchEventStep4Entities — 핵심 인물 매칭', () => {
+describe('AiEventFormAssistService.matchEventStep4Entities — 핵심 인물 매칭', () => {
   function personRow(overrides: Record<string, unknown>) {
     return {
       id: 'person-x',
@@ -188,7 +191,7 @@ describe('AiFormAssistService.matchEventStep4Entities — 핵심 인물 매칭',
       politicalParty: { findMany: jest.fn().mockResolvedValue([]) },
       event: { findMany: jest.fn().mockResolvedValue([]) },
     }
-    const service = new AiFormAssistService(
+    const service = new AiEventFormAssistService(
       prisma as never,
       {} as never,
       {} as never,
@@ -255,7 +258,7 @@ describe('AiFormAssistService.matchEventStep4Entities — 핵심 인물 매칭',
   })
 })
 
-describe('AiFormAssistService — 못 찾은 참여국·조직', () => {
+describe('AiEventFormAssistService — 못 찾은 참여국·조직', () => {
   function createService(prismaOverrides: Record<string, unknown> = {}) {
     const prisma = {
       person: { findMany: jest.fn().mockResolvedValue([]) },
@@ -267,7 +270,7 @@ describe('AiFormAssistService — 못 찾은 참여국·조직', () => {
       historicalCountry: { findMany: jest.fn().mockResolvedValue([]) },
       ...prismaOverrides,
     }
-    return new AiFormAssistService(
+    return new AiEventFormAssistService(
       prisma as never,
       {} as never,
       {} as never,
@@ -488,7 +491,7 @@ describe('AiFormAssistService — 못 찾은 참여국·조직', () => {
   })
 })
 
-describe('AiFormAssistService — 즉위·권력 승계 사건의 인물 배역(사망·취임·퇴위) 보정', () => {
+describe('AiEventFormAssistService — 즉위·권력 승계 사건의 인물 배역(사망·취임·퇴위) 보정', () => {
   function buildPerson(overrides: Record<string, unknown>) {
     return {
       id: 'person-default',
@@ -522,7 +525,7 @@ describe('AiFormAssistService — 즉위·권력 승계 사건의 인물 배역(
       politicalParty: { findMany: jest.fn().mockResolvedValue([]) },
       event: { findMany: jest.fn().mockResolvedValue([]) },
     }
-    return new AiFormAssistService(
+    return new AiEventFormAssistService(
       prisma as never,
       {} as never,
       {} as never,

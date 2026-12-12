@@ -11,6 +11,7 @@ import { ApiTags } from '@nestjs/swagger'
 
 import { getActorAccountId } from '../../shared/actor-context'
 import { AiBenchmarkService } from '../application/ai-benchmark.service'
+import { AiEventFormAssistService } from '../application/ai-event-form-assist.service'
 import { AiFormAssistService } from '../application/ai-form-assist.service'
 import { AiPersonBiographyService } from '../application/ai-person-biography.service'
 import { AiSecurityAuditService } from '../application/ai-security-audit.service'
@@ -69,6 +70,7 @@ export class AiController {
     private readonly agentService: LegalHistoricalAgentService,
     private readonly benchmarkService: AiBenchmarkService,
     private readonly formAssistService: AiFormAssistService,
+    private readonly eventFormAssistService: AiEventFormAssistService,
     private readonly personBiographyService: AiPersonBiographyService,
     private readonly vectorService: QdrantVectorService,
     private readonly securityAudit: AiSecurityAuditService,
@@ -160,14 +162,14 @@ export class AiController {
   async assistEventForm(
     @Body() body: EventFormAssistRequestDto,
   ): Promise<EventFormAssistResponseDto> {
-    return this.formAssistService.assistEventForm(body, getActorAccountId())
+    return this.eventFormAssistService.assistEventForm(body, getActorAccountId())
   }
 
   @Post('assist/event-narrative')
   async assistEventNarrative(
     @Body() body: EventNarrativeAssistRequestDto,
   ): Promise<EventNarrativeAssistResponseDto> {
-    return this.formAssistService.assistEventNarrative(
+    return this.eventFormAssistService.assistEventNarrative(
       body,
       getActorAccountId(),
     )
@@ -187,7 +189,7 @@ export class AiController {
   async assistEventNarrativeQa(
     @Body() body: EventNarrativeQaRequestDto,
   ): Promise<EventNarrativeQaResponseDto> {
-    return this.formAssistService.assistEventNarrativeQa(
+    return this.eventFormAssistService.assistEventNarrativeQa(
       body,
       getActorAccountId(),
     )

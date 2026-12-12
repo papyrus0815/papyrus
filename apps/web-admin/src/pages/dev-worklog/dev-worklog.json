@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20261212-003",
+    "date": "2026-12-12",
+    "title": "사건 AI를 ai-form-assist.service에서 별도 서비스로 분리",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "8,900줄이던 ai-form-assist.service.ts에서 사건 등록 초안·서술 초안·서술 질의응답(약 2,800줄)을 AiEventFormAssistService로 옮겼다. 동작 변화 없음.",
+    "details": [
+      "ai-event-form-assist.service.ts: assistEventForm, assistEventNarrative, assistEventNarrativeQa와 참여국·4단계 엔터티 매칭, 사건 전용 스키마·scoreEventTitleMatch",
+      "ai-form-assist.shared.ts: 두 서비스가 함께 쓰는 헬퍼(clipToSentence·tryParseJson 등)와 국가 이름 목록 캐시(PolityReferenceCache)",
+      "AiController 사건 3개 엔드포인트와 AiEventGapFillService가 새 서비스를 주입받음 — API 경로·응답은 그대로",
+      "검증: tsc(src) 오류 0, AI 테스트 25개 묶음 185건 통과, 새 파일 린트 오류 0"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-event-form-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-form-assist.shared.ts",
+      "apps/api/src/libs/ai/application/ai-form-assist.service.ts",
+      "apps/api/src/libs/ai/presentation/ai.controller.ts",
+      "apps/api/src/libs/ai/ai.module.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-002",
     "date": "2026-12-12",
     "title": "직위 데이터 — 프랑크 왕국 '궁재(Mayor of the Palace)' 등록",

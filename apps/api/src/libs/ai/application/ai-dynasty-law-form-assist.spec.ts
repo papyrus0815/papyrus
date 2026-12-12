@@ -1,4 +1,5 @@
-import { AiFormAssistService, clipToSentence } from './ai-form-assist.service'
+import { AiFormAssistService } from './ai-form-assist.service'
+import { clipToSentence } from './ai-form-assist.shared'
 import { AiSecurityAuditService } from './ai-security-audit.service'
 
 function createService(geminiJson: Record<string, unknown>) {

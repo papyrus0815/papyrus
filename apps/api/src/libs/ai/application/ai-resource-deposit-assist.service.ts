@@ -14,7 +14,7 @@ import {
   wrapUntrustedDocumentBoundary,
 } from '../domain/pii-security-guardrail'
 import { GeminiClientService } from '../infrastructure/gemini.service'
-import { clipToSentence } from './ai-form-assist.service'
+import { clipToSentence } from './ai-form-assist.shared'
 import { AiSecurityAuditService } from './ai-security-audit.service'
 
 const DEPOSIT_TYPES: ReadonlySet<string> = new Set([

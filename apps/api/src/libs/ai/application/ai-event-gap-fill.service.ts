@@ -6,7 +6,7 @@ import type {
   EventGapFillResponseDto,
 } from '../domain/ai-event-gap-fill.types'
 import type { EventFormAssistResponseDto } from '../domain/ai.types'
-import { AiFormAssistService } from './ai-form-assist.service'
+import { AiEventFormAssistService } from './ai-event-form-assist.service'
 
 /** 등록 AI에 넘기는 기록 본문의 상한 — 등록 AI가 원문을 10,000자에서 자른다 */
 const MAX_RECORD_CHARS = 8_000
@@ -62,7 +62,7 @@ function dateLabel(parts: {
 export class AiEventGapFillService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly formAssist: AiFormAssistService,
+    private readonly formAssist: AiEventFormAssistService,
   ) {}
 
   async fillEventGaps(

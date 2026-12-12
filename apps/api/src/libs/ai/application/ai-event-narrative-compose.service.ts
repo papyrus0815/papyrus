@@ -54,7 +54,7 @@ function yearLabel(era: string | null, year: number | null, month: number | null
 /**
  * 사건 상세 '서술 한 번에'와 갈래별 'AI 작성'이 함께 쓰는 서술 AI.
  * 한 요청에서 갈래를 나눠 쓰게 하고, 이미 써 둔 서술을 함께 주며, 응답에서 겹치는 문장·미래 단락을 거른다.
- * (예전 assistEventNarrative는 ai-form-assist.service에 그대로 남아 있다 — 사건 AI 분리 작업 때 정리)
+ * (예전 assistEventNarrative는 ai-event-form-assist.service로 옮겨 두었다)
  */
 @Injectable()
 export class AiEventNarrativeComposeService {
