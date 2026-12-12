@@ -1,5 +1,25 @@
 [
   {
+    "id": "wl-20261212-015",
+    "date": "2026-12-12",
+    "title": "사건 상세 연관 탭 — 가운데 사건에 걸린 관계가 있으면 'Maximum call stack size exceeded'로 깨지던 문제",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "관련 사건 지도(사슬 마인드맵)가 가운데 사건 자신에 걸린 관계(디종 전투 → 제1차 부르군트 왕국 말기와 프랑크 병합)를 사슬로 펼치며 가운데를 제 후손의 자식으로 다시 붙여 나무가 고리가 됐고, 레이아웃 leafCount가 무한 재귀했다. 가운데를 처음부터 놓인 마디로 두어 고쳤다.",
+    "details": [
+      "buildChainMindmap: placed를 root.id로 시작 — 가운데는 사슬 머리·확장 대상이 되지 않는다",
+      "가운데와 바로 이은 사건은 그 관계 선이 곧 나무 선이라 나무 선을 숨기고 보조 선(cross)으로 그리지 않음",
+      "회귀 테스트: 가운데에 걸린 관계(바깥 → 가운데, 가운데 → 하위)에서 어느 마디도 가운데를 자식으로 갖지 않음",
+      "브라우저 재현·확인: /events/094b735c…?tab=links 정상 렌더(디종 전투 → 가운데 화살표)"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/mindmap/chain-mindmap.lib.ts",
+      "apps/web-admin/src/pages/events/mindmap/chain-mindmap.lib.spec.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-014",
     "date": "2026-12-12",
     "title": "사건 등록 모달 — 단계 번호 한 벌, 분야 색 중립, 묶음 자동 전환 사유, 추천 기준 표기, 국가 목록 정리",

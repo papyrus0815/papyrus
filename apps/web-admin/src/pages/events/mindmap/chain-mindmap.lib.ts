@@ -119,7 +119,12 @@ export function buildChainMindmap(input: ChainMindmapInput): MindmapData & { cha
   const center: MindTreeNode = { id: root.id, ...MIND_NODE_SIZE.root, children: [] }
   specs.set(root.id, { id: root.id, kind: 'root', label: root.title, openable: false, connectable: true })
   treeNodes.set(root.id, center)
-  const placed = new Set<string>()
+  /*
+   * 가운데(상위 사건) 자신은 처음부터 놓인 마디다. 가운데에 걸린 관계(디종 전투 → 부르군트 병합처럼 바깥 사건이
+   * 가운데를 가리키는 것)를 사슬로 펼치면 가운데가 제 후손의 자식으로 다시 붙어 나무가 고리가 되고,
+   * 레이아웃이 끝없이 내려가 상세 화면이 'Maximum call stack size exceeded'로 깨졌다.
+   */
+  const placed = new Set<string>([root.id])
   /** 사슬 나무를 이룬 연결(부모 → 자식) — 나머지는 사슬을 가로지르는 보조 선 */
   const treeLinks = new Set<string>()
   const parentOf = new Map<string, string>()
@@ -178,7 +183,8 @@ export function buildChainMindmap(input: ChainMindmapInput): MindmapData & { cha
         siblings.splice(Math.max(0, siblings.findIndex((child) => child.id === target)), 0, tree)
         parentOf.set(id, parentId)
         placed.add(id)
-        if (parentId !== center.id) specs.get(id)!.hideTreeEdge = true
+        /* 가운데와 바로 이은 사건은 그 관계 선이 곧 나무 선이다 — 같은 연결을 두 번 긋지 않는다 */
+        if (parentId !== center.id || target === center.id) specs.get(id)!.hideTreeEdge = true
         treeLinks.add(`${id}>${target}`)
         treeLinks.add(`${target}>${id}`)
         pending.splice(pending.indexOf(id), 1)

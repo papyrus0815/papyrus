@@ -56,4 +56,27 @@ describe('buildChainMindmap', () => {
     expect(data.tree.children[0].children.map((child) => child.id)).toEqual(['c', 'b'])
     expect(data.specs.get('ext:out')?.kind).toBe('external')
   })
+
+  it('가운데 사건에 걸린 관계는 가운데를 다시 자식으로 붙이지 않는다(고리 → 무한 재귀 방지)', () => {
+    const data = buildChainMindmap({
+      ...base,
+      relations: [
+        { ...relation('r1', 'dijon', 'root', 'INFLUENCED'), external: { id: 'dijon', title: 'DIJON', startDate: '0500-01-01', side: 'from' } },
+        relation('r2', 'root', 'a'),
+      ],
+    })
+    expect(data.tree.children.map((child) => child.id).sort()).toEqual(['a', 'ext:dijon'])
+    /* 어느 마디도 가운데를 자식으로 갖지 않는다 */
+    const visit = (tree: typeof data.tree, depth: number): void => {
+      expect(depth).toBeLessThan(10)
+      for (const child of tree.children) {
+        expect(child.id).not.toBe('root')
+        visit(child, depth + 1)
+      }
+    }
+    visit(data.tree, 0)
+    /* 가운데와 바로 이은 관계 선이 곧 나무 선 — 보조 선이 아니고, 나무 선은 숨긴다 */
+    expect(data.relations.map((edge) => edge.cross)).toEqual([false, false])
+    expect(data.specs.get('ext:dijon')?.hideTreeEdge).toBe(true)
+  })
 })
