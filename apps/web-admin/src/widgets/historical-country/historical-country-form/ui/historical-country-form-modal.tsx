@@ -20,7 +20,14 @@ export interface HistoricalCountryFormModalProps {
   /** 등록 모달에서 "막부" 선택 시 폼에 미리 채울 값 */
   initialPreset?: { stateType: 'SHOGUNATE'; entityKind: 'REGIME' }
   modernCountries: Array<{ id: string; name: string }>
-  historicalCountries?: Array<{ id: string; name: string }>
+  historicalCountries?: Array<{
+    id: string
+    name: string
+    startEra?: 'BC' | 'AD' | null
+    startYear?: number | null
+    endEra?: 'BC' | 'AD' | null
+    endYear?: number | null
+  }>
   onSave: (
     // 건국·멸망 배경은 개요 카드 소유 — 폼 저장이 싣지 않는다(undefined=그대로)
     data: Omit<

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -25,6 +25,10 @@ import {
 import { AlertBox } from '@/shared/ui/alert-box/alert-box'
 import { notify } from '@/shared/ui/toast'
 import { CountryPicker } from '@/shared/ui/country-picker'
+import {
+  SearchableSelect,
+  type SearchableSelectOption,
+} from '@/shared/ui/searchable-select'
 import { FormInput, FormTextarea } from '@/shared/ui/form-input/form-input'
 import {
   ChoiceChips,
@@ -263,6 +267,21 @@ interface ModernCountryOption {
 interface HistoricalCountryOption {
   id: string
   name: string
+  /** 존속 기간 — 드롭다운에서 동명 국가를 가려 보도록 보조 표기 */
+  startEra?: Era | null
+  startYear?: number | null
+  endEra?: Era | null
+  endYear?: number | null
+}
+
+/** 'BC 57 – 935' 꼴의 존속 기간 표기. 시작·끝 모두 없으면 undefined */
+function formatOptionPeriod(option: HistoricalCountryOption): string | undefined {
+  const formatPoint = (era?: Era | null, year?: number | null) =>
+    year == null ? '' : era === 'BC' ? `BC ${year}` : String(year)
+  const start = formatPoint(option.startEra, option.startYear)
+  const end = formatPoint(option.endEra, option.endYear)
+  if (!start && !end) return undefined
+  return `${start || '?'} – ${end || '?'}`
 }
 
 interface HistoricalCountryFormProps {
@@ -403,9 +422,6 @@ export function HistoricalCountryForm({
   /** 현대 국가 선택 모달 표시 여부 */
   const [showModernCountryModal, setShowModernCountryModal] = useState(false)
 
-  /** 후임 국가 선택 모달 표시 여부 */
-  const [showParentHistoricalModal, setShowParentHistoricalModal] = useState(false)
-
   // 시점은 인라인 EraDateInline으로 직접 입력 (모달 제거됨)
 
   /** 선택된 현대 국가 ID 배열 (신성로마제국 같은 다중 국가 지원) */
@@ -416,6 +432,29 @@ export function HistoricalCountryForm({
   /** 선택된 후임 국가 ID 배열 */
   const [selectedParentHistoricalIds, setSelectedParentHistoricalIds] =
     useState<string[]>([])
+
+  /** 고른 순서대로의 '다음으로 이어진 국가' — 칩·관계 미리보기가 같이 쓴다 */
+  const selectedSuccessorCountries = useMemo(
+    () =>
+      selectedParentHistoricalIds
+        .map((id) => historicalCountries.find((country) => country.id === id))
+        .filter((country): country is HistoricalCountryOption => Boolean(country)),
+    [historicalCountries, selectedParentHistoricalIds],
+  )
+
+  /** '다음으로 이어진 국가' 드롭다운 후보 — 이미 고른 나라는 빼고 이름순 */
+  const successorOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      historicalCountries
+        .filter((country) => !selectedParentHistoricalIds.includes(country.id))
+        .sort((left, right) => left.name.localeCompare(right.name, 'ko'))
+        .map((country) => ({
+          value: country.id,
+          label: country.name,
+          meta: formatOptionPeriod(country),
+        })),
+    [historicalCountries, selectedParentHistoricalIds],
+  )
 
   /** 후임 설정 시 변천 유형 (날짜는 후임 국가의 존속 시작 시점 참조) */
   const [transitionEventType, setTransitionEventType] =
@@ -1260,11 +1299,7 @@ export function HistoricalCountryForm({
                 다음으로 이어진 국가<S.OptionalTag>(선택)</S.OptionalTag>
               </S.FormLabel>
               <KitSelectedItems>
-                {historicalCountries
-                  .filter((country) =>
-                    selectedParentHistoricalIds.includes(country.id),
-                  )
-                  .map((country) => (
+                {selectedSuccessorCountries.map((country) => (
                     <KitSelectedItem key={country.id}>
                       <span>{country.name}</span>
                       <KitRemoveButton
@@ -1280,16 +1315,28 @@ export function HistoricalCountryForm({
                       </KitRemoveButton>
                     </KitSelectedItem>
                   ))}
-                <KitAddButton
-                  type="button"
-                  onClick={() => setShowParentHistoricalModal(true)}
-                >
-                  <FiPlus size={16} />
-                  {selectedParentHistoricalIds.length === 0
-                    ? '국가 선택'
-                    : '추가'}
-                </KitAddButton>
               </KitSelectedItems>
+              <SearchableSelect
+                id="parentHistoricalCountryIds"
+                options={successorOptions}
+                value=""
+                onChange={(nextId) => {
+                  if (!nextId) return
+                  setSelectedParentHistoricalIds((prev) =>
+                    prev.includes(nextId) ? prev : [...prev, nextId],
+                  )
+                }}
+                placeholder={
+                  selectedParentHistoricalIds.length === 0
+                    ? '역사적 국가 선택'
+                    : '국가 추가'
+                }
+                searchPlaceholder="국가명·기간 검색…"
+                ariaLabel="다음으로 이어진 국가 추가"
+                clearable={false}
+                emptyMessage="더 고를 역사적 국가가 없습니다"
+                maxWidth={360}
+              />
               <S.FormHelp>예: 고려 → 조선, 무로마치 → 에도</S.FormHelp>
             </S.FormField>
             {selectedParentHistoricalIds.length > 0 && (
@@ -1390,11 +1437,8 @@ export function HistoricalCountryForm({
                     </svg>
                   </RelationArrow>
                   <RelationNode $highlight>
-                    {historicalCountries
-                      .filter((c) =>
-                        selectedParentHistoricalIds.includes(c.id),
-                      )
-                      .map((c) => c.name)
+                    {selectedSuccessorCountries
+                      .map((country) => country.name)
                       .join(', ')}
                   </RelationNode>
                 </RelationPreview>
@@ -1560,25 +1604,6 @@ export function HistoricalCountryForm({
           setSuzerainId(country.id)
           setShowSuzerainModal(false)
         }}
-        placeholder="국가명으로 검색..."
-      />
-
-      {/* 후임 국가 선택: 공용 모달 (역사적 국가만 표시, 다중 선택) */}
-      <CountryPicker
-        mode="batch"
-        isOpen={showParentHistoricalModal}
-        onClose={() => setShowParentHistoricalModal(false)}
-        title="후임 국가 선택 (이 국가가 이어져 간 나라)"
-        modernCountries={[]}
-        historicalCountries={historicalCountries.map((c) => ({
-          id: c.id,
-          name: c.name,
-        }))}
-        scope="historical"
-        selectedIds={selectedParentHistoricalIds}
-        onCommit={(countries) =>
-          setSelectedParentHistoricalIds(countries.map((c) => c.id))
-        }
         placeholder="국가명으로 검색..."
       />
 

@@ -82,7 +82,15 @@ export function CountrySidebar({
     if (!historicalForm.isOpen) return []
     return (apiHistoricalCountries ?? [])
       .filter((item) => item.id !== historicalForm.editing?.id)
-      .map((item) => ({ id: item.id, name: item.name }))
+      // 존속 기간은 '다음으로 이어진 국가' 드롭다운의 보조 표기용
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        startEra: item.startEra,
+        startYear: item.startYear,
+        endEra: item.endEra,
+        endYear: item.endYear,
+      }))
   }, [
     historicalForm.isOpen,
     apiHistoricalCountries,
