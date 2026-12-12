@@ -135,14 +135,29 @@ export function InlineRichText({
    * 편집 중이 아닐 때는 value 변경에 맞춰 draft를 따라가 read-view와 일치 보장.
    */
   const wasEditingRef = useRef(editing)
+  const prevValueRef = useRef(value)
   useEffect(() => {
+    const previousValue = prevValueRef.current
+    prevValueRef.current = value
+
     if (editing !== wasEditingRef.current) {
       setDraft(value)
     } else if (!editing) {
       setDraft(value)
+    } else if (
+      isVisuallyEmptyRichText(previousValue) &&
+      !isVisuallyEmptyRichText(value)
+    ) {
+      // 빈 편집기가 자동으로 열린 상태에서 AI 초안 반영 등으로 외부 value가 채워진 경우,
+      // 사용자가 직접 입력한 글이 없다면 빈 편집기를 즉시 닫고 적용된 본문을 노출한다.
+      const latestDraft = editorFlushRef.current?.() ?? draft
+      if (isVisuallyEmptyRichText(latestDraft)) {
+        setDraft(value)
+        close()
+      }
     }
     wasEditingRef.current = editing
-  }, [editing, value])
+  }, [editing, value, draft, close])
 
   useEffect(() => {
     if (autoOpen) open()
@@ -174,9 +189,9 @@ export function InlineRichText({
    */
   useEffect(() => {
     if (!editing) return
-    const onKey = async (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
+    const onKey = async (keyEvent: KeyboardEvent) => {
+      if (keyEvent.key === 'Escape') {
+        keyEvent.preventDefault()
         // 미저장 변경이 있을 때만 확인 — Esc 한 번에 긴 편집이 사고성으로 날아가는 것
         // 방지. 변경이 없으면 즉시 닫아 기존 빠른 취소 흐름 유지.
         if (
@@ -189,8 +204,8 @@ export function InlineRichText({
           return
         }
         close()
-      } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault()
+      } else if (keyEvent.key === 'Enter' && (keyEvent.metaKey || keyEvent.ctrlKey)) {
+        keyEvent.preventDefault()
         commit()
       }
     }
@@ -281,7 +296,7 @@ export function InlineRichText({
             <TipCard
               $x={termTooltip.x}
               $y={termTooltip.y}
-              onClick={(e) => e.stopPropagation()}
+              onClick={(clickEvent) => clickEvent.stopPropagation()}
               role="tooltip"
             >
               <strong>{termTooltip.name}</strong>
@@ -302,7 +317,7 @@ export function InlineRichText({
             <TipCard
               $x={dynastyTooltip.x}
               $y={dynastyTooltip.y}
-              onClick={(e) => e.stopPropagation()}
+              onClick={(clickEvent) => clickEvent.stopPropagation()}
               role="tooltip"
             >
               <strong>가문 · {dynastyTooltip.name}</strong>

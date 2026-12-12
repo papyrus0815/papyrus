@@ -34,7 +34,7 @@ const Root = styled.div`
      건너뛰어 개요 탭 초기 페인트 블로킹을 줄인다. 미지원 브라우저는 자연 폴백(무영향).
      라이트박스·엔티티 툴팁은 document.body 포털이라 paint containment 영향 없음. */
   content-visibility: auto;
-  contain-intrinsic-size: auto 600px;
+  contain-intrinsic-block-size: auto 160px;
   /* 에디터 HTML은 줄바꿈을 <br>·<div>·<p>로 인코딩 — pre-wrap을 켜면 태그 사이의
      소스 포맷 개행(\\n)까지 공백으로 렌더되어 단락 간 빈 줄이 누적됨.
      평문 입력은 사용처에서 별도 pre-wrap 컨테이너로 분기 (예: CardDesc). */
@@ -186,12 +186,12 @@ export const RichTextReadView = forwardRef<
   }, [])
 
   const onContentClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      const target = e.target as HTMLElement
+    (clickEvent: React.MouseEvent<HTMLDivElement>) => {
+      const target = clickEvent.target as HTMLElement
       const img = target.closest('figure img') as HTMLImageElement | null
       if (!img) return
-      e.preventDefault()
-      e.stopPropagation()
+      clickEvent.preventDefault()
+      clickEvent.stopPropagation()
       openLightboxFromImg(img)
     },
     [openLightboxFromImg],
@@ -226,12 +226,12 @@ export const RichTextReadView = forwardRef<
   }, [safe])
 
   const onContentKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return
-      const target = e.target as HTMLElement
+    (keyEvent: React.KeyboardEvent<HTMLDivElement>) => {
+      if (keyEvent.key !== 'Enter' && keyEvent.key !== ' ' && keyEvent.key !== 'Spacebar') return
+      const target = keyEvent.target as HTMLElement
       const img = target.closest('figure img') as HTMLImageElement | null
       if (!img) return
-      e.preventDefault()
+      keyEvent.preventDefault()
       openLightboxFromImg(img)
     },
     [openLightboxFromImg],
@@ -240,8 +240,8 @@ export const RichTextReadView = forwardRef<
   // ESC로 라이트박스 닫기
   useEffect(() => {
     if (!lightbox) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightbox(null)
+    const onKey = (keyEvent: KeyboardEvent) => {
+      if (keyEvent.key === 'Escape') setLightbox(null)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -273,14 +273,14 @@ export const RichTextReadView = forwardRef<
             data-lightbox-open="true"
           >
             {lightboxBroken ? (
-              <LightboxFallback onClick={(e) => e.stopPropagation()}>
+              <LightboxFallback onClick={(clickEvent) => clickEvent.stopPropagation()}>
                 이미지를 불러올 수 없습니다.
               </LightboxFallback>
             ) : (
               <LightboxImg
                 src={lightbox.src}
                 alt={lightbox.caption ?? ''}
-                onClick={(e) => e.stopPropagation()}
+                onClick={(clickEvent) => clickEvent.stopPropagation()}
                 onError={() => setLightboxBroken(true)}
               />
             )}

@@ -85,7 +85,7 @@ export const WIDE_TRACK_QUERY = '(min-width: 1240px)'
  * scroll이 정상 동작한다 (ledger 페이지 동일 패턴).
  */
 export const Page = styled.div`
-  --detail-topbar-h: 42px;
+  --detail-topbar-h: 43px;
   height: var(--canvas-height, calc(100vh - var(--header-height, 0px)));
   margin-top: var(--header-height, 0px);
   overflow-y: auto;
@@ -117,7 +117,7 @@ export const WorkspaceTopBar = styled.header`
 `
 
 export const WorkspaceTopBarInner = styled.div`
-  min-height: var(--detail-topbar-h, 42px);
+  min-height: calc(var(--detail-topbar-h, 43px) - 1px);
   padding: 5px 16px 5px clamp(16px, 2.5vw, 32px);
   display: flex;
   align-items: center;
@@ -163,13 +163,14 @@ export const PageInner = styled.div`
   container-type: inline-size;
   container-name: eventdetail;
   width: 100%;
+  min-height: calc(var(--canvas-height, 100vh) - var(--detail-topbar-h, 43px));
   margin: 0;
-  padding: 20px 16px 116px;
-
-  @container eventdetail (min-width: 920px) {
-    padding: 0 0 0 clamp(24px, 3vw, 40px);
-    min-height: 100%;
-  }
+  /*
+   * ⚠️ CSS 컨테이너 쿼리는 컨테이너 요소 자기 자신에는 매칭되지 않는다.
+   *    PageInner 자체에 padding + @container 오버라이드를 두면 넓은 화면에서도 기본 하단 패딩(116px)이
+   *    남아 우측 사이드바(Aside)의 세로 구분선이 페이지 하단에서 끊기므로, 여백은 자식인 Body가 맡는다.
+   */
+  padding: 0;
 `
 
 /**
@@ -208,6 +209,7 @@ export const Body = styled.div`
     'main';
   gap: 24px;
   align-items: start;
+  padding: 20px 16px 116px;
 
   /**
    * 2열은 **문서 열이 560px 이상 확보될 때만**. 312(장부) + 48(gap) + 560 = 920.
@@ -224,7 +226,8 @@ export const Body = styled.div`
     gap: 0 ${COLUMN_GAP};
     width: 100%;
     max-width: none;
-    min-height: calc(100vh - var(--detail-topbar-h, 42px));
+    padding: 0 0 0 clamp(24px, 3vw, 40px);
+    min-height: calc(var(--canvas-height, 100vh) - var(--detail-topbar-h, 43px));
   }
 
   /*
@@ -258,29 +261,17 @@ export const Body = styled.div`
 export const Aside = styled.aside`
   display: flex;
   flex-direction: column;
-  gap: 16px;
   grid-area: aside;
+  min-width: 0;
 
   @container eventdetail (min-width: 920px) {
-    position: sticky;
-    top: var(--detail-topbar-h, 42px);
-    min-height: calc(100vh - var(--detail-topbar-h, 42px));
-    max-height: calc(100vh - var(--detail-topbar-h, 42px));
-    padding: 24px 22px 48px;
-    gap: 18px;
+    align-self: stretch;
     border-left: 1px solid
       ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
-    overflow-y: auto;
-    scrollbar-width: thin;
 
     [data-wide] > & {
-      position: static;
-      min-height: 100%;
-      max-height: none;
-      align-self: stretch;
-      padding: 24px 22px 20px;
       border-bottom: 1px solid
         ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
     }
@@ -291,10 +282,33 @@ export const Aside = styled.aside`
   }
 `
 
+export const AsideSticky = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @container eventdetail (min-width: 920px) {
+    position: sticky;
+    top: var(--detail-topbar-h, 43px);
+    max-height: calc(var(--canvas-height, 100vh) - var(--detail-topbar-h, 43px));
+    padding: 24px 22px 48px;
+    gap: 18px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+
+    [data-wide] ${Aside} > & {
+      position: static;
+      max-height: none;
+      overflow-y: visible;
+      padding: 24px 22px 20px;
+    }
+  }
+`
+
 export const TabsArea = styled.div`
   grid-area: tabs;
   position: sticky;
-  top: var(--detail-topbar-h, 42px);
+  top: var(--detail-topbar-h, 43px);
   z-index: 8;
   min-width: 0;
   padding: 2px 0 0;
@@ -1415,13 +1429,14 @@ export const proseTableBreakout = css`
   }
 
   /*
-   * ⚠️ 공용 읽기 뷰(RichTextReadView)는 content-visibility: auto라 **paint containment**가
-   *    걸려 자식을 자기 박스(산문 폭) 밖으로 그리지 못한다 — 표 박스는 1,008px로 넓어졌는데
-   *    양옆 160px이 잘려 첫 열이 사라졌다(실측). 표가 든 영역만 풀어 준다. 그 최적화는
-   *    16MB 전기용이라 사건 단락 몇 개에서 잃는 것은 없다.
+   * ⚠️ 공용 읽기 뷰(RichTextReadView)는 16MB 대용량 전기용으로 content-visibility: auto가
+   *    걸려 있어, 사건 상세에서 키가 큰 AI 초안 패널이 닫히며 여러 단락이 한 프레임에 마운트될 때
+   *    스크롤 이동과 겹치면 브라우저 paint containment가 새 단락 페인트를 건너뛰거나 표를 자른다.
+   *    사건 단락 본문에서는 항상 즉시 레이아웃·페인트를 수행하도록 풀어 둔다.
    */
-  [role='region']:has(table) {
+  [role='region'] {
     content-visibility: visible;
+    contain-intrinsic-size: none;
   }
 `
 

@@ -42,6 +42,35 @@ export interface SectionRow {
   sectionType?: string
   /** 이 단락이 서술하는 하위 사건(D2). undefined=모름(보내지 않아 서버 값 유지) */
   subjectEventId?: string | null
+  /**
+   * DetailNarrative 내부 인라인 편집으로 방금 고쳐 아직 서버 정본 응답이 따라잡기 전인 행인지 표시.
+   * 외부(AI 일괄 작성 패널·되돌리기 등)에서 캐시/서버 `eventSections`가 통째로 갱신된 경우에는
+   * `false`/`undefined`이므로 옛 `prev`가 새 AI 단락을 덮어쓰지 않고 즉시 화면에 반영된다.
+   */
+  pendingCommit?: boolean
+}
+
+/** 낙관적 업데이트용 임시 단락 ID 접두사 — 서버 `EventSectionService.sync`에는 절대 `id`로 보내지 않는다. */
+export const OPTIMISTIC_SECTION_ID_PREFIX = 'opt-sec-'
+
+export function isOptimisticSectionId(sectionId?: string | null): boolean {
+  return Boolean(sectionId?.startsWith(OPTIMISTIC_SECTION_ID_PREFIX))
+}
+
+/** 서버에 아직 저장된 적 없고 제목·본문도 모두 비어 있는 로컬 자리표시 단락인지 판정 */
+export function isBlankUncommittedRow(row: SectionRow): boolean {
+  return (
+    (!row.serverId || isOptimisticSectionId(row.serverId)) &&
+    !row.title.trim() &&
+    plainTextLength(row.content) === 0
+  )
+}
+
+/** 단락 묶음 안에 실제 제목이나 본문이 적힌 단락이 하나라도 있는지 판정 */
+export function hasNonEmptySectionRows(rows: ReadonlyArray<SectionRow>): boolean {
+  return rows.some(
+    (rowItem) => Boolean(rowItem.title.trim() || plainTextLength(rowItem.content) > 0),
+  )
 }
 
 /**
@@ -70,60 +99,73 @@ export function syncRowsWithServer(
   }>,
   nextKey: () => string,
 ): SectionRow[] {
-  // (1) 같은 길이 — positional join (race-safe).
+  const resolveServerId = (rawId?: string | null): string | undefined =>
+    rawId && !isOptimisticSectionId(rawId) ? rawId : undefined
+
+  // (1) 같은 길이 — positional join (키 보존 + 로컬 인플라이트 편집 보호).
   if (prev.length === server.length) {
     return server.map((section, index) => {
       const prevRow = prev[index]
+      const realServerId = resolveServerId(section.id)
       const serverTitle = section.title ?? ''
       const serverContent = section.content ?? ''
       const serverType = section.sectionType ?? undefined
+      const contentMatches =
+        prevRow.title === serverTitle &&
+        prevRow.content === serverContent &&
+        (prevRow.sectionType ?? undefined) === serverType
 
-      // prev가 in-flight 상태(아직 새 serverId 미수령)거나, 사용자가 친 값이 더 새
-      // 보이면 prev 값을 유지. 그렇지 않으면 server 값 채택.
+      // 빈 로컬 자리표시 단락은 서버/낙관 단락이 들어오면 절대 덮어쓰지 않고 새 내용을 채택한다.
       const prevIsAhead =
-        prevRow.serverId === undefined ||
-        (prevRow.serverId !== section.id &&
-          (prevRow.title !== serverTitle ||
-            prevRow.content !== serverContent ||
-            prevRow.sectionType !== serverType))
+        !isBlankUncommittedRow(prevRow) &&
+        Boolean(prevRow.pendingCommit) &&
+        !contentMatches
 
       if (prevIsAhead) {
-        // prev 값 그대로 두고 serverId만 갱신.
-        return { ...prevRow, serverId: section.id, subjectEventId: section.subjectEventId ?? null }
+        return {
+          ...prevRow,
+          ...(realServerId ? { serverId: realServerId } : {}),
+          subjectEventId: section.subjectEventId ?? null,
+        }
       }
-      // server 값 채택 — 키 보존.
+      // server/낙관 캐시 값 채택 — 키 보존 및 pendingCommit 해제.
       return {
         key: prevRow.key,
-        serverId: section.id,
+        serverId: realServerId ?? prevRow.serverId,
         title: serverTitle,
         content: serverContent,
         sectionType: serverType,
         subjectEventId: section.subjectEventId ?? null,
+        pendingCommit: false,
       }
     })
   }
 
-  // (2) 길이 불일치 — content-aware fallback.
+  // (2) 길이 불일치 — serverId 자연키 우선 매칭 후 내용 매칭.
   const prevUsed = new Array<boolean>(prev.length).fill(false)
   const next: SectionRow[] = []
+  let unmatchedServerCount = 0
 
   for (const section of server) {
+    const realServerId = resolveServerId(section.id)
     const serverTitle = section.title ?? ''
     const serverContent = section.content ?? ''
     const serverType = section.sectionType ?? undefined
-    // 우선 동일 serverId — drop-and-recreate라 보통 안 맞지만, 같은 응답 사이클에서
-    // 이미 매핑된 row가 있다면 그쪽 우선.
-    let matchedIdx = prev.findIndex(
-      (row, index) => !prevUsed[index] && row.serverId === section.id,
-    )
+
+    let matchedIdx =
+      realServerId !== undefined
+        ? prev.findIndex(
+            (rowItem, index) => !prevUsed[index] && rowItem.serverId === realServerId,
+          )
+        : -1
     if (matchedIdx < 0) {
       for (let index = 0; index < prev.length; index++) {
         if (prevUsed[index]) continue
-        const row = prev[index]
+        const rowItem = prev[index]
         if (
-          row.title === serverTitle &&
-          row.content === serverContent &&
-          row.sectionType === serverType
+          rowItem.title === serverTitle &&
+          rowItem.content === serverContent &&
+          (rowItem.sectionType ?? undefined) === serverType
         ) {
           matchedIdx = index
           break
@@ -132,21 +174,56 @@ export function syncRowsWithServer(
     }
     if (matchedIdx >= 0) {
       prevUsed[matchedIdx] = true
-      next.push({ ...prev[matchedIdx], serverId: section.id, subjectEventId: section.subjectEventId ?? null })
+      const matchedPrev = prev[matchedIdx]
+      const contentMatches =
+        matchedPrev.title === serverTitle &&
+        matchedPrev.content === serverContent &&
+        (matchedPrev.sectionType ?? undefined) === serverType
+      const keepLocalPending =
+        !isBlankUncommittedRow(matchedPrev) &&
+        Boolean(matchedPrev.pendingCommit) &&
+        !contentMatches
+
+      if (keepLocalPending) {
+        next.push({
+          ...matchedPrev,
+          ...(realServerId ? { serverId: realServerId } : {}),
+          subjectEventId: section.subjectEventId ?? null,
+        })
+      } else {
+        next.push({
+          key: matchedPrev.key,
+          serverId: realServerId ?? matchedPrev.serverId,
+          title: serverTitle,
+          content: serverContent,
+          sectionType: serverType,
+          subjectEventId: section.subjectEventId ?? null,
+          pendingCommit: false,
+        })
+      }
     } else {
+      unmatchedServerCount += 1
       next.push({
         key: nextKey(),
-        serverId: section.id,
+        serverId: realServerId,
         title: serverTitle,
         content: serverContent,
         sectionType: serverType,
         subjectEventId: section.subjectEventId ?? null,
+        pendingCommit: false,
       })
     }
   }
 
   for (let index = 0; index < prev.length; index++) {
-    if (!prevUsed[index]) next.push(prev[index])
+    if (prevUsed[index]) continue
+    const leftover = prev[index]
+    // 이미 서버에 있던 단락(serverId 존재)이 새 서버 응답에서 빠졌다면 삭제·교체된 단락이므로 되살리지 않는다.
+    if (leftover.serverId && !isOptimisticSectionId(leftover.serverId)) continue
+    // 사용자가 '+ 단락 추가'로 열어 둔 미커밋 빈 줄은 배경 재조회(새 서버 단락 0개) 동안만 보존하고,
+    // 외부 AI 반영 등으로 새 단락이 대거 들어온 경우(unmatchedServerCount > 0)에는 빈 자리표시 줄을 정리한다.
+    if (isBlankUncommittedRow(leftover) && unmatchedServerCount > 0) continue
+    next.push(leftover)
   }
 
   return next
@@ -175,12 +252,14 @@ export function mergeSectionPayload(
   sectionType: string
   subjectEventId?: string | null
 }> {
-  /* id를 실어 보내면 서버가 그 단락을 고친다(id 유지) — 하위 사건 연결은 모를 때 싣지 않는다(3상) */
+  /* id를 실어 보내면 서버가 그 단락을 고친다(id 유지) — 낙관 임시 id(opt-sec-*)는 제외하고, 하위 사건 연결은 모를 때 싣지 않는다(3상) */
   const serialize = (rows: SectionRow[], fallbackType: string) =>
     rows
       .filter((row) => row.title.trim() || row.content.trim())
       .map((row) => ({
-        ...(row.serverId ? { id: row.serverId } : {}),
+        ...(row.serverId && !isOptimisticSectionId(row.serverId)
+          ? { id: row.serverId }
+          : {}),
         title: row.title.trim(),
         content: row.content,
         sectionType: row.sectionType ?? fallbackType,

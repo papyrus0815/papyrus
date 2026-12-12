@@ -23,6 +23,9 @@ import {
   backgroundLength,
   deriveParagraphTitle,
   detectSummaryBackgroundOverlap,
+  hasNonEmptySectionRows,
+  isBlankUncommittedRow,
+  isOptimisticSectionId,
   LEAD_CLAMP_CHARS,
   mergeSectionPayload,
   NARRATIVE_TYPE,
@@ -78,6 +81,11 @@ interface DetailNarrativeProps {
     excerpt?: string | null
     sectionIndex?: number | null
   } | null
+  /** 일괄 AI 서술 작성 패널('AI로 배경·전개·여파 쓰기')이 반영한 갈래들을 즉시 펼치고 빈 요약 편집기를 접는 신호 */
+  expandSignal?: {
+    kinds: SectionKind[]
+    seq: number
+  } | null
 }
 
 /**
@@ -101,6 +109,7 @@ export function DetailNarrative({
   onRequestSplit,
   autoStartTarget = null,
   inquiryRequest = null,
+  expandSignal = null,
 }: DetailNarrativeProps) {
   /* 본문(배경·여파·섹션) 공통 — 인물 링크 삽입 시에만 행위자 등록으로 잇는다. */
   const handleEntityLink = useCallback(
@@ -158,11 +167,12 @@ export function DetailNarrative({
     (sections: EventDetailSection[]): SectionRow[] =>
       sections.map((section) => ({
         key: nextKey(),
-        serverId: section.id,
+        serverId: isOptimisticSectionId(section.id) ? undefined : section.id,
         title: section.title ?? '',
         content: section.content ?? '',
         sectionType: section.sectionType,
         subjectEventId: section.subjectEventId ?? null,
+        pendingCommit: false,
       })),
     [nextKey],
   )
@@ -176,6 +186,21 @@ export function DetailNarrative({
   const [aftermathRows, setAftermathRows] = useState<SectionRow[]>(() =>
     toRows(serverAftermath),
   )
+
+  /**
+   * 연속 AI 반영·단락 편집 시 같은 렌더 주기 안에서도 형제 갈래의 최신 단락 배열을 참조하도록
+   * ref를 항상 동기화한다(옛 클로저로 다른 갈래 단락이 누락되는 회귀 방지).
+   */
+  const latestRowsRef = useRef({
+    background: backgroundRows,
+    narrative: narrativeRows,
+    aftermath: aftermathRows,
+  })
+  latestRowsRef.current = {
+    background: backgroundRows,
+    narrative: narrativeRows,
+    aftermath: aftermathRows,
+  }
 
   /**
    * 마지막 in-flight commit 시점의 *로컬 rows 길이* 기준으로 positional join을 한다.
@@ -212,6 +237,11 @@ export function DetailNarrative({
       nextNarrative: SectionRow[],
       nextAftermath: SectionRow[],
     ) => {
+      latestRowsRef.current = {
+        background: nextBackground,
+        narrative: nextNarrative,
+        aftermath: nextAftermath,
+      }
       setBackgroundRows(nextBackground)
       setNarrativeRows(nextNarrative)
       setAftermathRows(nextAftermath)
@@ -240,7 +270,7 @@ export function DetailNarrative({
     change: (index: number, patch: Partial<SectionRow>) => {
       commitPair(
         rows.map((row, rowIndex) =>
-          rowIndex === index ? { ...row, ...patch } : row,
+          rowIndex === index ? { ...row, ...patch, pendingCommit: true } : row,
         ),
       )
     },
@@ -273,19 +303,19 @@ export function DetailNarrative({
   const background = makeHandlers(
     backgroundRows,
     BACKGROUND_TYPE,
-    (next) => commit(next, narrativeRows, aftermathRows),
+    (next) => commit(next, latestRowsRef.current.narrative, latestRowsRef.current.aftermath),
     setBackgroundRows,
   )
   const narrative = makeHandlers(
     narrativeRows,
     NARRATIVE_TYPE,
-    (next) => commit(backgroundRows, next, aftermathRows),
+    (next) => commit(latestRowsRef.current.background, next, latestRowsRef.current.aftermath),
     setNarrativeRows,
   )
   const aftermath = makeHandlers(
     aftermathRows,
     AFTERMATH_TYPE,
-    (next) => commit(backgroundRows, narrativeRows, next),
+    (next) => commit(latestRowsRef.current.background, latestRowsRef.current.narrative, next),
     setAftermathRows,
   )
 
@@ -304,9 +334,12 @@ export function DetailNarrative({
     narrative: 0,
     aftermath: 0,
   })
+  const closeLeadEditor = useCallback((kind: SectionKind) => {
+    setLeadCloseSignal((prev) => ({ ...prev, [kind]: prev[kind] + 1 }))
+  }, [])
   const toggleAiComposer = (kind: SectionKind) => {
     if (openAiKind !== kind) {
-      setLeadCloseSignal((prev) => ({ ...prev, [kind]: prev[kind] + 1 }))
+      closeLeadEditor(kind)
     }
     setOpenAiKind((prev) => (prev === kind ? null : kind))
   }
@@ -319,11 +352,13 @@ export function DetailNarrative({
   const inquirySeqRef = useRef(0)
   const lastHandledStartSeqRef = useRef(0)
   const lastHandledInquirySeqRef = useRef(0)
+  const lastHandledExpandSeqRef = useRef(0)
 
   useEffect(() => {
     if (!autoStartTarget || autoStartTarget.seq === lastHandledStartSeqRef.current) return
     lastHandledStartSeqRef.current = autoStartTarget.seq
     if (autoStartTarget.openAi) {
+      closeLeadEditor(autoStartTarget.kind)
       setOpenAiKind(autoStartTarget.kind)
       return
     }
@@ -332,7 +367,7 @@ export function DetailNarrative({
       setNarrativeRows([{ key, title: '', content: '', sectionType: NARRATIVE_TYPE }])
       setAutoEditKey(key)
     }
-  }, [autoStartTarget, developmentSlot, narrativeRows.length, nextKey])
+  }, [autoStartTarget, closeLeadEditor, developmentSlot, narrativeRows.length, nextKey])
 
   /**
    * 긴 본문 줄여 보기(배경·전개·여파) — 이제 주제별 가로 탭으로 지면이 분리되었으므로
@@ -357,6 +392,18 @@ export function DetailNarrative({
    */
   const rowsOf = { background: backgroundRows, narrative: narrativeRows, aftermath: aftermathRows } as const
   const foldOf = { background: backgroundFold, narrative: narrativeFold, aftermath: aftermathFold } as const
+
+  useEffect(() => {
+    if (!expandSignal || expandSignal.seq === lastHandledExpandSeqRef.current) {
+      return
+    }
+    lastHandledExpandSeqRef.current = expandSignal.seq
+    setAutoEditKey(null)
+    for (const kind of expandSignal.kinds) {
+      foldOf[kind].setCollapsed(false)
+      closeLeadEditor(kind)
+    }
+  }, [expandSignal, backgroundFold, narrativeFold, aftermathFold, closeLeadEditor])
 
   useEffect(() => {
     if (
@@ -465,12 +512,22 @@ export function DetailNarrative({
       title: deriveParagraphTitle(blockHtml, idx),
       content: blockHtml,
       sectionType: NARRATIVE_TYPE,
+      pendingCommit: true,
     }))
+    latestRowsRef.current = {
+      ...latestRowsRef.current,
+      narrative: createdRows,
+    }
+    setAutoEditKey(null)
     setNarrativeRows(createdRows)
     narrativeFold.setCollapsed(false)
     onPatch({
       background: leadBlock,
-      eventSections: mergeSectionPayload(backgroundRows, createdRows, aftermathRows),
+      eventSections: mergeSectionPayload(
+        latestRowsRef.current.background,
+        createdRows,
+        latestRowsRef.current.aftermath,
+      ),
     })
   }
 
@@ -525,7 +582,7 @@ export function DetailNarrative({
               eventTitle={event.title}
               targetKind="background"
               hasExistingLead={Boolean(event.background?.trim())}
-              hasExistingSections={backgroundRows.length > 0}
+              hasExistingSections={hasNonEmptySectionRows(backgroundRows)}
               onClose={() => setOpenAiKind(null)}
               onApply={({ mode, leadSummaryHtml, sections }) => {
                 const createdRows: SectionRow[] = sections.map((sec) => ({
@@ -533,26 +590,38 @@ export function DetailNarrative({
                   title: sec.title,
                   content: sec.contentHtml,
                   sectionType: BACKGROUND_TYPE,
+                  pendingCommit: true,
                 }))
+                const baseBackgroundRows = latestRowsRef.current.background.filter(
+                  (rowItem) => !isBlankUncommittedRow(rowItem),
+                )
                 const nextBg =
                   mode === 'lead-only'
-                    ? backgroundRows
+                    ? baseBackgroundRows
                     : mode === 'sections-replace'
                       ? createdRows
-                      : [...backgroundRows, ...createdRows]
+                      : [...baseBackgroundRows, ...createdRows]
+                latestRowsRef.current = {
+                  ...latestRowsRef.current,
+                  background: nextBg,
+                }
+                setAutoEditKey(null)
                 setBackgroundRows(nextBg)
                 backgroundFold.setCollapsed(false)
                 setOpenAiKind(null)
+                if (mode === 'both' || mode === 'lead-only') {
+                  closeLeadEditor('background')
+                }
 
                 const patchPayload: UpdateEventDto = {}
                 if (mode === 'both' || mode === 'lead-only') {
                   patchPayload.background = leadSummaryHtml
                 }
-                if (mode !== 'lead-only' && createdRows.length > 0) {
+                if (mode !== 'lead-only' && (createdRows.length > 0 || mode === 'sections-replace')) {
                   patchPayload.eventSections = mergeSectionPayload(
                     nextBg,
-                    narrativeRows,
-                    aftermathRows,
+                    latestRowsRef.current.narrative,
+                    latestRowsRef.current.aftermath,
                   )
                 }
                 onPatch(patchPayload)
@@ -563,14 +632,18 @@ export function DetailNarrative({
           {!event.deletedAt &&
             openAiKind !== 'background' &&
             !event.background?.trim() &&
-            backgroundRows.length === 0 && (
+            !hasNonEmptySectionRows(backgroundRows) && (
               <BackgroundAssistBar role="note">
                 <span>
                   사건 요약·참여국·연관 사건 맥락을 바탕으로 배경 요약과 연도별 단락 초안을 채울 수 있습니다.
                 </span>
                 <AssistActionBtn
                   type="button"
-                  onClick={() => setOpenAiKind('background')}
+                  onClick={() => {
+                    backgroundFold.setCollapsed(false)
+                    closeLeadEditor('background')
+                    setOpenAiKind('background')
+                  }}
                 >
                   <FiCpu size={12} aria-hidden />
                   AI로 배경 초안 작성
@@ -836,7 +909,7 @@ export function DetailNarrative({
               eventTitle={event.title}
               targetKind="narrative"
               hasExistingLead={false}
-              hasExistingSections={narrativeRows.length > 0}
+              hasExistingSections={hasNonEmptySectionRows(narrativeRows)}
               onClose={() => setOpenAiKind(null)}
               onApply={({ mode, sections }) => {
                 const createdRows: SectionRow[] = sections.map((sec) => ({
@@ -844,20 +917,29 @@ export function DetailNarrative({
                   title: sec.title,
                   content: sec.contentHtml,
                   sectionType: NARRATIVE_TYPE,
+                  pendingCommit: true,
                 }))
+                const baseNarrativeRows = latestRowsRef.current.narrative.filter(
+                  (rowItem) => !isBlankUncommittedRow(rowItem),
+                )
                 const nextNarr =
                   mode === 'sections-replace'
                     ? createdRows
-                    : [...narrativeRows, ...createdRows]
+                    : [...baseNarrativeRows, ...createdRows]
+                latestRowsRef.current = {
+                  ...latestRowsRef.current,
+                  narrative: nextNarr,
+                }
+                setAutoEditKey(null)
                 setNarrativeRows(nextNarr)
                 narrativeFold.setCollapsed(false)
                 setOpenAiKind(null)
-                if (createdRows.length > 0) {
+                if (createdRows.length > 0 || mode === 'sections-replace') {
                   onPatch({
                     eventSections: mergeSectionPayload(
-                      backgroundRows,
+                      latestRowsRef.current.background,
                       nextNarr,
-                      aftermathRows,
+                      latestRowsRef.current.aftermath,
                     ),
                   })
                   triggerIncrementalEventSync(event.id)
@@ -1033,7 +1115,7 @@ export function DetailNarrative({
               eventTitle={event.title}
               targetKind="aftermath"
               hasExistingLead={Boolean(event.aftermath?.trim())}
-              hasExistingSections={aftermathRows.length > 0}
+              hasExistingSections={hasNonEmptySectionRows(aftermathRows)}
               onClose={() => setOpenAiKind(null)}
               onApply={({ mode, leadSummaryHtml, sections }) => {
                 const createdRows: SectionRow[] = sections.map((sec) => ({
@@ -1041,25 +1123,37 @@ export function DetailNarrative({
                   title: sec.title,
                   content: sec.contentHtml,
                   sectionType: AFTERMATH_TYPE,
+                  pendingCommit: true,
                 }))
+                const baseAftermathRows = latestRowsRef.current.aftermath.filter(
+                  (rowItem) => !isBlankUncommittedRow(rowItem),
+                )
                 const nextAfter =
                   mode === 'lead-only'
-                    ? aftermathRows
+                    ? baseAftermathRows
                     : mode === 'sections-replace'
                       ? createdRows
-                      : [...aftermathRows, ...createdRows]
+                      : [...baseAftermathRows, ...createdRows]
+                latestRowsRef.current = {
+                  ...latestRowsRef.current,
+                  aftermath: nextAfter,
+                }
+                setAutoEditKey(null)
                 setAftermathRows(nextAfter)
                 aftermathFold.setCollapsed(false)
                 setOpenAiKind(null)
+                if (mode === 'both' || mode === 'lead-only') {
+                  closeLeadEditor('aftermath')
+                }
 
                 const patchPayload: UpdateEventDto = {}
                 if (mode === 'both' || mode === 'lead-only') {
                   patchPayload.aftermath = leadSummaryHtml
                 }
-                if (mode !== 'lead-only' && createdRows.length > 0) {
+                if (mode !== 'lead-only' && (createdRows.length > 0 || mode === 'sections-replace')) {
                   patchPayload.eventSections = mergeSectionPayload(
-                    backgroundRows,
-                    narrativeRows,
+                    latestRowsRef.current.background,
+                    latestRowsRef.current.narrative,
                     nextAfter,
                   )
                 }
@@ -1160,7 +1254,9 @@ export function DetailNarrative({
                   label="여파 요약"
                   closeSignal={leadCloseSignal.aftermath}
                   autoOpen={
-                    autoStartTarget?.kind === 'aftermath' && !event.aftermath?.trim()
+                    autoStartTarget?.kind === 'aftermath' &&
+                    !autoStartTarget?.openAi &&
+                    !event.aftermath?.trim()
                   }
                   onPersonClick={onPersonClick}
                   onEventClick={onEventClick}
@@ -1256,7 +1352,7 @@ const StrayNotice = styled.div`
   gap: 8px;
   padding: 14px 16px;
   border-radius: ${RADIUS.MD};
-  border-left: 3px solid ${({ theme }) => theme.colors.error};
+  border: 1px solid ${({ theme }) => theme.colors.error};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(239, 68, 68, 0.06)'};
   font-size: 13.5px;

@@ -155,10 +155,11 @@ describe('syncRowsWithServer', () => {
     expect(next[0].key).toBe('a')
   })
 
-  /* delete-and-recreate라 응답마다 id가 새로 발급된다 — 사용자가 막 친 값이
-     이전 상태를 담은 in-flight 응답으로 덮이면 안 된다. */
-  it('사용자가 막 친 값은 이전 상태를 담은 응답에 덮이지 않는다', () => {
-    const prev = [row({ key: 'a', title: '새로 친 제목', serverId: 'srv-1' })]
+  /* 인라인 편집 중(pendingCommit: true)인 단락은 아직 이전 상태를 담은 응답에 덮이지 않는다. */
+  it('사용자가 막 친 값(pendingCommit)은 이전 상태를 담은 응답에 덮이지 않는다', () => {
+    const prev = [
+      row({ key: 'a', title: '새로 친 제목', serverId: 'srv-1', pendingCommit: true }),
+    ]
     const next = syncRowsWithServer(
       prev,
       [{ id: 'srv-2', title: '옛 제목', content: '<p>본문</p>' }],
@@ -166,6 +167,71 @@ describe('syncRowsWithServer', () => {
     )
     expect(next[0].title).toBe('새로 친 제목')
     expect(next[0].serverId).toBe('srv-2')
+  })
+
+  it('외부 AI 일괄 반영·교체로 새 단락이 들어오면 새로고침 없이 즉시 새 제목·본문으로 갱신된다', () => {
+    const prev = [
+      row({ key: 'a', title: '이전 단락', content: '<p>이전 본문</p>', serverId: 'srv-old' }),
+    ]
+    const next = syncRowsWithServer(
+      prev,
+      [{ id: 'srv-new', title: 'AI 새 단락', content: '<p>AI 새 본문</p>', sectionType: 'narrative' }],
+      nextKey,
+    )
+    expect(next).toHaveLength(1)
+    expect(next[0].key).toBe('a')
+    expect(next[0].serverId).toBe('srv-new')
+    expect(next[0].title).toBe('AI 새 단락')
+    expect(next[0].content).toBe('<p>AI 새 본문</p>')
+  })
+
+  it('전개 쓰기로 열린 빈 자리표시 단락이 있을 때 AI 단락이 반영되면 빈 줄이 새 단락을 덮어쓰지 않는다', () => {
+    const emptyPlaceholder = row({ key: 'empty-1', title: '', content: '', sectionType: 'narrative' })
+    const singleReplaced = syncRowsWithServer(
+      [emptyPlaceholder],
+      [{ id: 'srv-ai-1', title: '발단', content: '<p>전개 1단락 본문</p>', sectionType: 'narrative' }],
+      nextKey,
+    )
+    expect(singleReplaced).toHaveLength(1)
+    expect(singleReplaced[0].title).toBe('발단')
+    expect(singleReplaced[0].content).toBe('<p>전개 1단락 본문</p>')
+
+    const multiReplaced = syncRowsWithServer(
+      [emptyPlaceholder],
+      [
+        { id: 'srv-ai-1', title: '발단', content: '<p>1단락</p>', sectionType: 'narrative' },
+        { id: 'srv-ai-2', title: '결말', content: '<p>2단락</p>', sectionType: 'narrative' },
+      ],
+      nextKey,
+    )
+    expect(multiReplaced.map((item) => item.title)).toEqual(['발단', '결말'])
+  })
+
+  it('서버에서 삭제·교체된 기존 단락(serverId 보유)은 길이 불일치 시 되살아나지 않는다', () => {
+    const prev = [
+      row({ key: 'a', title: '옛 1', serverId: 'srv-1' }),
+      row({ key: 'b', title: '옛 2', serverId: 'srv-2' }),
+    ]
+    const next = syncRowsWithServer(
+      prev,
+      [
+        { id: 'srv-3', title: '새 1', content: '<p>새 본문 1</p>' },
+        { id: 'srv-4', title: '새 2', content: '<p>새 본문 2</p>' },
+        { id: 'srv-5', title: '새 3', content: '<p>새 본문 3</p>' },
+      ],
+      nextKey,
+    )
+    expect(next.map((item) => item.title)).toEqual(['새 1', '새 2', '새 3'])
+  })
+
+  it('낙관적 임시 ID(opt-sec-*)는 mergeSectionPayload 직렬화 시 서버 id로 보내지 않는다', () => {
+    const merged = mergeSectionPayload(
+      [row({ serverId: 'opt-sec-0-background', title: 'AI 배경 1', content: '<p>내용</p>' })],
+      [row({ serverId: 'real-srv-1', title: '기존 전개 1', content: '<p>전개</p>' })],
+      [],
+    )
+    expect(merged[0]).not.toHaveProperty('id')
+    expect(merged[1].id).toBe('real-srv-1')
   })
 
   it('아직 commit되지 않은 빈 tail row는 유실되지 않는다', () => {

@@ -8,8 +8,15 @@ import { createElement, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
 
-// @/shared/api/events는 api.service(import.meta.env, Vite 전용)를 끌어와 jest에서 로드 불가 —
+// @/shared/api/events 및 client/api.service는 import.meta.env(Vite 전용)를 끌어와 jest에서 로드 불가 —
 // 런타임 export만 목킹해 모듈 그래프를 끊는다(테스트는 순수 함수 buildOptimisticEvent만 검증).
+jest.mock('@/shared/api/client', () => ({
+  getApiConnection: jest.fn(),
+  apiClient: {},
+}))
+jest.mock('@/shared/api/api.service', () => ({
+  nestiaApiService: { getConnection: jest.fn() },
+}))
 jest.mock('@/shared/api/events', () => ({
   updateEvent: jest.fn(),
   getEventById: jest.fn(),
@@ -351,6 +358,73 @@ describe('detectReasonRevival — 하위 신규 연결', () => {
 describe('LISTING_FIELDS — 목록 갱신 화이트리스트(DATA-9)', () => {
   it('참여국 정본 필드가 포함된다 — 현대·역사가 한 배열이라 키도 하나다', () => {
     expect(LISTING_FIELDS).toContain('relatedCountries')
+  })
+})
+
+describe('buildOptimisticEvent — AI 배경·전개·여파 단락(eventSections) 낙관 반영', () => {
+  it('background 요약과 eventSections(배경·전개·여파 단락)를 동시에 즉시 캐시에 반영한다', () => {
+    const prev = makeEvent({
+      background: null,
+      eventSections: [
+        {
+          id: 'sec-existing',
+          title: '기존 배경',
+          content: '<p>기존 본문</p>',
+          order: 0,
+          sectionType: 'background',
+          subjectEventId: 'child-1',
+        },
+      ],
+    })
+    const next = buildOptimisticEvent(
+      prev,
+      {
+        background: '<p>AI 배경 개괄 요약</p>',
+        eventSections: [
+          {
+            id: 'sec-existing',
+            title: '기존 배경',
+            content: '<p>기존 본문</p>',
+            order: 0,
+            sectionType: 'background',
+          },
+          {
+            title: 'AI 배경 2단락',
+            content: '<p>구조적 원인</p>',
+            order: 1,
+            sectionType: 'background',
+          },
+          {
+            title: '531년 운스트루트 전투',
+            content: '<p>프랑크군의 결정적 승리</p>',
+            order: 2,
+            sectionType: 'narrative',
+          },
+        ],
+      },
+      new QueryClient(),
+    )
+
+    expect(next).not.toBeNull()
+    expect(next!.background).toBe('<p>AI 배경 개괄 요약</p>')
+    expect(next!.eventSections).toHaveLength(3)
+    expect(next!.eventSections![0]).toMatchObject({
+      id: 'sec-existing',
+      title: '기존 배경',
+      sectionType: 'background',
+      subjectEventId: 'child-1',
+    })
+    expect(next!.eventSections![1]).toMatchObject({
+      title: 'AI 배경 2단락',
+      sectionType: 'background',
+      order: 1,
+    })
+    expect(next!.eventSections![1].id).toMatch(/^opt-sec-/)
+    expect(next!.eventSections![2]).toMatchObject({
+      title: '531년 운스트루트 전투',
+      sectionType: 'narrative',
+      order: 2,
+    })
   })
 })
 

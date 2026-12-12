@@ -869,6 +869,25 @@ function EventDetailContent({
     excerpt?: string | null
     sectionIndex?: number | null
   } | null>(null)
+  const [narrativeExpandSignal, setNarrativeExpandSignal] = useState<{
+    kinds: Array<'background' | 'narrative' | 'aftermath'>
+    seq: number
+  } | null>(null)
+  const handleBulkNarrativeApplied = useCallback(
+    (appliedKinds: Array<'background' | 'narrative' | 'aftermath'>) => {
+      if (appliedKinds.length === 0) return
+      setPinned((prev) => {
+        const next = new Set(prev)
+        for (const kind of appliedKinds) next.add(kind)
+        return next
+      })
+      setNarrativeExpandSignal((prev) => ({
+        kinds: appliedKinds,
+        seq: (prev?.seq ?? 0) + 1,
+      }))
+    },
+    [],
+  )
   const revealSection = useCallback(
     (id: FoldableSectionId, options?: { openAi?: boolean }) => {
       if (id === 'treaties') {
@@ -1546,6 +1565,7 @@ function EventDetailContent({
                       event={event}
                       isCollection={isCollection}
                       onPatch={onPatch}
+                      onApplied={handleBulkNarrativeApplied}
                       onClose={() => setBulkNarrativeOpen(false)}
                     />
                   ) : isOverviewTabEmpty ? (
@@ -1592,6 +1612,7 @@ function EventDetailContent({
                           event={event}
                           isCollection={isCollection}
                           onPatch={onPatch}
+                          onApplied={handleBulkNarrativeApplied}
                           onClose={() => setBulkNarrativeOpen(false)}
                         />
                       )}
@@ -1647,6 +1668,7 @@ function EventDetailContent({
                         onRequestSplit={isCollection ? undefined : () => setSplitOpen(true)}
                         autoStartTarget={narrativeAutoStart}
                         inquiryRequest={narrativeInquiry}
+                        expandSignal={narrativeExpandSignal}
                       />
                       {/* 회담/조약 사건은 조약이 그 사건의 결과물이라 개요에 둔다 */}
                       {promoteTreaties && treatiesSection}
@@ -1968,24 +1990,26 @@ function EventDetailContent({
             </S.Main>
 
             <S.Aside>
-              <DetailFacts
-                event={event}
-                onPatch={onPatch}
-                contemporaryLink={<ContemporaryHeadsLink event={event} />}
-                onCountryClick={onCountryClick}
-                onPersonClick={onPersonClick}
-                onJump={jumpToSection}
-                canEditLocation={!trashedView}
-                openOriginalDateSeq={openOriginalDateSeq}
-                openSeriesSeq={openSeriesSeq}
-              />
-              {/* 목차 — 개요뿐 아니라 섹션이 2개 이상 이어지는 참여·수치·연관 탭에서도 현재 탭의 섹션 길을 안내한다 */}
-              {showRail && (
-                <DetailRail
-                  sections={activeTabOutline}
-                  readingMinutes={activeTab === 'overview' ? (readingMeta?.minutes ?? null) : null}
+              <S.AsideSticky>
+                <DetailFacts
+                  event={event}
+                  onPatch={onPatch}
+                  contemporaryLink={<ContemporaryHeadsLink event={event} />}
+                  onCountryClick={onCountryClick}
+                  onPersonClick={onPersonClick}
+                  onJump={jumpToSection}
+                  canEditLocation={!trashedView}
+                  openOriginalDateSeq={openOriginalDateSeq}
+                  openSeriesSeq={openSeriesSeq}
                 />
-              )}
+                {/* 목차 — 개요뿐 아니라 섹션이 2개 이상 이어지는 참여·수치·연관 탭에서도 현재 탭의 섹션 길을 안내한다 */}
+                {showRail && (
+                  <DetailRail
+                    sections={activeTabOutline}
+                    readingMinutes={activeTab === 'overview' ? (readingMeta?.minutes ?? null) : null}
+                  />
+                )}
+              </S.AsideSticky>
             </S.Aside>
           </S.Body>
         </S.PageInner>
@@ -2188,14 +2212,14 @@ const TrashBanner = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  margin: 0 0 20px;
+  margin: 16px 16px 0;
   padding: 12px 16px;
   border-radius: 8px;
   border: 1px solid ${({ theme }) => theme.colors.error};
   background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.06)')};
 
   @container eventdetail (min-width: 920px) {
-    margin: 16px clamp(24px, 3vw, 40px) 0 0;
+    margin: 16px clamp(24px, 3vw, 40px) 0;
   }
 `
 

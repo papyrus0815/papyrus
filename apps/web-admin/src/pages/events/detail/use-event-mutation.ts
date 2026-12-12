@@ -15,6 +15,10 @@ import { personKeys } from '@/entities/person/query-keys'
 import { notify } from '@/shared/ui/toast'
 
 import {
+  isOptimisticSectionId,
+  OPTIMISTIC_SECTION_ID_PREFIX,
+} from './components/narrative-sections.lib'
+import {
   type EventDetail,
   type EventDetailCountryRef,
   type EventDetailHistoricalCountryRef,
@@ -250,7 +254,7 @@ export const LISTING_FIELDS: ReadonlyArray<keyof UpdateEventDto> = [
 ]
 
 function patchAffectsListing(patch: UpdateEventDto): boolean {
-  return LISTING_FIELDS.some((k) => k in patch)
+  return LISTING_FIELDS.some((fieldKey) => fieldKey in patch)
 }
 
 /**
@@ -303,13 +307,44 @@ export function buildOptimisticEvent(
 ): EventDetail | null {
   let changed = false
   const next: EventDetail = { ...prev }
-  const p = patch as Record<string, unknown>
+  const patchRecord = patch as Record<string, unknown>
 
-  for (const k of OPTIMISTIC_SCALAR_FIELDS) {
-    if (k in patch) {
-      ;(next as unknown as Record<string, unknown>)[k] = p[k]
+  for (const fieldKey of OPTIMISTIC_SCALAR_FIELDS) {
+    if (fieldKey in patch) {
+      ;(next as unknown as Record<string, unknown>)[fieldKey] = patchRecord[fieldKey]
       changed = true
     }
+  }
+
+  /**
+   * eventSections 낙관 반영 — 일괄 AI 서술 작성(EventNarrativeBulkComposer)·단락 분리·
+   * 개별 AI 초안 반영 시 캐시의 `eventSections`가 즉시 갱신되어야 `filledSections(event)`
+   * (배경·전개·여파 섹션 노출 여부), 우측 목차(paragraphOutline), `DetailNarrative` 동기화 및
+   * 연속 편집 undo 스냅샷이 새로고침 없이 한 프레임에 일치한다.
+   */
+  if ('eventSections' in patch) {
+    const incomingSections = patch.eventSections ?? []
+    next.eventSections = incomingSections.map((section, index) => {
+      const preservedServerId =
+        section.id && !isOptimisticSectionId(section.id) ? section.id : undefined
+      const existingSection = preservedServerId
+        ? prev.eventSections?.find((candidate) => candidate.id === preservedServerId)
+        : undefined
+      return {
+        id:
+          preservedServerId ??
+          `${OPTIMISTIC_SECTION_ID_PREFIX}${index}-${section.sectionType ?? 'narrative'}`,
+        title: section.title,
+        content: section.content,
+        order: section.order ?? index,
+        sectionType: section.sectionType ?? existingSection?.sectionType ?? 'narrative',
+        subjectEventId:
+          section.subjectEventId !== undefined
+            ? section.subjectEventId
+            : (existingSection?.subjectEventId ?? null),
+      }
+    })
+    changed = true
   }
 
   /**
@@ -452,15 +487,15 @@ export function buildOptimisticEvent(
 
   if ('eventImages' in patch) {
     const imgs = patch.eventImages ?? []
-    next.eventImages = imgs.map((img, i) => ({
+    next.eventImages = imgs.map((img, index) => ({
       id:
-        prev.eventImages?.find((e) => e.imageUrl === img.imageUrl)?.id ??
-        `opt-${i}-${img.imageUrl}`,
+        prev.eventImages?.find((existingImg) => existingImg.imageUrl === img.imageUrl)?.id ??
+        `opt-${index}-${img.imageUrl}`,
       imageUrl: img.imageUrl,
       caption: img.caption,
       source: img.source,
-      order: img.order ?? i,
-      isPrimary: img.isPrimary ?? i === 0,
+      order: img.order ?? index,
+      isPrimary: img.isPrimary ?? index === 0,
     }))
     changed = true
   }
@@ -471,7 +506,7 @@ export function buildOptimisticEvent(
    * 갱신된다. 응답 형태와 patch 형태가 동일(NormalizedMilitaryEventResponse)이라 무변환.
    */
   if ('militaryEvent' in patch) {
-    next.militaryEvent = p.militaryEvent as EventDetail['militaryEvent']
+    next.militaryEvent = patchRecord.militaryEvent as EventDetail['militaryEvent']
     changed = true
   }
 
@@ -800,14 +835,18 @@ function resolveModernCountries(
     : []
   const out: EventDetailCountryRef[] = []
   for (const id of ids) {
-    const ex = prevList?.find((c) => c.id === id)
-    if (ex) {
-      out.push(ex)
+    const existingCountry = prevList?.find((country) => country.id === id)
+    if (existingCountry) {
+      out.push(existingCountry)
       continue
     }
-    const a = allArr.find((c) => c?.id === id)
-    if (a) {
-      out.push({ id: a.id, name: a.name, flagEmoji: a.flagEmoji })
+    const matchedCountry = allArr.find((country) => country?.id === id)
+    if (matchedCountry) {
+      out.push({
+        id: matchedCountry.id,
+        name: matchedCountry.name,
+        flagEmoji: matchedCountry.flagEmoji,
+      })
       continue
     }
     return null
@@ -825,14 +864,14 @@ function resolveHistoricalCountries(
     : []
   const out: EventDetailHistoricalCountryRef[] = []
   for (const id of ids) {
-    const ex = prevList?.find((c) => c.id === id)
-    if (ex) {
-      out.push(ex)
+    const existingCountry = prevList?.find((country) => country.id === id)
+    if (existingCountry) {
+      out.push(existingCountry)
       continue
     }
-    const a = allArr.find((c) => c?.id === id)
-    if (a) {
-      out.push({ id: a.id, name: a.name })
+    const matchedCountry = allArr.find((country) => country?.id === id)
+    if (matchedCountry) {
+      out.push({ id: matchedCountry.id, name: matchedCountry.name })
       continue
     }
     return null
