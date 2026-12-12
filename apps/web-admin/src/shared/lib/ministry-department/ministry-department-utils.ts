@@ -439,7 +439,7 @@ export function toSignedHistoricalYear(
   return era === 'BC' ? -Math.abs(year) : Math.abs(year)
 }
 
-function extractSignedYearFromDeptDate(
+export function extractSignedYearFromDeptDate(
   structured:
     | {
         era?: string | null

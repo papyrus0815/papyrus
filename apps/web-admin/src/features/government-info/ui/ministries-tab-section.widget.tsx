@@ -68,6 +68,7 @@ import {
   GovToolbarShell,
   GovViewMeta,
 } from './government-ledger.styles'
+import { ForeignRuleDepartmentsBar } from './foreign-rule-departments-bar'
 import { MinistriesLedgerView } from './ministries-ledger-view.widget'
 import { MinistryFormModal } from './ministry-form-modal.widget'
 import { UnlinkedCountryTenuresBar } from './unlinked-country-tenures-bar'
@@ -1003,6 +1004,14 @@ export function MinistriesTabSection({
                 'MINISTRY',
               )
             }
+          />
+        ) : null}
+
+        {/* 조선총독부처럼 다른 나라 소속이지만 이 땅을 다스린 기구 — 조선·대한제국 화면에서 찾을 길이 없었다 */}
+        {isHistorical && effectiveCountryId && !isFocusDetailOnly ? (
+          <ForeignRuleDepartmentsBar
+            historicalCountryId={effectiveCountryId}
+            polityName={countryName}
           />
         ) : null}
 

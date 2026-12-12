@@ -1,5 +1,27 @@
 [
   {
+    "id": "wl-20261212-017",
+    "date": "2026-12-12",
+    "title": "역사국가 행정부처 — '이 땅을 다스린 외부 통치 기구' 묶음",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "조선총독부·통감부는 소속이 일본 제국이라 조선·대한제국 화면의 행정부처에서 찾을 수 없었다. 소속은 그대로 두고, 같은 땅(연결된 현대 국가)에 붙은 다른 나라의 총독부를 행정부처 탭 위에 한 묶음으로 보여 준다.",
+    "details": [
+      "역사국가의 연결 현대 국가(parentModernCountryIds)에 표시되는 COLONIAL_GOVERNMENT 기관 중 이 정체 소속이 아닌 최상위 기관을 모음",
+      "시기 관계 표기: 같은 시기 / ○○ 이후 / ○○ 이전 — 조선 화면의 조선총독부는 '조선 이후', 대한제국 화면의 통감부는 '같은 시기'",
+      "항목: 이름·존속 연도·소속 국가, 누르면 기관 상세(/government/departments/:id)",
+      "부처 날짜 연도 추출 함수(extractSignedYearFromDeptDate)를 공개해 재사용",
+      "검증: 웹 tsc exit 0, 정부 정보·부처 유틸 테스트 50건 통과, 헤드리스로 조선(라이트)·대한제국(다크) 캡처와 클릭 이동 확인"
+    ],
+    "files": [
+      "apps/web-admin/src/features/government-info/ui/foreign-rule-departments-bar.tsx",
+      "apps/web-admin/src/features/government-info/ui/ministries-tab-section.widget.tsx",
+      "apps/web-admin/src/shared/lib/ministry-department/ministry-department-utils.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-016",
     "date": "2026-12-12",
     "title": "행정부처 탭 — 총독부·속령을 묶음 머리와 탭으로 바로 찾기",
