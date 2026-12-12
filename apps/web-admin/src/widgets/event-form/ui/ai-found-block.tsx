@@ -39,15 +39,13 @@ export function AiFoundBlock({ id, title, hint, onDismiss, children }: AiFoundBl
 
 const Block = styled.div`
   margin: 12px 0 4px;
-  padding: 10px 12px 11px 13px;
+  padding: 10px 12px 11px;
   border-radius: 10px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.156)'
         : 'rgba(128, 128, 128, 0.2)'};
-  border-left: 3px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(128, 128, 128, 0.055)'

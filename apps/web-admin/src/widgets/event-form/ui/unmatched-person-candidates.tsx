@@ -1068,9 +1068,18 @@ const TenureLines = styled.ul`
 
 const Region = styled.div<{ $embedded?: boolean }>`
   margin-bottom: ${({ $embedded }) => ($embedded ? '0' : '14px')};
-  padding: ${({ $embedded }) => ($embedded ? '0' : '4px 0 4px 10px')};
-  border-left: ${({ $embedded, theme }) =>
-    $embedded ? 'none' : `2px solid ${theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f'}`};
+  padding: ${({ $embedded }) => ($embedded ? '0' : '8px 12px')};
+  border-radius: ${({ $embedded }) => ($embedded ? '0' : '10px')};
+  border: ${({ $embedded, theme }) =>
+    $embedded
+      ? 'none'
+      : `1px solid ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.156)' : 'rgba(128, 128, 128, 0.2)'}`};
+  background: ${({ $embedded, theme }) =>
+    $embedded
+      ? 'transparent'
+      : theme.mode === 'dark'
+        ? 'rgba(128, 128, 128, 0.05)'
+        : 'rgba(128, 128, 128, 0.025)'};
   display: flex;
   flex-direction: column;
   gap: 8px;

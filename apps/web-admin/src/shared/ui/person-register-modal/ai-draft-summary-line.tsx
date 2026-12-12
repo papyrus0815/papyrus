@@ -73,8 +73,17 @@ const Line = styled.div`
   flex-wrap: wrap;
   gap: 6px 10px;
   margin: 0 0 14px;
-  padding: 6px 0 6px 12px;
-  border-left: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#4ade80' : '#16a34a')};
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(74, 222, 128, 0.28)'
+        : 'rgba(22, 163, 74, 0.24)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(16, 185, 129, 0.06)'
+      : 'rgba(236, 253, 245, 0.7)'};
   font-size: 12.5px;
 `
 

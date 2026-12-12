@@ -247,11 +247,11 @@ const Block = styled.div`
   flex-direction: column;
   gap: 8px;
   margin: 4px 0 10px;
-  padding: 6px 0 6px 12px;
-  border-left: 2px solid ${({ theme }) => theme.colors.primary};
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   scroll-margin-top: 96px;
 
-  /* 요약 줄에서 건너와 포커스만 받는 자리 — 테두리를 그리면 카드처럼 보인다 */
   &:focus {
     outline: none;
   }

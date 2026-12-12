@@ -467,15 +467,13 @@ const ChecksLead = styled.span`
 
 const ReviewBar = styled.div`
   margin-bottom: 16px;
-  padding: 8px 12px 8px 13px;
+  padding: 8px 12px;
   border-radius: 10px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(52, 211, 153, 0.25)'
-        : 'rgba(16, 185, 129, 0.24)'};
-  border-left: 3px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#34d399' : '#10b981')};
+        ? 'rgba(52, 211, 153, 0.28)'
+        : 'rgba(16, 185, 129, 0.26)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(16, 185, 129, 0.06)'

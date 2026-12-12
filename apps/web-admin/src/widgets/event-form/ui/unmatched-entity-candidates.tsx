@@ -758,8 +758,6 @@ const Region = styled.div<{ $embedded?: boolean }>`
     $embedded
       ? 'none'
       : `1px solid ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.156)' : 'rgba(128, 128, 128, 0.2)'}`};
-  border-left: ${({ $embedded, theme }) =>
-    $embedded ? 'none' : `3px solid ${theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f'}`};
   background: ${({ $embedded, theme }) =>
     $embedded
       ? 'transparent'
@@ -996,8 +994,9 @@ const CreateLine = styled.div`
 `
 
 const InlineDraftPane = styled.div`
-  padding: 6px 0 2px 10px;
-  border-left: 2px solid ${({ theme }) => theme.colors.border.default};
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   display: flex;
   flex-direction: column;
   gap: 5px;

@@ -1646,8 +1646,9 @@ const UndoDismissIconBtn = styled.button`
 
 const UnmatchedFlushBar = styled.div`
   margin-bottom: 14px;
-  padding: 4px 0 4px 10px;
-  border-left: 2px solid ${({ theme }) => theme.colors.text.primary};
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   display: flex;
   align-items: center;
   justify-content: space-between;

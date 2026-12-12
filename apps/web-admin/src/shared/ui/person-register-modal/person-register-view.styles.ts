@@ -735,9 +735,9 @@ export const TopAlert = styled.div<{ $tone?: 'error' | 'warn' }>`
   align-items: flex-start;
   gap: 8px;
   margin: 0 0 16px;
-  padding: 6px 12px;
-  border: none;
-  border-left: 2px solid
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid
     ${({ $tone, theme }) =>
       $tone === 'warn'
         ? theme.colors.alert.warning.border

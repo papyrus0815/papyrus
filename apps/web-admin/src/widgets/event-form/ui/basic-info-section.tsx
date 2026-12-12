@@ -6374,13 +6374,6 @@ const ParticipantRow = styled.div<{
   border: 1px solid
     ${({ $dragOver, theme }) =>
       $dragOver ? theme.colors.primary : S.getC(theme).border.default};
-  border-left: ${({ $causalLane, $dragOver, theme }) => {
-    if ($dragOver) return `3px solid ${theme.colors.primary}`
-    if ($causalLane === 'cause') return '3px solid #d97706'
-    if ($causalLane === 'effect') return `3px solid ${theme.colors.primary}`
-    if ($causalLane === 'concurrent') return '3px solid #6e6e6e'
-    return `1px solid ${S.getC(theme).border.default}`
-  }};
   background: ${({ $dragOver, theme }) =>
     $dragOver
       ? `${theme.colors.primary}10`
