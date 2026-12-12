@@ -448,6 +448,7 @@ model Event {
   countryRelations      EventCountryRelation[]
   /// 영토 이전 — 이 사건으로 어느 땅이 누구에게서 누구에게로 넘어갔나
   territoryTransfers    EventTerritoryTransfer[]
+  regionHoldings        RegionHolding[]          @relation("EventRegionHoldings")
 
   /// 이 사건에 걸린 조약 (체결·비준·파기). 조약 본문·서명자는 Treaty가 정본이고
   /// 사건은 링크로만 참조한다 — 같은 사실을 두 번 적지 않기 위함.

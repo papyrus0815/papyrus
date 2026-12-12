@@ -1,7 +1,8 @@
 /**
  * 수장 지도 아틀라스의 원천 데이터 — 전부 기존 API, 한 번 받아 클라이언트에서 연도별로 자른다.
  *
- * 역사국가(좌표) · 군주 재위 · 국가원수/정부수반 재임 · 사건(하위 포함, 관계선) · 조약(동맹선).
+ * 역사국가(좌표) · 군주 재위 · 국가원수/정부수반 재임 · 사건(하위 포함, 관계선) · 조약(동맹선)
+ * · 권역 보유 기록(영역 레이어).
  * 연도를 넘길 때마다 다시 받지 않는다 — 재위 213·재임 220·사건 수백 건이라 한 번이면 충분하다.
  *
  * 쿼리 키는 같은 응답을 쓰는 다른 지면과 공유한다(역사국가 엔티티 훅·사건 목록 즉위 표지).
@@ -11,6 +12,10 @@ import { useQuery } from '@tanstack/react-query'
 import { eventKeys } from '@/shared/api/event-query-keys'
 import { getAllEventsExhaustive } from '@/shared/api/events'
 import { getAllHistoricalCountries } from '@/shared/api/historical-countries'
+import {
+  getRegionAtlas,
+  regionHoldingKeys,
+} from '@/shared/api/region-holdings'
 import {
   getOfficeHoldingTimeline,
   officeHoldingTimelineKey,
@@ -66,6 +71,12 @@ export function useAtlasSources() {
     queryFn: getAllTreaties,
     staleTime: STALE_MS,
   })
+  // 영역 레이어 — 늦게 와도 지도 골격은 먼저 그린다
+  const regions = useQuery({
+    queryKey: regionHoldingKeys.atlas(),
+    queryFn: getRegionAtlas,
+    staleTime: STALE_MS,
+  })
 
   return {
     // 역사국가 SDK 타입엔 좌표가 build:nestia 전까지 없을 수 있어 구조 타입으로 읽는다
@@ -74,6 +85,8 @@ export function useAtlasSources() {
     heads: split.heads as AtlasRulerInput[],
     events: (events.data ?? []) as unknown as AtlasEventInput[],
     treaties: (treaties.data ?? []) as unknown as AtlasTreatyInput[],
+    /** 권역 경계·보유 기록·분국 소속 — 없으면 null(영역 레이어를 그리지 않음) */
+    regionAtlas: regions.data ?? null,
     /** 지도 골격(나라·수장)이 준비됐나 — 관계선은 늦게 와도 된다 */
     isBaseLoading: countries.isLoading || officeHoldings.isLoading,
     isRelationsLoading: events.isLoading || treaties.isLoading,

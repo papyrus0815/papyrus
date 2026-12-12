@@ -1,5 +1,39 @@
 [
   {
+    "id": "wl-20261212-004",
+    "date": "2026-12-12",
+    "title": "수장 지도 영역 레이어·분국 연표 — 프랑크 세계 시범(권역 33곳, 481~887년)",
+    "category": "POLITY",
+    "status": "DONE",
+    "summary": "권역(Place REGION)에 경계 다각형을, 새 region_holding 표에 시기별 주인(직할·종주·점령·분쟁)을 두고, 수장 지도에 그해 영역 색칠과 분국 연표를 붙였다. 프랑크 왕국의 메로빙거·카롤링거 분할을 권역 계보로 입력했다.",
+    "details": [
+      "스키마: place.boundary(JSON, [위도,경도] 다각형 묶음)·boundary_note, region_holding(권역·나라·종류·시작~끝 연도·근거 사건·메모) — 마이그레이션 20261212132720_add_region_holding",
+      "API /region-holdings: atlas(경계 있는 권역+보유+분국 소속 한 번에), 나라·권역별 조회, 일괄 등록(같은 권역·같은 종류 기간 겹침 차단), 수정·삭제, 권역 경계 수정",
+      "소속 관계 중복 검사를 '같은 상위·하위·역할'에서 '기간이 겹칠 때'로 완화 — 나뉘었다 합쳐지기를 되풀이한 분국을 시기마다 따로 적을 수 있게",
+      "지도: 계열(상위 왕국)마다 8색 중 하나, 같은 계열의 분국은 같은 색상 명도 4단계 — 구간 색칠로 같은 시기 다른 계열끼리 색이 겹치지 않음(라이트·다크 팔레트 검증). 보유 기록을 분국 소속 경계에서 잘라 계열을 정함",
+      "지도: 주인 이름표(가장 큰 다각형 중심), 직할 외 종류는 점선, 툴팁에 종주·근거 사건·메모, 헤더 '영역' 칩으로 켜고 끔",
+      "분국 연표: 상위 왕국과 분국 줄마다 보유 기간 막대, 군주 재위(없으면 보유 메모의 '누구 — 근거' 앞머리)로 나눔, 변화 해 표지·막대를 누르면 지도가 그해로",
+      "데이터: 권역 33곳(Natural Earth 1급 행정구역 묶음, 개략 경계), 보유 321줄(직할 305·종주 16), 분국 소속 14줄",
+      "데이터: 랭스 분국→아우스트라시아 분국(511~679)으로 고치고 중복인 메스 분국 삭제, 네우스트리아·부르군트·파리·오를레앙·카를로만 1세 분국과 이탈리아 왕국(중세)·로타링기아·프로방스·하부 부르군트 왕국 추가",
+      "데이터: 프랑크⊃아키텐 왕국 781~843 + 서프랑크⊃아키텐 왕국 843~877, 중프랑크→이탈리아 왕국 전환을 1861년 근대 왕국에서 중세 이탈리아 왕국으로 바로잡고 중프랑크→로타링기아·프로방스 분열 추가",
+      "되돌리기: logs/frank-regions-rollback-20261212.sql",
+      "검증: 웹 수장 지도 테스트 51건·API 권역 테스트 10건 통과, 실데이터로 481~887년 매해 색 겹침 점검(다른 나라끼리 0건)"
+    ],
+    "files": [
+      "libs/db/prisma/geography.prisma",
+      "apps/api/prisma/migrations/20261212132720_add_region_holding/migration.sql",
+      "apps/api/src/libs/region-holding/",
+      "apps/api/src/libs/historical-country/infrastructure/historical-country-membership.prisma.repository.ts",
+      "apps/web-admin/src/shared/api/region-holdings.ts",
+      "apps/web-admin/src/widgets/reign-atlas/lib/region-layer.ts",
+      "apps/web-admin/src/widgets/reign-atlas/ui/partition-timeline.tsx",
+      "apps/web-admin/src/widgets/reign-atlas/ui/atlas-map.tsx",
+      "apps/web-admin/src/widgets/reign-atlas/ui/reign-atlas.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-003",
     "date": "2026-12-12",
     "title": "사건 AI를 ai-form-assist.service에서 별도 서비스로 분리",

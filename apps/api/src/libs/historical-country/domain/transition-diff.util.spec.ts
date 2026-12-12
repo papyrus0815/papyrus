@@ -323,6 +323,7 @@ describe('Round 7 데이터 정합성 및 가드 검증', () => {
 import { DynastyService } from '../../dynasty/application/dynasty.service'
 import { HistoricalCountryMembershipPrismaRepository } from '../infrastructure/historical-country-membership.prisma.repository'
 import { HistoricalCountryRelationPrismaRepository } from '../infrastructure/historical-country-relation.prisma.repository'
+import type { StructuredPoint } from '../../shared/structured-point'
 import { PersonPrismaRepository } from '../../person/infrastructure/person.prisma.repository'
 
 describe('Round 8 데이터 정합성 및 가드 검증', () => {
@@ -438,8 +439,10 @@ describe('Round 8 데이터 정합성 및 가드 검증', () => {
   it('HistoricalCountryMembership / Relation: 중복 생성 시 ConflictException, 관계 기간 역전 시 BadRequestException을 던진다', async () => {
     const mockPrisma = {
       historicalCountryMembership: {
-        findMany: jest.fn().mockResolvedValue([]),
-        findFirst: jest.fn().mockResolvedValue({ id: 'mem-1' }),
+        // 같은 상위·하위·역할 조회에는 기간 모르는(열린) 기존 줄, 순환 검사 조회에는 빈 목록
+        findMany: jest.fn().mockImplementation(({ where }: { where: { memberCountryId?: string } }) =>
+          Promise.resolve(where.memberCountryId ? [{ id: 'mem-1' }] : []),
+        ),
       },
       historicalCountryRelation: {
         findFirst: jest.fn().mockResolvedValue({ id: 'rel-1' }),
@@ -471,6 +474,84 @@ describe('Round 8 데이터 정합성 및 가드 검증', () => {
         subjectCountryId: 'hc-1',
         objectCountryId: 'hc-2',
         relationType: 'ALLIANCE' as any,
+      }),
+    ).rejects.toThrow(ConflictException)
+  })
+
+  it('HistoricalCountryMembership: 분국처럼 나뉘었다 합쳐진 시기는 기간이 겹치지 않으면 따로 둘 수 있다', async () => {
+    const existingRow = {
+      id: 'mem-1',
+      startEra: 'AD',
+      startYear: 511,
+      startMonth: null,
+      startDay: null,
+      endEra: 'AD',
+      endYear: 555,
+      endMonth: null,
+      endDay: null,
+    }
+    const create = jest.fn().mockResolvedValue({
+      id: 'mem-2',
+      historicalCountryId: 'frank',
+      memberCountryId: 'austrasia',
+      role: 'PARTITION',
+      isLeadingMember: null,
+      membershipStartDate: null,
+      membershipEndDate: null,
+      startEra: 'AD',
+      startYear: 561,
+      startMonth: null,
+      startDay: null,
+      endEra: 'AD',
+      endYear: 613,
+      endMonth: null,
+      endDay: null,
+      historicalCountry: { name: '프랑크 왕국' },
+      memberCountry: { name: '아우스트라시아 분국' },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    const mockPrisma = {
+      historicalCountryMembership: {
+        findMany: jest.fn().mockImplementation(({ where }: { where: { memberCountryId?: string } }) =>
+          Promise.resolve(where.memberCountryId ? [existingRow] : []),
+        ),
+        create,
+      },
+    }
+    const memRepo = new HistoricalCountryMembershipPrismaRepository(
+      mockPrisma as unknown as ConstructorParameters<typeof HistoricalCountryMembershipPrismaRepository>[0],
+    )
+    const point = (year: number): StructuredPoint => ({ era: 'AD', year, month: null, day: null, precision: 'year' })
+
+    await expect(
+      memRepo.create({
+        historicalCountryId: 'frank',
+        memberCountryId: 'austrasia',
+        role: 'PARTITION',
+        start: point(561),
+        end: point(613),
+      }),
+    ).resolves.toMatchObject({ id: 'mem-2' })
+
+    // 끝 해에 맞닿은 기간도 허용 (511~555 다음 555~561)
+    await expect(
+      memRepo.create({
+        historicalCountryId: 'frank',
+        memberCountryId: 'austrasia',
+        role: 'PARTITION',
+        start: point(555),
+        end: point(558),
+      }),
+    ).resolves.toBeDefined()
+
+    await expect(
+      memRepo.create({
+        historicalCountryId: 'frank',
+        memberCountryId: 'austrasia',
+        role: 'PARTITION',
+        start: point(530),
+        end: point(560),
       }),
     ).rejects.toThrow(ConflictException)
   })

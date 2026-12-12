@@ -285,6 +285,8 @@ model HistoricalCountry {
   places                    Place[]                       @relation("HistoricalCountryPlaces")
   resourceDeposits          ResourceDeposit[]
   placeNames                PlaceName[]                   @relation("HistoricalCountryPlaceNames")
+  /// 시기별로 가진 권역 (지도 영역 레이어)
+  regionHoldings            RegionHolding[]               @relation("HistoricalCountryRegionHoldings")
   personPlaces              PersonPlace[]                 @relation("PersonPlaceHistoricalCountry")
   /// 이 역사적 국가의 연도별 경제·인구·발전·국채 지표
   economicIndicators        CountryEconomicIndicator[]    @relation("HistoricalCountryEconomicIndicators")

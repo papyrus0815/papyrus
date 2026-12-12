@@ -120,24 +120,71 @@ export class HistoricalCountryMembershipPrismaRepository
     }
   }
 
+  /**
+   * 같은 상위·하위·역할의 소속이 **기간이 겹치게** 이미 있으면 막는다.
+   * 분국처럼 나뉘었다 합쳐지기를 되풀이한 관계는 시기마다 줄을 따로 두므로, 겹치지 않으면 허용한다.
+   * 기간을 모르는 쪽(시작·끝 비움)은 끝없이 열린 것으로 본다 — 겹친다고 판단한다.
+   */
+  private async assertNoOverlappingMembership(
+    target: {
+      historicalCountryId: string
+      memberCountryId: string
+      role: string
+      start?: StructuredPoint | null
+      end?: StructuredPoint | null
+    },
+    excludeId?: string,
+  ): Promise<void> {
+    const siblings = await this.prisma.historicalCountryMembership.findMany({
+      where: {
+        historicalCountryId: target.historicalCountryId,
+        memberCountryId: target.memberCountryId,
+        role: target.role as never,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+      select: {
+        id: true,
+        startEra: true,
+        startYear: true,
+        startMonth: true,
+        startDay: true,
+        endEra: true,
+        endYear: true,
+        endMonth: true,
+        endDay: true,
+      },
+    })
+    const range = (
+      start: { era?: string | null; year?: number | null; month?: number | null; day?: number | null } | null | undefined,
+      end: { era?: string | null; year?: number | null; month?: number | null; day?: number | null } | null | undefined,
+    ) => ({
+      from:
+        structuredDateKey(start?.era, start?.year, start?.month, start?.day) ??
+        Number.NEGATIVE_INFINITY,
+      to:
+        structuredDateEndKey(end?.era ?? start?.era, end?.year, end?.month, end?.day) ??
+        Number.POSITIVE_INFINITY,
+    })
+    const own = range(target.start, target.end)
+    const clash = (siblings ?? []).some((row) => {
+      const other = range(
+        { era: row.startEra, year: row.startYear, month: row.startMonth, day: row.startDay },
+        { era: row.endEra, year: row.endYear, month: row.endMonth, day: row.endDay },
+      )
+      // 끝 해에 다음 줄이 시작하는 것(511~555 / 555~)은 겹침이 아니다 — 연 단위 기록이 맞닿는 흔한 모양
+      return own.from < other.to && other.from < own.to && !touchesAtYear(own, other)
+    })
+    if (clash) {
+      throw new ConflictException(
+        '같은 기간에 겹치는 소속 관계가 이미 있습니다. 나뉘었다 합쳐진 시기는 기간이 겹치지 않게 따로 적어 주세요.',
+      )
+    }
+  }
+
   async create(data: CreateMembershipData): Promise<HistoricalCountryMembershipRecord> {
     this.assertValidMembershipPeriod(data.start, data.end)
     await this.assertNoMembershipCycle(data.historicalCountryId, data.memberCountryId)
-    if (this.prisma.historicalCountryMembership?.findFirst) {
-      const duplicate = await this.prisma.historicalCountryMembership.findFirst({
-        where: {
-          historicalCountryId: data.historicalCountryId,
-          memberCountryId: data.memberCountryId,
-          role: data.role,
-        },
-        select: { id: true },
-      })
-      if (duplicate) {
-        throw new ConflictException(
-          '이미 동일한 상위·하위 국가 및 역할의 소속 관계가 등록되어 있습니다.',
-        )
-      }
-    }
+    await this.assertNoOverlappingMembership(data)
     const row = await this.prisma.historicalCountryMembership.create({
       data: {
         historicalCountryId: data.historicalCountryId,
@@ -159,12 +206,22 @@ export class HistoricalCountryMembershipPrismaRepository
     id: string,
     data: UpdateMembershipData,
   ): Promise<HistoricalCountryMembershipRecord> {
-    if (data.start !== undefined || data.end !== undefined) {
+    if (data.start !== undefined || data.end !== undefined || data.role !== undefined) {
       const existing = await this.findById(id)
       if (existing) {
         const nextStart = data.start !== undefined ? data.start : existing.start
         const nextEnd = data.end !== undefined ? data.end : existing.end
         this.assertValidMembershipPeriod(nextStart, nextEnd)
+        await this.assertNoOverlappingMembership(
+          {
+            historicalCountryId: existing.historicalCountryId,
+            memberCountryId: existing.memberCountryId,
+            role: data.role ?? existing.role,
+            start: nextStart,
+            end: nextEnd,
+          },
+          id,
+        )
       }
     }
     const row = await this.prisma.historicalCountryMembership.update({
@@ -234,6 +291,22 @@ export class HistoricalCountryMembershipPrismaRepository
       updatedAt: row.updatedAt,
     }
   }
+}
+
+/**
+ * 두 기간이 연도 경계에서만 맞닿았나 — 한쪽의 끝 연도와 다른 쪽의 시작 연도가 같고 월·일을 모를 때.
+ * 비교 키는 부호 연 × 10000 + 월 × 100 + 일이다.
+ */
+function touchesAtYear(
+  left: { from: number; to: number },
+  right: { from: number; to: number },
+): boolean {
+  const yearOf = (key: number) => Math.floor(key / 10000)
+  const isYearEnd = (key: number) => Number.isFinite(key) && key % 10000 === 1231
+  const isYearStart = (key: number) => Number.isFinite(key) && key % 10000 === 101
+  const touches = (earlier: { to: number }, later: { from: number }) =>
+    isYearEnd(earlier.to) && isYearStart(later.from) && yearOf(earlier.to) === yearOf(later.from)
+  return touches(left, right) || touches(right, left)
 }
 
 /**

@@ -6,6 +6,8 @@
  * - 화면 맞춤은 처음 데이터가 왔을 때 한 번만 — 연도를 넘길 때마다 지도가 튀면 비교가 안 된다.
  * - 멀리서 보면(줌 ≤ COMPACT_MAX_ZOOM) 핀을 한 줄 이름표로 줄인다 — 유럽처럼 촘촘한 곳에서
  *   카드형 핀이 서로를 덮고 그 아래 전선까지 가렸다.
+ * - 영역 레이어(권역 보유 기록)는 핀·관계선 아래에 깐다. 권역 사이는 배경색 가는 선으로 띄우고,
+ *   주인마다 이름표를 하나 붙인다 — 지도에서는 색만으로 나라를 가릴 수 없으니 이름이 정체를 말한다.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -15,6 +17,8 @@ import { FiMaximize } from 'react-icons/fi'
 import {
   MapContainer,
   Marker,
+  Pane,
+  Polygon,
   Polyline,
   TileLayer,
   Tooltip,
@@ -24,6 +28,7 @@ import {
 import styled, { css } from 'styled-components'
 
 import type { AtlasEdge, AtlasNode } from '../lib/atlas-model'
+import type { HolderLabel, RegionFeature } from '../lib/region-layer'
 import { TITLE_RANK_META, type TitleRank } from '../lib/title-rank'
 
 interface Props {
@@ -36,8 +41,34 @@ interface Props {
   /** 칭호 필터 — 맞지 않는 나라 핀은 흐리게 (관계선 맥락은 남긴다) */
   rankFilter: TitleRank | null
   isDark: boolean
+  /** 그해 권역 영역 — 비면 영역 레이어 없음 */
+  regionFeatures: RegionFeature[]
+  regionLabels: HolderLabel[]
   onSelect: (countryId: string | null) => void
   onOpenEvent: (eventId: string) => void
+}
+
+const HOLDING_KIND_LABEL: Record<RegionFeature['holding']['kind'], string> = {
+  DIRECT: '직할',
+  SUZERAIN: '종주(영향권)',
+  OCCUPIED: '점령',
+  CONTESTED: '분쟁',
+}
+
+function formatYear(year: number): string {
+  return year < 0 ? `기원전 ${-year}` : String(year)
+}
+
+function holdingRange(feature: RegionFeature): string {
+  const { startYear, endYear } = feature.holding
+  return `${formatYear(startYear)}~${endYear != null ? formatYear(endYear) : ''}`
+}
+
+function regionLabelHtml(label: HolderLabel): string {
+  const family = label.familyName
+    ? `<span class="atlas-region-label__family">${escapeHtml(label.familyName)} 분국</span>`
+    : ''
+  return `<div class="atlas-region-label">${family}<span class="atlas-region-label__name">${escapeHtml(label.holderName)}</span></div>`
 }
 
 function escapeHtml(text: string): string {
@@ -243,6 +274,8 @@ export function AtlasMap({
   allyPeers,
   rankFilter,
   isDark,
+  regionFeatures,
+  regionLabels,
   onSelect,
   onOpenEvent,
 }: Props) {
@@ -284,6 +317,21 @@ export function AtlasMap({
     })
   }, [nodes, year, selectedId, warPeers, allyPeers, rankFilter, compact])
 
+  const labelIcons = useMemo(
+    () =>
+      regionLabels.map((label) => ({
+        label,
+        icon: Leaflet.divIcon({
+          className: 'atlas-region-label-host',
+          html: regionLabelHtml(label),
+          iconSize: [0, 0],
+        }),
+      })),
+    [regionLabels],
+  )
+  // 권역 사이 간격 — 배경과 같은 색의 가는 선
+  const regionGapColor = isDark ? '#141414' : '#ffffff'
+
   return (
     <MapShell $isDark={isDark}>
       <MapContainer
@@ -302,6 +350,72 @@ export function AtlasMap({
         <FitOnce nodes={nodes} />
         <ZoomWatcher onZoom={setZoom} />
         <FocusSelected node={selectedNode} peers={peerNodes} />
+
+        {/* 영역은 관계선·핀 아래 — 전용 창(pane)으로 겹침 순서를 못 박는다 */}
+        <Pane name="atlas-regions" style={{ zIndex: 350 }}>
+          {regionFeatures.map((feature) => {
+            const holderId = feature.holding.historicalCountryId
+            const touchesSelection =
+              !selectedId ||
+              selectedId === holderId ||
+              selectedId === feature.familyId
+            return (
+              <Polygon
+                key={`${feature.regionId}:${feature.holding.id}:${feature.fill}:${touchesSelection ? 'on' : 'off'}`}
+                positions={feature.polygons}
+                pathOptions={{
+                  color: regionGapColor,
+                  weight: 1.2,
+                  fillColor: feature.fill,
+                  fillOpacity: touchesSelection
+                    ? feature.holding.kind === 'DIRECT'
+                      ? 0.5
+                      : 0.32
+                    : 0.14,
+                  // 점령·분쟁·영향권은 점선 테두리로 직할과 구분
+                  dashArray: feature.holding.kind === 'DIRECT' ? undefined : '4 4',
+                }}
+                eventHandlers={{
+                  click: () =>
+                    onSelect(selectedId === holderId ? null : holderId),
+                }}
+              >
+                <Tooltip sticky direction="top">
+                  <EdgeTip>
+                    <b>{feature.regionName}</b>
+                    <div>
+                      {feature.holding.historicalCountryName}
+                      {feature.isPartition && ` · ${feature.familyName} 분국`}
+                      {` · ${HOLDING_KIND_LABEL[feature.holding.kind]}`}
+                    </div>
+                    {feature.suzerain && (
+                      <div>위에서 거느림: {feature.suzerain.name}</div>
+                    )}
+                    <small>
+                      {holdingRange(feature)}
+                      {feature.holding.eventTitle &&
+                        ` · ${feature.holding.eventTitle}`}
+                    </small>
+                    {feature.holding.note && <small>{feature.holding.note}</small>}
+                    {feature.boundaryNote && (
+                      <small>경계: {feature.boundaryNote}</small>
+                    )}
+                  </EdgeTip>
+                </Tooltip>
+              </Polygon>
+            )
+          })}
+        </Pane>
+        {labelIcons.map(({ label, icon }) => (
+          <Marker
+            key={`region-label:${label.holderId}`}
+            position={[label.lat, label.lng]}
+            icon={icon}
+            interactive={false}
+            keyboard={false}
+            zIndexOffset={-500}
+          />
+        ))}
 
         {edges.map((edge) => {
           const from = nodeById.get(edge.aId)
@@ -518,6 +632,39 @@ const MapShell = styled.div<{ $isDark: boolean }>`
     opacity: 0.25;
   }
 
+  .atlas-region-label-host {
+    background: none;
+    border: none;
+    pointer-events: none;
+  }
+  .atlas-region-label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    white-space: nowrap;
+    line-height: 1.15;
+    color: ${({ $isDark }) => ($isDark ? '#efefef' : '#191919')};
+    /* 지도 위 글자 — 바탕색 테두리로 칠한 영역 위에서도 읽히게 */
+    text-shadow: ${({ $isDark }) =>
+      $isDark
+        ? '0 0 3px #141414, 0 0 3px #141414, 0 0 2px #141414'
+        : '0 0 3px #ffffff, 0 0 3px #ffffff, 0 0 2px #ffffff'};
+  }
+  .atlas-region-label__name {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .atlas-region-label__family {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: ${({ $isDark }) => ($isDark ? '#9c9c9c' : '#666666')};
+  }
+
   .atlas-edge--war {
     animation: atlas-march 0.7s linear infinite;
   }
@@ -563,5 +710,9 @@ const EdgeTip = styled.div`
     display: block;
     margin-top: 2px;
     color: #737373;
+  }
+  div {
+    max-width: 280px;
+    white-space: normal;
   }
 `

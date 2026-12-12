@@ -4,11 +4,14 @@
  * 연표(역대 수장 비교)가 시간축을 가로로 늘어놓는다면, 이 지면은 시간을 한 점에 세우고
  * 공간을 편다. 두 지면은 `?year=`를 공유해 서로 오간다.
  *
+ * 영역 레이어: 권역 보유 기록이 있으면 그해 권역을 주인별로 칠하고(분국은 상위 왕국과 같은 계열 색),
+ * 분국이 있는 왕국은 지도 아래 분국 연표로 분할·재통합의 흐름을 보여 준다.
+ *
  * URL: `?year=1756&sel=<역사국가 id>` — 연도·선택 나라가 공유 링크에 실린다.
  */
 import { useCallback, useMemo, useState } from 'react'
 
-import { FiAlertCircle, FiBarChart2, FiHelpCircle } from 'react-icons/fi'
+import { FiAlertCircle, FiBarChart2, FiHelpCircle, FiLayers } from 'react-icons/fi'
 import { useNavigate, useSearchParams } from 'react-router'
 import styled, { css, useTheme } from 'styled-components'
 
@@ -36,7 +39,16 @@ import {
   normalizeCountries,
   normalizeRulers,
   pickEraHeadline,
+  signedYear,
 } from '../lib/atlas-model'
+import {
+  buildHolderLabels,
+  buildPartitionTimeline,
+  buildRegionFeatures,
+  familiesWithPartitions,
+  partitionParentAt,
+  planColors,
+} from '../lib/region-layer'
 import {
   TITLE_RANK_META,
   TITLE_RANK_ORDER,
@@ -48,6 +60,7 @@ import { AtlasGuideModal } from './atlas-guide-modal'
 import { AtlasMap } from './atlas-map'
 import { AtlasTable } from './atlas-table'
 import { EraHeadline } from './era-headline'
+import { PartitionTimeline } from './partition-timeline'
 
 const NOW_YEAR = new Date().getFullYear()
 const FALLBACK_YEAR = 1756
@@ -86,6 +99,11 @@ export function ReignAtlas() {
     () => searchParams.get('check') === '1',
   )
   const [eventId, setEventId] = useState<string | null>(null)
+  const [showRegions, setShowRegions] = useState(true)
+  /** 연표에 볼 왕국 — null이면 선택 나라·그해 지도에서 고른다 */
+  const [timelineFamilyId, setTimelineFamilyId] = useState<string | null>(null)
+  const regionAtlas = sources.regionAtlas
+  const hasRegions = !!regionAtlas && regionAtlas.regions.length > 0
 
   const countries = useMemo(
     () => normalizeCountries(sources.countries),
@@ -104,10 +122,14 @@ export function ReignAtlas() {
   )
 
   const bounds = useMemo(() => {
-    const starts = allRulers.map((entry) => entry.ruler.startYear)
+    const starts = [
+      ...allRulers.map((entry) => entry.ruler.startYear),
+      // 영역 기록이 수장 기록보다 이르면 슬라이더를 거기까지 넓힌다
+      ...(regionAtlas?.holdings.map((holding) => holding.startYear) ?? []),
+    ]
     const min = starts.length > 0 ? Math.min(...starts) : 1500
     return { min, max: NOW_YEAR }
-  }, [allRulers])
+  }, [allRulers, regionAtlas])
 
   const urlYear = parseYearParam(searchParams.get('year'))
   const defaultYear = useMemo(
@@ -204,6 +226,80 @@ export function ReignAtlas() {
     () => pickEraHeadline(sources.events, year),
     [sources.events, year],
   )
+
+  // ── 영역 레이어 ──
+  // 색 배정은 전체 기록에서 한 번 — 연도를 넘겨도 나라 색이 바뀌지 않는다
+  const colorPlan = useMemo(
+    () => (regionAtlas ? planColors(regionAtlas, isDark) : null),
+    [regionAtlas, isDark],
+  )
+  const regionFeatures = useMemo(
+    () =>
+      showRegions && regionAtlas && colorPlan
+        ? buildRegionFeatures(regionAtlas, year, colorPlan, isDark)
+        : [],
+    [showRegions, regionAtlas, colorPlan, year, isDark],
+  )
+  const regionLabels = useMemo(
+    () => buildHolderLabels(regionFeatures),
+    [regionFeatures],
+  )
+  const timelineFamilies = useMemo(
+    () => (regionAtlas ? familiesWithPartitions(regionAtlas) : []),
+    [regionAtlas],
+  )
+  // 연표 왕국: 직접 고른 것 → 선택 나라(또는 그 상위 왕국) → 그해 지도에서 권역이 가장 많은 분국 왕국
+  const autoFamilyId = useMemo(() => {
+    if (!regionAtlas) return null
+    const familyIds = new Set(timelineFamilies.map((family) => family.id))
+    if (selectedId) {
+      const parent = partitionParentAt(regionAtlas, selectedId, year)
+      const candidate = parent?.id ?? selectedId
+      if (familyIds.has(candidate)) return candidate
+    }
+    const counts = new Map<string, number>()
+    for (const feature of regionFeatures) {
+      if (familyIds.has(feature.familyId))
+        counts.set(feature.familyId, (counts.get(feature.familyId) ?? 0) + 1)
+    }
+    const busiest = [...counts.entries()].sort((left, right) => right[1] - left[1])[0]
+    return busiest?.[0] ?? null
+  }, [regionAtlas, timelineFamilies, selectedId, year, regionFeatures])
+  const familyId =
+    timelineFamilyId && timelineFamilies.some((family) => family.id === timelineFamilyId)
+      ? timelineFamilyId
+      : autoFamilyId
+  const partitionTimeline = useMemo(
+    () =>
+      showRegions && regionAtlas && colorPlan && familyId
+        ? buildPartitionTimeline(regionAtlas, familyId, colorPlan, isDark)
+        : null,
+    [showRegions, regionAtlas, colorPlan, familyId, isDark],
+  )
+  const timelineOpenEnd = useMemo(() => {
+    if (!partitionTimeline) return year
+    const family = sources.countries.find(
+      (country) => country.id === partitionTimeline.familyId,
+    )
+    const end = family ? signedYear(family.endEra, family.endYear) : null
+    return end ?? partitionTimeline.maxYear
+  }, [partitionTimeline, sources.countries, year])
+  const timelineRulers = useMemo(
+    () =>
+      allRulers.map((entry) => ({
+        historicalCountryId: entry.historicalCountryId,
+        kind: entry.ruler.kind,
+        name: entry.ruler.name,
+        startYear: entry.ruler.startYear,
+        endYear: entry.ruler.endYear,
+      })),
+    [allRulers],
+  )
+  // 연표는 직접 고른 왕국이거나 그해가 연표 기간 안일 때만 — 1756년 지도에 프랑크 연표가 뜨지 않게
+  const showTimeline =
+    !!partitionTimeline &&
+    (!!timelineFamilyId ||
+      (year >= partitionTimeline.minYear && year < timelineOpenEnd))
   const warCount = edges.filter((edge) => edge.kind === 'war').length
   const allyCount = edges.length - warCount
 
@@ -276,6 +372,18 @@ export function ReignAtlas() {
           </Subtitle>
         </TitleGroup>
         <HeaderActions>
+          {hasRegions && (
+            <KindChip
+              type="button"
+              $active={showRegions}
+              aria-pressed={showRegions}
+              onClick={() => setShowRegions((value) => !value)}
+              title="권역 보유 기록으로 그해 영역을 칠합니다"
+            >
+              <FiLayers size={12} />
+              영역
+            </KindChip>
+          )}
           <KindFilters role="group" aria-label="수장 종류">
             {KIND_FILTERS.map(({ kind, label }) => (
               <KindChip
@@ -328,7 +436,14 @@ export function ReignAtlas() {
         milestones={milestones}
         trailing={
           <Summary>
-            나라 <strong>{nodes.length}</strong> · 교전{' '}
+            나라 <strong>{nodes.length}</strong>
+            {regionFeatures.length > 0 && (
+              <>
+                {' '}
+                · 영역 <strong>{regionFeatures.length}</strong>곳
+              </>
+            )}{' '}
+            · 교전{' '}
             <strong style={{ color: '#ef4444' }}>{warCount}</strong> · 동맹{' '}
             <strong style={{ color: '#3b82f6' }}>{allyCount}</strong>
           </Summary>
@@ -388,6 +503,8 @@ export function ReignAtlas() {
                 allyPeers={allyPeers}
                 rankFilter={rankFilter}
                 isDark={isDark}
+                regionFeatures={regionFeatures}
+                regionLabels={regionLabels}
                 onSelect={setSelected}
                 onOpenEvent={setEventId}
               />
@@ -411,6 +528,18 @@ export function ReignAtlas() {
               onOpenEvent={setEventId}
             />
           </Stage>
+
+          {showTimeline && partitionTimeline && (
+            <PartitionTimeline
+              timeline={partitionTimeline}
+              year={year}
+              openEndYear={timelineOpenEnd}
+              rulers={timelineRulers}
+              families={timelineFamilies}
+              onChangeFamily={setTimelineFamilyId}
+              onJumpYear={setYear}
+            />
+          )}
 
           <AtlasTable
             year={year}

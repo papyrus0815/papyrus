@@ -303,6 +303,12 @@ model Place {
   /// 기존 City 테이블 흡수용 1:1 브리지 키
   legacyCityId String? @unique @map("legacy_city_id") @db.Char(36)
 
+  /// 권역 경계(REGION) — { type: 'MULTI_POLYGON', coordinates: [[[lat, lng], ...], ...] }.
+  /// 다각형 하나하나가 바깥 고리(구멍 없음). 시기별 주인은 RegionHolding에 둔다 — 모양은 한 번만 그린다.
+  boundary     Json?   @db.Json
+  /// 경계의 출처·정밀도 (예: 'Natural Earth 행정구역 묶음 — 개략')
+  boundaryNote String? @map("boundary_note") @db.VarChar(300)
+
   //--- 관계 필드
   parentPlace            Place?                  @relation("PlaceHierarchy", fields: [parentPlaceId], references: [id], onDelete: SetNull)
   childPlaces            Place[]                 @relation("PlaceHierarchy")
@@ -316,6 +322,7 @@ model Place {
   personsBuriedHere       Person[]                @relation("PersonBurialPlace")
   personLifeEvents        PersonLifeEvent[]       @relation("PersonLifeEventPlace")
   garrisonedMilitaryUnits MilitaryUnit[]          @relation("PlaceMilitaryUnits")
+  regionHoldings          RegionHolding[]
 
   //--- 메타데이터 필드
   createdAt DateTime @default(now()) @map("created_at")
@@ -328,6 +335,59 @@ model Place {
   @@index([administrativeDivisionId], name: "idx_place_adminDivId")
   @@index([parentPlaceId], name: "idx_place_parentPlaceId")
   @@map("place")
+}
+
+// ========================
+// RegionHolding (권역 보유 기록 — 시기별로 이 땅의 주인은 누구였나)
+// ========================
+
+/// 권역 보유 형태
+enum RegionHoldingKind {
+  /// 직접 다스림 — 분국(PARTITION 소속)이 가진 땅도 그 분국의 직할로 적는다
+  DIRECT
+  /// 속국·공국을 통한 종주권 — 땅은 공국이 다스리고 이 나라는 위에서 거느린다
+  SUZERAIN
+  /// 점령 — 주권 이전 없이 실효 지배
+  OCCUPIED
+  /// 분쟁 — 주인이 정해지지 않고 다툼
+  CONTESTED
+}
+
+/// 권역 보유 한 줄 — "[권역]을 [시작]~[끝] 동안 [나라]가 [형태]로 가졌다".
+///
+/// 지도는 연도 Y에 `startYear ≤ Y < endYear`(끝 없으면 열림)인 줄로 권역을 칠한다.
+/// 분할·재통합은 권역 주인을 바꾸는 줄로 적고, 근거 사건(분할·조약·정복)을 붙인다.
+/// 연도는 부호 있는 정수(음수 = 기원전) — 민족 분포 기록과 같은 규칙.
+model RegionHolding {
+  id String @id @default(uuid()) @db.Char(36)
+
+  placeId String @map("place_id") @db.Char(36)
+  place   Place  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  historicalCountryId String            @map("historical_country_id") @db.Char(36)
+  historicalCountry   HistoricalCountry @relation("HistoricalCountryRegionHoldings", fields: [historicalCountryId], references: [id], onDelete: Cascade)
+
+  kind RegionHoldingKind @default(DIRECT)
+
+  /// 시작 연도 (음수 = 기원전)
+  startYear Int  @map("start_year")
+  /// 끝 연도 — 이 해부터는 다음 주인 (null = 나라가 끝날 때까지)
+  endYear   Int? @map("end_year")
+
+  /// 근거 사건 — 분할·조약·정복 (사건이 지워지면 연결만 풀린다)
+  eventId String? @map("event_id") @db.Char(36)
+  event   Event?  @relation("EventRegionHoldings", fields: [eventId], references: [id], onDelete: SetNull)
+
+  /// 근거·설명 한 줄 (예: '511 클로비스 사후 분할 — 테우데리크 1세 몫')
+  note String? @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([placeId, startYear], name: "idx_region_holding_place")
+  @@index([historicalCountryId], name: "idx_region_holding_country")
+  @@index([eventId], name: "idx_region_holding_event")
+  @@map("region_holding")
 }
 
 // ========================

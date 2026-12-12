@@ -45,6 +45,7 @@ import { CommentModule } from '../../../libs/comment/comment.module'
 import { EvidenceModule } from '../../../libs/evidence/evidence.module'
 import { AiModule } from '../../../libs/ai/ai.module'
 import { DevWorklogModule } from '../../../libs/dev-worklog/dev-worklog.module'
+import { RegionHoldingModule } from '../../../libs/region-holding/region-holding.module'
 
 import {
   AppConfigModule,
@@ -104,6 +105,7 @@ import {
     ResourceDepositModule,
     HealthModule,
     DevWorklogModule,
+    RegionHoldingModule,
   ],
   controllers: [AppController],
   providers: [
