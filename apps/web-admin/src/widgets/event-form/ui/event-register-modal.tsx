@@ -30,7 +30,6 @@ import styled, { css, keyframes } from 'styled-components'
 import { eventKeys } from '@/shared/api/event-query-keys'
 import { pathKeys } from '@/shared/router'
 import { confirm } from '@/shared/ui/confirm-dialog'
-import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 import {
   HeaderWizardStepBtn,
   HeaderWizardSwitchGroup,
@@ -49,6 +48,7 @@ import { RegisterModal } from '@/shared/ui/register-modal-shell/register-modal'
 import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 
 import { EventFormLoading } from './event-form-loading'
+import { EventSavedDialog } from './event-saved-dialog'
 import type {
   EventCountryParticipant,
   EventDomainKey,
@@ -1138,103 +1138,19 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
         )}
       </StyledRegisterModal>
 
-      {/*
-       * 등록 완료 3지 분기. 초기 포커스는 ConfirmDialog 규약대로 '닫기' —
-       * 주 액션 '상세 보기'는 화면 이탈이라, 반사적 Enter로 연속 등록 흐름이 끊기지 않게 한다.
-       */}
-      <ConfirmDialog
-        isOpen={savedEventId !== null}
-        title={isEditMode ? '사건 수정 완료' : '사건 등록 완료'}
-        message={
-          isEditMode ? (
-            '수정했습니다. 상세로 이동해 나머지 기록을 이어서 편집할 수 있습니다.'
-          ) : (
-            <>
-              등록했습니다. 상세로 이동해 본문·인물·군사 기록을 이어서 채우거나, 사건을 계속 등록할 수 있습니다.
-              {queuedNextTitle && (
-                <QueuedNextNote role="note">
-                  예약한 <strong>‘{queuedNextTitle}’</strong> — 아래 &lsquo;이어서 등록&rsquo;을 누르면 제목과 연관
-                  사건(방금 등록한 사건)이 채워진 새 폼이 열립니다. 상세 보기·닫기를 고르면 예약은 사라집니다.
-                </QueuedNextNote>
-              )}
-              <SavedAiShortcuts>
-                <SavedAiShortcutBtn
-                  type="button"
-                  onClick={() => handleViewDetailWithAi('narrative')}
-                >
-                  ✨ 상세에서 배경·전개·여파 AI 바로 쓰기 →
-                </SavedAiShortcutBtn>
-                <SavedAiShortcutBtn
-                  type="button"
-                  onClick={() => handleViewDetailWithAi('gap-fill')}
-                >
-                  ⚡ 상세에서 AI로 빈 칸 채우기 →
-                </SavedAiShortcutBtn>
-              </SavedAiShortcuts>
-            </>
-          )
-        }
-        confirmLabel="상세 보기"
-        altLabel={
-          isEditMode
-            ? undefined
-            : queuedNextTitle
-              ? `‘${shortTitle(queuedNextTitle)}’ 이어서 등록`
-              : '사건 계속 등록'
-        }
-        onAlt={isEditMode ? undefined : handleRegisterAnother}
-        cancelLabel="닫기"
-        onConfirm={handleViewDetail}
-        onCancel={handleCloseAfterSave}
+      {/* 저장 완료 — 저장된 사건 요약과 다음 할 일(초기 포커스 '닫기', 규약은 EventSavedDialog 주석) */}
+      <EventSavedDialog
+        eventId={savedEventId}
+        isEditMode={isEditMode}
+        queuedNextTitle={queuedNextTitle}
+        onViewDetail={handleViewDetail}
+        onViewDetailWithAi={handleViewDetailWithAi}
+        onRegisterAnother={isEditMode ? undefined : handleRegisterAnother}
+        onClose={handleCloseAfterSave}
       />
     </>
   )
 }
-
-/** 버튼에 넣을 제목 — 길면 줄인다 */
-function shortTitle(title: string): string {
-  return title.length > 14 ? `${title.slice(0, 13)}…` : title
-}
-
-const QueuedNextNote = styled.span`
-  display: block;
-  margin-top: 10px;
-  padding: 8px 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 8px;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: ${({ theme }) => theme.colors.text.secondary};
-
-  strong {
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-`
-
-const SavedAiShortcuts = styled.span`
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-`
-
-const SavedAiShortcutBtn = styled.button`
-  padding: 0;
-  border: none;
-  background: none;
-  color: ${({ theme }) => theme.colors.primary};
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: underline;
-  }
-`
 
 /** 단계 알약 — 갈 수 없는 단계는 흐리게 (PersonRegisterViewModal과 동일한 공용 크롬) */
 const WizardStepPill = styled(HeaderWizardStepBtn)`

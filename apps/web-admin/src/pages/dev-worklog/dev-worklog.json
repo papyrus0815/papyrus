@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20261212-010",
+    "date": "2026-12-12",
+    "title": "사건 저장 완료 창 개선 — 저장된 사건 요약과 다음 할 일",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "공용 확인 창에 문장과 AI 링크만 있던 완료 창을 전용 EventSavedDialog로 바꿨다. 무엇이 저장됐는지(분야·제목·기간·장소)와 배경·전개·여파·참여 현황을 보여 주고, AI 바로가기를 설명이 붙은 행으로 정리했다.",
+    "details": [
+      "요약은 폼이 저장 직후 시딩한 상세 캐시에서 읽음 — 추가 요청 없음, 캐시가 없으면 요약만 빠짐",
+      "서술 칩: 배경·전개·여파 채움 여부(요약 칸 또는 단락), 참여 국가·인물 수",
+      "'이어서 하기' 행: 배경·전개·여파 AI로 쓰기(비어 있는 칸 안내), AI로 빈 칸 채우기 — 이모지 링크 글자 대체",
+      "푸터: 닫기(초기 포커스, 왼쪽) · 계속 등록/이어서 등록 · 상세 보기(주 버튼), 수정 모드는 닫기·상세 보기만",
+      "글래스 표면(ModalBox)+16px 곡률, 좌측 강조선·카드 중첩 없음, 다크에서 대비 낮은 성공색 바탕 대신 중립 바탕+성공색 체크",
+      "테스트: event-saved-dialog.spec 6건 신규, event-register-modal.spec 27건 통과"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/event-saved-dialog.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-saved-dialog.spec.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-register-modal.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-009",
     "date": "2026-12-12",
     "title": "웹 타입 오류 50건 정리 — 그 뒤에 숨어 있던 화면 버그 수정",
