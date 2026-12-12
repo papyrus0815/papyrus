@@ -241,9 +241,10 @@ describe('TenureRegisterPanel 사건등록 모달(EventRegisterModal) 레이아�
     const sectionNav = screen.getByRole('navigation', { name: '폼 섹션 이동' })
     expect(sectionNav).toHaveTextContent('기본 정보')
     expect(sectionNav).toHaveTextContent('경위 및 연결')
-    expect(
-      screen.getByRole('button', { name: /국가 선택 \(현대 국가 · 역사적 국가\)/ }),
-    ).toBeInTheDocument()
+    // 국가·정체는 그 자리에서 펼쳐 검색하는 드롭다운(예전엔 국가 선택 창)
+    const countryTrigger = screen.getByRole('button', { name: '국가·정체' })
+    expect(countryTrigger).toHaveAttribute('aria-haspopup', 'listbox')
+    expect(countryTrigger).toHaveTextContent('국가 선택 (역사적 국가 · 현대 국가)')
     // 취임·퇴임 경위 서술은 넉넉한 Textarea(rows=3)로 제공된다
     const appointmentTextarea = screen.getByLabelText('취임 상세')
     const endReasonTextarea = screen.getByLabelText('퇴임 사유 상세')
@@ -267,17 +268,16 @@ describe('TenureRegisterPanel 사건등록 모달(EventRegisterModal) 레이아�
       expect(screen.getByRole('button', { name: '조선' })).toBeInTheDocument()
     })
 
-    // 현대 국가 '대한민국' 인라인 칩 클릭 → 이모지 없이 대한민국 및 '현대 국가' 태그·ISO 코드 표시
+    // 현대 국가 '대한민국' 인라인 칩 클릭 → 드롭다운에 이모지 없이 대한민국 · 현대
     fireEvent.click(screen.getByRole('button', { name: '대한민국' }))
-    const modernCardBtn = screen.getByRole('button', { name: /^대한민국\s*현대 국가/ })
-    expect(modernCardBtn).toBeInTheDocument()
-    expect(modernCardBtn.textContent).not.toMatch(/🇰🇷|🏛️|🌐/)
+    const countryTrigger = screen.getByRole('button', { name: '국가·정체' })
+    expect(countryTrigger.textContent).toMatch(/^대한민국\s*현대/)
+    expect(countryTrigger.textContent).not.toMatch(/🇰🇷|🏛️|🌐/)
 
-    // 역사적 국가 '조선' 인라인 칩 클릭 → 이모지 없이 조선 및 '역사적 국가' 태그 표시
+    // 역사적 국가 '조선' 인라인 칩 클릭 → 조선 · 존속기간
     fireEvent.click(screen.getByRole('button', { name: '조선' }))
-    const historicalCardBtn = screen.getByRole('button', { name: /^조선 \(1392–1897\)\s*역사적 국가/ })
-    expect(historicalCardBtn).toBeInTheDocument()
-    expect(historicalCardBtn.textContent).not.toMatch(/🇰🇷|🏛️|🌐/)
+    expect(countryTrigger.textContent).toMatch(/^조선\s*1392/)
+    expect(countryTrigger.textContent).not.toMatch(/🇰🇷|🏛️|🌐/)
 
     // 사망일 원클릭 채우기 클릭 → 퇴임일 채움 및 퇴임 사유 셀렉트에 DEATH_IN_OFFICE 자동 선택
     fireEvent.click(screen.getByRole('button', { name: /사망일\(1598\.12\.16\)을 퇴임일로 채우기/ }))
@@ -338,14 +338,25 @@ describe('TenureRegisterPanel 셸 — 사건 등록 모달과 같은 닫기 확�
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 
+  it('국가·정체 드롭다운을 펼쳐 검색하고 고르면 국가가 정해진다', async () => {
+    // jsdom에는 scrollIntoView가 없다 — 드롭다운이 강조 항목을 보이게 할 때 부른다
+    Element.prototype.scrollIntoView = jest.fn()
+    renderPanel()
+    fireEvent.click(await screen.findByRole('button', { name: '국가·정체' }))
+    const search = await screen.findByRole('combobox')
+    fireEvent.change(search, { target: { value: '조선' } })
+    const option = await screen.findByRole('option', { name: /조선/ })
+    expect(screen.queryByRole('option', { name: /대한민국/ })).not.toBeInTheDocument()
+    fireEvent.click(option)
+    expect(screen.getByRole('button', { name: '국가·정체' })).toHaveTextContent(/^조선/)
+  })
+
   it('푸터의 필수 입력 버튼이 가장 위의 빈칸으로 데려가고 남은 개수를 알린다', async () => {
     renderPanel()
     const jump = await screen.findByRole('button', { name: /필수 입력: 국가/ })
     expect(jump).toHaveTextContent('외 2건')
     fireEvent.click(jump)
-    expect(
-      screen.getByRole('button', { name: /국가 선택 \(현대 국가 · 역사적 국가\)/ }),
-    ).toHaveFocus()
+    expect(screen.getByRole('button', { name: '국가·정체' })).toHaveFocus()
   })
 
   it('등록 후 계속 — 저장하고 창을 남기며 국가·직위는 두고 기간만 비운다, 닫을 때 onSuccess', async () => {
@@ -368,7 +379,7 @@ describe('TenureRegisterPanel 셸 — 사건 등록 모달과 같은 닫기 확�
     })
     expect(onClose).not.toHaveBeenCalled()
     expect(onSuccess).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: /^대한민국\s*현대 국가/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '국가·정체' })).toHaveTextContent(/^대한민국/)
     expect(screen.getByRole('button', { name: /대통령/ })).toBeInTheDocument()
 
     // 저장분이 있으니 '취소'가 아니라 '닫기' — 닫으면 그제야 호스트에 성공을 알린다

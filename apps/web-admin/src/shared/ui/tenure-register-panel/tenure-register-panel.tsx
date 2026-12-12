@@ -66,6 +66,13 @@ import {
   toSignedYear,
 } from '@/shared/lib/country-period'
 import { AlertBox } from '@/shared/ui/alert-box/alert-box'
+import { SearchableSelect } from '@/shared/ui/searchable-select'
+
+import {
+  buildTenureCountryOptions,
+  parseTenureCountryValue,
+  selectedTenureCountryValue,
+} from './tenure-country-options'
 import { getUploadImageUrl } from '@/shared/api/upload'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { RegisterModal } from '@/shared/ui/register-modal-shell/register-modal'
@@ -126,7 +133,6 @@ import {
   parsePartialDateString,
   isPartialRangeInverted,
 } from '@/shared/lib/partial-date-string'
-import { CountryPicker } from '@/shared/ui/country-picker'
 import {
   type TenureFormAssistResponse,
   assistTenureForm,
@@ -635,65 +641,6 @@ const TriggerKindTag = styled.em<{ $historical?: boolean }>`
         : kitC(theme).border};
 `
 
-/**
- * 사건 등록 모달 '참여국(ParticipantRow)'과 동일한 국가 정보 카드 (이모지 제거, 깔끔한 타이포 중심).
- * 한 장의 카드 안에서 [국가명 + 존속기간 | 현대/역사 배지 · 부가정보 | 변경 · 삭제]를 한눈에 보여준다.
- */
-const CountryParticipantCard = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px 8px 14px;
-  border: 1px solid ${({ theme }) => kitC(theme).border};
-  border-radius: 6px;
-  background: ${({ theme }) => kitC(theme).section};
-  transition: border-color 0.14s ease, background 0.14s ease;
-
-  &:hover,
-  &:focus-within {
-    border-color: ${({ theme }) => kitC(theme).borderHover};
-  }
-`
-
-const CountryCardMain = styled.button`
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  padding: 2px 0;
-  border: none;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  color: ${({ theme }) => kitC(theme).textPrimary};
-
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => kitC(theme).focus};
-    outline-offset: 2px;
-    border-radius: 6px;
-  }
-`
-
-const CountryCardName = styled.span`
-  font-size: 14px;
-  font-weight: 600;
-  color: ${({ theme }) => kitC(theme).textPrimary};
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-`
-
-const CountryCardMeta = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: ${({ theme }) => kitC(theme).textSecondary};
-`
-
 const CountryCardSubText = styled.span`
   font-size: 12px;
   color: ${({ theme }) => kitC(theme).textMuted};
@@ -701,13 +648,6 @@ const CountryCardSubText = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 220px;
-`
-
-const CountryCardActions = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
 `
 
 const CountryCardChangeBtn = styled.button`
@@ -2168,7 +2108,6 @@ export function TenureRegisterPanel({
   const [eventAttachModalOpen, setEventAttachModalOpen] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [countryModalOpen, setCountryModalOpen] = useState(false)
   const [positionModalOpen, setPositionModalOpen] = useState(false)
   const [positionQuery, setPositionQuery] = useState('')
   const [positionGroupToggles, setPositionGroupToggles] = useState<Record<string, boolean>>({})
@@ -4226,11 +4165,6 @@ export function TenureRegisterPanel({
     )
   }, [historicalCountryId, historicalCountryOptions, allHistoricalById, editingTenure])
 
-  const selectedHistoricalPeriodLabel = useMemo(() => {
-    if (!selectedHistoricalCountry) return ''
-    return formatCountryPeriod(selectedHistoricalCountry as any, { variant: 'short' })
-  }, [selectedHistoricalCountry])
-
   /**
    * 역사적 국가 피커 시대 힌트 — 입력된 취임/퇴임 연도가 있으면 우선 사용하고,
    * 아직 입력 전이면 인물의 생몰년(birthYear/deathYear)으로 그 시대의 국가를 상단에 띄운다.
@@ -4340,6 +4274,18 @@ export function TenureRegisterPanel({
     addModern(p.countryId ?? p.country?.id, p.country?.name, p.country?.flagEmoji)
     return items
   }, [personDetail, modernCountryOptions, allHistoricalById])
+
+  /** 국가·정체 검색 드롭다운 — 인물 소속 국가 → 그 시기 나라 → 나머지 역사 국가 → 현대 국가 */
+  const countrySelectOptions = useMemo(
+    () =>
+      buildTenureCountryOptions({
+        modernCountries: modernCountryOptions,
+        historicalCountries: historicalCountryOptions,
+        affiliatedPolities: personAffiliatedPolities,
+        hintYearRange,
+      }),
+    [modernCountryOptions, historicalCountryOptions, personAffiliatedPolities, hintYearRange],
+  )
 
   /** 인물 생몰년 참고 및 사망일 원클릭 채우기 데이터 */
   const personLifespanRef = useMemo(() => {
@@ -5157,76 +5103,29 @@ export function TenureRegisterPanel({
                       )}
                     </FieldLabel>
                     <FieldControl>
-                      {selectedHistoricalCountry || selectedModernCountry ? (
-                        <CountryParticipantCard>
-                          <CountryCardMain
-                            type="button"
-                            onClick={() => setCountryModalOpen(true)}
-                            title="클릭하여 국가 변경"
-                          >
-                            <CountryCardName>
-                              {selectedHistoricalCountry
-                                ? `${selectedHistoricalCountry.name}${
-                                    selectedHistoricalPeriodLabel
-                                      ? ` (${selectedHistoricalPeriodLabel})`
-                                      : ''
-                                  }`
-                                : (selectedModernCountry?.name ?? '')}
-                            </CountryCardName>
-                            <CountryCardMeta>
-                              <TriggerKindTag $historical={!!selectedHistoricalCountry}>
-                                {selectedHistoricalCountry ? '역사적 국가' : '현대 국가'}
-                              </TriggerKindTag>
-                              {selectedHistoricalCountry?.enName && (
-                                <CountryCardSubText>
-                                  {selectedHistoricalCountry.enName}
-                                </CountryCardSubText>
-                              )}
-                              {!selectedHistoricalCountry && selectedModernCountry && (
-                                <CountryCardSubText>
-                                  {[
-                                    selectedModernCountry.isoCode,
-                                    selectedModernCountry.enName,
-                                    selectedModernCountry.capital,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                </CountryCardSubText>
-                              )}
-                            </CountryCardMeta>
-                          </CountryCardMain>
-                          <CountryCardActions>
-                            <CountryCardChangeBtn
-                              type="button"
-                              onClick={() => setCountryModalOpen(true)}
-                            >
-                              변경
-                            </CountryCardChangeBtn>
-                            <CountryCardRemoveBtn
-                              type="button"
-                              aria-label="국가 선택 해제"
-                              title="국가 선택 해제"
-                              onClick={() => {
-                                setCountryId('')
-                                setHistoricalCountryId(null)
-                                releasePositionOnCountryChange()
-                              }}
-                            >
-                              <FiX size={14} />
-                            </CountryCardRemoveBtn>
-                          </CountryCardActions>
-                        </CountryParticipantCard>
-                      ) : (
-                        <SelectTriggerButton
-                          id={TENURE_FIELD_IDS.country}
-                          type="button"
-                          onClick={() => setCountryModalOpen(true)}
-                          $hasValue={false}
-                        >
-                          <span>국가 선택 (현대 국가 · 역사적 국가)</span>
-                          <FiChevronDown size={18} />
-                        </SelectTriggerButton>
-                      )}
+                      <SearchableSelect
+                        id={TENURE_FIELD_IDS.country}
+                        options={countrySelectOptions}
+                        value={selectedTenureCountryValue(countryId, historicalCountryId)}
+                        onChange={(nextValue) => {
+                          const choice = parseTenureCountryValue(nextValue)
+                          if (!choice) {
+                            setCountryId('')
+                            setHistoricalCountryId(null)
+                          } else if (choice.isHistorical) {
+                            setCountryId('')
+                            setHistoricalCountryId(choice.id)
+                          } else {
+                            setCountryId(choice.id)
+                            setHistoricalCountryId(null)
+                          }
+                          releasePositionOnCountryChange()
+                        }}
+                        placeholder="국가 선택 (역사적 국가 · 현대 국가)"
+                        searchPlaceholder="국가명·영문명으로 검색…"
+                        ariaLabel="국가·정체"
+                        noMatchMessage="일치하는 국가가 없습니다"
+                      />
 
                       {personAffiliatedPolities.length > 0 && (
                         <AffiliatedPolityBar>
@@ -7373,46 +7272,6 @@ export function TenureRegisterPanel({
           </FooterActions>
         </PersonRegisterModalStickyFooter>
       </RegisterModal>
-
-      <CountryPicker
-        isOpen={countryModalOpen}
-        onClose={() => setCountryModalOpen(false)}
-        mode="single"
-        title="국가·정체 선택"
-        placeholder="국가명·왕조명·영문명으로 검색..."
-        modernCountries={modernCountryOptions}
-        historicalCountries={historicalCountryOptions}
-        selectedIds={
-          historicalCountryId
-            ? [historicalCountryId]
-            : countryId
-              ? [countryId]
-              : []
-        }
-        hintYearRange={hintYearRange}
-        onSelect={(picked) => {
-          if (picked.isHistorical) {
-            setCountryId('')
-            setHistoricalCountryId(picked.id)
-          } else {
-            setCountryId(picked.id || '')
-            setHistoricalCountryId(null)
-          }
-          releasePositionOnCountryChange()
-          setCountryModalOpen(false)
-        }}
-        onClearSelection={
-          countryId || historicalCountryId
-            ? () => {
-                setCountryId('')
-                setHistoricalCountryId(null)
-                releasePositionOnCountryChange()
-                setCountryModalOpen(false)
-              }
-            : undefined
-        }
-        clearSelectionLabel="선택 안 함"
-      />
 
       {eventAttachModalOpen && (cabinetId || initialCabinetId) && (
         <CabinetEventAttachModal
