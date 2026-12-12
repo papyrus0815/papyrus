@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   FiBriefcase,
@@ -333,12 +333,36 @@ export function MinistriesTabSection({
     politySpanById,
   ])
 
-  const hasColonialGovernment = useMemo(
+  const colonialGovernmentCount = useMemo(
     () =>
-      ministriesList.some(
+      ministriesList.filter(
         (deptItem) => deptItem.kind === 'COLONIAL_GOVERNMENT',
-      ),
+      ).length,
     [ministriesList],
+  )
+  const hasColonialGovernment = colonialGovernmentCount > 0
+
+  /* 총독부 산하 기관(총독 관방 등)은 종류가 달라도 총독부 묶음에 함께 둔다 — 자신이나 윗기관이 총독부인 기관 id */
+  const colonialTreeIdSet = useMemo(() => {
+    const byId = new Map(ministriesList.map((deptItem) => [deptItem.id, deptItem]))
+    const result = new Set<string>()
+    for (const deptItem of ministriesList) {
+      const visited = new Set<string>()
+      let cursor: (typeof ministriesList)[number] | undefined = deptItem
+      while (cursor && !visited.has(cursor.id)) {
+        if (cursor.kind === 'COLONIAL_GOVERNMENT') {
+          result.add(deptItem.id)
+          break
+        }
+        visited.add(cursor.id)
+        cursor = cursor.parentId ? byId.get(cursor.parentId) : undefined
+      }
+    }
+    return result
+  }, [ministriesList])
+  const isUnderColonialGovernment = useCallback(
+    (dept: { id: string }) => colonialTreeIdSet.has(dept.id),
+    [colonialTreeIdSet],
   )
 
   const visibleKindGroupKeys = useMemo<DepartmentKindGroup[]>(() => {
@@ -538,6 +562,47 @@ export function MinistriesTabSection({
     historicalErasAvailable,
     isHistorical,
   ])
+
+  /*
+   * 시대 묶음이 없을 때(일본 제국처럼 한 정체만 있는 나라) 총독부는 부처 13개 뒤에 머리 없이 붙어
+   * 목록을 내려야 보였다 — '부처·기관 / 총독부·속령' 두 묶음으로 나눠 머리를 단다.
+   */
+  const kindSectionsForTree = useMemo<MinistryEraTreeSection[] | null>(() => {
+    if (eraSectionsForTree || kindGroupFilter !== 'ALL') return null
+    const colonialDepts = deptsInActiveCatFiltered.filter(isUnderColonialGovernment)
+    if (
+      colonialDepts.length === 0 ||
+      colonialDepts.length === deptsInActiveCatFiltered.length
+    ) {
+      return null
+    }
+    const governingDepts = deptsInActiveCatFiltered.filter(
+      (deptItem) => !isUnderColonialGovernment(deptItem),
+    )
+    return [
+      {
+        id: '__KIND_GOVERNING__',
+        label: '부처·기관',
+        subLabel: countryName ? `${countryName} 본국 정부` : null,
+        departments: governingDepts,
+        belongs: (deptItem) => !isUnderColonialGovernment(deptItem),
+      },
+      {
+        id: '__KIND_COLONIAL__',
+        label: '총독부·속령',
+        subLabel: '식민지·점령지 통치 기구',
+        departments: colonialDepts,
+        belongs: isUnderColonialGovernment,
+      },
+    ]
+  }, [
+    countryName,
+    deptsInActiveCatFiltered,
+    eraSectionsForTree,
+    isUnderColonialGovernment,
+    kindGroupFilter,
+  ])
+  const treeSections = eraSectionsForTree ?? kindSectionsForTree
 
   const autoSelectedSplitScopeRef = useRef<string | null>(null)
   const currentSplitScopeKey = `${effectiveCountryId ?? ''}:${activeCategory?.id ?? ''}`
@@ -1059,7 +1124,41 @@ export function MinistriesTabSection({
                 categories={displayCategoriesList}
                 counts={dynamicCategoryDeptCounts}
                 selectedCategoryId={ministryTreeCategoryId}
-                onSelectCategory={setMinistryTreeCategoryId}
+                onSelectCategory={(categoryId) => {
+                  if (kindGroupFilter === 'COLONIAL') setKindGroupFilter('ALL')
+                  setMinistryTreeCategoryId(categoryId)
+                }}
+                kindTab={
+                  hasColonialGovernment
+                    ? {
+                        label: '총독부·속령',
+                        count: colonialGovernmentCount,
+                        active: kindGroupFilter === 'COLONIAL',
+                        onToggle: () => {
+                          if (kindGroupFilter === 'COLONIAL') {
+                            setKindGroupFilter('ALL')
+                            return
+                          }
+                          setKindGroupFilter('COLONIAL')
+                          setMinistryTreeCategoryId(ALL_DEPARTMENTS_CATEGORY_ID)
+                          /* 오른쪽 상세가 걸러져 사라진 부처(예: 군무관)에 남지 않게 첫 총독부로 옮긴다 */
+                          const firstColonial = ministriesList
+                            .filter(
+                              (deptItem) =>
+                                deptItem.kind === 'COLONIAL_GOVERNMENT' &&
+                                !deptItem.parentId,
+                            )
+                            .sort((left, right) =>
+                              left.name.localeCompare(right.name, 'ko'),
+                            )[0]
+                          if (firstColonial) {
+                            setMinistryBrowseDepartment(firstColonial)
+                            onSelectedDepartmentChange?.(firstColonial.id)
+                          }
+                        },
+                      }
+                    : null
+                }
                 isDark={isDark}
               />
 
@@ -1120,7 +1219,7 @@ export function MinistriesTabSection({
                         toolbarFilteredDepartments={toolbarFilteredDepts}
                         activeCategoryId={effectiveActiveCatIdForBadges}
                         isSearchActive={isSearchActive}
-                        eraSections={eraSectionsForTree}
+                        eraSections={treeSections}
                         isDark={isDark}
                         selectedDepartmentId={ministryBrowseResolved?.id}
                         onSelectDepartment={(dept) => {
@@ -1272,7 +1371,7 @@ export function MinistriesTabSection({
                       toolbarFilteredDepartments={toolbarFilteredDepts}
                       activeCategoryId={effectiveActiveCatIdForBadges}
                       isSearchActive={isSearchActive}
-                      eraSections={eraSectionsForTree}
+                      eraSections={treeSections}
                       isDark={isDark}
                       selectedDepartmentId={ministryBrowseDepartment?.id}
                       onSelectDepartment={(dept) => {

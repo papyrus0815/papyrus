@@ -18,6 +18,16 @@ type MinistryCategoryTabBarProps = {
   selectedCategoryId: string
   onSelectCategory: (categoryId: string) => void
   isDark?: boolean
+  /**
+   * 직능과 다른 축(기관 종류)의 바로가기 탭 — 예: 총독부·속령. 직능 분류로는 '기타'에 섞여 찾을 수 없던 것을
+   * '전체 기관' 바로 옆에 둔다. 켜져 있으면 직능 탭은 어느 것도 선택 표시하지 않는다.
+   */
+  kindTab?: {
+    label: string
+    count: number
+    active: boolean
+    onToggle: () => void
+  } | null
 }
 
 export function MinistryCategoryTabBar({
@@ -25,6 +35,7 @@ export function MinistryCategoryTabBar({
   counts,
   selectedCategoryId,
   onSelectCategory,
+  kindTab,
 }: MinistryCategoryTabBarProps) {
   const [showEmptyCategories, setShowEmptyCategories] = useState(false)
 
@@ -58,8 +69,24 @@ export function MinistryCategoryTabBar({
     <CatNavBar role="tablist" aria-label="부처 직능 분류">
       {visibleCategories.map((catItem) => {
         const deptCount = counts.get(catItem.id) ?? 0
-        const active = selectedCategoryId === catItem.id
-        return (
+        const active = !kindTab?.active && selectedCategoryId === catItem.id
+        const kindTabButton =
+          kindTab && catItem.id === ALL_DEPARTMENTS_CATEGORY_ID ? (
+            <CatTabBtn
+              key="__kind-tab__"
+              type="button"
+              role="tab"
+              id="ministry-kind-tab"
+              aria-selected={kindTab.active}
+              tabIndex={kindTab.active ? 0 : -1}
+              $active={kindTab.active}
+              onClick={kindTab.onToggle}
+            >
+              <span>{kindTab.label}</span>
+              <CatCountPill $active={kindTab.active}>{kindTab.count}</CatCountPill>
+            </CatTabBtn>
+          ) : null
+        return [
           <CatTabBtn
             key={catItem.id}
             type="button"
@@ -73,8 +100,9 @@ export function MinistryCategoryTabBar({
           >
             <span>{catItem.name}</span>
             <CatCountPill $active={active}>{deptCount}</CatCountPill>
-          </CatTabBtn>
-        )
+          </CatTabBtn>,
+          kindTabButton,
+        ]
       })}
       {hiddenEmptyCount > 2 ? (
         <EmptyToggleBtn

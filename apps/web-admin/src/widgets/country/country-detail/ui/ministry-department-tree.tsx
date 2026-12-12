@@ -39,6 +39,11 @@ export type MinistryEraTreeSection = {
   label: string
   subLabel?: string | null
   departments: AdministrationDepartment[]
+  /**
+   * 하위 기관을 이 묶음에 펼칠 때 쓸 판정 — 없으면 시대 묶음 규칙(id = 역사국가 id, '__MODERN__' = 현대 직속).
+   * 기관 종류로 나눈 묶음(부처 / 총독부)은 시대가 같아 id로 가를 수 없다.
+   */
+  belongs?: (dept: AdministrationDepartment) => boolean
 }
 
 export type MinistryDepartmentTreeProps = {
@@ -571,9 +576,11 @@ export function MinistryDepartmentTree({
     return eraSections
       .map((sec) => {
         const poolInSameEra = effectivePool.filter((poolItem) =>
-          sec.id === '__MODERN__'
-            ? !poolItem.historicalCountryId
-            : poolItem.historicalCountryId === sec.id,
+          sec.belongs
+            ? sec.belongs(poolItem)
+            : sec.id === '__MODERN__'
+              ? !poolItem.historicalCountryId
+              : poolItem.historicalCountryId === sec.id,
         )
         const mergedDepts = expandWithFilteredDescendants(
           sec.departments,

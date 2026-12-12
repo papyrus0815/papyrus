@@ -1,5 +1,27 @@
 [
   {
+    "id": "wl-20261212-016",
+    "date": "2026-12-12",
+    "title": "행정부처 탭 — 총독부·속령을 묶음 머리와 탭으로 바로 찾기",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "일본 제국 행정부처에서 조선총독부를 못 찾던 문제. 부처 13개 뒤 머리 없이 붙어 안쪽 스크롤 아래에 숨어 있었고, 직능 탭으로는 '기타'에 섞여 있었다. '부처·기관 / 총독부·속령' 묶음 머리와 '총독부·속령 N' 탭을 더했다.",
+    "details": [
+      "목록: 시대 묶음이 없는 나라에서 총독부가 있으면 '부처·기관 N'·'총독부·속령 N' 두 묶음(접이식)으로 나눔. 총독부 산하 기관(종류가 달라도)은 총독부 묶음에",
+      "탭 줄: 총독부가 있는 나라에서만 '전체 기관' 옆에 '총독부·속령 N' 탭 — 누르면 기관 구분 필터가 총독부로, 오른쪽 상세는 첫 총독부로(걸러진 부처에 남지 않게). 다시 누르거나 직능 탭을 고르면 해제",
+      "트리 묶음에 소속 판정(belongs) 추가 — 같은 시대 안에서 종류로 나눈 묶음도 하위 기관을 제자리에 펼침",
+      "데이터는 그대로: 조선총독부는 소속 일본 제국, 표시 국가 대한민국(조선·대한제국 화면에는 여전히 안 나옴)",
+      "검증: 웹 tsc exit 0, 정부 정보·부처 테스트 11건 통과, 바꾼 줄 신규 lint 0, 헤드리스 1600 라이트·다크 캡처"
+    ],
+    "files": [
+      "apps/web-admin/src/features/government-info/ui/ministries-tab-section.widget.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/ministry-category-tab-bar.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/ministry-department-tree.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-015",
     "date": "2026-12-12",
     "title": "사건 상세 연관 탭 — 가운데 사건에 걸린 관계가 있으면 'Maximum call stack size exceeded'로 깨지던 문제",
