@@ -37,9 +37,20 @@ export interface ModalMoreActionOption {
   onClick: () => void
 }
 
+export type ModalSplitRatio = 'left-wide' | 'equal' | 'right-wide'
+
+const SPLIT_RATIO_OPTIONS: ReadonlyArray<{ key: ModalSplitRatio; label: string }> = [
+  { key: 'left-wide', label: '좌측 넓게' },
+  { key: 'equal', label: '5:5' },
+  { key: 'right-wide', label: '우측 넓게' },
+]
+
 export interface RegisterModalMoreMenuProps {
   layoutMode?: 'split' | 'single'
   onChangeLayoutMode?: (nextMode: 'split' | 'single') => void
+  /** 2단 분할일 때 좌우 폭 — 주면 '화면 배치' 아래에 비율 고르기가 붙는다 */
+  splitRatio?: ModalSplitRatio
+  onChangeSplitRatio?: (nextRatio: ModalSplitRatio) => void
   toggles?: ModalMoreToggleOption[]
   actions?: ModalMoreActionOption[]
   ariaLabel?: string
@@ -59,6 +70,8 @@ const POPOVER_Z = Z_INDEX.RICH_TEXT_EDITOR_OVERLAY + 30
 export const RegisterModalMoreMenu: React.FC<RegisterModalMoreMenuProps> = ({
   layoutMode,
   onChangeLayoutMode,
+  splitRatio,
+  onChangeSplitRatio,
   toggles = [],
   actions = [],
   ariaLabel = '모달 설정 더보기',
@@ -200,6 +213,28 @@ export const RegisterModalMoreMenu: React.FC<RegisterModalMoreMenuProps> = ({
                       <span>1단 보기</span>
                     </SegmentedBtn>
                   </SegmentedTrack>
+                  {layoutMode === 'split' && splitRatio && onChangeSplitRatio ? (
+                    <>
+                      <SectionCaption>좌우 비율</SectionCaption>
+                      <SegmentedTrack
+                        role="group"
+                        aria-label="좌우 패널 비율 조절"
+                        $columns={SPLIT_RATIO_OPTIONS.length}
+                      >
+                        {SPLIT_RATIO_OPTIONS.map((option) => (
+                          <SegmentedBtn
+                            key={option.key}
+                            type="button"
+                            $active={splitRatio === option.key}
+                            aria-pressed={splitRatio === option.key}
+                            onClick={() => onChangeSplitRatio(option.key)}
+                          >
+                            <span>{option.label}</span>
+                          </SegmentedBtn>
+                        ))}
+                      </SegmentedTrack>
+                    </>
+                  ) : null}
                 </LayoutSectionBlock>
               ) : null}
 
@@ -358,9 +393,9 @@ const SectionCaption = styled.div`
   color: ${({ theme }) => kitC(theme).textMuted};
 `
 
-const SegmentedTrack = styled.div`
+const SegmentedTrack = styled.div<{ $columns?: number }>`
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(${({ $columns }) => $columns ?? 2}, minmax(0, 1fr));
   gap: 3px;
   padding: 2px;
   border-radius: 6px;

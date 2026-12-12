@@ -487,6 +487,8 @@ interface BasicInfoSectionProps {
    * 우측(참여 주체 · 핵심 기록) 2단 워크스페이스로 분할 렌더한다.
    */
   layoutMode?: 'single' | 'split'
+  /** 모달 머리 더보기에서 정하는 좌우 비율 — 주면 칸 머리의 비율 조절을 그리지 않는다 */
+  splitRatio?: 'left-wide' | 'equal' | 'right-wide'
   /** 모달의 첫 단계 '분야 카드 보드'를 다시 열어 작성 내용을 유지한 채 분야를 전환 */
   onOpenDomainIntro?: () => void
   /** 현재 선택된 2차 세부 분야 라벨 (표지 알약·접힌 분류 바 표시용) */
@@ -683,6 +685,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   onDateInputErrorChange,
   endDateError,
   layoutMode = 'single',
+  splitRatio: controlledSplitRatio,
   onOpenDomainIntro,
   selectedTypeLabel,
   defaultClassificationCollapsed = false,
@@ -3011,7 +3014,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       </FormGroup>
   )
 
-  const [splitRatio, setSplitRatio] = useState<'left-wide' | 'equal' | 'right-wide'>('equal')
+  const [localSplitRatio, setSplitRatio] = useState<'left-wide' | 'equal' | 'right-wide'>('equal')
+  const splitRatio = controlledSplitRatio ?? localSplitRatio
   const participantsSummaryParts: string[] = []
   if (relatedCountries.length > 0) {
     participantsSummaryParts.push(`국가 ${relatedCountries.length}`)
@@ -3023,8 +3027,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       ).length
     : 0
 
+  /* 배치 조절이 칸 제목 옆 좋은 자리를 차지했다 — 모달에서는 머리 더보기(⋯)로 옮겼다 */
   const splitRatioControl =
-    layoutMode === 'split' ? (
+    layoutMode === 'split' && !controlledSplitRatio ? (
       <SplitRatioGroup role="group" aria-label="좌우 패널 비율 조절">
         {(
           [

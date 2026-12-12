@@ -272,6 +272,8 @@ export interface EventBasicFormProps {
   }
   /** 모달 셸에서 전달하는 레이아웃 모드 ('split': 좌우 2단 분할, 'single': 1단 세로) */
   layoutMode?: 'single' | 'split'
+  /** 2단 분할 좌우 비율 — 모달 머리 더보기에서 정한다 */
+  splitRatio?: 'left-wide' | 'equal' | 'right-wide'
   /** 신규 빈 등록일 때 '분야 카드 선택 화면(Step 0)'을 먼저 열지 여부 */
   enableDomainIntro?: boolean
   /** 모달 셸이 헤더·푸터에 단계 전환 UI를 직접 제공하는 경우 본문 내 중복 단계 바를 숨김 */
@@ -363,6 +365,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   initialRelatedEvents,
   initialSeriesPrefill,
   layoutMode,
+  splitRatio,
   enableDomainIntro = false,
   hideInlineStepNav = false,
   onDomainIntroChange,
@@ -3801,6 +3804,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       endDateError={validation.fields.endDate}
       onDateInputErrorChange={handleDateInputErrorChange}
       layoutMode={layoutMode}
+      splitRatio={splitRatio}
       selectedTypeLabel={eventType ? EVENT_TYPES[eventType].label : undefined}
       defaultClassificationCollapsed={Boolean(enableDomainIntro && category)}
       onOpenDomainIntro={

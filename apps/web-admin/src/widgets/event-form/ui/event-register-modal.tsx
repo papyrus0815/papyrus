@@ -23,7 +23,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { FiArrowLeft, FiArrowRight, FiColumns } from 'react-icons/fi'
+import { FiArrowLeft, FiArrowRight, FiRotateCcw } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import styled, { css, keyframes } from 'styled-components'
 
@@ -45,6 +45,10 @@ import {
   WORKSPACE_REGISTER_MODAL_SIZE,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
 import { RegisterModal } from '@/shared/ui/register-modal-shell/register-modal'
+import {
+  type ModalSplitRatio,
+  RegisterModalMoreMenu,
+} from '@/shared/ui/register-modal-shell/register-modal-more-menu'
 import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 
 import { EventFormLoading } from './event-form-loading'
@@ -108,6 +112,19 @@ const FORM_SECTION_LINKS = [
 ] as const
 
 const LAYOUT_STORAGE_KEY = 'papyrus:event-register-layout'
+const SPLIT_RATIO_STORAGE_KEY = 'papyrus:event-register-split-ratio'
+
+function readInitialSplitRatio(): ModalSplitRatio {
+  try {
+    const stored = window.localStorage.getItem(SPLIT_RATIO_STORAGE_KEY)
+    if (stored === 'left-wide' || stored === 'equal' || stored === 'right-wide') {
+      return stored
+    }
+  } catch {
+    // storage disabled
+  }
+  return 'equal'
+}
 
 function readInitialLayoutMode(): 'split' | 'single' {
   if (typeof window === 'undefined') return 'split'
@@ -330,16 +347,25 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     readInitialLayoutMode,
   )
 
-  const toggleLayoutMode = useCallback(() => {
-    setLayoutMode((prev) => {
-      const next = prev === 'split' ? 'single' : 'split'
-      try {
-        window.localStorage.setItem(LAYOUT_STORAGE_KEY, next)
-      } catch {
-        // storage disabled
-      }
-      return next
-    })
+  const changeLayoutMode = useCallback((next: 'split' | 'single') => {
+    setLayoutMode(next)
+    try {
+      window.localStorage.setItem(LAYOUT_STORAGE_KEY, next)
+    } catch {
+      // storage disabled
+    }
+  }, [])
+
+  const [splitRatio, setSplitRatio] = useState<ModalSplitRatio>(
+    readInitialSplitRatio,
+  )
+  const changeSplitRatio = useCallback((next: ModalSplitRatio) => {
+    setSplitRatio(next)
+    try {
+      window.localStorage.setItem(SPLIT_RATIO_STORAGE_KEY, next)
+    } catch {
+      // storage disabled
+    }
   }, [])
 
   const activeParentTitle =
@@ -887,38 +913,28 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 formRef.current?.toggleAiAssist?.()
               }}
             />
+            {/* 2단 분할·좌우 비율·초기화 — 머리 막대에 버튼 7개가 늘어서던 것을 더보기 하나로 */}
             {!isStageIntro && (
-              <LayoutModeToggleBtn
-                type="button"
-                $active={layoutMode === 'split'}
-                aria-pressed={layoutMode === 'split'}
-                aria-label={
-                  layoutMode === 'split'
-                    ? '1단 세로 보기로 전환'
-                    : '2단 좌우 분할 보기로 전환'
-                }
-                title={
-                  layoutMode === 'split'
-                    ? '좌우 2단 분할 보기 중 (클릭 시 1단 세로 보기로 전환)'
-                    : '1단 세로 보기 중 (클릭 시 좌우 2단 분할 보기로 전환)'
-                }
-                onClick={toggleLayoutMode}
-              >
-                <FiColumns size={13} />
-                <span>{layoutMode === 'split' ? '2단 분할' : '1단 보기'}</span>
-              </LayoutModeToggleBtn>
-            )}
-            {!isStageIntro && !isEditMode && isDirty && !busy && (
-              <HeaderResetBtn
-                type="button"
-                aria-label="작성 내용 초기화"
-                title="입력한 내용을 모두 비우고 처음 상태로 되돌립니다"
-                onClick={() => {
-                  void handleResetForm()
-                }}
-              >
-                초기화
-              </HeaderResetBtn>
+              <RegisterModalMoreMenu
+                ariaLabel="화면 배치·초기화"
+                title="화면 배치 · 좌우 비율 · 초기화"
+                layoutMode={layoutMode}
+                onChangeLayoutMode={changeLayoutMode}
+                splitRatio={splitRatio}
+                onChangeSplitRatio={changeSplitRatio}
+                actions={[
+                  {
+                    key: 'reset',
+                    label: '작성 내용 초기화',
+                    icon: <FiRotateCcw size={13} />,
+                    danger: true,
+                    disabled: isEditMode || !isDirty || busy,
+                    onClick: () => {
+                      void handleResetForm()
+                    },
+                  },
+                ]}
+              />
             )}
           </HeaderActionsBar>
         }
@@ -959,6 +975,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 initialRelatedEvents={initialRelatedEvents}
                 initialSeriesPrefill={initialSeriesPrefill}
                 layoutMode={layoutMode}
+                splitRatio={splitRatio}
                 enableDomainIntro
                 hideInlineStepNav
                 onDomainIntroChange={handleDomainIntroChange}
@@ -1419,79 +1436,6 @@ const SectionJumpBadge = styled.span<{ $done?: boolean }>`
         ? '#6ee7b7'
         : '#047857'
       : activeInk(theme)};
-`
-
-/* 머리 막대 컨트롤 높이 = 32 — 섹션 내비 바깥(24+여백 6+테 2)·셸 닫기 버튼과 한 줄 */
-const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? 'rgba(128, 128, 128, 0.35)'
-          : 'rgba(128, 128, 128, 0.28)'
-        : theme.colors.border.light};
-  background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.14)'
-        : 'rgba(128, 128, 128, 0.06)'
-      : 'transparent'};
-  color: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#e5e5e5'
-        : activeInk(theme)
-      : theme.colors.text.secondary};
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
-
-  @media (max-width: 1180px) {
-    display: none;
-  }
-
-  &:hover,
-  &:focus-visible {
-    color: ${({ theme }) => activeInk(theme)};
-    border-color: ${({ theme }) => theme.colors.primary};
-    outline: none;
-  }
-`
-
-const HeaderResetBtn = styled.button`
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
-
-  @media (max-width: 768px) {
-    display: none;
-  }
-
-  &:hover,
-  &:focus-visible {
-    color: ${({ theme }) => theme.colors.error};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.35)' : 'rgba(239, 68, 68, 0.28)'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.1)' : '#fef2f2'};
-    outline: none;
-  }
 `
 
 const studioStageReveal = keyframes`

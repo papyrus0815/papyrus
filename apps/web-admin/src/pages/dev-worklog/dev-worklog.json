@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261213-001",
+    "date": "2026-12-13",
+    "title": "사건 등록 모달 — 머리 막대 더보기 정리, 좌우 비율을 메뉴로, 분야 단계 가운데 배치",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "머리 막대에 버튼 7개가 늘어서던 것을 더보기(⋯) 하나로 줄이고, 칸 제목 옆 좌우 비율 조절을 그 메뉴로 옮겼다. 1·2단계는 카드와 '나중에 고르기' 줄을 한 덩어리로 세로 가운데에 둔다.",
+    "details": [
+      "머리 막대: '2단 분할' 토글·'초기화' 버튼 → 공용 RegisterModalMoreMenu(화면 배치 2단/1단 · 좌우 비율 · 작성 내용 초기화). 초기화는 작성 중일 때만 메뉴에 나옴. 모바일에서 숨던 초기화도 이제 메뉴로 닿음",
+      "좌우 비율: '참여 국가'·'맥락·부가 정보' 칸 제목 옆 '좌측 넓게·5:5·우측 넓게' → 더보기 메뉴의 '좌우 비율'(2단일 때만), localStorage에 저장해 다음에 열 때도 유지. 모달 밖(비율을 넘기지 않는 화면)은 기존 칸 머리 조절 그대로",
+      "RegisterModalMoreMenu에 splitRatio/onChangeSplitRatio 선택 prop 추가(3칸 분절 버튼)",
+      "1·2단계: 카드 아래 약 290px 빈 공간과 맨 아래에 떨어져 있던 하단 줄 → 제목·카드·하단 줄을 붙여 세로 가운데(auto margin이라 넘치면 위에서부터 흐름)",
+      "검증: 웹 tsc exit 0, 사건 폼·모달 테스트 통과(모달 테스트 2건을 더보기 경로로 갱신, 비율 저장 확인 추가), 바꾼 줄 신규 lint 0, 1600 다크·라이트 캡처"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/event-register-modal.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/domain-entry-stage.tsx",
+      "apps/web-admin/src/shared/ui/register-modal-shell/register-modal-more-menu.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-019",
     "date": "2026-12-12",
     "title": "병기·장비 총람 — 군사와 분리된 /weapons 메뉴, 등록·상세·투입 사건, 독소전 장비 28종",

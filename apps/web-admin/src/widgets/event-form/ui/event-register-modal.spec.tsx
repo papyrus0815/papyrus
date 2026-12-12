@@ -456,7 +456,7 @@ it('신규 등록 중 초안이 자동 저장되면 하단 푸터에 "자동 저
   )
 })
 
-it('헤더에 섹션 이동 네비게이션을 노출하고, 작성 중(dirty)일 때 초기화 버튼으로 폼을 비울 수 있다', async () => {
+it('헤더에 섹션 이동 네비게이션을 노출하고, 작성 중(dirty)일 때 더보기 메뉴의 초기화로 폼을 비울 수 있다', async () => {
   setup()
   await waitForBody()
 
@@ -465,14 +465,17 @@ it('헤더에 섹션 이동 네비게이션을 노출하고, 작성 중(dirty)�
   expect(sectionNav).toHaveTextContent('참여 주체')
   expect(sectionNav).toHaveTextContent('맥락·부가')
 
-  // dirty가 아닐 때는 초기화 버튼이 숨겨진다
+  // dirty가 아닐 때는 더보기 메뉴에 초기화가 없다
+  fireEvent.click(screen.getByRole('button', { name: '화면 배치·초기화' }))
   expect(
-    screen.queryByRole('button', { name: '작성 내용 초기화' }),
+    screen.queryByRole('menuitem', { name: '작성 내용 초기화' }),
   ).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '화면 배치·초기화' }))
 
   fireEvent.click(screen.getByText('_dirty'))
 
-  const resetBtn = screen.getByRole('button', { name: '작성 내용 초기화' })
+  fireEvent.click(screen.getByRole('button', { name: '화면 배치·초기화' }))
+  const resetBtn = screen.getByRole('menuitem', { name: '작성 내용 초기화' })
   fireEvent.click(resetBtn)
 
   await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1))
@@ -546,27 +549,28 @@ it('하위 피커 모달(nested dialog)이 열려 있거나 이미 처리된(def
   expect(submitSpy).toHaveBeenCalledTimes(1)
 })
 
-it('기본적으로 좌우 2단 분할(split) 모드로 열리며, 헤더 토글 버튼으로 1단 세로 보기와 전환·저장할 수 있다', async () => {
+it('기본적으로 좌우 2단 분할(split) 모드로 열리며, 헤더 더보기 메뉴에서 1단 세로 보기와 전환·저장할 수 있다', async () => {
   window.localStorage.removeItem('papyrus:event-register-layout')
   setup()
   await waitForBody()
 
   expect(screen.getByTestId('layoutMode')).toHaveTextContent('split')
-  const toggleBtn = screen.getByRole('button', {
-    name: '1단 세로 보기로 전환',
-  })
-  expect(toggleBtn).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: '화면 배치·초기화' }))
+  const splitBtn = screen.getByRole('button', { name: '2단 분할' })
+  expect(splitBtn).toHaveAttribute('aria-pressed', 'true')
 
-  fireEvent.click(toggleBtn)
+  fireEvent.click(screen.getByRole('button', { name: '1단 보기' }))
   expect(screen.getByTestId('layoutMode')).toHaveTextContent('single')
   expect(window.localStorage.getItem('papyrus:event-register-layout')).toBe(
     'single',
   )
 
-  const toggleBackBtn = screen.getByRole('button', {
-    name: '2단 좌우 분할 보기로 전환',
-  })
-  fireEvent.click(toggleBackBtn)
+  fireEvent.click(screen.getByRole('button', { name: '2단 분할' }))
+  // 2단일 때만 좌우 비율이 나오고, 고른 값은 다음에 열 때를 위해 저장된다
+  fireEvent.click(screen.getByRole('button', { name: '좌측 넓게' }))
+  expect(
+    window.localStorage.getItem('papyrus:event-register-split-ratio'),
+  ).toBe('left-wide')
   expect(screen.getByTestId('layoutMode')).toHaveTextContent('split')
   expect(window.localStorage.getItem('papyrus:event-register-layout')).toBe(
     'split',

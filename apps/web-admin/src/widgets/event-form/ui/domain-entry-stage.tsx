@@ -935,12 +935,27 @@ const StageRoot = styled.div`
   padding: 6px 0;
 `
 
+/*
+ * 모달 높이는 단계 사이 출렁임을 막으려 고정이라, 카드 3줄 아래로 약 290px가 비고 '나중에 고르기' 줄만
+ * 맨 아래에 떨어져 있었다 — 제목·카드·하단 줄을 한 덩어리로 붙여 세로 가운데에 둔다.
+ * 자동 여백(margin auto)으로 가운데를 잡아, 내용이 넘치면 위가 잘리지 않고 그대로 위에서부터 흐른다.
+ */
 const StageStepPane = styled.section`
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+
+  @media (min-width: 769px) {
+    > :first-child {
+      margin-top: auto;
+    }
+
+    > :last-child {
+      margin-bottom: auto;
+    }
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     animation: ${paneFadeIn} 0.16s ease-out both;
@@ -1482,7 +1497,7 @@ const StageBottomBar = styled.div<{ $split?: boolean }>`
   align-items: center;
   justify-content: ${({ $split }) => ($split ? 'space-between' : 'flex-end')};
   width: 100%;
-  margin-top: auto;
+  margin-top: 4px;
   padding-top: 14px;
   border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   flex-wrap: wrap;
