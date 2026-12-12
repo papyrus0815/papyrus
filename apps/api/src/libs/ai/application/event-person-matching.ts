@@ -10,6 +10,8 @@
  * - 서수('1세', 'I.')를 떼어 핵심 이름끼리, 성이 있어도 이름만으로, 별칭·재위 왕호·원어 이름으로도 비교하고
  * - 서수가 서로 다르면(프리드리히 1세 ↔ 2세) 어떤 경우에도 잇지 않으며
  * - 확실한 것(confident)만 자동으로 잇고, 표기만 비슷한 것(possible)은 사용자에게 '이미 등록된 인물일 수 있음'으로 보인다.
+ * - 원어 이름의 한자·가나도 비교한다 — '원세개'(한자음)와 등록된 '위안스카이'(원지음)는 한글이 전혀 달라도
+ *   袁世凱가 같으면 같은 인물이다. 예전엔 원어 이름에서 라틴 문자만 남겨 비교해 한자만 적힌 인물은 놓쳤다.
  */
 import { editDistance, toJamoTokens } from './korean-name-similarity'
 
@@ -99,6 +101,17 @@ export function splitLatinOrdinal(raw: string): {
     ? Number.parseInt(match[2], 10)
     : romanToNumber(match[2].toLowerCase())
   return { core, ordinal }
+}
+
+/**
+ * 원어 이름의 한자·가나만 이어 붙인 것('Yuan Shikai (袁世凱)' → '袁世凱', '和田 維四郎' → '和田維四郎').
+ * 간체·번체는 맞추지 않는다(변환표가 없다) — 华国锋 ↔ 華國鋒은 한글 이름 비교에 맡긴다.
+ */
+export function extractCjkName(raw: string | null | undefined): string {
+  if (!raw) return ''
+  return [...raw.normalize('NFC')]
+    .filter((char) => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(char))
+    .join('')
 }
 
 function hangulLength(text: string): number {
@@ -195,6 +208,13 @@ export function matchEventPersonCandidate(
       if (ordinalsConflict(mentionLatin.ordinal, rowLatin.ordinal)) return null
       return { kind: 'confident', score: 100 + eraBonus }
     }
+  }
+
+  // 1-2) 원어 이름의 한자·가나가 같다 — 한자음·원지음처럼 한글 표기가 갈려도 같은 인물.
+  //      동명이인은 위의 시기 검사(생몰이 사건과 안 맞으면 제외)가 거른다
+  const mentionCjk = extractCjkName(mention.originalName)
+  if (mentionCjk.length >= 2 && mentionCjk === extractCjkName(row.originalName)) {
+    return { kind: 'confident', score: 100 + eraBonus }
   }
 
   let best: EventPersonMatchVerdict = null
@@ -311,6 +331,9 @@ export function personSearchTokens(mentions: EventPersonMention[]): string[] {
       if (core.length >= 3) tokens.add(core)
       const firstWord = mention.originalName.trim().split(/\s+/)[0]
       if (firstWord && firstWord.length >= 3) tokens.add(firstWord)
+      // 'Yuan Shikai (袁世凱)'처럼 괄호 속 한자 — 한자만 적힌 등록 인물('袁世凱')도 끌어온다
+      const cjk = extractCjkName(mention.originalName)
+      if (cjk.length >= 2) tokens.add(cjk)
     }
   }
   return [...tokens].slice(0, 40)

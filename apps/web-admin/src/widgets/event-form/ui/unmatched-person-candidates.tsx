@@ -10,6 +10,10 @@
  *
  * 서버가 표기만 비슷한 기존 인물(possibleMatches)을 함께 주면 — '스피티흐네 1세' ↔ 등록된 '프르셰미슬 스피티흐네' —
  * 초안부터 받지 않고 그 인물들을 먼저 보여 '이 인물로 연결'을 고르게 한다. 다른 사람이면 '그래도 새로 등록'.
+ *
+ * 서버가 비슷한 인물조차 못 찾았을 때(표기가 크게 다른 '원세개' ↔ '위안스카이', 한 글자 다른 세 글자 이름)를
+ * 위해 펼친 후보 아래에 '등록된 인물에서 찾아 연결'을 둔다 — 공용 인물 고르기로 직접 찾아 잇는다.
+ * 자동 대조를 아무리 고쳐도 놓치는 경우는 남으므로, 같은 인물을 또 만들지 않을 마지막 길이다.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -18,6 +22,7 @@ import {
   FiChevronRight,
   FiPlus,
   FiRefreshCw,
+  FiSearch,
   FiX,
 } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
@@ -56,6 +61,7 @@ import {
   type CountryPickerPick,
   type CountryPickerProps,
 } from '@/shared/ui/country-picker'
+import { PersonPickerModal } from '@/shared/ui/person-picker'
 import { notify } from '@/shared/ui/toast'
 import { PersonRegisterViewModal } from '@/widgets/country/country-list/ui/person-register-view-modal'
 import { activeInk } from '@/pages/events/create/event-create.styles'
@@ -199,6 +205,9 @@ export function UnmatchedPersonCandidates({
   groundingFor,
 }: UnmatchedPersonCandidatesProps) {
   const [openName, setOpenName] = useState<string | null>(null)
+  /** '등록된 인물에서 찾아 연결'로 인물 고르기를 연 후보 */
+  const [searchExistingFor, setSearchExistingFor] =
+    useState<EventFormAssistUnmatchedPerson | null>(null)
   const regionRef = useRef<HTMLDivElement>(null)
 
   /*
@@ -374,13 +383,13 @@ export function UnmatchedPersonCandidates({
   useEffect(() => flushPendingDetailLinks, [flushPendingDetailLinks])
 
   const linkExisting = async (
-    match: EventFormAssistPossiblePersonMatch,
+    personId: string,
     candidate: EventFormAssistUnmatchedPerson,
   ) => {
     if (linkingPersonId) return
-    setLinkingPersonId(match.personId)
+    setLinkingPersonId(personId)
     try {
-      const { summary } = await linkCreated(match.personId, candidate)
+      const { summary } = await linkCreated(personId, candidate)
       notify.success(
         `이미 등록된 ‘${summary.displayName}’ 인물을 사건 핵심 인물에 연결했습니다.`,
       )
@@ -598,7 +607,7 @@ export function UnmatchedPersonCandidates({
               key={candidate.name}
               candidate={candidate}
               linkingPersonId={linkingPersonId}
-              onLink={(match) => void linkExisting(match, candidate)}
+              onLink={(match) => void linkExisting(match.personId, candidate)}
               onCreateNew={() => chooseCreateNew(candidate)}
             />
           ) : (
@@ -623,6 +632,40 @@ export function UnmatchedPersonCandidates({
           ),
         )}
 
+      {openName && candidates.some((candidate) => candidate.name === openName) && (
+        <FindExistingRow>
+          <ActionHint>
+            이미 등록된 인물인데 목록에 없나요? 표기가 다르면 AI가 못 찾을 수 있습니다.
+          </ActionHint>
+          <GhostBtn
+            type="button"
+            disabled={linkingPersonId !== null}
+            onClick={() =>
+              setSearchExistingFor(
+                candidates.find((candidate) => candidate.name === openName) ?? null,
+              )
+            }
+          >
+            <FiSearch size={12} aria-hidden="true" /> 등록된 인물에서 찾아 연결
+          </GhostBtn>
+        </FindExistingRow>
+      )}
+
+      {searchExistingFor && (
+        <PersonPickerModal
+          title={`‘${searchExistingFor.name}’과(와) 같은 등록 인물 찾기`}
+          searchPlaceholder="이름·원어 이름·생몰 연도로 검색"
+          initialQuery={existingSearchQuery(searchExistingFor)}
+          allowCreate={false}
+          onSelect={(personId) => {
+            const candidate = searchExistingFor
+            setSearchExistingFor(null)
+            void linkExisting(personId, candidate)
+          }}
+          onClose={() => setSearchExistingFor(null)}
+        />
+      )}
+
       {countryPickerFor && (
         <CountryPicker
           isOpen
@@ -644,6 +687,19 @@ export function UnmatchedPersonCandidates({
       {detailModal}
     </Region>
   )
+}
+
+/**
+ * 인물 고르기의 첫 검색어 — 원어 이름에 한자·가나가 있으면 그것(한글 표기가 달라도 원어로 찾힌다),
+ * 아니면 이름의 첫 낱말(성·이름 한쪽만 달라도 걸리게). 한 낱말 이름은 그대로.
+ */
+export function existingSearchQuery(candidate: EventFormAssistUnmatchedPerson): string {
+  const cjk = [...(candidate.originalName ?? '')]
+    .filter((char) => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(char))
+    .join('')
+  if (cjk.length >= 2) return cjk
+  const words = candidate.name.trim().split(/\s+/).filter(Boolean)
+  return words.length > 1 ? words[0] : candidate.name.trim()
 }
 
 interface ExistingMatchCardProps {
@@ -1382,6 +1438,14 @@ const Actions = styled.div`
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+`
+
+const FindExistingRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
 `
 
 const ActionHint = styled.span`

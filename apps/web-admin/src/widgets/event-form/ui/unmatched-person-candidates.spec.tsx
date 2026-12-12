@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { renderWithTheme } from '@/shared/test/render-with-theme'
 
-import { UnmatchedPersonCandidates } from './unmatched-person-candidates'
+import { UnmatchedPersonCandidates, existingSearchQuery } from './unmatched-person-candidates'
 
 jest.mock('@/shared/api/client', () => ({ getApiConnection: () => ({}) }))
 jest.mock('@/shared/api/api.service', () => ({}))
@@ -34,6 +34,23 @@ jest.mock('@/widgets/country/country-list/ui/person-register-view-modal', () => 
   ),
 }))
 jest.mock('@/shared/ui/country-picker', () => ({ CountryPicker: () => null }))
+/** 인물 고르기 스텁 — 첫 검색어를 보여 주고, 등록된 인물 하나를 고를 수 있게 */
+jest.mock('@/shared/ui/person-picker', () => ({
+  PersonPickerModal: (props: {
+    title?: string
+    initialQuery?: string
+    onSelect: (personId: string, personName: string) => void
+    onClose: () => void
+  }) => (
+    <div data-testid="person-picker">
+      <span>{props.title}</span>
+      <span data-testid="picker-query">{props.initialQuery}</span>
+      <button type="button" onClick={() => props.onSelect('p-yuan', '위안스카이')}>
+        위안스카이 고르기
+      </button>
+    </div>
+  ),
+}))
 
 const CANDIDATE = {
   name: '신헌',
@@ -139,6 +156,50 @@ describe('UnmatchedPersonCandidates', () => {
     renderWithTheme(<ModalLikeRoot onModalEsc={jest.fn()} />)
     expect(screen.queryByText('미등록 연관 후보')).not.toBeInTheDocument()
     expect(screen.getByText('확인 필요')).toBeInTheDocument()
+  })
+
+  it('AI가 못 찾은 후보도 등록된 인물을 직접 찾아 연결할 수 있다 — 같은 인물을 또 만들지 않게', async () => {
+    mockAssistPersonForm.mockRejectedValue(new Error('시간 초과'))
+    mockGetPersonDetailById.mockResolvedValue({
+      id: 'p-yuan',
+      name: '스카이',
+      surname: '위안',
+      countryId: null,
+      historicalCountryId: 'h-qing',
+    })
+    const onLinked = jest.fn()
+    renderWithTheme(
+      <UnmatchedPersonCandidates
+        candidates={[{ ...CANDIDATE, name: '원세개', originalName: 'Yuan Shikai (袁世凱)', possibleMatches: [] }]}
+        eventTitle="갑신정변"
+        fallbackCountryFor={() => null}
+        countryNameOf={() => null}
+        modernCountries={[]}
+        historicalCountries={[]}
+        onLinked={onLinked}
+        onDismiss={jest.fn()}
+      />,
+    )
+    // 펼치기 전엔 없다
+    expect(screen.queryByRole('button', { name: /등록된 인물에서 찾아 연결/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /원세개/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /등록된 인물에서 찾아 연결/ }))
+
+    // 원어 이름의 한자로 검색을 시작한다 — 한글 표기가 달라도 찾힌다
+    expect(screen.getByTestId('picker-query')).toHaveTextContent('袁世凱')
+    fireEvent.click(screen.getByRole('button', { name: '위안스카이 고르기' }))
+
+    await waitFor(() => expect(onLinked).toHaveBeenCalledTimes(1))
+    expect(onLinked.mock.calls[0][0]).toMatchObject({ id: 'p-yuan', historicalCountryId: 'h-qing' })
+    expect(onLinked.mock.calls[0][1]).toMatchObject({ name: '원세개' })
+    expect(screen.queryByTestId('person-picker')).not.toBeInTheDocument()
+  })
+
+  it('첫 검색어 — 한자·가나 원어 이름, 없으면 이름 첫 낱말', () => {
+    const base = { ...CANDIDATE, possibleMatches: [] }
+    expect(existingSearchQuery({ ...base, name: '원세개', originalName: 'Yuan Shikai (袁世凱)' })).toBe('袁世凱')
+    expect(existingSearchQuery({ ...base, name: '이또 히로부미', originalName: null })).toBe('이또')
+    expect(existingSearchQuery({ ...base, name: '민영한', originalName: 'Min Yeong-han' })).toBe('민영한')
   })
 
   it('펼친 카드의 Esc는 카드만 접고 등록창으로 넘기지 않는다', () => {

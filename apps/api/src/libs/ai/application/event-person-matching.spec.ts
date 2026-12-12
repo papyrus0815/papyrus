@@ -1,5 +1,6 @@
 import {
   type EventPersonMatchRow,
+  extractCjkName,
   formatLifeLabel,
   matchEventPersonCandidate,
   personSearchTokens,
@@ -181,7 +182,54 @@ describe('matchEventPersonCandidate', () => {
   })
 })
 
+describe('matchEventPersonCandidate — 한자·가나 원어 이름', () => {
+  const yuanShikai = row({
+    surname: '위안',
+    name: '스카이',
+    nameDisplayOrder: 'eastern',
+    originalName: '袁世凱',
+    birthYear: 1859,
+    deathYear: 1916,
+  })
+
+  it('한자음과 원지음처럼 한글이 달라도 한자가 같으면 같은 인물', () => {
+    expect(
+      matchEventPersonCandidate({ name: '원세개', originalName: 'Yuan Shikai (袁世凱)' }, yuanShikai, 1895),
+    ).toMatchObject({ kind: 'confident' })
+  })
+
+  it('한자가 같아도 사건 시기와 생몰이 맞지 않으면 잇지 않는다(동명이인)', () => {
+    expect(
+      matchEventPersonCandidate({ name: '원세개', originalName: '袁世凱' }, yuanShikai, 1700),
+    ).toBeNull()
+  })
+
+  it('한자가 다르면 한자로는 잇지 않는다', () => {
+    expect(
+      matchEventPersonCandidate({ name: '원세개', originalName: '袁世勳' }, yuanShikai, 1895),
+    ).toBeNull()
+  })
+
+  it('가나도 비교한다', () => {
+    const person = row({ surname: '나쓰메', name: '소세키', originalName: '夏目 漱石', birthYear: 1867, deathYear: 1916 })
+    expect(
+      matchEventPersonCandidate({ name: '나츠메 소오세키', originalName: '夏目漱石' }, person, 1905),
+    ).toMatchObject({ kind: 'confident' })
+  })
+
+  it('extractCjkName은 한자·가나만 남긴다', () => {
+    expect(extractCjkName('Tokugawa Nariaki (徳川斉昭)')).toBe('徳川斉昭')
+    expect(extractCjkName('和田 維四郎')).toBe('和田維四郎')
+    expect(extractCjkName('Otto von Bismarck')).toBe('')
+  })
+})
+
 describe('personSearchTokens', () => {
+  it('원어 이름 괄호 속 한자도 검색어로 넣는다', () => {
+    expect(personSearchTokens([{ name: '원세개', originalName: 'Yuan Shikai (袁世凱)' }])).toContain('袁世凱')
+  })
+
+
   it('서수를 떼고 표기 흔들림 대비 조각과 원어 이름을 넣는다', () => {
     const tokens = personSearchTokens([
       { name: '스피티흐네프 1세', originalName: 'Spytihněv I.' },

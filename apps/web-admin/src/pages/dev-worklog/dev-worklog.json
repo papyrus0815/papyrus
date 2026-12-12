@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20261212-012",
+    "date": "2026-12-12",
+    "title": "사건 AI 인물 후보 — 표기가 달라 이미 등록된 인물을 또 등록하라던 문제",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "한자음·원지음처럼 한글 표기가 갈리면 등록된 인물을 못 찾아 새로 등록하라고 권했다. 원어 이름의 한자·가나 비교를 넣고, 자동 대조가 놓쳐도 미등록 후보에서 등록된 인물을 직접 찾아 연결할 수 있게 했다.",
+    "details": [
+      "서버 매칭: 원어 이름의 한자·가나가 같으면 같은 인물(confident) — '원세개' ↔ '위안스카이'(袁世凱). 동명이인은 기존 생몰·사건 시기 검사가 거름",
+      "후보 검색어에 원어 이름 괄호 속 한자 추가 — 한자만 적힌 등록 인물도 끌어옴",
+      "AI 지시문: 한자권 인물의 originalName을 null 대신 한자 표기로 — 이게 없으면 한자 비교가 쓸 데이터가 없었다",
+      "화면: 펼친 미등록 인물 후보 아래 '등록된 인물에서 찾아 연결' — 공용 인물 고르기(새 인물 등록 끔), 첫 검색어는 한자 원어명 또는 이름 첫 낱말",
+      "간체·번체는 맞추지 않음(변환표 없음) — 한글 이름 비교에 맡김. 3글자 이름 철자 근사·후보 150명 정렬은 후속",
+      "테스트: event-person-matching 19건(한자 6건 추가)·ai-event-form-assist 통과, unmatched-person-candidates 2건 추가(13건 통과)"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/event-person-matching.ts",
+      "apps/api/src/libs/ai/application/ai-event-form-assist.service.ts",
+      "apps/web-admin/src/widgets/event-form/ui/unmatched-person-candidates.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-011",
     "date": "2026-12-12",
     "title": "사건 등록 모달 — 같은 이름 사건 안내, 종료 연도 덮어쓰기, 다크 선택 글자 대비",
