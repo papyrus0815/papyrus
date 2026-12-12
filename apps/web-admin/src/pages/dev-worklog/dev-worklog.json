@@ -1,5 +1,30 @@
 [
   {
+    "id": "wl-20261212-013",
+    "date": "2026-12-12",
+    "title": "재임 AI — 부처 소속 직위(정무총감 등) 대신 범용 '총독'·'장관'이 잡히던 문제",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "야마가타 이사부로 재임을 AI로 채우면 조선총독부 정무총감이 아니라 범용 '총독'·'장관'으로 등록되던 문제. 모델에게 그 나라의 기관별 직위를 보여 주고, 서버 매칭이 직함 문구·소속 부처로 부처 소속 직위를 앞세우며, 기관 없는 맨 '장관' 정의를 없앴다.",
+    "details": [
+      "원인: AI 직위 목록이 부처에 묶이지 않은 직위만 담아 정무총감·조선총독·○○대신을 몰랐고, 서버는 positionTitle만 보고 매칭해 같은 부처의 정확한 직위를 지나쳤다",
+      "getPolityPositionCatalogLines: 선택 국가(없으면 인물 국가)에 적용되는 직위를 '조선총독부: 조선총독, 정무총감' 식으로 묶어 재임 AI 지시문에 추가 — 범용 직위보다 우선, 기관은 departmentName에",
+      "matchTenureFormEntities: specificTitle을 받아, 직함 문구가 직위 이름으로 끝나고 소속 부처 이름이 직함 문구·departmentName에 나오면 부처 소속 직위를 106점으로 앞세움(인물 등록 AI 재임 제안도 같은 매처 사용)",
+      "부처 소속 직위로 맞추면 소속 트랙을 DEPARTMENT로, '부처명+직위명'뿐인 specificTitle은 구체 직함으로 남기지 않음",
+      "맨 '장관'(CABINET_MINISTER, 기관·범위 없음, 사용 0건) 시드에서 제거 + 사용 여부 확인 후 지우는 scripts/remove-bare-minister-definition.ts (로컬 실행 완료)",
+      "실제 AI 확인: 일본 제국 지정·국가 미지정 모두 정무총감/조선총독부/DEPARTMENT, '관동장관' 입력은 '장관' 대신 직함 '관동청 장관'으로",
+      "남은 일: 야마가타 이사부로 인물 중복 2건(5bcb73d6…, e886e625…) 병합은 미실시"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-form-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-tenure-form-assist.spec.ts",
+      "apps/api/prisma/seeds/governmentPositionDefinition.seed.ts",
+      "apps/api/prisma/scripts/remove-bare-minister-definition.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-012",
     "date": "2026-12-12",
     "title": "사건 AI 인물 후보 — 표기가 달라 이미 등록된 인물을 또 등록하라던 문제",

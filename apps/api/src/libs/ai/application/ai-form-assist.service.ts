@@ -2419,6 +2419,64 @@ export class AiFormAssistService {
   }
 
   /**
+   * 한 나라에 적용되는 직위를 기관별로 묶은 목록 — 모델에게 보여 줄 용도.
+   * 전역 목록(getPositionCatalogTitles)은 부처에 묶인 직위를 빼므로 '정무총감'(조선총독부)·'체신대신'(체신성)
+   * 같은 자리를 모델이 모르고 범용 '총독'·'장관'을 고르던 문제(야마가타 이사부로)를 막는다.
+   * 반환 예: ['조선총독부: 조선총독, 정무총감', '체신성: 체신대신', '기관 없음: 내각총리대신']
+   */
+  private async getPolityPositionCatalogLines(polity: {
+    countryId: string | null
+    historicalCountryId: string | null
+  }): Promise<string[]> {
+    const scopeWhere = polity.historicalCountryId
+      ? { historicalCountryId: polity.historicalCountryId }
+      : polity.countryId
+        ? { countryId: polity.countryId }
+        : null
+    if (!scopeWhere || !this.prisma.governmentPositionDefinition?.findMany) {
+      return []
+    }
+    const rows = await this.prisma.governmentPositionDefinition
+      .findMany({
+        where: {
+          isGeneric: false,
+          isMonarchical: false,
+          scopes: { some: scopeWhere },
+        },
+        select: {
+          title: true,
+          administrationDepartment: { select: { name: true } },
+          militaryUnit: { select: { name: true } },
+        },
+        orderBy: [{ rank: 'asc' }, { title: 'asc' }],
+        take: 200,
+      })
+      .catch(
+        () =>
+          [] as Array<{
+            title: string
+            administrationDepartment: { name: string } | null
+            militaryUnit: { name: string } | null
+          }>,
+      )
+    const titlesByOrgan = new Map<string, string[]>()
+    for (const row of rows) {
+      const organ =
+        row.administrationDepartment?.name?.trim() ||
+        row.militaryUnit?.name?.trim() ||
+        '기관 없음'
+      const title = row.title.trim()
+      if (!title) continue
+      const titles = titlesByOrgan.get(organ) ?? []
+      if (!titles.includes(title)) titles.push(title)
+      titlesByOrgan.set(organ, titles)
+    }
+    return [...titlesByOrgan.entries()].map(
+      ([organ, titles]) => `${organ}: ${titles.join(', ')}`,
+    )
+  }
+
+  /**
    * 모델에게 보여 줄 가문 이름 목록 — 같은 가문을 다른 표기로 적어 중복 생성되는 것을 막는다.
    * 가문은 빠른 생성으로 수시로 늘어나므로 캐시하지 않는다(수십~수백 행).
    */
@@ -3679,7 +3737,21 @@ export class AiFormAssistService {
     let rawJson: RawTenureAssistJson | null = null
 
     if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
-      const positionCatalogTitles = await this.getPositionCatalogTitles()
+      const [positionCatalogTitles, polityPositionLines] = await Promise.all([
+        this.getPositionCatalogTitles(),
+        // 모달에서 고른 국가가 있으면 그것, 없으면 인물의 국가 (역사국가가 있으면 그쪽을 쓴다)
+        this.getPolityPositionCatalogLines(
+          dto.historicalCountryId || dto.countryId
+            ? {
+                countryId: dto.countryId ?? null,
+                historicalCountryId: dto.historicalCountryId ?? null,
+              }
+            : {
+                countryId: personContext?.countryId ?? null,
+                historicalCountryId: personContext?.historicalCountryId ?? null,
+              },
+        ),
+      ])
       const systemInstruction = [
         '당신은 역사·정치·군사 아카이브 플랫폼 Papyrus의 인물 재임·재위 등록 전문 어시스턴트입니다.',
         '사용자가 입력한 재임·재위 키워드, 인물명+직책, 또는 사료·백과 원문을 분석하여 GovernmentPositionTenure 전체 양식 JSON을 한국어로 정확히 작성하십시오.',
@@ -3689,6 +3761,9 @@ export class AiFormAssistService {
         '3. [직위 분류(positionType) 및 명칭] positionType은 반드시 다음 중 하나만 사용: HEAD_OF_STATE, HEAD_OF_GOVERNMENT, DEPUTY_HEAD_OF_STATE, HEIR_APPARENT, REGENT, CABINET_MINISTER, VICE_MINISTER, LEGISLATOR, JUDICIARY, LOCAL_GOVERNMENT, SPECIAL_POSITION, DIPLOMATIC_POST, MILITARY_COMMANDER, ROYAL_NOBLE_TITLE, OTHER. positionTitle에는 표준 직위명(예: "국왕", "황제", "대통령", "내각총리대신", "국무총리", "영의정", "외무장관", "국방부 장관", "삼도수군통제사", "상원의원", "대사")을 적고, 대사·부대장처럼 주재지나 세부 보직 표기가 따로 필요할 때만 specificTitle(예: "주영국 대사")을 적으십시오.' +
           (positionCatalogTitles.length > 0
             ? ` 국가원수·정부수반·군주·국가 단위 직위라면 positionTitle은 다음 Papyrus 직위 목록에 같은 직위가 있을 때 그 이름을 글자 그대로 쓰십시오(예: "수상"·"국무총리"가 목록의 "총리"와 같은 직위면 "총리"): ${positionCatalogTitles.join(', ')}. 겸직이면 대표 직위 하나만 positionTitle에 적고 나머지는 notes에 적으십시오. 목록에 같은 직위가 없으면 비슷해 보이는 다른 직위로 바꾸지 말고 실제 직함을 그대로 적으십시오 — 일본·중국 관직의 장관(長官)은 기관장(예: "관영 야하타 제철소 장관")이지 내각 장관(대신)이나 총독이 아닙니다.`
+            : '') +
+          (polityPositionLines.length > 0
+            ? ` 이 나라(${countryContextLabel || '선택한 국가'})에 등록된 기관별 직위는 다음과 같습니다(기관: 직위): ${polityPositionLines.join(' / ')}. 이 인물의 직위가 여기 있으면 위 전역 목록의 범용 직위("장관"·"총독" 등)보다 이것을 우선해 positionTitle에 직위 이름만 글자 그대로 적고(예: "정무총감", "체신대신"), 기관 이름은 departmentName에 적으십시오(예: "조선총독부", "체신성").`
             : ''),
         '4. [국가·기관·정당·의회·사건 힌트] countryName에는 재임 당시의 역사국가명 우선(예: "조선", "고려", "프로이센 왕국", "독일 제국", "프랑스 제1제국", "소비에트 연방"; 현대면 "대한민국", "미국", "영국")으로 적으십시오. 해당 시 departmentName(소속 부처명, 나라 이름 제외, 예: "외무부", "병조", "국무부"), militaryUnitName(사령부·부대명, 예: "삼도수군통제영", "합동참모본부"), rankTitle(군사·관직 계급, 예: "원수", "육군 대장", "정1품"), partyName(재임 당시 소속 정당·붕당), chamberName(의원일 때 상원/하원/국회 명칭), cabinetName(각료일 때 소속 내각명; 수반은 null), accessionEventHint(즉위·취임과 직결된 정변·대관식·혁명 사건명, 확실할 때만)를 채우십시오.',
         '5. [기간 및 대수·기수] 시작일은 startDate, 종료일은 endDate에 "YYYY-MM-DD" 문자열로(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 역사적 사실대로 적고, 기원은 startEra/endEra에 "AD" 또는 "BC"로 적으십시오. 현직 재임·재위 중이면 isOngoing=true 및 endDate=null로 두십시오. 종료일은 반드시 시작일 이후여야 합니다. ordinal에는 그 나라에서 그 직위의 통산 대수(예: 조선 제4대 국왕 → 4, 미국 제32대 대통령 → 32)를 널리 인정되는 번호가 있을 때만, subTermNumber에는 연임·기수 구분이 명확할 때만 기수(예: 1, 2)를 넣으십시오.',
@@ -4028,6 +4103,7 @@ export class AiFormAssistService {
       pinnedHistoricalCountryId: dto.historicalCountryId ?? null,
       positionTitle: rawPosTitle,
       positionTitleEn: rawPosTitleEn,
+      specificTitle: rawSpecificTitle,
       requestedPositionType,
       requestedIsMonarchical,
       departmentHint: cleanStr(rawJson?.departmentName, 100),
@@ -4075,7 +4151,8 @@ export class AiFormAssistService {
             Boolean(matchedEntities.matchedMilitaryUnitId)
           ? 'MILITARY'
           : effectivePositionType === 'CABINET_MINISTER' ||
-              effectivePositionType === 'VICE_MINISTER'
+              effectivePositionType === 'VICE_MINISTER' ||
+              matchedEntities.matchedDefinitionIsDepartmentBound
             ? 'DEPARTMENT'
             : requestedTrack === 'HEAD'
               ? 'OTHER'
@@ -4088,11 +4165,17 @@ export class AiFormAssistService {
     // customTitle 결정: 정식 비일반 정의에 매칭됐으면 specificTitle이 별도로 있을 때만 오버라이드, 미매칭·일반 정의면 직함 텍스트 전달
     const customTitle = (() => {
       if (matchedDef && !matchedDef.isGeneric) {
-        if (
-          rawSpecificTitle &&
-          normalizeLookupName(rawSpecificTitle) !==
-            normalizeLookupName(matchedDef.title)
-        ) {
+        const specificNorm = rawSpecificTitle
+          ? normalizeLookupName(rawSpecificTitle)
+          : ''
+        const defTitleNorm = normalizeLookupName(matchedDef.title)
+        // '조선총독부 정무총감'처럼 소속 부처 이름 + 직위 이름뿐이면 부처 칸이 이미 말해 주니 따로 적지 않는다
+        const isDepartmentPlusTitle =
+          Boolean(matchedEntities.matchedDepartmentName) &&
+          specificNorm ===
+            normalizeLookupName(matchedEntities.matchedDepartmentName ?? '') +
+              defTitleNorm
+        if (specificNorm && specificNorm !== defTitleNorm && !isDepartmentPlusTitle) {
           return rawSpecificTitle
         }
         return null
@@ -4278,6 +4361,8 @@ export class AiFormAssistService {
     pinnedHistoricalCountryId?: string | null
     positionTitle: string
     positionTitleEn: string | null
+    /** 기관 이름까지 붙은 실제 직함(예: '조선총독부 정무총감') — 부처 소속 직위를 가려내는 데 쓴다 */
+    specificTitle?: string | null
     requestedPositionType: TenureFormAssistResponseDto['positionType']
     requestedIsMonarchical: boolean
     departmentHint: string | null
@@ -4306,6 +4391,8 @@ export class AiFormAssistService {
     matchedAccessionEvent: TenureFormAssistEventDto | null
     /** 선택한 국가를 지키느라 버린 AI 판단 국가 이름 — 진단 메시지로 알린다 */
     overriddenAiPolityName: string | null
+    /** 고른 직위 정의가 부처에 묶인 자리이고 그 부처까지 맞췄는가 — 소속 트랙을 '중앙부처'로 둔다 */
+    matchedDefinitionIsDepartmentBound: boolean
   }> {
     const polityRefs = await this.getPolityReferenceLists()
 
@@ -4570,6 +4657,24 @@ export class AiFormAssistService {
       ),
     )
 
+    // 부처 소속 직위 판별용 — 직함 문구(예: '조선총독부 정무총감')가 그 직위 이름으로 끝나고
+    // 소속 기관 이름이 직함 문구나 departmentName에 나오면 같은 자리다
+    const departmentNamesById = new Map(
+      candidateDepts.map((dept) => [
+        dept.id,
+        [dept.name, dept.nameLocal ?? '', dept.nameEn ?? '', dept.abbreviation ?? '']
+          .map(normalizeLookupName)
+          .filter((name) => name.length >= 2),
+      ]),
+    )
+    const departmentHintNorm = params.departmentHint
+      ? normalizeLookupName(params.departmentHint)
+      : ''
+    const titleContextTexts = [params.specificTitle, params.positionTitle]
+      .filter((text): text is string => Boolean(text))
+      .map(normalizeLookupName)
+      .filter((text) => text.length >= 2)
+
     let matchedPositionDefinition: TenureFormAssistPositionDefinitionDto | null =
       null
     if (candidateDefs.length > 0 && posLookupTerms.length > 0) {
@@ -4612,6 +4717,21 @@ export class AiFormAssistService {
             Math.abs(targetPosNorm.length - defTerms[0].length) <= 4
           ) {
             score = 68
+          }
+          // 부처 소속 직위가 기관 이름과 함께 지목됐으면 범용 직위('총독'·'장관')의 정확 일치보다 앞세운다 —
+          // 모델이 positionTitle을 '총독'으로, specificTitle을 '조선총독부 정무총감'으로 줘도 정무총감을 고른다
+          if (def.administrationDepartmentId && defTerms[0].length >= 2) {
+            const departmentNames =
+              departmentNamesById.get(def.administrationDepartmentId) ?? []
+            const departmentNamed = departmentNames.some(
+              (name) =>
+                name === departmentHintNorm ||
+                titleContextTexts.some((text) => text.includes(name)),
+            )
+            const titleNamed = titleContextTexts.some((text) =>
+              text.endsWith(defTerms[0]),
+            )
+            if (departmentNamed && titleNamed) score = Math.max(score, 106)
           }
           if (score === 0) return null
 
@@ -4907,6 +5027,9 @@ export class AiFormAssistService {
       matchedCabinetName,
       matchedAccessionEvent,
       overriddenAiPolityName,
+      matchedDefinitionIsDepartmentBound: Boolean(
+        defLinkedDeptId && matchedDepartmentId === defLinkedDeptId,
+      ),
     }
   }
 

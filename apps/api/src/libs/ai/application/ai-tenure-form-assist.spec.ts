@@ -511,6 +511,115 @@ describe('AiFormAssistService.assistTenureForm', () => {
     expect((await run('한국 장관')).matchedPositionDefinition?.id).toBe('def-minister')
   })
 
+  it('부처 소속 직위(조선총독부 정무총감)는 범용 "총독"보다 앞세우고, 모델에게도 그 나라 기관별 직위를 보여 준다', async () => {
+    const definitions = [
+      {
+        id: 'def-governor',
+        title: '총독',
+        titleEn: 'Governor-General',
+        titleLocal: null,
+        positionType: 'LOCAL_GOVERNMENT',
+        isMonarchical: false,
+        isGeneric: false,
+        administrationDepartmentId: null,
+        militaryUnitId: null,
+        scopes: [],
+      },
+      {
+        id: 'def-chosen-governor',
+        title: '조선총독',
+        titleEn: 'Governor-General of Korea',
+        titleLocal: '朝鮮總督',
+        positionType: 'LOCAL_GOVERNMENT',
+        isMonarchical: false,
+        isGeneric: false,
+        administrationDepartmentId: 'dept-chosen',
+        militaryUnitId: null,
+        scopes: [{ countryId: null, historicalCountryId: 'hist-japan' }],
+      },
+      {
+        id: 'def-seimu',
+        title: '정무총감',
+        titleEn: 'Administrative Superintendent',
+        titleLocal: '政務總監',
+        positionType: 'SPECIAL_POSITION',
+        isMonarchical: false,
+        isGeneric: false,
+        administrationDepartmentId: 'dept-chosen',
+        militaryUnitId: null,
+        scopes: [{ countryId: null, historicalCountryId: 'hist-japan' }],
+      },
+    ]
+    const { service, prisma, geminiClient } = createMocks({
+      geminiConfigured: true,
+      geminiJsonText: JSON.stringify({
+        countryName: '일본 제국',
+        affiliationTrack: 'OTHER',
+        isMonarchical: false,
+        positionTitle: '총독',
+        specificTitle: '조선총독부 정무총감',
+        positionType: 'LOCAL_GOVERNMENT',
+        departmentName: '조선총독부',
+        startEra: 'AD',
+        startDate: '1910-10-01',
+        isOngoing: false,
+        endEra: 'AD',
+        endDate: '1919-08-12',
+      }),
+    })
+    prisma.historicalCountry.findMany.mockResolvedValue([
+      {
+        id: 'hist-japan',
+        name: '일본 제국',
+        enName: 'Empire of Japan',
+        startEra: 'AD',
+        startYear: 1868,
+        endEra: 'AD',
+        endYear: 1947,
+      },
+    ])
+    prisma.historicalCountry.findUnique.mockResolvedValue({ name: '일본 제국' })
+    prisma.administrationDepartment.findMany.mockResolvedValue([
+      {
+        id: 'dept-chosen',
+        name: '조선총독부',
+        nameLocal: '朝鮮總督府',
+        nameEn: 'Government-General of Korea',
+        abbreviation: null,
+      },
+    ])
+    // 나라별 직위 목록 조회(기관 이름을 함께 읽는다)와 매칭 후보 조회를 구분해 돌려준다
+    prisma.governmentPositionDefinition.findMany.mockImplementation(
+      async (args: { select?: { administrationDepartment?: unknown } }) =>
+        args?.select?.administrationDepartment
+          ? [
+              { title: '조선총독', administrationDepartment: { name: '조선총독부' }, militaryUnit: null },
+              { title: '정무총감', administrationDepartment: { name: '조선총독부' }, militaryUnit: null },
+            ]
+          : definitions,
+    )
+
+    const res = await service.assistTenureForm(
+      {
+        promptOrText: '야마가타 이사부로',
+        personName: '야마가타 이사부로',
+        historicalCountryId: 'hist-japan',
+        monarchicalHint: false,
+      },
+      'acc-1',
+    )
+
+    expect(res.matchedPositionDefinition?.id).toBe('def-seimu')
+    expect(res.positionType).toBe('SPECIAL_POSITION')
+    expect(res.matchedDepartmentId).toBe('dept-chosen')
+    expect(res.affiliationTrack).toBe('DEPARTMENT')
+    // '조선총독부 정무총감'은 부처 + 직위 이름뿐이라 구체 직함으로 따로 남기지 않는다
+    expect(res.customTitle).toBeNull()
+
+    const promptText = JSON.stringify(geminiClient.generateTextOrJson.mock.calls[0])
+    expect(promptText).toContain('조선총독부: 조선총독, 정무총감')
+  })
+
   it('Gemini 미설정 시에도 정규식 폴백으로 연도·대수·직위를 안전하게 추출한다', async () => {
     const { service } = createMocks({ geminiConfigured: false })
 

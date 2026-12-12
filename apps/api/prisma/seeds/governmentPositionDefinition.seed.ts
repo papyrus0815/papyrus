@@ -84,7 +84,8 @@ const DEFINITIONS: {
   { positionType: GovernmentPositionType.CABINET_MINISTER, title: '교육장관', titleEn: 'Education Minister', rank: 2 },
   { positionType: GovernmentPositionType.CABINET_MINISTER, title: '전쟁장관', titleEn: 'Secretary of State for War', rank: 1 },
   { positionType: GovernmentPositionType.CABINET_MINISTER, title: '해군장관', titleEn: 'Navy Minister', rank: 2 },
-  { positionType: GovernmentPositionType.CABINET_MINISTER, title: '장관', titleEn: 'Minister', rank: 3 },
+  // 맨 '장관'은 두지 않는다 — 기관 없는 범용 '장관'이 '관동장관'·'정무총감' 같은 실제 직함을 빨아들였다.
+  //   직함만 아는 각료는 일반 정의 '각료'에 직함을 적는다(scripts/remove-bare-minister-definition.ts).
   // ─ 미국 행정부 15부 장관 — 외무·재무·내무·국방·법무·교육은 위 보편 칭호를 그대로 쓴다.
   //   여기 추가하는 10종 중 '국무장관'·'주택도시개발장관'·'국토안보장관'은 미국 고유 명칭이라
   //   governmentPositionDefinitionScope.seed.ts에서 미국으로 스코프한다. 나머지 7종(농무·상무·
