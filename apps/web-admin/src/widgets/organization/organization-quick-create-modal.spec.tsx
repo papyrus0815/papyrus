@@ -27,6 +27,36 @@ jest.mock('@/shared/api/historical-countries', () => ({
 
 jest.mock('@/shared/api/persons', () => ({ getAllPersons: jest.fn(async () => []) }))
 
+const assistMock = jest.fn()
+jest.mock('@/shared/api/organization-ai-assist', () => ({
+  assistOrganizationForm: (input: unknown) => assistMock(input),
+}))
+
+const aiResponse = {
+  type: 'MILITARY_ALLIANCE',
+  belongsElsewhere: null,
+  name: '북대서양조약기구',
+  shortName: 'NATO',
+  localName: 'North Atlantic Treaty Organization',
+  scope: 'REGIONAL',
+  foundedYear: 1949,
+  dissolvedYear: null,
+  description: '1949년 북대서양 조약으로 출범한 집단 방위 기구이다.',
+  seatHistoricalCountry: null,
+  seatCountry: null,
+  countryMemberships: [
+    { countryId: 'country-fr', historicalCountryId: null, name: '프랑스', role: 'FOUNDER' },
+  ],
+  members: [{ personId: 'person-ismay', name: '헤이스팅스 이즈메이', roleTitle: '초대 사무총장' }],
+  duplicateOf: null,
+  unmatchedNotes: [],
+  modelName: 'test-model',
+  fallbackNotice: null,
+  errorDetail: null,
+  diagnostics: [],
+  latencyMs: 1200,
+}
+
 const createMock = jest.fn(async (_connection: unknown, payload: { name: string; type: string }) => ({
   id: 'org-new',
   name: payload.name,
@@ -105,5 +135,63 @@ describe('OrganizationQuickCreateModal — 사건 등록 모달 문법', () => {
       type: 'NGO',
       foundedDate: '1789-01-01T00:00:00.000Z',
     })
+  })
+})
+
+describe('OrganizationQuickCreateModal — AI 초안', () => {
+  beforeEach(() => {
+    createMock.mockClear()
+    assistMock.mockReset()
+  })
+
+  it('이름 아래 빠른 채우기로 유형·명칭·설명·회원국·인물을 채우고, 한 번에 되돌린다', async () => {
+    assistMock.mockResolvedValue(aiResponse)
+    renderModal({ defaultType: 'NGO' })
+    fireEvent.change(screen.getByLabelText('기관·조직명'), { target: { value: 'NATO' } })
+    fireEvent.click(screen.getByRole('button', { name: /‘NATO’ 기준으로 나머지 칸 자동 채우기/ }))
+
+    await waitFor(() =>
+      expect(screen.getByDisplayValue('North Atlantic Treaty Organization')).toBeInTheDocument(),
+    )
+    expect(assistMock.mock.calls[0][0]).toMatchObject({ promptOrText: 'NATO', currentType: 'NGO' })
+    // 빈 칸만 채운다 — 이미 적은 이름은 그대로
+    expect(screen.getByLabelText('기관·조직명')).toHaveValue('NATO')
+    expect(screen.getByRole('radio', { name: '군사동맹' })).toBeChecked()
+    expect(screen.getByDisplayValue('1949')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: '회원국·참여국' })).toHaveTextContent('프랑스')
+    expect(screen.getByRole('list', { name: '초기 소속 인물' })).toHaveTextContent('헤이스팅스 이즈메이')
+
+    fireEvent.click(screen.getByRole('button', { name: /이전 값으로 되돌리기/ }))
+    expect(screen.queryByDisplayValue('North Atlantic Treaty Organization')).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '비정부기구·시민결사' })).toBeChecked()
+    expect(screen.queryByRole('list', { name: '초기 소속 인물' })).not.toBeInTheDocument()
+  })
+
+  it('정당·국가 기관으로 보면 채우지 않고 전용 화면을 안내한다', async () => {
+    assistMock.mockResolvedValue({ ...aiResponse, belongsElsewhere: 'GOVERNMENT_AGENCY', name: '공안위원회' })
+    renderModal({ defaultType: 'NGO' })
+    fireEvent.change(screen.getByLabelText('기관·조직명'), { target: { value: '공안위원회' } })
+    fireEvent.click(screen.getByRole('button', { name: /자동 채우기/ }))
+    await waitFor(() => expect(screen.getAllByText(/정부 화면/).length).toBeGreaterThan(0))
+    expect(screen.queryByDisplayValue('North Atlantic Treaty Organization')).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '비정부기구·시민결사' })).toBeChecked()
+  })
+
+  it('1000년 이전 설립 연도는 칸에 넣지 않고 알린다', async () => {
+    assistMock.mockResolvedValue({
+      ...aiResponse,
+      name: '델로스 동맹',
+      localName: null,
+      foundedYear: -478,
+      countryMemberships: [],
+      members: [],
+    })
+    renderModal({ defaultType: 'NGO' })
+    fireEvent.change(screen.getByLabelText('기관·조직명'), { target: { value: '델로스 동맹' } })
+    fireEvent.click(screen.getByRole('button', { name: /자동 채우기/ }))
+    // 알림이 있으면 패널이 열린 채로 남고, 진단 로그에 사유가 적힌다
+    fireEvent.click(await screen.findByRole('button', { name: /진단·호출 로그/ }))
+    expect(screen.getByText(/기원전 478년/)).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('예: 1967, 1989, 2007')).toHaveValue(null)
   })
 })

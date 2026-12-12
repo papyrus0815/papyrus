@@ -8,6 +8,7 @@ import { AiEventFormAssistService } from './application/ai-event-form-assist.ser
 import { AiFormAssistService } from './application/ai-form-assist.service'
 import { AiPersonBiographyService } from './application/ai-person-biography.service'
 import { AiResourceDepositAssistService } from './application/ai-resource-deposit-assist.service'
+import { AiOrganizationAssistService } from './application/ai-organization-assist.service'
 import { AiEventGapFillService } from './application/ai-event-gap-fill.service'
 import { AiEventSidesAssistService } from './application/ai-event-sides-assist.service'
 import { AiEventTerritoryAssistService } from './application/ai-event-territory-assist.service'
@@ -24,6 +25,7 @@ import { GeminiClientService } from './infrastructure/gemini.service'
 import { QdrantVectorService } from './infrastructure/qdrant-vector.service'
 import { AiController } from './presentation/ai.controller'
 import { AiResourceDepositController } from './presentation/ai-resource-deposit.controller'
+import { AiOrganizationAssistController } from './presentation/ai-organization-assist.controller'
 import { AiEventGapFillController } from './presentation/ai-event-gap-fill.controller'
 import { AiEventSidesAssistController } from './presentation/ai-event-sides-assist.controller'
 import { AiEventTerritoryAssistController } from './presentation/ai-event-territory-assist.controller'
@@ -39,6 +41,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
   controllers: [
     AiController,
     AiResourceDepositController,
+    AiOrganizationAssistController,
     AiEventGapFillController,
     AiEventSidesAssistController,
     AiEventTerritoryAssistController,
@@ -60,6 +63,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     AiEventFormAssistService,
     AiPersonBiographyService,
     AiResourceDepositAssistService,
+    AiOrganizationAssistService,
     AiEventGapFillService,
     AiEventSidesAssistService,
     AiEventTerritoryAssistService,

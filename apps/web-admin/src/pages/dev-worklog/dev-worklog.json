@@ -1,5 +1,30 @@
 [
   {
+    "id": "wl-20261212-005",
+    "date": "2026-12-12",
+    "title": "새 기구·협의체·조직 등록 모달에 AI 초안 도우미",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "기구·조직 이름이나 사료로 유형·약칭·원어 명칭·범위·설립 연도·설명을 채우고, 회원국·소재 국가·대표 인물은 DB에 있는 것만 맞춰 더한다. 정당·행정기관·기업이면 채우지 않고 전용 화면을 안내한다.",
+    "details": [
+      "API POST /ai/assist/organization-form — AiOrganizationAssistService(별도 파일), 등록된 역사·현대 국가 이름을 프롬프트에 주고 응답을 다시 DB 이름과 대조",
+      "회원국: 적힌 종류(역사/현대)에서 먼저, 없으면 다른 종류에서 찾고, 같은 이름 역사 국가가 여럿이면 설립 해에 있던 것을 고름. 못 맞춘 나라는 알림",
+      "인물: 같은 이름이 하나뿐일 때만 연결, 동명이인·미등록은 알림. 이름·약칭·별칭으로 이미 등록된 기구도 알림",
+      "모달: 헤더 AI 버튼·패널, 이름 아래 '나머지 칸 자동 채우기', 빈 칸만 채우기/덮어쓰기, 회원국·인물은 기존 목록에 더함, 한 번에 되돌리기",
+      "1000년 이전 설립 연도는 설립 칸이 저장하지 못해 비워 두고 안내",
+      "검증: API 테스트 9건, 모달 테스트(AI 3건 포함) 통과, 타입·lint 새 오류 0"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-organization-assist.service.ts",
+      "apps/api/src/libs/ai/domain/ai-organization.types.ts",
+      "apps/api/src/libs/ai/presentation/ai-organization-assist.controller.ts",
+      "apps/web-admin/src/shared/api/organization-ai-assist.ts",
+      "apps/web-admin/src/widgets/organization/organization-quick-create-modal.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-006",
     "date": "2026-12-12",
     "title": "일본 제국 성(省)·대신 직위 시드 — 재임 등록에 육군대신 등이 안 나오던 문제",
