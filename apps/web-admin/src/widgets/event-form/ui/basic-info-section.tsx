@@ -1625,6 +1625,10 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     availableHistoricalCountries,
     existingParticipantKeys,
   ])
+  /* 시대 일치 칸마다 점을 찍으면 거의 모든 칸에 점이 생겼다 — 일치가 하나라도 있으면 어긋난 칸만 흐리게 */
+  const someDeckCandidatesEraMatched = countryDeckCandidates.items.some(
+    (candidate) => candidate.eraMatched,
+  )
 
   const addQuickParticipant = (
     target: {
@@ -2137,13 +2141,13 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             <EventCoverEmptyFrame>
               <EventCoverEmptyLeft>
                 <EventCoverIconFrame aria-hidden="true">
-                  <FiImage size={20} />
+                  <FiImage size={15} />
                 </EventCoverIconFrame>
                 <EventCoverCopyCol>
-                  <EventCoverEyebrow>대표 이미지 · 선택</EventCoverEyebrow>
-                  <strong>사건의 대표 장면 · 기록 사진 등록</strong>
+                  <strong>대표 이미지</strong>
+                  <EventCoverEyebrow>선택</EventCoverEyebrow>
                   <span id="event-cover-hint">
-                    클릭하거나 사진을 끌어 놓으세요 · ⌘V 붙여넣기 지원 (10MB 이하)
+                    끌어 놓기 · ⌘V 붙여넣기 · 10MB 이하
                   </span>
                 </EventCoverCopyCol>
               </EventCoverEmptyLeft>
@@ -2313,9 +2317,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             titleLocationSuggestion ||
             (onOpenCountryModal && titleSuggestedCountries.length > 0)) && (
             <TitleSuggestionRow aria-label="사건명 자동 감지 추천">
-              <SmartSuggestBadge aria-hidden="true">
-                ✨ 자동 감지
-              </SmartSuggestBadge>
+              <SimilarEventsLabel aria-hidden="true">자동 감지</SimilarEventsLabel>
               {titleYearSuggestion && (
                 <TitleSuggestionButton
                   type="button"
@@ -3979,6 +3981,11 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                     >
                       {countryDeckCandidates.items.map((candidate) => (
                         <CountryDeckCard
+                          $dim={
+                            someDeckCandidatesEraMatched &&
+                            !candidate.eraMatched &&
+                            !candidate.selected
+                          }
                           key={candidate.key}
                           type="button"
                           $selected={candidate.selected}
@@ -4023,9 +4030,6 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                           <CountryDeckCardName>
                             {candidate.label}
                           </CountryDeckCardName>
-                          {candidate.eraMatched && !candidate.selected && (
-                            <CountryEraDot title="시대 일치" aria-hidden="true" />
-                          )}
                           {candidate.selected && (
                             <CountryTileSelectedMark aria-hidden="true">
                               <FiCheck size={13} />
@@ -7130,7 +7134,8 @@ const CountryHistSeal = styled.span`
       : 'rgba(251, 191, 36, 0.18)'};
 `
 
-const CountryDeckCard = styled.button<{ $selected?: boolean }>`
+const CountryDeckCard = styled.button<{ $selected?: boolean; $dim?: boolean }>`
+  opacity: ${({ $dim }) => ($dim ? 0.5 : 1)};
   display: flex;
   align-items: center;
   gap: 7px;
@@ -7138,9 +7143,10 @@ const CountryDeckCard = styled.button<{ $selected?: boolean }>`
   height: 36px;
   padding: 0 9px;
   border-radius: 8px;
+  /* 칸마다 테를 두르면 3열 격자가 상자 수십 개로 보였다 — 고른 칸만 테, 나머지는 면 없이 */
   border: 1px solid
     ${({ $selected, theme }) =>
-      $selected ? theme.colors.primary : theme.colors.border.default};
+      $selected ? theme.colors.border.dark : 'transparent'};
   box-shadow: none;
   outline: none;
   text-align: left;
@@ -7151,25 +7157,26 @@ const CountryDeckCard = styled.button<{ $selected?: boolean }>`
       ? theme.mode === 'dark'
         ? 'rgba(128, 128, 128, 0.18)'
         : 'rgba(128, 128, 128, 0.07)'
-      : theme.colors.background.primary};
+      : 'transparent'};
   transition: background-color 0.12s ease, border-color 0.12s ease;
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ $selected, theme }) =>
+      $selected ? theme.colors.border.dark : 'transparent'};
     background: ${({ $selected, theme }) =>
       $selected
         ? theme.mode === 'dark'
           ? 'rgba(128, 128, 128, 0.24)'
           : 'rgba(128, 128, 128, 0.1)'
         : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.04)'
-          : '#ffffff'};
+          ? 'rgba(255, 255, 255, 0.06)'
+          : 'rgba(0, 0, 0, 0.04)'};
   }
 
   &:focus,
   &:focus-visible {
     outline: none;
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.border.dark};
   }
 `
 
@@ -7182,14 +7189,6 @@ const CountryDeckCardName = styled.span`
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-`
-
-const CountryEraDot = styled.span`
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: ${({ theme }) => theme.colors.primary};
 `
 
 const CountryTileSelectedMark = styled.span`
@@ -7953,48 +7952,27 @@ const KeywordClearAllButton = styled.button`
   }
 `
 
+/* 회색 면 상자였던 것 — 바로 아래 '유사 사건' 줄과 같은 면 없는 한 줄(라벨 + 테 두른 알약) */
 const TitleSuggestionRow = styled.div`
   ${enterMotion()}
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 8px;
   margin-top: 2px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  border: none;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(128, 128, 128, 0.12)'
-      : 'rgba(128, 128, 128, 0.06)'};
-`
-
-const SmartSuggestBadge = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: ${({ theme }) => S.activeInk(theme)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(128, 128, 128, 0.24)'
-      : 'rgba(255, 255, 255, 0.92)'};
+  font-size: 12px;
 `
 
 const TitleSuggestionButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 12px;
+  height: 26px;
+  padding: 0 10px;
   border-radius: 999px;
-  border: none;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.09)' : '#ffffff'};
-  color: ${({ theme }) => `var(--active-domain-text, ${S.activeInk(theme)})`};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: transparent;
+  color: ${({ theme }) => S.activeInk(theme)};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -8003,8 +7981,7 @@ const TitleSuggestionButton = styled.button`
 
   &:hover {
     transform: translateY(-1.5px);
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(128, 128, 128, 0.12)'};
+    border-color: ${({ theme }) => theme.colors.border.dark};
   }
 
   &:active {
@@ -8020,11 +7997,11 @@ const TitleSuggestionButton = styled.button`
 const TitleApplyAllButton = styled.button`
   display: inline-flex;
   align-items: center;
-  height: 28px;
-  padding: 0 12px;
+  height: 26px;
+  padding: 0 11px;
   border-radius: 999px;
   border: none;
-  background: ${({ theme }) => theme.colors.primary};
+  background: ${({ theme }) => theme.colors.button.primary};
   color: ${({ theme }) => theme.colors.button.text};
   font: inherit;
   font-size: 12px;
@@ -8271,11 +8248,12 @@ const KindChoiceDesc = styled.span`
   word-break: keep-all;
 `
 
+/* 선택 칸인 표지가 사건명 위 112px를 차지해 가장 중요한 칸(사건명)을 밀어냈다 — 비었을 땐 한 줄짜리 놓기 칸 */
 const EventCoverStage = styled.div<{ $hasImage: boolean; $dragOver: boolean }>`
   position: relative;
   width: 100%;
-  margin: 0 0 18px;
-  border-radius: 12px;
+  margin: 0 0 14px;
+  border-radius: 10px;
   border: 1px ${({ $hasImage }) => ($hasImage ? 'solid' : 'dashed')}
     ${({ $dragOver, theme }) =>
       $dragOver ? theme.colors.primary : theme.colors.border.default};
@@ -8286,18 +8264,7 @@ const EventCoverStage = styled.div<{ $hasImage: boolean; $dragOver: boolean }>`
         : 'rgba(128, 128, 128, 0.05)'
       : $hasImage
         ? '#171717'
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.022)'
-          : '#fafafa'};
-  background-image: ${({ $hasImage, theme }) =>
-    $hasImage
-      ? 'none'
-      : `radial-gradient(${
-          theme.mode === 'dark'
-            ? 'rgba(255, 255, 255, 0.05)'
-            : 'rgba(0, 0, 0, 0.045)'
-        } 1px, transparent 1px)`};
-  background-size: 16px 16px;
+        : 'transparent'};
   overflow: hidden;
   box-shadow: none;
   cursor: ${({ $hasImage }) => ($hasImage ? 'default' : 'pointer')};
@@ -8323,21 +8290,16 @@ const EventCoverEmptyFrame = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  min-height: 112px;
-  padding: 18px 20px;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 8px 6px 10px;
   box-sizing: border-box;
-
-  @media (max-width: 560px) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 `
 
 const EventCoverEmptyLeft = styled.div`
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
 `
 
@@ -8345,26 +8307,27 @@ const EventCoverIconFrame = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 11px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   flex-shrink: 0;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#ffffff'};
-  color: ${({ theme }) => S.activeInk(theme)};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const EventCoverCopyCol = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   min-width: 0;
 
   strong {
-    font-size: 14px;
-    font-weight: 750;
-    letter-spacing: -0.015em;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
@@ -8377,10 +8340,9 @@ const EventCoverCopyCol = styled.div`
 
 const EventCoverEyebrow = styled.em`
   font-style: normal;
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.02em;
-  color: ${({ theme }) => S.activeInk(theme)};
+  font-size: 11.5px;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const EventCoverFilledFrame = styled.div`

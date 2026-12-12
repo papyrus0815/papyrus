@@ -1,5 +1,52 @@
 [
   {
+    "id": "wl-20261212-019",
+    "date": "2026-12-12",
+    "title": "병기·장비 총람 — 군사와 분리된 /weapons 메뉴, 등록·상세·투입 사건, 독소전 장비 28종",
+    "category": "POLITY",
+    "status": "DONE",
+    "summary": "무기 마스터(화기·지상차량·항공기·함선)는 스키마만 있고 등록 경로가 없어 사건 진영의 '투입 병기' 카탈로그가 0건이었다. 레일 '군사' 아래에 별도 메뉴 '병기·장비'를 두고 목록·상세·등록·수정·삭제와 기본 시드를 넣었다.",
+    "details": [
+      "API: military/weapon 모듈 — GET/POST /weapons, GET/PATCH/DELETE /weapons/:kind/:id. 네 표를 kind로 묶고 종류별 제원은 specs(허용 키 검증). 사건 투입 기록이 있으면 삭제 거부(FK Cascade로 투입 기록이 사라지는 것 방지)",
+      "스키마: WeaponType에 ARTILLERY·MORTAR·ROCKET_ARTILLERY 추가 — 사건 화면이 '화포·보병화기'라 부르는데 화포 분류가 없었다. run-migrate가 shadow 재생(20261021025955 FK)에서 죽어 migrate diff → db execute → resolve --applied",
+      "화면: /weapons 총람(종류 탭·분류 칩·운용국·검색·이름/도입 연대순, 거르기 주소 보존), /weapons/:kind/:id 상세(기본 정보·제원·투입된 사건 진영 연대순), 등록·수정 모달(종류별 분류·제원 칸, 운용국 피커, 제조 기업, 사진)",
+      "사건 진영 '투입 병기' 고르기 옆 '＋ 새로 등록' — 그 자리에서 모달로 등록하면 바로 선택됨, 카탈로그 쿼리 무효화",
+      "시드: weaponCatalog.easternFront — 나치 독일·소련 HC에 전차 10·항공기 9·화기 9 = 28종(같은 이름+운용국이면 건너뜀), seed.ts 15-3에 등록·개발 DB 적용"
+    ],
+    "files": [
+      "libs/db/prisma/military.prisma",
+      "apps/api/prisma/migrations/20261212150000_weapon_type_artillery/migration.sql",
+      "apps/api/src/libs/military/weapon/",
+      "apps/api/prisma/seeds/weaponCatalog.easternFront.seed.ts",
+      "apps/web-admin/src/shared/api/weapon.ts",
+      "apps/web-admin/src/pages/weapons/",
+      "apps/web-admin/src/widgets/weapon/weapon-form-modal.tsx",
+      "apps/web-admin/src/widgets/header/use-nav-items.tsx",
+      "apps/web-admin/src/pages/events/detail/components/side-doctrine-and-weapons.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261212-018",
+    "date": "2026-12-12",
+    "title": "사건 등록 모달 디자인 — 대표 이미지 한 줄, 자동 감지 줄 평면화, 국가 타일 정리",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "3단계 화면에서 선택 칸이 필수 칸을 밀어내고 상자·점이 넘치던 것을 정리했다. 사건명이 68px 위로 올라오고, 참여 국가 격자는 상자 수십 개 대신 목록처럼 읽힌다.",
+    "details": [
+      "대표 이미지(선택): 112px 점무늬 상자 → 48px 한 줄 놓기 칸(아이콘·'대표 이미지 선택'·안내·사진 선택). 사건명이 위로 올라옴, 모바일도 한 줄",
+      "자동 감지 줄: 회색 면 상자 + '✨' 배지 → 면 없는 한 줄, 바로 아래 '유사 사건' 줄과 같은 라벨·1px 알약",
+      "참여 국가 빠른 선택: 칸마다 1px 테 → 고른 칸만 테, 나머지는 면 없이(hover 면). 거의 모든 칸에 찍히던 '시대 일치' 점 제거, 대신 일치하는 칸이 있으면 어긋난 칸만 흐리게",
+      "검증: 웹 tsc exit 0, 사건 폼 테스트 254건 통과, 바꾼 줄 신규 lint 0, 1600 다크·라이트·390 캡처"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261212-017",
     "date": "2026-12-12",
     "title": "역사국가 행정부처 — '이 땅을 다스린 외부 통치 기구' 묶음",
