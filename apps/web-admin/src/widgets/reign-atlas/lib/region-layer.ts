@@ -79,6 +79,19 @@ function stepPreference(slot: number | null, isDark: boolean): number[] {
   return [base, ...others]
 }
 
+/** 계열·나라 → 지도와 같은 칠 색 (배정이 없으면 계열 대표색) */
+export function memberFill(
+  plan: ColorPlan,
+  familyId: string,
+  countryId: string,
+  isDark: boolean,
+): string {
+  const slot = plan.familySlot.get(familyId) ?? null
+  const step =
+    plan.memberStep.get(`${familyId}:${countryId}`) ?? stepPreference(slot, isDark)[0]
+  return regionFillColor(slot, step, isDark)
+}
+
 // ── 기간 ──────────────────────────────────────────────────────
 
 interface Span {
@@ -422,15 +435,6 @@ export function buildHolderLabels(features: RegionFeature[]): HolderLabel[] {
 
 // ── 연표 ─────────────────────────────────────────────────────
 
-export interface PartitionLane {
-  holderId: string
-  holderName: string
-  fill: string
-  spans: Span[]
-  /** 보유 메모 앞머리("테우데리크 1세 — …")로 나눈 막대 이름표 — 군주 재위 기록이 없는 분국용 */
-  noteLabels: Array<{ start: number; end: number | null; label: string }>
-}
-
 /** 보유 메모의 " — " 앞부분 — 그 시기를 다스린 이를 적는 관례 */
 export function holdingLabel(note: string | null): string | null {
   if (!note) return null
@@ -467,111 +471,4 @@ export function labelSegments(
     else result.push({ start: from, end, label: active.label })
   }
   return result
-}
-
-export interface PartitionTimeline {
-  familyId: string
-  familyName: string
-  /** 상위 왕국 자신이 맨 위, 분국은 처음 나온 순 */
-  lanes: PartitionLane[]
-  /** 주인이 바뀐 해 — 근거 사건 이름과 함께 */
-  changes: Array<{ year: number; label: string; eventId: string | null }>
-  minYear: number
-  maxYear: number
-}
-
-/**
- * 한 계열(상위 왕국)의 분국 연표 — 상위 왕국과 그 분국들이 권역을 가진 기간을 줄마다.
- * 분국 소속이 한 번도 없던 계열이면 null(연표가 필요 없다).
- */
-export function buildPartitionTimeline(
-  atlas: RegionAtlas,
-  familyId: string,
-  plan: ColorPlan,
-  isDark: boolean,
-): PartitionTimeline | null {
-  const memberIds = new Set(
-    atlas.partitions
-      .filter((row) => row.parentId === familyId)
-      .map((row) => row.memberId),
-  )
-  if (memberIds.size === 0) return null
-  const familyName =
-    atlas.partitions.find((row) => row.parentId === familyId)?.parentName ?? ''
-  const slot = plan.familySlot.get(familyId) ?? null
-
-  const laneMap = new Map<string, Omit<PartitionLane, 'noteLabels'>>()
-  const laneLabels = new Map<string, Array<{ start: number; end: number | null; label: string | null }>>()
-  const changeMap = new Map<number, { label: string; eventId: string | null }>()
-  for (const holding of atlas.holdings) {
-    if (holding.kind === 'SUZERAIN') continue
-    const holderId = holding.historicalCountryId
-    if (holderId !== familyId && !memberIds.has(holderId)) continue
-    // 분국 줄은 이 왕국의 분국이었던 조각만 (자립한 뒤의 기간은 뺀다)
-    const pieces =
-      holderId === familyId
-        ? [{ start: holding.startYear, end: holding.endYear }]
-        : partitionPieces(atlas, holding).filter((piece) => piece.parent?.id === familyId)
-    if (pieces.length === 0) continue
-    const lane = laneMap.get(holderId) ?? {
-      holderId,
-      holderName: holding.historicalCountryName,
-      fill: regionFillColor(
-        slot,
-        plan.memberStep.get(`${familyId}:${holderId}`) ??
-          stepPreference(slot, isDark)[0],
-        isDark,
-      ),
-      spans: [],
-    }
-    const labels = laneLabels.get(holderId) ?? []
-    for (const piece of pieces) {
-      lane.spans.push({ start: piece.start, end: piece.end })
-      labels.push({ start: piece.start, end: piece.end, label: holdingLabel(holding.note) })
-    }
-    laneMap.set(holderId, lane)
-    laneLabels.set(holderId, labels)
-    // 표지는 그 기록이 이 왕국 안에서 시작한 해에만
-    if (pieces[0].start !== holding.startYear) continue
-    const existing = changeMap.get(holding.startYear)
-    if (!existing || (!existing.eventId && holding.eventId)) {
-      changeMap.set(holding.startYear, {
-        label: holding.eventTitle ?? holding.note ?? `${holding.historicalCountryName} 시작`,
-        eventId: holding.eventId,
-      })
-    }
-  }
-  const lanes: PartitionLane[] = [...laneMap.values()].map((lane) => ({
-    ...lane,
-    spans: mergeSpans(lane.spans),
-    noteLabels: labelSegments(laneLabels.get(lane.holderId) ?? []),
-  }))
-  if (lanes.length === 0) return null
-  lanes.sort(
-    (left, right) =>
-      Number(right.holderId === familyId) - Number(left.holderId === familyId) ||
-      left.spans[0].start - right.spans[0].start ||
-      left.holderName.localeCompare(right.holderName, 'ko'),
-  )
-  const starts = lanes.flatMap((lane) => lane.spans.map((span) => span.start))
-  const ends = lanes.flatMap((lane) =>
-    lane.spans.map((span) => span.end ?? span.start + 1),
-  )
-  return {
-    familyId,
-    familyName,
-    lanes,
-    changes: [...changeMap.entries()]
-      .map(([year, change]) => ({ year, ...change }))
-      .sort((left, right) => left.year - right.year),
-    minYear: Math.min(...starts),
-    maxYear: Math.max(...ends),
-  }
-}
-
-/** 분국 연표를 가진 계열들 — 연표 계열 고르기에 쓴다 */
-export function familiesWithPartitions(atlas: RegionAtlas): Array<{ id: string; name: string }> {
-  const seen = new Map<string, string>()
-  for (const row of atlas.partitions) seen.set(row.parentId, row.parentName)
-  return [...seen.entries()].map(([id, name]) => ({ id, name }))
 }

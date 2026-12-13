@@ -2,7 +2,6 @@ import type { RegionAtlas, RegionHolding } from '@/shared/api/region-holdings'
 
 import {
   buildHolderLabels,
-  buildPartitionTimeline,
   buildRegionFeatures,
   holdingLabel,
   isActiveIn,
@@ -163,23 +162,6 @@ describe('이름표', () => {
     // 가장 넓은 r3(2×2, 남서쪽)의 가운데
     expect(frank.lat).toBeCloseTo(45)
     expect(frank.lng).toBeCloseTo(2)
-  })
-})
-
-describe('분국 연표', () => {
-  it('상위 왕국이 맨 위, 분국은 그 아래, 주인이 바뀐 해에 사건 이름', () => {
-    const atlas = frankishAtlas()
-    const timeline = buildPartitionTimeline(atlas, 'F', planColors(atlas, false), false)!
-    expect(timeline.lanes.map((lane) => lane.holderId)).toEqual(['F', 'A', 'B'])
-    // 481~511, 507~(열림), 558~561 → 하나로
-    expect(timeline.lanes[0].spans).toEqual([{ start: 481, end: null }])
-    expect(timeline.lanes[1].spans).toEqual([{ start: 511, end: 558 }])
-    expect(timeline.changes.find((change) => change.year === 511)?.label).toBe('511년 분할')
-  })
-
-  it('분국이 없던 나라는 연표가 없다', () => {
-    const atlas = frankishAtlas()
-    expect(buildPartitionTimeline(atlas, 'V', planColors(atlas, false), false)).toBeNull()
   })
 })
 

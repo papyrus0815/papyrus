@@ -39,16 +39,17 @@ import {
   normalizeCountries,
   normalizeRulers,
   pickEraHeadline,
-  signedYear,
 } from '../lib/atlas-model'
 import {
   buildHolderLabels,
-  buildPartitionTimeline,
   buildRegionFeatures,
-  familiesWithPartitions,
-  partitionParentAt,
   planColors,
 } from '../lib/region-layer'
+import {
+  buildSuccessionFlow,
+  successionRootIndex,
+  successionRoots,
+} from '../lib/succession-flow'
 import {
   TITLE_RANK_META,
   TITLE_RANK_ORDER,
@@ -60,7 +61,7 @@ import { AtlasGuideModal } from './atlas-guide-modal'
 import { AtlasMap } from './atlas-map'
 import { AtlasTable } from './atlas-table'
 import { EraHeadline } from './era-headline'
-import { PartitionTimeline } from './partition-timeline'
+import { SuccessionFlow } from './succession-flow'
 
 const NOW_YEAR = new Date().getFullYear()
 const FALLBACK_YEAR = 1756
@@ -244,62 +245,42 @@ export function ReignAtlas() {
     () => buildHolderLabels(regionFeatures),
     [regionFeatures],
   )
-  const timelineFamilies = useMemo(
-    () => (regionAtlas ? familiesWithPartitions(regionAtlas) : []),
+  // ── 계승 흐름 ──
+  const flowRoots = useMemo(
+    () => (regionAtlas ? successionRoots(regionAtlas) : []),
     [regionAtlas],
   )
-  // 연표 왕국: 직접 고른 것 → 선택 나라(또는 그 상위 왕국) → 그해 지도에서 권역이 가장 많은 분국 왕국
-  const autoFamilyId = useMemo(() => {
-    if (!regionAtlas) return null
-    const familyIds = new Set(timelineFamilies.map((family) => family.id))
-    if (selectedId) {
-      const parent = partitionParentAt(regionAtlas, selectedId, year)
-      const candidate = parent?.id ?? selectedId
-      if (familyIds.has(candidate)) return candidate
-    }
+  const flowRootIndex = useMemo(
+    () => (regionAtlas ? successionRootIndex(regionAtlas) : new Map<string, string>()),
+    [regionAtlas],
+  )
+  // 흐름 왕국: 직접 고른 것 → 선택 나라가 든 계열 → 그해 지도에서 권역이 가장 많은 계열
+  const autoRootId = useMemo(() => {
+    if (selectedId && flowRootIndex.has(selectedId)) return flowRootIndex.get(selectedId)!
     const counts = new Map<string, number>()
     for (const feature of regionFeatures) {
-      if (familyIds.has(feature.familyId))
-        counts.set(feature.familyId, (counts.get(feature.familyId) ?? 0) + 1)
+      const rootId = flowRootIndex.get(feature.holding.historicalCountryId)
+      if (rootId) counts.set(rootId, (counts.get(rootId) ?? 0) + 1)
     }
     const busiest = [...counts.entries()].sort((left, right) => right[1] - left[1])[0]
     return busiest?.[0] ?? null
-  }, [regionAtlas, timelineFamilies, selectedId, year, regionFeatures])
-  const familyId =
-    timelineFamilyId && timelineFamilies.some((family) => family.id === timelineFamilyId)
+  }, [flowRootIndex, selectedId, regionFeatures])
+  const flowRootId =
+    timelineFamilyId && flowRoots.some((root) => root.id === timelineFamilyId)
       ? timelineFamilyId
-      : autoFamilyId
-  const partitionTimeline = useMemo(
+      : autoRootId
+  const successionFlow = useMemo(
     () =>
-      showRegions && regionAtlas && colorPlan && familyId
-        ? buildPartitionTimeline(regionAtlas, familyId, colorPlan, isDark)
+      showRegions && regionAtlas && colorPlan && flowRootId
+        ? buildSuccessionFlow(regionAtlas, flowRootId, colorPlan, isDark)
         : null,
-    [showRegions, regionAtlas, colorPlan, familyId, isDark],
+    [showRegions, regionAtlas, colorPlan, flowRootId, isDark],
   )
-  const timelineOpenEnd = useMemo(() => {
-    if (!partitionTimeline) return year
-    const family = sources.countries.find(
-      (country) => country.id === partitionTimeline.familyId,
-    )
-    const end = family ? signedYear(family.endEra, family.endYear) : null
-    return end ?? partitionTimeline.maxYear
-  }, [partitionTimeline, sources.countries, year])
-  const timelineRulers = useMemo(
-    () =>
-      allRulers.map((entry) => ({
-        historicalCountryId: entry.historicalCountryId,
-        kind: entry.ruler.kind,
-        name: entry.ruler.name,
-        startYear: entry.ruler.startYear,
-        endYear: entry.ruler.endYear,
-      })),
-    [allRulers],
-  )
-  // 연표는 직접 고른 왕국이거나 그해가 연표 기간 안일 때만 — 1756년 지도에 프랑크 연표가 뜨지 않게
+  // 흐름은 직접 고른 왕국이거나 그해가 흐름 기간 안일 때만 — 1756년 지도에 프랑크 흐름이 뜨지 않게
   const showTimeline =
-    !!partitionTimeline &&
+    !!successionFlow &&
     (!!timelineFamilyId ||
-      (year >= partitionTimeline.minYear && year < timelineOpenEnd))
+      (year >= successionFlow.minYear && year < successionFlow.maxYear))
   const warCount = edges.filter((edge) => edge.kind === 'war').length
   const allyCount = edges.length - warCount
 
@@ -529,14 +510,15 @@ export function ReignAtlas() {
             />
           </Stage>
 
-          {showTimeline && partitionTimeline && (
-            <PartitionTimeline
-              timeline={partitionTimeline}
+          {showTimeline && successionFlow && regionAtlas && colorPlan && (
+            <SuccessionFlow
+              flow={successionFlow}
+              atlas={regionAtlas}
+              plan={colorPlan}
+              isDark={isDark}
               year={year}
-              openEndYear={timelineOpenEnd}
-              rulers={timelineRulers}
-              families={timelineFamilies}
-              onChangeFamily={setTimelineFamilyId}
+              roots={flowRoots}
+              onChangeRoot={setTimelineFamilyId}
               onJumpYear={setYear}
             />
           )}
