@@ -1513,6 +1513,8 @@ export type CabinetListMarker =
     }
   | { kind: 'reign'; key: string; label: string }
   | { kind: 'gap'; key: string; label: string; detail: string | null }
+  /** 분할 통치 — 왕국이 분국으로 나뉜 시기의 머리(511–558 · 분국 4곳). `cabinet-partition-markers` */
+  | { kind: 'partition'; key: string; label: string; detail: string | null }
 
 export interface CabinetListMarkerInput {
   id: string

@@ -1376,3 +1376,15 @@ export const InlineFieldSlot = styled.div<{ $minW?: number; $flex?: string }>`
   flex: ${({ $flex }) => $flex || '1 1 200px'};
   min-width: ${({ $minW }) => ($minW ? `${$minW}px` : '160px')};
 `
+
+/** 병기·함선 이름 → 병기 상세. 글자색은 둘레를 따르고 밑줄로만 링크임을 알린다(투입 병기 줄이 파랗게 뒤덮이지 않게) */
+export const WeaponNameLink = styled(Link)`
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: ${({ theme }) => theme.colors.text.tertiary};
+  text-underline-offset: 2px;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+`

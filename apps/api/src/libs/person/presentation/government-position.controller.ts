@@ -254,10 +254,13 @@ export class GovernmentPositionController {
   async getTenuresByHistoricalCountryId(
     @Param('historicalCountryId') historicalCountryId: string,
     @Query('includeConstituents') includeConstituents?: string,
+    /** 분국(PARTITION) 군주 재위도 함께 — 군주·국가원수 목록 전용 */
+    @Query('includePartitions') includePartitions?: string,
   ): Promise<any[]> {
     const list = await this.personService.findTenuresByCountry({
       historicalCountryId,
       includeConstituents: parseIncludeConstituentsFlag(includeConstituents),
+      includePartitions: parseIncludeConstituentsFlag(includePartitions),
     })
     return list.map(serializeBigInt)
   }

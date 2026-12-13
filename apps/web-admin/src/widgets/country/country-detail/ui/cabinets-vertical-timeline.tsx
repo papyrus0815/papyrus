@@ -24,7 +24,7 @@
  */
 import React from 'react'
 
-import { FiAward, FiFlag } from 'react-icons/fi'
+import { FiAward, FiFlag, FiGitBranch } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -269,6 +269,12 @@ export function CabinetsVerticalTimeline({
                 <Spine aria-hidden $dashed={marker.kind === 'gap'} $from="top" $to="bottom" />
                 {marker.kind === 'gap' ? (
                   <span className="marker-text">
+                    <strong>{marker.label}</strong>
+                    {marker.detail ? <span className="detail">{marker.detail}</span> : null}
+                  </span>
+                ) : marker.kind === 'partition' ? (
+                  <span className="marker-text">
+                    <FiGitBranch aria-hidden size={12} />
                     <strong>{marker.label}</strong>
                     {marker.detail ? <span className="detail">{marker.detail}</span> : null}
                   </span>
@@ -612,11 +618,13 @@ const MarkerRow = styled.li<{ $kind: CabinetListMarker['kind'] | 'regime' }>`
     width: fit-content;
     max-width: 100%;
     margin-left: 14px;
-    font-size: ${({ $kind }) => ($kind === 'polity' ? 13 : 12)}px;
+    font-size: ${({ $kind }) => ($kind === 'polity' || $kind === 'partition' ? 13 : 12)}px;
     line-height: 1.4;
     word-break: keep-all;
     color: ${({ theme, $kind }) =>
-      $kind === 'polity' ? theme.colors.text.primary : theme.colors.text.secondary};
+      $kind === 'polity' || $kind === 'partition'
+        ? theme.colors.text.primary
+        : theme.colors.text.secondary};
     ${({ $kind, theme }) =>
       $kind === 'gap'
         ? `

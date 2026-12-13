@@ -21,6 +21,13 @@ export const CONSTITUENT_MEMBERSHIP_ROLES: readonly HistoricalMembershipRole[] =
   'DOMINION',
 ]
 
+/**
+ * 분국 롤업 대상 — 한 왕국을 왕가 상속으로 나눠 다스린 하위 왕국(프랑크 왕국 ⊃ 아우스트라시아·부르군트 분국).
+ * 분국의 왕은 왕국의 군주 목록에 함께 서야 하지만(같은 왕국의 공동 왕들), 분국의 궁재·백작 같은 관직은
+ * 왕국 중앙 관직이 아니다 — 그래서 구성국 롤업과 따로 두고 군주 재위에만 쓴다.
+ */
+export const PARTITION_MEMBERSHIP_ROLES: readonly HistoricalMembershipRole[] = ['PARTITION']
+
 export interface ConstituentPolityWindow {
   memberCountryId: string
   memberCountryName: string
@@ -208,6 +215,8 @@ export async function resolveConstituentPolityWindows(
     historicalCountryTransition: { findMany: (args: any) => Promise<any[]> }
   },
   parentHistoricalCountryId: string,
+  /** 롤업할 소속 역할 — 기본은 구성국(연합·연방·자치령). 분국은 PARTITION_MEMBERSHIP_ROLES */
+  roles: readonly HistoricalMembershipRole[] = CONSTITUENT_MEMBERSHIP_ROLES,
 ): Promise<ConstituentPolityWindow[]> {
   const parent = await prisma.historicalCountry.findUnique({
     where: { id: parentHistoricalCountryId },
@@ -224,7 +233,7 @@ export async function resolveConstituentPolityWindows(
       endDay: true,
       membershipsParent: {
         where: {
-          role: { in: [...CONSTITUENT_MEMBERSHIP_ROLES] },
+          role: { in: [...roles] },
         },
         select: {
           memberCountryId: true,

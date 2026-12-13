@@ -77,6 +77,7 @@ import { militaryUnitTypeLabelKo } from '@/shared/lib/military-unit-type-label'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { parseSignedDateParts } from '@/shared/lib/tenure-person-utils'
 import { pathKeys } from '@/shared/router'
+import { WEAPON_KIND_SLUGS, weaponCategoryLabel } from '@/shared/api/weapon'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import {
   EventPickerModal,
@@ -2121,10 +2122,20 @@ export const MilitaryUnitDetailContent = forwardRef<
                           {vessels.map((vessel) => (
                             <tr key={vessel.id}>
                               <td>
-                                <strong>{vessel.name}</strong>
+                                <S.WeaponNameLink
+                                  to={pathKeys.weapons.detail(
+                                    WEAPON_KIND_SLUGS.NAVAL_VESSEL,
+                                    vessel.id,
+                                  )}
+                                >
+                                  <strong>{vessel.name}</strong>
+                                </S.WeaponNameLink>
                               </td>
                               <td>
-                                {[vessel.vesselType, vessel.vesselClass]
+                                {[
+                                  weaponCategoryLabel('NAVAL_VESSEL', vessel.vesselType ?? null),
+                                  vessel.vesselClass,
+                                ]
                                   .filter(Boolean)
                                   .join(' · ') || '함정'}
                               </td>
@@ -3122,12 +3133,17 @@ export const MilitaryUnitDetailContent = forwardRef<
                                           )
                                         })}
                                         {weapons.map((weaponEntry) => {
-                                          const assetName =
-                                            weaponEntry.groundVehicle?.name ??
-                                            weaponEntry.aircraft?.name ??
-                                            weaponEntry.navalVessel?.name ??
-                                            weaponEntry.weapon?.name ??
-                                            '병기'
+                                          /* 병기 상세로 — 네 종류 중 걸린 하나의 kind·id */
+                                          const assetRef = weaponEntry.groundVehicle
+                                            ? { kind: 'GROUND_VEHICLE' as const, ...weaponEntry.groundVehicle }
+                                            : weaponEntry.aircraft
+                                              ? { kind: 'AIRCRAFT' as const, ...weaponEntry.aircraft }
+                                              : weaponEntry.navalVessel
+                                                ? { kind: 'NAVAL_VESSEL' as const, ...weaponEntry.navalVessel }
+                                                : weaponEntry.weapon
+                                                  ? { kind: 'WEAPON' as const, ...weaponEntry.weapon }
+                                                  : null
+                                          const assetName = assetRef?.name ?? '병기'
                                           const countParts = [
                                             weaponEntry.quantity != null
                                               ? `${weaponEntry.quantity.toLocaleString('ko-KR')}기`
@@ -3140,7 +3156,18 @@ export const MilitaryUnitDetailContent = forwardRef<
                                             <S.QuietMetaItem
                                               key={weaponEntry.id}
                                             >
-                                              {assetName}
+                                              {assetRef ? (
+                                                <S.WeaponNameLink
+                                                  to={pathKeys.weapons.detail(
+                                                    WEAPON_KIND_SLUGS[assetRef.kind],
+                                                    assetRef.id,
+                                                  )}
+                                                >
+                                                  {assetName}
+                                                </S.WeaponNameLink>
+                                              ) : (
+                                                assetName
+                                              )}
                                               {countParts.length > 0
                                                 ? ` (${countParts.join(' · ')})`
                                                 : ''}

@@ -1,5 +1,68 @@
 [
   {
+    "id": "wl-20261213-008",
+    "date": "2026-12-13",
+    "title": "사건 인과 도미노 'AI로 찾기' — 원인 쪽(전신·배경·도화선)·결과 쪽(후속·대응) 사건 제안",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "사건 상세 인과 도미노의 원인·결과 칸에 'AI로 찾기'를 두어, 이 사건과 인과로 이어진 사건을 제안받고 등록된 사건은 체크해 한 번에 잇고, 미등록 사건은 제목·연도·관계가 채워진 등록 창으로 만든다.",
+    "details": [
+      "API POST /ai/assist/event-causal-links(side BEFORE/AFTER/BOTH) — 저장 없이 제안만. 등록 AI 재사용 대신 전용 프롬프트",
+      "후보: 이 사건 앞 80년~끝(원인)·시작~끝 뒤 80년(결과) 안의 등록 사건을 같은 나라 우선·가까운 시기 순 60개까지 짧은 키(E1…)로 넘겨 AI가 키로 답하게 함 — 이름 맞추기 없이 id째",
+      "목록 밖 이름은 제목 점수로 한 번 더 맞추고(75점 이상), 못 맞추면 미등록 + 표기만 비슷한 사건(혹시 이 사건?) 제안. 이 사건·이미 이은·상위/하위 사건은 이름으로 불러도 버림",
+      "관계 유형은 LED_TO/INFLUENCED/RESPONSE_TO만, 방향은 원인 incoming·결과 outgoing(관련 사건 API 그대로). 날짜가 칸과 반대면 경고 표시·처음 체크 해제",
+      "화면: 원인·결과 칸 머리 'AI로 찾기' → 평평한 AI 패널(ai-panel.styles) — 사유 한 문장, 고른 n건 잇기(사유를 관계 설명으로), 미등록은 '새 사건으로 등록'(등록 창 프리필, 관계 방향은 새 사건 기준으로 뒤집음)",
+      "PII 마스킹·비밀 조항 차단·보안 감사 기록은 진영 정리 AI와 같은 경로",
+      "실측: 사라예보 암살 사건 BOTH 3.2초 — 원인 3(보스니아 위기·5월정변·돼지전쟁)·결과 3(호요스 특사·최후통첩·1차세계대전) 모두 등록 사건과 맞춤. 프랑스 혁명 BEFORE 2.5초 — 등록 3·미등록 2"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-event-causal-links.service.ts",
+      "apps/api/src/libs/ai/application/ai-event-causal-links.spec.ts",
+      "apps/api/src/libs/ai/domain/ai-event-causal-links.types.ts",
+      "apps/api/src/libs/ai/presentation/ai-event-causal-links.controller.ts",
+      "apps/api/src/libs/ai/ai.module.ts",
+      "apps/web-admin/src/shared/api/event-causal-links.ts",
+      "apps/web-admin/src/pages/events/detail/components/related-causal-ai-panel.tsx",
+      "apps/web-admin/src/pages/events/detail/components/related-causal-ai.lib.ts",
+      "apps/web-admin/src/pages/events/detail/components/related-block.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-network.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261213-006",
+    "date": "2026-12-13",
+    "title": "인물 암살·처형 가해자 연결 — 사망 카드·연보 인포그래픽·관여한 죽음",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "피살자의 죽음에 관여한 쪽(실행·배후·공모)을 인물·조직·이름 글로 잇는 PersonDeathAgent 표를 추가하고, 피살자 사망 카드·연보 사망 노드와 가해자 쪽 '관여한 죽음' 목록·연보 노드에 표시한다. 사망 원인 글에서 뽑은 14명 16줄을 채웠다.",
+    "details": [
+      "스키마: PersonDeathAgent(victim, agentPerson|agentOrganization|agentLabel, role EXECUTOR/MASTERMIND/ACCOMPLICE, event, note, sortOrder) + DeathAgentRole enum, 마이그레이션 20261213100000_person_death_agents",
+      "API: GET/PUT /persons/:id/death-agents — asVictim·asAgent 동시 반환, PUT은 통째 교체. 소유자만(401/403), 자기 자신·빈 줄·중복 역할+가해자·없는 참조는 400",
+      "사망 카드: '가해' 줄(실행 안중근 · 배후 NKVD), 등록 인물만 링크. 암살·처형·전사 또는 가해자가 있으면 '가해자 적기/편집' → RegisterModal 편집기(역할 칩, 인물/조직/이름 전환, 관련 사건, 메모)",
+      "연보 인포그래픽: 사망 노드에 가해자 줄, 가해자 쪽엔 피살자 사망일에 '○○ 암살' 노드(caused-death, 사건 필터, 클릭 → 피살자)",
+      "개요 탭 '관여한 죽음' 평평한 목록 — 역할·피살자·사망 유형·날짜(정밀도·기원전 반영)·관련 사건",
+      "백필: 사망 원인 글 기준 14명 16줄(가짜 드미트리 1세 → 표도르 2세 배후는 인물 연결, 티서 이슈트반은 피살 사건 연결). 조직 미등록이라 인민의 의지·NKVD는 이름 글",
+      "에크하르트 1세 사망 원인 오타 'dkatkf' 비움"
+    ],
+    "files": [
+      "libs/db/prisma/person.prisma",
+      "apps/api/prisma/migrations/20261213100000_person_death_agents/migration.sql",
+      "apps/api/src/libs/person/application/person-death-agent.service.ts",
+      "apps/api/src/libs/person/presentation/person-death-agent.controller.ts",
+      "apps/api/src/libs/person/presentation/dto/person-death-agent.dto.ts",
+      "apps/web-admin/src/shared/api/person-death-agent.ts",
+      "apps/web-admin/src/widgets/person/person-death-agents-modal/",
+      "apps/web-admin/src/widgets/person/person-detail-panel/birth-death-cards.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-caused-deaths-section.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.tsx",
+      "apps/web-admin/src/widgets/person/person-life-timeline-infographic/person-life-timeline-infographic.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261213-005",
     "date": "2026-12-13",
     "title": "계승 흐름 다듬기 — 띠↔큰 지도 연결, 갈림길 카드 이름표·동군연합 빗금, 연대기 목록, 좁은 화면 가로 넘김",
@@ -45,6 +108,64 @@
       "apps/web-admin/src/widgets/reign-atlas/ui/succession-flow.tsx",
       "apps/web-admin/src/widgets/reign-atlas/ui/reign-atlas.tsx",
       "apps/web-admin/src/widgets/reign-atlas/lib/region-layer.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261213-003",
+    "date": "2026-12-13",
+    "title": "병기 연결 강화 — 사건 선택기 시대·진영 정렬, 병기 상세 링크, 국가·기업 역방향 목록, 함선 칸 + 함선·투입 시드",
+    "category": "POLITY",
+    "status": "DONE",
+    "summary": "병기 카탈로그가 사건·부대·국가·기업과 끊겨 있던 것을 잇고, 함선 5척과 독소전 3개 전투 투입 병기 19건을 넣었다. 사건 쪽 중복 카탈로그 API는 /weapons로 합쳤다.",
+    "details": [
+      "사건 진영 투입 병기 선택기: /weapons 목록 사용, 검색 가능, '이 진영 · 당시 운용 → 다른 나라 · 당시 운용 → 이 진영 · 다른 시기 → 그 밖' 묶음(buildSideWeaponCatalogOptions)",
+      "GET /events/:id/weapon-catalog 및 getCatalog·WeaponCatalogItem 제거(SDK 재생성) — 병기 마스터 API는 /weapons 하나",
+      "사건 진영·부대 상세의 병기 이름, 부대 상세 '배속 함선' → 병기 상세 링크",
+      "GET /weapons에 countryId·historicalCountryId·manufacturerCompanyId 거르기 — 국가 군사 탭 '개발·운용 병기', 기업 사업 탭 '생산 병기'(WeaponOriginList, 없으면 미표시)",
+      "함선 전용 칸(배속 부대·건조 시설·기공/진수일) API·폼·상세에 추가, 운용국을 국가 상세로 링크",
+      "NavalVesselType에 BATTLESHIP 추가(마이그레이션 20261213090000_naval_vessel_type_battleship)",
+      "시드: 함선 5척(비스마르크·티르피츠·U-47·키로프·야마토), 쿠르스크·바그라티온·바르바로사 중부전선 투입 병기 19건 — 개발 DB 적용"
+    ],
+    "files": [
+      "apps/api/src/libs/military/weapon/",
+      "apps/api/src/libs/event/presentation/event-side-weapon.controller.ts",
+      "apps/api/prisma/seeds/weaponCatalog.navalVessels.seed.ts",
+      "apps/api/prisma/seeds/weaponDeployments.easternFront.seed.ts",
+      "apps/web-admin/src/pages/events/detail/components/side-weapon-catalog-options.ts",
+      "apps/web-admin/src/pages/events/detail/components/side-doctrine-and-weapons.tsx",
+      "apps/web-admin/src/widgets/weapon/weapon-origin-list.tsx",
+      "apps/web-admin/src/widgets/weapon/weapon-form-modal.tsx",
+      "apps/web-admin/src/widgets/military-unit-detail/ui/military-unit-detail-content.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261213-002",
+    "date": "2026-12-13",
+    "title": "프랑크 왕국 군주 목록에 분국 왕 롤업 + 분할 통치 표지 + 분국 재위 정리",
+    "category": "POLITY",
+    "status": "DONE",
+    "summary": "분국(PARTITION) 왕을 분국 HC에 둔 채, 프랑크 왕국 군주·국가원수 탭이 분국 재위까지 모아 보여주고 겹치는 분국 재위를 '분할 통치 511–558 · 분국 4곳' 머리로 묶는다.",
+    "details": [
+      "API: resolveConstituentPolityWindows에 roles 인자(기본=구성국), PARTITION_MEMBERSHIP_ROLES 추가",
+      "API: GET /government-positions/historical-countries/:id/tenures?includePartitions=true — 분국 소속 기간과 겹치는 군주직(isMonarchical) 재위만 포함, rollupRole: 'PARTITION' 표시",
+      "웹: 군주 목록(역사 국가)에서만 includePartitions 요청, 분국 행은 정치체 전환 표지 대신 분할 통치 표지(buildPartitionMarkers) — 원장·연표 두 보기 모두",
+      "웹: 정치체 거르기 첫 칸을 분국이 있으면 '전체 왕국 · 분국'으로",
+      "데이터: 테우데리크 1세→아우스트라시아, 클로도미르→오를레앙, 힐데베르트 1세→파리, 클로타르 1세(511–558)→네우스트리아, 지게베르트 3세→아우스트라시아로 이동",
+      "데이터: 클로타르 2세 프랑크 584–629 중복 삭제, 네우스트리아 재위 584–613으로 정정",
+      "데이터: 카리베르트 1세·킬페리크 1세·테우데발트 인물 등록, 테우데베르트 1세·테우데발트·카리베르트 1세·지게베르트 1세·킬페리크 1세 분국 재위 등록"
+    ],
+    "files": [
+      "apps/api/src/libs/shared/historical-constituent-rollup.ts",
+      "apps/api/src/libs/person/infrastructure/person.prisma.repository.ts",
+      "apps/api/src/libs/person/presentation/government-position.controller.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/cabinet-partition-markers.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/cabinets-section.widget.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/cabinets-ledger-view.widget.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/cabinets-vertical-timeline.tsx"
     ],
     "commit": null,
     "author": "Claude"

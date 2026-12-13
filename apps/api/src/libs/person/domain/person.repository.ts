@@ -455,6 +455,8 @@ export interface IPersonRepository {
     countryId?: string
     historicalCountryId?: string
     includeConstituents?: boolean
+    /** 분국(PARTITION) 군주 재위도 함께 */
+    includePartitions?: boolean
   }): Promise<any[]>
   /** 복합 역사국가의 동시대 구성국(UNION · CONFEDERATION_MEMBER · DOMINION) 목록 */
   findConstituentHistoricalPolities(historicalCountryId: string): Promise<any[]>

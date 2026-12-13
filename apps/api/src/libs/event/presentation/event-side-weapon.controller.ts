@@ -5,7 +5,6 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger'
 import {
   EventSideWeaponService,
   type SideWeaponView,
-  type WeaponCatalogItem,
 } from '../application/event-side-weapon.service'
 import { SyncSideWeaponsDto } from './dto/side-weapon.dto'
 
@@ -28,11 +27,7 @@ export class EventSideWeaponController {
     return this.service.listByEvent(eventId)
   }
 
-  @Get(':eventId/weapon-catalog')
-  @ApiOperation({ summary: '투입 병기 선택용 마스터 카탈로그 (전차·항공기·화포·함선)' })
-  catalog(@Param('eventId') _eventId: string): Promise<WeaponCatalogItem[]> {
-    return this.service.getCatalog()
-  }
+  /* 투입 병기 선택지는 병기 메뉴와 같은 마스터 GET /weapons (WeaponModule)를 쓴다 — 사건 쪽 사본 API는 없앴다 */
 
   @Put(':eventId/sides/:sideId/weapons')
   @ApiOperation({ summary: '진영 한 곳의 투입 병기·장비 목록 동기화' })

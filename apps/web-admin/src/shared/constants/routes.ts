@@ -26,6 +26,8 @@ export const ROUTES = {
   RELIGIONS: 'religions',
   LEGISLATURE: 'legislature',
   MILITARY: 'military',
+  /** 병기·장비 카탈로그 (군사 편제와 별도) */
+  WEAPONS: 'weapons',
   /** 전 국가 행정부·내각 및 중앙부처·국가기관 통합 허브 */
   GOVERNMENT: 'government',
   /** 전 국가 정당·정치 세력 통합 편람 */

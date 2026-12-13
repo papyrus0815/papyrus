@@ -32,6 +32,7 @@ import {
   doesRecordOverlapSignedYear,
   extractRecordPeriodKeys,
   groupConstituentWindowsByMemberId,
+  PARTITION_MEMBERSHIP_ROLES,
   resolveConstituentPolityWindows,
 } from '../../shared/historical-constituent-rollup'
 import {
@@ -9462,6 +9463,8 @@ export class PersonPrismaRepository implements IPersonRepository {
     countryId?: string
     historicalCountryId?: string
     includeConstituents?: boolean
+    /** 분국(PARTITION)의 군주 재위도 함께 — 분국 소속 기간과 겹치는 재위만, 군주직만 */
+    includePartitions?: boolean
   }): Promise<any[]> {
     const constituentWindows =
       params.historicalCountryId && params.includeConstituents
@@ -9472,12 +9475,26 @@ export class PersonPrismaRepository implements IPersonRepository {
         : []
     const constituentByMemberId =
       groupConstituentWindowsByMemberId(constituentWindows)
+    const partitionWindows =
+      params.historicalCountryId && params.includePartitions
+        ? await resolveConstituentPolityWindows(
+            this.prisma,
+            params.historicalCountryId,
+            PARTITION_MEMBERSHIP_ROLES,
+          )
+        : []
+    const partitionByMemberId = groupConstituentWindowsByMemberId(partitionWindows)
+    const rolledUpMemberIds = new Set([
+      ...constituentByMemberId.keys(),
+      ...partitionByMemberId.keys(),
+    ])
+    rolledUpMemberIds.delete(params.historicalCountryId ?? '')
 
     const where =
-      params.historicalCountryId && constituentByMemberId.size > 0
+      params.historicalCountryId && rolledUpMemberIds.size > 0
         ? {
             historicalCountryId: {
-              in: [params.historicalCountryId, ...constituentByMemberId.keys()],
+              in: [params.historicalCountryId, ...rolledUpMemberIds],
             },
           }
         : await this.buildCountryScopeWhere(params)
@@ -9563,28 +9580,56 @@ export class PersonPrismaRepository implements IPersonRepository {
       orderBy: [{ startKey: 'desc' }, { startDate: 'desc' }],
     })
 
+    /** 분국에서 온 재위 id — 화면이 '분국 왕'으로 묶어 보이도록 rollupRole을 단다 */
+    const partitionRowIds = new Set<string>()
     const filteredRows =
-      params.historicalCountryId && constituentByMemberId.size > 0
+      params.historicalCountryId && rolledUpMemberIds.size > 0
         ? rawRows.filter((row) => {
             if (row.historicalCountryId === params.historicalCountryId) {
               return true
             }
             if (!row.historicalCountryId) return false
+            const bounds = extractRecordPeriodKeys(row)
             const memberWindows = constituentByMemberId.get(
               row.historicalCountryId,
             )
-            if (!memberWindows) return false
-            const bounds = extractRecordPeriodKeys(row)
-            return doesIntervalOverlapConstituentWindows(
-              bounds.startKey,
-              bounds.endKey,
-              memberWindows,
-              'person_or_cabinet',
+            if (
+              memberWindows &&
+              doesIntervalOverlapConstituentWindows(
+                bounds.startKey,
+                bounds.endKey,
+                memberWindows,
+                'person_or_cabinet',
+              )
+            ) {
+              return true
+            }
+            const partitionMemberWindows = partitionByMemberId.get(
+              row.historicalCountryId,
             )
+            if (
+              partitionMemberWindows &&
+              row.positionDefinition?.isMonarchical === true &&
+              doesIntervalOverlapConstituentWindows(
+                bounds.startKey,
+                bounds.endKey,
+                partitionMemberWindows,
+                'person_or_cabinet',
+              )
+            ) {
+              partitionRowIds.add(row.id)
+              return true
+            }
+            return false
           })
         : rawRows
 
-    const merged = filteredRows.map(asChronologyRow)
+    const merged = filteredRows.map((row) => {
+      const chronologyRow = asChronologyRow(row)
+      return partitionRowIds.has(row.id)
+        ? { ...chronologyRow, rollupRole: 'PARTITION' as const }
+        : chronologyRow
+    })
 
     return serializeBigInt(merged)
   }

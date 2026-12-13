@@ -55,6 +55,7 @@ import {
   PopoverMenuSectionLabel,
 } from '@/shared/ui/popover-menu'
 import { PrimaryActionButton } from '@/shared/ui/primary-action-button'
+import { WeaponOriginList } from '@/widgets/weapon/weapon-origin-list'
 import {
   SearchableSelect,
   type SearchableSelectOption,
@@ -1794,6 +1795,14 @@ export function GovernmentMilitaryTab({
             )}
           </TreeContainer>
         )}
+        {/* 이 나라가 개발·운용한 병기(카탈로그 운용국 기준) — 없으면 그리지 않는다 */}
+        <WeaponOriginList
+          title="개발·운용 병기"
+          filter={
+            isHistorical ? { historicalCountryId: targetId } : { countryId: targetId }
+          }
+          catalogCountryName={country?.name ?? null}
+        />
       </LedgerCanvas>
     </SectionRoot>
   )

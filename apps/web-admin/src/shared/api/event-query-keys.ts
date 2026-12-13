@@ -68,7 +68,6 @@ export const eventKeys = {
   /** 사건 진영별 투입 병기·장비 */
   sideWeapons: (eventId: string) => ['event-detail', eventId, 'side-weapons'] as const,
   /** 병기·장비 마스터 카탈로그 */
-  weaponCatalog: () => ['event-detail', 'weapon-catalog'] as const,
   /** 사건 타 도메인 초유기체 맥락 연결 */
   contextLinks: (eventId: string) => ['event-detail', eventId, 'context-links'] as const,
   /** 타 도메인 맥락 카탈로그 */

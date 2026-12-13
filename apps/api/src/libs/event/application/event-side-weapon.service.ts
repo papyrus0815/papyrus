@@ -34,17 +34,6 @@ export interface SideWeaponView {
   sortOrder: number
 }
 
-export interface WeaponCatalogItem {
-  id: string
-  kind: SideWeaponKind
-  name: string
-  categoryLabel: string | null
-  countryId: string | null
-  historicalCountryId: string | null
-  countryName: string | null
-  manufacturerName: string | null
-}
-
 @Injectable()
 export class EventSideWeaponService {
   constructor(private readonly prisma: PrismaClient) {}
@@ -168,109 +157,6 @@ export class EventSideWeaponService {
       bySide[row.sideId] = [...(bySide[row.sideId] ?? []), view]
     }
     return bySide
-  }
-
-  async getCatalog(): Promise<WeaponCatalogItem[]> {
-    const [weapons, groundVehicles, aircraftList, navalVessels] = await Promise.all([
-      this.prisma.weapon.findMany({
-        orderBy: { name: 'asc' },
-        select: {
-          id: true,
-          name: true,
-          weaponType: true,
-          countryId: true,
-          historicalCountryId: true,
-          country: { select: { name: true } },
-          historicalCountry: { select: { name: true } },
-          manufacturerCompany: { select: { organization: { select: { name: true } } } },
-        },
-      }),
-      this.prisma.groundVehicle.findMany({
-        orderBy: { name: 'asc' },
-        select: {
-          id: true,
-          name: true,
-          vehicleType: true,
-          manufacturer: true,
-          countryId: true,
-          historicalCountryId: true,
-          country: { select: { name: true } },
-          historicalCountry: { select: { name: true } },
-          manufacturerCompany: { select: { organization: { select: { name: true } } } },
-        },
-      }),
-      this.prisma.aircraft.findMany({
-        orderBy: { name: 'asc' },
-        select: {
-          id: true,
-          name: true,
-          aircraftType: true,
-          manufacturer: true,
-          countryId: true,
-          historicalCountryId: true,
-          country: { select: { name: true } },
-          historicalCountry: { select: { name: true } },
-          manufacturerCompany: { select: { organization: { select: { name: true } } } },
-        },
-      }),
-      this.prisma.navalVessel.findMany({
-        orderBy: { name: 'asc' },
-        select: {
-          id: true,
-          name: true,
-          vesselType: true,
-          countryId: true,
-          historicalCountryId: true,
-          country: { select: { name: true } },
-          historicalCountry: { select: { name: true } },
-          manufacturerCompany: { select: { organization: { select: { name: true } } } },
-        },
-      }),
-    ])
-
-    const catalog: WeaponCatalogItem[] = [
-      ...groundVehicles.map((item) => ({
-        id: item.id,
-        kind: 'GROUND_VEHICLE' as const,
-        name: item.name,
-        categoryLabel: item.vehicleType ?? null,
-        countryId: item.countryId ?? null,
-        historicalCountryId: item.historicalCountryId ?? null,
-        countryName: item.historicalCountry?.name ?? item.country?.name ?? null,
-        manufacturerName: item.manufacturerCompany?.organization?.name ?? item.manufacturer ?? null,
-      })),
-      ...aircraftList.map((item) => ({
-        id: item.id,
-        kind: 'AIRCRAFT' as const,
-        name: item.name,
-        categoryLabel: item.aircraftType ?? null,
-        countryId: item.countryId ?? null,
-        historicalCountryId: item.historicalCountryId ?? null,
-        countryName: item.historicalCountry?.name ?? item.country?.name ?? null,
-        manufacturerName: item.manufacturerCompany?.organization?.name ?? item.manufacturer ?? null,
-      })),
-      ...weapons.map((item) => ({
-        id: item.id,
-        kind: 'WEAPON' as const,
-        name: item.name,
-        categoryLabel: item.weaponType ?? null,
-        countryId: item.countryId ?? null,
-        historicalCountryId: item.historicalCountryId ?? null,
-        countryName: item.historicalCountry?.name ?? item.country?.name ?? null,
-        manufacturerName: item.manufacturerCompany?.organization?.name ?? null,
-      })),
-      ...navalVessels.map((item) => ({
-        id: item.id,
-        kind: 'NAVAL_VESSEL' as const,
-        name: item.name,
-        categoryLabel: item.vesselType ?? null,
-        countryId: item.countryId ?? null,
-        historicalCountryId: item.historicalCountryId ?? null,
-        countryName: item.historicalCountry?.name ?? item.country?.name ?? null,
-        manufacturerName: item.manufacturerCompany?.organization?.name ?? null,
-      })),
-    ]
-    return catalog
   }
 
   async syncForSide(

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FiArrowRight, FiChevronDown, FiChevronUp, FiEdit2, FiPlus, FiX } from 'react-icons/fi'
+import { FiArrowRight, FiChevronDown, FiChevronUp, FiEdit2, FiPlus, FiX, FiZap } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
@@ -12,6 +12,7 @@ import {
   ledgerHairlineStrong,
 } from '@/entities/event/ui/ledger-tokens'
 import { eventDomainDef } from '@/entities/event/model/event-domain'
+import type { EventCausalLinksSide } from '@/shared/api/event-causal-links'
 import { metaText } from '@/pages/events/styles/theme'
 import { formatDateRange } from '@/pages/events/utils/events.utils'
 import {
@@ -37,6 +38,7 @@ import * as S from '../styles'
 import { usePrefetchEventDetail } from '../use-event-detail'
 import { eventRelationKeys, useEventRelations } from '../use-event-relations'
 import { REASON_MAX, compareEventStart } from './detail-network.lib'
+import { type CausalCreatePreset, RelatedCausalAiPanel } from './related-causal-ai-panel'
 import { type LinkCandidate, type RelatedLinkFilter, type RelationDraft, RelatedLinkModal } from './related-link-modal'
 import { type PickerEvent, byProximity, directionConflicts, particle, signedStartYear } from './related-picker.lib'
 import { type RelatedSuggestion } from './related-suggestions.lib'
@@ -63,8 +65,11 @@ interface RelatedBlockProps {
   hierarchyIds?: ReadonlySet<string>
   /** 같은 키워드의 사건 — 누르면 그 사건이 채워진 작성 줄이 열린다 */
   suggestions?: RelatedSuggestion[]
-  /** 현재 사건을 '계기가 된 사건'으로 미리 담아 새 관련 사건 등록 모달 열기 */
-  onOpenCreateRelated?: () => void
+  /**
+   * 새 관련 사건 등록 모달 열기 — 인자 없으면 현재 사건을 '계기가 된 사건'으로 미리 담고,
+   * AI 미등록 제안이면 제목·연도·관계(새 사건 기준 방향)를 담는다
+   */
+  onOpenCreateRelated?: (preset?: CausalCreatePreset) => void
   /** 연결 지도와 함께 가리키는 사건 — 지도 마디에 올리면 이 줄이, 이 줄에 올리면 지도 마디가 진해진다 */
   hotEventId?: string | null
   onHoverEvent?: (id: string | null) => void
@@ -171,6 +176,10 @@ export function RelatedBlock({
   const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(() => new Set())
   const [expandedCausalBefore, setExpandedCausalBefore] = useState(false)
   const [expandedCausalAfter, setExpandedCausalAfter] = useState(false)
+  /** 'AI로 찾기' 패널 — seq는 같은 칸을 다시 눌러도 새로 찾게 하는 키 */
+  const [causalAi, setCausalAi] = useState<{ side: EventCausalLinksSide; seq: number } | null>(null)
+  const openCausalAi = (side: EventCausalLinksSide) =>
+    setCausalAi((previous) => ({ side, seq: (previous?.seq ?? 0) + 1 }))
 
   useEffect(() => {
     if (openPickerSeq <= 0) return
@@ -616,7 +625,17 @@ export function RelatedBlock({
             >
               <CausalFlowHead>
                 <span>이전 · 원인 사건</span>
-                {beforeItems.length > 0 && <CausalFlowCount>{beforeItems.length}</CausalFlowCount>}
+                <CausalFlowHeadEnd>
+                  {beforeItems.length > 0 && <CausalFlowCount>{beforeItems.length}</CausalFlowCount>}
+                  <CausalAiTrigger
+                    type="button"
+                    onClick={() => openCausalAi('BEFORE')}
+                    title="이 사건을 일으켰거나 배경·전 단계가 된 사건을 AI가 찾습니다"
+                  >
+                    <FiZap size={11} aria-hidden />
+                    AI로 찾기
+                  </CausalAiTrigger>
+                </CausalFlowHeadEnd>
               </CausalFlowHead>
               {beforeItems.length === 0 ? (
                 <CausalFlowEmptySlot>
@@ -684,7 +703,17 @@ export function RelatedBlock({
             >
               <CausalFlowHead>
                 <span>이후 · 결과 사건</span>
-                {afterItems.length > 0 && <CausalFlowCount>{afterItems.length}</CausalFlowCount>}
+                <CausalFlowHeadEnd>
+                  {afterItems.length > 0 && <CausalFlowCount>{afterItems.length}</CausalFlowCount>}
+                  <CausalAiTrigger
+                    type="button"
+                    onClick={() => openCausalAi('AFTER')}
+                    title="이 사건이 일으켰거나 이 사건에 대응해 일어난 후속 사건을 AI가 찾습니다"
+                  >
+                    <FiZap size={11} aria-hidden />
+                    AI로 찾기
+                  </CausalAiTrigger>
+                </CausalFlowHeadEnd>
               </CausalFlowHead>
               {afterItems.length === 0 ? (
                 <CausalFlowEmptySlot>
@@ -750,6 +779,17 @@ export function RelatedBlock({
           )}
 
         </CausalFlowBoard>
+      )}
+
+      {causalAi && (
+        <RelatedCausalAiPanel
+          key={causalAi.seq}
+          eventId={eventId}
+          eventTitle={eventTitle}
+          side={causalAi.side}
+          onClose={() => setCausalAi(null)}
+          onCreateNew={onOpenCreateRelated ? (preset) => onOpenCreateRelated(preset) : undefined}
+        />
       )}
 
       {viewMode === 'list' && relations.length > 0 && groups.map((group) => {
@@ -973,6 +1013,31 @@ const CausalFlowHead = styled.div`
   font-size: 12.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const CausalFlowHeadEnd = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+`
+
+/** 칸 머리의 'AI로 찾기' — 글자 버튼(칸 안에 또 다른 상자를 두지 않는다) */
+const CausalAiTrigger = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  background: transparent;
+
+  &:hover {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
 `
 
 const CausalFlowCount = styled.span`

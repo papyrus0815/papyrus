@@ -53,6 +53,7 @@ const POLITY_GROUP_KEYS = new Set([
   'heads-of-state-atlas',
   'political-parties',
   'dashboard-military',
+  'weapons',
   'organizations',
   'treaties',
 ])

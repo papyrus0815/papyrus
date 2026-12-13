@@ -23,6 +23,12 @@ import {
   buildPersonPlaceGoogleMapsUrls,
 } from '@/shared/lib/person-place-google-map.lib'
 import { formatFloruit } from '@/shared/lib/lifespan-text'
+import {
+  DEATH_AGENT_ROLE_LABELS,
+  DEATH_TYPES_WITH_AGENTS,
+  type PersonDeathAgent,
+  describeDeathAgent,
+} from '@/shared/api/person-death-agent'
 
 import { DEATH_TYPE_LABELS } from './helpers'
 import {
@@ -54,6 +60,12 @@ interface BirthDeathCardsProps {
   birthDateStr: string
   deathDateStr: string
   ageAtDeath: number | null
+  /** 이 인물의 죽음에 관여한 쪽(실행·배후·공모) — 사망 카드 '가해' 줄 */
+  deathAgents?: PersonDeathAgent[]
+  /** 가해 인물 칩 클릭 → 인물 상세 */
+  onPersonClick?: (personId: string) => void
+  /** '가해자 적기' — 없으면(읽기 전용) 편집 진입을 두지 않는다 */
+  onEditDeathAgents?: () => void
 }
 
 function resolveRoleStops(params: {
@@ -148,6 +160,9 @@ export function BirthDeathCards({
   birthDateStr,
   deathDateStr,
   ageAtDeath,
+  deathAgents = [],
+  onPersonClick,
+  onEditDeathAgents,
 }: BirthDeathCardsProps) {
   const [openStopKey, setOpenStopKey] = useState<string | null>(null)
 
@@ -290,7 +305,8 @@ export function BirthDeathCards({
     !!deathCountry ||
     !!p.deathType ||
     !!p.deathCause ||
-    !!p.deathNote
+    !!p.deathNote ||
+    deathAgents.length > 0
   const hasBurial = !!primaryBurialStop || !!p.burialNote
 
   if (!hasBirthExtra && !hasDeathExtra && !hasBurial) return null
@@ -467,6 +483,13 @@ export function BirthDeathCards({
                 <FiSunset size={14} strokeWidth={2.2} />
               </LifeCardIconWrap>
               <LifeCardTitle>사망</LifeCardTitle>
+              {onEditDeathAgents &&
+                (deathAgents.length > 0 ||
+                  (DEATH_TYPES_WITH_AGENTS as readonly string[]).includes(p.deathType ?? '')) && (
+                  <AgentEditButton type="button" onClick={onEditDeathAgents}>
+                    {deathAgents.length > 0 ? '가해자 편집' : '가해자 적기'}
+                  </AgentEditButton>
+                )}
               {ageAtDeath != null && (
                 <LifeCardAge>
                   향년{' '}
@@ -518,6 +541,28 @@ export function BirthDeathCards({
                     <DeathCauseText>{p.deathCause}</DeathCauseText>
                   )}
                 </DeathInfoRow>
+              </LifeCardRow>
+            )}
+            {deathAgents.length > 0 && (
+              <LifeCardRow>
+                <LifeCardLabel>가해</LifeCardLabel>
+                <AgentChipList aria-label="죽음에 관여한 쪽">
+                  {deathAgents.map((agent) => {
+                    const { name, personId } = describeDeathAgent(agent)
+                    return (
+                      <li key={agent.id} title={agent.note ?? undefined}>
+                        <span className="role">{DEATH_AGENT_ROLE_LABELS[agent.role]}</span>
+                        {personId && onPersonClick ? (
+                          <AgentLinkButton type="button" onClick={() => onPersonClick(personId)}>
+                            {name}
+                          </AgentLinkButton>
+                        ) : (
+                          <span className="name">{name}</span>
+                        )}
+                      </li>
+                    )
+                  })}
+                </AgentChipList>
               </LifeCardRow>
             )}
             {p.deathNote && <DeathNoteText>{p.deathNote}</DeathNoteText>}
@@ -774,5 +819,65 @@ const QuickTrajectoryBtn = styled.button`
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
+  }
+`
+
+/** 사망 카드 머리의 '가해자 적기' — 글자 버튼(카드 안에 또 다른 상자를 세우지 않는다) */
+const AgentEditButton = styled.button`
+  margin-left: auto;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  background: transparent;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+`
+
+/** '실행 안중근 · 배후 프레데군트' — 역할은 옅게, 이름은 굵게. 인물로 등록된 이름만 링크 */
+const AgentChipList = styled.ul`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+
+  li {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .role {
+    font-size: 11.5px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+  .name {
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const AgentLinkButton = styled.button`
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.text.primary};
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: ${({ theme }) => theme.colors.text.tertiary};
+  text-underline-offset: 2px;
+
+  &:hover {
+    text-decoration-color: currentColor;
   }
 `

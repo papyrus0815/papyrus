@@ -139,6 +139,14 @@ import { AwardRegisterModal } from '@/widgets/person/award-register-modal/award-
 import { CareerRegisterModal } from '@/widgets/person/career-register-modal/career-register-modal'
 import { EducationRegisterModal } from '@/widgets/person/education-register-modal/education-register-modal'
 import { PersonLifeEventFormModal } from '@/widgets/person/person-life-event-form-modal/person-life-event-form-modal'
+import { PersonDeathAgentsModal } from '@/widgets/person/person-death-agents-modal/person-death-agents-modal'
+import {
+  type PersonCausedDeath,
+  type PersonDeathAgent,
+  personDeathAgentApi,
+  personDeathAgentKeys,
+} from '@/shared/api/person-death-agent'
+import { PersonCausedDeathsSection } from './person-caused-deaths-section'
 import { PersonEventLinkModal } from '@/widgets/person/person-event-link-modal/person-event-link-modal'
 import { getRecordEventSuggestions } from '@/shared/api/person-event-links'
 import { PersonLifeTimelineInfographic } from '@/widgets/person/person-life-timeline-infographic/person-life-timeline-infographic'
@@ -407,6 +415,10 @@ const PERSON_TAB_ORDER: readonly TabType[] = [
 /** 연결 패널에서 이 화면의 모달로 여는 종류 — 나머지는 상세 경로 */
 const CONNECTION_MODAL_KINDS = ['person', 'event', 'dynasty'] as const
 
+/** 빈 목록 기본값 — 렌더마다 새 배열이면 가해자 편집 모달의 초기화 effect가 다시 돈다 */
+const EMPTY_DEATH_AGENTS: PersonDeathAgent[] = []
+const EMPTY_CAUSED_DEATHS: PersonCausedDeath[] = []
+
 export function PersonDetailPanel({
   personId,
   onClose,
@@ -633,6 +645,17 @@ export function PersonDetailPanel({
   useEffect(() => {
     setCountryFlagBroken(false)
   }, [person?.country?.thumbnailUrl, person?.country?.isoCode])
+
+  // 죽음에 관여한 쪽 — 피살자면 가해자(사망 카드·연보 사망 노드), 가해자면 관여한 죽음(개요·연보)
+  const { data: deathAgentsData } = useQuery({
+    queryKey: personDeathAgentKeys.byPerson(personId),
+    queryFn: () => personDeathAgentApi.list(personId),
+    enabled: !!personId,
+    staleTime: 60_000,
+  })
+  const deathAgentsAsVictim = deathAgentsData?.asVictim ?? EMPTY_DEATH_AGENTS
+  const deathsCausedByPerson = deathAgentsData?.asAgent ?? EMPTY_CAUSED_DEATHS
+  const [deathAgentsModalOpen, setDeathAgentsModalOpen] = useState(false)
 
   const { data: lifeEvents = [], isError: lifeEventsError } = useQuery({
     queryKey: ['person-life-events', personId],
@@ -3366,6 +3389,21 @@ export function PersonDetailPanel({
                     birthDateStr={birthDateStr}
                     deathDateStr={deathDateStr}
                     ageAtDeath={ageAtDeath}
+                    deathAgents={deathAgentsAsVictim}
+                    onPersonClick={
+                      embedInModal ? onLinkedPersonClick : pushPersonToModalStack
+                    }
+                    onEditDeathAgents={
+                      !embedInModal ? () => setDeathAgentsModalOpen(true) : undefined
+                    }
+                  />
+
+                  <PersonCausedDeathsSection
+                    deaths={deathsCausedByPerson}
+                    onPersonClick={
+                      embedInModal ? onLinkedPersonClick : pushPersonToModalStack
+                    }
+                    onEventClick={setViewingEventId}
                   />
 
                   {/* 국가 소속·국적 (다중) */}
@@ -5841,6 +5879,8 @@ export function PersonDetailPanel({
                     deathType={p.deathType ?? null}
                     deathCause={p.deathCause ?? null}
                     deathNote={p.deathNote ?? null}
+                    deathAgents={deathAgentsAsVictim}
+                    causedDeaths={deathsCausedByPerson}
                     isAlive={p.isAlive ?? null}
                     reigns={timelineReigns}
                     tenures={timelineTenures}
@@ -5888,6 +5928,13 @@ export function PersonDetailPanel({
         onClose={() => setEventLinkModalOpen(false)}
         personId={person.id}
         personName={getPersonDisplayName(person as unknown as PersonNameFields)}
+      />
+      <PersonDeathAgentsModal
+        isOpen={deathAgentsModalOpen}
+        onClose={() => setDeathAgentsModalOpen(false)}
+        personId={person.id}
+        personName={fullName}
+        agents={deathAgentsAsVictim}
       />
       <PersonLifeEventFormModal
         open={lifeEventModalOpen}

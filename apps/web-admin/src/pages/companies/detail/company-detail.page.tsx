@@ -36,6 +36,7 @@ import {
   CompanyRegisterModal,
 } from '@/widgets/company-form'
 import { SmartErrorBoundary } from '@/shared/ui/error-handler/smart-error-boundary'
+import { WeaponOriginList } from '@/widgets/weapon/weapon-origin-list'
 import {
   InlineDateRange,
   InlineEditProvider,
@@ -625,6 +626,12 @@ function CompanyDetailContent({ companyId }: { companyId: string }) {
                       products={company.products ?? []}
                       onPatch={onPatch}
                       onPersonClick={onPersonClick}
+                    />
+                    {/* 병기 카탈로그에서 이 기업을 제조사로 둔 것 — 없으면 그리지 않는다 */}
+                    <WeaponOriginList
+                      title="생산 병기·장비"
+                      filter={{ manufacturerCompanyId: companyId }}
+                      showCountry
                     />
                   </S.GridCell>
                 </S.GroupGrid>

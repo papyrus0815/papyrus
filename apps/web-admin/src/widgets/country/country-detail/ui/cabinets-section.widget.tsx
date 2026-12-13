@@ -203,10 +203,12 @@ import {
 import { TenureHistoryHorizTimeline } from './tenure-history-horiz-timeline'
 import { TreatyLinkModal } from './treaty-link-modal'
 import { CabinetEventsSection } from './cabinet-events-section.widget'
+import { buildPartitionMarkers } from './cabinet-partition-markers'
 import {
   buildReignRowCabinets,
   cabinetHeadDisplayName,
   isMonarchicalHead,
+  isPartitionReignHead,
   isReignRowId,
   reignTenureIdOfRow,
 } from './cabinet-reign-rows'
@@ -854,18 +856,22 @@ export function CabinetsSection({
     [regimeIdFromUrl, politicalSystems],
   )
 
+  /* 군주 목록은 분국(프랑크 왕국 ⊃ 아우스트라시아·부르군트…)의 왕까지 — 한 왕국을 나눠 다스린 공동 왕들 */
+  const includePartitionReigns = isHistorical && isMonarchList
   const { data: countryTenures = [] } = useQuery({
     queryKey: [
       'tenures-by-country-for-cabinet',
       countryId,
       historicalCountryId,
       isHistorical ? 'with-constituents' : 'direct',
+      ...(includePartitionReigns ? (['with-partitions'] as const) : []),
     ],
     queryFn: () =>
       personCareerApi.getTenuresByCountry({
         countryId: countryId || undefined,
         historicalCountryId: historicalCountryId || undefined,
         includeConstituents: isHistorical || undefined,
+        includePartitions: includePartitionReigns || undefined,
       }),
     enabled: !!countryId || !!historicalCountryId,
   })
@@ -877,6 +883,11 @@ export function CabinetsSection({
   const reignRowCabinets = useMemo(
     () => buildReignRowCabinets(cabinets, countryTenures as unknown[]),
     [cabinets, countryTenures],
+  )
+  /** 분국 왕이 섞였는가 — 정치체 거르기 첫 칸을 '전체 왕국 · 분국'으로 */
+  const hasPartitionReignRows = useMemo(
+    () => reignRowCabinets.some((row) => isPartitionReignHead(row.headTenure)),
+    [reignRowCabinets],
   )
 
   /** 목록 행: 내각 고유 출범일 우선(없으면 수반 취임일) 기준 시간순(과거→현재, BC 안전) 정렬 */
@@ -1403,7 +1414,7 @@ export function CabinetsSection({
         .map((cabinetItem) => cabinetItem.headTenure?.id)
         .filter((tenureId): tenureId is string => Boolean(tenureId)),
     )
-    return buildCabinetListMarkers(
+    const baseMarkers = buildCabinetListMarkers(
       timelineCabinetsMerged.map((cabinetItem) => {
         const head = cabinetItem.headTenure
         const effDates = resolveCabinetEffectiveDates(cabinetItem)
@@ -1413,15 +1424,17 @@ export function CabinetsSection({
         const endParts = effDates.endDate
           ? parseSignedDateParts(effDates.endDate)
           : null
-        const polityLabel = showCabinetTerritoryLabels
-          ? getHeadTenureTerritoryLabel(
-              head ?? {
-                country: cabinetItem.country,
-                historicalCountry: cabinetItem.historicalCountry,
-              },
-              country.name,
-            ) || null
-          : null
+        /* 분국 왕은 정치체 전환 표지를 세우지 않는다 — 나란히 선 왕들 사이마다 전환 머리가 섰다. 분할 통치 머리가 대신한다 */
+        const polityLabel =
+          showCabinetTerritoryLabels && !isPartitionReignHead(head)
+            ? getHeadTenureTerritoryLabel(
+                head ?? {
+                  country: cabinetItem.country,
+                  historicalCountry: cabinetItem.historicalCountry,
+                },
+                country.name,
+              ) || null
+            : null
         const monarchVisual = cabinetTimelineMonarchVisuals.byCabinetId.get(
           cabinetItem.id,
         )
@@ -1453,6 +1466,30 @@ export function CabinetsSection({
         }
       }),
     )
+    const partitionMarkers = buildPartitionMarkers(
+      timelineCabinetsMerged.map((cabinetItem) => {
+        const head = cabinetItem.headTenure
+        const effDates = resolveCabinetEffectiveDates(cabinetItem)
+        return {
+          id: String(cabinetItem.id),
+          partitionName: isPartitionReignHead(head)
+            ? (head?.historicalCountry?.name ?? cabinetItem.historicalCountry?.name ?? '분국')
+            : null,
+          startSignedYear: effDates.startDate
+            ? (parseSignedDateParts(effDates.startDate)?.signedYear ?? null)
+            : null,
+          endSignedYear: effDates.endDate
+            ? (parseSignedDateParts(effDates.endDate)?.signedYear ?? null)
+            : null,
+        }
+      }),
+    )
+    if (partitionMarkers.size === 0) return baseMarkers
+    const merged = new Map(baseMarkers)
+    for (const [rowId, partitionMarker] of partitionMarkers) {
+      merged.set(rowId, [partitionMarker, ...(baseMarkers.get(rowId) ?? [])])
+    }
+    return merged
   }, [
     timelineCabinetsMerged,
     cabinetTimelineMonarchVisuals,
@@ -2328,7 +2365,10 @@ export function CabinetsSection({
                         : country.type === 'historical' &&
                             historicalConstituentTabs.length > 0
                           ? [
-                              { id: '', label: '전체 구성국 · 정치체' },
+                              {
+                                id: '',
+                                label: hasPartitionReignRows ? '전체 왕국 · 분국' : '전체 구성국 · 정치체',
+                              },
                               {
                                 id: country.id,
                                 label: `${country.name} 직속`,

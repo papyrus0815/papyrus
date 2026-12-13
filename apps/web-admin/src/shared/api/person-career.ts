@@ -688,6 +688,8 @@ export type GovernmentHeadTenureInCabinetList = {
   id: string
   historicalCountryId?: string | null
   countryId?: string | null
+  /** 분국(PARTITION)에서 끌어온 재위 — 군주 목록 includePartitions 응답에만 붙는다 */
+  rollupRole?: 'PARTITION' | null
   /** 재임 행 자체의 직위 유형 — 직위 정의와 동일 값 */
   positionType?: string | null
   title?: string | null
@@ -1547,6 +1549,8 @@ export const personCareerApi = {
     countryId?: string
     historicalCountryId?: string
     includeConstituents?: boolean
+    /** 분국(PARTITION) 군주 재위도 함께 — 군주·국가원수 목록 전용. 분국 행은 rollupRole: 'PARTITION' */
+    includePartitions?: boolean
   }) => {
     let raw: unknown
     if (params.countryId) {
@@ -1555,7 +1559,10 @@ export const personCareerApi = {
       )
       raw = response.data
     } else if (params.historicalCountryId) {
-      const suffix = params.includeConstituents ? '?includeConstituents=true' : ''
+      const query = new URLSearchParams()
+      if (params.includeConstituents) query.set('includeConstituents', 'true')
+      if (params.includePartitions) query.set('includePartitions', 'true')
+      const suffix = query.toString() ? `?${query.toString()}` : ''
       const response = await apiClient.get(
         `/government-positions/historical-countries/${encodeURIComponent(params.historicalCountryId)}/tenures${suffix}`,
       )

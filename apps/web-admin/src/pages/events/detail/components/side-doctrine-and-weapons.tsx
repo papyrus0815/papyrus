@@ -22,11 +22,14 @@ import {
   type SideWeaponInput,
   type SideWeaponKind,
   type SideWeaponView,
-  type WeaponCatalogItem,
-  getWeaponCatalog,
   listEventSideWeapons,
   syncEventSideWeapons,
 } from '@/shared/api/event-sides'
+import { WEAPON_KIND_SLUGS, weaponApi, weaponQueryKeys } from '@/shared/api/weapon'
+import { SearchableSelect } from '@/shared/ui/searchable-select/searchable-select'
+import { WeaponFormModal } from '@/widgets/weapon/weapon-form-modal'
+
+import { buildSideWeaponCatalogOptions } from './side-weapon-catalog-options'
 import { pathKeys } from '@/shared/router'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { notify } from '@/shared/ui/toast'
@@ -157,7 +160,14 @@ interface SideWeaponsSectionProps {
   sideUnits: ReadonlyArray<SideUnitView>
   /** 진영 카드의 '+ 병기·장비'로 막 펼친 경우 — 빈 머리만 보이지 않게 추가 칸을 바로 연다 */
   initialAdding?: boolean
+  /** 사건 시작 부호 연도 — 선택지를 '당시 운용' 장비부터 세운다. 모르면 null */
+  eventYear?: number | null
+  /** 진영 참가국 — 선택지를 이 진영 국가 장비부터 세운다 */
+  sideCountryIds?: ReadonlySet<string>
+  sideHistoricalCountryIds?: ReadonlySet<string>
 }
+
+const EMPTY_ID_SET: ReadonlySet<string> = new Set()
 
 /** 저장된 줄 → 동기화 입력(서버 계약: kind·itemId·deployedUnitId·quantity·lost·role·note) */
 function toWeaponInput(item: SideWeaponView): SideWeaponInput {
@@ -182,6 +192,9 @@ export function SideWeaponsSection({
   sideColor,
   sideUnits,
   initialAdding = false,
+  eventYear = null,
+  sideCountryIds = EMPTY_ID_SET,
+  sideHistoricalCountryIds = EMPTY_ID_SET,
 }: SideWeaponsSectionProps) {
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(initialAdding)
@@ -193,6 +206,8 @@ export function SideWeaponsSection({
   const [deployedText, setDeployedText] = useState('')
   const [lostText, setLostText] = useState('')
   const [noteText, setNoteText] = useState('')
+  /* 고를 장비가 없을 때 그 자리에서 카탈로그에 등록하고 바로 고른다 */
+  const [registerOpen, setRegisterOpen] = useState(false)
 
   const sideWeaponsQuery = useQuery({
     queryKey: eventKeys.sideWeapons(eventId),
@@ -201,9 +216,10 @@ export function SideWeaponsSection({
     staleTime: 30_000,
   })
 
-  const catalogQuery = useQuery<WeaponCatalogItem[]>({
-    queryKey: eventKeys.weaponCatalog(),
-    queryFn: () => getWeaponCatalog(eventId),
+  /* 병기 메뉴와 같은 마스터(/weapons) — 사건 쪽 카탈로그 API를 따로 두지 않는다 */
+  const catalogQuery = useQuery({
+    queryKey: weaponQueryKeys.list(),
+    queryFn: () => weaponApi.list(),
     enabled: adding,
     staleTime: 60_000,
   })
@@ -213,21 +229,16 @@ export function SideWeaponsSection({
     [sideWeaponsQuery.data, sideId],
   )
 
-  /* 카탈로그는 서버가 한 줄 배열(kind 표지)로 준다 — 고른 분류만 */
+  /* 고른 분류만, 이 진영 국가·사건 당시 운용 장비부터 (`side-weapon-catalog-options`) */
   const catalogOptions = useMemo(
     () =>
-      (catalogQuery.data ?? [])
-        .filter((option) => option.kind === assetKind)
-        .map((option) => ({
-          value: option.id,
-          label: [
-            option.categoryLabel ? `${option.name} (${option.categoryLabel})` : option.name,
-            option.countryName,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        })),
-    [catalogQuery.data, assetKind],
+      buildSideWeaponCatalogOptions(catalogQuery.data ?? [], {
+        kind: assetKind,
+        eventYear,
+        sideCountryIds,
+        sideHistoricalCountryIds,
+      }),
+    [catalogQuery.data, assetKind, eventYear, sideCountryIds, sideHistoricalCountryIds],
   )
   const unitOptions = useMemo(
     () => sideUnits.map((unitItem) => ({ value: unitItem.id, label: unitItem.unit.name })),
@@ -325,7 +336,13 @@ export function SideWeaponsSection({
               <WeaponRow key={item.id}>
                 <WeaponMain>
                   <WeaponKindBadge>{ASSET_KIND_LABEL[item.kind]}</WeaponKindBadge>
-                  <WeaponName>{item.name}</WeaponName>
+                  <WeaponName
+                    as={Link}
+                    to={pathKeys.weapons.detail(WEAPON_KIND_SLUGS[item.kind], item.itemId)}
+                    title={`${item.name} 병기 상세 열기`}
+                  >
+                    {item.name}
+                  </WeaponName>
                   {item.categoryLabel && <WeaponCategoryTag>{item.categoryLabel}</WeaponCategoryTag>}
                   {item.deployedUnitName &&
                     (() => {
@@ -399,13 +416,20 @@ export function SideWeaponsSection({
               ) : catalogQuery.isError ? null : catalogOptions.length === 0 ? (
                 <FormPickNote>이 분류에 등록된 장비가 아직 없습니다</FormPickNote>
               ) : (
-                <InlineSelect
+                <SearchableSelect
                   value={assetId}
                   options={catalogOptions}
-                  onSave={setAssetId}
+                  onChange={(nextValue) => setAssetId(nextValue)}
                   placeholder={`고르기 (${catalogOptions.length}종)`}
-                  label="투입 병기·장비"
+                  searchPlaceholder="이름·나라·분류로 찾기"
+                  ariaLabel="투입 병기·장비"
+                  size="sm"
                 />
+              )}
+              {!catalogQuery.isLoading && !catalogQuery.isError && (
+                <FormPickAction type="button" onClick={() => setRegisterOpen(true)}>
+                  ＋ 새로 등록
+                </FormPickAction>
               )}
             </FormPick>
 
@@ -469,6 +493,16 @@ export function SideWeaponsSection({
           </FormRow>
         </AddWeaponForm>
       )}
+
+      <WeaponFormModal
+        isOpen={registerOpen}
+        onClose={() => setRegisterOpen(false)}
+        defaultKind={assetKind}
+        onSaved={(saved) => {
+          setAssetKind(saved.kind)
+          setAssetId(saved.id)
+        }}
+      />
     </WeaponsBox>
   )
 }
@@ -901,6 +935,12 @@ const WeaponKindBadge = styled.span`
 const WeaponName = styled.span`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 `
 
 const WeaponCategoryTag = styled.span`
@@ -1001,6 +1041,24 @@ const FormPickLabel = styled.span`
 const FormPickNote = styled.span`
   font-size: 11.5px;
   color: ${metaText};
+`
+
+const FormPickAction = styled.button`
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${metaText};
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 `
 
 const FormInput = styled.input`

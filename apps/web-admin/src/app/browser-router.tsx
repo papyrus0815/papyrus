@@ -28,6 +28,7 @@ import { treatiesRoutes } from '@/pages/treaties/treaties.route'
 import { governmentRoutes } from '@/pages/government/government.route'
 import { politicalPartiesPageRoute } from '@/pages/political-parties/political-parties.route'
 import { militaryRoutes } from '@/pages/military/military.route'
+import { weaponsRoutes } from '@/pages/weapons/weapons.route'
 import { companyCategoriesRoutes } from '@/pages/company-categories/company-categories.route'
 import { eventFormRoutes, eventPageRoute } from '@/pages/events/event-route'
 import { countryRoute } from '@/pages/country/country.route'
@@ -233,6 +234,7 @@ const appRouterConfig = [
               ...governmentRoutes,
               politicalPartiesPageRoute,
               ...militaryRoutes,
+              ...weaponsRoutes,
               ...sourcesRoutes,
               eventPageRoute,
             ],

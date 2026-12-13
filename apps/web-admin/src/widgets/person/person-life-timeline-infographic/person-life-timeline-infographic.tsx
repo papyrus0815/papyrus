@@ -10,6 +10,7 @@ import {
   FiBriefcase,
   FiCalendar,
   FiCircle,
+  FiCrosshair,
   FiDownload,
   FiFlag,
   FiHeart,
@@ -38,6 +39,13 @@ import { isLikelyRichTextHtml } from '@/shared/lib/rich-text-read-view'
 import { RichTextReadView } from '@/shared/ui/rich-text-read-view'
 import { notify } from '@/shared/ui/toast'
 import { CATEGORY_ICON } from '@/widgets/person/person-life-event-form-modal/person-life-event-form-modal'
+import {
+  DEATH_AGENT_ROLE_LABELS,
+  type PersonCausedDeath,
+  type PersonDeathAgent,
+  describeDeathAgent,
+} from '@/shared/api/person-death-agent'
+import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 
 // ───── 타입 ─────
 type TimelineKind =
@@ -51,6 +59,8 @@ type TimelineKind =
   | 'family-birth'
   | 'family-death'
   | 'marriage'
+  /** 이 인물이 실행·배후·공모로 관여한 다른 인물의 죽음(암살·처형 등) */
+  | 'caused-death'
 
 type FamilyRelation = 'father' | 'mother' | 'spouse' | 'child' | 'sibling'
 
@@ -203,6 +213,10 @@ export interface PersonLifeTimelineInfographicProps {
   deathType?: string | null
   deathCause?: string | null
   deathNote?: string | null
+  /** 이 인물의 죽음에 관여한 쪽 — '사망' 카드에 '실행 ○○ · 배후 ○○'로 표시 */
+  deathAgents?: PersonDeathAgent[] | null
+  /** 이 인물이 관여한 다른 인물의 죽음 — 피살자 사망일에 '○○ 암살' 카드로 표시 */
+  causedDeaths?: PersonCausedDeath[] | null
   isAlive?: boolean | null
   /** 소스 데이터 */
   reigns?: ReignInput[] | null
@@ -378,6 +392,8 @@ function kindToFilter(kind: TimelineKind): FilterKey | 'ego' {
   if (kind === 'birth' || kind === 'death') return 'ego'
   if (kind === 'family-birth' || kind === 'family-death' || kind === 'marriage')
     return 'family'
+  // 남의 죽음에 관여한 일은 이 인물 생애의 '사건' — 사건 필터로 함께 켜고 끈다
+  if (kind === 'caused-death') return 'event'
   return kind as FilterKey
 }
 
@@ -414,8 +430,12 @@ interface TimelineNode {
   category?: PersonLifeEventCategory | null
   lifeEventSource?: PersonLifeEvent
   familyRelation?: FamilyRelation
-  /** 가족 노드의 대상 인물 ID — 카드 클릭으로 해당 인물 상세 이동 */
+  /** 가족 노드의 대상 인물 ID — 카드 클릭으로 해당 인물 상세 이동 (관여한 죽음 노드는 피살자) */
   familyPersonId?: string
+  /** 사망 노드 — 이 죽음에 관여한 쪽 */
+  deathAgents?: PersonDeathAgent[]
+  /** 관여한 죽음 노드의 배지 — 피살자의 사망 유형('암살'·'처형') */
+  causedDeathTypeLabel?: string | null
   /** 사건 노드의 사건 ID — 카드 클릭으로 사건 상세 이동 */
   eventId?: string | null
   /** 재위·재임·경력 노드에 연결된 즉위/관련 사건 제목 (버튼 라벨용) */
@@ -465,6 +485,7 @@ const KIND_EXPORT_LABEL: Record<TimelineKind, string> = {
   'family-death': '가족 사망',
   marriage: '혼인·가족',
   death: '사망·생존',
+  'caused-death': '관여한 죽음',
 }
 
 /** 통합 연보 타임라인(현재 활성화된 필터·검색 기준)을 JSON 또는 Markdown 파일로 다운로드 */
@@ -624,6 +645,8 @@ export function PersonLifeTimelineInfographic({
   deathType,
   deathCause,
   deathNote,
+  deathAgents,
+  causedDeaths,
   isAlive,
   reigns,
   tenures,
@@ -1140,6 +1163,32 @@ export function PersonLifeTimelineInfographic({
       }
     }
 
+    // 관여한 죽음 — 피살자 사망일에 '○○ 암살' 카드. 카드 클릭은 피살자 상세로 간다.
+    for (const caused of causedDeaths ?? []) {
+      const victimDeath = parseDate(caused.victim.deathDate, caused.victim.deathEra)
+      if (!victimDeath) continue
+      const precision = caused.victim.deathDatePrecision ?? 'day'
+      const victimDeathTypeLabel = caused.victim.deathType
+        ? (DEATH_TYPE_LABELS[caused.victim.deathType] ?? null)
+        : null
+      result.push({
+        key: `caused-death-${caused.id}`,
+        kind: 'caused-death',
+        start: victimDeath,
+        end: null,
+        startPrecision: precision,
+        sortKey: toTs(victimDeath),
+        title: `${getPersonDisplayName(caused.victim)} ${victimDeathTypeLabel ?? '사망'}`,
+        subtitle: `${DEATH_AGENT_ROLE_LABELS[caused.role]}로 관여`,
+        dateLabel: formatWithPrecision(victimDeath, precision),
+        description: caused.note ?? null,
+        familyPersonId: caused.victim.id,
+        eventId: caused.event?.id ?? null,
+        linkedEventTitle: caused.event?.title ?? null,
+        causedDeathTypeLabel: victimDeathTypeLabel,
+      })
+    }
+
     if (death) {
       const deathTypeLabel = deathType
         ? DEATH_TYPE_LABELS[deathType] ?? deathType
@@ -1158,6 +1207,7 @@ export function PersonLifeTimelineInfographic({
         subtitle: deathTypeLabel,
         dateLabel: formatWithPrecision(death, deathDatePrecision ?? 'day'),
         description: deathDescription,
+        deathAgents: deathAgents && deathAgents.length > 0 ? deathAgents : undefined,
       })
     } else if (isAlive === true && birth) {
       result.push({
@@ -1246,6 +1296,7 @@ export function PersonLifeTimelineInfographic({
       career: 5,
       life: 6,
       event: 7,
+      'caused-death': 7,
       'family-death': 8,
       death: 9,
     }
@@ -1282,6 +1333,8 @@ export function PersonLifeTimelineInfographic({
     deathType,
     deathCause,
     deathNote,
+    deathAgents,
+    causedDeaths,
     isAlive,
     reigns,
     tenures,
@@ -1681,7 +1734,7 @@ export function PersonLifeTimelineInfographic({
                       !!node.lifeEventSource &&
                       !!onStartEditLife
                     const canNavFamily =
-                      isFamilyNode &&
+                      (isFamilyNode || node.kind === 'caused-death') &&
                       !!node.familyPersonId &&
                       !!onFamilyPersonClick
                     const canNavEvent =
@@ -1796,6 +1849,8 @@ export function PersonLifeTimelineInfographic({
                                     : '연보'
                                   : node.kind === 'birth'
                                     ? '출생'
+                                    : node.kind === 'caused-death'
+                                      ? (node.causedDeathTypeLabel ?? '관여한 죽음')
                                     : node.kind === 'family-birth' ||
                                         node.kind === 'family-death' ||
                                         node.kind === 'marriage'
@@ -1841,7 +1896,37 @@ export function PersonLifeTimelineInfographic({
                             사건: {node.lifeEventSource.event.title}
                           </LinkedEventLink>
                         )}
-                      {(node.kind === 'reign' || node.kind === 'tenure') &&
+                      {/* 사망 카드 — 이 죽음에 관여한 쪽. 인물로 등록된 가해자만 링크 */}
+                      {node.kind === 'death' && node.deathAgents && (
+                        <DeathAgentLine aria-label="죽음에 관여한 쪽">
+                          {node.deathAgents.map((agent) => {
+                            const { name, personId } = describeDeathAgent(agent)
+                            return (
+                              <span key={agent.id} className="agent">
+                                <span className="role">
+                                  {DEATH_AGENT_ROLE_LABELS[agent.role]}
+                                </span>
+                                {personId && onFamilyPersonClick ? (
+                                  <DeathAgentLink
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      onFamilyPersonClick(personId)
+                                    }}
+                                  >
+                                    {name}
+                                  </DeathAgentLink>
+                                ) : (
+                                  <span className="name">{name}</span>
+                                )}
+                              </span>
+                            )
+                          })}
+                        </DeathAgentLine>
+                      )}
+                      {(node.kind === 'reign' ||
+                        node.kind === 'tenure' ||
+                        node.kind === 'caused-death') &&
                         node.eventId &&
                         node.linkedEventTitle &&
                         onEventClick && (
@@ -1854,7 +1939,7 @@ export function PersonLifeTimelineInfographic({
                             aria-label={`관련 사건 '${node.linkedEventTitle}' 보기`}
                           >
                             <FiLink size={11} strokeWidth={2.4} aria-hidden="true" />
-                            즉위·취임 사건: {node.linkedEventTitle}
+                            {node.kind === 'caused-death' ? '관련 사건' : '즉위·취임 사건'}: {node.linkedEventTitle}
                           </LinkedEventLink>
                         )}
                       </EventCard>
@@ -1895,6 +1980,7 @@ function NodeIconInner({
   if (kind === 'family-birth') return <FiUserPlus size={12} strokeWidth={2.5} />
   if (kind === 'family-death') return <FiUserMinus size={12} strokeWidth={2.5} />
   if (kind === 'marriage') return <FiHeart size={12} strokeWidth={2.5} />
+  if (kind === 'caused-death') return <FiCrosshair size={12} strokeWidth={2.5} />
   return <FiCircle size={7} strokeWidth={3} fill="currentColor" />
 }
 
@@ -2262,7 +2348,48 @@ const kindColorMap: Record<TimelineKind, { base: string; accent: string }> = {
   'family-birth': { base: '#0d9488', accent: 'rgba(13,148,136,0.22)' },
   'family-death': { base: '#8c8c8c', accent: 'rgba(140, 140, 140, 0.28)' },
   marriage: { base: '#e11d48', accent: 'rgba(225,29,72,0.22)' },
+  'caused-death': { base: '#9f1239', accent: 'rgba(159,18,57,0.22)' },
 }
+
+/** 사망 카드의 '실행 안중근 · 배후 ○○' 줄 — 카드 안에 상자를 더 두지 않고 글줄로 */
+const DeathAgentLine = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 6px;
+  font-size: 12.5px;
+
+  .agent {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .role {
+    font-size: 11px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+  .name {
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const DeathAgentLink = styled.button`
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.text.primary};
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: ${({ theme }) => theme.colors.text.tertiary};
+  text-underline-offset: 2px;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+`
 
 const SpineCell = styled.div<{
   $isFirst: boolean

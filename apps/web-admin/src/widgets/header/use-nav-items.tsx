@@ -1,7 +1,7 @@
 /**
  * 전역 내비게이션 항목 정의 — 상단 헤더와 좌측 레일이 같은 목록을 쓰도록 분리했다.
  *
- * 항목: 국가·사건·인물·저원·군사·가문·민족·집단·대륙·종교·수장 비교·수장 지도·정부·정당·국제기구·조약·기업.
+ * 항목: 국가·사건·인물·저원·군사·병기·가문·민족·집단·대륙·종교·수장 비교·수장 지도·정부·정당·국제기구·조약·기업.
  * 인물은 대시보드 메뉴에서 오지만 순서상 사건 다음이라 따로 끼워 넣는다.
  */
 import React, { useMemo } from 'react'
@@ -12,6 +12,7 @@ import {
   FiBriefcase,
   FiColumns,
   FiCompass,
+  FiCrosshair,
   FiFileText,
   FiFlag,
   FiGlobe,
@@ -86,7 +87,21 @@ export function useNavItems(pathname: string): NavItemSpec[] {
         active: pathname.startsWith('/events'),
       },
       ...(personItem ? [dashboardItemToSpec(personItem)] : []),
-      ...restDashboardItems.map(dashboardItemToSpec),
+      /* 병기·장비는 군사(부대 편제)와 따로 두되, 레일에서는 군사 바로 아래에 선다 */
+      ...restDashboardItems.flatMap((item) => {
+        const spec = dashboardItemToSpec(item)
+        if (item.id !== 'military') return [spec]
+        return [
+          spec,
+          {
+            key: 'weapons',
+            label: '병기·장비',
+            icon: <FiCrosshair size={18} />,
+            onClick: go(pathKeys.weapons.list()),
+            active: /^\/weapons(\/|$)/.test(pathname),
+          },
+        ]
+      }),
       {
         key: 'continents',
         label: '대륙',

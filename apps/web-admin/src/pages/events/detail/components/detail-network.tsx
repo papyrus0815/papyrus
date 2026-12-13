@@ -54,6 +54,7 @@ import { sectionKindOf } from './narrative-sections.lib'
 import { keywordSuggestions } from './related-suggestions.lib'
 import { ParentBlock } from './parent-block'
 import { RelatedBlock } from './related-block'
+import type { CausalCreatePreset } from './related-causal-ai-panel'
 import { useLinkCandidatePicker } from './use-link-candidate-picker'
 
 /**
@@ -189,6 +190,12 @@ export function DetailNetwork({
    * 등록 1단계로 줄인다. */
   const [createChildOpen, setCreateChildOpen] = useState(false)
   const [createRelatedOpen, setCreateRelatedOpen] = useState(false)
+  /** AI 미등록 제안으로 연 등록 창 — 제목·연도·관계 프리필. null이면 기본('계기가 된 사건') */
+  const [createRelatedPreset, setCreateRelatedPreset] = useState<CausalCreatePreset | null>(null)
+  const openCreateRelated = (preset?: CausalCreatePreset) => {
+    setCreateRelatedPreset(preset ?? null)
+    setCreateRelatedOpen(true)
+  }
   const [relatedPickerSeq, setRelatedPickerSeq] = useState(0)
   const childAddBtnRef = useRef<HTMLButtonElement | null>(null)
 
@@ -934,7 +941,7 @@ export function DetailNetwork({
             }}
             hierarchyIds={hierarchyIds}
             suggestions={suggestions}
-            onOpenCreateRelated={() => setCreateRelatedOpen(true)}
+            onOpenCreateRelated={openCreateRelated}
             openPickerSeq={relatedPickerSeq}
           />
         </>
@@ -1079,7 +1086,7 @@ export function DetailNetwork({
           }}
           hierarchyIds={hierarchyIds}
           suggestions={suggestions}
-          onOpenCreateRelated={() => setCreateRelatedOpen(true)}
+          onOpenCreateRelated={openCreateRelated}
           descendantRelationCount={mapAvailable && mapShown ? descendantRelationCount : 0}
           hotEventId={hotEventId}
           onHoverEvent={mapShown && mapAvailable ? setHotEventId : undefined}
@@ -1252,12 +1259,16 @@ export function DetailNetwork({
           />
         </Suspense>
       )}
-      {/* 새 관련 사건 등록 — 현재 사건을 '계기가 된 사건'으로 미리 담아 연다. */}
+      {/* 새 관련 사건 등록 — 현재 사건을 '계기가 된 사건'으로 미리 담아 연다.
+          AI 미등록 제안이면 제목·연도와 그 관계(새 사건 기준 방향)·사유를 담는다. */}
       {createRelatedOpen && (
         <Suspense fallback={null}>
           <LazyEventRegisterModal
             isOpen
-            onClose={() => setCreateRelatedOpen(false)}
+            onClose={() => {
+              setCreateRelatedOpen(false)
+              setCreateRelatedPreset(null)
+            }}
             initialDomain={event.domain}
             initialCountries={toParticipants(
               event.relatedCountries as Parameters<typeof toParticipants>[0],
@@ -1268,10 +1279,22 @@ export function DetailNetwork({
                 relatedEventId: event.id,
                 title: event.title,
                 dateLabel: isoToDateInput(event.endDate ?? event.startDate) || undefined,
-                relationType: 'LED_TO',
-                direction: 'incoming',
+                relationType: createRelatedPreset?.relationType ?? 'LED_TO',
+                direction: createRelatedPreset?.direction ?? 'incoming',
+                ...(createRelatedPreset?.description
+                  ? { description: createRelatedPreset.description }
+                  : {}),
               },
             ]}
+            initialSeriesPrefill={
+              createRelatedPreset
+                ? {
+                    title: createRelatedPreset.title,
+                    startDate: createRelatedPreset.startDate,
+                    startDatePrecision: createRelatedPreset.startDate ? 'year' : null,
+                  }
+                : undefined
+            }
             onSaved={handleRelatedCreated}
             onDirtyChange={handleCreateChildDirtyChange}
           />

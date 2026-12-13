@@ -54,6 +54,13 @@ enum DeathType {
   OTHER         // 기타
 }
 
+/// 죽음에 관여한 쪽의 역할 — 암살·처형·전사 기록에서 '누가 죽였나'
+enum DeathAgentRole {
+  EXECUTOR   // 실행 — 직접 손을 쓴 사람·집단 (안중근, 라몬 메르카데르)
+  MASTERMIND // 배후·명령 — 시키거나 명령한 쪽 (프레데군트, NKVD)
+  ACCOMPLICE // 공모·가담
+}
+
 /// 인물 간 인간관계 유형
 /// - MENTOR: 스승(from) → 제자(to). 친밀도는 선택(없으면 NULL)
 /// - GENERAL: 일반 관계. 친밀도(-2..+2 양극형)로 표현, 저장 시 인물 ID 오름차순으로 정규화
@@ -392,6 +399,10 @@ model Person {
   electionCandidacies ElectionCandidacy[] @relation("ElectionCandidacies")
   GovernmentTenures        GovernmentPositionTenure[] @relation("PersonGovernmentTenure")
   lifeEvents               PersonLifeEvent[]          @relation("PersonLifeEvents")
+  /// 이 인물의 죽음에 관여한 쪽(피살자 기준)
+  deathAgents              PersonDeathAgent[]         @relation("PersonDeathAgentVictim")
+  /// 이 인물이 관여한 죽음(가해자 기준 — 역방향)
+  deathsCaused             PersonDeathAgent[]         @relation("PersonDeathAgentPerson")
   treatySignatories        TreatySignatory[]          @relation("TreatySignatoryPerson")
   warDeclarationsDecided   WarDeclaration[]           @relation("WarDeclarationDecidedByPerson")
   /// 전기(생애 서술) 다중 섹션. EventSection 패턴 미러 — 업데이트 시 통째 delete-and-recreate.
@@ -1847,4 +1858,46 @@ model PersonGroupMembership {
   @@index([groupId], name: "idx_person_group_membership_groupId")
   @@index([personId], name: "idx_person_group_membership_personId")
   @@map("person_group_membership")
+}
+
+/// 죽음에 관여한 쪽 — 피살자의 사망 기록에 붙는 가해자 목록(암살·처형·전사).
+///
+/// 예전엔 '안중근 의사의 권총 저격'처럼 사망 원인 글에만 이름이 있어, 피살자 화면에선 링크가 없고
+/// 가해자 화면엔 아무것도 안 나왔다. 가해자는 인물·조직·이름 글 중 하나 이상 — 아직 인물로 등록되지
+/// 않은 사람은 이름 글(agentLabel)로 먼저 두고, 등록되면 인물로 바꾼다.
+model PersonDeathAgent {
+  id String @id @default(uuid()) @db.Char(36)
+
+  /// 죽은 사람
+  victimId String @map("victim_id") @db.Char(36)
+  victim   Person @relation("PersonDeathAgentVictim", fields: [victimId], references: [id], onDelete: Cascade)
+
+  /// 가해 인물(등록된 경우)
+  agentPersonId String? @map("agent_person_id") @db.Char(36)
+  agentPerson   Person? @relation("PersonDeathAgentPerson", fields: [agentPersonId], references: [id], onDelete: SetNull)
+
+  /// 가해 조직(인민의 의지파·NKVD 등, 등록된 경우)
+  agentOrganizationId String?       @map("agent_organization_id") @db.Char(36)
+  agentOrganization   Organization? @relation("PersonDeathAgentOrganization", fields: [agentOrganizationId], references: [id], onDelete: SetNull)
+
+  /// 이름 글 — 인물·조직으로 등록되지 않은 가해자('5월 쿠데타 장교단', '호송병들')
+  agentLabel String? @map("agent_label") @db.VarChar(100)
+
+  role DeathAgentRole @default(EXECUTOR)
+
+  /// 관련 사건(암살 사건 등, 선택)
+  eventId String? @map("event_id") @db.Char(36)
+  event   Event?  @relation("PersonDeathAgentEvent", fields: [eventId], references: [id], onDelete: SetNull)
+
+  note      String? @db.Text
+  sortOrder Int     @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([victimId, sortOrder], name: "idx_person_death_agent_victim")
+  @@index([agentPersonId], name: "idx_person_death_agent_person")
+  @@index([agentOrganizationId], name: "idx_person_death_agent_org")
+  @@index([eventId], name: "idx_person_death_agent_event")
+  @@map("person_death_agents")
 }

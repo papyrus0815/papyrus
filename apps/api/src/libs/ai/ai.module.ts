@@ -11,6 +11,7 @@ import { AiResourceDepositAssistService } from './application/ai-resource-deposi
 import { AiOrganizationAssistService } from './application/ai-organization-assist.service'
 import { AiEventGapFillService } from './application/ai-event-gap-fill.service'
 import { AiEventSidesAssistService } from './application/ai-event-sides-assist.service'
+import { AiEventCausalLinksService } from './application/ai-event-causal-links.service'
 import { AiEventTerritoryAssistService } from './application/ai-event-territory-assist.service'
 import { AiEventFormGroundingService } from './application/ai-event-form-grounding.service'
 import { AiParagraphReformatService } from './application/ai-paragraph-reformat.service'
@@ -28,6 +29,7 @@ import { AiResourceDepositController } from './presentation/ai-resource-deposit.
 import { AiOrganizationAssistController } from './presentation/ai-organization-assist.controller'
 import { AiEventGapFillController } from './presentation/ai-event-gap-fill.controller'
 import { AiEventSidesAssistController } from './presentation/ai-event-sides-assist.controller'
+import { AiEventCausalLinksController } from './presentation/ai-event-causal-links.controller'
 import { AiEventTerritoryAssistController } from './presentation/ai-event-territory-assist.controller'
 import { AiEventFormGroundingController } from './presentation/ai-event-form-grounding.controller'
 import { AiParagraphReformatController } from './presentation/ai-paragraph-reformat.controller'
@@ -44,6 +46,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     AiOrganizationAssistController,
     AiEventGapFillController,
     AiEventSidesAssistController,
+    AiEventCausalLinksController,
     AiEventTerritoryAssistController,
     AiEventFormGroundingController,
     AiParagraphReformatController,
@@ -66,6 +69,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     AiOrganizationAssistService,
     AiEventGapFillService,
     AiEventSidesAssistService,
+    AiEventCausalLinksService,
     AiEventTerritoryAssistService,
     AiEventFormGroundingService,
     AiParagraphReformatService,

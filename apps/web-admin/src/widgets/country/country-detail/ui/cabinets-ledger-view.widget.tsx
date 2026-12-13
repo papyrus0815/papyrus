@@ -344,7 +344,7 @@ export function CabinetsLedgerView({
                       {marker.reignLabel}
                     </span>
                   ) : null}
-                  {marker.kind === 'gap' && marker.detail ? (
+                  {(marker.kind === 'gap' || marker.kind === 'partition') && marker.detail ? (
                     <span className="marker-sub">{marker.detail}</span>
                   ) : null}
                 </MarkerDividerRow>
@@ -752,7 +752,8 @@ const MarkerDividerRow = styled.div<{ $kind: CabinetListMarker['kind'] }>`
   align-items: baseline;
   flex-wrap: wrap;
   gap: 2px 8px;
-  padding: ${({ $kind }) => ($kind === 'polity' ? '14px 22px 10px' : '9px 22px')};
+  padding: ${({ $kind }) =>
+    $kind === 'polity' || $kind === 'partition' ? '14px 22px 10px' : '9px 22px'};
   border-bottom: 1px ${({ $kind }) => ($kind === 'gap' ? 'dashed' : 'solid')}
     ${({ theme }) => ledgerHairline(theme.mode)};
   /* 기록 공백은 빗금 대신 점선 아래 줄 + 옅은 글자 — 빗금 띠가 표에서 가장 시끄러운 면이었다 */
@@ -760,10 +761,12 @@ const MarkerDividerRow = styled.div<{ $kind: CabinetListMarker['kind'] }>`
   word-break: keep-all;
 
   .marker-label {
-    font-size: ${({ $kind }) => ($kind === 'polity' ? 13 : 12)}px;
+    font-size: ${({ $kind }) => ($kind === 'polity' || $kind === 'partition' ? 13 : 12)}px;
     font-weight: ${({ $kind }) => ($kind === 'reign' ? 600 : 700)};
     color: ${({ $kind, theme }) =>
-      $kind === 'polity' ? theme.colors.text.primary : theme.colors.text.secondary};
+      $kind === 'polity' || $kind === 'partition'
+        ? theme.colors.text.primary
+        : theme.colors.text.secondary};
   }
   .marker-reign {
     display: inline-flex;

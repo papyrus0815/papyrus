@@ -253,6 +253,8 @@ model Organization {
   roles             OrganizationPersonRole[]
   aliases           OrganizationAlias[]
   events            OrganizationEvent[]
+  /// 이 조직이 관여한 죽음(암살·처형) — PersonDeathAgent 역방향
+  deathsCaused      PersonDeathAgent[] @relation("PersonDeathAgentOrganization")
   partyAffiliations PoliticalPartyOrganization[]
   /// 이 조직(지속 연합)의 선거별 회차
   electionAlliances ElectionAlliance[] @relation("ElectionAllianceOrganization")

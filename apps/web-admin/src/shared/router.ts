@@ -274,6 +274,12 @@ export const pathKeys = {
   /** 군사 부대 상세 고유 URL */
   militaryUnitDetail: (unitId: string) =>
     `/${ROUTES.MILITARY}/units/${encodeURIComponent(unitId)}`,
+  /** 병기·장비 카탈로그 — 보병화기·화포 / 지상차량 / 항공기 / 함선. kindSlug는 WEAPON_KIND_SLUGS */
+  weapons: {
+    list: () => `/${ROUTES.WEAPONS}/`,
+    detail: (kindSlug: string, weaponId: string) =>
+      `/${ROUTES.WEAPONS}/${encodeURIComponent(kindSlug)}/${encodeURIComponent(weaponId)}`,
+  },
 
   // --- 대륙·수장 ---
   continents: () => `/${ROUTES.CONTINENTS}/`,

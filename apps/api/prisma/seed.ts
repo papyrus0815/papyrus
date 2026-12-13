@@ -138,6 +138,9 @@ import {
   seedGermanEmpireMilitaryUnits,
   seedNaziGermanyDepartments,
   seedNaziGermanyMilitaryUnits,
+  seedEasternFrontWeaponCatalog,
+  seedEasternFrontWeaponDeployments,
+  seedNavalVesselCatalog,
   seedDimitrijevic,
   seedJoffre,
   seedTisza,
@@ -810,6 +813,16 @@ async function main() {
         // 15-2. 나치 독일 군부대 — 중부집단군(Heeresgruppe Mitte) 및 예하 제2기갑집단(Panzergruppe 2)
         //  · 의존: 나치 독일 HC + 육군 총사령부(OKH, seedNaziGermanyDepartments)
         await seedNaziGermanyMilitaryUnits(prisma)
+
+        // 15-3. 병기·장비 카탈로그 — 독소전 양측 주요 장비(전차·항공기·화기)
+        //  · 의존: 나치 독일 HC + 소련 HC (없는 쪽은 건너뜀)
+        await seedEasternFrontWeaponCatalog(prisma)
+
+        // 15-3a. 병기·장비 카탈로그 — 2차 대전 주요 함선(독일·소련·일본)
+        await seedNavalVesselCatalog(prisma)
+
+        // 15-3b. 사건 진영 투입 병기 — 쿠르스크·바그라티온·바르바로사 중부전선 (15-3 카탈로그 + 사건 진영 필요)
+        await seedEasternFrontWeaponDeployments(prisma)
 
         // 11-12. 드라구틴 디미트리예비치 «아피스» — 세르비아 참모본부 정보부장·흑수단 창립자
         //  · 의존: seedSerbiaHistoricalCountries('세르비아 왕국 (근대)' HC)

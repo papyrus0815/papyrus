@@ -15,6 +15,7 @@ import { DynastyModule } from '../../../libs/dynasty/infrastructure/dynasty.modu
 import { JobModule } from '../../../libs/job/infrastructure/job.module'
 import { JobCategoryModule } from '../../../libs/job-category/infrastructure/job-category.module'
 import { MilitaryUnitModule } from '../../../libs/military/military-unit/infrastructure/military-unit.module'
+import { WeaponModule } from '../../../libs/military/weapon/weapon.module'
 import { EventModule } from '../../../libs/event/infrastructure/event.module'
 import { CityModule } from '../../../libs/city/city.module'
 import { PlaceModule } from '../../../libs/place/place.module'
@@ -82,6 +83,7 @@ import {
     JobModule,
     JobCategoryModule,
     MilitaryUnitModule,
+    WeaponModule,
     EventModule,
     CityModule,
     PlaceModule,

@@ -21,6 +21,7 @@ import {
 import { type UpdateEventDto } from '@/shared/api/events'
 import { militaryUnitApi } from '@/shared/api/military-unit'
 import { notify } from '@/shared/ui/toast'
+import { signedYearFromIsoLike } from '@/shared/lib/country-period'
 
 import * as S from '../styles'
 import { type EventDetail, eventKeys } from '../use-event-detail'
@@ -63,6 +64,8 @@ export function ModuleSides({
   const queryClient = useQueryClient()
   const sides = useMemo(() => event.sides ?? [], [event.sides])
   const coloredSides = useMemo(() => withSideColors(sides), [sides])
+  /* 병기 선택지를 '당시 운용' 장비부터 세우는 기준 연도 */
+  const eventStartYear = signedYearFromIsoLike(event.startDate)
   const [busy, setBusy] = useState(false)
   const [openedWeaponsSides, setOpenedWeaponsSides] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -309,6 +312,21 @@ export function ModuleSides({
                       sideColor={sideColor}
                       sideUnits={sideUnitRows}
                       initialAdding={weaponCount === 0 && !sideWeaponsQuery.isError}
+                      eventYear={eventStartYear}
+                      sideCountryIds={
+                        new Set(
+                          side.participants
+                            .map((participant) => participant.countryId)
+                            .filter((id): id is string => Boolean(id)),
+                        )
+                      }
+                      sideHistoricalCountryIds={
+                        new Set(
+                          side.participants
+                            .map((participant) => participant.historicalCountryId)
+                            .filter((id): id is string => Boolean(id)),
+                        )
+                      }
                     />
                   )}
                 </SideColumn>

@@ -1,0 +1,2 @@
+-- 함선 분류에 전함(BATTLESHIP) 추가 — 비스마르크·야마토 등을 '기타'로 두지 않게
+ALTER TABLE `naval_vessels` MODIFY `vessel_type` ENUM('BATTLESHIP', 'AIRCRAFT_CARRIER', 'DESTROYER', 'FRIGATE', 'CRUISER', 'SUBMARINE', 'PATROL_BOAT', 'AMPHIBIOUS_ASSAULT_SHIP', 'OTHER') NULL;

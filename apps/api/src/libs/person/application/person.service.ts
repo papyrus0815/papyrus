@@ -3024,6 +3024,8 @@ export class PersonService {
     countryId?: string
     historicalCountryId?: string
     includeConstituents?: boolean
+    /** 분국(PARTITION) 군주 재위도 함께 */
+    includePartitions?: boolean
   }): Promise<any[]> {
     return this.personRepository.findTenuresByCountry(params)
   }

@@ -342,17 +342,6 @@ export interface SideWeaponInput {
   note?: string | null
 }
 
-export interface WeaponCatalogItem {
-  id: string
-  kind: SideWeaponKind
-  name: string
-  categoryLabel: string | null
-  countryId: string | null
-  historicalCountryId: string | null
-  countryName: string | null
-  manufacturerName: string | null
-}
-
 /**
  * 사건의 투입 병기 전부 — 한 줄 배열로. 서버는 진영 id를 키로 묶은 객체를 준다({ [sideId]: [...] }).
  * 화면은 둘 다 배열로 걸렀는데(filter·for…of) 이 함수가 객체를 그대로 넘겨 진영·수치 탭이 통째로 깨졌다.
@@ -370,18 +359,6 @@ export async function listEventSideWeapons(eventId: string): Promise<SideWeaponV
   if (Array.isArray(body)) return body as SideWeaponView[]
   if (body && typeof body === 'object') return Object.values(body as Record<string, SideWeaponView[]>).flat()
   return []
-}
-
-export async function getWeaponCatalog(eventId: string): Promise<WeaponCatalogItem[]> {
-  const conn = getApiConnection()
-  const res = await fetch(`${conn.host}/events/${encodeURIComponent(eventId)}/weapon-catalog`, {
-    method: 'GET',
-    headers: conn.headers as HeadersInit,
-    credentials: 'include',
-  })
-  if (!res.ok) throw new Error(`병기 카탈로그를 불러오지 못했습니다 (${res.status})`)
-  const data = (await res.json()) as { data?: WeaponCatalogItem[] } & WeaponCatalogItem[]
-  return data?.data ?? data
 }
 
 export async function syncEventSideWeapons(

@@ -126,3 +126,13 @@ export function buildReignRowCabinets(
   }
   return rows
 }
+
+/**
+ * 분국(PARTITION)에서 끌어온 재위인가 — 군주 목록이 includePartitions로 받은 행에 API가 rollupRole을 단다.
+ * 재위 행은 재임 원본을 그대로 headTenure로 싣으므로(`buildReignRowCabinets`) 표지가 행까지 따라온다.
+ */
+export function isPartitionReignHead(
+  head: { rollupRole?: string | null } | null | undefined,
+): boolean {
+  return head?.rollupRole === 'PARTITION'
+}
