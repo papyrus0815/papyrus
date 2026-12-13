@@ -103,6 +103,8 @@ export function ReignAtlas() {
   const [showRegions, setShowRegions] = useState(true)
   /** 연표에 볼 왕국 — null이면 선택 나라·그해 지도에서 고른다 */
   const [timelineFamilyId, setTimelineFamilyId] = useState<string | null>(null)
+  /** 계승 흐름에서 짚고 있는 나라 — 큰 지도에서 그 나라만 진하게 */
+  const [flowHoverId, setFlowHoverId] = useState<string | null>(null)
   const regionAtlas = sources.regionAtlas
   const hasRegions = !!regionAtlas && regionAtlas.regions.length > 0
 
@@ -486,6 +488,7 @@ export function ReignAtlas() {
                 isDark={isDark}
                 regionFeatures={regionFeatures}
                 regionLabels={regionLabels}
+                highlightId={flowHoverId}
                 onSelect={setSelected}
                 onOpenEvent={setEventId}
               />
@@ -518,8 +521,12 @@ export function ReignAtlas() {
               isDark={isDark}
               year={year}
               roots={flowRoots}
+              selectedId={selectedId}
               onChangeRoot={setTimelineFamilyId}
               onJumpYear={setYear}
+              onSelectCountry={setSelected}
+              onHoverCountry={setFlowHoverId}
+              onOpenEvent={setEventId}
             />
           )}
 

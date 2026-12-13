@@ -3,12 +3,14 @@
  *
  * - 가로 = 연도, 띠 하나 = 나라 하나, 띠 두께 = 그해 다스린 땅 넓이(권역 경계 개략)
  * - 띠 사이 곡선 = 그해 옮겨 간 땅(두께 = 넓이). 갈라지면 분할, 모이면 통일
- * - ▼ 바깥 나라에서 들어온 땅(정복·편입), ▲ 바깥으로 떨어져 나간 땅(이탈)
+ * - 띠 아래 ▲ 바깥 나라에서 들어온 땅(정복·편입), ▽ 바깥으로 떨어져 나간 땅(이탈)
+ * - 띠를 짚으면 큰 지도에서 그 나라만 진하게, 누르면 그 나라를 고르고 그해로
  * - 점선 상자 = 한 군주가 여러 왕국을 함께 다스린 기간(동군연합)
  * - 위 표지: ◆ 분할 · ● 통일 · ◎ 한 군주 아래 재통일 · ◇ 해체 (작은 점 = 병합·분배·이양)
- * - 아래 카드 = 갈림길마다 그해 지도. 띠·표지·카드를 누르면 큰 지도가 그해로 간다.
+ * - 아래 카드 = 갈림길마다 그해 지도(새로 생긴·합친 나라 이름, 한 군주 아래 묶인 땅은 빗금).
+ * - 맨 아래 연대기 = 갈림길 전부를 글로(누가 무엇을 받았나·다스린 이).
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import styled, { useTheme } from 'styled-components'
 
@@ -16,11 +18,13 @@ import type { RegionAtlas } from '@/shared/api/region-holdings'
 
 import { type ColorPlan, buildRegionFeatures } from '../lib/region-layer'
 import {
+  FLOW_EVENT_LABEL,
   type FlowEvent,
   type FlowEventKind,
   type FlowLane,
   type SuccessionFlow as Flow,
   layoutRows,
+  polygonAreaKm2,
 } from '../lib/succession-flow'
 
 interface Props {
@@ -30,13 +34,20 @@ interface Props {
   isDark: boolean
   year: number
   roots: Array<{ id: string; name: string }>
+  /** 큰 지도에서 고른 나라 — 그 띠에 테두리 */
+  selectedId: string | null
   onChangeRoot: (rootId: string) => void
   onJumpYear: (year: number) => void
+  /** 띠를 누르면 그 나라를 고른다 */
+  onSelectCountry: (countryId: string) => void
+  /** 띠를 짚는 동안 큰 지도에서 그 나라만 진하게 (null = 놓음) */
+  onHoverCountry: (countryId: string | null) => void
+  onOpenEvent: (eventId: string) => void
 }
 
 const PAD_X = 14
 const TIER_HEIGHT = 16
-const TIER_COUNT = 3
+const TIER_COUNT = 4
 const AXIS_HEIGHT = 16
 const LABEL_HEIGHT = 14
 const ROW_PAD = 8
@@ -46,6 +57,13 @@ const RIBBON_DX = 10
 const LABEL_CHAR_PX = 11.5
 const MAP_WIDTH = 168
 const MAP_HEIGHT = 110
+/** 이보다 좁으면 줄이지 않고 가로로 넘긴다 — 휴대폰에서 843년 뒤가 잘리지 않게 */
+const MIN_CHART_WIDTH = 760
+
+/** 카드 지도 이름표 — "아우스트라시아 분국" → "아우스트라시아" */
+function shortName(name: string): string {
+  return name.replace(/\s*\(.*?\)\s*$/, '').replace(/\s+(왕국|분국|공국)$/, '')
+}
 
 function formatYear(year: number): string {
   return year < 0 ? `기원전 ${-year}` : String(year)
@@ -93,20 +111,32 @@ export function SuccessionFlow({
   isDark,
   year,
   roots,
+  selectedId,
   onChangeRoot,
   onJumpYear,
+  onSelectCountry,
+  onHoverCountry,
+  onOpenEvent,
 }: Props) {
   const theme = useTheme()
   const chartRef = useRef<HTMLDivElement>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
   const [width, setWidth] = useState(960)
   const [hoverYear, setHoverYear] = useState<number | null>(null)
+  const [hoverLaneId, setHoverLaneId] = useState<string | null>(null)
+
+  // 짚은 띠 → 큰 지도 강조 (흐름이 사라지면 놓는다)
+  useEffect(() => {
+    onHoverCountry(hoverLaneId)
+  }, [hoverLaneId, onHoverCountry])
+  useEffect(() => () => onHoverCountry(null), [onHoverCountry])
 
   useEffect(() => {
     const element = chartRef.current
     if (!element) return
     const observer = new ResizeObserver((entries) => {
       const next = entries[0]?.contentRect.width
-      if (next) setWidth(Math.max(480, Math.floor(next)))
+      if (next) setWidth(Math.max(MIN_CHART_WIDTH, Math.floor(next)))
     })
     observer.observe(element)
     return () => observer.disconnect()
@@ -115,6 +145,17 @@ export function SuccessionFlow({
   const { minYear, maxYear } = flow
   const span = maxYear - minYear
   const xOf = (value: number) => PAD_X + ((value - minYear) / span) * (width - PAD_X * 2)
+
+  // 가로로 넘길 만큼 좁으면 지금 연도가 보이게 옮긴다
+  useEffect(() => {
+    const element = chartRef.current
+    if (!element || element.scrollWidth <= element.clientWidth) return
+    if (year < minYear || year >= maxYear) return
+    const target = PAD_X + ((year - minYear) / span) * (width - PAD_X * 2)
+    if (target < element.scrollLeft + 40 || target > element.scrollLeft + element.clientWidth - 40) {
+      element.scrollTo({ left: Math.max(0, target - element.clientWidth / 2), behavior: 'smooth' })
+    }
+  }, [year, minYear, maxYear, span, width])
   const scale = flow.maxArea > 0 ? BAND_MAX / flow.maxArea : 0
   const thickness = (area: number) => (area > 0 ? Math.max(BAND_MIN, area * scale) : 0)
   const areaAt = (lane: FlowLane, value: number) => lane.areas[value - minYear] ?? 0
@@ -210,7 +251,7 @@ export function SuccessionFlow({
     return list
   }, [flow, laneById, width, layout, rows])
 
-  // ▼▲ 바깥과 주고받은 땅
+  // ▲▽ 바깥과 주고받은 땅 — 띠 아래(위는 나라 이름 자리)
   const stubs = flow.transfers
     .filter((transfer) => transfer.fromInside !== transfer.toInside)
     .flatMap((transfer) => {
@@ -219,20 +260,22 @@ export function SuccessionFlow({
       if (!lane) return []
       const x = xOf(transfer.year)
       const half = thickness(areaAt(lane, inbound ? transfer.year : transfer.year - 1)) / 2
+      const bottom = center(lane) + half
       const points = inbound
-        ? `${x - 4},${center(lane) - half - 8} ${x + 4},${center(lane) - half - 8} ${x},${center(lane) - half - 1.5}`
-        : `${x - 4},${center(lane) + half + 1.5} ${x + 4},${center(lane) + half + 1.5} ${x},${center(lane) + half + 8}`
+        ? `${x - 3.5},${bottom + 8} ${x + 3.5},${bottom + 8} ${x},${bottom + 1.5}`
+        : `${x - 3.5},${bottom + 1.5} ${x + 3.5},${bottom + 1.5} ${x},${bottom + 8}`
       const other = inbound ? transfer.fromName : transfer.toName
       return [
         {
           key: `${transfer.year}-${transfer.fromId}-${transfer.toId}`,
           points,
+          inbound,
           title: `${formatYear(transfer.year)} · ${inbound ? `${other ?? '주인 없음'} → ${lane.name}` : `${lane.name} → ${other ?? '주인 없음'}`} · ${transfer.regionNames.join(', ')}${inbound ? '' : ' (떨어져 나감)'}`,
         },
       ]
     })
 
-  // 표지 — 큰 갈림길은 이름(연도)과 함께 3단으로 엇갈려 놓는다
+  // 표지 — 큰 갈림길은 이름(연도)과 함께 4단으로 엇갈려 놓는다
   const markers = useMemo(() => {
     const tierEnds = new Array<number>(TIER_COUNT).fill(-Infinity)
     return flow.events
@@ -243,7 +286,7 @@ export function SuccessionFlow({
           return { event, x, tier: TIER_COUNT - 1, glyph: null as FlowEventKind | null, showYear: false }
         const labelWidth = 10 + formatYear(event.year).length * 6.4
         let tier = tierEnds.findIndex((end) => end + 4 <= x - 5)
-        // 세 단이 다 차면 연도 없이 표지만(연도는 짚으면 보인다)
+        // 네 단이 다 차면 연도 없이 표지만(연도는 짚으면 보인다)
         const showYear = tier >= 0
         if (tier < 0) tier = tierEnds.indexOf(Math.min(...tierEnds))
         tierEnds[tier] = x - 5 + (showYear ? labelWidth : 10)
@@ -261,12 +304,19 @@ export function SuccessionFlow({
 
   const eventByYear = useMemo(() => new Map(flow.events.map((event) => [event.year, event])), [flow.events])
 
-  const yearFromPointer = (clientX: number): number | null => {
-    const box = chartRef.current?.getBoundingClientRect()
+  /** 짚은 자리 → 연도와 그 줄에서 그해 땅을 가진 나라 (가로로 넘겨도 맞게 그림 기준) */
+  const pointerAt = (clientX: number, clientY: number): { year: number; laneId: string | null } | null => {
+    const box = svgRef.current?.getBoundingClientRect()
     if (!box) return null
     const ratio = (clientX - box.left - PAD_X) / (width - PAD_X * 2)
-    const value = Math.floor(minYear + ratio * span)
-    return Math.min(maxYear - 1, Math.max(minYear, value))
+    const picked = Math.min(maxYear - 1, Math.max(minYear, Math.floor(minYear + ratio * span)))
+    const localY = clientY - box.top
+    const row = layout.rowTops.findIndex(
+      (top, index) => localY >= top && localY < top + LABEL_HEIGHT + layout.rowBands[index] + ROW_PAD,
+    )
+    const lane =
+      row < 0 ? null : flow.lanes.find((candidate) => rowOf(candidate) === row && areaAt(candidate, picked) > 0)
+    return { year: picked, laneId: lane?.id ?? null }
   }
 
   const jumpWith = (event: FlowEvent) => onJumpYear(event.year)
@@ -328,13 +378,14 @@ export function SuccessionFlow({
             </svg>
             해체
           </LegendItem>
-          <LegendItem>▼▲ 바깥에서 들어온·떨어져 나간 땅</LegendItem>
+          <LegendItem>▲ 바깥에서 들어온 땅 · ▽ 떨어져 나간 땅</LegendItem>
           <LegendItem>띠 두께 = 다스린 땅 넓이(개략)</LegendItem>
         </Legend>
       </Head>
 
       <Chart ref={chartRef}>
         <svg
+          ref={svgRef}
           width={width}
           height={layout.height}
           role="img"
@@ -404,7 +455,14 @@ export function SuccessionFlow({
 
           {/* 나라 띠 */}
           {bandPaths.map(({ key, lane, pathData }) => (
-            <path key={key} d={pathData} fill={lane.fill} stroke={surface} strokeWidth={0.5} />
+            <path
+              key={key}
+              d={pathData}
+              fill={lane.fill}
+              fillOpacity={hoverLaneId && hoverLaneId !== lane.id ? 0.35 : 1}
+              stroke={lane.id === selectedId ? ink : surface}
+              strokeWidth={lane.id === selectedId ? 1.5 : 0.5}
+            />
           ))}
 
           {/* 다스린 이 — 띠가 두껍고 자리가 넉넉할 때만 */}
@@ -456,7 +514,13 @@ export function SuccessionFlow({
           )}
 
           {stubs.map((stub) => (
-            <polygon key={stub.key} points={stub.points} fill={muted}>
+            <polygon
+              key={stub.key}
+              points={stub.points}
+              fill={stub.inbound ? muted : 'none'}
+              stroke={muted}
+              strokeWidth={stub.inbound ? 0 : 1}
+            >
               <title>{stub.title}</title>
             </polygon>
           ))}
@@ -495,12 +559,21 @@ export function SuccessionFlow({
             width={width - PAD_X * 2}
             height={layout.height - layout.plotTop + 4}
             fill="transparent"
-            style={{ cursor: 'pointer' }}
-            onMouseMove={(moveEvent) => setHoverYear(yearFromPointer(moveEvent.clientX))}
-            onMouseLeave={() => setHoverYear(null)}
+            style={{ cursor: hoverLaneId ? 'pointer' : 'crosshair' }}
+            onMouseMove={(moveEvent) => {
+              const point = pointerAt(moveEvent.clientX, moveEvent.clientY)
+              setHoverYear(point?.year ?? null)
+              setHoverLaneId(point?.laneId ?? null)
+            }}
+            onMouseLeave={() => {
+              setHoverYear(null)
+              setHoverLaneId(null)
+            }}
             onClick={(clickEvent) => {
-              const picked = yearFromPointer(clickEvent.clientX)
-              if (picked != null) onJumpYear(picked)
+              const point = pointerAt(clickEvent.clientX, clickEvent.clientY)
+              if (!point) return
+              if (point.laneId) onSelectCountry(point.laneId)
+              onJumpYear(point.year)
             }}
           />
 
@@ -574,11 +647,12 @@ export function SuccessionFlow({
             </TooltipYear>
             {hoverEvent &&
               hoverEvent.details.slice(0, 3).map((detail) => <TooltipDetail key={detail}>{detail}</TooltipDetail>)}
+            {hoverLaneId && <TooltipHint>누르면 이 나라를 지도에서 고릅니다</TooltipHint>}
             {hoverLanes.map((lane) => {
               const ruler = lane.rulerLabels.find((piece) => piece.start <= hoverYear && hoverYear < piece.end)
               const share = hoverTotal > 0 ? Math.round((areaAt(lane, hoverYear) / hoverTotal) * 100) : 0
               return (
-                <TooltipRow key={lane.id}>
+                <TooltipRow key={lane.id} $focused={lane.id === hoverLaneId}>
                   <Swatch style={{ background: lane.fill }} aria-hidden />
                   <TooltipName>{lane.name}</TooltipName>
                   <TooltipMeta>
@@ -593,6 +667,7 @@ export function SuccessionFlow({
       </Chart>
 
       <KeyMaps flow={flow} atlas={atlas} plan={plan} isDark={isDark} year={year} onJumpYear={onJumpYear} />
+      <Chronicle flow={flow} year={year} onJumpYear={onJumpYear} onOpenEvent={onOpenEvent} />
     </Section>
   )
 }
@@ -616,9 +691,10 @@ function KeyMaps({
 }) {
   const theme = useTheme()
   const stripRef = useRef<HTMLDivElement>(null)
+  const hatchId = `succession-hatch-${useId().replace(/:/g, '')}`
 
   // 계열이 한 번이라도 가졌던 권역을 화면에 맞춘다
-  const regionPaths = useMemo(() => {
+  const projection = useMemo(() => {
     const lineageRegionIds = new Set(
       atlas.holdings
         .filter((holding) => flow.lineageIds.has(holding.historicalCountryId) && holding.kind !== 'SUZERAIN')
@@ -626,7 +702,7 @@ function KeyMaps({
     )
     const focus = atlas.regions.filter((region) => lineageRegionIds.has(region.id) && region.boundary)
     const points = focus.flatMap((region) => region.boundary!.coordinates.flat() as Array<[number, number]>)
-    if (points.length === 0) return []
+    if (points.length === 0) return null
     const lats = points.map((point) => point[0])
     const lngs = points.map((point) => point[1])
     const minLat = Math.min(...lats)
@@ -639,19 +715,35 @@ function KeyMaps({
     const fit = Math.min((MAP_WIDTH - 8) / spanX, (MAP_HEIGHT - 8) / spanY)
     const offsetX = (MAP_WIDTH - spanX * fit) / 2
     const offsetY = (MAP_HEIGHT - spanY * fit) / 2
-    const project = ([lat, lng]: [number, number]) =>
-      `${(offsetX + (lng - minLng) * lngScale * fit).toFixed(1)},${(offsetY + (maxLat - lat) * fit).toFixed(1)}`
-    return atlas.regions
+    const project = ([lat, lng]: [number, number]): [number, number] => [
+      offsetX + (lng - minLng) * lngScale * fit,
+      offsetY + (maxLat - lat) * fit,
+    ]
+    const regions = atlas.regions
       .filter((region) => region.boundary)
-      .map((region) => ({
-        id: region.id,
-        pathData: region
-          .boundary!.coordinates.map(
-            (polygon) => `M${(polygon as Array<[number, number]>).map(project).join(' L')} Z`,
-          )
-          .join(' '),
-      }))
+      .map((region) => {
+        const polygons = region.boundary!.coordinates as Array<Array<[number, number]>>
+        // 이름표 자리 — 가장 넓은 조각의 점 평균
+        const largest = [...polygons].sort((left, right) => polygonAreaKm2(right) - polygonAreaKm2(left))[0]
+        const anchor = project([
+          largest.reduce((sum, point) => sum + point[0], 0) / largest.length,
+          largest.reduce((sum, point) => sum + point[1], 0) / largest.length,
+        ])
+        return {
+          id: region.id,
+          area: polygons.reduce((sum, polygon) => sum + polygonAreaKm2(polygon), 0),
+          anchor,
+          pathData: polygons
+            .map(
+              (polygon) =>
+                `M${polygon.map((point) => project(point).map((value) => value.toFixed(1)).join(',')).join(' L')} Z`,
+            )
+            .join(' '),
+        }
+      })
+    return { regions, regionById: new Map(regions.map((region) => [region.id, region])) }
   }, [atlas, flow.lineageIds])
+  const regionPaths = projection?.regions ?? []
 
   const laneFill = useMemo(() => new Map(flow.lanes.map((lane) => [lane.id, lane.fill])), [flow.lanes])
 
@@ -659,16 +751,34 @@ function KeyMaps({
     () =>
       flow.keyYears.map((entry) => {
         const fills = new Map<string, string>()
+        const holders = new Map<string, string>()
         for (const feature of buildRegionFeatures(atlas, entry.year, plan, isDark)) {
           const holderId = feature.holding.historicalCountryId
+          holders.set(feature.regionId, holderId)
           fills.set(
             feature.regionId,
             laneFill.get(holderId) ?? theme.colors.background.quaternary,
           )
         }
-        return { ...entry, fills }
+        // 이름표 — 그 나라가 그해 가진 가장 넓은 권역 위에
+        const labels = entry.focusIds.slice(0, 5).flatMap((countryId) => {
+          const lane = flow.lanes.find((candidate) => candidate.id === countryId)
+          const owned = [...holders.entries()]
+            .filter(([, holderId]) => holderId === countryId)
+            .map(([regionId]) => projection?.regionById.get(regionId))
+            .filter((region): region is NonNullable<typeof region> => !!region)
+            .sort((left, right) => right.area - left.area)
+          if (!lane || owned.length === 0) return []
+          return [{ id: countryId, text: shortName(lane.name), x: owned[0].anchor[0], y: owned[0].anchor[1] }]
+        })
+        const unionRegionIds = entry.union
+          ? [...holders.entries()]
+              .filter(([, holderId]) => entry.union!.laneIds.includes(holderId))
+              .map(([regionId]) => regionId)
+          : []
+        return { ...entry, fills, labels, unionRegionIds }
       }),
-    [flow.keyYears, atlas, plan, isDark, laneFill, theme],
+    [flow.keyYears, flow.lanes, atlas, plan, isDark, laneFill, theme, projection],
   )
 
   const activeYear =
@@ -701,6 +811,11 @@ function KeyMaps({
           title={`${formatYear(card.year)} · ${card.title}\n${card.detail}`}
         >
           <svg width={MAP_WIDTH} height={MAP_HEIGHT} aria-hidden>
+            <defs>
+              <pattern id={hatchId} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="5" stroke={theme.colors.text.primary} strokeWidth="1.4" strokeOpacity="0.55" />
+              </pattern>
+            </defs>
             <rect width={MAP_WIDTH} height={MAP_HEIGHT} fill={theme.colors.background.secondary} />
             {regionPaths.map((region) => (
               <path
@@ -711,6 +826,20 @@ function KeyMaps({
                 strokeWidth={0.6}
               />
             ))}
+            {/* 한 군주 아래 묶인 땅 — 왕국 색은 그대로, 위에 빗금 */}
+            {card.unionRegionIds.map((regionId) => (
+              <path key={`union-${regionId}`} d={projection?.regionById.get(regionId)?.pathData} fill={`url(#${hatchId})`} />
+            ))}
+            {card.labels.map((label) => (
+              <MapLabel key={label.id} x={label.x} y={label.y} textAnchor="middle">
+                {label.text}
+              </MapLabel>
+            ))}
+            {card.union && (
+              <MapLabel x={6} y={12} textAnchor="start">
+                {`${card.union.label} 한 사람`}
+              </MapLabel>
+            )}
           </svg>
           <MapCaption>
             <MapYear>{formatYear(card.year)}</MapYear>
@@ -720,6 +849,78 @@ function KeyMaps({
         </MapCard>
       ))}
     </MapStrip>
+  )
+}
+
+// ── 연대기 ───────────────────────────────────────────────────
+
+function Chronicle({
+  flow,
+  year,
+  onJumpYear,
+  onOpenEvent,
+}: {
+  flow: Flow
+  year: number
+  onJumpYear: (year: number) => void
+  onOpenEvent: (eventId: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [majorOnly, setMajorOnly] = useState(false)
+  const listId = useId()
+  const events = flow.events.filter((event) => !majorOnly || event.major)
+  // 지금 연도에 해당하는 갈림길 — 그해 이전 마지막
+  const currentYear = [...flow.events].reverse().find((event) => event.year <= year)?.year ?? null
+
+  return (
+    <ChronicleBox>
+      <ChronicleHead>
+        <ChronicleToggle
+          type="button"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? '연대기 접기' : '연대기 펼치기'} · 갈림길 {flow.events.length}개
+        </ChronicleToggle>
+        {open && (
+          <ChronicleFilter>
+            <input
+              type="checkbox"
+              checked={majorOnly}
+              onChange={(changeEvent) => setMajorOnly(changeEvent.target.checked)}
+            />
+            큰 갈림길만(분할·통일·재통일·해체)
+          </ChronicleFilter>
+        )}
+      </ChronicleHead>
+      {open && (
+        <ChronicleList id={listId}>
+          {events.map((event) => (
+            <ChronicleRow key={event.year} $current={event.year === currentYear} $major={event.major}>
+              <ChronicleYear type="button" onClick={() => onJumpYear(event.year)} aria-label={`${formatYear(event.year)}년으로`}>
+                {formatYear(event.year)}
+              </ChronicleYear>
+              <ChronicleKinds>
+                {event.kinds.map((kind) => FLOW_EVENT_LABEL[kind]).join(' · ')}
+              </ChronicleKinds>
+              <ChronicleDetails>
+                {event.details.map((detail) => (
+                  <li key={detail}>{detail}</li>
+                ))}
+                {event.eventId && event.eventTitle && (
+                  <li>
+                    <ChronicleEvent type="button" onClick={() => onOpenEvent(event.eventId!)}>
+                      사건 · {event.eventTitle}
+                    </ChronicleEvent>
+                  </li>
+                )}
+              </ChronicleDetails>
+            </ChronicleRow>
+          ))}
+        </ChronicleList>
+      )}
+    </ChronicleBox>
   )
 }
 
@@ -780,7 +981,9 @@ const LegendItem = styled.span`
 const Chart = styled.div`
   position: relative;
   width: 100%;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
 `
 
 const MarkerGroup = styled('g')`
@@ -820,11 +1023,17 @@ const TooltipDetail = styled.div`
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
-const TooltipRow = styled.div`
+const TooltipRow = styled.div<{ $focused: boolean }>`
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 11px;
+  font-weight: ${({ $focused }) => ($focused ? 700 : 400)};
+`
+
+const TooltipHint = styled.div`
+  font-size: 10.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const Swatch = styled.i`
@@ -914,4 +1123,123 @@ const MapDetail = styled.div`
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: 29px;
+`
+
+const MapLabel = styled.text`
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: ${({ theme }) => theme.colors.text.primary};
+  stroke: ${({ theme }) => theme.colors.background.primary};
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
+`
+
+const ChronicleBox = styled.div`
+  margin-top: 8px;
+`
+
+const ChronicleHead = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+`
+
+const ChronicleToggle = styled.button`
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.dark};
+  }
+`
+
+const ChronicleFilter = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  cursor: pointer;
+`
+
+const ChronicleList = styled.ol`
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+`
+
+const ChronicleRow = styled.li<{ $current: boolean; $major: boolean }>`
+  display: grid;
+  grid-template-columns: 48px 108px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 4px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ $current, theme }) => ($current ? theme.colors.background.secondary : 'transparent')};
+  color: ${({ $major, theme }) => ($major ? theme.colors.text.primary : theme.colors.text.secondary)};
+  @media (max-width: 768px) {
+    grid-template-columns: 48px 1fr;
+    > ul {
+      grid-column: 1 / -1;
+    }
+  }
+`
+
+const ChronicleYear = styled.button`
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: ${({ theme }) => theme.colors.border.light};
+  text-underline-offset: 3px;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+`
+
+const ChronicleKinds = styled.span`
+  font-size: 12px;
+  font-weight: 600;
+`
+
+const ChronicleDetails = styled.ul`
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const ChronicleEvent = styled.button`
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.primary};
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 `

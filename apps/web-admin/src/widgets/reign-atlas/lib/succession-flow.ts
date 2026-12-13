@@ -115,6 +115,18 @@ export interface FlowEvent {
   eventId: string | null
   eventTitle: string | null
   major: boolean
+  /** 그해 지도에 이름을 써 줄 나라 — 분할로 생긴 나라, 통일한 나라, 한 군주 아래 묶인 나라 */
+  focusIds: string[]
+  /** 그해 시작한 한 군주 아래 묶음 */
+  union: FlowUnion | null
+}
+
+export interface FlowKeyYear {
+  year: number
+  title: string
+  detail: string
+  focusIds: string[]
+  union: FlowUnion | null
 }
 
 export interface FlowUnion {
@@ -136,7 +148,7 @@ export interface SuccessionFlow {
   events: FlowEvent[]
   unions: FlowUnion[]
   /** 핵심 연도 지도 카드 — 시작·큰 갈림길·끝 */
-  keyYears: Array<{ year: number; title: string; detail: string }>
+  keyYears: FlowKeyYear[]
   lineageIds: Set<string>
   /** 연도별 계열 전체 넓이 (index = year - minYear) */
   totalAreas: number[]
@@ -459,18 +471,24 @@ export function buildSuccessionFlow(
   for (const lane of lanes) lane.areas.forEach((area, index) => (totalAreas[index] += area))
 
   const lastYear = maxYear - 1
-  const keyYears = [
-    { year: minYear, title: '시작', detail: rootName },
+  const lastLanes = lanes.filter((lane) => areaOf(lane.id, lastYear) > 0)
+  const keyYears: FlowKeyYear[] = [
+    { year: minYear, title: '시작', detail: rootName, focusIds: [rootId], union: null },
     ...events
       .filter((event) => event.major && event.year > minYear && event.year < maxYear)
-      .map((event) => ({ year: event.year, title: event.title, detail: event.details[0] ?? '' })),
+      .map((event) => ({
+        year: event.year,
+        title: event.title,
+        detail: event.details[0] ?? '',
+        focusIds: event.focusIds,
+        union: event.union,
+      })),
     {
       year: lastYear,
       title: '기록 끝',
-      detail: lanes
-        .filter((lane) => areaOf(lane.id, lastYear) > 0)
-        .map((lane) => lane.name)
-        .join('·'),
+      detail: lastLanes.map((lane) => lane.name).join('·'),
+      focusIds: lastLanes.map((lane) => lane.id),
+      union: null,
     },
   ].filter(
     (entry, index, list) => list.findIndex((other) => other.year === entry.year) === index,
@@ -551,6 +569,13 @@ function classifyEvents(input: {
   for (const year of [...years].sort((left, right) => left - right)) {
     const kinds = new Set<FlowEventKind>()
     const details: string[] = []
+    const focusIds = new Set<string>()
+    let startedUnion: FlowUnion | null = null
+    /** 그해 새로 맡은 이가 있으면 "아우스트라시아 분국(테우데리크 1세)" */
+    const withRuler = (countryId: string) => {
+      const ruler = rulerStartingAt(atlas, countryId, year)
+      return `${nameOf(countryId)}${ruler ? `(${ruler})` : ''}`
+    }
     const atYear = transfers.filter((transfer) => transfer.year === year)
     const started = (countryId: string) => areaOf(countryId, year) > 0 && areaOf(countryId, year - 1) === 0
     const ended = (countryId: string) => areaOf(countryId, year - 1) > 0 && areaOf(countryId, year) === 0
@@ -573,7 +598,8 @@ function classifyEvents(input: {
         }
       } else if (newDests.length > 0) {
         kinds.add('split')
-        details.push(`${nameOf(sourceId)} → ${newDests.map(nameOf).join('·')}`)
+        details.push(`${nameOf(sourceId)} → ${newDests.map(withRuler).join('·')}`)
+        newDests.forEach((destId) => focusIds.add(destId))
       } else if (ended(sourceId)) {
         kinds.add('redistribute')
         details.push(`${nameOf(sourceId)} → ${dests.map(nameOf).join('·')}`)
@@ -587,6 +613,7 @@ function classifyEvents(input: {
       }
     }
     for (const [destId, sourceIds] of unifyInto) {
+      focusIds.add(destId)
       const ruler = rulerStartingAt(atlas, destId, year)
       details.unshift(
         `${sourceIds.map(nameOf).join('·')} → ${nameOf(destId)}${ruler ? ` (${ruler})` : ''}`,
@@ -596,11 +623,14 @@ function classifyEvents(input: {
     for (const union of unions) {
       if (union.start === year) {
         kinds.add('union')
+        startedUnion = union
+        union.laneIds.forEach((laneId) => focusIds.add(laneId))
         details.unshift(`${union.label} — ${union.laneIds.map(nameOf).join('·')}`)
       }
       if (union.end === year) {
         kinds.add('dissolve')
         const after = activeAfter.filter((lane) => union.laneIds.includes(lane.id) || started(lane.id))
+        after.forEach((lane) => focusIds.add(lane.id))
         details.unshift(
           `${union.label} 이후 → ${after.map((lane) => `${lane.name}${rulerAt(atlas, lane.id, year) ? `(${rulerAt(atlas, lane.id, year)})` : ''}`).join('·')}`,
         )
@@ -638,6 +668,8 @@ function classifyEvents(input: {
       eventId: linked?.eventId ?? null,
       eventTitle: linked?.eventTitle ?? null,
       major: ordered.some((kind) => MAJOR_KINDS.includes(kind)),
+      focusIds: [...focusIds],
+      union: startedUnion,
     })
   }
   return events

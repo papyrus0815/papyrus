@@ -120,7 +120,8 @@ describe('갈림길', () => {
 
   it('한 나라가 새 나라 여럿으로 갈리면 분할 — 받은 땅이 넓은 나라부터', () => {
     expect(at(511)?.kinds).toEqual(['split'])
-    expect(at(511)?.details[0]).toBe('F → A·B')
+    expect(at(511)?.details[0]).toBe('F → A(테우데리크)·B')
+    expect(at(511)?.focusIds).toEqual(['A', 'B'])
     expect(at(600)?.kinds).toEqual(['split'])
   })
 
@@ -139,6 +140,8 @@ describe('갈림길', () => {
   it('같은 해 같은 다스린 이로 시작한 여러 나라 = 한 군주 아래 재통일, 그 이름이 하나만 남으면 해체', () => {
     expect(flow.unions).toEqual([{ start: 630, end: 640, label: '카를', laneIds: ['X', 'Y'] }])
     expect(at(630)?.kinds).toEqual(['union'])
+    expect(at(630)?.union?.laneIds).toEqual(['X', 'Y'])
+    expect(flow.keyYears.find((entry) => entry.year === 630)?.union?.label).toBe('카를')
     expect(at(640)?.kinds).toEqual(['dissolve'])
     expect(at(640)?.details[0]).toBe('카를 이후 → X(오도)·Y(아르눌프)')
   })

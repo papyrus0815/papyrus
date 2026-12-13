@@ -44,6 +44,8 @@ interface Props {
   /** 그해 권역 영역 — 비면 영역 레이어 없음 */
   regionFeatures: RegionFeature[]
   regionLabels: HolderLabel[]
+  /** 잠깐 강조할 나라(계승 흐름에서 짚은 띠) — 있으면 고른 나라보다 앞선다 */
+  highlightId?: string | null
   onSelect: (countryId: string | null) => void
   onOpenEvent: (eventId: string) => void
 }
@@ -276,6 +278,7 @@ export function AtlasMap({
   isDark,
   regionFeatures,
   regionLabels,
+  highlightId = null,
   onSelect,
   onOpenEvent,
 }: Props) {
@@ -355,10 +358,9 @@ export function AtlasMap({
         <Pane name="atlas-regions" style={{ zIndex: 350 }}>
           {regionFeatures.map((feature) => {
             const holderId = feature.holding.historicalCountryId
+            const focusId = highlightId ?? selectedId
             const touchesSelection =
-              !selectedId ||
-              selectedId === holderId ||
-              selectedId === feature.familyId
+              !focusId || focusId === holderId || focusId === feature.familyId
             return (
               <Polygon
                 key={`${feature.regionId}:${feature.holding.id}:${feature.fill}:${touchesSelection ? 'on' : 'off'}`}
