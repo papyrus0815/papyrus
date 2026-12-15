@@ -1593,6 +1593,7 @@ export function CoreRecordsGroup({
                       onClick={() => {
                         playClickSound()
                         if (orgScopeFilter === 'companies') {
+                          setCreatingOrgInitialName(orgQuickQuery.trim())
                           setCreatingCompanyOpen(true)
                         } else if (orgScopeFilter === 'parties') {
                           setCreatingOrgInitialName(orgQuickQuery.trim())
@@ -1639,6 +1640,7 @@ export function CoreRecordsGroup({
                 onClick={() => {
                   playClickSound()
                   if (orgScopeFilter === 'companies') {
+                    setCreatingOrgInitialName('')
                     setCreatingCompanyOpen(true)
                   } else if (orgScopeFilter === 'parties') {
                     setCreatingOrgInitialName('')
@@ -1874,11 +1876,17 @@ export function CoreRecordsGroup({
         <Suspense fallback={null}>
           <LazyCompanyRegisterModal
             isOpen={creatingCompanyOpen}
-            onClose={() => setCreatingCompanyOpen(false)}
+            defaultName={creatingOrgInitialName || undefined}
+            autoRunAi={Boolean(creatingOrgInitialName.trim())}
+            onClose={() => {
+              setCreatingCompanyOpen(false)
+              setCreatingOrgInitialName('')
+            }}
             defaultCountryId={defaultCountryId}
             defaultHistoricalCountryId={defaultHistoricalCountryId}
             onSaved={(created) => {
               setCreatingCompanyOpen(false)
+              setCreatingOrgInitialName('')
               if (!created.organizationId) return
               if (
                 drafts.organizations.some(

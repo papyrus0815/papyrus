@@ -292,4 +292,42 @@ describe('CompanyRegisterModal — AI 초안 도우미', () => {
     )
     expect(screen.getByText(/같은 기업일 수 있습니다 — 중복 등록이 아닌지 확인/)).toBeInTheDocument()
   })
+
+  it('사건 미등록 후보에서 autoRunAi + aiContextHint로 열리면 클릭 없이 사건 문맥을 포함해 AI 초안을 자동 채운다', async () => {
+    mockAssistCompanyForm.mockResolvedValue(eicAssistResponse)
+    renderModal({
+      defaultName: '영국 동인도회사',
+      defaultCountryId: 'gb',
+      autoRunAi: true,
+      aiContextHint: '플라시 전투',
+    })
+
+    await waitFor(() =>
+      expect(screen.getByDisplayValue('East India Company')).toBeInTheDocument(),
+    )
+    expect(mockAssistCompanyForm).toHaveBeenCalledTimes(1)
+    expect(mockAssistCompanyForm.mock.calls[0][0]).toMatchObject({
+      promptOrText: '영국 동인도회사 (관련 역사 사건: 플라시 전투)',
+      currentName: '영국 동인도회사',
+      contextCountryId: 'gb',
+    })
+    expect(screen.getByDisplayValue('EIC')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '해산' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('미리 받아 둔 initialAiDraft가 넘어오면 API 재호출 없이 즉시 초안을 반영하고 되돌리기도 지원한다', async () => {
+    renderModal({
+      defaultName: '영국 동인도회사',
+      initialAiDraft: eicAssistResponse,
+    })
+
+    await waitFor(() =>
+      expect(screen.getByDisplayValue('East India Company')).toBeInTheDocument(),
+    )
+    expect(mockAssistCompanyForm).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: '토머스 스마이스' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /이전 값으로 되돌리기/ }))
+    expect(screen.queryByDisplayValue('East India Company')).not.toBeInTheDocument()
+  })
 })

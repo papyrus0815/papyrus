@@ -42,6 +42,7 @@ import { companyApi } from '@/shared/api/company'
 import {
   assistCompanyForm,
   type CompanyAssistElsewhere,
+  type CompanyFormAssistResponse,
 } from '@/shared/api/company-ai-assist'
 import { cityApi } from '@/shared/api/city'
 import { getAllCountries, type CountryResponseDto } from '@/shared/api/countries'
@@ -299,6 +300,12 @@ export interface CompanyRegisterModalProps {
   defaultCountryId?: string
   /** 역사 국가 상세에서 열었을 때 기본 선택될 과거 국가 ID */
   defaultHistoricalCountryId?: string
+  /** 신규 등록 모달이 열릴 때 defaultName을 바탕으로 AI 초안 채우기를 자동 실행할지 여부 */
+  autoRunAi?: boolean
+  /** 사건 폼 등에서 열었을 때 AI 추론 정확도를 높이기 위해 함께 전달할 문맥(예: 사건 제목) */
+  aiContextHint?: string
+  /** 호출부가 이미 받아 둔 AI 기업 초안 — 지정 시 재호출 없이 즉시 폼에 반영 */
+  initialAiDraft?: CompanyFormAssistResponse | null
   /** 저장 성공 통지 — 캐시 무효화는 이미 했으므로 호출부 추가 처리용 */
   onSaved?: (company: Company) => void
 }
@@ -310,6 +317,9 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
   defaultName,
   defaultCountryId,
   defaultHistoricalCountryId,
+  autoRunAi = false,
+  aiContextHint,
+  initialAiDraft = null,
   onSaved,
 }) => {
   const navigate = useNavigate()
@@ -368,6 +378,21 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
   const formScrollRef = useRef<HTMLDivElement | null>(null)
   const nameInputRef = useRef<HTMLInputElement | null>(null)
   const [activeSectionId, setActiveSectionId] = useState<string>(SECTION_ID.basic)
+
+  /* 비동기 AI 응답 도착 시점에 최신 폼·라벨·역사국가 목록을 읽기 위한 ref */
+  const isOpenRef = useRef(isOpen)
+  isOpenRef.current = isOpen
+  const formRef = useRef(form)
+  formRef.current = form
+  const baselineRef = useRef(baseline)
+  baselineRef.current = baseline
+  const founderLabelRef = useRef(founderLabel)
+  founderLabelRef.current = founderLabel
+  const cityLabelRef = useRef(cityLabel)
+  cityLabelRef.current = cityLabel
+  const historicalCountriesRef = useRef(historicalCountries)
+  historicalCountriesRef.current = historicalCountries
+  const autoAiOpenSessionRef = useRef(0)
 
   const resetForm = useCallback(
     (next: FormState) => {
@@ -645,32 +670,24 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
     notify.info('AI 초안 적용 전 상태로 되돌렸습니다.')
   }
 
-  const runAiAssist = async (
-    promptOrText: string,
-    preferredModel?: string,
-    options?: { keepExisting?: boolean },
-  ) => {
-    const trimmed = promptOrText.trim()
-    if (!trimmed || aiLoading || loading || loadFailed) return
-    setAiLoading(true)
-    setAiErrorMessage(null)
-    try {
-      const response = await assistCompanyForm({
-        promptOrText: trimmed,
-        currentName: form.name.trim() || undefined,
-        editingCompanyId: companyId,
-        contextCountryId: defaultCountryId || form.countryId || undefined,
-        contextHistoricalCountryId:
-          defaultHistoricalCountryId || form.historicalCountryId || undefined,
-        preferredModel,
-      })
+  const applyAiDraftResponse = useCallback(
+    (
+      response: CompanyFormAssistResponse,
+      options?: {
+        keepExisting?: boolean
+        baseForm?: FormState
+        baseFounderLabel?: string
+        baseCityLabel?: string
+        silentToast?: boolean
+      },
+    ) => {
       setAiDiagnostics(response.diagnostics ?? [])
 
       if (response.errorDetail) {
         const message = response.fallbackNotice || response.errorDetail
         setAiErrorMessage(message)
         setAiPanelOpen(true)
-        notify.error(message)
+        if (!options?.silentToast) notify.error(message)
         return
       }
 
@@ -678,20 +695,26 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
         const message = `‘${response.name}’은(는) ${ELSEWHERE_GUIDE[response.belongsElsewhere]} 등록합니다. 이 창은 기업 전용이라 채우지 않았습니다.`
         setAiErrorMessage(message)
         setAiPanelOpen(true)
-        notify.warning(message)
+        if (!options?.silentToast) notify.warning(message)
         return
       }
 
+      const currentForm = options?.baseForm ?? formRef.current
+      const currentFounderLabel = options?.baseFounderLabel ?? founderLabelRef.current
+      const currentCityLabel = options?.baseCityLabel ?? cityLabelRef.current
+      const currentBaseline = options?.baseForm ?? baselineRef.current
+      const latestHistoricalCountries = historicalCountriesRef.current
+
       const overwrite = options?.keepExisting ? false : aiOverwrite
       const snapshot: AiUndoSnapshot = {
-        form: { ...form },
-        founderLabel,
-        cityLabel,
+        form: { ...currentForm },
+        founderLabel: currentFounderLabel,
+        cityLabel: currentCityLabel,
       }
 
-      const nextForm: FormState = { ...form }
-      let nextFounderLabel = founderLabel
-      let nextCityLabel = cityLabel
+      const nextForm: FormState = { ...currentForm }
+      let nextFounderLabel = currentFounderLabel
+      let nextCityLabel = currentCityLabel
       let datesChanged = false
       let filledCount = 0
 
@@ -712,7 +735,7 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
       }
       if (
         response.status !== nextForm.status &&
-        (overwrite || nextForm.status === baseline.status)
+        (overwrite || nextForm.status === currentBaseline.status)
       ) {
         nextForm.status = response.status
         filledCount += 1
@@ -760,11 +783,12 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
           nextForm.countryId === defaultCountryId &&
           !nextForm.historicalCountryId &&
           Boolean(targetHistoricalId) &&
-          historicalCountries.some(
-            (historical) =>
-              historical.id === targetHistoricalId &&
-              historical.parentModernCountryIds?.includes(defaultCountryId!),
-          )
+          (latestHistoricalCountries.length === 0 ||
+            latestHistoricalCountries.some(
+              (historical) =>
+                historical.id === targetHistoricalId &&
+                historical.parentModernCountryIds?.includes(defaultCountryId!),
+            ))
 
         if (
           (overwrite || hasNoAffiliation || isEraUpgradeFromDefaultModern) &&
@@ -819,23 +843,110 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
       setAiPanelOpen(
         response.unmatchedNotes.length > 0 || response.duplicateOf != null,
       )
-      notify.success(`AI 기업 초안 반영 완료 (${summary})`)
-      if (response.duplicateOf) {
+      if (!options?.silentToast) {
+        notify.success(`AI 기업 초안 반영 완료 (${summary})`)
+      }
+      if (response.duplicateOf && !options?.silentToast) {
         notify.warning(
           `이미 등록된 ‘${response.duplicateOf.name}’과(와) 같은 기업일 수 있습니다. 기업 목록에서 확인해 주세요.`,
         )
       }
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'AI 기업 초안 생성에 실패했습니다.'
-      setAiErrorMessage(message)
-      setAiDiagnostics([message])
-      setAiPanelOpen(true)
-      notify.error(message)
-    } finally {
-      setAiLoading(false)
+    },
+    [aiOverwrite, defaultCountryId, isEdit],
+  )
+
+  const buildPromptWithContext = useCallback(
+    (subjectText: string): string => {
+      const trimmedSubject = subjectText.trim()
+      const contextText = aiContextHint?.trim()
+      if (!trimmedSubject || !contextText) return trimmedSubject
+      if (trimmedSubject.includes(contextText)) return trimmedSubject
+      return `${trimmedSubject} (관련 역사 사건: ${contextText})`
+    },
+    [aiContextHint],
+  )
+
+  const runAiAssist = useCallback(
+    async (
+      promptOrText: string,
+      preferredModel?: string,
+      options?: { keepExisting?: boolean; sessionId?: number; subjectNameOverride?: string },
+    ) => {
+      const trimmed = promptOrText.trim()
+      if (!trimmed || aiLoading || loading || loadFailed) return
+      const activeSessionId = options?.sessionId ?? autoAiOpenSessionRef.current
+      const activeCurrentName =
+        options?.subjectNameOverride?.trim() || formRef.current.name.trim() || undefined
+      setAiLoading(true)
+      setAiErrorMessage(null)
+      try {
+        const response = await assistCompanyForm({
+          promptOrText: trimmed,
+          currentName: activeCurrentName,
+          editingCompanyId: companyId,
+          contextCountryId: defaultCountryId || formRef.current.countryId || undefined,
+          contextHistoricalCountryId:
+            defaultHistoricalCountryId || formRef.current.historicalCountryId || undefined,
+          preferredModel,
+        })
+        if (!isOpenRef.current || activeSessionId !== autoAiOpenSessionRef.current) return
+        applyAiDraftResponse(response, { keepExisting: options?.keepExisting })
+      } catch (error) {
+        if (!isOpenRef.current || activeSessionId !== autoAiOpenSessionRef.current) return
+        const message =
+          error instanceof Error ? error.message : 'AI 기업 초안 생성에 실패했습니다.'
+        setAiErrorMessage(message)
+        setAiDiagnostics([message])
+        setAiPanelOpen(true)
+        notify.error(message)
+      } finally {
+        if (isOpenRef.current && activeSessionId === autoAiOpenSessionRef.current) {
+          setAiLoading(false)
+        }
+      }
+    },
+    [
+      aiLoading,
+      applyAiDraftResponse,
+      companyId,
+      defaultCountryId,
+      defaultHistoricalCountryId,
+      loadFailed,
+      loading,
+    ],
+  )
+
+  /* 사건 미등록 후보 등에서 모달을 열 때 미리 받은 초안을 즉시 채우거나 AI 초안을 자동 실행한다 */
+  useEffect(() => {
+    if (!isOpen) {
+      autoAiOpenSessionRef.current += 1
+      return
     }
-  }
+    if (isEdit) return
+    const nextSessionId = autoAiOpenSessionRef.current + 1
+    autoAiOpenSessionRef.current = nextSessionId
+
+    if (initialAiDraft) {
+      applyAiDraftResponse(initialAiDraft, {
+        keepExisting: true,
+        baseForm: initialForm,
+        baseFounderLabel: '',
+        baseCityLabel: '',
+        silentToast: true,
+      })
+      return
+    }
+
+    const seedName = defaultName?.trim() ?? ''
+    if (autoRunAi && seedName.length >= 2) {
+      void runAiAssist(buildPromptWithContext(seedName), undefined, {
+        keepExisting: true,
+        sessionId: nextSessionId,
+        subjectNameOverride: seedName,
+      })
+    }
+    // 모달이 새로 열릴 때 한 번만 실행한다
+  }, [isOpen, isEdit])
 
   /* ── 저장 ── */
   const handleSubmit = async (options?: { continueAfterSave?: boolean }) => {
@@ -938,7 +1049,11 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
             loading={aiLoading}
             subjectLabel={form.name.trim()}
             onClick={() => {
-              void runAiAssist(form.name.trim(), undefined, { keepExisting: true })
+              const targetName = form.name.trim()
+              void runAiAssist(buildPromptWithContext(targetName), undefined, {
+                keepExisting: true,
+                subjectNameOverride: targetName,
+              })
             }}
           />
         </EventFormS.FormField>
@@ -1299,6 +1414,10 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
           {submitting ? (
             <FormS.BusyBar role="status" aria-live="polite">
               {isEdit ? '수정 사항을 저장하는 중...' : '기업을 등록하는 중...'}
+            </FormS.BusyBar>
+          ) : aiLoading && !aiPanelOpen ? (
+            <FormS.BusyBar role="status" aria-live="polite">
+              ‘{form.name.trim() || defaultName || '기업'}’ AI 초안을 불러와 빈 칸을 채우는 중...
             </FormS.BusyBar>
           ) : null}
 

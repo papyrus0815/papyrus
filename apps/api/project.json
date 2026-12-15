@@ -24,7 +24,7 @@
     "serve": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "DOTENV_CONFIG_PATH=env.development node -r dotenv/config dist/apps/api/src/apps/api-gateway/src/main.js",
+        "command": "DOTENV_CONFIG_PATH=env.development node --watch-path=dist/apps/api/src/apps/api-gateway/src/main.js -r dotenv/config dist/apps/api/src/apps/api-gateway/src/main.js",
         "cwd": ".",
         "env": {
           "NODE_ENV": "development",

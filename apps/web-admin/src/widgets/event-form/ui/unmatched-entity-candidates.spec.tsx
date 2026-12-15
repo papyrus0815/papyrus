@@ -24,6 +24,46 @@ jest.mock('@/shared/api/ai-copilot', () => ({
   assistHistoricalCountryForm: (...args: unknown[]) =>
     mockAssistHistoricalCountryForm(...args),
 }))
+const mockAssistCompanyForm = jest.fn()
+jest.mock('@/shared/api/company-ai-assist', () => ({
+  assistCompanyForm: (...args: unknown[]) => mockAssistCompanyForm(...args),
+}))
+const mockCreateCompany = jest.fn()
+jest.mock('@/shared/api/company', () => ({
+  companyApi: {
+    create: (...args: unknown[]) => mockCreateCompany(...args),
+  },
+}))
+jest.mock('@/widgets/company-form', () => ({
+  CompanyRegisterModal: (props: {
+    isOpen: boolean
+    defaultName?: string
+    autoRunAi?: boolean
+    aiContextHint?: string
+    initialAiDraft?: { localName?: string | null } | null
+    onSaved?: (company: { id: string; organizationId: string; name: string }) => void
+  }) =>
+    props.isOpen ? (
+      <div data-testid="company-register-modal-stub">
+        <span>기본명:{props.defaultName}</span>
+        <span>자동AI:{String(Boolean(props.autoRunAi))}</span>
+        <span>문맥:{props.aiContextHint ?? '없음'}</span>
+        <span>사전초안:{props.initialAiDraft?.localName ?? '없음'}</span>
+        <button
+          type="button"
+          onClick={() =>
+            props.onSaved?.({
+              id: 'comp-eic',
+              organizationId: 'org-eic',
+              name: props.defaultName ?? '영국 동인도회사',
+            })
+          }
+        >
+          기업 모달 저장(가짜)
+        </button>
+      </div>
+    ) : null,
+}))
 const mockCreateHistoricalCountry = jest.fn()
 const mockLinkSuzerainMembership = jest.fn()
 jest.mock('@/shared/api/historical-countries', () => ({
@@ -295,6 +335,122 @@ describe('UnmatchedEntityCandidates', () => {
       role: 'VASSAL_STATE',
       start: { era: 'AD', year: 631, month: null, day: null },
       end: { era: 'AD', year: 719, month: null, day: null },
+    })
+  })
+
+  it('미등록 기업 후보에서 모달을 열면 autoRunAi와 사건 제목 문맥을 함께 넘겨 사건에 연결한다', async () => {
+    const eicCandidate: EventFormAssistUnmatchedOrganization = {
+      name: '영국 동인도회사',
+      role: 'PRINCIPAL',
+      side: 'A',
+      kindHint: 'COMPANY',
+      possibleMatches: [],
+    }
+    const props = renderPanel({
+      eventTitle: '플라시 전투',
+      participants: [],
+      organizations: [eicCandidate],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /기업으로 등록하고 잇기/ }))
+    expect(await screen.findByTestId('company-register-modal-stub')).toBeInTheDocument()
+    expect(screen.getByText('기본명:영국 동인도회사')).toBeInTheDocument()
+    expect(screen.getByText('자동AI:true')).toBeInTheDocument()
+    expect(screen.getByText('문맥:플라시 전투')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '기업 모달 저장(가짜)' }))
+    expect(props.onLinkOrganization).toHaveBeenCalledWith(eicCandidate, {
+      id: 'org-eic',
+      name: '영국 동인도회사',
+      isPoliticalParty: false,
+    })
+  })
+
+  it('미등록 기업 후보에서 인라인 AI 초안으로 원클릭 등록·잇기하거나 사전 초안을 모달로 넘긴다', async () => {
+    mockAssistCompanyForm.mockReset()
+    mockCreateCompany.mockReset()
+    mockAssistCompanyForm.mockResolvedValue({
+      belongsElsewhere: null,
+      name: '영국 동인도회사',
+      shortName: 'EIC',
+      localName: 'East India Company',
+      status: 'DISSOLVED',
+      foundedAt: '1600-12-31',
+      foundedYearRaw: 1600,
+      dissolvedAt: '1874-06-01',
+      dissolvedYearRaw: 1874,
+      websiteUrl: null,
+      affiliation: {
+        countryId: null,
+        historicalCountryId: 'hc-england',
+        name: '잉글랜드 왕국',
+      },
+      founder: { id: 'p-smythe', name: '토머스 스마이스' },
+      unmatchedFounderName: null,
+      headquartersCity: { id: 'city-london', name: '런던' },
+      unmatchedCityName: null,
+      description: '1600년 칙허로 설립된 잉글랜드의 특허 무역 회사이다.',
+      duplicateOf: null,
+      unmatchedNotes: [],
+      modelName: 'gemini-3-flash-preview',
+      fallbackNotice: null,
+      errorDetail: null,
+      diagnostics: [],
+      latencyMs: 900,
+    })
+    mockCreateCompany.mockResolvedValue({
+      id: 'comp-eic',
+      organizationId: 'org-eic',
+      name: '영국 동인도회사',
+    })
+
+    const eicCandidate: EventFormAssistUnmatchedOrganization = {
+      name: '영국 동인도회사',
+      role: 'PRINCIPAL',
+      side: 'A',
+      kindHint: 'COMPANY',
+      possibleMatches: [],
+    }
+    const props = renderPanel({
+      eventTitle: '플라시 전투',
+      participants: [],
+      organizations: [eicCandidate],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /AI 초안으로 바로 등록·잇기/ }))
+    expect(await screen.findByText('East India Company')).toBeInTheDocument()
+    expect(screen.getByText('소속: 잉글랜드 왕국')).toBeInTheDocument()
+    expect(mockAssistCompanyForm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        promptOrText: '영국 동인도회사 (관련 역사 사건: 플라시 전투)',
+        currentName: '영국 동인도회사',
+      }),
+    )
+
+    // '자세히 편집 후 등록'을 누르면 이미 받아 둔 초안을 모달에 넘기고 autoRunAi 재호출은 끈다
+    fireEvent.click(screen.getByRole('button', { name: '자세히 편집 후 등록' }))
+    expect(await screen.findByTestId('company-register-modal-stub')).toBeInTheDocument()
+    expect(screen.getByText('자동AI:false')).toBeInTheDocument()
+    expect(screen.getByText('사전초안:East India Company')).toBeInTheDocument()
+
+    // 원클릭 '이 초안으로 등록·잇기'도 정상 동작한다
+    fireEvent.click(screen.getByRole('button', { name: /이 초안으로 등록·잇기/ }))
+    await waitFor(() => expect(mockCreateCompany).toHaveBeenCalledTimes(1))
+    expect(mockCreateCompany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: '영국 동인도회사',
+        shortName: 'EIC',
+        localName: 'East India Company',
+        status: 'DISSOLVED',
+        historicalCountryId: 'hc-england',
+        founderId: 'p-smythe',
+        headquartersCityId: 'city-london',
+      }),
+    )
+    expect(props.onLinkOrganization).toHaveBeenCalledWith(eicCandidate, {
+      id: 'org-eic',
+      name: '영국 동인도회사',
+      isPoliticalParty: false,
     })
   })
 })

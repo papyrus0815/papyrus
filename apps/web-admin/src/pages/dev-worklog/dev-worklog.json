@@ -11,9 +11,11 @@
       "사건 상세 'AI로 빈 칸 채우기' 고도화(AiEventGapFillService · EventGapFillPanel): 세부 분류가 비었거나 ATTACK으로 잘못 지정된 군사 작전에 BATTLE 교정(suggestedEventType)을 제안하고, 진영이 없는 사건(sides=[])에도 대립 진영(sides) 생성·기존 참여국 역할 기반 자동 편성·매칭/미등록 군부대 전투서열(ORBAT) 투입을 한 번에 처리",
       "사건 상세 내 인라인 새 군부대 등록(SideOrbatSection · DetailDepartments): 전투서열 푸터에 '/military' 외부 이탈 링크 대신 '+ 새 부대 등록·투입' 버튼을 상시 제공해 소속국이 미리 채워진 MilitaryUnitFormModal로 즉시 생성·투입하고, 참여 탭 '국가 기관 · 사령부 잇기' 모달에도 '새 군부대·사령부 등록' 인라인 생성 연동",
       "참전 군부대 상시 가시성 확보(DetailFacts · DetailActors · useEventDetail): 우측 고정 사실 장부(개요 및 모든 탭 노출)에 '참전 부대' 행(부대 상세 링크 + 전투서열 점프)을 추가하고, 참여 탭 각 진영 칼럼 하단에 '참전 군부대·사령부' 칩 및 전투서열 바로가기를 노출하며, 진영이 있는 군사 사건은 수치·전력 탭에서 전투서열 모듈을 기본 활성화",
+      "개발 서버 자동 재기동(apps/api/project.json): nx serve api가 빌드 산출물 갱신 시 이전 Node 프로세스를 메모리에 남겨두지 않도록 --watch-path=dist/apps/api/src/apps/api-gateway/src/main.js 적용",
       "검증: Nestia SDK 재생성, 백엔드(33건)·프론트엔드(빈 칸 채우기·군부대 등록·진영 커밋) 단위 테스트 및 API·Web 프로덕션 빌드 검증 완료"
     ],
     "files": [
+      "apps/api/project.json",
       "apps/api/src/libs/ai/application/ai-event-form-assist.service.ts",
       "apps/api/src/libs/ai/application/ai-event-form-assist.spec.ts",
       "apps/api/src/libs/ai/domain/ai-event-gap-fill.types.ts",
@@ -35,15 +37,16 @@
   {
     "id": "wl-20261215-004",
     "date": "2026-12-15",
-    "title": "기업 등록·수정 모달 AI 초안 도우미 적용 — 정본 국가·창립자·본사 도시 매칭 및 부분 날짜·원클릭 되돌리기 연동",
+    "title": "기업 등록·수정 모달 AI 초안 도우미 및 사건 미등록 기업 후보 AI 자동 연동",
     "category": "AI",
     "status": "DONE",
-    "summary": "기업 등록·수정 모달(CompanyRegisterModal)에 공용 AI 초안 도우미(POST /ai/assist/company-form)를 적용했다. 기업명·약칭/티커·사료 원문만으로 약칭·원어명·영업/해산/합병 상태·설립/해산 부분 날짜·공식 웹사이트·기업 소개를 채우고, 소속 국가(역사·현대 한 칸 규약)·창립자(성·이름 분리 및 원어/한자·생몰 시기 대조)·본사 도시(소속 국가 우선 스코프)를 DB 정본에서 매칭해 연결한다.",
+    "summary": "기업 등록·수정 모달(CompanyRegisterModal)에 공용 AI 초안 도우미(POST /ai/assist/company-form)를 적용하고, 사건 폼의 미등록 기업 후보(UnmatchedEntityCandidates) 및 인라인 기업 빠른 등록(CoreRecordsGroup)에서 기업 등록 모달을 열 때 사건 제목 문맥을 포함한 AI 초안 자동 채우기와 인라인 원클릭 등록·연결을 연동했다.",
     "details": [
       "백엔드 기업 초안 AI(AiCompanyAssistService · AiCompanyAssistController): POST /ai/assist/company-form 엔드포인트와 JSON 스키마를 추가해 기업명·티커·원어명·상태(ACTIVE/DISSOLVED/MERGED/SUSPENDED/OTHER)·설립/해산 부분 날짜(YYYY · YYYY-MM · YYYY-MM-DD 정밀도 보존, 1000년 이전 연도 안내)·공식 웹사이트·백과사전형 소개를 추출하고 PII 가명화 및 보안 감사 로그 연동",
       "정본 매칭 & 타 도메인 방어: 소속 국가 한 칸 규약(설립 당시 역사 국가 우선, 미등록 시 현대 국가 폴백 안내), 성·이름 분리 컬럼·원어/한자·생몰 시기를 모두 검사하는 창립자 단일 매칭, 동명 도시를 소속 국가로 좁히는 본사 도시 매칭, 기존 기업 중복 감지(수정 대상 자신 제외), 정당·국가기관·군부대·국제기구·비영리 단체 입력 시 전용 화면 안내(belongsElsewhere) 구현",
-      "기업 등록·수정 모달 UI(CompanyRegisterModal): 헤더 「AI 초안」 버튼·AiFormAssistPanel·기업명 아래 인라인 빠른 자동 채우기 버튼·AiUndoInlineStrip(원클릭 되돌리기·다시 쓰기)·4면 균일 1px 플랫 테두리 중복 경고 배너·미등록 창립자/도시 안내 힌트 연동 (수정 모드에서는 리치텍스트 개요 보호를 위해 소개 칸 미덮어쓰기)",
-      "검증: Nestia SDK 재생성, 백엔드(ai-company-assist.spec.ts)·프론트엔드(company-register-modal.spec.tsx) 단위 테스트 및 ESLint 통과"
+      "기업 등록·수정 모달 UI(CompanyRegisterModal): 헤더 「AI 초안」 버튼·AiFormAssistPanel·기업명 아래 인라인 빠른 자동 채우기 버튼·AiUndoInlineStrip(원클릭 되돌리기·다시 쓰기)·4면 균일 1px 플랫 테두리 중복 경고 배너·미등록 창립자/도시 안내 힌트 및 autoRunAi·aiContextHint·initialAiDraft 연동 (수정 모드에서는 리치텍스트 개요 보호를 위해 소개 칸 미덮어쓰기)",
+      "사건 폼 미등록 기업 후보 & 빠른 등록 연동(UnmatchedEntityCandidates · CoreRecordsGroup): 미등록 기업 후보에서 '기업으로 등록하고 잇기' 클릭 시 사건 제목 문맥(aiContextHint)과 함께 모달 내 AI 초안을 자동 실행하고, 'AI 초안으로 바로 등록·잇기' 인라인 미리보기·원클릭 생성/연결 및 사전 초안 모달 전달 지원, 사건 기업 검색 '+ 새 기업으로 등록' 시 검색어 전달 및 자동 AI 채우기 적용",
+      "검증: Nestia SDK 재생성, 백엔드(ai-company-assist.spec.ts)·프론트엔드(company-register-modal.spec.tsx · unmatched-entity-candidates.spec.tsx) 단위 테스트, ESLint 및 Vite 번들 빌드 통과"
     ],
     "files": [
       "apps/api/src/libs/ai/domain/ai-company.types.ts",
@@ -54,6 +57,9 @@
       "apps/web-admin/src/shared/api/company-ai-assist.ts",
       "apps/web-admin/src/widgets/company-form/ui/company-register-modal.tsx",
       "apps/web-admin/src/widgets/company-form/ui/company-register-modal.spec.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/unmatched-entity-candidates.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/unmatched-entity-candidates.spec.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/core-records-group.tsx",
       "apps/web-admin/src/pages/dev-worklog/dev-worklog.json"
     ],
     "commit": null,
