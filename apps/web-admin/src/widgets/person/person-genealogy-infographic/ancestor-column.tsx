@@ -7,12 +7,14 @@ import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { ANC_PARENTS_GAP, NODE_W } from './constants'
 import {
   CardHoverInfo,
-  CardUnlinkButton,
+  CardTopLeftBadges,
+  CardTopRightActions,
   GeoNode,
   GeoThumbnail,
   NodeBadge,
   NodeNameBlock,
   familyTreePersonFlag,
+  useCardVisualState,
 } from './card'
 import { ftPersonToNodePerson, ftResolveParentIds, getAncestorBadgeLabel } from './family-tree-derive'
 import { ForkFromOneParent, ForkFromTwoParentsMeasured } from './forks'
@@ -39,6 +41,18 @@ interface AncestorColumnProps {
   preferAdoptive?: boolean
   /** 현재 조상 가지가 입양(양가) 연결을 경유했는지 여부 (2대조 이상 '양조부·양조모' 등 배지 반영) */
   isAdoptiveLineage?: boolean
+  /** depth=1 단독 부모일 때 반대편 빈 부모 연결 고스트 버튼(레이아웃 폭에 영향 없음) */
+  missingCoParentAction?: {
+    side: 'left' | 'right'
+    label: string
+    onClick: () => void
+  } | null
+  /** 중복 조상(계보 수렴) 중 윗세대가 현재 접혀 있는 경로 집합 */
+  collapsedDuplicatePaths?: ReadonlySet<string>
+  /** 중복 조상 중 두 번째 이후로 등장한 보조 경로 집합 (접기/펼치기 토글 대상) */
+  secondaryDuplicatePaths?: ReadonlySet<string>
+  /** 보조 중복 조상 경로의 윗세대 접기/펼치기 토글 */
+  onToggleDuplicatePath?: (targetPath: string) => void
 }
 
 /**
@@ -67,10 +81,16 @@ export function AncestorColumn({
   directParentBadgeOverride,
   preferAdoptive,
   isAdoptiveLineage,
+  missingCoParentAction,
+  collapsedDuplicatePaths,
+  secondaryDuplicatePaths,
+  onToggleDuplicatePath,
 }: AncestorColumnProps) {
-  if (visited.has(personId)) return null
   const person = nodeMap.get(personId)
-  if (!person) return null
+  const visualState = useCardVisualState(personId, {
+    isMonarch: Boolean(person?.regnalName),
+  })
+  if (visited.has(personId) || !person) return null
 
   // 방문 처리 (사이클 방지)
   const nextVisited = new Set(visited)
@@ -84,7 +104,14 @@ export function AncestorColumn({
   const isMotherStepAdoptive = Boolean(
     motherId && motherId === person.adoptiveMotherId && motherId !== person.motherId,
   )
-  const canGoDeeper = depth < maxDepth
+  const hasAvailableUpperAncestors =
+    depth < maxDepth &&
+    Boolean(
+      (fatherId && !visited.has(fatherId) && nodeMap.has(fatherId)) ||
+        (motherId && !visited.has(motherId) && nodeMap.has(motherId)),
+    )
+  const isDuplicateCollapsed = Boolean(collapsedDuplicatePaths?.has(path))
+  const canGoDeeper = depth < maxDepth && !isDuplicateCollapsed
   const showFather = canGoDeeper && Boolean(fatherId) && fatherId && !visited.has(fatherId)
   const showMother = canGoDeeper && Boolean(motherId) && motherId && !visited.has(motherId)
   const showParents = showFather || showMother
@@ -93,11 +120,19 @@ export function AncestorColumn({
   // 컬럼 자체는 flex 0 0 auto로 콘텐츠에 맞춰 shrink되므로 폭을 주입할 필요는 없고, fork만 소비.
   const fatherW =
     showFather && fatherId
-      ? ancestorColumnWidth(fatherId, parentsOf, nodeMap, depth + 1, maxDepth, nextVisited, { preferAdoptive })
+      ? ancestorColumnWidth(fatherId, parentsOf, nodeMap, depth + 1, maxDepth, nextVisited, {
+          preferAdoptive,
+          path: `${path}F`,
+          collapsedPaths: collapsedDuplicatePaths,
+        })
       : 0
   const motherW =
     showMother && motherId
-      ? ancestorColumnWidth(motherId, parentsOf, nodeMap, depth + 1, maxDepth, nextVisited, { preferAdoptive })
+      ? ancestorColumnWidth(motherId, parentsOf, nodeMap, depth + 1, maxDepth, nextVisited, {
+          preferAdoptive,
+          path: `${path}M`,
+          collapsedPaths: collapsedDuplicatePaths,
+        })
       : 0
 
   const role: AvatarRole =
@@ -144,6 +179,9 @@ export function AncestorColumn({
                 onOpenSiblings={onOpenSiblings}
                 preferAdoptive={preferAdoptive}
                 isAdoptiveLineage={Boolean(isAdoptiveLineage || isFatherStepAdoptive)}
+                collapsedDuplicatePaths={collapsedDuplicatePaths}
+                secondaryDuplicatePaths={secondaryDuplicatePaths}
+                onToggleDuplicatePath={onToggleDuplicatePath}
               />
             )}
             {showMother && motherId && (
@@ -159,6 +197,9 @@ export function AncestorColumn({
                 onOpenSiblings={onOpenSiblings}
                 preferAdoptive={preferAdoptive}
                 isAdoptiveLineage={Boolean(isAdoptiveLineage || isMotherStepAdoptive)}
+                collapsedDuplicatePaths={collapsedDuplicatePaths}
+                secondaryDuplicatePaths={secondaryDuplicatePaths}
+                onToggleDuplicatePath={onToggleDuplicatePath}
               />
             )}
           </AncParentsGrid>
@@ -171,29 +212,88 @@ export function AncestorColumn({
           </AncForkTrack>
         </>
       )}
+      <DirectParentCardWrap>
       <GeoNode
+        data-person-card-id={person.id || undefined}
         $role={role}
         $monarch={Boolean(person.regnalName)}
         $clickable={clickable}
         $dimmed={!openable}
+        $highlighted={visualState.isDuplicateHighlighted}
+        $searchMatched={visualState.isSearchMatched}
+        $searchTarget={visualState.isSearchActiveTarget}
+        $monarchMuted={visualState.isMonarchMuted}
+        onMouseEnter={visualState.onDuplicateMouseEnter}
+        onMouseLeave={visualState.onDuplicateMouseLeave}
         title={openable ? tooltip : '다른 계정이 등록한 인물이라 상세를 열 수 없습니다'}
         {...(clickable
           ? {
               role: 'button' as const,
               tabIndex: 0,
               onClick: handleClick,
-              onKeyDown: (e: ReactKeyboardEvent) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
+              onKeyDown: (event: ReactKeyboardEvent) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
                   handleClick()
                 }
               },
             }
           : {})}
       >
-        {depth === 1 && onUnlinkDirectParent && (
-          <CardUnlinkButton label={`${label} 연결 해제`} onUnlink={onUnlinkDirectParent} />
-        )}
+        <CardTopLeftBadges dimmed={!openable}>
+          {visualState.isDuplicatePerson &&
+            (secondaryDuplicatePaths?.has(path) &&
+            hasAvailableUpperAncestors &&
+            onToggleDuplicatePath ? (
+              <DuplicateAncestorBtn
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onToggleDuplicatePath(path)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.stopPropagation()
+                  }
+                }}
+                aria-label={`${displayName} 동일 조상 윗세대 ${isDuplicateCollapsed ? '펼치기' : '접기'}`}
+                title={
+                  isDuplicateCollapsed
+                    ? '다른 가지에 이미 표시된 동일 조상입니다. 클릭하면 윗세대를 펼칩니다.'
+                    : '동일 조상 윗세대 접기'
+                }
+              >
+                ⧉ 동일 조상 {isDuplicateCollapsed ? '▸' : '▾'}
+              </DuplicateAncestorBtn>
+            ) : (
+              <DuplicateAncestorBadge title="복수 가계 경로에 동시에 등장하는 동일 조상입니다">
+                ⧉ 동일 조상
+              </DuplicateAncestorBadge>
+            ))}
+          {siblings.length > 0 && onOpenSiblings && (
+            <AncestorSiblingChip
+              type="button"
+              onClick={(ev) => {
+                ev.stopPropagation()
+                onOpenSiblings(person, siblings)
+              }}
+              onKeyDown={(ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') ev.stopPropagation()
+              }}
+              aria-label={`${displayName}의 형제 ${siblings.length}명 보기`}
+              title={`${displayName}의 형제 ${siblings.length}명`}
+            >
+              형제 {siblings.length}
+            </AncestorSiblingChip>
+          )}
+        </CardTopLeftBadges>
+        <CardTopRightActions
+          personId={person.id}
+          personName={displayName}
+          openable={openable}
+          onUnlink={depth === 1 ? onUnlinkDirectParent : undefined}
+          unlinkLabel={`${label} 연결 해제`}
+        />
         <GeoThumbnail
           person={personAsNode}
           role={role}
@@ -202,25 +302,17 @@ export function AncestorColumn({
         <NodeNameBlock person={personAsNode} />
         <NodeBadge $role={badgeRole}>{label}</NodeBadge>
         <CardHoverInfo person={person} />
-        {/* 형제 N 칩 — GeoNode 내부에 두어 stacking context를 카드와 공유.
-            클릭은 stopPropagation으로 카드 onClick 차단. */}
-        {siblings.length > 0 && onOpenSiblings && (
-          <AncestorSiblingChip
-            type="button"
-            onClick={(ev) => {
-              ev.stopPropagation()
-              onOpenSiblings(person, siblings)
-            }}
-            onKeyDown={(ev) => {
-              if (ev.key === 'Enter' || ev.key === ' ') ev.stopPropagation()
-            }}
-            aria-label={`${displayName}의 형제 ${siblings.length}명 보기`}
-            title={`${displayName}의 형제 ${siblings.length}명`}
-          >
-            형제 {siblings.length}
-          </AncestorSiblingChip>
-        )}
       </GeoNode>
+      {depth === 1 && missingCoParentAction && (
+        <MissingCoParentGhostBtn
+          type="button"
+          $side={missingCoParentAction.side}
+          onClick={missingCoParentAction.onClick}
+        >
+          + {missingCoParentAction.label}
+        </MissingCoParentGhostBtn>
+      )}
+      </DirectParentCardWrap>
     </AncColumnDiv>
   )
 }
@@ -260,14 +352,36 @@ const AncForkTrack = styled.div`
     theme.mode === 'dark' ? 'rgba(140, 140, 140, 0.5)' : 'rgba(120,113,108,0.55)'};
 `
 
-const AncestorSiblingChip = styled.button`
-  /* 칩은 GeoNode 자식이라 위치 기준이 GeoNode. position:absolute로 카드 좌측 상단에 부착(우측 상단은 연결 해제 버튼 슬롯).
-     z-index는 GeoNode 내부 스택에서 NodeBadge·NodeName 등 카드 콘텐츠 위에 오면 충분.
-     HoverInfoBubble(z:50)은 시각적으로 카드 하단 외부에 떨어져 칩(상단)과 겹치지 않음. */
+const DirectParentCardWrap = styled.div`
+  position: relative;
+  display: inline-flex;
+`
+
+const MissingCoParentGhostBtn = styled.button<{ $side: 'left' | 'right' }>`
   position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 5;
+  top: 50%;
+  ${({ $side }) => ($side === 'left' ? 'right: calc(100% + 14px);' : 'left: calc(100% + 14px);')}
+  transform: translateY(-50%);
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  background: transparent;
+  border: 1px dashed ${({ theme }) => theme.colors.border.medium};
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.text.secondary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'};
+  }
+`
+
+const AncestorSiblingChip = styled.button`
   padding: 2px 6px;
   font-size: 9.5px;
   font-weight: 700;
@@ -275,22 +389,61 @@ const AncestorSiblingChip = styled.button`
   border-radius: 999px;
   cursor: pointer;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.18)' : 'rgba(128, 128, 128, 0.10)'};
-  color: #525252;
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.10)' : 'rgba(128, 128, 128, 0.10)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
   border: 1px solid
     ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.42)' : 'rgba(128, 128, 128, 0.26)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.22)' : 'rgba(128, 128, 128, 0.26)'};
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
   white-space: nowrap;
   &:hover,
   &:focus-within,
   &:active {
+    color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.30)' : 'rgba(128, 128, 128, 0.18)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.18)' : 'rgba(128, 128, 128, 0.18)'};
   }
   &:focus-visible {
-    outline: 2px solid #525252;
+    outline: 2px solid ${({ theme }) => theme.colors.text.secondary};
     outline-offset: 2px;
   }
+`
+
+const DuplicateAncestorBtn = styled.button`
+  padding: 2px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border-radius: 999px;
+  cursor: pointer;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(244, 63, 94, 0.22)' : 'rgba(225, 29, 72, 0.10)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fda4af' : '#be123c')};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(251, 113, 133, 0.42)' : 'rgba(225, 29, 72, 0.28)'};
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  white-space: nowrap;
+  transition: background 0.15s ease;
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(244, 63, 94, 0.34)' : 'rgba(225, 29, 72, 0.16)'};
+  }
+`
+
+const DuplicateAncestorBadge = styled.span`
+  padding: 2px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(244, 63, 94, 0.16)' : 'rgba(225, 29, 72, 0.08)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fda4af' : '#be123c')};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(251, 113, 133, 0.34)' : 'rgba(225, 29, 72, 0.24)'};
+  white-space: nowrap;
+  cursor: help;
 `

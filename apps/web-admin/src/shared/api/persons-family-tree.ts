@@ -20,6 +20,12 @@ export interface FamilyTreePerson {
   deathEra?: 'BC' | 'AD' | null
   birthYear?: number | null
   deathYear?: number | null
+  /** 출생연도 추정(circa, '~년경') 여부 */
+  isBirthDateApproximate?: boolean
+  /** 사망연도 추정(circa, '~년경') 여부 */
+  isDeathDateApproximate?: boolean
+  /** 사망 구분 (NATURAL·ILLNESS·ASSASSINATION·EXECUTION·BATTLE·ACCIDENT·SUICIDE 등) */
+  deathType?: string | null
   /** 출생 서열 (1-base, 형제·자녀 정렬 1차 키) */
   birthOrder?: number | null
   /** 성별 내 출생 서열 (1-base, 예: 3남 = 3) */
@@ -54,6 +60,10 @@ export interface FamilyTreePerson {
     name: string | null
     /** 대수 — 통산 제N대 */
     ordinal: number | null
+    /** 재위 시작 부호 연도 (BC는 음수) */
+    reignStartYear?: number | null
+    /** 재위 종료 부호 연도 (BC는 음수) */
+    reignEndYear?: number | null
     flagEmoji?: string | null
     isoCode?: string | null
     thumbnailUrl?: string | null
@@ -118,6 +128,10 @@ export interface GetPersonFamilyTreeOptions {
    * 기본 true — 끄면 응답·DB 비용이 줄지만 조상 카드의 "형제 N" 칩이 사라진다.
    */
   includeCollaterals?: boolean
+  /**
+   * 'embed'면 인물 상세 임베드 가계도가 그리지 않는 6개 스코프(배우자의 다른 자녀·사촌·조카·처가 등)를 생략.
+   */
+  profile?: 'full' | 'embed'
 }
 
 export async function getPersonFamilyTree(
@@ -125,7 +139,10 @@ export async function getPersonFamilyTree(
   opts?: GetPersonFamilyTreeOptions,
 ): Promise<FamilyTreeData> {
   const conn = getApiConnection()
-  const qs = opts?.includeCollaterals === false ? '?includeCollaterals=false' : ''
+  const params = new URLSearchParams()
+  if (opts?.includeCollaterals === false) params.set('includeCollaterals', 'false')
+  if (opts?.profile === 'embed') params.set('profile', 'embed')
+  const qs = params.toString() ? `?${params.toString()}` : ''
   const res = await fetch(`${conn.host}/persons/${personId}/family-tree${qs}`, {
     headers: conn.headers as Record<string, string>,
   })

@@ -4,14 +4,16 @@
  * 예전에는 못 맞춘 참여국·조직·연관 사건을 말없이 버리거나 메뉴로 나가 등록하라고만 안내했다.
  * 이제 이름을 남기고 각 칸 옆에서:
  * - 표기만 비슷한 기존 항목이 있으면 [잇기]로 바로 붙이고
- * - 참여국은 인라인 AI 역사국가 초안으로 원클릭 생성·잇기하거나 국가명이 채워진 폼으로 등록하고
+ * - 참여국은 후보가 없어도 '기존 나라에서 찾기'로 국가 고르기 창을 열어 직접 잇고(표기만 살짝 달라
+ *   서버가 못 맞춘 경우 — 등록만 남으면 같은 나라를 또 만들게 된다),
+ *   인라인 AI 역사국가 초안으로 원클릭 생성·잇기하거나 국가명이 채워진 폼으로 등록하고
  * - 조직·정당·기업은 같은 모달 안에서 바로 등록해 잇고
  * - 미등록 연관 사건은 저장 직후 '다음 사건으로 이어 작성'하도록 예약할 수 있다.
  * 미등록 인물 후보와 같은 평평한 띠 — 카드 안 카드를 만들지 않는다.
  */
 import { Suspense, lazy, useState } from 'react'
 
-import { FiCheck, FiPlus, FiRefreshCw, FiX } from 'react-icons/fi'
+import { FiCheck, FiPlus, FiRefreshCw, FiSearch, FiX } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
 import { eventCountryRoleLabel } from '@/entities/event/model'
@@ -29,11 +31,18 @@ import {
   type HistoricalStateType,
   linkSuzerainMembership,
 } from '@/shared/api/historical-countries'
+import type { CountryPickerProps } from '@/shared/ui/country-picker'
 import {
   HistoricalCountryCreateHost,
   useCanCreateHistoricalCountry,
 } from '@/shared/ui/country-picker-create/historical-country-create'
 import { notify } from '@/shared/ui/toast'
+
+const LazyCountryPicker = lazy(() =>
+  import('@/shared/ui/country-picker').then((mod) => ({
+    default: mod.CountryPicker,
+  })),
+)
 
 const LazyOrganizationQuickCreateModal = lazy(() =>
   import('@/widgets/organization/organization-quick-create-modal').then(
@@ -68,8 +77,10 @@ export interface UnmatchedEntityCandidatesProps {
   eventTitle?: string
   defaultCountryId?: string
   defaultHistoricalCountryId?: string
-  modernCountries: Array<{ id: string; name: string }>
-  historicalCountries: Array<{ id: string; name: string }>
+  modernCountries: CountryPickerProps['modernCountries']
+  historicalCountries: CountryPickerProps['historicalCountries']
+  /** 사건 연도(부호, BC 음수) — '기존 나라에서 찾기'에서 그 무렵 존속한 나라를 위로 올린다 */
+  eventYear?: number | null
   /** 참여국을 기존(또는 방금 등록한) 나라에 잇는다 */
   onLinkParticipant: (
     participant: EventFormAssistParticipant,
@@ -126,6 +137,23 @@ const STATE_TYPE_LABEL_KO: Record<string, string> = {
   OTHER: '기타',
 }
 
+/** 나라 이름 끝의 형태 말 — 검색어에서 떼어 표기가 조금 달라도 걸리게 */
+const COUNTRY_FORM_WORDS =
+  /(선제후국|대공국|공화국|술탄국|칼리프국|토후국|공국|왕국|제국|후국|칸국|왕조|연방|연합|나라)$/
+
+/**
+ * '기존 나라에서 찾기' 검색어 — 괄호를 빼고 형태 말을 뗀 뒤 앞 두 글자만 둔다.
+ * AI 표기와 DB 표기는 대개 뒷부분이 다르다(비잔틴 제국 ↔ 비잔티움 제국, 프랑크 왕국 ↔ 프랑크족).
+ */
+export function countrySearchSeed(name: string): string {
+  const core = name
+    .replace(/[(（][^)）]*[)）]/g, ' ')
+    .replace(/\s+/g, '')
+    .replace(COUNTRY_FORM_WORDS, '')
+  const base = core || name.replace(/\s+/g, '')
+  return [...base].slice(0, 2).join('')
+}
+
 function sideLabel(side: EventFormAssistSideSlot): string {
   return `진영 ${side}`
 }
@@ -161,6 +189,7 @@ export function UnmatchedEntityCandidates({
   defaultHistoricalCountryId,
   modernCountries,
   historicalCountries,
+  eventYear = null,
   onLinkParticipant,
   onLinkOrganization,
   onLinkRelatedEvent,
@@ -174,6 +203,9 @@ export function UnmatchedEntityCandidates({
 }: UnmatchedEntityCandidatesProps) {
   const canCreateHistorical = useCanCreateHistoricalCountry()
   const [creatingFor, setCreatingFor] =
+    useState<EventFormAssistParticipant | null>(null)
+  /** '기존 나라에서 찾기'로 국가 고르기 창을 연 참여국 */
+  const [searchingFor, setSearchingFor] =
     useState<EventFormAssistParticipant | null>(null)
   const [openCountryDraftFor, setOpenCountryDraftFor] = useState<string | null>(
     null,
@@ -365,28 +397,38 @@ export function UnmatchedEntityCandidates({
                   ))}
                 </Matches>
               )}
-              {canCreateHistorical && (
-                <CreateLine>
-                  <TextBtn
-                    type="button"
-                    onClick={() => toggleCountryAiDraft(participant)}
-                  >
-                    <FiPlus size={12} aria-hidden="true" />
-                    {isDraftOpen
-                      ? 'AI 초안 접기'
-                      : 'AI 초안으로 바로 등록·잇기'}
-                  </TextBtn>
-                  <ActionDot aria-hidden="true">·</ActionDot>
-                  <SecondaryTextBtn
-                    type="button"
-                    onClick={() => setCreatingFor(participant)}
-                  >
-                    {matches.length > 0
-                      ? '다른 나라면 역사 국가로 등록'
-                      : '역사 국가로 직접 등록하고 잇기'}
-                  </SecondaryTextBtn>
-                </CreateLine>
-              )}
+              <CreateLine>
+                <TextBtn
+                  type="button"
+                  title={`‘${participant.name}’과(와) 같은 나라를 등록된 국가·역사 국가에서 골라 잇습니다`}
+                  onClick={() => setSearchingFor(participant)}
+                >
+                  <FiSearch size={12} aria-hidden="true" />
+                  {matches.length > 0 ? '다른 기존 나라 찾기' : '기존 나라에서 찾기'}
+                </TextBtn>
+                {canCreateHistorical && (
+                  <>
+                    <TextBtn
+                      type="button"
+                      onClick={() => toggleCountryAiDraft(participant)}
+                    >
+                      <FiPlus size={12} aria-hidden="true" />
+                      {isDraftOpen
+                        ? 'AI 초안 접기'
+                        : 'AI 초안으로 바로 등록·잇기'}
+                    </TextBtn>
+                    <ActionDot aria-hidden="true">·</ActionDot>
+                    <SecondaryTextBtn
+                      type="button"
+                      onClick={() => setCreatingFor(participant)}
+                    >
+                      {matches.length > 0
+                        ? '다른 나라면 역사 국가로 등록'
+                        : '역사 국가로 직접 등록하고 잇기'}
+                    </SecondaryTextBtn>
+                  </>
+                )}
+              </CreateLine>
               {isDraftOpen && draftState && (
                 <InlineDraftPane>
                   {draftState.status === 'loading' && (
@@ -680,6 +722,32 @@ export function UnmatchedEntityCandidates({
           setCreatingFor(null)
         }}
       />
+
+      {searchingFor && (
+        <Suspense fallback={null}>
+          <LazyCountryPicker
+            isOpen
+            onClose={() => setSearchingFor(null)}
+            mode="single"
+            title={`‘${searchingFor.name}’ — 기존 나라에서 찾아 잇기`}
+            placeholder="나라 이름 일부로 찾아보세요 (예: 비잔, 프랑크)"
+            modernCountries={modernCountries}
+            historicalCountries={historicalCountries}
+            initialSearchTerm={countrySearchSeed(searchingFor.name)}
+            {...(eventYear != null
+              ? { hintYearRange: { startYear: eventYear, endYear: eventYear } }
+              : { initialKind: 'historical' as const })}
+            onSelect={(pick) => {
+              onLinkParticipant(searchingFor, {
+                id: pick.id,
+                isHistorical: pick.isHistorical,
+                name: pick.name,
+              })
+              setSearchingFor(null)
+            }}
+          />
+        </Suspense>
+      )}
 
       {creatingOrgTarget?.modal === 'ORGANIZATION' && (
         <Suspense fallback={null}>

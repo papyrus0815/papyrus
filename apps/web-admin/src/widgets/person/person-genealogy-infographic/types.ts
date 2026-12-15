@@ -22,6 +22,11 @@ export type NodePerson = PersonNameFields & {
    *  REST(PersonDetailData) 소스는 birthEra가 느슨한 string이라 넓게 받는다. */
   birthEra?: string | null
   deathEra?: string | null
+  /** 출생·사망연도 추정(circa, '~년경') 여부 */
+  isBirthDateApproximate?: boolean | null
+  isDeathDateApproximate?: boolean | null
+  /** 사망 구분 (ASSASSINATION·EXECUTION·BATTLE 등) */
+  deathType?: string | null
   /** 출생 서열 (1-base, 형제·자녀 정렬 1차 키) */
   birthOrder?: number | null
   /** 동일 성별 내 출생 서열 (1-base: 예 3 + MALE = 3남) */
@@ -73,6 +78,8 @@ export type ChildPerson = NodePerson & {
   spouse?: NodePerson | null
   /** 주 배우자 외 추가 배우자 수 (자녀 다중 혼인 인디케이터) */
   extraSpouseCount?: number
+  /** 자녀의 전체 배우자 목록 (주 배우자 포함, 다중 배우자 조회 모달용) */
+  allSpouses?: NodePerson[]
 }
 
 export type AvatarRole =
@@ -107,6 +114,8 @@ export type PersonMetaSource = {
   originalName?: string | null
   birthPlace?: PlaceLabelSource
   deathPlace?: PlaceLabelSource
+  deathType?: string | null
+  sovereignCountry?: FamilyTreePerson['sovereignCountry']
   birthOrder?: number | null
   genderBirthOrder?: number | null
   /** 배우자 카드 전용 — 혼인 서열·해소 사유·혼인 기간·비고 */

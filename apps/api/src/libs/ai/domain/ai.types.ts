@@ -619,6 +619,91 @@ export interface EventFormAssistUnmatchedOrgDto {
   }>
 }
 
+export type AssistMilitaryUnitType =
+  | 'SUPREME_COMMAND'
+  | 'GENERAL_STAFF'
+  | 'SERVICE_HQ'
+  | 'THEATER'
+  | 'ARMY_GROUP'
+  | 'FRONT'
+  | 'MILITARY_DISTRICT'
+  | 'FIELD_ARMY'
+  | 'CORPS'
+  | 'DIVISION'
+  | 'BRIGADE'
+  | 'REGIMENT'
+  | 'BATTALION'
+  | 'COMPANY'
+  | 'PLATOON'
+  | 'SQUAD'
+  | 'FLEET'
+  | 'SQUADRON'
+  | 'AIR_FLEET'
+  | 'AIR_CORPS'
+  | 'WING'
+  | 'SPECIAL_FORCES'
+  | 'DETACHMENT'
+  | 'OTHER'
+
+export type AssistMilitaryBranch =
+  | 'ARMY'
+  | 'NAVY'
+  | 'AIR_FORCE'
+  | 'MARINE_CORPS'
+  | 'COAST_GUARD'
+  | 'SPACE_FORCE'
+  | 'JOINT'
+  | 'OTHER'
+
+export type AssistSideUnitRole =
+  | 'MAIN_EFFORT'
+  | 'SUPPORTING'
+  | 'RESERVE'
+  | 'DEFENSE'
+  | 'OTHER'
+
+/** DB 정본 군부대·사령부(MilitaryUnit)와 매칭된 참전 부대 */
+export interface EventFormAssistMilitaryUnitDto {
+  militaryUnitId: string
+  name: string
+  unitType: AssistMilitaryUnitType | null
+  branch: AssistMilitaryBranch | null
+  countryId: string | null
+  historicalCountryId: string | null
+  countryName: string | null
+  side: EventFormAssistSideSlot | null
+  role: AssistSideUnitRole | null
+  note: string | null
+}
+
+/** 미등록 군부대 후보와 표기만 비슷한 기존 군부대 */
+export interface EventFormAssistPossibleMilitaryUnitMatchDto {
+  militaryUnitId: string
+  name: string
+  unitType: AssistMilitaryUnitType | null
+  branch: AssistMilitaryBranch | null
+  countryId: string | null
+  historicalCountryId: string | null
+  countryName: string | null
+}
+
+/** DB에서 못 찾은 군부대·사령부 — 조직(Organization)과 분리해 군부대 정본으로 안내·생성 */
+export interface EventFormAssistUnmatchedMilitaryUnitDto {
+  /** 나라 접두어를 뗀 정본 부대·사령부명 (예: '흑해 함대', '루프트바페') */
+  name: string
+  originalName: string | null
+  abbreviation: string | null
+  unitType: AssistMilitaryUnitType | null
+  branch: AssistMilitaryBranch | null
+  side: EventFormAssistSideSlot | null
+  role: AssistSideUnitRole | null
+  note: string | null
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+  countryName: string | null
+  possibleMatches: EventFormAssistPossibleMilitaryUnitMatchDto[]
+}
+
 export interface EventFormAssistUnmatchedPersonDto {
   name: string
   /** AI가 준 원어(라틴 문자) 이름 */
@@ -657,6 +742,10 @@ export interface EventFormAssistResponseDto {
   organizations: EventFormAssistOrgDto[]
   /** DB에서 못 찾은 조직·정당·기업 */
   unmatchedOrganizations?: EventFormAssistUnmatchedOrgDto[]
+  /** DB 정본 군부대·사령부(MilitaryUnit)와 매칭된 참전 부대 */
+  militaryUnits?: EventFormAssistMilitaryUnitDto[]
+  /** DB에서 못 찾은 군부대·사령부 — 조직과 분리해 군부대 도메인으로 안내·생성 */
+  unmatchedMilitaryUnits?: EventFormAssistUnmatchedMilitaryUnitDto[]
   election?: { id: string; name: string } | null
   parentEvent: EventFormAssistParentEventDto | null
   relatedEvents: EventFormAssistRelatedEventDto[]

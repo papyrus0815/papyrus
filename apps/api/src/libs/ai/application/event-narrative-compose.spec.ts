@@ -265,6 +265,7 @@ describe('AiEventNarrativeComposeService — 갈래별 병렬 추론 및 검색 
       geminiClient as never,
       securityAudit as never,
       vectorService as never,
+      { align: async (text: string) => text } as never,
     )
 
     const response = await service.compose(
@@ -363,6 +364,7 @@ describe('AiEventNarrativeComposeService — 할당량·크레딧 실패 시 요
       { isConfigured: () => true, generateTextOrJson } as never,
       securityAudit as never,
       { searchHybrid: jest.fn().mockResolvedValue([]) } as never,
+      { align: async (text: string) => text } as never,
     )
     return { service, securityAudit }
   }

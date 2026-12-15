@@ -1714,6 +1714,9 @@ function EventDetailContent({
                     onCountryClick={onCountryClick}
                     onStartSides={trashedView ? undefined : () => void startSides()}
                     onShowMetrics={() => jumpToSection('module-metrics')}
+                    onShowOrbat={() => {
+                      void showForcesModule().then(() => jumpToSection('module-sides'))
+                    }}
                   />
 
                   {!isActorsTabEmpty && (

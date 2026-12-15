@@ -4,7 +4,8 @@
  * - 추정 배우자(자녀 FK 기반) 노출 및 1-Click 정식 배우자 승격 (D1)
  * - 기등록 자녀의 출생 서열(birthOrder) 및 반대편 부모(생모·생부) 인라인 빠른 정리 (D2)
  */
-import { FiCheck, FiUsers, FiX } from 'react-icons/fi'
+import { useState } from 'react'
+import { FiCheck, FiEdit2, FiUsers, FiX } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -68,14 +69,24 @@ interface SpouseDetailSectionProps {
   onChangeSpouseRank?: (spouseId: string, rank: MarriageRankToken | null) => void
   /** 기등록 배우자의 혼인 종료 사유(사별·이혼·폐위 등) 1-Click 변경 핸들러 */
   onChangeSpouseEndReason?: (spouseId: string, reason: MarriageEndReasonToken | null) => void
+  /** 기등록 배우자의 혼인 시작·종료 연도 및 메모 인라인 수정 핸들러 */
+  onUpdateSpouseMeta?: (
+    spouseId: string,
+    patch: {
+      marriageStart?: { era: 'BC' | 'AD'; year: number } | null
+      marriageEnd?: { era: 'BC' | 'AD'; year: number } | null
+      note?: string | null
+    },
+  ) => Promise<void> | void
   /** 추정 배우자를 정식 배우자(PersonSpouse)로 1-Click 승격 등록하는 핸들러 */
   onPromoteInferredSpouse?: (spouseId: string, rank: MarriageRankToken | null) => void
-  /** 자녀의 출생 서열(birthOrder), 성별 서열(genderBirthOrder), 반대편 부모(생모·생부) 인라인 빠른 수정 핸들러 */
+  /** 자녀의 출생 서열(birthOrder), 성별 서열(genderBirthOrder), 서출 여부(illegitimate), 반대편 부모(생모·생부) 인라인 빠른 수정 핸들러 */
   onQuickUpdateChild?: (
     childId: string,
     patch: {
       birthOrder?: number | null
       genderBirthOrder?: number | null
+      illegitimate?: boolean
       otherParentId?: string | null
     },
   ) => void
@@ -239,9 +250,25 @@ export function SpouseDetailSection({
   onUnlinkSpouse,
   onChangeSpouseRank,
   onChangeSpouseEndReason,
+  onUpdateSpouseMeta,
   onPromoteInferredSpouse,
   onQuickUpdateChild,
 }: SpouseDetailSectionProps) {
+  const [editingSpouseId, setEditingSpouseId] = useState<string | null>(null)
+  const [spouseDraft, setSpouseDraft] = useState<{
+    startEra: 'BC' | 'AD'
+    startYear: string
+    endEra: 'BC' | 'AD'
+    endYear: string
+    note: string
+  }>({
+    startEra: 'AD',
+    startYear: '',
+    endEra: 'AD',
+    endYear: '',
+    note: '',
+  })
+  const [savingSpouseMeta, setSavingSpouseMeta] = useState(false)
   // 구조화 연/월/일 우선(BC·고대는 DateTime null), 레거시 행은 ISO+era+precision 폴백 —
   // 정밀도만큼만 표기해 01-01 채움이 '1월 1일'로 둔갑하지 않게 한다.
   const marriageDateLabel = (
@@ -270,7 +297,7 @@ export function SpouseDetailSection({
   )
 
   const isEditable = Boolean(
-    onChangeSpouseRank || onChangeSpouseEndReason || onUnlinkSpouse,
+    onChangeSpouseRank || onChangeSpouseEndReason || onUpdateSpouseMeta || onUnlinkSpouse,
   )
   const rels = filterVisibleSpouseRelations(spouseRelations, childrenList, {
     includeAll: isEditable,
@@ -456,6 +483,40 @@ export function SpouseDetailSection({
                           ))}
                         </SpouseRankSelect>
                       )}
+                      {onUpdateSpouseMeta && spouseId && (
+                        <SpouseMetaEditBtn
+                          type="button"
+                          aria-expanded={editingSpouseId === spouseId}
+                          aria-label={`${name} 혼인 기간·메모 편집`}
+                          onClick={() => {
+                            if (editingSpouseId === spouseId) {
+                              setEditingSpouseId(null)
+                              return
+                            }
+                            const initStartYear =
+                              rel.marriageStartYear ??
+                              (rel.marriageStartDate
+                                ? parseIsoDateParts(rel.marriageStartDate)?.year ?? null
+                                : null)
+                            const initEndYear =
+                              rel.marriageEndYear ??
+                              (rel.marriageEndDate
+                                ? parseIsoDateParts(rel.marriageEndDate)?.year ?? null
+                                : null)
+                            setSpouseDraft({
+                              startEra: rel.marriageStartEra === 'BC' ? 'BC' : 'AD',
+                              startYear: initStartYear != null ? String(Math.abs(initStartYear)) : '',
+                              endEra: rel.marriageEndEra === 'BC' ? 'BC' : 'AD',
+                              endYear: initEndYear != null ? String(Math.abs(initEndYear)) : '',
+                              note: rel.note ?? '',
+                            })
+                            setEditingSpouseId(spouseId)
+                          }}
+                        >
+                          <FiEdit2 size={11} />
+                          <span>기간·메모</span>
+                        </SpouseMetaEditBtn>
+                      )}
                       {onUnlinkSpouse && spouseId && (
                         <SpouseUnlinkBtn
                           type="button"
@@ -469,7 +530,116 @@ export function SpouseDetailSection({
                       )}
                     </SpouseHeaderRight>
                   </SpouseDetailHeader>
-                  {rel.note && <SpouseDetailNote>{rel.note}</SpouseDetailNote>}
+                  {editingSpouseId === spouseId && onUpdateSpouseMeta && spouseId && (
+                    <SpouseMetaInlineForm
+                      onSubmit={async (event) => {
+                        event.preventDefault()
+                        const parsedStart = spouseDraft.startYear.trim()
+                          ? Number.parseInt(spouseDraft.startYear.trim(), 10)
+                          : null
+                        const parsedEnd = spouseDraft.endYear.trim()
+                          ? Number.parseInt(spouseDraft.endYear.trim(), 10)
+                          : null
+                        const marriageStart =
+                          parsedStart != null && Number.isInteger(parsedStart) && parsedStart >= 1
+                            ? { era: spouseDraft.startEra, year: parsedStart }
+                            : null
+                        const marriageEnd =
+                          parsedEnd != null && Number.isInteger(parsedEnd) && parsedEnd >= 1
+                            ? { era: spouseDraft.endEra, year: parsedEnd }
+                            : null
+                        const trimmedNote = spouseDraft.note.trim() || null
+                        setSavingSpouseMeta(true)
+                        try {
+                          await onUpdateSpouseMeta(spouseId, {
+                            marriageStart,
+                            marriageEnd,
+                            note: trimmedNote,
+                          })
+                          setEditingSpouseId(null)
+                        } finally {
+                          setSavingSpouseMeta(false)
+                        }
+                      }}
+                    >
+                      <SpouseMetaFieldGroup>
+                        <span>시작</span>
+                        <SpouseRankSelect
+                          aria-label={`${name} 혼인 시작 기원`}
+                          value={spouseDraft.startEra}
+                          onChange={(event) =>
+                            setSpouseDraft((prev) => ({
+                              ...prev,
+                              startEra: event.target.value === 'BC' ? 'BC' : 'AD',
+                            }))
+                          }
+                        >
+                          <option value="AD">AD</option>
+                          <option value="BC">BC</option>
+                        </SpouseRankSelect>
+                        <SpouseYearInput
+                          type="number"
+                          min={1}
+                          step={1}
+                          placeholder="연도"
+                          aria-label={`${name} 혼인 시작 연도`}
+                          value={spouseDraft.startYear}
+                          onChange={(event) =>
+                            setSpouseDraft((prev) => ({ ...prev, startYear: event.target.value }))
+                          }
+                        />
+                      </SpouseMetaFieldGroup>
+                      <SpouseMetaFieldGroup>
+                        <span>종료</span>
+                        <SpouseRankSelect
+                          aria-label={`${name} 혼인 종료 기원`}
+                          value={spouseDraft.endEra}
+                          onChange={(event) =>
+                            setSpouseDraft((prev) => ({
+                              ...prev,
+                              endEra: event.target.value === 'BC' ? 'BC' : 'AD',
+                            }))
+                          }
+                        >
+                          <option value="AD">AD</option>
+                          <option value="BC">BC</option>
+                        </SpouseRankSelect>
+                        <SpouseYearInput
+                          type="number"
+                          min={1}
+                          step={1}
+                          placeholder="연도"
+                          aria-label={`${name} 혼인 종료 연도`}
+                          value={spouseDraft.endYear}
+                          onChange={(event) =>
+                            setSpouseDraft((prev) => ({ ...prev, endYear: event.target.value }))
+                          }
+                        />
+                      </SpouseMetaFieldGroup>
+                      <SpouseNoteInput
+                        type="text"
+                        placeholder="혼인 배경·비고 메모…"
+                        aria-label={`${name} 혼인 메모`}
+                        value={spouseDraft.note}
+                        onChange={(event) =>
+                          setSpouseDraft((prev) => ({ ...prev, note: event.target.value }))
+                        }
+                      />
+                      <SpouseMetaSaveBtn type="submit" disabled={savingSpouseMeta}>
+                        저장
+                      </SpouseMetaSaveBtn>
+                      <SpouseMetaCancelBtn
+                        type="button"
+                        disabled={savingSpouseMeta}
+                        onClick={() => setEditingSpouseId(null)}
+                      >
+                        취소
+                      </SpouseMetaCancelBtn>
+                    </SpouseMetaInlineForm>
+                  )}
+                  {rel.note && editingSpouseId !== spouseId && (
+                    <SpouseDetailNote>{rel.note}</SpouseDetailNote>
+                  )}
                   {sharedChildren.length > 0 && (
                     <SpouseChildrenRow>
                       <SpouseChildrenLabel>
@@ -779,8 +949,8 @@ export function SpouseDetailSection({
                       <ChildQuickParentSelect
                         aria-label={`${cName} 반대편 부모 선택`}
                         value={otherParentId ?? ''}
-                        onChange={(e) => {
-                          const nextParentId = e.target.value || null
+                        onChange={(event) => {
+                          const nextParentId = event.target.value || null
                           onQuickUpdateChild?.(cId, { otherParentId: nextParentId })
                         }}
                       >
@@ -793,6 +963,17 @@ export function SpouseDetailSection({
                       </ChildQuickParentSelect>
                     </ChildQuickFieldLabel>
                   )}
+                  <ChildQuickFieldLabel title="사생아·서출 여부 (가계도 카드 * 표시)">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(child.illegitimate)}
+                      aria-label={`${cName} 서출 여부`}
+                      onChange={(event) =>
+                        onQuickUpdateChild?.(cId, { illegitimate: event.target.checked })
+                      }
+                    />
+                    <span>서출(*)</span>
+                  </ChildQuickFieldLabel>
                 </ChildQuickRow>
               )
             })}
@@ -853,13 +1034,100 @@ const PromoteSpouseBtn = styled.button`
       theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.4)' : 'rgba(128, 128, 128, 0.3)'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.15)' : 'rgba(128, 128, 128, 0.08)'};
-  color: #525252;
+  color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
   &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.26)' : 'rgba(128, 128, 128, 0.16)'};
   }
+`
+
+const SpouseMetaEditBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  cursor: pointer;
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+  }
+`
+
+const SpouseMetaInlineForm = styled.form`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.02)'};
+`
+
+const SpouseMetaFieldGroup = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const SpouseYearInput = styled.input`
+  width: 66px;
+  padding: 2px 6px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const SpouseNoteInput = styled.input`
+  flex: 1 1 180px;
+  min-width: 140px;
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const SpouseMetaSaveBtn = styled.button`
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.button.text};
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.5;
+  }
+`
+
+const SpouseMetaCancelBtn = styled.button`
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  cursor: pointer;
 `
 
 const SpouseUnlinkBtn = styled.button`
@@ -988,7 +1256,7 @@ const ChildQuickNameBtn = styled.button`
   min-width: 80px;
   text-align: left;
   &:hover {
-    color: #525252;
+    color: ${({ theme }) => theme.colors.text.secondary};
     text-decoration: underline;
   }
 `

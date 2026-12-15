@@ -505,7 +505,7 @@ export function useEventDetail(eventId: string): UseEventDetailResult {
     if (observationCount > 0 || (sideCount > 0 && (isMilitaryDomain || isArmedConflict))) {
       keys.push('metrics')
     }
-    if (hasSideForcesData) {
+    if (hasSideForcesData || (sideCount > 0 && (isMilitaryDomain || isArmedConflict))) {
       keys.push('sides')
     }
     if (hasMilitaryDetails) {

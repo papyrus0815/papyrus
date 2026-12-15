@@ -278,6 +278,17 @@ export class AiPersonFamilyService {
     ego: EgoFamilyContext,
   ): Promise<PersonFamilyCandidateDto[]> {
     const clauses = mentions.flatMap((mention) => searchClausesFor(mention))
+    // 이미 이어진 가족은 이름 검색에 안 걸려도 불러온다 — 칭호·이름 일부로 부른 후보를 '이미 연결됨'으로 맞추려고
+    const linkedFamilyIds = [
+      ego.fatherId,
+      ego.motherId,
+      ego.adoptiveFatherId,
+      ego.adoptiveMotherId,
+      ...ego.spouseIds,
+      ...ego.childIds,
+      ...ego.siblingIds,
+    ].filter((id): id is string => Boolean(id))
+    if (linkedFamilyIds.length > 0) clauses.push({ id: { in: linkedFamilyIds } })
     const rows: FamilyPersonRow[] =
       clauses.length > 0
         ? await this.prisma.person.findMany({

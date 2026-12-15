@@ -605,6 +605,87 @@ export interface EventFormAssistUnmatchedOrganization {
   }>
 }
 
+export type AssistMilitaryUnitType =
+  | 'SUPREME_COMMAND'
+  | 'GENERAL_STAFF'
+  | 'SERVICE_HQ'
+  | 'THEATER'
+  | 'ARMY_GROUP'
+  | 'FRONT'
+  | 'MILITARY_DISTRICT'
+  | 'FIELD_ARMY'
+  | 'CORPS'
+  | 'DIVISION'
+  | 'BRIGADE'
+  | 'REGIMENT'
+  | 'BATTALION'
+  | 'COMPANY'
+  | 'PLATOON'
+  | 'SQUAD'
+  | 'FLEET'
+  | 'SQUADRON'
+  | 'AIR_FLEET'
+  | 'AIR_CORPS'
+  | 'WING'
+  | 'SPECIAL_FORCES'
+  | 'DETACHMENT'
+  | 'OTHER'
+
+export type AssistMilitaryBranch =
+  | 'ARMY'
+  | 'NAVY'
+  | 'AIR_FORCE'
+  | 'MARINE_CORPS'
+  | 'COAST_GUARD'
+  | 'SPACE_FORCE'
+  | 'JOINT'
+  | 'OTHER'
+
+export type AssistSideUnitRole =
+  | 'MAIN_EFFORT'
+  | 'SUPPORTING'
+  | 'RESERVE'
+  | 'DEFENSE'
+  | 'OTHER'
+
+export interface EventFormAssistMilitaryUnit {
+  militaryUnitId: string
+  name: string
+  unitType: AssistMilitaryUnitType | null
+  branch: AssistMilitaryBranch | null
+  countryId: string | null
+  historicalCountryId: string | null
+  countryName: string | null
+  side: EventFormAssistSideSlot | null
+  role: AssistSideUnitRole | null
+  note: string | null
+}
+
+export interface EventFormAssistPossibleMilitaryUnitMatch {
+  militaryUnitId: string
+  name: string
+  unitType: AssistMilitaryUnitType | null
+  branch: AssistMilitaryBranch | null
+  countryId: string | null
+  historicalCountryId: string | null
+  countryName: string | null
+}
+
+export interface EventFormAssistUnmatchedMilitaryUnit {
+  name: string
+  originalName: string | null
+  abbreviation: string | null
+  unitType: AssistMilitaryUnitType | null
+  branch: AssistMilitaryBranch | null
+  side: EventFormAssistSideSlot | null
+  role: AssistSideUnitRole | null
+  note: string | null
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+  countryName: string | null
+  possibleMatches: EventFormAssistPossibleMilitaryUnitMatch[]
+}
+
 export interface EventFormAssistRelatedEvent {
   relatedEventId: string
   title: string
@@ -679,6 +760,8 @@ export interface EventFormAssistResponse {
   treaty?: EventFormAssistTreaty
   organizations?: EventFormAssistOrganization[]
   unmatchedOrganizations?: EventFormAssistUnmatchedOrganization[]
+  militaryUnits?: EventFormAssistMilitaryUnit[]
+  unmatchedMilitaryUnits?: EventFormAssistUnmatchedMilitaryUnit[]
   election?: { id: string; name: string } | null
   parentEvent?: { id: string; title: string } | null
   relatedEvents?: EventFormAssistRelatedEvent[]

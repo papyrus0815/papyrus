@@ -502,10 +502,15 @@ export class PersonController {
     @Param('id') id: string,
     @Request() req: any,
     @Query('includeCollaterals') includeCollaterals?: string,
+    @Query('profile') profile?: string,
   ): Promise<FamilyTreeResponseDto> {
     const accountId = req.user?.id ?? req.user?.sub ?? undefined
     const flag = includeCollaterals === 'false' || includeCollaterals === '0' ? false : true
-    return this.personService.getFamilyTree(id, accountId, { includeCollaterals: flag })
+    const resolvedProfile = profile === 'embed' ? 'embed' : 'full'
+    return this.personService.getFamilyTree(id, accountId, {
+      includeCollaterals: flag,
+      profile: resolvedProfile,
+    })
   }
 
   /**

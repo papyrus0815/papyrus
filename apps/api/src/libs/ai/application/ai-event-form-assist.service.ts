@@ -7,6 +7,7 @@ import type { EventDomain, EventType } from '@prisma/client'
 import { PrismaService } from '../../../../prisma/prisma.service'
 import type {
   AssistParticipantRole,
+  EventFormAssistMilitaryUnitDto,
   EventFormAssistOrgDto,
   EventFormAssistParentEventDto,
   EventFormAssistParticipantDto,
@@ -17,6 +18,7 @@ import type {
   EventFormAssistSideSlot,
   EventFormAssistSidesDto,
   EventFormAssistTreatyDto,
+  EventFormAssistUnmatchedMilitaryUnitDto,
   EventFormAssistUnmatchedPersonDto,
   EventFormAssistUnmatchedOrgDto,
   EventFormAssistUnmatchedRelatedEventDto,
@@ -28,8 +30,20 @@ import type {
   EventNarrativeQaResponseDto,
   EventNarrativeSectionItemDto,
 } from '../domain/ai.types'
+import {
+  type MilitaryUnitDbRow,
+  type RawAssistMilitaryUnitInput,
+  looksLikeRegularMilitaryUnit,
+  matchEventMilitaryUnits,
+} from './event-military-unit-matching'
 import { parseStructuredDocument } from '../domain/document-parser'
-import { formatPolityPeriod, looseEntityNameDistance } from './entity-name-matching'
+import {
+  formatPolityPeriod,
+  looseEnglishPolityDistance,
+  looseEntityNameDistance,
+  normalizeEnglishPolityName,
+  sharedCorePrefixDistance,
+} from './entity-name-matching'
 import {
   type EventDatePoint,
   type EventPersonMatchRow,
@@ -165,6 +179,7 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
         type: 'OBJECT',
         properties: {
           name: { type: 'STRING' },
+          enName: { type: 'STRING', nullable: true },
           role: { type: 'STRING' },
           roleDescription: { type: 'STRING', nullable: true },
           side: { type: 'STRING', nullable: true },
@@ -207,6 +222,24 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
           role: { type: 'STRING', nullable: true },
           side: { type: 'STRING', nullable: true },
           kind: { type: 'STRING', nullable: true },
+        },
+        required: ['name'],
+      },
+    },
+    militaryUnits: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          name: { type: 'STRING' },
+          originalName: { type: 'STRING', nullable: true },
+          abbreviation: { type: 'STRING', nullable: true },
+          countryName: { type: 'STRING', nullable: true },
+          unitType: { type: 'STRING', nullable: true },
+          branch: { type: 'STRING', nullable: true },
+          role: { type: 'STRING', nullable: true },
+          note: { type: 'STRING', nullable: true },
+          side: { type: 'STRING', nullable: true },
         },
         required: ['name'],
       },
@@ -257,6 +290,7 @@ const EVENT_ASSIST_JSON_SCHEMA: Record<string, unknown> = {
     'treatySummary',
     'electionHint',
     'organizations',
+    'militaryUnits',
     'parentEventHint',
     'relatedEventHints',
   ],
@@ -289,6 +323,7 @@ interface RawEventAssistJson {
   keywords?: unknown
   participants?: Array<{
     name?: unknown
+    enName?: unknown
     role?: unknown
     roleDescription?: unknown
     side?: unknown
@@ -318,6 +353,7 @@ interface RawEventAssistJson {
     side?: unknown
     kind?: unknown
   }>
+  militaryUnits?: Array<RawAssistMilitaryUnitInput>
   parentEventHint?: unknown
   relatedEventHints?: Array<{
     title?: unknown
@@ -375,6 +411,34 @@ export function scoreEventTitleMatch(hint: string, title: string): number {
     return 60 + Math.round((30 * Math.min(hintNorm.length, titleNorm.length)) / Math.max(hintNorm.length, titleNorm.length))
   }
   return 0
+}
+
+/**
+ * 영어 `ATTACK`은 Papyrus 분류표에서 '암살·학살'(특정 인물 살해·민간인 학살) 전용이다.
+ * 군사 분야(MILITARY)의 공습·폭격·포격·기뢰 부설·기습·교전이 ATTACK으로 오면 BATTLE(전투·작전)로 바로잡는다.
+ */
+export function normalizeMilitaryEventType(params: {
+  domain: EventDomain
+  eventType: EventType | null
+  title: string
+  contextText?: string | null
+}): EventType | null {
+  const { domain, eventType, title, contextText } = params
+  if (eventType !== 'ATTACK' || domain !== 'MILITARY') {
+    return eventType
+  }
+  if (/암살|학살|처형|독살|저격|사살|숙청/.test(title)) {
+    return eventType
+  }
+  const combined = `${title} ${contextText ?? ''}`
+  if (
+    /공습|폭격|포격|기뢰|기습|작전|전투|해전|항공전|공방전|포위|상륙|교전|격침|초계|봉쇄|타격|침공|강습|돌파/.test(
+      combined,
+    )
+  ) {
+    return 'BATTLE'
+  }
+  return eventType
 }
 
 /**
@@ -436,13 +500,14 @@ export class AiEventFormAssistService {
         '사용자가 사건명만 단독으로 입력한 경우에도 검증된 역사·국제관계 지식을 적극 활용하여 연월일·참여국·진영·핵심 인물·위치·설명을 풍부하게 채우십시오.',
         '필수 규칙:',
         '1. domain은 반드시 다음 9개 중 하나만 사용: POLITICS, DIPLOMACY, MILITARY, ECONOMY, SOCIETY, CULTURE, RELIGION, SCIENCE, OTHER.',
-        '2. eventType은 다음 중 가장 알맞은 하나를 선택(없으면 null): WAR, BATTLE, UPRISING, ATTACK, PROTEST_VIOLENCE, POLITICAL_VIOLENCE, MOBILIZATION, MILITARY_FORMATION, TREATY, SUMMIT, WAR_DECLARATION, DECLARATION, VISIT, CRISIS, EXPANSION, STATEHOOD, TERRITORY, POWER_CHANGE, POWER_STRUGGLE, ELECTION, LAW_POLICY, INSTITUTION, INCIDENT, MOVEMENT, PARTY_RALLY, JUSTICE, ARREST_DETENTION, CRIME, COMPANY, MARKET, PRODUCT, CONSTRUCTION, DISASTER, DISCOVERY, CREATION, PRESS_PUBLICATION, CONVERSION, MIGRATION, PERSONAL.',
+        '2. eventType은 다음 중 가장 알맞은 하나를 선택(없으면 null): WAR, BATTLE, UPRISING, ATTACK, PROTEST_VIOLENCE, POLITICAL_VIOLENCE, MOBILIZATION, MILITARY_FORMATION, TREATY, SUMMIT, WAR_DECLARATION, DECLARATION, VISIT, CRISIS, EXPANSION, STATEHOOD, TERRITORY, POWER_CHANGE, POWER_STRUGGLE, ELECTION, LAW_POLICY, INSTITUTION, INCIDENT, MOVEMENT, PARTY_RALLY, JUSTICE, ARREST_DETENTION, CRIME, COMPANY, MARKET, PRODUCT, CONSTRUCTION, DISASTER, DISCOVERY, CREATION, PRESS_PUBLICATION, CONVERSION, MIGRATION, PERSONAL. ⚠️ 주의: ATTACK은 영어 단어 뜻과 달리 "특정 인물 암살·민간인 학살"(예: 사라예보 암살, 9월 학살) 전용입니다! 군사 공습·폭격·포격·기뢰 투하·군항 기습·해전·포위전·상륙작전·교전(예: 세바스토폴 항구 기뢰 투하 및 공습, 진주만 기습, 런던 대공습)은 절대 ATTACK으로 쓰지 말고 반드시 BATTLE(전투·작전)을 선택하십시오(비군사 폭탄 테러·사보타주는 POLITICAL_VIOLENCE).',
         '3. kind는 전쟁·장기 위기·연속 캠페인처럼 하위 사건을 거느리는 큰 사건이면 COLLECTION, 단일 전투·조약·법령·회담·사건이면 SINGLE.',
         '4. 날짜는 역사적 사실에 부합하는 시작일을 startDate에 "YYYY-MM-DD" 문자열로(월·일을 모르면 "YYYY-MM" 또는 "YYYY") 적고 기원은 startEra(AD 또는 BC)에 적으십시오. 여러 날에 걸친 사건이면 종료일을 endDate·endEra에 같은 형식으로 적고, 당일 사건이면 endDate는 null로 두십시오.',
         '5. originalTitle에는 당대·현지의 공식/통용 원어 사건명(예: Westfälischer Friede, Schlacht auf dem Lechfeld, 壬辰倭亂, Treaty of Nanjing; 현대 한국 단독 사건이면 null)을 적으십시오.',
-        '6. participants에는 핵심 관련 국가(당대 역사 국가명 우선, 예: 청나라, 조선, 대영제국, 트란실바니아 공국, 신성 로마 제국, 스페인 제국, 오스만 제국, 스웨덴 제국, 바이마르 공화국 등; 현대 사건이면 대한민국, 미국 등)를 1~6개 넣고, role은 INITIATOR, TARGET, PARTICIPANT, ALLY, ADVERSARY, MEDIATOR, FOUNDED, DISSOLVED 중 하나, roleDescription에는 핵심 행동(20~50자), 대립·다자 구도가 있는 사건이면 side에 A·B(다자 내전·3자 이상 구도일 때만 C·D 추가)를 지정하십시오.',
+        '6. participants에는 핵심 관련 국가(당대 역사 국가명 우선, 예: 청나라, 조선, 대영제국, 트란실바니아 공국, 신성 로마 제국, 스페인 제국, 오스만 제국, 스웨덴 제국, 바이마르 공화국 등; 현대 사건이면 대한민국, 미국 등)를 1~6개 넣고, role은 INITIATOR, TARGET, PARTICIPANT, ALLY, ADVERSARY, MEDIATOR, FOUNDED, DISSOLVED 중 하나, roleDescription에는 핵심 행동(20~50자), 대립·다자 구도가 있는 사건이면 side에 A·B(다자 내전·3자 이상 구도일 때만 C·D 추가)를 지정하십시오. enName에는 그 나라의 통용 영문명(예: Ottoman Empire, Byzantine Empire, Kingdom of the Franks)을 넣으십시오 — DB의 같은 나라를 찾는 데 씁니다.',
         '7. [4단계 진영] 전쟁·전투·봉기·내분·위기 등 대립 구도가 있는 사건이면 sideAName(1편 진영명, 예: 반합스부르크 동맹군)과 sideBName(2편 진영명, 예: 합스부르크 제국군), 3·4진영이 실재하는 다자 사건이면 sideCName·sideDName(없으면 null), 그리고 역사적 결말이 명확할 때 각 진영의 Outcome(VICTORY, DEFEAT, DRAW, WITHDRAWAL 중 하나, 미정이면 null)을 채우십시오.',
-        '8. [4단계 인물·조약·선거·조직] persons에는 사건의 핵심 인물 1~5명을 한국어 통용 표기(예: 라코치 죄르지 1세, 페르디난트 3세, 임칙서, 이순신)로 넣고, originalName에는 그 인물의 원어 이름을 적되 라틴 문자권 인물은 라틴 문자 표기로(예: Rákóczi György I, Ferdinand III, Spytihněv I), 한국·중국·일본 등 한자권 인물은 한자 표기로(예: 袁世凱, 伊藤博文, 李舜臣 — 한글 표기가 한자음·원지음으로 갈려도 등록된 인물과 맞추는 근거가 됨, 확실하지 않으면 null) 적은 뒤 role(구체적 배역 구절, 10~45자 내외), note(사건 내 구체적 행적 서술, 1~2문장 45~160자), side(A/B/C/D/null), 즉위·취임·집권 당사자 여부(isPowerHolder)를 적으십시오. 이때 role에는 "지휘관", "주도", "국가원수"처럼 한 단어 단답을 쓰지 말고 **당시 직책·지위 + 이 사건에서 수행하거나 겪은 구체적 역할/사유**가 한눈에 읽히는 구절(예: "프랑크 원정군 총지휘 · 다뉴브 친정", "프리울리 공작 · 795년 아바르 링 함락 선봉", "청나라 흠차대신 · 광저우 아편 몰수 주도", "조선 전권대관 · 강화도 회담 수석대표", "프랑크 공동 국왕 즉위 · 노용 대관", "직전 선왕 사망 · 왕국 분할 승계의 계기")로 적고, note에는 그 인물이 이 사건에서 실제로 내린 결정·작전·협상·결말을 1~2문장으로 구체적으로 서술하십시오(사건 상세 행적 및 인물 연보에 그대로 수록됨). 특히 즉위·취임·권력 승계(POWER_CHANGE 등) 사건에서 병사·자연사·붕어하여 승계 원인이 된 선왕·전임자(예: 카롤루스 1세 즉위에서의 피핀 3세)는 사건 당시 이미 숨졌으므로 현직 국왕·국가원수처럼 적지 말고 반드시 role에 사망(암살은 피살, 처형은 숙청·처형, 전사는 전사, 양위·퇴위·폐위·해임은 퇴위·실각) 사실이 명시된 구절(예: "직전 선왕 사망 · 왕국 분할 유언", isPowerHolder: false)로 적으며, 새로 즉위·취임한 당사자는 즉위·취임 구절과 isPowerHolder: true로 적으십시오. 체결된 조약·화약이 있으면 treatyName(예: 린츠 평화조약, 난징 조약)과 핵심 약정 요지 treatySummary(2~3문장, 120~240자, 조약 사건이 아니면 null)를 적고, 선거 사건(ELECTION)이면 electionHint에 공식 선거명(예: 1932년 7월 독일 국가의회 선거, 대한민국 제13대 대통령 선거; 아니면 null)을 적으십시오. 핵심 동맹·국제기구·정당·기업이 있으면 organizations(role은 PRINCIPAL, FOUNDED, DISSOLVED, PARTICIPANT, BENEFICIARY, VICTIM, OTHER 중 하나, kind는 ORGANIZATION·POLITICAL_PARTY·COMPANY 중 하나)에 적으십시오.',
+        '8. [4단계 인물·조약·선거·조직] persons에는 사건의 핵심 인물 1~5명을 한국어 통용 표기(예: 라코치 죄르지 1세, 페르디난트 3세, 임칙서, 이순신)로 넣고, originalName에는 그 인물의 원어 이름을 적되 라틴 문자권 인물은 라틴 문자 표기로(예: Rákóczi György I, Ferdinand III, Spytihněv I), 한국·중국·일본 등 한자권 인물은 한자 표기로(예: 袁世凱, 伊藤博文, 李舜臣 — 한글 표기가 한자음·원지음으로 갈려도 등록된 인물과 맞추는 근거가 됨, 확실하지 않으면 null) 적은 뒤 role(구체적 배역 구절, 10~45자 내외), note(사건 내 구체적 행적 서술, 1~2문장 45~160자), side(A/B/C/D/null), 즉위·취임·집권 당사자 여부(isPowerHolder)를 적으십시오. 이때 role에는 "지휘관", "주도", "국가원수"처럼 한 단어 단답을 쓰지 말고 **당시 직책·지위 + 이 사건에서 수행하거나 겪은 구체적 역할/사유**가 한눈에 읽히는 구절(예: "프랑크 원정군 총지휘 · 다뉴브 친정", "프리울리 공작 · 795년 아바르 링 함락 선봉", "청나라 흠차대신 · 광저우 아편 몰수 주도", "조선 전권대관 · 강화도 회담 수석대표", "프랑크 공동 국왕 즉위 · 노용 대관", "직전 선왕 사망 · 왕국 분할 승계의 계기")로 적고, note에는 그 인물이 이 사건에서 실제로 내린 결정·작전·협상·결말을 1~2문장으로 구체적으로 서술하십시오(사건 상세 행적 및 인물 연보에 그대로 수록됨). 특히 즉위·취임·권력 승계(POWER_CHANGE 등) 사건에서 병사·자연사·붕어하여 승계 원인이 된 선왕·전임자(예: 카롤루스 1세 즉위에서의 피핀 3세)는 사건 당시 이미 숨졌으므로 현직 국왕·국가원수처럼 적지 말고 반드시 role에 사망(암살은 피살, 처형은 숙청·처형, 전사는 전사, 양위·퇴위·폐위·해임은 퇴위·실각) 사실이 명시된 구절(예: "직전 선왕 사망 · 왕국 분할 유언", isPowerHolder: false)로 적으며, 새로 즉위·취임한 당사자는 즉위·취임 구절과 isPowerHolder: true로 적으십시오. 체결된 조약·화약이 있으면 treatyName(예: 린츠 평화조약, 난징 조약)과 핵심 약정 요지 treatySummary(2~3문장, 120~240자, 조약 사건이 아니면 null)를 적고, 선거 사건(ELECTION)이면 electionHint에 공식 선거명(예: 1932년 7월 독일 국가의회 선거, 대한민국 제13대 대통령 선거; 아니면 null)을 적으십시오. 핵심 국제기구·다자협의체·군사동맹(NATO·바르샤바 조약기구 등 국가 간 동맹)·정당·기업·시민단체·정당 산하 준군사조직(검은 셔츠단·SA·자유군단 등)이 있으면 organizations(role은 PRINCIPAL, FOUNDED, DISSOLVED, PARTICIPANT, BENEFICIARY, VICTIM, OTHER 중 하나, kind는 ORGANIZATION·POLITICAL_PARTY·COMPANY 중 하나)에 적되, **정규군 군종(육군·해군·공군·루프트바페·크릭스마리네·붉은 군대)·사령부(OKW·스타프카·대본영·삼도수군통제영)·함대(흑해 함대·연합함대)·집단군·전선군·군단·사단 같은 군부대나 국가 행정부처는 절대 organizations에 넣지 마십시오.**',
+        '8-2. [4단계 군부대·사령부] 전쟁·전투·봉기·군사 작전·부대 창설 사건에서 핵심 정규 군종·최고사령부·함대·집단군·전선군·야전군·군단·사단이 있으면 militaryUnits(1~6개, 비군사 사건이면 빈 배열 [])에 적으십시오. 이때 name에는 반드시 **나라 이름을 뺀 순수 부대·군종·사령부명**(예: "소련 흑해 함대"가 아니라 "흑해 함대", "독일 루프트바페"가 아니라 "루프트바페", "중부집단군", "제6군", "삼도수군통제영", "최고사령부 스타프카")을 적고, countryName에 소속 국가명(당대 역사 국가 우선, 예: "소비에트 연방", "나치 독일", "조선"), originalName에 원어·영문 명칭(예: "Luftwaffe", "Черноморский флот", "Heeresgruppe Mitte", 모르면 null), abbreviation에 공식 약칭(예: "OKW", "OKL", "STAVKA", 없으면 null), unitType(SUPREME_COMMAND, GENERAL_STAFF, SERVICE_HQ, THEATER, ARMY_GROUP, FRONT, MILITARY_DISTRICT, FIELD_ARMY, CORPS, DIVISION, BRIGADE, REGIMENT, FLEET, SQUADRON, AIR_FLEET, AIR_CORPS, WING, SPECIAL_FORCES, DETACHMENT, OTHER 중 하나), branch(ARMY, NAVY, AIR_FORCE, MARINE_CORPS, COAST_GUARD, SPACE_FORCE, JOINT, OTHER 중 하나), role(MAIN_EFFORT, SUPPORTING, RESERVE, DEFENSE, OTHER 중 하나), side(A/B/C/D/null), note(이 사건·작전에서의 핵심 임무 15~55자)를 적으십시오.',
         '9. [4단계 상위·연관 사건 및 위치 좌표] 이 사건을 포괄하는 상위 전쟁·대사건이 있으면 parentEventHint(예: 30년 전쟁, 제1차 아편전쟁, 제2차 세계 대전; 본 사건 자체가 최상위 대사건이면 null)에 적고, 직접 연결되는 선행 원인(CAUSE)·배경(BACKGROUND)·후속 결과(EFFECT)·동시대(CONCURRENT) 사건 1~4개를 relatedEventHints에 관계 설명(description, 20~50자)과 함께 적으십시오.',
         '10. location에는 대표 발생·체결 지명(예: 린츠, 난징, 베르사유 궁전)을 적고, 실제 지리 좌표가 명확한 도시·유적이면 WGS84 위도(locationLatitude)·경도(locationLongitude)와 현 행정구역·세부 장소 메모(locationNote, 15~50자)를 함께 채우십시오.',
         '11. description은 백과사전처럼 객관적·중립적 문체로 3~5문장, 최소 250자(250~450자)로 쓰십시오 — 언제·어디서·누가 무엇을 했는지, 핵심 경과, 결과와 역사적 의의를 차례로 담고, 확실하지 않은 수치는 추측하지 마십시오.',
@@ -541,13 +606,22 @@ export class AiEventFormAssistService {
     const rawType = String(
       rawJson?.eventType || dto.currentEventType || '',
     ).toUpperCase() as EventType
-    const eventType: EventType | null = VALID_EVENT_TYPES.has(rawType)
+    const initialEventType: EventType | null = VALID_EVENT_TYPES.has(rawType)
       ? rawType
       : parsedDoc.detectedKind === 'TREATY'
         ? 'TREATY'
         : parsedDoc.detectedKind === 'LAW'
           ? 'LAW_POLICY'
           : null
+    const eventType: EventType | null = normalizeMilitaryEventType({
+      domain,
+      eventType: initialEventType,
+      title,
+      contextText:
+        typeof rawJson?.description === 'string'
+          ? rawJson.description
+          : baseText,
+    })
 
     const kind: 'SINGLE' | 'COLLECTION' =
       rawJson?.kind === 'COLLECTION' || eventType === 'WAR' || eventType === 'CRISIS'
@@ -697,6 +771,7 @@ export class AiEventFormAssistService {
       matchedHistoricalCountryIds: participants
         .map((part) => part.matchedHistoricalCountryId)
         .filter((id): id is string => Boolean(id)),
+      participants,
       rawPersons: Array.isArray(rawJson?.persons) ? rawJson.persons : [],
       rawTreatyName:
         typeof rawJson?.treatyName === 'string' && rawJson.treatyName.trim()
@@ -713,6 +788,9 @@ export class AiEventFormAssistService {
           : null,
       rawOrganizations: Array.isArray(rawJson?.organizations)
         ? rawJson.organizations
+        : [],
+      rawMilitaryUnits: Array.isArray(rawJson?.militaryUnits)
+        ? rawJson.militaryUnits
         : [],
       parentEventHint:
         (typeof rawJson?.parentEventHint === 'string' &&
@@ -748,6 +826,13 @@ export class AiEventFormAssistService {
     if (step4Matched.unmatchedOrganizations.length > 0) {
       eventDiagnostics.push(
         `DB에서 못 찾은 조직·정당 ${step4Matched.unmatchedOrganizations.length}건(${step4Matched.unmatchedOrganizations.map((org) => org.name).join(', ')}) — 비슷한 조직이 있으면 아래에서 잇고, 없으면 조직 메뉴에서 먼저 등록하세요.`,
+      )
+    }
+    const matchedMilitaryUnits = step4Matched.militaryUnits ?? []
+    const unmatchedMilitaryUnits = step4Matched.unmatchedMilitaryUnits ?? []
+    if (unmatchedMilitaryUnits.length > 0) {
+      eventDiagnostics.push(
+        `DB 미등록 군부대·사령부 ${unmatchedMilitaryUnits.length}건(${unmatchedMilitaryUnits.map((unitItem) => unitItem.name).join(', ')}) — 아래 군부대 후보에서 기존 부대에 잇거나 군부대로 바로 등록·연결할 수 있습니다.`,
       )
     }
     if (step4Matched.unmatchedPersons.length > 0) {
@@ -797,6 +882,8 @@ export class AiEventFormAssistService {
       treaty: step4Matched.treaty,
       organizations: step4Matched.organizations,
       unmatchedOrganizations: step4Matched.unmatchedOrganizations,
+      militaryUnits: matchedMilitaryUnits,
+      unmatchedMilitaryUnits,
       election: step4Matched.election,
       parentEvent: step4Matched.parentEvent,
       relatedEvents: step4Matched.relatedEvents,
@@ -812,6 +899,7 @@ export class AiEventFormAssistService {
   private async matchParticipantCountries(
     rawItems: Array<{
       name?: unknown
+      enName?: unknown
       role?: unknown
       roleDescription?: unknown
       side?: unknown
@@ -846,25 +934,38 @@ export class AiEventFormAssistService {
 
       const norm = normalizeLookupName(mention)
       const searchNorms = [norm, ...(COUNTRY_SYNONYM_FALLBACKS[norm] ?? [])]
+      // AI가 준 영문명 — 한글 표기가 조금 달라도 DB 영문명과 그대로 같으면 같은 나라다
+      const enMention =
+        typeof raw.enName === 'string' ? raw.enName.trim() : ''
+      const enMentionKey = normalizeEnglishPolityName(enMention)
+      const sameEnglishName = (enName: string | null) =>
+        enMentionKey.length >= 3 &&
+        Boolean(enName) &&
+        normalizeEnglishPolityName(enName as string) === enMentionKey
 
       // 1) 역사 국가 우선 탐색 (특히 1945년 이전이거나 역사 국가명이 정확히 일치할 때)
       const histCandidates = allHistorical.filter((hist) => {
         const histNorm = normalizeLookupName(hist.name)
         const enNorm = hist.enName ? normalizeLookupName(hist.enName) : ''
-        return searchNorms.some(
-          (term) =>
-            histNorm === term ||
-            (enNorm && enNorm === term) ||
-            (term.length >= 2 &&
-              (histNorm.includes(term) || term.includes(histNorm))),
+        return (
+          sameEnglishName(hist.enName) ||
+          searchNorms.some(
+            (term) =>
+              histNorm === term ||
+              (enNorm && enNorm === term) ||
+              (term.length >= 2 &&
+                (histNorm.includes(term) || term.includes(histNorm))),
+          )
         )
       })
 
       let pickedHistId: string | null = null
       if (histCandidates.length > 0) {
         // 사건 연도와 존속 기간이 겹치는 역사 국가 우선
-        const exactMatch = histCandidates.find((hist) =>
-          searchNorms.includes(normalizeLookupName(hist.name)),
+        const exactMatch = histCandidates.find(
+          (hist) =>
+            searchNorms.includes(normalizeLookupName(hist.name)) ||
+            sameEnglishName(hist.enName),
         )
         const eraMatched =
           signedEventYear != null
@@ -935,6 +1036,7 @@ export class AiEventFormAssistService {
           ? undefined
           : this.findPossibleCountryMatches(
               mention,
+              enMention,
               allModern,
               allHistorical,
               signedEventYear,
@@ -957,6 +1059,7 @@ export class AiEventFormAssistService {
   /** 못 맞춘 참여국과 표기만 비슷한 기존 나라(최대 3개) — 사건 연도에 존속한 역사 국가를 앞에 */
   private findPossibleCountryMatches(
     mention: string,
+    enMention: string,
     allModern: Array<{
       id: string
       name: string
@@ -974,12 +1077,22 @@ export class AiEventFormAssistService {
     }>,
     signedEventYear: number | null,
   ): EventFormAssistPossibleCountryMatchDto[] {
-    const bestDistance = (names: Array<string | null>) => {
+    // 한글 표기 비교 → 음역만 다른 앞 음절 비교 → AI 영문명과 DB 영문명 비교 중 가장 가까운 것
+    const bestDistance = (
+      names: Array<string | null>,
+      enName: string | null = null,
+    ) => {
       let best: number | null = null
+      const consider = (distance: number | null) => {
+        if (distance != null && (best == null || distance < best)) best = distance
+      }
       for (const name of names) {
         if (!name) continue
-        const distance = looseEntityNameDistance(mention, name)
-        if (distance != null && (best == null || distance < best)) best = distance
+        consider(looseEntityNameDistance(mention, name))
+        consider(sharedCorePrefixDistance(mention, name))
+      }
+      if (enMention && enName) {
+        consider(looseEnglishPolityDistance(enMention, enName))
       }
       return best
     }
@@ -990,7 +1103,7 @@ export class AiEventFormAssistService {
       EventFormAssistPossibleCountryMatchDto & { rank: number }
     > = []
     for (const hist of allHistorical) {
-      const distance = bestDistance([hist.name, hist.enName])
+      const distance = bestDistance([hist.name], hist.enName)
       if (distance == null) continue
       const start = signedYear(hist.startEra, hist.startYear)
       const end = signedYear(hist.endEra, hist.endYear)
@@ -1049,6 +1162,7 @@ export class AiEventFormAssistService {
     endPoint?: EventDatePoint | null
     matchedCountryIds?: string[]
     matchedHistoricalCountryIds?: string[]
+    participants?: EventFormAssistParticipantDto[]
     rawPersons: Array<{
       name?: unknown
       originalName?: unknown
@@ -1066,6 +1180,7 @@ export class AiEventFormAssistService {
       side?: unknown
       kind?: unknown
     }>
+    rawMilitaryUnits?: RawAssistMilitaryUnitInput[]
     parentEventHint: string | null
     relatedEventHints: Array<{
       title?: unknown
@@ -1078,6 +1193,8 @@ export class AiEventFormAssistService {
     treaty: EventFormAssistTreatyDto
     organizations: EventFormAssistOrgDto[]
     unmatchedOrganizations: EventFormAssistUnmatchedOrgDto[]
+    militaryUnits: EventFormAssistMilitaryUnitDto[]
+    unmatchedMilitaryUnits: EventFormAssistUnmatchedMilitaryUnitDto[]
     election: { id: string; name: string } | null
     parentEvent: EventFormAssistParentEventDto | null
     relatedEvents: EventFormAssistRelatedEventDto[]
@@ -1535,11 +1652,13 @@ export class AiEventFormAssistService {
       }
     }
 
-    // 3) 조직 · 정당 매칭 — 못 찾은 것은 버리지 않고 unmatchedOrganizations로(비슷한 기존 조직이 있으면 함께)
+    // 3) 조직 · 정당 매칭 — 정규 군부대·사령부가 organizations에 잘못 들어온 경우는 군부대 파이프라인으로 구출하고,
+    //    진짜 조직·정당·기업 중 못 찾은 것만 unmatchedOrganizations로 남긴다
     const matchedOrgs: EventFormAssistOrgDto[] = []
-    const unmatchedOrganizations: EventFormAssistUnmatchedOrgDto[] = []
+    let unmatchedOrganizations: EventFormAssistUnmatchedOrgDto[] = []
+    const rescuedMilitaryUnits: RawAssistMilitaryUnitInput[] = []
     const seenOrgKeys = new Set<string>()
-    for (const rawOrg of params.rawOrganizations.slice(0, 5)) {
+    for (const rawOrg of params.rawOrganizations.slice(0, 6)) {
       const mention = typeof rawOrg.name === 'string' ? rawOrg.name.trim() : ''
       if (mention.length < 2) continue
       const oNorm = normalizeLookupName(mention)
@@ -1605,6 +1724,14 @@ export class AiEventFormAssistService {
         continue
       }
 
+      if (looksLikeRegularMilitaryUnit(mention, rawOrg.kind)) {
+        rescuedMilitaryUnits.push({
+          name: mention,
+          side: rawOrg.side,
+        })
+        continue
+      }
+
       const unmatchedKey = `raw:${oNorm}`
       if (seenOrgKeys.has(unmatchedKey)) continue
       seenOrgKeys.add(unmatchedKey)
@@ -1615,6 +1742,82 @@ export class AiEventFormAssistService {
         kindHint: inferOrgKindHint(mention, rawOrg.kind),
         possibleMatches: [],
       })
+    }
+
+    // 3-2) 군부대·사령부(MilitaryUnit) 정본 매칭 (직접 추출된 militaryUnits + organizations에서 구출한 부대 + DB 군부대 대조)
+    const combinedRawMilitaryUnits: RawAssistMilitaryUnitInput[] = [
+      ...(params.rawMilitaryUnits ?? []),
+      ...rescuedMilitaryUnits,
+    ]
+    const shouldQueryMilitaryUnits =
+      combinedRawMilitaryUnits.length > 0 || unmatchedOrganizations.length > 0
+    const dbMilitaryUnits: MilitaryUnitDbRow[] =
+      shouldQueryMilitaryUnits && this.prisma.militaryUnit?.findMany
+        ? await this.prisma.militaryUnit
+            .findMany({
+              select: {
+                id: true,
+                name: true,
+                nameLocal: true,
+                nameEn: true,
+                abbreviation: true,
+                nickname: true,
+                unitType: true,
+                branch: true,
+                countryId: true,
+                historicalCountryId: true,
+                country: { select: { name: true } },
+                historicalCountry: { select: { name: true } },
+              },
+              take: 3000,
+            })
+            .catch(() => [])
+        : []
+
+    // 패턴에 안 걸렸더라도 DB MilitaryUnit에 이미 정확히 등록되어 있는 부대명이면 unmatchedOrganizations에서 구출
+    if (unmatchedOrganizations.length > 0 && dbMilitaryUnits.length > 0) {
+      const dbUnitNameSet = new Set(
+        dbMilitaryUnits.flatMap((unitRow) =>
+          [
+            unitRow.name,
+            unitRow.nameLocal,
+            unitRow.nameEn,
+            unitRow.abbreviation,
+            unitRow.nickname,
+          ]
+            .filter((val): val is string => Boolean(val && val.trim().length >= 2))
+            .map((val) => normalizeLookupName(val)),
+        ),
+      )
+      const stillOrganizations: EventFormAssistUnmatchedOrgDto[] = []
+      for (const unmatchedOrg of unmatchedOrganizations) {
+        if (dbUnitNameSet.has(normalizeLookupName(unmatchedOrg.name))) {
+          combinedRawMilitaryUnits.push({
+            name: unmatchedOrg.name,
+            side: unmatchedOrg.side,
+          })
+        } else {
+          stillOrganizations.push(unmatchedOrg)
+        }
+      }
+      unmatchedOrganizations = stillOrganizations
+    }
+
+    let matchedMilitaryUnits: EventFormAssistMilitaryUnitDto[] = []
+    let unmatchedMilitaryUnits: EventFormAssistUnmatchedMilitaryUnitDto[] = []
+    if (combinedRawMilitaryUnits.length > 0) {
+      const { modern: allModern, historical: allHistorical } =
+        await this.getPolityReferenceLists()
+      const unitMatchResult = matchEventMilitaryUnits({
+        rawUnits: combinedRawMilitaryUnits,
+        dbUnits: dbMilitaryUnits,
+        participants: params.participants ?? [],
+        allModern,
+        allHistorical,
+        signedEventYear: params.signedEventYear,
+      })
+      matchedMilitaryUnits = unitMatchResult.militaryUnits
+      unmatchedMilitaryUnits = unitMatchResult.unmatchedMilitaryUnits
     }
 
     // 못 찾은 조직 — 표기만 비슷한 기존 조직·정당을 후보로. 검색어 포함 검색으로는 표기 흔들림이
@@ -1976,6 +2179,8 @@ export class AiEventFormAssistService {
       treaty,
       organizations: matchedOrgs,
       unmatchedOrganizations,
+      militaryUnits: matchedMilitaryUnits,
+      unmatchedMilitaryUnits,
       election,
       parentEvent,
       relatedEvents,

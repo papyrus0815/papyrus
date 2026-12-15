@@ -237,6 +237,10 @@ export interface FamilyTreeNodeSovereignCountryDto {
   name: string | null
   /** 대수 — 가장 이른 재위의 통산 제N대 */
   ordinal: number | null
+  /** 재위 시작 부호 연도 (BC는 음수) */
+  reignStartYear?: number | null
+  /** 재위 종료 부호 연도 (BC는 음수) */
+  reignEndYear?: number | null
   flagEmoji: string | null
   isoCode: string | null
   thumbnailUrl: string | null
@@ -273,6 +277,12 @@ export interface FamilyTreeNodeDto {
   deathEra: Era | null
   birthYear: number | null
   deathYear: number | null
+  /** 출생연도 추정(circa, '~년경') 여부 */
+  isBirthDateApproximate?: boolean
+  /** 사망연도 추정(circa, '~년경') 여부 */
+  isDeathDateApproximate?: boolean
+  /** 사망 구분 (NATURAL·ILLNESS·ASSASSINATION·EXECUTION·BATTLE·ACCIDENT·SUICIDE 등) */
+  deathType?: string | null
   /** 출생 서열 (1-base, 형제·자녀 정렬 1차 키) */
   birthOrder: number | null
   /** 성별 내 출생 서열 (1-base, 아들끼리/딸끼리 서열 — 예: 3남 = 3) */

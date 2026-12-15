@@ -72,6 +72,8 @@ jest.mock('@/shared/api/person-career', () => ({
     addGovernmentPositionTenure: (...args: unknown[]) => addTenureMock(...args),
     updateGovernmentPositionTenure: jest.fn(),
     deleteGovernmentPositionTenure: jest.fn(),
+    getPositionDefinitions: jest.fn(async () => []),
+    createPositionDefinition: jest.fn(async () => ({ id: 'pos-def-1' })),
   },
 }))
 
@@ -423,6 +425,10 @@ describe('MilitaryUnitFormModal — 진화형 5섹션 · 정규화 계급 · 사
       }),
     )
 
+    expect(
+      await screen.findByText('사령부·부대 등록 완료'),
+    ).toBeInTheDocument()
+
     // 인물 정본 Tenure 호출 — 정규화 militaryRankId + militaryRoleKind 포함 확인
     expect(addTenureMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -443,11 +449,42 @@ describe('MilitaryUnitFormModal — 진화형 5섹션 · 정규화 계급 · 사
         role: 'MAIN_EFFORT',
       }),
     )
-
-    expect(
-      await screen.findByText('사령부·부대 등록 완료'),
-    ).toBeInTheDocument()
   }, 20000)
+
+  it('initialDraft와 onCreated가 주어지면 초안 값을 채워 열고 저장 직후 3지 분기 없이 onCreated를 호출한다', async () => {
+    const onCreated = jest.fn()
+    const onClose = jest.fn()
+    renderModal({
+      onClose,
+      onCreated,
+      initialDraft: {
+        name: '루프트바페',
+        nameLocal: 'Luftwaffe',
+        abbreviation: 'OKL',
+        unitType: 'SERVICE_HQ',
+        branch: 'AIR_FORCE',
+      },
+    })
+
+    expect(screen.getByDisplayValue('루프트바페')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Luftwaffe')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('OKL')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '부대 등록' }))
+
+    await waitFor(() => {
+      expect(onCreated).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'unit-new',
+          name: '루프트바페',
+          unitType: 'SERVICE_HQ',
+          branch: 'AIR_FORCE',
+          countryId: 'country-kr',
+        }),
+      )
+    })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 
   it('2단/1단 전환을 누르면 1단 보기로 바뀌고 선택이 저장된다', () => {
     renderModal()

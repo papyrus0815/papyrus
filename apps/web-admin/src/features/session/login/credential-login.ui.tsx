@@ -1,11 +1,16 @@
 import React, { useCallback, useState } from 'react'
 
-import { createPortal } from 'react-dom'
-
-import { AnimatePresence, motion } from 'framer-motion'
 import { useForm } from 'react-hook-form'
-import { FaEye, FaEyeSlash } from 'react-icons/fa'
-import { MdLock, MdPerson } from 'react-icons/md'
+import {
+  FiAlertCircle,
+  FiArrowRight,
+  FiCheck,
+  FiEye,
+  FiEyeOff,
+  FiLock,
+  FiUser,
+  FiX,
+} from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 
@@ -21,82 +26,70 @@ import { zodResolver } from '@hookform/resolvers/zod'
 
 import * as S from './credential-login.styles'
 
-// 🎯 Zod 스키마 정의
 const loginSchema = z.object({
-  // 길이 제약은 서버 정책을 신뢰하고, 클라이언트는 입력 여부와 상한만 검증
   account: z
     .string()
-    .min(1, '아이디를 입력해주세요')
-    .max(50, '아이디는 50자를 초과할 수 없습니다'),
+    .min(1, '아이디를 입력해 주세요.')
+    .max(50, '아이디는 50자를 초과할 수 없습니다.'),
   password: z
     .string()
-    .min(1, '비밀번호를 입력해주세요')
-    .max(100, '비밀번호는 100자를 초과할 수 없습니다'),
+    .min(1, '비밀번호를 입력해 주세요.')
+    .max(100, '비밀번호는 100자를 초과할 수 없습니다.'),
   rememberMe: z.boolean().default(true),
 })
 
 type LoginFormData = z.infer<typeof loginSchema>
 
 export interface CredentialLoginFormProps {
-  // 에러 발생 시 모달을 열기 위한 콜백 함수 추가
   onError?: (error: string) => void
 }
 
-// 🚨 HTTP 에러를 역사적 인물이 말하듯이 변환
-const getErrorMessage = (error: unknown): string => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const err = error as any
-
-  // HTTP 상태 코드별 메시지 (보안: 상세 정보 노출 X)
-  // nestia(@samchon/openapi) HttpError는 status 필드를 노출 (statusCode 아님)
-  const status = err?.status ?? err?.statusCode
+export const getLoginErrorMessage = (error: unknown): string => {
+  const errObj = error as { status?: number; statusCode?: number; message?: string } | null
+  const status = errObj?.status ?? errObj?.statusCode
   if (status) {
     switch (status) {
       case 401:
-        // 인증 실패 - 구체적인 이유는 숨김 (보안)
-        return '그대의 신원을 확인할 수 없도다. 아이디와 비밀번호를 다시 확인하시게.'
+        return '아이디 또는 비밀번호가 일치하지 않습니다. 입력 정보를 다시 확인해 주세요.'
       case 403:
-        return '여기는 허가받은 자만이 들어올 수 있는 곳이니라.'
+        return '이 워크스페이스에 접근할 권한이 없는 계정입니다.'
       case 404:
-        return '입구를 찾을 수 없도다. 잠시 후 다시 시도해보시게.'
+        return '인증 서버 경로를 찾을 수 없습니다. 잠시 후 다시 시도해 주세요.'
       case 429:
-        return '너무 많은 시도를 하였도다. 잠시 기다렸다가 다시 시도하시게.'
+        return '로그인 시도가 너무 많습니다. 잠시 기다린 뒤 다시 시도해 주세요.'
       case 500:
       case 502:
       case 503:
       case 504:
-        return '서버에 문제가 생겼도다. 잠시 후 다시 찾아오시게.'
+        return '인증 서버 응답에 일시적인 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
       default:
-        return '입장에 실패하였도다. 잠시 후 다시 시도해보시게.'
+        return '로그인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
     }
   }
 
-  // 네트워크 에러
-  if (err?.message) {
+  if (errObj?.message) {
     if (
-      err.message.includes('Failed to fetch') ||
-      err.message.includes('Network') ||
-      err.message.includes('Failed to construct')
+      errObj.message.includes('Failed to fetch') ||
+      errObj.message.includes('Network') ||
+      errObj.message.includes('Failed to construct')
     ) {
-      return '서버와의 연결에 문제가 생겼도다. 네트워크를 확인하고 다시 시도하시게.'
+      return '서버에 연결할 수 없습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.'
     }
   }
 
-  // 기본 에러 메시지 (상세 정보 노출 X)
-  return '알 수 없는 일이 일어났도다. 잠시 후 다시 시도해보시게.'
+  return '로그인 처리 중 알 수 없는 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'
 }
 
 const CredentialLoginFormComponent = function ({
-  onError, // 에러 발생 시 모달을 열기 위한 콜백 함수 추가
+  onError,
 }: CredentialLoginFormProps) {
   const navigate = useNavigate()
   const setSession = useSessionStore((state) => state.setSession)
 
-  // 🎯 React Hook Form 설정
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting, isValid },
+    formState: { errors, isSubmitting },
     watch,
     clearErrors,
   } = useForm<LoginFormData>({
@@ -107,213 +100,227 @@ const CredentialLoginFormComponent = function ({
       password: '',
       rememberMe: true,
     },
-    mode: 'onChange', // 실시간 유효성 검사
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
   })
 
-  // 🚀 비밀번호 표시/숨김 상태
   const [showPassword, setShowPassword] = useState(false)
+  const [capsLockOn, setCapsLockOn] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
-  // 🚀 폼 필드 값 감시
   const watchedAccount = watch('account')
   const watchedPassword = watch('password')
+  const watchedRememberMe = watch('rememberMe')
+  const hasFilledCredentials =
+    Boolean(watchedAccount?.trim()) && Boolean(watchedPassword?.length)
 
-  // 🚀 성능 최적화: 스타일 props 계산
-  const accountInputProps = {
-    $isFocused: watchedAccount?.length > 0,
-    $hasValue: watchedAccount?.length > 0,
-  }
+  const handleCapsLockCheck = useCallback(
+    (keyEvent: React.KeyboardEvent<HTMLInputElement>) => {
+      if (typeof keyEvent.getModifierState === 'function') {
+        setCapsLockOn(keyEvent.getModifierState('CapsLock'))
+      }
+    },
+    [],
+  )
 
-  const passwordInputProps = {
-    $isFocused: watchedPassword?.length > 0,
-    $hasValue: watchedPassword?.length > 0,
-  }
-
-  // 🎯 React Hook Form 제출 핸들러
-  const onSubmit = async (data: LoginFormData) => {
+  const onSubmit = async (formData: LoginFormData) => {
     clearErrors()
+    setSubmitError(null)
 
     try {
-      // 응답은 SDK 타입(LoginResponseDto: { accessToken, refreshToken })으로 추론됨
       const { accessToken } = await sessionApi.login({
-        account: data.account,
-        password: data.password,
+        account: formData.account.trim(),
+        password: formData.password,
       })
 
       if (accessToken) {
-        // API 서비스에 토큰 설정 (헤더 동기 반영)
         nestiaApiService.updateToken(accessToken)
-
-        // 로그인 상태 유지 여부에 따라 저장소(localStorage/sessionStorage) 결정
-        setSessionPersistMode(data.rememberMe)
-
-        // 세션 스토어에 상태 저장 (동기)
-        setSession({ token: accessToken, username: data.account })
-
-        // 토큰·헤더가 모두 동기 반영되었으므로 바로 이동
+        setSessionPersistMode(formData.rememberMe)
+        setSession({ token: accessToken, username: formData.account.trim() })
         navigate(pathKeys.home(), { replace: true })
       } else {
-        onError?.(
-          '입장은 허락되었으나 증표를 받지 못하였도다. 잠시 후 다시 시도해보시게.',
-        )
+        const missingTokenMsg =
+          '인증 토큰을 발급받지 못했습니다. 잠시 후 다시 시도해 주세요.'
+        setSubmitError(missingTokenMsg)
+        onError?.(missingTokenMsg)
       }
     } catch (caughtError: unknown) {
-      // 🚨 에러는 모달로만 표시 (정규화된 안내 문구)
-      onError?.(getErrorMessage(caughtError))
+      const normalizedMessage = getLoginErrorMessage(caughtError)
+      setSubmitError(normalizedMessage)
+      onError?.(normalizedMessage)
     }
   }
 
-  // 🚀 이벤트 핸들러들
   const togglePasswordVisibility = useCallback(() => {
     setShowPassword((prev) => !prev)
   }, [])
 
-  // 클릭 효과음 재생 함수
   const playClickSound = useClickSound()
 
+  const accountRegister = register('account', {
+    onChange: () => {
+      if (submitError) setSubmitError(null)
+    },
+  })
+  const passwordRegister = register('password', {
+    onChange: () => {
+      if (submitError) setSubmitError(null)
+    },
+  })
+
   return (
-    <>
-      {/* 로그인 중 전체 화면 로딩 오버레이 (Portal로 body에 직접 렌더링) */}
-      {isSubmitting &&
-        createPortal(
-          <AnimatePresence>
-            <S.FullScreenLoadingOverlay
-              as={motion.div}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+    <S.LoginFormWrapper>
+      <S.LoginForm
+        onSubmit={handleSubmit(onSubmit)}
+        $hasError={Boolean(submitError)}
+        $isLoading={isSubmitting}
+        noValidate
+      >
+        {submitError && (
+          <S.ErrorAlert role="alert">
+            <S.ErrorIcon aria-hidden="true">
+              <FiAlertCircle size={15} />
+            </S.ErrorIcon>
+            <S.ErrorMessage>{submitError}</S.ErrorMessage>
+            <S.ErrorDismissButton
+              type="button"
+              onClick={() => setSubmitError(null)}
+              aria-label="오류 안내 닫기"
             >
-              <S.BigLoadingSpinner />
-              <S.LoadingText>로딩 중...</S.LoadingText>
-            </S.FullScreenLoadingOverlay>
-          </AnimatePresence>,
-          document.body,
+              <FiX size={14} />
+            </S.ErrorDismissButton>
+          </S.ErrorAlert>
         )}
 
-      <S.LoginFormWrapper>
-        <S.LoginForm
-          onSubmit={handleSubmit(onSubmit)}
-          $hasError={Boolean(errors.root)}
-          $isLoading={isSubmitting}
-        >
-          <S.InputGroup>
-            <S.InputField>
-              <S.InputLabel
-                htmlFor="login-account"
-                $isFocused={accountInputProps.$isFocused}
-              >
-                👤 아이디
-              </S.InputLabel>
-              <S.InputWrapper $hasValue={accountInputProps.$hasValue}>
-                <S.InputIcon>
-                  <MdPerson />
-                </S.InputIcon>
-                <S.Input
-                  id="login-account"
-                  {...register('account')}
-                  placeholder="계정을 입력하세요"
-                  autoComplete="username"
-                  autoFocus
-                />
-              </S.InputWrapper>
-              {errors.account && (
-                <S.ErrorMessage
-                  style={{
-                    marginTop: '4px',
-                    fontSize: '12px',
-                    color: '#f56565',
-                  }}
-                >
-                  {errors.account.message}
-                </S.ErrorMessage>
-              )}
-            </S.InputField>
-
-            <S.InputField>
-              <S.InputLabel
-                htmlFor="login-password"
-                $isFocused={passwordInputProps.$isFocused}
-              >
-                🔒 비밀번호
-              </S.InputLabel>
-              <S.InputWrapper $hasValue={passwordInputProps.$hasValue}>
-                <S.InputIcon>
-                  <MdLock />
-                </S.InputIcon>
-                <S.Input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  {...register('password')}
-                  placeholder="비밀번호를 입력하세요"
-                  autoComplete="current-password"
-                />
-                <S.PasswordToggle
-                  type="button"
-                  onClick={togglePasswordVisibility}
-                  aria-label={
-                    showPassword ? '비밀번호 숨기기' : '비밀번호 보기'
-                  }
-                >
-                  {showPassword ? <FaEyeSlash /> : <FaEye />}
-                </S.PasswordToggle>
-              </S.InputWrapper>
-              {errors.password && (
-                <S.ErrorMessage
-                  style={{
-                    marginTop: '4px',
-                    fontSize: '12px',
-                    color: '#f56565',
-                  }}
-                >
-                  {errors.password.message}
-                </S.ErrorMessage>
-              )}
-            </S.InputField>
-          </S.InputGroup>
-
-          <S.FormOptions>
-            <S.CheckboxWrapper>
-              <S.Checkbox
-                type="checkbox"
-                id="remember-me"
-                {...register('rememberMe')}
+        <S.InputGroup>
+          <S.InputField>
+            <S.LabelRow>
+              <S.InputLabel htmlFor="login-account">아이디</S.InputLabel>
+            </S.LabelRow>
+            <S.InputWrapper
+              $hasValue={Boolean(watchedAccount?.length)}
+              $invalid={Boolean(errors.account)}
+            >
+              <S.InputIcon aria-hidden="true">
+                <FiUser size={15} />
+              </S.InputIcon>
+              <S.Input
+                id="login-account"
+                {...accountRegister}
+                placeholder="계정 아이디 입력"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-invalid={Boolean(errors.account)}
+                aria-describedby={
+                  errors.account ? 'login-account-error' : undefined
+                }
+                disabled={isSubmitting}
+                autoFocus
               />
-              <S.CheckboxLabel htmlFor="remember-me">
-                로그인 상태 유지
-              </S.CheckboxLabel>
-            </S.CheckboxWrapper>
-          </S.FormOptions>
+            </S.InputWrapper>
+            {errors.account && (
+              <S.FieldErrorText id="login-account-error" role="alert">
+                {errors.account.message}
+              </S.FieldErrorText>
+            )}
+          </S.InputField>
 
-          <S.SubmitButton
-            type="submit"
-            disabled={!isValid || isSubmitting}
-            $isValid={isValid}
-            $isLoading={isSubmitting}
-            onClick={playClickSound}
-            whileHover={isValid ? { scale: 1.02, y: -2 } : {}}
-            whileTap={isValid ? { scale: 0.98 } : {}}
-          >
-            <S.ButtonContent>
-              {isSubmitting ? (
-                <>
-                  <S.LoadingSpinner />
-                  <span>로그인 중...</span>
-                </>
-              ) : (
-                <>
-                  <S.ButtonIcon>🚀</S.ButtonIcon>
-                  <span>로그인</span>
-                </>
+          <S.InputField>
+            <S.LabelRow>
+              <S.InputLabel htmlFor="login-password">비밀번호</S.InputLabel>
+              {capsLockOn && (
+                <S.CapsLockBadge role="status">Caps Lock 켜짐</S.CapsLockBadge>
               )}
-            </S.ButtonContent>
-          </S.SubmitButton>
-        </S.LoginForm>
-      </S.LoginFormWrapper>
-    </>
+            </S.LabelRow>
+            <S.InputWrapper
+              $hasValue={Boolean(watchedPassword?.length)}
+              $invalid={Boolean(errors.password)}
+            >
+              <S.InputIcon aria-hidden="true">
+                <FiLock size={15} />
+              </S.InputIcon>
+              <S.Input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                {...passwordRegister}
+                placeholder="비밀번호 입력"
+                autoComplete="current-password"
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={
+                  errors.password ? 'login-password-error' : undefined
+                }
+                onKeyDown={handleCapsLockCheck}
+                onKeyUp={handleCapsLockCheck}
+                onBlur={(blurEvent) => {
+                  passwordRegister.onBlur(blurEvent)
+                  setCapsLockOn(false)
+                }}
+                disabled={isSubmitting}
+              />
+              <S.PasswordToggle
+                type="button"
+                onClick={togglePasswordVisibility}
+                aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
+                title={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
+                disabled={isSubmitting}
+              >
+                {showPassword ? <FiEyeOff size={15} /> : <FiEye size={15} />}
+              </S.PasswordToggle>
+            </S.InputWrapper>
+            {errors.password && (
+              <S.FieldErrorText id="login-password-error" role="alert">
+                {errors.password.message}
+              </S.FieldErrorText>
+            )}
+          </S.InputField>
+        </S.InputGroup>
+
+        <S.FormOptions>
+          <S.CheckboxLabel htmlFor="remember-me">
+            <S.HiddenCheckbox
+              type="checkbox"
+              id="remember-me"
+              {...register('rememberMe')}
+              disabled={isSubmitting}
+            />
+            <S.CustomCheckboxBox $checked={Boolean(watchedRememberMe)} aria-hidden="true">
+              {watchedRememberMe && <FiCheck size={11} strokeWidth={3} />}
+            </S.CustomCheckboxBox>
+            <S.CheckboxTextGroup>
+              <S.CheckboxTitle>로그인 상태 유지</S.CheckboxTitle>
+              <S.CheckboxHint>공용 기기에서는 해제를 권장합니다</S.CheckboxHint>
+            </S.CheckboxTextGroup>
+          </S.CheckboxLabel>
+        </S.FormOptions>
+
+        <S.SubmitButton
+          type="submit"
+          disabled={isSubmitting}
+          $isReady={hasFilledCredentials}
+          $isLoading={isSubmitting}
+          onClick={playClickSound}
+        >
+          <S.ButtonContent>
+            {isSubmitting ? (
+              <>
+                <S.LoadingSpinner aria-hidden="true" />
+                <span>로그인 중…</span>
+              </>
+            ) : (
+              <>
+                <span>워크스페이스 입장</span>
+                <FiArrowRight size={15} aria-hidden="true" />
+              </>
+            )}
+          </S.ButtonContent>
+        </S.SubmitButton>
+      </S.LoginForm>
+    </S.LoginFormWrapper>
   )
 }
 
-// React.memo로 감싸서 불필요한 리렌더링 방지
 export const CredentialLoginForm = React.memo(CredentialLoginFormComponent)
 
 export default CredentialLoginForm

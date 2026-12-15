@@ -154,6 +154,7 @@ describe('AiPersonBiographyService', () => {
       prisma as never,
       gemini as never,
       securityAudit as never,
+      { align: async (text: string) => text } as never,
     )
     return { service, prisma, generateTextOrJson, securityAudit }
   }

@@ -14,6 +14,7 @@
  *   袁世凱가 같으면 같은 인물이다. 예전엔 원어 이름에서 라틴 문자만 남겨 비교해 한자만 적힌 인물은 놓쳤다.
  */
 import { editDistance, toJamoTokens } from './korean-name-similarity'
+import { foldNameSpelling } from './registered-name-spelling'
 
 export interface EventPersonMatchRow {
   name: string
@@ -257,6 +258,12 @@ export function matchEventPersonCandidate(
     // 2) 이름 그대로 같다
     if (lookup === target) {
       consider({ kind: 'confident', score: 100 + eraBonus })
+      continue
+    }
+
+    // 2-2) 외래어 표기 흔들림만 다르다('킬데베르트1세' ↔ '힐데베르트1세', '테우데리히' ↔ '테우데리크')
+    if (foldNameSpelling(lookup) === foldNameSpelling(target)) {
+      consider({ kind: 'confident', score: 95 + eraBonus })
       continue
     }
 

@@ -19,8 +19,10 @@ import {
   createEventRelation,
 } from '@/shared/api/event-relations'
 import {
+  addEventSideUnit,
   type EventSide,
   type SideOutcome,
+  type SideUnitRole,
   syncEventSides,
 } from '@/shared/api/event-sides'
 import {
@@ -181,6 +183,19 @@ export interface PickedPerson {
   historicalCountryId?: string | null
 }
 
+/** 사건 등록 폼에서 진영에 배정할 정본 군부대·사령부(MilitaryUnit) */
+export interface PickedMilitaryUnit {
+  militaryUnitId: string
+  name: string
+  unitType?: string | null
+  branch?: string | null
+  countryId?: string | null
+  historicalCountryId?: string | null
+  countryName?: string | null
+  role?: SideUnitRole | null
+  note?: string | null
+}
+
 export const SIDE_SLOTS = ['A', 'B', 'C', 'D'] as const
 export type SideSlot = (typeof SIDE_SLOTS)[number]
 
@@ -198,6 +213,7 @@ export interface RegisterFacetDrafts {
     personAssignment?: Record<string, SideSlot>
     organizationAssignment?: Record<string, SideSlot>
     politicalPartyAssignment?: Record<string, SideSlot>
+    unitAssignment?: Record<string, SideSlot>
   }
   /** 맺어진 조약 */
   treaty:
@@ -218,6 +234,8 @@ export interface RegisterFacetDrafts {
     role: EventOrganizationRole
     roleDescription?: string
   }>
+  /** 진영에 투입된 정본 군부대·사령부 (`SideDeployedUnit` 커밋 대상) */
+  deployedUnits?: PickedMilitaryUnit[]
   /** 선거 */
   election: { id: string; name: string } | null
   /** 등록 시 함께 적는 사건 전체 주요 수치(사망자·부상자·참여 인원 등) */
@@ -264,6 +282,15 @@ export function pruneFacetDraftsForType(
   const hasSidePartyAssignment =
     core.has('sides') &&
     Object.keys(drafts.sides.politicalPartyAssignment ?? {}).length > 0
+  const hasSideUnitAssignment =
+    core.has('sides') &&
+    Object.keys(drafts.sides.unitAssignment ?? {}).length > 0
+  const keepDeployedUnits =
+    core.has('sides') ||
+    core.has('military') ||
+    optional.has('military') ||
+    domain === 'MILITARY' ||
+    hasSideUnitAssignment
   return {
     persons:
       core.has('persons') || optional.has('persons') || hasSidePersonAssignment
@@ -285,6 +312,9 @@ export function pruneFacetDraftsForType(
       hasSidePartyAssignment
         ? (drafts.politicalParties ?? [])
         : [],
+    ...(keepDeployedUnits && (drafts.deployedUnits?.length ?? 0) > 0
+      ? { deployedUnits: drafts.deployedUnits }
+      : {}),
     election: core.has('election') ? drafts.election : null,
     ...(drafts.metrics && drafts.metrics.length > 0
       ? { metrics: drafts.metrics }
@@ -322,9 +352,11 @@ export function hasAnyFacetDraft(drafts: RegisterFacetDrafts): boolean {
     Object.keys(drafts.sides.personAssignment ?? {}).length > 0 ||
     Object.keys(drafts.sides.organizationAssignment ?? {}).length > 0 ||
     Object.keys(drafts.sides.politicalPartyAssignment ?? {}).length > 0 ||
+    Object.keys(drafts.sides.unitAssignment ?? {}).length > 0 ||
     drafts.treaty.mode !== 'none' ||
     drafts.organizations.length > 0 ||
     (drafts.politicalParties?.length ?? 0) > 0 ||
+    (drafts.deployedUnits?.length ?? 0) > 0 ||
     drafts.election !== null ||
     (drafts.metrics ?? []).some((item) => item.raw.trim().length > 0)
   )
@@ -726,6 +758,8 @@ export async function commitRegisterFacets(input: CommitInput): Promise<CommitRe
   const personAssigned = Object.entries(drafts.sides.personAssignment ?? {})
   const orgAssigned = Object.entries(drafts.sides.organizationAssignment ?? {})
   const partyAssigned = Object.entries(drafts.sides.politicalPartyAssignment ?? {})
+  const unitAssigned = Object.entries(drafts.sides.unitAssignment ?? {})
+  const hasDeployedUnits = (drafts.deployedUnits?.length ?? 0) > 0
   const hasNamedSides = drafts.sides.names.some((name) => name.trim().length > 0)
   const hasLinkedGroups = (drafts.sides.personGroupIds ?? []).some((id) => !!id)
   const hasSideOutcomes = Object.values(drafts.sides.outcomes ?? {}).some(
@@ -736,6 +770,8 @@ export async function commitRegisterFacets(input: CommitInput): Promise<CommitRe
     personAssigned.length > 0 ||
     orgAssigned.length > 0 ||
     partyAssigned.length > 0 ||
+    unitAssigned.length > 0 ||
+    hasDeployedUnits ||
     hasNamedSides ||
     hasLinkedGroups ||
     hasSideOutcomes
@@ -859,6 +895,37 @@ export async function commitRegisterFacets(input: CommitInput): Promise<CommitRe
         ...(sideId ? { sideId } : {}),
       })
       return `정당 ${party.name}`
+    })
+  }
+
+  // 군부대·사령부 (진영별 투입 부대 SideDeployedUnit)
+  for (const deployedUnit of drafts.deployedUnits ?? []) {
+    await attempt(`투입 부대 ${deployedUnit.name}`, async () => {
+      const explicitSlot =
+        drafts.sides.unitAssignment?.[deployedUnit.militaryUnitId]
+      const countryFallbackSlot = (() => {
+        if (explicitSlot) return explicitSlot
+        const matchedRow = input.participants.find(
+          (row) =>
+            (deployedUnit.historicalCountryId &&
+              row.historicalCountryId === deployedUnit.historicalCountryId) ||
+            (deployedUnit.countryId && row.countryId === deployedUnit.countryId),
+        )
+        return matchedRow
+          ? drafts.sides.assignment[participantKey(matchedRow)]
+          : undefined
+      })()
+      const resolvedSlot: SideSlot = countryFallbackSlot ?? 'A'
+      const sideId = createdSideIdOf ? createdSideIdOf(resolvedSlot) : undefined
+      if (!sideId) {
+        throw new Error('투입할 진영이 준비되지 않았습니다')
+      }
+      await addEventSideUnit(eventId, sideId, {
+        militaryUnitId: deployedUnit.militaryUnitId,
+        role: deployedUnit.role ?? null,
+        note: deployedUnit.note?.trim() || null,
+      })
+      return `투입 부대 ${deployedUnit.name}`
     })
   }
 

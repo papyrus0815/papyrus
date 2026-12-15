@@ -1,5 +1,6 @@
 import {
   AiEventFormAssistService,
+  normalizeMilitaryEventType,
   scoreEventTitleMatch,
 } from './ai-event-form-assist.service'
 import { AiSecurityAuditService } from './ai-security-audit.service'
@@ -363,6 +364,61 @@ describe('AiEventFormAssistService — 못 찾은 참여국·조직', () => {
     expect(result[0].possibleMatches).toEqual([
       expect.objectContaining({ id: 'great-moravia', periodLabel: '833–906' }),
     ])
+  })
+
+  it('한글 표기가 달라도 AI 영문명이 DB 영문명과 같으면 바로 잇는다', async () => {
+    const service = createService({
+      historicalCountry: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'byzantium',
+            name: '비잔티움 제국(동로마 제국)',
+            enName: 'Byzantine Empire',
+            startEra: 'AD',
+            startYear: 330,
+            endEra: 'AD',
+            endYear: 1453,
+          },
+        ]),
+      },
+    })
+    const result = await service.matchParticipantCountries(
+      [{ name: '비잔틴 제국', enName: 'Byzantine Empire', role: 'ADVERSARY' }],
+      1071,
+    )
+    expect(result[0].matchedHistoricalCountryId).toBe('byzantium')
+  })
+
+  it('영문명이 조금 다르거나 음역만 다르면 후보로 붙인다', async () => {
+    const service = createService({
+      historicalCountry: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'byzantium',
+            name: '비잔티움 제국(동로마 제국)',
+            enName: 'Byzantine Empire',
+            startEra: 'AD',
+            startYear: 330,
+            endEra: 'AD',
+            endYear: 1453,
+          },
+        ]),
+      },
+    })
+    const byEnglish = await service.matchParticipantCountries(
+      [{ name: '로마이오이', enName: 'Byzantium', role: 'ADVERSARY' }],
+      1071,
+    )
+    expect(byEnglish[0].matchedHistoricalCountryId).toBeNull()
+    expect(byEnglish[0].possibleMatches?.map((match) => match.id)).toEqual(['byzantium'])
+
+    // '비잔틴 제국'은 동의어 표로 바로 잇히므로, 표에 없는 음역으로 본다
+    const byPrefix = await service.matchParticipantCountries(
+      [{ name: '비잔티온', role: 'ADVERSARY' }],
+      1071,
+    )
+    expect(byPrefix[0].matchedHistoricalCountryId).toBeNull()
+    expect(byPrefix[0].possibleMatches?.map((match) => match.id)).toEqual(['byzantium'])
   })
 
   it('DB에 없는 조직은 unmatchedOrganizations로 돌리고, 비슷한 조직을 후보로 붙인다', async () => {
@@ -758,4 +814,183 @@ describe('AiEventFormAssistService — 즉위·권력 승계 사건의 인물 �
     ])
   })
 })
+
+describe('AiEventFormAssistService — 정규 군부대(루프트바페·흑해 함대)와 조직(Organization) 분리', () => {
+  it('AI가 organizations에 잘못 넣은 루프트바페·소련 흑해 함대를 unmatchedOrganizations에서 빼고 군부대 도메인으로 구출·매칭한다', async () => {
+    const prisma = {
+      person: { findMany: jest.fn().mockResolvedValue([]) },
+      treaty: { findMany: jest.fn().mockResolvedValue([]) },
+      organization: { findMany: jest.fn().mockResolvedValue([]) },
+      politicalParty: { findMany: jest.fn().mockResolvedValue([]) },
+      event: { findMany: jest.fn().mockResolvedValue([]) },
+      election: { findMany: jest.fn().mockResolvedValue([]) },
+      country: { findMany: jest.fn().mockResolvedValue([]) },
+      historicalCountry: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'hc-nazi',
+            name: '나치 독일',
+            enName: 'Nazi Germany',
+            startEra: 'AD',
+            startYear: 1933,
+            endEra: 'AD',
+            endYear: 1945,
+          },
+          {
+            id: 'hc-ussr',
+            name: '소비에트 연방',
+            enName: 'Soviet Union',
+            startEra: 'AD',
+            startYear: 1922,
+            endEra: 'AD',
+            endYear: 1991,
+          },
+        ]),
+      },
+      militaryUnit: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'unit-black-sea-fleet',
+            name: '흑해 함대',
+            nameLocal: 'Черноморский флот',
+            nameEn: 'Black Sea Fleet',
+            abbreviation: null,
+            nickname: null,
+            unitType: 'FLEET',
+            branch: 'NAVY',
+            countryId: null,
+            historicalCountryId: 'hc-ussr',
+            country: null,
+            historicalCountry: { name: '소비에트 연방' },
+          },
+        ]),
+      },
+    }
+    const service = new AiEventFormAssistService(
+      prisma as never,
+      { isConfigured: () => false } as never,
+      {} as never,
+      {} as never,
+    ) as unknown as {
+      matchEventStep4Entities: (
+        params: Record<string, unknown>,
+      ) => Promise<{
+        unmatchedOrganizations: Array<{ name: string }>
+        militaryUnits: Array<{
+          militaryUnitId: string
+          name: string
+          side: string | null
+        }>
+        unmatchedMilitaryUnits: Array<{
+          name: string
+          unitType: string | null
+          branch: string | null
+          matchedHistoricalCountryId: string | null
+          side: string | null
+        }>
+      }>
+    }
+
+    const result = await service.matchEventStep4Entities({
+      title: '세바스토폴 포위전',
+      description: '1941~1942년 크림반도 세바스토폴 요새를 둘러싼 공방전.',
+      kind: 'SINGLE',
+      eventType: 'BATTLE',
+      signedEventYear: 1941,
+      participants: [
+        {
+          name: '나치 독일',
+          role: 'INITIATOR',
+          roleDescription: '포위 공격',
+          side: 'A',
+          matchedCountryId: null,
+          matchedHistoricalCountryId: 'hc-nazi',
+        },
+        {
+          name: '소비에트 연방',
+          role: 'TARGET',
+          roleDescription: '요새 수비',
+          side: 'B',
+          matchedCountryId: null,
+          matchedHistoricalCountryId: 'hc-ussr',
+        },
+      ],
+      rawPersons: [],
+      rawTreatyName: null,
+      rawOrganizations: [
+        { name: '루프트바페', role: 'PARTICIPANT', side: 'A' },
+        { name: '소련 흑해 함대', role: 'PARTICIPANT', side: 'B' },
+        { name: '국제적십자위원회', role: 'OTHER', side: null },
+      ],
+      rawMilitaryUnits: [],
+      parentEventHint: null,
+      relatedEventHints: [],
+    })
+
+    // 진짜 국제기구만 unmatchedOrganizations에 남고, 루프트바페와 소련 흑해 함대는 절대 조직 후보에 섞이지 않는다
+    expect(result.unmatchedOrganizations.map((org) => org.name)).toEqual([
+      '국제적십자위원회',
+    ])
+    expect(result.militaryUnits).toEqual([
+      expect.objectContaining({
+        militaryUnitId: 'unit-black-sea-fleet',
+        name: '흑해 함대',
+        side: 'B',
+      }),
+    ])
+    expect(result.unmatchedMilitaryUnits).toEqual([
+      expect.objectContaining({
+        name: '루프트바페',
+        unitType: 'SERVICE_HQ',
+        branch: 'AIR_FORCE',
+        matchedHistoricalCountryId: 'hc-nazi',
+        side: 'A',
+      }),
+    ])
+  })
+})
+
+describe('normalizeMilitaryEventType — 군사 공습·기습 vs 암살·학살 교정', () => {
+  it('군사 분야의 공습·기뢰 투하·폭격 사건이 ATTACK으로 잘못 분류되면 BATTLE로 교정한다', () => {
+    expect(
+      normalizeMilitaryEventType({
+        eventType: 'ATTACK',
+        domain: 'MILITARY',
+        title: '세바스토폴 항구 기뢰 투하 및 공습',
+        contextText: '독일 공군 제4항공함대가 흑해 함대 모항인 세바스토폴 항구에 자기기뢰를 투하하고 폭격한 작전.',
+      }),
+    ).toBe('BATTLE')
+
+    expect(
+      normalizeMilitaryEventType({
+        eventType: 'ATTACK',
+        domain: 'MILITARY',
+        title: '진주만 기습',
+        contextText: '일본 해군 항공대의 기습 공습 작전.',
+      }),
+    ).toBe('BATTLE')
+  })
+
+  it('실제 암살·학살·테러 사건은 ATTACK을 그대로 유지한다', () => {
+    expect(
+      normalizeMilitaryEventType({
+        eventType: 'ATTACK',
+        domain: 'MILITARY',
+        title: '사라예보 암살 사건',
+        contextText: '오스트리아 황태자 부부 암살.',
+      }),
+    ).toBe('ATTACK')
+
+    expect(
+      normalizeMilitaryEventType({
+        eventType: 'ATTACK',
+        domain: 'MILITARY',
+        title: '난징 대학살',
+        contextText: '일본군이 난징 점령 후 자행한 민간인 및 포로 학살.',
+      }),
+    ).toBe('ATTACK')
+  })
+})
+
+
 

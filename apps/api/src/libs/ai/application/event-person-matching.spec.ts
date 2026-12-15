@@ -180,6 +180,20 @@ describe('matchEventPersonCandidate', () => {
       kind: 'confident',
     })
   })
+
+  it('외래어 표기 흔들림(킬↔힐, 리히↔리크)만 다르면 같은 인물로 잇는다 — 서수는 그대로 지킨다', () => {
+    const childebert = row({ name: '힐데베르트 1세', birthYear: 497, deathYear: 558 })
+    expect(
+      matchEventPersonCandidate({ name: '킬데베르트 1세' }, childebert, 524),
+    ).toMatchObject({ kind: 'confident' })
+    expect(
+      matchEventPersonCandidate({ name: '킬데베르트 2세' }, childebert, 524),
+    ).toBeNull()
+    const theuderic = row({ name: '테우데리크 2세', birthYear: 587, deathYear: 613 })
+    expect(
+      matchEventPersonCandidate({ name: '테우데리히 2세' }, theuderic, 600),
+    ).toMatchObject({ kind: 'confident' })
+  })
 })
 
 describe('matchEventPersonCandidate — 한자·가나 원어 이름', () => {

@@ -1,9 +1,10 @@
 import { formatDomainPath } from '@/entities/event/model'
-import React, { useState } from 'react'
+import React, { useCallback, useState } from 'react'
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import { FiEdit2, FiPlus } from 'react-icons/fi'
+import { useNavigate } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 
 import { getPersonFamilyTree } from '@/shared/api/persons-family-tree'
@@ -24,16 +25,27 @@ export function PersonDetailView({
   person,
   onTenureAdded,
 }: PersonDetailViewProps) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const [tenureModalOpen, setTenureModalOpen] = useState(false)
   const [editingTenureId, setEditingTenureId] = useState<string | null>(null)
 
   const { data: familyTreeData } = useQuery({
-    queryKey: ['person-family-tree', person?.id],
-    queryFn: () => getPersonFamilyTree(person.id),
+    queryKey: ['person-family-tree', person?.id, 'embed'],
+    queryFn: () => getPersonFamilyTree(person.id, { profile: 'embed' }),
     enabled: Boolean(person?.id) && activeTab === 'genealogy',
     staleTime: 5 * 60 * 1000,
   })
+
+  const prefetchGenealogyTree = useCallback(() => {
+    if (!person?.id) return
+    void queryClient.prefetchQuery({
+      queryKey: ['person-family-tree', person.id, 'embed'],
+      queryFn: () => getPersonFamilyTree(person.id, { profile: 'embed' }),
+      staleTime: 5 * 60 * 1000,
+    })
+  }, [person?.id, queryClient])
 
   // 데이터 검증
   if (!person) {
@@ -99,6 +111,8 @@ export function PersonDetailView({
         </TabButton>
         <TabButton
           $active={activeTab === 'genealogy'}
+          onMouseEnter={prefetchGenealogyTree}
+          onFocus={prefetchGenealogyTree}
           onClick={() => setActiveTab('genealogy')}
         >
           가계도
@@ -237,6 +251,8 @@ export function PersonDetailView({
           >
             {!person.father &&
             !person.mother &&
+            !person.adoptiveFather &&
+            !person.adoptiveMother &&
             !person.spouse &&
             (!person.spouseRelations || person.spouseRelations.length === 0) &&
             (!person.siblings || person.siblings.length === 0) &&
@@ -248,19 +264,23 @@ export function PersonDetailView({
                 ego={person}
                 father={person.father}
                 mother={person.mother}
+                adoptiveFather={person.adoptiveFather}
+                adoptiveMother={person.adoptiveMother}
                 paternalGrandfather={person.father?.father}
                 paternalGrandmother={person.father?.mother}
                 maternalGrandfather={person.mother?.father}
                 maternalGrandmother={person.mother?.mother}
                 spouses={(person.spouseRelations ?? [])
-                  .map((r: any) =>
-                    r.spouse
+                  .map((relation: any) =>
+                    relation.spouse
                       ? {
-                          ...r.spouse,
-                          marriageRank: r.marriageRank ?? null,
-                          marriageStartYear: r.marriageStartYear ?? null,
-                          marriageEndYear: r.marriageEndYear ?? null,
-                          marriageNote: r.note ?? null,
+                          ...relation.spouse,
+                          marriageRank: relation.marriageRank ?? null,
+                          marriageEndReason: relation.marriageEndReason ?? null,
+                          rankHolderId: relation.rankHolderId ?? null,
+                          marriageStartYear: relation.marriageStartYear ?? null,
+                          marriageEndYear: relation.marriageEndYear ?? null,
+                          marriageNote: relation.note ?? null,
                         }
                       : null,
                   )
@@ -268,6 +288,12 @@ export function PersonDetailView({
                 siblings={person.siblings}
                 children={person.children}
                 familyTreeData={familyTreeData}
+                onPersonClick={(targetId) =>
+                  navigate(`/persons-timeline/${encodeURIComponent(targetId)}/`)
+                }
+                onPivotPerson={(targetId) =>
+                  navigate(`/persons-timeline/${encodeURIComponent(targetId)}/?tab=genealogy`)
+                }
               />
             )}
           </TabContent>

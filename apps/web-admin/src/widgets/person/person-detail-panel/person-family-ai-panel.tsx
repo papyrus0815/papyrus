@@ -5,15 +5,17 @@
  * - 연결 가능(MATCHED)은 기본으로 고르고, 같은 이름이 여럿(AMBIGUOUS)이면 누구인지 고른 뒤 고를 수 있다.
  * - 이미 연결됨(LINKED)은 흐리게, 그 자리에 다른 인물이 있는 것(CONFLICT)은 이유만 보이고 고를 수 없다
  *   (덮어쓰기는 지금처럼 '아버지 변경' 등으로 사람이 직접).
- * - DB에 없는 인물(UNREGISTERED)은 이름·생몰·근거만 보인다.
+ * - DB에 없는 인물(UNREGISTERED)은 '등록'으로 AI 인물 초안을 받아 인물 등록 모달을 연다(관계 단계의
+ *   미등록 상대 등록과 같은 흐름). 저장하면 그 인물의 '연결 가능'으로 바뀌어 다른 후보와 함께 잇는다.
  * 연결은 수동 연결과 같은 linkPersonFamily를 부모 → 배우자 → 자녀 → 형제 순서로 하나씩 부른다
  * (형제는 부모가 이어져 있어야 이을 수 있어서 부모를 먼저).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { FiCheck, FiRefreshCw, FiX, FiZap } from 'react-icons/fi'
+import { FiCheck, FiPlus, FiRefreshCw, FiSearch, FiX, FiZap } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
+import { assistPersonForm, type PersonFormAssistResponse } from '@/shared/api/ai-copilot'
 import {
   findPersonFamilyWithAi,
   type PersonFamilyAssistResponse,
@@ -22,7 +24,23 @@ import {
 } from '@/shared/api/person-family-assist'
 import { linkPersonFamily } from '@/shared/api/persons'
 import { MARRIAGE_RANK_LABELS } from '@/shared/lib/marriage-rank-labels'
+import { matchedPersonFromAiDraft } from '@/shared/lib/person-ai-relationship'
 import { getSavedPreferredAiModel } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
+import { notify } from '@/shared/ui/toast'
+
+/** 인물 등록 모달 — 크고 '등록'을 누를 때만 쓰여 늦게 불러온다 */
+const PersonRegisterViewModal = lazy(() =>
+  import('@/widgets/country/country-list/ui/person-register-view-modal').then((module) => ({
+    default: module.PersonRegisterViewModal,
+  })),
+)
+
+/** 기존 인물 고르기 모달 — 미등록 후보를 이미 DB에 있는 인물로 수동 매칭할 때 늦게 불러온다 */
+const PersonPickerModal = lazy(() =>
+  import('@/shared/ui/person-picker').then((module) => ({
+    default: module.PersonPickerModal,
+  })),
+)
 
 const ROLE_ORDER: PersonFamilyRole[] = [
   'father',
@@ -70,6 +88,20 @@ function parentSlotOf(gender: string | null | undefined): 'father' | 'mother' | 
   return null
 }
 
+/** 역할로 알 수 있는 성별 — 부/양부는 남, 모/양모는 여, 배우자는 이 인물의 반대. 자녀·형제는 모른다 */
+export function genderForRole(
+  role: PersonFamilyRole,
+  personGender: string | null | undefined,
+): 'MALE' | 'FEMALE' | null {
+  if (role === 'father' || role === 'adoptiveFather') return 'MALE'
+  if (role === 'mother' || role === 'adoptiveMother') return 'FEMALE'
+  if (role === 'spouse') {
+    const slot = parentSlotOf(personGender)
+    return slot === 'father' ? 'FEMALE' : slot === 'mother' ? 'MALE' : null
+  }
+  return null
+}
+
 function conflictText(candidate: PersonFamilyCandidate): string {
   const current = candidate.current
   const who = current ? `${current.name}${current.lifeLabel ? `(${current.lifeLabel})` : ''}` : '다른 인물'
@@ -81,6 +113,13 @@ function conflictText(candidate: PersonFamilyCandidate): string {
 interface PersonFamilyAiPanelProps {
   personId: string
   personGender: string | null | undefined
+  /** 미등록 후보 등록 시 AI 초안 단서('○○의 아버지')에 쓰는 이 인물 이름 */
+  personName?: string
+  /** 미등록 후보 등록 시 기본 국적 — 이 인물의 국적을 따른다 */
+  defaultCountryId?: string
+  defaultHistoricalCountryId?: string
+  /** 자녀 연결 시 반대편 부모(생모·생부)로 함께 고를 수 있는 기등록 배우자 후보 */
+  existingSpouses?: Array<{ id: string; label: string }>
   onClose: () => void
   /** 연결한 뒤 — 상세·가계도 캐시를 새로 받는다 */
   onApplied: () => Promise<unknown> | void
@@ -89,6 +128,10 @@ interface PersonFamilyAiPanelProps {
 export function PersonFamilyAiPanel({
   personId,
   personGender,
+  personName,
+  defaultCountryId,
+  defaultHistoricalCountryId,
+  existingSpouses,
   onClose,
   onApplied,
 }: PersonFamilyAiPanelProps) {
@@ -103,6 +146,28 @@ export function PersonFamilyAiPanel({
   const [linkedNow, setLinkedNow] = useState<Set<string>>(new Set())
   const [applying, setApplying] = useState(false)
   const [applyReport, setApplyReport] = useState<{ done: number; failures: string[] } | null>(null)
+  /** AI 인물 초안을 받는 중인 미등록 후보 */
+  const [draftLoadingKey, setDraftLoadingKey] = useState<string | null>(null)
+  /** 등록 모달을 연 미등록 후보와 그 초안 */
+  const [registerTarget, setRegisterTarget] = useState<{
+    key: string
+    prompt: string
+    response: PersonFormAssistResponse
+  } | null>(null)
+  /** 모달은 저장 뒤 '다른 인물 등록'도 되므로 후보에는 처음 저장한 인물만 잇는다 */
+  const registerTakenRef = useRef(false)
+  /** 이번에 등록한 후보 — '방금 등록' 표시 */
+  const [registeredNow, setRegisteredNow] = useState<Set<string>>(new Set())
+  /** 기존 인물 찾기 모달을 연 미등록 후보 */
+  const [pickExistingTarget, setPickExistingTarget] = useState<{
+    key: string
+    role: PersonFamilyRole
+    initialQuery: string
+  } | null>(null)
+  /** 기존 인물에서 수동 매칭한 후보 — '기존 인물 선택됨' 표시 */
+  const [pickedExistingNow, setPickedExistingNow] = useState<Set<string>>(new Set())
+  /** 자녀 후보별 함께 연결할 반대편 부모(배우자) ID */
+  const [childCoParents, setChildCoParents] = useState<Record<string, string>>({})
 
   const childSlot = parentSlotOf(personGender)
 
@@ -126,6 +191,11 @@ export function PersonFamilyAiPanel({
         setPickedMatch({})
         setLinkedNow(new Set())
         setApplyReport(null)
+        setRegisterTarget(null)
+        setRegisteredNow(new Set())
+        setPickExistingTarget(null)
+        setPickedExistingNow(new Set())
+        setChildCoParents({})
       })
       .catch((error: unknown) => {
         if (!cancelled) setLoadError(error instanceof Error ? error.message : String(error))
@@ -187,11 +257,13 @@ export function PersonFamilyAiPanel({
       try {
         if (candidate.role === 'child') {
           if (!childSlot) throw new Error('이 인물의 성별이 없어 자녀를 이을 수 없어요')
+          const chosenCoParentId = childCoParents[key] || undefined
           await linkPersonFamily(personId, {
             kind: 'child',
             targetId,
             parentSlot: childSlot,
             isAdoptive: candidate.isAdoptive,
+            ...(chosenCoParentId ? { otherParentId: chosenCoParentId } : {}),
           })
         } else if (candidate.role === 'spouse') {
           await linkPersonFamily(personId, {
@@ -219,6 +291,151 @@ export function PersonFamilyAiPanel({
     setApplying(false)
     if (succeeded.size > 0) await onApplied()
   }
+
+  /** 미등록 후보 '등록' — AI 인물 초안을 받아 등록 모달을 연다 */
+  const startRegister = async (candidate: PersonFamilyCandidate, key: string) => {
+    if (draftLoadingKey) return
+    setDraftLoadingKey(key)
+    const prompt = candidate.name
+    const context = [
+      personName ? `${personName}의 ${ROLE_LABEL[candidate.role]}` : null,
+      candidate.originalName ? `원어 ${candidate.originalName}` : null,
+      candidate.lifeLabel ? `생몰 ${candidate.lifeLabel}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    try {
+      const response = await assistPersonForm({
+        promptOrText: prompt,
+        contextHint: context || null,
+        countryId: defaultCountryId ?? null,
+        historicalCountryId: defaultHistoricalCountryId ?? null,
+        excludePersonId: personId,
+        preferredModel: getSavedPreferredAiModel(),
+      })
+      // 초안이 비운 값은 AI 가족 찾기가 아는 것으로 — 성별은 역할로, 원어는 후보에서
+      registerTakenRef.current = false
+      setRegisterTarget({
+        key,
+        prompt,
+        response: {
+          ...response,
+          gender: response.gender ?? genderForRole(candidate.role, personGender),
+          originalName: response.originalName ?? candidate.originalName,
+        },
+      })
+    } catch (error) {
+      notify.error(
+        error instanceof Error && error.message
+          ? `AI 인물 초안을 받지 못했습니다: ${error.message}`
+          : 'AI 인물 초안을 받지 못했습니다.',
+      )
+    } finally {
+      setDraftLoadingKey(null)
+    }
+  }
+
+  /** 등록 모달에서 인물이 저장되면 — 그 인물에 맞춘 '연결 가능' 후보로 바꾸고 골라 둔다 */
+  const handleRegistered = (
+    key: string,
+    created: { id: string; gender?: string | null },
+    displayName: string,
+  ) => {
+    setResult((previous) =>
+      previous
+        ? {
+            ...previous,
+            candidates: previous.candidates.map((candidate, index) =>
+              candidateKey(candidate, index) === key
+                ? {
+                    ...candidate,
+                    status: 'MATCHED' as const,
+                    matches: [
+                      {
+                        personId: created.id,
+                        name: displayName,
+                        lifeLabel: candidate.lifeLabel,
+                        gender: created.gender ?? null,
+                      },
+                    ],
+                  }
+                : candidate,
+            ),
+          }
+        : previous,
+    )
+    setChecked((previous) => new Set(previous).add(key))
+    setRegisteredNow((previous) => new Set(previous).add(key))
+    // 등록 모달이 초안의 가족(부모 등)을 저장하며 이미 이었을 수 있다 — 상세·가계도를 새로 받는다
+    // (그 관계를 '연결'로 다시 이어도 같은 값을 덮어쓸 뿐이다)
+    void onApplied()
+  }
+
+  /** 기존 인물 찾기 모달에서 인물을 골랐을 때 — 후보를 '연결 가능(MATCHED)'으로 승격하고 체크 */
+  const handlePickedExisting = (
+    key: string,
+    selectedPersonId: string,
+    selectedPersonName: string,
+  ) => {
+    setResult((previous) =>
+      previous
+        ? {
+            ...previous,
+            candidates: previous.candidates.map((candidate, index) =>
+              candidateKey(candidate, index) === key
+                ? {
+                    ...candidate,
+                    status: 'MATCHED' as const,
+                    matches: [
+                      {
+                        personId: selectedPersonId,
+                        name: selectedPersonName,
+                        lifeLabel: candidate.lifeLabel,
+                        gender: null,
+                      },
+                    ],
+                  }
+                : candidate,
+            ),
+          }
+        : previous,
+    )
+    setChecked((previous) => new Set(previous).add(key))
+    setPickedExistingNow((previous) => new Set(previous).add(key))
+    setPickExistingTarget(null)
+  }
+
+  /** 자녀 후보의 반대편 부모 선택지 (기등록 배우자 + 이번 AI 배치의 연결됨/매칭됨 배우자) */
+  const coParentOptions = useMemo(() => {
+    const out: Array<{ id: string; label: string }> = []
+    const seen = new Set<string>()
+    for (const spItem of existingSpouses ?? []) {
+      if (!spItem.id || spItem.id === personId || seen.has(spItem.id)) continue
+      seen.add(spItem.id)
+      out.push(spItem)
+    }
+    for (const { candidate, key } of entries) {
+      if (candidate.role !== 'spouse') continue
+      const resolvedId =
+        candidate.status === 'LINKED'
+          ? candidate.matches[0]?.personId ?? null
+          : targetIdOf(candidate, key)
+      if (!resolvedId || resolvedId === personId || seen.has(resolvedId)) continue
+      seen.add(resolvedId)
+      const baseName =
+        candidate.matches.find((item) => item.personId === resolvedId)?.name ??
+        candidate.matches[0]?.name ??
+        candidate.name
+      const rankText = candidate.marriageRank
+        ? MARRIAGE_RANK_LABELS[candidate.marriageRank] ?? null
+        : null
+      out.push({
+        id: resolvedId,
+        label: rankText ? `${baseName} (${rankText})` : baseName,
+      })
+    }
+    return out
+  }, [existingSpouses, entries, personId, targetIdOf])
 
   const groups = ROLE_ORDER.map((role) => ({
     role,
@@ -269,7 +486,8 @@ export function PersonFamilyAiPanel({
       ) : (
         <>
           <Hint>
-            근거를 확인한 뒤 고르세요. 그 자리에 다른 인물이 있는 것은 바꾸지 않아요.
+            근거를 확인한 뒤 고르세요. 그 자리에 다른 인물이 있는 것은 바꾸지 않아요. 표기가 달라
+            미등록으로 뜬 인물은 '기존 인물 찾기'로 찾아 잇거나, '등록'으로 새로 만든 뒤 함께 이을 수 있어요.
             {!childSlot && ' 이 인물의 성별이 없어 자녀는 이을 수 없어요.'}
           </Hint>
           {groups.map((group) => (
@@ -296,7 +514,14 @@ export function PersonFamilyAiPanel({
                     candidate.role === 'child' && candidate.isAdoptive ? '양자녀' : null,
                   ].filter(Boolean)
                   return (
-                    <Row key={key} $muted={status === 'LINKED' || status === 'UNREGISTERED' || status === 'CONFLICT'}>
+                    <Row
+                      key={key}
+                      $muted={
+                        status === 'LINKED' ||
+                        status === 'CONFLICT' ||
+                        status === 'UNREGISTERED'
+                      }
+                    >
                       <RowMain>
                         {status === 'MATCHED' || status === 'AMBIGUOUS' ? (
                           <Check
@@ -314,7 +539,71 @@ export function PersonFamilyAiPanel({
                         {tags.map((tag) => (
                           <Tag key={tag}>{tag}</Tag>
                         ))}
+                        {registeredNow.has(key) && status !== 'LINKED' && <Tag>방금 등록</Tag>}
+                        {pickedExistingNow.has(key) && status !== 'LINKED' && (
+                          <Tag>기존 인물 선택됨</Tag>
+                        )}
                         <StatusTag $status={status}>{STATUS_LABEL[status]}</StatusTag>
+                        {candidate.role === 'child' &&
+                          canSelect &&
+                          status !== 'LINKED' &&
+                          coParentOptions.length > 0 && (
+                            <CoParentLabel>
+                              <span>{candidate.isAdoptive ? '함께 입양:' : '반대편 부모:'}</span>
+                              <CoParentSelect
+                                aria-label={`${shownName} 반대편 부모 선택`}
+                                value={childCoParents[key] ?? ''}
+                                disabled={applying}
+                                onChange={(event) => {
+                                  const nextId = event.target.value
+                                  setChildCoParents((previous) => ({
+                                    ...previous,
+                                    [key]: nextId,
+                                  }))
+                                }}
+                              >
+                                <option value="">미지정</option>
+                                {coParentOptions.map((optionItem) => (
+                                  <option key={optionItem.id} value={optionItem.id}>
+                                    {optionItem.label}
+                                  </option>
+                                ))}
+                              </CoParentSelect>
+                            </CoParentLabel>
+                          )}
+                        {status === 'UNREGISTERED' && (
+                          <UnregisteredActions>
+                            <FindExistingBtn
+                              type="button"
+                              onClick={() => {
+                                const trimmed = candidate.name
+                                  .replace(/\s*(왕비|왕후|왕녀|왕자|대군|공주|옹주|황후|황제|국왕)\s*$/u, '')
+                                  .trim()
+                                const seedQuery = (trimmed || candidate.name).slice(0, 2)
+                                setPickExistingTarget({
+                                  key,
+                                  role: candidate.role,
+                                  initialQuery: seedQuery,
+                                })
+                              }}
+                              disabled={applying}
+                              aria-label={`${candidate.name} 기존 인물에서 찾기`}
+                            >
+                              <FiSearch size={11} aria-hidden />
+                              기존 인물 찾기
+                            </FindExistingBtn>
+                            <RegisterBtn
+                              type="button"
+                              onClick={() => void startRegister(candidate, key)}
+                              disabled={applying || draftLoadingKey !== null}
+                              aria-label={`${candidate.name} 인물 등록`}
+                              aria-busy={draftLoadingKey === key}
+                            >
+                              <FiPlus size={11} aria-hidden />
+                              {draftLoadingKey === key ? '초안 받는 중…' : '등록'}
+                            </RegisterBtn>
+                          </UnregisteredActions>
+                        )}
                       </RowMain>
                       {status === 'AMBIGUOUS' && (
                         <Choices role="radiogroup" aria-label={`${candidate.name} 중 누구인지`}>
@@ -359,19 +648,54 @@ export function PersonFamilyAiPanel({
           </Footer>
         </>
       )}
+      {registerTarget && (
+        <Suspense fallback={null}>
+          <PersonRegisterViewModal
+            isOpen
+            onClose={() => setRegisterTarget(null)}
+            onViewDetail={false}
+            initialCountryId={defaultCountryId ?? null}
+            initialAiDraft={{ prompt: registerTarget.prompt, response: registerTarget.response }}
+            onPersonCreated={(createdId) => {
+              if (registerTakenRef.current || !createdId) return
+              registerTakenRef.current = true
+              const created = matchedPersonFromAiDraft(createdId, registerTarget.response)
+              handleRegistered(registerTarget.key, { id: createdId, gender: created.gender }, created.name)
+            }}
+          />
+        </Suspense>
+      )}
+      {pickExistingTarget && (
+        <Suspense fallback={null}>
+          <PersonPickerModal
+            title={`${ROLE_LABEL[pickExistingTarget.role]} — 기존 인물에서 찾기`}
+            initialQuery={pickExistingTarget.initialQuery}
+            excludeIds={[personId]}
+            defaultCountryId={defaultCountryId}
+            defaultHistoricalCountryId={defaultHistoricalCountryId}
+            onClose={() => setPickExistingTarget(null)}
+            onSelect={(selectedId, selectedName) =>
+              handlePickedExisting(pickExistingTarget.key, selectedId, selectedName)
+            }
+          />
+        </Suspense>
+      )}
     </Panel>
   )
 }
 
-/* 카드 대신 왼쪽 선 띠 — 가족 관계 영역 안에 한 겹만 */
+/* AI Studio 4면 균일 1px 플랫 카드 — border-left 색상 강조선 금지 규격 준수 */
 const Panel = styled.section`
   display: flex;
   flex-direction: column;
   gap: 10px;
   max-width: 880px;
   margin: 0 0 16px;
-  padding: 4px 0 4px 14px;
-  border-left: 2px solid ${({ theme }) => theme.colors.primary};
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : theme.colors.background.secondary};
 `
 
 const PanelHead = styled.div`
@@ -426,6 +750,60 @@ const GhostBtn = styled.button`
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const UnregisteredActions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+`
+
+/** 미등록 후보 줄 끝의 '기존 인물 찾기' — 표기만 다른 기등록 인물 수동 매칭 */
+const FindExistingBtn = styled.button`
+  ${buttonBase}
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  &:hover:not(:disabled) {
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+  }
+`
+
+/** 미등록 후보 줄 끝의 작은 '등록' — 줄 안 알약 버튼(카드 아님) */
+const RegisterBtn = styled.button`
+  ${buttonBase}
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const CoParentLabel = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 11.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const CoParentSelect = styled.select`
+  height: 22px;
+  max-width: 170px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font: inherit;
+  font-size: 11.5px;
 `
 
 const IconBtn = styled.button`

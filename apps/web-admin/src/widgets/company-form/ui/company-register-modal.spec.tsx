@@ -12,6 +12,7 @@ import { CompanyRegisterModal } from './company-register-modal'
 const mockGetById = jest.fn()
 const mockCreate = jest.fn()
 const mockUpdate = jest.fn()
+const mockAssistCompanyForm = jest.fn()
 
 jest.mock('@/shared/hooks/use-click-sound.hook', () => ({
   useClickSound: () => jest.fn(),
@@ -25,6 +26,9 @@ jest.mock('@/shared/api/company', () => ({
     create: (...args: unknown[]) => mockCreate(...args),
     update: (...args: unknown[]) => mockUpdate(...args),
   },
+}))
+jest.mock('@/shared/api/company-ai-assist', () => ({
+  assistCompanyForm: (...args: unknown[]) => mockAssistCompanyForm(...args),
 }))
 jest.mock('@/shared/api/city', () => ({
   cityApi: { searchCities: jest.fn(async () => []) },
@@ -43,7 +47,11 @@ jest.mock('@/shared/api/historical-countries', () => ({
   ]),
 }))
 jest.mock('@/shared/ui/person-picker', () => ({
-  PersonPickerButton: () => <button type="button">창립자 고르기</button>,
+  PersonPickerButton: ({
+    selectedLabel,
+  }: {
+    selectedLabel?: string | null
+  }) => <button type="button">{selectedLabel || '창립자 고르기'}</button>,
 }))
 
 beforeAll(() => {
@@ -54,6 +62,7 @@ beforeEach(() => {
   mockGetById.mockReset()
   mockCreate.mockReset()
   mockUpdate.mockReset()
+  mockAssistCompanyForm.mockReset()
 })
 
 function renderModal(props: Partial<React.ComponentProps<typeof CompanyRegisterModal>> = {}) {
@@ -182,5 +191,105 @@ describe('CompanyRegisterModal — 사건 등록 모달 문법', () => {
     fireEvent.click(screen.getByRole('button', { name: '수정 완료' }))
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
     expect(mockUpdate.mock.calls[0][1]).toMatchObject({ countryId: null, historicalCountryId: 'hc-bund' })
+  })
+})
+
+describe('CompanyRegisterModal — AI 초안 도우미', () => {
+  const eicAssistResponse = {
+    belongsElsewhere: null,
+    name: '영국 동인도회사',
+    shortName: 'EIC',
+    localName: 'East India Company',
+    status: 'DISSOLVED' as const,
+    foundedAt: '1600-12-31',
+    foundedYearRaw: 1600,
+    dissolvedAt: '1874-06-01',
+    dissolvedYearRaw: 1874,
+    websiteUrl: null,
+    affiliation: {
+      countryId: null,
+      historicalCountryId: 'hc-england',
+      name: '잉글랜드 왕국',
+    },
+    founder: { id: 'p-smythe', name: '토머스 스마이스' },
+    unmatchedFounderName: null,
+    headquartersCity: { id: 'city-london', name: '런던' },
+    unmatchedCityName: null,
+    description: '1600년 엘리자베스 1세의 칙허로 설립된 잉글랜드의 특허 무역 회사이다.',
+    duplicateOf: null,
+    unmatchedNotes: [],
+    modelName: 'gemini-3-flash-preview',
+    fallbackNotice: null,
+    errorDetail: null,
+    diagnostics: [],
+    latencyMs: 1100,
+  }
+
+  it('기업명 아래 빠른 채우기로 약칭·원어명·상태·소속 역사국가·창립자·본사 도시·설립/해산일·소개를 채우고 한 번에 되돌린다', async () => {
+    mockAssistCompanyForm.mockResolvedValue(eicAssistResponse)
+    mockCreate.mockResolvedValue({ id: 'c-eic', name: '영국 동인도회사' })
+    renderModal({ defaultCountryId: 'gb' })
+
+    fireEvent.change(screen.getByLabelText(/기업명/), { target: { value: '영국 동인도회사' } })
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /‘영국 동인도회사’ 기준으로 나머지 칸 자동 채우기/,
+      }),
+    )
+
+    await waitFor(() =>
+      expect(screen.getByDisplayValue('East India Company')).toBeInTheDocument(),
+    )
+    expect(mockAssistCompanyForm.mock.calls[0][0]).toMatchObject({
+      promptOrText: '영국 동인도회사',
+      contextCountryId: 'gb',
+    })
+    expect(screen.getByDisplayValue('EIC')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '해산' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('잉글랜드 왕국')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '토머스 스마이스' })).toBeInTheDocument()
+    expect(screen.getByDisplayValue(/특허 무역 회사/)).toBeInTheDocument()
+
+    // 원클릭 되돌리기 시 AI 적용 전 기본 상태(활동 중, 현대 국가 gb, 빈 칸)로 복원된다
+    fireEvent.click(screen.getByRole('button', { name: /이전 값으로 되돌리기/ }))
+    expect(screen.queryByDisplayValue('East India Company')).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '활동 중' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('button', { name: '창립자 고르기' })).toBeInTheDocument()
+  })
+
+  it('정당·국제기구 등 기업이 아닌 대상으로 판별되면 폼을 채우지 않고 전용 화면을 안내한다', async () => {
+    mockAssistCompanyForm.mockResolvedValue({
+      ...eicAssistResponse,
+      belongsElsewhere: 'INTERNATIONAL_ORG',
+      name: '북대서양조약기구',
+    })
+    renderModal()
+
+    fireEvent.change(screen.getByLabelText(/기업명/), { target: { value: 'NATO' } })
+    fireEvent.click(screen.getByRole('button', { name: /자동 채우기/ }))
+
+    await waitFor(() =>
+      expect(screen.getAllByText(/기구·조직 화면/).length).toBeGreaterThan(0),
+    )
+    expect(screen.queryByDisplayValue('East India Company')).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/기업명/)).toHaveValue('NATO')
+  })
+
+  it('헤더 AI 초안 버튼으로 패널을 열어 실행하고 중복 기업 경고를 표시한다', async () => {
+    mockAssistCompanyForm.mockResolvedValue({
+      ...eicAssistResponse,
+      duplicateOf: { id: 'c-existing', name: '영국 동인도회사' },
+    })
+    renderModal()
+
+    fireEvent.click(screen.getByRole('button', { name: /AI 초안/ }))
+    const promptBox = screen.getByPlaceholderText(/엔비디아\(NVDA\), 삼성전자/)
+    fireEvent.change(promptBox, { target: { value: '영국 동인도회사' } })
+    fireEvent.click(screen.getByRole('button', { name: /양식 자동 채우기/ }))
+
+    await waitFor(() =>
+      expect(screen.getByDisplayValue('East India Company')).toBeInTheDocument(),
+    )
+    expect(screen.getByText(/같은 기업일 수 있습니다 — 중복 등록이 아닌지 확인/)).toBeInTheDocument()
   })
 })

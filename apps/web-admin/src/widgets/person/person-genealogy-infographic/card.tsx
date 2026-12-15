@@ -1,6 +1,6 @@
-import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { FiX } from 'react-icons/fi'
+import { FiCheck, FiCrosshair, FiLock, FiX } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
 import type { FamilyTreePerson } from '@/shared/api/persons-family-tree'
@@ -11,7 +11,9 @@ import { NODE_H, NODE_W } from './constants'
 import {
   FamilyTreeLookupContext,
   KinshipLookupContext,
+  PivotPersonContext,
   SpouseNamesLookupContext,
+  TreeVisualStateContext,
   useNodeOpenable,
 } from './context'
 import type { AvatarRole, FlagSource, NodePerson, PersonMetaSource } from './types'
@@ -374,6 +376,47 @@ export function familyTreePersonFlag(p: FamilyTreePerson): {
   return { flag: null, countryName: null }
 }
 
+/**
+ * 트리 전역 시각 상태(검색 일치·군주 강조·중복 조상 동시 하이라이트)를 카드별로 계산하는 훅.
+ */
+export function useCardVisualState(
+  personId?: string | null,
+  opts?: { isMonarch?: boolean; isEgo?: boolean },
+) {
+  const visualCtx = useContext(TreeVisualStateContext)
+  const hasSearch = Boolean(visualCtx.searchMatchedIds && visualCtx.searchMatchedIds.size > 0)
+  const isSearchMatched = Boolean(personId && visualCtx.searchMatchedIds?.has(personId))
+  const isSearchActiveTarget = Boolean(personId && visualCtx.activeSearchTargetId === personId)
+  const isMonarchMuted = Boolean(
+    visualCtx.monarchFocusMode &&
+      !opts?.isMonarch &&
+      !opts?.isEgo &&
+      !isSearchMatched,
+  )
+  const isDuplicatePerson = Boolean(personId && visualCtx.duplicatePersonIds?.has(personId))
+  const isDuplicateHighlighted = Boolean(
+    personId && isDuplicatePerson && visualCtx.hoveredDuplicatePersonId === personId,
+  )
+  const onDuplicateMouseEnter =
+    isDuplicatePerson && personId && visualCtx.onHoverDuplicatePerson
+      ? () => visualCtx.onHoverDuplicatePerson?.(personId)
+      : undefined
+  const onDuplicateMouseLeave =
+    isDuplicatePerson && visualCtx.onHoverDuplicatePerson
+      ? () => visualCtx.onHoverDuplicatePerson?.(null)
+      : undefined
+  return {
+    hasSearch,
+    isSearchMatched,
+    isSearchActiveTarget,
+    isMonarchMuted,
+    isDuplicatePerson,
+    isDuplicateHighlighted,
+    onDuplicateMouseEnter,
+    onDuplicateMouseLeave,
+  }
+}
+
 // ─── 공용 카드 — NodePerson 기반 ────────────────────────────────────
 /**
  * NodePerson 카드 — 모든 카드 NODE_W 통일.
@@ -384,75 +427,239 @@ export function NodePersonCompactCard({
   role,
   badge,
   onPersonClick,
+  highlighted,
+  extraSpouseCount,
+  onOpenExtraSpouses,
 }: {
   person: NodePerson
   role: AvatarRole
   badge: string
   onPersonClick?: (id: string) => void
+  highlighted?: boolean
+  extraSpouseCount?: number
+  onOpenExtraSpouses?: () => void
 }) {
   const tooltip = buildPersonTooltip(person)
   const openable = useNodeOpenable(person.id)
   const clickable = Boolean(onPersonClick && person.id) && openable
   const handle = () => person.id && onPersonClick?.(person.id)
+  const displayName = getPersonDisplayName(person, true)
+  const visualState = useCardVisualState(person.id, {
+    isMonarch: Boolean(person.regnalName),
+    isEgo: role === 'ego',
+  })
   return (
     <GeoNode
+      data-person-card-id={person.id || undefined}
       $role={role}
       $monarch={Boolean(person.regnalName)}
       $clickable={clickable}
       $dimmed={!openable}
+      $highlighted={Boolean(highlighted || visualState.isDuplicateHighlighted)}
+      $searchMatched={visualState.isSearchMatched}
+      $searchTarget={visualState.isSearchActiveTarget}
+      $monarchMuted={visualState.isMonarchMuted}
+      onMouseEnter={visualState.onDuplicateMouseEnter}
+      onMouseLeave={visualState.onDuplicateMouseLeave}
       title={openable ? tooltip : '다른 계정이 등록한 인물이라 상세를 열 수 없습니다'}
       {...(clickable
         ? {
             role: 'button' as const,
             tabIndex: 0,
             onClick: handle,
-            onKeyDown: (e: ReactKeyboardEvent) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
+            onKeyDown: (event: ReactKeyboardEvent) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
                 handle()
               }
             },
           }
         : {})}
     >
+      <CardTopLeftBadges dimmed={!openable} />
+      <CardTopRightActions personId={person.id} personName={displayName} openable={openable} />
       <GeoThumbnail person={person} role={role} />
       <NodeNameBlock person={person} />
       <NodeBadge $role={role}>{badge}</NodeBadge>
       <CardHoverInfo person={person} />
+      {(extraSpouseCount ?? 0) > 0 && onOpenExtraSpouses && (
+        <CardBottomMarksSlot>
+          <ExtraSpousesBtn
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation()
+              onOpenExtraSpouses()
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.stopPropagation()
+              }
+            }}
+            aria-label={`다른 배우자 ${extraSpouseCount}명 더 보기`}
+            title={`전체 배우자 ${(extraSpouseCount ?? 0) + 1}명 및 소생 손자녀 보기`}
+          >
+            다른 배우자 +{extraSpouseCount}명 ▸
+          </ExtraSpousesBtn>
+        </CardBottomMarksSlot>
+      )}
     </GeoNode>
   )
 }
 
-// ─── 형제자매 카드 ─────────────────────────────────────────────────
-/**
- * 형제자매 카드 — 본인 카드와 동일한 NODE_W·NODE_H로 렌더.
- * badge: classifySiblingKinship 판별 결과 라벨('형제'|'이복형제'|'이부형제') —
- * 판별불가·친형제는 무수식 '형제'(기본값). 색은 전 분류 amber sibling 단일 유지(텍스트만 분화).
- */
+// ─── 카드 상·하단 오버레이 슬롯 (중첩 방지 통합 바) ──────────────────
+export function CardTopLeftBadges({
+  dimmed,
+  children,
+}: {
+  dimmed?: boolean
+  children?: ReactNode
+}) {
+  if (!dimmed && !children) return null
+  return (
+    <CardTopLeftBar>
+      {dimmed && (
+        <CardLockBadge aria-label="다른 계정이 등록한 인물 (열람 불가)">
+          <FiLock size={10} strokeWidth={2.3} />
+        </CardLockBadge>
+      )}
+      {children}
+    </CardTopLeftBar>
+  )
+}
+
 export function CardUnlinkButton({
   label = '가족 연결 해제',
   onUnlink,
+  inline = false,
 }: {
   label?: string
   onUnlink: () => void
+  inline?: boolean
 }) {
   return (
     <CardUnlinkBtn
       type="button"
+      $inline={inline}
       title={label}
       aria-label={label}
-      onClick={(e) => {
-        e.stopPropagation()
+      onClick={(event) => {
+        event.stopPropagation()
         onUnlink()
       }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.stopPropagation()
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.stopPropagation()
         }
       }}
     >
       <FiX size={12} strokeWidth={2.5} />
     </CardUnlinkBtn>
+  )
+}
+
+export function CardTopRightActions({
+  personId,
+  personName,
+  openable = true,
+  onUnlink,
+  unlinkLabel,
+  onPromoteSpouse,
+}: {
+  personId?: string | null
+  personName?: string
+  openable?: boolean
+  onUnlink?: () => void
+  unlinkLabel?: string
+  onPromoteSpouse?: () => void
+}) {
+  const { egoId, onPivotPerson } = useContext(PivotPersonContext)
+  const canPivot = Boolean(
+    openable && personId && onPivotPerson && (!egoId || personId !== egoId),
+  )
+  if (!canPivot && !onUnlink && !onPromoteSpouse) return null
+  const pivotLabel = personName
+    ? `${personName} 중심으로 가계도 이동`
+    : '이 인물을 기준으로 가계도 이동'
+  return (
+    <CardTopRightBar>
+      {onPromoteSpouse && (
+        <CardPromoteBtn
+          type="button"
+          title={
+            personName
+              ? `${personName}을(를) 정식 배우자로 등록`
+              : '추정 배우자를 정식 배우자로 등록'
+          }
+          aria-label={
+            personName
+              ? `${personName} 정식 배우자 등록`
+              : '정식 배우자 등록'
+          }
+          onClick={(event) => {
+            event.stopPropagation()
+            onPromoteSpouse()
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.stopPropagation()
+            }
+          }}
+        >
+          <FiCheck size={10} strokeWidth={2.6} />
+          <span>정식 등록</span>
+        </CardPromoteBtn>
+      )}
+      {canPivot && personId && onPivotPerson && (
+        <CardPivotBtn
+          type="button"
+          title={pivotLabel}
+          aria-label={pivotLabel}
+          onClick={(event) => {
+            event.stopPropagation()
+            onPivotPerson(personId)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.stopPropagation()
+            }
+          }}
+        >
+          <FiCrosshair size={11} strokeWidth={2.3} />
+        </CardPivotBtn>
+      )}
+      {onUnlink && <CardUnlinkButton inline label={unlinkLabel} onUnlink={onUnlink} />}
+    </CardTopRightBar>
+  )
+}
+
+export function InMarriageBadge({
+  selfId,
+  inMarriagesWith,
+  stacked = false,
+}: {
+  selfId?: string | null
+  inMarriagesWith?: FamilyTreePerson[]
+  stacked?: boolean
+}) {
+  if (!inMarriagesWith || inMarriagesWith.length === 0) return null
+  const partners = inMarriagesWith.filter((partner) => partner.id !== selfId)
+  if (partners.length === 0) return null
+  const formatPartner = (partner: FamilyTreePerson) => {
+    const name = getPersonDisplayName(partner, true)
+    const partnerBirthYear = birthYearOf(partner)
+    return partnerBirthYear != null ? `${name} (${formatYear(partnerBirthYear)})` : name
+  }
+  const labels = partners.map(formatPartner)
+  const joined = labels.join(', ')
+  const display = labels.length === 1 ? labels[0] : `${labels[0]} 외 ${labels.length - 1}명`
+  return (
+    <InMarriageMark
+      $stacked={stacked}
+      aria-label={`사촌결혼 — ${joined}와 혼인`}
+      title={`사촌결혼 → ${joined}`}
+    >
+      ♥ {display}
+    </InMarriageMark>
   )
 }
 
@@ -473,14 +680,18 @@ export function SiblingCompactNode({
   const clickable = Boolean(onPersonClick && person.id) && openable
   const handle = () => person.id && onPersonClick?.(person.id)
   const tooltip = buildPersonTooltip(person)
+  const displayName = getPersonDisplayName(person, true)
+  const visualState = useCardVisualState(person.id, {
+    isMonarch: Boolean(person.regnalName),
+  })
   const interactiveProps = clickable
     ? {
         role: 'button' as const,
         tabIndex: 0,
         onClick: handle,
-        onKeyDown: (e: ReactKeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
+        onKeyDown: (event: ReactKeyboardEvent) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
             handle()
           }
         },
@@ -488,14 +699,28 @@ export function SiblingCompactNode({
     : {}
   return (
     <GeoNode
+      data-person-card-id={person.id || undefined}
       $role="sibling"
       $monarch={Boolean(person.regnalName)}
       $clickable={clickable}
       $dimmed={!openable}
+      $highlighted={visualState.isDuplicateHighlighted}
+      $searchMatched={visualState.isSearchMatched}
+      $searchTarget={visualState.isSearchActiveTarget}
+      $monarchMuted={visualState.isMonarchMuted}
+      onMouseEnter={visualState.onDuplicateMouseEnter}
+      onMouseLeave={visualState.onDuplicateMouseLeave}
       title={openable ? tooltip : '다른 계정이 등록한 인물이라 상세를 열 수 없습니다'}
       {...interactiveProps}
     >
-      {onUnlink && <CardUnlinkButton label="형제 연결 해제" onUnlink={onUnlink} />}
+      <CardTopLeftBadges dimmed={!openable} />
+      <CardTopRightActions
+        personId={person.id}
+        personName={displayName}
+        openable={openable}
+        onUnlink={onUnlink}
+        unlinkLabel="형제 연결 해제"
+      />
       <GeoThumbnail person={person} role="sibling" />
       <NodeNameBlock person={person} />
       <NodeBadge $role="sibling" aria-label={badgeAriaLabel}>{badge}</NodeBadge>
@@ -516,12 +741,15 @@ export function DescendantNode({
   badgeAriaLabel,
   /** 사촌결혼 — 가계도 안 다른 후손/자녀와 결혼한 경우 상대 인물들 (다중 결혼 가능) */
   inMarriagesWith,
+  /** 자녀가 다중 혼인일 때 손자녀의 반대편 부모 귀속 라벨 (예: '○○○ 소생') */
+  consortLabel,
   onPersonClick,
 }: {
   person: FamilyTreePerson
   badge?: string
   badgeAriaLabel?: string
   inMarriagesWith?: FamilyTreePerson[]
+  consortLabel?: string | null
   onPersonClick?: (id: string) => void
 }) {
   // 생몰 한 줄 — 정본 formatLifespan에 위임하는 lifeSpan util 재사용(BC-safe·표기 통일).
@@ -533,31 +761,46 @@ export function DescendantNode({
   const handle = () => person.id && onPersonClick?.(person.id)
   const tooltip = buildPersonTooltip(person)
   const isDeceased = isDeceasedOf(person)
+  const visualState = useCardVisualState(person.id, {
+    isMonarch: Boolean(person.regnalName),
+  })
   // G29 배지 색상 언어 정리 — 조상 형제 모달의 형제 계열 카드는 amber(sibling),
   // 손자녀 등 후손 카드는 sky(descendant). 'ancestor' 회색 재사용으로 증조부와
   // 같은 색이 되던 붕괴 해소(배지·아바타·카드 프레임을 같은 role로 통일).
   const cardRole: AvatarRole = badge.endsWith('형제') ? 'sibling' : 'descendant'
+  const hasInMarriages = Boolean(
+    inMarriagesWith && inMarriagesWith.some((partner) => partner.id !== person.id),
+  )
   return (
     <GeoNode
+      data-person-card-id={person.id || undefined}
       $role={cardRole}
       $monarch={Boolean(person.regnalName)}
       $clickable={clickable}
       $dimmed={!openable}
+      $highlighted={visualState.isDuplicateHighlighted}
+      $searchMatched={visualState.isSearchMatched}
+      $searchTarget={visualState.isSearchActiveTarget}
+      $monarchMuted={visualState.isMonarchMuted}
+      onMouseEnter={visualState.onDuplicateMouseEnter}
+      onMouseLeave={visualState.onDuplicateMouseLeave}
       title={openable ? tooltip : '다른 계정이 등록한 인물이라 상세를 열 수 없습니다'}
       {...(clickable
         ? {
             role: 'button' as const,
             tabIndex: 0,
             onClick: handle,
-            onKeyDown: (e: ReactKeyboardEvent) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
+            onKeyDown: (event: ReactKeyboardEvent) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
                 handle()
               }
             },
           }
         : {})}
     >
+      <CardTopLeftBadges dimmed={!openable} />
+      <CardTopRightActions personId={person.id} personName={displayName} openable={openable} />
       <GeoThumbnail
         person={person}
         role={cardRole}
@@ -587,29 +830,16 @@ export function DescendantNode({
           '이복형제'/'이부형제'도 amber를 유지해야 하므로 등호가 아닌 접미 판정(cardRole과 동일 기준). */}
       <NodeBadge $role={cardRole} aria-label={badgeAriaLabel}>{badge}</NodeBadge>
       <CardHoverInfo person={person} />
-      {inMarriagesWith && inMarriagesWith.length > 0 && (() => {
-        // 자기 자신은 절대 partner가 될 수 없음 — 데이터 이상 방어
-        const partners = inMarriagesWith.filter((p) => p.id !== person.id)
-        if (partners.length === 0) return null
-        // 합스부르크 가계처럼 동명이인이 흔한 도메인 — 출생연도로 디스앰비
-        const formatPartner = (p: FamilyTreePerson) => {
-          const name = getPersonDisplayName(p, true)
-          const py = birthYearOf(p)
-          return py != null ? `${name} (${formatYear(py)})` : name
-        }
-        const labels = partners.map(formatPartner)
-        const joined = labels.join(', ')
-        const display =
-          labels.length === 1 ? labels[0] : `${labels[0]} 외 ${labels.length - 1}명`
-        return (
-          <InMarriageMark
-            aria-label={`사촌결혼 — ${joined}와 혼인`}
-            title={`사촌결혼 → ${joined}`}
-          >
-            ♥ {display}
-          </InMarriageMark>
-        )
-      })()}
+      {(consortLabel || hasInMarriages) && (
+        <CardBottomMarksSlot>
+          {consortLabel && (
+            <ConsortMark $stacked aria-label={consortLabel}>
+              {consortLabel}
+            </ConsortMark>
+          )}
+          <InMarriageBadge stacked selfId={person.id} inMarriagesWith={inMarriagesWith} />
+        </CardBottomMarksSlot>
+      )}
     </GeoNode>
   )
 }
@@ -670,6 +900,14 @@ export const GeoNode = styled.div<{
   $clickable?: boolean
   /** 비소유 노드 — 현재 계정이 상세를 열 수 없음(다른 계정 등록). 살짝 흐리게 + 클릭 불가. */
   $dimmed?: boolean
+  /** 다중 혼인 배우자-소생 호버 연동 또는 중복 조상 동시 강조 */
+  $highlighted?: boolean
+  /** 가계도 내 검색 일치 강조 */
+  $searchMatched?: boolean
+  /** 가계도 내 검색 포커스 대상 */
+  $searchTarget?: boolean
+  /** 군주 계승 강조 모드에서 비군주 카드 약화 */
+  $monarchMuted?: boolean
 }>`
   position: relative;
   display: flex;
@@ -715,19 +953,8 @@ export const GeoNode = styled.div<{
   ${({ $dimmed }) =>
     $dimmed &&
     css`
-      opacity: 0.5;
+      opacity: 0.52;
       cursor: default;
-      /* 왜 흐린지(다른 계정 등록 → 열 수 없음) 상시 시각 단서 — hover title에만 의존하지
-         않도록 코너에 자물쇠. 터치·비hover 사용자도 인지 가능(G32). 상세 사유는 title. */
-      &::after {
-        content: '🔒';
-        position: absolute;
-        top: 5px;
-        left: 6px;
-        font-size: 11px;
-        line-height: 1;
-        pointer-events: none;
-      }
     `}
 
   ${({ $emphasis, theme }) =>
@@ -791,6 +1018,45 @@ export const GeoNode = styled.div<{
       box-shadow: ${theme.mode === 'dark'
         ? '0 0 0 1px rgba(251, 191, 36, 0.14), 0 4px 12px rgba(217, 119, 6, 0.10)'
         : '0 0 0 1px rgba(217, 119, 6, 0.12), 0 4px 12px rgba(217, 119, 6, 0.07)'};
+    `}
+
+  ${({ $highlighted, theme }) =>
+    $highlighted &&
+    css`
+      z-index: 45;
+      border-color: ${theme.mode === 'dark'
+        ? 'rgba(251, 113, 133, 0.85)'
+        : 'rgba(225, 29, 72, 0.72)'};
+      box-shadow: ${theme.mode === 'dark'
+        ? '0 0 0 1px rgba(251, 113, 133, 0.35)'
+        : '0 0 0 1px rgba(225, 29, 72, 0.25)'};
+    `}
+
+  ${({ $monarchMuted }) =>
+    $monarchMuted &&
+    css`
+      opacity: 0.38;
+      &:hover,
+      &:focus-within {
+        opacity: 0.92;
+      }
+    `}
+
+  ${({ $searchMatched, $searchTarget, theme }) =>
+    $searchMatched &&
+    css`
+      z-index: ${$searchTarget ? 52 : 48};
+      opacity: 1;
+      border-color: ${theme.mode === 'dark'
+        ? 'rgba(56, 189, 248, 0.92)'
+        : 'rgba(2, 132, 199, 0.85)'};
+      box-shadow: ${$searchTarget
+        ? theme.mode === 'dark'
+          ? '0 0 0 2px rgba(56, 189, 248, 0.55), 0 6px 18px rgba(2, 132, 199, 0.28)'
+          : '0 0 0 2px rgba(2, 132, 199, 0.44), 0 6px 18px rgba(2, 132, 199, 0.18)'
+        : theme.mode === 'dark'
+          ? '0 0 0 1.5px rgba(56, 189, 248, 0.36)'
+          : '0 0 0 1.5px rgba(2, 132, 199, 0.28)'};
     `}
 `
 
@@ -1001,15 +1267,69 @@ export const NodeBadge = styled.span<{ $role: string }>`
  * 인디케이터). InMarriageMark와 동일한 하단 모서리 칩 문법, 색은 배우자 rose 계열과
  * 구분되는 중립 slate(새 색상 언어 도입 회피 — 범례 항목 동반).
  */
-export const ConsortMark = styled.span`
+export const CardBottomMarksSlot = styled.div`
   position: absolute;
-  bottom: -7px;
+  bottom: -9px;
   left: 50%;
   transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: ${NODE_W - 8}px;
+`
+
+const ExtraSpousesBtn = styled.button`
+  position: relative;
+  min-width: 0;
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  max-width: ${NODE_W - 12}px;
+  padding: 2px 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border-radius: 999px;
+  cursor: pointer;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? `linear-gradient(0deg, rgba(244, 63, 94, 0.22), rgba(244, 63, 94, 0.22)), ${theme.colors.background.primary}`
+      : `linear-gradient(0deg, rgba(225, 29, 72, 0.10), rgba(225, 29, 72, 0.10)), ${theme.colors.background.primary}`};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fda4af' : '#be123c')};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(251, 113, 133, 0.45)' : 'rgba(225, 29, 72, 0.30)'};
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+  &:hover {
+    transform: translateY(-0.5px);
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(251, 113, 133, 0.72)' : 'rgba(225, 29, 72, 0.55)'};
+  }
+`
+
+export const ConsortMark = styled.span<{ $stacked?: boolean }>`
+  ${({ $stacked }) =>
+    $stacked
+      ? css`
+          position: relative;
+          min-width: 0;
+        `
+      : css`
+          position: absolute;
+          bottom: -7px;
+          left: 50%;
+          transform: translateX(-50%);
+          max-width: ${NODE_W - 12}px;
+        `}
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
   padding: 2px 8px;
   font-size: 10px;
   font-weight: 700;
@@ -1031,15 +1351,23 @@ export const ConsortMark = styled.span`
   cursor: help;
 `
 
-const InMarriageMark = styled.span`
-  position: absolute;
-  bottom: -7px;
-  left: 50%;
-  transform: translateX(-50%);
+const InMarriageMark = styled.span<{ $stacked?: boolean }>`
+  ${({ $stacked }) =>
+    $stacked
+      ? css`
+          position: relative;
+          min-width: 0;
+        `
+      : css`
+          position: absolute;
+          bottom: -7px;
+          left: 50%;
+          transform: translateX(-50%);
+          max-width: ${NODE_W - 12}px;
+        `}
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  max-width: ${NODE_W - 12}px;
   padding: 2px 8px;
   font-size: 10px;
   font-weight: 700;
@@ -1061,11 +1389,109 @@ const InMarriageMark = styled.span`
   cursor: help;
 `
 
-const CardUnlinkBtn = styled.button`
+const CardTopLeftBar = styled.div`
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 56px);
+`
+
+const CardLockBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  pointer-events: none;
+`
+
+const CardTopRightBar = styled.div`
   position: absolute;
   top: 6px;
   right: 6px;
-  z-index: 4;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+`
+
+const CardPivotBtn = styled.button`
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid ${({ theme }) => theme.colors.border.medium};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(24, 24, 24, 0.94)' : 'rgba(255, 255, 255, 0.96)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  ${GeoNode}:hover &,
+  ${GeoNode}:focus-within & {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  &:hover {
+    transform: scale(1.08);
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.text.secondary};
+  }
+`
+
+const CardPromoteBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(52, 211, 153, 0.45)' : 'rgba(5, 150, 105, 0.35)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(6, 78, 59, 0.88)' : 'rgba(236, 253, 245, 0.96)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
+  transition: transform 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    transform: translateY(-0.5px);
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(6, 95, 70, 0.96)' : 'rgba(209, 250, 229, 0.98)'};
+  }
+`
+
+const CardUnlinkBtn = styled.button<{ $inline?: boolean }>`
+  ${({ $inline }) =>
+    $inline
+      ? ''
+      : css`
+          position: absolute;
+          top: 6px;
+          right: 6px;
+          z-index: 4;
+        `}
   width: 22px;
   height: 22px;
   border-radius: 999px;

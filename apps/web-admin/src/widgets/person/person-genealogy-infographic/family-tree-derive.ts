@@ -21,6 +21,9 @@ export function ftPersonToNodePerson(p: FamilyTreePerson): NodePerson {
     deathYear: p.deathYear ?? null,
     birthEra: p.birthEra ?? null,
     deathEra: p.deathEra ?? null,
+    isBirthDateApproximate: p.isBirthDateApproximate ?? false,
+    isDeathDateApproximate: p.isDeathDateApproximate ?? false,
+    deathType: p.deathType ?? null,
     birthOrder: p.birthOrder ?? null,
     genderBirthOrder: p.genderBirthOrder ?? null,
     isAlive: p.isAlive ?? null,
@@ -245,6 +248,71 @@ export function classifySiblingKinship(
     : anchorGap ? 'anchor-gap'
     : 'sibling-gap'
   return { kinship: 'UNDETERMINED', sharedAxis, cause }
+}
+
+/**
+ * 형제가 «부모 → 본인» 혈연선(같은 가로 막대)에 본인과 함께 매달릴 수 있는지.
+ *
+ * 화면에 그려진 부모 쌍(생가 또는 양가)과 형제의 부모 쌍이 **두 축 모두 같을 때만** true.
+ * 한 축이 양쪽 다 NULL이면(둘 다 그 부모 미상) 같은 것으로 본다 — 그 축은 화면에도
+ * 그려지지 않으므로 «그려진 부모의 자식»이라는 진술은 참이다. 한쪽만 NULL이면 false:
+ * 기록 부재를 같음으로 승격하지 않는다(«기록 부재 ≠ 상이»의 반대 방향 금칙).
+ *
+ *  - biological: 본인 생부모 쌍 ↔ 형제 생부모 쌍.
+ *  - adoptive: 본인 양부모 쌍 ↔ 형제 생부모 쌍(양부모의 친자) 또는 형제 양부모 쌍(함께 입양).
+ *
+ * 축퇴(아버지=어머니 동일인 FK)·부모 쌍 전체 미상은 false.
+ */
+export function sharesDisplayedParentPair(
+  anchor: SiblingParentFks,
+  sibling: SiblingParentFks,
+  lineage: 'biological' | 'adoptive',
+): boolean {
+  const bioPair = (person: SiblingParentFks) =>
+    [person.fatherId ?? null, person.motherId ?? null] as const
+  const adoptPair = (person: SiblingParentFks) =>
+    [person.adoptiveFatherId ?? null, person.adoptiveMotherId ?? null] as const
+  const [anchorFather, anchorMother] = lineage === 'adoptive' ? adoptPair(anchor) : bioPair(anchor)
+  if (anchorFather == null && anchorMother == null) return false
+  if (anchorFather != null && anchorFather === anchorMother) return false
+  const matches = ([fatherId, motherId]: readonly [string | null, string | null]) =>
+    fatherId === anchorFather && motherId === anchorMother
+  if (matches(bioPair(sibling))) return true
+  return lineage === 'adoptive' && matches(adoptPair(sibling))
+}
+
+/**
+ * 화면의 아버지에게서만 내릴 이복형제 — 아버지가 같고, 어머니가 양쪽 다 기록돼 있으면서 다른 경우만.
+ * 어머니 한쪽이라도 미상이면 «다른 어머니»로 단정하지 않는다(기록 부재 ≠ 상이) → false(기존 👥).
+ * 친계(biological) 부모 쌍 기준 — 양가 표시 중이면 쓰지 않는다(호출부가 거른다).
+ */
+export function isPaternalHalfOfDisplayedFather(
+  anchor: SiblingParentFks,
+  sibling: SiblingParentFks,
+): boolean {
+  const fatherId = anchor.fatherId ?? null
+  const anchorMotherId = anchor.motherId ?? null
+  const siblingMotherId = sibling.motherId ?? null
+  if (fatherId == null || anchorMotherId == null || siblingMotherId == null) return false
+  if (fatherId === anchorMotherId) return false
+  return (sibling.fatherId ?? null) === fatherId && siblingMotherId !== anchorMotherId
+}
+
+/**
+ * 화면의 어머니에게서만 내릴 이부형제 — 어머니가 같고, 아버지가 양쪽 다 기록돼 있으면서 다른 경우만.
+ * 아버지 한쪽이라도 미상이면 «다른 아버지»로 단정하지 않는다(기록 부재 ≠ 상이) → false.
+ * 친계(biological) 부모 쌍 기준.
+ */
+export function isMaternalHalfOfDisplayedMother(
+  anchor: SiblingParentFks,
+  sibling: SiblingParentFks,
+): boolean {
+  const motherId = anchor.motherId ?? null
+  const anchorFatherId = anchor.fatherId ?? null
+  const siblingFatherId = sibling.fatherId ?? null
+  if (motherId == null || anchorFatherId == null || siblingFatherId == null) return false
+  if (motherId === anchorFatherId) return false
+  return (sibling.motherId ?? null) === motherId && siblingFatherId !== anchorFatherId
 }
 
 /**

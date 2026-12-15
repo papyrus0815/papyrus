@@ -30,6 +30,7 @@ import {
 } from '../infrastructure/gemini.service'
 import { QdrantVectorService, toSignedYear } from '../infrastructure/qdrant-vector.service'
 import { AiSecurityAuditService } from './ai-security-audit.service'
+import { RegisteredNameSpellingService } from './registered-name-spelling'
 import { htmlToNarrativeText, narrativeTextToHtml } from './narrative-text-html'
 
 /** 이미 써 둔 서술을 AI에 넘기는 상한 — 단락당·전체 */
@@ -63,6 +64,7 @@ export class AiEventNarrativeComposeService {
     private readonly geminiClient: GeminiClientService,
     private readonly securityAudit: AiSecurityAuditService,
     private readonly vectorService: QdrantVectorService,
+    private readonly nameSpelling: RegisteredNameSpellingService,
   ) {}
 
   async compose(
@@ -484,15 +486,21 @@ export class AiEventNarrativeComposeService {
       ]).removed
     }
 
+    // 검색 사료의 다른 외래어 표기('킬데베르트')를 등록 표기('힐데베르트')로
+    const align = (text: string) => this.nameSpelling.align(text)
     const drafts: EventNarrativeComposeKindDto[] = draft
-      ? kinds.map((kind) => ({
-          targetKind: kind,
-          leadSummaryHtml: draft?.[kind]?.lead ? narrativeTextToHtml(draft[kind].lead) : '',
-          sections: (draft?.[kind]?.sections ?? []).map((section) => ({
-            title: section.title,
-            contentHtml: narrativeTextToHtml(section.content),
+      ? await Promise.all(
+          kinds.map(async (kind) => ({
+            targetKind: kind,
+            leadSummaryHtml: draft?.[kind]?.lead ? narrativeTextToHtml(await align(draft[kind].lead)) : '',
+            sections: await Promise.all(
+              (draft?.[kind]?.sections ?? []).map(async (section) => ({
+                title: await align(section.title),
+                contentHtml: narrativeTextToHtml(await align(section.content)),
+              })),
+            ),
           })),
-        }))
+        )
       : []
 
     const latencyMs = Date.now() - startedAt

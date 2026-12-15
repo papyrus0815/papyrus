@@ -4,7 +4,7 @@
  * 민간 행정기관(AdministrationDepartment)과 군 최고사령부·부대(MilitaryUnit)를 함께 연결하며,
  * 연관 탭 `RelatedLinkModal`과 동일한 2단 잇기 모달(`ActorRelationLinkModal`)로 대상과 역할·설명을 한 창에서 정한다.
  */
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowRight, FiEdit2, FiPlus } from 'react-icons/fi'
@@ -50,6 +50,12 @@ import {
   RowControls,
 } from './actors/actors.styles'
 import { LoadError } from './load-error'
+
+const LazyMilitaryUnitFormModal = lazy(() =>
+  import('@/widgets/country/country-detail/ui/military-unit-form.modal').then((mod) => ({
+    default: mod.MilitaryUnitFormModal,
+  })),
+)
 
 type EventDepartment = Awaited<ReturnType<typeof eventDepartmentsApi.list>>[number]
 
@@ -159,6 +165,7 @@ export function DetailDepartments({
   })
 
   const [linkModalOpen, setLinkModalOpen] = useState(false)
+  const [unitCreateModalOpen, setUnitCreateModalOpen] = useState(false)
   const [initialDraft, setInitialDraft] = useState<ActorRelationDraft | null>(null)
   const [draggingRelationId, setDraggingRelationId] = useState<string | null>(null)
   const [dragOverLane, setDragOverLane] = useState<'issuer' | 'recipient' | null>(null)
@@ -418,31 +425,67 @@ export function DetailDepartments({
     )
   }
 
+  const defaultHistoricalCountryId = event.relatedHistoricalCountries?.[0]?.id
+  const defaultModernCountryId = !defaultHistoricalCountryId
+    ? event.relatedCountries?.[0]?.id
+    : undefined
+
   const linkModalNode = (
-    <ActorRelationLinkModal
-      isOpen={linkModalOpen}
-      onClose={closeLinkModal}
-      title="국가 기관 · 사령부 잇기"
-      nounLabel="국가 기관·사령부"
-      eventTitle={event.title}
-      searchPlaceholder="기관·사령부명 · 원어명 · 약칭으로 찾기"
-      candidates={modalCandidates}
-      categories={DEPARTMENT_CATEGORIES}
-      roleOptions={DEPARTMENT_ROLE_ITEMS}
-      defaultRole="ISSUER"
-      loading={isLoadingDepartments || isLoadingUnits}
-      failed={isDeptError || isUnitsError}
-      saving={saveModalMutation.isPending}
-      onRetry={() => {
-        void refetchDepts()
-        void refetchUnits()
-      }}
-      initialDraft={initialDraft}
-      onSave={async (draft) => saveModalMutation.mutateAsync(draft)}
-      onDelete={async (relationId) => {
-        await removeMutation.mutateAsync(relationId)
-      }}
-    />
+    <>
+      <ActorRelationLinkModal
+        isOpen={linkModalOpen}
+        onClose={closeLinkModal}
+        title="국가 기관 · 사령부 잇기"
+        nounLabel="국가 기관·사령부"
+        eventTitle={event.title}
+        searchPlaceholder="기관·사령부명 · 원어명 · 약칭으로 찾기"
+        candidates={modalCandidates}
+        categories={DEPARTMENT_CATEGORIES}
+        roleOptions={DEPARTMENT_ROLE_ITEMS}
+        defaultRole="ISSUER"
+        loading={isLoadingDepartments || isLoadingUnits}
+        failed={isDeptError || isUnitsError}
+        saving={saveModalMutation.isPending}
+        onRetry={() => {
+          void refetchDepts()
+          void refetchUnits()
+        }}
+        initialDraft={initialDraft}
+        createLabel={!readOnly ? '새 군부대·사령부 등록' : undefined}
+        onCreateNew={!readOnly ? () => setUnitCreateModalOpen(true) : undefined}
+        onSave={async (draft) => saveModalMutation.mutateAsync(draft)}
+        onDelete={async (relationId) => {
+          await removeMutation.mutateAsync(relationId)
+        }}
+      />
+      {unitCreateModalOpen && (
+        <Suspense fallback={null}>
+          <LazyMilitaryUnitFormModal
+            isOpen
+            onClose={() => setUnitCreateModalOpen(false)}
+            defaultCountryId={defaultModernCountryId}
+            defaultHistoricalCountryId={defaultHistoricalCountryId}
+            onCreated={(createdUnit) => {
+              setUnitCreateModalOpen(false)
+              void queryClient.invalidateQueries({ queryKey: ['military-units'] })
+              const countryEntity = createdUnit.historicalCountry ?? createdUnit.country ?? null
+              const kindLabel = createdUnit.unitType
+                ? militaryUnitTypeLabelKo(createdUnit.unitType)
+                : '군사 조직'
+              setInitialDraft({
+                candidateKey: `unit:${createdUnit.id}`,
+                name: createdUnit.name,
+                metaText: [kindLabel, countryEntity?.name].filter(Boolean).join(' · ') || null,
+                detailHref: pathKeys.militaryUnitDetail(createdUnit.id),
+                role: 'ISSUER',
+                sideId: 'none',
+                roleDescription: '',
+              })
+            }}
+          />
+        </Suspense>
+      )}
+    </>
   )
 
   const isCollapsed = relations.length === 0 && !shouldExpandEmpty

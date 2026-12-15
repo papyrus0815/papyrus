@@ -173,7 +173,66 @@ export function isPlausibleForRole(
   return true
 }
 
-/** 이름이 같고 그 관계로 말이 되는 DB 인물 */
+/** 그 역할로 이미 이어진 인물 id */
+export function linkedIdsFor(role: PersonFamilyRole, ego: EgoFamilyContext): Set<string> {
+  if (role === 'father') return new Set(ego.fatherId ? [ego.fatherId] : [])
+  if (role === 'mother') return new Set(ego.motherId ? [ego.motherId] : [])
+  if (role === 'adoptiveFather') return new Set(ego.adoptiveFatherId ? [ego.adoptiveFatherId] : [])
+  if (role === 'adoptiveMother') return new Set(ego.adoptiveMotherId ? [ego.adoptiveMotherId] : [])
+  if (role === 'spouse') return ego.spouseIds
+  if (role === 'child') return ego.childIds
+  return ego.siblingIds
+}
+
+/** 이름 뒤에 붙어 DB 표기와 어긋나게 하는 칭호 — '빅토리아 왕녀', '앨버트 공' */
+const TITLE_WORDS = new Set([
+  '왕녀', '왕자', '공주', '옹주', '왕비', '왕후', '대비', '왕대비', '여왕', '국왕', '왕',
+  '황녀', '황자', '황태자', '황태자비', '황후', '황제', '태자', '세자', '세자빈',
+  '대공', '대공비', '공작', '공작부인', '후작', '백작', '공', '경', '부인',
+])
+const ATTACHED_TITLES = ['황태자비', '황태자', '세자빈', '왕녀', '왕자', '공주', '옹주', '황녀', '황자']
+
+/** 칭호를 뗀 이름 조각 — 떼고 나서 한 조각은 남긴다 */
+function coreNameParts(raw: string): string[] {
+  const parts = raw.trim().split(/\s+/).filter(Boolean)
+  while (parts.length > 1 && TITLE_WORDS.has(parts[parts.length - 1])) parts.pop()
+  const last = parts[parts.length - 1] ?? ''
+  const attached = ATTACHED_TITLES.find((title) => last.endsWith(title) && last.length - title.length >= 2)
+  if (attached) parts[parts.length - 1] = last.slice(0, -attached.length)
+  return parts
+}
+
+/**
+ * 정확한 이름으로 못 찾을 때만 — 그 역할로 이미 이어진 가족 중 칭호를 뗀 이름이나 첫 이름이 같은 사람.
+ * '빅토리아 왕녀' ↔ 작센코부르크고타 빅토리아, '앨리스 왕녀' ↔ 앨리스 모드 메리.
+ * 견주는 대상이 이미 이어진 몇 명뿐이라 넓게 봐도 엉뚱한 사람과 맞을 일이 적고, 맞지 않으면
+ * 미등록으로 떠 '등록'에서 같은 사람을 또 만들게 된다. 둘 이상 걸리면 고르지 않는다.
+ * 'N세'처럼 서수가 있으면 첫 이름만으로는 맞추지 않는다(하인리히 2세 ≠ 이어진 하인리히 1세).
+ */
+export function looselyLinkedRow(
+  mention: AiFamilyMention,
+  rows: FamilyPersonRow[],
+  ego: EgoFamilyContext,
+): FamilyPersonRow | null {
+  const linkedIds = linkedIdsFor(mention.role, ego)
+  if (linkedIds.size === 0) return null
+  const parts = coreNameParts(mention.name)
+  const core = normalizePersonName(parts.join(''))
+  const first = normalizePersonName(parts[0] ?? '')
+  const hasOrdinal = parts.some((part) => /^\d+세$/.test(part))
+  const found = rows.filter((row) => {
+    if (!linkedIds.has(row.id) || row.id === ego.id) return false
+    const given = normalizePersonName(row.name)
+    const givenFirst = normalizePersonName(row.name.trim().split(/\s+/)[0] ?? '')
+    const sameCore = core.length >= 2 && (given === core || nameKeysOf(row).has(core))
+    const sameFirst = !hasOrdinal && first.length >= 2 && givenFirst === first
+    if (!sameCore && !sameFirst) return false
+    return isPlausibleForRole(mention.role, row, ego, mention)
+  })
+  return found.length === 1 ? found[0] : null
+}
+
+/** 이름이 같고 그 관계로 말이 되는 DB 인물 — 없으면 이미 이어진 가족과 느슨하게(looselyLinkedRow) */
 export function matchingRowsFor(
   mention: AiFamilyMention,
   rows: FamilyPersonRow[],
@@ -184,12 +243,15 @@ export function matchingRowsFor(
       .map(normalizePersonName)
       .filter((key) => key.length >= 2),
   )
-  return rows.filter((row) => {
+  const exact = rows.filter((row) => {
     if (row.id === ego.id) return false
     const rowKeys = nameKeysOf(row)
     if (![...keys].some((key) => rowKeys.has(key))) return false
     return isPlausibleForRole(mention.role, row, ego, mention)
   })
+  if (exact.length > 0) return exact
+  const linked = looselyLinkedRow(mention, rows, ego)
+  return linked ? [linked] : []
 }
 
 export interface ClassifiedCandidate {
@@ -212,14 +274,7 @@ export function classifyCandidate(
     adoptiveFather: ego.adoptiveFatherId,
     adoptiveMother: ego.adoptiveMotherId,
   }
-  const linkedIds =
-    mention.role in singleSlot
-      ? new Set([singleSlot[mention.role]].filter((id): id is string => Boolean(id)))
-      : mention.role === 'spouse'
-        ? ego.spouseIds
-        : mention.role === 'child'
-          ? ego.childIds
-          : ego.siblingIds
+  const linkedIds = linkedIdsFor(mention.role, ego)
   const linked = top.find((row) => linkedIds.has(row.id))
   if (linked) return { status: 'LINKED', matches: [linked], currentId: null }
   if (top.length === 0) return { status: 'UNREGISTERED', matches: [], currentId: null }

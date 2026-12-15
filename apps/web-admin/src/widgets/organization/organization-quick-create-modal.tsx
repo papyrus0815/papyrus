@@ -205,6 +205,7 @@ const ELSEWHERE_GUIDE: Record<OrganizationAssistElsewhere, string> = {
   POLITICAL_PARTY: '정당이라 정당 화면(/political-parties)에서',
   GOVERNMENT_AGENCY: '국가 기관이라 정부 화면(/government)에서',
   COMPANY: '기업이라 기업 화면(/companies)에서',
+  MILITARY_UNIT: '군부대·사령부라 군사 화면(/military)에서',
 }
 
 interface Props {

@@ -179,10 +179,30 @@ const isSplitActiveViewport = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.(`(min-width: ${FormS.SPLIT_MIN_WIDTH}px)`).matches === true
 
+export interface MilitaryUnitInitialDraft {
+  name?: string | null
+  nameLocal?: string | null
+  nameEn?: string | null
+  abbreviation?: string | null
+  unitType?: MilitaryUnitType | null
+  branch?: string | null
+  description?: string | null
+}
+
 export type MilitaryUnitFormModalProps = {
   isOpen: boolean
   onClose: () => void
   onSaved?: () => void
+  /** 인라인 빠른 등록·연결 호출자용 — 지정되면 저장 직후 3지 분기 대신 생성 결과를 넘기고 바로 닫는다 */
+  onCreated?: (unit: {
+    id: string
+    name: string
+    unitType: MilitaryUnitType | null
+    branch: string | null
+    countryId: string | null
+    historicalCountryId: string | null
+  }) => void
+  initialDraft?: MilitaryUnitInitialDraft | null
   defaultCountryId?: string | null
   defaultHistoricalCountryId?: string | null
   defaultAdministrationDepartmentId?: string | null
@@ -196,6 +216,8 @@ export const MilitaryUnitFormModal: React.FC<MilitaryUnitFormModalProps> = ({
   isOpen,
   onClose,
   onSaved,
+  onCreated,
+  initialDraft = null,
   defaultCountryId = null,
   defaultHistoricalCountryId = null,
   defaultAdministrationDepartmentId = null,
@@ -487,15 +509,16 @@ export const MilitaryUnitFormModal: React.FC<MilitaryUnitFormModalProps> = ({
   const resetCreateFields = useCallback(
     (opts?: { keepContext?: boolean }) => {
       const keepCtx = Boolean(opts?.keepContext)
+      const draftForInit = keepCtx ? null : initialDraft
       const effectiveBranch = keepCtx
         ? branchRef.current
-        : (defaultBranch ?? '')
+        : (draftForInit?.branch ?? defaultBranch ?? '')
       persistedUnitIdRef.current = null
-      setName('')
-      setAbbreviation('')
-      setNameLocal('')
-      setNameEn('')
-      setUnitType('')
+      setName(draftForInit?.name?.trim() ?? '')
+      setAbbreviation(draftForInit?.abbreviation?.trim() ?? '')
+      setNameLocal(draftForInit?.nameLocal?.trim() ?? '')
+      setNameEn(draftForInit?.nameEn?.trim() ?? '')
+      setUnitType(draftForInit?.unitType ?? '')
       setCombatArm('')
       setNickname('')
       setMotto('')
@@ -529,13 +552,15 @@ export const MilitaryUnitFormModal: React.FC<MilitaryUnitFormModalProps> = ({
       setInitialRelations([])
       setPrimaryMission('')
       setHonors('')
-      setDescription('')
-      setShowForeignAndMottoFields(false)
+      setDescription(draftForInit?.description?.trim() ?? '')
+      setShowForeignAndMottoFields(
+        Boolean(draftForInit?.nameLocal?.trim() || draftForInit?.nameEn?.trim()),
+      )
       setShowHighCommandPresets(false)
       setShowAllCombatArms(false)
       setActiveSection('basic')
       if (!keepCtx) {
-        setBranch(defaultBranch ?? '')
+        setBranch(effectiveBranch)
         setCountryId(defaultCountryId ?? '')
         setHistoricalCountryId(defaultHistoricalCountryId ?? '')
         setCountryName('')
@@ -551,6 +576,7 @@ export const MilitaryUnitFormModal: React.FC<MilitaryUnitFormModalProps> = ({
       defaultHistoricalCountryId,
       defaultParentUnitId,
       defaultAdministrationDepartmentId,
+      initialDraft,
       markDirty,
     ],
   )
@@ -1327,6 +1353,19 @@ export const MilitaryUnitFormModal: React.FC<MilitaryUnitFormModalProps> = ({
         notify.success(`'${savedName}' 등록 — 같은 소속으로 다음 부대를 이어서 등록합니다.`)
         resetCreateFields({ keepContext: true })
         scrollToTopAndFocusName()
+        return
+      }
+      if (savedId && onCreated) {
+        notify.success(`'${savedName}' 군부대를 등록하고 사건에 연결했습니다.`)
+        onCreated({
+          id: savedId,
+          name: savedName,
+          unitType: unitType || null,
+          branch: branch || null,
+          countryId: countryId || null,
+          historicalCountryId: historicalCountryId || null,
+        })
+        onClose()
         return
       }
       if (savedId) setSavedUnit({ id: savedId, name: savedName })

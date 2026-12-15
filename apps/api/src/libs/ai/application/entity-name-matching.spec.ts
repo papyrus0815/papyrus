@@ -1,8 +1,10 @@
 import {
   entityNameCore,
   formatPolityPeriod,
+  looseEnglishPolityDistance,
   looseEntityNameDistance,
   normalizeEntityName,
+  sharedCorePrefixDistance,
 } from './entity-name-matching'
 
 describe('entity-name-matching', () => {
@@ -40,5 +42,23 @@ describe('entity-name-matching', () => {
     expect(
       formatPolityPeriod({ era: null, year: null }, { era: null, year: null }),
     ).toBeNull()
+  })
+
+  it('영문 국가명은 형태 말·철자 조금 차이까지 같은 나라 후보로 본다', () => {
+    expect(looseEnglishPolityDistance('Ottoman Empire', 'ottoman empire')).toBe(0)
+    expect(
+      looseEnglishPolityDistance('Kingdom of the Franks', 'Frankish Kingdom'),
+    ).toBeNull()
+    expect(looseEnglishPolityDistance('Ottoman Sultanate', 'Ottoman Empire')).toBe(1)
+    expect(looseEnglishPolityDistance('Byzantium', 'Byzantine Empire')).toBe(2)
+    expect(looseEnglishPolityDistance('Ottoman Empire', 'Mughal Empire')).toBeNull()
+  })
+
+  it('음역만 다른 한글 이름은 앞 음절이 같으면 후보로 본다', () => {
+    expect(sharedCorePrefixDistance('비잔틴 제국', '비잔티움 제국(동로마 제국)')).toBe(3)
+    expect(sharedCorePrefixDistance('청나라', '명나라')).toBeNull()
+    expect(sharedCorePrefixDistance('오스만 제국', '무굴 제국')).toBeNull()
+    // 두 음절 이하 핵심 이름은 보지 않는다
+    expect(sharedCorePrefixDistance('고려', '고구려')).toBeNull()
   })
 })

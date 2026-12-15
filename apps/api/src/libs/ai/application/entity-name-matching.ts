@@ -92,3 +92,85 @@ export function formatPolityPeriod(
     year == null ? '?' : era === 'BC' ? `기원전 ${year}` : String(year)
   return `${format(start.era, start.year)}–${format(end.era, end.year)}`
 }
+
+/** 영문 국가명에서 떼어 낼 관사·형태 말 — 'Kingdom of the Franks' → 'franks' */
+const ENGLISH_POLITY_WORDS = new Set([
+  'the',
+  'of',
+  'and',
+  'kingdom',
+  'empire',
+  'principality',
+  'grand',
+  'duchy',
+  'republic',
+  'sultanate',
+  'khanate',
+  'caliphate',
+  'dynasty',
+  'state',
+  'county',
+  'margraviate',
+  'electorate',
+  'confederation',
+  'federation',
+])
+
+/** 영문 국가명 비교 키 — 소문자 글자·숫자만 */
+export function normalizeEnglishPolityName(raw: string): string {
+  return raw.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+function englishPolityCore(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word && !ENGLISH_POLITY_WORDS.has(word))
+    .join('')
+}
+
+/**
+ * 영문 국가명이 '같은 나라일 수 있을 만큼' 비슷하면 거리, 아니면 null.
+ * - 같으면 0, 형태 말만 다르면(Ottoman Empire ↔ Ottoman Sultanate) 1
+ * - 핵심 이름이 7자 이상이면 철자 2자 차이까지(Byzantine ↔ Byzantium) 2
+ */
+export function looseEnglishPolityDistance(
+  leftRaw: string,
+  rightRaw: string,
+): number | null {
+  const left = normalizeEnglishPolityName(leftRaw)
+  const right = normalizeEnglishPolityName(rightRaw)
+  if (left.length < 3 || right.length < 3) return null
+  if (left === right) return 0
+  const leftCore = englishPolityCore(leftRaw)
+  const rightCore = englishPolityCore(rightRaw)
+  if (leftCore.length < 3 || rightCore.length < 3) return null
+  if (leftCore === rightCore) return 1
+  if (Math.min(leftCore.length, rightCore.length) < 7) return null
+  const distance = editDistance([...leftCore], [...rightCore])
+  return distance <= 2 ? 2 : null
+}
+
+/**
+ * 꼬리 말을 뗀 핵심 이름이 앞 두 음절 이상, 짧은 쪽의 60% 이상 같으면 3 — 음역만 다른 이름
+ * (비잔틴 제국 ↔ 비잔티움 제국). 후보로만 쓴다(오스트리아 ↔ 오스트레일리아 같은 것도 걸린다).
+ */
+export function sharedCorePrefixDistance(
+  leftRaw: string,
+  rightRaw: string,
+): number | null {
+  const leftCore = [...entityNameCore(normalizeEntityName(leftRaw))]
+  const rightCore = [...entityNameCore(normalizeEntityName(rightRaw))]
+  const shorter = Math.min(leftCore.length, rightCore.length)
+  if (shorter < 3) return null
+  let shared = 0
+  while (
+    shared < shorter &&
+    leftCore[shared] === rightCore[shared] &&
+    /[가-힣]/.test(leftCore[shared])
+  ) {
+    shared += 1
+  }
+  return shared >= 2 && shared / shorter >= 0.6 ? 3 : null
+}

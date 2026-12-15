@@ -15,9 +15,13 @@ jest.mock('@/shared/api/upload', () => ({
 
 import {
   classifySiblingKinship,
+  ftPersonToNodePerson,
   ftResolveParentIds,
   getAncestorBadgeLabel,
+  isMaternalHalfOfDisplayedMother,
+  isPaternalHalfOfDisplayedFather,
   partitionSiblingsByKinship,
+  sharesDisplayedParentPair,
   siblingKinshipBadgeLabel,
   siblingKinshipNote,
   withSiblingKinshipMeta,
@@ -165,6 +169,54 @@ describe('classifySiblingKinship', () => {
     })
     expect(siblingKinshipBadgeLabel(result)).toBe('입양형제')
     expect(siblingKinshipNote(result)).toBe('양부모 공유 — 입양(양가) 형제')
+  })
+})
+
+describe('sharesDisplayedParentPair — 부모→본인 혈연선 동승 판정', () => {
+  const ego = { fatherId: 'F', motherId: 'M', adoptiveFatherId: null, adoptiveMotherId: null }
+
+  it('부모 둘이 같으면 같은 선', () => {
+    expect(sharesDisplayedParentPair(ego, { fatherId: 'F', motherId: 'M' }, 'biological')).toBe(true)
+  })
+
+  it('이복·이부는 같은 선에 올리지 않음', () => {
+    expect(sharesDisplayedParentPair(ego, { fatherId: 'F', motherId: 'M2' }, 'biological')).toBe(false)
+    expect(sharesDisplayedParentPair(ego, { fatherId: 'F2', motherId: 'M' }, 'biological')).toBe(false)
+  })
+
+  it('한쪽만 기록 결손이면 같음으로 승격하지 않음', () => {
+    expect(sharesDisplayedParentPair(ego, { fatherId: 'F', motherId: null }, 'biological')).toBe(false)
+    expect(
+      sharesDisplayedParentPair({ fatherId: 'F', motherId: null }, { fatherId: 'F', motherId: 'M' }, 'biological'),
+    ).toBe(false)
+  })
+
+  it('양쪽 모두 같은 축이 미상이면 그려진 부모의 자식으로 같은 선', () => {
+    expect(
+      sharesDisplayedParentPair({ fatherId: 'F', motherId: null }, { fatherId: 'F', motherId: null }, 'biological'),
+    ).toBe(true)
+  })
+
+  it('부모 쌍 전체 미상·축퇴 FK는 false', () => {
+    expect(sharesDisplayedParentPair({}, {}, 'biological')).toBe(false)
+    expect(
+      sharesDisplayedParentPair({ fatherId: 'X', motherId: 'X' }, { fatherId: 'X', motherId: 'X' }, 'biological'),
+    ).toBe(false)
+  })
+
+  it('생가 계보에서 입양 형제는 같은 선에 올리지 않음', () => {
+    expect(
+      sharesDisplayedParentPair(ego, { adoptiveFatherId: 'F', adoptiveMotherId: 'M' }, 'biological'),
+    ).toBe(false)
+  })
+
+  it('양가 계보 — 양부모의 친자·함께 입양된 형제는 같은 선', () => {
+    const adoptee = { fatherId: 'BF', motherId: 'BM', adoptiveFatherId: 'AF', adoptiveMotherId: 'AM' }
+    expect(sharesDisplayedParentPair(adoptee, { fatherId: 'AF', motherId: 'AM' }, 'adoptive')).toBe(true)
+    expect(
+      sharesDisplayedParentPair(adoptee, { fatherId: 'Z', motherId: 'Y', adoptiveFatherId: 'AF', adoptiveMotherId: 'AM' }, 'adoptive'),
+    ).toBe(true)
+    expect(sharesDisplayedParentPair(adoptee, { fatherId: 'BF', motherId: 'BM' }, 'adoptive')).toBe(false)
   })
 })
 
@@ -1289,5 +1341,111 @@ describe('computeKinshipMap (촌수·한국어 친족 호칭 계산)', () => {
         isAlive: false,
       }),
     ).toBe('BC 259–BC 210')
+  })
+})
+
+describe('isPaternalHalfOfDisplayedFather — 아버지에게서만 내릴 이복형제', () => {
+  const ego = { fatherId: 'f', motherId: 'm', adoptiveFatherId: null, adoptiveMotherId: null }
+  const sib = (fatherId: string | null, motherId: string | null) => ({
+    fatherId,
+    motherId,
+    adoptiveFatherId: null,
+    adoptiveMotherId: null,
+  })
+
+  it('아버지가 같고 어머니가 기록상 다르면 true', () => {
+    expect(isPaternalHalfOfDisplayedFather(ego, sib('f', 'm2'))).toBe(true)
+  })
+
+  it('친형제·이부형제·다른 아버지는 false', () => {
+    expect(isPaternalHalfOfDisplayedFather(ego, sib('f', 'm'))).toBe(false)
+    expect(isPaternalHalfOfDisplayedFather(ego, sib('f2', 'm'))).toBe(false)
+    expect(isPaternalHalfOfDisplayedFather(ego, sib('f2', 'm2'))).toBe(false)
+  })
+
+  it('어머니 한쪽이라도 미상이면 다르다고 단정하지 않는다', () => {
+    expect(isPaternalHalfOfDisplayedFather(ego, sib('f', null))).toBe(false)
+    expect(isPaternalHalfOfDisplayedFather({ ...ego, motherId: null }, sib('f', 'm2'))).toBe(false)
+  })
+
+  it('아버지 미상·축퇴(부=모 동일 FK)는 false', () => {
+    expect(isPaternalHalfOfDisplayedFather({ ...ego, fatherId: null }, sib(null, 'm2'))).toBe(false)
+    expect(isPaternalHalfOfDisplayedFather({ ...ego, fatherId: 'm' }, sib('m', 'm2'))).toBe(false)
+  })
+})
+
+describe('isMaternalHalfOfDisplayedMother & circa/reign/deathType 매핑', () => {
+  const egoAnchor = {
+    fatherId: 'father-main',
+    motherId: 'mother-main',
+    adoptiveFatherId: null,
+    adoptiveMotherId: null,
+  }
+  const makeSibFks = (fatherId: string | null, motherId: string | null) => ({
+    fatherId,
+    motherId,
+    adoptiveFatherId: null,
+    adoptiveMotherId: null,
+  })
+
+  it('어머니가 같고 아버지가 양쪽 모두 기록된 채 상이하면 true, 친형제·이복·미상·축퇴는 false', () => {
+    expect(
+      isMaternalHalfOfDisplayedMother(egoAnchor, makeSibFks('father-other', 'mother-main')),
+    ).toBe(true)
+    expect(
+      isMaternalHalfOfDisplayedMother(egoAnchor, makeSibFks('father-main', 'mother-main')),
+    ).toBe(false)
+    expect(
+      isMaternalHalfOfDisplayedMother(egoAnchor, makeSibFks('father-main', 'mother-other')),
+    ).toBe(false)
+    expect(isMaternalHalfOfDisplayedMother(egoAnchor, makeSibFks(null, 'mother-main'))).toBe(
+      false,
+    )
+    expect(
+      isMaternalHalfOfDisplayedMother(
+        { ...egoAnchor, fatherId: null },
+        makeSibFks('father-other', 'mother-main'),
+      ),
+    ).toBe(false)
+    expect(
+      isMaternalHalfOfDisplayedMother(
+        { ...egoAnchor, motherId: 'father-main' },
+        makeSibFks('father-other', 'father-main'),
+      ),
+    ).toBe(false)
+  })
+
+  it('ftPersonToNodePerson·lifeSpan·buildPersonTooltipLines에 추정 연도(년경)·재위 기간·사망 구분이 반영된다', () => {
+    const converted = ftPersonToNodePerson({
+      id: 'monarch-1',
+      isOwned: true,
+      name: '카이사르',
+      birthYear: 100,
+      birthEra: 'BC',
+      isBirthDateApproximate: true,
+      deathYear: 44,
+      deathEra: 'BC',
+      isDeathDateApproximate: false,
+      isAlive: false,
+      deathType: 'ASSASSINATION',
+      sovereignCountry: {
+        id: 'rome',
+        ordinal: null,
+        name: '로마 공화정',
+        reignStartYear: -49,
+        reignEndYear: -44,
+      },
+    })
+    expect(converted.isBirthDateApproximate).toBe(true)
+    expect(converted.deathType).toBe('ASSASSINATION')
+    expect(lifeSpan(converted)).toBe('BC 100년경–BC 44')
+
+    const tooltipLines = buildPersonTooltipLines(converted)
+    expect(tooltipLines).toEqual(
+      expect.arrayContaining([
+        { label: '재위 기간', value: 'BC 49–BC 44' },
+        { label: '사망 구분', value: '암살' },
+      ]),
+    )
   })
 })

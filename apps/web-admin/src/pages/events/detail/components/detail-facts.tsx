@@ -19,7 +19,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useQuery } from '@tanstack/react-query'
-import { FiCalendar, FiMapPin } from 'react-icons/fi'
+import { FiCalendar, FiMapPin, FiShield } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
 
@@ -41,7 +41,9 @@ import {
 } from '@/shared/lib/historical-city-name'
 import { getEventOverview } from '@/shared/api/event-overview'
 import { eventKeys } from '@/shared/api/event-query-keys'
+import { listEventSideUnits, type SideUnitView } from '@/shared/api/event-sides'
 import { formatObservationValue } from '@/entities/evidence/lib/format-observation'
+import { militaryUnitTypeLabelKo } from '@/shared/lib/military-unit-type-label'
 import { pathKeys } from '@/shared/router'
 import { shouldInterceptEntityClick } from '@/widgets/country/country-inline-modal'
 
@@ -89,6 +91,8 @@ interface DetailFactsProps {
 const COUNTRIES_PER_ROLE = 4
 /** 주요 인물 한 줄에 세우는 인물 수 — 넘치면 '외 N'(참여 행위자 섹션으로). */
 const PERSONS_PREVIEW_LIMIT = 4
+/** 참전 부대 한 줄에 세우는 부대 수 — 넘치면 '외 N'(전투서열 섹션으로). */
+const UNITS_PREVIEW_LIMIT = 4
 
 /**
  * 장부 '사상자' 줄이 묶어 보여 주는 인명 피해 범주.
@@ -238,6 +242,22 @@ export function DetailFacts({
    * 진영이 없거나 진영별 사상자가 비었을 때는 사건 전체(EVENT) 인명 피해 측정값을 보여 준다.
    */
   const { data: observations = [] } = useQuery(eventObservationsQueryOptions(event.id))
+  const { data: sideUnits = [] } = useQuery<SideUnitView[]>({
+    queryKey: eventKeys.sideUnits(event.id),
+    queryFn: () => listEventSideUnits(event.id),
+    enabled: sides.length > 0,
+    staleTime: 30_000,
+  })
+  const uniqueDeployedUnits = (() => {
+    const seenIds = new Set<string>()
+    const deduped: SideUnitView[] = []
+    for (const sideUnit of sideUnits) {
+      if (seenIds.has(sideUnit.unit.id)) continue
+      seenIds.add(sideUnit.unit.id)
+      deduped.push(sideUnit)
+    }
+    return deduped
+  })()
   const sideCasualties = sides
     .map((side) => {
       const own = observations.filter(
@@ -624,6 +644,47 @@ export function DetailFacts({
                     +{personOverflow}
                   </JumpButton>
                 )}
+              </EntityChipGroup>
+            </FactRow>
+          )
+        })()}
+
+        {uniqueDeployedUnits.length > 0 && (() => {
+          const shownUnits = uniqueDeployedUnits.slice(0, UNITS_PREVIEW_LIMIT)
+          const unitOverflow = uniqueDeployedUnits.length - shownUnits.length
+          return (
+            <FactRow label="참전 부대" wide>
+              <EntityChipGroup>
+                {shownUnits.map((sideUnit) => {
+                  const unitTypeLabel = sideUnit.unit.unitType
+                    ? militaryUnitTypeLabelKo(sideUnit.unit.unitType)
+                    : null
+                  const tooltip = [
+                    sideUnit.unit.name,
+                    unitTypeLabel,
+                    sideUnit.unit.countryName,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                  return (
+                    <MilitaryUnitFactLink
+                      key={sideUnit.id}
+                      to={pathKeys.militaryUnitDetail(sideUnit.unit.id)}
+                      viewTransition
+                      title={tooltip}
+                    >
+                      <FiShield aria-hidden />
+                      <span>{sideUnit.unit.name}</span>
+                    </MilitaryUnitFactLink>
+                  )
+                })}
+                <JumpButton
+                  type="button"
+                  onClick={() => jumpTo('module-sides')}
+                  title="수치·전력 탭의 전투서열(ORBAT)로 이동"
+                >
+                  {unitOverflow > 0 ? `+${unitOverflow}` : '전투서열'}
+                </JumpButton>
               </EntityChipGroup>
             </FactRow>
           )
@@ -1323,6 +1384,40 @@ const PersonStaticToken = styled.span`
   gap: 5px;
   font-size: 13px;
   font-weight: 500;
+`
+
+const MilitaryUnitFactLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.14s ease;
+
+  svg {
+    width: 12.5px;
+    height: 12.5px;
+    flex-shrink: 0;
+    color: ${metaText};
+    transition: color 0.14s ease;
+  }
+
+  &:hover {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    svg {
+      color: ${({ theme }) => ledgerAccent(theme.mode)};
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    ${focusRing}
+  }
 `
 
 const peekInBelow = keyframes`

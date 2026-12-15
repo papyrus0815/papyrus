@@ -7,11 +7,14 @@
  * ai.types.ts와 분리 — 다른 도우미 작업과 파일이 겹치지 않게.
  */
 import type {
+  EventFormAssistMilitaryUnitDto,
   EventFormAssistOrgDto,
   EventFormAssistParentEventDto,
   EventFormAssistParticipantDto,
   EventFormAssistPersonDto,
   EventFormAssistRelatedEventDto,
+  EventFormAssistSidesDto,
+  EventFormAssistUnmatchedMilitaryUnitDto,
   EventFormAssistUnmatchedPersonDto,
 } from './ai.types'
 
@@ -33,18 +36,31 @@ export interface EventGapFillResponseDto {
   eventId: string
   /** 부제가 비어 있을 때만 */
   subtitle: string | null
+  /** 세부 유형이 비어 있거나 오분류(예: 군사 공습이 ATTACK=암살·학살로 저장됨)일 때 제안하는 정본 세부 유형 */
+  suggestedEventType?: string | null
+  /** 아직 대립 진영(EventSide)이 없는 사건에서 제안하는 진영 구성 */
+  sides?: EventFormAssistSidesDto | null
   /** 장소가 비어 있을 때만 */
   location: EventGapFillLocationDto | null
   /** 아직 없는 키워드만 */
   keywords: string[]
   /** 아직 참여국이 아닌 나라만(등록된 나라와 맞춘 것) */
   participants: EventFormAssistParticipantDto[]
+  /**
+   * DB에서 못 맞춘 참여국 — 비슷한 기존 나라 후보(possibleMatches)와 함께. 화면에서 기존 나라에 잇거나
+   * 역사 국가로 등록한다. 후보 중 하나가 이미 참여국이면(표기만 다른 같은 나라) 뺀다
+   */
+  unmatchedParticipants: EventFormAssistParticipantDto[]
   /** 아직 안 이어진 인물만 */
   persons: EventFormAssistPersonDto[]
   /** DB에서 못 찾은 인물 — 화면에서 등록·연결한다 */
   unmatchedPersons: EventFormAssistUnmatchedPersonDto[]
   /** 아직 안 이어진 조직·정당만 */
   organizations: EventFormAssistOrgDto[]
+  /** 아직 투입되지 않은 매칭 군부대·사령부 */
+  militaryUnits?: EventFormAssistMilitaryUnitDto[]
+  /** DB에서 못 찾은 군부대·사령부 */
+  unmatchedMilitaryUnits?: EventFormAssistUnmatchedMilitaryUnitDto[]
   /** 상위 사건이 없을 때만 */
   parentEvent: EventFormAssistParentEventDto | null
   /** 아직 관계가 없는 사건만 */

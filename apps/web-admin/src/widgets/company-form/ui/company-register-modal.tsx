@@ -39,6 +39,10 @@ import type {
   CreateCompanyInput,
 } from '@/shared/api/company'
 import { companyApi } from '@/shared/api/company'
+import {
+  assistCompanyForm,
+  type CompanyAssistElsewhere,
+} from '@/shared/api/company-ai-assist'
 import { cityApi } from '@/shared/api/city'
 import { getAllCountries, type CountryResponseDto } from '@/shared/api/countries'
 import {
@@ -48,6 +52,12 @@ import {
 import { getUploadImageUrl } from '@/shared/api/upload'
 import { plainTextToRichTextHtml } from '@/shared/lib/rich-text-read-view'
 import { pathKeys } from '@/shared/router'
+import {
+  AiAssistHeaderButton,
+  AiFormAssistPanel,
+  AiInlineQuickFillButton,
+  AiUndoInlineStrip,
+} from '@/shared/ui/ai-form-assist-bar'
 import { ConfirmDialog, confirm } from '@/shared/ui/confirm-dialog'
 import { PersonPickerButton } from '@/shared/ui/person-picker'
 import { KitChoiceChip } from '@/shared/ui/register-form-kit/register-form-kit'
@@ -152,6 +162,15 @@ function historicalSpanLabel(historical: HistoricalCountryResponseDto): string {
 const SPLIT_LEFT_ID = 'company-form-split-left'
 const SPLIT_RIGHT_ID = 'company-form-split-right'
 
+/** AI가 기업이 아닌 다른 도메인 대상으로 판단했을 때 안내 문구 */
+const ELSEWHERE_GUIDE: Record<CompanyAssistElsewhere, string> = {
+  POLITICAL_PARTY: '정당이라 정당 화면(/political-parties)에서',
+  GOVERNMENT_AGENCY: '국가 기관이라 정부 화면(/government)에서',
+  MILITARY_UNIT: '군부대·사령부라 군사 화면(/military)에서',
+  INTERNATIONAL_ORG: '국제기구·동맹이라 기구·조직 화면(/organizations)에서',
+  NGO: '비영리 결사체·민간 단체라 기구·조직 화면(/organizations)에서',
+}
+
 /* ───────────────────────── 폼 상태 ───────────────────────── */
 
 type FormState = {
@@ -169,6 +188,12 @@ type FormState = {
   historicalCountryId: string
   founderId: string
   headquartersCityId: string
+}
+
+type AiUndoSnapshot = {
+  form: FormState
+  founderLabel: string
+  cityLabel: string
 }
 
 const EMPTY: FormState = {
@@ -327,6 +352,18 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
   /** 등록 직후 3지 분기 대상 */
   const [savedCompanyId, setSavedCompanyId] = useState<string | null>(null)
 
+  /* ── AI 초안 상태 ── */
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiOverwrite, setAiOverwrite] = useState(false)
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<AiUndoSnapshot | null>(null)
+  const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
+  const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
+  const [aiDuplicateOf, setAiDuplicateOf] = useState<{ id: string; name: string } | null>(null)
+  const [aiUnmatchedFounderName, setAiUnmatchedFounderName] = useState<string | null>(null)
+  const [aiUnmatchedCityName, setAiUnmatchedCityName] = useState<string | null>(null)
+
   const { layoutMode, toggleLayoutMode } = useSplitLayoutMode('papyrus:company-register-layout')
   const formScrollRef = useRef<HTMLDivElement | null>(null)
   const nameInputRef = useRef<HTMLInputElement | null>(null)
@@ -343,6 +380,15 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
       setDateErrors({ founded: null, dissolved: null })
       setDateFieldKey((prev) => prev + 1)
       setActiveSectionId(SECTION_ID.basic)
+      setAiPanelOpen(false)
+      setAiLoading(false)
+      setAiUndoSnapshot(null)
+      setAiLastSummary(null)
+      setAiErrorMessage(null)
+      setAiDiagnostics([])
+      setAiDuplicateOf(null)
+      setAiUnmatchedFounderName(null)
+      setAiUnmatchedCityName(null)
     },
     [],
   )
@@ -583,6 +629,214 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
     requestAnimationFrame(() => scrollToTopAndFocusName())
   }
 
+  /* ── AI 초안 ── */
+  const handleUndoAiAssist = () => {
+    if (!aiUndoSnapshot) return
+    setForm(aiUndoSnapshot.form)
+    setFounderLabel(aiUndoSnapshot.founderLabel)
+    setCityLabel(aiUndoSnapshot.cityLabel)
+    setDateErrors({ founded: null, dissolved: null })
+    setDateFieldKey((prev) => prev + 1)
+    setAiUndoSnapshot(null)
+    setAiLastSummary(null)
+    setAiDuplicateOf(null)
+    setAiUnmatchedFounderName(null)
+    setAiUnmatchedCityName(null)
+    notify.info('AI 초안 적용 전 상태로 되돌렸습니다.')
+  }
+
+  const runAiAssist = async (
+    promptOrText: string,
+    preferredModel?: string,
+    options?: { keepExisting?: boolean },
+  ) => {
+    const trimmed = promptOrText.trim()
+    if (!trimmed || aiLoading || loading || loadFailed) return
+    setAiLoading(true)
+    setAiErrorMessage(null)
+    try {
+      const response = await assistCompanyForm({
+        promptOrText: trimmed,
+        currentName: form.name.trim() || undefined,
+        editingCompanyId: companyId,
+        contextCountryId: defaultCountryId || form.countryId || undefined,
+        contextHistoricalCountryId:
+          defaultHistoricalCountryId || form.historicalCountryId || undefined,
+        preferredModel,
+      })
+      setAiDiagnostics(response.diagnostics ?? [])
+
+      if (response.errorDetail) {
+        const message = response.fallbackNotice || response.errorDetail
+        setAiErrorMessage(message)
+        setAiPanelOpen(true)
+        notify.error(message)
+        return
+      }
+
+      if (response.belongsElsewhere) {
+        const message = `‘${response.name}’은(는) ${ELSEWHERE_GUIDE[response.belongsElsewhere]} 등록합니다. 이 창은 기업 전용이라 채우지 않았습니다.`
+        setAiErrorMessage(message)
+        setAiPanelOpen(true)
+        notify.warning(message)
+        return
+      }
+
+      const overwrite = options?.keepExisting ? false : aiOverwrite
+      const snapshot: AiUndoSnapshot = {
+        form: { ...form },
+        founderLabel,
+        cityLabel,
+      }
+
+      const nextForm: FormState = { ...form }
+      let nextFounderLabel = founderLabel
+      let nextCityLabel = cityLabel
+      let datesChanged = false
+      let filledCount = 0
+
+      const canFillText = (current: string, incoming: string | null): incoming is string =>
+        Boolean(incoming && incoming !== current.trim() && (overwrite || !current.trim()))
+
+      if (canFillText(nextForm.name, response.name)) {
+        nextForm.name = response.name
+        filledCount += 1
+      }
+      if (canFillText(nextForm.shortName, response.shortName)) {
+        nextForm.shortName = response.shortName
+        filledCount += 1
+      }
+      if (canFillText(nextForm.localName, response.localName)) {
+        nextForm.localName = response.localName
+        filledCount += 1
+      }
+      if (
+        response.status !== nextForm.status &&
+        (overwrite || nextForm.status === baseline.status)
+      ) {
+        nextForm.status = response.status
+        filledCount += 1
+      }
+      if (canFillText(nextForm.foundedAt, response.foundedAt)) {
+        nextForm.foundedAt = response.foundedAt
+        datesChanged = true
+        filledCount += 1
+      }
+      if (
+        response.dissolvedAt &&
+        canFillText(nextForm.dissolvedAt, response.dissolvedAt) &&
+        !isDissolvedBeforeFounded(nextForm.foundedAt, response.dissolvedAt)
+      ) {
+        nextForm.dissolvedAt = response.dissolvedAt
+        datesChanged = true
+        filledCount += 1
+      } else if (
+        overwrite &&
+        nextForm.status === 'ACTIVE' &&
+        !response.dissolvedAt &&
+        nextForm.dissolvedAt
+      ) {
+        nextForm.dissolvedAt = ''
+        datesChanged = true
+        filledCount += 1
+      }
+      if (canFillText(nextForm.websiteUrl, response.websiteUrl)) {
+        nextForm.websiteUrl = response.websiteUrl
+        filledCount += 1
+      }
+      // 수정 모달은 개요(리치텍스트)를 다루지 않으므로 신규 등록일 때만 소개 칸을 채운다
+      if (!isEdit && canFillText(nextForm.description, response.description)) {
+        nextForm.description = response.description
+        filledCount += 1
+      }
+
+      if (response.affiliation) {
+        const targetCountryId = response.affiliation.countryId ?? ''
+        const targetHistoricalId = response.affiliation.historicalCountryId ?? ''
+        const hasNoAffiliation = !nextForm.countryId && !nextForm.historicalCountryId
+        const isEraUpgradeFromDefaultModern =
+          !isEdit &&
+          Boolean(defaultCountryId) &&
+          nextForm.countryId === defaultCountryId &&
+          !nextForm.historicalCountryId &&
+          Boolean(targetHistoricalId) &&
+          historicalCountries.some(
+            (historical) =>
+              historical.id === targetHistoricalId &&
+              historical.parentModernCountryIds?.includes(defaultCountryId!),
+          )
+
+        if (
+          (overwrite || hasNoAffiliation || isEraUpgradeFromDefaultModern) &&
+          (targetCountryId !== nextForm.countryId ||
+            targetHistoricalId !== nextForm.historicalCountryId)
+        ) {
+          nextForm.countryId = targetCountryId
+          nextForm.historicalCountryId = targetHistoricalId
+          filledCount += 1
+        }
+      }
+
+      if (
+        response.founder &&
+        response.founder.id !== nextForm.founderId &&
+        (overwrite || !nextForm.founderId)
+      ) {
+        nextForm.founderId = response.founder.id
+        nextFounderLabel = response.founder.name
+        filledCount += 1
+      }
+
+      if (
+        response.headquartersCity &&
+        response.headquartersCity.id !== nextForm.headquartersCityId &&
+        (overwrite || !nextForm.headquartersCityId)
+      ) {
+        nextForm.headquartersCityId = response.headquartersCity.id
+        nextCityLabel = response.headquartersCity.name
+        filledCount += 1
+      }
+
+      setForm(nextForm)
+      setFounderLabel(nextFounderLabel)
+      setCityLabel(nextCityLabel)
+      if (datesChanged) {
+        setDateErrors({ founded: null, dissolved: null })
+        setDateFieldKey((prev) => prev + 1)
+      }
+
+      setAiUndoSnapshot(snapshot)
+      setAiDuplicateOf(response.duplicateOf)
+      setAiUnmatchedFounderName(
+        !nextForm.founderId ? response.unmatchedFounderName : null,
+      )
+      setAiUnmatchedCityName(
+        !nextForm.headquartersCityId ? response.unmatchedCityName : null,
+      )
+
+      const summary = `${filledCount}개 항목 채움 (${(response.latencyMs / 1000).toFixed(1)}초)`
+      setAiLastSummary(summary)
+      setAiPanelOpen(
+        response.unmatchedNotes.length > 0 || response.duplicateOf != null,
+      )
+      notify.success(`AI 기업 초안 반영 완료 (${summary})`)
+      if (response.duplicateOf) {
+        notify.warning(
+          `이미 등록된 ‘${response.duplicateOf.name}’과(와) 같은 기업일 수 있습니다. 기업 목록에서 확인해 주세요.`,
+        )
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'AI 기업 초안 생성에 실패했습니다.'
+      setAiErrorMessage(message)
+      setAiDiagnostics([message])
+      setAiPanelOpen(true)
+      notify.error(message)
+    } finally {
+      setAiLoading(false)
+    }
+  }
+
   /* ── 저장 ── */
   const handleSubmit = async (options?: { continueAfterSave?: boolean }) => {
     if (!canSubmit) {
@@ -658,13 +912,35 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
               ref={nameInputRef}
               id="company-name"
               value={form.name}
-              onChange={(event) => patch('name', event.target.value)}
+              onChange={(event) => {
+                patch('name', event.target.value)
+                if (aiDuplicateOf) setAiDuplicateOf(null)
+              }}
               autoComplete="off"
               maxLength={100}
               aria-required
               placeholder="예: 영국 동인도회사, 크루프, 미쓰비시"
             />
           </NameLine>
+          {aiDuplicateOf ? (
+            <DuplicateWarnBanner role="status">
+              이미 등록된 기업 <strong>‘{aiDuplicateOf.name}’</strong>과(와) 같은 기업일 수 있습니다 — 중복 등록이 아닌지 확인해 주세요.
+            </DuplicateWarnBanner>
+          ) : null}
+          <AiInlineQuickFillButton
+            visible={
+              !aiPanelOpen &&
+              form.name.trim().length >= 2 &&
+              ((!isEdit && !form.description.trim()) ||
+                !form.foundedAt ||
+                !form.localName.trim())
+            }
+            loading={aiLoading}
+            subjectLabel={form.name.trim()}
+            onClick={() => {
+              void runAiAssist(form.name.trim(), undefined, { keepExisting: true })
+            }}
+          />
         </EventFormS.FormField>
       </EventFormS.FormRow>
 
@@ -778,8 +1054,14 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
             onChange={(founderId, label) => {
               patch('founderId', founderId)
               setFounderLabel(label)
+              if (founderId) setAiUnmatchedFounderName(null)
             }}
           />
+          {!form.founderId && aiUnmatchedFounderName ? (
+            <EventFormS.Hint>
+              AI가 찾은 창립자 <strong>‘{aiUnmatchedFounderName}’</strong>은(는) 아직 등록되어 있지 않거나 동명이인이 있습니다 — 창립자 고르기에서 검색하거나 새 인물로 등록해 연결할 수 있습니다.
+            </EventFormS.Hint>
+          ) : null}
         </EventFormS.FormField>
       </EventFormS.FormRow>
 
@@ -797,8 +1079,14 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
             onChange={(cityId, label) => {
               patch('headquartersCityId', cityId)
               setCityLabel(label)
+              if (cityId) setAiUnmatchedCityName(null)
             }}
           />
+          {!form.headquartersCityId && aiUnmatchedCityName ? (
+            <EventFormS.Hint>
+              AI가 찾은 본사 도시 <strong>‘{aiUnmatchedCityName}’</strong>이(가) 등록된 도시와 바로 맞지 않아 비워 두었습니다.
+            </EventFormS.Hint>
+          ) : null}
         </EventFormS.FormField>
       </EventFormS.FormRow>
     </FormS.FormGroupSection>
@@ -963,6 +1251,11 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
         title={isEdit ? '기업 기본 정보 수정' : '기업 등록'}
         headerActions={
           <HeaderActionsBar>
+            <AiAssistHeaderButton
+              active={aiPanelOpen}
+              loading={aiLoading}
+              onClick={() => setAiPanelOpen((prev) => !prev)}
+            />
             <RegisterSectionJumpNav sections={sections} activeId={activeSectionId} onJump={jumpToSection} />
             {!isEdit && isDirty ? (
               <HeaderResetBtn
@@ -1014,27 +1307,60 @@ export const CompanyRegisterModal: React.FC<CompanyRegisterModalProps> = ({
           ) : loadFailed ? (
             <StateNote role="alert">기업 정보를 불러오지 못했습니다.</StateNote>
           ) : (
-            <EventFormS.FormSection>
-              {layoutMode === 'split' ? (
-                <HalfSplitGrid>
-                  <FormS.SplitColumnLeft id={SPLIT_LEFT_ID}>
+            <>
+              <AiFormAssistPanel
+                isOpen={aiPanelOpen}
+                loading={aiLoading}
+                title="AI 기업 초안 도우미"
+                subtitle="기업명·티커·사료를 넣으면 약칭·원어명·상태·설립/해산일·웹사이트·소개를 채우고, 소속 국가·창립자·본사 도시는 등록된 정본에서 맞춰 연결합니다."
+                placeholder="예: 영국 동인도회사, 크루프(Krupp), 미쓰비시, 엔비디아(NVDA), 삼성전자..."
+                examples={[
+                  { label: '영국 동인도회사', value: '영국 동인도회사' },
+                  { label: '크루프', value: '크루프(Fried. Krupp)' },
+                  { label: '엔비디아', value: '엔비디아(NVIDIA)' },
+                ]}
+                initialSeedText={form.name}
+                overwriteExisting={aiOverwrite}
+                onOverwriteChange={setAiOverwrite}
+                onRun={(promptText, modelId) => {
+                  void runAiAssist(promptText, modelId)
+                }}
+                onClose={() => setAiPanelOpen(false)}
+                lastSummaryNote={aiLastSummary}
+                errorMessage={aiErrorMessage}
+                diagnosticNotes={aiDiagnostics}
+                onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+              />
+              {!aiPanelOpen && aiLastSummary && aiUndoSnapshot ? (
+                <AiUndoInlineStrip
+                  summaryNote={aiLastSummary}
+                  onUndo={handleUndoAiAssist}
+                  onReopen={() => setAiPanelOpen(true)}
+                  onDismiss={() => setAiLastSummary(null)}
+                />
+              ) : null}
+              <EventFormS.FormSection>
+                {layoutMode === 'split' ? (
+                  <HalfSplitGrid>
+                    <FormS.SplitColumnLeft id={SPLIT_LEFT_ID}>
+                      {basicSectionNode}
+                      {affiliationSectionNode}
+                    </FormS.SplitColumnLeft>
+                    <FormS.SplitColumnRight id={SPLIT_RIGHT_ID}>
+                      {timingSectionNode}
+                      {narrativeSectionNode}
+                    </FormS.SplitColumnRight>
+                  </HalfSplitGrid>
+                ) : (
+                  <>
                     {basicSectionNode}
                     {affiliationSectionNode}
-                  </FormS.SplitColumnLeft>
-                  <FormS.SplitColumnRight id={SPLIT_RIGHT_ID}>
                     {timingSectionNode}
                     {narrativeSectionNode}
-                  </FormS.SplitColumnRight>
-                </HalfSplitGrid>
-              ) : (
-                <>
-                  {basicSectionNode}
-                  {affiliationSectionNode}
-                  {timingSectionNode}
-                  {narrativeSectionNode}
-                </>
-              )}
-            </EventFormS.FormSection>
+                  </>
+                )}
+              </EventFormS.FormSection>
+            </>
           )}
         </FormS.MilitaryModalFormScroll>
 
@@ -1178,6 +1504,21 @@ const SuggestionRow = styled.div`
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+`
+
+/** 중복 기업 경고 배너 — 4면 균일 1px 플랫 테두리(border-left 강조선 금지 규격) */
+const DuplicateWarnBanner = styled.div`
+  margin-top: 6px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(251, 191, 36, 0.32)' : 'rgba(217, 119, 6, 0.28)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(245, 158, 11, 0.08)' : 'rgba(245, 158, 11, 0.06)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#92400e')};
+  font-size: 12px;
+  line-height: 1.45;
 `
 
 const SuggestionLabel = styled.span`

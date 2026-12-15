@@ -10146,9 +10146,10 @@ export class PersonPrismaRepository implements IPersonRepository {
   async findFamilyTree(
     personId: string,
     accountId?: string,
-    opts?: { includeCollaterals?: boolean },
+    opts?: { includeCollaterals?: boolean; profile?: 'full' | 'embed' },
   ): Promise<FamilyTreeResponseDto> {
     const includeCollaterals = opts?.includeCollaterals !== false
+    const isEmbedProfile = opts?.profile === 'embed'
     // ── 공통 select ───────────────────────────────────────────────────
     // 카드 정보 풍부도 (B4·B6·E1)와 결혼 메타(A3·H1)를 위해 확장.
     const PERSON_SELECT = {
@@ -10157,6 +10158,8 @@ export class PersonPrismaRepository implements IPersonRepository {
       profileImageUrl: true, birthDate: true, deathDate: true,
       // BC/AD — birthDate는 크기값(양수) 연도로 저장되므로 era 없이는 BC가 AD로 둔갑한다.
       birthEra: true, deathEra: true,
+      isBirthDateApproximate: true, isDeathDateApproximate: true,
+      deathType: true,
       birthOrder: true, genderBirthOrder: true, isAlive: true,
       floruitStartYear: true, floruitEndYear: true, floruitEra: true,
       fatherId: true, motherId: true,
@@ -10169,7 +10172,10 @@ export class PersonPrismaRepository implements IPersonRepository {
       parentMarriageId: true,
       // 추가 이름 메타 — 카드 호버/확장에 사용
       originalName: true,
-      // 출생/사망지 라벨
+      // 출생/사망지 라벨 — 신 공간 정본(당대 표기·Place) 우선, 구 City·텍스트 폴백
+      birthPlaceHistoricalLabel: true, deathPlaceHistoricalLabel: true,
+      birthPlace: { select: { id: true, name: true } },
+      deathPlace: { select: { id: true, name: true } },
       birthPlaceText: true, deathPlaceText: true,
       birthCity: { select: { id: true, name: true } },
       deathCity: { select: { id: true, name: true } },
@@ -10182,6 +10188,10 @@ export class PersonPrismaRepository implements IPersonRepository {
           dynastyOrdinal: true,
           startYear: true,
           startEra: true,
+          endYear: true,
+          endEra: true,
+          startDate: true,
+          endDate: true,
           country: {
             select: {
               id: true, name: true,
@@ -10593,8 +10603,8 @@ export class PersonPrismaRepository implements IPersonRepository {
       if (nodeMap.has(sid)) addSpouseEdge(personId, sid, undefined, true)
     }
 
-    // ── Step 6: 명시 배우자의 자녀 ────────────────────────────────────
-    if (egoExplicitSpouseIds.length > 0) {
+    // ── Step 6: 명시 배우자의 자녀 (임베드 위젯은 미렌더 → embed 프로파일에서 스킵) ──
+    if (!isEmbedProfile && egoExplicitSpouseIds.length > 0) {
       await fetchChildrenOf(egoExplicitSpouseIds, {
         take: 40,
         scope: 'spouse-children',
@@ -10627,8 +10637,8 @@ export class PersonPrismaRepository implements IPersonRepository {
         excludeIds: [...egoParentIds],
       })
 
-      // 7b-2: 부모 형제자매의 자녀 (4촌 사촌: 종형제·고종·외종·이종사촌)
-      if (auntsUnclesIds.length > 0) {
+      // 7b-2: 부모 형제자매의 자녀 (4촌 사촌: 종형제·고종·외종·이종사촌 — 전체 가계도 전용)
+      if (!isEmbedProfile && auntsUnclesIds.length > 0) {
         await fetchChildrenOf(auntsUnclesIds, {
           take: 60,
           scope: 'cousins',
@@ -10636,8 +10646,8 @@ export class PersonPrismaRepository implements IPersonRepository {
         })
       }
 
-      // 7c: 형제의 자녀 (조카)
-      if (sibIds.length > 0) {
+      // 7c: 형제의 자녀 (조카 — 전체 가계도 전용)
+      if (!isEmbedProfile && sibIds.length > 0) {
         await fetchChildrenOf(sibIds, {
           take: 80,
           scope: 'nephews',
@@ -10753,10 +10763,12 @@ export class PersonPrismaRepository implements IPersonRepository {
             }
           }
         }
-        await fetchBatch(grandchildInferredSpouseIds, {
-          cap: 60,
-          scope: 'grandchildren-inferred-spouses',
-        })
+        if (!isEmbedProfile) {
+          await fetchBatch(grandchildInferredSpouseIds, {
+            cap: 60,
+            scope: 'grandchildren-inferred-spouses',
+          })
+        }
       }
     }
 
@@ -10793,26 +10805,27 @@ export class PersonPrismaRepository implements IPersonRepository {
     for (const sid of allSpouseIds) supportOnlyNodeIds.delete(sid)
     await fetchBatch(allSpouseIds, { cap: 200, scope: 'all-spouses' })
 
-    // ── Step 10: ego 배우자의 부모·양부모 (처가/시가, cap 80) ───────────
-    const spouseParentIds: string[] = []
-    for (const sid of allEgoSpouseIds) {
-      const s = nodeMap.get(sid)
-      if (s?.fatherId) spouseParentIds.push(s.fatherId)
-      if (s?.motherId) spouseParentIds.push(s.motherId)
-      if (s?.adoptiveFatherId) spouseParentIds.push(s.adoptiveFatherId)
-      if (s?.adoptiveMotherId) spouseParentIds.push(s.adoptiveMotherId)
-    }
-    for (const pid of spouseParentIds) supportOnlyNodeIds.delete(pid)
-    await fetchBatch(spouseParentIds, { cap: 80, scope: 'spouse-parents' })
+    // ── Step 10~11: ego 배우자의 부모·양부모 및 그 배우자 (처가/시가 — 전체 가계도 전용) ──
+    if (!isEmbedProfile) {
+      const spouseParentIds: string[] = []
+      for (const sid of allEgoSpouseIds) {
+        const s = nodeMap.get(sid)
+        if (s?.fatherId) spouseParentIds.push(s.fatherId)
+        if (s?.motherId) spouseParentIds.push(s.motherId)
+        if (s?.adoptiveFatherId) spouseParentIds.push(s.adoptiveFatherId)
+        if (s?.adoptiveMotherId) spouseParentIds.push(s.adoptiveMotherId)
+      }
+      for (const pid of spouseParentIds) supportOnlyNodeIds.delete(pid)
+      await fetchBatch(spouseParentIds, { cap: 80, scope: 'spouse-parents' })
 
-    // ── Step 11: 배우자 부모의 배우자 (처가/시가 부부쌍, cap 80) ───────
-    const spouseParentSpouseIds: string[] = []
-    for (const pid of spouseParentIds) {
-      const p = nodeMap.get(pid)
-      for (const sid of getSpouseIds(p ?? {})) spouseParentSpouseIds.push(sid)
+      const spouseParentSpouseIds: string[] = []
+      for (const pid of spouseParentIds) {
+        const p = nodeMap.get(pid)
+        for (const sid of getSpouseIds(p ?? {})) spouseParentSpouseIds.push(sid)
+      }
+      for (const sid of spouseParentSpouseIds) supportOnlyNodeIds.delete(sid)
+      await fetchBatch(spouseParentSpouseIds, { cap: 80, scope: 'spouse-parent-spouses' })
     }
-    for (const sid of spouseParentSpouseIds) supportOnlyNodeIds.delete(sid)
-    await fetchBatch(spouseParentSpouseIds, { cap: 80, scope: 'spouse-parent-spouses' })
 
     // ── Step 12: 전 세대 공동 부모(fatherId + motherId) 추론 부부 간선 보강 ─
     // 조상·방계·자녀·후손 중 어떤 노드에 fatherId와 motherId가 모두 기록되어 있고
@@ -10857,6 +10870,12 @@ export class PersonPrismaRepository implements IPersonRepository {
       const reign = firstReign as
         | {
             ordinal?: number | null
+            startYear?: number | null
+            startEra?: string | null
+            endYear?: number | null
+            endEra?: string | null
+            startDate?: Date | string | null
+            endDate?: Date | string | null
             country?: {
               id: string; name: string
               flagEmoji?: string | null; isoCode?: string | null; thumbnailUrl?: string | null
@@ -10923,6 +10942,9 @@ export class PersonPrismaRepository implements IPersonRepository {
         deathEra:   p.deathEra ?? null,
         birthYear:  yearOfDate(p.birthDate),
         deathYear:  yearOfDate(p.deathDate),
+        isBirthDateApproximate: Boolean(p.isBirthDateApproximate),
+        isDeathDateApproximate: Boolean(p.isDeathDateApproximate),
+        deathType:  (p.deathType ?? null) as string | null,
         birthOrder: (p.birthOrder ?? null) as number | null,
         genderBirthOrder: (p.genderBirthOrder ?? null) as number | null,
         isAlive:    Boolean(p.isAlive),
@@ -10945,25 +10967,47 @@ export class PersonPrismaRepository implements IPersonRepository {
           (p.adoptiveMotherId && p.adoptiveMotherId !== p.id ? p.adoptiveMotherId : null) as string | null,
         // 새 메타 필드 (UI 카드 hover/확장에 사용)
         originalName:         (p.originalName ?? null) as string | null,
-        birthPlace:           (p.birthCity?.name ?? p.birthPlaceText ?? null) as string | null,
-        deathPlace:           (p.deathCity?.name ?? p.deathPlaceText ?? null) as string | null,
+        birthPlace: (
+          p.birthPlaceHistoricalLabel ??
+          p.birthPlace?.name ??
+          p.birthCity?.name ??
+          p.birthPlaceText ??
+          null
+        ) as string | null,
+        deathPlace: (
+          p.deathPlaceHistoricalLabel ??
+          p.deathPlace?.name ??
+          p.deathCity?.name ??
+          p.deathPlaceText ??
+          null
+        ) as string | null,
         // 가장 이른 재임 — 군주 카드용 (id/name은 즉위국 자체, flag는 modern 폴백)
         sovereignCountry: reign
-          ? {
-              id: (reign.country?.id ?? reign.historicalCountry?.id ?? null) as string | null,
-              name: (reign.country?.name ?? reign.historicalCountry?.name ?? null) as string | null,
-              ordinal: reign.ordinal ?? null,
-              // emoji/iso는 modern country 우선
-              flagEmoji:
-                (reign.country?.flagEmoji ?? reignHcModernCountry?.flagEmoji ?? null) as string | null,
-              isoCode:
-                (reign.country?.isoCode ?? reignHcModernCountry?.isoCode ?? null) as string | null,
-              thumbnailUrl:
-                (reign.country?.thumbnailUrl
-                  ?? reignHcModernCountry?.thumbnailUrl
-                  ?? reign.historicalCountry?.thumbnailUrl
-                  ?? null) as string | null,
-            }
+          ? (() => {
+              const rawStart = reign.startYear ?? yearOfDate(reign.startDate)
+              const rawEnd = reign.endYear ?? yearOfDate(reign.endDate)
+              const signedStart =
+                rawStart != null ? (reign.startEra === 'BC' ? -Math.abs(rawStart) : rawStart) : null
+              const signedEnd =
+                rawEnd != null ? (reign.endEra === 'BC' ? -Math.abs(rawEnd) : rawEnd) : null
+              return {
+                id: (reign.country?.id ?? reign.historicalCountry?.id ?? null) as string | null,
+                name: (reign.country?.name ?? reign.historicalCountry?.name ?? null) as string | null,
+                ordinal: reign.ordinal ?? null,
+                reignStartYear: signedStart,
+                reignEndYear: signedEnd,
+                // emoji/iso는 modern country 우선
+                flagEmoji:
+                  (reign.country?.flagEmoji ?? reignHcModernCountry?.flagEmoji ?? null) as string | null,
+                isoCode:
+                  (reign.country?.isoCode ?? reignHcModernCountry?.isoCode ?? null) as string | null,
+                thumbnailUrl:
+                  (reign.country?.thumbnailUrl
+                    ?? reignHcModernCountry?.thumbnailUrl
+                    ?? reign.historicalCountry?.thumbnailUrl
+                    ?? null) as string | null,
+              }
+            })()
           : null,
         // 일반 인물 카드 국기 (legacy 주 국적)
         country: personCountrySrc

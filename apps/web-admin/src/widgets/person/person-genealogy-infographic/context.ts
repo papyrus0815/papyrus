@@ -27,6 +27,27 @@ export const SpouseNamesLookupContext = createContext<Map<string, string[]>>(
   new Map(),
 )
 
+/**
+ * 기준 인물(ego) 전환(피벗) 핸들러 컨텍스트.
+ * 제공되면 기준 인물 외 열람 가능한 모든 카드 우상단에 '이 인물을 기준으로 가계도 보기' 빠른 액션이 노출된다.
+ */
+export const PivotPersonContext = createContext<{
+  egoId?: string | null
+  onPivotPerson?: ((personId: string) => void) | null
+}>({})
+
+/**
+ * 트리 전역 시각 필터·하이라이트 컨텍스트 (검색 일치·군주 계승 강조·중복 조상 동시 강조).
+ */
+export const TreeVisualStateContext = createContext<{
+  searchMatchedIds?: ReadonlySet<string> | null
+  activeSearchTargetId?: string | null
+  monarchFocusMode?: boolean
+  duplicatePersonIds?: ReadonlySet<string> | null
+  hoveredDuplicatePersonId?: string | null
+  onHoverDuplicatePerson?: ((personId: string | null) => void) | null
+}>({})
+
 export type UnlinkRelationPayload = {
   kind:
     | 'father'

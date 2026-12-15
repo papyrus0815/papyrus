@@ -18,6 +18,11 @@ export const GP_PAIR_W = 2 * NODE_W + GP_PAIR_GAP // 396
  * 시각적으로 명확히 더 넓어야 "이 둘은 한 쌍, 옆은 별개 자녀"가 읽힘.
  */
 export const CHILD_GAP = 40
+/**
+ * 다중 혼인에서 배우자(소생)별 자녀 묶음 사이에 CHILD_GAP에 더하는 간격(px).
+ * 묶음 경계가 페어 간격보다 넓어야 «이 자녀들은 같은 부모»가 읽힌다.
+ */
+export const CHILD_GROUP_EXTRA_GAP = 48
 export const SPOUSE_JOIN_W = 52 // SpouseJoin flex-basis (px)
 export const SPOUSE_JOIN_MARGIN = 2 // SpouseJoin 좌우 margin (px) — SpouseJoin styled와 동기화
 /**

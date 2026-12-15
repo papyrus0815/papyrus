@@ -8,7 +8,11 @@ import { getSavedPreferredAiModel } from '@/shared/ui/ai-form-assist-bar/ai-mode
 import { getApiConnection } from './client'
 import type { OrganizationCountryRole, OrganizationScope, OrganizationType } from './organizations'
 
-export type OrganizationAssistElsewhere = 'POLITICAL_PARTY' | 'GOVERNMENT_AGENCY' | 'COMPANY'
+export type OrganizationAssistElsewhere =
+  | 'POLITICAL_PARTY'
+  | 'GOVERNMENT_AGENCY'
+  | 'COMPANY'
+  | 'MILITARY_UNIT'
 
 export interface OrganizationFormAssistResponse {
   type: OrganizationType

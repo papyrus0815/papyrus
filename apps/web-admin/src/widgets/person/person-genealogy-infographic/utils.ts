@@ -214,6 +214,8 @@ export function lifeSpan(person: NodePerson): string | null {
     formatLifespanText({
       birthYear: birth,
       deathYear: death,
+      birthApproximate: Boolean(person.isBirthDateApproximate),
+      deathApproximate: Boolean(person.isDeathDateApproximate),
       isAlive: person.isAlive != null ? Boolean(person.isAlive) : death == null,
       floruitStartYear: floruitStart,
       floruitEndYear: floruitEnd,
@@ -247,10 +249,28 @@ export function displayInitial(p: PersonNameFields): string {
   return [...full][0] ?? '?'
 }
 
+const DEATH_TYPE_KO_LABELS: Record<string, string> = {
+  NATURAL: '자연사',
+  ILLNESS: '병사',
+  ASSASSINATION: '암살',
+  EXECUTION: '처형',
+  BATTLE: '전사',
+  ACCIDENT: '사고사',
+  SUICIDE: '자살',
+}
+
 /** 카드 hover/포커스 시 노출할 부가 정보 라인. 데이터가 없으면 빈 배열. */
 export function buildPersonTooltipLines(person: PersonMetaSource): PersonTooltipLine[] {
   const lines: PersonTooltipLine[] = []
   if (person.originalName) lines.push({ label: '원어', value: person.originalName })
+  if (
+    person.sovereignCountry &&
+    (person.sovereignCountry.reignStartYear != null || person.sovereignCountry.reignEndYear != null)
+  ) {
+    const startText = formatYear(person.sovereignCountry.reignStartYear ?? null) ?? '?'
+    const endText = formatYear(person.sovereignCountry.reignEndYear ?? null) ?? ''
+    lines.push({ label: '재위 기간', value: `${startText}–${endText}` })
+  }
   if (person.birthOrder != null || person.genderBirthOrder != null) {
     const g = (person.gender ?? '').toUpperCase()
     const genderSuffix = g === 'MALE' ? '남' : g === 'FEMALE' ? '녀' : '번째(동성)'
@@ -273,6 +293,9 @@ export function buildPersonTooltipLines(person: PersonMetaSource): PersonTooltip
   const deathPlaceLabel = placeLabelOf(person.deathPlace)
   if (birthPlaceLabel) lines.push({ label: '출생', value: birthPlaceLabel })
   if (deathPlaceLabel) lines.push({ label: '사망', value: deathPlaceLabel })
+  if (person.deathType && DEATH_TYPE_KO_LABELS[person.deathType]) {
+    lines.push({ label: '사망 구분', value: DEATH_TYPE_KO_LABELS[person.deathType] })
+  }
   if (person.marriageRank && MARRIAGE_RANK_LABELS[person.marriageRank]) {
     const viewerPersonId =
       person.rankHolderId && person.id && person.rankHolderId !== person.id

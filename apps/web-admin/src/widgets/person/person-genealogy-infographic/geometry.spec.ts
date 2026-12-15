@@ -27,11 +27,15 @@ import {
   DESCENDANT_MAX_DEPTH,
   ANC_PARENTS_GAP,
   FT_MAX_DEPTH,
+  CHILD_GROUP_EXTRA_GAP,
 } from './constants'
 import type { ChildPerson } from './types'
 import {
   computeChildLayouts,
   childrenCenterShift,
+  childrenRowWidth,
+  childrenTrunkX,
+  grandchildrenFromCouple,
   descendantsRowWidth,
   descendantSlotWidths,
   ancestorColumnWidth,
@@ -106,13 +110,14 @@ describe('가계도 커넥터 기하 (발루아 장 트리)', () => {
     expect(width).toBe(600)
   })
 
-  it('computeChildLayouts: 샤를5세 페어는 서브트리로 팽창(600) → 폭 848·자녀중심 300', () => {
+  it('computeChildLayouts: 샤를5세 페어는 서브트리(600) 위 자녀 중심 300, 배우자는 자녀 옆에 붙어 폭 644', () => {
     const layouts = computeChildLayouts(childList, descendantsByParentId, 'ego')
-    // 자녀 컬럼 colW=600, 배우자 동반 → 600 + 56(join) + 192 = 848
-    expect(layouts[0].pairWidth).toBe(600 + SPOUSE_JOIN_SPAN + NODE_W)
-    expect(layouts[0].pairWidth).toBe(848)
-    // 자녀(좌측)라 중심은 colW/2 = 300 (NODE_W/2=96 이었다면 선이 204px 어긋남)
+    // 자녀(좌측) 중심 = colW/2 = 300 (NODE_W/2=96 이었다면 선이 204px 어긋남)
     expect(layouts[0].childOffset).toBe(300)
+    expect(layouts[0].columnWidth).toBe(600)
+    // 카드 줄 [자녀][♥][배우자]는 붙어 있다 — 폭 = max(서브트리 600, 300 + 96 + 56 + 192 = 644)
+    expect(layouts[0].pairWidth).toBe(300 + NODE_W / 2 + SPOUSE_JOIN_SPAN + NODE_W)
+    expect(layouts[0].pairWidth).toBe(644)
   })
 
   it('computeChildLayouts: 필리프 페어는 손자 1렬(192)이라 팽창 없음 → 폭 192·중심 96', () => {
@@ -123,12 +128,12 @@ describe('가계도 커넥터 기하 (발루아 장 트리)', () => {
 
   it('childrenCenterShift: ego 드롭이 첫·끝 자녀 중심의 평균에 오도록 102px', () => {
     const layouts = computeChildLayouts(childList, descendantsByParentId, 'ego')
-    // totalW = 848 + 40(CHILD_GAP) + 192 = 1080
-    // xStart = 300, xEnd = (848+40) + 96 = 984, childMean = 642
-    // shift = 642 - 1080/2 = 102  → 이 값으로 fork stem이 정확히 ego 아래에 정렬
+    // totalW = 644 + 40(CHILD_GAP) + 192 = 876
+    // xStart = 300, xEnd = (644+40) + 96 = 780, childMean = 540
+    // shift = 540 - 876/2 = 102  → 이 값으로 fork stem이 정확히 ego 아래에 정렬
     expect(childrenCenterShift(layouts)).toBe(102)
-    const totalW = 848 + CHILD_GAP + 192
-    expect(totalW).toBe(1080)
+    const totalW = 644 + CHILD_GAP + 192
+    expect(totalW).toBe(876)
   })
 
   it('회귀 가드: 서브트리 없는 단순 두 자녀는 shift 0(자연 대칭)', () => {
@@ -152,22 +157,22 @@ describe('가계도 커넥터 기하 — 우측 브랜치·조상 폭 (회귀 �
     return { descendantsByParentId, childList }
   }
 
-  it('computeChildLayouts: 우측 브랜치 childOffset = NODE_W + JOIN + colW/2 (콜W 팽창 결합)', () => {
+  it('computeChildLayouts: 우측 브랜치 — 배우자가 자녀 왼쪽에 붙고 서브트리는 자녀 아래 가운데', () => {
     const { descendantsByParentId, childList } = rightBranchTree()
     const layouts = computeChildLayouts(childList, descendantsByParentId, 'ego')
     const colW = 2 * NODE_W + DESCENDANT_GAP // 396
-    expect(layouts[0].pairWidth).toBe(colW + SPOUSE_JOIN_SPAN + NODE_W) // 644
-    // NODE_W/2(96)로 계산됐다면 fork 끝점이 350px 어긋남 — 이 브랜치가 오차 최대 지점
-    expect(layouts[0].childOffset).toBe(NODE_W + SPOUSE_JOIN_SPAN + colW / 2) // 446
+    // 자녀 중심 = max(서브트리 반폭 198, 배우자 바깥 변까지 192 + 56 + 96 = 344)
+    expect(layouts[0].childOffset).toBe(NODE_W + SPOUSE_JOIN_SPAN + NODE_W / 2) // 344
+    expect(layouts[0].pairWidth).toBe(344 + colW / 2) // 542
     expect(layouts[1].pairWidth).toBe(NODE_W)
     expect(layouts[1].childOffset).toBe(NODE_W / 2)
   })
 
-  it('childrenCenterShift: 우측 브랜치 자녀가 섞인 트리의 shift = 175', () => {
+  it('childrenCenterShift: 우측 브랜치 자녀가 섞인 트리의 shift = 124', () => {
     const { descendantsByParentId, childList } = rightBranchTree()
     const layouts = computeChildLayouts(childList, descendantsByParentId, 'ego')
-    // totalW=644+40+192=876; xStart=446, xEnd=(644+40)+96=780; mean=613; shift=613-438=175
-    expect(childrenCenterShift(layouts)).toBe(175)
+    // totalW=542+40+192=774; xStart=344, xEnd=(542+40)+96=678; mean=511; shift=511-387=124
+    expect(childrenCenterShift(layouts)).toBe(124)
   })
 
   it('descendantSlotWidths: 슬롯 배열 = [영아192, 루이396]이고 합+gap = descendantsRowWidth', () => {
@@ -210,5 +215,66 @@ describe('가계도 커넥터 기하 — 우측 브랜치·조상 폭 (회귀 �
     expect(fatherW).not.toBe(motherW)
     expect(fatherW).toBe(2 * NODE_W + ANC_PARENTS_GAP)
     expect(motherW).toBe(NODE_W)
+  })
+})
+
+describe('부부 사이에서 내리는 선 — 손자녀 부부 드롭·다중 혼인 소생 묶음', () => {
+  const grand = (id: string, fatherId: string, motherId: string | null): FamilyTreePerson => ({
+    ...ft(id),
+    fatherId,
+    motherId,
+  })
+
+  it('손자녀 전원이 자녀·배우자 소생이면 coupleDrop — 카드 줄(440) 가운데에 자녀', () => {
+    const childList: ChildPerson[] = [childG('son', 'MALE', { id: 'wife', gender: 'FEMALE' })]
+    const descendantsByParentId = new Map<string, FamilyTreePerson[]>([
+      ['son', [grand('g1', 'son', 'wife')]],
+    ])
+    expect(grandchildrenFromCouple(childList[0], descendantsByParentId)).toBe(true)
+    const [layout] = computeChildLayouts(childList, descendantsByParentId, 'ego')
+    const cardsW = 2 * NODE_W + SPOUSE_JOIN_SPAN // 440
+    expect(layout.coupleDrop).toBe(true)
+    expect(layout.pairWidth).toBe(cardsW)
+    expect(layout.childOffset).toBe(NODE_W / 2) // 아들(좌측) 카드 중심
+    // 자녀 1명이어도 줄기(자녀 중심)와 행 중심의 차이를 계산 — 96 - 220
+    expect(childrenCenterShift([layout])).toBe(NODE_W / 2 - cardsW / 2)
+  })
+
+  it('손자녀 서브트리가 카드 줄보다 넓으면 카드 줄이 가운데로 들어간다', () => {
+    const childList: ChildPerson[] = [childG('dau', 'FEMALE', { id: 'hus', gender: 'MALE' })]
+    const descendantsByParentId = new Map<string, FamilyTreePerson[]>([
+      ['dau', [grand('g1', 'hus', 'dau'), grand('g2', 'hus', 'dau'), grand('g3', 'hus', 'dau')]],
+    ])
+    const [layout] = computeChildLayouts(childList, descendantsByParentId, 'ego')
+    const subtreeW = 3 * NODE_W + 2 * DESCENDANT_GAP // 600
+    const cardsW = 2 * NODE_W + SPOUSE_JOIN_SPAN
+    expect(layout.pairWidth).toBe(subtreeW)
+    // 딸은 우측: inset + NODE_W + JOIN + NODE_W/2
+    expect(layout.childOffset).toBe((subtreeW - cardsW) / 2 + NODE_W + SPOUSE_JOIN_SPAN + NODE_W / 2)
+  })
+
+  it('반대편 부모 미상인 손자녀가 섞이면 부부 드롭하지 않는다(기존 레이아웃)', () => {
+    const childList: ChildPerson[] = [childG('son', 'MALE', { id: 'wife', gender: 'FEMALE' })]
+    const descendantsByParentId = new Map<string, FamilyTreePerson[]>([
+      ['son', [grand('g1', 'son', 'wife'), grand('g2', 'son', null)]],
+    ])
+    const [layout] = computeChildLayouts(childList, descendantsByParentId, 'ego')
+    expect(layout.coupleDrop).toBeFalsy()
+    // 서브트리 396 위 자녀 중심 198, 배우자는 바로 옆 → 폭 198 + 96 + 56 + 192 = 542
+    expect(layout.childOffset).toBe((2 * NODE_W + DESCENDANT_GAP) / 2)
+    expect(layout.pairWidth).toBe(542)
+  })
+
+  it('소생 묶음 키가 바뀌는 곳에 묶음 간격 — 행 폭·줄기 x에 반영', () => {
+    const childList: ChildPerson[] = [child('a'), child('b'), child('c')]
+    const layouts = computeChildLayouts(childList, new Map(), 'ego', ['wife1', 'wife2', 'wife2'])
+    expect(layouts.map((layout) => Boolean(layout.groupBreakBefore))).toEqual([false, true, false])
+    const rowW = 3 * NODE_W + 2 * CHILD_GAP + CHILD_GROUP_EXTRA_GAP
+    expect(childrenRowWidth(layouts)).toBe(rowW)
+    // 묶음1 중심 96, 묶음2 중심 = (b 중심 + c 중심)/2
+    const bCenter = NODE_W + CHILD_GAP + CHILD_GROUP_EXTRA_GAP + NODE_W / 2
+    const cCenter = bCenter + NODE_W + CHILD_GAP
+    expect(childrenTrunkX(layouts)).toBe((NODE_W / 2 + (bCenter + cCenter) / 2) / 2)
+    expect(childrenCenterShift(layouts)).toBe(childrenTrunkX(layouts) - rowW / 2)
   })
 })

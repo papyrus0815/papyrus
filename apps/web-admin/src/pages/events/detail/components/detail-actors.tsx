@@ -13,14 +13,23 @@ import {
   FiList,
   FiPlus,
   FiRepeat,
+  FiShield,
   FiSliders,
   FiUserPlus,
   FiUsers,
   FiZap,
 } from 'react-icons/fi'
+import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { eventTypeFeatures, findReplacementForMismatchedCountry } from '@/entities/event/model'
+import {
+  ledgerAccent,
+  ledgerHairline,
+  ledgerHoverFill,
+  ledgerSubtleFill,
+  RADIUS,
+} from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
 import { getAllCountries } from '@/shared/api/countries'
 import { type Observation, type ObservationSubjectType } from '@/shared/api/evidence'
@@ -28,6 +37,8 @@ import { type EventSide, listEventSideUnits, type SideUnitView } from '@/shared/
 import { type UpdateEventDto } from '@/shared/api/events'
 import { getAllHistoricalCountries } from '@/shared/api/historical-countries'
 import { getOfficeHoldingTimeline, officeHoldingTimelineKey } from '@/shared/api/sovereign-reigns'
+import { militaryUnitTypeLabelKo } from '@/shared/lib/military-unit-type-label'
+import { pathKeys } from '@/shared/router'
 import { PopoverMenu, type PopoverMenuEntry } from '@/shared/ui/popover-menu'
 import { PersonGroupCreateModal } from '@/widgets/person/person-group-create-modal/person-group-create-modal'
 
@@ -136,6 +147,8 @@ interface DetailActorsProps {
   onStartSides?: () => void
   /** 참여 요약판의 '수치 자세히' — 수치·전력 탭으로 */
   onShowMetrics?: () => void
+  /** 진영 칼럼의 '전투서열(ORBAT)' — 수치·전력 탭의 전투서열 섹션으로 */
+  onShowOrbat?: () => void
 }
 
 export function DetailActors({
@@ -149,6 +162,7 @@ export function DetailActors({
   onCountryClick,
   onStartSides,
   onShowMetrics,
+  onShowOrbat,
 }: DetailActorsProps) {
   const [viewMode, setViewMode] = useState<ActorsViewMode>('board')
   const [showInfographic, setShowInfographic] = useState(true)
@@ -360,6 +374,19 @@ export function DetailActors({
     [event.relatedCountries, event.relatedHistoricalCountries],
   )
   const sideRootOf = useMemo(() => makeSideRootOf(allSides), [allSides])
+  const sideUnitsByRootSideId = useMemo(() => {
+    const grouped = new Map<string, SideUnitView[]>()
+    for (const sideUnit of sideUnits) {
+      const rootId = sideRootOf(sideUnit.sideId) ?? sideUnit.sideId
+      const existing = grouped.get(rootId)
+      if (existing) {
+        existing.push(sideUnit)
+      } else {
+        grouped.set(rootId, [sideUnit])
+      }
+    }
+    return grouped
+  }, [sideUnits, sideRootOf])
   const rootSides = useMemo(() => {
     const byId = new Set(allSides.map((side) => side.id))
     return allSides
@@ -1379,6 +1406,75 @@ export function DetailActors({
                                             </>
                                           )}
                                       </SideCountryList>
+                                      {group.sideId && (() => {
+                                        const unitsForSide =
+                                          sideUnitsByRootSideId.get(group.sideId) ?? []
+                                        const canPromptOrbat =
+                                          !readOnly &&
+                                          Boolean(onShowOrbat) &&
+                                          (event.domain === 'MILITARY' || features.expectMilitary)
+                                        if (unitsForSide.length === 0 && !canPromptOrbat) {
+                                          return null
+                                        }
+                                        return (
+                                          <SideUnitsSummaryBlock>
+                                            <SideUnitsSummaryHead>
+                                              <SideUnitsSummaryTitle>
+                                                <FiShield size={12} aria-hidden />
+                                                <span>참전 군부대·사령부</span>
+                                                {unitsForSide.length > 0 && (
+                                                  <SideUnitsCount>{unitsForSide.length}</SideUnitsCount>
+                                                )}
+                                              </SideUnitsSummaryTitle>
+                                              {onShowOrbat && (
+                                                <SideOrbatJumpBtn
+                                                  type="button"
+                                                  onClick={onShowOrbat}
+                                                >
+                                                  {unitsForSide.length > 0
+                                                    ? '전투서열 →'
+                                                    : '+ 부대 투입'}
+                                                </SideOrbatJumpBtn>
+                                              )}
+                                            </SideUnitsSummaryHead>
+                                            {unitsForSide.length > 0 && (
+                                              <SideUnitsChipRow>
+                                                {unitsForSide.map((sideUnit) => {
+                                                  const unitTypeLabel = sideUnit.unit.unitType
+                                                    ? militaryUnitTypeLabelKo(sideUnit.unit.unitType)
+                                                    : null
+                                                  return (
+                                                    <SideUnitChipLink
+                                                      key={sideUnit.id}
+                                                      to={pathKeys.militaryUnitDetail(
+                                                        sideUnit.unit.id,
+                                                      )}
+                                                      title={
+                                                        [
+                                                          sideUnit.unit.name,
+                                                          unitTypeLabel,
+                                                          sideUnit.commander?.name
+                                                            ? `지휘: ${sideUnit.commander.name}`
+                                                            : null,
+                                                        ]
+                                                          .filter(Boolean)
+                                                          .join(' · ')
+                                                      }
+                                                    >
+                                                      <span>{sideUnit.unit.name}</span>
+                                                      {unitTypeLabel && (
+                                                        <SideUnitChipType>
+                                                          {unitTypeLabel}
+                                                        </SideUnitChipType>
+                                                      )}
+                                                    </SideUnitChipLink>
+                                                  )
+                                                })}
+                                              </SideUnitsChipRow>
+                                            )}
+                                          </SideUnitsSummaryBlock>
+                                        )
+                                      })()}
                                     </SideGroup>
                                   )
                                 })}
@@ -1853,4 +1949,99 @@ const EmptySideSlot = styled.li`
     font-weight: 700;
     color: ${({ theme }) => theme.colors.text.primary};
   }
+`
+
+const SideUnitsSummaryBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px 6px 2px;
+  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+`
+
+const SideUnitsSummaryHead = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+`
+
+const SideUnitsSummaryTitle = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${metaText};
+`
+
+const SideUnitsCount = styled.span`
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const SideOrbatJumpBtn = styled.button`
+  padding: 2px 6px;
+  border: none;
+  border-radius: ${RADIUS.XS};
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  cursor: pointer;
+  transition: background 0.14s ease;
+
+  &:hover {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 1px;
+  }
+`
+
+const SideUnitsChipRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+`
+
+const SideUnitChipLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: ${RADIUS.PILL};
+  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  font-size: 12px;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.text.primary};
+  text-decoration: none;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease,
+    background 0.14s ease;
+
+  &:hover {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 1px;
+  }
+`
+
+const SideUnitChipType = styled.span`
+  font-size: 10.5px;
+  font-weight: 600;
+  color: ${metaText};
 `

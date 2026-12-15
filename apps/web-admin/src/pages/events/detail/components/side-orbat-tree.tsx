@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiChevronDown, FiChevronRight, FiPlus, FiShield, FiUser, FiX } from 'react-icons/fi'
@@ -27,6 +27,12 @@ import { militaryUnitTypeLabelKo } from '@/shared/lib/military-unit-type-label'
 import { pathKeys } from '@/shared/router'
 import { PersonPickerModal } from '@/shared/ui/person-picker'
 import { notify } from '@/shared/ui/toast'
+
+const LazyMilitaryUnitFormModal = lazy(() =>
+  import('@/widgets/country/country-detail/ui/military-unit-form.modal').then(
+    (mod) => ({ default: mod.MilitaryUnitFormModal }),
+  ),
+)
 
 import { InlineSelect, InlineText } from './inline'
 import { LoadError } from './load-error'
@@ -100,6 +106,16 @@ export function SideOrbatSection({
   const [busy, setBusy] = useState(false)
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set())
   const [commanderPickerRow, setCommanderPickerRow] = useState<SideUnitView | null>(null)
+  const [createUnitModalOpen, setCreateUnitModalOpen] = useState(false)
+
+  const defaultHistoricalCountryId = useMemo(
+    () => [...sideHistoricalCountryIds][0] ?? null,
+    [sideHistoricalCountryIds],
+  )
+  const defaultModernCountryId = useMemo(
+    () => (!defaultHistoricalCountryId ? ([...sideCountryIds][0] ?? null) : null),
+    [defaultHistoricalCountryId, sideCountryIds],
+  )
 
   const tree = useMemo(() => buildSideOrbatTree(sideUnits), [sideUnits])
   const summaryByType = useMemo(() => summarizeOrbatByType(sideUnits), [sideUnits])
@@ -108,12 +124,12 @@ export function SideOrbatSection({
     if (!focusUnitId || tree.length === 0) return
     const ancestors: string[] = []
     const findPath = (nodes: OrbatTreeNode[], trail: string[]): boolean => {
-      for (const n of nodes) {
-        if (n.unitId === focusUnitId) {
+      for (const node of nodes) {
+        if (node.unitId === focusUnitId) {
           ancestors.push(...trail)
           return true
         }
-        if (n.children.length > 0 && findPath(n.children, [...trail, n.unitId])) {
+        if (node.children.length > 0 && findPath(node.children, [...trail, node.unitId])) {
           return true
         }
       }
@@ -563,29 +579,53 @@ export function SideOrbatSection({
 
       {/* 투입 부대를 못 읽었으면 넣기도 막는다 — 이미 있는 부대를 모르고 또 넣게 된다 */}
       {!unitsError && (
-      <OrbatFooter>
-        {pickerError ? (
-          <LoadError message="고를 부대 목록을 불러오지 못했습니다." onRetry={onRetryPicker} />
-        ) : pickerLoading ? (
-          <EmptyOrbat>부대 목록을 불러오는 중…</EmptyOrbat>
-        ) : unitPickerOptions.length > 0 ? (
-          <AddUnitSelectWrap>
-            <FiPlus size={11} />
-            <InlineSelect
-              value=""
-              options={unitPickerOptions}
-              onSave={(militaryUnitId) => void handleAddUnit(militaryUnitId)}
-              placeholder="부대 투입 (집단군·전선군·야전군·사단…)"
-              label={`${sideName}에 투입할 군사 부대`}
-              clearable={false}
-            />
-          </AddUnitSelectWrap>
-        ) : (
-          <ManageUnitsLink to={pathKeys.militaryTimeline()}>
-            <FiPlus size={11} aria-hidden /> 군사 부대에서 새 부대 등록
-          </ManageUnitsLink>
-        )}
-      </OrbatFooter>
+        <OrbatFooter>
+          {pickerError ? (
+            <LoadError message="고를 부대 목록을 불러오지 못했습니다." onRetry={onRetryPicker} />
+          ) : pickerLoading ? (
+            <EmptyOrbat>부대 목록을 불러오는 중…</EmptyOrbat>
+          ) : (
+            <OrbatFooterActions>
+              {unitPickerOptions.length > 0 && (
+                <AddUnitSelectWrap>
+                  <FiPlus size={11} />
+                  <InlineSelect
+                    value=""
+                    options={unitPickerOptions}
+                    onSave={(militaryUnitId) => void handleAddUnit(militaryUnitId)}
+                    placeholder="기존 부대 투입 (집단군·함대·항공함대·사단…)"
+                    label={`${sideName}에 투입할 군사 부대`}
+                    clearable={false}
+                  />
+                </AddUnitSelectWrap>
+              )}
+              <CreateUnitInlineBtn
+                type="button"
+                disabled={busy}
+                onClick={() => setCreateUnitModalOpen(true)}
+                title={`${sideName} 소속 새 군부대·사령부를 이 자리에서 등록하고 전투서열에 바로 투입합니다`}
+              >
+                <FiPlus size={11} aria-hidden /> 새 부대 등록·투입
+              </CreateUnitInlineBtn>
+            </OrbatFooterActions>
+          )}
+        </OrbatFooter>
+      )}
+
+      {createUnitModalOpen && (
+        <Suspense fallback={null}>
+          <LazyMilitaryUnitFormModal
+            isOpen
+            onClose={() => setCreateUnitModalOpen(false)}
+            defaultCountryId={defaultModernCountryId}
+            defaultHistoricalCountryId={defaultHistoricalCountryId}
+            onCreated={(createdUnit) => {
+              setCreateUnitModalOpen(false)
+              void queryClient.invalidateQueries({ queryKey: ['military-units'] })
+              void handleAddUnit(createdUnit.id)
+            }}
+          />
+        </Suspense>
       )}
 
       {commanderPickerRow && (
@@ -1028,6 +1068,14 @@ const OrbatFooter = styled.div`
   padding-top: 2px;
 `
 
+const OrbatFooterActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  width: 100%;
+`
+
 const AddUnitSelectWrap = styled.div`
   display: inline-flex;
   align-items: center;
@@ -1037,17 +1085,33 @@ const AddUnitSelectWrap = styled.div`
   color: ${({ theme }) => theme.colors.primary};
 `
 
-const ManageUnitsLink = styled(Link)`
+const CreateUnitInlineBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.14)'};
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
   font-weight: 600;
-  /* 강조색은 ledgerAccent만(theme.colors.primary는 모드 불변이라 라이트에서 4.0:1) */
   color: ${({ theme }) => ledgerAccent(theme.mode)};
-  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease;
 
-  &:hover {
-    text-decoration: underline;
+  &:hover:not(:disabled) {
+    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.035)'};
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
   }
 `

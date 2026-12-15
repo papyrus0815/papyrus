@@ -106,6 +106,7 @@ import {
   assistEventForm,
   type EventFormAssistParticipant,
   type EventFormAssistSideSlot,
+  type EventFormAssistUnmatchedMilitaryUnit,
   type EventFormAssistUnmatchedOrganization,
   type EventFormAssistUnmatchedPerson,
   type EventFormAssistUnmatchedRelatedEvent,
@@ -134,6 +135,10 @@ import {
   type UnmatchedOrganizationMatch,
   type UnmatchedRelatedEventMatch,
 } from '@/widgets/event-form/ui/unmatched-entity-candidates'
+import {
+  type LinkedMilitaryUnitTarget,
+  UnmatchedMilitaryUnitCandidates,
+} from '@/widgets/event-form/ui/unmatched-military-unit-candidates'
 import {
   type LinkedPersonSummary,
   UnmatchedPersonCandidates,
@@ -508,6 +513,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   >([])
   const [aiUnmatchedOrganizations, setAiUnmatchedOrganizations] = useState<
     EventFormAssistUnmatchedOrganization[]
+  >([])
+  const [aiUnmatchedMilitaryUnits, setAiUnmatchedMilitaryUnits] = useState<
+    EventFormAssistUnmatchedMilitaryUnit[]
   >([])
   const [aiUnmatchedRelatedEvents, setAiUnmatchedRelatedEvents] = useState<
     EventFormAssistUnmatchedRelatedEvent[]
@@ -2073,6 +2081,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       setAiUnmatchedParticipants([])
       setAiUnmatchedPersons([])
       setAiUnmatchedOrganizations([])
+      setAiUnmatchedMilitaryUnits([])
       setAiUnmatchedRelatedEvents([])
       setAiGroundingInput(null)
       setAiUndoSnapshot(null)
@@ -2362,6 +2371,81 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     [],
   )
 
+  /** 못 맞춘 군부대·사령부를 기존 부대 또는 방금 등록한 정본 MilitaryUnit으로 이어 진영에 투입한다 */
+  const handleLinkUnmatchedMilitaryUnit = useCallback(
+    (
+      candidate: EventFormAssistUnmatchedMilitaryUnit,
+      linkedUnit: LinkedMilitaryUnitTarget,
+    ) => {
+      setFacetDrafts((prev) => {
+        const currentUnits = prev.deployedUnits ?? []
+        const alreadyExists = currentUnits.some(
+          (unitEntry) => unitEntry.militaryUnitId === linkedUnit.militaryUnitId,
+        )
+        const nextUnits = alreadyExists
+          ? currentUnits
+          : [
+              ...currentUnits,
+              {
+                militaryUnitId: linkedUnit.militaryUnitId,
+                name: linkedUnit.name,
+                unitType: linkedUnit.unitType ?? candidate.unitType ?? null,
+                branch: linkedUnit.branch ?? candidate.branch ?? null,
+                countryId:
+                  linkedUnit.countryId ?? candidate.matchedCountryId ?? null,
+                historicalCountryId:
+                  linkedUnit.historicalCountryId ??
+                  candidate.matchedHistoricalCountryId ??
+                  null,
+                countryName:
+                  linkedUnit.countryName ?? candidate.countryName ?? null,
+                role: candidate.role ?? null,
+                note: candidate.note ?? null,
+              },
+            ]
+        const targetHistId =
+          linkedUnit.historicalCountryId ?? candidate.matchedHistoricalCountryId
+        const targetModId =
+          linkedUnit.countryId ?? candidate.matchedCountryId
+        const countrySlot = targetHistId
+          ? prev.sides.assignment[`h:${targetHistId}`]
+          : targetModId
+            ? prev.sides.assignment[`m:${targetModId}`]
+            : undefined
+        const effectiveSlot = candidate.side ?? countrySlot ?? null
+        const nextSides =
+          effectiveSlot &&
+          !prev.sides.unitAssignment?.[linkedUnit.militaryUnitId]
+            ? {
+                ...prev.sides,
+                unitAssignment: {
+                  ...(prev.sides.unitAssignment ?? {}),
+                  [linkedUnit.militaryUnitId]: effectiveSlot,
+                },
+              }
+            : prev.sides
+        return {
+          ...prev,
+          deployedUnits: nextUnits,
+          sides: nextSides,
+        }
+      })
+      setAiUnmatchedMilitaryUnits((prev) =>
+        prev.filter(
+          (item) =>
+            !(
+              item.name === candidate.name &&
+              (item.matchedHistoricalCountryId ?? item.matchedCountryId ?? '') ===
+                (candidate.matchedHistoricalCountryId ??
+                  candidate.matchedCountryId ??
+                  '')
+            ),
+        ),
+      )
+    },
+    [],
+  )
+
   const handleLinkUnmatchedRelatedEvent = useCallback(
     (
       related: EventFormAssistUnmatchedRelatedEvent,
@@ -2413,6 +2497,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     setFacetDrafts(aiUndoSnapshot.facetDrafts)
     setParentEvent(aiUndoSnapshot.parentEvent)
     setRelatedEvents(aiUndoSnapshot.relatedEvents)
+    setAiUnmatchedMilitaryUnits([])
     setAiUndoSnapshot(null)
     setAiLastSummary(null)
     notify.info('AI 초안 채우기 이전 입력 상태로 되돌렸습니다.')
@@ -2498,9 +2583,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         setAiDiagnostics(res.diagnostics ?? [])
         setAiUnmatchedPersons(res.unmatchedPersons ?? [])
         setAiGroundingInput(groundingInputFromDraft(res))
-        // 편집 모드에서는 조직·연관 사건을 채우지 않으므로 못 찾은 후보 안내도 하지 않는다
+        // 편집 모드에서는 조직·군부대·연관 사건을 채우지 않으므로 못 찾은 후보 안내도 하지 않는다
         setAiUnmatchedOrganizations(
           isEditMode ? [] : (res.unmatchedOrganizations ?? []),
+        )
+        setAiUnmatchedMilitaryUnits(
+          isEditMode ? [] : (res.unmatchedMilitaryUnits ?? []),
         )
         setAiUnmatchedRelatedEvents(
           isEditMode ? [] : (res.unmatchedRelatedEvents ?? []),
@@ -2784,13 +2872,17 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               ) ||
               (res.organizations ?? []).some(
                 (orgEntry) => orgEntry.side === 'C' || orgEntry.side === 'D',
+              ) ||
+              (res.militaryUnits ?? []).some(
+                (unitEntry) => unitEntry.side === 'C' || unitEntry.side === 'D',
               ),
           )
           const targetSlotCount = hasExtraAiSide
             ? res.sides?.sideDName?.trim() ||
               Object.values(aiCountrySideHints).includes('D') ||
               (res.persons ?? []).some((personEntry) => personEntry.side === 'D') ||
-              (res.organizations ?? []).some((orgEntry) => orgEntry.side === 'D')
+              (res.organizations ?? []).some((orgEntry) => orgEntry.side === 'D') ||
+              (res.militaryUnits ?? []).some((unitEntry) => unitEntry.side === 'D')
               ? 4
               : 3
             : Math.max(2, facetDrafts.sides.names.length)
@@ -2934,6 +3026,47 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             }
           }
 
+          const aiUnits = res.militaryUnits ?? []
+          const existingUnits = shouldOverwrite
+            ? []
+            : (facetDrafts.deployedUnits ?? [])
+          const existingUnitIds = new Set(
+            existingUnits.map((unitEntry) => unitEntry.militaryUnitId),
+          )
+          const mergedUnits = [...existingUnits]
+          const nextUnitAssignment: Record<string, SideSlot> = shouldOverwrite
+            ? {}
+            : { ...(facetDrafts.sides.unitAssignment ?? {}) }
+          for (const unitEntry of aiUnits) {
+            if (!existingUnitIds.has(unitEntry.militaryUnitId)) {
+              existingUnitIds.add(unitEntry.militaryUnitId)
+              mergedUnits.push({
+                militaryUnitId: unitEntry.militaryUnitId,
+                name: unitEntry.name,
+                unitType: unitEntry.unitType,
+                branch: unitEntry.branch,
+                countryId: unitEntry.countryId,
+                historicalCountryId: unitEntry.historicalCountryId,
+                countryName: unitEntry.countryName,
+                role: unitEntry.role,
+                note: unitEntry.note,
+              })
+            }
+            const inferredSlot = isValidSlot(unitEntry.side)
+              ? unitEntry.side
+              : unitEntry.historicalCountryId
+                ? nextCountryAssignment[`h:${unitEntry.historicalCountryId}`]
+                : unitEntry.countryId
+                  ? nextCountryAssignment[`m:${unitEntry.countryId}`]
+                  : undefined
+            if (
+              inferredSlot &&
+              !nextUnitAssignment[unitEntry.militaryUnitId]
+            ) {
+              nextUnitAssignment[unitEntry.militaryUnitId] = inferredSlot
+            }
+          }
+
           const nextTreaty =
             res.treaty &&
             res.treaty.mode !== 'none' &&
@@ -2955,6 +3088,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               election: nextElection,
               organizations: mergedOrgs,
               politicalParties: mergedParties,
+              ...(mergedUnits.length > 0 ? { deployedUnits: mergedUnits } : {}),
               sides: {
                 ...facetDrafts.sides,
                 names: nextSideNames,
@@ -2970,6 +3104,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                   : {}),
                 ...(Object.keys(nextPartyAssignment).length > 0
                   ? { politicalPartyAssignment: nextPartyAssignment }
+                  : {}),
+                ...(Object.keys(nextUnitAssignment).length > 0
+                  ? { unitAssignment: nextUnitAssignment }
                   : {}),
               },
             },
@@ -3003,6 +3140,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             candidateDrafts.organizations.length > 0 ||
             (candidateDrafts.politicalParties?.length ?? 0) > 0
           ) {
+            filledCount += 1
+          }
+          if ((candidateDrafts.deployedUnits?.length ?? 0) > 0) {
             filledCount += 1
           }
         }
@@ -3156,6 +3296,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             eventTitle={title}
             participants={aiUnmatchedParticipants}
             organizations={[]}
+            eventYear={countryHintYearRange?.startYear ?? countryHintYearRange?.endYear ?? null}
             modernCountries={availableCountries}
             historicalCountries={availableHistoricalCountries}
             onLinkParticipant={handleLinkUnmatchedParticipant}
@@ -3174,6 +3315,46 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         <EventFormGroundingChecks grounding={aiGrounding} kinds={['country']} />
       )
     ) : null
+  const aiMilitaryUnitsAside =
+    !isEditMode && aiUnmatchedMilitaryUnits.length > 0 ? (
+      <AiFoundBlock
+        id="ai-found-military-units"
+        title="AI가 찾은 군부대·사령부"
+        hint="조직·기구가 아닌 정규 군부대 도메인입니다 — 바로 등록해 진영에 투입하거나 기존 부대에 연결하세요"
+        onDismiss={() => setAiUnmatchedMilitaryUnits([])}
+      >
+        <UnmatchedMilitaryUnitCandidates
+          embedded
+          candidates={aiUnmatchedMilitaryUnits}
+          defaultCountryId={primaryParticipantModernId}
+          defaultHistoricalCountryId={primaryParticipantHistId}
+          participantCountryIds={relatedCountries
+            .map((row) => row.countryId)
+            .filter((val): val is string => Boolean(val))}
+          participantHistoricalCountryIds={relatedCountries
+            .map((row) => row.historicalCountryId)
+            .filter((val): val is string => Boolean(val))}
+          onLinkUnit={handleLinkUnmatchedMilitaryUnit}
+          onSkipUnit={(unitCandidate) =>
+            setAiUnmatchedMilitaryUnits((prev) =>
+              prev.filter(
+                (item) =>
+                  !(
+                    item.name === unitCandidate.name &&
+                    (item.matchedHistoricalCountryId ??
+                      item.matchedCountryId ??
+                      '') ===
+                      (unitCandidate.matchedHistoricalCountryId ??
+                        unitCandidate.matchedCountryId ??
+                        '')
+                  ),
+              ),
+            )
+          }
+        />
+      </AiFoundBlock>
+    ) : null
+
   const hasAiFoundPeople = aiUnmatchedPersons.length > 0 || aiUnmatchedOrganizations.length > 0
   const aiPersonsAside = !isEditMode ? (
     hasAiFoundPeople ? (
@@ -3337,6 +3518,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       endDate={endDate}
       parentRecordsSlot={parentRecordsSlot}
       personsAside={aiPersonsAside}
+      militaryUnitsAside={aiMilitaryUnitsAside}
       onImportCountriesFromOrganization={(incoming, orgName) => {
         const existingKeys = new Set(relatedCountries.map(participantKey))
         const fresh = incoming.filter(
@@ -3390,6 +3572,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     }
     if (facetDrafts.organizations.length > 0) {
       summaryParts.push(`기관 ${facetDrafts.organizations.length}`)
+    }
+    if ((facetDrafts.deployedUnits?.length ?? 0) > 0) {
+      summaryParts.push(`부대 ${facetDrafts.deployedUnits?.length}`)
     }
     if ((facetDrafts.politicalParties?.length ?? 0) > 0) {
       summaryParts.push(`정당 ${facetDrafts.politicalParties?.length}`)
@@ -3952,6 +4137,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                     label: '미등록 조직',
                     count: aiUnmatchedOrganizations.length,
                     onJump: () => jumpToAiFound(4, 'ai-found-persons'),
+                  },
+                  {
+                    key: 'military-units',
+                    label: '미등록 군부대',
+                    count: aiUnmatchedMilitaryUnits.length,
+                    onJump: () => jumpToAiFound(4, 'ai-found-military-units'),
                   },
                   {
                     key: 'related-events',

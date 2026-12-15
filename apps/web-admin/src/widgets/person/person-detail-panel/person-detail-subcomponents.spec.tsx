@@ -370,6 +370,44 @@ describe('SpouseDetailSection', () => {
     fireEvent.change(orderInput, { target: { value: '3' } })
     fireEvent.blur(orderInput)
     expect(onQuickUpdateChild).toHaveBeenCalledWith('child-1', { birthOrder: 3 })
+
+    const illegitimateCheckbox = screen.getByLabelText('계양군 서출 여부')
+    fireEvent.click(illegitimateCheckbox)
+    expect(onQuickUpdateChild).toHaveBeenCalledWith('child-1', { illegitimate: true })
+  })
+
+  it('onUpdateSpouseMeta가 주어지면 배우자 혼인 기간(시작·종료 연도)과 메모를 인라인 편집해 저장할 수 있다', async () => {
+    const onUpdateSpouseMeta = jest.fn().mockResolvedValue(undefined)
+    renderWithTheme(
+      <SpouseDetailSection
+        egoId="sejong"
+        spouseRelations={[
+          {
+            id: 'rel-soheon',
+            marriageRank: 'PRIMARY',
+            marriageStartYear: 1408,
+            spouse: { id: 'soheon', name: '소헌왕후 심씨', gender: 'FEMALE' },
+          },
+        ]}
+        onUpdateSpouseMeta={onUpdateSpouseMeta}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '소헌왕후 심씨 혼인 기간·메모 편집' }))
+    const endYearInput = screen.getByLabelText('소헌왕후 심씨 혼인 종료 연도')
+    const noteInput = screen.getByLabelText('소헌왕후 심씨 혼인 메모')
+    fireEvent.change(endYearInput, { target: { value: '1446' } })
+    fireEvent.change(noteInput, { target: { value: '심온의 딸, 정비' } })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '저장' }))
+    })
+
+    expect(onUpdateSpouseMeta).toHaveBeenCalledWith('soheon', {
+      marriageStart: { era: 'AD', year: 1408 },
+      marriageEnd: { era: 'AD', year: 1446 },
+      note: '심온의 딸, 정비',
+    })
   })
 
   it('편집 핸들러(onChangeSpouseRank 등)가 주어지면 서열·기간·비고가 아직 없는 배우자도 사라지지 않고 표시되며, 양자녀의 반대편 양부모를 정확히 매핑한다', () => {

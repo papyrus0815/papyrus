@@ -12,6 +12,7 @@ import type { FamilyTreePerson } from '@/shared/api/persons-family-tree'
 import {
   ANC_PARENTS_GAP,
   CHILD_GAP,
+  CHILD_GROUP_EXTRA_GAP,
   DESCENDANT_GAP,
   DESCENDANT_MAX_DEPTH,
   NODE_W,
@@ -118,10 +119,16 @@ export function ancestorColumnWidth(
   depth: number,
   maxDepth: number,
   visited: Set<string>,
-  opts?: { preferAdoptive?: boolean },
+  opts?: {
+    preferAdoptive?: boolean
+    path?: string
+    collapsedPaths?: ReadonlySet<string>
+  },
 ): number {
   // 렌더가 null을 반환하는 경우(방문 완료·노드 부재)는 폭 0.
   if (visited.has(personId) || !nodeMap.has(personId)) return 0
+  const currentPath = opts?.path ?? ''
+  if (currentPath && opts?.collapsedPaths?.has(currentPath)) return NODE_W
   const nextVisited = new Set(visited)
   nextVisited.add(personId)
   const { fatherId, motherId } = ftResolveParentIds(personId, parentsOf, nodeMap, opts)
@@ -131,11 +138,17 @@ export function ancestorColumnWidth(
   if (!showFather && !showMother) return NODE_W
   const fatherW =
     showFather && fatherId
-      ? ancestorColumnWidth(fatherId, parentsOf, nodeMap, depth + 1, maxDepth, nextVisited, opts)
+      ? ancestorColumnWidth(fatherId, parentsOf, nodeMap, depth + 1, maxDepth, nextVisited, {
+          ...opts,
+          path: currentPath ? `${currentPath}F` : '',
+        })
       : 0
   const motherW =
     showMother && motherId
-      ? ancestorColumnWidth(motherId, parentsOf, nodeMap, depth + 1, maxDepth, nextVisited, opts)
+      ? ancestorColumnWidth(motherId, parentsOf, nodeMap, depth + 1, maxDepth, nextVisited, {
+          ...opts,
+          path: currentPath ? `${currentPath}M` : '',
+        })
       : 0
   const parentsW = fatherW + motherW + (showFather && showMother ? ANC_PARENTS_GAP : 0)
   return Math.max(NODE_W, parentsW)
@@ -170,6 +183,54 @@ export interface ChildLayout {
   pairWidth: number
   /** 자녀 카드 중심 x(페어 좌측 기준 px) */
   childOffset: number
+  /**
+   * 손자녀를 자녀·배우자 부부 사이(♥)에서 내리는지. true면 [자녀][♥][배우자] 카드 줄이
+   * 페어 가운데에 놓이고 손자녀 서브트리는 그 아래 페어 중앙(=부부 가운데)에 매달린다.
+   */
+  coupleDrop?: boolean
+  /**
+   * 배우자 있는 자녀의 손자녀 컬럼 폭(px, ≥ NODE_W) — coupleDrop이 아닐 때만. [자녀][♥][배우자] 카드 줄은
+   * 붙여 두고 손자녀 서브트리(이 폭)는 자녀 카드 아래 가운데에 놓는다(서브트리가 넓어도 배우자가 밀려나지 않게).
+   */
+  columnWidth?: number
+  /** 앞 페어와 반대편 부모(소생)가 달라 새 묶음이 시작되는지 — 묶음 사이 간격·분기선용 */
+  groupBreakBefore?: boolean
+}
+
+/**
+ * 자녀(kid)의 반대편 부모 id — parentId의 친자면 친부모 쌍, 아니면 양부모 쌍에서 찾는다.
+ * undefined = parentId의 자녀가 아님, null = 반대편 부모 기록 없음.
+ */
+export function otherParentIdOf(
+  kid: {
+    fatherId?: string | null
+    motherId?: string | null
+    adoptiveFatherId?: string | null
+    adoptiveMotherId?: string | null
+  },
+  parentId: string,
+): string | null | undefined {
+  if (kid.fatherId === parentId) return kid.motherId ?? null
+  if (kid.motherId === parentId) return kid.fatherId ?? null
+  if (kid.adoptiveFatherId === parentId) return kid.adoptiveMotherId ?? null
+  if (kid.adoptiveMotherId === parentId) return kid.adoptiveFatherId ?? null
+  return undefined
+}
+
+/**
+ * 자녀의 아래 세대(손자녀)를 자녀·배우자 부부 사이에서 내릴 수 있는지 — 배우자 카드가 있고,
+ * 보이는 손자녀 전원의 반대편 부모가 그 배우자로 확인될 때만. 미상·다른 상대가 섞이면
+ * «이 부부의 자녀»로 단정하지 않도록 기존처럼 자녀 카드에서 내린다.
+ */
+export function grandchildrenFromCouple(
+  child: ChildPerson,
+  descendantsByParentId: Map<string, FamilyTreePerson[]>,
+): boolean {
+  const childId = child.id
+  const spouseId = child.spouse?.id
+  if (!childId || !spouseId) return false
+  const grands = descendantsByParentId.get(childId) ?? []
+  return grands.length > 0 && grands.every((grand) => otherParentIdOf(grand, childId) === spouseId)
 }
 
 /**
@@ -183,20 +244,89 @@ export function computeChildLayouts(
   childList: ChildPerson[],
   descendantsByParentId: Map<string, FamilyTreePerson[]>,
   egoId?: string | null,
+  /** 자녀별 반대편 부모 키(소생 묶음). 주면 키가 바뀌는 지점에 groupBreakBefore를 세운다. */
+  groupKeys?: ReadonlyArray<string | null>,
 ): ChildLayout[] {
-  return childList.map((child) => {
+  return childList.map((child, index) => {
+    const groupBreakBefore = Boolean(
+      groupKeys && index > 0 && groupKeys[index] !== groupKeys[index - 1],
+    )
     const colW = childColumnWidth(child, descendantsByParentId, egoId)
     if (!child.spouse) {
       // ChildPair = ChildNodeColumn(colW) 하나 → 카드가 colW 중앙
-      return { pairWidth: colW, childOffset: colW / 2 }
+      return { pairWidth: colW, childOffset: colW / 2, groupBreakBefore }
     }
-    // [자녀컬럼(colW)][join(SPAN)][배우자(NODE_W)] 또는 좌우 반전
-    const pairWidth = colW + SPOUSE_JOIN_SPAN + NODE_W
-    const childOffset = isChildOnLeftInPair(child)
-      ? colW / 2
-      : NODE_W + SPOUSE_JOIN_SPAN + colW / 2
-    return { pairWidth, childOffset }
+    if (grandchildrenFromCouple(child, descendantsByParentId)) {
+      // [자녀][join][배우자] 카드 줄(cardsW)이 페어 가운데, 손자녀 서브트리(colW)는 그 아래 가운데.
+      const cardsW = 2 * NODE_W + SPOUSE_JOIN_SPAN
+      const pairWidth = Math.max(cardsW, colW)
+      const inset = (pairWidth - cardsW) / 2
+      const childOffset =
+        inset + (isChildOnLeftInPair(child) ? NODE_W / 2 : NODE_W + SPOUSE_JOIN_SPAN + NODE_W / 2)
+      return { pairWidth, childOffset, coupleDrop: true, groupBreakBefore }
+    }
+    // [자녀][join][배우자] 카드 줄은 붙여 두고, 손자녀 서브트리(colW)는 자녀 카드 아래 가운데.
+    // 페어 폭 = 카드 줄과 서브트리를 함께 담는 폭(서브트리가 배우자 아래까지 펼쳐질 수 있다).
+    const spouseReach = NODE_W / 2 + SPOUSE_JOIN_SPAN + NODE_W // 자녀 중심 → 배우자 바깥 변
+    if (isChildOnLeftInPair(child)) {
+      const childOffset = colW / 2
+      return {
+        pairWidth: Math.max(colW, childOffset + spouseReach),
+        childOffset,
+        columnWidth: colW,
+        groupBreakBefore,
+      }
+    }
+    const childOffset = Math.max(colW / 2, spouseReach)
+    return { pairWidth: childOffset + colW / 2, childOffset, columnWidth: colW, groupBreakBefore }
   })
+}
+
+/** 페어 사이 간격 — 기본 CHILD_GAP, 소생 묶음 경계면 CHILD_GROUP_EXTRA_GAP을 더한다 */
+export function childPairGapBefore(layout: ChildLayout): number {
+  return CHILD_GAP + (layout.groupBreakBefore ? CHILD_GROUP_EXTRA_GAP : 0)
+}
+
+/** 각 페어의 좌측 x(px, 자녀 행 좌측 기준) — fork·shift가 공유하는 누적 좌표 */
+export function childPairStarts(layouts: ChildLayout[]): number[] {
+  const starts: number[] = []
+  let cursor = 0
+  layouts.forEach((layout, index) => {
+    if (index > 0) cursor += childPairGapBefore(layout)
+    starts.push(cursor)
+    cursor += layout.pairWidth
+  })
+  return starts
+}
+
+/** 자녀 행 전체 폭(px) */
+export function childrenRowWidth(layouts: ChildLayout[]): number {
+  if (layouts.length === 0) return 0
+  const starts = childPairStarts(layouts)
+  return starts[starts.length - 1] + layouts[layouts.length - 1].pairWidth
+}
+
+/** 소생 묶음별 자녀 카드 중심 x 목록 — groupBreakBefore로 나뉜 연속 구간 */
+export function childGroupCenters(layouts: ChildLayout[]): number[][] {
+  const starts = childPairStarts(layouts)
+  const groups: number[][] = []
+  layouts.forEach((layout, index) => {
+    const center = starts[index] + layout.childOffset
+    if (index === 0 || layout.groupBreakBefore) groups.push([center])
+    else groups[groups.length - 1].push(center)
+  })
+  return groups
+}
+
+/**
+ * 부모 줄기가 내려오는 x(px) — 묶음이 하나면 첫·끝 자녀 중심의 평균(기존과 동일),
+ * 여럿이면 첫·끝 묶음 중심(각 묶음 첫·끝 자녀 평균)의 평균.
+ */
+export function childrenTrunkX(layouts: ChildLayout[]): number {
+  const groups = childGroupCenters(layouts)
+  if (groups.length === 0) return 0
+  const groupMid = (group: number[]) => (group[0] + group[group.length - 1]) / 2
+  return (groupMid(groups[0]) + groupMid(groups[groups.length - 1])) / 2
 }
 
 /**
@@ -210,19 +340,7 @@ export function computeChildLayouts(
  * 자녀 1명이거나 모두 배우자 없이 서브트리도 대칭일 땐 자연 대칭이라 0.
  */
 export function childrenCenterShift(layouts: ChildLayout[]): number {
-  if (layouts.length <= 1) return 0
-  const totalW =
-    layouts.reduce((acc, layout) => acc + layout.pairWidth, 0) +
-    (layouts.length - 1) * CHILD_GAP
-  const centerX = (index: number) => {
-    let start = 0
-    for (let earlier = 0; earlier < index; earlier++) {
-      start += layouts[earlier].pairWidth + CHILD_GAP
-    }
-    return start + layouts[index].childOffset
-  }
-  const xStart = centerX(0)
-  const xEnd = centerX(layouts.length - 1)
-  const childMean = (xStart + xEnd) / 2
-  return childMean - totalW / 2
+  if (layouts.length === 0) return 0
+  // 자녀 1명도 계산한다 — 부부 드롭 페어(자녀가 카드 줄 한쪽)면 0이 아니다.
+  return childrenTrunkX(layouts) - childrenRowWidth(layouts) / 2
 }

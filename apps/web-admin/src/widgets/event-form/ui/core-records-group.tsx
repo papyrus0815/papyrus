@@ -16,6 +16,7 @@ import {
   FiDownload,
   FiFlag,
   FiPlus,
+  FiShield,
   FiUser,
   FiUserPlus,
   FiUsers,
@@ -68,6 +69,8 @@ import {
   politicalPartyApi,
 } from '@/shared/api/political-party'
 import { treatyApi } from '@/shared/api/treaty'
+import { type MilitaryUnit, militaryUnitApi } from '@/shared/api/military-unit'
+import { militaryUnitTypeLabelKo } from '@/shared/lib/military-unit-type-label'
 import { nestiaApiService } from '@/shared/api/api.service'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { signedYearFromIsoLike } from '@/shared/lib/country-period'
@@ -161,6 +164,7 @@ const SIDE_MEMBER_ICON = {
   country: FiFlag,
   person: FiUser,
   organization: FiBriefcase,
+  militaryUnit: FiShield,
 } as const
 
 interface CoreRecordsGroupProps {
@@ -212,6 +216,10 @@ interface CoreRecordsGroupProps {
    * 보인다(AI가 찾은 인물이 있는데 칸이 숨어 있으면 놓친다).
    */
   personsAside?: ReactNode
+  /**
+   * 진영 칸 바로 아래(진영이 없는 세부 유형이면 인물 위) — AI 초안이 찾은 미등록 군부대·사령부 후보.
+   */
+  militaryUnitsAside?: ReactNode
 }
 
 export function CoreRecordsGroup({
@@ -235,6 +243,7 @@ export function CoreRecordsGroup({
   onImportCountriesFromOrganization,
   playClickSound,
   personsAside,
+  militaryUnitsAside,
 }: CoreRecordsGroupProps) {
   const facets = typeFacets(type, domain)
   const [picker, setPicker] = useState<PickerKind | null>(null)
@@ -841,6 +850,7 @@ export function CoreRecordsGroup({
           playClickSound={playClickSound}
         />
       )}
+      {hasSides && militaryUnitsAside}
 
       {fieldFacets.includes('warDeclaration') && (
         <StatehoodField
@@ -1745,6 +1755,7 @@ export function CoreRecordsGroup({
         />
       )}
 
+      {!hasSides && militaryUnitsAside}
       {personsAside}
 
       {(canExpandOrganizations || canExpandPersons) && (
@@ -1987,6 +1998,7 @@ function SidesField({
     outcomes,
     personAssignment,
     organizationAssignment,
+    unitAssignment,
     ...restSides
   } = drafts.sides
   const [creatingGroupSlot, setCreatingGroupSlot] = useState<SideSlot | null>(null)
@@ -2010,6 +2022,15 @@ function SidesField({
     queryKey: ['organizations', 'all-for-quick-search'],
     queryFn: () =>
       getOrganizations(nestiaApiService.getConnection()).catch(() => []),
+    enabled: openSlotQuick !== null,
+    staleTime: 30_000,
+  })
+  const allUnitsQuery = useQuery({
+    queryKey: ['military-units', 'all-for-side-quick-search'],
+    queryFn: () =>
+      militaryUnitApi
+        .getAll({ summary: true })
+        .catch(() => [] as MilitaryUnit[]),
     enabled: openSlotQuick !== null,
     staleTime: 30_000,
   })
@@ -2067,6 +2088,7 @@ function SidesField({
       ...(outcomes ? { outcomes } : {}),
       ...(personAssignment ? { personAssignment } : {}),
       ...(organizationAssignment ? { organizationAssignment } : {}),
+      ...(unitAssignment ? { unitAssignment } : {}),
       ...patch,
     }
     return merged
@@ -2113,6 +2135,13 @@ function SidesField({
     if (slot) next[orgId] = slot
     else delete next[orgId]
     update({ sides: buildNextSides({ organizationAssignment: next }) })
+  }
+
+  const setUnitSlot = (unitId: string, slot: SideSlot | null) => {
+    const next = { ...(unitAssignment ?? {}) }
+    if (slot) next[unitId] = slot
+    else delete next[unitId]
+    update({ sides: buildNextSides({ unitAssignment: next }) })
   }
 
   const addSideSlot = () => {
@@ -2163,6 +2192,9 @@ function SidesField({
           : {}),
         ...(organizationAssignment
           ? { organizationAssignment: remapRecord(organizationAssignment) }
+          : {}),
+        ...(unitAssignment
+          ? { unitAssignment: remapRecord(unitAssignment) }
           : {}),
       }),
     })
@@ -2286,6 +2318,9 @@ function SidesField({
         ...(organizationAssignment
           ? { organizationAssignment: swapRecord(organizationAssignment) }
           : {}),
+        ...(unitAssignment
+          ? { unitAssignment: swapRecord(unitAssignment) }
+          : {}),
       }),
     })
   }
@@ -2312,6 +2347,18 @@ function SidesField({
         kind: 'organization'
         id: string
         name: string
+        subtitle?: string
+        alreadyInEvent: boolean
+      }
+    | {
+        kind: 'militaryUnit'
+        id: string
+        name: string
+        unitType?: string | null
+        branch?: string | null
+        countryId?: string | null
+        historicalCountryId?: string | null
+        countryName?: string | null
         subtitle?: string
         alreadyInEvent: boolean
       }
@@ -2424,6 +2471,69 @@ function SidesField({
       if (orgMatches.length >= 3) break
     }
 
+    const eventUnitSet = new Set(
+      (drafts.deployedUnits ?? []).map((unitItem) => unitItem.militaryUnitId),
+    )
+    const participantHistIds = new Set(
+      participants
+        .map((row) => row.historicalCountryId)
+        .filter((val): val is string => Boolean(val)),
+    )
+    const participantModIds = new Set(
+      participants
+        .map((row) => row.countryId)
+        .filter((val): val is string => Boolean(val)),
+    )
+    const matchedUnits = (allUnitsQuery.data ?? [])
+      .filter((unitRow) => {
+        if (unitAssignment?.[unitRow.id] === slot) return false
+        return (
+          unitRow.name.toLowerCase().includes(queryText) ||
+          (unitRow.abbreviation ?? '').toLowerCase().includes(queryText) ||
+          (unitRow.nameLocal ?? '').toLowerCase().includes(queryText) ||
+          (unitRow.nameEn ?? '').toLowerCase().includes(queryText)
+        )
+      })
+      .sort((left, right) => {
+        const scoreUnit = (item: MilitaryUnit) => {
+          let score = eventUnitSet.has(item.id) ? 4 : 0
+          if (
+            item.historicalCountryId &&
+            participantHistIds.has(item.historicalCountryId)
+          ) {
+            score += 3
+          } else if (item.countryId && participantModIds.has(item.countryId)) {
+            score += 2
+          }
+          return score
+        }
+        return (
+          scoreUnit(right) - scoreUnit(left) ||
+          left.name.localeCompare(right.name, 'ko')
+        )
+      })
+    const unitMatches: SlotQuickCandidate[] = matchedUnits
+      .slice(0, 3)
+      .map((unitRow) => {
+        const unitCountryLabel =
+          unitRow.historicalCountry?.name ?? unitRow.country?.name ?? null
+        const unitTypeLabel = unitRow.unitType
+          ? militaryUnitTypeLabelKo(unitRow.unitType)
+          : '군부대'
+        return {
+          kind: 'militaryUnit' as const,
+          id: unitRow.id,
+          name: unitRow.name,
+          unitType: unitRow.unitType ?? null,
+          branch: unitRow.branch ?? null,
+          countryId: unitRow.countryId ?? null,
+          historicalCountryId: unitRow.historicalCountryId ?? null,
+          countryName: unitCountryLabel,
+          subtitle: [unitTypeLabel, unitCountryLabel].filter(Boolean).join(' · '),
+          alreadyInEvent: eventUnitSet.has(unitRow.id),
+        }
+      })
+
     const sortedPersons = [...personMatches].sort((left, right) => {
       if (left.alreadyInEvent !== right.alreadyInEvent) {
         return left.alreadyInEvent ? -1 : 1
@@ -2431,7 +2541,12 @@ function SidesField({
       return 0
     })
 
-    return [...countryMatches, ...sortedPersons, ...orgMatches].slice(0, 6)
+    return [
+      ...countryMatches,
+      ...sortedPersons,
+      ...unitMatches,
+      ...orgMatches,
+    ].slice(0, 7)
   }
 
   const assignQuickCandidateToSlot = (
@@ -2467,6 +2582,33 @@ function SidesField({
         persons: nextPersons,
         sides: buildNextSides({ personAssignment: nextPersonAssignment }),
       })
+    } else if (candidate.kind === 'militaryUnit') {
+      const currentUnits = drafts.deployedUnits ?? []
+      const exists = currentUnits.some(
+        (unitItem) => unitItem.militaryUnitId === candidate.id,
+      )
+      const nextUnits = exists
+        ? currentUnits
+        : [
+            ...currentUnits,
+            {
+              militaryUnitId: candidate.id,
+              name: candidate.name,
+              unitType: candidate.unitType ?? null,
+              branch: candidate.branch ?? null,
+              countryId: candidate.countryId ?? null,
+              historicalCountryId: candidate.historicalCountryId ?? null,
+              countryName: candidate.countryName ?? null,
+            },
+          ]
+      const nextUnitAssignment = {
+        ...(unitAssignment ?? {}),
+        [candidate.id]: slot,
+      }
+      update({
+        deployedUnits: nextUnits,
+        sides: buildNextSides({ unitAssignment: nextUnitAssignment }),
+      })
     } else {
       const exists = drafts.organizations.some((org) => org.id === candidate.id)
       const nextOrgs = exists
@@ -2494,7 +2636,7 @@ function SidesField({
   }
 
   type DraggedSideMember = {
-    kind: 'country' | 'person' | 'organization'
+    kind: 'country' | 'person' | 'organization' | 'militaryUnit'
     key: string
     fromSlot: SideSlot | null
   }
@@ -2510,7 +2652,12 @@ function SidesField({
     const kind = raw.slice(0, colonIdx)
     const key = raw.slice(colonIdx + 1)
     if (!key) return null
-    if (kind === 'country' || kind === 'person' || kind === 'organization') {
+    if (
+      kind === 'country' ||
+      kind === 'person' ||
+      kind === 'organization' ||
+      kind === 'militaryUnit'
+    ) {
       return { kind, key, fromSlot: null }
     }
     return null
@@ -2525,6 +2672,8 @@ function SidesField({
       setSlot(member.key, targetSlot)
     } else if (member.kind === 'person') {
       setPersonSlot(member.key, targetSlot)
+    } else if (member.kind === 'militaryUnit') {
+      setUnitSlot(member.key, targetSlot)
     } else {
       setOrgSlot(member.key, targetSlot)
     }
@@ -2559,6 +2708,10 @@ function SidesField({
   const unassignedOrgs = drafts.organizations.filter(
     (org) => !organizationAssignment?.[org.id],
   )
+  const allDeployedUnits = drafts.deployedUnits ?? []
+  const unassignedUnits = allDeployedUnits.filter(
+    (unitItem) => !unitAssignment?.[unitItem.militaryUnitId],
+  )
   const defaultCountryId = participants.find((row) => row.countryId)?.countryId ?? undefined
   const defaultHistoricalCountryId =
     participants.find((row) => row.historicalCountryId)?.historicalCountryId ?? undefined
@@ -2566,14 +2719,19 @@ function SidesField({
   const sideNameOf = (slot: SideSlot, index: number) =>
     (names[index] ?? '').trim() || placeholderOf(slot).replace(/\s*\(.*\)$/, '')
   const unassignedCount =
-    unassigned.length + unassignedPersons.length + unassignedOrgs.length
+    unassigned.length +
+    unassignedPersons.length +
+    unassignedOrgs.length +
+    unassignedUnits.length
   const totalAssigned =
     participants.length -
     unassigned.length +
     drafts.persons.length -
     unassignedPersons.length +
     drafts.organizations.length -
-    unassignedOrgs.length
+    unassignedOrgs.length +
+    allDeployedUnits.length -
+    unassignedUnits.length
 
   const memberDragProps = (payload: DraggedSideMember) => ({
     draggable: true,
@@ -2615,6 +2773,11 @@ function SidesField({
       kind: 'organization' as const,
       key: org.id,
       name: org.name,
+    })),
+    ...unassignedUnits.map((unitItem) => ({
+      kind: 'militaryUnit' as const,
+      key: unitItem.militaryUnitId,
+      name: unitItem.name,
     })),
   ]
 
@@ -2741,6 +2904,9 @@ function SidesField({
             const orgMembers = drafts.organizations.filter(
               (org) => organizationAssignment?.[org.id] === slot,
             )
+            const unitMembers = allDeployedUnits.filter(
+              (unitItem) => unitAssignment?.[unitItem.militaryUnitId] === slot,
+            )
             const linkedGroupId = personGroupIds?.[index] ?? ''
             const linkedGroup = sortedGroups.find((group) => group.id === linkedGroupId)
             const nextIdx = (index + 1) % activeSlots.length
@@ -2764,6 +2930,16 @@ function SidesField({
                 key: person.personId,
                 name: person.name,
                 note: person.role?.trim() || undefined,
+              })),
+              ...unitMembers.map((unitItem) => ({
+                kind: 'militaryUnit' as const,
+                key: unitItem.militaryUnitId,
+                name: unitItem.name,
+                note:
+                  unitItem.note?.trim() ||
+                  (unitItem.unitType
+                    ? militaryUnitTypeLabelKo(unitItem.unitType)
+                    : undefined),
               })),
               ...orgMembers.map((org) => ({
                 kind: 'organization' as const,

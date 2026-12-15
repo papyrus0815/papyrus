@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import {
   FiArrowRight,
@@ -42,6 +43,49 @@ export interface AiModelSelectDropdownProps {
   ariaLabel?: string
 }
 
+/** 모델 메뉴 폭·최대 높이·화면 가장자리 여백 */
+const MODEL_MENU_WIDTH = 312
+const MODEL_MENU_MAX_HEIGHT = 300
+const MODEL_MENU_EDGE = 12
+const MODEL_MENU_GAP = 5
+
+type ModelMenuCoords = {
+  left: number
+  top?: number
+  bottom?: number
+  maxHeight: number
+}
+
+/**
+ * 모델 메뉴 자리 — 화면 기준(fixed)으로 잡는다. 도우미 바를 감싼 칸(진행선 때문에 overflow: hidden)과
+ * 모달 본문 스크롤 영역 안에서 absolute로 열면 메뉴가 잘려 모델을 고를 수 없었다.
+ * 아래 자리가 모자라고 위가 더 넓으면 위로 연다.
+ */
+function modelMenuCoordsFor(trigger: HTMLElement): ModelMenuCoords {
+  const rect = trigger.getBoundingClientRect()
+  const viewportWidth = window.innerWidth
+  const viewportHeight = window.innerHeight
+  const menuWidth = Math.min(MODEL_MENU_WIDTH, viewportWidth - MODEL_MENU_EDGE * 2)
+  const left = Math.max(
+    MODEL_MENU_EDGE,
+    Math.min(rect.right - menuWidth, viewportWidth - menuWidth - MODEL_MENU_EDGE),
+  )
+  const spaceBelow = viewportHeight - rect.bottom - MODEL_MENU_GAP - MODEL_MENU_EDGE
+  const spaceAbove = rect.top - MODEL_MENU_GAP - MODEL_MENU_EDGE
+  if (spaceBelow >= MODEL_MENU_MAX_HEIGHT || spaceBelow >= spaceAbove) {
+    return {
+      left,
+      top: rect.bottom + MODEL_MENU_GAP,
+      maxHeight: Math.min(MODEL_MENU_MAX_HEIGHT, Math.max(spaceBelow, 120)),
+    }
+  }
+  return {
+    left,
+    bottom: viewportHeight - rect.top + MODEL_MENU_GAP,
+    maxHeight: Math.min(MODEL_MENU_MAX_HEIGHT, spaceAbove),
+  }
+}
+
 export const AiModelSelectDropdown: React.FC<AiModelSelectDropdownProps> = ({
   value,
   onChange,
@@ -49,7 +93,23 @@ export const AiModelSelectDropdown: React.FC<AiModelSelectDropdownProps> = ({
   ariaLabel = 'AI 모델 선택',
 }) => {
   const [open, setOpen] = useState(false)
+  const [coords, setCoords] = useState<ModelMenuCoords | null>(null)
   const wrapRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+
+  const updateCoords = useCallback(() => {
+    if (!triggerRef.current) return
+    setCoords(modelMenuCoordsFor(triggerRef.current))
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setCoords(null)
+      return
+    }
+    updateCoords()
+  }, [open, updateCoords])
 
   const currentSpec: SharedAiModelSpec =
     SHARED_AI_MODEL_CATALOG.find((item) => item.id === value) ??
@@ -58,9 +118,10 @@ export const AiModelSelectDropdown: React.FC<AiModelSelectDropdownProps> = ({
   useEffect(() => {
     if (!open) return
     const handlePointerDown = (event: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
-        setOpen(false)
-      }
+      const target = event.target as Node
+      // 메뉴는 body로 포털되어 wrapRef 밖에 있다 — 메뉴 안 클릭은 닫지 않는다
+      if (wrapRef.current?.contains(target) || menuRef.current?.contains(target)) return
+      setOpen(false)
     }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -70,15 +131,20 @@ export const AiModelSelectDropdown: React.FC<AiModelSelectDropdownProps> = ({
     }
     document.addEventListener('mousedown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown, true)
+    window.addEventListener('resize', updateCoords)
+    window.addEventListener('scroll', updateCoords, true)
     return () => {
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown, true)
+      window.removeEventListener('resize', updateCoords)
+      window.removeEventListener('scroll', updateCoords, true)
     }
-  }, [open])
+  }, [open, updateCoords])
 
   return (
     <ModelDropdownRoot ref={wrapRef}>
       <ModelTriggerButton
+        ref={triggerRef}
         type="button"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
@@ -93,50 +159,65 @@ export const AiModelSelectDropdown: React.FC<AiModelSelectDropdownProps> = ({
         <ModelChevron size={12} $open={open} aria-hidden="true" />
       </ModelTriggerButton>
 
-      {open && !disabled && (
-        <ModelPopoverMenu role="listbox" aria-label={ariaLabel}>
-          {SHARED_AI_MODEL_CATALOG.map((spec, idx) => {
-            const selected = spec.id === currentSpec.id
-            return (
-              <ModelOptionItem
-                key={spec.id}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                $selected={selected}
-                onClick={() => {
-                  onChange(spec.id)
-                  savePreferredAiModel(spec.id)
-                  setOpen(false)
-                }}
-              >
-                <ModelOptionTop>
-                  <ModelOptionTitleGroup>
-                    <ModelOptionName>{spec.label}</ModelOptionName>
-                    <ModelMetaDot aria-hidden="true">·</ModelMetaDot>
-                    <ModelTierText $paid={spec.tierHint === 'PAID_ONLY'}>
-                      {idx === 0
-                        ? '추천'
-                        : spec.tierHint === 'PAID_ONLY'
-                          ? '결제 연동'
-                          : '무료'}
-                    </ModelTierText>
-                  </ModelOptionTitleGroup>
-                  <ModelOptionMetaRight>
-                    <ModelSpeedText>{spec.speedLabel}</ModelSpeedText>
-                    {selected && (
-                      <ModelSelectedCheck aria-hidden="true">
-                        <FiCheck size={13} />
-                      </ModelSelectedCheck>
-                    )}
-                  </ModelOptionMetaRight>
-                </ModelOptionTop>
-                <ModelOptionDesc>{spec.description}</ModelOptionDesc>
-              </ModelOptionItem>
-            )
-          })}
-        </ModelPopoverMenu>
-      )}
+      {open &&
+        !disabled &&
+        coords &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <ModelPopoverMenu
+            ref={menuRef}
+            role="listbox"
+            aria-label={ariaLabel}
+            style={{
+              left: coords.left,
+              top: coords.top,
+              bottom: coords.bottom,
+              maxHeight: coords.maxHeight,
+            }}
+          >
+            {SHARED_AI_MODEL_CATALOG.map((spec, idx) => {
+              const selected = spec.id === currentSpec.id
+              return (
+                <ModelOptionItem
+                  key={spec.id}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  $selected={selected}
+                  onClick={() => {
+                    onChange(spec.id)
+                    savePreferredAiModel(spec.id)
+                    setOpen(false)
+                  }}
+                >
+                  <ModelOptionTop>
+                    <ModelOptionTitleGroup>
+                      <ModelOptionName>{spec.label}</ModelOptionName>
+                      <ModelMetaDot aria-hidden="true">·</ModelMetaDot>
+                      <ModelTierText $paid={spec.tierHint === 'PAID_ONLY'}>
+                        {idx === 0
+                          ? '추천'
+                          : spec.tierHint === 'PAID_ONLY'
+                            ? '결제 연동'
+                            : '무료'}
+                      </ModelTierText>
+                    </ModelOptionTitleGroup>
+                    <ModelOptionMetaRight>
+                      <ModelSpeedText>{spec.speedLabel}</ModelSpeedText>
+                      {selected && (
+                        <ModelSelectedCheck aria-hidden="true">
+                          <FiCheck size={13} />
+                        </ModelSelectedCheck>
+                      )}
+                    </ModelOptionMetaRight>
+                  </ModelOptionTop>
+                  <ModelOptionDesc>{spec.description}</ModelOptionDesc>
+                </ModelOptionItem>
+              )
+            })}
+          </ModelPopoverMenu>,
+          document.body,
+        )}
     </ModelDropdownRoot>
   )
 }
@@ -744,12 +825,11 @@ const ModelChevron = styled(FiChevronDown)<{ $open?: boolean }>`
 `
 
 const ModelPopoverMenu = styled.div`
-  position: absolute;
-  top: calc(100% + 5px);
-  right: 0;
-  width: min(312px, calc(100vw - 32px));
+  position: fixed;
+  width: min(${MODEL_MENU_WIDTH}px, calc(100vw - ${MODEL_MENU_EDGE * 2}px));
   padding: 4px;
-  z-index: ${Z_INDEX.DIALOG_OVERLAY + 10};
+  /* body로 포털되므로 모달(MODAL_CONTENT) 위에 — 등록 모달 '더보기' 메뉴와 같은 층 */
+  z-index: ${Z_INDEX.RICH_TEXT_EDITOR_OVERLAY + 30};
   border-radius: 6px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#ffffff')};
@@ -757,7 +837,6 @@ const ModelPopoverMenu = styled.div`
     theme.mode === 'dark'
       ? '0 12px 28px rgba(0, 0, 0, 0.5)'
       : '0 10px 24px rgba(0, 0, 0, 0.09)'};
-  max-height: 300px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;

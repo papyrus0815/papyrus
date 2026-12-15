@@ -2,11 +2,15 @@ import { useContext, useId, type ReactNode } from 'react'
 import styled from 'styled-components'
 
 import type { FamilyTreePerson } from '@/shared/api/persons-family-tree'
+import {
+  MARRIAGE_END_REASON_LABELS,
+  resolvePerspectiveMarriageRankLabel,
+} from '@/shared/lib/marriage-rank-labels'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { Modal, ModalBody } from '@/shared/ui/modal'
 
 import { NODE_W } from './constants'
-import { DescendantNode, SiblingCompactNode } from './card'
+import { DescendantNode, NodePersonCompactCard, SiblingCompactNode } from './card'
 import { FamilyTreeLookupContext } from './context'
 import {
   classifySiblingKinship,
@@ -17,7 +21,8 @@ import {
   type SiblingKinshipResult,
   type SiblingParentFks,
 } from './family-tree-derive'
-import type { NodePerson } from './types'
+import { otherParentIdOf } from './geometry'
+import type { ChildPerson, NodePerson } from './types'
 
 /**
  * 형제 모달 공통 본체 — 공용 <Modal> 토대(Esc·스크롤락·포커스 트랩·aria는
@@ -185,6 +190,118 @@ export function AncestorSiblingsModal({
   )
 }
 
+/**
+ * 자녀에게 다중 배우자가 있을 때('다른 배우자 +N명 ▸' 클릭) 전체 배우자와
+ * 각 배우자 소생 손자녀를 한눈에 확인·이동할 수 있는 모달.
+ */
+export function ChildSpousesModal({
+  child,
+  spouses,
+  grandchildren,
+  onClose,
+  onPersonClick,
+}: {
+  child: ChildPerson
+  spouses: NodePerson[]
+  grandchildren: FamilyTreePerson[]
+  onClose: () => void
+  onPersonClick?: (personId: string) => void
+}) {
+  const childName = getPersonDisplayName(child, true)
+  const formatModalSpouseBadge = (spouseItem: NodePerson, index: number) => {
+    const base = spouses.length > 1 ? `배우자 ${index + 1}` : '배우자'
+    const rankLabel = resolvePerspectiveMarriageRankLabel({
+      marriageRank: spouseItem.marriageRank,
+      rankHolderId: spouseItem.rankHolderId,
+      viewerPersonId: child.id ?? null,
+      viewerGender: child.gender ?? null,
+      spouseId: spouseItem.id ?? null,
+      spouseGender: spouseItem.gender ?? null,
+    })
+    const endReasonLabel = spouseItem.marriageEndReason
+      ? MARRIAGE_END_REASON_LABELS[spouseItem.marriageEndReason] ?? null
+      : null
+    const periodLabel =
+      spouseItem.marriageStartYear != null || spouseItem.marriageEndYear != null
+        ? `${spouseItem.marriageStartYear ?? '?'}~${spouseItem.marriageEndYear ?? ''}`
+        : null
+    const parts = [rankLabel, endReasonLabel, periodLabel].filter(Boolean)
+    const withMeta = parts.length > 0 ? `${base} · ${parts.join(' · ')}` : base
+    return spouseItem.inferred ? `${withMeta} (추정)` : withMeta
+  }
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={<>{childName}의 배우자 — {spouses.length}명</>}
+      subtitle="배우자 카드를 클릭하면 해당 인물 상세로 이동합니다."
+      size="wide"
+      maxHeight="80vh"
+    >
+      <SiblingsModalScroll>
+        <ChildSpousesGrid>
+          {spouses.map((spouseItem, spouseIndex) => {
+            const sharedGrandchildren =
+              child.id && spouseItem.id
+                ? grandchildren.filter(
+                    (grandItem) => otherParentIdOf(grandItem, child.id!) === spouseItem.id,
+                  )
+                : []
+            return (
+              <ChildSpouseModalCell key={spouseItem.id ?? `child-sp-${spouseIndex}`}>
+                <NodePersonCompactCard
+                  person={spouseItem}
+                  role="spouse"
+                  badge={formatModalSpouseBadge(spouseItem, spouseIndex)}
+                  onPersonClick={
+                    onPersonClick
+                      ? (targetId) => {
+                          onClose()
+                          onPersonClick(targetId)
+                        }
+                      : undefined
+                  }
+                />
+                {sharedGrandchildren.length > 0 ? (
+                  <SharedGrandchildrenBox>
+                    <SharedGrandchildrenLabel>
+                      소생 손자녀 {sharedGrandchildren.length}명
+                    </SharedGrandchildrenLabel>
+                    <SharedGrandchildrenChips>
+                      {sharedGrandchildren.map((grandItem) => {
+                        const grandName = getPersonDisplayName(grandItem, true)
+                        const canOpenGrand =
+                          Boolean(onPersonClick && grandItem.id) && grandItem.isOwned !== false
+                        return (
+                          <SharedGrandchildChip
+                            key={grandItem.id}
+                            type="button"
+                            disabled={!canOpenGrand}
+                            onClick={() => {
+                              if (!grandItem.id || !onPersonClick) return
+                              onClose()
+                              onPersonClick(grandItem.id)
+                            }}
+                          >
+                            {grandName}
+                          </SharedGrandchildChip>
+                        )
+                      })}
+                    </SharedGrandchildrenChips>
+                  </SharedGrandchildrenBox>
+                ) : (
+                  <SharedGrandchildrenEmpty>기록된 소생 손자녀 없음</SharedGrandchildrenEmpty>
+                )}
+              </ChildSpouseModalCell>
+            )
+          })}
+        </ChildSpousesGrid>
+      </SiblingsModalScroll>
+    </Modal>
+  )
+}
+
 /** 공용 ModalBody(flex:1·min-height:0·overflow·scrollbarMixin) 재사용 — 간격만 오버라이드 */
 const SiblingsModalScroll = styled(ModalBody)`
   gap: 20px;
@@ -231,4 +348,70 @@ const SiblingsModalGrid = styled.div`
 /** 카드 하단 모서리 칩(InMarriageMark 등)이 그리드 행 경계에 잘리지 않게 여유 */
 const CardSlot = styled.div`
   padding-bottom: 8px;
+`
+
+const ChildSpousesGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(${NODE_W + 24}px, 1fr));
+  gap: 18px;
+  justify-items: center;
+`
+
+const ChildSpouseModalCell = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+`
+
+const SharedGrandchildrenBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 220px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : theme.colors.background.secondary};
+`
+
+const SharedGrandchildrenLabel = styled.span`
+  font-size: 10.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const SharedGrandchildrenChips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+`
+
+const SharedGrandchildChip = styled.button`
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  cursor: pointer;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
+  transition: border-color 0.15s ease;
+  &:hover:not(:disabled) {
+    border-color: ${({ theme }) => theme.colors.border.medium};
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+`
+
+const SharedGrandchildrenEmpty = styled.span`
+  font-size: 11px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `

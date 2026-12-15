@@ -1,12 +1,11 @@
-import { motion } from 'framer-motion'
 import styled, { css, keyframes } from 'styled-components'
 
 const shake = keyframes`
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-6px); }
-  40% { transform: translateX(6px); }
-  60% { transform: translateX(-3px); }
-  80% { transform: translateX(3px); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(2px); }
 `
 
 const spin = keyframes`
@@ -14,10 +13,10 @@ const spin = keyframes`
   to { transform: rotate(360deg); }
 `
 
-const slideUp = keyframes`
+const slideIn = keyframes`
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;
@@ -25,44 +24,8 @@ const slideUp = keyframes`
   }
 `
 
-export const FullScreenLoadingOverlay = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(20, 20, 20, 0.72)'
-      : 'rgba(247, 247, 247, 0.72)'};
-  backdrop-filter: blur(8px);
-  gap: 1.25rem;
-`
-
-export const BigLoadingSpinner = styled.div`
-  width: 42px;
-  height: 42px;
-  border: 3px solid ${({ theme }) => theme.colors.border.default};
-  border-top-color: ${({ theme }) => theme.colors.active};
-  border-radius: 50%;
-  animation: ${spin} 0.8s linear infinite;
-`
-
-export const LoadingText = styled.p`
-  color: ${({ theme }) => theme.colors.text.primary};
-  font-size: 0.95rem;
-  font-weight: 500;
-`
-
 export const LoginFormWrapper = styled.div`
   width: 100%;
-  pointer-events: auto !important;
-
-  * {
-    pointer-events: auto !important;
-  }
 `
 
 export const LoginForm = styled.form<{
@@ -77,68 +40,178 @@ export const LoginForm = styled.form<{
   ${({ $hasError }) =>
     $hasError &&
     css`
-      animation: ${shake} 0.4s ease-in-out;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: ${shake} 0.32s ease-in-out;
+      }
     `}
+`
 
-  ${({ $isLoading }) =>
-    $isLoading &&
-    css`
-      opacity: 0.82;
-    `}
+export const ErrorAlert = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(242, 139, 130, 0.08)'
+      : 'rgba(179, 38, 30, 0.05)'};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(242, 139, 130, 0.34)'
+        : 'rgba(179, 38, 30, 0.28)'};
+  border-radius: 7px;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${slideIn} 0.16s ease-out;
+  }
+`
+
+export const ErrorIcon = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f28b82' : '#b3261e')};
+`
+
+export const ErrorMessage = styled.span`
+  font-size: 12.5px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f6c7c3' : '#9c1f18')};
+  font-weight: 500;
+  line-height: 1.5;
+  flex: 1;
+  min-width: 0;
+  word-break: keep-all;
+`
+
+export const ErrorDismissButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  margin: -2px -2px 0 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f28b82' : '#b3261e')};
+  opacity: 0.72;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.14s ease, background-color 0.14s ease;
+
+  &:hover {
+    opacity: 1;
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(242, 139, 130, 0.14)'
+        : 'rgba(179, 38, 30, 0.08)'};
+  }
 `
 
 export const InputGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
 `
 
 export const InputField = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 7px;
-
-  &:focus-within label {
-    color: ${({ theme }) => theme.colors.active};
-  }
+  gap: 6px;
 `
 
-export const InputLabel = styled.label<{ $isFocused: boolean }>`
-  font-size: 12.5px;
-  font-weight: 600;
-  color: ${({ $isFocused, theme }) =>
-    $isFocused ? theme.colors.active : theme.colors.text.secondary};
-  transition: color 0.15s ease;
+export const LabelRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+`
+
+export const InputLabel = styled.label`
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: ${({ theme }) => theme.colors.text.primary};
+  transition: color 0.15s ease;
+`
+
+export const CapsLockBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fcd34d' : '#9a5b00')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(252, 211, 77, 0.1)'
+      : 'rgba(176, 96, 0, 0.08)'};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(252, 211, 77, 0.28)'
+        : 'rgba(176, 96, 0, 0.24)'};
 `
 
 export const InputWrapper = styled.div<{
   $hasValue: boolean
+  $invalid?: boolean
 }>`
   position: relative;
   display: flex;
   align-items: center;
+  height: 42px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1d1d1d' : '#ffffff'};
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 6px;
+    theme.mode === 'dark' ? '#161616' : '#ffffff'};
+  border: 1px solid
+    ${({ theme, $invalid }) =>
+      $invalid
+        ? theme.mode === 'dark'
+          ? 'rgba(242, 139, 130, 0.55)'
+          : '#c53030'
+        : theme.colors.border.default};
+  border-radius: 7px;
   transition:
     border-color 0.15s ease,
-    background-color 0.15s ease;
-  overflow: hidden;
-  pointer-events: auto !important;
-
-  &:focus-within {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#202020' : '#ffffff'};
-  }
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
 
   &:hover:not(:focus-within) {
-    border-color: ${({ theme }) => theme.colors.border.medium};
+    border-color: ${({ theme, $invalid }) =>
+      $invalid
+        ? theme.mode === 'dark'
+          ? 'rgba(242, 139, 130, 0.7)'
+          : '#b3261e'
+        : theme.colors.border.medium};
+  }
+
+  &:focus-within {
+    border-color: ${({ theme, $invalid }) =>
+      $invalid
+        ? theme.mode === 'dark'
+          ? '#f28b82'
+          : '#b3261e'
+        : theme.mode === 'dark'
+          ? '#e5e5e5'
+          : '#171717'};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#1b1b1b' : '#ffffff'};
+    box-shadow: ${({ theme, $invalid }) =>
+      $invalid
+        ? theme.mode === 'dark'
+          ? '0 0 0 3px rgba(242, 139, 130, 0.14)'
+          : '0 0 0 3px rgba(179, 38, 30, 0.1)'
+        : theme.mode === 'dark'
+          ? '0 0 0 3px rgba(255, 255, 255, 0.06)'
+          : '0 0 0 3px rgba(23, 23, 23, 0.06)'};
   }
 `
 
@@ -146,30 +219,28 @@ export const InputIcon = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 46px;
+  width: 38px;
+  height: 100%;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  font-size: 17px;
+  flex-shrink: 0;
   transition: color 0.15s ease;
 
   ${InputWrapper}:focus-within & {
-    color: ${({ theme }) => theme.colors.active};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 export const Input = styled.input`
   flex: 1;
-  padding: 13px 14px 13px 0;
+  height: 100%;
+  padding: 0 12px 0 0;
   border: none;
   outline: none;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 450;
   color: ${({ theme }) => theme.colors.text.primary};
   background: transparent;
   min-width: 0;
-  pointer-events: auto !important;
-  user-select: text !important;
-  -webkit-user-select: text !important;
 
   @media (max-width: 480px) {
     font-size: 16px;
@@ -179,199 +250,196 @@ export const Input = styled.input`
     color: ${({ theme }) => theme.colors.text.tertiary};
     font-weight: 400;
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 `
 
 export const PasswordToggle = styled.button`
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
+  margin-right: 4px;
   border: none;
+  border-radius: 5px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-  border-radius: 5px;
-  margin-right: 4px;
   flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
 
-  &:hover {
+  &:hover:not(:disabled) {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) => theme.colors.hover};
   }
 
-  svg {
-    font-size: 17px;
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
+`
+
+export const FieldErrorText = styled.span`
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f28b82' : '#b3261e')};
 `
 
 export const FormOptions = styled.div`
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-`
-
-export const CheckboxWrapper = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 8px;
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.hover};
-  }
-`
-
-export const Checkbox = styled.input`
-  width: 16px;
-  height: 16px;
-  accent-color: ${({ theme }) => theme.colors.primary};
-  cursor: pointer;
-  border-radius: 4px;
+  justify-content: space-between;
+  padding-top: 2px;
 `
 
 export const CheckboxLabel = styled.label`
-  font-size: 13px;
-  font-weight: 500;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
   cursor: pointer;
   user-select: none;
 `
 
-export const ForgotLink = styled.a`
-  font-size: 13px;
-  color: ${({ theme }) => theme.colors.active};
-  text-decoration: none;
-  font-weight: 500;
+export const HiddenCheckbox = styled.input`
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+`
 
-  &:hover {
-    text-decoration: underline;
+export const CustomCheckboxBox = styled.span<{ $checked: boolean }>`
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid
+    ${({ theme, $checked }) =>
+      $checked
+        ? theme.mode === 'dark'
+          ? '#f0f0f0'
+          : '#171717'
+        : theme.colors.border.medium};
+  background: ${({ theme, $checked }) =>
+    $checked
+      ? theme.mode === 'dark'
+        ? '#f0f0f0'
+        : '#171717'
+      : 'transparent'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+
+  ${HiddenCheckbox}:focus-visible + & {
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
 `
 
-export const ErrorAlert = styled.div`
+export const CheckboxTextGroup = styled.span`
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(242, 139, 130, 0.12)'
-      : 'rgba(179, 38, 30, 0.08)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(242, 139, 130, 0.35)'
-        : 'rgba(179, 38, 30, 0.25)'};
-  border-radius: 6px;
-  animation: ${slideUp} 0.2s ease;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
+  flex-direction: column;
+  gap: 2px;
 `
 
-export const ErrorIcon = styled.span`
-  font-size: 15px;
-  flex-shrink: 0;
-  margin-top: 1px;
-`
-
-export const ErrorMessage = styled.span`
+export const CheckboxTitle = styled.span`
   font-size: 13px;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#f2b8b5' : '#b3261e'};
-  font-weight: 500;
-  line-height: 1.45;
-  flex: 1;
-  min-width: 0;
-  word-break: keep-all;
+  font-weight: 550;
+  line-height: 1.35;
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
-export const SubmitButton = styled(motion.button)<{
-  $isValid: boolean
+export const CheckboxHint = styled.span`
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+export const SubmitButton = styled.button<{
+  $isReady: boolean
   $isLoading: boolean
 }>`
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 40px;
-  padding: 0 20px;
+  height: 42px;
+  padding: 0 18px;
   margin-top: 4px;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: 7px;
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  cursor: ${({ $isValid, $isLoading }) =>
-    $isValid && !$isLoading ? 'pointer' : 'not-allowed'};
+  cursor: ${({ $isLoading }) => ($isLoading ? 'wait' : 'pointer')};
   transition:
     background-color 0.15s ease,
+    border-color 0.15s ease,
     color 0.15s ease,
     opacity 0.15s ease;
 
-  ${({ $isValid, $isLoading, theme }) => {
-    if ($isValid && !$isLoading) {
+  ${({ $isReady, $isLoading, theme }) => {
+    if ($isLoading) {
       return css`
-        background: ${theme.colors.button.primary};
-        color: ${theme.colors.button.text};
+        background: ${theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5'};
+        color: ${theme.colors.text.secondary};
+        border: 1px solid ${theme.colors.border.default};
+      `
+    }
+    if ($isReady) {
+      return css`
+        background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+        color: ${theme.mode === 'dark' ? '#141414' : '#ffffff'};
+        border: 1px solid ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
 
         &:hover {
-          background: ${theme.colors.button.hover};
+          background: ${theme.mode === 'dark' ? '#ffffff' : '#2b2b2b'};
+          border-color: ${theme.mode === 'dark' ? '#ffffff' : '#2b2b2b'};
         }
       `
     }
     return css`
-      background: ${theme.mode === 'dark' ? '#2a2a2a' : '#e8e8e8'};
-      color: ${theme.colors.text.tertiary};
+      background: ${theme.mode === 'dark' ? '#242424' : '#f2f2f2'};
+      color: ${theme.colors.text.secondary};
+      border: 1px solid ${theme.colors.border.default};
+
+      &:hover {
+        background: ${theme.mode === 'dark' ? '#2b2b2b' : '#eaeaea'};
+        color: ${theme.colors.text.primary};
+      }
     `
   }}
+
+  svg {
+    transition: transform 0.15s ease;
+  }
+
+  &:hover:not(:disabled) svg {
+    transform: translateX(2px);
+  }
 `
 
-export const ButtonContent = styled.div`
-  display: flex;
+export const ButtonContent = styled.span`
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 `
 
-export const ButtonIcon = styled.span`
-  font-size: 16px;
-  display: flex;
-  align-items: center;
-`
-
-export const LoadingSpinner = styled.div`
-  width: 16px;
-  height: 16px;
+export const LoadingSpinner = styled.span`
+  width: 14px;
+  height: 14px;
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: ${spin} 0.8s linear infinite;
-`
-
-export const CardFooter = styled.div`
-  padding: 16px 0 0;
-  text-align: center;
-`
-
-export const FooterText = styled.p`
-  margin: 0;
-  font-size: 13px;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
-
-export const SignupLink = styled.a`
-  color: ${({ theme }) => theme.colors.active};
-  text-decoration: none;
-  font-weight: 600;
-
-  &:hover {
-    text-decoration: underline;
-  }
+  animation: ${spin} 0.75s linear infinite;
 `

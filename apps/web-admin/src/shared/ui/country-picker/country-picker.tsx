@@ -90,6 +90,8 @@ interface CountryPickerBaseProps {
   clearSelectionLabel?: string
   /** 열릴 때 미리 적용할 대륙 id(검토 IA-9) */
   initialContinentId?: string
+  /** 열릴 때 검색창에 미리 넣을 말 — AI가 쓴 나라 이름으로 기존 나라를 찾을 때 */
+  initialSearchTerm?: string
   /** 대륙 이름 목록 — 없으면 공용 대륙 쿼리를 쓴다 */
   continentList?: { id: string; name: string }[]
   /** 목록을 아직 받는 중 — 빈 목록을 '결과 없음'으로 오인하지 않게 */
@@ -119,6 +121,7 @@ export function CountryPicker(props: CountryPickerProps) {
     onClearSelection,
     clearSelectionLabel = '선택 해제',
     initialContinentId,
+    initialSearchTerm,
     continentList: continentListProp,
     isLoading = false,
   } = props
@@ -193,10 +196,10 @@ export function CountryPicker(props: CountryPickerProps) {
             : 'modern',
     )
     setContinentId(initialContinentId ?? 'all')
-    setSearchTerm('')
+    setSearchTerm(initialSearchTerm ?? '')
     setDraftIds(mode === 'add' ? [] : selectedIds)
     setCreatedCountries([])
-  }, [isOpen, mode, scope, initialKind, selectedIds, historicalCountries, initialContinentId, hintYearRange])
+  }, [isOpen, mode, scope, initialKind, selectedIds, historicalCountries, initialContinentId, initialSearchTerm, hintYearRange])
 
   /** add 모드에서 잠긴(이미 담긴) id — 다른 모드에선 비어 있다 */
   const addedIdSet = useMemo(

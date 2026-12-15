@@ -627,15 +627,24 @@ export function PersonDetailPanel({
     (_prev, next: number) => next,
   )
 
-  // 가계도 탭에서만 BFS 페치 — familyTreeData 소비처는 genealogy 탭 하나뿐인데
-  // 패널 마운트마다(사건 상세에서 인물 모달 훑기 등) 12+단계 BFS·수백 KB를 받던 비용 제거.
-  // staleTime 5분이라 탭 재진입은 캐시. 기본 탭이 genealogy(URL)면 즉시 페치.
+  // 가계도 탭에서만 경량(embed) BFS 페치 — 임베드 위젯이 그리지 않는 6개 보조 단계(사촌·조카·처가 등)를 생략해
+  // 응답 크기와 지연을 대폭 줄이고, 쿼리 키에 'embed' 접미어를 두어 전체 가계도(/genealogy/:id) 캐시와 분리.
+  // prefix 키(['person-family-tree']) 무효화로 양쪽 캐시가 함께 갱신된다.
   const { data: familyTreeData } = useQuery({
-    queryKey: ['person-family-tree', personId],
-    queryFn: () => getPersonFamilyTree(personId),
+    queryKey: ['person-family-tree', personId, 'embed'],
+    queryFn: () => getPersonFamilyTree(personId, { profile: 'embed' }),
     enabled: !!personId && activeTab === 'genealogy',
     staleTime: 5 * 60 * 1000,
   })
+
+  const prefetchGenealogyTree = useCallback(() => {
+    if (!personId) return
+    void queryClient.prefetchQuery({
+      queryKey: ['person-family-tree', personId, 'embed'],
+      queryFn: () => getPersonFamilyTree(personId, { profile: 'embed' }),
+      staleTime: 5 * 60 * 1000,
+    })
+  }, [personId, queryClient])
 
   // 아바타 URL이 바뀌면(업로드·인물 전환) 깨짐 상태 리셋(MD1).
   useEffect(() => {
@@ -1653,6 +1662,31 @@ export function PersonDetailPanel({
   )
 
   /**
+   * 기등록 배우자의 혼인 시작·종료 연도(AD/BC) 및 메모 인라인 수정.
+   */
+  const handleUpdateSpouseMeta = useCallback(
+    async (
+      spouseId: string,
+      patch: {
+        marriageStart?: { era: 'BC' | 'AD'; year: number } | null
+        marriageEnd?: { era: 'BC' | 'AD'; year: number } | null
+        note?: string | null
+      },
+    ) => {
+      const currentPerson = person
+      if (!currentPerson || !spouseId) return
+      try {
+        await updatePersonSpouseRelation(currentPerson.id, spouseId, patch)
+        await invalidatePersonCaches(true)
+        notify.success('혼인 기간·메모를 저장했습니다.')
+      } catch (err) {
+        notify.error(extractApiErrorMessage(err, '혼인 정보 저장에 실패했습니다.'))
+      }
+    },
+    [person, invalidatePersonCaches],
+  )
+
+  /**
    * D1: 추정 배우자(자녀 기록 기반)를 1-Click으로 정식 배우자(PersonSpouse)로 승격 등록.
    */
   const handlePromoteInferredSpouse = useCallback(
@@ -1683,6 +1717,7 @@ export function PersonDetailPanel({
       patch: {
         birthOrder?: number | null
         genderBirthOrder?: number | null
+        illegitimate?: boolean
         otherParentId?: string | null
       },
     ) => {
@@ -3302,6 +3337,8 @@ export function PersonDetailPanel({
             tabIndex={activeTab === 'genealogy' ? 0 : -1}
             $active={activeTab === 'genealogy'}
             $empty={relationsTabCount === 0}
+            onMouseEnter={prefetchGenealogyTree}
+            onFocus={prefetchGenealogyTree}
             onClick={() => {
               playClickSound()
               handleTabChange('genealogy')
@@ -5031,6 +5068,69 @@ export function PersonDetailPanel({
                     <PersonFamilyAiPanel
                       personId={person.id}
                       personGender={person.gender}
+                      personName={getPersonDisplayName(person, true)}
+                      defaultCountryId={
+                        (person as { countryId?: string }).countryId ||
+                        person.country?.id ||
+                        person.countryAffiliations?.[0]?.countryId ||
+                        undefined
+                      }
+                      defaultHistoricalCountryId={
+                        (person as { historicalCountryId?: string | null }).historicalCountryId ??
+                        person.historicalCountry?.id ??
+                        person.countryAffiliations?.[0]?.historicalCountryId ??
+                        undefined
+                      }
+                      existingSpouses={(() => {
+                        const egoUpper = (person.gender ?? '').toUpperCase()
+                        const isIncompatible = (candGender?: string | null) => {
+                          const cg = (candGender ?? '').toUpperCase()
+                          if (egoUpper === 'MALE' && cg === 'MALE') return true
+                          if (egoUpper === 'FEMALE' && cg === 'FEMALE') return true
+                          return false
+                        }
+                        const seenIds = new Set<string>()
+                        const spouseOptions: Array<{ id: string; label: string }> = []
+                        for (const rel of person.spouseRelations ?? []) {
+                          const spNode = rel.spouse
+                          if (
+                            !spNode?.id ||
+                            seenIds.has(spNode.id) ||
+                            isIncompatible(spNode.gender)
+                          ) {
+                            continue
+                          }
+                          seenIds.add(spNode.id)
+                          const baseName = getPersonDisplayName(spNode, true)
+                          const rankLabel = resolvePerspectiveMarriageRankLabel({
+                            marriageRank: rel.marriageRank,
+                            rankHolderId: rel.rankHolderId,
+                            viewerPersonId: person.id,
+                            viewerGender: person.gender,
+                            spouseId: spNode.id,
+                            spouseGender: spNode.gender,
+                          })
+                          spouseOptions.push({
+                            id: spNode.id,
+                            label: rankLabel ? `${baseName} (${rankLabel})` : baseName,
+                          })
+                        }
+                        for (const infSp of inferredSpousesFromTree) {
+                          if (
+                            !infSp.id ||
+                            seenIds.has(infSp.id) ||
+                            isIncompatible(infSp.gender)
+                          ) {
+                            continue
+                          }
+                          seenIds.add(infSp.id)
+                          spouseOptions.push({
+                            id: infSp.id,
+                            label: `${getPersonDisplayName(infSp, true)} (추정)`,
+                          })
+                        }
+                        return spouseOptions
+                      })()}
                       onClose={() => setFamilyAiOpen(false)}
                       onApplied={() => invalidatePersonCaches(true)}
                     />
@@ -5073,8 +5173,30 @@ export function PersonDetailPanel({
                           ? onLinkedPersonClick
                           : pushPersonToModalStack
                       }
+                      onPivotPerson={
+                        !embedInModal
+                          ? (targetId) => {
+                              playClickSound()
+                              const base = buildDetailUrlFor(targetId)
+                              const [pathname, query = ''] = base.split('?')
+                              const nextParams = new URLSearchParams(query)
+                              nextParams.set('tab', 'genealogy')
+                              navigate(`${pathname}?${nextParams.toString()}`)
+                            }
+                          : undefined
+                      }
                       onUnlinkRelation={
                         !embedInModal ? handleUnlinkFamilyRelation : undefined
+                      }
+                      onPromoteInferredSpouse={
+                        !embedInModal
+                          ? (spouseId) => handlePromoteInferredSpouse(spouseId, null)
+                          : undefined
+                      }
+                      onQuickAddParent={
+                        !embedInModal
+                          ? (parentKind) => setFamilyAddMode(parentKind)
+                          : undefined
                       }
                     />
                   )}
@@ -5137,12 +5259,13 @@ export function PersonDetailPanel({
                                       fontSize: '11.5px',
                                       fontWeight: active ? 700 : 500,
                                       border: active
-                                        ? '1px solid #525252'
+                                        ? '1px solid currentColor'
                                         : '1px solid rgba(140, 140, 140, 0.35)',
                                       background: active
-                                        ? 'rgba(128, 128, 128, 0.14)'
+                                        ? 'rgba(128, 128, 128, 0.2)'
                                         : 'transparent',
-                                      color: active ? '#525252' : 'inherit',
+                                      color: 'inherit',
+                                      opacity: active ? 1 : 0.78,
                                       cursor: 'pointer',
                                     }}
                                   >
@@ -5235,12 +5358,13 @@ export function PersonDetailPanel({
                                         fontSize: '11.5px',
                                         fontWeight: active ? 700 : 500,
                                         border: active
-                                          ? '1px solid #525252'
+                                          ? '1px solid currentColor'
                                           : '1px solid rgba(140, 140, 140, 0.35)',
                                         background: active
-                                          ? 'rgba(128, 128, 128, 0.14)'
+                                          ? 'rgba(128, 128, 128, 0.2)'
                                           : 'transparent',
-                                        color: active ? '#525252' : 'inherit',
+                                        color: 'inherit',
+                                        opacity: active ? 1 : 0.78,
                                         cursor: 'pointer',
                                       }}
                                     >
@@ -5386,12 +5510,13 @@ export function PersonDetailPanel({
                                       fontSize: '11.5px',
                                       fontWeight: !pendingChildOtherParentId ? 700 : 500,
                                       border: !pendingChildOtherParentId
-                                        ? '1px solid #525252'
+                                        ? '1px solid currentColor'
                                         : '1px solid rgba(140, 140, 140, 0.35)',
                                       background: !pendingChildOtherParentId
-                                        ? 'rgba(128, 128, 128, 0.14)'
+                                        ? 'rgba(128, 128, 128, 0.2)'
                                         : 'transparent',
-                                      color: !pendingChildOtherParentId ? '#525252' : 'inherit',
+                                      color: 'inherit',
+                                      opacity: !pendingChildOtherParentId ? 1 : 0.78,
                                       cursor: 'pointer',
                                     }}
                                   >
@@ -5410,12 +5535,13 @@ export function PersonDetailPanel({
                                           fontSize: '11.5px',
                                           fontWeight: active ? 700 : 500,
                                           border: active
-                                            ? '1px solid #525252'
+                                            ? '1px solid currentColor'
                                             : '1px solid rgba(140, 140, 140, 0.35)',
                                           background: active
-                                            ? 'rgba(128, 128, 128, 0.14)'
+                                            ? 'rgba(128, 128, 128, 0.2)'
                                             : 'transparent',
-                                          color: active ? '#525252' : 'inherit',
+                                          color: 'inherit',
+                                          opacity: active ? 1 : 0.78,
                                           cursor: 'pointer',
                                         }}
                                       >
@@ -5477,12 +5603,13 @@ export function PersonDetailPanel({
                                       fontSize: '11.5px',
                                       fontWeight: active ? 700 : 500,
                                       border: active
-                                        ? '1px solid #525252'
+                                        ? '1px solid currentColor'
                                         : '1px solid rgba(140, 140, 140, 0.35)',
                                       background: active
-                                        ? 'rgba(128, 128, 128, 0.14)'
+                                        ? 'rgba(128, 128, 128, 0.2)'
                                         : 'transparent',
-                                      color: active ? '#525252' : 'inherit',
+                                      color: 'inherit',
+                                      opacity: active ? 1 : 0.78,
                                       cursor: 'pointer',
                                     }}
                                   >
@@ -5520,6 +5647,7 @@ export function PersonDetailPanel({
                   onChangeSpouseEndReason={
                     !embedInModal ? handleChangeSpouseEndReason : undefined
                   }
+                  onUpdateSpouseMeta={!embedInModal ? handleUpdateSpouseMeta : undefined}
                   onPromoteInferredSpouse={
                     !embedInModal ? handlePromoteInferredSpouse : undefined
                   }

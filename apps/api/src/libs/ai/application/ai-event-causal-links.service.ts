@@ -26,6 +26,7 @@ import { GeminiClientService } from '../infrastructure/gemini.service'
 import { scoreEventTitleMatch } from './ai-event-form-assist.service'
 import { normalizeLookupName } from './ai-form-assist.shared'
 import { AiSecurityAuditService } from './ai-security-audit.service'
+import { RegisteredNameSpellingService } from './registered-name-spelling'
 import { htmlToNarrativeText } from './narrative-text-html'
 
 const MAX_RECORD_CHARS = 5_000
@@ -320,6 +321,7 @@ export class AiEventCausalLinksService {
     private readonly prisma: PrismaService,
     private readonly geminiClient: GeminiClientService,
     private readonly securityAudit: AiSecurityAuditService,
+    private readonly nameSpelling: RegisteredNameSpellingService,
   ) {}
 
   async suggestCausalLinks(
@@ -518,6 +520,18 @@ export class AiEventCausalLinksService {
         fallbackNotice = cloudResponse.fallbackNotice
         output = parseCausalAiOutput(restorePseudonymsInText(cloudResponse.text, piiSession.restoreMap))
         if (!output) errorDetail = `모델(${cloudResponse.modelName}) 응답을 읽지 못했습니다.`
+        // 사건 이름·사유 속 인물 표기를 등록 표기로 — 제목 맞추기도 등록 표기로 해야 맞는다
+        if (output) {
+          output = {
+            items: await Promise.all(
+              output.items.map(async (item) => ({
+                ...item,
+                title: typeof item.title === 'string' ? await this.nameSpelling.align(item.title) : item.title,
+                reason: typeof item.reason === 'string' ? await this.nameSpelling.align(item.reason) : item.reason,
+              })),
+            ),
+          }
+        }
       } catch (error) {
         errorDetail = error instanceof Error ? error.message : String(error)
       }

@@ -12,6 +12,7 @@ import {
 } from '../domain/pii-security-guardrail'
 import { GeminiClientService } from '../infrastructure/gemini.service'
 import { AiSecurityAuditService } from './ai-security-audit.service'
+import { RegisteredNameSpellingService } from './registered-name-spelling'
 import {
   PERSON_BIOGRAPHY_JSON_SCHEMA,
   type PersonBiographyAssistMode,
@@ -64,6 +65,7 @@ export class AiPersonBiographyService {
     private readonly prisma: PrismaService,
     private readonly geminiClient: GeminiClientService,
     private readonly securityAudit: AiSecurityAuditService,
+    private readonly nameSpelling: RegisteredNameSpellingService,
   ) {}
 
   async assistPersonBiography(
@@ -302,6 +304,14 @@ export class AiPersonBiographyService {
             mode,
             existingTitles: existingSections.map((section) => section.title),
           })
+          // 검색 결과의 다른 외래어 표기('킬데베르트')를 등록 표기('힐데베르트')로
+          sections = await Promise.all(
+            sections.map(async (section) => ({
+              ...section,
+              title: await this.nameSpelling.align(section.title),
+              contentHtml: await this.nameSpelling.align(section.contentHtml),
+            })),
+          )
           if (sections.length === 0) {
             errorDetail =
               mode === 'enrich'

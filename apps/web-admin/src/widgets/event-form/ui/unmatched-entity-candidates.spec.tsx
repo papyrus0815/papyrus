@@ -8,7 +8,7 @@ import { renderWithTheme } from '@/shared/test/render-with-theme'
 import '@testing-library/jest-dom'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { UnmatchedEntityCandidates } from './unmatched-entity-candidates'
+import { countrySearchSeed, UnmatchedEntityCandidates } from './unmatched-entity-candidates'
 
 jest.mock('@/shared/api/client', () => ({
   getApiConnection: jest.fn(() => ({ host: 'http://localhost:3000' })),
@@ -52,6 +52,28 @@ jest.mock(
       ) : null,
   }),
 )
+
+/** 국가 고르기 스텁 — 첫 검색어를 보여 주고, 등록된 역사 국가 하나를 고를 수 있게 */
+jest.mock('@/shared/ui/country-picker', () => ({
+  CountryPicker: (props: {
+    title?: string
+    initialSearchTerm?: string
+    onSelect: (pick: { id: string; name: string; isHistorical: boolean }) => void
+  }) => (
+    <div data-testid="country-picker">
+      <span>{props.title}</span>
+      <span>검색어:{props.initialSearchTerm}</span>
+      <button
+        type="button"
+        onClick={() =>
+          props.onSelect({ id: 'byzantium', name: '비잔티움 제국', isHistorical: true })
+        }
+      >
+        비잔티움 제국 고르기
+      </button>
+    </div>
+  ),
+}))
 
 const nitra: EventFormAssistParticipant = {
   name: '니트라 공국',
@@ -121,6 +143,39 @@ describe('UnmatchedEntityCandidates', () => {
       id: 'nitra',
       isHistorical: true,
     })
+  })
+
+  it('후보가 없어도 기존 나라에서 찾아 잇는다 — 표기만 살짝 달라 못 맞춘 나라를 또 등록하지 않게', async () => {
+    const byzantine: EventFormAssistParticipant = {
+      name: '비잔틴 제국',
+      role: 'ADVERSARY',
+      roleDescription: null,
+      side: null,
+      matchedCountryId: null,
+      matchedHistoricalCountryId: null,
+      possibleMatches: [],
+    }
+    const props = renderPanel({ participants: [byzantine], organizations: [] })
+    fireEvent.click(screen.getByRole('button', { name: /기존 나라에서 찾기/ }))
+    // 형태 말을 떼고 앞 두 글자로 찾는다 — 비잔틴 ↔ 비잔티움
+    expect(await screen.findByText('검색어:비잔')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '비잔티움 제국 고르기' }))
+    expect(props.onLinkParticipant).toHaveBeenCalledWith(byzantine, {
+      id: 'byzantium',
+      isHistorical: true,
+      name: '비잔티움 제국',
+    })
+    await waitFor(() =>
+      expect(screen.queryByTestId('country-picker')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('찾기 검색어는 괄호·형태 말을 뗀 앞 두 글자', () => {
+    expect(countrySearchSeed('프랑크 왕국')).toBe('프랑')
+    expect(countrySearchSeed('오스만 제국 (튀르크)')).toBe('오스')
+    expect(countrySearchSeed('고려')).toBe('고려')
+    // 한 글자 나라는 그 글자로 — 송·남송·북송이 함께 걸린다
+    expect(countrySearchSeed('송나라')).toBe('송')
   })
 
   it('역사 국가로 등록하면 방금 만든 나라로 잇는다', () => {

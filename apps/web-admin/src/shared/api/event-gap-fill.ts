@@ -7,10 +7,13 @@
 import { getSavedPreferredAiModel } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
 
 import type {
+  EventFormAssistMilitaryUnit,
   EventFormAssistOrganization,
   EventFormAssistParticipant,
   EventFormAssistPerson,
   EventFormAssistRelatedEvent,
+  EventFormAssistSides,
+  EventFormAssistUnmatchedMilitaryUnit,
   EventFormAssistUnmatchedPerson,
 } from './ai-copilot'
 import { getApiConnection } from './client'
@@ -18,6 +21,8 @@ import { getApiConnection } from './client'
 export interface EventGapFillResponse {
   eventId: string
   subtitle: string | null
+  suggestedEventType?: string | null
+  sides?: EventFormAssistSides | null
   location: {
     location: string
     locationNote: string | null
@@ -26,9 +31,13 @@ export interface EventGapFillResponse {
   } | null
   keywords: string[]
   participants: EventFormAssistParticipant[]
+  /** DB에서 못 맞춘 참여국(비슷한 기존 나라 후보와 함께) — 옛 서버 빌드면 오지 않는다 */
+  unmatchedParticipants?: EventFormAssistParticipant[]
   persons: EventFormAssistPerson[]
   unmatchedPersons: EventFormAssistUnmatchedPerson[]
   organizations: EventFormAssistOrganization[]
+  militaryUnits?: EventFormAssistMilitaryUnit[]
+  unmatchedMilitaryUnits?: EventFormAssistUnmatchedMilitaryUnit[]
   parentEvent: { id: string; title: string } | null
   relatedEvents: EventFormAssistRelatedEvent[]
   isEmpty: boolean

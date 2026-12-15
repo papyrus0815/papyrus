@@ -25,6 +25,7 @@ export type OrganizationAssistElsewhere =
   | 'POLITICAL_PARTY'
   | 'GOVERNMENT_AGENCY'
   | 'COMPANY'
+  | 'MILITARY_UNIT'
 
 export type OrganizationAssistScope =
   | 'INTERNATIONAL'

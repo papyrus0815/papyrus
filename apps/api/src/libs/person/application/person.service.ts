@@ -434,7 +434,7 @@ export class PersonService {
   async getFamilyTree(
     id: string,
     accountId?: string,
-    opts?: { includeCollaterals?: boolean },
+    opts?: { includeCollaterals?: boolean; profile?: 'full' | 'embed' },
   ): Promise<FamilyTreeResponseDto> {
     const result = await this.personRepository.findFamilyTree(id, accountId, opts)
     if (!result || result.nodes.length === 0) {

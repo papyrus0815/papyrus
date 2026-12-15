@@ -6,7 +6,10 @@ import type {
   EventGapFillResponseDto,
 } from '../domain/ai-event-gap-fill.types'
 import type { EventFormAssistResponseDto } from '../domain/ai.types'
-import { AiEventFormAssistService } from './ai-event-form-assist.service'
+import {
+  AiEventFormAssistService,
+  normalizeMilitaryEventType,
+} from './ai-event-form-assist.service'
 
 /** 등록 AI에 넘기는 기록 본문의 상한 — 등록 AI가 원문을 10,000자에서 자른다 */
 const MAX_RECORD_CHARS = 8_000
@@ -77,6 +80,7 @@ export class AiEventGapFillService {
         title: true,
         subtitle: true,
         domain: true,
+        type: true,
         description: true,
         background: true,
         aftermath: true,
@@ -107,6 +111,16 @@ export class AiEventGapFillService {
           select: { personId: true, person: { select: { name: true } } },
         },
         organizationRelations: { select: { organizationId: true } },
+        sides: {
+          select: {
+            deployedUnits: {
+              select: {
+                militaryUnitId: true,
+                militaryUnit: { select: { name: true } },
+              },
+            },
+          },
+        },
         relatedEvents: { select: { relatedEventId: true } },
         relatedByEvents: { select: { eventId: true } },
       },
@@ -245,6 +259,25 @@ export class AiEventGapFillService {
       return !linkedCountryIds.has(participant.matchedCountryId as string)
     })
 
+    // 못 맞춘 참여국은 버리지 않는다 — 표기만 다른 기존 나라에 잇거나 등록할 수 있게 넘긴다
+    const linkedCountryNames = new Set(
+      event.countryRelations
+        .map((relation) =>
+          (relation.historicalCountry?.name ?? relation.country?.name)?.replace(/\s+/g, ''),
+        )
+        .filter((name): name is string => Boolean(name)),
+    )
+    const seenUnmatchedNames = new Set<string>()
+    const unmatchedParticipants = (draft.participants ?? []).filter((participant) => {
+      if (participant.matchedCountryId || participant.matchedHistoricalCountryId) return false
+      const nameKey = participant.name.replace(/\s+/g, '')
+      if (seenUnmatchedNames.has(nameKey) || linkedCountryNames.has(nameKey)) return false
+      seenUnmatchedNames.add(nameKey)
+      return !(participant.possibleMatches ?? []).some((match) =>
+        match.isHistorical ? linkedHistoricalIds.has(match.id) : linkedCountryIds.has(match.id),
+      )
+    })
+
     const seenPersons = new Set<string>()
     const persons = (draft.persons ?? []).filter((person) => {
       if (linkedPersonIds.has(person.personId) || seenPersons.has(person.personId)) {
@@ -276,6 +309,54 @@ export class AiEventGapFillService {
       return true
     })
 
+    const deployedUnitIds = new Set(
+      (event.sides ?? []).flatMap((sideItem) =>
+        (sideItem.deployedUnits ?? []).map((unitLink) => unitLink.militaryUnitId),
+      ),
+    )
+    const deployedUnitNames = new Set(
+      (event.sides ?? [])
+        .flatMap((sideItem) =>
+          (sideItem.deployedUnits ?? []).map((unitLink) =>
+            unitLink.militaryUnit?.name?.replace(/\s+/g, ''),
+          ),
+        )
+        .filter((unitName): unitName is string => Boolean(unitName)),
+    )
+    const seenUnits = new Set<string>()
+    const militaryUnits = (draft.militaryUnits ?? []).filter((unitItem) => {
+      if (
+        deployedUnitIds.has(unitItem.militaryUnitId) ||
+        seenUnits.has(unitItem.militaryUnitId)
+      ) {
+        return false
+      }
+      seenUnits.add(unitItem.militaryUnitId)
+      return true
+    })
+    const seenUnmatchedUnitNames = new Set<string>()
+    const unmatchedMilitaryUnits = (draft.unmatchedMilitaryUnits ?? []).filter(
+      (candidate) => {
+        const nameKey = candidate.name.replace(/\s+/g, '')
+        if (
+          !nameKey ||
+          deployedUnitNames.has(nameKey) ||
+          seenUnmatchedUnitNames.has(nameKey)
+        ) {
+          return false
+        }
+        if (
+          (candidate.possibleMatches ?? []).some((match) =>
+            deployedUnitIds.has(match.militaryUnitId),
+          )
+        ) {
+          return false
+        }
+        seenUnmatchedUnitNames.add(nameKey)
+        return true
+      },
+    )
+
     const parentEvent =
       !event.parentEventId &&
       draft.parentEvent &&
@@ -301,6 +382,28 @@ export class AiEventGapFillService {
 
     const subtitle =
       !event.subtitle?.trim() && draft.subtitle?.trim() ? draft.subtitle.trim() : null
+    const correctedCurrentType =
+      event.type === 'ATTACK' && event.domain === 'MILITARY'
+        ? normalizeMilitaryEventType({
+            domain: 'MILITARY',
+            eventType: 'ATTACK',
+            title: event.title,
+            contextText: stripHtml(event.description),
+          })
+        : event.type
+    const suggestedEventType =
+      !event.type && draft.eventType
+        ? draft.eventType
+        : event.type === 'ATTACK' && correctedCurrentType === 'BATTLE'
+          ? 'BATTLE'
+          : null
+
+    const hasExistingSides = (event.sides ?? []).length > 0
+    const hasDraftSides = Boolean(
+      draft.sides?.sideAName?.trim() || draft.sides?.sideBName?.trim(),
+    )
+    const sides = !hasExistingSides && hasDraftSides ? draft.sides : null
+
     const location =
       !event.location?.trim() && draft.location?.trim()
         ? {
@@ -313,24 +416,34 @@ export class AiEventGapFillService {
 
     const isEmpty =
       !subtitle &&
+      !suggestedEventType &&
+      !sides &&
       !location &&
       keywords.length === 0 &&
       participants.length === 0 &&
+      unmatchedParticipants.length === 0 &&
       persons.length === 0 &&
       unmatchedPersons.length === 0 &&
       organizations.length === 0 &&
+      militaryUnits.length === 0 &&
+      unmatchedMilitaryUnits.length === 0 &&
       !parentEvent &&
       relatedEvents.length === 0
 
     return {
       eventId: event.id,
       subtitle,
+      suggestedEventType,
+      sides,
       location,
       keywords,
       participants,
+      unmatchedParticipants,
       persons,
       unmatchedPersons,
       organizations,
+      militaryUnits,
+      unmatchedMilitaryUnits,
       parentEvent,
       relatedEvents,
       isEmpty,
@@ -343,6 +456,7 @@ type GapFillEventRecord = {
   title: string
   subtitle: string | null
   domain: string
+  type?: string | null
   description: string | null
   background: string | null
   aftermath: string | null
@@ -366,6 +480,12 @@ type GapFillEventRecord = {
   }>
   persons: Array<{ personId: string; person: { name: string } | null }>
   organizationRelations: Array<{ organizationId: string }>
+  sides?: Array<{
+    deployedUnits: Array<{
+      militaryUnitId: string
+      militaryUnit: { name: string } | null
+    }>
+  }>
   relatedEvents: Array<{ relatedEventId: string }>
   relatedByEvents: Array<{ eventId: string }>
 }

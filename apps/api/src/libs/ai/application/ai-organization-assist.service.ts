@@ -20,6 +20,7 @@ import {
 import { GeminiClientService } from '../infrastructure/gemini.service'
 import { clipToSentence } from './ai-form-assist.shared'
 import { AiSecurityAuditService } from './ai-security-audit.service'
+import { looksLikeRegularMilitaryUnit } from './event-military-unit-matching'
 
 const ORGANIZATION_TYPES: OrganizationAssistType[] = [
   'MULTILATERAL_FORUM',
@@ -41,6 +42,7 @@ const ELSEWHERE_TYPES: OrganizationAssistElsewhere[] = [
   'POLITICAL_PARTY',
   'GOVERNMENT_AGENCY',
   'COMPANY',
+  'MILITARY_UNIT',
 ]
 const SCOPES: OrganizationAssistScope[] = [
   'INTERNATIONAL',
@@ -315,7 +317,7 @@ export class AiOrganizationAssistService {
         '사용자가 준 이름이나 사료를 바탕으로 등록 양식 JSON을 한국어로 정확히 작성하십시오.',
         '필수 규칙:',
         `1. type은 다음 중 하나입니다: ${ORGANIZATION_TYPES.map((type) => `${type}(${TYPE_LABEL[type]})`).join(', ')}. 국가들이 회원인 상설 기구는 INTERGOVERNMENTAL_ORG, 상설 사무국 없는 정상·장관 협의체나 국가 블록은 MULTILATERAL_FORUM, 상호 방위 조약 동맹은 MILITARY_ALLIANCE입니다.`,
-        '2. 대상이 정당이면 belongsElsewhere: POLITICAL_PARTY, 정부 부처·행정기관·의회·위원회 같은 국가 기관이면 GOVERNMENT_AGENCY, 영리 기업이면 COMPANY로 두고 type에는 가장 가까운 값을 넣으십시오. 아니면 belongsElsewhere는 null입니다.',
+        '2. 대상이 정당이면 belongsElsewhere: POLITICAL_PARTY, 정부 부처·행정기관·의회·위원회 같은 국가 기관이면 GOVERNMENT_AGENCY, 영리 기업이면 COMPANY, 정규군 군종(육·해·공군·루프트바페·크릭스마리네)·최고사령부(OKW·스타프카·대본영)·함대(흑해 함대·연합함대)·집단군·전선군·군단·사단 같은 군부대이면 MILITARY_UNIT로 두고 type에는 가장 가까운 값을 넣으십시오. 아니면 belongsElsewhere는 null입니다.',
         '3. name은 표준 한국어 명칭(예: 북대서양조약기구, 동남아시아국가연합, 성전기사단), shortName은 널리 쓰는 약칭(예: NATO, ASEAN) — 없으면 null, localName은 공식 원어·영문 명칭(예: North Atlantic Treaty Organization, Comité de salut public)입니다.',
         '4. scope: 전 세계 대상이면 INTERNATIONAL, 주권 일부를 넘겨받는 초국가 블록(EU 등)이면 SUPRANATIONAL, 특정 권역(아태·동남아·유럽·북대서양 등)이면 REGIONAL, 한 나라 안이면 NATIONAL, 주·도 단위면 SUBNATIONAL, 도시·지역이면 LOCAL.',
         '5. foundedYear(설립·출범)와 dissolvedYear(해산·소멸)는 정수 연도로, 기원전은 음수로 적으십시오. 지금도 있으면 dissolvedYear는 null. 확실하지 않으면 null.',
@@ -544,7 +546,9 @@ export class AiOrganizationAssistService {
         .some((value) => ownKeys.has(normalizeOrganizationAssistName(value))),
     )
 
-    const belongsElsewhere = pickEnum(rawJson?.belongsElsewhere, ELSEWHERE_TYPES)
+    const belongsElsewhere =
+      pickEnum(rawJson?.belongsElsewhere, ELSEWHERE_TYPES) ??
+      (!duplicate && looksLikeRegularMilitaryUnit(name) ? 'MILITARY_UNIT' : null)
 
     const latencyMs = Date.now() - startedAt
     const diagnostics: string[] = [`처리 모델: ${modelName} (${latencyMs}ms)`]
