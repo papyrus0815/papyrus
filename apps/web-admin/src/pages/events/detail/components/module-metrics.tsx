@@ -110,9 +110,13 @@ interface ModuleMetricsProps {
   event: EventDetail
   readOnly?: boolean
   isMilitaryContext?: boolean
-  /** 수치·전력 탭 전체에 아직 아무 데이터가 없을 때 — 단일 빈 상태 화면을 세운다 */
+  /** 결과·수치 탭 전체에 아직 아무 데이터가 없을 때 — 단일 빈 상태 화면을 세운다 */
   fullTabEmpty?: boolean
+  /** 다른 결과 섹션(영토·성립·권력)이 이미 서 있고 수치가 0건일 때 빈 수치 카드를 숨길지 */
+  hideWhenEmpty?: boolean
   onStartForces?: () => void
+  onOpenTerritory?: () => void
+  onOpenStatehood?: () => void
   onOpenModulesWorkspace?: () => void
 }
 
@@ -141,7 +145,10 @@ export function ModuleMetrics({
   readOnly = false,
   isMilitaryContext = false,
   fullTabEmpty = false,
+  hideWhenEmpty = false,
   onStartForces,
+  onOpenTerritory,
+  onOpenStatehood,
   onOpenModulesWorkspace,
 }: ModuleMetricsProps) {
   const queryClient = useQueryClient()
@@ -432,26 +439,37 @@ export function ModuleMetrics({
     (overviewData?.descendants ?? []).some((childNode) => (childNode.metrics?.length ?? 0) > 0)
   const showFullEmptyState = fullTabEmpty && observations.length === 0 && !hasDescendantMetrics
 
+  if (
+    !showFullEmptyState &&
+    hideWhenEmpty &&
+    observations.length === 0 &&
+    placeholderRows.length === 0 &&
+    !hasDescendantMetrics &&
+    !editing
+  ) {
+    return null
+  }
+
   return (
     <S.Section id="module-metrics">
       {showFullEmptyState ? (
         <EventTabEmptyState
           Icon={FiBarChart2}
-          ariaLabel={isMilitaryContext ? '수치·전력 빈 상태' : '수치·지표 빈 상태'}
+          ariaLabel={isMilitaryContext ? '전력·결과·수치 빈 상태' : '결과·수치 빈 상태'}
           title={
             isMilitaryContext
-              ? '아직 기록된 수치 · 전력 데이터가 없습니다'
-              : '아직 기록된 수치 · 지표가 없습니다'
+              ? '아직 기록된 전력 · 수치 · 사건 결과가 없습니다'
+              : '아직 기록된 수치 · 사건 결과가 없습니다'
           }
           description={
             readOnly
-              ? '이 사건에 기록된 정량 수치나 전력 데이터가 없습니다.'
-              : '병력·사상자·피해 규모·득표율 등 사료마다 다른 수치를 출처와 함께 기록하면 비교 그래프와 손실률이 자동 생성됩니다.'
+              ? '이 사건에 기록된 피해·규모 수치나 영토·국가 성립·헌정 변동 결과가 없습니다.'
+              : '병력·사상자·피해액·득표율 같은 출처 기반 수치와, 사건의 결과로 일어난 영토 이전·국가 성립·권력 변동을 한곳에 기록합니다.'
           }
           primaryAction={
             !readOnly
               ? {
-                  label: '수치 기록하기',
+                  label: '피해 · 규모 수치 기록',
                   Icon: FiPlus,
                   onClick: () => setEditing({ kind: 'new' }),
                 }
@@ -461,25 +479,43 @@ export function ModuleMetrics({
             !readOnly
               ? onStartForces
                 ? {
-                    label: '전투서열 · 병기 기록',
+                    label: '참전 부대 · 병기 기록',
                     Icon: FiShield,
                     onClick: onStartForces,
                   }
-                : {
-                    label: '사망·부상 등 여러 지표 한 번에',
-                    Icon: FiList,
-                    onClick: () => setEditing({ kind: 'new', batch: true }),
-                  }
+                : onOpenTerritory
+                  ? {
+                      label: '영토 이전 기록',
+                      Icon: FiCompass,
+                      onClick: onOpenTerritory,
+                    }
+                  : {
+                      label: '사망·부상 등 여러 지표 한 번에',
+                      Icon: FiList,
+                      onClick: () => setEditing({ kind: 'new', batch: true }),
+                    }
               : undefined
           }
           quietLinks={
             !readOnly
               ? [
-                  ...(onStartForces
+                  {
+                    label: '여러 수치 지표 한 번에 입력하기',
+                    onClick: () => setEditing({ kind: 'new', batch: true }),
+                  },
+                  ...(onStartForces && onOpenTerritory
                     ? [
                         {
-                          label: '여러 지표 한 번에 기록하기',
-                          onClick: () => setEditing({ kind: 'new', batch: true }),
+                          label: '영토 이전 기록하기',
+                          onClick: onOpenTerritory,
+                        },
+                      ]
+                    : []),
+                  ...(onOpenStatehood
+                    ? [
+                        {
+                          label: '국가 성립 · 소멸 지정하기',
+                          onClick: onOpenStatehood,
                         },
                       ]
                     : []),
@@ -487,8 +523,8 @@ export function ModuleMetrics({
                     ? [
                         {
                           label: isMilitaryContext
-                            ? '작전 정보 · 전체 분석 모듈 열기'
-                            : '비교표 · 추가 모듈 열기',
+                            ? '작전 총괄 · 전체 분석 모듈 열기'
+                            : '비교표 · 추가 항목 열기',
                           onClick: onOpenModulesWorkspace,
                         },
                       ]
@@ -502,28 +538,28 @@ export function ModuleMetrics({
               : [
                   {
                     Icon: FiBookOpen,
-                    title: '출처 기반 정량 지표',
-                    description: '사료마다 엇갈리는 추정 범위와 출처 등급을 함께 남겨 신뢰도를 투명하게 구분합니다.',
-                  },
-                  {
-                    Icon: FiTrendingUp,
-                    title: '진영 · 국가별 비례 그래프',
-                    description: '동일 지표가 모이면 진영·참여국별 비례 막대 그래프와 손실률 요약이 자동 생성됩니다.',
+                    title: '출처 기반 피해 · 규모 수치',
+                    description: '사료마다 다른 추정 범위와 출처를 남겨 진영·국가별 비례 그래프와 손실률을 생성합니다.',
                   },
                   ...(isMilitaryContext
                     ? [
                         {
                           Icon: FiShield,
-                          title: '전투서열 · 투입 병기',
-                          description: '참전 군단·사단 편제와 주요 무기 체계를 진영별로 대조합니다.',
-                        },
-                        {
-                          Icon: FiCompass,
-                          title: '전장 지형 · 작전 정보',
-                          description: '기상·지형·전술적 전환점 등 군사 작전의 세부 맥락을 구조화해 기록합니다.',
+                          title: '참전 부대 편성 · 투입 병기',
+                          description: '투입된 군단·사단·함대(전투서열)와 주요 무기 체계, 진영별 교리를 대조합니다.',
                         },
                       ]
                     : []),
+                  {
+                    Icon: FiCompass,
+                    title: '영토 이전 · 국가 성립 · 소멸',
+                    description: '사건의 결과로 할양·병합·반환된 영토 지도와 건국·독립·멸망한 국가를 기록합니다.',
+                  },
+                  {
+                    Icon: FiTrendingUp,
+                    title: '권력 교체 · 헌정 출범 · 선거',
+                    description: '이 사건으로 시작된 통치자 즉위·취임, 새 헌정 체제 출범, 연결된 선거 결과를 보여 줍니다.',
+                  },
                 ]
           }
         />

@@ -6,6 +6,8 @@
  * 페이지 전용 훅은 ./hooks/* 에 위임한다.
  */
 import React, {
+  Suspense,
+  lazy,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -36,6 +38,8 @@ import {
 
 import { transformEventsFromApi, useEvents } from '@/entities/event/model'
 import type { FilterChip } from '@/entities/event/model'
+import { EVENTS_PAGE_SIZE_ALL } from '@/entities/event/model/types'
+import { EventPanelLoading } from '@/entities/event/ui/panel-loading'
 import { getEventById, getEventsCount } from '@/shared/api/events'
 import type { EventFetchError, EventResponseDto } from '@/shared/api/events'
 import { eventKeys } from '@/shared/api/event-query-keys'
@@ -126,6 +130,8 @@ import {
   type PrunableEvent,
   pruneEventFromPages,
 } from './lib/prune-deleted-event'
+
+const LazyEventChronoGlobe = lazy(() => import('../globe/event-chrono-globe'))
 
 /** 집중(넓게) 보기 선택 영속 키 — 세션 간 유지. 모듈 스코프(렌더마다 재생성 회피). */
 /** 목록 밀도 선택 영속 키 — 세션 간 유지. */
@@ -2162,8 +2168,38 @@ export const EventsCatalogPage: React.FC = () => {
     />
   )
 
+  const globeEvents = useMemo(() => {
+    if (viewMode !== CATALOG_VIEW_MODES.GLOBE) return []
+    const seenIds = new Set<string>()
+    const resolved: Array<HistoricalEvent & { descendantCount: number }> = []
+    for (const rowItem of matchedOnlyHierarchy) {
+      const nodeId = rowItem.node.id
+      if (seenIds.has(nodeId)) continue
+      const sourceEvent = eventByIdMap.get(nodeId)
+      if (!sourceEvent) continue
+      seenIds.add(nodeId)
+      resolved.push({
+        ...sourceEvent,
+        descendantCount: getEventDescendantCount(sourceEvent),
+      })
+    }
+    return resolved
+  }, [viewMode, matchedOnlyHierarchy, eventByIdMap])
+
   const activeSlot =
-    viewMode === CATALOG_VIEW_MODES.BOARD ? (
+    viewMode === CATALOG_VIEW_MODES.GLOBE ? (
+      <Suspense fallback={<EventPanelLoading label="4D 시공 지구본을 불러오는 중…" />}>
+        <LazyEventChronoGlobe
+          events={globeEvents}
+          countries={countries}
+          historicalCountries={historicalCountries}
+          selectedEventId={selectedEventId}
+          onSelectEvent={selectAndRevealEvent}
+          hasMoreData={hasMore}
+          onLoadAllEvents={() => handlePageSizeChange(EVENTS_PAGE_SIZE_ALL)}
+        />
+      </Suspense>
+    ) : viewMode === CATALOG_VIEW_MODES.BOARD ? (
       <EventBoardList
         density={listDensity}
         hiddenColumns={hiddenColumns}
@@ -2610,7 +2646,11 @@ export const EventsCatalogPage: React.FC = () => {
       {/* 제목은 시각 층에서 제거하고 접근성 트리에만 남긴다 — 좌측 nav의 활성 탭
           '사건'이 같은 말을 이미 하고 있고, 이 27px는 스크롤해도 회수되지 않았다. */}
       <PageStyles.VisuallyHiddenPageTitle>
-        {viewMode === CATALOG_VIEW_MODES.BOARD ? '사건 게시판' : '사건 연대표'}
+        {viewMode === CATALOG_VIEW_MODES.BOARD
+          ? '사건 게시판'
+          : viewMode === CATALOG_VIEW_MODES.GLOBE
+            ? '사건 3D 지구본'
+            : '사건 연대표'}
       </PageStyles.VisuallyHiddenPageTitle>
 
       <CatalogToolbar {...toolbarProps} />

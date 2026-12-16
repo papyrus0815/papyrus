@@ -39,6 +39,7 @@ export type SortOption = (typeof SORT_OPTIONS)[keyof typeof SORT_OPTIONS]
 export const CATALOG_VIEW_MODES = {
   BOARD: 'board',
   TIMELINE: 'timeline',
+  GLOBE: 'globe',
 } as const
 
 export type CatalogViewMode =

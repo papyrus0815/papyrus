@@ -55,8 +55,8 @@ export const getDescendantCount = (node?: KindHierarchyNodeLike): number => {
 }
 
 /** 이 사건의 자손 수 — 행·배지·정렬이 공유하는 단일 접근자. */
-export const getEventDescendantCount = (event: KindEventLike): number =>
-  getDescendantCount(event.hierarchy)
+export const getEventDescendantCount = (event?: KindEventLike | null): number =>
+  getDescendantCount(event?.hierarchy)
 
 /** 묶음 사건인가 */
 export const isCollectionEvent = (event: { kind?: EventKind | null }): boolean =>

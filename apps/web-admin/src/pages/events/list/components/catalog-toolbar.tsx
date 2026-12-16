@@ -22,6 +22,7 @@ import {
   FiDownload,
   FiLayers,
   FiFlag,
+  FiGlobe,
   FiSliders,
   FiArrowDown,
   FiHelpCircle,
@@ -323,6 +324,16 @@ export const CatalogToolbar: React.FC<Props> = ({
               >
                 <FiClock size={13} aria-hidden="true" />
                 <span>연대표</span>
+              </LedgerViewSwitchItem>
+              <LedgerViewSwitchItem
+                type="button"
+                $active={viewMode === CATALOG_VIEW_MODES.GLOBE}
+                aria-pressed={viewMode === CATALOG_VIEW_MODES.GLOBE}
+                onClick={() => onChangeViewMode(CATALOG_VIEW_MODES.GLOBE)}
+                title="3D 지구본 위에서 시대 재생과 사건 간 도미노 인과·전선 아크를 입체로 조망합니다"
+              >
+                <FiGlobe size={13} aria-hidden="true" />
+                <span>3D 지구본</span>
               </LedgerViewSwitchItem>
             </LedgerViewSwitch>
           )}

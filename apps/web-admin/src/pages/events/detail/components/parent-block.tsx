@@ -157,7 +157,7 @@ export function ParentBlock({
           ? [
               {
                 id: 'extra-parent',
-                label: '추가 상위 연결',
+                label: '함께 속한 다른 큰 사건 연결',
                 onSelect: onOpenExtrasModal,
               },
             ]
@@ -167,7 +167,7 @@ export function ParentBlock({
           : []),
         {
           id: 'release',
-          label: '상위 사건에서 빼기',
+          label: '소속 사건에서 빼기',
           danger: true,
           onSelect: onReleaseParent,
         },
@@ -176,18 +176,18 @@ export function ParentBlock({
 
   if (!parentEvent && extraParents.length === 0) {
     return (
-      <NetStyles.MembershipBar role="group" aria-label="소속 상위 사건">
+      <NetStyles.MembershipBar role="group" aria-label="소속된 큰 사건">
         <NetStyles.ParentZoneHead>
           <NetStyles.ParentZoneTitleGroup>
-            <NetStyles.ParentZoneTitle>소속 상위 사건</NetStyles.ParentZoneTitle>
+            <NetStyles.ParentZoneTitle>소속된 큰 사건</NetStyles.ParentZoneTitle>
             <NetStyles.ParentZoneHint>
-              ‘제2차 세계대전 › 노르망디 상륙작전’처럼 이 사건이 더 큰 전쟁·혁명·묶음 사건의 일부라면 상위 사건을 지정합니다.
+              ‘제2차 세계대전 › 노르망디 상륙작전’처럼 이 사건이 더 큰 전쟁·혁명·연속 사건의 일부라면 소속 사건을 지정합니다.
             </NetStyles.ParentZoneHint>
           </NetStyles.ParentZoneTitleGroup>
           <NetStyles.MembershipActions>
             <HeaderControlBtn type="button" onClick={onOpenParentModal}>
               <FiPlus size={13} aria-hidden />
-              상위 사건 지정
+              소속 사건 지정
             </HeaderControlBtn>
           </NetStyles.MembershipActions>
         </NetStyles.ParentZoneHead>
@@ -196,11 +196,11 @@ export function ParentBlock({
   }
 
   return (
-    <NetStyles.MembershipBar role="group" aria-label="소속 상위 사건">
+    <NetStyles.MembershipBar role="group" aria-label="소속된 큰 사건">
       <NetStyles.ParentZoneHead>
         <NetStyles.ParentZoneTitleGroup>
-          <NetStyles.ParentZoneTitle>소속 상위 사건</NetStyles.ParentZoneTitle>
-          <NetStyles.ParentZoneHint>이 사건이 속한 상위 묶음 사건과 계보 경로입니다.</NetStyles.ParentZoneHint>
+          <NetStyles.ParentZoneTitle>소속된 큰 사건</NetStyles.ParentZoneTitle>
+          <NetStyles.ParentZoneHint>이 사건이 속한 큰 사건과 상위 계보 경로입니다.</NetStyles.ParentZoneHint>
         </NetStyles.ParentZoneTitleGroup>
         <NetStyles.MembershipActions>
           {parentEvent ? (
@@ -343,7 +343,7 @@ export function ParentBlock({
       {extraParents.length > 0 && (
       <NetStyles.ExtraParentsRow>
         <NetStyles.BlockLabel id="network-extra-parents-label">
-          추가 상위
+          함께 속한 사건
         </NetStyles.BlockLabel>
         {extraParents.map((extra) => (
           <NetStyles.ExtraChip key={extra.id}>

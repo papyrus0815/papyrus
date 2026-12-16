@@ -182,6 +182,8 @@ export interface HistoricalEvent {
   endDate?: string
   endDatePrecision?: string | null
   location?: string
+  locationLatitude?: number | null
+  locationLongitude?: number | null
   tags: string[]
   background: string
   aftermath: string
@@ -250,8 +252,8 @@ export interface HistoricalEvent {
   sectionTitles?: string[] // 작성된 섹션 제목 리스트 (deprecated)
   eventSections?: EventSection[] // 사건 섹션 목록 (새 구조)
   eventImages?: EventImage[] // 사건 이미지 목록 (새 구조)
-  relatedCountries?: Array<{ id: string; name: string; flagEmoji?: string }> // 관련 현대 국가
-  relatedHistoricalCountries?: Array<{ id: string; name: string }> // 관련 역사적 국가
+  relatedCountries?: Array<{ id: string; name: string; flagEmoji?: string; role?: string | null }> // 관련 현대 국가
+  relatedHistoricalCountries?: Array<{ id: string; name: string; role?: string | null }> // 관련 역사적 국가
   /** 키워드 (동일 사건 매핑/검색용) */
   keywords?: string[] | null
 }

@@ -162,6 +162,8 @@ export interface HistoricalEvent {
   endDate?: string
   endDatePrecision?: string | null
   location?: string
+  locationLatitude?: number | null
+  locationLongitude?: number | null
   tags: string[]
   background: string
   aftermath: string

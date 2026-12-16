@@ -242,9 +242,9 @@ export function DetailContextLinks({
       setEntityId('')
       setNoteText('')
       setAdding(false)
-      notify.success('맥락 연결을 추가했습니다')
+      notify.success('작용 요인을 추가했습니다')
     } catch (error) {
-      notify.error(error instanceof Error ? error.message : '맥락 연결을 저장하지 못했습니다')
+      notify.error(error instanceof Error ? error.message : '작용 요인을 저장하지 못했습니다')
     } finally {
       setSaving(false)
     }
@@ -252,9 +252,9 @@ export function DetailContextLinks({
 
   const handleRemove = async (target: EventContextLinkView) => {
     const ok = await confirm({
-      title: '맥락 연결 끊기',
-      message: `‘${target.title}’ 연결을 끊을까요? 대상 자체는 지워지지 않습니다.`,
-      confirmLabel: '끊기',
+      title: '작용 요인 연결 해제',
+      message: `‘${target.title}’ 연결을 해제할까요? 대상 기록 자체는 지워지지 않습니다.`,
+      confirmLabel: '연결 해제',
     })
     if (!ok) return
     setSaving(true)
@@ -279,11 +279,11 @@ export function DetailContextLinks({
       <CollapsedActorSlot id="context-links">
         <CollapsedActorChipBtn
           type="button"
-          title="이 사건에 작용한 지형·기반시설·법령·기후·자원·사회 현상 연결"
+          title="이 사건에 작용한 지형·기반시설·법령·기후·자원·사회 현상을 연결합니다"
           onClick={() => setAdding(true)}
         >
           <FiPlus size={13} aria-hidden />
-          <span>맥락 연결</span>
+          <span>작용 요인 추가</span>
         </CollapsedActorChipBtn>
       </CollapsedActorSlot>
     )
@@ -293,12 +293,16 @@ export function DetailContextLinks({
     <S.Section id="context-links">
       <S.SectionHeaderGroup>
         <S.SectionHeader>
-          <S.SectionTitle>배경 맥락</S.SectionTitle>
-          {links.length > 0 && <S.SectionSubtitle>{links.length}</S.SectionSubtitle>}
+          <S.SectionTitle>작용 요인</S.SectionTitle>
+          <S.SectionSubtitle>
+            {links.length > 0
+              ? `${links.length}건 · 지형 · 기후 · 법령 · 시설`
+              : '지형 · 기후 · 법령 · 기반시설 · 자원'}
+          </S.SectionSubtitle>
           {!readOnly && !linksQuery.isError && (
             <S.SectionActions>
               <HeaderControlBtn type="button" onClick={() => setAdding((prev) => !prev)}>
-                {!adding && <FiPlus size={14} aria-hidden />} {adding ? '입력 닫기' : '맥락 연결'}
+                {!adding && <FiPlus size={14} aria-hidden />} {adding ? '입력 닫기' : '요인 추가'}
               </HeaderControlBtn>
             </S.SectionActions>
           )}
@@ -307,7 +311,7 @@ export function DetailContextLinks({
 
       {linksQuery.isError && (
         <LoadError
-          message="맥락 연결을 불러오지 못했습니다."
+          message="작용 요인을 불러오지 못했습니다."
           onRetry={() => void linksQuery.refetch()}
           retrying={linksQuery.isFetching}
         />
@@ -349,7 +353,7 @@ export function DetailContextLinks({
 
       {subEventContextRollup.length > 0 && (
         <SubRollupBox>
-          <SubRollupTitle>하위 사건의 맥락 {subEventContextRollup.length}</SubRollupTitle>
+          <SubRollupTitle>하위 사건에 작용한 요인 {subEventContextRollup.length}</SubRollupTitle>
           <LinksGrid>
             {subEventContextRollup.map((rollupItem) => (
               <LinkCard key={rollupItem.key}>

@@ -172,10 +172,10 @@ export function ModuleSides({
     <S.Section id="module-sides" aria-busy={busy}>
       <S.SectionHeaderGroup>
         <S.SectionHeader>
-          <S.SectionTitle>전투서열 · 병기 · 교리</S.SectionTitle>
-          {subtitleParts.length > 0 && (
-            <S.SectionSubtitle>{subtitleParts.join(' · ')}</S.SectionSubtitle>
-          )}
+          <S.SectionTitle>참전 부대 편성 · 병기 · 교리</S.SectionTitle>
+          <S.SectionSubtitle>
+            {subtitleParts.length > 0 ? subtitleParts.join(' · ') : '전투서열(ORBAT) · 장비 · 진영별 작전 비교'}
+          </S.SectionSubtitle>
           <S.SectionActions>
             {sides.length > 0 && onJumpToActors && (
               <HeaderControlBtn type="button" onClick={onJumpToActors}>

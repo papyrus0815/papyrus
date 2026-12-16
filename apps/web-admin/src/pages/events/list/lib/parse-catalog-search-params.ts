@@ -174,13 +174,13 @@ export const serializePageSizeParam = (size: number): string | null => {
   return size !== DEFAULT_PAGE_SIZE ? String(size) : null
 }
 
-/** 보기 방식 파라미터 — `timeline`만 명시 허용하고 그 외(구 링크 `list`·`grid` 등 포함)는 기본 `board`로 낙하 */
+/** 보기 방식 파라미터 — `timeline`·`globe`만 명시 허용하고 그 외(구 링크 `list`·`grid` 등 포함)는 기본 `board`로 낙하 */
 export const parseViewModeParam = (raw: string | null): CatalogViewMode => {
   if (raw === null) return DEFAULT_CATALOG_VIEW
   const value = raw.trim().toLowerCase()
-  return value === CATALOG_VIEW_MODES.TIMELINE
-    ? CATALOG_VIEW_MODES.TIMELINE
-    : DEFAULT_CATALOG_VIEW
+  if (value === CATALOG_VIEW_MODES.TIMELINE) return CATALOG_VIEW_MODES.TIMELINE
+  if (value === CATALOG_VIEW_MODES.GLOBE) return CATALOG_VIEW_MODES.GLOBE
+  return DEFAULT_CATALOG_VIEW
 }
 
 /**

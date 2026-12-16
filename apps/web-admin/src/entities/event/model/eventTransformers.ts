@@ -112,6 +112,10 @@ export const transformEventsFromApi = (
       startDatePrecision: evt.startDatePrecision ?? undefined,
       endDatePrecision: evt.endDatePrecision ?? undefined,
       location: evt.location ?? undefined,
+      locationLatitude:
+        (evt as { locationLatitude?: number | null }).locationLatitude ?? null,
+      locationLongitude:
+        (evt as { locationLongitude?: number | null }).locationLongitude ?? null,
       tags: [],
       background: evt.background ?? '',
       aftermath: evt.aftermath ?? '',

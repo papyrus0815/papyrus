@@ -565,13 +565,14 @@ export function DetailNarrative({
                 )}
                 <HeaderControlBtn
                   type="button"
+                  title="배경 서술을 연도·소주제별 번호 단락으로 나누어 추가합니다"
                   onClick={() => {
                     backgroundFold.setCollapsed(false)
                     background.add()
                   }}
                 >
                   <FiPlus size={13} aria-hidden />
-                  단락 추가
+                  {backgroundRows.length === 0 ? '소주제 단락' : '단락 추가'}
                 </HeaderControlBtn>
               </S.SectionActions>
             </S.SectionHeader>
@@ -629,27 +630,6 @@ export function DetailNarrative({
               }}
             />
           )}
-          {!event.deletedAt &&
-            openAiKind !== 'background' &&
-            !event.background?.trim() &&
-            !hasNonEmptySectionRows(backgroundRows) && (
-              <BackgroundAssistBar role="note">
-                <span>
-                  사건 요약·참여국·연관 사건 맥락을 바탕으로 배경 요약과 연도별 단락 초안을 채울 수 있습니다.
-                </span>
-                <AssistActionBtn
-                  type="button"
-                  onClick={() => {
-                    backgroundFold.setCollapsed(false)
-                    closeLeadEditor('background')
-                    setOpenAiKind('background')
-                  }}
-                >
-                  <FiCpu size={12} aria-hidden />
-                  AI로 배경 초안 작성
-                </AssistActionBtn>
-              </BackgroundAssistBar>
-            )}
           {!event.deletedAt && (hasLeadOverlap || canExtractNarrativeFromBackground) && (
             <BackgroundAssistBar role="note">
               <span>
@@ -749,61 +729,66 @@ export function DetailNarrative({
             clampLead={plainTextLength(event.background) > LEAD_CLAMP_CHARS}
             onRequestExpand={() => backgroundFold.setCollapsed(false)}
             lead={
-              <S.SectionBody>
-                <InlineRichText
-                  value={event.background ?? ''}
-                  /* 비우면 빈 문자열을 보내 컬럼을 비운다(`|| undefined`는 서버가 무시). */
-                  onSave={(next) => onPatch({ background: next })}
-                  /* 아래 번호 단락이 본론이고 이 줄은 그 앞에 두는 요약 — 선택이라고 적는다. */
-                  placeholder="사건 직전의 정세·도화선 — 요약 한 문단(선택)"
-                  label="배경 요약"
-                  closeSignal={leadCloseSignal.background}
-                  autoOpen={
-                    autoStartTarget?.kind === 'background' &&
-                    !autoStartTarget?.openAi &&
-                    !event.background?.trim()
-                  }
-                  onPersonClick={onPersonClick}
-                  onEventClick={onEventClick}
-                  onEntityLink={handleEntityLink}
-                  transformReadHtml={readProseHtml}
-                />
-                {!event.deletedAt && Boolean(event.background?.trim()) && (
-                  <ParagraphAiUpgradePanel
-                    eventId={event.id}
-                    targetKind="background"
-                    paragraphLabel="배경 요약"
-                    paragraphIndex={null}
-                    paragraphTitle="배경 요약"
-                    paragraphContentHtml={event.background ?? ''}
-                    allowTitleEdit={false}
-                    currentLeadHtml={event.background}
-                    allSections={backgroundRows.map((secRow) => ({
-                      title: secRow.title,
-                      contentHtml: secRow.content,
-                    }))}
-                    externalOpenSignal={
-                      paragraphSignal?.kind === 'background' &&
-                      paragraphSignal.sectionIndex === null
-                        ? {
-                            seq: paragraphSignal.seq,
-                            excerpt: paragraphSignal.excerpt,
-                          }
-                        : null
+              Boolean(event.background?.trim()) || backgroundRows.length === 0 ? (
+                <S.SectionBody>
+                  <InlineRichText
+                    value={event.background ?? ''}
+                    /* 비우면 빈 문자열을 보내 컬럼을 비운다(`|| undefined`는 서버가 무시). */
+                    onSave={(next) => onPatch({ background: next })}
+                    placeholder={
+                      backgroundRows.length === 0
+                        ? '사건이 일어나게 된 배경·원인과 직전 정세를 기록하세요 (긴 글은 우상단 ‘소주제 단락’으로 나눌 수 있습니다)'
+                        : '배경 전체 도입 요약'
                     }
-                    onUpgradeParagraph={({ contentHtml }) => {
-                      onPatch({ background: contentHtml })
-                      triggerIncrementalEventSync(event.id)
-                    }}
-                    onAppendToParagraph={(appendHtml) => {
-                      onPatch({
-                        background: `${event.background ?? ''}${appendHtml}`,
-                      })
-                      triggerIncrementalEventSync(event.id)
-                    }}
+                    label="배경 서술"
+                    closeSignal={leadCloseSignal.background}
+                    autoOpen={
+                      autoStartTarget?.kind === 'background' &&
+                      !autoStartTarget?.openAi &&
+                      !event.background?.trim()
+                    }
+                    onPersonClick={onPersonClick}
+                    onEventClick={onEventClick}
+                    onEntityLink={handleEntityLink}
+                    transformReadHtml={readProseHtml}
                   />
-                )}
-              </S.SectionBody>
+                  {!event.deletedAt && Boolean(event.background?.trim()) && (
+                    <ParagraphAiUpgradePanel
+                      eventId={event.id}
+                      targetKind="background"
+                      paragraphLabel="배경 도입"
+                      paragraphIndex={null}
+                      paragraphTitle="배경 도입"
+                      paragraphContentHtml={event.background ?? ''}
+                      allowTitleEdit={false}
+                      currentLeadHtml={event.background}
+                      allSections={backgroundRows.map((secRow) => ({
+                        title: secRow.title,
+                        contentHtml: secRow.content,
+                      }))}
+                      externalOpenSignal={
+                        paragraphSignal?.kind === 'background' &&
+                        paragraphSignal.sectionIndex === null
+                          ? {
+                              seq: paragraphSignal.seq,
+                              excerpt: paragraphSignal.excerpt,
+                            }
+                          : null
+                      }
+                      onUpgradeParagraph={({ contentHtml }) => {
+                        onPatch({ background: contentHtml })
+                        triggerIncrementalEventSync(event.id)
+                      }}
+                      onAppendToParagraph={(appendHtml) => {
+                        onPatch({
+                          background: `${event.background ?? ''}${appendHtml}`,
+                        })
+                        triggerIncrementalEventSync(event.id)
+                      }}
+                    />
+                  )}
+                </S.SectionBody>
+              ) : undefined
             }
           />
           </div>
@@ -1098,13 +1083,14 @@ export function DetailNarrative({
                 )}
                 <HeaderControlBtn
                   type="button"
+                  title="여파 서술을 소주제별 번호 단락으로 나누어 추가합니다"
                   onClick={() => {
                     aftermathFold.setCollapsed(false)
                     aftermath.add()
                   }}
                 >
                   <FiPlus size={13} aria-hidden />
-                  단락 추가
+                  {aftermathRows.length === 0 ? '소주제 단락' : '단락 추가'}
                 </HeaderControlBtn>
               </S.SectionActions>
             </S.SectionHeader>
@@ -1245,60 +1231,66 @@ export function DetailNarrative({
             clampLead={plainTextLength(event.aftermath) > LEAD_CLAMP_CHARS}
             onRequestExpand={() => aftermathFold.setCollapsed(false)}
             lead={
-              <S.SectionBody>
-                <InlineRichText
-                  value={event.aftermath ?? ''}
-                  /* 비우면 빈 문자열을 보내 컬럼을 비운다(`|| undefined`는 서버가 무시). */
-                  onSave={(next) => onPatch({ aftermath: next })}
-                  placeholder="사건 직후의 결과·후속 영향 — 요약 한 문단(선택)"
-                  label="여파 요약"
-                  closeSignal={leadCloseSignal.aftermath}
-                  autoOpen={
-                    autoStartTarget?.kind === 'aftermath' &&
-                    !autoStartTarget?.openAi &&
-                    !event.aftermath?.trim()
-                  }
-                  onPersonClick={onPersonClick}
-                  onEventClick={onEventClick}
-                  onEntityLink={handleEntityLink}
-                  transformReadHtml={readProseHtml}
-                />
-                {!event.deletedAt && Boolean(event.aftermath?.trim()) && (
-                  <ParagraphAiUpgradePanel
-                    eventId={event.id}
-                    targetKind="aftermath"
-                    paragraphLabel="여파 요약"
-                    paragraphIndex={null}
-                    paragraphTitle="여파 요약"
-                    paragraphContentHtml={event.aftermath ?? ''}
-                    allowTitleEdit={false}
-                    currentLeadHtml={event.aftermath}
-                    allSections={aftermathRows.map((secRow) => ({
-                      title: secRow.title,
-                      contentHtml: secRow.content,
-                    }))}
-                    externalOpenSignal={
-                      paragraphSignal?.kind === 'aftermath' &&
-                      paragraphSignal.sectionIndex === null
-                        ? {
-                            seq: paragraphSignal.seq,
-                            excerpt: paragraphSignal.excerpt,
-                          }
-                        : null
+              Boolean(event.aftermath?.trim()) || aftermathRows.length === 0 ? (
+                <S.SectionBody>
+                  <InlineRichText
+                    value={event.aftermath ?? ''}
+                    /* 비우면 빈 문자열을 보내 컬럼을 비운다(`|| undefined`는 서버가 무시). */
+                    onSave={(next) => onPatch({ aftermath: next })}
+                    placeholder={
+                      aftermathRows.length === 0
+                        ? '사건 직후의 결과와 제도·국제질서·후속 사건에 미친 파장을 기록하세요 (긴 글은 우상단 ‘소주제 단락’으로 나눌 수 있습니다)'
+                        : '여파 전체 도입 요약'
                     }
-                    onUpgradeParagraph={({ contentHtml }) => {
-                      onPatch({ aftermath: contentHtml })
-                      triggerIncrementalEventSync(event.id)
-                    }}
-                    onAppendToParagraph={(appendHtml) => {
-                      onPatch({
-                        aftermath: `${event.aftermath ?? ''}${appendHtml}`,
-                      })
-                      triggerIncrementalEventSync(event.id)
-                    }}
+                    label="여파 서술"
+                    closeSignal={leadCloseSignal.aftermath}
+                    autoOpen={
+                      autoStartTarget?.kind === 'aftermath' &&
+                      !autoStartTarget?.openAi &&
+                      !event.aftermath?.trim()
+                    }
+                    onPersonClick={onPersonClick}
+                    onEventClick={onEventClick}
+                    onEntityLink={handleEntityLink}
+                    transformReadHtml={readProseHtml}
                   />
-                )}
-              </S.SectionBody>
+                  {!event.deletedAt && Boolean(event.aftermath?.trim()) && (
+                    <ParagraphAiUpgradePanel
+                      eventId={event.id}
+                      targetKind="aftermath"
+                      paragraphLabel="여파 도입"
+                      paragraphIndex={null}
+                      paragraphTitle="여파 도입"
+                      paragraphContentHtml={event.aftermath ?? ''}
+                      allowTitleEdit={false}
+                      currentLeadHtml={event.aftermath}
+                      allSections={aftermathRows.map((secRow) => ({
+                        title: secRow.title,
+                        contentHtml: secRow.content,
+                      }))}
+                      externalOpenSignal={
+                        paragraphSignal?.kind === 'aftermath' &&
+                        paragraphSignal.sectionIndex === null
+                          ? {
+                              seq: paragraphSignal.seq,
+                              excerpt: paragraphSignal.excerpt,
+                            }
+                          : null
+                      }
+                      onUpgradeParagraph={({ contentHtml }) => {
+                        onPatch({ aftermath: contentHtml })
+                        triggerIncrementalEventSync(event.id)
+                      }}
+                      onAppendToParagraph={(appendHtml) => {
+                        onPatch({
+                          aftermath: `${event.aftermath ?? ''}${appendHtml}`,
+                        })
+                        triggerIncrementalEventSync(event.id)
+                      }}
+                    />
+                  )}
+                </S.SectionBody>
+              ) : undefined
             }
           />
           </div>

@@ -54,7 +54,7 @@ export function EventKindGuideModal({
   const developmentCount = (event.eventSections ?? []).filter(
     (section) => sectionKindOf(section.sectionType) === 'narrative',
   ).length
-  const currentLabel = isCollection ? (parentTitle ? '묶음 사건' : '최상위 사건') : '단일 사건'
+  const currentLabel = isCollection ? '연속·대형 사건' : '단일 사건'
 
   const run = (action: () => void) => {
     onClose()
@@ -67,14 +67,13 @@ export function EventKindGuideModal({
       onClose={onClose}
       initialFocusRef={leadRef}
       size="wide"
-      title="사건 종류 안내"
+      title="사건 구조 안내 (단일 ↔ 연속·대형)"
       subtitle={`지금 이 사건은 '${currentLabel}'입니다`}
     >
       <ModalBody>
         <Lead ref={leadRef} tabIndex={-1}>
-          사건은 두 종류입니다. 한 덩어리로 서술하는 <b>단일 사건</b>과, 여러 국면(하위 사건)을
-          거느리는 <b>묶음 사건</b>. 상위가 없는 묶음 사건이 목록에서 <b>최상위 사건</b>으로
-          표시됩니다.
+          사건 기록 방식은 두 가지입니다. 한 사건의 흐름을 본문 글로 서술하는 <b>단일 사건</b>과, 여러 세부
+          사건(전투·회담·조약 등)을 하위 사건으로 품어 연표를 이루는 <b>연속·대형 사건(묶음 사건)</b>입니다.
         </Lead>
 
         <Compare>
@@ -82,23 +81,23 @@ export function EventKindGuideModal({
             <KindName>
               단일 사건 {!isCollection && <Now>지금</Now>}
             </KindName>
-            <KindExample>예: 전투 · 회담 · 조약 체결 · 선언</KindExample>
+            <KindExample>예: 개별 전투 · 회담 · 조약 체결 · 선언</KindExample>
             <List>
-              <li>배경 · 전개 · 여파를 글로 씁니다</li>
-              <li>하위 사건을 둘 수 없습니다</li>
+              <li>배경 · 전개 · 여파를 본문 단락으로 직접 서술합니다</li>
+              <li>아래에 별도의 하위 사건을 두지 않습니다</li>
             </List>
           </KindCard>
           <KindCard $current={isCollection}>
             <KindName>
-              묶음 사건 {isCollection && <Now>지금</Now>}
+              연속·대형 사건 {isCollection && <Now>지금</Now>}
             </KindName>
-            <KindExample>예: 전쟁 · 위기 · 개혁 · 운동</KindExample>
+            <KindExample>예: 전쟁 · 장기 위기 · 개혁 · 사회 운동</KindExample>
             <List>
               <li>
-                <b>전개 = 하위 사건</b>들 — 글 대신 일어난 일을 하위 사건으로 등록하고, 길면 국면(목차)으로 나눕니다
+                <b>전개 = 하위 사건 연표</b> — 세부 사건들을 하위로 등록하고, 기간이 길면 시기 구분(장·목차)으로 나눕니다
               </li>
-              <li>본문에는 배경과 여파만 씁니다</li>
-              <li>상위가 없으면 &lsquo;최상위 사건&rsquo;</li>
+              <li>이 사건 본체에는 전체 요약·배경·여파를 적습니다</li>
+              <li><b>하위 종합</b> 탭에서 하위 사건 전체의 간트 연표·지도·통계를 한눈에 봅니다</li>
             </List>
           </KindCard>
         </Compare>
@@ -111,10 +110,10 @@ export function EventKindGuideModal({
               </li>
               <li>
                 새로 만들려면 <b>[하위 사건 추가]</b>, 이미 등록된 사건을 붙이려면{' '}
-                <b>[기존 사건 모으기]</b>.
+                <b>[기존 사건 모으기]</b>를 누릅니다.
               </li>
               <li>
-                <b>조망</b> 탭에서 하위 사건 전부의 간트·참여국·빈 구간을 한눈에 봅니다.
+                <b>하위 종합</b> 탭에서 하위 사건 전부의 간트 연표·참여국 분포·누락 점검표를 한눈에 봅니다.
               </li>
             </Steps>
             {childCount === 0 ? (
@@ -127,10 +126,10 @@ export function EventKindGuideModal({
             )}
           </Block>
         ) : (
-          <Block title="이 사건을 최상위 사건으로 만들기">
+          <Block title="이 사건을 연속·대형 사건으로 전환하기">
             <Steps>
               <li>
-                아래 <b>[지금 최상위 사건으로 만들기]</b>를 누릅니다.
+                아래 <b>[연속·대형 사건으로 전환]</b>을 누릅니다.
               </li>
               {developmentCount > 0 ? (
                 <li>
@@ -139,16 +138,15 @@ export function EventKindGuideModal({
                   사건&rsquo;을 고르면 그 단락 글이 새 하위 사건의 본문이 됩니다.
                 </li>
               ) : (
-                <li>전개 단락이 없어 바로 바뀝니다.</li>
+                <li>전개 단락이 없어 바로 전환됩니다.</li>
               )}
               <li>
-                바뀐 뒤 <b>개요 → 전개 → [하위 사건 추가]</b>로 국면을 하나씩 등록합니다.
+                전환된 뒤 <b>개요 → 전개 → [하위 사건 추가]</b>로 세부 사건을 하나씩 등록합니다.
               </li>
             </Steps>
             {parentTitle && (
               <Note>
-                이 사건은 &lsquo;{parentTitle}&rsquo;의 하위라서, 묶음이 되어도 최상위가 아니라 그
-                아래의 중간 묶음이 됩니다. 최상위로 올리려면 연관 탭에서 상위를 해제하세요.
+                이 사건은 &lsquo;{parentTitle}&rsquo;의 하위 사건이므로 그 안에서 세부 하위 사건들을 묶는 중간 사건이 됩니다. 독립된 큰 사건으로 올리려면 연관 탭에서 소속을 해제하세요.
               </Note>
             )}
           </Block>
@@ -177,7 +175,7 @@ export function EventKindGuideModal({
               </Button>
             )}
             <Button type="button" $primary onClick={() => run(onSplit)}>
-              {parentTitle ? '지금 묶음 사건으로 만들기' : '지금 최상위 사건으로 만들기'}
+              연속·대형 사건으로 전환
             </Button>
           </>
         )}

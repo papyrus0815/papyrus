@@ -90,15 +90,15 @@ export function EventActionsMenu({
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="사건 편집 및 관리 메뉴"
-        title="메타 항목 추가 · 사건 설정 · 삭제"
+        aria-label="사건 구조 및 관리 메뉴"
+        title="사건 구조 설정 · 단축키 · 삭제"
         onClick={() => setOpen((prev) => !prev)}
       >
         <FiMoreHorizontal aria-hidden />
       </Trigger>
       {open && (
         <Menu role="menu">
-          {hasQuickAdds && <SectionLabel>표제 · 부가 메타 추가</SectionLabel>}
+          {hasQuickAdds && <SectionLabel>표제 · 부가 정보</SectionLabel>}
           {onAddSubtitle && (
             <MenuItem
               type="button"
@@ -179,7 +179,7 @@ export function EventActionsMenu({
             >
               <FiHelpCircle aria-hidden />
               <span>
-                사건 종류 변경 · 안내{kindLabel ? ` (${kindLabel})` : ''}
+                사건 구조 변경 · 안내{kindLabel ? ` (${kindLabel})` : ''}
               </span>
             </MenuItem>
           )}
@@ -187,14 +187,14 @@ export function EventActionsMenu({
             <MenuItem
               type="button"
               role="menuitem"
-              title="이 사건을 상위 사건의 하위에서 빼 최상위 사건으로 둡니다"
+              title="이 사건을 소속된 큰 사건에서 분리해 독립 사건으로 둡니다"
               onClick={() => {
                 setOpen(false)
                 onDetachFromParent()
               }}
             >
               <FiCornerLeftUp aria-hidden />
-              <MenuText>‘{parentTitle}’에서 빼기</MenuText>
+              <MenuText>‘{parentTitle}’ 소속 해제</MenuText>
             </MenuItem>
           )}
           {onOpenShortcuts && (

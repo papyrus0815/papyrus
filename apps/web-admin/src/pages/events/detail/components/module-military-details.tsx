@@ -40,14 +40,20 @@ const COMBAT_TYPES: Array<{ value: string; label: string }> = [
   { value: 'COMBINED', label: '합동' },
 ]
 
+const DOCTRINE_OVERLAP_KEYS: ReadonlySet<keyof MilitaryDetailsShape> = new Set([
+  'objective',
+  'strategy',
+  'tactics',
+])
+
 const TEXT_FIELDS: Array<{ key: keyof MilitaryDetailsShape; label: string }> = [
-  { key: 'objective', label: '목적' },
-  { key: 'tactics', label: '전술' },
-  { key: 'strategy', label: '전략' },
-  { key: 'outcome', label: '결과' },
-  { key: 'territoryChanges', label: '영토 변화' },
-  { key: 'treaty', label: '강화·조약' },
-  { key: 'strategicImpact', label: '전략적 영향' },
+  { key: 'objective', label: '작전 목적' },
+  { key: 'tactics', label: '주요 전술' },
+  { key: 'strategy', label: '전체 전략' },
+  { key: 'outcome', label: '작전 결과' },
+  { key: 'territoryChanges', label: '전선 · 영토 요약' },
+  { key: 'treaty', label: '강화 · 조약 요약' },
+  { key: 'strategicImpact', label: '군사 · 전략적 영향' },
 ]
 
 /**
@@ -88,8 +94,17 @@ export function ModuleMilitaryDetails({
    * 빈 칸은 접는다 — 내용 없는 작전 정보(이집트 원정)는 '입력'·'선택' 자리표시 13개가 414px을 먹었다.
    * 채운 줄만 보이고, 빈 줄은 '비어 있는 항목 N개'를 눌러야 열린다. 전부 비었으면 안내 한 줄 + '항목 채우기'.
    */
-  const filledText = TEXT_FIELDS.filter((field) => String(md[field.key] ?? '').trim())
-  const emptyText = TEXT_FIELDS.filter((field) => !String(md[field.key] ?? '').trim())
+  const hasComparisonSides = (event.sides?.length ?? 0) >= 2
+  /* 양측 진영이 있을 때는 진영별 목표·전략·전술 대조표(SideDoctrineComparison)가 정본이므로,
+     여기서는 기존에 이미 적어 둔 값이 있을 때만 보여 주고 빈 중복 입력칸은 숨긴다 */
+  const activeTextFields = TEXT_FIELDS.filter(
+    (field) =>
+      !hasComparisonSides ||
+      !DOCTRINE_OVERLAP_KEYS.has(field.key) ||
+      Boolean(String(md[field.key] ?? '').trim()),
+  )
+  const filledText = activeTextFields.filter((field) => String(md[field.key] ?? '').trim())
+  const emptyText = activeTextFields.filter((field) => !String(md[field.key] ?? '').trim())
   const hasAnything =
     filledText.length > 0 || combatTypes.length > 0 || warCost.trim() !== '' || Boolean(md.conflictType)
   const [showEmpty, setShowEmpty] = useState(false)
@@ -109,7 +124,7 @@ export function ModuleMilitaryDetails({
           onSave={(next) => updateDetails({ [field.key]: next.trim() || undefined })}
           placeholder={
             field.key === 'territoryChanges'
-              ? '전선·점령 경과 요약 (국가별 분할·할양 정본은 참여 탭 영토 이전)'
+              ? '전선·점령 경과 요약 (국가별 분할·할양 정본은 아래 영토 이전 섹션)'
               : '입력'
           }
           multiline
@@ -117,7 +132,7 @@ export function ModuleMilitaryDetails({
         />
         {field.key === 'territoryChanges' && onJumpToTerritory && (
           <CanonicalJumpBtn type="button" onClick={onJumpToTerritory}>
-            <span>국가별 득실 합계·영역 지도는 참여 탭 ‘영토 이전’에서 기록</span>
+            <span>국가별 득실 합계·영역 지도는 아래 ‘영토 이전’ 섹션에서 기록</span>
             <FiArrowRight size={12} aria-hidden />
           </CanonicalJumpBtn>
         )}
@@ -129,10 +144,11 @@ export function ModuleMilitaryDetails({
     <S.Section id="module-military-details">
       <S.SectionHeaderGroup>
         <S.SectionHeader>
-          <S.SectionTitle>작전 정보</S.SectionTitle>
+          <S.SectionTitle>작전 총괄 · 전장 개요</S.SectionTitle>
+          <S.SectionSubtitle>전투 양상(지상·해상·공중) · 종합 결과 · 전쟁 비용</S.SectionSubtitle>
           <S.SectionActions>
             <ModuleRemoveAction
-              label="작전 정보"
+              label="작전 총괄 정보"
               onRemove={() =>
                 onPatch(
                   buildMilitaryPatch(event, () => null),
@@ -183,7 +199,7 @@ export function ModuleMilitaryDetails({
           )}
 
           {/* 순서는 고정(목적→…→전략적 영향) — 채운 줄과 빈 줄을 갈라 놓지 않는다 */}
-          {TEXT_FIELDS.filter((field) => isShown(filledText.includes(field))).map(textRow)}
+          {activeTextFields.filter((field) => isShown(filledText.includes(field))).map(textRow)}
 
           {isShown(warCost.trim() !== '') && (
             <S.DefRow>

@@ -141,8 +141,8 @@ export function EventPhaseEditor({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="국면 나누기"
-      subtitle="이 사건을 시간으로 나눈 장(章) — 사건이 아니라 목차라서 사건 목록에 따로 서지 않습니다"
+      title="시기 구분 (장·목차) 나누기"
+      subtitle="긴 사건을 '1기 개전기 · 2기 전환기'처럼 시기별 목차(장)로 나눕니다 — 별도 사건이 아니므로 사건 목록에 따로 등록되지 않습니다"
       maxWidth="760px"
     >
       <Body>
@@ -228,7 +228,7 @@ export function EventPhaseEditor({
             setDrafts((prev) => [...prev, { key: nextKey(), title: '', start: '', end: '', description: '' }])
           }
         >
-          <FiPlus aria-hidden /> 국면 추가
+          <FiPlus aria-hidden /> 시기 구분(장) 추가
         </AddRow>
         {hasBoundaryIssues && (
           <Note $warn>

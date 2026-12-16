@@ -28,7 +28,6 @@ import {
   useDeleteEventToTrash,
 } from '@/widgets/event/event-trash/event-trash'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { FiCpu, FiPlus, FiZap } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -37,11 +36,7 @@ import {
   participantKey,
   toParticipants,
 } from '@/entities/event/model'
-import {
-  ledgerAccent,
-  ledgerAccentSubtle,
-  RADIUS,
-} from '@/entities/event/ui/ledger-tokens'
+import { ledgerAccent } from '@/entities/event/ui/ledger-tokens'
 import { EventPanelLoading } from '@/entities/event/ui/panel-loading'
 import { CommentSection } from '@/entities/comment'
 import { useDocumentTitle } from '@/shared/hooks/use-document-title.hook'
@@ -53,7 +48,6 @@ import { CollectionDevelopment } from './components/collection-development'
 import { CollectionWholeTextNotice } from './components/collection-whole-text-notice'
 import { CountryInfoModal } from './components/country-info-modal'
 import { DetailActors } from './components/detail-actors'
-import { CollapsedActorChipBtn, HeaderControlBtn } from './components/actors/actors.styles'
 import { DetailAppendix } from './components/detail-appendix'
 import {
   ContemporaryHeadsLink,
@@ -67,7 +61,7 @@ import {
 } from './components/detail-loading'
 import { DetailNarrative } from './components/detail-narrative'
 import { EventActionsMenu } from './components/event-actions-menu'
-import * as AiPanel from './components/ai-panel.styles'
+import { EventAddRecordHub, EventAiHub } from './components/event-workspace-hubs'
 import { EventGapFillPanel } from './components/event-gap-fill-panel'
 import { EventNarrativeBulkComposer } from './components/event-narrative-bulk-composer'
 import { DetailNetwork } from './components/detail-network'
@@ -83,7 +77,6 @@ import { DetailRail } from './components/detail-rail'
 import { DetailStatehood, statehoodEntries } from './components/detail-statehood'
 import { DetailTerritory } from './components/detail-territory'
 import { DetailWarDeclaration } from './components/detail-war-declaration'
-import { FillInStrip } from './components/fill-in-strip'
 import { InlineEditProvider } from './components/inline'
 import { KeyboardShortcutsModal } from './components/keyboard-shortcuts-modal'
 import { ModuleAdd } from './components/module-add'
@@ -128,13 +121,13 @@ import { useUndoablePatch } from './use-undoable-patch'
 type EventTabId = 'overview' | 'survey' | 'actors' | 'modules' | 'links' | 'media'
 
 const EVENT_TABS: ReadonlyArray<{ id: EventTabId; label: string; hint: string }> = [
-  { id: 'overview', label: '개요', hint: '배경 · 전개 · 여파 · 댓글' },
-  /* 묶음 사건만 — 하위 사건 전부를 한 화면에 모은다 */
-  { id: 'survey', label: '조망', hint: '하위 사건 전부 — 전개 간트 · 참여국 · 분포 · 기록 점검' },
-  { id: 'actors', label: '참여', hint: '참여 국가·인물 · 대립 진영 · 기관·정당·내각 · 성립·영토·권력 변동' },
-  { id: 'modules', label: '수치·전력', hint: '병력·사상자·피해 규모 등 정량 지표와 전투서열·병기·작전 분석' },
-  { id: 'links', label: '연관', hint: '조약 · 상위·하위·관련 사건' },
-  { id: 'media', label: '자료', hint: '이미지' },
+  { id: 'overview', label: '개요', hint: '요약 · 배경 · 전개 · 여파 · 댓글' },
+  { id: 'actors', label: '참여', hint: '참여 국가·인물 · 대립 진영 · 기관·정당·기구·기업·행정부' },
+  { id: 'modules', label: '결과 · 수치', hint: '피해·규모 수치와 영토 이전 · 국가 성립·소멸 · 권력 변동' },
+  { id: 'links', label: '연관 · 요인', hint: '소속 사건 · 전후 인과 사건 · 조약 · 작용 요인(지형·기후·법령)' },
+  /* 연속·대형 사건만 — 하위 사건 전부를 한 화면에서 집계·분석한다 */
+  { id: 'survey', label: '하위 종합', hint: '하위 사건 전체 — 간트 연표 · 참여국 분포 · 발생 지도 · 누락 점검' },
+  { id: 'media', label: '자료', hint: '사료 · 지도 · 사진 이미지' },
 ]
 
 const isEventTab = (value: string | null): value is EventTabId =>
@@ -154,8 +147,8 @@ const LazyEventOverviewPanel = lazy(() =>
 function tabOfSection(id: string, promoteTreaties: boolean): EventTabId {
   /* 선전포고 당사국 보드는 개요에만 선다(그 사건의 핵심 사실) — 참여 탭에는 같은 나라의 목록이 이미 있다 */
   if (/^(background|narrative|aftermath|comments|development|war-declaration)/.test(id)) return 'overview'
-  if (/^(actors|statehood|territory|power|departments|political-parties|organizations|companies|module-cabinets)/.test(id)) return 'actors'
-  if (id.startsWith('module-')) return 'modules'
+  if (/^(actors|departments|political-parties|organizations|companies|module-cabinets)/.test(id)) return 'actors'
+  if (/^(module-|statehood|territory|power)/.test(id)) return 'modules'
   if (id === 'treaties') return promoteTreaties ? 'overview' : 'links'
   if (id === 'network' || id === 'context-links') return 'links'
   if (id === 'appendix') return 'media'
@@ -452,6 +445,7 @@ function EventDetailContent({
   const [contextLinkOpenSeq, setContextLinkOpenSeq] = useState(0)
   const [openOriginalDateSeq, setOpenOriginalDateSeq] = useState(0)
   const [openSeriesSeq, setOpenSeriesSeq] = useState(0)
+  const [openSidesAiSeq, setOpenSidesAiSeq] = useState(0)
   /** 히어로 ⋯ 메뉴 '+ 부제 · 이칭'으로 연 히어로 부제 입력 */
   const [subtitleOpen, setSubtitleOpen] = useState(false)
   /** 'AI로 빈 칸 채우기' 패널 — 열 때마다 새로 찾도록 열림 횟수를 key로 쓴다 */
@@ -523,7 +517,6 @@ function EventDetailContent({
     pinned.has(id) ||
     (id === 'treaties' && promoteTreaties) ||
     (id === 'narrative' && isCollection)
-  const folded = FOLDABLE_SECTIONS.filter((section) => !isVisible(section.id))
   const hasSummary = Boolean(event.description?.trim())
   const hasPromotedTreaty =
     promoteTreaties &&
@@ -572,8 +565,6 @@ function EventDetailContent({
     next.delete('ai')
     setSearchParams(next, { replace: true })
   }, [aiLaunchParam, trashedView, searchParams, setSearchParams])
-  /** 개요의 '배경이 비어 있습니다' 줄이 떠 있나 — 아래 '더 기록하기'의 배경 칩과 겹치지 않게 */
-  const showsBackgroundPrompt = !trashedView && !isOverviewTabEmpty && !isVisible('background')
 
   /* 탭 — URL(?tab=)이 정본(replace: 탭을 오가도 '뒤로'가 탭을 되감지 않는다). 개요는 파라미터 없음 */
   const tabParam = searchParams.get('tab')
@@ -592,12 +583,16 @@ function EventDetailContent({
         if (tab.id === 'modules' && !isMilitaryTabContext) {
           return {
             ...tab,
-            label: '수치 · 지표',
-            hint: '사상자·피해액·득표율 등 출처 기반 정량 지표 비교',
+            label: '결과 · 수치',
+            hint: '주요 수치·지표 · 영토 이전 · 국가 성립·소멸 · 헌정·선거 변동',
           }
         }
         if (tab.id === 'modules') {
-          return { ...tab, label: '수치 · 전력' }
+          return {
+            ...tab,
+            label: '전력 · 결과 · 수치',
+            hint: '병력·사상자 수치 · 참전 부대·병기·작전 · 영토·성립·권력 변동',
+          }
         }
         return tab
       }),
@@ -680,6 +675,14 @@ function EventDetailContent({
 
   /* 탭 옆 건수 — 열어 보기 전에 어디에 기록이 있는지 */
   const countOf = (list?: unknown[] | null) => list?.length ?? 0
+  const powerItemCount =
+    countOf(event.accessions) +
+    countOf(event.elections) +
+    countOf(event.politicalSystemsFounded)
+  const outcomeItemCount =
+    statehoodEntries(event).length +
+    (territoryQuery.data?.length ?? 0) +
+    powerItemCount
   const tabCounts: Record<EventTabId, number> = {
     overview: 0,
     survey: childCount,
@@ -690,9 +693,8 @@ function EventDetailContent({
       departmentCount +
       countOf(event.politicalParties) +
       countOf(event.organizations) +
-      countOf(event.cabinetEvents) +
-      (territoryQuery.data?.length ?? 0),
-    modules: filledModuleCount,
+      countOf(event.cabinetEvents),
+    modules: filledModuleCount + outcomeItemCount,
     links:
       (promoteTreaties ? 0 : countOf(event.treaties)) +
       (event.parentEvent ? 1 : 0) +
@@ -711,18 +713,15 @@ function EventDetailContent({
     departmentCount > 0 ||
     countOf(event.politicalParties) > 0 ||
     countOf(event.organizations) > 0 ||
-    countOf(event.cabinetEvents) > 0 ||
-    statehoodEntries(event).length > 0 ||
-    (territoryQuery.data?.length ?? 0) > 0 ||
-    hasPowerData(event)
-  const isActorsTabEmpty =
-    !hasActorsTabData &&
-    !actorsWorkspaceOpen &&
-    !territoryOpened &&
-    !statehoodOpened
+    countOf(event.cabinetEvents) > 0
+  const isActorsTabEmpty = !hasActorsTabData && !actorsWorkspaceOpen
 
   const isModulesTabEmpty =
     filledModuleCount === 0 &&
+    outcomeItemCount === 0 &&
+    !showStatehood &&
+    !showTerritory &&
+    !showPower &&
     !metricsOpened &&
     !forcesOpened &&
     !modulesWorkspaceOpen
@@ -742,7 +741,6 @@ function EventDetailContent({
     contextLinkOpenSeq === 0 &&
     !linksWorkspaceOpen
 
-  const isMediaTabEmpty = countOf(event.eventImages) === 0
   const tabsAnchorRef = useRef<HTMLDivElement>(null)
   const tabsRef = useRef<HTMLDivElement>(null)
   const [tabGlider, setTabGlider] = useState<{ left: number; width: number } | null>(null)
@@ -1020,25 +1018,25 @@ function EventDetailContent({
       }
       if ((event.cabinetEvents?.length ?? 0) > 0)
         items.push({ id: 'module-cabinets', label: '관련 행정부' })
-      if (showStatehood) items.push({ id: 'statehood', label: '성립·소멸' })
-      if (showTerritory) items.push({ id: 'territory', label: '영토 이전' })
-      if (showPower) items.push({ id: 'power', label: '권력 교체·헌정·선거' })
     }
 
     if (!isModulesTabEmpty) {
-      if (!trashedView || enabledModules.includes('metrics'))
-        items.push({ id: 'module-metrics', label: isMilitaryTabContext ? '정량 수치' : '수치 · 지표' })
+      if (enabledModules.includes('metrics'))
+        items.push({ id: 'module-metrics', label: isMilitaryTabContext ? '피해 · 규모 수치' : '주요 수치 · 지표' })
       if (enabledModules.includes('sides'))
-        items.push({ id: 'module-sides', label: '전투서열·병기·교리' })
+        items.push({ id: 'module-sides', label: '참전 부대 · 병기 · 교리' })
       if (enabledModules.includes('military-details'))
-        items.push({ id: 'module-military-details', label: '작전 정보' })
+        items.push({ id: 'module-military-details', label: '작전 총괄 · 전장 개요' })
+      if (showStatehood) items.push({ id: 'statehood', label: '국가 성립 · 소멸' })
+      if (showTerritory) items.push({ id: 'territory', label: '영토 이전' })
+      if (showPower) items.push({ id: 'power', label: '권력 교체 · 헌정 · 선거' })
     }
 
     if (!isLinksTabEmpty) {
       if (!promoteTreaties && shown('treaties')) items.push({ id: 'treaties', label: '조약' })
-      if (!trashedView || shown('network')) items.push({ id: 'network', label: '연관 사건·키워드' })
+      if (!trashedView || shown('network')) items.push({ id: 'network', label: '연관 사건 · 키워드' })
       if (contextLinkCount > 0 || contextLinkOpenSeq > 0)
-        items.push({ id: 'context-links', label: '배경 맥락' })
+        items.push({ id: 'context-links', label: '작용 요인' })
     }
     if (shown('appendix')) items.push({ id: 'appendix', label: '이미지' })
     // 댓글 — 최상위 사건은 댓글 스레드, 하위 사건은 상위 댓글로 유도하는 안내(둘 다 #comments
@@ -1087,8 +1085,13 @@ function EventDetailContent({
         setForcesOpened(true)
         setModulesWorkspaceOpen(true)
       }
+      if (/^(statehood|territory|power)$/.test(anchorId)) {
+        setModulesWorkspaceOpen(true)
+        if (anchorId === 'territory') setTerritoryOpened(true)
+        if (anchorId === 'statehood') setStatehoodOpened(true)
+      }
       if (
-        /^(statehood|territory|power|departments|political-parties|organizations|companies|module-cabinets)$/.test(
+        /^(departments|political-parties|organizations|companies|module-cabinets)$/.test(
           anchorId,
         )
       ) {
@@ -1205,25 +1208,6 @@ function EventDetailContent({
       }
     />
   ) : null
-
-  const isActiveTabEmpty =
-    (activeTab === 'overview' && isOverviewTabEmpty) ||
-    (activeTab === 'survey' && childCount === 0) ||
-    (activeTab === 'actors' && isActorsTabEmpty) ||
-    (activeTab === 'modules' && isModulesTabEmpty) ||
-    (activeTab === 'links' && isLinksTabEmpty) ||
-    (activeTab === 'media' && isMediaTabEmpty)
-
-  const foldedInActiveTab = isActiveTabEmpty
-    ? []
-    : folded.filter(
-        (section) =>
-          tabOf(section.id) === activeTab &&
-          !(activeTab === 'overview' && section.id === 'background' && showsBackgroundPrompt) &&
-          !(activeTab === 'actors' && section.id === 'actors') &&
-          !(activeTab === 'links' && (section.id === 'treaties' || section.id === 'network')) &&
-          !(activeTab === 'media' && section.id === 'appendix'),
-      )
 
   /* Page = 내부 스크롤 컨테이너 — 읽기 진행률 바가 이 ref로 scrollTop을 읽는다. */
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -1361,15 +1345,14 @@ function EventDetailContent({
   const trashDaysLeft = event.deletedAt
     ? Math.max(0, TRASH_RETENTION_DAYS - Math.floor((Date.now() - new Date(event.deletedAt).getTime()) / 86_400_000))
     : null
-  const kindLabel =
-    event.kind === 'COLLECTION' ? (event.parentEvent ? '묶음 사건' : '최상위 사건') : '단일 사건'
+  const kindLabel = event.kind === 'COLLECTION' ? '연속·대형 사건' : '단일 사건'
   const hasOriginalDate = Boolean(
     event.startCalendar || event.startDateOriginal || event.endCalendar || event.endDateOriginal,
   )
 
   const openTerritorySection = (autoOpenModal = false) => {
-    setActiveTab('actors')
-    setActorsWorkspaceOpen(true)
+    setActiveTab('modules')
+    setModulesWorkspaceOpen(true)
     setTerritoryOpened(true)
     if (autoOpenModal) {
       setTerritoryOpenAddSeq((seq) => seq + 1)
@@ -1380,40 +1363,25 @@ function EventDetailContent({
   }
 
   const openStatehoodSection = () => {
-    setActiveTab('actors')
-    setActorsWorkspaceOpen(true)
+    setActiveTab('modules')
+    setModulesWorkspaceOpen(true)
     setStatehoodOpened(true)
     window.requestAnimationFrame(() => {
       scrollToAnchor('statehood')
     })
   }
 
+  const hasParticipantsForSidesAi =
+    countOf(event.relatedCountries) +
+      countOf(event.relatedHistoricalCountries) +
+      countOf(event.relatedPersons) >
+    0
+
   const topBarMenu = isTrashed ? undefined : (
     <>
-      <AiPanel.HeroAiTrigger
-        type="button"
-        $active={gapFillOpen}
-        aria-expanded={gapFillOpen}
-        onClick={() => {
-          if (gapFillOpen) {
-            setGapFillOpen(false)
-            return
-          }
-          setGapFillSeq((seq) => seq + 1)
-          setGapFillOpen(true)
-        }}
-        title="비어 있는 부제·장소·키워드·참여국·인물·조직·연관 사건을 AI가 찾아 제안합니다"
-      >
-        <FiZap aria-hidden />
-        <span>AI로 빈 칸 채우기</span>
-      </AiPanel.HeroAiTrigger>
-      <EventActionsMenu
-        onDelete={() => setDeleteOpen(true)}
-        parentTitle={event.parentEvent?.title ?? null}
-        onDetachFromParent={() => void detachFromParent()}
-        kindLabel={kindLabel}
-        onOpenKindGuide={() => setKindGuideOpen(true)}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
+      <EventAddRecordHub
+        isCollection={isCollection}
+        isMilitaryContext={isMilitaryTabContext}
         onAddSubtitle={!event.subtitle?.trim() ? () => setSubtitleOpen(true) : undefined}
         onAddOriginalTitle={
           !event.originalTitle?.trim() ? () => setOriginalTitleOpen(true) : undefined
@@ -1422,9 +1390,98 @@ function EventDetailContent({
           !hasOriginalDate ? () => setOpenOriginalDateSeq((seq) => seq + 1) : undefined
         }
         onAddSeries={!event.seriesId ? () => setOpenSeriesSeq((seq) => seq + 1) : undefined}
-        onAddPrimaryImage={
+        onAddImage={
           (event.eventImages?.length ?? 0) === 0 ? () => revealSection('appendix') : undefined
         }
+        onWriteSummary={
+          !hasSummary
+            ? () => {
+                setActiveTab('overview')
+                setSummaryOpen(true)
+              }
+            : undefined
+        }
+        onWriteBackground={!isVisible('background') ? () => revealSection('background') : undefined}
+        onWriteNarrative={
+          !isCollection && !isVisible('narrative')
+            ? () => revealSection('narrative')
+            : isCollection && childCount === 0
+              ? () => jumpToSection('narrative')
+              : undefined
+        }
+        onWriteAftermath={!isVisible('aftermath') ? () => revealSection('aftermath') : undefined}
+        onOpenActors={() => {
+          setActorsWorkspaceOpen(true)
+          jumpToSection('actors')
+        }}
+        onOpenMetrics={() => jumpToSection('module-metrics')}
+        onOpenForces={
+          isMilitaryTabContext
+            ? () => {
+                void showForcesModule().then(() => jumpToSection('module-sides'))
+              }
+            : undefined
+        }
+        onOpenTerritory={() => openTerritorySection(true)}
+        onOpenStatehood={openStatehoodSection}
+        onOpenTreaty={
+          !isVisible('treaties')
+            ? () => {
+                if (promoteTreaties) setOverviewTreatyOpened(true)
+                else setLinksWorkspaceOpen(true)
+                setTreatyOpenLinkSeq((seq) => seq + 1)
+                revealSection('treaties')
+              }
+            : undefined
+        }
+        onOpenContextLinks={() => {
+          setLinksWorkspaceOpen(true)
+          setContextLinkOpenSeq((seq) => seq + 1)
+          jumpToSection('context-links')
+        }}
+        onOpenLinks={() => {
+          setLinksWorkspaceOpen(true)
+          jumpToSection('network')
+        }}
+      />
+      <EventAiHub
+        isCollection={isCollection}
+        gapFillActive={gapFillOpen}
+        bulkNarrativeActive={bulkNarrativeOpen}
+        canOrganizeSides={hasParticipantsForSidesAi}
+        onToggleGapFill={() => {
+          if (gapFillOpen) {
+            setGapFillOpen(false)
+            return
+          }
+          setGapFillSeq((seq) => seq + 1)
+          setGapFillOpen(true)
+        }}
+        onOpenBulkNarrative={
+          isNarrativeAllEmpty
+            ? () => {
+                setActiveTab('overview')
+                openBulkNarrative()
+              }
+            : undefined
+        }
+        onOpenSectionAi={(kind) => revealSection(kind, { openAi: true })}
+        onOpenSidesAi={() => {
+          setActiveTab('actors')
+          setOpenSidesAiSeq((seq) => seq + 1)
+        }}
+        onOpenRelatedSection={() => {
+          setLinksWorkspaceOpen(true)
+          jumpToSection('network')
+        }}
+      />
+      <EventActionsMenu
+        onDelete={() => setDeleteOpen(true)}
+        parentTitle={event.parentEvent?.title ?? null}
+        onDetachFromParent={() => void detachFromParent()}
+        kindLabel={kindLabel}
+        onOpenKindGuide={() => setKindGuideOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
       />
     </>
   )
@@ -1616,35 +1673,6 @@ function EventDetailContent({
                           onClose={() => setBulkNarrativeOpen(false)}
                         />
                       )}
-                      {showsBackgroundPrompt && !bulkNarrativeOpen && (
-                        <OverviewBackgroundPrompt aria-label="배경 작성 시작">
-                          <OverviewBackgroundPromptMeta>
-                            <strong>배경</strong>
-                            <span>사건 직전의 원인·정세와 도화선이 아직 비어 있습니다</span>
-                          </OverviewBackgroundPromptMeta>
-                          <OverviewBackgroundPromptActions>
-                            <OverviewBackgroundBtn
-                              type="button"
-                              onClick={() => revealSection('background')}
-                            >
-                              <FiPlus size={13} aria-hidden />
-                              배경 쓰기
-                            </OverviewBackgroundBtn>
-                            <OverviewBackgroundBtn
-                              type="button"
-                              $ai
-                              onClick={() =>
-                                isNarrativeAllEmpty
-                                  ? openBulkNarrative()
-                                  : revealSection('background', { openAi: true })
-                              }
-                            >
-                              <FiCpu size={13} aria-hidden />
-                              {isNarrativeAllEmpty ? bulkNarrativeLabel : 'AI로 배경 쓰기'}
-                            </OverviewBackgroundBtn>
-                          </OverviewBackgroundPromptActions>
-                        </OverviewBackgroundPrompt>
-                      )}
                       <DetailNarrative
                         event={event}
                         onPatch={onPatch}
@@ -1713,6 +1741,7 @@ function EventDetailContent({
                     onPersonClick={onPersonClick}
                     onCountryClick={onCountryClick}
                     onStartSides={trashedView ? undefined : () => void startSides()}
+                    openSidesAiSeq={openSidesAiSeq}
                     onShowMetrics={() => jumpToSection('module-metrics')}
                     onShowOrbat={() => {
                       void showForcesModule().then(() => jumpToSection('module-sides'))
@@ -1745,10 +1774,10 @@ function EventDetailContent({
                       )}
                       {(event.cabinetEvents?.length ?? 0) > 0 && <ModuleCabinets event={event} />}
 
-                      {/* 2단 보조: 아직 비어 있는 기관·단체 추가 연결 — 한 줄 고스트 바로 압축 */}
+                      {/* 2단 보조: 아직 비어 있는 기관·단체 참여 주체 추가 */}
                       {!trashedView && (
-                        <ActorLinkExtrasSection aria-label="기관·정당·기구·기업 참여 주체 연결">
-                          <ActorLinkExtrasLabel>더 연결하기</ActorLinkExtrasLabel>
+                        <ActorLinkExtrasSection aria-label="기관·정당·기구·기업 참여 주체 추가">
+                          <ActorLinkExtrasLabel>참여 기관 · 단체 추가</ActorLinkExtrasLabel>
                           <ActorLinkExtras>
                             <DetailDepartments
                               event={event}
@@ -1769,59 +1798,61 @@ function EventDetailContent({
                               displayFilter="collapsed-only"
                               onPatch={onPatch}
                             />
-                            {!showTerritory && (
-                              <CollapsedActorChipBtn
-                                type="button"
-                                title="분할·할양·병합·반환으로 넘어간 영토와 국가별 득실, 영역 지도를 기록합니다"
-                                onClick={() => openTerritorySection(true)}
-                              >
-                                <FiPlus size={13} aria-hidden />
-                                <span>영토 이전 기록</span>
-                              </CollapsedActorChipBtn>
-                            )}
-                            {!showStatehood && (
-                              <CollapsedActorChipBtn
-                                type="button"
-                                title="이 사건으로 건국·독립·멸망한 국가를 지정합니다"
-                                onClick={openStatehoodSection}
-                              >
-                                <FiPlus size={13} aria-hidden />
-                                <span>국가 성립·소멸</span>
-                              </CollapsedActorChipBtn>
-                            )}
                           </ActorLinkExtras>
                         </ActorLinkExtrasSection>
                       )}
+                    </>
+                  )}
+                </>
+              )}
 
-                      {/* 3단: 사건으로 인한 국가 성립·영토·권력 변동 */}
+              {activeTab === 'modules' && (
+                <>
+                  <ModuleMetrics
+                    event={event}
+                    readOnly={trashedView}
+                    isMilitaryContext={isMilitaryTabContext}
+                    fullTabEmpty={isModulesTabEmpty}
+                    hideWhenEmpty={!enabledModules.includes('metrics')}
+                    onStartForces={
+                      !trashedView && isMilitaryTabContext
+                        ? () => void showForcesModule()
+                        : undefined
+                    }
+                    onOpenTerritory={!trashedView ? () => openTerritorySection(true) : undefined}
+                    onOpenStatehood={!trashedView ? openStatehoodSection : undefined}
+                    onOpenModulesWorkspace={() => {
+                      setMetricsOpened(true)
+                      setModulesWorkspaceOpen(true)
+                    }}
+                  />
+                  {!isModulesTabEmpty && (
+                    <>
+                      {enabledModules.includes('sides') && (
+                        <ModuleSides
+                          event={event}
+                          onPatch={onPatch}
+                          focusUnitId={focusUnitId}
+                          onJumpToActors={() => setActiveTab('actors')}
+                          onStartSides={trashedView ? undefined : startSides}
+                        />
+                      )}
+                      {enabledModules.includes('military-details') && (
+                        <ModuleMilitaryDetails
+                          event={event}
+                          onPatch={onPatch}
+                          onJumpToTerritory={!trashedView ? () => openTerritorySection(false) : undefined}
+                        />
+                      )}
                       {(showStatehood || showTerritory || showPower) && (
-                        <OutcomeChapterSection aria-label="사건 결과 및 제도 변동">
+                        <OutcomeChapterSection aria-label="사건 결과 및 제도·영토 변동">
                           <OutcomeChapterHeader>
                             <OutcomeChapterTitleRow>
-                              <strong>사건 결과 · 제도 변동</strong>
-                              {!trashedView && (!showTerritory || !showStatehood) && (
-                                <OutcomeChapterActions>
-                                  {!showTerritory && (
-                                    <HeaderControlBtn
-                                      type="button"
-                                      onClick={() => openTerritorySection(true)}
-                                    >
-                                      <FiPlus size={13} aria-hidden />
-                                      영토 이전 추가
-                                    </HeaderControlBtn>
-                                  )}
-                                  {!showStatehood && (
-                                    <HeaderControlBtn
-                                      type="button"
-                                      onClick={openStatehoodSection}
-                                    >
-                                      <FiPlus size={13} aria-hidden />
-                                      국가 성립·소멸
-                                    </HeaderControlBtn>
-                                  )}
-                                </OutcomeChapterActions>
-                              )}
+                              <strong>사건 결과 · 제도 · 영토 변동</strong>
                             </OutcomeChapterTitleRow>
+                            <small>
+                              이 사건으로 일어난 건국·독립·멸망, 영토 할양·반환, 통치자 교체·헌정 출범·선거 결과를 기록합니다.
+                            </small>
                           </OutcomeChapterHeader>
                           {showStatehood && (
                             <DetailStatehood
@@ -1850,57 +1881,15 @@ function EventDetailContent({
                           )}
                         </OutcomeChapterSection>
                       )}
-                    </>
-                  )}
-                </>
-              )}
-
-              {activeTab === 'modules' && (
-                <>
-                  <ModuleMetrics
-                    event={event}
-                    readOnly={trashedView}
-                    isMilitaryContext={isMilitaryTabContext}
-                    fullTabEmpty={isModulesTabEmpty}
-                    onStartForces={
-                      !trashedView && isMilitaryTabContext
-                        ? () => void showForcesModule()
-                        : undefined
-                    }
-                    onOpenModulesWorkspace={() => {
-                      setMetricsOpened(true)
-                      setModulesWorkspaceOpen(true)
-                    }}
-                  />
-                  {!isModulesTabEmpty && (
-                    <>
-                      {enabledModules.includes('sides') && (
-                        <ModuleSides
-                          event={event}
-                          onPatch={onPatch}
-                          focusUnitId={focusUnitId}
-                          onJumpToActors={() => setActiveTab('actors')}
-                          onStartSides={trashedView ? undefined : startSides}
-                        />
-                      )}
-                      {enabledModules.includes('military-details') && (
-                        <ModuleMilitaryDetails
-                          event={event}
-                          onPatch={onPatch}
-                          onJumpToTerritory={!trashedView ? () => openTerritorySection(false) : undefined}
-                        />
-                      )}
                       {!trashedView && (
                         <ModuleAdd
                           event={event}
-                          enabledModules={
-                            enabledModules.includes('metrics')
-                              ? enabledModules
-                              : [...enabledModules, 'metrics']
-                          }
+                          enabledModules={enabledModules}
                           onPatch={onPatch}
                           onShowForces={showForcesModule}
                           onShowMetrics={() => setMetricsOpened(true)}
+                          onOpenTerritory={!showTerritory ? () => openTerritorySection(true) : undefined}
+                          onOpenStatehood={!showStatehood ? openStatehoodSection : undefined}
                         />
                       )}
                     </>
@@ -1950,17 +1939,6 @@ function EventDetailContent({
 
               {activeTab === 'media' && (
                 <DetailAppendix event={event} readOnly={trashedView} onPatch={onPatch} />
-              )}
-
-              {/* 이 탭에서 내용이 없어 접힌 섹션들 — 탭 전체가 비어 있을 땐 Empty State가 단독으로 서므로 숨긴다 */}
-              {!isActiveTabEmpty && !trashedView && (
-                <FillInStrip
-                  items={foldedInActiveTab}
-                  onReveal={revealSection}
-                  onRevealWithAi={(sectionId) =>
-                    revealSection(sectionId, { openAi: true })
-                  }
-                />
               )}
 
               {activeTab === 'overview' && !trashedView && (
@@ -2165,13 +2143,6 @@ const OutcomeChapterTitleRow = styled.div`
   gap: 8px 12px;
 `
 
-const OutcomeChapterActions = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-`
-
 /** 하위 사건 → 상위 사건 댓글로 유도하는 인라인 링크. */
 const ParentCommentsLink = styled(Link)`
   color: ${({ theme }) => ledgerAccent(theme.mode)};
@@ -2259,82 +2230,5 @@ const TrashButton = styled.button<{ $primary?: boolean }>`
   &:disabled {
     opacity: 0.6;
     cursor: progress;
-  }
-`
-
-const OverviewBackgroundPrompt = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  padding: 12px 16px;
-  border-radius: ${RADIUS.SM};
-  border: 1px dashed
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#333333' : '#d8d8d8'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1e1e1e' : '#fafafa'};
-`
-
-const OverviewBackgroundPromptMeta = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 10px;
-  font-size: 13px;
-  color: ${({ theme }) => theme.colors.text.secondary};
-
-  strong {
-    font-size: 14px;
-    font-weight: 700;
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-`
-
-const OverviewBackgroundPromptActions = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-`
-
-const OverviewBackgroundBtn = styled.button<{ $ai?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid
-    ${({ theme, $ai }) =>
-      $ai
-        ? theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.26)'
-          : 'rgba(128, 128, 128, 0.3)'
-        : theme.colors.border.light};
-  background: ${({ theme, $ai }) =>
-    $ai ? ledgerAccentSubtle(theme.mode) : 'transparent'};
-  color: ${({ theme, $ai }) =>
-    $ai ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 650;
-  cursor: pointer;
-  transition:
-    background 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-
-  &:hover {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
-    background: ${({ theme, $ai }) =>
-      $ai
-        ? theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.143)'
-          : 'rgba(128, 128, 128, 0.14)'
-        : theme.mode === 'dark'
-          ? 'rgba(148, 163, 184, 0.1)'
-          : 'rgba(0, 0, 0, 0.04)'};
-    color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `

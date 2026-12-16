@@ -168,10 +168,14 @@ describe('parseCatalogSearchParams', () => {
     )
   })
 
-  it('view=timeline은 연대표 모드로 복원되고, 폐지된 뷰(grid·list 등)는 기본 board로 낙하한다', () => {
+  it('view=timeline·globe는 해당 모드로 복원되고, 폐지된 뷰(grid·list 등)는 기본 board로 낙하한다', () => {
     const timelineState = parse('view=timeline&tlw=y1901..2000&cat=cat-1')
     expect(timelineState.viewMode).toBe('timeline')
     expect(timelineState.selectedCategory).toBe('cat-1')
+
+    const globeState = parse('view=globe&event=ev-42')
+    expect(globeState.viewMode).toBe('globe')
+    expect(globeState.selectedEventId).toBe('ev-42')
 
     const legacyState = parse('view=grid&cat=cat-1')
     expect(legacyState.viewMode).toBe('board')

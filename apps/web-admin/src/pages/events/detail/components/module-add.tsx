@@ -39,10 +39,13 @@ interface ModuleAddProps {
   event: EventDetail
   enabledModules: EventDetailModuleKey[]
   onPatch: (patch: UpdateEventDto) => void
-  /** 전투서열·병기·교리 모듈 펼치기 (진영이 아직 없으면 기본 진영도 함께 생성) */
+  /** 참전 부대 편성·병기·교리 모듈 펼치기 (진영이 아직 없으면 기본 진영도 함께 생성) */
   onShowForces: () => void | Promise<void>
   /** 수치 모듈 펼치기 — 저장 없음 */
   onShowMetrics: () => void
+  /** 아직 열리지 않은 사건 결과 섹션 빠른 추가 */
+  onOpenTerritory?: () => void
+  onOpenStatehood?: () => void
   /**
    * 'directory'(기본) = 활성 모듈 아래에 놓이는 한 줄 설명형 추가 디렉터리.
    * 'cards' = 켠 모듈이 하나도 없을 때 빈 탭에 펼쳐 보여 주는 원장 목록.
@@ -54,7 +57,7 @@ interface ModuleAddProps {
 const MODULE_DESCRIPTION: Record<EventDetailModuleKey, string> = {
   metrics: '병력·사상자·피해액·득표율 등 숫자로 남는 지표를 출처·추정 범위와 함께 비교합니다.',
   sides: '각 진영에 투입된 군사 부대(전투서열), 병기·장비, 진영별 작전 목표·교리를 기록합니다.',
-  'military-details': '작전 목적·전술·전략·전투 유형·전쟁 비용 등 군사 작전 세부 사실을 적습니다.',
+  'military-details': '전투 양상(지상·해상·공중)·작전 종합 결과·전쟁 비용 등 작전 총괄 개요를 적습니다.',
   cabinets: '이 사건을 다룬 각국 행정부(내각)를 확인합니다.',
 }
 
@@ -71,6 +74,8 @@ export function ModuleAdd({
   onPatch,
   onShowForces,
   onShowMetrics,
+  onOpenTerritory,
+  onOpenStatehood,
   variant = 'directory',
 }: ModuleAddProps) {
   /**
@@ -100,12 +105,12 @@ export function ModuleAdd({
     },
     {
       key: 'sides',
-      label: '전투서열 · 병기 · 교리',
+      label: '참전 부대 편성 · 병기 · 교리',
       run: onShowForces,
     },
     {
       key: 'military-details',
-      label: '작전 정보',
+      label: '작전 총괄 · 전장 개요',
       run: () => onPatch(buildMilitaryPatch(event, (current) => ({ ...(current ?? {}) }))),
     },
   ]
@@ -126,7 +131,7 @@ export function ModuleAdd({
   const foldedOptions = otherOptions.filter((opt) => !primaryOptions.includes(opt))
   const [showFolded, setShowFolded] = useState(false)
 
-  if (options.length === 0) return null
+  if (options.length === 0 && !onOpenTerritory && !onOpenStatehood) return null
 
   const apply = (opt: ModuleOption) => {
     void opt.run()
@@ -165,8 +170,8 @@ export function ModuleAdd({
   const orderedOptions = [...suggestedOptions, ...otherOptions]
 
   return (
-    <DirectoryBar aria-label="추가 기록 모듈">
-      <DirectoryLabel>더 기록하기</DirectoryLabel>
+    <DirectoryBar aria-label="추가 결과 및 수치 모듈">
+      <DirectoryLabel>더 추가하기</DirectoryLabel>
       <DirectoryChipList>
         {orderedOptions.map((opt) => (
           <CollapsedActorSlot key={opt.key}>
@@ -180,6 +185,30 @@ export function ModuleAdd({
             </CollapsedActorChipBtn>
           </CollapsedActorSlot>
         ))}
+        {onOpenTerritory && (
+          <CollapsedActorSlot>
+            <CollapsedActorChipBtn
+              type="button"
+              title="분할·할양·병합·반환으로 넘어간 영토와 국가별 득실, 영역 지도를 기록합니다"
+              onClick={onOpenTerritory}
+            >
+              <FiPlus size={13} aria-hidden />
+              <span>영토 이전 기록</span>
+            </CollapsedActorChipBtn>
+          </CollapsedActorSlot>
+        )}
+        {onOpenStatehood && (
+          <CollapsedActorSlot>
+            <CollapsedActorChipBtn
+              type="button"
+              title="이 사건으로 건국·독립·멸망한 국가를 지정합니다"
+              onClick={onOpenStatehood}
+            >
+              <FiPlus size={13} aria-hidden />
+              <span>국가 성립 · 소멸</span>
+            </CollapsedActorChipBtn>
+          </CollapsedActorSlot>
+        )}
       </DirectoryChipList>
     </DirectoryBar>
   )

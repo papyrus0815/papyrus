@@ -182,8 +182,7 @@ function HeroTopBarContent({
   const extraParents = event.extraParents ?? []
   const extraParentTitles = extraParents.map((extra) => extra.title).join(', ')
 
-  const kindLabel =
-    event.kind === 'COLLECTION' ? (event.parentEvent ? '묶음 사건' : '최상위 사건') : '단일 사건'
+  const kindLabel = event.kind === 'COLLECTION' ? '연속·대형 사건' : '단일 사건'
 
   return (
     <>
@@ -281,8 +280,8 @@ function HeroTopBarContent({
           <KindGuideButton
             type="button"
             onClick={onOpenKindGuide}
-            aria-label={`사건 종류 안내 — 지금 ${kindLabel}`}
-            title="클릭하여 단일 사건 ↔ 묶음 사건 구조 안내 보기"
+            aria-label={`사건 구조 안내 — 지금 ${kindLabel}`}
+            title="클릭하여 단일 사건 ↔ 연속·대형 사건 구조 설명 및 전환 안내 보기"
           >
             <KindLabel>{kindLabel}</KindLabel>
           </KindGuideButton>

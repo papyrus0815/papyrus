@@ -21,6 +21,7 @@ import { pathKeys } from '@/shared/router'
 import { metaText } from '@/pages/events/styles/theme'
 
 import { buildChainMindmap } from '../mindmap/chain-mindmap.lib'
+import { buildCollectionConstellation3D } from '../mindmap/mindmap-3d.lib'
 import {
   RELATION_DASH,
   RELATION_TYPE_NAME,
@@ -34,15 +35,17 @@ import * as S from './overview.styles'
 import { useMindmapRelationActions } from '../mindmap/use-mindmap-relation-actions'
 
 const MindmapCanvas = lazy(() => import('../mindmap/mindmap-canvas'))
+const Mindmap3DCanvas = lazy(() => import('../mindmap/mindmap-3d-canvas'))
 
-/** 보기 — 마인드맵(기본)·목록. 사람마다 고른 것을 기억(편의 상태라 브라우저 저장소) */
+/** 보기 — 2D 마인드맵(기본) · 3D 마인드맵 · 목록. 사람마다 고른 것을 기억(편의 상태라 브라우저 저장소) */
 const VIEW_KEY = 'survey-relations-view'
-function readView(): 'map' | 'list' {
+type SurveyRelationsView = 'map' | 'map3d' | 'list'
+function readView(): SurveyRelationsView {
   /* 휴대폰 폭은 고른 적이 없으면 목록부터 — 390px에 맞춘 마인드맵은 0.26배라 글자가 3px였다(전체 화면으로는 연다) */
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640
   try {
     const stored = window.localStorage.getItem(VIEW_KEY)
-    if (stored === 'list' || stored === 'map') return stored
+    if (stored === 'list' || stored === 'map' || stored === 'map3d') return stored
     return narrow ? 'list' : 'map'
   } catch {
     return narrow ? 'list' : 'map'
@@ -89,8 +92,9 @@ export function RelationsPanel({
 }: RelationsPanelProps) {
   const theme = useTheme()
   const navigate = useNavigate()
-  const [view, setViewState] = useState<'map' | 'list'>(readView)
-  const setView = (next: 'map' | 'list') => {
+  const [view, setViewState] = useState<SurveyRelationsView>(readView)
+  const [showActors3D, setShowActors3D] = useState(true)
+  const setView = (next: SurveyRelationsView) => {
     setViewState(next)
     try {
       window.localStorage.setItem(VIEW_KEY, next)
@@ -141,6 +145,26 @@ export function RelationsPanel({
         groupOf: (id) => grouping.groupIdOf.get(id) ?? null,
       }),
     [root, ordered, relations, numberById, dateLabelById, grouping, groupIndex, theme.mode, mode, collapsed, hiddenTypes],
+  )
+  const constellation3D = useMemo(
+    () =>
+      view !== 'map3d'
+        ? null
+        : buildCollectionConstellation3D({
+            root,
+            ordered,
+            relations,
+            numberById,
+            colorOf: (id) => {
+              const groupId = grouping.groupIdOf.get(id)
+              const index = groupId !== undefined ? groupIndex.get(groupId) : undefined
+              return index !== undefined ? S.groupColor(index, theme.mode) : null
+            },
+            hiddenTypes,
+            includeActors: showActors3D,
+            visibleIds,
+          }),
+    [view, root, ordered, relations, numberById, grouping, groupIndex, theme.mode, hiddenTypes, showActors3D, visibleIds],
   )
   const relationActions = useMindmapRelationActions()
   const openFromMap = (id: string) => {
@@ -202,7 +226,10 @@ export function RelationsPanel({
         <S.PanelTitle id="overview-relations-title">연결</S.PanelTitle>
         <S.ViewSwitch role="group" aria-label="연결 보기 방식">
           <S.ViewSwitchItem type="button" $active={view === 'map'} aria-pressed={view === 'map'} onClick={() => setView('map')}>
-            마인드맵
+            2D 마인드맵
+          </S.ViewSwitchItem>
+          <S.ViewSwitchItem type="button" $active={view === 'map3d'} aria-pressed={view === 'map3d'} onClick={() => setView('map3d')}>
+            3D 마인드맵
           </S.ViewSwitchItem>
           <S.ViewSwitchItem type="button" $active={view === 'list'} aria-pressed={view === 'list'} onClick={() => setView('list')}>
             목록
@@ -294,6 +321,49 @@ export function RelationsPanel({
               onCreateRelation={relationActions.create}
               onUpdateRelation={relationActions.update}
               onDeleteRelation={relationActions.remove}
+            />
+          </Suspense>
+        </>
+      )}
+
+      {view === 'map3d' && constellation3D && (
+        <>
+          <MapToolbar>
+            {presentTypes.length > 1 && (
+              <TypeFilter role="group" aria-label="관계 종류 거르기">
+                {presentTypes.map((type) => (
+                  <TypeChip key={type} type="button" aria-pressed={!hiddenTypes.has(type)} onClick={() => toggleType(type)}>
+                    <svg width="22" height="6" aria-hidden="true">
+                      <line x1="1" y1="3" x2="21" y2="3" stroke="currentColor" strokeWidth="2" strokeDasharray={RELATION_DASH[type] || undefined} strokeLinecap="round" />
+                    </svg>
+                    {RELATION_TYPE_NAME[type]}
+                  </TypeChip>
+                ))}
+              </TypeFilter>
+            )}
+            <S.PanelNote>
+              바닥 360° 원반 = 소속 가지 · 공중 광섬유 아치 = 원인 → 결과 사슬 · 상부 위성 = 여러 사건을 잇는 공통 인물·국가
+            </S.PanelNote>
+          </MapToolbar>
+          <Suspense fallback={<MapLoading>3D 인과 성운 마인드맵을 구성하는 중…</MapLoading>}>
+            <Mindmap3DCanvas
+              model={constellation3D}
+              height={600}
+              hotId={hotId}
+              onHover={onHover}
+              onOpen={(nodeId, node) => {
+                if (node.kind === 'actor-person') {
+                  navigate(pathKeys.personsTimelineDetail(node.entityId))
+                  return
+                }
+                if (node.kind === 'actor-country' && node.actorCountryKind === 'modern') {
+                  navigate(pathKeys.countryDetail(node.entityId))
+                  return
+                }
+                openFromMap(nodeId)
+              }}
+              actorsEnabled={showActors3D}
+              onToggleActors={() => setShowActors3D((prev) => !prev)}
             />
           </Suspense>
         </>

@@ -1,5 +1,103 @@
 [
   {
+    "id": "wl-20261216-004",
+    "date": "2026-12-16",
+    "title": "사건 3D 인과 성운 · 다층 마인드맵 신설 및 고도화 — 연관 탭 3D 에고 성운 · 하위 종합 3D 방사 소속/인과/주역 위성 · 최단 경로 추적 · 전체 화면",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "사건 상세 「연관」 탭과 연속·대형 사건 「하위 종합 › 하위 관계망」 탭에 2D 평면 마인드맵과 즉시 전환되는 「3D 인과 성운 마인드맵」을 구축하고, 시기 구분(Phase) 360° 섹터 자동 구획, 두 사건 간 최단 인과·주역 브리지 경로 추적, 이름표 충돌 회피, 빠른 마디 검색 비행, 전체 화면 모드를 더해 입체 탐색 완성도를 높였다.",
+    "details": [
+      "3층 입체 마인드맵 레이아웃·시기 섹터·최단 경로 엔진(mindmap-3d.lib.ts): 단일 사건용 3D 에고 마인드맵(왼쪽 반구=선행 원인·상위, 중심 태양=현재 사건, 오른쪽 반구=파생 결과·하위, 1·2촌 동심원 궤도)과 대형 사건용 3D 다층 방사 마인드맵(하위 묶음 또는 루트 시기 구분 Phase 기반 360° 부채꼴 섹터 + 공중 인과 베지어 아치 + 공통 핵심 인물·참여국 위성), 상류/하류 인과 계보 추적(traceCausalLineage3D) 및 두 마디 간 최단 인과·위성 브리지 탐색(findShortestPath3D) 구현",
+      "Three.js 3D 인과 성운 캔버스 고도화(mindmap-3d-canvas.tsx): 원인→결과 방향 빛 입자 흐름(Directional Pulse), 우선순위 기반 화면 충돌 회피(Anti-Overlap) 정면 HTML 빌보드 이름표, 마디·인물 빠른 검색 즉시 비행, WebGL 컨텍스트 유지형 전체 화면 모드(Esc 해제), 직접 인과 유형·사유(description) 표시 인스펙터, A→B 최단 경로 번호 추적, 더블클릭 즉시 열기 및 자동 공전 구현",
+      "연관 탭 & 하위 종합 관계망 탭 통합(event-relation-mindmap.tsx · overview-relations-panel.tsx): 기존 2D 드래그 편집 마인드맵을 보존한 채 [2D 편집 지도 | 3D 인과 성운](하위 관계망은 [2D 마인드맵 | 3D 마인드맵 | 목록]) 전환을 연결하고, 단일 사건 3D 모드 '새 중심으로 펼치기' 연속 탐색 및 공통 인물·현대국가 위성 상세 페이지 이동 연동",
+      "검증: 시기 구분 섹터·최단 경로·인과 계보 단위 테스트(mindmap-3d.lib.spec.ts) 통과, ESLint 0건, React.lazy 청크 분리 및 web-admin 프로덕션 빌드 통과"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/mindmap/mindmap-3d.lib.ts",
+      "apps/web-admin/src/pages/events/mindmap/mindmap-3d.lib.spec.ts",
+      "apps/web-admin/src/pages/events/mindmap/mindmap-3d-canvas.tsx",
+      "apps/web-admin/src/pages/events/mindmap/event-relation-mindmap.tsx",
+      "apps/web-admin/src/pages/events/overview/overview-relations-panel.tsx",
+      "apps/web-admin/src/pages/dev-worklog/dev-worklog.json"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261216-002",
+    "date": "2026-12-16",
+    "title": "사건 3D·4D 입체 시각화 시스템 신설 — 사건 목록 4D 시공 지구본(Chrono-Globe) · 대형 사건 상세 3D 시공간 전장 큐브(Space-Time Cube)",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "사건 목록에 시간축 스크러버와 3D 도미노 탄도 아크를 결합한 「4D 시공 지구본」(/events?view=globe)을 신설하고, 연속·대형 사건 상세 하위 종합 탭에 지리(X·Z 바닥 지도)와 시간(Y 수직 높이)을 결합해 [3D 입체] ↔ [2D 지도] ↔ [시간 연표] 시점 변환과 시간순 추적을 지원하는 「3D 시공간 큐브」(?tab=survey&sv=spacetime)를 구축했다.",
+    "details": [
+      "사건 목록 위경도 매핑 복구 및 3단 자동 좌표 폴백(eventTransformers · chrono-globe.lib): API 응답에 실려 오던 locationLatitude·locationLongitude가 목록 변환 과정에서 누락되던 결함을 수정하고, 좌표 미입력 사건도 역사국가 중심 좌표 → 현대국가 대표 좌표 → 상위 사건 좌표 순으로 자동 폴백하며 동일 도시 클러스터에는 황금각(Golden Angle) 나선 분산을 적용해 비콘 겹침을 방지",
+      "거시 뷰 — 4D 시공 지구본 · 도미노 아틀라스(EventChronoGlobe · /events?view=globe): Three.js WebGL과 world-atlas/d3-geo 오프라인 고해상도 세계 대륙·국경 캔버스 텍스처(외부 타일 서버 무의존) 위에 사건 규모에 비례하는 3D 빛 기둥과 충격파 링을 세우고, YearScrubber 기반 [4D 시대 재생](1/5/10년 단위)과 선행 원인·파생 결과·교전 당사국·하위 전선 이동 3D 탄도 아크 및 우측 실시간 상황판 피드(대형 사건은 3D 시공간 전장으로 원클릭 진입)를 구현",
+      "미시 뷰 — 3D 시공간 전장 큐브(OverviewSpaceTimePanel · space-time-cube.lib): 연속·대형 사건 하위 종합 탭에 '3D 시공간' 서브 뷰를 추가하여 바닥(X=경도, Z=위도) 지역 전구 지도 위에 시간 순서(Y=높이)로 상승하는 하위 사건 3D 구체·장기 지속 기둥·바닥 투영 낙하선·시기(Phase) 반투명 층위면·전선 이동 3D 곡선·내부 인과 브리지를 시각화하고, [입체 조망(3D)] · [위에서 보기(지도)] · [옆에서 보기(연표)] 카메라 부드러운 시점 전환 및 [▶ 시간순 추적] 자동 비행 재생을 제공",
+      "초기 번들 영향 제로화 및 검증: React.lazy 코드 분할로 Three.js·지도 데이터 청크를 3D 뷰 진입 시에만 지연 로드하도록 구성했으며, 신규 단위 테스트(chrono-globe.lib.spec.ts · space-time-cube.lib.spec.ts · parse-catalog-search-params.spec.ts) 및 기존 사건 스위트 전체 통과, ESLint 0건, web-admin 프로덕션 빌드 통과"
+    ],
+    "files": [
+      "package.json",
+      "apps/web-admin/src/entities/event/model/types.ts",
+      "apps/web-admin/src/pages/events/create/events.types.ts",
+      "apps/web-admin/src/entities/event/model/eventTransformers.ts",
+      "apps/web-admin/src/features/event-hierarchy/model/event-kind.ts",
+      "apps/web-admin/src/features/event-list/lib/constants.ts",
+      "apps/web-admin/src/pages/events/list/lib/parse-catalog-search-params.ts",
+      "apps/web-admin/src/pages/events/list/lib/parse-catalog-search-params.spec.ts",
+      "apps/web-admin/src/pages/events/list/components/catalog-toolbar.tsx",
+      "apps/web-admin/src/pages/events/list/events.page.tsx",
+      "apps/web-admin/src/pages/events/globe/chrono-globe.lib.ts",
+      "apps/web-admin/src/pages/events/globe/chrono-globe.lib.spec.ts",
+      "apps/web-admin/src/pages/events/globe/event-chrono-globe.tsx",
+      "apps/web-admin/src/pages/events/overview/space-time-cube.lib.ts",
+      "apps/web-admin/src/pages/events/overview/space-time-cube.lib.spec.ts",
+      "apps/web-admin/src/pages/events/overview/overview-spacetime-panel.tsx",
+      "apps/web-admin/src/pages/events/overview/event-overview.page.tsx",
+      "apps/web-admin/src/pages/dev-worklog/dev-worklog.json"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261216-001",
+    "date": "2026-12-16",
+    "title": "사건 상세 정보 구조(IA)·용어·편집 동선 전면 개편 — 상단 기록 추가/AI 도우미 허브 통합 · 참여/결과·수치 탭 분리 · 난해 용어 평이화",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "사건 상세에 산발적으로 흩어져 있던 5종 빈 항목 추가 패턴과 7종 AI 버튼을 상단 「+ 기록 추가」·「AI 도우미」 통합 허브로 수렴하고, 참여 탭 하단에 뒤섞여 있던 사건 결과(국가 성립·영토 이전·권력 변동)를 「결과 · 수치」 탭으로 분리했으며, 내부 설계 용어(조망·배경 맥락·국면·단일/묶음/최상위)를 직관적인 사용자 언어로 전면 개편했다.",
+    "details": [
+      "내부·전문 용어 전면 평이화: '조망' → '하위 종합'(내부 6개 서브 뷰를 상위 탭과 겹치지 않는 '간트 연표 · 참여국 분포 · 유형·규모 집계 · 발생 지도 · 하위 관계망 · 누락 점검'으로 개칭), '배경 맥락' → '작용 요인(지형 · 기후 · 법령 · 시설)', '국면' → '시기 구분(장·목차)', '최상위/묶음 사건' → '연속·대형 사건', '주/추가 상위' → '소속된 큰 사건 / 함께 속한 사건', '전투서열' → '참전 부대 편성(전투서열)'으로 정비",
+      "상단 통합 허브 2종 신설 및 읽기 노이즈 제거(EventAddRecordHub · EventAiHub): ⋯ 메뉴에 숨어 있던 표제·원어명·원 사료 날짜·시리즈 추가와 본문 곳곳의 점선 빈 유도 배너·하단 FillInStrip('더 기록하기')을 걷어내고 1줄 기능 설명이 달린 상단 '+ 기록 추가' 카탈로그와 목적별 'AI 도우미'(누락 정보 채우기 · 진영 자동 편성 · 인과 탐색 · 본문 일괄/갈래별 초안) 메뉴로 통합",
+      "참여 주체와 사건 결과 탭 분리(event-detail.page.tsx · ModuleMetrics · ModuleAdd): 참여 탭은 국가·인물·진영·기관·정당·기구·기업·행정부만 다루는 순수 행위자 탭으로 정돈하고, 사건이 남긴 결과인 국가 성립·소멸(#statehood), 영토 이전(#territory), 권력 교체·헌정·선거(#power)를 '결과 · 수치'(군사 사건은 '전력 · 결과 · 수치') 탭으로 이관(기존 #해시 딥링크 자동 라우팅 유지)",
+      "군사 중복 필드 및 배경/여파 이중 입력 단순화(ModuleMilitaryDetails · DetailNarrative): 양측 진영이 있을 때 진영별 교리 대조표와 겹치던 빈 목적·전략·전술 칸을 작전 총괄 개요에서 정리하고, 배경·여파 단락이 이미 있을 때 위에 빈 요약 입력칸이 중복 노출되던 이중 입력 구조를 단일 본문 흐름으로 단순화",
+      "검증: 신규 허브 단위 테스트(event-workspace-hubs.spec.tsx) 추가 포함 사건 도메인 Jest 57개 스위트(534건) 전체 통과, ESLint 0건, web-admin 프로덕션 빌드 통과"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-workspace-hubs.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-workspace-hubs.spec.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-actions-menu.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-hero.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-actors.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-narrative.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-network.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-context-links.tsx",
+      "apps/web-admin/src/pages/events/detail/components/module-metrics.tsx",
+      "apps/web-admin/src/pages/events/detail/components/module-sides.tsx",
+      "apps/web-admin/src/pages/events/detail/components/module-military-details.tsx",
+      "apps/web-admin/src/pages/events/detail/components/module-add.tsx",
+      "apps/web-admin/src/pages/events/detail/components/collection-development.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-phase-editor.tsx",
+      "apps/web-admin/src/pages/events/detail/components/parent-block.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-kind-guide-modal.tsx",
+      "apps/web-admin/src/pages/events/overview/event-overview.page.tsx",
+      "apps/web-admin/src/pages/dev-worklog/dev-worklog.json"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
     "id": "wl-20261215-005",
     "date": "2026-12-15",
     "title": "사건 상세 군부대·전투서열(ORBAT) 일급 시민화 — 공습 세부 분류 교정 · 진영 없는 사건 원클릭 부대 투입 · 인라인 부대 등록 · 사실 장부/참여 탭 상시 노출",

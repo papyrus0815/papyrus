@@ -101,17 +101,20 @@ import * as S from './overview.styles'
  * - 기록: 얼마나 채웠나 — 기록 점검
  */
 const SURVEY_VIEWS = [
-  { id: 'timeline', label: '전개', hint: '언제' },
-  { id: 'participants', label: '참여', hint: '누가' },
-  { id: 'composition', label: '구성', hint: '무엇' },
+  { id: 'timeline', label: '간트 연표', hint: '시기 흐름' },
+  { id: 'participants', label: '참여국 분포', hint: '국가·인물' },
+  { id: 'composition', label: '유형·규모 집계', hint: '분류·수치' },
   /* 어디서·왜 — 하위 전부의 핀과 하위끼리의 연결. 루트 상세의 지도·연관은 루트 자신만 봐서 안 보였다 */
-  { id: 'map', label: '지도', hint: '어디서' },
-  { id: 'links', label: '연결', hint: '왜' },
-  { id: 'records', label: '기록 점검', hint: '얼마나' },
+  { id: 'map', label: '발생 지도', hint: '위치 분포' },
+  { id: 'spacetime', label: '3D 시공간', hint: '입체 궤적' },
+  { id: 'links', label: '하위 관계망', hint: '내부 인과' },
+  { id: 'records', label: '누락 점검', hint: '기록 충실도' },
 ] as const
 type SurveyView = (typeof SURVEY_VIEWS)[number]['id']
 const isSurveyView = (value: string | null): value is SurveyView =>
   SURVEY_VIEWS.some((view) => view.id === value)
+
+const LazySpaceTimePanel = lazy(() => import('./overview-spacetime-panel'))
 
 const LazyEventRegisterModal = lazy(() =>
   import('@/widgets/event-form/ui/event-register-modal').then((module) => ({
@@ -451,7 +454,7 @@ export function EventOverviewPanel({
   if (isError || !data || !derived) {
     return (
       <S.Page>
-        <S.Empty>조망을 불러오지 못했습니다.</S.Empty>
+        <S.Empty>하위 사건 종합 데이터를 불러오지 못했습니다.</S.Empty>
       </S.Page>
     )
   }
@@ -466,12 +469,12 @@ export function EventOverviewPanel({
       <S.Page>
         <EventTabEmptyState
           Icon={FiCompass}
-          ariaLabel="조망 빈 상태"
+          ariaLabel="하위 사건 종합 빈 상태"
           title="아직 등록된 하위 사건이 없습니다"
           description={
             readOnly
-              ? '이 묶음 사건에 속한 하위 사건이 없어 조망 데이터를 표시할 수 없습니다.'
-              : '하위 사건을 등록하거나 기존 사건을 모으면 전개 간트 차트, 참여국 매트릭스, 발생 위치 지도, 기록 충실도를 한 화면에서 조망합니다.'
+              ? '이 연속·대형 사건에 속한 하위 사건이 없어 종합 데이터를 표시할 수 없습니다.'
+              : '하위 사건을 등록하거나 기존 사건을 모으면 간트 연표, 참여국 분포표, 발생 위치 지도, 누락 점검표를 한 화면에서 분석합니다.'
           }
           primaryAction={
             !readOnly
@@ -621,7 +624,7 @@ export function EventOverviewPanel({
     <S.Page style={{ '--survey-tabs-height': `${tabBarHeight}px` } as React.CSSProperties}>
       {/* 거르기가 걸리면 숫자 줄도 걸린 사건 기준 — 하위 사건은 '12 / 20'으로 전체를 함께 */}
       <S.StatRow data-filtered={filteredStats ? '' : undefined}>
-        <S.Stat {...statLink('timeline', '전개')}>
+        <S.Stat {...statLink('timeline', '간트 연표')}>
           <S.StatLabel>하위 사건</S.StatLabel>
           <S.StatValue>
             {filteredStats ? filteredStats.count : descendants.length}
@@ -642,7 +645,7 @@ export function EventOverviewPanel({
             )}
           </S.StatNote>
         </S.Stat>
-        <S.Stat {...statLink('participants', '참여')}>
+        <S.Stat {...statLink('participants', '참여국 분포')}>
           {/* 상세 '참여' 탭 숫자는 상위 사건 자신의 참여자라 다르다 — 하위까지 셌다고 밝힌다 */}
           <S.StatLabel>참여국 · 하위 포함</S.StatLabel>
           <S.StatValue>{filteredStats ? filteredStats.countries : derived.matrix.length}</S.StatValue>
@@ -656,7 +659,7 @@ export function EventOverviewPanel({
         </S.Stat>
         <S.Stat
           $muted={(filteredStats ? filteredStats.persons : derived.persons.length) === 0}
-          {...statLink('participants', '참여')}
+          {...statLink('participants', '참여국 분포')}
         >
           <S.StatLabel>인물</S.StatLabel>
           <S.StatValue>{filteredStats ? filteredStats.persons : derived.persons.length}</S.StatValue>
@@ -668,7 +671,7 @@ export function EventOverviewPanel({
               ? filteredStats.sides === 0 && filteredStats.metrics === 0
               : derived.sideCount === 0 && derived.metrics.length === 0
           }
-          {...statLink('composition', '구성')}
+          {...statLink('composition', '유형·규모 집계')}
         >
           <S.StatLabel>진영 · 수치</S.StatLabel>
           {/* '6 · 0'만으론 어느 숫자가 진영인지 몰랐다 — 숫자마다 이름표 */}
@@ -680,7 +683,7 @@ export function EventOverviewPanel({
           </S.StatValue>
           <S.StatNote>진영 수 · 측정값 수</S.StatNote>
         </S.Stat>
-        <S.Stat {...statLink('records', '기록 점검')}>
+        <S.Stat {...statLink('records', '누락 점검')}>
           <S.StatLabel>기록 충실도</S.StatLabel>
           <S.StatValue>{Math.round((filteredStats ? filteredStats.coverage : derived.coverage) * 100)}%</S.StatValue>
           <S.StatNote>{filteredStats ? '거른 사건의 점검표 칸' : '점검표 칸 중 채운 비율'}</S.StatNote>
@@ -692,7 +695,7 @@ export function EventOverviewPanel({
 
       {/* 성격별 탭 — 머리 아래 따라온다. 거르기(묶음·나라·세부·시기)는 탭을 건너도 그대로 */}
       <S.SectionNav ref={tabBarRef}>
-        <S.SectionTabs role="tablist" aria-label="조망 보기">
+        <S.SectionTabs role="tablist" aria-label="하위 사건 종합 보기">
         {SURVEY_VIEWS.map((view) => {
           const selected = activeView === view.id
           const count =
@@ -704,9 +707,11 @@ export function EventOverviewPanel({
                   ? null // 세부 분야 '종류 수'는 읽을 값이 아니었다 — 숫자를 달지 않는다
                   : view.id === 'map'
                     ? String(derived.pinCount)
-                    : view.id === 'links'
-                      ? String(data.relations?.length ?? 0)
-                      : `${Math.round(derived.coverage * 100)}%`
+                    : view.id === 'spacetime'
+                      ? String(derived.ordered.length)
+                      : view.id === 'links'
+                        ? String(data.relations?.length ?? 0)
+                        : `${Math.round(derived.coverage * 100)}%`
           return (
             <S.SectionNavLink
               key={view.id}
@@ -1038,6 +1043,23 @@ export function EventOverviewPanel({
             onHover={setHotId}
             onOpen={openEventById}
           />
+        )}
+        {activeView === 'spacetime' && (
+          <Suspense fallback={<EventPanelLoading label="3D 시공간 큐브를 구성하는 중…" />}>
+            <LazySpaceTimePanel
+              root={root}
+              ordered={derived.ordered}
+              numberById={derived.numberById}
+              dateLabelById={derived.dateLabelById}
+              grouping={derived.grouping}
+              relations={data.relations ?? []}
+              rootPhases={root.phases as EventPhase[] | undefined}
+              visibleIds={visibleIds}
+              hotId={highlightId}
+              onHover={setHotId}
+              onOpen={openEventById}
+            />
+          </Suspense>
         )}
         {activeView === 'links' && (
           <RelationsPanel

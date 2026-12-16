@@ -1612,7 +1612,7 @@ export function CollectionDevelopment({
     if (directCount > 1) {
       entries.push({
         id: 'edit-chapters',
-        label: chapters.length > 0 ? `국면(목차) 편집 (${chapters.length})` : '국면(목차) 나누기',
+        label: chapters.length > 0 ? `시기 구분(목차) 편집 (${chapters.length})` : '시기 구분(목차) 나누기',
         icon: <FiBookOpen size={13} />,
         onSelect: () => setChapterEditorOpen(true),
       })
@@ -1689,10 +1689,10 @@ export function CollectionDevelopment({
                     [
                       ['events', '전부'],
                       ...(allChapterKeys.length > 0
-                        ? [['chapters', '국면만']]
+                        ? [['chapters', '시기 목차만']]
                         : []),
                       ...(foldableIds.length > 0
-                        ? [['collections', '묶음만']]
+                        ? [['collections', '하위 묶음만']]
                         : []),
                     ] as Array<[FoldLevel, string]>
                   ).map(([level, label]) => (

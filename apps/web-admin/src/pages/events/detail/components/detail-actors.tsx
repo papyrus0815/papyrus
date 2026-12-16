@@ -3,7 +3,6 @@ import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   FiArrowDown,
-  FiAward,
   FiBarChart2,
   FiBriefcase,
   FiCheck,
@@ -145,9 +144,11 @@ interface DetailActorsProps {
   onPersonClick: (personId: string) => void
   onCountryClick: (countryId: string) => void
   onStartSides?: () => void
-  /** 참여 요약판의 '수치 자세히' — 수치·전력 탭으로 */
+  /** 상단 AI 허브에서 '대립 진영 자동 편성'을 눌렀을 때 AI 패널을 여는 순번 신호 */
+  openSidesAiSeq?: number
+  /** 참여 요약판의 '수치 자세히' — 결과·수치 탭으로 */
   onShowMetrics?: () => void
-  /** 진영 칼럼의 '전투서열(ORBAT)' — 수치·전력 탭의 전투서열 섹션으로 */
+  /** 진영 칼럼의 '전투서열(ORBAT)' — 전력·결과·수치 탭의 전투서열 섹션으로 */
   onShowOrbat?: () => void
 }
 
@@ -161,6 +162,7 @@ export function DetailActors({
   onPersonClick,
   onCountryClick,
   onStartSides,
+  openSidesAiSeq = 0,
   onShowMetrics,
   onShowOrbat,
 }: DetailActorsProps) {
@@ -175,6 +177,13 @@ export function DetailActors({
   const [manageMode, setManageMode] = useState(false)
   /** 'AI로 진영 정리' 패널 — 참여 판 위에 펼친다 */
   const [sidesAiOpen, setSidesAiOpen] = useState(false)
+  const handledSidesAiSeqRef = useRef(openSidesAiSeq)
+  useEffect(() => {
+    if (openSidesAiSeq > handledSidesAiSeqRef.current) {
+      handledSidesAiSeqRef.current = openSidesAiSeq
+      setSidesAiOpen(true)
+    }
+  }, [openSidesAiSeq])
   const [showAllPersons, setShowAllPersons] = useState(false)
   const [openDelegations, setOpenDelegations] = useState<Set<string>>(() => new Set())
   const [editingObservation, setEditingObservation] = useState<
@@ -978,13 +987,13 @@ export function DetailActors({
             title="아직 등록된 참여 국가 · 인물이 없습니다"
             description={
               readOnly
-                ? '이 사건에 연결된 참여 국가·인물이나 기관·영토·권력 변동 기록이 없습니다.'
-                : '이 사건에 관여한 국가와 주요 인물을 연결하면 당사국 역할 구도와 대립 진영 세력 비교가 정리됩니다.'
+                ? '이 사건에 연결된 참여 국가·인물이나 기관·정당·기업 기록이 없습니다.'
+                : '이 사건에 관여한 국가와 주요 인물, 기관·정당·기업을 연결하면 당사국 역할 구도와 대립 진영이 정리됩니다.'
             }
             primaryAction={
               !readOnly
                 ? {
-                    label: '참여 국가 연결',
+                    label: '참여 국가 추가',
                     Icon: FiPlus,
                     onClick: () => setCountryLinkTarget({ open: true }),
                   }
@@ -993,7 +1002,7 @@ export function DetailActors({
             secondaryAction={
               !readOnly
                 ? {
-                    label: '참여 인물 연결',
+                    label: '참여 인물 추가',
                     Icon: FiUserPlus,
                     onClick: () => setPersonLinkTarget({ open: true }),
                   }
@@ -1003,7 +1012,7 @@ export function DetailActors({
               !readOnly && onOpenExtendedActors
                 ? [
                     {
-                      label: '기관 · 정당 · 영토 · 권력 변동부터 기록하기',
+                      label: '국가 기관 · 정당 · 국제기구 · 기업부터 연결하기',
                       onClick: onOpenExtendedActors,
                     },
                   ]
@@ -1015,8 +1024,13 @@ export function DetailActors({
                 : [
                     {
                       Icon: FiFlag,
-                      title: '참여 국가 · 대립 진영',
-                      description: '교전국·당사국의 역할을 지정하고 2개국 이상이면 진영별 승패와 세력을 비교합니다.',
+                      title: '참여 국가 · 역할 구도',
+                      description: '교전국·당사국의 역할(주도·대상·중재 등)과 참전·이탈 시점을 기록합니다.',
+                    },
+                    {
+                      Icon: FiGitMerge,
+                      title: '대립 진영 · 승패',
+                      description: '2개 이상의 편으로 나뉜 사건에서 진영별 소속 주체와 승패 결과를 한눈에 비교합니다.',
                     },
                     {
                       Icon: FiUsers,
@@ -1026,12 +1040,7 @@ export function DetailActors({
                     {
                       Icon: FiBriefcase,
                       title: '기관 · 정당 · 기구 · 기업',
-                      description: '사령부·정부 부처·정당·국제기구·기업 등 조직 단위의 관여 내역을 기록합니다.',
-                    },
-                    {
-                      Icon: FiAward,
-                      title: '성립 · 영토 · 권력 변동',
-                      description: '사건의 결과로 일어난 건국·멸망, 영토 할양·반환, 즉위·취임·선거를 정리합니다.',
+                      description: '사령부·정부 부처·정당·국제기구·기업 등 조직 단위의 관여 내역을 함께 연결합니다.',
                     },
                   ]
             }
@@ -1085,14 +1094,14 @@ export function DetailActors({
                         onClick={() => setCountryLinkTarget({ open: true })}
                       >
                         <FiPlus aria-hidden />
-                        국가 잇기
+                        국가 추가
                       </HeaderControlBtn>
                       <HeaderControlBtn
                         type="button"
                         onClick={() => setPersonLinkTarget({ open: true })}
                       >
                         <FiPlus aria-hidden />
-                        인물 잇기
+                        인물 추가
                       </HeaderControlBtn>
                     </>
                   )}

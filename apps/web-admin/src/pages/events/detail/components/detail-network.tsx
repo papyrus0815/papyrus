@@ -961,7 +961,7 @@ export function DetailNetwork({
               onClick={() => setMapShown(!mapShown)}
               aria-expanded={mapShown}
             >
-              {mapShown ? '연결 지도 접기' : '연결 지도 보기'}
+              {mapShown ? '관계망 지도 접기' : '관계망 지도 보기'}
             </HeaderControlBtn>
           )}
         </NetworkTopBar>
@@ -1070,7 +1070,7 @@ export function DetailNetwork({
               type="button"
               onClick={() => setRelatedPickerSeq((seq) => seq + 1)}
             >
-              <FiPlus /> 관련 사건 잇기
+              <FiPlus /> 관련 사건 추가
             </HeaderControlBtn>
           }
         >
@@ -1136,7 +1136,7 @@ export function DetailNetwork({
                   title="이 사건에 작용한 지형·기반시설·법령·기후·자원·사회 현상을 연결합니다"
                 >
                   <FiPlus size={12} aria-hidden />
-                  맥락 연결
+                  작용 요인 추가
                 </CollapsedActorChipBtn>
               </CollapsedActorSlot>
             )}
