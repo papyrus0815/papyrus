@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common'
+import { BadRequestException, ConflictException, ForbiddenException, Injectable } from '@nestjs/common'
 import {
   EventCountryRole,
   ObservationSubjectType,
@@ -217,6 +217,63 @@ export class EventCountryParticipantService {
       })
     }
     return missing.length
+  }
+
+  /**
+   * **새로 붙는 나라는 사건 주인 계정의 나라여야 한다** — 국가는 계정별 소유다.
+   * sync·createAll 직전에 같은 트랜잭션에서 부른다. 이미 이 사건에 붙어 있던 줄은 묻지 않는다:
+   * 예전 데이터·시드에 다른 계정 나라를 가리키는 줄이 있어도 그 사건 수정이 깨지지 않게.
+   * 사건 주인을 모르면 새 줄은 막는다(Fail-Closed).
+   */
+  async assertNewCountriesOwnedBy(
+    tx: Prisma.TransactionClient,
+    eventId: string,
+    participants: EventCountryParticipantInput[],
+    ownerAccountId: string | null | undefined,
+  ): Promise<void> {
+    const desired = participants.map((participant, index) =>
+      normalizeParticipant(participant, index),
+    )
+    if (desired.length === 0) return
+    const existing = await tx.eventCountryRelation.findMany({
+      where: { eventId },
+      select: { countryId: true, historicalCountryId: true },
+    })
+    const present = new Set(existing.map((row) => partyKeyOf(row)))
+    const fresh = desired.filter((participant) => !present.has(participant.key))
+    if (fresh.length === 0) return
+    if (!ownerAccountId) {
+      throw new ForbiddenException('사건 주인 계정을 알 수 없어 참여국을 새로 붙일 수 없습니다.')
+    }
+
+    const modernIds = [...new Set(fresh.map((row) => row.countryId).filter((id): id is string => Boolean(id)))]
+    const historicalIds = [
+      ...new Set(fresh.map((row) => row.historicalCountryId).filter((id): id is string => Boolean(id))),
+    ]
+    const [ownedModern, ownedHistorical] = await Promise.all([
+      modernIds.length > 0
+        ? tx.country.findMany({
+            where: { id: { in: modernIds }, accountId: ownerAccountId },
+            select: { id: true },
+          })
+        : Promise.resolve([]),
+      historicalIds.length > 0
+        ? tx.historicalCountry.findMany({
+            where: { id: { in: historicalIds }, accountId: ownerAccountId },
+            select: { id: true },
+          })
+        : Promise.resolve([]),
+    ])
+    const ownedKeys = new Set([
+      ...ownedModern.map((row) => `m:${row.id}`),
+      ...ownedHistorical.map((row) => `h:${row.id}`),
+    ])
+    const foreign = fresh.filter((participant) => !ownedKeys.has(participant.key))
+    if (foreign.length > 0) {
+      throw new ForbiddenException(
+        `내 계정에 없는 나라 ${foreign.length}곳은 참여국으로 붙일 수 없습니다. 미등록 후보에서 내 나라로 등록한 뒤 이어 주세요.`,
+      )
+    }
   }
 
   /**

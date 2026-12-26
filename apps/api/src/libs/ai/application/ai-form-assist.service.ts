@@ -610,8 +610,9 @@ export class AiFormAssistService {
     private readonly securityAudit: AiSecurityAuditService,
   ) {}
 
-  private async getPolityReferenceLists() {
-    return this.polityRefCache.get(this.prisma)
+  /** 요청 계정 소유 나라만 — 화면의 국가 목록과 같은 범위(국가는 계정별 소유) */
+  private async getPolityReferenceLists(accountId: string | undefined) {
+    return this.polityRefCache.get(this.prisma, accountId)
   }
 
   /**
@@ -2018,6 +2019,7 @@ export class AiFormAssistService {
 
     // 5) DB 정본 매칭 (국적 · 추가 국가 소속 · 가문 · 종교 · 장소 · 가족)
     const matchedEntities = await this.matchPersonFormEntities({
+      actorAccountId,
       primaryCountryHint:
         cleanStr(rawJson?.primaryCountryName, 100) ||
         (countryContextLabel ? countryContextLabel : null),
@@ -2062,6 +2064,7 @@ export class AiFormAssistService {
 
     // 6) 재위·재임 후보 — 재임 도우미와 같은 매칭으로 직위 정의·국가를 DB 정본에 맞춘다
     const tenures = await this.matchPersonTenureSuggestions(rawJson?.tenures, {
+      actorAccountId,
       countryId: matchedEntities.matchedCountryId,
       historicalCountryId: matchedEntities.matchedHistoricalCountryId,
     })
@@ -2070,6 +2073,7 @@ export class AiFormAssistService {
     const relationships = await this.matchPersonRelationshipSuggestions(
       rawJson?.relationships,
       {
+        actorAccountId,
         selfNames: [displayFullLabel, name, originalName ?? ''],
         familyNames: [
           cleanStr(rawJson?.fatherName, 80) ?? '',
@@ -2500,13 +2504,19 @@ export class AiFormAssistService {
    */
   private async matchPersonTenureSuggestions(
     raw: unknown,
-    personPolity: { countryId: string | null; historicalCountryId: string | null },
+    personPolity: {
+      /** 요청 계정 — 재임 국가도 이 계정 나라에서만 맞춘다 */
+      actorAccountId: string | undefined
+      countryId: string | null
+      historicalCountryId: string | null
+    },
   ): Promise<PersonFormAssistTenureDto[]> {
     const normalized = normalizePersonTenureSuggestions(raw)
     const result: PersonFormAssistTenureDto[] = []
     for (const suggestion of normalized) {
       const usePersonPolity = !suggestion.countryName
       const matched = await this.matchTenureFormEntities({
+        actorAccountId: personPolity.actorAccountId,
         countryHint: suggestion.countryName,
         fallbackCountryId: usePersonPolity ? personPolity.countryId : null,
         fallbackHistoricalCountryId: usePersonPolity
@@ -2571,6 +2581,8 @@ export class AiFormAssistService {
   private async matchPersonRelationshipSuggestions(
     raw: unknown,
     context: {
+      /** 요청 계정 — 상대 인물은 이 계정 인물에서만 찾는다 */
+      actorAccountId: string | undefined
       selfNames: string[]
       familyNames: string[]
       familyPersonIds: string[]
@@ -2602,6 +2614,7 @@ export class AiFormAssistService {
         ? await this.prisma.person
             .findMany({
               where: {
+                ...(context.actorAccountId ? { accountId: context.actorAccountId } : {}),
                 ...(blockedIds.length > 0 ? { id: { notIn: blockedIds } } : {}),
                 OR: tokens.flatMap((token) => [
                   { name: { contains: token } },
@@ -2725,6 +2738,8 @@ export class AiFormAssistService {
   }
 
   private async matchPersonFormEntities(params: {
+    /** 요청 계정 — 나라·인물(가족)은 이 계정 소유에서만 맞춘다 */
+    actorAccountId: string | undefined
     primaryCountryHint: string | null
     fallbackCountryId: string | null
     fallbackHistoricalCountryId: string | null
@@ -2815,7 +2830,7 @@ export class AiFormAssistService {
 
     const [polityRefs, allDynasties, allReligions, candidatePlaces, candidatePersons] =
       await Promise.all([
-        this.getPolityReferenceLists(),
+        this.getPolityReferenceLists(params.actorAccountId),
         params.dynastyHint
           ? this.prisma.dynasty.findMany({
               select: {
@@ -2860,6 +2875,7 @@ export class AiFormAssistService {
         familyTokens.length > 0
           ? this.prisma.person.findMany({
               where: {
+                ...(params.actorAccountId ? { accountId: params.actorAccountId } : {}),
                 ...(params.excludePersonId
                   ? { id: { not: params.excludePersonId } }
                   : {}),
@@ -4092,6 +4108,7 @@ export class AiFormAssistService {
 
     // 4) DB 정본 매칭 (국가·역사국가, 직위 정의, 중앙부처, 군부대, 정당, 의회 원, 내각, 즉위/취임 사건)
     const matchedEntities = await this.matchTenureFormEntities({
+      actorAccountId,
       countryHint:
         cleanStr(rawJson?.countryName, 100) ||
         (countryContextLabel ? countryContextLabel : null),
@@ -4353,6 +4370,8 @@ export class AiFormAssistService {
   }
 
   private async matchTenureFormEntities(params: {
+    /** 요청 계정 — 나라·즉위 사건은 이 계정 것에서만 맞춘다 */
+    actorAccountId: string | undefined
     countryHint: string | null
     fallbackCountryId: string | null
     fallbackHistoricalCountryId: string | null
@@ -4394,7 +4413,7 @@ export class AiFormAssistService {
     /** 고른 직위 정의가 부처에 묶인 자리이고 그 부처까지 맞췄는가 — 소속 트랙을 '중앙부처'로 둔다 */
     matchedDefinitionIsDepartmentBound: boolean
   }> {
-    const polityRefs = await this.getPolityReferenceLists()
+    const polityRefs = await this.getPolityReferenceLists(params.actorAccountId)
 
     // 1) 국가·역사국가 정본 매칭
     let polityMatched = this.matchSinglePolity(
@@ -4615,6 +4634,7 @@ export class AiFormAssistService {
         ? this.prisma.event
             .findMany({
               where: {
+                ...(params.actorAccountId ? { createdById: params.actorAccountId } : {}),
                 OR: eventTokens
                   .slice(0, 5)
                   .map((tok) => ({ title: { contains: tok } })),
@@ -5275,10 +5295,11 @@ export class AiFormAssistService {
     ])
 
     const [polityRefs, candidateEvents] = await Promise.all([
-      this.getPolityReferenceLists(),
+      this.getPolityReferenceLists(actorAccountId),
       eventTokens.length > 0
         ? this.prisma.event.findMany({
             where: {
+              createdById: actorAccountId,
               deletedAt: null,
               OR: eventTokens.flatMap((tok) => [
                 { title: { contains: tok } },
@@ -5698,7 +5719,7 @@ export class AiFormAssistService {
       }
     }
 
-    const polityRefs = await this.getPolityReferenceLists()
+    const polityRefs = await this.getPolityReferenceLists(actorAccountId)
     const rawModNames = Array.isArray(rawJson?.modernCountryNames)
       ? rawJson.modernCountryNames
       : []

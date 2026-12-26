@@ -429,7 +429,11 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
 
   // ===== Entity: Form Entities Data =====
   // BASIC 폼은 국가·역사국가 2종만 불러온다 — 분야는 고정 목록(event-domain.ts)이라 불러올 게 없다.
-  const { availableCountries, availableHistoricalCountries } = useFormEntities({
+  const {
+    availableCountries,
+    availableHistoricalCountries,
+    isLoading: polityListsLoading,
+  } = useFormEntities({
     only: ['countries', 'historicalCountries'],
   })
 
@@ -2733,6 +2737,17 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         for (const part of res.participants) {
           let histId = part.matchedHistoricalCountryId
           let modId = part.matchedCountryId
+          // 서버가 맞춘 나라가 내 국가 목록에 없으면(다른 계정 소유 등) 잇지 않는다 — '이름 모를 나라' 줄로
+          // 남아 저장에서 막히는 대신 미등록 후보로 넘겨 등록·잇기까지 이어지게. 목록 로딩 중엔 판단 보류.
+          const demoted =
+            !polityListsLoading &&
+            ((Boolean(histId) &&
+              !availableHistoricalCountries.some((hc) => hc.id === histId)) ||
+              (Boolean(modId) && !availableCountries.some((mc) => mc.id === modId)))
+          if (demoted) {
+            histId = null
+            modId = null
+          }
           if (!histId && !modId && part.name) {
             const foundHist = availableHistoricalCountries.find(
               (hc) => hc.name === part.name,
@@ -2751,7 +2766,11 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               part.name &&
               !unmatchedParticipants.some((item) => item.name === part.name)
             ) {
-              unmatchedParticipants.push(part)
+              unmatchedParticipants.push(
+                demoted
+                  ? { ...part, matchedCountryId: null, matchedHistoricalCountryId: null }
+                  : part,
+              )
             }
             continue
           }
@@ -3215,6 +3234,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       seriesEditionLabelInput,
       availableHistoricalCountries,
       availableCountries,
+      polityListsLoading,
       relatedCountries,
       parentEvent,
       relatedEvents,

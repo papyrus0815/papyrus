@@ -284,7 +284,8 @@ export class AiCompanyAssistService {
     }
 
     const [polities, companies] = await Promise.all([
-      this.polityRefCache.get(this.prisma),
+      // 나라는 요청 계정 소유에서만 맞춘다(국가는 계정별 소유). 기업 목록은 목록 API처럼 전체.
+      this.polityRefCache.get(this.prisma, actorAccountId),
       this.prisma.company.findMany({
         select: {
           id: true,
@@ -568,6 +569,7 @@ export class AiCompanyAssistService {
         founderTokens.length > 0
           ? await this.prisma.person.findMany({
               where: {
+                ...(actorAccountId ? { accountId: actorAccountId } : {}),
                 OR: founderTokens.flatMap((token) => [
                   { name: { contains: token } },
                   { surname: { contains: token } },

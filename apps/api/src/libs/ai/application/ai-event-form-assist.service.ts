@@ -457,8 +457,9 @@ export class AiEventFormAssistService {
     private readonly securityAudit: AiSecurityAuditService,
   ) {}
 
-  private async getPolityReferenceLists() {
-    return this.polityRefCache.get(this.prisma)
+  /** 요청 계정 소유 나라만 — 화면의 국가 목록과 같은 범위(국가는 계정별 소유) */
+  private async getPolityReferenceLists(accountId: string | undefined) {
+    return this.polityRefCache.get(this.prisma, accountId)
   }
 
   /**
@@ -742,8 +743,10 @@ export class AiEventFormAssistService {
     const participants = await this.matchParticipantCountries(
       Array.isArray(rawJson?.participants) ? rawJson.participants : [],
       startBuilt.signedYear,
+      actorAccountId,
     )
     const step4Matched = await this.matchEventStep4Entities({
+      actorAccountId,
       title,
       description,
       kind,
@@ -905,11 +908,12 @@ export class AiEventFormAssistService {
       side?: unknown
     }>,
     signedEventYear: number | null,
+    actorAccountId: string | undefined,
   ): Promise<EventFormAssistParticipantDto[]> {
     if (rawItems.length === 0) return []
 
     const { modern: allModern, historical: allHistorical } =
-      await this.getPolityReferenceLists()
+      await this.getPolityReferenceLists(actorAccountId)
 
     const seenKeys = new Set<string>()
     const results: EventFormAssistParticipantDto[] = []
@@ -1153,6 +1157,8 @@ export class AiEventFormAssistService {
    * 사건 등록 모달 4단계(진영 · 인물 · 조약 · 조직/정당 · 상위 사건 · 연관 사건) DB 정본 매칭
    */
   private async matchEventStep4Entities(params: {
+    /** 요청 계정 — 군부대의 소속 나라도 이 계정 나라에서만 맞춘다 */
+    actorAccountId: string | undefined
     title: string
     description: string
     kind: 'SINGLE' | 'COLLECTION'
@@ -1241,11 +1247,15 @@ export class AiEventFormAssistService {
         params.kind === 'SINGLE',
     )
 
+    // 인물은 계정별 소유, 사건은 작성자별 — 화면 목록(GET /persons · /events)과 같은 범위에서만 맞춘다.
+    // 조약·조직·정당은 목록 API도 전체를 주므로 그대로 둔다.
+    const actorAccountId = params.actorAccountId
     const [allPersons, allTreaties, allOrgs, allParties, allEvents] =
       await Promise.all([
         needPersons
           ? this.prisma.person.findMany({
               where: {
+                ...(actorAccountId ? { accountId: actorAccountId } : {}),
                 OR: personTokens.flatMap((tok) => [
                   { name: { contains: tok } },
                   { surname: { contains: tok } },
@@ -1346,6 +1356,7 @@ export class AiEventFormAssistService {
         needEvents
           ? this.prisma.event.findMany({
               where: {
+                ...(actorAccountId ? { createdById: actorAccountId } : {}),
                 deletedAt: null,
                 ...(eventTokens.length > 0
                   ? {
@@ -1807,7 +1818,7 @@ export class AiEventFormAssistService {
     let unmatchedMilitaryUnits: EventFormAssistUnmatchedMilitaryUnitDto[] = []
     if (combinedRawMilitaryUnits.length > 0) {
       const { modern: allModern, historical: allHistorical } =
-        await this.getPolityReferenceLists()
+        await this.getPolityReferenceLists(params.actorAccountId)
       const unitMatchResult = matchEventMilitaryUnits({
         rawUnits: combinedRawMilitaryUnits,
         dbUnits: dbMilitaryUnits,

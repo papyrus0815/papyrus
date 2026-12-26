@@ -375,6 +375,13 @@ export class EventService {
         // 참여국 — 배열 순서가 표시 순서, 역할은 각 줄이 들고 온다(주도국=INITIATOR).
         // 참여 인물보다 **먼저** 쓴다 — 인물의 참여 자격 국가를 이 참여국에서 추론하기 때문.
         if (relatedCountries && relatedCountries.length > 0) {
+          // 국가는 계정별 소유 — 사건 주인 계정의 나라만 붙인다
+          await this.countryParticipants.assertNewCountriesOwnedBy(
+            tx,
+            created.id,
+            relatedCountries,
+            data.createdById,
+          )
           await this.countryParticipants.createAll(
             tx,
             created.id,
@@ -630,9 +637,16 @@ export class EventService {
      * 산다. 그래서 "국가 칩 하나 추가"가 그 사건의 큐레이션을 지우지 않는다.
      */
     if (relatedCountries !== undefined) {
-      await this.prisma.$transaction((tx) =>
-        this.countryParticipants.sync(tx, id, relatedCountries),
-      )
+      await this.prisma.$transaction(async (tx) => {
+        // 새로 붙는 나라만 사건 주인 계정 소유인지 본다 — 이미 붙어 있던 줄은 그대로 통과
+        await this.countryParticipants.assertNewCountriesOwnedBy(
+          tx,
+          id,
+          relatedCountries,
+          target.createdById,
+        )
+        await this.countryParticipants.sync(tx, id, relatedCountries)
+      })
     }
     if (relatedCountriesPatch !== undefined && relatedCountriesPatch.length > 0) {
       await this.prisma.$transaction((tx) =>

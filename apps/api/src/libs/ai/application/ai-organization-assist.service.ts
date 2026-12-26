@@ -260,8 +260,11 @@ export class AiOrganizationAssistService {
       throw new BadRequestException('기구·조직 이름이나 참고할 설명을 입력해 주세요.')
     }
 
+    // 나라·인물은 계정별 소유 — 요청 계정 것에서만 맞춘다. 조직은 목록 API처럼 전체.
+    const ownedWhere = actorAccountId ? { accountId: actorAccountId } : undefined
     const [historicalCountries, modernCountries, organizations] = await Promise.all([
       this.prisma.historicalCountry.findMany({
+        where: ownedWhere,
         select: {
           id: true,
           name: true,
@@ -273,6 +276,7 @@ export class AiOrganizationAssistService {
         orderBy: { name: 'asc' },
       }),
       this.prisma.country.findMany({
+        where: ownedWhere,
         select: { id: true, name: true },
         orderBy: { name: 'asc' },
       }),
@@ -502,7 +506,7 @@ export class AiOrganizationAssistService {
       .filter((draft): draft is { name: string; roleTitle: string } => draft != null)
     if (memberDrafts.length > 0) {
       const persons = await this.prisma.person.findMany({
-        where: { name: { in: memberDrafts.map((draft) => draft.name) } },
+        where: { ...ownedWhere, name: { in: memberDrafts.map((draft) => draft.name) } },
         select: { id: true, name: true },
       })
       const unmatchedPersons: string[] = []

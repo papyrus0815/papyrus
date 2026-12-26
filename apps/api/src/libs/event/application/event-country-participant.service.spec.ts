@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common'
+import { BadRequestException, ForbiddenException } from '@nestjs/common'
 
 import { EventCountryParticipantService } from './event-country-participant.service'
 
@@ -246,5 +246,67 @@ describe('EventCountryParticipantService', () => {
         },
       ]),
     ).rejects.toThrow(BadRequestException)
+  })
+
+  describe('assertNewCountriesOwnedBy — 국가는 계정별 소유', () => {
+    /** 소유 대장: 나라 id → 주인 계정 */
+    function withOwners(tx: ReturnType<typeof buildTx>['tx'], owners: Record<string, string>) {
+      const ownedBy = ({ where }: { where: { id: { in: string[] }; accountId: string } }) =>
+        Promise.resolve(
+          where.id.in
+            .filter((id) => owners[id] === where.accountId)
+            .map((id) => ({ id })),
+        )
+      return Object.assign(tx, {
+        country: { findMany: jest.fn(ownedBy) },
+        historicalCountry: { findMany: jest.fn(ownedBy) },
+      })
+    }
+
+    test('이미 붙어 있던 줄은 남의 계정 나라여도 통과한다(예전 데이터·시드의 사건 수정이 깨지지 않게)', async () => {
+      const tx = withOwners(buildTx(curated).tx, { 'h-france': 'other', 'h-spain': 'other' })
+      await expect(
+        service.assertNewCountriesOwnedBy(
+          tx as never,
+          'E1',
+          [{ historicalCountryId: 'h-france' }, { historicalCountryId: 'h-spain' }],
+          'me',
+        ),
+      ).resolves.toBeUndefined()
+      expect(tx.historicalCountry.findMany).not.toHaveBeenCalled()
+    })
+
+    test('새로 붙는 내 계정 나라는 통과한다', async () => {
+      const tx = withOwners(buildTx(curated).tx, { 'h-prussia': 'me', 'm-korea': 'me' })
+      await expect(
+        service.assertNewCountriesOwnedBy(
+          tx as never,
+          'E1',
+          [{ historicalCountryId: 'h-france' }, { historicalCountryId: 'h-prussia' }, { countryId: 'm-korea' }],
+          'me',
+        ),
+      ).resolves.toBeUndefined()
+    })
+
+    test('새로 붙는 나라가 남의 계정 소유면 403', async () => {
+      const tx = withOwners(buildTx([]).tx, { 'h-prussia': 'admin' })
+      await expect(
+        service.assertNewCountriesOwnedBy(tx as never, 'E1', [{ historicalCountryId: 'h-prussia' }], 'me'),
+      ).rejects.toThrow(ForbiddenException)
+    })
+
+    test('없는 나라 id도 내 나라가 아니므로 403', async () => {
+      const tx = withOwners(buildTx([]).tx, {})
+      await expect(
+        service.assertNewCountriesOwnedBy(tx as never, 'E1', [{ countryId: 'm-ghost' }], 'me'),
+      ).rejects.toThrow(ForbiddenException)
+    })
+
+    test('사건 주인을 모르면 새 줄은 막는다(Fail-Closed)', async () => {
+      const tx = withOwners(buildTx([]).tx, { 'h-prussia': 'me' })
+      await expect(
+        service.assertNewCountriesOwnedBy(tx as never, 'E1', [{ historicalCountryId: 'h-prussia' }], null),
+      ).rejects.toThrow(ForbiddenException)
+    })
   })
 })

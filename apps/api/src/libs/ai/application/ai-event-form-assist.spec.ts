@@ -72,7 +72,8 @@ describe('AiEventFormAssistService.assistEventForm — 날짜', () => {
     expect(res.startDate).toBe('1597-10-26')
     expect(res.startDatePrecision).toBe('day')
     expect(res.endDate).toBeNull()
-    expect(internals.matchParticipantCountries).toHaveBeenCalledWith([], 1597)
+    // 참여국은 요청 계정 소유 나라에서만 맞춘다(국가는 계정별 소유)
+    expect(internals.matchParticipantCountries).toHaveBeenCalledWith([], 1597, 'acc-1')
 
     const call = geminiClient.generateTextOrJson.mock.calls[0][0]
     const schema = call.responseJsonSchema as {

@@ -252,8 +252,11 @@ export class AiEventTerritoryAssistService {
       toSignedYear(event.endEra, event.endYear) ??
       toSignedYear(event.startEra, event.startYear)
 
+    // 나라는 계정별 소유 — 요청 계정 나라에서만 맞춘다(화면 국가 목록과 같은 범위)
+    const ownedWhere = actorAccountId ? { accountId: actorAccountId } : undefined
     const [allHistorical, allModern] = await Promise.all([
       this.prisma.historicalCountry.findMany({
+        where: ownedWhere,
         select: {
           id: true,
           name: true,
@@ -265,6 +268,7 @@ export class AiEventTerritoryAssistService {
         },
       }),
       this.prisma.country.findMany({
+        where: ownedWhere,
         select: { id: true, name: true, fullName: true, localName: true },
       }),
     ])

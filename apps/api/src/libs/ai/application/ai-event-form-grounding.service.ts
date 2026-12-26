@@ -153,6 +153,7 @@ export class AiEventFormGroundingService {
         })
         .catch((): RagCitationItem[] => []),
       this.loadDirectArchiveRecords({
+        actorAccountId,
         persons,
         countries,
         draftSignedYear: draftYear
@@ -269,13 +270,18 @@ export class AiEventFormGroundingService {
   /**
    * Qdrant 코퍼스에 포함되지 않는 인물 전기(Person) 및 역사국가 정본(HistoricalCountry)을
    * 직접 대조해, 방금 등록한 인물·역사국가도 거짓 '근거 확인 필요'로 뜨지 않게 보완한다.
+   *
+   * 인물·국가는 계정별 소유다 — 요청 계정의 기록만 읽는다. 벡터 검색(PUBLIC + 내 계정 ACL)을 거치지 않는
+   * 길이라, 여기서 거르지 않으면 남의 계정 전기·국가 서술이 근거로 그대로 노출된다. 계정을 모르면 읽지 않는다.
    */
   private async loadDirectArchiveRecords(params: {
+    actorAccountId: string | undefined
     persons: string[]
     countries: string[]
     draftSignedYear: number | null
   }): Promise<CandidateGroundingSource[]> {
-    if (!this.prisma) return []
+    if (!this.prisma || !params.actorAccountId) return []
+    const accountId = params.actorAccountId
     const personSearchTerms = [
       ...new Set(
         params.persons
@@ -304,6 +310,7 @@ export class AiEventFormGroundingService {
         typeof this.prisma.person?.findMany === 'function'
           ? this.prisma.person.findMany({
               where: {
+                accountId,
                 OR: personSearchTerms.flatMap((tok) => [
                   { name: { contains: tok } },
                   { surname: { contains: tok } },
@@ -333,6 +340,7 @@ export class AiEventFormGroundingService {
         typeof this.prisma.historicalCountry?.findMany === 'function'
           ? this.prisma.historicalCountry.findMany({
               where: {
+                accountId,
                 OR: countrySearchTerms.flatMap((tok) => [
                   { name: { contains: tok } },
                   { enName: { contains: tok } },

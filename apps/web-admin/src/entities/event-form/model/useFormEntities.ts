@@ -15,6 +15,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { useSessionStore } from '@/entities/session/session.store'
+
 import { getAllCountries, type CountryResponseDto } from '@/shared/api/countries'
 import { dynastyApi, type Dynasty } from '@/shared/api/dynasty'
 import { getAllEvents, type EventResponseDto } from '@/shared/api/events'
@@ -80,8 +82,24 @@ const emptySnapshot = (): EntitiesSnapshot => ({
 
 let cachedSnapshot: EntitiesSnapshot | null = null
 let cachedAt = 0
+/**
+ * 캐시가 누구 세션 것인지 — 국가·인물은 계정별 소유라, 같은 탭에서 계정을 바꾸면 이전 계정 목록을
+ * 돌려주면 안 된다. 계정 id 대신 액세스 토큰을 키로 쓴다(토큰 갱신 때 한 번 더 받는 정도는 감수).
+ */
+let cachedFor: string | null = null
 /** 전체 로드 전용 in-flight 공유. 부분 로드는 키 조합이 달라 공유하지 않는다. */
 let inflightFull: Promise<EntitiesSnapshot> | null = null
+let inflightFor: string | null = null
+
+const currentSessionKey = (): string | null => useSessionStore.getState().token ?? null
+
+/** 지금 세션의 신선한 캐시만 쓴다 */
+const readFreshCache = (): EntitiesSnapshot | null =>
+  cachedSnapshot &&
+  cachedFor === currentSessionKey() &&
+  Date.now() - cachedAt < CACHE_TTL_MS
+    ? cachedSnapshot
+    : null
 
 /** 키별 fetch + 스냅샷 슬롯 대응표 — 새 엔티티 추가 시 여기 한 곳만 늘리면 된다. */
 const LOADERS: {
@@ -138,19 +156,19 @@ export const useFormEntities = (options?: UseFormEntitiesOptions) => {
   )
   const isFullLoad = requestedKeys.length === ALL_FORM_ENTITY_KEYS.length
 
-  const [snapshot, setSnapshot] = useState<EntitiesSnapshot>(
-    () => cachedSnapshot ?? emptySnapshot(),
+  // 다른 세션(계정)의 캐시는 첫 화면에도 내보이지 않는다
+  const [snapshot, setSnapshot] = useState<EntitiesSnapshot>(() =>
+    cachedSnapshot && cachedFor === currentSessionKey() ? cachedSnapshot : emptySnapshot(),
   )
   // 신선한 캐시가 있으면 초기 로딩 표시도 띄우지 않음(전체 캐시는 부분 요청도 덮는다)
-  const [isLoading, setIsLoading] = useState(
-    !cachedSnapshot || Date.now() - cachedAt > CACHE_TTL_MS,
-  )
+  const [isLoading, setIsLoading] = useState(() => !readFreshCache())
 
   const loadEntities = useCallback(
     async (force = false) => {
       // 신선한 전체 캐시가 있으면 즉시 반환 — 부분 요청도 전체 캐시로 충족된다.
-      if (!force && cachedSnapshot && Date.now() - cachedAt < CACHE_TTL_MS) {
-        setSnapshot(cachedSnapshot)
+      const fresh = force ? null : readFreshCache()
+      if (fresh) {
+        setSnapshot(fresh)
         setIsLoading(false)
         return
       }
@@ -158,16 +176,21 @@ export const useFormEntities = (options?: UseFormEntitiesOptions) => {
       try {
         if (isFullLoad) {
           // 동시에 여러 마운트가 있어도 1개의 fetch만 돔
-          if (!inflightFull) {
+          const sessionKey = currentSessionKey()
+          // 다른 세션이 띄운 fetch는 이어받지 않는다
+          if (!inflightFull || inflightFor !== sessionKey) {
             inflightFull = fetchEntities(ALL_FORM_ENTITY_KEYS)
+            inflightFor = sessionKey
           }
           try {
             const loaded = await inflightFull
             cachedSnapshot = loaded
             cachedAt = Date.now()
+            cachedFor = sessionKey
             setSnapshot(loaded)
           } finally {
             inflightFull = null
+            inflightFor = null
           }
         } else {
           // 부분 로드 — 공용 캐시에 쓰지 않는다(전역 단일 스냅샷 오염 방지).

@@ -121,6 +121,7 @@ export class AiPersonFamilyService {
       parentIds.length > 0
         ? await this.prisma.person.findMany({
             where: {
+              ...(actorAccountId ? { accountId: actorAccountId } : {}),
               id: { not: ego.id },
               OR: [
                 ...(ego.fatherId ? [{ fatherId: ego.fatherId }] : []),
@@ -253,7 +254,9 @@ export class AiPersonFamilyService {
       }
     }
 
-    const candidates = mentions ? await this.matchMentions(mentions, egoContext) : []
+    const candidates = mentions
+      ? await this.matchMentions(mentions, egoContext, actorAccountId)
+      : []
     const latencyMs = Date.now() - startedAt
     await this.securityAudit.recordAudit({
       accountId: actorAccountId,
@@ -276,6 +279,8 @@ export class AiPersonFamilyService {
   private async matchMentions(
     mentions: AiFamilyMention[],
     ego: EgoFamilyContext,
+    /** 요청 계정 — 인물은 계정별 소유라 이 계정 인물에서만 가족 후보를 찾는다 */
+    actorAccountId: string | undefined,
   ): Promise<PersonFamilyCandidateDto[]> {
     const clauses = mentions.flatMap((mention) => searchClausesFor(mention))
     // 이미 이어진 가족은 이름 검색에 안 걸려도 불러온다 — 칭호·이름 일부로 부른 후보를 '이미 연결됨'으로 맞추려고
@@ -292,7 +297,7 @@ export class AiPersonFamilyService {
     const rows: FamilyPersonRow[] =
       clauses.length > 0
         ? await this.prisma.person.findMany({
-            where: { id: { not: ego.id }, OR: clauses },
+            where: { ...(actorAccountId ? { accountId: actorAccountId } : {}), id: { not: ego.id }, OR: clauses },
             select: FAMILY_ROW_SELECT,
             take: 600,
           })

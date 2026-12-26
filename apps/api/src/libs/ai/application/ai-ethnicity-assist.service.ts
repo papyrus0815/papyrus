@@ -313,7 +313,7 @@ export class AiEthnicityAssistService {
     }
 
     const candidates = mentions
-      ? await this.matchCountries(mentions, {
+      ? await this.matchCountries(actorAccountId, mentions, {
           historical: new Set(ethnicity.historicalCountries.map((row) => row.id)),
           modern: new Set(ethnicity.countries.map((row) => row.id)),
         })
@@ -490,6 +490,8 @@ export class AiEthnicityAssistService {
   }
 
   private async matchCountries(
+    /** 요청 계정 — 나라는 계정별 소유라 이 계정 나라에서만 맞춘다 */
+    actorAccountId: string | undefined,
     mentions: AiEthnicityCountryMention[],
     linked: { historical: Set<string>; modern: Set<string> },
   ): Promise<EthnicityCountryCandidateDto[]> {
@@ -502,6 +504,7 @@ export class AiEthnicityAssistService {
       historicalNames.length > 0
         ? this.prisma.historicalCountry.findMany({
             where: {
+              ...(actorAccountId ? { accountId: actorAccountId } : {}),
               OR: historicalNames.flatMap((searchName) => [
                 { name: { contains: searchName } },
                 { enName: { contains: searchName } },
@@ -513,7 +516,10 @@ export class AiEthnicityAssistService {
         : Promise.resolve([] as TransitionCountryRow[]),
       modernNames.length > 0
         ? this.prisma.country.findMany({
-            where: { OR: modernNames.map((searchName) => ({ name: { contains: searchName } })) },
+            where: {
+              ...(actorAccountId ? { accountId: actorAccountId } : {}),
+              OR: modernNames.map((searchName) => ({ name: { contains: searchName } })),
+            },
             select: { id: true, name: true },
             take: 300,
           })

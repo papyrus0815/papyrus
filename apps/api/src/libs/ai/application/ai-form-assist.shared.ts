@@ -192,19 +192,31 @@ export type PolityReferenceLists = {
   }>
 }
 
-/** 서비스마다 하나씩 두는 국가 이름 목록 캐시 */
+/** 서비스마다 하나씩 두는 국가 이름 목록 캐시 — 계정별로 따로 담는다 */
 export class PolityReferenceCache {
-  private cached: PolityReferenceLists | null = null
+  private readonly cached = new Map<string, PolityReferenceLists>()
 
-  async get(prisma: PrismaService): Promise<PolityReferenceLists> {
-    if (this.cached && this.cached.expiresAt > Date.now()) {
-      return this.cached
+  /**
+   * accountId를 주면 그 계정 소유 나라만 돌려준다. 국가는 계정별 소유라 화면의 국가 목록
+   * (GET /historical-countries · /countries)과 범위가 같아야 한다 — 전체에서 찾으면 남의 계정 나라를
+   * '맞췄다'고 답해, 그 나라를 쓸 수 없는 화면에선 잇지도 못하고 미등록 후보로도 안 넘어간다.
+   * accountId 없이 부르면(내부 벤치마크 등) 전체 — 목록 API와 같은 규칙.
+   */
+  async get(prisma: PrismaService, accountId?: string): Promise<PolityReferenceLists> {
+    const cacheKey = accountId ?? '*'
+    const now = Date.now()
+    const hit = this.cached.get(cacheKey)
+    if (hit && hit.expiresAt > now) {
+      return hit
     }
+    const where = accountId ? { accountId } : undefined
     const [modern, historical] = await Promise.all([
       prisma.country.findMany({
+        where,
         select: { id: true, name: true, fullName: true, localName: true },
       }),
       prisma.historicalCountry.findMany({
+        where,
         select: {
           id: true,
           name: true,
@@ -216,11 +228,16 @@ export class PolityReferenceCache {
         },
       }),
     ])
-    this.cached = {
-      expiresAt: Date.now() + 5 * 60_000,
+    // 만료된 다른 계정 목록은 버린다 — 계정 수만큼 쌓이지 않게
+    for (const [key, entry] of this.cached) {
+      if (entry.expiresAt <= now) this.cached.delete(key)
+    }
+    const entry: PolityReferenceLists = {
+      expiresAt: now + 5 * 60_000,
       modern,
       historical,
     }
-    return this.cached
+    this.cached.set(cacheKey, entry)
+    return entry
   }
 }

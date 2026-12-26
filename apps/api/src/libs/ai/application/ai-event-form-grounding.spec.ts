@@ -201,5 +201,27 @@ describe('AiEventFormGroundingService.findGrounding', () => {
       { kind: 'country', label: '동프랑크 왕국', refKeys: ['G1', 'G2'] },
       { kind: 'country', label: '마자르 연맹', refKeys: [] },
     ])
+    // 인물·국가는 계정별 소유 — 요청 계정의 기록만 읽는다
+    expect(prisma.person.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ accountId: 'acc-1' }) }),
+    )
+    expect(prisma.historicalCountry.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ accountId: 'acc-1' }) }),
+    )
+  })
+
+  it('요청 계정을 모르면 DB 인물·국가 기록을 근거로 읽지 않는다(남의 계정 기록 노출 방지)', async () => {
+    const vectorService = { searchHybrid: jest.fn().mockResolvedValue([]) }
+    const prisma = {
+      person: { findMany: jest.fn().mockResolvedValue([]) },
+      historicalCountry: { findMany: jest.fn().mockResolvedValue([]) },
+    }
+    const service = new AiEventFormGroundingService(vectorService as never, prisma as never)
+    await service.findGrounding(
+      { title: '바이에른 계승 전쟁', startDate: '1778-07-03', countryNames: ['프로이센 왕국'] },
+      undefined,
+    )
+    expect(prisma.person.findMany).not.toHaveBeenCalled()
+    expect(prisma.historicalCountry.findMany).not.toHaveBeenCalled()
   })
 })

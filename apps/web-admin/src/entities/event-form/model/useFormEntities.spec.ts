@@ -7,6 +7,8 @@
  */
 import { act, renderHook, waitFor } from '@testing-library/react'
 
+import { useSessionStore } from '@/entities/session/session.store'
+
 import { useFormEntities } from './useFormEntities'
 
 jest.mock('@/shared/api/countries', () => ({ getAllCountries: jest.fn() }))
@@ -158,4 +160,22 @@ it('only 배열을 매 렌더 새로 만들어도 재로드하지 않는다 (참
   })
 
   expect(countriesApi.getAllCountries).toHaveBeenCalledTimes(1)
+})
+
+it('계정이 바뀌면 신선한 캐시도 쓰지 않는다 — 국가·인물은 계정별 소유라 이전 계정 목록을 내보이면 안 된다', async () => {
+  act(() => useSessionStore.getState().setSession({ token: 'token-admin', username: 'admin' }))
+  const admin = renderHook(() => useFormEntities())
+  await waitFor(() => expect(admin.result.current.isLoading).toBe(false))
+  admin.unmount()
+
+  historicalApi.getAllHistoricalCountries.mockResolvedValue([])
+  act(() => useSessionStore.getState().setSession({ token: 'token-taeyoung', username: 'taeyoung' }))
+  const other = renderHook(() => useFormEntities({ only: ['historicalCountries'] }))
+  // 첫 렌더부터 이전 계정 목록이 보이지 않는다
+  expect(other.result.current.availableHistoricalCountries).toEqual([])
+  await waitFor(() => expect(other.result.current.isLoading).toBe(false))
+
+  expect(historicalApi.getAllHistoricalCountries).toHaveBeenCalledTimes(2)
+  expect(other.result.current.availableHistoricalCountries).toEqual([])
+  act(() => useSessionStore.getState().reset())
 })

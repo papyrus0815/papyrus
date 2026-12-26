@@ -238,7 +238,9 @@ export class AiHistoricalTransitionService {
       }
     }
 
-    const candidates = mentions ? await this.matchMentions(mentions, egoContext) : []
+    const candidates = mentions
+      ? await this.matchMentions(mentions, egoContext, actorAccountId)
+      : []
     const latencyMs = Date.now() - startedAt
     await this.securityAudit.recordAudit({
       accountId: actorAccountId,
@@ -261,12 +263,15 @@ export class AiHistoricalTransitionService {
   private async matchMentions(
     mentions: AiTransitionMention[],
     ego: TransitionEgoContext,
+    /** 요청 계정 — 나라는 계정별 소유라 이 계정 나라에서만 맞춘다 */
+    actorAccountId: string | undefined,
   ): Promise<HistoricalTransitionCandidateDto[]> {
     const searchNames = [...new Set(mentions.flatMap((mention) => searchNamesFor(mention)))]
     const rows: TransitionCountryRow[] =
       searchNames.length > 0
         ? await this.prisma.historicalCountry.findMany({
             where: {
+              ...(actorAccountId ? { accountId: actorAccountId } : {}),
               id: { not: ego.id },
               OR: searchNames.flatMap((searchName) => [
                 { name: { contains: searchName } },

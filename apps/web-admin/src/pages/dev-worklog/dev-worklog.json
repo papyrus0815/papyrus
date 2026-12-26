@@ -1,5 +1,59 @@
 [
   {
+    "id": "wl-20261226-002",
+    "date": "2026-12-26",
+    "title": "등록 AI 전반 계정 범위 통일 — 인물·사건·나라 매칭을 목록 API 범위로, 폼 엔티티 캐시 세션별 분리",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "wl-20261226-001(사건 참여국)에 이어, 계정별 소유 데이터(나라·인물·사건)를 전체 DB에서 맞추던 나머지 등록 AI를 화면 목록 API와 같은 범위로 맞췄다. 같은 탭에서 계정을 바꾸면 이전 계정 국가 목록이 남던 폼 캐시도 세션별로 나눴다.",
+    "details": [
+      "사건 등록 AI 4단계: 인물은 요청 계정 소유(accountId), 상위·연관 사건은 작성자(createdById) 범위로 매칭. 조약·조직·정당·군부대는 목록 API도 전체라 그대로",
+      "인물 등록 AI: 국적·추가 소속국·가족·인간관계·재위 후보 매칭을 요청 계정 범위로",
+      "재임·조약·역사국가·기업 등록 AI: 나라 매칭(PolityReferenceCache)과 즉위·관련 사건 매칭을 요청 계정 범위로",
+      "민족·영토 이전·조직·국가 변천·가족 AI: 나라·인물 직접 조회에 요청 계정 조건 추가",
+      "useFormEntities 모듈 캐시를 세션(액세스 토큰) 키로 분리 — 다른 세션 캐시는 첫 렌더에도 쓰지 않고 in-flight 공유도 세션별"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-event-form-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-form-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-company-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-ethnicity-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-event-territory-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-organization-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-historical-transition.service.ts",
+      "apps/api/src/libs/ai/application/ai-person-family.service.ts",
+      "apps/web-admin/src/entities/event-form/model/useFormEntities.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-001",
+    "date": "2026-12-26",
+    "title": "사건 등록 AI 참여국 — 계정별 소유 범위로 매칭·근거·저장 통일 (남의 계정 나라가 '이름 모를 나라'로 막히던 흐름을 미등록 후보 등록·잇기로 연결)",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "AI 매칭·근거 대조는 전체 DB를, 화면 국가 목록은 내 계정 소유분만 봐서 다른 계정 나라가 '맞춘 나라'로 와 잇지도 미등록 후보로도 못 넘어가던 문제를 고쳤다. 국가는 계정별 소유라는 원칙대로 세 단계를 같은 범위로 맞추고, 저장 시 새로 붙는 참여국의 소유권을 검사한다.",
+    "details": [
+      "PolityReferenceCache를 계정별 캐시로 바꾸고 accountId가 있으면 그 계정 소유 나라만 읽음(만료된 다른 계정 항목은 정리)",
+      "사건 등록 AI(assistEventForm) 참여국·군부대 소속국 매칭에 요청 계정 전달 — 사건 보완(gap-fill)도 같은 경로라 함께 반영",
+      "근거 대조 DB 보조 조회(loadDirectArchiveRecords)를 요청 계정의 인물·역사국가로 제한, 계정을 모르면 읽지 않음(벡터 검색 ACL을 우회해 남의 계정 전기·국가 서술이 노출되던 길 차단)",
+      "사건 생성·수정 저장 시 assertNewCountriesOwnedBy로 새로 붙는 참여국이 사건 주인 계정 소유인지 검사(Fail-Closed). 이미 붙어 있던 줄은 통과 — 기존 test 계정 시드 사건 16건 등 수정이 깨지지 않게",
+      "사건 등록 폼 안전장치: 서버가 준 나라 id가 내 국가 목록에 없으면 참여국 줄 대신 미등록 후보로 넘김(목록 로딩 중엔 판단 보류)",
+      "테스트: 계정별 캐시·근거 계정 범위·참여국 소유권 검사 스펙 추가, 참여국 매칭 호출 기대값 갱신"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-form-assist.shared.ts",
+      "apps/api/src/libs/ai/application/ai-event-form-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-event-form-grounding.service.ts",
+      "apps/api/src/libs/event/application/event-country-participant.service.ts",
+      "apps/api/src/libs/event/application/event.service.ts",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261216-004",
     "date": "2026-12-16",
     "title": "사건 3D 인과 성운 · 다층 마인드맵 신설 및 고도화 — 연관 탭 3D 에고 성운 · 하위 종합 3D 방사 소속/인과/주역 위성 · 최단 경로 추적 · 전체 화면",
