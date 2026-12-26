@@ -44,6 +44,11 @@ const Root = styled.div`
   word-break: keep-all;
   overflow-wrap: anywhere;
 
+  /* 날짜·시각 숫자 토큰(formatRichTextForReadView가 감쌈) — '1951-' / '05-09'처럼 두 줄로 갈라지지 않게 */
+  .rt-nowrap {
+    white-space: nowrap;
+  }
+
   p {
     margin: 0 0 1em;
   }

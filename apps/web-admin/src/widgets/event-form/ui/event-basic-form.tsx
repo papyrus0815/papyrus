@@ -4180,6 +4180,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           selectedType={eventType}
           hasExistingContent={Boolean(category || isDirty)}
           aiLoading={aiLoading}
+          aiPanelOpen={aiPanelOpen}
           requestedSubStep={requestedIntroSubStep}
           onSubStepChange={(nextSubStep, nextDomain) => {
             setIntroSubStep(nextSubStep)

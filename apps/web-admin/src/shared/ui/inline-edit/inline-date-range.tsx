@@ -271,7 +271,7 @@ export function InlineDateRange({
         data-empty={isEmpty || undefined}
         onClick={() => setEditing(true)}
       >
-        {dateLabel ?? emptyLabel}
+        {dateLabel ? renderDateLabel(dateLabel) : emptyLabel}
       </ReadValue>
       <S.InlineEditButton
         type="button"
@@ -283,6 +283,25 @@ export function InlineDateRange({
     </ReadRow>
   )
 }
+
+/**
+ * '1950년 6월 25일 ~ 1953년 7월 27일' — 양 끝 날짜는 한 덩어리로 두고 '~' 앞에서만 줄을 바꾼다.
+ * 좁은 장부 칸에서 '1953년 7월' / '27일'처럼 날짜 하나가 두 줄로 갈라지던 것을 막는다.
+ */
+function renderDateLabel(dateLabel: string) {
+  const parts = dateLabel.split(' ~ ')
+  if (parts.length === 1) return <DatePart>{dateLabel}</DatePart>
+  return parts.map((part, index) => (
+    <span key={`${index}-${part}`}>
+      {index > 0 && ' ~ '}
+      <DatePart>{part}</DatePart>
+    </span>
+  ))
+}
+
+const DatePart = styled.span`
+  white-space: nowrap;
+`
 
 const ReadRow = styled.span`
   display: inline-flex;

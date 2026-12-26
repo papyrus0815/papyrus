@@ -59,6 +59,11 @@ export interface DomainEntryStageProps {
   selectedType: EventTypeKey | null
   hasExistingContent?: boolean
   aiLoading?: boolean
+  /**
+   * AI 초안 도우미 창이 열려 있나 — 열려 있으면 그 창이 진행 상태를 보여 주므로 이 단계의 로딩 띠는 띄우지 않는다.
+   * (예전엔 둘이 동시에 떠 같은 요청 하나에 로딩 상자가 두 개였다)
+   */
+  aiPanelOpen?: boolean
   /** 내부 1단계(분야) ↔ 2단계(세부 분야) 전환 통지 (모달 헤더 4단계 스테퍼 동기화용) */
   onSubStepChange?: (subStep: 1 | 2, domainKey: EventDomainKey | null) => void
   /** 외부(모달 헤더 1단계 알약 클릭 등)에서 강제로 맞출 하위 단계 */
@@ -90,6 +95,7 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
   selectedType,
   hasExistingContent = false,
   aiLoading = false,
+  aiPanelOpen = false,
   onSubStepChange,
   requestedSubStep = null,
   onSelectDomain,
@@ -356,7 +362,7 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
               title="입력한 사건명·문장으로 분야 자동 선택 및 AI 초안 채우기 (⌘/Ctrl + Enter)"
               onClick={() => onAiQuickStart(trimmedQuery)}
             >
-              {aiLoading ? '작성 중…' : '✨ AI 초안'}
+              ✨ AI 초안
             </StageSearchAiBtn>
           )}
           {searchQuery && (
@@ -402,12 +408,8 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
           onClick={() => onAiQuickStart(trimmedQuery)}
         >
           <span className="ai-lead">✨ AI 초안 직행</span>
-          <strong>
-            {aiLoading
-              ? `‘${trimmedQuery}’ 사건 초안을 작성하는 중…`
-              : `‘${trimmedQuery}’ AI로 분야 자동 선택 + 양식 전체 채우기`}
-          </strong>
-          {!aiLoading && <kbd>⌘↵</kbd>}
+          <strong>{`‘${trimmedQuery}’ AI로 분야 자동 선택 + 양식 전체 채우기`}</strong>
+          <kbd>⌘↵</kbd>
         </AiQuickStartStrip>
       )}
 
@@ -521,12 +523,8 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
                 disabled={aiLoading}
                 onClick={() => onAiQuickStart(trimmedQuery)}
               >
-                <span>
-                  {aiLoading
-                    ? `‘${trimmedQuery}’ AI 초안 작성 중…`
-                    : `✨ ‘${trimmedQuery}’ AI로 분야 선택 + 초안 바로 채우기`}
-                </span>
-                {!aiLoading && <FiArrowRight size={15} aria-hidden="true" />}
+                <span>{`✨ ‘${trimmedQuery}’ AI로 분야 선택 + 초안 바로 채우기`}</span>
+                <FiArrowRight size={15} aria-hidden="true" />
               </AiQuickStartPrimaryBtn>
             )}
             <StageSkipButton
@@ -544,30 +542,33 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
     </SearchResultsSection>
   )
 
+  /*
+   * 빠른 시작(검색창 ⌘↵) 진행 표시 — 이 경로의 유일한 진행 표시다. 검색창·결과의 AI 버튼은 잠기기만 하고 문구는 그대로 둔다.
+   * 단계 화면 안 첫 줄에 두어 세로 가운데 묶음과 함께 움직인다(밖에 두면 띠와 제목 사이가 200px 비었다).
+   */
+  const aiLoadingBanner =
+    aiLoading && !aiPanelOpen ? (
+      <StageAiLoadingBanner role="status" aria-live="polite">
+        <StageAiLoadingSweep aria-hidden="true" />
+        <StageAiLoadingTop>
+          <StageAiLoadingLead>✨ AI가 사건 양식을 채우는 중</StageAiLoadingLead>
+          <StageAiLoadingCopy>
+            {trimmedQuery
+              ? `‘${trimmedQuery}’ — 기존 기록과 맞춰 보고 분야·기간·참여국·인물을 채웁니다`
+              : '기존 기록과 맞춰 보고 분야·기간·참여국·인물을 채웁니다'}
+          </StageAiLoadingCopy>
+        </StageAiLoadingTop>
+      </StageAiLoadingBanner>
+    ) : null
+
   return (
     <StageRoot data-testid="event-domain-entry-stage">
-      {aiLoading && (
-        <StageAiLoadingBanner role="status" aria-live="polite">
-          <StageAiLoadingSweep aria-hidden="true" />
-          <StageAiLoadingTop>
-            <StageAiLoadingLead>✨ AI 초안 구성 중</StageAiLoadingLead>
-            <StageAiLoadingCopy>
-              {trimmedQuery
-                ? `‘${trimmedQuery}’ 정본 DB 대조 · 분야 자동 선택 · 기간 · 참여국 · 인물 · 맥락 채우는 중…`
-                : '정본 DB 대조 및 1~4단계 사건 양식 초안을 채우는 중…'}
-            </StageAiLoadingCopy>
-          </StageAiLoadingTop>
-          <StageAiLoadingBars aria-hidden="true">
-            <StageAiLoadingBar $width="34%" />
-            <StageAiLoadingBar $width="58%" />
-          </StageAiLoadingBars>
-        </StageAiLoadingBanner>
-      )}
       {!activeDomainStep ? (
         <StageStepPane
           key="step-1-domain"
           aria-labelledby="event-domain-stage-heading"
         >
+          {aiLoadingBanner}
           <StageTopBar>
             <StageTitleRow>
               <StepCounterText>1 / 4</StepCounterText>
@@ -672,6 +673,7 @@ export const DomainEntryStage: React.FC<DomainEntryStageProps> = ({
               : undefined
           }
         >
+          {aiLoadingBanner}
           <StageTopBar>
             <StageTitleRow>
               <StepCounterText>2 / 4</StepCounterText>
@@ -852,7 +854,6 @@ const StageAiLoadingBanner = styled.div`
   flex-direction: column;
   gap: 7px;
   padding: 11px 15px 12px;
-  margin-bottom: 14px;
   border-radius: 11px;
   border: 1px solid
     ${({ theme }) =>
@@ -904,24 +905,6 @@ const StageAiLoadingLead = styled.strong`
 
 const StageAiLoadingCopy = styled.span`
   color: ${({ theme }) => theme.colors.text.secondary};
-`
-
-const StageAiLoadingBars = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-`
-
-const StageAiLoadingBar = styled.span<{ $width: string }>`
-  display: block;
-  width: ${({ $width }) => $width};
-  height: 6px;
-  border-radius: 999px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.156)'
-      : 'rgba(128, 128, 128, 0.16)'};
-  animation: ${stagePulse} 1.3s ease-in-out infinite;
 `
 
 const StageRoot = styled.div`

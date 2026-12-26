@@ -9,8 +9,8 @@ import { type StructuredPoint } from '@/shared/api/evidence'
 
 import { type EventDetail } from '../../use-event-detail'
 
-/** 산문(한 일·비고) 접힘 줄 수 */
-export const CLAMP_LINES = 2
+/** 산문(한 일·비고) 접힘 줄 수 — 2줄이면 인물 설명 대부분이 한 문장도 못 끝내고 잘려 3줄로 늘렸다 */
+export const CLAMP_LINES = 3
 /** 인물은 앞 N명만 보이고 '모두 보기'로 펼친다 */
 export const PERSON_PREVIEW_COUNT = 6
 /** 대표단은 나라마다 앞 N명 — 일본 대표단 7명이 화면 한 장을 먹었다 */

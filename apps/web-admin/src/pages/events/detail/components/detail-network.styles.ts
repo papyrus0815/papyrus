@@ -922,6 +922,51 @@ export const FoldedLinkChip = styled.button`
 `
 
 /** 소속 — 연관 탭 맨 위. 경로 줄 + 국면 한 줄 + 이전/다음 한 줄 (예전 '소속' 칸 287px를 대신) */
+/**
+ * 빈 연결 구역 한 줄 — '소속된 큰 사건 · 없음 [＋ 지정]'.
+ * 예전엔 빈 구역마다 제목·두 줄 설명·버튼이 한 블록을 차지해 읽을 것 없는 자리가 화면의 절반을 먹었다.
+ * 설명은 버튼 title로 내리고, 연속된 빈 줄은 섹션 간격(68px) 대신 붙여 한 묶음으로 보인다.
+ */
+export const EmptyLine = styled.div.attrs({ 'data-empty-line': '' })`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+
+  [data-empty-line] + & {
+    margin-top: -68px;
+  }
+
+  @media (max-width: 768px) {
+    [data-empty-line] + & {
+      margin-top: -48px;
+    }
+  }
+`
+
+export const EmptyLineText = styled.p`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  min-width: 0;
+
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.text.secondary};
+  }
+
+  span {
+    font-size: 13px;
+    color: ${metaText};
+  }
+`
+
 export const MembershipBar = styled.div`
   display: flex;
   flex-direction: column;

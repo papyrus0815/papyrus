@@ -50,11 +50,20 @@ const draftSections = [
   },
 ]
 
-function renderSections(sections = [{ id: 's1', title: '임진왜란', content: '<p>한산도에서 이겼다.</p>', order: 0, sectionType: 'life' }]) {
+function renderSections(
+  sections = [{ id: 's1', title: '임진왜란', content: '<p>한산도에서 이겼다.</p>', order: 0, sectionType: 'life' }],
+  aiGrounding?: { lifespan: string | null; family: number; tenures: number; events: number; relationships: number },
+) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return renderWithTheme(
     <QueryClientProvider client={queryClient}>
-      <PersonBiographySections personId="p-yi" sections={sections} onPersonClick={jest.fn()} />
+      <PersonBiographySections
+        personId="p-yi"
+        personName="이순신"
+        sections={sections}
+        aiGrounding={aiGrounding}
+        onPersonClick={jest.fn()}
+      />
     </QueryClientProvider>,
   )
 }
@@ -195,5 +204,56 @@ describe('전기 AI', () => {
     fireEvent.click(screen.getByRole('button', { name: '초안 받기' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('덧붙일 만한 새 단락을 찾지 못했습니다.')
     expect(mockUpdatePerson).not.toHaveBeenCalled()
+  })
+
+  it('모두 빼기·넣기로 받은 단락을 한꺼번에 고른다', async () => {
+    renderSections()
+    openAi()
+    const panel = screen.getByRole('region', { name: '전기 AI 작성' })
+    fireEvent.click(within(panel).getByRole('button', { name: '초안 받기' }))
+    expect(await within(panel).findByText('2개 중 2개 넣기')).toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: '모두 빼기' }))
+    expect(within(panel).getByText('2개 중 0개 넣기')).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: /0개 단락 덧붙이기/ })).toBeDisabled()
+    fireEvent.click(within(panel).getByRole('button', { name: '모두 넣기' }))
+    expect(within(panel).getByRole('button', { name: /2개 단락 덧붙이기/ })).toBeEnabled()
+  })
+
+  it('초안을 받은 뒤 방식을 바꾸면 받은 방식을 알리고, 저장 버튼은 받은 방식을 따른다', async () => {
+    renderSections()
+    openAi()
+    const panel = screen.getByRole('region', { name: '전기 AI 작성' })
+    fireEvent.click(within(panel).getByRole('button', { name: '초안 받기' }))
+    await within(panel).findByText('난중일기')
+    fireEvent.click(within(panel).getByRole('radio', { name: '전체 새로 쓰기' }))
+    expect(within(panel).getByText(/‘보강’로 받은 초안이에요/)).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: /2개 단락 덧붙이기/ })).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: /다시 받기/ })).toBeInTheDocument()
+  })
+
+  it('근거로 쓸 기록을 아이콘과 개수로 보여 주고(0은 숨김), 기록이 적으면 미리 알린다', () => {
+    renderSections(undefined, { lifespan: '1545–1598', family: 0, tenures: 1, events: 0, relationships: 0 })
+    openAi()
+    const panel = screen.getByRole('region', { name: '전기 AI 작성' })
+    const facts = within(panel).getByRole('list', { name: '근거로 쓸 기록' })
+    expect(within(facts).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      '생몰 1545–1598',
+      '재위·재임 1',
+    ])
+    expect(within(panel).getByText('기록이 적어 짧게 나올 수 있어요')).toBeInTheDocument()
+  })
+
+  it('더 다룰 내용을 실어 요청하고, ⌘↵로도 받는다', async () => {
+    renderSections(undefined, { lifespan: null, family: 2, tenures: 1, events: 3, relationships: 1 })
+    openAi()
+    const panel = screen.getByRole('region', { name: '전기 AI 작성' })
+    expect(within(panel).queryByText(/기록이 적어/)).not.toBeInTheDocument()
+    const input = within(panel).getByLabelText('더 다룰 내용')
+    fireEvent.change(input, { target: { value: '노량 해전' } })
+    fireEvent.keyDown(input, { key: 'Enter', metaKey: true })
+    await within(panel).findByText('난중일기')
+    expect(mockAssistPersonBiography).toHaveBeenCalledWith(
+      expect.objectContaining({ focusPrompt: '노량 해전' }),
+    )
   })
 })

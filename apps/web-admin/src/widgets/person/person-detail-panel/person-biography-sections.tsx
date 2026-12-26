@@ -41,6 +41,7 @@ import {
 import styled, { css } from 'styled-components'
 
 import {
+  type BiographyAiGrounding,
   type BiographyAiPlacement,
   PersonBiographyAiComposer,
 } from './person-biography-ai-composer'
@@ -295,6 +296,9 @@ type Props = {
   toolbarContainer?: HTMLElement | null
   /** 생몰 부호연도 경계 — 전기 서술 연도가 이 범위 밖이면 편집 중 비차단 힌트(RD7). */
   lifespanBounds?: { minSigned: number | null; maxSigned: number | null }
+  /** 전기 AI 안내용 — 인물 이름과 AI가 근거로 읽을 기록 개수 */
+  personName?: string
+  aiGrounding?: BiographyAiGrounding
   /** 읽기 본문 인물 멘션 클릭 (패널 모달 스택 등) */
   onPersonClick: (personId: string) => void
   /** 읽기 본문 용어(.term) 클릭 → 정의 툴팁 (패널 포털과 공유) */
@@ -314,6 +318,8 @@ export function PersonBiographySections({
   readOnly = false,
   toolbarContainer,
   lifespanBounds,
+  personName,
+  aiGrounding,
   onPersonClick,
   setTermTooltip,
   setDynastyTooltip,
@@ -935,6 +941,8 @@ export function PersonBiographySections({
       return (
         <PersonBiographyAiComposer
           personId={personId}
+          personName={personName}
+          grounding={aiGrounding}
           existingCount={0}
           onApply={applyAiSections}
           onClose={() => setAiOpen(false)}
@@ -1035,6 +1043,8 @@ export function PersonBiographySections({
       {!readOnly && aiOpen && (
         <PersonBiographyAiComposer
           personId={personId}
+          personName={personName}
+          grounding={aiGrounding}
           existingCount={rows.filter((row) => hasVisibleContent(row.content)).length}
           onApply={applyAiSections}
           onClose={() => setAiOpen(false)}

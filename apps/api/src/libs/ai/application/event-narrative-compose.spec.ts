@@ -402,3 +402,17 @@ describe('AiEventNarrativeComposeService — 할당량·크레딧 실패 시 요
     expect(generateTextOrJson).toHaveBeenCalledTimes(3)
   })
 })
+
+describe('buildComposeInstruction — 읽기 쉬운 문장 규칙', () => {
+  it('본문 날짜를 한국어로 쓰고 굵게·기호 축약을 줄이라는 규칙을 붙인다', () => {
+    const instruction = buildComposeInstruction({
+      kinds: ['background'],
+      format: 'prose',
+      todayIso: '2026-12-26',
+      isRecent: false,
+    })
+    expect(instruction).toContain('[읽기 쉬운 문장 규칙')
+    expect(instruction).toContain('"1950년 6월 25일"')
+    expect(instruction).toContain('핵심어 1~2개')
+  })
+})

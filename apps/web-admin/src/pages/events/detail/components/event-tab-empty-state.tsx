@@ -130,7 +130,10 @@ export function EventTabEmptyState({
         )}
       </EmptyHero>
 
+      {/* 기능 안내는 접어 둔다 — 펼쳐 두면 빈 탭 하나가 화면 한가득(안내 4칸)을 차지했다 */}
       {features && features.length > 0 && (
+        <FeatureDisclosure>
+          <summary>기록하면 채워지는 내용 {features.length}가지</summary>
         <FeatureList aria-label="기록 시 구성되는 내용">
           {features.map((feature) => {
             const FeatureIcon = feature.Icon
@@ -147,6 +150,7 @@ export function EventTabEmptyState({
             )
           })}
         </FeatureList>
+        </FeatureDisclosure>
       )}
     </EmptyRoot>
   )
@@ -156,9 +160,9 @@ const EmptyRoot = styled.div<{ $droppable: boolean; $dragActive: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 44px;
+  gap: 24px;
   width: 100%;
-  padding: 64px 24px 56px;
+  padding: 40px 24px 32px;
   border-radius: ${RADIUS.MD};
   border: 1.5px dashed transparent;
   transition:
@@ -174,8 +178,8 @@ const EmptyRoot = styled.div<{ $droppable: boolean; $dragActive: boolean }>`
     `}
 
   @media (max-width: 640px) {
-    padding: 44px 16px 36px;
-    gap: 32px;
+    padding: 32px 16px 24px;
+    gap: 20px;
   }
 `
 
@@ -334,6 +338,40 @@ const QuietLinkBtn = styled.button`
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
     outline-offset: 2px;
+  }
+`
+
+const FeatureDisclosure = styled.details`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 720px;
+
+  > summary {
+    align-self: center;
+    width: fit-content;
+    margin: 0 auto;
+    padding: 2px 4px;
+    border-radius: ${RADIUS.XS};
+    font-size: 12.5px;
+    font-weight: 500;
+    color: ${({ theme }) => theme.colors.text.secondary};
+    cursor: pointer;
+    list-style-position: inside;
+  }
+
+  > summary:hover {
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  }
+
+  > summary:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+  }
+
+  &[open] > summary {
+    margin-bottom: 20px;
   }
 `
 

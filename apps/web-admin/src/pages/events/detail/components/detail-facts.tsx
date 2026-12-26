@@ -546,7 +546,6 @@ export function DetailFacts({
                   <CountryLink
                     key={`${country.historical ? 'h' : 'm'}:${country.id}`}
                     to={pathKeys.countryDetail(country.id)}
-                    $historical={country.historical}
                     aria-haspopup="dialog"
                     onMouseEnter={(mouseEvent) =>
                       schedulePeek(mouseEvent.currentTarget, {
@@ -794,7 +793,7 @@ function EntityPeekPortal({ state }: { state: EntityPeekState }) {
         <PeekHeader>
           {country.flagEmoji && <PeekFlag>{country.flagEmoji}</PeekFlag>}
           <PeekHeadText>
-            <PeekTitle $italic={country.historical}>{country.name}</PeekTitle>
+            <PeekTitle>{country.name}</PeekTitle>
             <PeekMetaRow>
               <PeekBadge>{roleLabel}</PeekBadge>
               {country.historical && <PeekSubMeta>역사 국가</PeekSubMeta>}
@@ -1292,14 +1291,15 @@ const NarrowOnlyFactRow = styled.div`
   }
 `
 
-const CountryLink = styled(Link)<{ $historical: boolean }>`
+const CountryLink = styled(Link)`
   display: inline-flex;
   align-items: center;
   gap: 4px;
   color: inherit;
   font-size: 13px;
   font-weight: 500;
-  font-style: ${({ $historical }) => ($historical ? 'italic' : 'normal')};
+  /* 역사 국가도 바로 세운다 — 한글 글꼴엔 기울임체가 없어 브라우저가 억지로 기울여 읽기 어려웠고,
+     '역사 국가'라는 뜻은 화면에 설명이 없었다. 구분은 미리보기 카드의 '역사 국가' 표기가 맡는다. */
   text-decoration: none;
   transition: color 0.14s ease;
 
@@ -1507,11 +1507,10 @@ const PeekHeadText = styled.div`
   min-width: 0;
 `
 
-const PeekTitle = styled.div<{ $italic?: boolean }>`
+const PeekTitle = styled.div`
   font-size: 13.5px;
   font-weight: 700;
   line-height: 1.3;
-  font-style: ${({ $italic }) => ($italic ? 'italic' : 'normal')};
   color: ${({ theme }) => theme.colors.text.primary};
 `
 

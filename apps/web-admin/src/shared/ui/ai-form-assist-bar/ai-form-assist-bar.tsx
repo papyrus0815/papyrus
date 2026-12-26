@@ -19,6 +19,7 @@ import styled, { css, keyframes } from 'styled-components'
 
 import { describeAiErrorForUser } from '@/shared/lib/ai-error-presenter'
 import { Z_INDEX } from '@/shared/styles/z-index'
+import { VisuallyHidden } from '@/shared/ui/visually-hidden'
 
 import {
   SHARED_AI_ASSIST_CHOICES,
@@ -379,7 +380,8 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
       <SectionTopRow>
         <TitleInlineGroup>
           <AccentIconBadge aria-hidden="true">
-            {loading ? <SpinRefreshIcon size={12.5} /> : <FiZap size={13} />}
+            {/* 진행 표시는 위쪽 흐르는 선과 실행 버튼 한 곳에만 둔다 — 제목 아이콘까지 돌면 표시가 겹친다 */}
+            <FiZap size={13} />
           </AccentIconBadge>
           <SectionTitleText>{title}</SectionTitleText>
           <SectionSubtitleText>{subtitle}</SectionSubtitleText>
@@ -501,15 +503,15 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
             <span>이미 입력된 칸도 덮어쓰기</span>
           </OverwriteSwitchLabel>
 
-          {loading ? (
-            <LoadingInlineText role="status" aria-live="polite">
-              정본 데이터와 대조 중…
-            </LoadingInlineText>
-          ) : (
+          {!loading && (
             <ShortcutInlineText aria-hidden="true">
               ⌘+Enter 실행
             </ShortcutInlineText>
           )}
+          {/* 화면 낭독기용 진행 알림 — 눈에 보이는 진행 문구는 실행 버튼 하나뿐 */}
+          <VisuallyHidden role="status" aria-live="polite">
+            {loading ? 'AI가 기존 기록과 맞춰 보고 양식을 채우는 중입니다' : ''}
+          </VisuallyHidden>
         </BottomLeftMeta>
 
         <ActionRightGroup>
@@ -542,7 +544,7 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
             {loading ? (
               <>
                 <SpinRefreshIcon size={12.5} aria-hidden="true" />
-                <span>내용 분석 및 양식 채우는 중…</span>
+                <span>양식을 채우는 중…</span>
               </>
             ) : (
               <>
@@ -553,18 +555,6 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
           </RunPrimaryBtn>
         </ActionRightGroup>
       </SectionBottomRow>
-
-      {loading && (
-        <LoadingSkeletonStrip role="status" aria-live="polite">
-          <LoadingSkeletonCaption>
-            정본 아카이브 대조 및 항목별 초안 구성 중…
-          </LoadingSkeletonCaption>
-          <LoadingSkeletonBars aria-hidden="true">
-            <LoadingSkeletonBar $width="38%" />
-            <LoadingSkeletonBar $width="64%" />
-          </LoadingSkeletonBars>
-        </LoadingSkeletonStrip>
-      )}
 
       {!loading && (Boolean(errorMessage) || diagExpanded) && (() => {
         const parsedError = errorMessage
@@ -1034,10 +1024,6 @@ const QuickFillBtn = styled.button`
 
 // ─── Editorial AI Studio Surface (Single Framed Layer, Zero Nested Cards) ───
 
-const shimmerPulse = keyframes`
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.95; }
-`
 
 const FlushSection = styled.div<{ $loading?: boolean }>`
   position: relative;
@@ -1368,11 +1354,6 @@ const ShortcutInlineText = styled.span`
   }
 `
 
-const LoadingInlineText = styled.span`
-  font-size: 12px;
-  font-weight: 550;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
 
 const ActionRightGroup = styled.div`
   display: inline-flex;
@@ -1585,37 +1566,9 @@ const DiagnosticList = styled.ul`
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
-const LoadingSkeletonStrip = styled.div`
-  padding-top: 8px;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-`
 
-const LoadingSkeletonCaption = styled.span`
-  font-size: 11.5px;
-  font-weight: 550;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
 
-const LoadingSkeletonBars = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-`
 
-const LoadingSkeletonBar = styled.span<{ $width: string }>`
-  display: block;
-  width: ${({ $width }) => $width};
-  height: 7px;
-  border-radius: 3px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.14)'
-      : 'rgba(0, 0, 0, 0.1)'};
-  animation: ${shimmerPulse} 1.3s ease-in-out infinite;
-`
 
 // ─── Flush Undo Inline Strip ────────────────────────────────────────────────
 

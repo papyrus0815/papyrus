@@ -1,5 +1,107 @@
 [
   {
+    "id": "wl-20261226-008",
+    "date": "2026-12-26",
+    "title": "인물 전기 AI 패널 디자인 개선 — 입력 상자 하나 + 아이콘 중심으로 깔끔하게",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "패널에 설명 문단·방식별 설명·근거 라벨·제안 알약·단축키 안내가 겹겹이 쌓여 지저분했다. 글을 걷어 내고 입력 상자 하나와 아이콘으로 정리했고, 받은 단락은 저장될 전기와 같은 조판으로 보여 준다.",
+    "details": [
+      "머리: 라벤더 원 안의 반짝이(LuSparkles) + 'AI로 전기 쓰기' + 닫기 — 설명 문단 없앰",
+      "입력 상자 하나(둥근 16px): 글칸 '○○의 어떤 이야기를 더 담을까요? 비워 두면 고르게 써요' + 아래 줄에 방식 토글(⊕ 보강 / ✎ 새로 쓰기, 설명은 툴팁)과 둥근 보내기(↑, 받은 뒤 ↻)",
+      "근거 줄: '이 기록으로 써요 ⌛742경–814 👥1 👑3 🚩11 🤝3' — 0건은 숨김, 기록이 적으면 'ⓘ 기록이 적어 짧게 나올 수 있어요'",
+      "재위·재임 개수는 관직 재임 + 군주 재위(서버는 둘을 한 묶음 GovernmentTenures로 읽는다)",
+      "쓰는 중: 반짝이가 숨 쉬듯 커졌다 작아짐 + '쓰는 중이에요 · 10초쯤 걸려요' + 단락 모양 자리표시 2개(움직임 줄이기 존중)",
+      "받은 단락: 제목 17px·본문 15px/1.85·46em·keep-all(저장된 전기와 같은 조판), 둥근 네모 체크(✓), 분류는 아이콘+글자(🌱생애·🏆업적·⚖평가·💬일화)",
+      "아래 줄: '모두 빼기/넣기'·'N개 중 M개 넣기'와 둥근 알약 저장 버튼, 모델 이름은 툴팁으로",
+      "제안 알약·⌘↵ 안내 글·방식별 설명 문단은 걷어 냄(⌘↵는 그대로 동작)"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-biography-ai-composer.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-biography-ai-composer.spec.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-biography-sections.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-007",
+    "date": "2026-12-26",
+    "title": "사건 등록 AI 로딩 표시 정리 — 요청 하나에 7개 뜨던 진행 표시를 하나로",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "AI 사건 초안 도우미를 실행하면 도우미 창 안 로딩 4종과 분야 단계 'AI 초안 구성 중' 띠가 함께 떠, 같은 요청에 로딩 상자 두 개·고정 막대 두 벌·문구 네 가지가 보였다.",
+    "details": [
+      "분야 단계 로딩 띠는 도우미 창이 닫혀 있을 때(검색창 ⌘↵ 빠른 시작)만 표시",
+      "도우미 창(공용 AiFormAssistPanel, 12곳 사용): 제목 아이콘 회전·'정본 데이터와 대조 중' 글줄·고정 막대 스트립 제거 — 위쪽 흐르는 선과 실행 버튼 '양식을 채우는 중…'만",
+      "화면 낭독기용 진행 알림은 숨김 status 하나로 유지",
+      "빠른 시작 띠의 고정 막대 제거, 문구를 '기존 기록과 맞춰 보고 분야·기간·참여국·인물을 채웁니다'로",
+      "검색창 빠른 시작 경로: 검색창 'AI 초안'·결과 영역 'AI 초안 직행'·결과 없음 버튼은 잠기기만 하고 '작성 중…' 문구 제거 — 진행 표시는 로딩 띠 하나",
+      "로딩 띠를 분야·세부 분야 단계 화면 안 첫 줄로 옮겨 세로 가운데 묶음과 함께 움직이게 함(띠와 제목 사이 약 200px 빈칸 제거)"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/ai-form-assist-bar/ai-form-assist-bar.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/domain-entry-stage.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-009",
+    "date": "2026-12-26",
+    "title": "사건 상세 읽기 흐름 정리 — 빈 연결 구역 한 줄, 빈 탭 안내 축소, 서술 편집 버튼은 마우스·포커스 때만",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "계정 주인이 읽으면서 편집하는 화면이라 편집 기능은 두되, 읽을 때 걸리던 빈 구역·안내·버튼을 줄였다.",
+    "details": [
+      "연관 탭: 빈 '소속된 큰 사건'과 단일 사건의 '하위 사건'을 '제목 · 상태 [버튼]' 한 줄로(설명은 버튼 title), 이어진 빈 줄은 붙여 한 묶음",
+      "빈 탭 안내: 기능 소개 4칸을 '기록하면 채워지는 내용 N가지'로 접고 위아래 여백 축소",
+      "개요 서술(배경·전개·여파): 내용이 있는 섹션의 'AI 초안'·'단락 추가'는 섹션 hover/포커스 때만 보임(자리 유지, 터치 기기는 늘 보임), 빈 섹션·AI 패널이 열린 동안은 늘 보임"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/detail-network.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-network.styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/parent-block.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-tab-empty-state.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-narrative.tsx",
+      "apps/web-admin/src/pages/events/detail/styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-005",
+    "date": "2026-12-26",
+    "title": "사건 상세 가독성 — 날짜 줄바꿈·탭 튐·기울임꼴 정리, AI 초안에 읽기 쉬운 문장 규칙",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "사건 상세 화면이 읽는 문서인데 날짜가 '1951-' / '05-09'로 쪼개지고, 하위 종합 탭에서 탭 줄이 260px 튀고, 한글에 기울임꼴을 썼다. 화면을 손보고 AI 초안 지시문에 날짜·굵게·기호 축약 규칙을 더했다.",
+    "details": [
+      "본문 읽기: 날짜·시각 숫자 토큰(1951-05-09·04:00·1953.7.27)을 줄바꿈 금지로 감쌈 — 표시 단계만, 저장 HTML 불변",
+      "장부 기간: '~' 앞에서만 줄바꿈(날짜 하나가 두 줄로 갈라지지 않게)",
+      "하위 종합(넓은 탭): 장부가 히어로 행 높이를 늘리지 않게 해 탭 줄 위치를 다른 탭과 맞춤(넘치는 장부는 칸 안 스크롤)",
+      "장부·미리보기의 역사 국가 기울임꼴 제거",
+      "참여 탭 설명 3줄·14px(비고 13px)로 확대, '당사국 역할 N개국' 대비 4.0→기준 이상",
+      "AI 서술 초안·사건 등록 지시문에 READABLE_PROSE_RULE 추가(본문 날짜는 한국어, 굵게는 문단당 1~2개, +·→·①② 대신 문장)",
+      "rich-text-read-view.spec: 업로드 모듈 모의로 컴파일 실패하던 테스트 복구"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/lib/rich-text-read-view.ts",
+      "apps/web-admin/src/shared/ui/rich-text-read-view/rich-text-read-view.tsx",
+      "apps/web-admin/src/shared/ui/inline-edit/inline-date-range.tsx",
+      "apps/web-admin/src/pages/events/detail/styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/detail-facts.tsx",
+      "apps/web-admin/src/pages/events/detail/components/actors/",
+      "apps/api/src/libs/ai/domain/readable-prose-rule.ts",
+      "apps/api/src/libs/ai/domain/event-narrative-compose.ts",
+      "apps/api/src/libs/ai/application/ai-event-form-assist.service.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261226-002",
     "date": "2026-12-26",
     "title": "등록 AI 전반 계정 범위 통일 — 인물·사건·나라 매칭을 목록 API 범위로, 폼 엔티티 캐시 세션별 분리",

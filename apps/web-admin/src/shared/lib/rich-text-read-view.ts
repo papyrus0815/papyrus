@@ -141,6 +141,56 @@ function collapseExcessiveBreaks(html: string): string {
   return html.replace(/(?:<br\s*\/?\s*>\s*){3,}/gi, '<br><br>')
 }
 
+/** 줄바꿈 금지로 감쌀 숫자 토큰 — 숫자가 하이픈·점·콜론·빗금으로 이어진 날짜·시각·수치(1951-05-09 · 04:00 · 1953.7.27) */
+const JOINED_NUMBER_TOKEN = /\d+(?:[-.:/]\d+)+/g
+/** 이보다 큰 본문은 건너뛴다 — 전기 본문은 수 MB까지 커서 표시마다 DOM을 한 번 더 파싱하면 무겁다 */
+const NOWRAP_MAX_HTML_LENGTH = 1_000_000
+
+/**
+ * 날짜·시각 같은 숫자 토큰을 `<span class="rt-nowrap">`으로 감싸 줄 끝에서 쪼개지지 않게 한다.
+ *
+ * 배경: 본문은 `word-break: keep-all`이라 낱말은 안 끊기지만, 브라우저는 하이픈 뒤를 줄바꿈 기회로 본다.
+ * 그래서 '1951-05-09'가 '1951-' / '05-09'로, '1951-04-23'이 '1951-04-' / '23'으로 두 줄에 갈라졌다.
+ * 표시 단계에서만 감싸므로 저장 HTML·편집기 내용은 그대로다.
+ */
+function keepNumberTokensTogether(html: string): string {
+  if (!html || html.length > NOWRAP_MAX_HTML_LENGTH) return html
+  if (!/\d[-.:/]\d/.test(html)) return html
+  if (typeof document === 'undefined') return html
+  try {
+    const tpl = document.createElement('template')
+    tpl.innerHTML = html
+    const walker = document.createTreeWalker(tpl.content, NodeFilter.SHOW_TEXT)
+    const textNodes: Text[] = []
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      textNodes.push(node as Text)
+    }
+    for (const textNode of textNodes) {
+      const text = textNode.data
+      JOINED_NUMBER_TOKEN.lastIndex = 0
+      if (!JOINED_NUMBER_TOKEN.test(text)) continue
+      if (textNode.parentElement?.closest('.rt-nowrap, pre, code')) continue
+      JOINED_NUMBER_TOKEN.lastIndex = 0
+      const fragment = document.createDocumentFragment()
+      let cursor = 0
+      for (const match of text.matchAll(JOINED_NUMBER_TOKEN)) {
+        const start = match.index ?? 0
+        if (start > cursor) fragment.append(text.slice(cursor, start))
+        const span = document.createElement('span')
+        span.className = 'rt-nowrap'
+        span.textContent = match[0]
+        fragment.append(span)
+        cursor = start + match[0].length
+      }
+      if (cursor < text.length) fragment.append(text.slice(cursor))
+      textNode.replaceWith(fragment)
+    }
+    return tpl.innerHTML
+  } catch {
+    return html
+  }
+}
+
 /**
  * RichTextEditor로 저장한 HTML을 읽기 전용으로 표시하기 전 처리:
  * 1. `sanitizeRichTextHtml` — 허용 마크업만 유지(XSS 완화)
@@ -149,9 +199,12 @@ function collapseExcessiveBreaks(html: string): string {
  * 4. `collapseExcessiveBreaks` — `<br>` 3개 이상 연속 → 2개로 축소
  * 5. `normalizeImageA11y` — img 편집용 title 제거 + alt 보정(SR 오낭독 방지)
  * 6. `resolveRichTextImageSrcsForDisplay` — 업로드 이미지 상대 경로 → 절대 URL
+ * 7. `keepNumberTokensTogether` — 날짜·시각 숫자 토큰이 줄 끝에서 쪼개지지 않게 감싼다
  */
 export function formatRichTextForReadView(html: string): string {
   const safe = stripMentionLeadingAt(sanitizeRichTextHtml(html ?? ''))
   const compact = collapseExcessiveBreaks(collapseInterBlockWhitespace(safe))
-  return resolveRichTextImageSrcsForDisplay(normalizeImageA11y(compact))
+  return keepNumberTokensTogether(
+    resolveRichTextImageSrcsForDisplay(normalizeImageA11y(compact)),
+  )
 }

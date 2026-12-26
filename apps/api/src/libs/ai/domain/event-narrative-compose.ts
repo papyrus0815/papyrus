@@ -9,6 +9,8 @@
  * (3) 이미 써 둔 본문을 함께 주고, (4) 응답에서 겹치는 문장·오늘 이후 시기의 단락을 걸러 낸다.
  */
 
+import { READABLE_PROSE_RULE } from './readable-prose-rule'
+
 export type NarrativeKind = 'background' | 'narrative' | 'aftermath'
 
 export const NARRATIVE_KINDS: readonly NarrativeKind[] = ['background', 'narrative', 'aftermath']
@@ -127,6 +129,7 @@ export function buildComposeInstruction(params: {
     leadFormatLine,
     '- sections[].title: 핵심 사건·주제를 담은 구체적 소제목. 시기를 알면 끝에 괄호로 표기(예: "도나우강 도하와 기습 (907년 7월 4일)", "노용·수아송 분할 즉위 (768년 10월)"). 오늘 이후 시기는 쓰지 마십시오.',
     contentFormatLine,
+    READABLE_PROSE_RULE,
   ]
   return lines.filter(Boolean).join('\n')
 }

@@ -37,6 +37,7 @@ import {
   matchEventMilitaryUnits,
 } from './event-military-unit-matching'
 import { parseStructuredDocument } from '../domain/document-parser'
+import { READABLE_PROSE_RULE } from '../domain/readable-prose-rule'
 import {
   formatPolityPeriod,
   looseEnglishPolityDistance,
@@ -513,6 +514,8 @@ export class AiEventFormAssistService {
         '10. location에는 대표 발생·체결 지명(예: 린츠, 난징, 베르사유 궁전)을 적고, 실제 지리 좌표가 명확한 도시·유적이면 WGS84 위도(locationLatitude)·경도(locationLongitude)와 현 행정구역·세부 장소 메모(locationNote, 15~50자)를 함께 채우십시오.',
         '11. description은 백과사전처럼 객관적·중립적 문체로 3~5문장, 최소 250자(250~450자)로 쓰십시오 — 언제·어디서·누가 무엇을 했는지, 핵심 경과, 결과와 역사적 의의를 차례로 담고, 확실하지 않은 수치는 추측하지 마십시오.',
         '12. 모든 칸을 빠짐없이 출력하고 해당 없거나 모르는 값은 null(배열은 빈 배열)로 두십시오.',
+        // description·roleDescription·인물 note 같은 설명 칸이 참여 탭·개요에 그대로 읽힌다
+        READABLE_PROSE_RULE,
       ].join('\n')
 
       const parentCtxLine = dto.parentEventContext?.title?.trim()

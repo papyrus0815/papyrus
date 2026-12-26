@@ -276,6 +276,17 @@ export const Aside = styled.aside`
         ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
     }
 
+    /*
+     * 넓은 탭에서 장부는 히어로 옆 한 칸에 앉는데, 장부가 히어로보다 길면 그 행이 장부 높이로 늘어
+     * 탭 줄이 다른 탭보다 260px쯤 아래로 튀고 그 위에 빈 공간이 생겼다. 장부는 행 높이를 정하지 않고
+     * (height 0 + overflow hidden → 내용 최소 크기 0) 히어로가 정한 높이만큼 채운 뒤, 넘치면 칸 안에서 스크롤한다.
+     */
+    [data-wide]:not([data-inspector-collapsed]) > & {
+      height: 0;
+      min-height: 100%;
+      overflow: hidden;
+    }
+
     [data-inspector-collapsed] > & {
       display: none;
     }
@@ -298,8 +309,10 @@ export const AsideSticky = styled.div`
 
     [data-wide] ${Aside} > & {
       position: static;
+      flex: 1 1 auto;
+      min-height: 0;
       max-height: none;
-      overflow-y: visible;
+      overflow-y: auto;
       padding: 24px 22px 20px;
     }
   }
@@ -1318,6 +1331,23 @@ export const SectionActions = styled.div`
   align-items: center;
   gap: 6px;
   min-width: 0;
+
+  /*
+   * 읽는 중엔 편집 버튼을 감춘다 — 내용이 있는 섹션의 'AI 초안'·'단락 추가'(data-edit-action)는
+   * 섹션에 마우스를 올리거나 키보드 포커스가 들어올 때만 보인다. 자리는 그대로 두어(opacity) 헤더가 흔들리지 않고,
+   * 탭 이동으로도 닿는다. 마우스가 없는 터치 기기는 hover가 없으니 늘 보인다.
+   */
+  @media (hover: hover) and (pointer: fine) {
+    > [data-edit-action] {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    ${Section}:hover & > [data-edit-action],
+    ${Section}:focus-within & > [data-edit-action] {
+      opacity: 1;
+    }
+  }
 `
 
 /**

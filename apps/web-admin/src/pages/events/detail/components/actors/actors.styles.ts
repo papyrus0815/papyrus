@@ -999,7 +999,7 @@ export const CountryRoleLine = styled.div<{ $hasContent: boolean }>`
   flex-direction: column;
   box-sizing: border-box;
   padding-left: 31px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.56;
   letter-spacing: -0.005em;
   color: ${({ theme }) => theme.colors.text.primary};
@@ -1008,7 +1008,7 @@ export const CountryRoleLine = styled.div<{ $hasContent: boolean }>`
 export const CountryNoteLine = styled.div<{ $hasContent: boolean }>`
   box-sizing: border-box;
   padding-left: 31px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.52;
   color: ${({ theme }) => mutedTextColor(theme.mode)};
 `
@@ -1207,7 +1207,7 @@ export const PersonRoleLine = styled.div<{ $compact?: boolean }>`
 export const PersonNoteLine = styled.div<{ $hasContent: boolean; $compact?: boolean }>`
   box-sizing: border-box;
   padding-left: ${({ $compact }) => ($compact ? '28px' : '31px')};
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.56;
   letter-spacing: -0.005em;
   color: ${({ theme }) => theme.colors.text.primary};

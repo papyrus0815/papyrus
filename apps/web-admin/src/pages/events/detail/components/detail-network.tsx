@@ -806,9 +806,6 @@ export function DetailNetwork({
       return next
     })
   }, [filledKey])
-  /** 하위 구역에 그릴 것이 있나 — 묶음 사건이면 늘 표시, 단일 사건은 '나누기' 안내 가능 시 */
-  const hierarchyZoneShown = () =>
-    (!isCollection && Boolean(onRequestSplit) && narrativeCount >= 2) || isCollection
   /* 상위 소속·하위(묶음)·관련 사건은 빈 상태여도 바로 노출해 2단계 펼치기 클릭 없이 즉시 연결할 수 있게 한다 */
   const isBlockShown = (block: NetworkBlock) =>
     block === 'parent' ||
@@ -992,7 +989,23 @@ export function DetailNetwork({
         />
       )}
 
-      {hierarchyZoneShown() && (
+      {/* 단일 사건은 하위를 두지 않는다 — 전개 단락이 둘 이상일 때만 '나누기'를 한 줄로 권한다 */}
+      {!isCollection && onRequestSplit && narrativeCount >= 2 && (
+        <NetStyles.EmptyLine role="group" aria-label="하위 사건">
+          <NetStyles.EmptyLineText>
+            <strong>하위 사건</strong>
+            <span>전개 단락 {narrativeCount}개를 하위 사건으로 나눌 수 있습니다</span>
+          </NetStyles.EmptyLineText>
+          <HeaderControlBtn
+            type="button"
+            onClick={onRequestSplit}
+            title="여러 국면으로 이뤄진 사건이라면 묶음 사건으로 나누세요 — 전개 단락이 하위 사건이 됩니다."
+          >
+            하위 사건으로 나누기
+          </HeaderControlBtn>
+        </NetStyles.EmptyLine>
+      )}
+      {isCollection && (
       <NetworkZone
         kind="hierarchy"
         icon={<FiLayers />}
@@ -1015,23 +1028,9 @@ export function DetailNetwork({
                 <FiPlus /> 새 하위 등록
               </HeaderControlBtn>
             </>
-          ) : !isCollection && onRequestSplit && narrativeCount >= 2 ? (
-            <HeaderControlBtn type="button" onClick={onRequestSplit}>
-              하위 사건으로 나누기
-            </HeaderControlBtn>
           ) : undefined
         }
       >
-      {!isCollection && onRequestSplit && narrativeCount >= 2 && (
-        <NetStyles.HierBlock role="group" aria-labelledby="network-children-label">
-          <NetStyles.VisuallyHidden id="network-children-label">하위 사건</NetStyles.VisuallyHidden>
-          <NetStyles.HelperNote>
-            단일 사건은 하위 사건을 두지 않습니다. 여러 국면으로 이뤄진 사건이라면 묶음 사건으로
-            나누세요 — 전개 단락이 하위 사건이 됩니다.
-          </NetStyles.HelperNote>
-        </NetStyles.HierBlock>
-      )}
-
       {/* 묶음 사건: 하위 사건 전체 목록·국면 편집은 '개요 › 전개'가 정본이므로 중복 나열하지 않고 한 줄 연결로 안내 */}
       {isCollection && isBlockShown('children') && (
         children.length > 0 && onJumpToDevelopment ? (

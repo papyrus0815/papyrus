@@ -554,6 +554,7 @@ export function DetailNarrative({
                   <AiHeaderBtn
                     type="button"
                     $active={openAiKind === 'background'}
+                    data-edit-action={backgroundRows.length > 0 && openAiKind !== 'background' ? '' : undefined}
                     onClick={() => {
                       backgroundFold.setCollapsed(false)
                       toggleAiComposer('background')
@@ -566,6 +567,7 @@ export function DetailNarrative({
                 <HeaderControlBtn
                   type="button"
                   title="배경 서술을 연도·소주제별 번호 단락으로 나누어 추가합니다"
+                  data-edit-action={backgroundRows.length > 0 ? '' : undefined}
                   onClick={() => {
                     backgroundFold.setCollapsed(false)
                     background.add()
@@ -864,6 +866,7 @@ export function DetailNarrative({
                   <AiHeaderBtn
                     type="button"
                     $active={openAiKind === 'narrative'}
+                    data-edit-action={narrativeRows.length > 0 && openAiKind !== 'narrative' ? '' : undefined}
                     onClick={() => {
                       narrativeFold.setCollapsed(false)
                       toggleAiComposer('narrative')
@@ -876,6 +879,7 @@ export function DetailNarrative({
                 {narrativeRows.length > 0 && (
                   <HeaderControlBtn
                     type="button"
+                    data-edit-action=""
                     onClick={() => {
                       narrativeFold.setCollapsed(false)
                       narrative.add()
@@ -1072,6 +1076,7 @@ export function DetailNarrative({
                   <AiHeaderBtn
                     type="button"
                     $active={openAiKind === 'aftermath'}
+                    data-edit-action={aftermathRows.length > 0 && openAiKind !== 'aftermath' ? '' : undefined}
                     onClick={() => {
                       aftermathFold.setCollapsed(false)
                       toggleAiComposer('aftermath')
@@ -1084,6 +1089,7 @@ export function DetailNarrative({
                 <HeaderControlBtn
                   type="button"
                   title="여파 서술을 소주제별 번호 단락으로 나누어 추가합니다"
+                  data-edit-action={aftermathRows.length > 0 ? '' : undefined}
                   onClick={() => {
                     aftermathFold.setCollapsed(false)
                     aftermath.add()

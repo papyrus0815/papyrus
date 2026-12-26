@@ -120,6 +120,7 @@ import {
   expandCollapsibleSection,
   expandCollapsibleSectionForRecordKey,
 } from './collapsible-section'
+import type { BiographyAiGrounding } from './person-biography-ai-composer'
 import { PersonBiographySections } from './person-biography-sections'
 import { PersonFamilyAiPanel } from './person-family-ai-panel'
 import { SpouseDetailSection } from './spouse-detail-section'
@@ -2691,6 +2692,14 @@ export function PersonDetailPanel({
     (person as { humanRelationships?: PersonHumanRelationshipItem[] })
       .humanRelationships?.length ?? 0
   const relationsTabCount = genealogyCount + humanRelationshipsCount
+  /** 전기 AI 근거 줄 — 서버가 읽는 갈래(생몰·부모·배우자·재위/재임·사건·인간관계)의 개수. 서버는 재위·재임을 한 묶음(GovernmentTenures)으로 읽는다 */
+  const bioAiGrounding: BiographyAiGrounding = {
+    lifespan: compactLifespan || null,
+    family: (p.father ? 1 : 0) + (p.mother ? 1 : 0) + explicitSpouseCount,
+    tenures: timelineTenures.length + timelineReigns.length,
+    events: timelineEvents.length,
+    relationships: humanRelationshipsCount,
+  }
   const politicsCount =
     ((person as { partyMemberships?: unknown[] }).partyMemberships?.length ?? 0) +
     ((person as { electionCandidacies?: unknown[] }).electionCandidacies?.length ?? 0) +
@@ -3640,6 +3649,8 @@ export function PersonDetailPanel({
                           readOnly={embedInModal}
                           toolbarContainer={bioToolbarEl}
                           lifespanBounds={bioLifespanBounds}
+                          personName={person.name ?? undefined}
+                          aiGrounding={bioAiGrounding}
                           onPersonClick={pushPersonToModalStack}
                           setTermTooltip={setTermTooltip}
                           setDynastyTooltip={setDynastyTooltip}

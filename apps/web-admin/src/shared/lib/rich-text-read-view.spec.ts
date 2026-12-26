@@ -1,3 +1,8 @@
+// 업로드 주소 모듈은 API 클라이언트(import.meta.env)를 끌고 와 jest가 컴파일하지 못한다 — 주소는 그대로 돌려준다
+jest.mock('@/shared/api/upload', () => ({
+  getUploadImageUrl: (path: string | null | undefined) => path ?? '',
+}))
+
 import {
   formatRichTextForReadView,
   isLikelyRichTextHtml,
@@ -106,5 +111,25 @@ describe('formatRichTextForReadView', () => {
       '<p><a href="/x">앞</a> <a href="/y">뒤</a></p>',
     )
     expect(out).toContain('</a> <a')
+  })
+})
+
+describe('formatRichTextForReadView — 날짜·시각 토큰 줄바꿈 금지', () => {
+  it('하이픈·콜론·점으로 이어진 숫자 토큰을 nowrap span으로 감싼다', () => {
+    const out = formatRichTextForReadView(
+      '<p>1951-05-09 워싱턴 회의, 04:00(KST) 남침, 1953.7.27 정전</p>',
+    )
+    expect(out).toContain('<span class="rt-nowrap">1951-05-09</span> 워싱턴')
+    expect(out).toContain('<span class="rt-nowrap">04:00</span>(KST)')
+    expect(out).toContain('<span class="rt-nowrap">1953.7.27</span> 정전')
+  })
+
+  it('숫자 토큰이 없으면 본문을 그대로 둔다', () => {
+    expect(formatRichTextForReadView('<p>한국전쟁 발발 이후</p>')).toBe('<p>한국전쟁 발발 이후</p>')
+  })
+
+  it('태그 속성(링크 주소 등)은 건드리지 않고 글자만 감싼다', () => {
+    const out = formatRichTextForReadView('<p><strong>1950-06-25</strong> 남침</p>')
+    expect(out).toBe('<p><strong><span class="rt-nowrap">1950-06-25</span></strong> 남침</p>')
   })
 })

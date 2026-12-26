@@ -176,22 +176,20 @@ export function ParentBlock({
 
   if (!parentEvent && extraParents.length === 0) {
     return (
-      <NetStyles.MembershipBar role="group" aria-label="소속된 큰 사건">
-        <NetStyles.ParentZoneHead>
-          <NetStyles.ParentZoneTitleGroup>
-            <NetStyles.ParentZoneTitle>소속된 큰 사건</NetStyles.ParentZoneTitle>
-            <NetStyles.ParentZoneHint>
-              ‘제2차 세계대전 › 노르망디 상륙작전’처럼 이 사건이 더 큰 전쟁·혁명·연속 사건의 일부라면 소속 사건을 지정합니다.
-            </NetStyles.ParentZoneHint>
-          </NetStyles.ParentZoneTitleGroup>
-          <NetStyles.MembershipActions>
-            <HeaderControlBtn type="button" onClick={onOpenParentModal}>
-              <FiPlus size={13} aria-hidden />
-              소속 사건 지정
-            </HeaderControlBtn>
-          </NetStyles.MembershipActions>
-        </NetStyles.ParentZoneHead>
-      </NetStyles.MembershipBar>
+      <NetStyles.EmptyLine role="group" aria-label="소속된 큰 사건">
+        <NetStyles.EmptyLineText>
+          <strong>소속된 큰 사건</strong>
+          <span>없음</span>
+        </NetStyles.EmptyLineText>
+        <HeaderControlBtn
+          type="button"
+          onClick={onOpenParentModal}
+          title="‘제2차 세계대전 › 노르망디 상륙작전’처럼 이 사건이 더 큰 전쟁·혁명·연속 사건의 일부라면 소속 사건을 지정합니다."
+        >
+          <FiPlus size={13} aria-hidden />
+          소속 사건 지정
+        </HeaderControlBtn>
+      </NetStyles.EmptyLine>
     )
   }
 

@@ -899,7 +899,8 @@ const RoleLineLabel = styled.div`
   span {
     font-size: 11.5px;
     font-weight: 600;
-    color: ${({ theme }) => theme.colors.text.tertiary};
+    /* tertiary는 작은 글자에서 4.0:1로 기준(4.5:1) 미달이었다 */
+    color: ${({ theme }) => theme.colors.text.secondary};
     ${DIGIT_DISPLAY}
   }
 `
