@@ -26,18 +26,24 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   FiArrowDown,
   FiArrowUp,
-  FiAward,
-  FiEdit2,
-  FiFileText,
-  FiMessageSquare,
   FiMove,
   FiPlus,
   FiSettings,
-  FiStar,
   FiTrash2,
-  FiUser,
-  FiZap,
 } from 'react-icons/fi'
+import {
+  LuChevronDown,
+  LuFeather,
+  LuFileText,
+  LuList,
+  LuMessageCircle,
+  LuPencil,
+  LuPlus,
+  LuScale,
+  LuSparkles,
+  LuSprout,
+  LuTrophy,
+} from 'react-icons/lu'
 import styled, { css } from 'styled-components'
 
 import {
@@ -76,11 +82,12 @@ const TOC_MIN_SECTIONS = 3
 
 /** 전기 섹션 타입 프리셋 — 빈 상태 템플릿·타입 칩·편집 셀렉터 공용. */
 const SECTION_TYPES = [
-  { value: 'life', label: '생애', Icon: FiUser },
-  { value: 'achievement', label: '업적', Icon: FiAward },
-  { value: 'evaluation', label: '평가', Icon: FiStar },
-  { value: 'anecdote', label: '일화', Icon: FiMessageSquare },
-  { value: 'narrative', label: '기타', Icon: FiFileText },
+  // 전기 AI 패널(person-biography-ai-composer)의 분류 아이콘과 같은 Lucide 아이콘
+  { value: 'life', label: '생애', Icon: LuSprout },
+  { value: 'achievement', label: '업적', Icon: LuTrophy },
+  { value: 'evaluation', label: '평가', Icon: LuScale },
+  { value: 'anecdote', label: '일화', Icon: LuMessageCircle },
+  { value: 'narrative', label: '기타', Icon: LuFileText },
 ] as const
 
 type SectionTypeValue = (typeof SECTION_TYPES)[number]['value']
@@ -331,6 +338,10 @@ export function PersonBiographySections({
   const [editingKey, setEditingKey] = useState<string | null>(null)
   const [manageMode, setManageMode] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
+  /** 좁은 폭에서 접어 둔 목차를 펼쳤나 */
+  const [tocOpen, setTocOpen] = useState(false)
+  /** 지금 읽는 절 — 목차에 표시 */
+  const [activeTocKey, setActiveTocKey] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   /** 마지막 저장(PUT)이 실패해 현재 인물에 미반영 잔여분이 있는가 — 재시도 배너 노출. */
   const [saveFailed, setSaveFailed] = useState(false)
@@ -933,6 +944,32 @@ export function PersonBiographySections({
     [collectRowsWithPendingEditorInput, persistNow],
   )
 
+  // 목차 스크롤 따라가기 — 화면 위쪽 띠(15%~40%)에 걸친 절 중 맨 앞 절을 '지금 읽는 절'로
+  const tocEnabled = rows.length >= TOC_MIN_SECTIONS && editingKey == null
+  useEffect(() => {
+    if (!tocEnabled || typeof IntersectionObserver === 'undefined') return
+    const visible = new Set<string>()
+    const order = rows.map((row) => row.key)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const key = (entry.target as HTMLElement).dataset.sectionKey
+          if (!key) continue
+          if (entry.isIntersecting) visible.add(key)
+          else visible.delete(key)
+        }
+        const first = order.find((key) => visible.has(key))
+        if (first) setActiveTocKey(first)
+      },
+      { rootMargin: '-15% 0px -60% 0px' },
+    )
+    for (const key of order) {
+      const element = sectionRefs.current[key]
+      if (element) observer.observe(element)
+    }
+    return () => observer.disconnect()
+  }, [tocEnabled, rows])
+
   if (rows.length === 0) {
     // 읽기 전용(임베드)에서는 빈 전기에 작성 팔레트를 노출하지 않는다(UX2).
     if (readOnly) return null
@@ -949,41 +986,37 @@ export function PersonBiographySections({
         />
       )
     }
-    // 빈 상태 — 추천 템플릿으로 작성 진입장벽을 낮춘다.
+    // 빈 상태 — AI로 시작하기를 앞에 세우고, 직접 쓰기는 한 단 낮춘 작은 선택지로
     return (
       <EmptyState>
-        <EmptyTitle>전기를 작성해 보세요</EmptyTitle>
-        <EmptyDesc>
-          AI 초안으로 시작하거나, 섹션을 골라 직접 작성할 수 있습니다.
-        </EmptyDesc>
-        <TemplateRow>
-          <TemplateBtn
-            type="button"
-            $accent
-            onClick={() => setAiOpen(true)}
-          >
-            <FiZap size={14} />
+        <EmptyBadge aria-hidden="true">
+          <LuFeather size={20} />
+        </EmptyBadge>
+        <EmptyBody>
+          <EmptyTitle>아직 전기가 없어요</EmptyTitle>
+          <EmptyDesc>등록된 기록으로 AI가 첫 초안을 써 드려요</EmptyDesc>
+          <AiStartBtn type="button" onClick={() => setAiOpen(true)}>
+            <LuSparkles size={14} aria-hidden="true" />
             AI로 쓰기
-          </TemplateBtn>
-          {SECTION_TYPES.filter((t) => t.value !== 'narrative').map((t) => (
-            <TemplateBtn
-              key={t.value}
-              type="button"
-              onClick={() => addSection(t.value, t.label)}
-            >
-              <t.Icon size={14} />
-              {t.label}
-            </TemplateBtn>
-          ))}
-          <TemplateBtn type="button" $ghost onClick={() => addSection(null, '')}>
-            <FiPlus size={14} />빈 섹션
-          </TemplateBtn>
-        </TemplateRow>
+          </AiStartBtn>
+          <ManualRow>
+            <ManualLabel>직접 쓰기</ManualLabel>
+            {SECTION_TYPES.filter((t) => t.value !== 'narrative').map((t) => (
+              <ManualChip key={t.value} type="button" onClick={() => addSection(t.value, t.label)}>
+                <t.Icon size={13} aria-hidden="true" />
+                {t.label}
+              </ManualChip>
+            ))}
+            <ManualChip type="button" onClick={() => addSection(null, '')}>
+              <LuPlus size={13} aria-hidden="true" />빈 섹션
+            </ManualChip>
+          </ManualRow>
+        </EmptyBody>
       </EmptyState>
     )
   }
 
-  const showToc = rows.length >= TOC_MIN_SECTIONS && editingKey == null
+  const showToc = tocEnabled
 
   // 중복 제목 감지(AU2) — 편집 중 인라인 경고용(TOC·삭제 확인에서 식별 곤란).
   const titleCounts = new Map<string, number>()
@@ -1020,7 +1053,7 @@ export function PersonBiographySections({
                 title="등록된 정보를 근거로 AI가 전기 단락을 씁니다"
                 onClick={() => setAiOpen((open) => !open)}
               >
-                <FiZap size={13} />
+                <LuSparkles size={13} />
                 AI
               </ManageToggle>
               <ManageToggle
@@ -1051,24 +1084,9 @@ export function PersonBiographySections({
         />
       )}
 
-      {showToc && (
-        <Toc aria-label="전기 목차">
-          {rows.map((row, idx) => {
-            const meta = sectionTypeMeta(row.sectionType)
-            return (
-              <TocChip
-                key={row.key}
-                type="button"
-                onClick={() => scrollToSection(row.key)}
-              >
-                {meta ? <meta.Icon size={12} /> : <span>{idx + 1}</span>}
-                {row.title || '(제목 없음)'}
-              </TocChip>
-            )
-          })}
-        </Toc>
-      )}
 
+      <ReadingLayout $withToc={showToc}>
+      <ReadingMain>
       {rows.map((row, idx) => {
         const isEditing = editingKey === row.key
         const meta = sectionTypeMeta(row.sectionType)
@@ -1080,6 +1098,7 @@ export function PersonBiographySections({
             ref={(el) => {
               sectionRefs.current[row.key] = el
             }}
+            data-section-key={row.key}
             $dragging={isDragging}
             $dropTarget={isDropTarget}
             draggable={manageMode && !isEditing}
@@ -1128,7 +1147,7 @@ export function PersonBiographySections({
               )}
               {!manageMode && meta ? (
                 <SectionTypeBadge title={meta.label}>
-                  <meta.Icon size={13} />
+                  <meta.Icon size={16} />
                 </SectionTypeBadge>
               ) : (
                 <SectionIndex>{idx + 1}</SectionIndex>
@@ -1307,7 +1326,7 @@ export function PersonBiographySections({
                       aria-label={`${row.title || '제목 없는'} 섹션 편집`}
                       onClick={() => beginEdit(row.key)}
                     >
-                      <FiEdit2 size={14} />
+                      <LuPencil size={14} />
                     </StickyEditBtn>
                   )}
                 </BodyReadHost>
@@ -1345,6 +1364,46 @@ export function PersonBiographySections({
           </AddButton>
         </AddRow>
       )}
+      </ReadingMain>
+      {showToc && (
+        <TocRail aria-label="전기 목차">
+          <TocToggle
+            type="button"
+            aria-expanded={tocOpen}
+            onClick={() => setTocOpen((open) => !open)}
+          >
+            <LuList size={14} aria-hidden="true" />
+            목차
+            <TocCount>{rows.length}</TocCount>
+            <TocChevron $open={tocOpen} aria-hidden="true">
+              <LuChevronDown size={14} />
+            </TocChevron>
+          </TocToggle>
+          <TocHeading>목차</TocHeading>
+          <TocList $open={tocOpen}>
+            {rows.map((row) => {
+              const active = activeTocKey === row.key
+              return (
+                <li key={row.key}>
+                  <TocLink
+                    type="button"
+                    $active={active}
+                    aria-current={active ? 'true' : undefined}
+                    onClick={() => {
+                      scrollToSection(row.key)
+                      setActiveTocKey(row.key)
+                      setTocOpen(false)
+                    }}
+                  >
+                    {row.title || '(제목 없음)'}
+                  </TocLink>
+                </li>
+              )
+            })}
+          </TocList>
+        </TocRail>
+      )}
+      </ReadingLayout>
     </Wrap>
   )
 }
@@ -1353,6 +1412,8 @@ const Wrap = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* 목차를 오른쪽 단으로 뺄지는 화면이 아니라 전기 칸 폭으로 정한다(모달 임베드·좁은 패널) */
+  container: bio / inline-size;
 `
 
 const Toolbar = styled.div`
@@ -1373,36 +1434,131 @@ const ManageToggle = styled.button<{ $active?: boolean }>`
     `}
 `
 
-/** 목차 — 섹션 3개 이상일 때 점프 내비게이션. */
-const Toc = styled.nav`
+/**
+ * 읽기 배치 — 목차가 있으면 넓은 칸(≥980px)에서 본문 | 목차 두 단, 좁으면 목차를 본문 위 한 줄(접힘)로.
+ */
+const ReadingLayout = styled.div<{ $withToc: boolean }>`
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 12px;
+  ${({ $withToc }) =>
+    $withToc &&
+    css`
+      @container bio (min-width: 980px) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 200px;
+        column-gap: 48px;
+        align-items: start;
+      }
+    `}
 `
 
-const TocChip = styled.button`
+const ReadingMain = styled.div`
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`
+
+/** 목차 — 좁으면 본문 위 접힌 한 줄, 넓으면 오른쪽에 따라 내려오는 단 */
+const TocRail = styled.nav`
+  order: -1;
+  min-width: 0;
+  @container bio (min-width: 980px) {
+    order: 0;
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    /* 인물 이름·탭 고정 머리(약 74px) 아래 숨 한 칸 */
+    top: calc(var(--header-height, 0px) + 112px);
+    max-height: calc(100vh - var(--header-height, 0px) - 160px);
+    overflow-y: auto;
+    padding-top: 20px;
+  }
+`
+
+const TocToggle = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  max-width: 220px;
-  padding: 4px 9px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
   border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.primary};
-  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  span {
-    color: ${({ theme }) => theme.colors.text.tertiary};
-    font-weight: 700;
-  }
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   &:hover {
-    border-color: #333333;
-    color: #333333;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  @container bio (min-width: 980px) {
+    display: none;
+  }
+`
+
+const TocCount = styled.span`
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const TocChevron = styled.span<{ $open: boolean }>`
+  display: inline-flex;
+  transition: transform 0.15s ease;
+  transform: rotate(${({ $open }) => ($open ? 180 : 0)}deg);
+`
+
+const TocHeading = styled.p`
+  display: none;
+  margin: 0 0 8px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  @container bio (min-width: 980px) {
+    display: block;
+  }
+`
+
+const TocList = styled.ol<{ $open: boolean }>`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: ${({ $open }) => ($open ? 'flex' : 'none')};
+  flex-direction: column;
+  gap: 1px;
+  margin-top: ${({ $open }) => ($open ? '8px' : '0')};
+  @container bio (min-width: 980px) {
+    display: flex;
+    margin-top: 0;
+  }
+`
+
+const TocLink = styled.button<{ $active: boolean }>`
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  width: 100%;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 8px;
+  background: ${({ theme, $active }) => ($active ? theme.colors.background.secondary : 'transparent')};
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: ${({ $active }) => ($active ? 650 : 500)};
+  text-align: left;
+  word-break: keep-all;
+  cursor: pointer;
+  color: ${({ theme, $active }) => ($active ? theme.colors.text.primary : theme.colors.text.tertiary)};
+  transition:
+    color 0.12s ease,
+    background 0.12s ease;
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -1411,11 +1567,11 @@ const TocChip = styled.button`
  * 드래그로 순서를 바꿀 때만 테두리가 드러나 놓일 자리를 보여준다.
  */
 const SectionItem = styled.div<{ $dragging?: boolean; $dropTarget?: boolean }>`
-  border: 1px solid ${({ $dropTarget }) => ($dropTarget ? '#333333' : 'transparent')};
-  border-top-color: ${({ theme, $dropTarget }) =>
-    $dropTarget ? theme.colors.text.primary : theme.colors.border.light};
-  border-radius: ${({ $dropTarget }) => ($dropTarget ? '6px' : '0')};
-  padding: 20px 0 8px;
+  /* 섹션 사이 가로선 없음 — 제목(아이콘+굵은 글씨)과 여백이 구분한다. 끌어 놓을 자리만 테두리로 */
+  border: 1px solid
+    ${({ theme, $dropTarget }) => ($dropTarget ? theme.colors.text.primary : 'transparent')};
+  border-radius: ${({ $dropTarget }) => ($dropTarget ? '10px' : '0')};
+  padding: 28px 0 8px;
   background: transparent;
   /* 워크스페이스 상단 스티키 바(42px) 아래로 가리지 않도록 목차 점프 시 여백 확보. */
   scroll-margin-top: calc(var(--header-height, 0px) + 54px);
@@ -1463,14 +1619,10 @@ const SectionIndex = styled.span`
 /** 읽기 모드 타입 뱃지 — 섹션 유형 아이콘. */
 const SectionTypeBadge = styled.span`
   flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  background: ${({ theme }) => theme.colors.background.secondary};
-  border-radius: 4px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const SectionTitle = styled.h4`
@@ -1478,6 +1630,8 @@ const SectionTitle = styled.h4`
   margin: 0;
   font-size: 17px;
   font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
@@ -1644,17 +1798,24 @@ const StickyEditBtn = styled(IconBtn)`
   top: calc(var(--header-height, 0px) + 54px);
   flex: 0 0 auto;
   align-self: flex-start;
-  /* 평소엔 옅게 — 절마다 테두리 버튼이 서 있으면 글보다 도구가 먼저 보인다 */
+  /* 읽는 동안엔 숨기고, 그 절에 마우스를 올리거나 포커스가 들어오면 드러낸다(터치 기기는 늘 옅게 보임) */
   background: ${({ theme }) => theme.colors.background.primary};
   border-color: transparent;
+  border-radius: 50%;
   opacity: 0.55;
+  transition: opacity 0.15s ease;
+  @media (hover: hover) and (pointer: fine) {
+    opacity: 0;
+    ${SectionItem}:hover &,
+    ${SectionItem}:focus-within & {
+      opacity: 0.7;
+    }
+  }
   &:hover:not(:disabled),
   &:focus-visible {
     opacity: 1;
-  }
-  &:hover:not(:disabled) {
-    border-color: #333333;
-    color: #333333;
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.background.secondary};
   }
 `
 
@@ -1805,58 +1966,105 @@ const AddButton = styled.button`
   }
 `
 
-/** 빈 상태 — 추천 템플릿 팔레트. */
+/** 빈 상태 — 상자 없이 가운데로 쌓는다: 깃펜 동그라미 → 두 줄 안내 → AI 시작 버튼 → 직접 쓰기 선택지 */
 const EmptyState = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 20px 18px;
-  border: 1px dashed ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 16px 24px;
+  text-align: center;
+`
+
+const EmptyBadge = styled.span`
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+const EmptyBody = styled.div`
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 `
 
 const EmptyTitle = styled.div`
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 1.4;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const EmptyDesc = styled.div`
-  font-size: 12.5px;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: keep-all;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  margin-bottom: 6px;
 `
 
-const TemplateRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-`
-
-const TemplateBtn = styled.button<{ $ghost?: boolean; $accent?: boolean }>`
+const AiStartBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  border-radius: 8px;
-  border: 1px
-    ${({ $ghost }) => ($ghost ? 'dashed' : 'solid')}
-    ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme, $ghost }) =>
-    $ghost ? 'transparent' : theme.colors.background.primary};
-  color: ${({ theme }) => theme.colors.text.secondary};
+  height: 38px;
+  margin-top: 16px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
   cursor: pointer;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#171717' : '#ffffff')};
+  transition: transform 0.12s ease;
   &:hover {
-    border-color: #333333;
-    color: #333333;
+    transform: translateY(-1px);
   }
-  ${({ $accent, theme }) =>
-    $accent &&
-    css`
-      border-color: ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.5)' : 'rgba(128, 128, 128, 0.45)'};
-      color: ${theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
-    `}
+`
+
+const ManualRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 14px;
+`
+
+const ManualLabel = styled.span`
+  margin-right: 4px;
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const ManualChip = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  svg {
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+  &:hover {
+    background: ${({ theme }) => theme.colors.background.secondary};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
 `

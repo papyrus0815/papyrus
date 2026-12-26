@@ -191,6 +191,53 @@ function keepNumberTokensTogether(html: string): string {
   }
 }
 
+/** 본문에 그대로 남은 마크다운 굵게 — '**궁재(宮宰)**'. 별표 사이에 별표·줄바꿈이 없는 짧은 토막만 */
+const LITERAL_MARKDOWN_BOLD = /\*\*([^*\n]{1,300}?)\*\*/g
+
+/**
+ * AI 초안이나 붙여 넣은 글에 마크다운 '**굵게**'가 글자 그대로 저장된 경우, 읽기 화면에서만 굵은 글씨로 보여 준다
+ * (저장된 HTML은 바꾸지 않는다). 코드·pre 안의 별표는 손대지 않는다.
+ */
+function renderLiteralMarkdownBold(html: string): string {
+  if (!html || html.length > NOWRAP_MAX_HTML_LENGTH) return html
+  if (!html.includes('**')) return html
+  if (typeof document === 'undefined') return html
+  try {
+    const tpl = document.createElement('template')
+    tpl.innerHTML = html
+    const walker = document.createTreeWalker(tpl.content, NodeFilter.SHOW_TEXT)
+    const textNodes: Text[] = []
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      textNodes.push(node as Text)
+    }
+    for (const textNode of textNodes) {
+      const text = textNode.data
+      if (!text.includes('**')) continue
+      if (textNode.parentElement?.closest('pre, code')) continue
+      const fragment = document.createDocumentFragment()
+      let cursor = 0
+      let replaced = false
+      for (const match of text.matchAll(LITERAL_MARKDOWN_BOLD)) {
+        const inner = match[1].trim()
+        if (!inner) continue
+        const start = match.index ?? 0
+        if (start > cursor) fragment.append(text.slice(cursor, start))
+        const strong = document.createElement('strong')
+        strong.textContent = inner
+        fragment.append(strong)
+        cursor = start + match[0].length
+        replaced = true
+      }
+      if (!replaced) continue
+      if (cursor < text.length) fragment.append(text.slice(cursor))
+      textNode.replaceWith(fragment)
+    }
+    return tpl.innerHTML
+  } catch {
+    return html
+  }
+}
+
 /**
  * RichTextEditor로 저장한 HTML을 읽기 전용으로 표시하기 전 처리:
  * 1. `sanitizeRichTextHtml` — 허용 마크업만 유지(XSS 완화)
@@ -205,6 +252,6 @@ export function formatRichTextForReadView(html: string): string {
   const safe = stripMentionLeadingAt(sanitizeRichTextHtml(html ?? ''))
   const compact = collapseExcessiveBreaks(collapseInterBlockWhitespace(safe))
   return keepNumberTokensTogether(
-    resolveRichTextImageSrcsForDisplay(normalizeImageA11y(compact)),
+    renderLiteralMarkdownBold(resolveRichTextImageSrcsForDisplay(normalizeImageA11y(compact))),
   )
 }

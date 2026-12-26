@@ -7,15 +7,14 @@
 import { useMemo, useState } from 'react'
 
 import {
-  FiAnchor,
-  FiCalendar,
-  FiChevronDown,
-  FiChevronUp,
-  FiExternalLink,
-  FiGlobe,
-  FiNavigation,
-  FiSunset,
-} from 'react-icons/fi'
+  LuExternalLink,
+  LuFlower2,
+  LuMap,
+  LuMapPin,
+  LuRoute,
+  LuSunrise,
+  LuSunset,
+} from 'react-icons/lu'
 import styled from 'styled-components'
 
 import {
@@ -46,6 +45,7 @@ import {
   LifeCardRow,
   LifeCardTitle,
   LifeCardValue,
+  LifeDate,
 } from './person-detail-panel.styles'
 import {
   ALL_TRAJECTORY_KEY,
@@ -53,6 +53,8 @@ import {
   type PersonSpatialStop,
 } from './person-spatial-map-panel'
 import type { PersonDetailData } from './types'
+
+import { VisuallyHidden } from '@/shared/ui/visually-hidden'
 
 interface BirthDeathCardsProps {
   person: PersonDetailData
@@ -361,15 +363,11 @@ export function BirthDeathCards({
                 type="button"
                 $active={isExpandedForThis}
                 onClick={() => toggleStopOnMap(primaryStop.key)}
-                title="Google 지도로 위치 확인"
+                title={isExpandedForThis ? '지도 닫기' : '구글 지도로 위치 보기'}
+                aria-label={isExpandedForThis ? '구글 지도 닫기' : '구글 지도 펼치기'}
+                aria-expanded={isExpandedForThis}
               >
-                <FiGlobe size={11} />
-                <span>{isExpandedForThis ? '지도 닫기' : '구글 지도'}</span>
-                {isExpandedForThis ? (
-                  <FiChevronUp size={11} />
-                ) : (
-                  <FiChevronDown size={11} />
-                )}
+                <LuMap size={13} aria-hidden="true" />
               </InlineMapToggle>
 
               <InlineExternalAnchor
@@ -379,7 +377,7 @@ export function BirthDeathCards({
                 title="새 탭에서 Google 지도 열기"
                 aria-label={`${primaryStop.displayLabel} 새 탭 Google 지도 열기`}
               >
-                <FiExternalLink size={11} />
+                <LuExternalLink size={12} aria-hidden="true" />
               </InlineExternalAnchor>
             </MapActionInline>
           )}
@@ -410,9 +408,10 @@ export function BirthDeathCards({
                       type="button"
                       $active={altActive}
                       onClick={() => toggleStopOnMap(alt.key)}
+                      title="구글 지도로 위치 보기"
+                      aria-label={`${alt.displayLabel} 구글 지도 ${altActive ? '닫기' : '펼치기'}`}
                     >
-                      <FiGlobe size={10.5} />
-                      <span>지도</span>
+                      <LuMap size={12} aria-hidden="true" />
                     </InlineMapToggle>
                   )}
                 </AltClaimRow>
@@ -433,24 +432,18 @@ export function BirthDeathCards({
           <LifeCard $tone="birth" aria-label="출생 정보">
             <LifeCardHeader>
               <LifeCardIconWrap $tone="birth">
-                <FiCalendar size={14} strokeWidth={2.2} />
+                <LuSunrise size={16} aria-hidden="true" />
               </LifeCardIconWrap>
               <LifeCardTitle>출생</LifeCardTitle>
               {p.illegitimate && <BirthMarkerPill>서출</BirthMarkerPill>}
             </LifeCardHeader>
             {birthDateStr ? (
-              <LifeCardRow>
-                <LifeCardLabel>일자</LifeCardLabel>
-                <LifeCardValue>
-                  {birthDateStr}
-                  {p.isBirthDateApproximate ? '경' : ''}
-                </LifeCardValue>
-              </LifeCardRow>
+              <LifeDate>
+                {birthDateStr}
+                {p.isBirthDateApproximate ? '경' : ''}
+              </LifeDate>
             ) : p.isBirthDateUnknown ? (
-              <LifeCardRow>
-                <LifeCardLabel>일자</LifeCardLabel>
-                <LifeCardValue>미상</LifeCardValue>
-              </LifeCardRow>
+              <LifeDate $muted>날짜 미상</LifeDate>
             ) : null}
             {floruitLabel && (
               <LifeCardRow>
@@ -460,7 +453,10 @@ export function BirthDeathCards({
             )}
             {primaryBirthStop && (
               <LifeCardRow>
-                <LifeCardLabel>장소</LifeCardLabel>
+                <LifeCardLabel $icon title="장소">
+                  <LuMapPin size={13} aria-hidden="true" />
+                  <VisuallyHidden>장소</VisuallyHidden>
+                </LifeCardLabel>
                 <LifeCardValue>
                   {renderPlaceBlock(primaryBirthStop, altBirthStops)}
                 </LifeCardValue>
@@ -480,7 +476,7 @@ export function BirthDeathCards({
           <LifeCard $tone="death" aria-label="사망 정보">
             <LifeCardHeader>
               <LifeCardIconWrap $tone="death">
-                <FiSunset size={14} strokeWidth={2.2} />
+                <LuSunset size={16} aria-hidden="true" />
               </LifeCardIconWrap>
               <LifeCardTitle>사망</LifeCardTitle>
               {onEditDeathAgents &&
@@ -501,22 +497,19 @@ export function BirthDeathCards({
               )}
             </LifeCardHeader>
             {deathDateStr ? (
-              <LifeCardRow>
-                <LifeCardLabel>일자</LifeCardLabel>
-                <LifeCardValue>
-                  {deathDateStr}
-                  {p.isDeathDateApproximate ? '경' : ''}
-                </LifeCardValue>
-              </LifeCardRow>
+              <LifeDate>
+                {deathDateStr}
+                {p.isDeathDateApproximate ? '경' : ''}
+              </LifeDate>
             ) : p.isDeathDateUnknown ? (
-              <LifeCardRow>
-                <LifeCardLabel>일자</LifeCardLabel>
-                <LifeCardValue>미상</LifeCardValue>
-              </LifeCardRow>
+              <LifeDate $muted>날짜 미상</LifeDate>
             ) : null}
             {primaryDeathStop && (
               <LifeCardRow>
-                <LifeCardLabel>장소</LifeCardLabel>
+                <LifeCardLabel $icon title="장소">
+                  <LuMapPin size={13} aria-hidden="true" />
+                  <VisuallyHidden>장소</VisuallyHidden>
+                </LifeCardLabel>
                 <LifeCardValue>
                   {renderPlaceBlock(primaryDeathStop, altDeathStops)}
                 </LifeCardValue>
@@ -573,13 +566,16 @@ export function BirthDeathCards({
           <BurialLifeCard aria-label="묘소 및 안장 정보">
             <LifeCardHeader>
               <BurialIconWrap>
-                <FiAnchor size={14} strokeWidth={2.2} />
+                <LuFlower2 size={16} aria-hidden="true" />
               </BurialIconWrap>
               <LifeCardTitle>묘소·안장</LifeCardTitle>
             </LifeCardHeader>
             {primaryBurialStop && (
               <LifeCardRow>
-                <LifeCardLabel>장소</LifeCardLabel>
+                <LifeCardLabel $icon title="장소">
+                  <LuMapPin size={13} aria-hidden="true" />
+                  <VisuallyHidden>장소</VisuallyHidden>
+                </LifeCardLabel>
                 <LifeCardValue>
                   {renderPlaceBlock(primaryBurialStop, altBurialStops)}
                 </LifeCardValue>
@@ -596,9 +592,9 @@ export function BirthDeathCards({
             type="button"
             onClick={() => setOpenStopKey(ALL_TRAJECTORY_KEY)}
           >
-            <FiNavigation size={11.5} />
+            <LuRoute size={13} aria-hidden="true" />
             <span>
-              출생·사망{hasBurial ? '·묘소' : ''} 전체 동선 지도 보기 ({pinnedStopsCount}곳)
+              출생·사망{hasBurial ? '·묘소' : ''} 동선 지도 · {pinnedStopsCount}곳
             </span>
           </QuickTrajectoryBtn>
         </QuickTrajectoryBar>
@@ -647,41 +643,26 @@ const MapActionInline = styled.span`
   gap: 4px;
 `
 
+/** 지도 펼치기 — 글자 없는 둥근 아이콘 버튼(이름은 aria-label·title) */
 const InlineMapToggle = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 3.5px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 6px;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
   font: inherit;
-  font-size: 11px;
-  font-weight: 600;
   cursor: pointer;
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active
-        ? theme.colors.primary
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.14)'
-          : 'rgba(0, 0, 0, 0.12)'};
   background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.22)'
-        : 'rgba(128, 128, 128, 0.1)'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.05)'
-        : 'rgba(255, 255, 255, 0.85)'};
+    $active ? theme.colors.background.secondary : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#e8e8e8' : '#171717'
-      : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.tertiary};
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+    background: ${({ theme }) => theme.colors.background.secondary};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -689,18 +670,15 @@ const InlineExternalAnchor = styled.a`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
   color: ${({ theme }) => theme.colors.text.tertiary};
   text-decoration: none;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.14)'
-        : 'rgba(128, 128, 128, 0.08)'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.background.secondary};
   }
 `
 
@@ -758,67 +736,51 @@ const AltClaimRow = styled.div`
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
+/** 묘소·안장 — 출생·사망과 같은 납작한 칸, 꽃 아이콘만 분홍 */
 const BurialLifeCard = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(245, 158, 11, 0.06)'
-      : 'rgba(245, 158, 11, 0.04)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(245, 158, 11, 0.22)'
-        : 'rgba(245, 158, 11, 0.16)'};
+  gap: 6px;
+  min-width: 0;
 `
 
 const BurialIconWrap = styled.span`
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#d97706')};
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#f9a8d4' : '#db2777')};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(245, 158, 11, 0.18)'
-      : 'rgba(245, 158, 11, 0.12)'};
+    theme.mode === 'dark' ? 'rgba(244, 114, 182, 0.14)' : 'rgba(236, 72, 153, 0.1)'};
 `
 
 const QuickTrajectoryBar = styled.div`
   display: flex;
   justify-content: flex-end;
-  margin-top: 7px;
+  margin-top: 10px;
 `
 
 const QuickTrajectoryBtn = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 25px;
-  padding: 0 10px;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: none;
   border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.3)'
-        : 'rgba(128, 128, 128, 0.22)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(128, 128, 128, 0.12)'
-      : 'rgba(128, 128, 128, 0.06)'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.background.secondary};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 

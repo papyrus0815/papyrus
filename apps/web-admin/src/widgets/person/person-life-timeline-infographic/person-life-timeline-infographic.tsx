@@ -1749,6 +1749,37 @@ export function PersonLifeTimelineInfographic({
                       !!onJumpToRecord
                     const clickable =
                       canEditLife || canNavFamily || canNavEvent || canJumpRecord
+                    const kindLabel = node.kind === 'reign'
+                            ? '재위'
+                            : node.kind === 'tenure'
+                              ? node.isNobleTitle
+                                ? '작위'
+                                : '재임'
+                              : node.kind === 'career'
+                                ? '경력'
+                                : node.kind === 'event'
+                                ? '사건'
+                                : node.kind === 'life'
+                                  ? node.category
+                                    ? PERSON_LIFE_EVENT_CATEGORY_LABEL[
+                                        node.category
+                                      ]
+                                    : '연보'
+                                  : node.kind === 'birth'
+                                    ? '출생'
+                                    : node.kind === 'caused-death'
+                                      ? (node.causedDeathTypeLabel ?? '관여한 죽음')
+                                    : node.kind === 'family-birth' ||
+                                        node.kind === 'family-death' ||
+                                        node.kind === 'marriage'
+                                      ? node.familyRelation
+                                        ? FAMILY_RELATION_LABEL[
+                                            node.familyRelation
+                                          ]
+                                        : '가족'
+                                      : '사망·생존'
+                    // '출생' 칩 아래 '출생' 제목처럼 같은 말이 두 번 서면 칩은 뺀다
+                    const showKindBadge = kindLabel !== node.title
                     const handleClick = canEditLife
                       ? () => onStartEditLife!(node.lifeEventSource!)
                       : canNavFamily
@@ -1822,6 +1853,7 @@ export function PersonLifeTimelineInfographic({
                             <FiLink size={11} strokeWidth={2.4} />
                           </CardLinkCopyBtn>
                         )}
+                        {showKindBadge && (
                         <KindBadge $kind={node.kind} $color={
                           node.category
                             ? PERSON_LIFE_EVENT_CATEGORY_COLOR[node.category].text
@@ -1831,36 +1863,9 @@ export function PersonLifeTimelineInfographic({
                             ? PERSON_LIFE_EVENT_CATEGORY_COLOR[node.category].soft
                             : null
                         }>
-                          {node.kind === 'reign'
-                            ? '재위'
-                            : node.kind === 'tenure'
-                              ? node.isNobleTitle
-                                ? '작위'
-                                : '재임'
-                              : node.kind === 'career'
-                                ? '경력'
-                                : node.kind === 'event'
-                                ? '사건'
-                                : node.kind === 'life'
-                                  ? node.category
-                                    ? PERSON_LIFE_EVENT_CATEGORY_LABEL[
-                                        node.category
-                                      ]
-                                    : '연보'
-                                  : node.kind === 'birth'
-                                    ? '출생'
-                                    : node.kind === 'caused-death'
-                                      ? (node.causedDeathTypeLabel ?? '관여한 죽음')
-                                    : node.kind === 'family-birth' ||
-                                        node.kind === 'family-death' ||
-                                        node.kind === 'marriage'
-                                      ? node.familyRelation
-                                        ? FAMILY_RELATION_LABEL[
-                                            node.familyRelation
-                                          ]
-                                        : '가족'
-                                      : '사망·생존'}
+                          {kindLabel}
                         </KindBadge>
+                        )}
                         {node.subtitle && (
                           <CardSubtitle>{node.subtitle}</CardSubtitle>
                         )}
@@ -2290,9 +2295,9 @@ const YearCell = styled.div`
   top: 0;
   align-self: flex-start;
   z-index: 1;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.85)' : 'rgba(255,255,255,0.85)'};
-  backdrop-filter: blur(6px);
+  /* 바탕을 칠하지 않는다 — 연도 칸은 자기 줄 안에서만 붙어 있어 겹칠 일이 없는데,
+     검은 반투명 바탕이 페이지 바탕(#1a1a1a) 위에서 연도 없는 줄까지 검은 사각형으로 떴다 */
+  background: transparent;
 
   @media (max-width: 560px) {
     padding: 16px 8px 0 0;
@@ -2489,75 +2494,40 @@ const EventCard = styled.div<{
   flex-direction: column;
   gap: 4px;
   /* 촘촘하게 — 16·20이던 여백에 카드가 130px씩 서서 연보 한 화면에 5~6건뿐이었다 */
-  padding: 12px 16px 12px 18px;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.06)'
-        : 'rgba(0, 0, 0, 0.08)'};
+  padding: 10px 40px 12px 14px;
+  border-radius: 14px;
+  border: none;
   /*
    * 바탕은 칠하지 않는다. 예전엔 종류 색(soft, 알파 0.14)을 카드 전체에 깔아 분홍·하늘·빨강
    * 판이 줄줄이 섰다 — 색이 '구분'이 아니라 '소음'이 됐다. 종류는 왼쪽 색 띠·축 위 점·칩이
    * 이미 말한다. ($soft는 그대로 받아 두되 바탕에는 쓰지 않는다.)
    */
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff'};
+  /* 판 없이 평평하게 — 종류는 축 위 색 점과 칩이 말한다. 누를 수 있는 줄만 올렸을 때 옅게 칠한다 */
+  background: transparent;
   text-align: left;
   width: 100%;
   overflow: hidden;
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.2s, border-color 0.2s;
+  transition: background 0.15s ease;
 
   @media (max-width: 560px) {
     padding: 14px 14px;
     gap: 4px;
   }
 
-  /* 좌측 얇은 색 스트립 (kind 구분 시각 단서) */
-  ${({ $kind, $color }) =>
-    $kind !== 'birth' &&
-    $kind !== 'death' &&
-    css`
-      &::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 16px;
-        bottom: 16px;
-        width: 3px;
-        border-radius: 0 3px 3px 0;
-        background: ${$color ?? kindColorMap[$kind].base};
-        opacity: 0.85;
-      }
-    `}
-
   ${({ $clickable }) =>
     $clickable &&
     css`
       cursor: pointer;
       &:hover {
-        transform: translateY(-2px);
-        box-shadow:
-          0 10px 24px rgba(0, 0, 0, 0.06),
-          0 2px 6px rgba(0, 0, 0, 0.04);
-        border-color: rgba(128, 128, 128, 0.25);
+        background: ${({ theme }) =>
+          theme.mode === 'dark' ? 'rgba(255,255,255,0.045)' : 'rgba(0, 0, 0, 0.035)'};
       }
-      &:active {
-        transform: translateY(-1px);
+      &:focus-visible {
+        outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+        outline-offset: 2px;
       }
     `}
 
-  ${({ $kind, theme }) =>
-    ($kind === 'birth' || $kind === 'death') &&
-    css`
-      background: ${theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.02)'
-        : 'rgba(140, 140, 140, 0.06)'};
-      border-color: ${theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.05)'
-        : 'rgba(140, 140, 140, 0.2)'};
-    `}
 `
 
 const CardTopRow = styled.div`
@@ -2615,7 +2585,7 @@ const CardLinkCopyBtn = styled.button`
   &:focus-visible {
     opacity: 1;
     background: rgba(128, 128, 128, 0.1);
-    color: #333333;
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 
   @media print {

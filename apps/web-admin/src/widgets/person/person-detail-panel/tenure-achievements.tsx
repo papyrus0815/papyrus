@@ -670,9 +670,10 @@ const AchievementSuggestionRow = styled.button`
   font: inherit;
   font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
-  background: transparent;
-  border: 1px dashed ${({ theme }) => theme.colors.border.default};
-  border-radius: 6px;
+  /* 점선 사각형 대신 옅은 바탕 둥근 줄 */
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border: 1px solid transparent;
+  border-radius: 10px;
   cursor: pointer;
   transition:
     background 0.12s ease,

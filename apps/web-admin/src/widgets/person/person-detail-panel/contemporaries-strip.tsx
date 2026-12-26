@@ -302,15 +302,11 @@ function ChipAvatarOrGlyph({
 }
 
 const StripSection = styled.section`
-  margin-top: 20px;
-  padding: 18px 0 4px;
+  /* 위 가로선 없이 — 재임·재위 목록과는 여백으로 나눈다 */
+  margin-top: 48px;
+  padding: 0 0 4px;
   background: transparent;
   border: none;
-  border-top: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.09)'
-        : 'rgba(0, 0, 0, 0.1)'};
 `
 
 const StripHeaderRow = styled.div`
@@ -447,15 +443,7 @@ const GroupRow = styled.div`
   column-gap: 16px;
   row-gap: 6px;
   align-items: start;
-  padding: 9px 0;
-
-  & + & {
-    border-top: 1px solid
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.06)'
-          : 'rgba(0, 0, 0, 0.07)'};
-  }
+  padding: 10px 0;
 
   @media (max-width: 560px) {
     grid-template-columns: 1fr;
@@ -710,12 +698,8 @@ const FooterMetaRow = styled.div`
   align-items: center;
   justify-content: flex-end;
   margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(0, 0, 0, 0.08)'};
+  padding-top: 0;
+  border-top: none;
 `
 
 const MutedNote = styled.p`

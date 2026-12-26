@@ -282,13 +282,10 @@ const ColumnHead = styled.div`
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
+/* 선대·후대 사이 세로선 없이 — 자리만 띄운다 */
 const Divider = styled.div`
   align-self: stretch;
-  width: 1px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.08)'
-      : 'rgba(0, 0, 0, 0.08)'};
+  width: 0;
 
   @media (max-width: 520px) {
     display: none;
@@ -302,11 +299,12 @@ const chipSurfaceCss = css`
   align-items: center;
   gap: 9px;
   max-width: 100%;
-  padding: 4px 7px 4px 4px;
-  border-radius: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
   text-align: left;
   border: none;
-  background: transparent;
+  /* 옅은 바탕 알약 — 선대·후대 인물이 한 덩어리로 읽히게 */
+  background: ${({ theme }) => theme.colors.background.secondary};
   color: ${({ theme }) =>
     theme.mode === 'dark' ? '#e5e5e5' : theme.colors.text.primary};
 `
@@ -318,11 +316,11 @@ const ChipButton = styled.button`
   &:hover {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.05)'
-        : 'rgba(0, 0, 0, 0.04)'};
+        ? 'rgba(255, 255, 255, 0.1)'
+        : 'rgba(0, 0, 0, 0.07)'};
   }
   &:focus-visible {
-    outline: 2px solid #525252;
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
 `
@@ -452,12 +450,9 @@ const CrossCountryLabel = styled.div<{ $leading: boolean }>`
   align-items: center;
   gap: 4px;
   align-self: stretch;
-  margin-top: ${({ $leading }) => ($leading ? '4px' : '0')};
-  padding-top: ${({ $leading }) => ($leading ? '6px' : '0')};
-  border-top: ${({ theme, $leading }) =>
-    $leading
-      ? `1px dashed ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.28)' : 'rgba(128, 128, 128, 0.22)'}`
-      : 'none'};
+  margin-top: ${({ $leading }) => ($leading ? '8px' : '0')};
+  padding-top: 0;
+  border-top: none;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;

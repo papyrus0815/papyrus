@@ -76,9 +76,6 @@ export function LifeTimeline({
         <Track style={{ height: trackHeight }}>
           {/* 생애 기준선 — 막대들이 그 위에 얹힌다 */}
           <Baseline />
-          {layout.ticks.map((tick) => (
-            <Gridline key={tick.year} style={{ left: `${tick.x * 100}%` }} aria-hidden />
-          ))}
           {layout.bars.map((bar) => {
             const endText =
               bar.endYear != null
@@ -135,9 +132,8 @@ const Wrap = styled.section`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px var(--person-gutter, 0px) 16px;
-  border-top: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  /* 위 선 없음 — 머리 바로 아래 이어지는 한 덩어리 */
+  padding: 0 var(--person-gutter, 0px) 22px;
 
   @media (max-width: 640px) {
     padding: 12px var(--person-gutter, 0px) 14px;
@@ -221,15 +217,6 @@ const Baseline = styled.div`
   border-radius: 5px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.04)'};
-`
-
-const Gridline = styled.span`
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 1px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.08)'};
 `
 
 const Bar = styled.button<{ $family: LifeRecordFamily; $open: boolean }>`

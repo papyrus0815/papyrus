@@ -13,8 +13,8 @@ import { css, type DefaultTheme } from 'styled-components'
  * 각 스펙이 모듈 모킹 없이는 실행조차 못 한다.
  */
 export const subSectionSeam = (theme: DefaultTheme) => css`
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px dashed
-    ${theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.09)'};
+  /* 점선 이음새는 걷어 냈다 — 소섹션(선대·후대, 행정부, 업적)은 여백과 작은 머리글로 나뉜다 */
+  margin-top: 14px;
+  padding-top: 0;
+  border-top: none;
 `

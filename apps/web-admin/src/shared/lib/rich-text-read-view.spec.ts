@@ -133,3 +133,15 @@ describe('formatRichTextForReadView — 날짜·시각 토큰 줄바꿈 금지',
     expect(out).toBe('<p><strong><span class="rt-nowrap">1950-06-25</span></strong> 남침</p>')
   })
 })
+
+describe('formatRichTextForReadView — 글자 그대로 남은 마크다운 굵게', () => {
+  it("'**…**'를 굵은 글씨로 보여 준다(저장 HTML은 그대로)", () => {
+    const out = formatRichTextForReadView('<p>실권은 **궁재(宮宰, Major Domus)**라는 관직에 있었다.</p>')
+    expect(out).toBe('<p>실권은 <strong>궁재(宮宰, Major Domus)</strong>라는 관직에 있었다.</p>')
+  })
+
+  it('짝이 맞지 않거나 코드 안의 별표는 건드리지 않는다', () => {
+    expect(formatRichTextForReadView('<p>별표 ** 하나만</p>')).toBe('<p>별표 ** 하나만</p>')
+    expect(formatRichTextForReadView('<pre>a **b** c</pre>')).toBe('<pre>a **b** c</pre>')
+  })
+})

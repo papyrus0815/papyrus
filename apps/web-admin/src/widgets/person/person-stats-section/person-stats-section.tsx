@@ -478,16 +478,14 @@ const TraitIntensityBadge = styled.span<{
   color: ${({ $tone, theme }) => traitToneBg($tone, theme.mode === 'dark').fg};
 `
 
-// #6: 메모는 인용구 스타일 — 좌측 컬러바로 평가 근거임을 시각적으로 강조
+// 평가 근거 메모 — 왼쪽 색 줄·기울임 대신 옅은 바탕 둥근 칸(좌측 강조선 금지 규칙)
 const NotesQuote = styled.blockquote`
   margin: 0;
-  padding: 8px 12px;
-  font-size: 12.5px;
-  line-height: 1.55;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.6;
   color: ${({ theme }) => theme.colors.text.secondary};
-  border-left: 3px solid #525252;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.06)' : 'rgba(128, 128, 128, 0.04)'};
-  border-radius: 0 6px 6px 0;
-  font-style: italic;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border-radius: 12px;
+  word-break: keep-all;
 `

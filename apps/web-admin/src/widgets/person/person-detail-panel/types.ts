@@ -231,7 +231,12 @@ export interface PersonDetailData {
     countryId?: string | null
     historicalCountryId?: string | null
     country?: { id: string; name: string; isoCode?: string | null; flagEmoji?: string | null; thumbnailUrl?: string | null } | null
-    historicalCountry?: { id: string; name: string } | null
+    historicalCountry?: {
+      id: string
+      name: string
+      /** 역사 국가 국기·문장 이미지(업로드 경로) */
+      thumbnailUrl?: string | null
+    } | null
   }> | null
   foundedDynasties?: Array<{
     id?: string

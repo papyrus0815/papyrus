@@ -1,5 +1,154 @@
 [
   {
+    "id": "wl-20261226-015",
+    "date": "2026-12-26",
+    "title": "이력·활동 '재임·재위' 디자인 개선 — 왼쪽 색 줄·구분선 걷고 종류 글리프 동그라미, 기간 강조",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "기록마다 왼쪽 3px 색 줄(금지 규칙)과 안쪽 정의 목록의 왼쪽 세로선, 기록 사이 가로선, 선대·후대 위 점선과 가운데 세로선, 섹션 제목 아래 선까지 한 기록에 선이 5~6개였고, '이 기간의 사건' 아래에는 숨은 버튼 자리 때문에 60px 빈칸이 있었다.",
+    "details": [
+      "기록: 왼쪽 색 줄·기록 사이 가로선 제거, 기록 사이는 40px 여백",
+      "킥커 글리프(재위 방패·재임 서류 가방)를 종류색 옅은 26px 동그라미로, 제목 17→19px, 기간 날짜 15.5px 굵게",
+      "'기간' 라벨은 화면에서 감춤(읽기 도구는 그대로 읽음) — 큰 날짜 범위가 스스로 말함",
+      "경위·퇴위·비고 정의 목록 왼쪽 세로선 제거",
+      "선대·후대: 위 점선·가운데 세로선 제거, 인물 칩을 옅은 바탕 알약으로, '다른 국가로 이어짐' 점선 제거",
+      "소섹션 이음새(subSectionSeam) 점선 제거 — 선대·후대·행정부·업적 공통, 빈 업적 추가 버튼 간격 축소로 빈칸 60→약 40px",
+      "'이 기간의 사건' 제안 줄: 점선 사각형 → 옅은 바탕 둥근 줄",
+      "섹션 제목 아래 선 제거·아이콘 왕관으로, 이력 탭 '구성 요약' 아래 선 제거, 동시대 수장 위 선·행 사이 선·하단 점선 제거"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.styles.ts",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/succession-box.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/sub-section-seam.ts",
+      "apps/web-admin/src/widgets/person/person-detail-panel/tenure-achievements.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/contemporaries-strip.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-014",
+    "date": "2026-12-26",
+    "title": "인물 상세 머리 — 선 걷어 내고 사진을 주인공으로(큰 세로 초상·사진 빛), 중요한 것 크게",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "'선이 너무 많다, 인물 페이지면 사진이 중심이어야 한다'는 지적. 머리에만 가로선이 5개(상단 바 아래·핵심 정보 위·생애 그래프 위·머리 아래·탭 아래)에 그래프 세로 격자선, 전기 섹션마다 가로선, 섹션 제목 아이콘마다 테두리 상자가 있었고 사진은 120px 동그라미였다.",
+    "details": [
+      "가로선은 탭 아래 하나만 남김 — 상단 바 아래, 핵심 정보 알약 위, 생애 그래프 위, 머리 아래 선과 그래프 세로 격자선 제거",
+      "사진 120px 동그라미 → 176×220 세로 초상(둥근 26px, 그림자), 좁은 폭 92×116; 사진 없으면 큰 인물 아이콘",
+      "사진을 크게 흐려 깐 은은한 빛(HeroBackdrop)이 머리 영역을 묶음 — 둥근 마스크로 사방으로 사라져 선 없이 구획",
+      "강조 위계: 이름 30→36px, 생몰·향년 13px 보조색 → 15px 굵게 본문색, 핵심 정보 알약은 이름 옆 정보 묶음 맨 아래로 옮김",
+      "전기 섹션 사이 가로선 제거(여백 20→28px), 섹션 제목 아이콘의 테두리 사각 상자 → 테두리 없는 동그라미, 제목 14.5→16px"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.styles.ts",
+      "apps/web-admin/src/widgets/person/person-detail-panel/life-timeline.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-biography-sections.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-013",
+    "date": "2026-12-26",
+    "title": "인물 상세 전체 디자인 정리 — 머리 아이콘 알약, 연보 평평하게, 빈 탭 가운데 아이콘, 탭 숫자 정리",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "탭을 모두 캡처해 보니 연보 연도 칸이 검은 사각형으로 떴고, 카드마다 왼쪽 색 줄(금지 규칙)이 있었으며, 머리 KPI는 라벨 위·값 아래 표 꼴, 빈 탭은 점선 상자·점선 버튼 줄, 탭 숫자는 0·영향력 점수까지 섞여 있었다.",
+    "details": [
+      "머리: 성별·재임 합계·영향력·가문·종교·배우자를 아이콘 알약 한 줄로(라벨은 title·읽기 도구용), 영향력은 등급색 별 + 숫자",
+      "머리 국가 배지: 역사 국가는 자기 이미지가 있을 때만 국기 — 첫 현대 연결 국기를 빌려 소련에 투르크메니스탄, 프랑크 왕국에 독일 국기가 붙던 것을 건물 아이콘으로(국가 소속 목록과 같은 규칙)",
+      "'등록 2026년 4월 28일' 줄은 이름 title로, '원어' 라벨은 대문자·굵게 → 옅은 작은 글씨",
+      "탭 숫자: 0이면 숨김(이력·활동·가계·연보), 평가 탭의 영향력 점수는 개수 자리가 아니라 빼고 머리 ★ 알약에만",
+      "연보: 연도 칸의 검은 반투명 바탕 제거, 카드 왼쪽 색 줄·테두리·바탕 제거하고 평평한 줄 + 누를 수 있으면 올렸을 때 옅게, '출생' 칩 아래 '출생' 제목처럼 같은 말이면 칩 숨김",
+      "이력·활동 빈 탭과 가족 없음: 동그란 아이콘 + '아직 이력이 없어요'/'아직 가족이 없어요' 가운데, 점선 사각 버튼 → 옅은 바탕 알약, 'AI로 가족 찾기'만 연보라",
+      "평가 근거 메모: 왼쪽 3px 색 줄·기울임 → 옅은 바탕 둥근 칸",
+      "인간관계 카드: 묶음 제목과 겹치는 '일반 관계' 배지 제거, '양쪽 합의'는 악수 아이콘 동그라미(title로 설명)"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.styles.ts",
+      "apps/web-admin/src/widgets/person/person-life-timeline-infographic/person-life-timeline-infographic.tsx",
+      "apps/web-admin/src/widgets/person/person-stats-section/person-stats-section.tsx",
+      "apps/web-admin/src/widgets/person/person-human-relationships-section/person-human-relationships-section.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-012",
+    "date": "2026-12-26",
+    "title": "인물 개요 '국가 소속·국적' 디자인 개선 — 나라별 알약 하나, 동그란 국기, 연도만 짧게",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "소속 한 줄마다 알약이 따로 서서 같은 나라가 국적·복무·망명으로 여러 번 나왔고(레프 7개), 국기가 없었으며, '1922년 1월 1일 ~ 1925년 12월 31일' 같은 긴 날짜가 알약을 늘렸다.",
+    "details": [
+      "나라마다 알약 하나: 동그란 국기 + 이름, 아래 줄 '국적 1922–1932 · 복무 1922–1925 · 망명 1929–1940'(국적 먼저, 나머지 시작 연도순) — 레프 7개 → 3개",
+      "정확한 기간은 마우스를 올리면(title) 보임, 제목 옆 개수는 소속 줄 수가 아니라 나라 수(2개 이상일 때만)",
+      "국기 규칙: 현대 국가는 업로드 이미지 → ISO(flagcdn) → 이모지, 역사 국가는 자기 이미지가 있을 때만 — 이어지는 현대 국가 국기를 빌리면 소련에 투르크메니스탄 국기가 붙어 빌리지 않음, 없으면 중립 아이콘(LuLandmark)",
+      "테두리 알약 → 옅은 바탕 둥근 알약, 누르면 살짝 떠오르며 나라 열기",
+      "국가 소속 렌더를 person-detail-panel.tsx에서 country-affiliation-list.tsx로 분리, 옛 CountryAffiliation* 스타일 삭제"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-detail-panel/country-affiliation-list.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/country-affiliation-list.spec.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.styles.ts",
+      "apps/web-admin/src/widgets/person/person-detail-panel/types.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-011",
+    "date": "2026-12-26",
+    "title": "인물 개요 탭 디자인 개선 — 납작한 생몰 단, 오른쪽 따라오는 전기 목차, 읽기 중 도구 숨김",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "개요 탭은 출생(초록 칸)·사망(회색 칸) 카드 높이가 제각각이고 일자/장소 라벨 표·'구글 지도 ▾' 버튼이 무거웠으며, 전기 목차는 칩 16개가 3줄(모바일 14줄)로 쌓이고, 절마다 아이콘 상자·연필이 서 있었고 '**굵게**'가 글자 그대로 보였다.",
+    "details": [
+      "출생·사망·묘소: 색 칸 없이 납작한 단 — 동그라미 아이콘(살구빛 해 뜸·슬레이트 해 짐·분홍 꽃) + 제목, 날짜는 라벨 없이 17px로 크게, 장소는 핀 아이콘, 지도는 둥근 아이콘 버튼(이름은 aria-label), 사망 유형 알약은 경고색 대신 차분하게",
+      "동선 지도 버튼: 테두리 알약 → 글자 버튼 '출생·사망 동선 지도 · N곳'",
+      "국가 소속·국적: 개수 배지는 2개 이상일 때만",
+      "전기 목차: 전기 칸이 980px 이상이면 오른쪽 200px 단에 따라 내려오는 목차(지금 읽는 절 강조, IntersectionObserver), 좁으면 본문 위 '목차 N' 한 줄로 접힘",
+      "절 머리: 분류 아이콘 상자 → 테두리 없는 작은 아이콘, 제목 keep-all, 연필(Lucide)은 그 절에 마우스·포커스가 있을 때만(터치 기기는 늘 옅게)",
+      "읽기 화면 공용 처리: 글자 그대로 저장된 '**…**'를 굵은 글씨로 표시(저장 HTML은 그대로, 코드·pre 제외)",
+      "다크 모드 hover 글자색 #333 버그(목차 칩·연필) 제거"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-detail-panel/birth-death-cards.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.styles.ts",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-biography-sections.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.tsx",
+      "apps/web-admin/src/shared/lib/rich-text-read-view.ts",
+      "apps/web-admin/src/shared/lib/rich-text-read-view.spec.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-010",
+    "date": "2026-12-26",
+    "title": "인물 전기 빈 화면 디자인 개선 — AI로 시작을 앞에, 직접 쓰기는 작은 선택지로",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "'전기를 작성해 보세요' 빈 화면은 점선 상자 안에 AI로 쓰기와 섹션 버튼 5개가 같은 무게로 서 있었고, 아이콘은 AI 패널(Lucide)과 달랐으며 다크 모드에서 마우스를 올리면 글자가 #333으로 어두워져 보이지 않았다.",
+    "details": [
+      "상자 없이 가운데로 쌓기: 깃펜(LuFeather) 동그라미 → '아직 전기가 없어요' → '등록된 기록으로 AI가 첫 초안을 써 드려요' → AI 버튼 → 직접 쓰기(넓은 화면에서 비던 전기 칸을 채우고, 전기가 생기면 본문은 왼쪽 정렬)",
+      "주 동작: 둥근 채운 버튼 '✨ AI로 쓰기'",
+      "직접 쓰기: 작은 글자 선택지(🌱생애 · 🏆업적 · ⚖평가 · 💬일화 · ＋빈 섹션), 테두리 없이 마우스를 올리면 옅은 배경",
+      "전기 분류 아이콘을 Lucide로 통일(목차·섹션 제목·편집 분류 선택·AI 패널이 같은 아이콘), 제목 줄 'AI' 토글도 반짝이 아이콘",
+      "다크 모드 hover 글자색 #333 버그 제거"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-biography-sections.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261226-008",
     "date": "2026-12-26",
     "title": "인물 전기 AI 패널 디자인 개선 — 입력 상자 하나 + 아이콘 중심으로 깔끔하게",

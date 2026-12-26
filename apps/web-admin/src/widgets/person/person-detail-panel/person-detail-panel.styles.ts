@@ -260,24 +260,23 @@ export const BioDynastyTooltipPopover = styled.div<{ $x: number; $y: number }>`
 export const sectionHeadingCss = css`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  font-size: 14.5px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
   color: ${({ theme }) => theme.colors.text.primary};
 
-  /* 직속 아이콘만 타일로 — 접기 화살표(span 안 svg)는 그대로 */
+  /* 직속 아이콘만 동그란 바탕에 — 테두리 상자(선)는 없앴다. 접기 화살표(span 안 svg)는 그대로 */
   > svg {
     flex-shrink: 0;
     box-sizing: border-box;
-    width: 22px;
-    height: 22px;
-    padding: 4px;
-    border-radius: 5px;
+    width: 28px;
+    height: 28px;
+    padding: 6px;
+    border-radius: 50%;
     color: ${({ theme }) => theme.colors.text.secondary};
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f4f4f4')};
-    border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#303030' : '#e5e5e5')};
+    background: ${({ theme }) => theme.colors.background.secondary};
   }
 `
 
@@ -359,8 +358,8 @@ export const TopNavBar = styled.div`
   padding: 5px var(--person-gutter, 28px);
   margin-bottom: 0;
   background: ${({ theme }) => theme.colors.background.primary};
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  /* 아래 선 없음 — 머리는 사진 빛으로, 본문은 탭 아래 선 하나로 구획한다 */
+  border-bottom: none;
 
   @media (max-width: 640px) {
     flex-wrap: wrap;
@@ -394,9 +393,9 @@ export const HeaderRow = styled.header`
   align-items: flex-start;
   text-align: left;
   gap: 16px;
-  padding: 24px var(--person-gutter, 0px) 20px;
+  padding: 36px var(--person-gutter, 0px) 28px;
   @media (max-width: 640px) {
-    padding: 18px var(--person-gutter, 0px) 16px;
+    padding: 20px var(--person-gutter, 0px) 16px;
   }
   background: transparent;
 `
@@ -405,36 +404,74 @@ export const HeaderRow = styled.header`
  * 인물 머리 영역 — AI Studio 플랫 규격에 맞춰 둥근 외부 카드 박스를 제거하고
  * 전폭 1px 하단 헤어라인으로 본문 탭과 구획한다.
  */
+/**
+ * 머리 — 선 없이, 사진이 주인공. 사진을 흐리게 깐 은은한 빛(HeroBackdrop)이 머리 영역을 묶어
+ * 위아래 헤어라인(머리 아래·핵심 정보 위·생애 그래프 위) 셋을 대신한다.
+ */
 export const HeroCard = styled.div`
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   margin-bottom: 0;
-  border-radius: 0;
   border: none;
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+`
+
+/**
+ * 사진을 크게 흐려 깐 배경 빛 — 사진 자리에서 둥글게 번져 사방으로 사라진다.
+ * (흐린 이미지는 자기 상자 밖으로 번지지 않아 끝이 세로로 잘려 보이므로, 상자를 넉넉히 키우고 둥근 마스크로 지운다)
+ */
+export const HeroBackdrop = styled.div`
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 55% 85% at 18% 40%, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+  mask-image: radial-gradient(ellipse 55% 85% at 18% 40%, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+
+  img {
+    position: absolute;
+    left: -15%;
+    top: -50%;
+    width: 80%;
+    height: 200%;
+    object-fit: cover;
+    filter: blur(72px) saturate(1.2);
+    opacity: ${({ theme }) => (theme.mode === 'dark' ? 0.26 : 0.2)};
+  }
+
+  @media (max-width: 640px) {
+    -webkit-mask-image: radial-gradient(ellipse 90% 80% at 20% 40%, #000 0%, transparent 100%);
+    mask-image: radial-gradient(ellipse 90% 80% at 20% 40%, #000 0%, transparent 100%);
+    img {
+      width: 120%;
+    }
+  }
 `
 
 export const HeaderLeft = styled.div`
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
-  gap: 28px;
+  align-items: center;
+  gap: 36px;
   min-width: 0;
   width: 100%;
   @media (max-width: 640px) {
+    align-items: flex-start;
     gap: 14px;
   }
 `
 
 export const AvatarButton = styled.button<{ $loading?: boolean }>`
   position: relative;
-  width: 120px;
-  height: 120px;
-  /* 좁은 폭은 사진이 이름 위에 서므로(세로 쌓기) 한 단 줄여 첫 화면에 탭까지 들어오게 */
+  /* 인물 페이지의 주인공 — 120px 동그라미에서 3:4 세로 초상으로 키운다 */
+  width: 176px;
+  height: 220px;
   @media (max-width: 640px) {
-    width: 64px;
-    height: 64px;
+    width: 92px;
+    height: 116px;
+    border-radius: 18px;
   }
-  border-radius: 9999px;
+  border-radius: 26px;
   overflow: hidden;
   flex-shrink: 0;
   display: flex;
@@ -443,19 +480,20 @@ export const AvatarButton = styled.button<{ $loading?: boolean }>`
   font-size: 44px;
   font-weight: 700;
   cursor: ${({ $loading }) => ($loading ? 'wait' : 'pointer')};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e5e5e5'};
+  border: none;
+  box-shadow: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? '0 18px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06)'
+      : '0 18px 40px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04)'};
   color: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.6)' : '#8c8c8c'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f4f4f4'};
   padding: 0;
-  transition: border-color 0.2s;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 
   &:hover {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.3)' : '#8c8c8c'};
+    transform: translateY(-2px);
   }
 
   img {
@@ -477,7 +515,7 @@ export const AvatarButton = styled.button<{ $loading?: boolean }>`
 export const AvatarOverlay = styled.span`
   position: absolute;
   inset: 0;
-  border-radius: 9999px;
+  border-radius: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -585,9 +623,9 @@ export const DetailCountryName = styled.span`
 
 export const PageTitle = styled.h1`
   margin: 0;
-  font-size: 30px;
+  font-size: 36px;
   font-weight: 800;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.8px;
   line-height: 1.2;
   text-align: inherit;
   word-break: keep-all;
@@ -652,13 +690,17 @@ export const PageSubtitleInline = styled.div`
 `
 
 export const PageSubtitle = styled.p`
-  margin: 8px 0 0;
-  font-size: 13px;
+  margin: 10px 0 0;
+  font-size: 15px;
   line-height: 1.5;
   /* 좁은 폭에서 '(향년 78 / 세)'처럼 낱말 중간에서 쪼개지지 않게 — 공백에서만 줄바꿈 */
   word-break: keep-all;
-  font-weight: 500;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.primary};
+  @media (max-width: 640px) {
+    font-size: 13px;
+  }
 `
 
 export const RegisteredByline = styled.p`
@@ -687,11 +729,11 @@ export const NameMetaRow = styled.div`
 `
 
 export const NameMetaLabel = styled.span`
-  flex: 0 0 36px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 500;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
@@ -943,18 +985,18 @@ export const DeleteConfirmDeleteBtn = styled.button<{ $loading?: boolean }>`
 `
 
 /**
- * 인물 핵심 정보 대시보드 — 헤더 아래 한 줄.
- * 카드 중첩 없이, 하나의 줄(divider) 안에서 라벨 위 / 값 아래 형식으로
- * 균등하게 나열. 정보가 적어도 빈약해 보이지 않도록 큰 타이포 + 넉넉한 패딩.
+ * 인물 핵심 정보 — 머리 아래 아이콘 알약 한 줄 (👤 남 · ★ 82 · 🏰 카롤링거 · ♥ 배우자).
+ * 예전엔 '성별' 라벨 위 / '남' 값 아래 칸이 세로선으로 나뉘어 두 칸만 있어도 표처럼 무거웠다.
+ * 라벨은 화면에서 감추고(읽기 도구용) 알약에 마우스를 올리면 title로 보인다.
  */
 export const KpiStrip = styled.div<{ $compact?: boolean }>`
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 0;
-  padding: 12px var(--person-gutter, 0px);
-  border-top: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 0;
+  border: none;
 
   &:empty {
     display: none;
@@ -963,58 +1005,51 @@ export const KpiStrip = styled.div<{ $compact?: boolean }>`
 
 export const KpiItem = styled.div`
   flex: 0 1 auto;
-  min-width: 112px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 4px;
-  padding: 4px 28px 4px 20px;
-  text-align: left;
-
-  /* 첫 칸은 머리 글줄과 왼쪽 선을 맞춘다 */
-  &:first-child {
-    padding-left: 0;
-  }
-
-  & + & {
-    border-left: 1px solid
-      ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
-  }
-  @media (max-width: 760px) {
-    flex: 1 1 33.333%;
-    min-width: 0;
-    padding: 10px 12px;
-    &:nth-child(3n+1) {
-      border-left: none;
-    }
-  }
-  /* 390px에서도 3칸 한 줄 — 값이 '남'·'약 36년'·'★72'처럼 짧아 50%(두 줄)로 쪼갤 이유가 없었다 */
-  @media (max-width: 480px) {
-    padding: 8px 10px;
-  }
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px 0 11px;
+  border-radius: 999px;
+  /* 사진 빛 위에 떠도 읽히도록 살짝 불투명한 바탕 */
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.05)'};
+  backdrop-filter: blur(8px);
 `
 
+/** 알약 앞 아이콘 */
+export const KpiIcon = styled.span`
+  display: inline-flex;
+  flex-shrink: 0;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+/** 화면에선 감추는 라벨 — 아이콘이 대신 말하고, 읽기 도구는 그대로 읽는다 */
 export const KpiLabel = styled.span`
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.tertiary : '#8c8c8c'};
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 `
 
 export const KpiValue = styled.span`
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.4px;
-  line-height: 1.15;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
-  word-break: keep-all;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1;
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 export const KpiSubValue = styled.span`
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   color: ${({ theme }) => theme.colors.text.tertiary};
   letter-spacing: -0.01em;
@@ -1031,12 +1066,11 @@ export const KpiLink = styled.button`
   letter-spacing: inherit;
   transition: color 0.15s ease;
   &:hover {
-    color: #525252;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
   &:focus-visible {
-    outline: 2px solid #525252;
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -1062,7 +1096,7 @@ export const FamilyBadgeRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 10px;
 `
 
 export const FamilyBadge = styled.span`
@@ -1426,36 +1460,12 @@ export const UnifiedCard = styled.li<{ $kind: 'tenure' | 'reign' }>`
 
   position: relative;
   display: block;
-  padding: 16px 12px 16px 16px;
+  padding: 4px 0 4px;
 
-  /* 좌측 액센트 스파인 — 재임(인디고) / 재위(틸) 위계를 한눈에 구분하는 3px 세로 인디케이터 */
-  &::after {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 16px;
-    bottom: 16px;
-    width: 3px;
-    border-radius: 999px;
-    background: var(--entry-accent);
-    opacity: 0.42;
-    transition: opacity 0.15s ease;
-    pointer-events: none;
-    z-index: 1;
-  }
-  &:hover::after,
-  &:focus-within::after {
-    opacity: 0.9;
-  }
-
-  /* 형제 행 사이 헤어라인 — 카드 박스 대신 리스트 구분선. 첫 행은 무선.
-     15행 리스트에서 유일한 랜드마크라 내부 점선 seam(0.09/0.08)보다 진해야 한다. */
+  /* 왼쪽 색 줄(3px 스파인)과 형제 사이 가로선은 없앴다 — 종류는 킥커의 동그란 글리프 색이,
+     기록 사이 구분은 넉넉한 여백이 맡는다(좌측 강조선 금지 규칙·'선이 너무 많다' 피드백). */
   & + & {
-    border-top: 1px solid
-      ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(255,255,255,0.09)'
-          : 'rgba(0, 0, 0, 0.12)'};
+    margin-top: 40px;
   }
 
   /* 포커스·하이라이트 링 — 배경 워시 없이 윤곽 링만 표시 (no-box 원칙) */
@@ -1502,25 +1512,34 @@ export const UnifiedCardMain = styled.div`
 export const UnifiedEyebrow = styled.div`
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   padding-right: 60px; /* absolute 수정·삭제 버튼 자리 */
-  margin-bottom: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   color: var(--entry-accent);
-  svg {
+  /* 선두 글리프 — 종류색 옅은 동그라미(재위=틸 방패, 재임=서류 가방) */
+  > svg {
     flex-shrink: 0;
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    padding: 6px;
+    margin-right: 2px;
+    border-radius: 50%;
     color: var(--entry-accent);
+    background: var(--entry-soft);
   }
 `
 
 /** 행 제목 — 섹션 헤딩(h3) 아래의 h4. 15행 리스트에서 헤딩 점프의 유일한 정박점이다. */
 export const UnifiedCardTitle = styled.h4`
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 19px;
+  font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1.3;
   text-wrap: balance;
@@ -1561,8 +1580,8 @@ export const UnifiedFact = styled.span<{ $accent?: boolean; $period?: boolean }>
   ${({ $period, theme }) =>
     $period &&
     css`
-      font-size: 15px;
-      font-weight: 600;
+      font-size: 15.5px;
+      font-weight: 700;
       line-height: 1.45;
       /* 기간만 리플로우 허용 — '기원전 …' 접두가 붙으면 좁은 폭에서 넘친다 */
       white-space: normal;
@@ -1579,18 +1598,15 @@ export const UnifiedFact = styled.span<{ $accent?: boolean; $period?: boolean }>
 
 /** 팩트 값 앞의 마이크로 라벨 — 현재 소비처는 '기간' 하나.
     나머지 팩트는 값 자체가 자기서술적('32세에 취임')이라 라벨을 달지 않는다. */
+/* 화면에선 감춘다 — 큰 날짜 범위가 스스로 기간임을 말한다. 읽기 도구는 '기간'을 그대로 읽는다 */
 export const UnifiedFactKey = styled.span`
-  display: inline-flex;
-  align-items: center;
-  margin-right: 6px;
-  padding: 0;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1.35;
-  vertical-align: baseline;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 `
 
 /**
@@ -1656,14 +1672,10 @@ export const UnifiedDetailGrid = styled.dl`
   display: grid;
   grid-template-columns: minmax(36px, max-content) 1fr;
   column-gap: 12px;
-  row-gap: 8px;
-  margin: 14px 0 0;
-  padding: 4px 0 4px 12px;
-  border-left: 2px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.1)'
-        : 'rgba(0, 0, 0, 0.1)'};
+  row-gap: 10px;
+  margin: 16px 0 0;
+  /* 왼쪽 세로선 없이 — 라벨 열이 들여쓰기 역할을 한다 */
+  padding: 0;
 `
 
 export const UnifiedDetailLabel = styled.dt`
@@ -2307,78 +2319,78 @@ export const PlaceValue = styled.span`
   word-break: keep-all;
 `
 
+/**
+ * 출생·사망·묘소 — 색 칸 대신 납작한 단(段). 동그라미 아이콘(해 뜸·해 짐·꽃) + 제목, 그 아래 날짜를 크게.
+ * 본문 줄은 제목 글자 시작(아이콘 30 + 간격 10 = 40px)에 맞춰 들여 쓴다.
+ */
 export const LifeCardGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px 40px;
 `
 
 export const LifeCard = styled.section<{ $tone: 'birth' | 'death' }>`
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: ${({ theme, $tone }) =>
-    $tone === 'birth'
-      ? theme.mode === 'dark'
-        ? 'rgba(34, 197, 94, 0.06)'
-        : 'rgba(34, 197, 94, 0.04)'
-      : theme.mode === 'dark'
-        ? 'rgba(140, 140, 140, 0.07)'
-        : 'rgba(115, 115, 115, 0.05)'};
-  border: 1px solid
-    ${({ theme, $tone }) =>
-      $tone === 'birth'
-        ? theme.mode === 'dark'
-          ? 'rgba(34, 197, 94, 0.20)'
-          : 'rgba(34, 197, 94, 0.14)'
-        : theme.mode === 'dark'
-          ? 'rgba(140, 140, 140, 0.22)'
-          : 'rgba(115, 115, 115, 0.18)'};
+  gap: 6px;
+  min-width: 0;
 `
 
 export const LifeCardHeader = styled.header`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 `
 
 export const LifeCardIconWrap = styled.span<{ $tone: 'birth' | 'death' }>`
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  /* 사망은 경고가 아니다 — 빨강 대신 중립 슬레이트 */
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  /* 출생은 해 뜨는 살구빛, 사망은 해 지는 슬레이트 — 사망은 경고가 아니라 빨강은 쓰지 않는다 */
   color: ${({ $tone, theme }) =>
-    $tone === 'birth' ? '#16a34a' : theme.mode === 'dark' ? '#d4d4d4' : '#525252'};
+    $tone === 'birth'
+      ? theme.mode === 'dark'
+        ? '#fdba74'
+        : '#ea580c'
+      : theme.mode === 'dark'
+        ? '#cbd5e1'
+        : '#475569'};
   background: ${({ $tone, theme }) =>
     $tone === 'birth'
       ? theme.mode === 'dark'
-        ? 'rgba(34, 197, 94, 0.18)'
-        : 'rgba(34, 197, 94, 0.12)'
+        ? 'rgba(251, 146, 60, 0.16)'
+        : 'rgba(251, 146, 60, 0.12)'
       : theme.mode === 'dark'
-        ? 'rgba(140, 140, 140, 0.18)'
-        : 'rgba(115, 115, 115, 0.12)'};
+        ? 'rgba(148, 163, 184, 0.16)'
+        : 'rgba(100, 116, 139, 0.12)'};
 `
 
 export const LifeCardTitle = styled.h3`
   margin: 0;
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.colors.text.primary};
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.secondary};
   flex: 1;
 `
 
 export const LifeCardAge = styled.span`
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+/** 날짜 — 이 단의 주인공. 라벨 없이 크게 */
+export const LifeDate = styled.div<{ $muted?: boolean }>`
+  padding-left: 40px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  color: ${({ theme, $muted }) => ($muted ? theme.colors.text.tertiary : theme.colors.text.primary)};
 `
 
 /** 출생 카드 신분 마커 — 서출(사생아). 가계도 별표(*)와 동일 시맨틱, 사망(적색)과 구분한 앰버 톤. */
@@ -2400,22 +2412,29 @@ export const BirthMarkerPill = styled.span`
 
 export const LifeCardRow = styled.div`
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 40px;
 `
 
-export const LifeCardLabel = styled.span`
-  flex: 0 0 36px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+/** 줄 머리 — 장소는 핀 아이콘($icon), 나머지(출생국·유형·가해…)는 작은 글자 */
+export const LifeCardLabel = styled.span<{ $icon?: boolean }>`
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
   color: ${({ theme }) => theme.colors.text.tertiary};
+  ${({ $icon }) => ($icon ? 'margin-right: -2px;' : '')}
 `
 
 export const LifeCardValue = styled.span`
   flex: 1;
-  font-size: 13.5px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 22px;
   color: ${({ theme }) => theme.colors.text.primary};
   word-break: keep-all;
 `
@@ -2497,14 +2516,9 @@ export const CareerSummaryStrip = styled.nav`
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  padding: 0 0 12px;
+  padding: 0 0 4px;
   background: transparent;
   border: none;
-  border-bottom: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(0, 0, 0, 0.08)'};
 `
 
 export const CareerSummaryLabel = styled.span`
@@ -2872,138 +2886,79 @@ export const CareerFillInStrip = styled.section<{ $isFirst?: boolean }>`
       theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
         : 'rgba(0, 0, 0, 0.08)'};
-  ${({ $isFirst }) => $isFirst && 'padding-top: 4px; border-top: none;'}
+  ${({ $isFirst }) =>
+    $isFirst &&
+    css`
+      align-items: center;
+      gap: 12px;
+      padding: 40px 0 24px;
+      border-top: none;
+      text-align: center;
+    `}
 
   &:first-child {
-    padding-top: 4px;
     border-top: none;
   }
 `
 
-export const CareerFillInTitle = styled.h3`
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+/** 빈 탭 가운데 동그란 아이콘 — 전기 빈 화면과 같은 꼴 */
+export const EmptyIconBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
-export const CareerFillInChips = styled.div`
+export const CareerFillInTitle = styled.h3<{ $big?: boolean }>`
+  margin: 0;
+  font-size: ${({ $big }) => ($big ? '15px' : '12px')};
+  font-weight: ${({ $big }) => ($big ? 700 : 600)};
+  color: ${({ theme, $big }) => ($big ? theme.colors.text.primary : theme.colors.text.tertiary)};
+`
+
+export const CareerFillInChips = styled.div<{ $center?: boolean }>`
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  ${({ $center }) => $center && 'justify-content: center;'}
 `
 
 export const CareerFillInChip = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
-  border: 1px dashed
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.16)'
-        : 'rgba(0, 0, 0, 0.16)'};
-  border-radius: 6px;
-  background: transparent;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: ${({ theme }) => theme.colors.background.secondary};
   font: inherit;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 550;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  transition: color 0.14s ease, background 0.14s ease, transform 0.12s ease;
 
   svg {
-    width: 12px;
-    height: 12px;
+    width: 13px;
+    height: 13px;
   }
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#e8e8e8' : '#171717'};
     background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.04)'
-        : 'rgba(0, 0, 0, 0.03)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.07)'};
+    transform: translateY(-1px);
   }
 
   &:focus-visible {
-    outline: 2px solid #525252;
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
     outline-offset: 2px;
   }
-`
-
-export const CountryAffiliationList = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`
-
-export const CountryAffiliationChip = styled.div<{ $primary: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 12.5px;
-  background: ${({ theme, $primary }) =>
-    $primary
-      ? theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.18)'
-        : 'rgba(128, 128, 128, 0.10)'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.04)'
-        : '#f4f4f4'};
-  border: 1px solid
-    ${({ theme, $primary }) =>
-      $primary
-        ? theme.mode === 'dark'
-          ? 'rgba(128, 128, 128, 0.42)'
-          : 'rgba(128, 128, 128, 0.26)'
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.08)'
-          : '#e5e5e5'};
-  transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease;
-
-  &:is(button) {
-    cursor: pointer;
-    &:hover {
-      border-color: ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(128, 128, 128, 0.5)'
-          : 'rgba(128, 128, 128, 0.38)'};
-      background: ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(128, 128, 128, 0.24)'
-          : 'rgba(128, 128, 128, 0.14)'};
-    }
-    &:focus-visible {
-      outline: 2px solid #525252;
-      outline-offset: 2px;
-    }
-  }
-`
-
-export const CountryAffiliationType = styled.span`
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  text-transform: uppercase;
-`
-
-export const CountryAffiliationName = styled.span`
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
-`
-
-export const CountryAffiliationPeriod = styled.span`
-  font-size: 11px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 export const FoundedDynastyRow = styled.div`
@@ -3040,21 +2995,16 @@ export const DeathInfoRow = styled.div`
   gap: 10px;
 `
 
+/** 사망 유형 — 경고색 대신 차분한 알약 */
 export const DeathTypePill = styled.span`
   display: inline-flex;
   align-items: center;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: -0.005em;
-  padding: 4px 10px;
+  font-weight: 650;
+  padding: 2px 9px;
   border-radius: 999px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.14)' : 'rgba(239, 68, 68, 0.08)'};
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? '#fca5a5' : '#b91c1c'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.32)' : 'rgba(239, 68, 68, 0.22)'};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 export const DeathCauseText = styled.span`
@@ -3064,7 +3014,8 @@ export const DeathCauseText = styled.span`
 `
 
 export const DeathNoteText = styled.p`
-  margin: 0;
+  margin: 2px 0 0;
+  padding-left: 40px;
   font-size: 13.5px;
   line-height: 1.7;
   white-space: pre-wrap;
@@ -3712,16 +3663,17 @@ export const TenureSub = styled.div`
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
+/** 빈 칸 — 점선 상자 대신 가운데 아이콘 + 한 줄 */
 export const EmptyState = styled.div`
-  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 24px 32px;
   text-align: center;
-  font-size: 13px;
-  font-weight: 500;
-  border-radius: 6px;
-  border: 1px dashed
-    ${({ theme }) => (theme.mode === 'dark' ? '#333333' : '#d4d4d4')};
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1c1c1c' : '#fafafa')};
+  font-size: 13.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 
@@ -3779,13 +3731,13 @@ export const AchievementEmptyAdd = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 14px;
+  margin-top: 4px;
   padding: 2px 4px;
   border: none;
   background: transparent;
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   &:hover {
     color: ${({ theme }) =>
@@ -4301,31 +4253,51 @@ export const FamilyActionRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 `
 
+/** 가족 빠른 추가 — 점선 사각형 대신 옅은 바탕 알약. 'AI로 가족 찾기'(aria-expanded)만 연보라 */
 export const FamilyActionBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
-  font-size: 12px;
-  font-weight: 500;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: ${({ theme }) => theme.colors.background.secondary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
   color: ${({ theme }) => theme.colors.text.secondary};
-  background: transparent;
-  border: 1px dashed
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(0, 0, 0, 0.16)'};
-  border-radius: 6px;
   cursor: pointer;
-  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  transition: color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.28)' : 'rgba(0, 0, 0, 0.28)'};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.03)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.07)'};
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+    outline-offset: 2px;
+  }
+
+  &[aria-expanded] {
+    color: ${({ theme }) => (theme.mode === 'dark' ? '#c4b5fd' : '#6d28d9')};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(167, 139, 250, 0.14)' : 'rgba(124, 58, 237, 0.08)'};
+  }
+  &[aria-expanded]:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(167, 139, 250, 0.22)' : 'rgba(124, 58, 237, 0.14)'};
   }
   /* aria-disabled(포커스 유지형 비활성)도 native disabled와 동일한 시각 + hover 무효화 */
   &:disabled,
@@ -4335,8 +4307,7 @@ export const FamilyActionBtn = styled.button`
   }
   &[aria-disabled='true']:hover {
     color: ${({ theme }) => theme.colors.text.secondary};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(0, 0, 0, 0.16)'};
-    background: transparent;
+    background: ${({ theme }) => theme.colors.background.secondary};
+    transform: none;
   }
 `

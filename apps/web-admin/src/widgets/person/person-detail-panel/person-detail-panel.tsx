@@ -27,7 +27,6 @@ import {
   FiFileText,
   FiFlag,
   FiGitBranch,
-  FiZap,
   FiLink,
   FiMapPin,
   FiPlus,
@@ -36,6 +35,19 @@ import {
   FiUsers,
   FiX,
 } from 'react-icons/fi'
+import {
+  LuBriefcase,
+  LuCastle,
+  LuChurch,
+  LuCrown,
+  LuHeart,
+  LuHourglass,
+  LuLandmark,
+  LuSparkles,
+  LuStar,
+  LuUserRound,
+  LuUsers,
+} from 'react-icons/lu'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import {
@@ -120,6 +132,10 @@ import {
   expandCollapsibleSection,
   expandCollapsibleSectionForRecordKey,
 } from './collapsible-section'
+import {
+  CountryAffiliationList,
+  countAffiliationCountries,
+} from './country-affiliation-list'
 import type { BiographyAiGrounding } from './person-biography-ai-composer'
 import { PersonBiographySections } from './person-biography-sections'
 import { PersonFamilyAiPanel } from './person-family-ai-panel'
@@ -130,7 +146,6 @@ import { computeLifeTimeline } from './life-timeline.lib'
 import { LifeTimeline } from './life-timeline'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog/confirm-dialog'
 import { confirm } from '@/shared/ui/confirm-dialog'
-import { InfluenceBadge } from '@/shared/ui/influence-badge'
 import { RichTextEditor } from '@/shared/ui/rich-text-editor/rich-text-editor'
 import { TenureRegisterPanel } from '@/shared/ui/tenure-register-panel/tenure-register-panel'
 import { notify } from '@/shared/ui/toast'
@@ -207,11 +222,6 @@ import {
   CareerSummaryStrip,
   CloseBtn,
   CountMuted,
-  CountryAffiliationChip,
-  CountryAffiliationList,
-  CountryAffiliationName,
-  CountryAffiliationPeriod,
-  CountryAffiliationType,
   CountryBracket,
   CountryFlagImg,
   DeleteButton,
@@ -227,6 +237,7 @@ import {
   DetailCountryFlagEmoji,
   DetailCountryName,
   DetailCountryRow,
+  EmptyIconBadge,
   EmptyState,
   ErrorActions,
   ErrorDesc,
@@ -250,6 +261,7 @@ import {
   CompactIdentityMeta,
   CompactIdentityName,
   CompactIdentityRow,
+  HeroBackdrop,
   HeroCard,
   StickyNavBar,
   TabCount,
@@ -265,6 +277,7 @@ import {
   InfluenceValue,
   InfluenceValueGroup,
   InlineActions,
+  KpiIcon,
   KpiItem,
   KpiLabel,
   KpiLink,
@@ -296,7 +309,6 @@ import {
   PageTitleRow,
   PanelRoot,
   PrimaryButton,
-  RegisteredByline,
   SectionCard,
   SectionCardBio,
   SectionLabel,
@@ -419,6 +431,20 @@ const CONNECTION_MODAL_KINDS = ['person', 'event', 'dynasty'] as const
 /** 빈 목록 기본값 — 렌더마다 새 배열이면 가해자 편집 모달의 초기화 effect가 다시 돈다 */
 const EMPTY_DEATH_AGENTS: PersonDeathAgent[] = []
 const EMPTY_CAUSED_DEATHS: PersonCausedDeath[] = []
+
+/** 머리 영향력 알약의 별 색 — 등급색(InfluenceBadge와 같은 팔레트) */
+function influenceTitle(influence: number): string {
+  const tier = getInfluenceTier(influence)
+  return tier ? `영향력 ${influence} · ${getInfluenceTierLabel(tier)}` : `영향력 ${influence}`
+}
+
+function influenceStarColor(influence: number): string {
+  const tier = getInfluenceTier(influence)
+  if (tier === 'top') return '#f59e0b'
+  if (tier === 'high') return '#e0a030'
+  if (tier === 'mid') return '#4c8dff'
+  return '#94a3b8'
+}
 
 export function PersonDetailPanel({
   personId,
@@ -2731,9 +2757,11 @@ export function PersonDetailPanel({
   const hasFamilyOnOverview =
     familyFather != null || familyMother != null || familySpouse != null
 
+  // 역사 국가는 자기 이미지가 있을 때만 — 이어지는 현대 국가(첫 연결) 국기를 빌리면
+  // 소련에 투르크메니스탄, 프랑크 왕국에 독일 국기가 붙었다. 국가 소속 목록과 같은 규칙.
   const countryFlagSrc = p.country?.thumbnailUrl
     ? getUploadImageUrl(p.country.thumbnailUrl) || p.country.thumbnailUrl
-    : p.country?.isoCode
+    : p.country?.isoCode && !p.country.isHistorical
       ? `https://flagcdn.com/w80/${p.country.isoCode.toLowerCase()}.png`
       : null
 
@@ -2830,6 +2858,11 @@ export function PersonDetailPanel({
 
         {/* 머리 카드: 썸네일·이름 + 핵심 정보 줄 + 생애 타임라인 */}
         <HeroCard ref={heroRef}>
+        {person.profileImageUrl && !avatarBroken && (
+          <HeroBackdrop aria-hidden="true">
+            <img src={getUploadImageUrl(person.profileImageUrl) || person.profileImageUrl} alt="" />
+          </HeroBackdrop>
+        )}
         <HeaderRow>
           <HeaderLeft>
             {/* 숨긴 파일 입력 */}
@@ -2862,7 +2895,7 @@ export function PersonDetailPanel({
                   onError={() => setAvatarBroken(true)}
                 />
               ) : (
-                <FiUsers size={24} aria-hidden />
+                <LuUserRound size={56} strokeWidth={1.4} aria-hidden />
               )}
               {!embedInModal && (
                 <AvatarOverlay aria-hidden>
@@ -2876,7 +2909,9 @@ export function PersonDetailPanel({
             </AvatarButton>
             <HeaderTitleBlock>
               <PageTitleRow>
-                <PageTitle>{fullName}</PageTitle>
+                <PageTitle title={registeredAtLabel ? `등록 ${registeredAtLabel}` : undefined}>
+                  {fullName}
+                </PageTitle>
               </PageTitleRow>
               {p.country?.name && (() => {
                 // /country/:id 셸이 역사국가 id도 그대로 resolve해 전용 상세(14탭)를 렌더하므로
@@ -2913,9 +2948,11 @@ export function PersonDetailPanel({
                       aria-hidden
                       onError={() => setCountryFlagBroken(true)}
                     />
-                  ) : p.country?.flagEmoji ? (
+                  ) : p.country?.flagEmoji && !p.country.isHistorical ? (
                     <DetailCountryFlagEmoji>{p.country.flagEmoji}</DetailCountryFlagEmoji>
-                  ) : null}
+                  ) : (
+                    <LuLandmark size={14} aria-hidden="true" style={{ opacity: 0.7 }} />
+                  )}
                   <DetailCountryName>{p.country.name}</DetailCountryName>
                 </DetailCountryRow>
                 )
@@ -3019,9 +3056,6 @@ export function PersonDetailPanel({
                   </NicknameRow>
                 )
               })()}
-              {registeredAtLabel && (
-                <RegisteredByline>등록 {registeredAtLabel}</RegisteredByline>
-              )}
               {(() => {
                 // 가족 구성 요약 뱃지 (부/모/배우자/자녀/형제 수)
                 const jumpToGenealogy = () => {
@@ -3164,97 +3198,115 @@ export function PersonDetailPanel({
                   </FamilyBadgeRow>
                 )
               })()}
+              {/* 기본정보 + 요약: 생몰·국가·성별·가문·종교·배우자·저작·정부직위·사건·조직 */}
+              <KpiStrip $compact={embedInModal}>
+                {/* 국가·생존 기간은 머리(국기 칩·'향년 N세' 부제)에 이미 있어 여기서 반복하지 않는다 */}
+                {(person.gender === 'MALE' || person.gender === 'FEMALE') && (
+                  <KpiItem title="성별">
+                    <KpiIcon aria-hidden="true">
+                      <LuUserRound size={15} />
+                    </KpiIcon>
+                    <KpiLabel>성별</KpiLabel>
+                    <KpiValue>{genderLabel}</KpiValue>
+                  </KpiItem>
+                )}
+                {tenureTotalYears != null && (
+                  <KpiItem title="재임·재위 합계">
+                    <KpiIcon aria-hidden="true">
+                      <LuHourglass size={15} />
+                    </KpiIcon>
+                    <KpiLabel>재임·재위 총</KpiLabel>
+                    <KpiValue>약 {tenureTotalYears}년</KpiValue>
+                  </KpiItem>
+                )}
+                {optimisticInfluence != null && optimisticInfluence > 0 && (
+                  <KpiItem
+                    title={influenceTitle(optimisticInfluence)}
+                  >
+                    {/* 낙관값 단일 소스 — 저장 중에도 섹션 슬라이더와 배지가 어긋나지 않게. 별 색이 등급 */}
+                    <KpiIcon aria-hidden="true" style={{ color: influenceStarColor(optimisticInfluence) }}>
+                      <LuStar size={15} fill="currentColor" />
+                    </KpiIcon>
+                    <KpiLabel>영향력</KpiLabel>
+                    <KpiValue>{optimisticInfluence}</KpiValue>
+                  </KpiItem>
+                )}
+                {person.dynasty && (
+                  <KpiItem title="가문">
+                    <KpiIcon aria-hidden="true">
+                      <LuCastle size={15} />
+                    </KpiIcon>
+                    <KpiLabel>가문</KpiLabel>
+                    <KpiValue>
+                      <KpiLink
+                        type="button"
+                        onClick={() => {
+                          playClickSound()
+                          setDynastyModal({
+                            id: person.dynasty!.id,
+                            name: person.dynasty!.name,
+                          })
+                        }}
+                      >
+                        {person.dynasty.name}
+                      </KpiLink>
+                    </KpiValue>
+                  </KpiItem>
+                )}
+                {person.religion && (
+                  <KpiItem title="종교">
+                    <KpiIcon aria-hidden="true">
+                      <LuChurch size={15} />
+                    </KpiIcon>
+                    <KpiLabel>종교</KpiLabel>
+                    <KpiValue>
+                      {person.religion.name}
+                      {p.denomination?.name && (
+                        <KpiSubValue> · {p.denomination.name}</KpiSubValue>
+                      )}
+                    </KpiValue>
+                  </KpiItem>
+                )}
+                {(() => {
+                  const fallbackName = person.spouse
+                    ? getPersonDisplayName(person.spouse)
+                    : null
+                  const hasAny = kpiSpouses.length > 0 || fallbackName
+                  if (!hasAny) return null
+                  return (
+                    <KpiItem title="배우자">
+                      <KpiIcon aria-hidden="true">
+                        <LuHeart size={15} />
+                      </KpiIcon>
+                      <KpiLabel>배우자 {kpiSpouses.length > 1 ? `(${kpiSpouses.length})` : ''}</KpiLabel>
+                      <KpiValue>
+                        {kpiSpouses.length > 0
+                          ? kpiSpouses.map((sp, idx) => (
+                              <span key={sp.id ?? `spouse-${idx}`}>
+                                {idx > 0 && ' · '}
+                                {sp.id ? (
+                                  <KpiLink
+                                    type="button"
+                                    onClick={() => handlePersonClick(sp.id!)}
+                                  >
+                                    {sp.name}
+                                  </KpiLink>
+                                ) : (
+                                  sp.name
+                                )}
+                                {sp.rankLabel ? ` (${sp.rankLabel})` : ''}
+                              </span>
+                            ))
+                          : fallbackName}
+                      </KpiValue>
+                    </KpiItem>
+                  )
+                })()}
+              </KpiStrip>
             </HeaderTitleBlock>
           </HeaderLeft>
         </HeaderRow>
 
-        {/* 기본정보 + 요약: 생몰·국가·성별·가문·종교·배우자·저작·정부직위·사건·조직 */}
-        <KpiStrip $compact={embedInModal}>
-          {/* 국가·생존 기간은 머리(국기 칩·'향년 N세' 부제)에 이미 있어 여기서 반복하지 않는다 */}
-          {(person.gender === 'MALE' || person.gender === 'FEMALE') && (
-            <KpiItem>
-              <KpiLabel>성별</KpiLabel>
-              <KpiValue>{genderLabel}</KpiValue>
-            </KpiItem>
-          )}
-          {tenureTotalYears != null && (
-            <KpiItem>
-              <KpiLabel>재임·재위 총</KpiLabel>
-              <KpiValue>약 {tenureTotalYears}년</KpiValue>
-            </KpiItem>
-          )}
-          {optimisticInfluence != null && optimisticInfluence > 0 && (
-            <KpiItem>
-              <KpiLabel>영향력</KpiLabel>
-              <KpiValue>
-                {/* 낙관값 단일 소스 — 저장 중에도 섹션 슬라이더와 배지가 어긋나지 않게 */}
-                <InfluenceBadge influence={optimisticInfluence} />
-              </KpiValue>
-            </KpiItem>
-          )}
-          {person.dynasty && (
-            <KpiItem>
-              <KpiLabel>가문</KpiLabel>
-              <KpiValue>
-                <KpiLink
-                  type="button"
-                  onClick={() => {
-                    playClickSound()
-                    setDynastyModal({
-                      id: person.dynasty!.id,
-                      name: person.dynasty!.name,
-                    })
-                  }}
-                >
-                  {person.dynasty.name}
-                </KpiLink>
-              </KpiValue>
-            </KpiItem>
-          )}
-          {person.religion && (
-            <KpiItem>
-              <KpiLabel>종교</KpiLabel>
-              <KpiValue>
-                {person.religion.name}
-                {p.denomination?.name && (
-                  <KpiSubValue> · {p.denomination.name}</KpiSubValue>
-                )}
-              </KpiValue>
-            </KpiItem>
-          )}
-          {(() => {
-            const fallbackName = person.spouse
-              ? getPersonDisplayName(person.spouse)
-              : null
-            const hasAny = kpiSpouses.length > 0 || fallbackName
-            if (!hasAny) return null
-            return (
-              <KpiItem>
-                <KpiLabel>배우자 {kpiSpouses.length > 1 ? `(${kpiSpouses.length})` : ''}</KpiLabel>
-                <KpiValue>
-                  {kpiSpouses.length > 0
-                    ? kpiSpouses.map((sp, idx) => (
-                        <span key={sp.id ?? `spouse-${idx}`}>
-                          {idx > 0 && ' · '}
-                          {sp.id ? (
-                            <KpiLink
-                              type="button"
-                              onClick={() => handlePersonClick(sp.id!)}
-                            >
-                              {sp.name}
-                            </KpiLink>
-                          ) : (
-                            sp.name
-                          )}
-                          {sp.rankLabel ? ` (${sp.rankLabel})` : ''}
-                        </span>
-                      ))
-                    : fallbackName}
-                </KpiValue>
-              </KpiItem>
-            )
-          })()}
-        </KpiStrip>
 
         {lifeTimeline && (
           <LifeTimeline
@@ -3333,7 +3385,7 @@ export function PersonDetailPanel({
             }}
           >
             이력·활동
-            {(careerTabCount > 0 || activeTab === 'career') && (
+            {careerTabCount > 0 && (
               <TabCount aria-label={`${careerTabCount}건`}>{careerTabCount}</TabCount>
             )}
           </TabBtn>
@@ -3354,7 +3406,9 @@ export function PersonDetailPanel({
             }}
           >
             가계·관계
-            <TabCount aria-label={`${relationsTabCount}명`}>{relationsTabCount}</TabCount>
+            {relationsTabCount > 0 && (
+              <TabCount aria-label={`${relationsTabCount}명`}>{relationsTabCount}</TabCount>
+            )}
           </TabBtn>
           <TabBtn
             type="button"
@@ -3371,7 +3425,7 @@ export function PersonDetailPanel({
             }}
           >
             연보
-            {(annalsCount > 0 || activeTab === 'events') && (
+            {annalsCount > 0 && (
               <TabCount aria-label={`${annalsCount}건`}>{annalsCount}</TabCount>
             )}
           </TabBtn>
@@ -3389,11 +3443,6 @@ export function PersonDetailPanel({
             }}
           >
             평가
-            {person.influence != null && (
-              <TabCount aria-label={`영향력 ${optimisticInfluence}점`}>
-                {optimisticInfluence}
-              </TabCount>
-            )}
           </TabBtn>
           <TabBtn
             type="button"
@@ -3452,112 +3501,29 @@ export function PersonDetailPanel({
                     onEventClick={setViewingEventId}
                   />
 
-                  {/* 국가 소속·국적 (다중) */}
-                  {p.countryAffiliations && p.countryAffiliations.length > 0 && (() => {
-                    const TYPE_LABELS: Record<string, string> = {
-                      CITIZENSHIP: '국적',
-                      BIRTH_PLACE: '출생',
-                      DEATH_PLACE: '사망',
-                      RESIDENCE: '거주',
-                      PRIMARY_RESIDENCE: '거주',
-                      SERVED: '복무',
-                      EXILE: '망명',
-                      OTHER: '기타',
-                    }
-                    const sorted = p.countryAffiliations.slice().sort((a, b) => {
-                      const pa = a.priority ?? 999
-                      const pb = b.priority ?? 999
-                      return pa - pb
-                    })
-                    return (
-                      <section aria-label="국가 소속·국적">
-                        <OverviewSectionHeaderRow>
-                          <OverviewSectionHeading>
-                            <FiFlag size={14} strokeWidth={2.2} />
-                            <span>국가 소속·국적</span>
-                            <CountMuted>{sorted.length}</CountMuted>
-                          </OverviewSectionHeading>
-                        </OverviewSectionHeaderRow>
-                        <CountryAffiliationList>
-                          {sorted.map((aff, affIdx) => {
-                            const c =
-                              aff.historicalCountry ??
-                              aff.country ??
-                              null
-                            const targetCountryId = c?.id ?? null
-                            const interactive = Boolean(targetCountryId)
-                            const typeLabel = aff.affiliationType
-                              ? TYPE_LABELS[aff.affiliationType] ??
-                                aff.affiliationType
-                              : '소속'
-                            const start =
-                              aff.startYear != null
-                                ? formatDateKo(
-                                    aff.startYear,
-                                    aff.startMonth,
-                                    aff.startDay,
-                                    aff.startEra,
-                                  )
-                                : formatIsoDateKo(aff.startDate)
-                            const end =
-                              aff.endYear != null
-                                ? formatDateKo(
-                                    aff.endYear,
-                                    aff.endMonth,
-                                    aff.endDay,
-                                    aff.endEra,
-                                  )
-                                : formatIsoDateKo(aff.endDate)
-                            const isPointEvent =
-                              aff.affiliationType === 'BIRTH_PLACE' ||
-                              aff.affiliationType === 'DEATH_PLACE'
-                            const period =
-                              isPointEvent && !end
-                                ? start || null
-                                : formatPeriod(start, end, isDeceased ? '미상' : '현재')
-                            return (
-                              <CountryAffiliationChip
-                                key={aff.id ?? `aff-${affIdx}`}
-                                as={interactive ? 'button' : 'div'}
-                                {...(interactive
-                                  ? {
-                                      type: 'button' as const,
-                                      onClick: () => {
-                                        playClickSound()
-                                        if (onOpenCountryModal) {
-                                          onOpenCountryModal({
-                                            id: targetCountryId!,
-                                            name: c?.name,
-                                            kind: aff.historicalCountry
-                                              ? 'historical'
-                                              : 'modern',
-                                          })
-                                        } else {
-                                          navigate(
-                                            pathKeys.countryDetail(
-                                              targetCountryId!,
-                                            ),
-                                          )
-                                        }
-                                      },
-                                    }
-                                  : {})}
-                                $primary={aff.priority === 0}
-                              >
-                                <CountryAffiliationType>{typeLabel}</CountryAffiliationType>
-                                <CountryAffiliationName>
-                                  {c?.name ?? '국가 미상'}
-                                </CountryAffiliationName>
-                                {period && (
-                                  <CountryAffiliationPeriod>{period}</CountryAffiliationPeriod>
-                                )}
-                              </CountryAffiliationChip>
-                            )
-                          })}
-                        </CountryAffiliationList>
-                      </section>
-                    )
-                  })()}
+                  {/* 국가 소속·국적 (다중) — 동그란 국기 + 이름 + '국적 · 기간' */}
+                  {p.countryAffiliations && p.countryAffiliations.length > 0 && (
+                    <section aria-label="국가 소속·국적">
+                      <OverviewSectionHeaderRow>
+                        <OverviewSectionHeading>
+                          <FiFlag size={14} strokeWidth={2.2} />
+                          <span>국가 소속·국적</span>
+                          {countAffiliationCountries(p.countryAffiliations) > 1 && (
+                            <CountMuted>{countAffiliationCountries(p.countryAffiliations)}</CountMuted>
+                          )}
+                        </OverviewSectionHeading>
+                      </OverviewSectionHeaderRow>
+                      <CountryAffiliationList
+                        affiliations={p.countryAffiliations}
+                        isDeceased={isDeceased}
+                        onOpenCountry={(target) => {
+                          playClickSound()
+                          if (onOpenCountryModal) onOpenCountryModal(target)
+                          else navigate(pathKeys.countryDetail(target.id))
+                        }}
+                      />
+                    </section>
+                  )}
 
                   {/* 시조로 등록된 가문 */}
                   {p.foundedDynasties && p.foundedDynasties.length > 0 && (
@@ -3767,15 +3733,10 @@ export function PersonDetailPanel({
                         scrollMarginTop: 'var(--person-sticky-offset, 24px)',
                       }}
                     >
-                      <OverviewSectionHeaderRow
-                        style={{
-                          paddingBottom: 10,
-                          marginBottom: 8,
-                          borderBottom: '1px solid rgba(140, 140, 140, 0.18)',
-                        }}
-                      >
+                      {/* 제목 아래 가로선 없음 — 제목 크기와 여백이 구획한다 */}
+                      <OverviewSectionHeaderRow style={{ marginBottom: 20 }}>
                         <OverviewSectionHeading>
-                          <FiAward size={14} strokeWidth={2.2} />
+                          <LuCrown aria-hidden="true" />
                           <span>재임·재위</span>
                           <CountMuted>{combinedTenures.count}</CountMuted>
                         </OverviewSectionHeading>
@@ -4964,12 +4925,15 @@ export function PersonDetailPanel({
                         $isFirst={careerTabCount === 0}
                         aria-label="더 채울 수 있는 이력"
                       >
-                        <CareerFillInTitle>
-                          {careerTabCount === 0
-                            ? '등록된 이력·활동이 없습니다 · 첫 이력을 추가해보세요'
-                            : '더 채울 수 있는 이력'}
+                        {careerTabCount === 0 && (
+                          <EmptyIconBadge aria-hidden="true">
+                            <LuBriefcase size={20} />
+                          </EmptyIconBadge>
+                        )}
+                        <CareerFillInTitle $big={careerTabCount === 0}>
+                          {careerTabCount === 0 ? '아직 이력이 없어요' : '더 채울 수 있는 이력'}
                         </CareerFillInTitle>
-                        <CareerFillInChips>
+                        <CareerFillInChips $center={careerTabCount === 0}>
                           {missingCareerAdds.map((item) => (
                             <CareerFillInChip
                               key={item.key}
@@ -5010,7 +4974,7 @@ export function PersonDetailPanel({
                         onClick={() => setFamilyAiOpen((open) => !open)}
                         title="AI가 기록에서 부모·배우자·자녀·형제자매를 찾아 DB 인물과 맞춰 줍니다"
                       >
-                        <FiZap size={12} aria-hidden />
+                        <LuSparkles aria-hidden />
                         AI로 가족 찾기
                       </FamilyActionBtn>
                       <FamilyActionBtn type="button" onClick={() => setFamilyAddMode('child')}>
@@ -5069,7 +5033,7 @@ export function PersonDetailPanel({
                           onClick={() => navigate(`/genealogy/${person.id}`)}
                           title="다세대 전체 가계도 페이지 열기"
                         >
-                          <FiGitBranch size={12} style={{ marginRight: 4, verticalAlign: '-1px' }} />
+                          <FiGitBranch aria-hidden />
                           전체 가계도
                         </FamilyActionBtn>
                       )}
@@ -5148,7 +5112,12 @@ export function PersonDetailPanel({
                   )}
                   {genealogyCount === 0 &&
                   (!familyTreeData || familyTreeData.nodes.length <= 1) ? (
-                    <EmptyState>가족 정보가 없습니다</EmptyState>
+                    <EmptyState>
+                      <EmptyIconBadge aria-hidden="true">
+                        <LuUsers size={20} />
+                      </EmptyIconBadge>
+                      아직 가족이 없어요
+                    </EmptyState>
                   ) : (
                     <PersonGenealogyInfographic
                       ego={person}

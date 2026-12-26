@@ -28,6 +28,7 @@ import {
   FiUsers,
   FiX,
 } from 'react-icons/fi'
+import { LuHandshake } from 'react-icons/lu'
 import { Link } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 import { sectionActionButtonCss, sectionHeadingCss } from '@/widgets/person/person-detail-panel/person-detail-panel.styles'
@@ -864,12 +865,11 @@ export function PersonHumanRelationshipsSection({
             </RelNameLink>
           </RelPerson>
           <RelBadgeGroup>
-            {rt === 'MENTOR' ? (
+            {/* '일반 관계'는 묶음 제목이 이미 말해 카드마다 다시 달지 않는다 */}
+            {rt === 'MENTOR' && (
               <RelBadge $variant="mentor">
                 {rel.mentorPerspective === 'MENTOR' ? '스승' : '제자'}
               </RelBadge>
-            ) : (
-              <RelBadge $variant="general">일반 관계</RelBadge>
             )}
             {rel.subjectivePerspective === 'OTHER' && (
               <RelBadge $variant="perspective">
@@ -877,7 +877,9 @@ export function PersonHumanRelationshipsSection({
               </RelBadge>
             )}
             {rel.subjectivePerspective === 'MUTUAL' && (
-              <RelBadge $variant="mutual">양쪽 합의</RelBadge>
+              <RelBadge $variant="mutual" title="양쪽이 합의한 관계" aria-label="양쪽 합의">
+                <LuHandshake size={13} aria-hidden="true" />
+              </RelBadge>
             )}
           </RelBadgeGroup>
         </RelCardTop>
@@ -3279,17 +3281,18 @@ const RelBadge = styled.span<{
           `
     }
     if ($variant === 'mutual') {
-      return dark
-        ? css`
-            color: #86efac;
-            background: rgba(34, 197, 94, 0.1);
-            border: 1px solid rgba(34, 197, 94, 0.2);
-          `
-        : css`
-            color: #047857;
-            background: rgba(236, 253, 245, 0.95);
-            border: 1px solid rgba(110, 231, 183, 0.5);
-          `
+      // 아이콘만 있는 동그란 표시 — 상자 테두리 없이
+      return css`
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border-radius: 50%;
+        color: ${dark ? '#86efac' : '#047857'};
+        background: ${dark ? 'rgba(34, 197, 94, 0.12)' : 'rgba(16, 185, 129, 0.1)'};
+      `
     }
     return dark
       ? css`
