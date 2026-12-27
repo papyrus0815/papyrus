@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261227-002",
+    "date": "2026-12-27",
+    "title": "인간관계를 성향별 얼굴 줄 + 시간 막대 보기로 재설계",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "같은 무게의 카드 격자(표처럼 읽힘)를 협력·우호 / 대립·적대 / 스승·제자 / 그 밖의 관계 묶음의 둥근 얼굴 줄로 바꾸고, 사람을 누르면 그 묶음 아래에 자세한 카드가 펼쳐지게 했다. 머리의 '얼굴 | 시간' 전환으로 관계 기간을 막대로 본다.",
+    "details": [
+      "새 relationship-faces.tsx: 성향 묶음(스승·제자는 유형, 나머지는 친밀도, 친밀도 기록이 없을 때만 태그 성향), 묶음 안은 친밀도 강도→시작 연도순",
+      "얼굴 칸: 64px 둥근 사진(성향 색 고리, 사진 없으면 이름 첫 글자), 이름 2줄, 대표 역할(협력자·라이벌·스승…), 기간(연도만)",
+      "자세히: 기존 관계 카드를 재사용해 선택한 묶음 아래 펼침, 다시 누르면 접힘 — 펼친 카드라 수정·시기·삭제 단추는 늘 보이게",
+      "시간 막대: 10년 단위 축, 성향 색 막대, 끝없는 관계는 축 끝까지 흐리게, 기간 미상 관계는 아래 칩, 막대 행을 눌러도 자세히 펼침",
+      "기간이 하나라도 있을 때만 '얼굴 | 시간' 전환 노출, 선택한 관계는 보기를 바꿔도 유지",
+      "카드 기간 표기: 연도만 아는 기록(1월 1일로 채워짐)은 '1865년'처럼 연도만",
+      "relationship-faces.spec.tsx 8개 테스트(묶음·순서·역할·기간·축·펼침·기간 미상)"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-human-relationships-section/relationship-faces.tsx",
+      "apps/web-admin/src/widgets/person/person-human-relationships-section/relationship-faces.spec.tsx",
+      "apps/web-admin/src/widgets/person/person-human-relationships-section/person-human-relationships-section.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-001",
     "date": "2026-12-27",
     "title": "인물 상세 2차 디자인 정리 — 밝은 테마·가계·관계·평가·머리",

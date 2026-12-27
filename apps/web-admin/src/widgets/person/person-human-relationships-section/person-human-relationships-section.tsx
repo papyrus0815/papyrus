@@ -31,7 +31,7 @@ import {
   FiUsers,
   FiX,
 } from 'react-icons/fi'
-import { LuHandshake } from 'react-icons/lu'
+import { LuChartGantt, LuHandshake, LuLayoutGrid } from 'react-icons/lu'
 import { Link } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 import { sectionActionButtonCss, sectionHeadingCss } from '@/widgets/person/person-detail-panel/person-detail-panel.styles'
@@ -81,6 +81,8 @@ import {
   PersonRegisterModalTitle,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
 import { notify } from '@/shared/ui/toast'
+
+import { RelationshipFaceGroups, RelationshipTimeline } from './relationship-faces'
 
 type Props = {
   personId: string
@@ -151,12 +153,11 @@ export function PersonHumanRelationshipsSection({
     [rawList],
   )
 
-  const generalRelationships = useMemo(
-    () => list.filter((row) => row.relationshipType === 'GENERAL'),
-    [list],
-  )
-  const mentorRelationships = useMemo(
-    () => list.filter((row) => row.relationshipType === 'MENTOR'),
+  /** 얼굴 줄 / 시간 막대 — 펼친 관계(자세히)는 보기를 바꿔도 유지 */
+  const [relView, setRelView] = useState<'faces' | 'timeline'>('faces')
+  const [selectedRelId, setSelectedRelId] = useState<string | null>(null)
+  const hasDatedRelationship = useMemo(
+    () => list.some((row) => row.startDate || row.endDate),
     [list],
   )
 
@@ -1442,6 +1443,30 @@ export function PersonHumanRelationshipsSection({
             </SectionTitle>
           )}
           <HeaderActionGroup>
+            {hasDatedRelationship && (
+              <ViewToggle role="group" aria-label="관계 보기 방식">
+                <ViewToggleBtn
+                  type="button"
+                  $active={relView === 'faces'}
+                  aria-pressed={relView === 'faces'}
+                  onClick={() => setRelView('faces')}
+                  title="성향별 얼굴"
+                >
+                  <LuLayoutGrid size={14} aria-hidden />
+                  얼굴
+                </ViewToggleBtn>
+                <ViewToggleBtn
+                  type="button"
+                  $active={relView === 'timeline'}
+                  aria-pressed={relView === 'timeline'}
+                  onClick={() => setRelView('timeline')}
+                  title="언제 얽혔는지 시간 막대로"
+                >
+                  <LuChartGantt size={14} aria-hidden />
+                  시간
+                </ViewToggleBtn>
+              </ViewToggle>
+            )}
             <HeaderBtn
               type="button"
               $tone="violet"
@@ -1464,39 +1489,23 @@ export function PersonHumanRelationshipsSection({
           </HeaderActionGroup>
         </HeaderRow>
 
-        {/*
-          둘 다 비면 한 줄 안내만 노출하고, 한쪽만 데이터가 있을 때도 빈 반대쪽 점선 상자('첫 … 관계 추가')를
-          중복 노출하지 않는다(추가 진입은 머리의 '관계 추가'로 일원화).
-        */}
-        {generalRelationships.length === 0 && mentorRelationships.length === 0 ? (
+        {/* 첫 화면은 성향별 얼굴 줄 — 사람을 누르면 그 묶음 아래에 자세한 카드가 펼쳐진다 */}
+        {list.length === 0 ? (
           <EmptyLine>아직 기록된 관계가 없습니다.</EmptyLine>
+        ) : relView === 'timeline' && hasDatedRelationship ? (
+          <RelationshipTimeline
+            rels={list}
+            selectedId={selectedRelId}
+            onSelect={setSelectedRelId}
+            renderDetail={renderRelationshipCard}
+          />
         ) : (
-          <RelListStack>
-            {generalRelationships.length > 0 && (
-              <>
-                <RelGroupHead>
-                  {/* '친밀도'는 이 묶음의 속성이지 이름이 아니다 — 멘토 관계와 나란히 '일반 관계'로 */}
-                  <RelGroupTitle>일반 관계</RelGroupTitle>
-                  <RelGroupCount>{generalRelationships.length}</RelGroupCount>
-                </RelGroupHead>
-                <RelList>
-                  {generalRelationships.map((rel) => renderRelationshipCard(rel))}
-                </RelList>
-              </>
-            )}
-
-            {mentorRelationships.length > 0 && (
-              <>
-                <RelGroupHead>
-                  <RelGroupTitle>멘토 · 스승–제자</RelGroupTitle>
-                  <RelGroupCount>{mentorRelationships.length}</RelGroupCount>
-                </RelGroupHead>
-                <RelList>
-                  {mentorRelationships.map((rel) => renderRelationshipCard(rel))}
-                </RelList>
-              </>
-            )}
-          </RelListStack>
+          <RelationshipFaceGroups
+            rels={list}
+            selectedId={selectedRelId}
+            onSelect={setSelectedRelId}
+            renderDetail={renderRelationshipCard}
+          />
         )}
       </Root>
 
@@ -2343,6 +2352,8 @@ function formatPeriodDateKo(iso: string): string {
   if (!match) return formatDateDisplay(iso)
   const [, bcSign, yearText, monthText, dayText] = match
   const yearLabel = bcSign ? `BC ${Number(yearText)}년` : `${Number(yearText)}년`
+  // 관계 기간은 정밀도를 저장하지 않아, 연도만 아는 기록이 1월 1일로 채워져 온다 — 연도만 보인다
+  if (monthText === '01' && dayText === '01') return yearLabel
   return `${yearLabel} ${Number(monthText)}월 ${Number(dayText)}일`
 }
 
@@ -2552,6 +2563,38 @@ const HeaderActionGroup = styled.div`
   gap: 10px;
   justify-content: flex-end;
   align-items: center;
+`
+
+const ViewToggle = styled.div`
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: ${({ theme }) => theme.colors.background.secondary};
+`
+
+const ViewToggleBtn = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  cursor: pointer;
+  color: ${({ theme, $active }) => ($active ? theme.colors.text.primary : theme.colors.text.tertiary)};
+  background: ${({ theme, $active }) =>
+    $active ? (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.14)' : '#ffffff') : 'transparent'};
+  box-shadow: ${({ theme, $active }) =>
+    $active && theme.mode !== 'dark' ? '0 1px 2px rgba(0, 0, 0, 0.08)' : 'none'};
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
 `
 
 const HeaderBtn = styled.button<{
@@ -3052,39 +3095,7 @@ const PrimaryButton = styled.button`
   }
 `
 
-const RelListStack = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`
-
 /** 카드 안 카드 패턴 제거: 단순 그룹 헤더 한 줄 */
-const RelGroupHead = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 18px 0 8px;
-  &:first-child {
-    margin-top: 0;
-  }
-`
-
-const RelGroupTitle = styled.h4`
-  margin: 0;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-const RelGroupCount = styled.span`
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
 /* 빈 관계 — 상자 없이 한 줄(섹션 머리 바로 아래, 흐린 글자) */
 const EmptyLine = styled.p`
   margin: 2px 0 0;
@@ -3124,16 +3135,6 @@ const EmptyCta = styled.button`
 `
 
 /** 관계 카드 격자 — 전폭 한 줄씩이면 오른쪽 절반이 비었다. 넓으면 두 열, 좁으면 한 열 */
-const RelList = styled.ul`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  align-items: start;
-  gap: 10px;
-`
-
 const RelCard = styled(motion.li)<{ $variant: 'mentor' | 'general' }>`
   /* 테두리 상자 대신 옅은 바탕의 둥근 판 — 탭 안에 선이 너무 많았다 */
   padding: 18px 20px;
@@ -3914,24 +3915,13 @@ const RelNote = styled.p`
 `
 
 /**
- * 카드 도구(수정·시기 추가·삭제) — 평소엔 숨기고 카드에 올리거나 안으로 포커스가 들어오면 보인다.
- * 카드마다 도구 줄이 늘 서 있으면 관계 내용보다 버튼이 먼저 읽혔다. 자리는 그대로(투명도만) 두어
- * 나타날 때 카드 높이가 흔들리지 않게, 터치 기기(hover 없음)에서는 늘 보인다.
+ * 카드 도구(수정·시기 추가·삭제). 카드는 이제 얼굴을 눌렀을 때만 펼쳐지는 '자세히' 칸이라
+ * 도구를 숨겨 둘 이유가 없다 — 늘 보인다(예전엔 격자 카드마다 서 있어 hover 때만 보였다).
  */
 const RelCardActions = styled.div`
   display: flex;
   gap: 8px;
   margin-top: 4px;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-
-  ${RelCard}:hover &,
-  ${RelCard}:focus-within & {
-    opacity: 1;
-  }
-  @media (hover: none) {
-    opacity: 1;
-  }
 `
 
 const IconTextBtn = styled.button<{ $danger?: boolean }>`
