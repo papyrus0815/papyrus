@@ -922,7 +922,8 @@ export const GeoNode = styled.div<{
   height: auto;
   min-height: ${NODE_H}px;
   padding: 16px 12px 18px;
-  border-radius: 8px;
+  /* 둥글고 옅은 판 — 테두리 상자 대신 바탕으로 카드를 세운다 */
+  border-radius: 20px;
   justify-content: flex-start;
   box-sizing: border-box;
   z-index: 0;
@@ -945,7 +946,7 @@ export const GeoNode = styled.div<{
         box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
       }
       &:focus-visible {
-        outline: 2px solid #525252;
+        outline: 2px solid ${({ theme }) => theme.colors.text.primary};
         outline-offset: 2px;
       }
     `}
@@ -957,43 +958,26 @@ export const GeoNode = styled.div<{
       cursor: default;
     `}
 
+  /* 테두리는 투명으로 두고(군주·검색·강조 상태가 border-color로 색을 입힌다) 바탕만 칠한다.
+     본인 카드는 조금 더 진한 바탕 + 부드러운 링으로 중심을 잡는다. */
   ${({ $emphasis, theme }) =>
     $emphasis
       ? css`
-          ${theme.mode === 'dark'
-            ? css`
-                background: rgba(255, 255, 255, 0.04);
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.35);
-              `
-            : css`
-                background: ${theme.colors.background.primary};
-                border: 1px solid ${theme.colors.border.default};
-                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04),
-                  0 0 0 1px rgba(128, 128, 128, 0.2);
-              `}
+          border: 1px solid transparent;
+          background: ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#ffffff'};
+          box-shadow: ${theme.mode === 'dark'
+            ? '0 0 0 2px rgba(255, 255, 255, 0.22), 0 10px 28px rgba(0, 0, 0, 0.35)'
+            : '0 0 0 2px rgba(0, 0, 0, 0.12), 0 10px 28px rgba(0, 0, 0, 0.08)'};
         `
       : css`
-          ${theme.mode === 'dark'
-            ? css`
-                background: rgba(255, 255, 255, 0.03);
-                border: 1px solid rgba(255, 255, 255, 0.06);
-              `
-            : css`
-                background: ${theme.colors.background.primary};
-                border: 1px solid ${theme.colors.border.light};
-              `}
-          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+          border: 1px solid transparent;
+          background: ${theme.mode === 'dark'
+            ? 'rgba(255, 255, 255, 0.045)'
+            : theme.colors.background.secondary};
+          box-shadow: none;
           &:hover {
             transform: translateY(-1px);
-            ${theme.mode === 'dark'
-              ? css`
-                  border-color: rgba(255, 255, 255, 0.1);
-                `
-              : css`
-                  border-color: ${theme.colors.border.medium};
-                  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-                `}
+            background: ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.06)'};
           }
         `}
 
@@ -1004,7 +988,7 @@ export const GeoNode = styled.div<{
          emphasis 블록 뒤에 둬 소스 순서로 base hover transform을 덮어쓴다. */
       &:hover {
         transform: none;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        box-shadow: none;
       }
     `}
 
@@ -1012,12 +996,9 @@ export const GeoNode = styled.div<{
     $monarch &&
     !$emphasis &&
     css`
-      border-color: ${theme.mode === 'dark'
-        ? 'rgba(251, 191, 36, 0.45)'
-        : 'rgba(217, 119, 6, 0.42)'};
-      box-shadow: ${theme.mode === 'dark'
-        ? '0 0 0 1px rgba(251, 191, 36, 0.14), 0 4px 12px rgba(217, 119, 6, 0.10)'
-        : '0 0 0 1px rgba(217, 119, 6, 0.12), 0 4px 12px rgba(217, 119, 6, 0.07)'};
+      /* 군주는 금색 굵은 테두리 대신 옅은 금빛 바탕 — 이름 위 ♛ 재위명이 이미 군주임을 말한다 */
+      background: ${theme.mode === 'dark' ? 'rgba(251, 191, 36, 0.045)' : 'rgba(245, 158, 11, 0.06)'};
+      box-shadow: none;
     `}
 
   ${({ $highlighted, theme }) =>

@@ -425,8 +425,9 @@ export const HeroBackdrop = styled.div`
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  -webkit-mask-image: radial-gradient(ellipse 55% 85% at 18% 40%, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
-  mask-image: radial-gradient(ellipse 55% 85% at 18% 40%, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+  /* 가장자리(위 상단 바·아래 탭·오른쪽)에 닿기 전에 다 사라지게 — 밝은 테마에서 회색 판 경계가 보였다 */
+  -webkit-mask-image: radial-gradient(ellipse 50% 80% at 18% 50%, #000 0%, rgba(0, 0, 0, 0.35) 40%, transparent 72%);
+  mask-image: radial-gradient(ellipse 50% 80% at 18% 50%, #000 0%, rgba(0, 0, 0, 0.35) 40%, transparent 72%);
 
   img {
     position: absolute;
@@ -436,7 +437,7 @@ export const HeroBackdrop = styled.div`
     height: 200%;
     object-fit: cover;
     filter: blur(72px) saturate(1.2);
-    opacity: ${({ theme }) => (theme.mode === 'dark' ? 0.26 : 0.2)};
+    opacity: ${({ theme }) => (theme.mode === 'dark' ? 0.3 : 0.16)};
   }
 
   @media (max-width: 640px) {
@@ -647,9 +648,10 @@ export const MonarchTitleRow = styled.div`
 `
 
 export const MonarchCrownIcon = styled.span`
-  font-size: 13px;
+  display: inline-flex;
   line-height: 1;
   flex-shrink: 0;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#b7791f')};
 `
 
 export const MonarchNameLabel = styled.span`
@@ -661,17 +663,15 @@ export const MonarchNameLabel = styled.span`
 `
 
 export const MonarchPositionBadge = styled.span`
-  font-size: 10px;
-  font-weight: 600;
-  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 2px 8px;
   border-radius: 100px;
-  letter-spacing: 0.02em;
   color: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(251,191,36,0.85)' : 'rgba(140,95,0,0.9)'};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(251,191,36,0.12)' : 'rgba(251,191,36,0.18)'};
-  border: 1px solid ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(251,191,36,0.25)' : 'rgba(251,191,36,0.4)'};
+    theme.mode === 'dark' ? 'rgba(251,191,36,0.12)' : 'rgba(251,191,36,0.16)'};
+  border: none;
 `
 
 export const PageSubtitleInline = styled.div`
@@ -795,19 +795,6 @@ export const NicknameValue = styled.span`
 `
 
 /** 별칭 이유·유래 — 칩 안 값 뒤 muted 접미. 길면 말줄임(전문은 title 툴팁). */
-export const NicknameReason = styled.span`
-  max-width: 220px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  &::before {
-    content: '· ';
-  }
-`
-
 export const BackToListButton = styled.button`
   display: inline-flex;
   align-items: center;
@@ -1092,44 +1079,50 @@ export const SectionLabelRow = styled.div`
   margin-bottom: 14px;
 `
 
+/** 가족(부·모·배우자·자녀·형제) — KPI 줄 끝의 알약 하나로. 안의 각 항목은 누르면 그 인물·가계도로 */
 export const FamilyBadgeRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 0 6px 0 11px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.05)'};
+  backdrop-filter: blur(8px);
+  & > span[aria-hidden='true'] {
+    margin-right: 5px;
+  }
 `
 
 export const FamilyBadge = styled.span`
   display: inline-flex;
   align-items: center;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  padding: 3px 10px;
+  height: 24px;
+  padding: 0 7px;
   border-radius: 999px;
-  border: 1px solid transparent;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.045)'};
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.secondary : '#525252'};
-  transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.primary};
+  transition: background-color 0.14s ease;
 
   &:is(button) {
     cursor: pointer;
     &:hover {
-      border-color: ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.45)' : 'rgba(128, 128, 128, 0.32)'};
       background: ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.08)'};
-      color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.07)'};
     }
     &:focus-visible {
-      outline: 2px solid #525252;
-      outline-offset: 2px;
+      outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+      outline-offset: 1px;
     }
   }
 `
@@ -1821,7 +1814,7 @@ export const UnifiedDeleteBtn = styled(UnifiedEditBtn)`
 export const InfluenceBlock = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   padding: 4px 2px 2px;
   /* 0~100 한 줄 척도가 본문 전폭(~1000px)으로 늘어지면 막대 한 칸이 과하게 크다 */
   max-width: 760px;
@@ -1869,8 +1862,8 @@ export const InfluenceSliderInput = styled.input`
 
 export const InfluenceBar = styled.div`
   flex: 1;
-  height: 8px;
-  border-radius: 4px;
+  height: 10px;
+  border-radius: 999px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)'};
   overflow: hidden;
@@ -1886,52 +1879,44 @@ export const InfluenceFill = styled.div<{
     $tier
       ? getInfluenceTierGradient($tier)
       : 'linear-gradient(90deg, #d4d4d4 0%, #8c8c8c 100%)'};
-  border-radius: 4px;
+  border-radius: 999px;
   transition:
     width 0.3s,
     background 0.3s;
 `
 
-/** 값 칸 폭 — 아래 눈금 줄이 이 폭(+간격)만큼 오른쪽을 비워 막대와 같은 길이가 된다 */
-const INFLUENCE_VALUE_COL = 72
+/** 등급별 글자색 — 어두운 테마에서도 읽히게(예전 mid #333 은 검은 바탕에 묻혔다) */
+const influenceTierTextColor = (tier: InfluenceTier | null, isDark: boolean): string => {
+  if (tier === 'top') return isDark ? '#fbbf24' : '#b45309'
+  if (tier === 'high') return isDark ? '#f0b54a' : '#c2700a'
+  if (tier === 'mid') return isDark ? '#8fb6ff' : '#2563eb'
+  return isDark ? '#a3a3a3' : '#525252'
+}
 
+/** 별 + 큰 숫자 + 등급 알약 한 줄 */
 export const InfluenceValueGroup = styled.div`
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  width: ${INFLUENCE_VALUE_COL}px;
-  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  cursor: default;
 `
 
 export const InfluenceValue = styled.span<{ $tier: InfluenceTier | null }>`
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: ${({ $tier, theme }) =>
-    $tier === 'top'
-      ? '#b45309'
-      : $tier === 'high'
-        ? '#d97706'
-        : $tier === 'mid'
-          ? '#333333'
-          : $tier === 'low'
-            ? theme.colors.text.secondary
-            : theme.colors.text.tertiary};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 export const InfluenceTierLabel = styled.span<{ $tier: InfluenceTier }>`
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: ${({ $tier }) =>
-    $tier === 'top'
-      ? '#b45309'
-      : $tier === 'high'
-        ? '#d97706'
-        : $tier === 'mid'
-          ? '#333333'
-          : '#666666'};
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: ${({ $tier, theme }) => influenceTierTextColor($tier, theme.mode === 'dark')};
+  background: ${({ $tier, theme }) => `${influenceTierTextColor($tier, theme.mode === 'dark')}1f`};
 `
 
 /**
@@ -1941,7 +1926,6 @@ export const InfluenceTierLabel = styled.span<{ $tier: InfluenceTier }>`
 export const InfluenceAnchorRow = styled.div`
   position: relative;
   height: 30px;
-  margin-right: ${INFLUENCE_VALUE_COL + 12}px;
 `
 
 export const InfluenceAnchor = styled.div<{
@@ -1970,11 +1954,8 @@ export const InfluenceAnchor = styled.div<{
   line-height: 1.3;
   color: ${({ theme, $active, $tier }) => {
     if (!$active) return theme.colors.text.tertiary
-    if ($tier === 'top') return '#b45309'
-    if ($tier === 'high') return '#d97706'
-    if ($tier === 'mid')
-      return theme.mode === 'dark' ? '#e8e8e8' : '#171717'
-    return theme.colors.text.secondary
+    if (!$tier) return theme.colors.text.secondary
+    return influenceTierTextColor($tier, theme.mode === 'dark')
   }};
   b {
     font-size: 11px;

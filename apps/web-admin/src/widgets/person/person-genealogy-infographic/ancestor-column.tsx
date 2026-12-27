@@ -362,22 +362,23 @@ const MissingCoParentGhostBtn = styled.button<{ $side: 'left' | 'right' }>`
   top: 50%;
   ${({ $side }) => ($side === 'left' ? 'right: calc(100% + 14px);' : 'left: calc(100% + 14px);')}
   transform: translateY(-50%);
-  padding: 6px 11px;
+  padding: 6px 12px;
   font-size: 11px;
   font-weight: 600;
-  border-radius: 8px;
+  /* 점선 상자 대신 옅은 알약 — 가족 추가 단추들과 같은 모양 */
+  border-radius: 999px;
   white-space: nowrap;
   cursor: pointer;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  background: transparent;
-  border: 1px dashed ${({ theme }) => theme.colors.border.medium};
-  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)'};
+  border: none;
+  transition: color 0.15s ease, background 0.15s ease;
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.text.secondary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'};
   }
 `
 

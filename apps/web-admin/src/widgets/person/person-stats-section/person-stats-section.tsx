@@ -132,27 +132,7 @@ export function PersonStatsSection({
           )}
 
           <ContentCol $fullWidth={!hasAnyStat}>
-            {hasAnyStat && (
-              <StatList>
-                {PERSON_STAT_KEYS.map((key) => {
-                  const v = stats?.[key] ?? null
-                  return (
-                    <StatItem key={key}>
-                      <StatItemLabel>{PERSON_STAT_META[key].label}</StatItemLabel>
-                      <StatItemBar>
-                        <StatItemBarFill
-                          style={{
-                            width: `${v ?? 0}%`,
-                            background: PERSON_STAT_META[key].color,
-                          }}
-                        />
-                      </StatItemBar>
-                      <StatItemValue>{v ?? '—'}</StatItemValue>
-                    </StatItem>
-                  )
-                })}
-              </StatList>
-            )}
+            {/* 6개 수치는 레이더 축 이름 옆에 이미 있다 — 막대 목록으로 같은 숫자를 또 세우지 않는다 */}
 
             {traits.length > 0 && (
               <TraitChipReadRow>
@@ -213,24 +193,63 @@ function RadarChartView({
   const theme = useTheme()
   const isDark = theme?.mode === 'dark'
   const gridStroke = isDark ? 'rgba(255,255,255,0.16)' : '#d4d4d4'
-  const axisTickColor = isDark ? '#d4d4d4' : '#666666'
-  const data = PERSON_STAT_KEYS.map((key) => ({
+  const axisLabelColor = isDark ? '#a3a3a3' : '#737373'
+  const axisValueColor = isDark ? '#f5f5f5' : '#171717'
+  const rawData = PERSON_STAT_KEYS.map((key) => ({
     axis: PERSON_STAT_META[key].label,
-    value: (stats as Record<string, unknown> | null | undefined)?.[key] as
+    color: PERSON_STAT_META[key].color,
+    rawValue: (stats as Record<string, unknown> | null | undefined)?.[key] as
       | number
       | null
       | undefined,
-  })).map((d) => ({ ...d, value: d.value ?? 0 }))
+  }))
+  const data = rawData.map((entry) => ({ ...entry, value: entry.rawValue ?? 0 }))
+  const topValue = Math.max(...rawData.map((entry) => entry.rawValue ?? -1))
+  const byAxis = new Map(rawData.map((entry) => [entry.axis, entry]))
+
+  /** 축 끝 라벨 = 이름(작게) + 수치(크게). 가장 높은 축은 그 능력 색으로 */
+  const renderAxisTick = (tickProps: {
+    x?: number | string
+    y?: number | string
+    textAnchor?: string
+    payload?: { value?: string }
+    cy?: number | string
+  }) => {
+    const axisName = String(tickProps.payload?.value ?? '')
+    const entry = byAxis.get(axisName)
+    const tickX = Number(tickProps.x ?? 0)
+    const tickY = Number(tickProps.y ?? 0)
+    const anchor = (tickProps.textAnchor ?? 'middle') as 'start' | 'middle' | 'end'
+    const isTop = entry?.rawValue != null && entry.rawValue === topValue
+    const centerY = Number(tickProps.cy ?? tickY)
+    // 위쪽 축은 두 줄을 바깥(위)으로, 아래쪽 축은 바깥(아래)으로 밀어 도형과 겹치지 않게
+    const lineShift = tickY < centerY - 40 ? -12 : tickY > centerY + 40 ? 12 : 0
+    return (
+      <g transform={`translate(0, ${lineShift})`}>
+        <text x={tickX} y={tickY - 4} textAnchor={anchor} fontSize={11.5} fontWeight={600} fill={axisLabelColor}>
+          {axisName}
+        </text>
+        <text
+          x={tickX}
+          y={tickY + 13}
+          textAnchor={anchor}
+          fontSize={15}
+          fontWeight={800}
+          fill={isTop ? entry?.color : axisValueColor}
+          style={{ fontVariantNumeric: 'tabular-nums' }}
+        >
+          {entry?.rawValue ?? '—'}
+        </text>
+      </g>
+    )
+  }
 
   return (
     <ChartShell>
       <ResponsiveContainer width="100%" height="100%">
-        <RadarChart data={data}>
+        <RadarChart data={data} outerRadius="68%">
           <PolarGrid stroke={gridStroke} />
-          <PolarAngleAxis
-            dataKey="axis"
-            tick={{ fill: axisTickColor, fontSize: 12, fontWeight: 600 }}
-          />
+          <PolarAngleAxis dataKey="axis" tick={renderAxisTick} />
           <PolarRadiusAxis
             angle={90}
             domain={[0, 100]}
@@ -240,9 +259,10 @@ function RadarChartView({
           <Radar
             name="능력치"
             dataKey="value"
-            stroke="#525252"
-            fill="#525252"
-            fillOpacity={0.32}
+            stroke={isDark ? '#a5b4fc' : '#6366f1'}
+            strokeWidth={2}
+            fill={isDark ? '#818cf8' : '#6366f1'}
+            fillOpacity={isDark ? 0.28 : 0.18}
           />
         </RadarChart>
       </ResponsiveContainer>
@@ -295,9 +315,9 @@ const PrimaryHeaderBtn = styled.button`
 
 const BodyRow = styled.div`
   display: grid;
-  grid-template-columns: minmax(240px, 320px) 1fr;
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 32px;
+  align-items: center;
   @media (max-width: 720px) {
     grid-template-columns: 1fr;
   }
@@ -310,9 +330,9 @@ const ChartCol = styled.div`
 // #5: 모바일에서 차트 높이 축소
 const ChartShell = styled.div`
   width: 100%;
-  height: 260px;
+  height: 300px;
   @media (max-width: 720px) {
-    height: 220px;
+    height: 260px;
   }
 `
 
@@ -360,49 +380,6 @@ const EmptyCtaBtn = styled.button`
   svg {
     color: ${({ theme }) => (theme.mode === 'dark' ? '#e8e8e8' : '#171717')};
   }
-`
-
-const StatList = styled.dl`
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-`
-
-const StatItem = styled.div`
-  display: grid;
-  grid-template-columns: 64px 1fr 32px;
-  align-items: center;
-  gap: 10px;
-`
-
-const StatItemLabel = styled.dt`
-  font-size: 12.5px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
-
-const StatItemBar = styled.div`
-  height: 8px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#f4f4f4'};
-`
-
-const StatItemBarFill = styled.div`
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.18s ease;
-`
-
-const StatItemValue = styled.dd`
-  margin: 0;
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  text-align: right;
-  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const TraitChipReadRow = styled.div`

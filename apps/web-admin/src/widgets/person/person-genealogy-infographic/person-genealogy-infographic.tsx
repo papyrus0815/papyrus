@@ -36,6 +36,7 @@ import {
   FiX,
 } from 'react-icons/fi'
 import { toPng } from 'html-to-image'
+import { LuCrown } from 'react-icons/lu'
 import styled, { css, useTheme } from 'styled-components'
 
 import type { FamilyTreeData, FamilyTreePerson } from '@/shared/api/persons-family-tree'
@@ -2357,7 +2358,8 @@ export function PersonGenealogyInfographic({
                 onClick={() => setMonarchFocusMode((prev) => !prev)}
                 title="군주(재위명 보유) 카드를 선명하게 강조하고 비군주 카드를 흐리게 표시합니다"
               >
-                <span>♛ 재위 강조</span>
+                <LuCrown size={13} aria-hidden />
+                <span>재위 강조</span>
               </MonarchFocusToggleBtn>
             )}
             {(hasBothBioAndAdoptLineages || hasDescendantBothBioAndAdoptLineages) && (
@@ -2426,23 +2428,23 @@ export function PersonGenealogyInfographic({
                 맞춤
               </ControlSegmentBtn>
             </ControlSegmentGroup>
-            <RecenterCanvasBtn
+            <IconToolBtn
               type="button"
               onClick={() => recenterToEgo(true)}
+              aria-label="본인 위치로"
               title="본인 카드로 화면 중앙 이동"
             >
-              <FiCrosshair size={12} />
-              <span>본인 위치로</span>
-            </RecenterCanvasBtn>
-            <RecenterCanvasBtn
+              <FiCrosshair size={14} aria-hidden />
+            </IconToolBtn>
+            <IconToolBtn
               type="button"
               disabled={isExportingPng}
               onClick={handleExportPng}
+              aria-label={isExportingPng ? 'PNG 저장 중' : 'PNG 저장'}
               title="현재 가계도를 고해상도 PNG 이미지로 저장합니다"
             >
-              <FiDownload size={12} />
-              <span>{isExportingPng ? '저장 중…' : 'PNG 저장'}</span>
-            </RecenterCanvasBtn>
+              <FiDownload size={14} aria-hidden />
+            </IconToolBtn>
           </ControlActionsGroup>
         </TopControlRow>
 
@@ -3498,12 +3500,12 @@ const TreeSearchBox = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 27px;
-  padding: 0 8px 0 9px;
+  height: 30px;
+  padding: 0 10px 0 11px;
   border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : theme.colors.background.primary};
+  /* 도구 줄 전체를 테두리 없는 옅은 알약으로 — 선이 8개씩 서 있었다 */
+  border: 1px solid transparent;
+  background: ${({ theme }) => theme.colors.background.secondary};
   color: ${({ theme }) => theme.colors.text.tertiary};
   transition: border-color 0.15s ease;
   &:focus-within {
@@ -3573,10 +3575,11 @@ const HiddenSiblingSearchPill = styled.button`
 const MonarchFocusToggleBtn = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px 0 10px;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 650;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
@@ -3591,34 +3594,28 @@ const MonarchFocusToggleBtn = styled.button<{ $active?: boolean }>`
       ? theme.mode === 'dark'
         ? 'rgba(245, 158, 11, 0.22)'
         : 'rgba(245, 158, 11, 0.14)'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.05)'
-        : '#fafafa'};
-  border: 1px solid
-    ${({ theme, $active }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? 'rgba(251, 191, 36, 0.52)'
-          : 'rgba(217, 119, 6, 0.42)'
-        : theme.colors.border.light};
+      : theme.colors.background.secondary};
+  border: none;
   transition: all 0.15s ease;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
 const ControlSegmentGroup = styled.div`
   display: inline-flex;
   align-items: center;
-  padding: 2px;
+  height: 30px;
+  padding: 3px;
+  box-sizing: border-box;
   border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)'};
+  border: none;
+  background: ${({ theme }) => theme.colors.background.secondary};
 `
 
 const ControlSegmentBtn = styled.button<{ $active?: boolean }>`
-  padding: 2px 9px;
+  height: 100%;
+  padding: 0 10px;
   font-size: 11px;
   font-weight: ${({ $active }) => ($active ? 700 : 500)};
   border-radius: 999px;
@@ -3646,22 +3643,32 @@ const RecenterCanvasBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  height: 30px;
+  padding: 0 12px 0 10px;
   font-size: 11.5px;
   font-weight: 600;
   border-radius: 999px;
   cursor: pointer;
   color: ${({ theme }) => theme.colors.text.secondary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#fafafa'};
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => theme.colors.background.secondary};
+  border: none;
   transition: all 0.15s ease;
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.border.medium};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.10)' : 'rgba(0, 0, 0, 0.04)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.07)'};
   }
+  &:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+`
+
+/** 아이콘만 있는 동그란 도구 단추 — 본인 위치로·PNG 저장 (설명은 title·aria-label) */
+const IconToolBtn = styled(RecenterCanvasBtn)`
+  justify-content: center;
+  width: 30px;
+  padding: 0;
 `
 
 const SecondaryLineageBar = styled.div`

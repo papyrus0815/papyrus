@@ -40,6 +40,7 @@ import {
   LuCastle,
   LuChurch,
   LuCrown,
+  LuEllipsis,
   LuHeart,
   LuHourglass,
   LuLandmark,
@@ -296,7 +297,6 @@ import {
   NameMetaRow,
   NameMetaValue,
   NicknameChip,
-  NicknameReason,
   NicknameRow,
   NicknameType,
   NicknameValue,
@@ -1491,6 +1491,7 @@ export function PersonDetailPanel({
 
   /** 가족 관계 'AI로 가족 찾기' 패널 — 다른 인물로 넘어가면 닫는다 */
   const [familyAiOpen, setFamilyAiOpen] = useState(false)
+  const [familyMoreOpen, setFamilyMoreOpen] = useState(false)
   useEffect(() => {
     setFamilyAiOpen(false)
   }, [personId])
@@ -2959,7 +2960,9 @@ export function PersonDetailPanel({
               })()}
               {monarchName && (
                 <MonarchTitleRow>
-                  <MonarchCrownIcon>♛</MonarchCrownIcon>
+                  <MonarchCrownIcon aria-hidden="true">
+                    <LuCrown size={14} />
+                  </MonarchCrownIcon>
                   <MonarchNameLabel>{monarchName}</MonarchNameLabel>
                   {monarchPositionTitle && (
                     <MonarchPositionBadge>{monarchPositionTitle}</MonarchPositionBadge>
@@ -3048,154 +3051,9 @@ export function PersonDetailPanel({
                           </NicknameType>
                         )}
                         <NicknameValue>{nick.nickname}</NicknameValue>
-                        {nick.reason && (
-                          <NicknameReason>{nick.reason}</NicknameReason>
-                        )}
                       </NicknameChip>
                     ))}
                   </NicknameRow>
-                )
-              })()}
-              {(() => {
-                // 가족 구성 요약 뱃지 (부/모/배우자/자녀/형제 수)
-                const jumpToGenealogy = () => {
-                  playClickSound()
-                  handleTabChange('genealogy')
-                  window.requestAnimationFrame(() => {
-                    document
-                      .getElementById('person-detail-tab-genealogy')
-                      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-                  })
-                }
-                const badges: Array<{
-                  key: string
-                  label: string
-                  personId?: string
-                  onClick?: () => void
-                  title?: string
-                }> = []
-                if (p.father)
-                  badges.push({
-                    key: 'father',
-                    label: '부',
-                    personId: p.father.id ?? undefined,
-                  })
-                if (p.mother)
-                  badges.push({
-                    key: 'mother',
-                    label: '모',
-                    personId: p.mother.id ?? undefined,
-                  })
-                if (p.adoptiveFather)
-                  badges.push({
-                    key: 'adoptiveFather',
-                    label: '양부',
-                    personId: p.adoptiveFather.id ?? undefined,
-                    title: '양부(입양 아버지)',
-                  })
-                if (p.adoptiveMother)
-                  badges.push({
-                    key: 'adoptiveMother',
-                    label: '양모',
-                    personId: p.adoptiveMother.id ?? undefined,
-                    title: '양모(입양 어머니)',
-                  })
-                const spouseCount = totalSpouseCount
-                if (spouseCount > 0)
-                  badges.push({
-                    key: 'spouses',
-                    label: `배우자 ${spouseCount}`,
-                    onClick: jumpToGenealogy,
-                    title: '가계도 탭에서 배우자 보기',
-                  })
-                const childrenCount =
-                  (person.children ?? []).length ?? 0
-                if (childrenCount > 0)
-                  badges.push({
-                    key: 'children',
-                    label: `자녀 ${childrenCount}`,
-                    onClick: jumpToGenealogy,
-                    title: '가계도 탭에서 자녀 보기',
-                  })
-                const siblingCount = (p.siblings ?? []).length
-                if (siblingCount > 0) {
-                  // 공유 축 분해 툴팁 — 사실 진술만(이복/이부 단정 없음). REST siblings는
-                  // take 무제한(무절단 완전)이라 억제 조건 불필요. FK 미도달(구 캐시)이면 생략.
-                  const egoFks = {
-                    fatherId: p.fatherId ?? p.father?.id ?? null,
-                    motherId: p.motherId ?? p.mother?.id ?? null,
-                    adoptiveFatherId: p.adoptiveFatherId ?? p.adoptiveFather?.id ?? null,
-                    adoptiveMotherId: p.adoptiveMotherId ?? p.adoptiveMother?.id ?? null,
-                  }
-                  let fullCount = 0
-                  let fatherOnlyCount = 0
-                  let motherOnlyCount = 0
-                  let adoptiveCount = 0
-                  let hasFkData = false
-                  for (const sib of p.siblings ?? []) {
-                    if (
-                      sib?.fatherId === undefined &&
-                      sib?.motherId === undefined &&
-                      sib?.adoptiveFatherId === undefined &&
-                      sib?.adoptiveMotherId === undefined
-                    ) {
-                      continue
-                    }
-                    hasFkData = true
-                    const kinship = classifySiblingKinship(egoFks, sib)
-                    const shared = kinship.sharedAxis
-                    if (shared === 'both') fullCount += 1
-                    else if (shared === 'father') fatherOnlyCount += 1
-                    else if (shared === 'mother') motherOnlyCount += 1
-                    // 입양 형제는 공유축이 아니라 판별 결과(ADOPTIVE)로 온다 — 예전엔 늘 0으로 셌다
-                    else if (kinship.kinship === 'ADOPTIVE') adoptiveCount += 1
-                  }
-                  const parts: string[] = []
-                  if (fullCount > 0) parts.push(`부모 모두 공유 ${fullCount}`)
-                  if (fatherOnlyCount > 0) parts.push(`아버지만 공유 ${fatherOnlyCount}`)
-                  if (motherOnlyCount > 0) parts.push(`어머니만 공유 ${motherOnlyCount}`)
-                  if (adoptiveCount > 0) parts.push(`양부모 공유 ${adoptiveCount}`)
-                  badges.push({
-                    key: 'siblings',
-                    label: `형제 ${siblingCount}`,
-                    onClick: jumpToGenealogy,
-                    title: hasFkData && parts.length > 0 ? parts.join(' · ') : '가계도 탭에서 형제 보기',
-                  })
-                }
-                if (badges.length === 0) return null
-                return (
-                  <FamilyBadgeRow>
-                    {badges.map((badgeItem) => {
-                      const handleClick = badgeItem.personId
-                        ? () => handlePersonClick(badgeItem.personId!)
-                        : badgeItem.onClick
-                      return handleClick ? (
-                        <FamilyBadge
-                          key={badgeItem.key}
-                          as="button"
-                          type="button"
-                          title={badgeItem.title}
-                          aria-label={
-                            badgeItem.title
-                              ? `${badgeItem.label} — ${badgeItem.title}`
-                              : undefined
-                          }
-                          onClick={handleClick}
-                        >
-                          {badgeItem.label}
-                        </FamilyBadge>
-                      ) : (
-                        <FamilyBadge
-                          key={badgeItem.key}
-                          title={badgeItem.title}
-                          // title은 마우스 hover 전용 — SR 경로는 라벨+분해 병합 aria-label로 확보
-                          aria-label={badgeItem.title ? `${badgeItem.label} — ${badgeItem.title}` : undefined}
-                        >
-                          {badgeItem.label}
-                        </FamilyBadge>
-                      )
-                    })}
-                  </FamilyBadgeRow>
                 )
               })()}
               {/* 기본정보 + 요약: 생몰·국가·성별·가문·종교·배우자·저작·정부직위·사건·조직 */}
@@ -3300,6 +3158,151 @@ export function PersonDetailPanel({
                           : fallbackName}
                       </KpiValue>
                     </KpiItem>
+                  )
+                })()}
+                {(() => {
+                  // 가족 구성 요약 뱃지 (부/모/배우자/자녀/형제 수)
+                  const jumpToGenealogy = () => {
+                    playClickSound()
+                    handleTabChange('genealogy')
+                    window.requestAnimationFrame(() => {
+                      document
+                        .getElementById('person-detail-tab-genealogy')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+                    })
+                  }
+                  const badges: Array<{
+                    key: string
+                    label: string
+                    personId?: string
+                    onClick?: () => void
+                    title?: string
+                  }> = []
+                  if (p.father)
+                    badges.push({
+                      key: 'father',
+                      label: '부',
+                      personId: p.father.id ?? undefined,
+                    })
+                  if (p.mother)
+                    badges.push({
+                      key: 'mother',
+                      label: '모',
+                      personId: p.mother.id ?? undefined,
+                    })
+                  if (p.adoptiveFather)
+                    badges.push({
+                      key: 'adoptiveFather',
+                      label: '양부',
+                      personId: p.adoptiveFather.id ?? undefined,
+                      title: '양부(입양 아버지)',
+                    })
+                  if (p.adoptiveMother)
+                    badges.push({
+                      key: 'adoptiveMother',
+                      label: '양모',
+                      personId: p.adoptiveMother.id ?? undefined,
+                      title: '양모(입양 어머니)',
+                    })
+                  const spouseCount = totalSpouseCount
+                  if (spouseCount > 0)
+                    badges.push({
+                      key: 'spouses',
+                      label: `배우자 ${spouseCount}`,
+                      onClick: jumpToGenealogy,
+                      title: '가계도 탭에서 배우자 보기',
+                    })
+                  const childrenCount =
+                    (person.children ?? []).length ?? 0
+                  if (childrenCount > 0)
+                    badges.push({
+                      key: 'children',
+                      label: `자녀 ${childrenCount}`,
+                      onClick: jumpToGenealogy,
+                      title: '가계도 탭에서 자녀 보기',
+                    })
+                  const siblingCount = (p.siblings ?? []).length
+                  if (siblingCount > 0) {
+                    // 공유 축 분해 툴팁 — 사실 진술만(이복/이부 단정 없음). REST siblings는
+                    // take 무제한(무절단 완전)이라 억제 조건 불필요. FK 미도달(구 캐시)이면 생략.
+                    const egoFks = {
+                      fatherId: p.fatherId ?? p.father?.id ?? null,
+                      motherId: p.motherId ?? p.mother?.id ?? null,
+                      adoptiveFatherId: p.adoptiveFatherId ?? p.adoptiveFather?.id ?? null,
+                      adoptiveMotherId: p.adoptiveMotherId ?? p.adoptiveMother?.id ?? null,
+                    }
+                    let fullCount = 0
+                    let fatherOnlyCount = 0
+                    let motherOnlyCount = 0
+                    let adoptiveCount = 0
+                    let hasFkData = false
+                    for (const sib of p.siblings ?? []) {
+                      if (
+                        sib?.fatherId === undefined &&
+                        sib?.motherId === undefined &&
+                        sib?.adoptiveFatherId === undefined &&
+                        sib?.adoptiveMotherId === undefined
+                      ) {
+                        continue
+                      }
+                      hasFkData = true
+                      const kinship = classifySiblingKinship(egoFks, sib)
+                      const shared = kinship.sharedAxis
+                      if (shared === 'both') fullCount += 1
+                      else if (shared === 'father') fatherOnlyCount += 1
+                      else if (shared === 'mother') motherOnlyCount += 1
+                      // 입양 형제는 공유축이 아니라 판별 결과(ADOPTIVE)로 온다 — 예전엔 늘 0으로 셌다
+                      else if (kinship.kinship === 'ADOPTIVE') adoptiveCount += 1
+                    }
+                    const parts: string[] = []
+                    if (fullCount > 0) parts.push(`부모 모두 공유 ${fullCount}`)
+                    if (fatherOnlyCount > 0) parts.push(`아버지만 공유 ${fatherOnlyCount}`)
+                    if (motherOnlyCount > 0) parts.push(`어머니만 공유 ${motherOnlyCount}`)
+                    if (adoptiveCount > 0) parts.push(`양부모 공유 ${adoptiveCount}`)
+                    badges.push({
+                      key: 'siblings',
+                      label: `형제 ${siblingCount}`,
+                      onClick: jumpToGenealogy,
+                      title: hasFkData && parts.length > 0 ? parts.join(' · ') : '가계도 탭에서 형제 보기',
+                    })
+                  }
+                  if (badges.length === 0) return null
+                  return (
+                    <FamilyBadgeRow title="가족" role="group" aria-label="가족">
+                      <KpiIcon aria-hidden="true">
+                        <LuUsers size={15} />
+                      </KpiIcon>
+                      {badges.map((badgeItem) => {
+                        const handleClick = badgeItem.personId
+                          ? () => handlePersonClick(badgeItem.personId!)
+                          : badgeItem.onClick
+                        return handleClick ? (
+                          <FamilyBadge
+                            key={badgeItem.key}
+                            as="button"
+                            type="button"
+                            title={badgeItem.title}
+                            aria-label={
+                              badgeItem.title
+                                ? `${badgeItem.label} — ${badgeItem.title}`
+                                : undefined
+                            }
+                            onClick={handleClick}
+                          >
+                            {badgeItem.label}
+                          </FamilyBadge>
+                        ) : (
+                          <FamilyBadge
+                            key={badgeItem.key}
+                            title={badgeItem.title}
+                            // title은 마우스 hover 전용 — SR 경로는 라벨+분해 병합 aria-label로 확보
+                            aria-label={badgeItem.title ? `${badgeItem.label} — ${badgeItem.title}` : undefined}
+                          >
+                            {badgeItem.label}
+                          </FamilyBadge>
+                        )
+                      })}
+                    </FamilyBadgeRow>
                   )
                 })()}
               </KpiStrip>
@@ -5002,6 +5005,11 @@ export function PersonDetailPanel({
                       >
                         {person.mother ? '어머니 변경' : '+ 어머니 추가'}
                       </FamilyActionBtn>
+                      <FamilyActionBtn type="button" onClick={() => setFamilyAddMode('spouse')}>
+                        + 배우자 추가
+                      </FamilyActionBtn>
+                      {/* 드물게 쓰는 입양 부모·형제는 접어 둔다 — 이미 있는 경우는 늘 보여 변경할 수 있게 */}
+                      {(familyMoreOpen || p.adoptiveFather) && (
                       <FamilyActionBtn
                         type="button"
                         onClick={() => setFamilyAddMode('adoptiveFather')}
@@ -5009,6 +5017,8 @@ export function PersonDetailPanel({
                       >
                         {p.adoptiveFather ? '양부 변경' : '+ 양부(입양)'}
                       </FamilyActionBtn>
+                      )}
+                      {(familyMoreOpen || p.adoptiveMother) && (
                       <FamilyActionBtn
                         type="button"
                         onClick={() => setFamilyAddMode('adoptiveMother')}
@@ -5016,6 +5026,8 @@ export function PersonDetailPanel({
                       >
                         {p.adoptiveMother ? '양모 변경' : '+ 양모(입양)'}
                       </FamilyActionBtn>
+                      )}
+                      {familyMoreOpen && (
                       <FamilyActionBtn
                         type="button"
                         onClick={() => setFamilyAddMode('sibling')}
@@ -5023,9 +5035,17 @@ export function PersonDetailPanel({
                       >
                         + 형제 추가
                       </FamilyActionBtn>
-                      <FamilyActionBtn type="button" onClick={() => setFamilyAddMode('spouse')}>
-                        + 배우자 추가
-                      </FamilyActionBtn>
+                      )}
+                      {!familyMoreOpen && (
+                        <FamilyActionBtn
+                          type="button"
+                          onClick={() => setFamilyMoreOpen(true)}
+                          aria-label="가족 추가 단추 더 보기"
+                          title="형제·양부·양모 추가"
+                        >
+                          <LuEllipsis aria-hidden />
+                        </FamilyActionBtn>
+                      )}
                       {(genealogyCount > 0 ||
                         (familyTreeData && familyTreeData.nodes.length > 1)) && (
                         <FamilyActionBtn
@@ -5765,6 +5785,21 @@ export function PersonDetailPanel({
                         const currentTier = getInfluenceTier(current)
                         return (
                           <InfluenceBlock>
+                            {/* 숫자와 등급을 먼저 크게 — 막대·눈금은 그 아래 보조 */}
+                            <InfluenceValueGroup title={influenceTitle(current)}>
+                              <LuStar
+                                size={22}
+                                aria-hidden
+                                color={influenceStarColor(current)}
+                                fill={influenceStarColor(current)}
+                              />
+                              <InfluenceValue $tier={currentTier}>{current}</InfluenceValue>
+                              {currentTier && (
+                                <InfluenceTierLabel $tier={currentTier}>
+                                  {getInfluenceTierLabel(currentTier)}
+                                </InfluenceTierLabel>
+                              )}
+                            </InfluenceValueGroup>
                             <InfluenceSliderRow>
                               {editingInfluence ? (
                                 <InfluenceSliderInput
@@ -5782,24 +5817,20 @@ export function PersonDetailPanel({
                                   aria-label="역사적 영향력"
                                 />
                               ) : (
-                                <InfluenceBar>
+                                <InfluenceBar
+                                  title={INFLUENCE_ANCHORS.filter((anchor) => anchor.tier)
+                                    .map((anchor) => `${anchor.value} ${anchor.label}`)
+                                    .join(' · ')}
+                                >
                                   <InfluenceFill
                                     $pct={current}
                                     $tier={currentTier}
                                   />
                                 </InfluenceBar>
                               )}
-                              <InfluenceValueGroup>
-                                <InfluenceValue $tier={currentTier}>
-                                  {current}
-                                </InfluenceValue>
-                                {currentTier && (
-                                  <InfluenceTierLabel $tier={currentTier}>
-                                    {getInfluenceTierLabel(currentTier)}
-                                  </InfluenceTierLabel>
-                                )}
-                              </InfluenceValueGroup>
                             </InfluenceSliderRow>
+                            {/* 기준점 글자는 고를 때만 — 읽을 땐 등급 이름 하나로 충분하다(막대 툴팁에 척도) */}
+                            {editingInfluence && (
                             <InfluenceAnchorRow>
                               {INFLUENCE_ANCHORS.map((a) => (
                                 <InfluenceAnchor
@@ -5818,6 +5849,7 @@ export function PersonDetailPanel({
                                 </InfluenceAnchor>
                               ))}
                             </InfluenceAnchorRow>
+                            )}
                           </InfluenceBlock>
                         )
                       })()}

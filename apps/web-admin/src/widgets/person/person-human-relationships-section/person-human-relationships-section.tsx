@@ -22,8 +22,11 @@ import {
   FiCalendar,
   FiChevronRight,
   FiEdit2,
+  FiFeather,
   FiPlus,
+  FiShield,
   FiTrash2,
+  FiTrendingUp,
   FiUser,
   FiUsers,
   FiX,
@@ -893,9 +896,6 @@ export function PersonHumanRelationshipsSection({
             <AffinityInlineLabel>
               {AFFINITY_SPECTRUM[affinityValue]?.label ?? '—'}
             </AffinityInlineLabel>
-            <AffinitySign>
-              {AFFINITY_SPECTRUM[affinityValue]?.short ?? ''}
-            </AffinitySign>
           </AffinityInline>
         ) : (
           <AffinityUnsetLine title="친밀도가 사료에서 확인되지 않거나 의도적으로 입력하지 않음. 0(중립)과는 다름.">
@@ -910,21 +910,24 @@ export function PersonHumanRelationshipsSection({
               <ExtraDimChip
                 title={`신뢰도: ${TRUST_SPECTRUM[rel.trustLevel].label}`}
               >
-                신뢰 {TRUST_SPECTRUM[rel.trustLevel].short}
+                <FiShield size={11} aria-hidden />
+                {TRUST_SPECTRUM[rel.trustLevel].label}
               </ExtraDimChip>
             )}
             {rel.powerDynamic != null && (
               <ExtraDimChip
                 title={`권력 비대칭: ${POWER_SPECTRUM[rel.powerDynamic].label} (이 인물 기준)`}
               >
-                권력 {POWER_SPECTRUM[rel.powerDynamic].short}
+                <FiTrendingUp size={11} aria-hidden />
+                {POWER_SPECTRUM[rel.powerDynamic].label}
               </ExtraDimChip>
             )}
             {rel.formality != null && (
               <ExtraDimChip
                 title={`격식: ${FORMALITY_SPECTRUM[rel.formality].label}`}
               >
-                격식 {FORMALITY_SPECTRUM[rel.formality].short}
+                <FiFeather size={11} aria-hidden />
+                {FORMALITY_SPECTRUM[rel.formality].label}
               </ExtraDimChip>
             )}
           </ExtraDimRow>
@@ -2327,11 +2330,20 @@ function formatRelationshipPeriod(
   start: string | null,
   end: string | null,
 ): string {
-  if (start && end)
-    return `${formatDateDisplay(start)} ~ ${formatDateDisplay(end)}`
-  if (start) return `${formatDateDisplay(start)} ~`
-  if (end) return `~ ${formatDateDisplay(end)}`
+  // 카드에는 'YYYY-MM-DD' 대신 읽히는 한국어 날짜로
+  if (start && end) return `${formatPeriodDateKo(start)} – ${formatPeriodDateKo(end)}`
+  if (start) return `${formatPeriodDateKo(start)}부터`
+  if (end) return `${formatPeriodDateKo(end)}까지`
   return ''
+}
+
+/** 'YYYY-MM-DD'(BC는 '-' 접두) → '1918년 1월 1일' / 'BC 50년 3월 1일' */
+function formatPeriodDateKo(iso: string): string {
+  const match = /^(-?)(\d{1,6})-(\d{2})-(\d{2})/.exec(iso)
+  if (!match) return formatDateDisplay(iso)
+  const [, bcSign, yearText, monthText, dayText] = match
+  const yearLabel = bcSign ? `BC ${Number(yearText)}년` : `${Number(yearText)}년`
+  return `${yearLabel} ${Number(monthText)}월 ${Number(dayText)}일`
 }
 
 /** 인물 brief → 생몰년 표시. 정본 formatLifespan에 위임(ISO→부호연도, 네이티브 Date 금지). */
@@ -2757,15 +2769,6 @@ const AffinityReadDot = styled.span<{
     $filled ? `0 0 0 1px ${polarityColor($polarity).active}33` : 'none'};
 `
 
-const AffinitySign = styled.span`
-  display: inline-block;
-  margin-left: 6px;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
 const RelMeta = styled.p`
   margin: 0 0 8px;
   font-size: 12px;
@@ -3132,30 +3135,16 @@ const RelList = styled.ul`
 `
 
 const RelCard = styled(motion.li)<{ $variant: 'mentor' | 'general' }>`
-  padding: 14px 16px;
-  border-radius: 12px;
-  transition:
-    box-shadow 0.16s ease,
-    border-color 0.16s ease;
-  ${({ theme }) =>
-    theme.mode === 'dark'
-      ? css`
-          background: rgba(255, 255, 255, 0.03);
-          border: 1px solid rgba(255, 255, 255, 0.07);
-        `
-      : css`
-          background: #fafbfc;
-          border: 1px solid ${theme.colors.border.light};
-        `}
+  /* 테두리 상자 대신 옅은 바탕의 둥근 판 — 탭 안에 선이 너무 많았다 */
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: none;
+  transition: background-color 0.16s ease;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : theme.colors.background.secondary};
   &:hover {
-    box-shadow: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? '0 1px 8px rgba(0, 0, 0, 0.2)'
-        : '0 2px 10px rgba(0, 0, 0, 0.06)'};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.1)'
-        : theme.colors.border.default};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.055)'};
   }
 `
 
@@ -3345,7 +3334,7 @@ const TagChip = styled.span<{ $tone: 'positive' | 'negative' | 'neutral' }>`
   letter-spacing: 0.01em;
   color: ${({ $tone }) => tagToneColor($tone).fg};
   background: ${({ $tone }) => tagToneColor($tone).bg};
-  border: 1px solid ${({ $tone }) => tagToneColor($tone).border};
+  border: none;
 `
 
 const TagToggle = styled.button<{
@@ -3482,20 +3471,15 @@ const ExtraDimChip = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: -0.005em;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(199,210,254,0.85)' : '#525252'};
+  color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(128, 128, 128, 0.06)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.06)'
-        : 'rgba(128, 128, 128, 0.15)'};
+    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)'};
+  border: none;
 `
 
 /** 추가 차원(신뢰·권력·격식) 5단계 picker — 친밀도와 같은 -2..+2이지만 별도 라벨/심볼 */
