@@ -1,14 +1,12 @@
 import { useRef, useState } from 'react'
 
-import { FiFileText, FiImage, FiLink, FiPlus, FiStar, FiUploadCloud, FiX } from 'react-icons/fi'
+import { FiImage, FiLink, FiStar, FiUploadCloud, FiX } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
 import {
   ledgerAccent,
   ledgerAccentSubtle,
   ledgerBackground,
-  ledgerHairlineStrong,
-  RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 import { type UpdateEventDto } from '@/shared/api/events'
 import { getUploadImageUrl, toUploadStoragePath, uploadImage } from '@/shared/api/upload'
@@ -225,7 +223,7 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
           <S.SectionHeader>
             <S.SectionTitle>이미지</S.SectionTitle>
             {images.length > 0 && (
-              <S.SectionSubtitle>{images.length}건</S.SectionSubtitle>
+              <S.SectionSubtitle>{images.length}</S.SectionSubtitle>
             )}
             {!readOnly && (
               <S.SectionActions>
@@ -235,15 +233,17 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
                   disabled={uploading}
                 >
                   <FiUploadCloud size={13} aria-hidden />
-                  {uploading ? '업로드 중…' : '파일 업로드'}
+                  {uploading ? '올리는 중…' : '올리기'}
                 </HeaderControlBtn>
                 <HeaderControlBtn
                   type="button"
                   $active={adding}
+                  aria-pressed={adding}
                   onClick={() => setAdding((previous) => !previous)}
+                  aria-label="URL로 추가"
+                  title="URL로 추가"
                 >
-                  <FiPlus size={13} aria-hidden />
-                  URL로 추가
+                  <FiLink size={13} aria-hidden />
                 </HeaderControlBtn>
               </S.SectionActions>
             )}
@@ -342,20 +342,16 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
                   if (files && files.length > 0) void handleFiles(files)
                 }
           }
-          title={
-            uploading
-              ? '이미지 파일을 업로드하는 중…'
-              : '아직 등록된 이미지 자료가 없습니다'
-          }
+          title={uploading ? '올리는 중…' : dragOver ? '여기에 놓으세요' : '아직 이미지가 없어요'}
           description={
             readOnly
-              ? '이 사건에 등록된 사진·전투 지도·문서 스캔 이미지가 없습니다.'
-              : '당시 사진·지도·사료 스캔본을 등록하면 상단 대표 이미지와 자료 갤러리가 구성됩니다. 이미지 파일을 이 영역에 끌어다 놓아도 바로 업로드됩니다.'
+              ? '이 사건에는 아직 사진·지도가 없어요.'
+              : '사진·지도·사료 스캔을 올리면 첫 장이 맨 위 대표 이미지가 돼요. 끌어다 놓아도 돼요.'
           }
           primaryAction={
             !readOnly
               ? {
-                  label: uploading ? '업로드 중…' : '이미지 파일 업로드',
+                  label: uploading ? '올리는 중…' : '이미지 올리기',
                   Icon: FiUploadCloud,
                   onClick: () => fileInputRef.current?.click(),
                   disabled: uploading,
@@ -365,28 +361,12 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
           secondaryAction={
             !readOnly
               ? {
-                  label: '외부 URL로 추가',
+                  label: 'URL로 추가',
                   Icon: FiLink,
                   onClick: () => setAdding(true),
                   disabled: uploading,
                 }
               : undefined
-          }
-          features={
-            readOnly
-              ? undefined
-              : [
-                  {
-                    Icon: FiStar,
-                    title: '상단 대표 이미지 자동 지정',
-                    description: '첫 번째 등록 이미지는 사건 헤더 대표 썸네일로 자동 지정되며 언제든 변경할 수 있습니다.',
-                  },
-                  {
-                    Icon: FiFileText,
-                    title: '캡션 · 사료 출처 및 확대 보기',
-                    description: '이미지마다 설명과 사료 출처를 남기고 클릭 한 번으로 원본 비율을 크게 확인합니다.',
-                  },
-                ]
           }
         />
       )}
@@ -505,9 +485,8 @@ const Grid = styled.div<{ $dragOver: boolean; $wide: boolean; $count: number }>`
         : 'repeat(auto-fill, minmax(240px, 1fr))'};
   gap: ${({ $count }) => ($count <= 2 ? '24px' : '20px')};
   padding: 4px 0;
-  border-radius: ${RADIUS.MD};
-  border: 1px dashed transparent;
-  transition: border-color 0.14s, background 0.14s;
+  border-radius: 16px;
+  transition: background 0.14s, box-shadow 0.14s;
 
   @media (max-width: 640px) {
     grid-template-columns: ${({ $count }) => ($count === 1 ? 'minmax(0, 1fr)' : 'repeat(2, 1fr)')};
@@ -517,9 +496,9 @@ const Grid = styled.div<{ $dragOver: boolean; $wide: boolean; $count: number }>`
   ${({ $dragOver, theme }) =>
     $dragOver &&
     css`
-      border-color: ${ledgerAccent(theme.mode)};
-      /* 드래그 중 강조면 — 생 rgba(99,102,241)이 아니라 액센트 면 토큰으로. */
+      /* 드래그 중 강조면 — 점선 테두리 대신 액센트 면 + 바깥 여백 */
       background: ${ledgerAccentSubtle(theme.mode)};
+      box-shadow: 0 0 0 10px ${ledgerAccentSubtle(theme.mode)};
     `}
 `
 
@@ -537,7 +516,7 @@ const ImageButton = styled.button`
   flex-direction: column;
   background: transparent;
   border: none;
-  border-radius: ${RADIUS.SM};
+  border-radius: 14px;
   overflow: hidden;
   cursor: pointer;
   padding: 0;
@@ -696,16 +675,17 @@ const FormLabel = styled.label`
 const FormInput = styled.input`
   font-family: inherit;
   font-size: 13.5px;
-  padding: 7px 10px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: transparent;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')};
   color: ${({ theme }) => theme.colors.text.primary};
   outline: none;
-  transition: border-color 0.14s;
+  transition: border-color 0.14s, background 0.14s;
 
   &:focus {
     border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: transparent;
   }
 `
 
@@ -724,8 +704,8 @@ const FormActions = styled.div`
 const baseFormBtn = `
   display: inline-flex;
   align-items: center;
-  padding: 6px 14px;
-  border-radius: ${RADIUS.SM};
+  padding: 7px 16px;
+  border-radius: 999px;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;

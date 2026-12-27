@@ -9,6 +9,7 @@ import styled, { css } from 'styled-components'
 
 import {
   ledgerAccent,
+  ledgerAccentSubtle,
   ledgerBackground,
   ledgerHairlineStrong,
   ledgerHoverFill,
@@ -75,16 +76,16 @@ export const ViewSwitch = styled.div`
   display: inline-flex;
   padding: 3px;
   gap: 2px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
 `
 
 export const ViewSwitchItem = styled.button<{ $active: boolean }>`
-  height: 28px;
+  height: 26px;
   padding: 0 12px;
   border: none;
-  border-radius: 7px;
-  font-size: 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   background: ${({ $active, theme }) =>
@@ -134,72 +135,51 @@ export const TextButton = styled.button`
 export const StatRow = styled.dl`
   margin: 0;
   display: grid;
-  /* 기본(좁은 패널)은 2열 — 5칸이 auto-fit로 4+1로 꺾이면 마지막 칸 혼자 둘째 줄에 남았다 */
+  /* 선 없는 옅은 타일 넷 — 좁으면 2×2, 넓으면 한 줄 */
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  /* 칸 사이 세로선은 부모에서 — 자식의 '& + &'는 props가 다른 형제(흐린 칸)와 매칭이 안 된다 */
-  > *:nth-child(even) {
-    padding-left: 16px;
-    border-left: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  }
-  > *:nth-child(n + 3) {
-    border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  }
-  /* 2열에서 다섯째(기록 충실도)가 혼자 반 칸만 쓰고 오른쪽이 비었다 — 홀수 끝 칸은 한 줄을 다 쓴다
-     (5칸 한 줄 규칙이 아래에서 같은 선택자로 되돌린다) */
-  > *:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-  /* 패널이 600px 이상이면 5칸 한 줄 — 칸 사이 세로선만 */
+  gap: 10px;
   @container overviewpanel (min-width: 600px) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    > *:nth-child(n) {
-      padding-left: 0;
-      border-left: none;
-      border-top: none;
-    }
-    /* nth-child — 위 초기화와 우선순위가 같아야 뒤에 오는 이 규칙이 이긴다(* + * 는 약하다) */
-    > *:nth-child(n + 2) {
-      padding-left: 16px;
-      border-left: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-    }
-    > *:last-child:nth-child(odd) {
-      grid-column: auto;
-    }
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 `
 
 export const Stat = styled.div<{ $muted?: boolean; $link?: boolean }>`
-  padding: 14px 18px 14px 0;
+  padding: 14px 16px 15px;
+  border-radius: 16px;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
   /* 칸을 누르면 그 숫자를 펼친 탭으로 */
   ${({ $link, theme }) =>
     $link
       ? `cursor: pointer;
-  border-radius: 6px;
-  transition: background 0.12s;
-  &:hover { background: ${ledgerHoverFill(theme.mode)}; }
-  &:focus-visible { outline: 2px solid ${ledgerAccent(theme.mode)}; outline-offset: -2px; }`
+  transition: background 0.12s, transform 0.16s;
+  &:hover { background: ${ledgerHoverFill(theme.mode)}; transform: translateY(-1px); }
+  &:focus-visible { outline: 2px solid ${ledgerAccent(theme.mode)}; outline-offset: 2px; }`
       : ''}
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
   opacity: ${({ $muted }) => ($muted ? 0.55 : 1)};
 `
 
 export const StatLabel = styled.dt`
-  order: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
+
+  svg {
+    width: 14px;
+    height: 14px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
 `
 
 export const StatValue = styled.dd<{ $pair?: boolean }>`
-  order: 1;
   margin: 0;
-  /* 숫자 둘(진영 6 · 수치 0)은 한 줄을 지키게 조금 작게 — 좁은 칸에서 '0'만 둘째 줄로 떨어졌다 */
-  font-size: ${({ $pair }) => ($pair ? 'clamp(22px, 2vw, 30px)' : 'clamp(26px, 2.4vw, 34px)')};
+  font-size: ${({ $pair }) => ($pair ? 'clamp(22px, 2vw, 28px)' : 'clamp(24px, 2.2vw, 30px)')};
   white-space: nowrap;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -216,34 +196,11 @@ export const StatOf = styled.span`
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
-/** 한 칸에 숫자가 둘일 때 숫자 앞 이름표('진영 6  수치 0') */
-export const StatUnit = styled.span<{ $gap?: boolean }>`
-  margin: ${({ $gap }) => ($gap ? '0 3px 0 10px' : '0 3px 0 0')};
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-export const StatNote = styled.span`
-  order: 3;
-  font-size: 11.5px;
-  line-height: 1.35;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  /* 두 줄까지 — 한 줄 말줄임이면 1100 화면에서 '최다 오스만 제국 1…'로 숫자가 잘렸다 */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  word-break: keep-all;
-`
-
 /** 충실도 막대 — 숫자 밑에 얇게 */
 export const Meter = styled.span`
-  order: 4;
   display: block;
   height: 4px;
-  margin-top: 6px;
+  margin-top: 2px;
   border-radius: 999px;
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
   overflow: hidden;
@@ -271,62 +228,55 @@ export const SectionNav = styled.div`
   top: var(--event-tabs-height, 45px);
   z-index: 4;
   margin: -12px 0 0;
+  padding: 8px 0;
   display: flex;
-  align-items: stretch;
-  gap: 2px;
+  align-items: center;
+  gap: 4px;
   overflow-x: auto;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   scrollbar-width: none;
 `
 
 /** 탭 목록 — 탭 줄 안에서 탭만 묶는다(오른쪽 거르기 요약은 목록 밖) */
 export const SectionTabs = styled.div`
   display: flex;
-  align-items: stretch;
-  gap: 2px;
+  align-items: center;
+  gap: 4px;
 `
 
 /**
- * 탭 하나 — 위에 성격 낱말(언제·누가·무엇·얼마나), 아래에 이름·건수. 고른 탭은 아래 굵은 선.
- * 예전 목차는 둥근 알약이라 '지금 어디'가 옅은 회색 바탕뿐이었다.
+ * 탭 하나 — 아이콘 + 짧은 이름 + 숫자 한 줄 알약. 고른 탭은 옅은 면.
+ * 예전엔 위에 성격 낱말(시기 흐름·국가·인물…)까지 두 줄이라 일곱 개가 빽빽했다.
  */
 export const SectionNavLink = styled.button<{ $active?: boolean }>`
-  position: relative;
   flex-shrink: 0;
-  display: inline-grid;
-  grid-template-columns: auto auto;
-  grid-template-rows: auto auto;
-  column-gap: 6px;
-  align-items: baseline;
-  padding: 8px 16px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
   border: none;
-  background: none;
+  border-radius: 999px;
+  background: ${({ $active, theme }) => ($active ? ledgerAccentSubtle(theme.mode) : 'transparent')};
   font: inherit;
   font-size: 13.5px;
-  font-weight: ${({ $active }) => ($active ? 600 : 500)};
+  font-weight: ${({ $active }) => ($active ? 700 : 500)};
   color: ${({ $active, theme }) => ($active ? theme.colors.text.primary : theme.colors.text.secondary)};
   cursor: pointer;
-  &::after {
-    content: '';
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: -1px;
-    height: 2px;
-    border-radius: 2px 2px 0 0;
-    background: ${({ $active, theme }) => ($active ? ledgerAccent(theme.mode) : 'transparent')};
+  transition: background 0.14s, color 0.14s;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    color: ${({ $active, theme }) => ($active ? ledgerAccent(theme.mode) : theme.colors.text.tertiary)};
   }
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-  }
-  &:hover::after {
-    background: ${({ $active, theme }) => ($active ? ledgerAccent(theme.mode) : ledgerHairlineStrong(theme.mode))};
+    background: ${({ $active, theme }) => ($active ? ledgerAccentSubtle(theme.mode) : ledgerHoverFill(theme.mode))};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-    outline-offset: -2px;
-    border-radius: 6px;
+    outline-offset: 1px;
   }
 `
 
@@ -368,15 +318,6 @@ export const SectionNavFilter = styled.div`
       display: none;
     }
   }
-`
-
-/** 탭 위 성격 낱말 — 두 칸을 가로질러 왼쪽 위에 */
-export const SectionNavHint = styled.span`
-  grid-column: 1 / -1;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 export const SectionNavCount = styled.span`
@@ -454,10 +395,10 @@ export const GroupCard = styled.button<{ $active: boolean }>`
   max-width: 360px;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid
-    ${({ $active, theme }) => ($active ? theme.colors.text.primary : theme.colors.border.light)};
+  /* 테두리 알약 → 면 알약: 고른 묶음은 진한 면, 나머지는 옅은 면 */
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: ${({ $active, theme }) => ($active ? ledgerSubtleFill(theme.mode) : 'transparent')};
+  background: ${({ $active, theme }) => ($active ? ledgerAccentSubtle(theme.mode) : ledgerSubtleFill(theme.mode))};
   font: inherit;
   font-size: 13px;
   font-weight: ${({ $active }) => ($active ? 700 : 500)};
@@ -1762,12 +1703,16 @@ export const OutsideTag = styled.span`
 `
 
 /** 간트 '묶음 만들기' 켜기 */
+/* 테두리 상자 → 옅은 면 알약(사건 상세 단추 통일) */
 export const RegroupToggle = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   height: 30px;
   padding: 0 12px;
-  border: 1px solid ${({ $active, theme }) => ($active ? ledgerAccent(theme.mode) : theme.colors.border.light)};
-  border-radius: 8px;
-  background: ${({ $active, theme }) => ($active ? ledgerHoverFill(theme.mode) : 'transparent')};
+  border: none;
+  border-radius: 999px;
+  background: ${({ $active, theme }) => ($active ? ledgerAccentSubtle(theme.mode) : ledgerSubtleFill(theme.mode))};
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -1776,6 +1721,11 @@ export const RegroupToggle = styled.button<{ $active: boolean }>`
   margin-left: auto;
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ $active, theme }) => ($active ? ledgerAccentSubtle(theme.mode) : ledgerHoverFill(theme.mode))};
+  }
+  svg {
+    width: 13px;
+    height: 13px;
   }
   & + * {
     margin-left: 0;

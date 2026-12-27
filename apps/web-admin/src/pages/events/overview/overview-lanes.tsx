@@ -118,8 +118,8 @@ export function GroupLanesPanel({
     <S.Panel $wide aria-labelledby="overview-lanes-title">
       <S.PanelHead>
         <S.PanelTitle id="overview-lanes-title">묶음별 흐름</S.PanelTitle>
-        <S.PanelNote>
-          묶음마다 한 줄 · 세로로 같은 자리가 같은 때 · 점 = 하루, 막대 = 기간 · 누르면 그 사건
+        <S.PanelNote title="묶음마다 한 줄 · 세로로 같은 자리가 같은 때 · 점 = 하루, 막대 = 기간">
+          누르면 그 사건
         </S.PanelNote>
       </S.PanelHead>
       <Grid>

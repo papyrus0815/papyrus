@@ -1,5 +1,50 @@
 [
   {
+    "id": "wl-20261227-012",
+    "date": "2026-12-27",
+    "title": "묶음 사건 '하위 종합' 탭 정리 — 이름을 '하위 사건'으로, 숫자 4칸·보기 탭 한 줄",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "무엇을 하는지 드러나지 않던 '하위 종합' 탭을 '하위 사건'으로 바꾸고, 세로선 숫자 띠 5칸을 아이콘 타일 4칸으로, 두 줄 보기 탭 7개를 아이콘 한 줄 알약으로, 연표 머리의 테두리 단추를 면 알약·아이콘으로 줄였다.",
+    "details": [
+      "탭 이름 '하위 종합' → '하위 사건'(사건 구조 안내 문구도 함께)",
+      "숫자 띠: 세로선·보조 설명 있는 5칸 → 옅은 면 타일 4칸(하위 사건·참여국·인물·기록 채움), 직계·최다 나라 같은 보조 말은 툴팁, 진영·수치 칸은 '집계' 보기로",
+      "보기 탭: '시기 흐름/간트 연표 48' 두 줄 → 아이콘 + '연표·참여국·집계·지도·3D·관계망·점검' + 숫자 한 줄 알약, 고른 탭은 옅은 면, 밑줄 제거",
+      "연표 머리: '묶음 만들기'·'연결 N' 테두리 상자 → 아이콘 달린 면 알약, '? 기호 안내' → 물음표 아이콘, '하위 사건에 맞춤/상위 기간 전체' → '맞춤/전체 기간'(툴팁에 설명)",
+      "묶음 거르기 칩 테두리 제거, '묶음별 흐름'·'시기 분포'의 긴 설명은 툴팁으로"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/overview/event-overview.page.tsx",
+      "apps/web-admin/src/pages/events/overview/overview.styles.ts",
+      "apps/web-admin/src/pages/events/overview/overview-sections.tsx",
+      "apps/web-admin/src/pages/events/overview/overview-lanes.tsx",
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-kind-guide-modal.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261227-011",
+    "date": "2026-12-27",
+    "title": "사건 상세 자료 탭 정리 + 탭 밑줄 어긋남 수정",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "자료 탭 빈 화면을 한 줄 설명과 두 단추로 줄이고 갤러리 머리 단추·사진 모서리·URL 입력 폼을 부드럽게 다듬었으며, 개수 배지가 늦게 붙으면 탭 밑줄이 왼쪽으로 어긋나던 문제를 고쳤다.",
+    "details": [
+      "탭 밑줄: 바 크기만 지켜봐서 '연관 · 요인 1' 배지가 뒤늦게 붙으면 뒤 탭 밑줄이 글자보다 왼쪽에 남았음 → 탭 하나하나도 ResizeObserver로 지켜봄",
+      "빈 화면: '아직 이미지가 없어요' + 한 줄 설명(끌어다 놓기 포함), '이미지 올리기'·'URL로 추가', 끌어 오는 중엔 '여기에 놓으세요', 뻔한 안내 2개(다른 기록) 제거",
+      "갤러리 머리: '파일 업로드'·'URL로 추가' → '올리기' + 링크 아이콘, 개수 '3건' → '3'",
+      "드래그 강조는 점선 테두리 대신 옅은 면, 사진 모서리 14px, URL 입력칸은 테두리 대신 옅은 면·단추는 알약"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/detail-appendix.tsx",
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-010",
     "date": "2026-12-27",
     "title": "사건 상세 연관·요인 탭 단순화 — 빈 줄은 칩으로, 머리 단추는 아이콘으로",
@@ -19,7 +64,7 @@
       "apps/web-admin/src/pages/events/detail/components/keywords-block.tsx",
       "apps/web-admin/src/pages/events/detail/components/detail-network.styles.ts"
     ],
-    "commit": null,
+    "commit": "ced484fb8",
     "author": "Claude"
   },
   {

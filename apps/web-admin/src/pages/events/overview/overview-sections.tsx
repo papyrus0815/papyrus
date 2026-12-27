@@ -5,6 +5,7 @@
  * 한 패널에서 사건에 마우스를 올리면(`hotId`) 세 패널 모두 그 사건을 칠한다.
  */
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react'
+import { LuCheck, LuCircleHelp, LuGroup, LuWorkflow } from 'react-icons/lu'
 
 import { Link } from 'react-router-dom'
 import styled, { useTheme } from 'styled-components'
@@ -386,6 +387,7 @@ export function GanttPanel({
             $active={regrouping}
             onClick={() => (regrouping ? endRegroup() : setRegrouping(true))}
           >
+            {regrouping ? <LuCheck aria-hidden="true" /> : <LuGroup aria-hidden="true" />}
             {regrouping ? '고르기 끝' : '묶음 만들기'}
           </S.RegroupToggle>
         )}
@@ -397,6 +399,7 @@ export function GanttPanel({
             onClick={onToggleLinks}
             title="하위 사건끼리 이어 둔 관련 사건(직접 계기·배경·대응…)을 막대 사이 화살표로"
           >
+            <LuWorkflow aria-hidden="true" />
             연결 {relations.length}
           </S.RegroupToggle>
         )}
@@ -407,8 +410,10 @@ export function GanttPanel({
             aria-expanded={guideOpen}
             aria-haspopup="dialog"
             onClick={() => setGuideOpen((open) => !open)}
+            aria-label="기호 안내"
+            title="기호 안내"
           >
-            ? 기호 안내
+            <LuCircleHelp size={16} aria-hidden="true" />
           </GanttGuideToggle>
           {guideOpen && (
             <GanttGuidePopover role="dialog" aria-label="전개 간트 기호 안내">
@@ -437,16 +442,18 @@ export function GanttPanel({
             $active={fit === 'children'}
             aria-pressed={fit === 'children'}
             onClick={() => onFitChange('children')}
+            title="하위 사건이 있는 기간만 — 막대가 넓게 보인다"
           >
-            하위 사건에 맞춤
+            맞춤
           </S.ViewSwitchItem>
           <S.ViewSwitchItem
             type="button"
             $active={fit === 'parent'}
             aria-pressed={fit === 'parent'}
             onClick={() => onFitChange('parent')}
+            title="이 사건의 시작부터 끝까지 전체 기간"
           >
-            상위 기간 전체
+            전체 기간
           </S.ViewSwitchItem>
         </S.ViewSwitch>
         {domainsShown.length > 1 && (
@@ -1444,7 +1451,7 @@ export function DistributionPanel({
         <S.PanelNote>
           {part === 'types'
             ? '어떤 일이 많았나 — 막대를 누르면 그 세부만 남는다'
-            : '언제 몰렸나 — 칸을 누르면 그 시기에 진행 중이던 사건만 남는다'}
+            : '칸을 누르면 그 시기만'}
         </S.PanelNote>
       </S.PanelHead>
 
@@ -1578,8 +1585,7 @@ export function DistributionPanel({
             <S.Scroll>
               <S.GanttGrid>
                 <S.HistogramScale aria-hidden="true">
-                  <span>최대 {maxActive}건</span>
-                  <span>막대 높이 = 그 시기에 진행 중인 하위 수</span>
+                  <span title="막대 높이 = 그 시기에 진행 중인 하위 사건 수">최대 {maxActive}건</span>
                 </S.HistogramScale>
                 <div>
                   {histogram}
@@ -2706,14 +2712,12 @@ const GanttGuideToggle = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid
-    ${({ $active, theme }) => {
-      const m = theme.mode === 'dark' ? 'dark' : 'light'
-      return $active ? ledgerAccentBorder(m) : ledgerHairlineStrong(m)
-    }};
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
   background: ${({ $active, theme }) => {
     const m = theme.mode === 'dark' ? 'dark' : 'light'
     return $active ? ledgerAccentSubtle(m) : 'transparent'

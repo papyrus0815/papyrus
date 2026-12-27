@@ -22,6 +22,17 @@ import {
   FiUsers,
   FiX,
 } from 'react-icons/fi'
+import {
+  LuBox,
+  LuChartGantt,
+  LuChartPie,
+  LuClipboardCheck,
+  LuFlag,
+  LuLayers,
+  LuMapPin,
+  LuNetwork,
+  LuUsers,
+} from 'react-icons/lu'
 import { useSearchParams } from 'react-router-dom'
 import { useTheme } from 'styled-components'
 
@@ -100,15 +111,18 @@ import * as S from './overview.styles'
  * - 구성: 무엇 — 세부 분야 + 진영·수치
  * - 기록: 얼마나 채웠나 — 기록 점검
  */
+/*
+ * 보기 탭 — 두 줄(성격 낱말 + 이름 + 숫자)이던 것을 아이콘 + 짧은 이름 한 줄로. 성격·설명은 툴팁으로.
+ */
 const SURVEY_VIEWS = [
-  { id: 'timeline', label: '간트 연표', hint: '시기 흐름' },
-  { id: 'participants', label: '참여국 분포', hint: '국가·인물' },
-  { id: 'composition', label: '유형·규모 집계', hint: '분류·수치' },
+  { id: 'timeline', label: '연표', hint: '하위 사건이 언제 일어났는지 — 간트 연표와 시기 분포', Icon: LuChartGantt },
+  { id: 'participants', label: '참여국', hint: '어느 나라·인물이 몇 건에 나오는지', Icon: LuFlag },
+  { id: 'composition', label: '집계', hint: '유형·분야별 건수와 진영·수치', Icon: LuChartPie },
   /* 어디서·왜 — 하위 전부의 핀과 하위끼리의 연결. 루트 상세의 지도·연관은 루트 자신만 봐서 안 보였다 */
-  { id: 'map', label: '발생 지도', hint: '위치 분포' },
-  { id: 'spacetime', label: '3D 시공간', hint: '입체 궤적' },
-  { id: 'links', label: '하위 관계망', hint: '내부 인과' },
-  { id: 'records', label: '누락 점검', hint: '기록 충실도' },
+  { id: 'map', label: '지도', hint: '하위 사건이 일어난 곳', Icon: LuMapPin },
+  { id: 'spacetime', label: '3D', hint: '시간 × 장소를 입체로', Icon: LuBox },
+  { id: 'links', label: '관계망', hint: '하위 사건끼리의 원인·결과 연결', Icon: LuNetwork },
+  { id: 'records', label: '점검', hint: '하위 사건마다 빠진 기록 — 채운 비율', Icon: LuClipboardCheck },
 ] as const
 type SurveyView = (typeof SURVEY_VIEWS)[number]['id']
 const isSurveyView = (value: string | null): value is SurveyView =>
@@ -624,69 +638,63 @@ export function EventOverviewPanel({
     <S.Page style={{ '--survey-tabs-height': `${tabBarHeight}px` } as React.CSSProperties}>
       {/* 거르기가 걸리면 숫자 줄도 걸린 사건 기준 — 하위 사건은 '12 / 20'으로 전체를 함께 */}
       <S.StatRow data-filtered={filteredStats ? '' : undefined}>
-        <S.Stat {...statLink('timeline', '간트 연표')}>
-          <S.StatLabel>하위 사건</S.StatLabel>
+        {/*
+         * 숫자 다섯 칸(보조 설명·세로선 포함)이 지면 첫머리를 무겁게 덮었다 — 넷으로 줄이고 아이콘 + 숫자 + 이름만.
+         * 직계·묶음 수, 최다 나라 같은 보조 말은 툴팁으로. 진영·수치는 '집계' 탭이 맡는다.
+         */}
+        <S.Stat
+          {...statLink('timeline', '연표')}
+          title={
+            filteredStats
+              ? '거른 사건 기준'
+              : `직계 ${derived.directCount}${groups.length > 0 ? ` · 묶음 ${groups.length} · 개별 ${singleIds.length}` : descendants.length > derived.directCount ? ` · 그 아래 ${descendants.length - derived.directCount}` : ''} — 누르면 연표`
+          }
+        >
+          <S.StatLabel>
+            <LuLayers aria-hidden="true" />
+            하위 사건
+          </S.StatLabel>
           <S.StatValue>
             {filteredStats ? filteredStats.count : descendants.length}
             {filteredStats && <S.StatOf> / {descendants.length}</S.StatOf>}
           </S.StatValue>
-          <S.StatNote>
-            {filteredStats ? (
-              '거른 사건 기준'
-            ) : (
-              <>
-                {/* 상세 탭 '조망 9'는 직계 수 — 여기 20(전체)과 같은 화면에서 맞춰 읽히게 직계를 늘 먼저 */}
-                직계 {derived.directCount}
-                {groups.length > 0 && ` · 묶음 ${groups.length} · 개별 ${singleIds.length}`}
-                {groups.length === 0 &&
-                  descendants.length > derived.directCount &&
-                  ` · 그 아래 ${descendants.length - derived.directCount}`}
-              </>
-            )}
-          </S.StatNote>
         </S.Stat>
-        <S.Stat {...statLink('participants', '참여국 분포')}>
-          {/* 상세 '참여' 탭 숫자는 상위 사건 자신의 참여자라 다르다 — 하위까지 셌다고 밝힌다 */}
-          <S.StatLabel>참여국 · 하위 포함</S.StatLabel>
-          <S.StatValue>{filteredStats ? filteredStats.countries : derived.matrix.length}</S.StatValue>
-          <S.StatNote>
-            {filteredStats
+        <S.Stat
+          {...statLink('participants', '참여국')}
+          title={
+            filteredStats
               ? '거른 사건에 나오는 나라'
               : derived.matrix[0]
-                ? `최다 ${derived.matrix[0].name} ${derived.matrix[0].eventCount}건`
-                : '—'}
-          </S.StatNote>
+                ? `하위까지 센 나라 — 최다 ${derived.matrix[0].name} ${derived.matrix[0].eventCount}건`
+                : '하위까지 센 나라'
+          }
+        >
+          <S.StatLabel>
+            <LuFlag aria-hidden="true" />
+            참여국
+          </S.StatLabel>
+          <S.StatValue>{filteredStats ? filteredStats.countries : derived.matrix.length}</S.StatValue>
         </S.Stat>
         <S.Stat
           $muted={(filteredStats ? filteredStats.persons : derived.persons.length) === 0}
-          {...statLink('participants', '참여국 분포')}
+          {...statLink('participants', '참여국')}
+          title={filteredStats ? '거른 사건 기준' : '하위·상위 사건에 나온 인물 합산'}
         >
-          <S.StatLabel>인물</S.StatLabel>
+          <S.StatLabel>
+            <LuUsers aria-hidden="true" />
+            인물
+          </S.StatLabel>
           <S.StatValue>{filteredStats ? filteredStats.persons : derived.persons.length}</S.StatValue>
-          <S.StatNote>{filteredStats ? '거른 사건 기준' : '하위·상위 합산'}</S.StatNote>
         </S.Stat>
         <S.Stat
-          $muted={
-            filteredStats
-              ? filteredStats.sides === 0 && filteredStats.metrics === 0
-              : derived.sideCount === 0 && derived.metrics.length === 0
-          }
-          {...statLink('composition', '유형·규모 집계')}
+          {...statLink('records', '점검')}
+          title={filteredStats ? '거른 사건의 점검표 칸 중 채운 비율' : '하위 사건 점검표 칸 중 채운 비율 — 누르면 빠진 곳'}
         >
-          <S.StatLabel>진영 · 수치</S.StatLabel>
-          {/* '6 · 0'만으론 어느 숫자가 진영인지 몰랐다 — 숫자마다 이름표 */}
-          <S.StatValue $pair>
-            <S.StatUnit>진영</S.StatUnit>
-            {filteredStats ? filteredStats.sides : derived.sideCount}
-            <S.StatUnit $gap>수치</S.StatUnit>
-            {filteredStats ? filteredStats.metrics : derived.metrics.length}
-          </S.StatValue>
-          <S.StatNote>진영 수 · 측정값 수</S.StatNote>
-        </S.Stat>
-        <S.Stat {...statLink('records', '누락 점검')}>
-          <S.StatLabel>기록 충실도</S.StatLabel>
+          <S.StatLabel>
+            <LuClipboardCheck aria-hidden="true" />
+            기록 채움
+          </S.StatLabel>
           <S.StatValue>{Math.round((filteredStats ? filteredStats.coverage : derived.coverage) * 100)}%</S.StatValue>
-          <S.StatNote>{filteredStats ? '거른 사건의 점검표 칸' : '점검표 칸 중 채운 비율'}</S.StatNote>
           <S.Meter aria-hidden="true">
             <S.MeterFill $pct={Math.round((filteredStats ? filteredStats.coverage : derived.coverage) * 100)} />
           </S.Meter>
@@ -695,7 +703,7 @@ export function EventOverviewPanel({
 
       {/* 성격별 탭 — 머리 아래 따라온다. 거르기(묶음·나라·세부·시기)는 탭을 건너도 그대로 */}
       <S.SectionNav ref={tabBarRef}>
-        <S.SectionTabs role="tablist" aria-label="하위 사건 종합 보기">
+        <S.SectionTabs role="tablist" aria-label="하위 사건 보기 방식">
         {SURVEY_VIEWS.map((view) => {
           const selected = activeView === view.id
           const count =
@@ -731,9 +739,11 @@ export function EventOverviewPanel({
                 document.getElementById(`survey-tab-${next.id}`)?.focus()
               }}
               tabIndex={selected ? 0 : -1}
+              title={view.hint}
             >
-              <S.SectionNavHint>{view.hint}</S.SectionNavHint>
-              {view.label} {count !== null && <S.SectionNavCount>{count}</S.SectionNavCount>}
+              <view.Icon aria-hidden="true" />
+              {view.label}
+              {count !== null && <S.SectionNavCount>{count}</S.SectionNavCount>}
             </S.SectionNavLink>
           )
         })}

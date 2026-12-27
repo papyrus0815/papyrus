@@ -127,7 +127,8 @@ const EVENT_TABS: ReadonlyArray<{ id: EventTabId; label: string; hint: string }>
   { id: 'modules', label: '결과 · 수치', hint: '피해·규모 수치와 영토 이전 · 국가 성립·소멸 · 권력 변동' },
   { id: 'links', label: '연관 · 요인', hint: '소속 사건 · 전후 인과 사건 · 조약 · 작용 요인(지형·기후·법령)' },
   /* 연속·대형 사건만 — 하위 사건 전부를 한 화면에서 집계·분석한다 */
-  { id: 'survey', label: '하위 종합', hint: '하위 사건 전체 — 간트 연표 · 참여국 분포 · 발생 지도 · 누락 점검' },
+  /* '하위 종합'은 무엇을 하는 탭인지 이름으로 안 드러났다 — 다루는 대상 그대로 */
+  { id: 'survey', label: '하위 사건', hint: '하위 사건 전체를 한눈에 — 연표 · 참여국 · 지도 · 빠진 기록' },
   { id: 'media', label: '자료', hint: '사료 · 지도 · 사진 이미지' },
 ]
 
@@ -765,6 +766,11 @@ function EventDetailContent({
     measureGlider()
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureGlider)
     observer?.observe(bar)
+    /*
+     * 탭 하나하나도 지켜본다 — 개수 배지('연관 · 요인 1')가 뒤늦게 붙으면 바 크기는 그대로인 채 뒤 탭들만
+     * 밀려, 밑줄이 '자료' 글자보다 왼쪽에 남아 있었다.
+     */
+    bar.querySelectorAll<HTMLElement>('[role="tab"]').forEach((tabEl) => observer?.observe(tabEl))
     return () => observer?.disconnect()
   }, [activeTab, visibleTabs, event.id])
   /**
