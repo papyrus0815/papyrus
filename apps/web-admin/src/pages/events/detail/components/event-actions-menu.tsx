@@ -13,6 +13,7 @@ import {
   FiGlobe,
   FiHelpCircle,
   FiImage,
+  FiLink2,
   FiMoreHorizontal,
   FiRefreshCw,
   FiTrash2,
@@ -42,6 +43,7 @@ export function EventActionsMenu({
   kindLabel,
   onOpenKindGuide,
   onOpenShortcuts,
+  onCopyCitation,
 }: {
   onDelete: () => void
   parentTitle?: string | null
@@ -54,6 +56,8 @@ export function EventActionsMenu({
   kindLabel?: string
   onOpenKindGuide?: () => void
   onOpenShortcuts?: () => void
+  /** 사건 제목·시기·링크 한 줄 인용 복사 — 상단 막대에 따로 서던 단추를 메뉴 맨 위로 */
+  onCopyCitation?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const hostRef = useRef<HTMLSpanElement>(null)
@@ -91,13 +95,30 @@ export function EventActionsMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="사건 구조 및 관리 메뉴"
-        title="사건 구조 설정 · 단축키 · 삭제"
+        title="인용 복사 · 사건 구조 · 단축키 · 삭제"
         onClick={() => setOpen((prev) => !prev)}
       >
         <FiMoreHorizontal aria-hidden />
       </Trigger>
       {open && (
         <Menu role="menu">
+          {onCopyCitation && (
+            <>
+              <MenuItem
+                type="button"
+                role="menuitem"
+                title="사건 제목·시기·링크를 한 줄 인용문으로 복사"
+                onClick={() => {
+                  setOpen(false)
+                  onCopyCitation()
+                }}
+              >
+                <FiLink2 aria-hidden />
+                인용 · 링크 복사
+              </MenuItem>
+              {(hasQuickAdds || hasGuideOrStructure) && <MenuDivider role="separator" />}
+            </>
+          )}
           {hasQuickAdds && <SectionLabel>표제 · 부가 정보</SectionLabel>}
           {onAddSubtitle && (
             <MenuItem
@@ -178,8 +199,9 @@ export function EventActionsMenu({
               }}
             >
               <FiHelpCircle aria-hidden />
-              <span>
-                사건 구조 변경 · 안내{kindLabel ? ` (${kindLabel})` : ''}
+              {/* '사건 구조 변경 · 안내 (단일 사건)'은 메뉴 폭에서 두 줄로 꺾였다 */}
+              <span title="단일 사건 ↔ 연속·대형 사건 구조 설명과 전환">
+                사건 구조{kindLabel ? ` · ${kindLabel}` : ' 안내'}
               </span>
             </MenuItem>
           )}

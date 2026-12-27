@@ -58,8 +58,6 @@ interface DetailHeroProps {
   showEmptySummaryPrompt?: boolean
   /** 대표 이미지를 누르면 — 자료 탭. 주면 히어로에 대표 이미지 칸이 선다(탭 지면) */
   onOpenMedia?: () => void
-  /** 종류 표지('단일 사건'·'최상위 사건')를 누르면 — 사건 종류 안내 창. 주면 윗줄 끝에 선다 */
-  onOpenKindGuide?: () => void
   /** 윗줄 맨 끝 — 사건 단위 동작 메뉴(⋯). 휴지통에 있는 사건이면 비운다 */
   menu?: ReactNode
   /** 부제·이칭 입력을 연다(장부의 '+ 부제 · 이칭') — 비어 있으면 평소엔 자리를 두지 않는다 */
@@ -77,7 +75,7 @@ export interface DetailWorkspaceTopBarProps {
   onPatch: (patch: UpdateEventDto) => void
   /** 휴지통 사건 등 읽기 전용일 때 분류 인라인 편집을 잠근다(목록 복귀·인용 복사·패널 토글은 활성 유지) */
   readOnly?: boolean
-  onOpenKindGuide?: () => void
+  /** 우측 동작 메뉴(기록 추가·AI·⋯). 없으면(휴지통) 인용 복사를 막대에 직접 세운다 */
   menu?: ReactNode
   /** 저장 상태 인디케이터 슬롯 */
   statusSlot?: ReactNode
@@ -120,11 +118,24 @@ const subtypeOptions = (domain?: string | null): InlineSelectOption[] => {
   }))
 }
 
+/** 사건 한 줄 인용문 — '제목 (시기) — 링크'. 상단 막대·⋯ 메뉴가 같이 쓴다 */
+export function eventCitationText(event: EventDetail): string {
+  const datePart = event.startDate
+    ? formatDateRange(
+        event.startDate,
+        event.endDate ?? undefined,
+        event.startDatePrecision ?? undefined,
+        event.endDatePrecision ?? undefined,
+      )
+    : ''
+  const urlPart = typeof window !== 'undefined' ? window.location.href : ''
+  return `${event.title}${datePart ? ` (${datePart})` : ''}${urlPart ? ` — ${urlPart}` : ''}`
+}
+
 function HeroTopBarContent({
   event,
   onPatch,
   readOnly = false,
-  onOpenKindGuide,
   menu,
   statusSlot,
   compactTitle,
@@ -142,18 +153,8 @@ function HeroTopBarContent({
   )
 
   const handleCopyCitation = async () => {
-    const datePart = event.startDate
-      ? formatDateRange(
-          event.startDate,
-          event.endDate ?? undefined,
-          event.startDatePrecision ?? undefined,
-          event.endDatePrecision ?? undefined,
-        )
-      : ''
-    const urlPart = typeof window !== 'undefined' ? window.location.href : ''
-    const citationText = `${event.title}${datePart ? ` (${datePart})` : ''}${urlPart ? ` — ${urlPart}` : ''}`
     try {
-      await navigator.clipboard?.writeText(citationText)
+      await navigator.clipboard?.writeText(eventCitationText(event))
       setCitationCopied(true)
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
       copyTimerRef.current = window.setTimeout(() => {
@@ -181,8 +182,6 @@ function HeroTopBarContent({
 
   const extraParents = event.extraParents ?? []
   const extraParentTitles = extraParents.map((extra) => extra.title).join(', ')
-
-  const kindLabel = event.kind === 'COLLECTION' ? '연속·대형 사건' : '단일 사건'
 
   return (
     <>
@@ -276,17 +275,9 @@ function HeroTopBarContent({
       <HeroRightCluster>
         {statusSlot}
 
-        {onOpenKindGuide && (
-          <KindGuideButton
-            type="button"
-            onClick={onOpenKindGuide}
-            aria-label={`사건 구조 안내 — 지금 ${kindLabel}`}
-            title="클릭하여 단일 사건 ↔ 연속·대형 사건 구조 설명 및 전환 안내 보기"
-          >
-            <KindLabel>{kindLabel}</KindLabel>
-          </KindGuideButton>
-        )}
-
+        {/* 단추 다섯 개가 늘어서던 우측 — '단일 사건'(구조 안내)·'인용 복사'는 ⋯ 메뉴가 든다.
+            메뉴가 없는 휴지통 보기에서만 인용 복사를 막대에 남긴다 */}
+        {!menu && (
         <CitationCopyButton
           type="button"
           $copied={citationCopied}
@@ -298,6 +289,7 @@ function HeroTopBarContent({
           {citationCopied ? <FiCheck aria-hidden /> : <FiLink2 aria-hidden />}
           <CitationLabel>{citationCopied ? '복사됨' : '인용 복사'}</CitationLabel>
         </CitationCopyButton>
+        )}
 
         {menu}
 
@@ -338,7 +330,6 @@ export function DetailHero({
   summaryAutoEdit = false,
   showEmptySummaryPrompt = true,
   onOpenMedia,
-  onOpenKindGuide,
   menu,
   subtitleOpen = false,
   onSubtitleClose,
@@ -358,7 +349,6 @@ export function DetailHero({
           <HeroTopBarContent
             event={event}
             onPatch={onPatch}
-            onOpenKindGuide={onOpenKindGuide}
             menu={menu}
           />
         </S.HeroTopRow>
@@ -962,41 +952,6 @@ const CitationCopyButton = styled.button<{ $copied: boolean }>`
 
 const CitationLabel = styled.span`
   @container eventdetail (max-width: 720px) {
-    display: none;
-  }
-`
-
-const KindGuideButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 7px;
-  border-radius: ${RADIUS.SM};
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${metaText};
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-    outline-offset: 2px;
-  }
-
-  @container eventdetail (max-width: 639px) {
-    display: none;
-  }
-`
-
-/** 휴대폰 폭에선 '?'만 — 글자까지 서면 우상단 아바타를 피하느라 윗줄이 두 줄이 됐다(이름은 aria-label이 든다) */
-const KindLabel = styled.span`
-  @container eventdetail (max-width: 639px) {
     display: none;
   }
 `

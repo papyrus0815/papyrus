@@ -53,6 +53,7 @@ import {
   ContemporaryHeadsLink,
   DetailHero,
   DetailWorkspaceTopBar,
+  eventCitationText,
 } from './components/detail-hero'
 import {
   EventDetailLoading,
@@ -1481,6 +1482,12 @@ function EventDetailContent({
         onDetachFromParent={() => void detachFromParent()}
         kindLabel={kindLabel}
         onOpenKindGuide={() => setKindGuideOpen(true)}
+        onCopyCitation={() => {
+          void navigator.clipboard
+            ?.writeText(eventCitationText(event))
+            .then(() => notify.success('인용 · 링크를 복사했습니다'))
+            .catch(() => notify.error('클립보드에 복사하지 못했습니다'))
+        }}
         onOpenShortcuts={() => setShortcutsOpen(true)}
       />
     </>
@@ -1494,7 +1501,6 @@ function EventDetailContent({
           event={event}
           onPatch={onPatch}
           readOnly={isTrashed}
-          onOpenKindGuide={isTrashed ? undefined : () => setKindGuideOpen(true)}
           menu={topBarMenu}
           statusSlot={<SaveStatus isPending={mutation.isPending} lastSavedAt={lastSavedAt} inline />}
           compactTitle={

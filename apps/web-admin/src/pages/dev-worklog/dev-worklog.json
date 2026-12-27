@@ -1,5 +1,25 @@
 [
   {
+    "id": "wl-20261227-008",
+    "date": "2026-12-27",
+    "title": "사건 상세 맨 위 막대 정리 — 단추 5개 → 3개",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "상단 막대의 '단일 사건'(⋯ 메뉴의 사건 구조 항목과 중복)과 '인용 복사'를 ⋯ 메뉴로 들여, 우측을 기록 추가 · AI 도우미 · ⋯만 남겼다.",
+    "details": [
+      "'단일 사건' 구조 안내 단추 제거 — ⋯ 메뉴 '사건 구조 · 단일 사건'이 같은 창을 연다(두 줄로 꺾이던 문구도 줄임), onOpenKindGuide 속성·KindGuideButton 스타일 정리",
+      "'인용 복사'를 ⋯ 메뉴 맨 위 '인용 · 링크 복사'로 — 복사 결과는 토스트로 알림, 인용문 조립은 eventCitationText로 한 곳",
+      "휴지통 사건은 ⋯ 메뉴가 없으므로 그때만 막대에 인용 복사 단추를 남김"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/detail-hero.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-actions-menu.tsx",
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-007",
     "date": "2026-12-27",
     "title": "사건 상세 다듬기 3차 — 탭 줄 밑줄·댓글 입력·장소 줄",
