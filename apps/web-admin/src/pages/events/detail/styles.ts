@@ -327,11 +327,13 @@ export const TabsArea = styled.div`
   padding: 2px 0 0;
   margin-bottom: 24px;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  /* 전체 폭 밑줄 대신 — 평소엔 선 없이 활성 탭 밑줄(TabGlider)만, 위에 붙어 본문이 밑으로 흐를 때만 옅은 그림자로 띄운다 */
+  transition: box-shadow 0.2s ease;
 
   &[data-stuck='true'] {
     background: ${({ theme }) => ledgerBackground(theme.mode)};
+    box-shadow: ${({ theme }) =>
+      theme.mode === 'dark' ? '0 10px 14px -12px rgba(0, 0, 0, 0.9)' : '0 10px 14px -12px rgba(0, 0, 0, 0.18)'};
   }
 
   @container eventdetail (min-width: 920px) {

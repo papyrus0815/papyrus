@@ -1034,9 +1034,14 @@ const PinIcon = styled.span`
     color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 
+  /* 여러 줄 장소에서 핀이 첫 줄 글자보다 위로 떠 있었다 — 첫 줄 가운데에 맞춘다 */
+  ${LocationLine} > & {
+    margin-top: 3px;
+  }
+
   svg {
-    width: 12px;
-    height: 12px;
+    width: 13px;
+    height: 13px;
   }
 `
 
@@ -1166,24 +1171,29 @@ const LocationText = styled.div`
 const LocationActions = styled.span`
   display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
+  margin-top: 4px;
   font-size: 12px;
 `
 
+/* '지도에 찍기' — 장소 글 밑에 같은 굵기 글자로 붙어 장소 이름의 일부처럼 읽혔다. 옅은 알약 단추로 세운다 */
 const LocationMapButton = styled.button`
-  padding: 0;
+  padding: 2px 10px;
   border: none;
-  background: transparent;
+  border-radius: 999px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')};
   font: inherit;
+  font-size: 12px;
   font-weight: 600;
   color: ${metaText};
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 
   &:hover,
   &:focus-visible {
     color: ${({ theme }) => theme.colors.text.primary};
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.07)')};
   }
 `
 

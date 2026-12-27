@@ -1,5 +1,25 @@
 [
   {
+    "id": "wl-20261227-007",
+    "date": "2026-12-27",
+    "title": "사건 상세 다듬기 3차 — 탭 줄 밑줄·댓글 입력·장소 줄",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "사건 상세 탭 줄의 전체 폭 밑줄을 없애고 위에 붙을 때만 옅은 그림자로 띄웠으며, 댓글 입력을 옅은 면 하나에 둥근 보내기 단추로 합치고, 장소 핀 정렬과 '지도에 찍기' 단추를 정리했다.",
+    "details": [
+      "탭 줄(TabsArea): border-bottom 제거 → data-stuck일 때만 아래 그림자, 활성 탭은 기존 밑줄(TabGlider)",
+      "댓글(comment-section, 사건·기업 상세·댓글 모달 공용): 테두리 textarea + 회색 '등록' → 옅은 면 둥근 상자 + 둥근 보내기 아이콘(aria-label '댓글 등록'), 빈 상태에 말풍선 아이콘",
+      "오른쪽 칸 장소: 여러 줄일 때 위로 뜨던 핀을 첫 줄에 맞춤(13px), '지도에 찍기'를 옅은 알약 단추로"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/detail-facts.tsx",
+      "apps/web-admin/src/entities/comment/comment-section.ui.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-006",
     "date": "2026-12-27",
     "title": "사건 참여 탭 단순화 — 툴바 7→4, 역할 막대 제거, 인물 행적 한 단 아래로",

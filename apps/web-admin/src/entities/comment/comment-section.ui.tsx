@@ -5,6 +5,7 @@
 import { useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { LuMessageCircle, LuSendHorizontal } from 'react-icons/lu'
 import styled from 'styled-components'
 
 import { notify } from '@/shared/ui/toast'
@@ -93,7 +94,10 @@ export function CommentSection({ ownerType, recordId }: CommentSectionProps) {
           </RetryButton>
         </Muted>
       ) : list.length === 0 ? (
-        <Muted>첫 댓글을 남겨보세요.</Muted>
+        <Muted>
+          <LuMessageCircle aria-hidden />
+          첫 댓글을 남겨보세요
+        </Muted>
       ) : (
         <List>
           {list.map((comment) => (
@@ -134,8 +138,10 @@ export function CommentSection({ ownerType, recordId }: CommentSectionProps) {
           type="button"
           onClick={handleSubmit}
           disabled={isError || !text.trim() || createMutation.isPending}
+          aria-label="댓글 등록"
+          title="등록"
         >
-          등록
+          <LuSendHorizontal aria-hidden />
         </SubmitButton>
       </InputRow>
     </>
@@ -143,10 +149,20 @@ export function CommentSection({ ownerType, recordId }: CommentSectionProps) {
 }
 
 const Muted = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.secondary};
-  padding: 16px 0;
+  padding: 12px 0 16px;
   text-align: center;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    opacity: 0.7;
+  }
 `
 
 const RetryButton = styled.button`
@@ -238,43 +254,72 @@ const DeleteButton = styled.button`
   padding: 2px 4px;
 `
 
+/* 입력칸 + 보내기 — 테두리 상자와 회색 '등록' 단추가 따로 서던 것을, 옅은 면 하나에 둥근 보내기 단추를 얹어 한 덩어리로 */
 const InputRow = styled.div`
   display: flex;
   gap: 8px;
   align-items: flex-end;
+  padding: 6px 6px 6px 14px;
+  border-radius: 18px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)')};
+  transition: box-shadow 0.15s ease;
+
+  &:focus-within {
+    box-shadow: 0 0 0 2px ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.12)')};
+  }
 `
 
 const Textarea = styled.textarea`
   flex: 1;
-  resize: vertical;
+  resize: none;
   min-height: 40px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.primary};
+  padding: 9px 0;
+  border: none;
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
-  font-size: 13px;
+  font-size: 13.5px;
+  line-height: 1.5;
   font-family: inherit;
 
   &:focus {
     outline: none;
-    border-color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  &::placeholder {
+    color: ${({ theme }) => theme.colors.text.tertiary};
   }
 `
 
 const SubmitButton = styled.button`
   flex-shrink: 0;
-  padding: 9px 16px;
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   border: none;
   background: ${({ theme }) => theme.colors.button.primary};
   color: ${({ theme }) => theme.colors.button.text};
-  font-size: 13px;
-  font-weight: 600;
   cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover:not(:disabled) {
+    transform: scale(1.05);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+    outline-offset: 2px;
+  }
 
   &:disabled {
-    opacity: 0.45;
+    opacity: 0.35;
     cursor: not-allowed;
   }
 `
