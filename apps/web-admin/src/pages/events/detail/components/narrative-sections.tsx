@@ -34,6 +34,7 @@ import {
   ledgerAccentSubtle,
   ledgerBackground,
   ledgerHairlineStrong,
+  ledgerInkLine,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
@@ -46,6 +47,7 @@ import { InlineRichText, InlineText } from './inline'
 import {
   addHeadingAnchors,
   extractBodyLeadPeriod,
+  formatPeriodLabel,
   plainTextLength,
   type SectionKind,
   type SectionRow,
@@ -299,7 +301,7 @@ export function NarrativeSectionList({
             ) : (
               <SectionIndex aria-hidden>{ordinal}</SectionIndex>
             )}
-            {period && <SectionPeriod>{period}</SectionPeriod>}
+            {period && <SectionPeriod>{formatPeriodLabel(period)}</SectionPeriod>}
             {collapsed ? (
               /* 줄인 단락 — 누르면 이 단락만 제자리에서 열고 닫는다. 펼친 제목과 같은 크기·굵기 */
               <CollapsedHead
@@ -562,7 +564,8 @@ export const SectionStack = styled.div<{ $compact?: boolean; $hasRail?: boolean 
     top: ${NODE_SIZE / 2}px;
     bottom: 0;
     width: 1px;
-    background: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+    /* 바탕선은 아주 옅게 — 읽은 만큼 차오르는 진한 선(ActiveRailLine)만 눈에 띄게 */
+    background: ${({ theme }) => ledgerInkLine(theme.mode)};
   }
 
   @media (max-width: 640px) {
@@ -641,9 +644,11 @@ const SectionIndex = styled.span`
   height: ${NODE_SIZE}px;
   border-radius: 50%;
   box-sizing: border-box;
-  border: 2px solid ${({ theme }) => theme.colors.text.tertiary};
-  /* 지면색으로 채워 선을 끊는다 + 바깥 후광으로 선과 노드 사이를 띄운다(연혁 노드와 같은 처리) */
-  background: ${({ theme }) => ledgerBackground(theme.mode)};
+  /* 테두리 원 대신 옅게 채운 동그라미 — 반투명 면을 지면색 위에 겹쳐 불투명하게 만들어 세로선을 끊는다 */
+  border: 2px solid transparent;
+  background:
+    linear-gradient(${({ theme }) => ledgerAccentSubtle(theme.mode)}, ${({ theme }) => ledgerAccentSubtle(theme.mode)}),
+    ${({ theme }) => ledgerBackground(theme.mode)};
   box-shadow: 0 0 0 3px ${({ theme }) => ledgerBackground(theme.mode)};
   font-size: 11.5px;
   font-weight: 700;
@@ -666,7 +671,6 @@ const SectionIndex = styled.span`
 
   ${SectionItem}[data-active='true'] > & {
     border-color: ${({ theme }) => ledgerAccent(theme.mode)};
-    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
     transform: scale(1.1);
     box-shadow:

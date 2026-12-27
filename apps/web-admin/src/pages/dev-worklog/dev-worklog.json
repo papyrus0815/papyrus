@@ -1,5 +1,36 @@
 [
   {
+    "id": "wl-20261227-004",
+    "date": "2026-12-27",
+    "title": "사건 상세 디자인 다듬기 — 선·테두리 줄이고 날짜·인물 표지 정리",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "사건 상세 본문 머리·단락 번호·시간줄, 오른쪽 사실 칸의 기간·인물·국기, 참여 탭 단추를 선 적고 귀여운 표지로 정리했다.",
+    "details": [
+      "섹션 머리: 숨은 편집 단추가 오른쪽 끝을 차지해 '줄여 보기'가 가운데 떠 보이던 것 — 숨은 단추를 앞으로 돌려 보이는 단추가 끝에 붙게",
+      "'1단락' 표기는 단락이 둘 이상일 때만",
+      "단락 시기 ISO 표기(2025-06-13)를 '2025년 6월 13일'로, 같은 해 범위는 뒤쪽 연도 생략, BC 지원(formatPeriodLabel)",
+      "단락 번호: 2px 테두리 원 → 옅게 채운 동그라미, 시간줄 바탕선은 더 옅게(읽은 만큼 차는 진한 선만 강조)",
+      "사실 칸 기간 '· 11일'이 날짜 밑에 혼자 떨어지던 것 → 모래시계 아이콘 알약",
+      "사진 없는 인물의 글자 동그라미를 이름별 옅은 색으로(name-tone.ts) — 사실 칸·참여 탭 공통, 사실 칸 아바타 17→20px·국기 12.5→15px",
+      "강조 툴바 단추(진영 나누기 등)의 테두리 제거 — 옅은 면만"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/detail-narrative.tsx",
+      "apps/web-admin/src/pages/events/detail/components/narrative-sections.tsx",
+      "apps/web-admin/src/pages/events/detail/components/narrative-sections.lib.ts",
+      "apps/web-admin/src/pages/events/detail/components/narrative-sections.spec.ts",
+      "apps/web-admin/src/pages/events/detail/components/detail-facts.tsx",
+      "apps/web-admin/src/pages/events/detail/components/name-tone.ts",
+      "apps/web-admin/src/pages/events/detail/components/name-tone.spec.ts",
+      "apps/web-admin/src/pages/events/detail/components/actors/person-row.tsx",
+      "apps/web-admin/src/pages/events/detail/components/actors/actors.styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-003",
     "date": "2026-12-27",
     "title": "인물 상세 탭 6→5 — 평가·연결을 '분석'으로, 연보 숫자·좁은 화면 탭 줄 수정",

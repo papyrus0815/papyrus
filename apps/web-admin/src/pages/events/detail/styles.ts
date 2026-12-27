@@ -1341,6 +1341,9 @@ export const SectionActions = styled.div`
     > [data-edit-action] {
       opacity: 0;
       transition: opacity 0.15s ease;
+      /* 숨은 편집 단추가 오른쪽 끝 자리를 차지하면 보이는 '줄여 보기'가 머리 가운데 떠 보였다 —
+         숨은 것들을 앞(왼쪽)으로 돌려 보이는 단추가 오른쪽 끝에 붙게 한다 */
+      order: -1;
     }
 
     ${Section}:hover & > [data-edit-action],

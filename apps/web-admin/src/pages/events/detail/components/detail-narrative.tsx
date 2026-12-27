@@ -539,7 +539,8 @@ export function DetailNarrative({
           <S.SectionHeaderGroup>
             <S.SectionHeader>
               <S.SectionTitle>배경</S.SectionTitle>
-              {backgroundRows.length > 0 && (
+              {/* 한 단락뿐이면 '1단락'은 말할 것이 없다 */}
+              {backgroundRows.length > 1 && (
                 <S.SectionSubtitle>{backgroundRows.length}단락</S.SectionSubtitle>
               )}
               <S.SectionActions>
@@ -840,7 +841,7 @@ export function DetailNarrative({
           <S.SectionHeaderGroup>
             <S.SectionHeader>
               <S.SectionTitle>전개</S.SectionTitle>
-              {narrativeRows.length > 0 && (
+              {narrativeRows.length > 1 && (
                 <S.SectionSubtitle>{narrativeRows.length}단락</S.SectionSubtitle>
               )}
               <S.SectionActions>
@@ -1061,7 +1062,7 @@ export function DetailNarrative({
           <S.SectionHeaderGroup>
             <S.SectionHeader>
               <S.SectionTitle>여파</S.SectionTitle>
-              {aftermathRows.length > 0 && (
+              {aftermathRows.length > 1 && (
                 <S.SectionSubtitle>{aftermathRows.length}단락</S.SectionSubtitle>
               )}
               <S.SectionActions>

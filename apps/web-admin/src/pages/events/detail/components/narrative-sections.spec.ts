@@ -22,6 +22,7 @@ import {
   type SectionRow,
   splitTitlePeriod,
   extractBodyLeadPeriod,
+  formatPeriodLabel,
   syncRowsWithServer,
   addHeadingAnchors,
   deriveParagraphTitle,
@@ -380,5 +381,22 @@ describe('요약·배경 중복 감지 및 문단 분리', () => {
     )
     expect(blocks).toHaveLength(3)
     expect(deriveParagraphTitle(blocks[1], 0)).toContain('1914년 7월 19일')
+  })
+})
+
+describe('formatPeriodLabel — 단락 시기 ISO 표기를 한국어로', () => {
+  it('일·월 정밀도를 바꾼다', () => {
+    expect(formatPeriodLabel('2025-06-13')).toBe('2025년 6월 13일')
+    expect(formatPeriodLabel('2025-06')).toBe('2025년 6월')
+  })
+
+  it('같은 해 범위는 뒤쪽 연도를 뺀다', () => {
+    expect(formatPeriodLabel('2025-06-13 ~ 2025-06-24')).toBe('2025년 6월 13일 ~ 6월 24일')
+    expect(formatPeriodLabel('1950-06-25 ~ 1953-07-27')).toBe('1950년 6월 25일 ~ 1953년 7월 27일')
+  })
+
+  it('기원전과 이미 한글인 표기', () => {
+    expect(formatPeriodLabel('-0044-03-15')).toBe('BC 44년 3월 15일')
+    expect(formatPeriodLabel('1914년 7월')).toBe('1914년 7월')
   })
 })

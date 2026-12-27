@@ -333,6 +333,23 @@ export function splitTitlePeriod(title: string): { title: string; period: string
   return { title, period: null }
 }
 
+/**
+ * 단락 시기 표기 — 제목 끝에 붙은 '2025-06-13'·'2025-06'·'1950-06-25 ~ 1950-07-01' 같은 ISO 꼴은
+ * 읽기 좋게 '2025년 6월 13일'로 바꾼다(BC '-0050-03-15'는 'BC 50년 3월 15일'). 이미 한글 표기면 그대로.
+ * 범위의 뒤쪽이 앞과 같은 해면 뒤쪽 연도는 뺀다 → '2025년 6월 13일 ~ 6월 24일'.
+ */
+export function formatPeriodLabel(period: string): string {
+  let previousYear: string | null = null
+  return period.replace(/(^|[^\d-])(-?)(\d{4})-(\d{2})(?:-(\d{2}))?(?![\d])/g, (_match, lead: string, bcSign: string, yearText: string, monthText: string, dayText?: string) => {
+    const yearNumber = Number(yearText)
+    const yearLabel = bcSign ? `BC ${yearNumber}년` : `${yearNumber}년`
+    const sameYear = previousYear === `${bcSign}${yearText}`
+    previousYear = `${bcSign}${yearText}`
+    const monthDay = `${Number(monthText)}월${dayText ? ` ${Number(dayText)}일` : ''}`
+    return `${lead}${sameYear ? '' : `${yearLabel} `}${monthDay}`
+  })
+}
+
 /** 제목에 날짜가 없을 때 본문 첫머리('1914년 6월 28일 사라예보에서...')에서 시기를 뽑는다 */
 export function extractBodyLeadPeriod(html: string | null | undefined): string | null {
   if (!html) return null

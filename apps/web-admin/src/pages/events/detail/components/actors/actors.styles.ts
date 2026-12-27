@@ -16,6 +16,7 @@ import {
 import { toolbarControlHeight } from '@/pages/events/styles/theme'
 
 import * as S from '../../styles'
+import { nameToneCss } from '../name-tone'
 import { CLAMP_LINES } from './actors.lib'
 
 export const mutedTextColor = (mode: 'light' | 'dark') =>
@@ -168,13 +169,8 @@ export const HeaderControlBtn = styled.button<{ $active?: boolean; $primary?: bo
   ${toolbarControlHeight}
   padding: 0 10px;
   border-radius: ${RADIUS.SM};
-  border: 1px solid
-    ${({ theme, $active, $primary }) =>
-      $primary
-        ? 'transparent'
-        : $active
-          ? ledgerAccentBorder(theme.mode)
-          : 'transparent'};
+  /* 강조(active)도 테두리 없이 옅은 면만 — 툴바에 상자 하나만 테두리를 두르면 그것만 튀었다 */
+  border: 1px solid transparent;
   background: ${({ theme, $active, $primary }) =>
     $primary
       ? ledgerAccent(theme.mode)
@@ -1143,10 +1139,9 @@ export const PersonAvatar = styled.span<{ $hasImage: boolean; $compact?: boolean
   height: ${({ $compact }) => ($compact ? '22px' : '28px')};
   overflow: hidden;
   border-radius: 50%;
-  background: ${({ theme, $hasImage }) =>
-    $hasImage ? 'transparent' : ledgerSubtleFill(theme.mode)};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font-size: 11px;
+  /* 사진이 없으면 이름에서 뽑은 옅은 색 동그라미(--name-hue는 줄에서 건다) */
+  ${({ theme, $hasImage }) => ($hasImage ? 'background: transparent;' : nameToneCss(theme.mode))}
+  font-size: ${({ $compact }) => ($compact ? '10.5px' : '12px')};
   font-weight: 800;
   line-height: 1;
 

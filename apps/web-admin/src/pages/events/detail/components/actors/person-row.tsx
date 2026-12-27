@@ -40,6 +40,7 @@ import {
   RowTopBar,
 } from './actors.styles'
 import { ClampedProse } from './clamped-prose'
+import { nameHueStyle } from '../name-tone'
 
 type PersonUpdate = { role?: string; note?: string; sideId?: string | null }
 
@@ -230,7 +231,11 @@ export function ActorPersonRow({
               onClick={() => onOpen(entry.personId)}
               aria-label={`${fullName} 상세 보기`}
             >
-              <PersonAvatar $hasImage={Boolean(avatarUrl)} $compact={compact}>
+              <PersonAvatar
+                $hasImage={Boolean(avatarUrl)}
+                $compact={compact}
+                style={avatarUrl ? undefined : nameHueStyle(fullName)}
+              >
                 {avatarUrl ? (
                   <img src={getUploadImageUrl(avatarUrl) || avatarUrl} alt="" loading="lazy" />
                 ) : (

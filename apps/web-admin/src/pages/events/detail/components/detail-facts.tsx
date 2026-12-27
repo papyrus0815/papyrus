@@ -20,6 +20,7 @@ import { createPortal } from 'react-dom'
 
 import { useQuery } from '@tanstack/react-query'
 import { FiCalendar, FiMapPin, FiShield } from 'react-icons/fi'
+import { LuHourglass } from 'react-icons/lu'
 import { Link } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
 
@@ -64,6 +65,7 @@ import { OriginalDateLine } from './original-date-line'
 import { SIDE_OUTCOME_LABEL, isPlaceholderSideName } from './side-outcome'
 import { representativeOf } from './side-metrics.lib'
 import { scrollToAnchor } from './scroll-to-anchor'
+import { nameHueStyle, nameToneCss } from './name-tone'
 import { EventSeriesLinkModal } from './series-flow-strip'
 
 interface DetailFactsProps {
@@ -378,7 +380,12 @@ export function DetailFacts({
             onSave={(patch) => onPatch(patch)}
           />
         </DatePrimaryLine>
-        {duration && <DurationBadge title={`지속 기간 ${duration}`}>{duration}</DurationBadge>}
+        {duration && (
+          <DurationBadge title={`지속 기간 ${duration}`}>
+            <LuHourglass aria-hidden />
+            {duration}
+          </DurationBadge>
+        )}
       </DateHeaderRow>
       {(hasOriginalDate || originalDateOpen) && (
         <OriginalDateSlot>
@@ -590,7 +597,7 @@ export function DetailFacts({
                   const initialChar = displayName.trim().slice(0, 1) || '·'
                   const personToken = (
                     <>
-                      <MiniPersonAvatar aria-hidden>
+                      <MiniPersonAvatar aria-hidden style={avatarSrc ? undefined : nameHueStyle(displayName)}>
                         {avatarSrc ? (
                           <img src={avatarSrc} alt="" loading="lazy" decoding="async" />
                         ) : (
@@ -940,19 +947,25 @@ const DatePrimaryLine = styled(EditableLine)`
   }
 `
 
+/* 지속 기간 — 날짜 줄 뒤에 '·'로 붙던 것이 긴 날짜에선 혼자 다음 줄로 떨어져 고아처럼 섰다. 모래시계 알약으로 세운다 */
 const DurationBadge = styled.span`
   display: inline-flex;
   align-items: center;
+  gap: 4px;
+  padding: 2px 9px 2px 7px;
+  border-radius: 999px;
+  background: ${({ theme }) => theme.colors.background.secondary};
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
-  color: ${metaText};
+  color: ${({ theme }) => theme.colors.text.secondary};
 
-  &::before {
-    content: '·';
-    margin-right: 6px;
-    opacity: 0.55;
+  svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    opacity: 0.8;
   }
 `
 
@@ -1317,23 +1330,23 @@ const CountryLink = styled(Link)`
 
 const FlagGlyph = styled.span`
   font-style: normal;
-  font-size: 12.5px;
+  font-size: 15px;
   line-height: 1;
 `
 
 const MiniPersonAvatar = styled.span`
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-  font-size: 9.5px;
-  font-weight: 700;
-  color: ${metaText};
+  /* 사진 없는 인물은 이름 색 동그라미 — 회색 글자 원이 넷 늘어서면 누가 누군지 눈에 안 들어왔다 */
+  ${({ theme }) => nameToneCss(theme.mode)}
+  font-size: 10px;
+  font-weight: 800;
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 
   img {
