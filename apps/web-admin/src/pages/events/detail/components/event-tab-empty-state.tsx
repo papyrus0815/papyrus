@@ -1,4 +1,4 @@
-import { type DragEventHandler, useId, useState } from 'react'
+import { type DragEventHandler, useId, useLayoutEffect, useRef, useState } from 'react'
 import { type IconType } from 'react-icons'
 import { FiChevronDown, FiPlus } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
@@ -61,6 +61,56 @@ interface EventTabEmptyStateProps {
  * 한눈에 '데이터가 비어 있는 화면'임을 인지하고 클릭 한 번으로 바로 작성·연결을 시작하게 한다.
  * 하단에는 기록 시 채워지는 항목을 테두리·버튼 없는 아이콘 안내 목록으로 조용히 보여준다.
  */
+/** 본문 아래 여백(사건 상세 Body padding-bottom)만큼은 비워 두어 빈 화면 때문에 스크롤이 생기지 않게 */
+const BOTTOM_RESERVE = 116
+/** 남은 공간이 이보다 좁으면(모바일·긴 머리) 가운데 맞춤 없이 내용 높이만 */
+const MIN_FILL = 300
+
+function scrollParentOf(node: HTMLElement): HTMLElement {
+  let cur = node.parentElement
+  while (cur && cur !== document.body) {
+    const { overflowY } = window.getComputedStyle(cur)
+    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') return cur
+    cur = cur.parentElement
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement
+}
+
+/**
+ * 탭 아래 남은 화면 높이 — 빈 안내가 탭 바로 밑에 붙어 아래 2/3가 휑하던 것을, 남은 공간의 가운데에 세운다.
+ * 스크롤 위치와 무관하게 '맨 위로 올렸을 때 화면 바닥까지'로 잰다. 요약 펼치기·창 크기 변경에 다시 잰다.
+ */
+function useRemainingHeight() {
+  const ref = useRef<HTMLDivElement | null>(null)
+  const [height, setHeight] = useState<number | null>(null)
+
+  useLayoutEffect(() => {
+    const node = ref.current
+    if (!node || typeof window === 'undefined') return
+    const scroller = scrollParentOf(node)
+    const isRoot = scroller === document.scrollingElement || scroller === document.documentElement
+    const measure = () => {
+      const rect = node.getBoundingClientRect()
+      const scrollerTop = isRoot ? 0 : scroller.getBoundingClientRect().top
+      const viewport = isRoot ? window.innerHeight : scroller.clientHeight
+      const top = rect.top - scrollerTop + scroller.scrollTop
+      const room = Math.floor(viewport - top - BOTTOM_RESERVE)
+      setHeight(room >= MIN_FILL ? room : null)
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    const content = isRoot ? document.body : scroller.firstElementChild
+    if (observer && content) observer.observe(content)
+    return () => {
+      window.removeEventListener('resize', measure)
+      observer?.disconnect()
+    }
+  }, [])
+
+  return { ref, height }
+}
+
 export function EventTabEmptyState({
   id,
   domain,
@@ -86,9 +136,13 @@ export function EventTabEmptyState({
   const extraCount = (quietLinks?.length ?? 0) + (features?.length ?? 0)
   const [extrasOpen, setExtrasOpen] = useState(false)
   const extrasId = useId()
+  const fill = useRemainingHeight()
 
   return (
     <EmptyRoot
+      ref={fill.ref}
+      data-fill={fill.height != null || undefined}
+      style={fill.height != null ? { minHeight: fill.height } : undefined}
       id={id}
       role={ariaLabel ? 'region' : undefined}
       aria-label={ariaLabel}
@@ -198,6 +252,12 @@ const EmptyRoot = styled.div<{ $droppable: boolean; $dragActive: boolean }>`
       border-color: ${ledgerAccent(theme.mode)};
       background: ${ledgerAccentSubtle(theme.mode)};
     `}
+
+  /* 남은 공간을 채울 땐 가운데 — 아래 여백을 조금 더 주어 눈으로 보는 가운데(약 45%)에 선다 */
+  &[data-fill] {
+    justify-content: center;
+    padding-bottom: 72px;
+  }
 
   @media (max-width: 640px) {
     padding: 32px 16px 24px;
