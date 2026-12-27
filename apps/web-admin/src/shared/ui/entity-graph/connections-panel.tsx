@@ -4,12 +4,13 @@
  * 모든 상세 화면이 **같은 부품**을 쓴다(설계 docs/entity-graph-design.md §7). 반대쪽 화면을
  * 따로 짤 필요 없이 서버 투영의 역방향이 '참여 인물'·'재임자'·'관련 사건'을 채운다.
  */
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 import styled from 'styled-components'
 
 import {
+  type ConnectionGroup,
   type EntityConnectionTarget,
   type EntityKind,
   entityConnectionKeys,
@@ -26,12 +27,26 @@ interface ConnectionsPanelProps {
   onOpen?: (target: EntityConnectionTarget) => void
   /** onOpen으로 여는 종류 — 예: 인물·사건·가문은 모달, 나머지는 상세 경로 */
   openableKinds?: readonly EntityKind[]
+  /** 이 묶음만 보인다 — 호스트의 다른 영역이 이미 보여 주는 묶음을 되풀이하지 않을 때 */
+  includeGroups?: readonly ConnectionGroup[]
+  /** 보일 묶음이 없으면(불러오는 중·실패 포함) 아무것도 그리지 않는다 — 머리(heading)까지 함께 숨김 */
+  hideWhenEmpty?: boolean
+  /** 묶음이 있을 때만 위에 붙는 머리 */
+  heading?: ReactNode
 }
 
 /** 한 묶음에서 처음 보여줄 줄 수 — 넘치면 '모두 보기' */
 const ROWS_PER_SECTION = 8
 
-export function ConnectionsPanel({ kind, id, onOpen, openableKinds }: ConnectionsPanelProps) {
+export function ConnectionsPanel({
+  kind,
+  id,
+  onOpen,
+  openableKinds,
+  includeGroups,
+  hideWhenEmpty = false,
+  heading,
+}: ConnectionsPanelProps) {
   const { data, isLoading, isError } = useQuery({
     queryKey: entityConnectionKeys.of(kind, id),
     queryFn: () => getEntityConnections(kind, id),
@@ -39,15 +54,17 @@ export function ConnectionsPanel({ kind, id, onOpen, openableKinds }: Connection
   })
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
 
-  if (isLoading) return <Muted>연결을 불러오는 중…</Muted>
-  if (isError || !data) return <Muted>연결을 불러오지 못했습니다.</Muted>
+  if (isLoading) return hideWhenEmpty ? null : <Muted>연결을 불러오는 중…</Muted>
+  if (isError || !data) return hideWhenEmpty ? null : <Muted>연결을 불러오지 못했습니다.</Muted>
 
-  const sections = buildConnectionSections(data)
+  const sections = buildConnectionSections(data).filter(
+    (section) => !includeGroups || includeGroups.includes(section.group),
+  )
   if (sections.length === 0) {
-    return <Muted>아직 이어진 엔티티가 없습니다.</Muted>
+    return hideWhenEmpty ? null : <Muted>아직 이어진 엔티티가 없습니다.</Muted>
   }
 
-  return (
+  const body = (
     <Sections>
       {sections.map((section) => {
         const open = !!expanded[section.group]
@@ -103,6 +120,13 @@ export function ConnectionsPanel({ kind, id, onOpen, openableKinds }: Connection
       })}
     </Sections>
   )
+  if (!heading) return body
+  return (
+    <section>
+      {heading}
+      {body}
+    </section>
+  )
 }
 
 const Sections = styled.div`
@@ -122,8 +146,7 @@ const SectionHead = styled.div`
   display: flex;
   align-items: baseline;
   gap: 6px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  padding-bottom: 2px;
 `
 
 const SectionLabel = styled.h4`

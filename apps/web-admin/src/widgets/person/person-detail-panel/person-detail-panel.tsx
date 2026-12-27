@@ -415,15 +415,14 @@ function extractApiErrorMessage(err: unknown, fallback: string): string {
   return fallback
 }
 
-/** 인물 상세 6탭 순서 — 키보드 ←/→/Home/End 내비게이션과 탭 렌더 순서 정본 */
-const PERSON_TAB_ORDER: readonly TabType[] = [
-  'overview',
-  'career',
-  'genealogy',
-  'events',
-  'evaluation',
-  'connections',
-]
+/** 인물 상세 5탭 순서 — 키보드 ←/→/Home/End 내비게이션과 탭 렌더 순서 정본 */
+const PERSON_TAB_ORDER: readonly TabType[] = ['overview', 'career', 'genealogy', 'events', 'analysis']
+
+/**
+ * '분석' 탭의 '그 밖의 연결'에 남기는 묶음 — 국가·직위·가문·가족·관계·사건은 개요·이력·가계·연보가
+ * 이미 보여 주므로 되풀이하지 않는다.
+ */
+const ANALYSIS_CONNECTION_GROUPS = ['organization', 'treaty', 'military'] as const
 
 /** 연결 패널에서 이 화면의 모달로 여는 종류 — 나머지는 상세 경로 */
 const CONNECTION_MODAL_KINDS = ['person', 'event', 'dynasty'] as const
@@ -491,12 +490,13 @@ export function PersonDetailPanel({
   const parseTab = useCallback((raw: string | null): TabType => {
     // 옛 'politics' 탭은 '이력·활동'('career')으로 매핑
     if (raw === 'politics') return 'career'
+    // 옛 '평가'·'연결' 탭은 '분석'으로 합쳤다
+    if (raw === 'evaluation' || raw === 'connections') return 'analysis'
     return raw === 'overview' ||
       raw === 'career' ||
       raw === 'genealogy' ||
       raw === 'events' ||
-      raw === 'evaluation' ||
-      raw === 'connections'
+      raw === 'analysis'
       ? raw
       : 'overview'
   }, [])
@@ -693,12 +693,34 @@ export function PersonDetailPanel({
   const deathsCausedByPerson = deathAgentsData?.asAgent ?? EMPTY_CAUSED_DEATHS
   const [deathAgentsModalOpen, setDeathAgentsModalOpen] = useState(false)
 
-  const { data: lifeEvents = [], isError: lifeEventsError } = useQuery({
+  /**
+   * 생애 기록은 설명 페이로드가 커서 첫 화면 경로에서 빼 두었다(PF3). 다만 연보 탭 숫자가 이 목록을
+   * 세므로, 첫 화면이 뜨고 브라우저가 한가해진 뒤 뒤늦게 받아 숫자를 맞춘다(모달 임베드는 받지 않음).
+   */
+  const [lifeEventsIdleReady, setLifeEventsIdleReady] = useState(false)
+  useEffect(() => {
+    if (embedInModal || !personId) return
+    setLifeEventsIdleReady(false)
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number
+      cancelIdleCallback?: (handle: number) => void
+    }
+    if (idleWindow.requestIdleCallback) {
+      const handle = idleWindow.requestIdleCallback(() => setLifeEventsIdleReady(true), { timeout: 2500 })
+      return () => idleWindow.cancelIdleCallback?.(handle)
+    }
+    const timer = window.setTimeout(() => setLifeEventsIdleReady(true), 1200)
+    return () => window.clearTimeout(timer)
+  }, [embedInModal, personId])
+  const {
+    data: lifeEvents = [],
+    isError: lifeEventsError,
+    isSuccess: lifeEventsLoaded,
+  } = useQuery({
     queryKey: ['person-life-events', personId],
     queryFn: () => listPersonLifeEvents(personId),
-    // 연보 탭·연보 등록 모달에서만 소비하므로 그때만 페치(PF3) — 개요 진입·모달 스택
-    // 마다 큰 설명 페이로드를 받던 비용 제거(가계도 쿼리와 동일하게 게이트).
-    enabled: !!personId && (activeTab === 'events' || lifeEventModalOpen),
+    // 연보 탭·연보 등록 모달은 바로, 그 밖엔 첫 화면 뒤 한가할 때(위 lifeEventsIdleReady)
+    enabled: !!personId && (activeTab === 'events' || lifeEventModalOpen || lifeEventsIdleReady),
     // 탭/서브탭 전환마다 큰 설명 페이로드를 재요청하지 않도록 1분 캐시.
     // 모달에서 작성·삭제 후 invalidateQueries로 명시적 새로고침.
     staleTime: 60 * 1000,
@@ -2470,6 +2492,39 @@ export function PersonDetailPanel({
   /** '이력·활동' 탭의 '정당·선거' 머리 추가 버튼 → 섹션 안 등록 모달 */
   const politicsActionsRef = useRef<PersonPoliticsSectionActions>(null)
   const stickyNavRef = useRef<HTMLDivElement>(null)
+  /**
+   * 좁은 화면에서 탭 줄이 넘칠 때 — 잘린 쪽 끝을 흐리게 해 '옆에 더 있음'을 보이고,
+   * 고른 탭은 줄 안으로 끌어온다(스크롤 막대는 숨겨 둬서 표시가 없으면 밀 수 있는 줄 모른다).
+   */
+  // 인물을 불러오는 동안엔 탭 줄이 없다가 나중에 붙는다 — 콜백 ref로 받아 붙은 뒤에 효과가 돌게 한다
+  const [tabNavEl, setTabNavEl] = useState<HTMLElement | null>(null)
+  const [tabNavFade, setTabNavFade] = useState({ left: false, right: false })
+  const updateTabNavFade = useCallback(() => {
+    if (!tabNavEl) return
+    const left = tabNavEl.scrollLeft > 4
+    const right = tabNavEl.scrollLeft + tabNavEl.clientWidth < tabNavEl.scrollWidth - 4
+    setTabNavFade((prev) => (prev.left === left && prev.right === right ? prev : { left, right }))
+  }, [tabNavEl])
+  useEffect(() => {
+    if (!tabNavEl) return
+    const activeBtn = tabNavEl.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    if (activeBtn) {
+      const navRect = tabNavEl.getBoundingClientRect()
+      const btnRect = activeBtn.getBoundingClientRect()
+      const btnLeft = btnRect.left - navRect.left + tabNavEl.scrollLeft
+      const btnRight = btnLeft + btnRect.width
+      if (btnLeft < tabNavEl.scrollLeft) tabNavEl.scrollLeft = Math.max(0, btnLeft - 24)
+      else if (btnRight > tabNavEl.scrollLeft + tabNavEl.clientWidth)
+        tabNavEl.scrollLeft = btnRight - tabNavEl.clientWidth + 24
+    }
+    updateTabNavFade()
+  }, [activeTab, tabNavEl, updateTabNavFade])
+  useEffect(() => {
+    if (!tabNavEl || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => updateTabNavFade())
+    observer.observe(tabNavEl)
+    return () => observer.disconnect()
+  }, [tabNavEl, updateTabNavFade])
   const [heroOut, setHeroOut] = useState(false)
   const [stickyHeight, setStickyHeight] = useState(0)
   const personLoaded = !!person
@@ -3352,8 +3407,12 @@ export function PersonDetailPanel({
             </div>
           </CompactIdentity>
         )}
-        {/* 탭 네비게이션 (6탭: 개요 | 이력·활동 | 가계·관계 | 연보 | 평가 | 연결) */}
+        {/* 탭 네비게이션 (5탭: 개요 | 이력·활동 | 가계·관계 | 연보 | 분석) */}
         <TabNav
+          ref={setTabNavEl}
+          $fadeLeft={tabNavFade.left}
+          $fadeRight={tabNavFade.right}
+          onScroll={updateTabNavFade}
           role="tablist"
           aria-label="인물 상세 구역"
           onKeyDown={handleTabKeyDown}
@@ -3410,7 +3469,12 @@ export function PersonDetailPanel({
           >
             가계·관계
             {relationsTabCount > 0 && (
-              <TabCount aria-label={`${relationsTabCount}명`}>{relationsTabCount}</TabCount>
+              <TabCount
+                aria-label={`가족 ${genealogyCount}명 · 관계 ${humanRelationshipsCount}명`}
+                title={`가족 ${genealogyCount} · 관계 ${humanRelationshipsCount}`}
+              >
+                {relationsTabCount}
+              </TabCount>
             )}
           </TabBtn>
           <TabBtn
@@ -3421,46 +3485,33 @@ export function PersonDetailPanel({
             aria-selected={activeTab === 'events'}
             tabIndex={activeTab === 'events' ? 0 : -1}
             $active={activeTab === 'events'}
-            $empty={annalsCount === 0}
+            $empty={lifeEventsLoaded && annalsCount === 0}
             onClick={() => {
               playClickSound()
               handleTabChange('events')
             }}
           >
             연보
-            {annalsCount > 0 && (
+            {/* 생애 기록을 받기 전엔 숫자를 비워 둔다 — 받고 나서 6→25로 뛰던 틀린 숫자 대신 */}
+            {lifeEventsLoaded && annalsCount > 0 && (
               <TabCount aria-label={`${annalsCount}건`}>{annalsCount}</TabCount>
             )}
           </TabBtn>
           <TabBtn
             type="button"
             role="tab"
-            id="person-detail-tab-evaluation"
-            aria-controls="person-detail-panel-evaluation"
-            aria-selected={activeTab === 'evaluation'}
-            tabIndex={activeTab === 'evaluation' ? 0 : -1}
-            $active={activeTab === 'evaluation'}
+            id="person-detail-tab-analysis"
+            aria-controls="person-detail-panel-analysis"
+            aria-selected={activeTab === 'analysis'}
+            tabIndex={activeTab === 'analysis' ? 0 : -1}
+            $active={activeTab === 'analysis'}
+            title="영향력·능력치·동시대 수장·그 밖의 연결"
             onClick={() => {
               playClickSound()
-              handleTabChange('evaluation')
+              handleTabChange('analysis')
             }}
           >
-            평가
-          </TabBtn>
-          <TabBtn
-            type="button"
-            role="tab"
-            id="person-detail-tab-connections"
-            aria-controls="person-detail-panel-connections"
-            aria-selected={activeTab === 'connections'}
-            tabIndex={activeTab === 'connections' ? 0 : -1}
-            $active={activeTab === 'connections'}
-            onClick={() => {
-              playClickSound()
-              handleTabChange('connections')
-            }}
-          >
-            연결
+            분석
           </TabBtn>
         </TabNav>
         </StickyNavBar>
@@ -3846,27 +3897,6 @@ export function PersonDetailPanel({
                             queryKey: ['person-record-event-suggestions', personId],
                           })
                         }}
-                      />
-                      <ContemporariesStrip
-                        personId={personId}
-                        enabled={contemporaryHeadsTarget != null}
-                        onPersonClick={handlePersonClick}
-                        onOpenCompare={
-                          !embedInModal && contemporaryHeadsTarget
-                            ? () => {
-                                playClickSound()
-                                navigate(
-                                  pathKeys.headsOfState(
-                                    contemporaryHeadsTarget.year,
-                                    {
-                                      range: contemporaryHeadsTarget.range,
-                                      pins: contemporaryHeadsTarget.pins,
-                                    },
-                                  ),
-                                )
-                              }
-                            : undefined
-                        }
                       />
                     </section>
                   )}
@@ -5697,12 +5727,12 @@ export function PersonDetailPanel({
               </TabContent>
             )}
 
-            {activeTab === 'evaluation' && (
+            {activeTab === 'analysis' && (
               <TabContent
-                key="evaluation"
+                key="analysis"
                 role="tabpanel"
-                id="person-detail-panel-evaluation"
-                aria-labelledby="person-detail-tab-evaluation"
+                id="person-detail-panel-analysis"
+                aria-labelledby="person-detail-tab-analysis"
                 as={motion.div}
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -5862,32 +5892,51 @@ export function PersonDetailPanel({
                     personName={fullName}
                     readOnly={embedInModal}
                   />
-                </OverviewSections>
-              </TabContent>
-            )}
 
-            {activeTab === 'connections' && (
-              <TabContent
-                key="connections"
-                role="tabpanel"
-                id="person-detail-panel-connections"
-                aria-labelledby="person-detail-tab-connections"
-                as={motion.div}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.2 }}
-              >
-                <OverviewSections>
+                  {/* 3. 동시대 수장 — 이 인물의 이력이 아니라 같은 시기 다른 나라 수장(맥락)이라 분석에 */}
+                  <ContemporariesStrip
+                    personId={personId}
+                    enabled={contemporaryHeadsTarget != null}
+                    onPersonClick={handlePersonClick}
+                    onOpenCompare={
+                      !embedInModal && contemporaryHeadsTarget
+                        ? () => {
+                            playClickSound()
+                            navigate(
+                              pathKeys.headsOfState(
+                                contemporaryHeadsTarget.year,
+                                {
+                                  range: contemporaryHeadsTarget.range,
+                                  pins: contemporaryHeadsTarget.pins,
+                                },
+                              ),
+                            )
+                          }
+                        : undefined
+                    }
+                  />
+
+                  {/* 4. 그 밖의 연결 — 다른 탭에 없는 조직·조약·군사만. 없으면 통째로 숨긴다 */}
                   <ConnectionsPanel
                     kind="person"
                     id={person.id}
                     onOpen={openConnection}
                     openableKinds={CONNECTION_MODAL_KINDS}
+                    includeGroups={ANALYSIS_CONNECTION_GROUPS}
+                    hideWhenEmpty
+                    heading={
+                      <OverviewSectionHeaderRow>
+                        <OverviewSectionHeading>
+                          <FiLink size={14} strokeWidth={2.2} />
+                          <span>그 밖의 연결</span>
+                        </OverviewSectionHeading>
+                      </OverviewSectionHeaderRow>
+                    }
                   />
                 </OverviewSections>
               </TabContent>
             )}
+
 
 
 

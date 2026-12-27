@@ -355,12 +355,10 @@ const EmptyCompact = styled.div`
   justify-content: space-between;
   gap: 16px;
   padding: 14px 18px;
-  border: 1px dashed
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
-  border-radius: 12px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(128, 128, 128, 0.025)'};
+  /* 점선 상자 대신 옅은 판 — 다른 빈 상태들과 같은 결 */
+  border: none;
+  border-radius: 14px;
+  background: ${({ theme }) => theme.colors.background.secondary};
   @media (max-width: 480px) {
     flex-direction: column;
     align-items: stretch;

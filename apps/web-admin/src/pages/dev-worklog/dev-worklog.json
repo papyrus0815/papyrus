@@ -1,5 +1,31 @@
 [
   {
+    "id": "wl-20261227-003",
+    "date": "2026-12-27",
+    "title": "인물 상세 탭 6→5 — 평가·연결을 '분석'으로, 연보 숫자·좁은 화면 탭 줄 수정",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "다른 탭을 되풀이하던 연결 탭과 얇던 평가 탭을 '분석' 하나로 합치고(영향력·능력치·동시대 수장·그 밖의 연결), 연보 숫자가 탭을 열면 뛰던 문제와 좁은 화면에서 탭이 잘려 보이던 문제를 고쳤다.",
+    "details": [
+      "탭: 개요 / 이력·활동 / 가계·관계 / 연보 / 분석 — 옛 ?tab=evaluation·connections 주소는 분석으로",
+      "분석 = 역사적 영향력 + 능력치·성격 + 동시대 수장(이력 탭에서 옮김) + 그 밖의 연결(조직·조약·군사만, 없으면 숨김)",
+      "ConnectionsPanel: includeGroups·hideWhenEmpty·heading 속성 추가, 묶음 머리 밑줄 제거",
+      "연보 숫자: 생애 기록을 첫 화면 뒤 한가할 때(requestIdleCallback) 받아 처음부터 맞는 숫자, 받기 전엔 숫자 비움",
+      "가계·관계 숫자에 '가족 N · 관계 M' 툴팁",
+      "좁은 화면 탭 줄: 넘친 쪽 끝 흐림(mask) + 고른 탭을 줄 안으로 끌어옴(콜백 ref — 인물 로딩 뒤 붙는 탭 줄 대응)",
+      "능력치 빈 상태 점선 상자 → 옅은 판"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.styles.ts",
+      "apps/web-admin/src/widgets/person/person-detail-panel/types.ts",
+      "apps/web-admin/src/shared/ui/entity-graph/connections-panel.tsx",
+      "apps/web-admin/src/widgets/person/person-stats-section/person-stats-section.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-002",
     "date": "2026-12-27",
     "title": "인간관계를 성향별 얼굴 줄 + 시간 막대 보기로 재설계",

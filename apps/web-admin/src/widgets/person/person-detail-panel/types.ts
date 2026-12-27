@@ -2,14 +2,11 @@ import type { PersonNameFields } from '@/shared/lib/person-display-name'
 import type { BiographySectionData } from './person-biography-sections'
 import type { TenureAchievementItem } from './tenure-achievements'
 
-/** 인물 상세 6탭 — 옛 `?tab=politics`는 parseTab이 `career`('이력·활동')로 매핑한다 */
-export type TabType =
-  | 'overview'
-  | 'career'
-  | 'genealogy'
-  | 'events'
-  | 'evaluation'
-  | 'connections'
+/**
+ * 인물 상세 5탭. 옛 주소도 parseTab이 받아 준다 —
+ * `?tab=politics` → `career`('이력·활동'), `?tab=evaluation`·`?tab=connections` → `analysis`('분석').
+ */
+export type TabType = 'overview' | 'career' | 'genealogy' | 'events' | 'analysis'
 
 /**
  * 재임(GovernmentTenure)·재위(SovereignReign) 공통 카드 레코드.

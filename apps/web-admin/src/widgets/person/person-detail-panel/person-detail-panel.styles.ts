@@ -3212,7 +3212,15 @@ export const HeaderActions = styled.div`
 /**
  * 상세 탭 — 사건 상세(TabBar / Tab)와 동일한 텍스트 + 중립 건수 배지 + 하단 2px 지시선.
  */
-export const TabNav = styled.nav`
+export const TabNav = styled.nav<{ $fadeLeft?: boolean; $fadeRight?: boolean }>`
+  /* 넘친 쪽 끝을 흐리게 — 옆으로 밀 수 있다는 표시 */
+  ${({ $fadeLeft, $fadeRight }) => {
+    if (!$fadeLeft && !$fadeRight) return ''
+    const mask = `linear-gradient(90deg, ${$fadeLeft ? 'transparent 0, #000 36px' : '#000 0'}, ${
+      $fadeRight ? '#000 calc(100% - 36px), transparent 100%' : '#000 100%'
+    })`
+    return `-webkit-mask-image: ${mask}; mask-image: ${mask};`
+  }}
   display: flex;
   align-items: flex-end;
   flex-wrap: nowrap;
