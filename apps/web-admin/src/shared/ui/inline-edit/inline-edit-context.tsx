@@ -27,20 +27,26 @@ interface InlineEditContextValue {
   activeId: string | null
   setActive: (id: string | null) => void
   imageCategory: UploadImageCategory
+  /** 읽기 모드 — 인라인 편집 칸이 ✎·점선 밑줄·빈 칸 안내 없이 글만 보인다 */
+  readOnly: boolean
 }
 
 const InlineEditContext = createContext<InlineEditContextValue>({
   activeId: null,
   setActive: () => {},
   imageCategory: 'attachments',
+  readOnly: false,
 })
 
 export function InlineEditProvider({
   children,
   imageCategory = 'attachments',
+  readOnly = false,
 }: {
   children: ReactNode
   imageCategory?: UploadImageCategory
+  /** 읽기 모드 — 안의 InlineText·InlineRichText·InlineSelect·InlineDate가 모두 글만 보인다 */
+  readOnly?: boolean
 }) {
   const [activeId, setActiveId] = useState<string | null>(null)
 
@@ -49,8 +55,8 @@ export function InlineEditProvider({
   }, [])
 
   const value = useMemo(
-    () => ({ activeId, setActive, imageCategory }),
-    [activeId, setActive, imageCategory],
+    () => ({ activeId, setActive, imageCategory, readOnly }),
+    [activeId, setActive, imageCategory, readOnly],
   )
 
   return (
@@ -72,6 +78,11 @@ export function useInlineEditCoordinator(id: string) {
   }, [id, activeId, setActive])
 
   return { editing, open, close }
+}
+
+/** 읽기 모드인가 — 인라인 편집 부품이 편집 단서(✎·점선·빈 칸 안내)를 그리지 않는다 */
+export function useInlineReadOnly(): boolean {
+  return useContext(InlineEditContext).readOnly
 }
 
 /** InlineRichText가 본문 이미지 업로드 폴더를 알기 위해 사용. */

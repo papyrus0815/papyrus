@@ -28,6 +28,7 @@ import {
   useDeleteEventToTrash,
 } from '@/widgets/event/event-trash/event-trash'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { FiCheck, FiEdit2 } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -36,7 +37,7 @@ import {
   participantKey,
   toParticipants,
 } from '@/entities/event/model'
-import { ledgerAccent } from '@/entities/event/ui/ledger-tokens'
+import { ledgerAccent, ledgerBackground } from '@/entities/event/ui/ledger-tokens'
 import { EventPanelLoading } from '@/entities/event/ui/panel-loading'
 import { CommentSection } from '@/entities/comment'
 import { useDocumentTitle } from '@/shared/hooks/use-document-title.hook'
@@ -455,6 +456,17 @@ function EventDetailContent({
   const [originalTitleOpen, setOriginalTitleOpen] = useState(false)
   /** 휴지통 사건 — 읽기만 한다. 쓰기 안내·댓글은 세우지 않는다(댓글 API는 지운 사건에 404) */
   const trashedView = Boolean(event.deletedAt)
+  /*
+   * 읽기 / 편집 — 기본은 읽기. 단락 도구·✎·점선 밑줄·＋ 단추·AI 초안이 읽는 화면을 덮어 작업 화면처럼 보였다.
+   * 맨 위 '편집'을 누르면 편집 도구가 나타나고, 고른 모드는 다음 사건에도 이어진다.
+   */
+  const [editMode, setEditModeState] = useState(() => readEditMode())
+  const setEditMode = useCallback((next: boolean) => {
+    setEditModeState(next)
+    writeEditMode(next)
+  }, [])
+  /** 편집 도구를 감출지 — 휴지통이거나 읽기 모드 */
+  const viewOnly = trashedView || !editMode
   useEffect(() => {
     const newlyFilled = FOLDABLE_SECTIONS.filter(
       (section) => filled[section.id] && !pinned.has(section.id),
@@ -551,6 +563,7 @@ function EventDetailContent({
   const aiLaunchParam = searchParams.get('ai')
   useEffect(() => {
     if (!aiLaunchParam || trashedView) return
+    setEditMode(true)
     if (aiLaunchParam === 'narrative') {
       setBulkNarrativeSeq((seq) => seq + 1)
       setBulkNarrativeOpen(true)
@@ -561,7 +574,7 @@ function EventDetailContent({
     const next = new URLSearchParams(searchParams)
     next.delete('ai')
     setSearchParams(next, { replace: true })
-  }, [aiLaunchParam, trashedView, searchParams, setSearchParams])
+  }, [aiLaunchParam, trashedView, searchParams, setSearchParams, setEditMode])
 
   /* 탭 — URL(?tab=)이 정본(replace: 탭을 오가도 '뒤로'가 탭을 되감지 않는다). 개요는 파라미터 없음 */
   const tabParam = searchParams.get('tab')
@@ -960,7 +973,7 @@ function EventDetailContent({
     }
 
     if (!isActorsTabEmpty) {
-      if (!trashedView || shown('actors')) items.push({ id: 'actors', label: '참여 국가·인물' })
+      if (!viewOnly || shown('actors')) items.push({ id: 'actors', label: '참여 국가·인물' })
       if (departmentCount > 0 || expectDepartments) items.push({ id: 'departments', label: '국가 기관·사령부' })
       const politicalPartyCount = (event.politicalParties ?? []).length
       if (politicalPartyCount > 0 || features.expectPoliticalParties) {
@@ -1000,7 +1013,7 @@ function EventDetailContent({
 
     if (!isLinksTabEmpty) {
       if (!promoteTreaties && shown('treaties')) items.push({ id: 'treaties', label: '조약' })
-      if (!trashedView || shown('network')) items.push({ id: 'network', label: '연관 사건 · 키워드' })
+      if (!viewOnly || shown('network')) items.push({ id: 'network', label: '연관 사건 · 키워드' })
       if (contextLinkCount > 0 || contextLinkOpenSeq > 0)
         items.push({ id: 'context-links', label: '작용 요인' })
     }
@@ -1014,7 +1027,7 @@ function EventDetailContent({
   }, [
     visibleKey,
     event,
-    trashedView,
+    viewOnly,
     enabledModules,
     isMilitaryTabContext,
     promoteTreaties,
@@ -1345,6 +1358,8 @@ function EventDetailContent({
 
   const topBarMenu = isTrashed ? undefined : (
     <>
+      {editMode && (
+        <>
       <EventAddRecordHub
         isCollection={isCollection}
         isMilitaryContext={isMilitaryTabContext}
@@ -1414,6 +1429,18 @@ function EventDetailContent({
           jumpToSection('network')
         }}
       />
+        </>
+      )}
+      <EditModeToggle
+        type="button"
+        data-editing={editMode || undefined}
+        aria-pressed={editMode}
+        onClick={() => setEditMode(!editMode)}
+        title={editMode ? '편집을 마치고 읽기 화면으로' : '이 사건 고치기 — 편집 도구가 나타납니다'}
+      >
+        {editMode ? <FiCheck aria-hidden /> : <FiEdit2 aria-hidden />}
+        {editMode ? '완료' : '편집'}
+      </EditModeToggle>
       <EventActionsMenu
         onDelete={() => setDeleteOpen(true)}
         parentTitle={event.parentEvent?.title ?? null}
@@ -1432,13 +1459,13 @@ function EventDetailContent({
   )
 
   return (
-    <InlineEditProvider imageCategory="events">
+    <InlineEditProvider imageCategory="events" readOnly={viewOnly}>
       <S.Page ref={scrollRef}>
         <ReadingProgress targetRef={scrollRef} />
         <DetailWorkspaceTopBar
           event={event}
           onPatch={onPatch}
-          readOnly={isTrashed}
+          readOnly={viewOnly}
           menu={topBarMenu}
           statusSlot={<SaveStatus isPending={mutation.isPending} lastSavedAt={lastSavedAt} inline />}
           compactTitle={
@@ -1475,6 +1502,7 @@ function EventDetailContent({
           <S.Body
             inert={isTrashed}
             data-trashed={isTrashed || undefined}
+            data-reading={viewOnly || undefined}
             /* 조망은 대시보드라 본문이 장부 칸까지 넓게 쓴다(S.Body data-wide) */
             data-wide={activeTab === 'survey' || undefined}
             data-inspector-collapsed={!inspectorOpen || undefined}
@@ -1485,7 +1513,7 @@ function EventDetailContent({
               hideTopRow
               withSummary
               summaryAutoEdit={summaryOpen && !hasSummary}
-              showEmptySummaryPrompt={activeTab === 'overview' && !isOverviewTabEmpty && !trashedView}
+              showEmptySummaryPrompt={activeTab === 'overview' && !isOverviewTabEmpty && !viewOnly}
               /* 휴지통 사건은 사진이 없으면 '대표 이미지 추가' 칸을 세우지 않는다 */
               onOpenMedia={
                 isTrashed && (event.eventImages?.length ?? 0) === 0 ? undefined : () => setActiveTab('media')
@@ -1560,7 +1588,7 @@ function EventDetailContent({
               <S.TabStage key={activeTab}>
               {activeTab === 'overview' && (
                 <>
-                  {isOverviewTabEmpty && bulkNarrativeOpen && !trashedView ? (
+                  {isOverviewTabEmpty && bulkNarrativeOpen && !viewOnly ? (
                     <EventNarrativeBulkComposer
                       key={bulkNarrativeSeq}
                       event={event}
@@ -1572,7 +1600,7 @@ function EventDetailContent({
                   ) : isOverviewTabEmpty ? (
                     <CollectionWholeTextNotice
                       event={event}
-                      readOnly={trashedView}
+                      readOnly={viewOnly}
                       onWriteAllWithAi={
                         isNarrativeAllEmpty
                           ? { label: bulkNarrativeLabel, onClick: openBulkNarrative }
@@ -1603,11 +1631,11 @@ function EventDetailContent({
                           event={event}
                           expectWarDeclaration={features.expectWarDeclaration}
                           onCountryClick={onCountryClick}
-                          onPatch={trashedView ? undefined : onPatch}
+                          onPatch={viewOnly ? undefined : onPatch}
                           onJumpToActors={() => jumpToSection('actors')}
                         />
                       )}
-                      {bulkNarrativeOpen && !trashedView && (
+                      {bulkNarrativeOpen && !viewOnly && (
                         <EventNarrativeBulkComposer
                           key={bulkNarrativeSeq}
                           event={event}
@@ -1655,7 +1683,7 @@ function EventDetailContent({
                 <Suspense fallback={<EventPanelLoading label="하위 사건을 모으는 중…" />}>
                   <LazyEventOverviewPanel
                     eventId={event.id}
-                    readOnly={trashedView}
+                    readOnly={viewOnly}
                     accessionTargets={[
                       ...(event.relatedCountries ?? []).map((country) => ({ kind: 'C' as const, id: country.id })),
                       ...(event.relatedHistoricalCountries ?? []).map((country) => ({
@@ -1674,13 +1702,13 @@ function EventDetailContent({
                   <DetailActors
                     event={event}
                     departmentCount={departmentCount}
-                    readOnly={trashedView}
+                    readOnly={viewOnly}
                     fullTabEmpty={isActorsTabEmpty}
                     onOpenExtendedActors={() => setActorsWorkspaceOpen(true)}
                     onPatch={onPatch}
                     onPersonClick={onPersonClick}
                     onCountryClick={onCountryClick}
-                    onStartSides={trashedView ? undefined : () => void startSides()}
+                    onStartSides={viewOnly ? undefined : () => void startSides()}
                     openSidesAiSeq={openSidesAiSeq}
                     onShowMetrics={() => jumpToSection('module-metrics')}
                     onShowOrbat={() => {
@@ -1694,20 +1722,20 @@ function EventDetailContent({
                       <DetailDepartments
                         event={event}
                         expectDepartments={expectDepartments}
-                        readOnly={trashedView}
+                        readOnly={viewOnly}
                         displayFilter="expanded-only"
                       />
                       <DetailPoliticalParties
                         event={event}
-                        readOnly={trashedView}
+                        readOnly={viewOnly}
                         displayFilter="expanded-only"
                         onPatch={onPatch}
                       />
-                      {(!trashedView || showOrganizations) && (
+                      {(!viewOnly || showOrganizations) && (
                         <DetailOrganizations
                           event={event}
                           expectOrganizations={features.expectOrganizations}
-                          readOnly={trashedView}
+                          readOnly={viewOnly}
                           displayFilter="expanded-only"
                           onPatch={onPatch}
                         />
@@ -1715,26 +1743,26 @@ function EventDetailContent({
                       {(event.cabinetEvents?.length ?? 0) > 0 && <ModuleCabinets event={event} />}
 
                       {/* 2단 보조: 아직 비어 있는 기관·단체 참여 주체 추가 */}
-                      {!trashedView && (
+                      {!viewOnly && (
                         <ActorLinkExtrasSection aria-label="기관·정당·기구·기업 참여 주체 추가">
                           <ActorLinkExtrasLabel>함께한 곳 추가</ActorLinkExtrasLabel>
                           <ActorLinkExtras>
                             <DetailDepartments
                               event={event}
                               expectDepartments={expectDepartments}
-                              readOnly={trashedView}
+                              readOnly={viewOnly}
                               displayFilter="collapsed-only"
                             />
                             <DetailPoliticalParties
                               event={event}
-                              readOnly={trashedView}
+                              readOnly={viewOnly}
                               displayFilter="collapsed-only"
                               onPatch={onPatch}
                             />
                             <DetailOrganizations
                               event={event}
                               expectOrganizations={features.expectOrganizations}
-                              readOnly={trashedView}
+                              readOnly={viewOnly}
                               displayFilter="collapsed-only"
                               onPatch={onPatch}
                             />
@@ -1750,17 +1778,17 @@ function EventDetailContent({
                 <>
                   <ModuleMetrics
                     event={event}
-                    readOnly={trashedView}
+                    readOnly={viewOnly}
                     isMilitaryContext={isMilitaryTabContext}
                     fullTabEmpty={isModulesTabEmpty}
                     hideWhenEmpty={!enabledModules.includes('metrics')}
                     onStartForces={
-                      !trashedView && isMilitaryTabContext
+                      !viewOnly && isMilitaryTabContext
                         ? () => void showForcesModule()
                         : undefined
                     }
-                    onOpenTerritory={!trashedView ? () => openTerritorySection(true) : undefined}
-                    onOpenStatehood={!trashedView ? openStatehoodSection : undefined}
+                    onOpenTerritory={!viewOnly ? () => openTerritorySection(true) : undefined}
+                    onOpenStatehood={!viewOnly ? openStatehoodSection : undefined}
                     onOpenModulesWorkspace={() => {
                       setMetricsOpened(true)
                       setModulesWorkspaceOpen(true)
@@ -1774,14 +1802,14 @@ function EventDetailContent({
                           onPatch={onPatch}
                           focusUnitId={focusUnitId}
                           onJumpToActors={() => setActiveTab('actors')}
-                          onStartSides={trashedView ? undefined : startSides}
+                          onStartSides={viewOnly ? undefined : startSides}
                         />
                       )}
                       {enabledModules.includes('military-details') && (
                         <ModuleMilitaryDetails
                           event={event}
                           onPatch={onPatch}
-                          onJumpToTerritory={!trashedView ? () => openTerritorySection(false) : undefined}
+                          onJumpToTerritory={!viewOnly ? () => openTerritorySection(false) : undefined}
                         />
                       )}
                       {(showStatehood || showTerritory || showPower) && (
@@ -1807,7 +1835,7 @@ function EventDetailContent({
                             <DetailTerritory
                               event={event}
                               expectTerritory={features.expectTerritory || territoryOpened}
-                              readOnly={trashedView}
+                              readOnly={viewOnly}
                               openAddSeq={territoryOpenAddSeq}
                               onCountryClick={onCountryClick}
                             />
@@ -1821,7 +1849,7 @@ function EventDetailContent({
                           )}
                         </OutcomeChapterSection>
                       )}
-                      {!trashedView && (
+                      {!viewOnly && (
                         <ModuleAdd
                           event={event}
                           enabledModules={enabledModules}
@@ -1841,7 +1869,7 @@ function EventDetailContent({
                 <>
                   {!isLinksTabEmpty && !promoteTreaties && treatiesSection}
                   <DetailNetwork
-                    readOnly={trashedView}
+                    readOnly={viewOnly}
                     fullTabEmpty={isLinksTabEmpty}
                     onOpenLinksWorkspace={() => setLinksWorkspaceOpen(true)}
                     event={event}
@@ -1857,7 +1885,7 @@ function EventDetailContent({
                         : undefined
                     }
                     onAddContextLink={
-                      !trashedView
+                      !viewOnly
                         ? () => {
                             setLinksWorkspaceOpen(true)
                             setContextLinkOpenSeq((seq) => seq + 1)
@@ -1869,19 +1897,19 @@ function EventDetailContent({
                   {!isLinksTabEmpty && (
                     <DetailContextLinks
                       event={event}
-                      readOnly={trashedView}
+                      readOnly={viewOnly}
                       openAddSeq={contextLinkOpenSeq}
-                      hideCollapsedSlot={!trashedView}
+                      hideCollapsedSlot={!viewOnly}
                     />
                   )}
                 </>
               )}
 
               {activeTab === 'media' && (
-                <DetailAppendix event={event} readOnly={trashedView} onPatch={onPatch} />
+                <DetailAppendix event={event} readOnly={viewOnly} onPatch={onPatch} />
               )}
 
-              {activeTab === 'overview' && !trashedView && (
+              {activeTab === 'overview' && !viewOnly && (
                 <CommentsSection id="comments">
                   <S.SectionHeaderGroup>
                     <S.SectionHeader>
@@ -1919,7 +1947,7 @@ function EventDetailContent({
                   onCountryClick={onCountryClick}
                   onPersonClick={onPersonClick}
                   onJump={jumpToSection}
-                  canEditLocation={!trashedView}
+                  canEditLocation={!viewOnly}
                   openOriginalDateSeq={openOriginalDateSeq}
                   openSeriesSeq={openSeriesSeq}
                 />
@@ -1942,7 +1970,7 @@ function EventDetailContent({
             containerRef={overviewMainRef}
             event={event}
             onAskSelection={
-              trashedView
+              viewOnly
                 ? undefined
                 : ({ text, sectionKind, sectionIndex }) => {
                     const effectiveKind =
@@ -2121,6 +2149,58 @@ function EventDetailError({ error }: { error: Error }) {
 export default EventDetailPage
 
 /** 휴지통 띠 — 본문 위, 한 줄 설명 + 복구·영구 삭제 */
+/** 읽기/편집 모드 기억 — 기본은 읽기 */
+const EDIT_MODE_KEY = 'papyrus.eventDetail.editMode'
+function readEditMode(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(EDIT_MODE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+function writeEditMode(next: boolean) {
+  try {
+    window.localStorage.setItem(EDIT_MODE_KEY, next ? '1' : '0')
+  } catch {
+    /* 저장소를 못 쓰면 이번 방문 동안만 */
+  }
+}
+
+/** 맨 위 '편집 / 완료' — 읽는 중엔 옅은 알약, 편집 중엔 채운 알약(지금 편집 중임이 한눈에) */
+const EditModeToggle = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 999px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.05)')};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s, color 0.14s;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+  &:hover {
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.09)')};
+  }
+  &[data-editing] {
+    background: ${({ theme }) => ledgerAccent(theme.mode)};
+    color: ${({ theme }) => ledgerBackground(theme.mode)};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+  }
+`
+
 const TrashBanner = styled.div`
   display: flex;
   flex-wrap: wrap;

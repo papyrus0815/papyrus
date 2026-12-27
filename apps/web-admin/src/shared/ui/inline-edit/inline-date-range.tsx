@@ -11,6 +11,7 @@ import {
 import { DateRangeField } from '@/shared/ui/form-fields/date-range-field'
 import { TimeSegmentField } from '@/shared/ui/time-segment-field/time-segment-field'
 
+import { useInlineReadOnly } from './inline-edit-context'
 import * as S from './inline.styles'
 
 export type DatePrecision = 'year' | 'month' | 'day'
@@ -72,6 +73,7 @@ export function InlineDateRange({
   withTime = true,
 }: InlineDateRangeProps) {
   const [editing, setEditing] = useState(false)
+  const readOnly = useInlineReadOnly()
   // 편집은 로컬 draft에 모았다가 '완료' 시 한 번의 onSave로 커밋한다.
   // (이전엔 날짜를 누르는 즉시 onSave가 나가 시작·종료를 둘 다 고치면 mutation 2회,
   //  undo 토스트 2개가 생기고 되돌리기 한 번이 종료일만 복구했다.)
@@ -265,6 +267,7 @@ export function InlineDateRange({
     : null
 
   const isEmpty = !dateLabel
+  if (readOnly) return dateLabel ? <span>{renderDateLabel(dateLabel)}</span> : null
   return (
     <ReadRow data-edit-host>
       <ReadValue

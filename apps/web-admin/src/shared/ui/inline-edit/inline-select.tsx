@@ -5,6 +5,7 @@ import styled from 'styled-components'
 
 import { Modal } from '@/shared/ui/modal'
 
+import { useInlineReadOnly } from './inline-edit-context'
 import * as S from './inline.styles'
 
 export interface InlineSelectOption {
@@ -48,6 +49,7 @@ export function InlineSelect({
   className,
 }: InlineSelectProps) {
   const [open, setOpen] = useState(false)
+  const readOnly = useInlineReadOnly()
 
   const current = options.find((opt) => opt.value === value)
   const isEmpty = !current
@@ -55,6 +57,16 @@ export function InlineSelect({
   const pick = (next: string) => {
     setOpen(false)
     if (next !== value) onSave(next)
+  }
+
+  if (readOnly) {
+    if (!current) return null
+    return (
+      <span className={className}>
+        {prefix}
+        {current.label}
+      </span>
+    )
   }
 
   return (

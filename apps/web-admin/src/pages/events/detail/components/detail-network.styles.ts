@@ -787,7 +787,7 @@ export const KeywordChip = styled.span`
   }
 `
 
-export const ChipX = styled.button`
+export const ChipX = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -820,7 +820,7 @@ export const ChipX = styled.button`
 /** 추가 버튼 — 상주 폼 크롬 강등: 대시드 보더는 hover/focus 발현(EditIconButton
     전례와 동형). 버튼 자체는 상시 노출(추가 어포던스 — 텍스트는 항상 보임,
     보더만 침묵). 히트 영역(패딩)은 불변. */
-export const AddBtn = styled.button`
+export const AddBtn = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   display: inline-flex;
   align-items: center;
   gap: 5px;

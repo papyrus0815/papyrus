@@ -1,5 +1,42 @@
 [
   {
+    "id": "wl-20261227-014",
+    "date": "2026-12-27",
+    "title": "사건 상세 읽기 / 편집 모드 나누기",
+    "category": "ui",
+    "status": "done",
+    "summary": "사건 상세가 기본은 '읽기' — 단락 도구·✎·점선 밑줄·＋ 추가·AI 초안이 사라지고 글만 보인다. 맨 위 '편집'을 누르면 편집 도구가 나타나고 '완료'로 돌아온다. 고른 모드는 기억한다.",
+    "details": [
+      "InlineEditProvider에 readOnly — InlineText·RichText·Select·Date·DateRange가 읽기 모드에선 글만(빈 값은 안내 없이 비움)",
+      "event-detail.page: editMode(localStorage papyrus.eventDetail.editMode, 기본 읽기) · viewOnly = 휴지통 || 읽기 — 편집 관련 trashedView 분기를 viewOnly로",
+      "맨 위 '편집/완료' 알약(편집 중엔 채운 색) · 읽기 모드엔 '기록 추가'·'AI 도우미' 숨김 · ?ai= 진입은 편집 모드로",
+      "편집 전용 부품에 data-edit-only 표식 → Body[data-reading]에서 한 규칙으로 감춤(단락 도구 줄, 이어 추가, 인과 AI·추가, 키워드 ×/추가, 하위 사건 추가·⋯ 구성 메뉴 등)",
+      "'지도에 찍기'는 편집 때만(핀이 있으면 '지도' 보기는 유지)",
+      "이스라엘-이란 전쟁 기준 단추 수: 참여 탭 62→26, 연관 탭 27→15"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/inline-edit/inline-edit-context.tsx",
+      "apps/web-admin/src/shared/ui/inline-edit/inline-text.tsx",
+      "apps/web-admin/src/shared/ui/inline-edit/inline-rich-text.tsx",
+      "apps/web-admin/src/shared/ui/inline-edit/inline-select.tsx",
+      "apps/web-admin/src/shared/ui/inline-edit/inline-date.tsx",
+      "apps/web-admin/src/shared/ui/inline-edit/inline-date-range.tsx",
+      "apps/web-admin/src/shared/ui/inline-edit/index.ts",
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx",
+      "apps/web-admin/src/pages/events/detail/styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/narrative-sections.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-narrative.tsx",
+      "apps/web-admin/src/pages/events/detail/components/related-block.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-network.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-network.styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/detail-facts.tsx",
+      "apps/web-admin/src/pages/events/detail/components/collection-development.tsx",
+      "apps/web-admin/src/pages/events/detail/components/collection-development.styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-013",
     "date": "2026-12-27",
     "title": "사건 상세 겹치는 것 걷기 — 묶음별 흐름·앞뒤 흐름·목차 하위 줄 제거, 보기 7→4, 기록 추가 메뉴 축소",
@@ -22,7 +59,7 @@
       "apps/web-admin/src/pages/events/detail/components/event-workspace-hubs.spec.tsx",
       "apps/web-admin/src/pages/events/detail/components/overview-causal-rail.tsx"
     ],
-    "commit": null,
+    "commit": "98da9142e",
     "author": "Claude"
   },
   {

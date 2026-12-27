@@ -1726,18 +1726,21 @@ export function CollectionDevelopment({
                 </FoldLevels>
               </>
             )}
-            <HeaderControlBtn type="button" onClick={() => setCreateOpen(true)}>
+            <HeaderControlBtn type="button" data-edit-only="" onClick={() => setCreateOpen(true)}>
               <FiPlus size={13} aria-hidden />
               하위 사건 추가
             </HeaderControlBtn>
-            <PopoverMenu
-              size="md"
-              items={developmentMenuItems}
-              active={selecting || showAccessions}
-              ariaLabel="전개 구성 및 표시 설정"
-              title="기존 사건 모으기 · 국면 편집 · 골라서 묶기 · 즉위 표지"
-              minWidth={220}
-            />
+            {/* 모으기·국면 편집·골라서 묶기 — 편집 도구라 읽기 모드에선 감춘다(감싸개는 자리 없이 투명) */}
+            <span data-edit-only="" style={{ display: 'contents' }}>
+              <PopoverMenu
+                size="md"
+                items={developmentMenuItems}
+                active={selecting || showAccessions}
+                ariaLabel="전개 구성 및 표시 설정"
+                title="기존 사건 모으기 · 국면 편집 · 골라서 묶기 · 즉위 표지"
+                minWidth={220}
+              />
+            </span>
           </S.SectionActions>
         )}
       </DevelopmentHeader>
@@ -1750,7 +1753,7 @@ export function CollectionDevelopment({
               전투·회담·조약 같은 세부 하위 사건을 등록하거나 기존 사건을 모으면 날짜와 국면 순서에 맞춰 연표가 구성됩니다.
             </S.EmptyGuideDesc>
           </S.EmptyGuideBody>
-          <S.EmptyGuideActions>
+          <S.EmptyGuideActions data-edit-only="">
             <S.EmptyPrimaryAction type="button" onClick={() => setCreateOpen(true)}>
               <FiPlus aria-hidden />
               첫 하위 사건 등록

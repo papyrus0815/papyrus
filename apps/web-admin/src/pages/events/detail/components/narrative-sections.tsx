@@ -929,7 +929,7 @@ const MoveMenuItem = styled.button`
   }
 `
 
-const RowActions = styled.div`
+const RowActions = styled.div.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   position: absolute;
   top: 0;
   right: 0;
@@ -1017,7 +1017,7 @@ const SectionBodyHost = styled.div`
  * 단락 추가 — 점선 상자 대신 목록의 마지막 행처럼 읽히는 조용한 행.
  * 누르면 새 단락의 **제목 입력이 열린 채** 나타난다(만든 행위가 곧 '쓰겠다'는 뜻이므로).
  */
-const AddBtn = styled.button`
+const AddBtn = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   display: inline-flex;
   align-items: center;
   gap: 6px;

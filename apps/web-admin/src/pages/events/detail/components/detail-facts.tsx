@@ -423,13 +423,16 @@ export function DetailFacts({
               <LocationNote title={event.locationNote}>{event.locationNote}</LocationNote>
             )}
             <LocationActions>
-              <LocationMapButton
-                type="button"
-                onClick={() => setLocationModalOpen(true)}
-                aria-label={locationPoint ? '지도에서 위치 핀 보기·옮기기' : '지도에 위치 핀 꽂기'}
-              >
-                {locationPoint ? '지도' : '지도에 찍기'}
-              </LocationMapButton>
+              {/* 읽기 모드엔 핀이 있을 때만 '지도'(보기) — 빈 '지도에 찍기'는 편집 때만 */}
+              {(canEditLocation || locationPoint) && (
+                <LocationMapButton
+                  type="button"
+                  onClick={() => setLocationModalOpen(true)}
+                  aria-label={locationPoint ? '지도에서 위치 핀 보기·옮기기' : '지도에 위치 핀 꽂기'}
+                >
+                  {locationPoint ? '지도' : '지도에 찍기'}
+                </LocationMapButton>
+              )}
               {locationPoint && (
                 <LocationExternal href={googleMapsUrl(locationPoint)} target="_blank" rel="noreferrer">
                   Google 지도

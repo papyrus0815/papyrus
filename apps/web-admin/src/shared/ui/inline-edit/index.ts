@@ -15,5 +15,6 @@ export {
   InlineEditProvider,
   useInlineEditCoordinator,
   useInlineImageCategory,
+  useInlineReadOnly,
 } from './inline-edit-context'
 export * as InlineStyles from './inline.styles'

@@ -1048,7 +1048,7 @@ const CausalFlowHeadEnd = styled.span`
 `
 
 /** 칸 머리의 AI 찾기 — 번개 아이콘 하나(글자 'AI로 찾기'가 두 칸에 나란히 서 있었다) */
-const CausalAiTrigger = styled.button`
+const CausalAiTrigger = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1074,7 +1074,7 @@ const CausalAiTrigger = styled.button`
 `
 
 /** 사건이 든 칸 끝의 작은 '+' — 같은 칸에 하나 더 */
-const CausalAddMoreBtn = styled.button`
+const CausalAddMoreBtn = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1120,7 +1120,7 @@ const CausalFlowEmptySlot = styled.div`
   gap: 12px;
 `
 
-const CausalQuickAddBtn = styled.button`
+const CausalQuickAddBtn = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1200,7 +1200,7 @@ const CausalFlowPillLink = styled(Link)`
   }
 `
 
-const CausalFlowPillEdit = styled.button`
+const CausalFlowPillEdit = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1219,7 +1219,7 @@ const CausalFlowPillEdit = styled.button`
   }
 `
 
-const CausalFlowPillRemove = styled.button`
+const CausalFlowPillRemove = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1368,7 +1368,7 @@ const GroupCount = styled.span`
 
 
 /** 행 오른쪽 편집 크롬 — ChildRow의 hover-reveal 스코프가 AddReasonBtn·RemoveChildBtn을 연다 */
-const RowActions = styled.div`
+const RowActions = styled.div.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   position: absolute;
   top: 10px;
   right: 8px;

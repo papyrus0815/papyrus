@@ -199,6 +199,12 @@ export const Body = styled.div`
     opacity: 0.55;
   }
 
+  /* 읽기 모드 — 섹션 머리의 편집 단추('AI 초안'·'소주제 단락' 등 data-edit-action)는 아예 세우지 않는다 */
+  &[data-reading] [data-edit-action],
+  &[data-reading] [data-edit-only] {
+    display: none !important;
+  }
+
   display: grid;
   /* 기본은 한 열 — 컨테이너 쿼리 미지원 환경의 폴백이기도 하다. */
   grid-template-columns: minmax(0, 1fr);

@@ -555,7 +555,8 @@ export function DetailNarrative({
                   <AiHeaderBtn
                     type="button"
                     $active={openAiKind === 'background'}
-                    data-edit-action={backgroundRows.length > 0 && openAiKind !== 'background' ? '' : undefined}
+                    data-edit-only=""
+                  data-edit-action={backgroundRows.length > 0 && openAiKind !== 'background' ? '' : undefined}
                     onClick={() => {
                       backgroundFold.setCollapsed(false)
                       toggleAiComposer('background')
@@ -568,6 +569,7 @@ export function DetailNarrative({
                 <HeaderControlBtn
                   type="button"
                   title="배경 서술을 연도·소주제별 번호 단락으로 나누어 추가합니다"
+                  data-edit-only=""
                   data-edit-action={backgroundRows.length > 0 ? '' : undefined}
                   onClick={() => {
                     backgroundFold.setCollapsed(false)
@@ -857,6 +859,7 @@ export function DetailNarrative({
                 {canSplit && (
                   <HeaderControlBtn
                     type="button"
+                    data-edit-only=""
                     onClick={onRequestSplit}
                     $active={narrativeRows.length >= 5}
                   >
@@ -867,7 +870,8 @@ export function DetailNarrative({
                   <AiHeaderBtn
                     type="button"
                     $active={openAiKind === 'narrative'}
-                    data-edit-action={narrativeRows.length > 0 && openAiKind !== 'narrative' ? '' : undefined}
+                    data-edit-only=""
+                  data-edit-action={narrativeRows.length > 0 && openAiKind !== 'narrative' ? '' : undefined}
                     onClick={() => {
                       narrativeFold.setCollapsed(false)
                       toggleAiComposer('narrative')
@@ -1077,7 +1081,8 @@ export function DetailNarrative({
                   <AiHeaderBtn
                     type="button"
                     $active={openAiKind === 'aftermath'}
-                    data-edit-action={aftermathRows.length > 0 && openAiKind !== 'aftermath' ? '' : undefined}
+                    data-edit-only=""
+                  data-edit-action={aftermathRows.length > 0 && openAiKind !== 'aftermath' ? '' : undefined}
                     onClick={() => {
                       aftermathFold.setCollapsed(false)
                       toggleAiComposer('aftermath')
@@ -1090,6 +1095,7 @@ export function DetailNarrative({
                 <HeaderControlBtn
                   type="button"
                   title="여파 서술을 소주제별 번호 단락으로 나누어 추가합니다"
+                  data-edit-only=""
                   data-edit-action={aftermathRows.length > 0 ? '' : undefined}
                   onClick={() => {
                     aftermathFold.setCollapsed(false)
@@ -1399,7 +1405,7 @@ const AssistActionBtn = styled.button`
   }
 `
 
-const AiHeaderBtn = styled(HeaderControlBtn)`
+const AiHeaderBtn = styled(HeaderControlBtn).attrs({ 'data-edit-only': '' } as Record<string, string>)`
   border-color: ${({ theme, $active }) =>
     $active
       ? ledgerAccent(theme.mode)

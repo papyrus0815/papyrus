@@ -12,6 +12,7 @@ import {
 import { FiEdit2 } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
+import { useInlineReadOnly } from './inline-edit-context'
 import * as S from './inline.styles'
 
 interface InlineTextProps {
@@ -104,6 +105,7 @@ export function InlineText({
   hint,
 }: InlineTextProps) {
   /* autoEdit는 *초기값*으로만 쓴다 — 이후 열고 닫는 것은 온전히 사용자 몫. */
+  const readOnly = useInlineReadOnly()
   const [editing, setEditing] = useState(autoEdit)
   const [draft, setDraft] = useState(value)
   const [error, setError] = useState<string | null>(null)
@@ -187,6 +189,19 @@ export function InlineText({
   }, [editing, multiline, draft])
 
   const nearLimit = maxLength != null && draft.length >= maxLength * 0.9
+
+  /* 읽기 모드 — 글만. 빈 값이면 아무것도 그리지 않는다(빈 칸 안내 '캡션 추가'가 읽는 화면에 남지 않게) */
+  if (readOnly) {
+    if (!value.trim()) return null
+    return (
+      <ReadHost className={className} style={style}>
+        <PlainValue as={as} $multiline={multiline} $numeric={numeric}>
+          {prefix}
+          {renderRead ? renderRead(value) : formatRead ? formatRead(value) : value}
+        </PlainValue>
+      </ReadHost>
+    )
+  }
 
   if (editing) {
     return (
@@ -278,6 +293,11 @@ export function InlineText({
     </ReadHost>
   )
 }
+
+const PlainValue = styled.span<{ $multiline?: boolean; $numeric?: boolean }>`
+  ${({ $multiline }) => $multiline && 'white-space: pre-wrap;'}
+  ${({ $numeric }) => $numeric && 'font-variant-numeric: tabular-nums;'}
+`
 
 const ReadHost = styled.span`
   display: inline-flex;

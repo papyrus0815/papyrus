@@ -20,6 +20,7 @@ import { RichTextProseWithEntityClicks } from '@/shared/ui/rich-text-read-view'
 
 import {
   useInlineEditCoordinator,
+  useInlineReadOnly,
   useInlineImageCategory,
 } from './inline-edit-context'
 import * as S from './inline.styles'
@@ -226,8 +227,12 @@ export function InlineRichText({
   /* 읽기 모드 placeholder 분기용 — 무거운 sanitize를 value 변경 시에만. 훅이므로
      editing 조기 반환 *위*에 두어 매 렌더 동일 순서로 호출되게 한다(Rules of Hooks). */
   const isEmpty = useMemo(() => isVisuallyEmptyRichText(value), [value])
+  const readOnly = useInlineReadOnly()
 
-  if (editing) {
+  /* 읽기 모드 — 빈 본문은 안내 없이 비우고, 편집(✎)으로 들어가지 않는다 */
+  if (readOnly && isEmpty) return null
+
+  if (editing && !readOnly) {
     return (
       /* data-inline-editing — 지면이 편집기 폭을 따로 정할 수 있게(사건 상세는 연혁과 같은 880) */
       <EditHost data-inline-editing>
@@ -281,13 +286,15 @@ export function InlineRichText({
           />
         )}
       </ReadBody>
-      <S.InlineEditButton
-        type="button"
-        onClick={open}
-        aria-label={label ? `${label} 편집` : '편집'}
-      >
-        <FiEdit2 />
-      </S.InlineEditButton>
+      {!readOnly && (
+        <S.InlineEditButton
+          type="button"
+          onClick={open}
+          aria-label={label ? `${label} 편집` : '편집'}
+        >
+          <FiEdit2 />
+        </S.InlineEditButton>
+      )}
 
       {termTooltip &&
         typeof document !== 'undefined' &&

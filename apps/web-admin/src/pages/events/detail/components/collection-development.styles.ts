@@ -64,7 +64,7 @@ export const NextStepTools = styled.span`
   }
 `
 
-export const AddChildRow = styled.button`
+export const AddChildRow = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   flex: 1 1 260px;
   min-width: 0;
   display: grid;
@@ -1079,7 +1079,7 @@ export const FoldLevels = styled.span`
   }
 `
 
-export const ChapterAdd = styled.button`
+export const ChapterAdd = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   margin-left: auto;
   padding: 0;
   border: none;

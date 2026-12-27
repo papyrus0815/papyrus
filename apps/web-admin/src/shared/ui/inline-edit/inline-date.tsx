@@ -10,6 +10,7 @@ import {
 } from '@/shared/ui/date-picker/date-picker-modal'
 import { notify } from '@/shared/ui/toast'
 
+import { useInlineReadOnly } from './inline-edit-context'
 import * as S from './inline.styles'
 
 interface InlineDateProps {
@@ -56,11 +57,14 @@ export function InlineDate({
   precision = null,
 }: InlineDateProps) {
   const [open, setOpen] = useState(false)
+  const readOnly = useInlineReadOnly()
 
   const dateText = value
     ? formatDateWithPrecision(value, allowPartial ? (precision ?? 'day') : 'day')
     : null
   const isEmpty = !dateText
+
+  if (readOnly) return dateText ? <span>{dateText}</span> : null
 
   return (
     <ReadRow data-edit-host>

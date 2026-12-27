@@ -1373,7 +1373,7 @@ const ChildHierarchyJumpBtn = styled.button`
   }
 `
 
-const AdditionalLinksSection = styled.div`
+const AdditionalLinksSection = styled.div.attrs({ 'data-edit-only': '' } as Record<string, string>)`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
