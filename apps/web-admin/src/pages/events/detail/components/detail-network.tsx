@@ -11,6 +11,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBlocker } from 'react-router-dom'
 import { FiFileText, FiGitMerge, FiLayers, FiPlus, FiShuffle, FiTag } from 'react-icons/fi'
+import { LuList, LuNetwork, LuWorkflow } from 'react-icons/lu'
 import styled from 'styled-components'
 
 import { toParticipants, useEvents } from '@/entities/event/model'
@@ -197,6 +198,8 @@ export function DetailNetwork({
     setCreateRelatedOpen(true)
   }
   const [relatedPickerSeq, setRelatedPickerSeq] = useState(0)
+  /* 관련 사건 보기 방식 — 블록 안 줄이 아니라 구역 머리 아이콘 둘로 */
+  const [relatedViewMode, setRelatedViewMode] = useState<'board' | 'list'>('board')
   const childAddBtnRef = useRef<HTMLButtonElement | null>(null)
 
   /**
@@ -816,19 +819,6 @@ export function DetailNetwork({
   const foldedBlocks = NETWORK_BLOCKS.filter(
     (block) => !isBlockShown(block.id) && (isCollection || block.id !== 'children'),
   )
-  const relationSummary = [
-    parentEvent || extraParents.length > 0
-      ? `상위 ${parentEvent ? 1 : 0}${
-          extraParents.length > 0 ? `+${extraParents.length}` : ''
-        }`
-      : null,
-    children.length > 0 ? `자식 ${children.length}` : null,
-    relatedCount > 0 ? `관련 ${relatedCount}` : null,
-    descendantRelationCount > 0 ? `아래 사건끼리 연결 ${descendantRelationCount}` : null,
-    keywords.length > 0 ? `키워드 ${keywords.length}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
 
   /*
    * 연결 지도는 관련 사건이 있을 때만 — 관계 0인 사건(발미)은 지도 330px에 '상위 — 이 사건' 두 마디뿐이라 바로 아래
@@ -847,6 +837,9 @@ export function DetailNetwork({
     descendantContextCount === 0
 
   const showFullEmptyState = fullTabEmpty && !mapAvailable
+  const hasParentLink = Boolean(parentEvent) || extraParents.length > 0
+  const showParentSlot = !hasParentLink && !readOnly
+  const showSplitSlot = !isCollection && Boolean(onRequestSplit) && narrativeCount >= 2 && !readOnly
 
   return (
     <NetworkSection id="network">
@@ -945,27 +938,9 @@ export function DetailNetwork({
         </>
       ) : (
         <>
-      {(relationSummary || mapAvailable) && (
-        <NetworkTopBar>
-          {relationSummary ? (
-            <S.SectionSubtitle>{relationSummary}</S.SectionSubtitle>
-          ) : (
-            <span />
-          )}
-          {mapAvailable && (
-            <HeaderControlBtn
-              type="button"
-              $active={mapShown}
-              onClick={() => setMapShown(!mapShown)}
-              aria-expanded={mapShown}
-            >
-              {mapShown ? '관계망 지도 접기' : '관계망 지도 보기'}
-            </HeaderControlBtn>
-          )}
-        </NetworkTopBar>
-      )}
 
-      {isBlockShown('parent') && (
+      {/* 소속이 있을 때만 줄을 세운다 — 비어 있으면 아래 '더 추가'의 '큰 사건' 칩 하나로 */}
+      {hasParentLink && (
         <ParentBlock
           event={event}
           extraParents={extraParents}
@@ -990,22 +965,6 @@ export function DetailNetwork({
         />
       )}
 
-      {/* 단일 사건은 하위를 두지 않는다 — 전개 단락이 둘 이상일 때만 '나누기'를 한 줄로 권한다 */}
-      {!isCollection && onRequestSplit && narrativeCount >= 2 && (
-        <NetStyles.EmptyLine role="group" aria-label="하위 사건">
-          <NetStyles.EmptyLineText>
-            <strong>하위 사건</strong>
-            <span>전개 단락 {narrativeCount}개를 하위 사건으로 나눌 수 있습니다</span>
-          </NetStyles.EmptyLineText>
-          <HeaderControlBtn
-            type="button"
-            onClick={onRequestSplit}
-            title="여러 국면으로 이뤄진 사건이라면 묶음 사건으로 나누세요 — 전개 단락이 하위 사건이 됩니다."
-          >
-            하위 사건으로 나누기
-          </HeaderControlBtn>
-        </NetStyles.EmptyLine>
-      )}
       {isCollection && (
       <NetworkZone
         kind="hierarchy"
@@ -1020,13 +979,13 @@ export function DetailNetwork({
                 type="button"
                 onClick={() => setChildModalOpen(true)}
               >
-                <FiPlus /> 하위 사건 모으기
+                <FiPlus /> 모으기
               </HeaderControlBtn>
               <HeaderControlBtn
                 type="button"
                 onClick={() => setCreateChildOpen(true)}
               >
-                <FiPlus /> 새 하위 등록
+                <FiPlus /> 새로 등록
               </HeaderControlBtn>
             </>
           ) : undefined
@@ -1037,10 +996,10 @@ export function DetailNetwork({
         children.length > 0 && onJumpToDevelopment ? (
           <ChildHierarchyJumpBar>
             <span>
-              하위 사건 <strong>{children.length + (event.extraChildren?.length ?? 0)}건</strong>은 개요 탭의 전개 연표에서 시간·국면 순으로 관리합니다.
+              <strong>{children.length + (event.extraChildren?.length ?? 0)}건</strong> · 개요의 전개 연표에서 순서대로 다뤄요
             </span>
             <ChildHierarchyJumpBtn type="button" onClick={onJumpToDevelopment}>
-              개요 › 전개 연표 보기 →
+              전개 연표로 →
             </ChildHierarchyJumpBtn>
           </ChildHierarchyJumpBar>
         ) : (
@@ -1066,12 +1025,54 @@ export function DetailNetwork({
           titleId="network-related-label"
           extra={<RelatedHelp />}
           actions={
-            <HeaderControlBtn
-              type="button"
-              onClick={() => setRelatedPickerSeq((seq) => seq + 1)}
-            >
-              <FiPlus /> 관련 사건 추가
-            </HeaderControlBtn>
+            <>
+              {relatedCount > 0 && relatedViewMode === 'list' && (
+                <HeaderControlBtn
+                  type="button"
+                  onClick={() => setRelatedPickerSeq((seq) => seq + 1)}
+                  aria-label="관련 사건 추가"
+                  title="관련 사건 추가"
+                >
+                  <FiPlus />
+                </HeaderControlBtn>
+              )}
+              {relatedCount > 0 && (
+                <>
+                  <HeaderControlBtn
+                    type="button"
+                    $active={relatedViewMode === 'board'}
+                    aria-pressed={relatedViewMode === 'board'}
+                    onClick={() => setRelatedViewMode('board')}
+                    aria-label="흐름으로 보기"
+                    title="흐름으로 보기"
+                  >
+                    <LuWorkflow />
+                  </HeaderControlBtn>
+                  <HeaderControlBtn
+                    type="button"
+                    $active={relatedViewMode === 'list'}
+                    aria-pressed={relatedViewMode === 'list'}
+                    onClick={() => setRelatedViewMode('list')}
+                    aria-label={`목록으로 보기 (${relatedCount})`}
+                    title={`목록으로 보기 · 사유까지 (${relatedCount})`}
+                  >
+                    <LuList />
+                  </HeaderControlBtn>
+                </>
+              )}
+              {mapAvailable && (
+                <HeaderControlBtn
+                  type="button"
+                  $active={mapShown}
+                  aria-expanded={mapShown}
+                  onClick={() => setMapShown(!mapShown)}
+                  aria-label={mapShown ? '관계망 지도 접기' : '관계망 지도 보기'}
+                  title={mapShown ? '관계망 지도 접기' : '관계망 지도 보기'}
+                >
+                  <LuNetwork />
+                </HeaderControlBtn>
+              )}
+            </>
           }
         >
         <RelatedBlock
@@ -1091,6 +1092,8 @@ export function DetailNetwork({
           hotEventId={hotEventId}
           onHoverEvent={mapShown && mapAvailable ? setHotEventId : undefined}
           openPickerSeq={relatedPickerSeq}
+          viewMode={relatedViewMode}
+          onViewModeChange={setRelatedViewMode}
         />
         </NetworkZone>
       )}
@@ -1100,10 +1103,34 @@ export function DetailNetwork({
         <KeywordsBlock keywords={keywords} onPatch={onPatch} />
       )}
 
-      {(foldedBlocks.length > 0 || onAddTreaty || showContextLinkSlot) && (
+      {(foldedBlocks.length > 0 || onAddTreaty || showContextLinkSlot || showParentSlot || showSplitSlot) && (
         <AdditionalLinksSection aria-label="연결 추가">
           <AdditionalLinksLabel>더 추가</AdditionalLinksLabel>
           <AdditionalLinksList>
+            {showParentSlot && (
+              <CollapsedActorSlot>
+                <CollapsedActorChipBtn
+                  type="button"
+                  onClick={() => setParentModalOpen(true)}
+                  title="‘제2차 세계대전 › 노르망디 상륙작전’처럼 이 사건이 더 큰 전쟁·혁명·연속 사건의 일부라면 소속 사건을 지정합니다"
+                >
+                  <FiPlus size={12} aria-hidden />
+                  큰 사건
+                </CollapsedActorChipBtn>
+              </CollapsedActorSlot>
+            )}
+            {showSplitSlot && (
+              <CollapsedActorSlot>
+                <CollapsedActorChipBtn
+                  type="button"
+                  onClick={onRequestSplit}
+                  title={`전개 단락 ${narrativeCount}개를 하위 사건으로 나눕니다 — 여러 국면으로 이뤄진 사건이라면 묶음 사건이 됩니다`}
+                >
+                  <FiLayers size={12} aria-hidden />
+                  하위 사건으로 나누기
+                </CollapsedActorChipBtn>
+              </CollapsedActorSlot>
+            )}
             {onAddTreaty && (
               <CollapsedActorSlot>
                 <CollapsedActorChipBtn
@@ -1304,14 +1331,6 @@ export function DetailNetwork({
   )
 }
 
-const NetworkTopBar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: -20px;
-`
 
 const NetworkSection = styled(S.Section)`
   gap: 68px;

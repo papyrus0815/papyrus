@@ -983,8 +983,7 @@ export const ParentZoneHead = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding-bottom: 4px;
 `
 
 export const ParentZoneTitleGroup = styled.div`

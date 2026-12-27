@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20261227-010",
+    "date": "2026-12-27",
+    "title": "사건 상세 연관·요인 탭 단순화 — 빈 줄은 칩으로, 머리 단추는 아이콘으로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "연관·요인 탭에서 맨 위 요약 줄과 빈 '큰 사건/하위 사건' 상자를 걷어 '더 추가' 칩으로 모으고, 인과 칸의 설명 글·'AI로 찾기' 글자·보기 전환 줄·'관련 사건 추가'를 아이콘과 칸 안의 '+'로 줄였다.",
+    "details": [
+      "맨 위 '관련 1 · 키워드 23' 요약 줄과 '관계망 지도 보기' 글자 단추 제거 → 지도는 인과 구역 머리 아이콘(LuNetwork)",
+      "비어 있는 '소속된 큰 사건 없음' 상자 → '더 추가'의 '+ 큰 사건' 칩, '하위 사건으로 나누기' 안내 상자 → 같은 줄의 칩(단락 수는 툴팁)",
+      "인과 칸: 설명 문장은 칸 제목 툴팁으로, 'AI로 찾기' 글자 → 번개 아이콘, '원인/결과 사건 연결' → '+ 추가', 사건이 든 칸 끝에 작은 '+'",
+      "보기 전환 '흐름으로 / 목록 (N)' 줄 → 구역 머리 아이콘 둘(RelatedBlock viewMode 제어 prop 추가), '관련 사건 추가'는 목록 보기에서만 '+' 아이콘",
+      "키워드 머리의 설명 문장과 밑줄 제거, 묶음 사건 하위 안내 문구 줄임('모으기'·'새로 등록'·'전개 연표로 →')"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/detail-network.tsx",
+      "apps/web-admin/src/pages/events/detail/components/related-block.tsx",
+      "apps/web-admin/src/pages/events/detail/components/keywords-block.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-network.styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-009",
     "date": "2026-12-27",
     "title": "사건 상세 빈 화면·단추 정리 — 분야별 문구, 주 단추 하나, 테두리 단추 통일",
@@ -33,7 +56,7 @@
       "apps/web-admin/src/pages/events/detail/styles.ts",
       "apps/web-admin/src/pages/events/detail/event-detail.page.tsx"
     ],
-    "commit": null,
+    "commit": "9443fa238",
     "author": "Claude"
   },
   {

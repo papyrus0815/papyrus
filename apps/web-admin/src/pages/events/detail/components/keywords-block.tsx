@@ -90,7 +90,6 @@ export function KeywordsBlock({ keywords, onPatch }: KeywordsBlockProps) {
           <NetStyles.ParentZoneTitle id="network-keywords-label">
             키워드 {keywords.length > 0 && <KeywordCount>{keywords.length}</KeywordCount>}
           </NetStyles.ParentZoneTitle>
-          <NetStyles.ParentZoneHint>이 사건을 검색하고 주제로 묶는 핵심 키워드입니다.</NetStyles.ParentZoneHint>
         </NetStyles.ParentZoneTitleGroup>
       </NetStyles.ParentZoneHead>
       <NetStyles.KeywordsRow>

@@ -79,6 +79,9 @@ interface RelatedBlockProps {
   openPickerSeq?: number
   /** 빈 탭 화면에서 모달만 마운트할 때 — 보드 UI 없이 잇기 모달만 렌더링한다 */
   modalOnly?: boolean
+  /** 보기 방식을 바깥(구역 머리)에서 다룰 때 — 주면 블록 안의 '흐름/목록' 줄을 그리지 않는다 */
+  viewMode?: 'board' | 'list'
+  onViewModeChange?: (mode: 'board' | 'list') => void
 }
 
 type Draft = RelationDraft
@@ -160,6 +163,8 @@ export function RelatedBlock({
   descendantRelationCount = 0,
   openPickerSeq = 0,
   modalOnly = false,
+  viewMode: controlledViewMode,
+  onViewModeChange,
 }: RelatedBlockProps) {
   const queryClient = useQueryClient()
   const prefetchEvent = usePrefetchEventDetail()
@@ -470,7 +475,10 @@ export function RelatedBlock({
     [relations],
   )
   const selfDateText = candidateDateLabel(self)
-  const [viewMode, setViewMode] = useState<'board' | 'list'>('board')
+  const [localViewMode, setLocalViewMode] = useState<'board' | 'list'>('board')
+  const viewMode = controlledViewMode ?? localViewMode
+  const setViewMode = onViewModeChange ?? setLocalViewMode
+  const viewSwitchOutside = controlledViewMode !== undefined
 
   const renderCausalPill = (relation: EventRelationItem, dragHint: string) => (
     <CausalFlowPill
@@ -575,7 +583,7 @@ export function RelatedBlock({
         </NetStyles.HelperNote>
       )}
 
-      {!isError && relations.length > 0 && (
+      {!isError && relations.length > 0 && !viewSwitchOutside && (
         <ViewSwitchRow>
           <S.InlineViewSwitch role="tablist" aria-label="관련 사건 보기 방식">
             <S.InlineViewSwitchBtn
@@ -624,28 +632,29 @@ export function RelatedBlock({
               onDrop={(dragEvent) => handleDropToSide(dragEvent, 'before')}
             >
               <CausalFlowHead>
-                <span>이전 · 원인 사건</span>
+                <span title="이 사건을 일으켰거나 배경·도화선이 된 앞선 사건">이전 · 원인 사건</span>
                 <CausalFlowHeadEnd>
                   {beforeItems.length > 0 && <CausalFlowCount>{beforeItems.length}</CausalFlowCount>}
                   <CausalAiTrigger
                     type="button"
                     onClick={() => openCausalAi('BEFORE')}
                     title="이 사건을 일으켰거나 배경·전 단계가 된 사건을 AI가 찾습니다"
+                    aria-label="AI로 원인 사건 찾기"
                   >
-                    <FiZap size={11} aria-hidden />
-                    AI로 찾기
+                    <FiZap size={13} aria-hidden />
                   </CausalAiTrigger>
                 </CausalFlowHeadEnd>
               </CausalFlowHead>
               {beforeItems.length === 0 ? (
                 <CausalFlowEmptySlot>
-                  <CausalFlowEmpty>이 사건을 일으켰거나 배경·도화선이 된 앞선 사건</CausalFlowEmpty>
                   <CausalQuickAddBtn
                     type="button"
                     onClick={() => openPickerForDirection('incoming')}
+                    aria-label="원인 사건 연결"
+                    title="이 사건을 일으켰거나 배경·도화선이 된 앞선 사건"
                   >
                     <FiPlus size={12} aria-hidden />
-                    원인 사건 연결
+                    추가
                   </CausalQuickAddBtn>
                 </CausalFlowEmptySlot>
               ) : (
@@ -661,6 +670,14 @@ export function RelatedBlock({
                       {expandedCausalBefore ? '접기' : `+${beforeItems.length - 3} 더 보기`}
                     </CausalFlowMoreBtn>
                   )}
+                  <CausalAddMoreBtn
+                    type="button"
+                    onClick={() => openPickerForDirection('incoming')}
+                    aria-label="원인 사건 더 연결"
+                    title="원인 사건 더 연결"
+                  >
+                    <FiPlus size={12} aria-hidden />
+                  </CausalAddMoreBtn>
                 </CausalFlowPillList>
               )}
             </CausalFlowNode>
@@ -702,28 +719,29 @@ export function RelatedBlock({
               onDrop={(dragEvent) => handleDropToSide(dragEvent, 'after')}
             >
               <CausalFlowHead>
-                <span>이후 · 결과 사건</span>
+                <span title="이 사건이 촉발했거나 뒤따라 일어난 후속·대응 사건">이후 · 결과 사건</span>
                 <CausalFlowHeadEnd>
                   {afterItems.length > 0 && <CausalFlowCount>{afterItems.length}</CausalFlowCount>}
                   <CausalAiTrigger
                     type="button"
                     onClick={() => openCausalAi('AFTER')}
                     title="이 사건이 일으켰거나 이 사건에 대응해 일어난 후속 사건을 AI가 찾습니다"
+                    aria-label="AI로 결과 사건 찾기"
                   >
-                    <FiZap size={11} aria-hidden />
-                    AI로 찾기
+                    <FiZap size={13} aria-hidden />
                   </CausalAiTrigger>
                 </CausalFlowHeadEnd>
               </CausalFlowHead>
               {afterItems.length === 0 ? (
                 <CausalFlowEmptySlot>
-                  <CausalFlowEmpty>이 사건이 촉발했거나 뒤따라 일어난 후속·대응 사건</CausalFlowEmpty>
                   <CausalQuickAddBtn
                     type="button"
                     onClick={() => openPickerForDirection('outgoing')}
+                    aria-label="결과 사건 연결"
+                    title="이 사건이 촉발했거나 뒤따라 일어난 후속·대응 사건"
                   >
                     <FiPlus size={12} aria-hidden />
-                    결과 사건 연결
+                    추가
                   </CausalQuickAddBtn>
                 </CausalFlowEmptySlot>
               ) : (
@@ -739,6 +757,14 @@ export function RelatedBlock({
                       {expandedCausalAfter ? '접기' : `+${afterItems.length - 3} 더 보기`}
                     </CausalFlowMoreBtn>
                   )}
+                  <CausalAddMoreBtn
+                    type="button"
+                    onClick={() => openPickerForDirection('outgoing')}
+                    aria-label="결과 사건 더 연결"
+                    title="결과 사건 더 연결"
+                  >
+                    <FiPlus size={12} aria-hidden />
+                  </CausalAddMoreBtn>
                 </CausalFlowPillList>
               )}
             </CausalFlowNode>
@@ -1021,22 +1047,55 @@ const CausalFlowHeadEnd = styled.span`
   gap: 8px;
 `
 
-/** 칸 머리의 'AI로 찾기' — 글자 버튼(칸 안에 또 다른 상자를 두지 않는다) */
+/** 칸 머리의 AI 찾기 — 번개 아이콘 하나(글자 'AI로 찾기'가 두 칸에 나란히 서 있었다) */
 const CausalAiTrigger = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   padding: 0;
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
   border: none;
+  border-radius: 999px;
   cursor: pointer;
   color: ${({ theme }) => theme.colors.text.tertiary};
   background: transparent;
+  transition: background 0.14s, color 0.14s;
 
   &:hover {
     color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)')};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 1px;
+  }
+`
+
+/** 사건이 든 칸 끝의 작은 '+' — 같은 칸에 하나 더 */
+const CausalAddMoreBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')};
+  transition: background 0.14s, color 0.14s;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.11)' : 'rgba(0, 0, 0, 0.08)')};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 1px;
   }
 `
 
