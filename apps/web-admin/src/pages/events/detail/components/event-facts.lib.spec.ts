@@ -19,6 +19,13 @@ describe('durationLabel', () => {
     expect(durationLabel('2025-02-05', '2025-02-04', 'day', 'day')).toBeNull()
   })
 
+  it('한 달 미만은 첫날을 넣어 센다 — 6월 13~24일은 12일 전쟁', () => {
+    expect(durationLabel('2025-06-13', '2025-06-24', 'day', 'day')).toBe('12일')
+    expect(durationLabel('2026-09-24', '2026-09-26', 'day', 'day')).toBe('3일')
+    expect(durationLabel('2025-06-01', '2025-06-30', 'day', 'day')).toBe('30일')
+    expect(durationLabel('2025-06-01', '2025-07-01', 'day', 'day')).toBe('1개월')
+  })
+
   it('한쪽이라도 연·월 정밀도면 세지 않는다', () => {
     expect(durationLabel('1950-06-25', '1953-07-01', 'day', 'month')).toBeNull()
   })

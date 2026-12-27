@@ -1202,10 +1202,11 @@ export const PersonRoleLine = styled.div<{ $compact?: boolean }>`
 export const PersonNoteLine = styled.div<{ $hasContent: boolean; $compact?: boolean }>`
   box-sizing: border-box;
   padding-left: ${({ $compact }) => ($compact ? '28px' : '31px')};
-  font-size: 14px;
-  line-height: 1.56;
+  /* 인물 행적은 나라 설명(14px·본문색) 한 단 아래 — 같은 크기·색이라 나라·인물 문단이 한 벽으로 붙어 보였다 */
+  font-size: 13.5px;
+  line-height: 1.58;
   letter-spacing: -0.005em;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   display: flex;
   flex-direction: column;
 `

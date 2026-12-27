@@ -10,6 +10,7 @@ import {
   ledgerBackground,
   ledgerHairlineStrong,
   ledgerRowWash,
+  ledgerSubtleFill,
   withAlpha,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
@@ -927,22 +928,24 @@ export const FoldedLinkChip = styled.button`
  * 예전엔 빈 구역마다 제목·두 줄 설명·버튼이 한 블록을 차지해 읽을 것 없는 자리가 화면의 절반을 먹었다.
  * 설명은 버튼 title로 내리고, 연속된 빈 줄은 섹션 간격(68px) 대신 붙여 한 묶음으로 보인다.
  */
-export const EmptyLine = styled.div.attrs({ 'data-empty-line': '' })`
+export const EmptyLine = styled.div.attrs<{ 'data-empty-line'?: string }>({ 'data-empty-line': '' })`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px 16px;
-  padding: 8px 0;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  /* 전체 폭 밑줄 대신 옅은 면의 둥근 줄 — 빈 줄 둘이 선 두 개로 표를 이루던 것을 덩어리로 */
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
 
   [data-empty-line] + & {
-    margin-top: -68px;
+    margin-top: -62px;
   }
 
   @media (max-width: 768px) {
     [data-empty-line] + & {
-      margin-top: -48px;
+      margin-top: -42px;
     }
   }
 `

@@ -1,4 +1,4 @@
-import { type DragEventHandler, Fragment } from 'react'
+import { type DragEventHandler } from 'react'
 import { type IconType } from 'react-icons'
 import { FiPlus } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
@@ -118,13 +118,11 @@ export function EventTabEmptyState({
         )}
         {quietLinks && quietLinks.length > 0 && (
           <QuietLinkRow>
-            {quietLinks.map((item, itemIndex) => (
-              <Fragment key={item.label}>
-                {itemIndex > 0 && <QuietDot aria-hidden>·</QuietDot>}
-                <QuietLinkBtn type="button" onClick={item.onClick}>
-                  {item.label}
-                </QuietLinkBtn>
-              </Fragment>
+            {/* 가운뎃점으로 잇던 줄은 줄바꿈되면 앞줄 끝에 '·'가 혼자 남았다 — 점 없이 옅은 알약으로 띄운다 */}
+            {quietLinks.map((item) => (
+              <QuietLinkBtn key={item.label} type="button" onClick={item.onClick}>
+                {item.label}
+              </QuietLinkBtn>
             ))}
           </QuietLinkRow>
         )}
@@ -311,28 +309,24 @@ const QuietLinkRow = styled.div`
   gap: 6px;
 `
 
-const QuietDot = styled.span`
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
 const QuietLinkBtn = styled.button`
   appearance: none;
   border: none;
-  background: none;
-  padding: 2px 4px;
-  border-radius: ${RADIUS.XS};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.035)')};
+  padding: 4px 11px;
+  border-radius: 999px;
   font: inherit;
   font-size: 12.5px;
   font-weight: 500;
   color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
-  transition: color ${MOTION.fast} ease;
+  transition:
+    color ${MOTION.fast} ease,
+    background ${MOTION.fast} ease;
 
   &:hover {
     color: ${({ theme }) => ledgerAccent(theme.mode)};
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)')};
   }
 
   &:focus-visible {

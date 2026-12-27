@@ -35,6 +35,10 @@ export const dayNumber = (year: number, month: number, day: number) =>
  *
  * 양 끝이 **일까지 아는** 날짜일 때만 센다. 연·월만 아는 끝으로 일수를 세면 없는 정밀도를
  * 지어내게 된다. 하루짜리(같은 날)·역순·파싱 불가는 null — 장부에서 행을 내린다.
+ *
+ * 한 달이 안 되는 사건은 **첫날을 넣어** 센다 — 6월 13일~24일이 '11일'로 서서 사건명 '12일 전쟁'과
+ * 어긋났고, 9월 24~26일 회담은 '2일'이었다. 날수만 말하는 기간은 양 끝을 다 세는 것이 관례다.
+ * 한 달 이상은 지난 기간(한국전쟁 '3년 1개월 2일')을 그대로 쓴다.
  */
 export function durationLabel(
   start?: string | null,
@@ -70,7 +74,7 @@ export function durationLabel(
   return [
     years > 0 ? `${years}년` : null,
     months > 0 ? `${months}개월` : null,
-    days > 0 ? `${days}일` : null,
+    days > 0 ? `${totalMonths === 0 ? days + 1 : days}일` : null,
   ]
     .filter(Boolean)
     .join(' ')

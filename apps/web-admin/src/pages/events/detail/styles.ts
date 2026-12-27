@@ -922,9 +922,8 @@ export const Rail = styled.nav`
   @container eventdetail (min-width: 920px) {
     display: flex;
     gap: 18px;
-    padding: 16px 0 0;
-    border-top: 1px solid
-      ${({ theme }) => (theme.mode === 'dark' ? '#282828' : '#eaeaea')};
+    /* 사실 칸과 목차 사이 가로선 대신 여백 */
+    padding: 22px 0 0;
   }
 `
 

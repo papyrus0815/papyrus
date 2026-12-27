@@ -1209,9 +1209,8 @@ const Rows = styled.div`
   grid-template-columns: minmax(0, 1fr);
   row-gap: 10px;
   margin-top: 8px;
-  padding: 12px 0 0;
-  border-top: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#282828' : '#eaeaea')};
+  /* 날짜·장소 묶음과 사실 행 사이는 선 없이 여백으로 가른다 */
+  padding: 14px 0 0;
   background: transparent;
 
   &:empty {

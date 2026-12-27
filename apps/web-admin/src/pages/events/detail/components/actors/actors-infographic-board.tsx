@@ -1,12 +1,8 @@
 import { useMemo } from 'react'
 
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import { formatObservationValue } from '@/entities/evidence/lib/format-observation'
-import {
-  type SegmentSlice,
-  StackedSegmentBar,
-} from '@/entities/event/ui/bento-primitives'
 import {
   DIGIT_DISPLAY,
   ledgerAccent,
@@ -38,22 +34,6 @@ import {
   effectivePersonSide,
   type EventPersonEntry,
 } from './actors.lib'
-
-const ROLE_GROUP_CONFIG: ReadonlyArray<{
-  key: string
-  label: string
-  roles: ReadonlyArray<string>
-}> = [
-  { key: 'initiator', label: '주도·선포', roles: ['INITIATOR'] },
-  { key: 'target', label: '대상·피해', roles: ['TARGET', 'VICTIM'] },
-  { key: 'beneficiary', label: '수혜', roles: ['BENEFICIARY'] },
-  { key: 'mediator', label: '중재·참관', roles: ['MEDIATOR', 'OBSERVER'] },
-  { key: 'statehood', label: '성립·소멸', roles: ['FOUNDED', 'DISSOLVED'] },
-  { key: 'participant', label: '일반 참여', roles: ['PARTICIPANT', 'ALLY', 'ADVERSARY', 'OTHER'] },
-]
-
-const ROLE_RAMP_LIGHT = ['#1f1f1f', '#525252', '#6e6e6e', '#9e9e9e', '#d4d4d4', '#e5e5e5'] as const
-const ROLE_RAMP_DARK = ['#f2f2f2', '#d4d4d4', '#9e9e9e', '#6e6e6e', '#525252', '#334155'] as const
 
 function sideMemberLabel(countryCount: number, personCount: number, unitCount = 0): string {
   return [
@@ -369,25 +349,10 @@ export function ActorsInfographicBoard({
   suppressSideMatchup = false,
   onShowMetrics,
 }: ActorsInfographicBoardProps) {
-  const theme = useTheme()
-  const isDarkMode = theme.mode === 'dark'
-
   const coloredSides = useMemo(
     () => withSideColors((event.sides ?? []).filter((side) => !side.parentSideId)),
     [event.sides],
   )
-
-  const roleSlices = useMemo<SegmentSlice[]>(() => {
-    if (countryRows.length === 0) return []
-    const ramp = isDarkMode ? ROLE_RAMP_DARK : ROLE_RAMP_LIGHT
-    return ROLE_GROUP_CONFIG.map((group) => ({
-      key: group.key,
-      label: group.label,
-      value: countryRows.filter((row) => group.roles.includes(row.role || 'PARTICIPANT')).length,
-    }))
-      .filter((slice) => slice.value > 0)
-      .map((slice, index) => ({ ...slice, color: ramp[index % ramp.length] }))
-  }, [countryRows, isDarkMode])
 
   const computedSideStats = useMemo(
     () =>
@@ -458,9 +423,8 @@ export function ActorsInfographicBoard({
     }
   }, [coloredSides.length, observations, countryRows])
 
-  /* 진영이 없을 때만 역할 막대를 보조로 표시 — 진영이 있을 때는 막대가 여러 줄 쌓이지 않게 생략 */
-  const showRoleLine = !computedSideStats && !nonSideMetrics && roleSlices.length >= 2
-  if (!sideStats && !nonSideMetrics && !showRoleLine) return null
+  /* 진영이 없을 때 띄우던 '당사국 역할' 막대는 나라마다 붙은 역할 표지와 같은 말을 한 번 더 했다 — 걷어 냈다 */
+  if (!sideStats && !nonSideMetrics) return null
 
   return (
     <InfographicStrip aria-label="참여 구도 요약">
@@ -620,17 +584,6 @@ export function ActorsInfographicBoard({
         </StripColumn>
       )}
 
-      {showRoleLine && (
-        <RoleLine>
-          <RoleLineLabel>
-            당사국 역할
-            <span>{countryRows.length}개국</span>
-          </RoleLineLabel>
-          <RoleLineBar>
-            <StackedSegmentBar slices={roleSlices} height={6} />
-          </RoleLineBar>
-        </RoleLine>
-      )}
     </InfographicStrip>
   )
 }
@@ -875,37 +828,3 @@ const EventKpiItem = styled.div`
   }
 `
 
-const RoleLine = styled.div`
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: start;
-  gap: 6px 16px;
-
-  @container eventdetail (max-width: 560px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-`
-
-const RoleLineLabel = styled.div`
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding-top: 1px;
-  font-size: 12px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  white-space: nowrap;
-
-  span {
-    font-size: 11.5px;
-    font-weight: 600;
-    /* tertiary는 작은 글자에서 4.0:1로 기준(4.5:1) 미달이었다 */
-    color: ${({ theme }) => theme.colors.text.secondary};
-    ${DIGIT_DISPLAY}
-  }
-`
-
-const RoleLineBar = styled.div`
-  min-width: 0;
-  padding-top: 5px;
-`

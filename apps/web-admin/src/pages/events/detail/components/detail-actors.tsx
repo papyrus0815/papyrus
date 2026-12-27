@@ -621,7 +621,9 @@ export function DetailActors({
     ]
 
     if (!readOnly) {
+      const canAskSidesAi = countryRows.length + persons.length + institutionalCount > 0
       const hasStructureActions =
+        canAskSidesAi ||
         (sideCount === 0 && Boolean(onStartSides)) ||
         sideCount > 0 ||
         canSortCountriesByRole ||
@@ -630,6 +632,16 @@ export function DetailActors({
       if (hasStructureActions) {
         entries.push({ type: 'divider', id: 'div-structure' })
         entries.push({ type: 'section', id: 'sec-structure', label: '진영 · 순서' })
+
+        if (canAskSidesAi) {
+          entries.push({
+            id: 'sides-ai',
+            label: 'AI로 진영 정리',
+            icon: <FiZap size={13} />,
+            checked: sidesAiOpen,
+            onSelect: () => setSidesAiOpen((open) => !open),
+          })
+        }
 
         if (sideCount === 0 && onStartSides) {
           entries.push({
@@ -680,6 +692,10 @@ export function DetailActors({
   }, [
     showInfographic,
     readOnly,
+    countryRows.length,
+    persons.length,
+    institutionalCount,
+    sidesAiOpen,
     sideCount,
     onStartSides,
     sideManager,
@@ -1071,37 +1087,23 @@ export function DetailActors({
                 <ActorsHeaderRight>
                   {!readOnly && (
                     <>
-                      {sideCount === 0 && onStartSides && countryRows.length >= 2 && (
-                        <HeaderControlBtn type="button" $active onClick={onStartSides}>
-                          <FiGitMerge size={12} />
-                          진영 나누기
-                        </HeaderControlBtn>
-                      )}
-                      {countryRows.length + persons.length + institutionalCount > 0 && (
-                        <HeaderControlBtn
-                          type="button"
-                          $active={sidesAiOpen}
-                          aria-pressed={sidesAiOpen}
-                          onClick={() => setSidesAiOpen((open) => !open)}
-                          title="이어진 참여자를 바탕으로 진영 이름·결과와 배정을 AI가 제안합니다"
-                        >
-                          <FiZap size={12} aria-hidden />
-                          AI로 진영 정리
-                        </HeaderControlBtn>
-                      )}
+                      {/* 단추 일곱 개가 한 줄에 서던 툴바 — '진영 나누기'·'AI로 진영 정리'는 ⋯ 메뉴(진영 · 순서)로 들이고
+                          추가 두 개와 보기 전환·메뉴만 남긴다 */}
                       <HeaderControlBtn
                         type="button"
+                        aria-label="국가 추가"
                         onClick={() => setCountryLinkTarget({ open: true })}
                       >
                         <FiPlus aria-hidden />
-                        국가 추가
+                        국가
                       </HeaderControlBtn>
                       <HeaderControlBtn
                         type="button"
+                        aria-label="인물 추가"
                         onClick={() => setPersonLinkTarget({ open: true })}
                       >
                         <FiPlus aria-hidden />
-                        인물 추가
+                        인물
                       </HeaderControlBtn>
                     </>
                   )}
@@ -1111,19 +1113,21 @@ export function DetailActors({
                       type="button"
                       $active={viewMode === 'board'}
                       aria-pressed={viewMode === 'board'}
+                      aria-label="그룹 보기"
+                      title="그룹 보기"
                       onClick={() => setViewMode('board')}
                     >
-                      <FiGitBranch size={13} />
-                      그룹 보기
+                      <FiGitBranch size={14} aria-hidden />
                     </S.InlineViewSwitchBtn>
                     <S.InlineViewSwitchBtn
                       type="button"
                       $active={viewMode === 'ledger'}
                       aria-pressed={viewMode === 'ledger'}
+                      aria-label="표로 보기"
+                      title="표로 보기"
                       onClick={() => setViewMode('ledger')}
                     >
-                      <FiList size={13} />
-                      표로 보기
+                      <FiList size={14} aria-hidden />
                     </S.InlineViewSwitchBtn>
                   </S.InlineViewSwitch>
 
@@ -1132,7 +1136,7 @@ export function DetailActors({
                     items={settingsMenuItems}
                     active={manageMode || !showInfographic}
                     ariaLabel="화면 표시 및 정렬 설정"
-                    title="세력 비교 바 표시 · 순서 정렬 · 진영 설정"
+                    title="진영 나누기 · AI로 진영 정리 · 순서 정렬 · 표시 설정"
                     minWidth={220}
                   />
                 </ActorsHeaderRight>
