@@ -957,10 +957,13 @@ const RowActionBtn = styled.button<{ $danger?: boolean }>`
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  border-radius: 8px;
+  border: 1px solid transparent;
   /* 지면색으로 채운다 — 글 위에 겹쳐 뜨므로 투명하면 본문 글자가 비쳐 읽힌다. */
-  background: ${({ theme }) => ledgerBackground(theme.mode)};
+  /* 글 위에 뜨는 단추 — 옅은 면을 지면색 위에 겹쳐 불투명하게(글자가 비치지 않게) */
+  background:
+    linear-gradient(${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')}, ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')}),
+    ${({ theme }) => ledgerBackground(theme.mode)};
   color: ${({ theme, $danger }) =>
     $danger ? theme.colors.error : theme.colors.text.secondary};
   cursor: pointer;
@@ -968,8 +971,9 @@ const RowActionBtn = styled.button<{ $danger?: boolean }>`
     background ${MOTION.fast};
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme, $danger }) =>
-      $danger ? theme.colors.error : theme.colors.text.tertiary};
+    background:
+      linear-gradient(${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)')}, ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)')}),
+      ${({ theme }) => ledgerBackground(theme.mode)};
     color: ${({ theme, $danger }) =>
       $danger ? theme.colors.error : theme.colors.text.primary};
   }

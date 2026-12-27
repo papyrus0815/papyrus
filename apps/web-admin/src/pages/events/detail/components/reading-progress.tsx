@@ -118,9 +118,12 @@ const FloatingTopButton = styled.button<{ $visible: boolean }>`
   align-items: center;
   gap: 5px;
   padding: 7px 12px;
-  border-radius: ${RADIUS.PILL};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => ledgerBackground(theme.mode)};
+  border-radius: 999px;
+  border: 1px solid transparent;
+  /* 글 위에 뜨는 단추 — 옅은 면을 지면색 위에 겹쳐 불투명하게(글자가 비치지 않게) */
+  background:
+    linear-gradient(${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')}, ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')}),
+    ${({ theme }) => ledgerBackground(theme.mode)};
   color: ${({ theme }) => theme.colors.text.secondary};
   box-shadow: 0 6px 20px rgba(0, 0, 0, ${({ theme }) => (theme.mode === 'dark' ? 0.42 : 0.1)});
   font: inherit;
@@ -138,7 +141,9 @@ const FloatingTopButton = styled.button<{ $visible: boolean }>`
     color 0.16s ease;
 
   &:hover {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background:
+      linear-gradient(${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)')}, ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)')}),
+      ${({ theme }) => ledgerBackground(theme.mode)};
     color: ${({ theme }) => theme.colors.text.primary};
     transform: translateY(-2px) scale(1.02);
 

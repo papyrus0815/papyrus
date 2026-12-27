@@ -903,9 +903,9 @@ export const FoldedLinksLabel = styled.span`
 
 export const FoldedLinkChip = styled.button`
   padding: 4px 10px;
-  border-radius: 8px;
-  border: 1px dashed ${({ theme }) => theme.colors.border.default};
-  background: transparent;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')};
   font: inherit;
   font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -913,7 +913,7 @@ export const FoldedLinkChip = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.11)' : 'rgba(0, 0, 0, 0.08)')};
   }
 
   &:focus-visible {

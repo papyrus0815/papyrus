@@ -1,17 +1,19 @@
-import { type DragEventHandler } from 'react'
+import { type DragEventHandler, useId, useState } from 'react'
 import { type IconType } from 'react-icons'
-import { FiPlus } from 'react-icons/fi'
+import { FiChevronDown, FiPlus } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
+
+import { domainAccent } from '@/entities/event/model/event-domain'
 
 import {
   ledgerAccent,
   ledgerAccentHover,
   ledgerAccentSubtle,
   ledgerBackground,
-  ledgerHairlineStrong,
   ledgerSubtleFill,
   MOTION,
   RADIUS,
+  withAlpha,
 } from '@/entities/event/ui/ledger-tokens'
 
 export interface EventEmptyAction {
@@ -34,6 +36,8 @@ export interface EventEmptyQuietLink {
 
 interface EventTabEmptyStateProps {
   id?: string
+  /** 사건 분야 — 아이콘 동그라미를 분야 색으로 물들인다(없으면 무채색) */
+  domain?: string | null
   Icon: IconType
   title: string
   description: string
@@ -59,6 +63,7 @@ interface EventTabEmptyStateProps {
  */
 export function EventTabEmptyState({
   id,
+  domain,
   Icon,
   title,
   description,
@@ -74,6 +79,13 @@ export function EventTabEmptyState({
 }: EventTabEmptyStateProps) {
   const PrimaryIcon = primaryAction?.Icon ?? FiPlus
   const SecondaryIcon = secondaryAction?.Icon
+  /*
+   * 빈 탭 하나에 제목·설명·단추 둘·바로가기 서넛·'기록하면 채워지는 내용'이 한꺼번에 서서 무엇부터 누를지
+   * 보이지 않았다. 처음엔 주 단추(+ 보조 하나)만 — 나머지 바로가기와 안내는 '다른 기록'을 눌러야 편다.
+   */
+  const extraCount = (quietLinks?.length ?? 0) + (features?.length ?? 0)
+  const [extrasOpen, setExtrasOpen] = useState(false)
+  const extrasId = useId()
 
   return (
     <EmptyRoot
@@ -87,8 +99,8 @@ export function EventTabEmptyState({
       onDrop={onDrop}
     >
       <EmptyHero>
-        <EmptyIconCircle aria-hidden>
-          <Icon size={24} />
+        <EmptyIconCircle aria-hidden $domain={domain ?? null}>
+          <Icon size={26} />
         </EmptyIconCircle>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDesc>{description}</EmptyDesc>
@@ -116,39 +128,51 @@ export function EventTabEmptyState({
             )}
           </EmptyActions>
         )}
-        {quietLinks && quietLinks.length > 0 && (
-          <QuietLinkRow>
-            {/* 가운뎃점으로 잇던 줄은 줄바꿈되면 앞줄 끝에 '·'가 혼자 남았다 — 점 없이 옅은 알약으로 띄운다 */}
-            {quietLinks.map((item) => (
-              <QuietLinkBtn key={item.label} type="button" onClick={item.onClick}>
-                {item.label}
-              </QuietLinkBtn>
-            ))}
-          </QuietLinkRow>
+        {extraCount > 0 && (
+          <ExtrasToggle
+            type="button"
+            aria-expanded={extrasOpen}
+            aria-controls={extrasId}
+            data-open={extrasOpen || undefined}
+            onClick={() => setExtrasOpen((open) => !open)}
+          >
+            {extrasOpen ? '접기' : '다른 기록'}
+            <FiChevronDown aria-hidden />
+          </ExtrasToggle>
         )}
       </EmptyHero>
 
-      {/* 기능 안내는 접어 둔다 — 펼쳐 두면 빈 탭 하나가 화면 한가득(안내 4칸)을 차지했다 */}
-      {features && features.length > 0 && (
-        <FeatureDisclosure>
-          <summary>기록하면 채워지는 내용 {features.length}가지</summary>
-        <FeatureList aria-label="기록 시 구성되는 내용">
-          {features.map((feature) => {
-            const FeatureIcon = feature.Icon
-            return (
-              <FeatureItem key={feature.title}>
-                <FeatureIconBox aria-hidden>
-                  <FeatureIcon size={15} />
-                </FeatureIconBox>
-                <FeatureCopy>
-                  <strong>{feature.title}</strong>
-                  <span>{feature.description}</span>
-                </FeatureCopy>
-              </FeatureItem>
-            )
-          })}
-        </FeatureList>
-        </FeatureDisclosure>
+      {extraCount > 0 && extrasOpen && (
+        <ExtrasPanel id={extrasId}>
+          {quietLinks && quietLinks.length > 0 && (
+            <QuietLinkRow>
+              {quietLinks.map((item) => (
+                <QuietLinkBtn key={item.label} type="button" onClick={item.onClick}>
+                  <FiPlus aria-hidden />
+                  {item.label}
+                </QuietLinkBtn>
+              ))}
+            </QuietLinkRow>
+          )}
+          {features && features.length > 0 && (
+            <FeatureList aria-label="기록하면 채워지는 내용">
+              {features.map((feature) => {
+                const FeatureIcon = feature.Icon
+                return (
+                  <FeatureItem key={feature.title}>
+                    <FeatureIconBox aria-hidden>
+                      <FeatureIcon size={15} />
+                    </FeatureIconBox>
+                    <FeatureCopy>
+                      <strong>{feature.title}</strong>
+                      <span>{feature.description}</span>
+                    </FeatureCopy>
+                  </FeatureItem>
+                )
+              })}
+            </FeatureList>
+          )}
+        </ExtrasPanel>
       )}
     </EmptyRoot>
   )
@@ -189,16 +213,30 @@ const EmptyHero = styled.div`
   max-width: 500px;
 `
 
-const EmptyIconCircle = styled.div`
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
+/* 회색 원 안의 기본 그림 → 분야 색을 옅게 머금은 둥근 사각(스퀘어클) — 사건마다 제 색으로 반긴다 */
+const EmptyIconCircle = styled.div<{ $domain: string | null }>`
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 18px;
-  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
-  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  background: ${({ theme, $domain }) =>
+    $domain ? withAlpha(domainAccent($domain, theme.mode), theme.mode === 'dark' ? 0.16 : 0.12) : ledgerAccentSubtle(theme.mode)};
+  color: ${({ theme, $domain }) => ($domain ? domainAccent($domain, theme.mode) : ledgerAccent(theme.mode))};
+  transform: rotate(-4deg);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* 빈 화면에 마우스를 올리면 살짝 바로 선다 */
+  ${EmptyRoot}:hover & {
+    transform: rotate(0deg) scale(1.04);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+    transition: none;
+  }
 `
 
 const EmptyTitle = styled.h2`
@@ -234,10 +272,10 @@ const PrimaryBtn = styled.button`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 16px;
+  height: 38px;
+  padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: ${RADIUS.SM};
+  border-radius: 999px;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
   color: ${({ theme }) => (theme.mode === 'dark' ? ledgerBackground('dark') : '#ffffff')};
   font: inherit;
@@ -268,11 +306,12 @@ const SecondaryBtn = styled.button`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-radius: ${RADIUS.SM};
-  background: ${({ theme }) => theme.colors.background.primary};
+  height: 38px;
+  padding: 0 16px;
+  /* 보조는 테두리 상자 대신 옅은 알약 — 주 단추(채운 알약)와 모양으로 위계가 갈린다 */
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
   font-size: 13px;
@@ -285,7 +324,7 @@ const SecondaryBtn = styled.button`
     background ${MOTION.fast} ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
@@ -300,8 +339,53 @@ const SecondaryBtn = styled.button`
   }
 `
 
-const QuietLinkRow = styled.div`
+const ExtrasToggle = styled.button`
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-top: 14px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  cursor: pointer;
+  transition: color ${MOTION.fast} ease;
+
+  svg {
+    width: 13px;
+    height: 13px;
+    transition: transform 0.2s ease;
+  }
+
+  &[data-open] svg {
+    transform: rotate(180deg);
+  }
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+  }
+`
+
+const ExtrasPanel = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 720px;
+`
+
+const QuietLinkRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -313,12 +397,21 @@ const QuietLinkBtn = styled.button`
   appearance: none;
   border: none;
   background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.035)')};
-  padding: 4px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px 5px 10px;
   border-radius: 999px;
   font: inherit;
   font-size: 12.5px;
   font-weight: 500;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  svg {
+    width: 12px;
+    height: 12px;
+    opacity: 0.7;
+  }
   cursor: pointer;
   transition:
     color ${MOTION.fast} ease,
@@ -332,40 +425,6 @@ const QuietLinkBtn = styled.button`
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
     outline-offset: 2px;
-  }
-`
-
-const FeatureDisclosure = styled.details`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  max-width: 720px;
-
-  > summary {
-    align-self: center;
-    width: fit-content;
-    margin: 0 auto;
-    padding: 2px 4px;
-    border-radius: ${RADIUS.XS};
-    font-size: 12.5px;
-    font-weight: 500;
-    color: ${({ theme }) => theme.colors.text.secondary};
-    cursor: pointer;
-    list-style-position: inside;
-  }
-
-  > summary:hover {
-    color: ${({ theme }) => ledgerAccent(theme.mode)};
-  }
-
-  > summary:focus-visible {
-    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-    outline-offset: 2px;
-  }
-
-  &[open] > summary {
-    margin-bottom: 20px;
   }
 `
 

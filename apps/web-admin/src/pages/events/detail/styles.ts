@@ -1769,9 +1769,9 @@ export const EmptySecondaryAction = styled.button`
   gap: 6px;
   height: 34px;
   padding: 0 13px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12.5px;
@@ -1791,7 +1791,7 @@ export const EmptySecondaryAction = styled.button`
   }
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.11)' : 'rgba(0, 0, 0, 0.08)')};
     background: ${({ theme }) => ledgerHoverFill(theme.mode)};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
 
@@ -1896,9 +1896,9 @@ export const TabEmptyAction = styled.button`
   gap: 6px;
   height: 34px;
   padding: 0 13px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-radius: ${RADIUS.SM};
-  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')};
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -1911,7 +1911,7 @@ export const TabEmptyAction = styled.button`
   }
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.text.tertiary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.11)' : 'rgba(0, 0, 0, 0.08)')};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {

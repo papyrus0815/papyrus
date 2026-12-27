@@ -718,7 +718,7 @@ function DomainOrganizationSection({
           }}
         >
           <FiPlus size={13} aria-hidden />
-          <span>{isCompanyMode ? '기업 잇기' : '기구·조직 잇기'}</span>
+          <span>{isCompanyMode ? '기업' : '기구·단체'}</span>
         </CollapsedActorChipBtn>
         {modalsNode}
       </CollapsedActorSlot>
@@ -739,13 +739,14 @@ function DomainOrganizationSection({
             <S.SectionActions>
               <HeaderControlBtn
                 type="button"
+                aria-label={isCompanyMode ? '기업 추가' : '기구·단체 추가'}
                 onClick={() => {
                   setInitialDraft(null)
                   setLinkModalOpen(true)
                 }}
               >
                 <FiPlus aria-hidden />
-                {isCompanyMode ? '기업 잇기' : '기구·조직 잇기'}
+                추가
               </HeaderControlBtn>
             </S.SectionActions>
           )}

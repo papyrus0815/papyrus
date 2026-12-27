@@ -283,7 +283,7 @@ export function DetailContextLinks({
           onClick={() => setAdding(true)}
         >
           <FiPlus size={13} aria-hidden />
-          <span>작용 요인 추가</span>
+          <span>배경 요인 추가</span>
         </CollapsedActorChipBtn>
       </CollapsedActorSlot>
     )

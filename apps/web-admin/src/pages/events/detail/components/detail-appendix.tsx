@@ -309,6 +309,7 @@ export function DetailAppendix({ event, readOnly = false, onPatch }: DetailAppen
 
       {images.length === 0 && !adding && (
         <EventTabEmptyState
+          domain={event.domain}
           Icon={FiImage}
           ariaLabel="이미지 자료 빈 상태"
           dragActive={dragOver}

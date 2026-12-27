@@ -811,9 +811,9 @@ const QuickSectionBtn = styled.button`
   align-items: center;
   gap: 5px;
   padding: 5px 9px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: transparent;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')};
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
@@ -826,7 +826,7 @@ const QuickSectionBtn = styled.button`
 
   &:hover,
   &:focus-visible {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.11)' : 'rgba(0, 0, 0, 0.08)')};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
     background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
     outline: none;

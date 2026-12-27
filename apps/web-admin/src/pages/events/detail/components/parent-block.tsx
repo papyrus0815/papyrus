@@ -187,7 +187,7 @@ export function ParentBlock({
           title="‘제2차 세계대전 › 노르망디 상륙작전’처럼 이 사건이 더 큰 전쟁·혁명·연속 사건의 일부라면 소속 사건을 지정합니다."
         >
           <FiPlus size={13} aria-hidden />
-          소속 사건 지정
+          큰 사건에 넣기
         </HeaderControlBtn>
       </NetStyles.EmptyLine>
     )

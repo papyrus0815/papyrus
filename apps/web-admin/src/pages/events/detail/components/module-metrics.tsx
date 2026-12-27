@@ -56,6 +56,7 @@ import { notify } from '@/shared/ui/toast'
 import * as S from '../styles'
 import { type EventDetail, eventKeys, eventObservationsQueryOptions } from '../use-event-detail'
 import { HeaderControlBtn } from './actors/actors.styles'
+import { metricsEmptyCopy } from './metrics-empty-copy'
 import { EventTabEmptyState } from './event-tab-empty-state'
 import { MODULE_COLOR } from './module-colors'
 import { ObservationFormModal, type ObservationSubjectOption } from './observation-form-modal'
@@ -438,6 +439,9 @@ export function ModuleMetrics({
     event.kind === 'COLLECTION' &&
     (overviewData?.descendants ?? []).some((childNode) => (childNode.metrics?.length ?? 0) > 0)
   const showFullEmptyState = fullTabEmpty && observations.length === 0 && !hasDescendantMetrics
+  const emptyCopy = metricsEmptyCopy(event.domain, isMilitaryContext, readOnly)
+  /* 보조 단추가 '여러 지표 한 번에'로 떨어지면 아래 바로가기에서 같은 항목을 또 세우지 않는다 */
+  const emptySecondaryIsBatch = !onStartForces && !(onOpenTerritory && emptyCopy.suggestTerritory)
 
   if (
     !showFullEmptyState &&
@@ -456,20 +460,13 @@ export function ModuleMetrics({
         <EventTabEmptyState
           Icon={FiBarChart2}
           ariaLabel={isMilitaryContext ? '전력·결과·수치 빈 상태' : '결과·수치 빈 상태'}
-          title={
-            isMilitaryContext
-              ? '아직 기록된 전력 · 수치 · 사건 결과가 없습니다'
-              : '아직 기록된 수치 · 사건 결과가 없습니다'
-          }
-          description={
-            readOnly
-              ? '이 사건에 기록된 피해·규모 수치나 영토·국가 성립·헌정 변동 결과가 없습니다.'
-              : '병력·사상자·피해액·득표율 같은 출처 기반 수치와, 사건의 결과로 일어난 영토 이전·국가 성립·권력 변동을 한곳에 기록합니다.'
-          }
+          domain={isMilitaryContext ? 'MILITARY' : event.domain}
+          title={emptyCopy.title}
+          description={emptyCopy.description}
           primaryAction={
             !readOnly
               ? {
-                  label: '피해 · 규모 수치 기록',
+                  label: emptyCopy.primaryLabel,
                   Icon: FiPlus,
                   onClick: () => setEditing({ kind: 'new' }),
                 }
@@ -483,14 +480,14 @@ export function ModuleMetrics({
                     Icon: FiShield,
                     onClick: onStartForces,
                   }
-                : onOpenTerritory
+                : onOpenTerritory && emptyCopy.suggestTerritory
                   ? {
                       label: '영토 이전 기록',
                       Icon: FiCompass,
                       onClick: onOpenTerritory,
                     }
                   : {
-                      label: '사망·부상 등 여러 지표 한 번에',
+                      label: '여러 지표 한 번에',
                       Icon: FiList,
                       onClick: () => setEditing({ kind: 'new', batch: true }),
                     }
@@ -499,11 +496,15 @@ export function ModuleMetrics({
           quietLinks={
             !readOnly
               ? [
-                  {
-                    label: '여러 수치 지표 한 번에 입력하기',
-                    onClick: () => setEditing({ kind: 'new', batch: true }),
-                  },
-                  ...(onStartForces && onOpenTerritory
+                  ...(emptySecondaryIsBatch
+                    ? []
+                    : [
+                        {
+                          label: '여러 지표 한 번에',
+                          onClick: () => setEditing({ kind: 'new', batch: true }),
+                        },
+                      ]),
+                  ...(onStartForces && onOpenTerritory && emptyCopy.suggestTerritory
                     ? [
                         {
                           label: '영토 이전 기록하기',
@@ -511,7 +512,7 @@ export function ModuleMetrics({
                         },
                       ]
                     : []),
-                  ...(onOpenStatehood
+                  ...(onOpenStatehood && emptyCopy.suggestTerritory
                     ? [
                         {
                           label: '국가 성립 · 소멸 지정하기',
@@ -538,8 +539,8 @@ export function ModuleMetrics({
               : [
                   {
                     Icon: FiBookOpen,
-                    title: '출처 기반 피해 · 규모 수치',
-                    description: '사료마다 다른 추정 범위와 출처를 남겨 진영·국가별 비례 그래프와 손실률을 생성합니다.',
+                    title: '출처가 붙은 수치',
+                    description: '사료마다 다른 추정 범위와 출처를 함께 남겨 비교 그래프를 만듭니다.',
                   },
                   ...(isMilitaryContext
                     ? [
@@ -550,16 +551,24 @@ export function ModuleMetrics({
                         },
                       ]
                     : []),
-                  {
-                    Icon: FiCompass,
-                    title: '영토 이전 · 국가 성립 · 소멸',
-                    description: '사건의 결과로 할양·병합·반환된 영토 지도와 건국·독립·멸망한 국가를 기록합니다.',
-                  },
-                  {
-                    Icon: FiTrendingUp,
-                    title: '권력 교체 · 헌정 출범 · 선거',
-                    description: '이 사건으로 시작된 통치자 즉위·취임, 새 헌정 체제 출범, 연결된 선거 결과를 보여 줍니다.',
-                  },
+                  ...(emptyCopy.suggestTerritory
+                    ? [
+                        {
+                          Icon: FiCompass,
+                          title: '영토 이전 · 국가 성립 · 소멸',
+                          description: '사건의 결과로 할양·병합·반환된 영토 지도와 건국·독립·멸망한 국가를 기록합니다.',
+                        },
+                      ]
+                    : []),
+                  ...(emptyCopy.suggestPower
+                    ? [
+                        {
+                          Icon: FiTrendingUp,
+                          title: '권력 교체 · 헌정 출범 · 선거',
+                          description: '이 사건으로 시작된 통치자 즉위·취임, 새 헌정 체제 출범, 연결된 선거 결과를 보여 줍니다.',
+                        },
+                      ]
+                    : []),
                 ]
           }
         />

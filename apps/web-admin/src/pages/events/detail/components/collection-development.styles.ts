@@ -161,9 +161,9 @@ export const GatherButton = styled.button`
   align-items: center;
   gap: 5px;
   padding: 5px 11px;
-  border-radius: ${RADIUS.PILL};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: transparent;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')};
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -179,7 +179,7 @@ export const GatherButton = styled.button`
   }
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.text.tertiary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.11)' : 'rgba(0, 0, 0, 0.08)')};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};

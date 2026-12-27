@@ -585,7 +585,7 @@ export function RelatedBlock({
               $active={viewMode === 'board'}
               onClick={() => setViewMode('board')}
             >
-              인과 도미노 구도
+              흐름으로
             </S.InlineViewSwitchBtn>
             <S.InlineViewSwitchBtn
               type="button"
@@ -594,7 +594,7 @@ export function RelatedBlock({
               $active={viewMode === 'list'}
               onClick={() => setViewMode('list')}
             >
-              상세 · 사유 목록 ({relations.length})
+              목록 ({relations.length})
             </S.InlineViewSwitchBtn>
           </S.InlineViewSwitch>
         </ViewSwitchRow>
@@ -1067,9 +1067,9 @@ const CausalQuickAddBtn = styled.button`
   gap: 5px;
   height: 30px;
   padding: 0 11px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: transparent;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')};
   font: inherit;
   font-size: 12px;
   font-weight: 650;
@@ -1079,7 +1079,7 @@ const CausalQuickAddBtn = styled.button`
   transition: border-color 0.14s, color 0.14s;
 
   &:hover {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.11)' : 'rgba(0, 0, 0, 0.08)')};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
 `

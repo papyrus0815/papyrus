@@ -503,7 +503,8 @@ export function DetailDepartments({
           }}
         >
           <FiPlus size={13} aria-hidden />
-          <span>기관·사령부 잇기</span>
+          {/* '잇기'는 익혀야 아는 말 — 줄 라벨이 이미 '추가'라 칩은 대상 이름만. 사령부는 군사 사건에서만 말한다 */}
+          <span>{event.domain === 'MILITARY' ? '기관·사령부' : '정부 기관'}</span>
         </CollapsedActorChipBtn>
         {linkModalNode}
       </CollapsedActorSlot>
@@ -522,13 +523,14 @@ export function DetailDepartments({
             <S.SectionActions>
               <HeaderControlBtn
                 type="button"
+                aria-label="기관 추가"
                 onClick={() => {
                   setInitialDraft(null)
                   setLinkModalOpen(true)
                 }}
               >
                 <FiPlus aria-hidden />
-                기관·사령부 잇기
+                추가
               </HeaderControlBtn>
             </S.SectionActions>
           )}

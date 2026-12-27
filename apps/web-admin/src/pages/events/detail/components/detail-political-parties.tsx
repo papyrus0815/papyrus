@@ -406,7 +406,7 @@ export function DetailPoliticalParties({
           }}
         >
           <FiPlus size={13} aria-hidden />
-          <span>정당 잇기</span>
+          <span>정당</span>
         </CollapsedActorChipBtn>
         {modalsNode}
       </CollapsedActorSlot>
@@ -427,13 +427,14 @@ export function DetailPoliticalParties({
             <S.SectionActions>
               <HeaderControlBtn
                 type="button"
+                aria-label="정당 추가"
                 onClick={() => {
                   setInitialDraft(null)
                   setLinkModalOpen(true)
                 }}
               >
                 <FiPlus aria-hidden />
-                정당 잇기
+                추가
               </HeaderControlBtn>
             </S.SectionActions>
           )}

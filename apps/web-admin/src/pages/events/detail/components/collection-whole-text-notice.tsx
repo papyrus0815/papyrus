@@ -87,6 +87,7 @@ export function CollectionWholeTextNotice({
     return (
       <>
         <EventTabEmptyState
+          domain={event.domain}
           Icon={FiBookOpen}
           ariaLabel="묶음 사건 개요 빈 상태"
           title="아직 등록된 하위 사건과 본문이 없습니다"
@@ -170,6 +171,7 @@ export function CollectionWholeTextNotice({
 
   return (
     <EventTabEmptyState
+      domain={event.domain}
       Icon={FiBookOpen}
       ariaLabel="사건 본문 빈 상태"
       title="아직 작성된 사건 본문이 없습니다"

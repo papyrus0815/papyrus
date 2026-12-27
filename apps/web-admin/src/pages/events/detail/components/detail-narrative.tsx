@@ -660,7 +660,7 @@ export function DetailNarrative({
             onEventClick={onEventClick}
             onEntityLink={handleEntityLink}
             labelPrefix="배경"
-            bodyPlaceholder="이 배경 단락의 본문"
+            bodyPlaceholder="눌러서 배경 본문 쓰기"
             anchorPrefix="background"
             autoEditKey={autoEditKey}
             moveTargets={targetsFrom('background')}
@@ -963,7 +963,7 @@ export function DetailNarrative({
               onEventClick={onEventClick}
               onEntityLink={handleEntityLink}
               labelPrefix="전개"
-              bodyPlaceholder="이 전개 단락의 본문"
+              bodyPlaceholder="눌러서 전개 본문 쓰기"
               anchorPrefix="narrative"
               autoEditKey={autoEditKey}
               moveTargets={targetsFrom('narrative')}
@@ -1166,7 +1166,7 @@ export function DetailNarrative({
             onEventClick={onEventClick}
             onEntityLink={handleEntityLink}
             labelPrefix="여파"
-            bodyPlaceholder="이 여파 단락의 본문"
+            bodyPlaceholder="눌러서 여파 본문 쓰기"
             anchorPrefix="aftermath"
             autoEditKey={autoEditKey}
             moveTargets={targetsFrom('aftermath')}
@@ -1385,9 +1385,9 @@ const AssistActionBtn = styled.button`
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => ledgerAccent(theme.mode)};
-  background: transparent;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)')};
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   font-size: 12px;
   font-weight: 600;

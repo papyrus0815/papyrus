@@ -998,6 +998,7 @@ export function DetailActors({
       <S.Section id="actors">
         {showFullEmptyState ? (
           <EventTabEmptyState
+            domain={event.domain}
             Icon={FiUsers}
             ariaLabel="참여 주체 빈 상태"
             title="아직 등록된 참여 국가 · 인물이 없습니다"

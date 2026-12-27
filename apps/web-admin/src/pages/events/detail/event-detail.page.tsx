@@ -1783,7 +1783,7 @@ function EventDetailContent({
                       {/* 2단 보조: 아직 비어 있는 기관·단체 참여 주체 추가 */}
                       {!trashedView && (
                         <ActorLinkExtrasSection aria-label="기관·정당·기구·기업 참여 주체 추가">
-                          <ActorLinkExtrasLabel>참여 기관 · 단체 추가</ActorLinkExtrasLabel>
+                          <ActorLinkExtrasLabel>함께한 곳 추가</ActorLinkExtrasLabel>
                           <ActorLinkExtras>
                             <DetailDepartments
                               event={event}

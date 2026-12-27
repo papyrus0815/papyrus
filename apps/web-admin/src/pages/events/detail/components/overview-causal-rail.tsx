@@ -7,7 +7,6 @@ import {
   DIGIT_DISPLAY,
   RADIUS,
   ledgerAccent,
-  ledgerHoverFill,
   withAlpha,
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
@@ -110,7 +109,7 @@ export function OverviewCausalRail({
       <ChainHeader>
         <ChainHeading>
           <FiGitCommit size={13} aria-hidden />
-          <span>역사적 인과 도미노</span>
+          <span>앞뒤 흐름</span>
         </ChainHeading>
         {onOpenAllRelations && (
           <AllRelationsBtn type="button" onClick={onOpenAllRelations}>
@@ -308,27 +307,18 @@ const DominoCard = styled(Link)<{
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 7px 10px 7px 12px;
-  border-radius: ${RADIUS.SM};
-  background: transparent;
+  padding: 9px 12px;
+  /* 관계 색은 왼쪽 강조선(금지 규칙) 대신 옅은 면으로 — 카드 전체가 관계 색을 은은하게 머금는다 */
+  border-radius: 12px;
+  background: ${({ theme, $accent, $accentDark }) =>
+    withAlpha(theme.mode === 'dark' ? $accentDark : $accent, theme.mode === 'dark' ? 0.1 : 0.07)};
   text-decoration: none;
   color: inherit;
   transition: background 0.16s ease;
 
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 2.5px;
-    border-radius: 2px;
-    background: ${({ theme, $accent, $accentDark }) =>
-      withAlpha(theme.mode === 'dark' ? $accentDark : $accent, 0.65)};
-  }
-
   &:hover {
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    background: ${({ theme, $accent, $accentDark }) =>
+      withAlpha(theme.mode === 'dark' ? $accentDark : $accent, theme.mode === 'dark' ? 0.16 : 0.12)};
 
     ${CardTitle} {
       color: ${({ theme }) => ledgerAccent(theme.mode)};

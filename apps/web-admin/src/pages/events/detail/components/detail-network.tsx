@@ -853,6 +853,7 @@ export function DetailNetwork({
       {showFullEmptyState ? (
         <>
           <EventTabEmptyState
+            domain={event.domain}
             Icon={FiGitMerge}
             ariaLabel="연관 사건·조약 빈 상태"
             title="아직 연결된 연관 사건 · 조약이 없습니다"
@@ -891,7 +892,7 @@ export function DetailNetwork({
                     ...(isCollection
                       ? [{ label: '새 하위 사건 등록', onClick: () => setCreateChildOpen(true) }]
                       : []),
-                    ...(onAddTreaty ? [{ label: '조약 연결 · 생성', onClick: onAddTreaty }] : []),
+                    ...(onAddTreaty ? [{ label: '조약 추가', onClick: onAddTreaty }] : []),
                     ...(onOpenLinksWorkspace
                       ? [{ label: '키워드 · 배경 맥락 추가', onClick: onOpenLinksWorkspace }]
                       : []),
@@ -1101,7 +1102,7 @@ export function DetailNetwork({
 
       {(foldedBlocks.length > 0 || onAddTreaty || showContextLinkSlot) && (
         <AdditionalLinksSection aria-label="연결 추가">
-          <AdditionalLinksLabel>더 연결하기</AdditionalLinksLabel>
+          <AdditionalLinksLabel>더 추가</AdditionalLinksLabel>
           <AdditionalLinksList>
             {onAddTreaty && (
               <CollapsedActorSlot>
@@ -1111,7 +1112,7 @@ export function DetailNetwork({
                   title="이 사건에서 체결·비준·파기된 조약을 연결하거나 새로 만듭니다"
                 >
                   <FiPlus size={12} aria-hidden />
-                  조약 연결 · 생성
+                  조약
                 </CollapsedActorChipBtn>
               </CollapsedActorSlot>
             )}
@@ -1123,7 +1124,7 @@ export function DetailNetwork({
                   title={block.hint}
                 >
                   <FiPlus size={12} aria-hidden />
-                  {block.label} 추가
+                  {block.label}
                 </CollapsedActorChipBtn>
               </CollapsedActorSlot>
             ))}
@@ -1135,7 +1136,7 @@ export function DetailNetwork({
                   title="이 사건에 작용한 지형·기반시설·법령·기후·자원·사회 현상을 연결합니다"
                 >
                   <FiPlus size={12} aria-hidden />
-                  작용 요인 추가
+                  배경 요인
                 </CollapsedActorChipBtn>
               </CollapsedActorSlot>
             )}
