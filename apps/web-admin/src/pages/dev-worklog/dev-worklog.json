@@ -1,5 +1,47 @@
 [
   {
+    "id": "wl-20261228-006",
+    "date": "2026-12-28",
+    "title": "하위 사건 연표 — 줄마다 긋던 선 걷기",
+    "category": "ui",
+    "status": "done",
+    "summary": "연표 48줄에 해마다 세로선·상위 시작 점선·즉위 점선·묶음 국면 점선·줄무늬·회색 상위 기간 면·묶음 상자 테두리가 겹쳐 막대가 선 속에 묻혔다. 줄 안의 선과 면을 걷고 축 위 표지만 남겼다.",
+    "details": [
+      "GanttTrack: GridLine·ParentEdgeLine·AccessionLine·ChapterTick·ParentBand 렌더 제거, 줄무늬 제거(hover 면만)",
+      "GroupBand: 세 변 테두리 → 옅은 면(7%)만",
+      "국면 띠: 왼쪽 굵은 경계선 → 둥근 알약 · 국면 줄 아래선 제거 · 축 아래선은 옅은 머리카락선 한 줄",
+      "상위 시작·끝 표지: 세로 막대 → 작은 점 + 날짜"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/overview/overview-sections.tsx",
+      "apps/web-admin/src/pages/events/overview/overview.styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-005",
+    "date": "2026-12-28",
+    "title": "하위 사건 탭(조망) 정리 — 숫자 카드 제거·연표 행 한 줄·묶음 기본 접기",
+    "category": "ui",
+    "status": "done",
+    "summary": "하위 사건 탭이 숫자 카드 넷과 탭 줄 숫자로 같은 수를 두 번 말했고, 연표는 '5-2-13' 번호·두 줄 제목·막대마다 날짜·'묶음 · 30건' 글로 48줄이 다 펼쳐져 어수선했다. 카드를 걷고 연표를 숫자 방울·아이콘·한 줄 행으로 줄였다.",
+    "details": [
+      "숫자 카드 줄(하위 사건·참여국·인물·기록 채움) 제거 — 탭 줄이 같은 숫자를 든다",
+      "연표: 번호 열 제거 · 제목 한 줄(툴팁에 제목·날짜·상위) · 막대 날짜는 그 줄 hover 때만",
+      "묶음 머리 '묶음 · 30건 접힘' → '30' 방울, ▸▾ → Lucide 꺾쇠, 하위 25건↑면 묶음을 접은 채로 첫 보기",
+      "머리 도구: '묶음 만들기'는 편집 때만, '연결 10'·맞춤/전체 기간은 아이콘(+숫자)으로 오른쪽 한 덩어리 · 국면 범례 줄 제거(축 아래 국면 띠가 맡음)",
+      "묶음 거르기 칩의 기간 글 → 툴팁"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/overview/event-overview.page.tsx",
+      "apps/web-admin/src/pages/events/overview/overview-sections.tsx",
+      "apps/web-admin/src/pages/events/overview/overview.styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261228-004",
     "date": "2026-12-28",
     "title": "사건 상세 전개 — 깔끔·귀엽게(숫자 방울·아이콘 보기·점 노드)",
@@ -18,7 +60,7 @@
       "apps/web-admin/src/pages/events/detail/components/collection-development.styles.ts",
       "apps/web-admin/src/pages/events/detail/components/collection-regroup.tsx"
     ],
-    "commit": null,
+    "commit": "e92e0a531",
     "author": "Claude"
   },
   {
@@ -43,7 +85,7 @@
       "apps/web-admin/src/pages/events/detail/components/development-view.lib.spec.ts",
       "apps/web-admin/src/pages/events/detail/components/use-development-fold.ts"
     ],
-    "commit": null,
+    "commit": "e92e0a531",
     "author": "Claude"
   },
   {
@@ -62,7 +104,7 @@
       "apps/web-admin/src/pages/events/detail/components/collection-development.tsx",
       "apps/web-admin/src/pages/events/detail/components/collection-development.styles.ts"
     ],
-    "commit": null,
+    "commit": "e92e0a531",
     "author": "Claude"
   },
   {
@@ -92,7 +134,7 @@
       "apps/web-admin/src/pages/events/detail/components/detail-facts.tsx",
       "apps/web-admin/src/pages/events/detail/event-detail.page.tsx"
     ],
-    "commit": null,
+    "commit": "e92e0a531",
     "author": "Claude"
   },
   {
@@ -113,7 +155,7 @@
     "files": [
       "apps/web-admin/src/pages/events/detail/styles.ts"
     ],
-    "commit": null,
+    "commit": "e92e0a531",
     "author": "Claude"
   },
   {

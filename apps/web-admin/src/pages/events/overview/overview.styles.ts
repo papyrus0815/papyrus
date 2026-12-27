@@ -11,6 +11,7 @@ import {
   ledgerAccent,
   ledgerAccentSubtle,
   ledgerBackground,
+  ledgerHairline,
   ledgerHairlineStrong,
   ledgerHoverFill,
   ledgerSubtleFill,
@@ -81,7 +82,14 @@ export const ViewSwitch = styled.div`
 `
 
 export const ViewSwitchItem = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 26px;
+  svg {
+    width: 14px;
+    height: 14px;
+  }
   padding: 0 12px;
   border: none;
   border-radius: 999px;
@@ -519,9 +527,16 @@ export const TreeGuide = styled.span<{ $level: number; $kind: 'pass' | 'tee' | '
 /** 간트 묶음 머리 줄의 접기 단추 */
 export const GroupFold = styled.button`
   flex-shrink: 0;
-  width: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
   height: 18px;
   padding: 0;
+  svg {
+    width: 14px;
+    height: 14px;
+  }
   border: none;
   border-radius: 4px;
   background: none;
@@ -540,11 +555,15 @@ export const GroupFold = styled.button`
 
 /** 간트 묶음 머리 줄 — 묶음 이름 옆 '묶음 · N건' */
 export const GroupTag = styled.span<{ $color: string }>`
+  /* 묶음 하위 수 방울 — '묶음 · 30건 접힘' 글 대신 숫자만(풀이는 툴팁) */
   flex-shrink: 0;
-  padding: 1px 6px;
-  border-radius: 4px;
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
   color: ${({ $color }) => $color};
   background: ${({ $color }) => `color-mix(in srgb, ${$color} 12%, transparent)`};
 `
@@ -554,11 +573,9 @@ export const GroupBand = styled.div<{ $color: string; $head?: boolean }>`
   position: absolute;
   top: ${({ $head }) => ($head ? '4px' : '0')};
   bottom: 0;
-  background: ${({ $color }) => `color-mix(in srgb, ${$color} 9%, transparent)`};
-  border-left: 1px solid ${({ $color }) => `color-mix(in srgb, ${$color} 45%, transparent)`};
-  border-right: 1px solid ${({ $color }) => `color-mix(in srgb, ${$color} 45%, transparent)`};
-  ${({ $head, $color }) =>
-    $head ? `border-top: 2px solid color-mix(in srgb, ${$color} 70%, transparent); border-radius: 4px 4px 0 0;` : ''}
+  /* 테두리 없이 옅은 면만 — 묶음 기간 상자에 주황 테두리 세 변이 서 막대를 가뒀다 */
+  background: ${({ $color }) => `color-mix(in srgb, ${$color} 7%, transparent)`};
+  border-radius: ${({ $head }) => ($head ? '8px 8px 0 0' : '0')};
   pointer-events: none;
 `
 
@@ -808,7 +825,7 @@ export const GanttAxisCorner = styled.div`
   ${ganttAxisSticky}
   left: 0;
   z-index: 4;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 
   @container overviewpanel (max-width: 659px) {
     display: none;
@@ -820,7 +837,7 @@ export const GanttAxis = styled.div<{ $withAccessions?: boolean }>`
   /* 위 14px = '상위 기간' 표지, 아래 = 눈금 — 둘이 한 줄에 서면 글자가 겹쳤다.
      즉위 표지가 있으면 그 사이에 한 줄(14px)을 더 둔다 — 상위 시작·끝 글자와 왕관이 겹쳤다 */
   height: ${({ $withAccessions }) => ($withAccessions ? 54 : 40)}px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
 /** 축 위 '상위 기간' 표지 — 회색 띠가 무엇인지 범례 없이 읽히게 */
@@ -854,8 +871,16 @@ export const ParentEdgeMark = styled.span<{ $side: 'start' | 'end' }>`
   font-weight: 600;
   white-space: nowrap;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
-  border-${({ $side }) => ($side === 'end' ? 'right' : 'left')}: 2px solid
-    ${({ theme }) => ledgerAccent(theme.mode)};
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 4px;
+    border-radius: 50%;
+    vertical-align: 1px;
+    background: currentColor;
+  }
 `
 
 /** 즉위·취임 표지 — 축 위 왕관(♛)·별(★). 이름은 마우스를 올리면(축이 좁아 글자로 다 세우면 겹친다) */
@@ -1069,7 +1094,6 @@ export const ChapterLaneLabel = styled.div`
   font-size: 11px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.tertiary};
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
 
   @container overviewpanel (max-width: 659px) {
     display: none;
@@ -1079,22 +1103,22 @@ export const ChapterLaneLabel = styled.div`
 /** 국면 띠 — 조망을 연 사건의 장(章). 사건 막대와 갈리게 각진 칸·왼쪽 굵은 선 */
 export const ChapterLane = styled.div`
   position: relative;
-  height: 26px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.default};
+  height: 30px;
 `
 
 export const ChapterSegment = styled.span`
   position: absolute;
-  top: 3px;
-  bottom: 3px;
+  top: 5px;
+  bottom: 5px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
-  padding: 0 6px;
+  padding: 0 8px;
   overflow: hidden;
-  border-left: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-  border-radius: 0 4px 4px 0;
+  /* 알약 — 왼쪽 굵은 경계선 대신 둥근 면, 이웃 국면과는 틈 2px */
+  box-shadow: inset -2px 0 0 ${({ theme }) => ledgerBackground(theme.mode)};
+  border-radius: 999px;
   background: ${({ theme }) => withAlpha(ledgerAccent(theme.mode), theme.mode === 'dark' ? 0.16 : 0.08)};
   font-size: 11.5px;
   font-weight: 600;
@@ -1191,6 +1215,15 @@ export const BarLabel = styled.span<{ $inside?: boolean; $pinned?: boolean }>`
     $inside ? (theme.mode === 'dark' ? '#111827' : '#fff') : theme.colors.text.tertiary};
   font-weight: ${({ $inside }) => ($inside ? 600 : 400)};
   pointer-events: none;
+  /* 그 줄에 손이 닿을 때만 — 48줄마다 날짜가 붙어 막대보다 글이 많았다. 날짜는 제목 툴팁에도 있다 */
+  opacity: 0;
+  transition: opacity 0.14s ease;
+  &[data-hot] {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    opacity: 1;
+  }
   /* 어디에도 자리가 없어 트랙 끝에 붙인 라벨 — 막대 위에 겹쳐도 읽히게 칩 바탕 */
   ${({ $pinned, theme }) =>
     $pinned

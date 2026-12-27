@@ -5,7 +5,16 @@
  * 한 패널에서 사건에 마우스를 올리면(`hotId`) 세 패널 모두 그 사건을 칠한다.
  */
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react'
-import { LuCheck, LuCircleHelp, LuGroup, LuWorkflow } from 'react-icons/lu'
+import {
+  LuCheck,
+  LuChevronDown,
+  LuChevronRight,
+  LuCircleHelp,
+  LuGroup,
+  LuMaximize2,
+  LuMinimize2,
+  LuWorkflow,
+} from 'react-icons/lu'
 
 import { Link } from 'react-router-dom'
 import styled, { useTheme } from 'styled-components'
@@ -130,7 +139,6 @@ export function GanttPanel({
   gaps,
   fit,
   onFitChange,
-  numberById,
   visibleIds,
   hotId,
   onHover,
@@ -380,9 +388,12 @@ export function GanttPanel({
     <S.Panel $wide id="overview-gantt" aria-labelledby="overview-gantt-title">
       <S.PanelHead>
         <S.PanelTitle id="overview-gantt-title">전개</S.PanelTitle>
+        {/* 머리 도구는 오른쪽 한 덩어리로 — space-between에 낱낱이 흩어져 '연결'·'?'가 가운데 떠 있었다 */}
+        <GanttTools>
         {root && (
           <S.RegroupToggle
             type="button"
+            data-edit-only=""
             aria-pressed={regrouping}
             $active={regrouping}
             onClick={() => (regrouping ? endRegroup() : setRegrouping(true))}
@@ -397,10 +408,11 @@ export function GanttPanel({
             aria-pressed={showLinks}
             $active={showLinks}
             onClick={onToggleLinks}
-            title="하위 사건끼리 이어 둔 관련 사건(직접 계기·배경·대응…)을 막대 사이 화살표로"
+            aria-label={`연결 ${relations.length}`}
+            title={`연결 ${relations.length} — 하위 사건끼리 이어 둔 관련 사건(직접 계기·배경·대응…)을 막대 사이 화살표로`}
           >
             <LuWorkflow aria-hidden="true" />
-            연결 {relations.length}
+            {relations.length}
           </S.RegroupToggle>
         )}
         <GanttGuideAnchor ref={guideRef}>
@@ -442,20 +454,23 @@ export function GanttPanel({
             $active={fit === 'children'}
             aria-pressed={fit === 'children'}
             onClick={() => onFitChange('children')}
-            title="하위 사건이 있는 기간만 — 막대가 넓게 보인다"
+            aria-label="맞춤"
+            title="맞춤 — 하위 사건이 있는 기간만, 막대가 넓게 보인다"
           >
-            맞춤
+            <LuMinimize2 aria-hidden="true" />
           </S.ViewSwitchItem>
           <S.ViewSwitchItem
             type="button"
             $active={fit === 'parent'}
             aria-pressed={fit === 'parent'}
             onClick={() => onFitChange('parent')}
-            title="이 사건의 시작부터 끝까지 전체 기간"
+            aria-label="전체 기간"
+            title="전체 기간 — 이 사건의 시작부터 끝까지"
           >
-            전체 기간
+            <LuMaximize2 aria-hidden="true" />
           </S.ViewSwitchItem>
         </S.ViewSwitch>
+        </GanttTools>
         {domainsShown.length > 1 && (
           <S.DomainLegend aria-label="막대 색 — 분야">
             {domainsShown.map(([domain, count]) => (
@@ -468,15 +483,6 @@ export function GanttPanel({
           </S.DomainLegend>
         )}
         {/* 국면 이름은 범례 한 줄에 — 축 위 띠는 칸 폭에 맞춰 이름이 잘렸다('3 전환점 — 스'). 띠에는 번호만, 넓으면 이름도 */}
-        {rootChapters.length > 0 && (
-          <S.DomainLegend aria-label="국면">
-            {rootChapters.map((segment) => (
-              <li key={segment.key} title={segment.label}>
-                <S.Muted>{segment.position}</S.Muted> {segment.title}
-              </li>
-            ))}
-          </S.DomainLegend>
-        )}
         {/* 날짜가 상위 기간과 동떨어진 하위 — 대개 연도 오타(1790→1890). 축에서 빼고 여기서 고치러 간다 */}
         {gantt.farOff.length > 0 && (
           <S.GapNotice role="note">
@@ -593,8 +599,11 @@ export function GanttPanel({
                 </S.ChapterLane>
               </>
             )}
-            {shownRows.map((row, rowIndex) => {
-              const stripe = rowIndex % 2 === 1
+            {shownRows.map((row) => {
+              /*
+               * 줄무늬·해마다 세로선·상위 시작 점선·즉위 점선·묶음 국면 점선을 줄마다 긋던 것을 걷었다 —
+               * 48줄에 선이 여섯 겹이라 막대가 선 속에 묻혔다. 연도·상위 시작·즉위는 축 위 표지가 말한다.
+               */
               const groupId = grouping.groupIdOf.get(row.node.id)
               const group = groupId ? groupById.get(groupId) : undefined
               const isGroupHead = group !== undefined && group.id === row.node.id
@@ -632,7 +641,6 @@ export function GanttPanel({
                     $depth={row.node.depth}
                     $dim={dim}
                     $hot={hot}
-                    $stripe={stripe}
                     $groupHead={isGroupHead}
                   >
                     {/* 접기 칸 — 묶음 머리 줄만 단추, 나머지는 빈 칸이라 번호 열이 줄마다 같은 자리 */}
@@ -650,12 +658,11 @@ export function GanttPanel({
                         aria-label={`${group.title} 묶음 ${foldedGroups.has(group.id) ? '펼치기' : '접기'}`}
                         onClick={() => toggleGroup(group.id)}
                       >
-                        {foldedGroups.has(group.id) ? '▸' : '▾'}
+                        {foldedGroups.has(group.id) ? <LuChevronRight aria-hidden="true" /> : <LuChevronDown aria-hidden="true" />}
                       </S.GroupFold>
                     ) : (
                       <S.FoldSlot aria-hidden="true" />
                     )}
-                    <S.GanttNumber $sub={row.node.depth >= 2}>{numberById.get(row.node.id)}</S.GanttNumber>
                     {/* 하위는 제목을 한 단계씩 들이고 상위에서 내려오는 가지선을 긋는다 */}
                     {(row.node.depth >= 2 || treeGuides.has(row.node.id)) && (
                       <S.TreeIndent $levels={row.node.depth - 1} aria-hidden="true">
@@ -667,11 +674,14 @@ export function GanttPanel({
                     <S.CategoryDot $color={color} title={domainLabel(row.node.domain)} />
                     <S.RowTitleButton
                       type="button"
-                      $wrap
                       onClick={() => onOpen(row.node.id)}
-                      title={
-                        row.parentTitle ? `${row.node.title} — ${row.parentTitle}의 하위` : row.node.title
-                      }
+                      title={[
+                        row.node.title,
+                        row.dateLabel,
+                        row.parentTitle ? `${row.parentTitle}의 하위` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                       onFocus={() => onHover(row.node.id)}
                       onBlur={() => onHover(null)}
                     >
@@ -691,9 +701,8 @@ export function GanttPanel({
                       </S.OutsideTag>
                     )}
                     {isGroupHead && group && groupTone && (
-                      <S.GroupTag $color={groupTone}>
-                        묶음 · {group.memberIds.length}건
-                        {foldedGroups.has(group.id) && ' 접힘'}
+                      <S.GroupTag $color={groupTone} title={`묶음 · 하위 ${group.memberIds.length}건`}>
+                        {group.memberIds.length}
                       </S.GroupTag>
                     )}
                   </S.GanttLabel>
@@ -701,46 +710,9 @@ export function GanttPanel({
                   <S.GanttTrack
                     $dim={dim}
                     $hot={hot}
-                    $stripe={stripe}
                     aria-hidden="true"
                     onClick={() => onOpen(row.node.id)}
                   >
-                    {gantt.parentBand && (
-                      <S.ParentBand
-                        style={{
-                          left: `${gantt.parentBand.leftPct}%`,
-                          width: `${gantt.parentBand.widthPct}%`,
-                        }}
-                      />
-                    )}
-                    {/* 묶음 머리 줄 — 그 묶음의 국면 경계(첫 국면 시작은 막대 시작과 겹쳐 둘째부터) */}
-                    {isGroupHead &&
-                      chapterSegments(row.node.phases)
-                        .filter((segment) => segment.position > 1)
-                        /* 12px 안에 붙은 경계는 한 표지로 — 1789년 안의 2·3·4국면 번호가 겹쳐 읽히지 않았다 */
-                        .reduce<Array<{ key: string; left: number; numbers: number[]; labels: string[] }>>((ticks, segment) => {
-                          const last = ticks[ticks.length - 1]
-                          const nearPct = trackPx > 0 ? (12 / trackPx) * 100 : 1.5
-                          if (last && segment.left - last.left < nearPct) {
-                            last.numbers.push(segment.position)
-                            last.labels.push(segment.label)
-                            return ticks
-                          }
-                          ticks.push({ key: segment.key, left: segment.left, numbers: [segment.position], labels: [segment.label] })
-                          return ticks
-                        }, [])
-                        .map((tick) => (
-                          <S.ChapterTick
-                            key={tick.key}
-                            data-n={
-                              tick.numbers.length > 1
-                                ? `${tick.numbers[0]}–${tick.numbers[tick.numbers.length - 1]}`
-                                : tick.numbers[0]
-                            }
-                            title={tick.labels.join('\n')}
-                            style={{ left: `${tick.left}%` }}
-                          />
-                        ))}
                     {groupBand && groupTone && (
                       <S.GroupBand
                         $color={groupTone}
@@ -763,15 +735,6 @@ export function GanttPanel({
                         key={axisBreak.from}
                         style={{ left: `${axisBreak.pct - S.BREAK_HALF_PCT}%`, width: `${S.BREAK_HALF_PCT * 2}%` }}
                       />
-                    ))}
-                    {gantt.ticks.map((tick) => (
-                      <S.GridLine key={`${tick.pct}-${tick.label}`} style={{ left: `${tick.pct}%` }} />
-                    ))}
-                    {edges.map((edge) => (
-                      <S.ParentEdgeLine key={edge.side} style={{ left: `${edge.pct}%` }} />
-                    ))}
-                    {accessionMarks.map((mark) => (
-                      <S.AccessionLine key={mark.key} style={{ left: `${mark.pct}%` }} />
                     ))}
                     {row.offWindow ? (
                       /* 확대한 축 밖 — 막대 대신 그 쪽 끝에 날짜와 화살표만(빈 줄로 두면 '날짜 없음'과 구별이 안 된다) */
@@ -796,6 +759,7 @@ export function GanttPanel({
                       style={{ left: `${row.leftPct}%`, width: row.isPoint ? undefined : `${row.widthPct}%` }}
                     />
                     <S.BarLabel
+                      data-hot={hot || undefined}
                       $inside={labelPlace === 'inside' && !row.uncertain}
                       $pinned={labelPlace === 'pinned'}
                       style={
@@ -2835,6 +2799,14 @@ export function ChecklistPanel({
     </S.Panel>
   )
 }
+
+const GanttTools = styled.div`
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+`
 
 const GanttGuideAnchor = styled.div`
   position: relative;

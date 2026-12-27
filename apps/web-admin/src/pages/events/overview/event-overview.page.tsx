@@ -28,10 +28,8 @@ import {
   LuChartPie,
   LuClipboardCheck,
   LuFlag,
-  LuLayers,
   LuMapPin,
   LuNetwork,
-  LuUsers,
 } from 'react-icons/lu'
 import { useSearchParams } from 'react-router-dom'
 import { useTheme } from 'styled-components'
@@ -130,6 +128,9 @@ const isSurveyView = (value: string | null): value is SurveyView =>
   SURVEY_VIEWS.some((view) => view.id === value)
 
 const LazySpaceTimePanel = lazy(() => import('./overview-spacetime-panel'))
+
+/** 이만큼 하위가 많으면 연표의 묶음을 접은 채로 연다(전개의 AUTO_FOLD_MIN과 같은 경계) */
+const AUTO_FOLD_GROUPS_MIN = 25
 
 const LazyEventRegisterModal = lazy(() =>
   import('@/widgets/event-form/ui/event-register-modal').then((module) => ({
@@ -460,6 +461,18 @@ export function EventOverviewPanel({
     [derived, visibleIds],
   )
 
+  /*
+   * 첫 보기 — 하위가 많으면(25건↑) 묶음을 접은 채로 연다. 2차 세계대전 48줄이 4단까지 다 펼쳐져
+   * 연표가 '5-2-13'번 줄까지 내려갔다. 사건마다 한 번만(펼친 뒤 다른 탭에 다녀와도 그대로).
+   */
+  const autoFoldedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (!derived || !data || autoFoldedFor.current === data.root.id) return
+    autoFoldedFor.current = data.root.id
+    if (data.descendants.length < AUTO_FOLD_GROUPS_MIN) return
+    setFoldedGroups(new Set(derived.grouping.groups.map((group) => group.id)))
+  }, [derived, data])
+
   if (isLoading) {
     return (
       <S.Page>
@@ -616,19 +629,6 @@ export function EventOverviewPanel({
 
   const shownViews = SURVEY_VIEWS.filter((view) => !isMoreView(view) || moreViewsOpen || view.id === activeView)
   const hiddenMoreCount = SURVEY_VIEWS.length - shownViews.length
-  /** 숫자 칸 → 그 숫자를 펼친 탭. 칸 전체가 단추(Enter·Space) */
-  const statLink = (view: SurveyView, label: string) => ({
-    role: 'button' as const,
-    tabIndex: 0,
-    $link: true,
-    title: `'${label}' 탭에서 보기`,
-    onClick: () => switchView(view),
-    onKeyDown: (keyEvent: React.KeyboardEvent<HTMLDivElement>) => {
-      if (keyEvent.key !== 'Enter' && keyEvent.key !== ' ') return
-      keyEvent.preventDefault()
-      switchView(view)
-    },
-  })
   const openEventById = (id: string) => setOpenEvent(id, openEventId ? 'replace' : 'push')
   const hasPersons = derived.persons.length > 0
   const hasSidesOrMetrics = derived.sideCount > 0 || derived.metrics.length > 0
@@ -640,70 +640,10 @@ export function EventOverviewPanel({
 
   return (
     <S.Page style={{ '--survey-tabs-height': `${tabBarHeight}px` } as React.CSSProperties}>
-      {/* 거르기가 걸리면 숫자 줄도 걸린 사건 기준 — 하위 사건은 '12 / 20'으로 전체를 함께 */}
-      <S.StatRow data-filtered={filteredStats ? '' : undefined}>
-        {/*
-         * 숫자 다섯 칸(보조 설명·세로선 포함)이 지면 첫머리를 무겁게 덮었다 — 넷으로 줄이고 아이콘 + 숫자 + 이름만.
-         * 직계·묶음 수, 최다 나라 같은 보조 말은 툴팁으로. 진영·수치는 '집계' 탭이 맡는다.
-         */}
-        <S.Stat
-          {...statLink('timeline', '연표')}
-          title={
-            filteredStats
-              ? '거른 사건 기준'
-              : `직계 ${derived.directCount}${groups.length > 0 ? ` · 묶음 ${groups.length} · 개별 ${singleIds.length}` : descendants.length > derived.directCount ? ` · 그 아래 ${descendants.length - derived.directCount}` : ''} — 누르면 연표`
-          }
-        >
-          <S.StatLabel>
-            <LuLayers aria-hidden="true" />
-            하위 사건
-          </S.StatLabel>
-          <S.StatValue>
-            {filteredStats ? filteredStats.count : descendants.length}
-            {filteredStats && <S.StatOf> / {descendants.length}</S.StatOf>}
-          </S.StatValue>
-        </S.Stat>
-        <S.Stat
-          {...statLink('participants', '참여국')}
-          title={
-            filteredStats
-              ? '거른 사건에 나오는 나라'
-              : derived.matrix[0]
-                ? `하위까지 센 나라 — 최다 ${derived.matrix[0].name} ${derived.matrix[0].eventCount}건`
-                : '하위까지 센 나라'
-          }
-        >
-          <S.StatLabel>
-            <LuFlag aria-hidden="true" />
-            참여국
-          </S.StatLabel>
-          <S.StatValue>{filteredStats ? filteredStats.countries : derived.matrix.length}</S.StatValue>
-        </S.Stat>
-        <S.Stat
-          $muted={(filteredStats ? filteredStats.persons : derived.persons.length) === 0}
-          {...statLink('participants', '참여국')}
-          title={filteredStats ? '거른 사건 기준' : '하위·상위 사건에 나온 인물 합산'}
-        >
-          <S.StatLabel>
-            <LuUsers aria-hidden="true" />
-            인물
-          </S.StatLabel>
-          <S.StatValue>{filteredStats ? filteredStats.persons : derived.persons.length}</S.StatValue>
-        </S.Stat>
-        <S.Stat
-          {...statLink('records', '점검')}
-          title={filteredStats ? '거른 사건의 점검표 칸 중 채운 비율' : '하위 사건 점검표 칸 중 채운 비율 — 누르면 빠진 곳'}
-        >
-          <S.StatLabel>
-            <LuClipboardCheck aria-hidden="true" />
-            기록 채움
-          </S.StatLabel>
-          <S.StatValue>{Math.round((filteredStats ? filteredStats.coverage : derived.coverage) * 100)}%</S.StatValue>
-          <S.Meter aria-hidden="true">
-            <S.MeterFill $pct={Math.round((filteredStats ? filteredStats.coverage : derived.coverage) * 100)} />
-          </S.Meter>
-        </S.Stat>
-      </S.StatRow>
+      {/*
+        숫자 카드 넷(하위 사건·참여국·인물·기록 채움)은 바로 아래 탭 줄이 같은 숫자(연표 48 · 참여국 17 · 점검 38%)를
+        또 달아 두 번 읽혔다 — 걷어 내고 탭 줄 하나로. 거른 수는 탭 줄 오른쪽 끝 'N/M건만'이 말한다.
+      */}
 
       {/* 성격별 탭 — 머리 아래 따라온다. 거르기(묶음·나라·세부·시기)는 탭을 건너도 그대로 */}
       <S.SectionNav ref={tabBarRef}>
@@ -833,7 +773,7 @@ export function EventOverviewPanel({
                 <S.GroupDot $color={S.groupColor(group.index, theme.mode)} aria-hidden="true" />
                 <S.GroupCardTitle>{group.title}</S.GroupCardTitle>
                 <S.GroupCardCount>{group.memberIds.length}</S.GroupCardCount>
-                {group.spanLabel && <S.GroupCardMeta>{group.spanLabel}</S.GroupCardMeta>}
+                {/* 기간은 툴팁에 — 칩마다 '1939.8 ~ 1941.1'이 붙어 칩이 길고 글이 많았다 */}
               </S.GroupCard>
             )
           })}
