@@ -1,5 +1,27 @@
 [
   {
+    "id": "wl-20261227-016",
+    "date": "2026-12-27",
+    "title": "하위 사건 연표 — 시기 분포를 연표 위 '시기 띠'로",
+    "category": "ui",
+    "status": "done",
+    "summary": "시기를 골라 연표를 그 시기로 확대하는 길잡이인데 48줄 간트 아래(스크롤 1,800px 밑)에 있던 시기 분포를 연표 위로 올리고, 얇은 띠로 다시 그렸다.",
+    "details": [
+      "배치: 묶음 칩 → 시기 띠 → 전개 간트 (간트와 같은 시간축·같은 제목 열 폭 유지)",
+      "막대 색: 검정 → 상위 사건 분야 색(진행 중 옅게·새로 시작 진하게), 위 모서리 둥글게, 높이 150 → 92px",
+      "숫자는 막대 위 하나만('새 N' 둘째 줄 제거 — 툴팁에), '최대 37건' 척도 자리에 제목·작은 범례",
+      "1~3건 시기도 보이게 바닥 8% 높이, 고른 시기는 분야 색 옅은 면·나머지는 흐리게",
+      "띠와 연표 사이 윗선 제거(띠 바로 뒤 Panel border-top 없음)"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/overview/overview-sections.tsx",
+      "apps/web-admin/src/pages/events/overview/overview.styles.ts",
+      "apps/web-admin/src/pages/events/overview/event-overview.page.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-015",
     "date": "2026-12-27",
     "title": "사건 상세 빈 탭 안내를 남은 공간 가운데로",
@@ -15,7 +37,7 @@
     "files": [
       "apps/web-admin/src/pages/events/detail/components/event-tab-empty-state.tsx"
     ],
-    "commit": null,
+    "commit": "9ffee2ae8",
     "author": "Claude"
   },
   {

@@ -905,6 +905,19 @@ export function EventOverviewPanel({
         {activeView === 'timeline' && (
           <>
             {/* '묶음별 흐름' 줄은 걷었다 — 바로 아래 간트가 같은 축·같은 사건을 다시 그렸다(묶음 거르기 칩이 묶음 구분을 맡는다) */}
+            {/* 시기 분포는 연표 위 — 시기를 골라 아래 연표를 그 시기로 확대하는 길잡이라, 48줄 간트 밑에선 닿지 않았다 */}
+            <DistributionPanel
+              part="period"
+              axis={derived.fullGantt}
+              domain={root.domain}
+              types={derived.types}
+              bins={histogram}
+              filtered={visibleIds !== null}
+              selectedPeriod={selectedPeriod}
+              onSelectPeriod={setSelectedPeriod}
+              selectedType={selectedType}
+              onSelectType={setSelectedType}
+            />
             <GanttPanel
               root={{ id: root.id, domain: root.domain }}
               hideFiltered={selectedGroup !== null}
@@ -930,17 +943,6 @@ export function EventOverviewPanel({
                   ? (histogram.find((bin) => Math.abs(bin.from - selectedPeriod.from) < 1e-3)?.label ?? '고른 시기')
                   : null
               }
-            />
-            <DistributionPanel
-              part="period"
-              axis={derived.fullGantt}
-              types={derived.types}
-              bins={histogram}
-              filtered={visibleIds !== null}
-              selectedPeriod={selectedPeriod}
-              onSelectPeriod={setSelectedPeriod}
-              selectedType={selectedType}
-              onSelectType={setSelectedType}
             />
           </>
         )}

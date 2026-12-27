@@ -1402,6 +1402,123 @@ function CountryMatrixTable({
  * 시기는 폭 전체 막대 — '진행 중'(옅게) 안에 '새로 시작'(진하게). 거르기가 걸리면 전체를 옅은 윤곽으로
  * 남기고 걸린 사건만 채운다(예전엔 거르기를 무시하고 전체만 그렸다).
  */
+/**
+ * 시기 띠 — 연표(간트) 바로 위, 같은 시간축에 선 얇은 분포. 예전엔 48줄 간트 아래(스크롤 1,800px 밑)에
+ * 큰 검은 막대·'새 N' 두 줄 숫자·'최대 37건' 척도로 따로 서 있어, 시기를 골라 옮겨 가는 길잡이 노릇을 못 했다.
+ * 막대는 상위 사건 분야 색(진행 중 = 옅게, 새로 시작 = 진하게), 숫자는 막대 위 하나만 — 나머지는 툴팁.
+ */
+function PeriodStrip({
+  axis,
+  bins,
+  filtered,
+  selectedPeriod,
+  onSelectPeriod,
+  accent,
+}: {
+  axis: GanttLayout
+  bins: TimeBin[]
+  filtered: boolean
+  selectedPeriod: PeriodFilter | null
+  onSelectPeriod?: (period: PeriodFilter | null) => void
+  accent: string
+}) {
+  const maxActive = Math.max(1, ...bins.map((bin) => bin.active))
+  const anySelected = selectedPeriod !== null
+  return (
+    <S.PeriodStrip id="overview-period" aria-labelledby="overview-period-title">
+      <S.Scroll>
+        <S.GanttGrid>
+          <S.PeriodLabel>
+            <S.PeriodTitle id="overview-period-title" title="칸을 누르면 아래 연표가 그 시기로 확대됩니다 · 다시 누르면 풀림">
+              시기 분포
+            </S.PeriodTitle>
+            <S.PeriodLegend aria-hidden="true">
+              <span>
+                <S.PeriodSwatch style={{ background: withAlpha(accent, 0.28) }} />
+                진행 중
+              </span>
+              <span>
+                <S.PeriodSwatch style={{ background: withAlpha(accent, 0.82) }} />
+                새로 시작
+              </span>
+              {filtered && (
+                <span>
+                  <S.PeriodSwatch $ghost />
+                  거르기 전 전체
+                </span>
+              )}
+            </S.PeriodLegend>
+          </S.PeriodLabel>
+          <div>
+            <S.PeriodBars role="group" aria-label="시기별 하위 사건 — 진행 중과 새로 시작. 누르면 그 시기로 거른다">
+              {bins.map((bin) => {
+                const left = Math.max(0, axis.toPct(bin.from))
+                const right = Math.min(100, axis.toPct(bin.to))
+                const active = filtered ? bin.matchedActive : bin.active
+                const started = filtered ? bin.matchedStarted : bin.started
+                const isSelected = anySelected && Math.abs((selectedPeriod as PeriodFilter).from - bin.from) < 1e-3
+                return (
+                  <S.PeriodColumn
+                    key={bin.label}
+                    type="button"
+                    style={{ left: `${left}%`, width: `${Math.max(0.3, right - left)}%` }}
+                    data-selected={isSelected || undefined}
+                    data-dim={(anySelected && !isSelected) || undefined}
+                    $accent={accent}
+                    aria-pressed={isSelected}
+                    disabled={!onSelectPeriod || bin.active === 0}
+                    onClick={() => onSelectPeriod?.(isSelected ? null : { from: bin.from, to: bin.to })}
+                    aria-label={
+                      filtered
+                        ? `${bin.label}: 걸린 사건 중 진행 중 ${active}건·새로 시작 ${started}건 (전체 진행 중 ${bin.active}건)`
+                        : `${bin.label}: 진행 중 ${active}건, 새로 시작 ${started}건`
+                    }
+                    title={
+                      filtered
+                        ? `${bin.label} — 걸린 사건 진행 중 ${active} · 새로 시작 ${started} (전체 ${bin.active})`
+                        : `${bin.label} — 진행 중 ${active} · 새로 시작 ${started}`
+                    }
+                  >
+                    {(active > 0 || (filtered && bin.active > 0)) && (
+                      <S.PeriodCount aria-hidden="true">{active}</S.PeriodCount>
+                    )}
+                    {/* 바닥 8% — 1~3건짜리 시기가 선 한 줄로 사라지지 않게 */}
+                    <S.PeriodStack style={{ height: bin.active === 0 ? 0 : `${8 + (bin.active / maxActive) * 64}%` }}>
+                      {filtered && <S.GhostBar />}
+                      <S.PeriodActive
+                        style={{
+                          height: `${bin.active === 0 ? 0 : (active / bin.active) * 100}%`,
+                          background: withAlpha(accent, 0.28),
+                        }}
+                      >
+                        <S.PeriodStarted
+                          style={{ height: `${active === 0 ? 0 : (started / active) * 100}%`, background: withAlpha(accent, 0.82) }}
+                        />
+                      </S.PeriodActive>
+                    </S.PeriodStack>
+                  </S.PeriodColumn>
+                )
+              })}
+            </S.PeriodBars>
+            <S.HistogramTickRow aria-hidden="true">
+              {axis.breaks.map((axisBreak) => (
+                <S.AxisBreak key={axisBreak.from} title={axisBreak.label} style={{ left: `${axisBreak.pct}%` }}>
+                  ≈
+                </S.AxisBreak>
+              ))}
+              {axis.ticks.map((tick) => (
+                <S.GanttTick key={`${tick.pct}-${tick.label}`} $align={tick.align} style={{ left: `${tick.pct}%` }}>
+                  {tick.label}
+                </S.GanttTick>
+              ))}
+            </S.HistogramTickRow>
+          </div>
+        </S.GanttGrid>
+      </S.Scroll>
+    </S.PeriodStrip>
+  )
+}
+
 export function DistributionPanel({
   part,
   axis = null,
@@ -1413,7 +1530,10 @@ export function DistributionPanel({
   filtered = false,
   selectedPeriod = null,
   onSelectPeriod,
+  domain = null,
 }: {
+  /** 상위 사건 분야 — 시기 띠 막대 색(간트 막대와 같은 계열) */
+  domain?: string | null
   types: CountBar[]
   bins: TimeBin[]
   selectedType: string | null
@@ -1444,6 +1564,19 @@ export function DistributionPanel({
   const maxType = Math.max(1, ...types.map((bar) => bar.count))
   const maxActive = Math.max(1, ...bins.map((bin) => bin.active))
   const colorOf = (bar: CountBar) => domainAccent(bar.domain, theme.mode)
+  /* 간트 축이 있으면 연표 위 얇은 '시기 띠' — 고르면 아래 연표가 그 시기로 확대된다 */
+  if (part === 'period' && axis && bins.length > 0) {
+    return (
+      <PeriodStrip
+        axis={axis}
+        bins={bins}
+        filtered={filtered}
+        selectedPeriod={selectedPeriod}
+        onSelectPeriod={onSelectPeriod}
+        accent={domainAccent(domain, theme.mode)}
+      />
+    )
+  }
   return (
     <S.Panel $wide id={`overview-${part}`} aria-labelledby={`overview-${part}-title`}>
       <S.PanelHead>

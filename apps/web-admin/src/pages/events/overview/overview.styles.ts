@@ -697,6 +697,12 @@ export const Panel = styled.section<{ $wide?: boolean }>`
   gap: 12px;
   /* 탭 바 + 섹션 목차 높이만큼 — 앵커로 뛰면 제목이 둘 밑에 숨지 않게 */
   scroll-margin-top: calc(var(--event-tabs-height, 45px) + 56px);
+
+  /* 시기 띠 바로 뒤 연표는 윗선 없이 — 띠와 연표가 한 덩어리로 읽힌다 */
+  [id='overview-period'] + & {
+    border-top: none;
+    padding-top: 0;
+  }
 `
 
 export const PanelHead = styled.div`
@@ -1461,6 +1467,131 @@ export const HistogramScale = styled.div`
 `
 
 /** 간트 축 정렬 시 막대 아래 눈금 — 간트 눈금과 같은 자리 */
+/** 시기 띠 — 연표 바로 위 얇은 분포(테두리·선 없이) */
+export const PeriodStrip = styled.section`
+  grid-column: 1 / -1;
+  min-width: 0;
+  scroll-margin-top: calc(var(--event-tabs-height, 45px) + 56px);
+`
+
+export const PeriodLabel = styled.div`
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 12px 28px 2px;
+  min-width: 0;
+
+  @container overviewpanel (max-width: 659px) {
+    padding: 0 0 8px;
+  }
+`
+
+export const PeriodTitle = styled.h2`
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: help;
+  width: fit-content;
+`
+
+export const PeriodLegend = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 11.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+`
+
+export const PeriodSwatch = styled.span<{ $ghost?: boolean }>`
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  ${({ $ghost, theme }) => $ghost && `border: 1px dashed ${theme.colors.text.tertiary};`}
+`
+
+export const PeriodBars = styled.div`
+  position: relative;
+  height: 92px;
+`
+
+export const PeriodColumn = styled.button<{ $accent: string }>`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0 3px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.14s, opacity 0.14s;
+
+  &:disabled {
+    cursor: default;
+  }
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
+  &[data-selected] {
+    background: ${({ $accent }) => withAlpha($accent, 0.1)};
+  }
+  &[data-selected] > span {
+    color: ${({ $accent }) => $accent};
+  }
+  &[data-dim] {
+    opacity: 0.45;
+  }
+  &[data-dim]:hover {
+    opacity: 0.8;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 1px;
+  }
+`
+
+export const PeriodCount = styled.span`
+  margin-bottom: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+export const PeriodStack = styled.div`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+`
+
+export const PeriodActive = styled.div`
+  position: relative;
+  border-radius: 6px 6px 3px 3px;
+  overflow: hidden;
+`
+
+export const PeriodStarted = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+`
+
 export const HistogramTickRow = styled.div`
   position: relative;
   height: 22px;
