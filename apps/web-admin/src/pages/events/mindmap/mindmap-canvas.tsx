@@ -14,8 +14,6 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import { FiMaximize2, FiSearch } from 'react-icons/fi'
 
 import {
-  Background,
-  BackgroundVariant,
   ConnectionMode,
   BaseEdge,
   Controls,
@@ -39,7 +37,7 @@ import { Modal } from '@/shared/ui/modal'
 
 import { type MindPosition, type MindTreeNode, layoutMindmap } from './mindmap-layout'
 import { NewRelationCard, RelationCard, type RelationDraft } from './mindmap-relation-card'
-import { DIRECTED_RELATIONS, RELATION_DASH, RELATION_TYPE_NAME } from './survey-mindmap.lib'
+import { RELATION_DASH, RELATION_TYPE_NAME } from './survey-mindmap.lib'
 import {
   MIND_NODE_SIZE,
   type MindCandidate,
@@ -80,7 +78,7 @@ const DRAWER_WIDTH = 264
  * 화면 맞춤이 이 배율 아래로 내려가면 뿌리 둘레를 읽히는 배율로 먼저 보이고 나머지는 끌어서. 0.62였다가 0.5 —
  * 본문 열(650px)의 '국면까지' 첫 화면(프랑스 혁명 21마디)이 0.55배라 잘렸는데, 상위에선 전부 보여야 한다.
  */
-const READABLE_ZOOM = 0.5
+const READABLE_ZOOM = 0.72
 /** 이보다 멀면 사건 마디를 번호만으로(의미 축소) */
 const FAR_ZOOM = 0.36
 
@@ -118,7 +116,8 @@ const MindNode = memo(function MindNode({ data }: NodeProps<Node<MindNodeData>>)
       $dim={data.dim}
       $focus={Boolean(data.focus)}
       style={{ width: size.width, height: size.height }}
-      title={[data.number, data.label].filter(Boolean).join(' ') + (data.hint ? `\n${data.hint}` : '')}
+      /* 번호('5-2-23')·연도는 마디에서 빼고 툴팁으로 — 마디마다 메타 칸이 서 제목이 깨알만 해졌다 */
+      title={[data.label, data.year, data.number].filter(Boolean).join(' · ') + (data.hint ? `\n${data.hint}` : '')}
     >
       {(['l', 'r'] as const).map((side) => (
         <span key={side}>
@@ -139,22 +138,10 @@ const MindNode = memo(function MindNode({ data }: NodeProps<Node<MindNodeData>>)
       {data.side === 'left' && toggle}
       {data.openable ? (
         <NodeButton type="button" className="nodrag" onClick={() => data.onOpen(data.id)}>
-          {(data.number || data.year) && (
-            <span className="meta">
-              {data.number && <span className="number">{data.number}</span>}
-              {data.year && <span className="year">{data.year}</span>}
-            </span>
-          )}
           <span className="label">{data.label}</span>
         </NodeButton>
       ) : (
         <NodeText>
-          {(data.number || data.year) && (
-            <span className="meta">
-              {data.number && <span className="number">{data.number}</span>}
-              {data.year && <span className="year">{data.year}</span>}
-            </span>
-          )}
           <span className="label">{data.label}</span>
         </NodeText>
       )}
@@ -516,9 +503,13 @@ function MindmapFlow({
   /* 범례 — 그림에 실제로 있는 관계 종류만(선 모양 = 종류). 지도 밖 칩과 떨어져 있으면 선을 보며 맞춰 읽기 어렵다 */
   const legendTypes = useMemo(() => {
     const present = new Set(data.relations.flatMap((relation) => (relation.items ?? []).map((item) => item.type)))
-    return (['LED_TO', 'INFLUENCED', 'RESPONSE_TO', 'CONCURRENT', 'RELATED'] as const).filter((type) => present.has(type))
+    /* 선 모양이 둘뿐이라 범례도 둘 — 직접 계기(실선) · 그 밖(점선). 종류 이름은 선에 올리면 */
+    const entries: Array<{ key: string; label: string; dash: string }> = []
+    if (present.has('LED_TO')) entries.push({ key: 'LED_TO', label: RELATION_TYPE_NAME.LED_TO, dash: RELATION_DASH.LED_TO })
+    if ([...present].some((type) => type !== 'LED_TO'))
+      entries.push({ key: 'other', label: '배경 · 그 밖', dash: RELATION_DASH.INFLUENCED })
+    return entries
   }, [data.relations])
-  const hasSecondary = data.relations.some((relation) => relation.cross)
 
   /* 마우스를 올린 사건의 연결 이유 — 선을 눌러야만 보이던 '왜'를 올리기만 해도(읽기 전용 말풍선) */
   const hoverReasons = useMemo(() => {
@@ -602,7 +593,6 @@ function MindmapFlow({
         onNodeMouseLeave={() => setHoverSteady(null)}
         proOptions={{ hideAttribution: true }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={22} size={1} color={theme.mode === 'dark' ? '#2a2a2a' : '#e5e7eb'} />
         <Controls position="bottom-right" showInteractive={false} />
       </ReactFlow>
       </FlowArea>
@@ -735,16 +725,15 @@ function MindmapFlow({
 
       {legendTypes.length > 0 && !(bubbleDocked && hoveredId && hoverReasons.length > 0 && !selectedEdge && !pending) && (
         <Legend aria-label="선 모양 — 관계 종류" style={{ left: (drawerOpen && canConnect && candidates.length > 0 ? DRAWER_WIDTH : 0) + 10 }}>
-          {legendTypes.map((type) => (
-            <li key={type}>
+          {legendTypes.map((entry) => (
+            <li key={entry.key}>
               <svg width="26" height="8" aria-hidden="true">
-                <line x1="1" y1="4" x2={DIRECTED_RELATIONS.has(type) ? 19 : 25} y2="4" stroke="currentColor" strokeWidth="1.8" strokeDasharray={RELATION_DASH[type] || undefined} strokeLinecap="round" />
-                {DIRECTED_RELATIONS.has(type) && <path d="M19,1 L25,4 L19,7 z" fill="currentColor" />}
+                <line x1="1" y1="4" x2="19" y2="4" stroke="currentColor" strokeWidth="1.8" strokeDasharray={entry.dash || undefined} strokeLinecap="round" />
+                <path d="M19,1 L25,4 L19,7 z" fill="currentColor" />
               </svg>
-              {RELATION_TYPE_NAME[type]}
+              {entry.label}
             </li>
           ))}
-          {hasSecondary && <li className="secondary">흐린 선 = 사슬을 가로지르는 연결</li>}
         </Legend>
       )}
 
@@ -806,10 +795,10 @@ export default function MindmapCanvas(props: MindmapCanvasProps) {
 const Host = styled.div`
   position: relative;
   width: 100%;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
+  /* 테두리 상자 대신 옅은 면 — 지도 둘레 선까지 더해 선이 많았다 */
+  border-radius: 16px;
   overflow: hidden;
-  background: ${({ theme }) => theme.colors.background.primary};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.025)')};
 
   /* 멀리 줄었을 때 — 사건 마디는 번호만(글자가 점처럼 되기 전에 의미를 줄인다) */
   &[data-far] .mind-event .label,
@@ -1170,6 +1159,7 @@ const NodeBox = styled.div<{ $kind: MindNodeKind; $color: string | null; $hot: b
   ${({ $kind, $color, theme, $focus }) => {
     const surface = theme.colors.background.primary
     const ink = theme.colors.text.primary
+    const soft = theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.05)'
     if ($kind === 'root' || $focus)
       return `
         border-radius: 12px;
@@ -1181,35 +1171,33 @@ const NodeBox = styled.div<{ $kind: MindNodeKind; $color: string | null; $hot: b
       `
     if ($kind === 'branch')
       return `
-        border-radius: 10px;
-        background: ${surface};
+        border-radius: 999px;
+        background: ${$color ? `color-mix(in srgb, ${$color} 16%, ${surface})` : soft};
         color: ${ink};
-        border: 2px solid ${$color ?? theme.colors.border.default};
         font-weight: 700;
       `
     if ($kind === 'phase')
       return `
-        border-radius: 6px;
+        border-radius: 999px;
         background: transparent;
-        color: ${theme.colors.text.secondary};
-        border-left: 3px solid ${$color ?? theme.colors.border.default};
+        color: ${$color ?? theme.colors.text.secondary};
         font-size: 11.5px;
         font-weight: 600;
       `
     if ($kind === 'external')
       return `
-        border-radius: 8px;
-        background: ${surface};
-        color: ${ink};
-        border: 1.5px dashed ${theme.colors.text.secondary};
+        border-radius: 12px;
+        background: transparent;
+        color: ${theme.colors.text.secondary};
+        box-shadow: inset 0 0 0 1px ${soft};
       `
     /* 사건 — 중립 직사각형(색 띠 없음, 사용자 지시). 어느 묶음인지는 번호(1-…·3-…)가 든다 */
+    /* 사건 — 테두리 없는 둥근 면(선이 많아 지저분했다). 어느 묶음인지는 툴팁 */
     return `
-      border-radius: 8px;
-      background: ${surface};
+      border-radius: 12px;
+      background: ${soft};
       color: ${ink};
-      border: 1px solid ${theme.colors.border.default};
-      padding: 0 10px;
+      padding: 0 12px;
     `
   }}
 

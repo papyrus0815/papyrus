@@ -16,12 +16,16 @@ import { type MindTreeNode } from './mindmap-layout'
 export type RelationType = EventOverviewRelation['type']
 
 /** 관계 종류 → 선 모양(간트 화살표·연결 범례와 같은 규약) */
+/*
+ * 선 모양은 둘 — 직접 계기는 실선, 나머지(배경·대응·같은 국면·그 밖)는 같은 점선. 다섯 가지 점선이 한 지도에
+ * 섞여 선이 지저분했고 모양만으로는 가르지도 못했다. 종류 이름은 선을 누르거나 올리면 나온다.
+ */
 export const RELATION_DASH: Record<RelationType, string> = {
   LED_TO: '',
-  INFLUENCED: '6 4',
-  RESPONSE_TO: '10 3 2 3',
-  CONCURRENT: '2 4',
-  RELATED: '1 5',
+  INFLUENCED: '5 5',
+  RESPONSE_TO: '5 5',
+  CONCURRENT: '5 5',
+  RELATED: '5 5',
 }
 export const DIRECTED_RELATIONS: ReadonlySet<RelationType> = new Set(['LED_TO', 'INFLUENCED', 'RESPONSE_TO'])
 

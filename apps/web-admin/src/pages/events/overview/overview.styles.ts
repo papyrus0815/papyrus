@@ -239,48 +239,37 @@ export const SectionNav = styled.div`
   padding: 8px 0;
   display: flex;
   align-items: center;
-  gap: 4px;
-  overflow-x: auto;
+  gap: 8px;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
-  scrollbar-width: none;
 `
 
-/** 탭 목록 — 탭 줄 안에서 탭만 묶는다(오른쪽 거르기 요약은 목록 밖) */
-export const SectionTabs = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-`
-
-/**
- * 탭 하나 — 아이콘 + 짧은 이름 + 숫자 한 줄 알약. 고른 탭은 옅은 면.
- * 예전엔 위에 성격 낱말(시기 흐름·국가·인물…)까지 두 줄이라 일곱 개가 빽빽했다.
- */
-export const SectionNavLink = styled.button<{ $active?: boolean }>`
-  flex-shrink: 0;
+/** 묶음 고르기 단추 — '● 동부전선 30 ▾' 한 알약. 칩 줄(전체·묶음들·개별)을 접은 것 */
+export const GroupPicker = styled.button<{ $active: boolean }>`
+  flex-shrink: 1;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 13px;
-  border: none;
+  gap: 7px;
+  min-width: 0;
+  max-width: 340px;
+  height: 32px;
+  padding: 0 10px 0 12px;
+  border: 0;
   border-radius: 999px;
-  background: ${({ $active, theme }) => ($active ? ledgerAccentSubtle(theme.mode) : 'transparent')};
+  background: ${({ $active, theme }) => ($active ? ledgerAccentSubtle(theme.mode) : ledgerSubtleFill(theme.mode))};
   font: inherit;
-  font-size: 13.5px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
-  color: ${({ $active, theme }) => ($active ? theme.colors.text.primary : theme.colors.text.secondary)};
+  font-size: 13px;
+  font-weight: ${({ $active }) => ($active ? 700 : 600)};
+  color: ${({ theme }) => theme.colors.text.primary};
   cursor: pointer;
-  transition: background 0.14s, color 0.14s;
 
-  svg {
-    width: 15px;
-    height: 15px;
-    color: ${({ $active, theme }) => ($active ? ledgerAccent(theme.mode) : theme.colors.text.tertiary)};
+  > svg {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
   }
   &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ $active, theme }) => ($active ? ledgerAccentSubtle(theme.mode) : ledgerHoverFill(theme.mode))};
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
@@ -288,22 +277,43 @@ export const SectionNavLink = styled.button<{ $active?: boolean }>`
   }
 `
 
-/** 보기 탭 끝 '더 보기 3' — 자주 안 보는 보기를 펴고 접는다 */
-export const SectionNavMore = styled.button`
+/** 보기 아이콘 묶음 — 연표·지도. 고른 것만 이름이 붙는다 */
+export const ViewIcons = styled.div<{ $pushRight?: boolean }>`
   flex-shrink: 0;
-  height: 30px;
-  padding: 0 11px;
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: ${({ $pushRight }) => ($pushRight ? 'auto' : '0')};
+  padding: 3px;
   border-radius: 999px;
-  background: transparent;
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+`
+
+export const ViewIcon = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  min-width: 32px;
+  justify-content: center;
+  padding: 0 ${({ $active }) => ($active ? '11px' : '8px')};
+  border: 0;
+  border-radius: 999px;
+  background: ${({ $active, theme }) => ($active ? theme.colors.background.primary : 'transparent')};
+  box-shadow: ${({ $active }) => ($active ? '0 1px 2px rgba(0,0,0,0.08), 0 1px 6px rgba(0,0,0,0.05)' : 'none')};
   font: inherit;
   font-size: 12.5px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-weight: 700;
+  color: ${({ $active, theme }) => ($active ? theme.colors.text.primary : theme.colors.text.tertiary)};
   cursor: pointer;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    color: ${({ $active, theme }) => ($active ? ledgerAccent(theme.mode) : 'currentColor')};
+  }
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
@@ -329,9 +339,11 @@ export const SectionNavFilter = styled.div`
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 26px;
-    padding: 0 10px;
-    border: 1px solid ${({ theme }) => theme.colors.border.light};
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
     border-radius: 999px;
     background: transparent;
     font: inherit;
@@ -349,13 +361,6 @@ export const SectionNavFilter = styled.div`
       display: none;
     }
   }
-`
-
-export const SectionNavCount = styled.span`
-  font-size: 11.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 // ─── 필터 줄 ───────────────────────────────────────────────────────────────
@@ -390,60 +395,6 @@ const GROUP_PALETTE = {
 export const groupColor = (index: number, mode: 'light' | 'dark') =>
   GROUP_PALETTE[mode][index % GROUP_PALETTE[mode].length]
 
-/**
- * 묶음 고르기 줄 — 탭 바로 아래 거르기 줄. 전체 · 묶음들 · 개별 중 하나를 고른다.
- * 거르기는 탭을 건너도 남으므로 탭(무엇을 볼까) 다음, 내용(어떻게 거를까) 앞에 둔다.
- */
-export const GroupStrip = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  /* 좁으면 한 줄 가로 스크롤 — 줄바꿈이면 420 화면에서 칩이 세 줄(108px)을 먹었다 */
-  @container overviewpanel (max-width: 640px) {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    > * {
-      flex-shrink: 0;
-    }
-  }
-`
-
-export const GroupStripLabel = styled.span`
-  margin-right: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-/** 묶음 칩 — 색은 왼쪽 점 하나로만(간트 묶음 띠와 같은 색). 고른 칩은 진한 테두리·옅은 바탕 */
-export const GroupCard = styled.button<{ $active: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  max-width: 360px;
-  height: 32px;
-  padding: 0 12px;
-  /* 테두리 알약 → 면 알약: 고른 묶음은 진한 면, 나머지는 옅은 면 */
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: ${({ $active, theme }) => ($active ? ledgerAccentSubtle(theme.mode) : ledgerSubtleFill(theme.mode))};
-  font: inherit;
-  font-size: 13px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
-  color: ${({ theme }) => theme.colors.text.primary};
-  cursor: pointer;
-  &:hover {
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
-  }
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-    outline-offset: 1px;
-  }
-`
-
 export const GroupDot = styled.span<{ $color: string }>`
   flex-shrink: 0;
   width: 8px;
@@ -465,15 +416,6 @@ export const GroupCardCount = styled.span`
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-export const GroupCardMeta = styled.span`
-  flex-shrink: 0;
-  font-size: 11.5px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  white-space: nowrap;
 `
 
 /** 표 제목 칸 들여쓰기 — 단계마다 16px, 끝에 └ */

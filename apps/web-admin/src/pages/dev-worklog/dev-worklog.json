@@ -1,5 +1,73 @@
 [
   {
+    "id": "wl-20261228-011",
+    "date": "2026-12-28",
+    "title": "하위 사건 탭 — 안쪽 탭 줄·묶음 칩 줄을 도구 줄 하나로",
+    "category": "ui",
+    "status": "done",
+    "summary": "하위 사건 탭 안에 탭 줄(연표·참여국·지도·점검·더 보기 3)이 또 있고 그 아래 묶음 칩 줄까지 서서 '메뉴 안에 메뉴'로 헷갈렸다.",
+    "details": [
+      "도구 줄 하나: 왼쪽 '묶음 전체 48 ▾'(색 점 메뉴), 오른쪽 연표·지도 아이콘(고른 것만 이름) · ⋯",
+      "⋯ 메뉴: 참여국·집계·3D, 편집 모드에서만 점검 — 고르면 그 보기 아이콘이 줄에 함께 선다",
+      "관계망은 메뉴에서 뺌('연관·요인'의 '하위 사건끼리 연결'이 맡음, ?sv=links 주소는 그대로 열림)",
+      "묶음 칩 줄·필터 줄의 '묶음:' 칩 제거, 거른 수(N/M ✕)는 나라·세부·시기·부대 거르기가 걸렸을 때만",
+      "지도 범례의 묶음 색 점을 누르면 그 묶음만(다시 누르면 전체), 안 쓰는 탭·칩 스타일 제거"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/overview/event-overview.page.tsx",
+      "apps/web-admin/src/pages/events/overview/overview.styles.ts",
+      "apps/web-admin/src/pages/events/overview/overview-map-panel.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-009",
+    "date": "2026-12-28",
+    "title": "하위 사건 지도 정리 — 차분한 바탕·알약 핀·아이콘 도구·읽기 모드엔 지도만",
+    "category": "ui",
+    "status": "done",
+    "summary": "하위 사건 탭 지도는 원색 구글 타일 위에 굵은 테두리 원 핀(번호 '5-2-14'가 원 밖으로 넘침), 머리의 긴 설명·글자 단추, 지도 옆 '지도에 찍기' 43줄 목록과 도형 관리 줄이 읽기 모드에도 나와 어수선했다.",
+    "details": [
+      "바탕: 타일 채도 낮춤(다크는 반전), 확대 단추·출처 표시를 테두리 없는 둥근 모양으로, 지도 모서리 16px",
+      "핀: 흰 알약 + 묶음 색 점 + 번호(길이만큼 늘어남), 한 자리 여럿이면 묶음 색 알약에 개수",
+      "머리: '지도 5' 숫자 방울, 묶음 색 점 범례·잇기(LuRoute)·영토 아이콘·? 툴팁 한 줄, 긴 설명 문장 제거",
+      "읽기 모드: 핀 없는 목록·도형 관리 감춤, 빈 화면 '아직 핀이 없어요'",
+      "편집 모드: '지도에 찍기' → 핀 아이콘 단추, '자리 찾기 N', 소제목 숫자 방울, 줄 사이 선·도형 줄 위 선 제거, 도형 관리 → '도형 N ▾'"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/overview/overview-map-panel.tsx",
+      "apps/web-admin/src/pages/events/overview/overview-map-canvas.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-008",
+    "date": "2026-12-28",
+    "title": "사건 상세 연관·요인 탭 정리 — 이 사건의 인과 먼저·하위 연결 지도 접기·지도 단순화",
+    "category": "ui",
+    "status": "done",
+    "summary": "연관·요인 탭은 하위 사건끼리의 연결 지도가 맨 위를 다 차지해 이 사건 자체의 원인·결과가 맨 아래로 밀렸고, 지도 앞에 단추·설명이 12개쯤 섰으며 마디엔 번호·연도·테두리, 선은 다섯 가지 점선이었다.",
+    "details": [
+      "순서: 인과·관련 사건(원인 → 현재 → 결과) 먼저, 묶음의 지도는 '하위 사건끼리 연결 N' 구역으로 접어 둠(기본 접힘, 기억 열쇠 v2)",
+      "읽기 모드: '하위 사건 · 전개 연표로 →' 구역 감춤, 긴 빈 문구 제거, 지도의 잇기 손잡이·'이을 사건' 서랍·편집 안내 없음",
+      "탭 숫자에서 하위 사건 수 제외 — 2차 세계대전 '연관 · 요인 11' → 자기 연결 수",
+      "지도 도구 줄: 2D/3D·사슬/소속을 아이콘(+숫자), 설명은 ? 툴팁, 단수 단추 문구 짧게",
+      "지도: 마디의 번호·연도 칸 → 툴팁, 테두리 → 옅은 둥근 면, 점 배경·바깥 테두리 제거, 읽히는 배율 0.5→0.72, 선 모양은 실선(직접 계기)·점선(그 밖) 둘, 범례도 둘"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-network.tsx",
+      "apps/web-admin/src/pages/events/detail/components/related-block.tsx",
+      "apps/web-admin/src/pages/events/mindmap/event-relation-mindmap.tsx",
+      "apps/web-admin/src/pages/events/mindmap/mindmap-canvas.tsx",
+      "apps/web-admin/src/pages/events/mindmap/survey-mindmap.lib.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261228-006",
     "date": "2026-12-28",
     "title": "하위 사건 연표 — 줄마다 긋던 선 걷기",
@@ -16,7 +84,7 @@
       "apps/web-admin/src/pages/events/overview/overview-sections.tsx",
       "apps/web-admin/src/pages/events/overview/overview.styles.ts"
     ],
-    "commit": null,
+    "commit": "ae48bd99f",
     "author": "Claude"
   },
   {
@@ -38,7 +106,7 @@
       "apps/web-admin/src/pages/events/overview/overview-sections.tsx",
       "apps/web-admin/src/pages/events/overview/overview.styles.ts"
     ],
-    "commit": null,
+    "commit": "ae48bd99f",
     "author": "Claude"
   },
   {

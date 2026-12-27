@@ -73,8 +73,6 @@ interface RelatedBlockProps {
   /** 연결 지도와 함께 가리키는 사건 — 지도 마디에 올리면 이 줄이, 이 줄에 올리면 지도 마디가 진해진다 */
   hotEventId?: string | null
   onHoverEvent?: (id: string | null) => void
-  /** 묶음 — 지도에 그린 아래 사건끼리의 연결 수. 자기 관계가 0이면 '위 지도에서'를 한 줄 알린다 */
-  descendantRelationCount?: number
   /** 상위 구역 헤더의 '관련 사건 잇기' 클릭 신호 (증가할 때마다 잇기 모달 열기) */
   openPickerSeq?: number
   /** 빈 탭 화면에서 모달만 마운트할 때 — 보드 UI 없이 잇기 모달만 렌더링한다 */
@@ -160,7 +158,6 @@ export function RelatedBlock({
   onOpenCreateRelated,
   hotEventId = null,
   onHoverEvent,
-  descendantRelationCount = 0,
   openPickerSeq = 0,
   modalOnly = false,
   viewMode: controlledViewMode,
@@ -577,11 +574,6 @@ export function RelatedBlock({
     >
 
       {isError && <NetStyles.HelperNote>관련 사건을 불러오지 못했습니다</NetStyles.HelperNote>}
-      {relations.length === 0 && !isError && descendantRelationCount > 0 && (
-        <NetStyles.HelperNote>
-          이 사건 자체에 이은 관련 사건은 없습니다 — 아래 사건끼리의 연결 {descendantRelationCount}개는 위 지도에서 보고 고칩니다.
-        </NetStyles.HelperNote>
-      )}
 
       {!isError && relations.length > 0 && !viewSwitchOutside && (
         <ViewSwitchRow>

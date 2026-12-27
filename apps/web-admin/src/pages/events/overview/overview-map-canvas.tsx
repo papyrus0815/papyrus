@@ -1,12 +1,15 @@
 /**
  * 조망 지도의 Leaflet 캔버스 — leaflet이 무거워 '지도' 보기를 열 때만 싣는다(overview-map-panel이 lazy).
  *
- * 핀 = 흰 원 + 묶음 색 테두리 + 번호(전개와 같은 번호). 글자를 색 면 위에 두지 않아 어느 묶음 색에서도 읽힌다.
+ * 핀 = 흰 알약 + 묶음 색 점 + 번호(전개와 같은 번호). 굵은 색 테두리 원은 '5-2-14' 같은 번호가 원 밖으로
+ * 넘쳤다 — 알약은 번호 길이만큼 늘고, 글자는 흰 바탕 위라 어느 묶음 색에서도 읽힌다.
  * 같은 자리(소수 넷째 자리)에 여럿이면 한 핀에 'N건' — 파리처럼 수십 건이 한 점에 겹쳐 숨지 않게. 누르면 목록.
  */
 import 'leaflet/dist/leaflet.css'
 
 import { useEffect, useMemo } from 'react'
+
+import styled from 'styled-components'
 
 import Leaflet from 'leaflet'
 import { CircleMarker, MapContainer, Marker, Polygon, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
@@ -85,16 +88,21 @@ function pinIcon(cluster: PinCluster, hot: boolean): Leaflet.DivIcon {
   const first = cluster.pins[0]
   const many = cluster.pins.length > 1
   const allDimmed = cluster.pins.every((pin) => pin.dimmed)
-  const size = hot ? 30 : 24
-  const label = many ? `${cluster.pins.length}건` : first.number
-  const width = many ? Math.max(size, 14 + label.length * 8) : size
+  const height = hot ? 26 : 22
+  const label = many ? String(cluster.pins.length) : first.number
+  const font = hot ? 12 : 11
+  const dot = hot ? 9 : 8
+  /* 너비 — 점 + 간격 + 글자(대략 0.62em) + 좌우 여백. 닻을 가운데 두려면 iconSize가 실제와 비슷해야 한다 */
+  const width = Math.round(dot + 5 + label.length * font * 0.62 + 16)
   const html =
-    `<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;` +
-    `min-width:${width}px;height:${size}px;padding:0 ${many ? 7 : 0}px;border-radius:${size}px;` +
-    `background:#fff;border:3px solid ${first.color};color:#171717;font:700 ${hot ? 12 : 11}px/1 system-ui,sans-serif;` +
-    `box-shadow:0 0 0 2px rgba(255,255,255,0.9),0 1px 3px rgba(0, 0, 0, 0.35);opacity:${allDimmed ? 0.35 : 1};` +
-    `white-space:nowrap">${escapeHtml(label)}</span>`
-  return Leaflet.divIcon({ html, className: '', iconSize: [width, size], iconAnchor: [width / 2, size / 2] })
+    `<span style="display:inline-flex;align-items:center;gap:5px;box-sizing:border-box;` +
+    `width:${width}px;height:${height}px;padding:0 8px;border-radius:999px;` +
+    `background:${many ? first.color : '#fff'};color:${many ? '#fff' : '#1f1f1f'};font:700 ${font}px/1 system-ui,sans-serif;` +
+    `font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(0,0,0,0.18),0 3px 10px rgba(0,0,0,0.12);` +
+    `opacity:${allDimmed ? 0.4 : 1};white-space:nowrap">` +
+    `<span style="flex:none;width:${dot}px;height:${dot}px;border-radius:50%;` +
+    `background:${many ? '#fff' : first.color}"></span>${escapeHtml(label)}</span>`
+  return Leaflet.divIcon({ html, className: '', iconSize: [width, height], iconAnchor: [width / 2, height / 2] })
 }
 
 /** 핀이 바뀌면 전부 보이게 맞춘다(하나면 그 자리 확대) */
@@ -154,12 +162,12 @@ export default function OverviewMapCanvas({
   )
 
   return (
-    <div style={{ height, width: '100%', isolation: 'isolate', cursor: onMapClick ? 'crosshair' : undefined }}>
+    <MapHost style={{ height, cursor: onMapClick ? 'crosshair' : undefined }}>
       <MapContainer
         center={points[0] ?? [48.85, 2.35]}
         zoom={5}
         scrollWheelZoom={false}
-        style={{ width: '100%', height: '100%', borderRadius: 12, cursor: onMapClick ? 'crosshair' : undefined }}
+        style={{ width: '100%', height: '100%', cursor: onMapClick ? 'crosshair' : undefined }}
       >
         <TileLayer
           attribution="&copy; Google Maps"
@@ -281,7 +289,7 @@ export default function OverviewMapCanvas({
             </CircleMarker>
           ))}
         {route && routePoints.length >= 2 && (
-          <Polyline positions={routePoints} pathOptions={{ color: '#334155', weight: 2, opacity: 0.55, dashArray: '4 6' }} />
+          <Polyline positions={routePoints} pathOptions={{ color: '#64748b', weight: 2, opacity: 0.5, dashArray: '5 5', lineCap: 'round' }} />
         )}
         {clusters.map((cluster) => {
           const hot = cluster.pins.some((pin) => pin.id === hotId)
@@ -343,6 +351,54 @@ export default function OverviewMapCanvas({
           )
         })}
       </MapContainer>
-    </div>
+    </MapHost>
   )
 }
+
+/*
+ * 바탕 지도를 차분하게 — 구글 기본 타일은 색·지명이 많아 핀이 묻혔다. 채도를 낮추고(다크는 반전) 핀·도형은
+ * 다른 판(marker·overlay)이라 제 색 그대로 뜬다. 확대 단추도 테두리 없는 둥근 단추로.
+ */
+const MapHost = styled.div`
+  width: 100%;
+  isolation: isolate;
+
+  .leaflet-container {
+    border-radius: 16px;
+    background: ${({ theme }) => (theme.mode === 'dark' ? '#1b1d21' : '#f4f5f7')};
+    font-family: inherit;
+  }
+  .leaflet-tile-pane {
+    filter: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'invert(1) hue-rotate(180deg) saturate(0.35) brightness(0.82) contrast(0.9)'
+        : 'saturate(0.35) brightness(1.04) contrast(0.92)'};
+  }
+  .leaflet-bar {
+    border: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+  .leaflet-bar a {
+    width: 30px;
+    height: 30px;
+    line-height: 30px;
+    border-bottom: 0;
+    background: ${({ theme }) => theme.colors.background.primary};
+    color: ${({ theme }) => theme.colors.text.secondary};
+    font-weight: 500;
+  }
+  .leaflet-bar a:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  .leaflet-control-attribution {
+    border-radius: 8px 0 0 0;
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.7)')};
+    color: ${({ theme }) => theme.colors.text.secondary};
+    font-size: 10px;
+  }
+  .leaflet-control-attribution a {
+    color: inherit;
+  }
+`

@@ -13,6 +13,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
 import { FiMapPin } from 'react-icons/fi'
+import { LuChevronDown, LuChevronUp, LuCircleHelp, LuLandPlot, LuMapPinPlus, LuRoute, LuSearch, LuShapes } from 'react-icons/lu'
 import styled from 'styled-components'
 
 import { ledgerBackground } from '@/entities/event/ui/ledger-tokens'
@@ -29,6 +30,7 @@ import { territoryMethodLabel } from '@/shared/api/territory-transfers'
 import { updateEvent, type UpdateEventDto } from '@/shared/api/events'
 import { invalidateEventQueries } from '@/shared/api/invalidate-events'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import { useInlineReadOnly } from '@/shared/ui/inline-edit'
 import {
   hasRenderableTerritoryGeometry,
   TERRITORY_PARTY_PALETTE,
@@ -76,6 +78,9 @@ interface MapPanelProps {
   numberById: Map<string, string>
   dateLabelById: Map<string, string>
   grouping: OverviewGrouping
+  /** 고른 묶음(?group=) — 범례 점을 누르면 그 묶음만, 다시 누르면 전체 */
+  selectedGroup?: string | null
+  onSelectGroup?: (groupId: string | null) => void
   visibleIds: Set<string> | null
   selectedUnitId?: string | null
   hotId: string | null
@@ -90,6 +95,8 @@ export function MapPanel({
   numberById,
   dateLabelById,
   grouping,
+  selectedGroup = null,
+  onSelectGroup,
   visibleIds,
   selectedUnitId = null,
   hotId,
@@ -97,6 +104,8 @@ export function MapPanel({
   onOpen,
 }: MapPanelProps) {
   const queryClient = useQueryClient()
+  /* 읽기 모드 — 핀 없는 목록·찍기·도형 관리 같은 편집 도구 없이 지도만 */
+  const readOnly = useInlineReadOnly()
   const [route, setRoute] = useState(false)
   const [showTerritoryLayer, setShowTerritoryLayer] = useState(true)
   const [pinning, setPinning] = useState<EventOverviewNode | null>(null)
@@ -396,6 +405,11 @@ export function MapPanel({
   }
 
   const unpinned = ordered.filter((node) => node.locationLatitude == null || node.locationLongitude == null)
+  /* 옆 '핀 없는' 목록은 찍는 자리라 편집할 때만 — 읽을 땐 43줄짜리 '지도에 찍기' 목록이 지도 옆을 다 차지했다 */
+  const showUnpinned = !readOnly && unpinned.length > 0
+  const helpText =
+    `핀 ${pins.length}곳 · 숫자 = 전개 번호 · 한 자리에 여럿이면 개수(누르면 목록)` +
+    (unpinned.length > 0 ? ` · 아직 핀 없는 하위 ${unpinned.length}건` : '')
   const withText = unpinned.filter((node) => node.location?.trim())
   const withoutText = unpinned.filter((node) => !node.location?.trim())
   /** 좌표 후보를 찾을 수 있는 하위 — 위치 글이 있거나 제목에 지명이 있는 것 */
@@ -483,9 +497,9 @@ export function MapPanel({
         {node.title}
         {node.location?.trim() && <span className="place">{node.location}</span>}
       </button>
-      <S.TextButton type="button" onClick={() => setPinning(node)}>
-        지도에 찍기
-      </S.TextButton>
+      <PinButton type="button" onClick={() => setPinning(node)} aria-label="지도에 찍기" title="지도에 찍기">
+        <LuMapPinPlus aria-hidden />
+      </PinButton>
       {candidates.has(node.id) && (
         <Candidate>
           {candidates.get(node.id) ? (
@@ -500,7 +514,7 @@ export function MapPanel({
               </S.TextButton>
             </>
           ) : (
-            <span className="none">후보 없음 — '지도에 찍기'로 직접</span>
+            <span className="none">후보 없음</span>
           )}
         </Candidate>
       )}
@@ -510,52 +524,72 @@ export function MapPanel({
   return (
     <S.Panel $wide id="overview-map" aria-labelledby="overview-map-title">
       <S.PanelHead>
-        <S.PanelTitle id="overview-map-title">지도</S.PanelTitle>
-        {pins.length >= 2 && (
-          <S.ViewSwitch role="group" aria-label="핀 잇기">
-            <S.ViewSwitchItem type="button" $active={!route} aria-pressed={!route} onClick={() => setRoute(false)}>
-              핀만
+        <S.PanelTitle id="overview-map-title">
+          지도 <MapCount title={`핀 ${pins.length}곳`}>{pins.length}</MapCount>
+        </S.PanelTitle>
+        <MapTools>
+          {(legendGroups.length > 0 || hasOther) && (
+            <Legend aria-label="핀 색 — 묶음">
+              {legendGroups.map((group) => (
+                <li key={group.id}>
+                  <button
+                    type="button"
+                    aria-pressed={selectedGroup === group.id}
+                    data-off={selectedGroup !== null && selectedGroup !== group.id ? '' : undefined}
+                    disabled={!onSelectGroup}
+                    onClick={() => onSelectGroup?.(selectedGroup === group.id ? null : group.id)}
+                    title={`${group.title} — ${selectedGroup === group.id ? '다시 누르면 전체' : '눌러서 이 묶음만'}`}
+                  >
+                    <Dot style={{ background: colorOf(group.id) }} aria-hidden />
+                    <span>{group.title}</span>
+                  </button>
+                </li>
+              ))}
+              {hasOther && (
+                <li>
+                  <Dot style={{ background: MAP_OTHER_COLOR }} aria-hidden />
+                  <span>{legendGroups.length > 0 ? '그 밖' : '하위 사건'}</span>
+                </li>
+              )}
+            </Legend>
+          )}
+          {pins.length >= 2 && (
+            <S.ViewSwitchItem
+              type="button"
+              $active={route}
+              aria-pressed={route}
+              onClick={() => setRoute((previous) => !previous)}
+              aria-label="시간 순으로 잇기"
+              title="시간 순으로 잇기"
+            >
+              <LuRoute aria-hidden />
             </S.ViewSwitchItem>
-            <S.ViewSwitchItem type="button" $active={route} aria-pressed={route} onClick={() => setRoute(true)}>
-              시간 순으로 잇기
-            </S.ViewSwitchItem>
-          </S.ViewSwitch>
-        )}
-        {territoryFeatures.length > 0 && (
-          <S.ViewSwitch role="group" aria-label="영토 이전 영역 표시">
+          )}
+          {territoryFeatures.length > 0 && (
             <S.ViewSwitchItem
               type="button"
               $active={showTerritoryLayer}
               aria-pressed={showTerritoryLayer}
               onClick={() => setShowTerritoryLayer((prev) => !prev)}
+              aria-label={`영토 이전 영역 ${territoryFeatures.length}`}
+              title={`영토 이전 영역 ${territoryFeatures.length}`}
             >
-              영토 이전 영역 {territoryFeatures.length}
+              <LuLandPlot aria-hidden />
+              {territoryFeatures.length}
             </S.ViewSwitchItem>
-          </S.ViewSwitch>
-        )}
-        <S.PanelNote style={{ flexBasis: '100%' }}>
-          핀 {pins.length}곳 · 번호 = 전개 번호 · 한 자리에 여럿이면 'N건'(누르면 목록)
-          {unpinned.length > 0 && ` · 아직 핀 없는 하위 ${unpinned.length}건`}
-        </S.PanelNote>
-        {(legendGroups.length > 0 || hasOther) && (
-          <Legend aria-label="핀 테두리 색 — 묶음">
-            {legendGroups.map((group) => (
-              <li key={group.id}>
-                <Ring style={{ borderColor: colorOf(group.id) }} aria-hidden />
-                {group.title}
-              </li>
-            ))}
-            {hasOther && (
-              <li>
-                <Ring style={{ borderColor: MAP_OTHER_COLOR }} aria-hidden />
-                {legendGroups.length > 0 ? '그 밖' : '하위 사건'}
-              </li>
-            )}
-          </Legend>
-        )}
+          )}
+          <HelpGlyph
+            role="img"
+            tabIndex={0}
+            aria-label={helpText}
+            title={helpText}
+          >
+            <LuCircleHelp aria-hidden />
+          </HelpGlyph>
+        </MapTools>
       </S.PanelHead>
 
-      <Layout $withList={unpinned.length > 0}>
+      <Layout $withList={showUnpinned}>
         {pins.length > 0 ||
         vectorFeatures.length > 0 ||
         territoryFeatures.length > 0 ||
@@ -576,12 +610,12 @@ export function MapPanel({
         ) : (
           <MapEmpty>
             <FiMapPin aria-hidden />
-            <strong>아직 지도에 꽂힌 하위 사건이나 작전 도형이 없습니다</strong>
-            <span>옆 목록에서 '지도에 찍기'로 꽂거나 아래 '전선·진격로·포위망 도형 관리'에서 추가하세요.</span>
+            <strong>아직 핀이 없어요</strong>
+            {!readOnly && <span>옆 목록의 핀 단추로 꽂습니다</span>}
           </MapEmpty>
         )}
 
-        {unpinned.length > 0 && (
+        {showUnpinned && (
           <UnpinnedList aria-label="아직 핀 없는 하위 사건">
             {searchable.length > 0 && (
               <CandidateBar>
@@ -597,7 +631,7 @@ export function MapPanel({
                         onClick={() => void findCandidates()}
                         title="위치 글의 첫 장소(글이 없으면 제목의 지명)로 OpenStreetMap에서 찾는다 — 저장은 확인 후"
                       >
-                        좌표 후보 찾기 ({searchable.filter((node) => !candidates.has(node.id)).length}건)
+                        <LuSearch aria-hidden /> 자리 찾기 {searchable.filter((node) => !candidates.has(node.id)).length}
                       </S.TextButton>
                     )
                   )}
@@ -611,13 +645,17 @@ export function MapPanel({
             )}
             {withText.length > 0 && (
               <>
-<UnpinnedHead>위치 글만 있음 {withText.length}</UnpinnedHead>
+                <UnpinnedHead>
+                  위치 글만 <MapCount>{withText.length}</MapCount>
+                </UnpinnedHead>
                 {withText.map(unpinnedRow)}
               </>
             )}
             {withoutText.length > 0 && (
               <>
-                <UnpinnedHead>위치 없음 {withoutText.length}</UnpinnedHead>
+                <UnpinnedHead>
+                  위치 없음 <MapCount>{withoutText.length}</MapCount>
+                </UnpinnedHead>
                 {withoutText.map(unpinnedRow)}
               </>
             )}
@@ -625,13 +663,16 @@ export function MapPanel({
         )}
       </Layout>
 
+      {!readOnly && (
       <VectorSection>
         <VectorToggleRow>
           <S.TextButton
             type="button"
+            aria-expanded={vectorEditorOpen}
             onClick={() => setVectorEditorOpen((prev) => !prev)}
+            title="전선 · 진격로 화살표 · 포위망 도형"
           >
-            🗺️ 전선 · 진격로 화살표 · 포위망 폴리곤 관리 ({vectorFeatures.length}건) {vectorEditorOpen ? '▴' : '▾'}
+            <LuShapes aria-hidden /> 도형 {vectorFeatures.length} {vectorEditorOpen ? <LuChevronUp aria-hidden /> : <LuChevronDown aria-hidden />}
           </S.TextButton>
         </VectorToggleRow>
 
@@ -806,6 +847,7 @@ export function MapPanel({
           </VectorEditorBody>
         )}
       </VectorSection>
+      )}
 
       {pinning && (
         <LocationPickerModal
@@ -828,31 +870,128 @@ export function MapPanel({
   )
 }
 
+/** 머리 오른쪽 — 묶음 색 점·잇기·영토·도움말 한 줄 */
+const MapTools = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  margin-left: auto;
+  min-width: 0;
+`
+
+const MapCount = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  vertical-align: 2px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)')};
+  color: ${metaText};
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+`
+
+/** 묶음 색 — 점 + 짧은 이름(길면 줄임, 전체는 툴팁) */
 const Legend = styled.ul`
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 4px 12px;
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.secondary};
+  min-width: 0;
 
   li {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    min-width: 0;
+    max-width: 180px;
+  }
+  li > span:last-child,
+  li > button > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  li > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 2px 6px;
+    margin: -2px -6px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  li > button:disabled {
+    cursor: default;
+  }
+  li > button:not(:disabled):hover,
+  li > button[aria-pressed='true'] {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)')};
+  }
+  li > button[data-off] {
+    opacity: 0.45;
   }
 `
 
-const Ring = styled.span`
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border: 3px solid;
+const Dot = styled.span`
+  flex: none;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: #fff;
-  box-sizing: border-box;
+`
+
+const HelpGlyph = styled.span`
+  display: inline-flex;
+  align-items: center;
+  color: ${metaText};
+  cursor: help;
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    border-radius: 50%;
+  }
+`
+
+const PinButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: ${metaText};
+  cursor: pointer;
+  align-self: center;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)')};
+  }
 `
 
 const Layout = styled.div<{ $withList: boolean }>`
@@ -884,8 +1023,8 @@ const MapEmpty = styled.div`
   gap: 6px;
   min-height: 220px;
   padding: 24px;
-  border: 1px dashed ${({ theme }) => theme.colors.border.default};
-  border-radius: 12px;
+  border-radius: 16px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.03)')};
   text-align: center;
   font-size: 13px;
   color: ${metaText};
@@ -953,15 +1092,20 @@ const HeadActions = styled.span`
 /** 후보 찾기 줄 — 목록 맨 위(위치 글·제목 지명 모두 대상) */
 const CandidateBar = styled.div`
   padding: 6px 0 2px;
+
+  svg {
+    width: 13px;
+    height: 13px;
+    vertical-align: -2px;
+  }
 `
 
 const UnpinnedRow = styled.div`
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 6px;
-  padding: 5px 0;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.default};
+  gap: 8px;
+  padding: 4px 0;
   font-size: 12.5px;
 
   &[data-dim] {
@@ -969,6 +1113,9 @@ const UnpinnedRow = styled.div`
   }
 
   .number {
+    min-width: 28px;
+    white-space: nowrap;
+    font-size: 11.5px;
     font-variant-numeric: tabular-nums;
     color: ${metaText};
   }
@@ -999,9 +1146,13 @@ const UnpinnedRow = styled.div`
 `
 
 const VectorSection = styled.div`
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.default};
+  margin-top: 10px;
+
+  button svg {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+  }
 `
 
 const VectorToggleRow = styled.div`

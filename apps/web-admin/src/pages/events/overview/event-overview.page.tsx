@@ -26,6 +26,7 @@ import {
   LuBox,
   LuChartGantt,
   LuChartPie,
+  LuChevronDown,
   LuClipboardCheck,
   LuFlag,
   LuMapPin,
@@ -44,6 +45,8 @@ import { getOfficeHoldingTimeline, officeHoldingTimelineKey } from '@/shared/api
 import { updateEvent } from '@/shared/api/events'
 import { invalidateEventQueries } from '@/shared/api/invalidate-events'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import { useInlineReadOnly } from '@/shared/ui/inline-edit'
+import { PopoverMenu, type PopoverMenuEntry } from '@/shared/ui/popover-menu/popover-menu'
 import { notify } from '@/shared/ui/toast'
 import { eventKeys } from '@/shared/api/event-query-keys'
 
@@ -109,21 +112,22 @@ import * as S from './overview.styles'
  * - 기록: 얼마나 채웠나 — 기록 점검
  */
 /*
- * 보기 탭 — 두 줄(성격 낱말 + 이름 + 숫자)이던 것을 아이콘 + 짧은 이름 한 줄로. 성격·설명은 툴팁으로.
+ * 보기 — 줄에는 연표·지도(언제·어디서) 아이콘 둘만, 나머지는 ⋯ 메뉴. 예전엔 상세 탭 아래 또 탭 줄(7개)과
+ * 묶음 칩 줄이 겹겹이라 '메뉴 안에 메뉴'로 읽혔다. 관계망은 상세 '연관·요인'의 '하위 사건끼리 연결'이 맡아
+ * 메뉴에서 뺐다(주소 ?sv=links는 그대로 열린다). 점검은 채우는 도구라 편집할 때만.
  */
 const SURVEY_VIEWS = [
   { id: 'timeline', label: '연표', hint: '하위 사건이 언제 일어났는지 — 간트 연표와 시기 분포', Icon: LuChartGantt },
   { id: 'participants', label: '참여국', hint: '어느 나라·인물이 몇 건에 나오는지', Icon: LuFlag },
-  { id: 'composition', label: '집계', hint: '유형·분야별 건수와 진영·수치', Icon: LuChartPie, more: true },
+  { id: 'composition', label: '집계', hint: '유형·분야별 건수와 진영·수치', Icon: LuChartPie },
   /* 어디서·왜 — 하위 전부의 핀과 하위끼리의 연결. 루트 상세의 지도·연관은 루트 자신만 봐서 안 보였다 */
   { id: 'map', label: '지도', hint: '하위 사건이 일어난 곳', Icon: LuMapPin },
-  { id: 'spacetime', label: '3D', hint: '시간 × 장소를 입체로', Icon: LuBox, more: true },
-  { id: 'links', label: '관계망', hint: '하위 사건끼리의 원인·결과 연결', Icon: LuNetwork, more: true },
+  { id: 'spacetime', label: '3D', hint: '시간 × 장소를 입체로', Icon: LuBox },
+  { id: 'links', label: '관계망', hint: '하위 사건끼리의 원인·결과 연결', Icon: LuNetwork },
   { id: 'records', label: '점검', hint: '하위 사건마다 빠진 기록 — 채운 비율', Icon: LuClipboardCheck },
 ] as const
 type SurveyView = (typeof SURVEY_VIEWS)[number]['id']
-/** 자주 안 보는 보기(집계·3D·관계망) — '더 보기'를 눌러야 탭 줄에 선다(고른 상태면 늘 보인다) */
-const isMoreView = (view: (typeof SURVEY_VIEWS)[number]) => 'more' in view && view.more
+const PRIMARY_VIEWS: readonly SurveyView[] = ['timeline', 'map']
 const isSurveyView = (value: string | null): value is SurveyView =>
   SURVEY_VIEWS.some((view) => view.id === value)
 
@@ -297,7 +301,8 @@ export function EventOverviewPanel({
    * 탭 바꾸기 — 탭 줄이 위에 붙어 있을 만큼 내려와 있었으면 새 탭의 맨 위로 올린다.
    * 예전엔 스크롤 자리가 그대로라 긴 탭(기록 점검)은 중간부터 보였다.
    */
-  const [moreViewsOpen, setMoreViewsOpen] = useState(false)
+  /* 읽기 모드(상세의 읽기 · 이 지면의 readOnly) — 점검 같은 채우기 도구는 메뉴에서 뺀다 */
+  const inlineReadOnly = useInlineReadOnly()
   const switchView = (view: SurveyView) => {
     const bar = tabBarRef.current
     const stuck = bar
@@ -627,8 +632,58 @@ export function EventOverviewPanel({
     }
   }
 
-  const shownViews = SURVEY_VIEWS.filter((view) => !isMoreView(view) || moreViewsOpen || view.id === activeView)
-  const hiddenMoreCount = SURVEY_VIEWS.length - shownViews.length
+  const shownViews = SURVEY_VIEWS.filter((view) => PRIMARY_VIEWS.includes(view.id))
+  const activeExtra = PRIMARY_VIEWS.includes(activeView) ? null : SURVEY_VIEWS.find((view) => view.id === activeView)
+  const viewCount = (id: SurveyView) =>
+    id === 'timeline'
+      ? derived.gantt.rows.length
+      : id === 'map'
+        ? derived.pinCount
+        : id === 'participants'
+          ? derived.matrix.length
+          : id === 'spacetime'
+            ? derived.ordered.length
+            : id === 'links'
+              ? (data.relations?.length ?? 0)
+              : null
+  /* ⋯ 메뉴 — 참여국·집계·3D(+편집 땐 점검). 고른 보기는 체크 */
+  const moreMenu: PopoverMenuEntry[] = SURVEY_VIEWS.filter(
+    (view) => !PRIMARY_VIEWS.includes(view.id) && view.id !== 'links' && (view.id !== 'records' || !(readOnly || inlineReadOnly)),
+  ).map((view) => {
+    const count = view.id === 'records' ? `${Math.round(derived.coverage * 100)}%` : viewCount(view.id)
+    return {
+      id: view.id,
+      label: count !== null && count !== undefined ? `${view.label} · ${count}` : view.label,
+      icon: <view.Icon aria-hidden />,
+      checked: activeView === view.id,
+      onSelect: () => switchView(view.id),
+    }
+  })
+  /* 묶음 고르기 — 칩 줄 대신 '묶음 ▾' 하나. 색 점은 연표·지도의 묶음 색과 같다 */
+  const groupMenu: PopoverMenuEntry[] = [
+    { id: 'all', label: `전체 · ${descendants.length}`, checked: !selectedGroupLabel, onSelect: () => setSelectedGroup(null) },
+    ...groups.map(
+      (group): PopoverMenuEntry => ({
+        id: group.id,
+        label: `${group.title} · ${group.memberIds.length}`,
+        icon: <S.GroupDot $color={S.groupColor(group.index, theme.mode)} aria-hidden="true" />,
+        checked: selectedGroup === group.id,
+        onSelect: () => setSelectedGroup(group.id),
+      }),
+    ),
+    ...(singleIds.length > 0
+      ? [
+          {
+            id: SINGLES_GROUP_KEY,
+            label: `개별 사건 · ${singleIds.length}`,
+            checked: selectedGroup === SINGLES_GROUP_KEY,
+            onSelect: () => setSelectedGroup(SINGLES_GROUP_KEY),
+          } satisfies PopoverMenuEntry,
+        ]
+      : []),
+  ]
+  const selectedGroupItem = groups.find((group) => group.id === selectedGroup)
+  const otherFilterOn = Boolean(selectedCountry || selectedType || selectedPeriod || selectedUnit)
   const openEventById = (id: string) => setOpenEvent(id, openEventId ? 'replace' : 'push')
   const hasPersons = derived.persons.length > 0
   const hasSidesOrMetrics = derived.sideCount > 0 || derived.metrics.length > 0
@@ -645,76 +700,90 @@ export function EventOverviewPanel({
         또 달아 두 번 읽혔다 — 걷어 내고 탭 줄 하나로. 거른 수는 탭 줄 오른쪽 끝 'N/M건만'이 말한다.
       */}
 
-      {/* 성격별 탭 — 머리 아래 따라온다. 거르기(묶음·나라·세부·시기)는 탭을 건너도 그대로 */}
+      {/*
+        도구 줄 하나 — 왼쪽 '묶음 ▾'(거르기), 오른쪽 거른 수 · 연표/지도 아이콘 · ⋯. 머리 아래 따라온다.
+        거르기(묶음·나라·세부·시기)는 보기를 건너도 그대로.
+      */}
       <S.SectionNav ref={tabBarRef}>
-        <S.SectionTabs role="tablist" aria-label="하위 사건 보기 방식">
-        {shownViews.map((view) => {
-          const selected = activeView === view.id
-          const count =
-            view.id === 'timeline'
-              ? String(derived.gantt.rows.length)
-              : view.id === 'participants'
-                ? String(derived.matrix.length)
-                : view.id === 'composition'
-                  ? null // 세부 분야 '종류 수'는 읽을 값이 아니었다 — 숫자를 달지 않는다
-                  : view.id === 'map'
-                    ? String(derived.pinCount)
-                    : view.id === 'spacetime'
-                      ? String(derived.ordered.length)
-                      : view.id === 'links'
-                        ? String(data.relations?.length ?? 0)
-                        : `${Math.round(derived.coverage * 100)}%`
-          return (
-            <S.SectionNavLink
-              key={view.id}
-              type="button"
-              role="tab"
-              id={`survey-tab-${view.id}`}
-              aria-selected={selected}
-              aria-controls={`survey-view-${view.id}`}
-              $active={selected}
-              onClick={() => switchView(view.id)}
-              onKeyDown={(keyEvent: React.KeyboardEvent<HTMLButtonElement>) => {
-                if (keyEvent.key !== 'ArrowRight' && keyEvent.key !== 'ArrowLeft') return
-                const index = shownViews.findIndex((item) => item.id === view.id)
-                const step = keyEvent.key === 'ArrowRight' ? 1 : -1
-                const next = shownViews[(index + step + shownViews.length) % shownViews.length]
-                switchView(next.id)
-                document.getElementById(`survey-tab-${next.id}`)?.focus()
-              }}
-              tabIndex={selected ? 0 : -1}
-              title={view.hint}
-            >
-              <view.Icon aria-hidden="true" />
-              {view.label}
-              {count !== null && <S.SectionNavCount>{count}</S.SectionNavCount>}
-            </S.SectionNavLink>
-          )
-        })}
-        </S.SectionTabs>
-        {hiddenMoreCount > 0 || moreViewsOpen ? (
-          <S.SectionNavMore
-            type="button"
-            aria-expanded={moreViewsOpen}
-            onClick={() => setMoreViewsOpen((open) => !open)}
-            title={moreViewsOpen ? '집계 · 3D · 관계망 접기' : '집계 · 3D · 관계망'}
-          >
-            {moreViewsOpen ? '접기' : `더 보기 ${hiddenMoreCount}`}
-          </S.SectionNavMore>
-        ) : null}
-        {/* 내려가 있어도 거르기가 걸린 줄 알게 — 탭 줄(따라옴) 오른쪽 끝에 요약 + 한 번에 풀기.
-            탭 목록(tablist) 밖에 둔다 — 탭 목록 안에는 탭만 */}
-        {visibleIds && (
+        {groups.length > 0 && (
+          <PopoverMenu
+            items={groupMenu}
+            align="left"
+            minWidth={240}
+            maxWidth={380}
+            ariaLabel="묶음으로 거르기"
+            renderTrigger={({ isOpen, toggle, ref }) => (
+              <S.GroupPicker
+                ref={ref}
+                type="button"
+                onClick={toggle}
+                aria-haspopup="menu"
+                aria-expanded={isOpen}
+                $active={Boolean(selectedGroupLabel)}
+                title={selectedGroupLabel ? `묶음: ${selectedGroupLabel}` : '묶음으로 거르기'}
+              >
+                {selectedGroupItem && (
+                  <S.GroupDot $color={S.groupColor(selectedGroupItem.index, theme.mode)} aria-hidden="true" />
+                )}
+                <S.GroupCardTitle>{selectedGroupLabel ?? '묶음 전체'}</S.GroupCardTitle>
+                <S.GroupCardCount>
+                  {selectedGroupItem
+                    ? selectedGroupItem.memberIds.length
+                    : selectedGroup === SINGLES_GROUP_KEY
+                      ? singleIds.length
+                      : descendants.length}
+                </S.GroupCardCount>
+                <LuChevronDown aria-hidden="true" />
+              </S.GroupPicker>
+            )}
+          />
+        )}
+        {/* 거른 수 — 묶음 말고 다른 거르기(나라·세부·시기·부대)가 걸렸을 때만. 묶음만이면 '묶음 ▾'가 말한다 */}
+        {visibleIds && otherFilterOn && (
           <S.SectionNavFilter>
             <span>
-              {visibleIds.size}/{descendants.length}건만
+              {visibleIds.size}/{descendants.length}
             </span>
-            <button type="button" onClick={clearFilters}>
-              거르기 풀기
+            <button type="button" onClick={clearFilters} aria-label="거르기 풀기" title="거르기 풀기">
               <FiX size={12} aria-hidden="true" />
             </button>
           </S.SectionNavFilter>
         )}
+        <S.ViewIcons role="tablist" aria-label="하위 사건 보기 방식" $pushRight={!(visibleIds && otherFilterOn)}>
+          {[...shownViews, ...(activeExtra ? [activeExtra] : [])].map((view) => {
+            const selected = activeView === view.id
+            const count = viewCount(view.id)
+            const name = count !== null ? `${view.label} ${count}` : view.label
+            return (
+              <S.ViewIcon
+                key={view.id}
+                type="button"
+                role="tab"
+                id={`survey-tab-${view.id}`}
+                aria-selected={selected}
+                aria-controls={`survey-view-${view.id}`}
+                aria-label={name}
+                $active={selected}
+                onClick={() => switchView(view.id)}
+                onKeyDown={(keyEvent: React.KeyboardEvent<HTMLButtonElement>) => {
+                  if (keyEvent.key !== 'ArrowRight' && keyEvent.key !== 'ArrowLeft') return
+                  const list = [...shownViews, ...(activeExtra ? [activeExtra] : [])]
+                  const index = list.findIndex((item) => item.id === view.id)
+                  const step = keyEvent.key === 'ArrowRight' ? 1 : -1
+                  const next = list[(index + step + list.length) % list.length]
+                  switchView(next.id)
+                  document.getElementById(`survey-tab-${next.id}`)?.focus()
+                }}
+                tabIndex={selected ? 0 : -1}
+                title={`${name} — ${view.hint}`}
+              >
+                <view.Icon aria-hidden="true" />
+                {selected && <span>{view.label}</span>}
+              </S.ViewIcon>
+            )
+          })}
+        </S.ViewIcons>
+        <PopoverMenu items={moreMenu} ariaLabel="다른 보기" title="다른 보기 — 참여국 · 집계 · 3D" size="sm" />
       </S.SectionNav>
       <div
         ref={contentTopRef}
@@ -723,87 +792,10 @@ export function EventOverviewPanel({
         style={{ marginTop: -28, scrollMarginTop: `calc(var(--event-tabs-height, 45px) + ${tabBarHeight}px)` }}
       />
 
-      {/*
-        묶음 거르기 — 탭 아래, 내용 위. 거르기라서 탭(무엇을 볼까) 다음에 둔다: 위에 두면 숫자 줄과 탭 사이를
-        갈라 탭이 화면 아래로 밀렸고, 묶음 칩이 탭보다 먼저 눈에 걸려 '이것도 메뉴인가'로 읽혔다.
-        누르면 그 묶음만 남고 네 탭이 함께 그 묶음만 그린다(다시 누르면 전체).
-      */}
-      {groups.length > 0 && (
-        <S.GroupStrip
-          role="radiogroup"
-          aria-label="묶음으로 거르기"
-          onKeyDown={(keyEvent) => {
-            // 라디오 묶음 규약 — ←/→로 옮기면 바로 고른다
-            if (keyEvent.key !== 'ArrowRight' && keyEvent.key !== 'ArrowLeft') return
-            const radios = [...keyEvent.currentTarget.querySelectorAll<HTMLButtonElement>('[role=radio]')]
-            const index = radios.indexOf(document.activeElement as HTMLButtonElement)
-            if (index < 0) return
-            keyEvent.preventDefault()
-            const next = radios[(index + (keyEvent.key === 'ArrowRight' ? 1 : -1) + radios.length) % radios.length]
-            next.focus()
-            next.click()
-          }}
-        >
-          <S.GroupStripLabel>묶음</S.GroupStripLabel>
-          <S.GroupCard
-            type="button"
-            role="radio"
-            aria-checked={!selectedGroupLabel}
-            tabIndex={!selectedGroupLabel ? 0 : -1}
-            $active={!selectedGroupLabel}
-            onClick={() => setSelectedGroup(null)}
-          >
-            <S.GroupCardTitle>전체</S.GroupCardTitle>
-            <S.GroupCardCount>{descendants.length}</S.GroupCardCount>
-          </S.GroupCard>
-          {groups.map((group) => {
-            const active = selectedGroup === group.id
-            return (
-              <S.GroupCard
-                key={group.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                tabIndex={active ? 0 : -1}
-                $active={active}
-                // 라디오라 다시 눌러도 그대로(풀기는 '전체') — ←/→ 이동이 눌림으로 고르기 때문
-                onClick={() => setSelectedGroup(group.id)}
-                title={`${group.title} — ${group.spanLabel ?? '날짜 없음'} · 눌러서 이 묶음만 보기`}
-              >
-                <S.GroupDot $color={S.groupColor(group.index, theme.mode)} aria-hidden="true" />
-                <S.GroupCardTitle>{group.title}</S.GroupCardTitle>
-                <S.GroupCardCount>{group.memberIds.length}</S.GroupCardCount>
-                {/* 기간은 툴팁에 — 칩마다 '1939.8 ~ 1941.1'이 붙어 칩이 길고 글이 많았다 */}
-              </S.GroupCard>
-            )
-          })}
-          {singleIds.length > 0 && (
-            <S.GroupCard
-              type="button"
-              role="radio"
-              aria-checked={selectedGroup === SINGLES_GROUP_KEY}
-              tabIndex={selectedGroup === SINGLES_GROUP_KEY ? 0 : -1}
-              $active={selectedGroup === SINGLES_GROUP_KEY}
-              onClick={() => setSelectedGroup(SINGLES_GROUP_KEY)}
-              title="묶음에 들지 않은 직계 사건만 보기"
-            >
-              <S.GroupCardTitle>개별 사건</S.GroupCardTitle>
-              <S.GroupCardCount>{singleIds.length}</S.GroupCardCount>
-            </S.GroupCard>
-          )}
-        </S.GroupStrip>
-      )}
-
-      {(selectedCountry || selectedType || selectedPeriod || selectedGroupLabel || selectedUnit) && (
+      {(selectedCountry || selectedType || selectedPeriod || selectedUnit) && (
         <S.FilterBar role="status">
           {/* 'N/M건만'은 탭 줄 오른쪽 끝이 늘 말한다 — 여기선 무엇으로 걸렀는지만 */}
           <span>거르는 중</span>
-          {selectedGroupLabel && (
-            <S.FilterChip type="button" onClick={() => setSelectedGroup(null)}>
-              묶음: {selectedGroupLabel}
-              <FiX size={12} aria-label="거르기 풀기" />
-            </S.FilterChip>
-          )}
           {selectedCountry && (
             <S.FilterChip type="button" onClick={() => setSelectedCountryKey(null)}>
               나라: {selectedCountry.name}
@@ -994,6 +986,8 @@ export function EventOverviewPanel({
             numberById={derived.numberById}
             dateLabelById={derived.dateLabelById}
             grouping={derived.grouping}
+            selectedGroup={selectedGroupLabel ? selectedGroup : null}
+            onSelectGroup={setSelectedGroup}
             visibleIds={visibleIds}
             selectedUnitId={selectedUnitId}
             hotId={highlightId}

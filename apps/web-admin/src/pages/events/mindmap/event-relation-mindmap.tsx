@@ -11,12 +11,14 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
+import { LuCircleHelp, LuListTree, LuMap, LuOrbit, LuWorkflow } from 'react-icons/lu'
 import { useNavigate } from 'react-router-dom'
 import styled, { useTheme } from 'styled-components'
 
 import { getEventOverview, getEventRelationGraph } from '@/shared/api/event-overview'
 import { eventKeys } from '@/shared/api/event-query-keys'
 import { pathKeys } from '@/shared/router'
+import { useInlineReadOnly } from '@/shared/ui/inline-edit'
 import { metaText } from '@/pages/events/styles/theme'
 
 import { buildGantt, collectionGroups, orderedDescendants, outlineNumbers } from '../overview/event-overview.lib'
@@ -53,6 +55,8 @@ export function EventRelationMindmap({
 function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHover) {
   const navigate = useNavigate()
   const theme = useTheme()
+  /* 읽기 모드 — 편집 안내·잇기 손잡이·'이을 사건' 서랍을 감춘다 */
+  const readOnly = useInlineReadOnly()
   const [dimension, setDimension] = useState<'2d' | '3d'>('2d')
   const [showActors3D, setShowActors3D] = useState(true)
   /* 기본 = 관련 사건 사슬. 처음엔 소속 나무 전체를 기본으로 했다가 "관련된 사건을 보는 마인드맵이 아닌가"로 바로잡음 */
@@ -149,26 +153,43 @@ function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & Li
             type="button"
             aria-pressed={dimension === '2d'}
             onClick={() => setDimension('2d')}
+            aria-label="2D 지도"
+            title="2D 지도"
           >
-            2D 편집 지도
+            <LuMap aria-hidden />
           </button>
           <button
             type="button"
             aria-pressed={dimension === '3d'}
             onClick={() => setDimension('3d')}
+            aria-label="3D 인과 성운"
+            title="3D 인과 성운"
           >
-            3D 인과 성운
+            <LuOrbit aria-hidden />
           </button>
         </Switch>
 
         {dimension === '2d' && (
           <>
             <Switch role="group" aria-label="지도 보기">
-              <button type="button" aria-pressed={mode === 'chains'} onClick={() => setMode('chains')}>
-                관련 사건 {relationCount}
+              <button
+                type="button"
+                aria-pressed={mode === 'chains'}
+                onClick={() => setMode('chains')}
+                aria-label={`원인 → 결과 사슬 ${relationCount}`}
+                title={`원인 → 결과 사슬 ${relationCount}`}
+              >
+                <LuWorkflow aria-hidden />
+                {relationCount}
               </button>
-              <button type="button" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>
-                소속 구조
+              <button
+                type="button"
+                aria-pressed={mode === 'all'}
+                onClick={() => setMode('all')}
+                aria-label="소속 구조"
+                title="소속 구조"
+              >
+                <LuListTree aria-hidden />
               </button>
             </Switch>
             {mode === 'all' && (
@@ -189,20 +210,18 @@ function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & Li
                 </button>
               </Switch>
             )}
-            <Note as="span">
-              {mode === 'chains'
-                ? relationCount > 0
-                  ? '아래 사건들이 이은 관련 사건을 원인 → 결과 사슬로 · 색 = 묶음 · 선을 누르면 이유 · 마디 끝 ●을 끌어 놓으면 새 연결'
-                  : '아래 사건끼리 이은 관련 사건이 아직 없습니다 — 지도 왼쪽 「이을 사건」에서 사건을 끌어 다른 사건 위에 놓으면 잇습니다'
-                : '묶음 → 국면 → 사건 나무 위에 연결 · 국면 ▸를 누르면 펼침'}
-            </Note>
+            <HelpTip
+              text={
+                mode === 'chains'
+                  ? `원인 → 결과 사슬 · 색 = 묶음 · 선을 누르면 이유${readOnly ? '' : ' · 마디 끝 ●을 끌어 놓으면 새 연결'}`
+                  : '묶음 → 국면 → 사건 나무 위에 연결 · ▸를 누르면 펼침'
+              }
+            />
           </>
         )}
 
         {dimension === '3d' && (
-          <Note as="span">
-            바닥 360° 원반 = 소속 가지 · 공중 광섬유 아치 = 원인 → 결과 사슬 · 상부 위성 = 여러 사건을 잇는 공통 인물·국가
-          </Note>
+          <HelpTip text="바닥 원반 = 소속 가지 · 공중 아치 = 원인 → 결과 사슬 · 위성 = 여러 사건을 잇는 공통 인물·국가" />
         )}
       </Toolbar>
 
@@ -224,10 +243,10 @@ function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & Li
             hotId={hotId}
             onHover={onHover}
             fullscreenTitle={`${data.root.title} — 연결 지도`}
-            candidates={'candidates' in mindmap ? mindmap.candidates : undefined}
-            onCreateRelation={relationActions.create}
-            onUpdateRelation={relationActions.update}
-            onDeleteRelation={relationActions.remove}
+            candidates={!readOnly && 'candidates' in mindmap ? mindmap.candidates : undefined}
+            onCreateRelation={readOnly ? undefined : relationActions.create}
+            onUpdateRelation={readOnly ? undefined : relationActions.update}
+            onDeleteRelation={readOnly ? undefined : relationActions.remove}
           />
         </Suspense>
       )}
@@ -262,6 +281,7 @@ function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & Li
 /** 단일 사건 — 가운데 두고 상위·하위·관련 1~2단 */
 function EgoMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHover) {
   const navigate = useNavigate()
+  const readOnly = useInlineReadOnly()
   const [dimension, setDimension] = useState<'2d' | '3d'>('2d')
   const [focusCenterId, setFocusCenterId] = useState(eventId)
   const [hopsChoice, setHops] = useState<1 | 2 | null>(null)
@@ -312,21 +332,25 @@ function EgoMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHov
               setDimension('2d')
               setFocusCenterId(eventId)
             }}
+            aria-label="2D 지도"
+            title="2D 지도"
           >
-            2D 편집 지도
+            <LuMap aria-hidden />
           </button>
           <button
             type="button"
             aria-pressed={dimension === '3d'}
             onClick={() => setDimension('3d')}
+            aria-label="3D 인과 성운"
+            title="3D 인과 성운"
           >
-            3D 인과 성운
+            <LuOrbit aria-hidden />
           </button>
         </Switch>
 
         <Switch role="group" aria-label="관련 사건 몇 단까지">
           <button type="button" aria-pressed={hops === 1} onClick={() => setHops(1)}>
-            바로 이어진 것
+            바로
           </button>
           <button
             type="button"
@@ -334,7 +358,7 @@ function EgoMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHov
             onClick={() => setHops(2)}
             disabled={farCount === 0}
           >
-            관련의 관련까지{farCount > 0 ? ` +${farCount}` : ''}
+            한 단 더{farCount > 0 ? ` +${farCount}` : ''}
           </button>
         </Switch>
 
@@ -344,18 +368,13 @@ function EgoMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHov
           </ResetCenterBtn>
         )}
 
-        <Note as="span">
-          {dimension === '2d' ? (
-            <>
-              왼쪽 = 상위·원인, 오른쪽 = 하위·결과 · 관계 {relationCount}개 · 선을 누르면 이유 · 마디 끝 ●을 끌어 놓으면 새 연결
-              {data.truncated && ' · 마디가 많아 일부만'}
-            </>
-          ) : (
-            <>
-              왼쪽 궤도 = 선행 원인·상위 · 중심 태양 = 기준 사건 · 오른쪽 궤도 = 파생 결과·하위 (마디 클릭 후 새 중심으로 확장 가능)
-            </>
-          )}
-        </Note>
+        <HelpTip
+          text={
+            dimension === '2d'
+              ? `왼쪽 = 상위·원인, 오른쪽 = 하위·결과 · 관계 ${relationCount}개 · 선을 누르면 이유${readOnly ? '' : ' · 마디 끝 ●을 끌어 놓으면 새 연결'}${data.truncated ? ' · 마디가 많아 일부만' : ''}`
+              : '왼쪽 = 원인·상위 · 가운데 = 이 사건 · 오른쪽 = 결과·하위 (마디를 누르면 새 중심으로)'
+          }
+        />
       </Toolbar>
 
       {dimension === '2d' && mindmap && (
@@ -368,9 +387,9 @@ function EgoMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHov
             hotId={hotId}
             onHover={onHover}
             fullscreenTitle={`${data.nodes.find((node) => node.id === data.centerId)?.title ?? ''} — 연결 지도`}
-            onCreateRelation={relationActions.create}
-            onUpdateRelation={relationActions.update}
-            onDeleteRelation={relationActions.remove}
+            onCreateRelation={readOnly ? undefined : relationActions.create}
+            onUpdateRelation={readOnly ? undefined : relationActions.update}
+            onDeleteRelation={readOnly ? undefined : relationActions.remove}
           />
         </Suspense>
       )}
@@ -412,6 +431,9 @@ const Switch = styled.div`
   background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0, 0, 0, 0.05)')};
 
   button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     padding: 4px 10px;
     border: 0;
     border-radius: 6px;
@@ -426,6 +448,10 @@ const Switch = styled.div`
       color: ${({ theme }) => theme.colors.text.primary};
       background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#ffffff')};
     }
+    svg {
+      width: 15px;
+      height: 15px;
+    }
     &:disabled {
       cursor: default;
       opacity: 0.5;
@@ -433,6 +459,30 @@ const Switch = styled.div`
     &:focus-visible {
       outline: 2px solid ${({ theme }) => theme.colors.primary};
     }
+  }
+`
+
+/** 지도 풀이 — 도구 줄을 덮던 긴 설명 한 줄을 '?' 툴팁으로 */
+function HelpTip({ text }: { text: string }) {
+  return (
+    <HelpGlyph role="img" aria-label={text} title={text} tabIndex={0}>
+      <LuCircleHelp aria-hidden />
+    </HelpGlyph>
+  )
+}
+
+const HelpGlyph = styled.span`
+  display: inline-flex;
+  align-items: center;
+  color: ${metaText};
+  cursor: help;
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    border-radius: 50%;
   }
 `
 

@@ -10,7 +10,7 @@ import {
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBlocker } from 'react-router-dom'
-import { FiFileText, FiGitMerge, FiLayers, FiPlus, FiShuffle, FiTag } from 'react-icons/fi'
+import { FiChevronDown, FiChevronUp, FiFileText, FiGitMerge, FiLayers, FiPlus, FiShuffle, FiTag } from 'react-icons/fi'
 import { LuList, LuNetwork, LuWorkflow } from 'react-icons/lu'
 import styled from 'styled-components'
 
@@ -129,6 +129,9 @@ const NETWORK_BLOCKS: ReadonlyArray<{ id: NetworkBlock; label: string; hint: str
  */
 const structuredStart = (node: object) => node as { startEra?: string | null; startYear?: number | null }
 
+/** v2 — 기본이 '묶음은 펼침'→'접힘'으로 바뀌어 예전 기억을 버린다 */
+const MAP_STORAGE_KEY = 'event-relation-map:v2'
+
 export function DetailNetwork({
   readOnly = false,
   fullTabEmpty = false,
@@ -170,17 +173,18 @@ export function DetailNetwork({
    */
   const [mapShown, setMapShownState] = useState(() => {
     try {
-      const saved = window.localStorage.getItem('event-relation-map')
+      const saved = window.localStorage.getItem(MAP_STORAGE_KEY)
       if (saved) return saved === 'shown'
     } catch {
       /* 저장소가 막혀도 아래 기본값으로 */
     }
-    return isCollection && !window.matchMedia?.('(max-width: 640px)').matches
+    /* 기본은 접힘 — 묶음도. 지도는 하위 사건끼리의 연결이라 이 사건의 원인·결과보다 뒤 */
+    return false
   })
   const setMapShown = (next: boolean) => {
     setMapShownState(next)
     try {
-      window.localStorage.setItem('event-relation-map', next ? 'shown' : 'hidden')
+      window.localStorage.setItem(MAP_STORAGE_KEY, next ? 'shown' : 'hidden')
     } catch {
       /* 저장소가 막혀도 이번 화면은 바뀐다 */
     }
@@ -955,17 +959,9 @@ export function DetailNetwork({
         />
       )}
 
-      {/* 연결 지도 — 이 사건을 가운데 둔 마인드맵(상위·하위 한 단 + 관련 두 단). 아래 목록이 편집 자리 */}
-      {mapShown && mapAvailable && (
-        <EventRelationMindmap
-          eventId={event.id}
-          isCollection={isCollection}
-          hotId={hotEventId}
-          onHover={setHotEventId}
-        />
-      )}
 
-      {isCollection && (
+      {/* 하위 사건 구역 — 읽기 모드에선 '전개 연표로 →' 안내 한 줄뿐이라 감춘다(모으기·등록은 편집 도구) */}
+      {isCollection && !readOnly && (
       <NetworkZone
         kind="hierarchy"
         icon={<FiLayers />}
@@ -1060,7 +1056,7 @@ export function DetailNetwork({
                   </HeaderControlBtn>
                 </>
               )}
-              {mapAvailable && (
+              {mapAvailable && !isCollection && (
                 <HeaderControlBtn
                   type="button"
                   $active={mapShown}
@@ -1088,7 +1084,6 @@ export function DetailNetwork({
           hierarchyIds={hierarchyIds}
           suggestions={suggestions}
           onOpenCreateRelated={openCreateRelated}
-          descendantRelationCount={mapAvailable && mapShown ? descendantRelationCount : 0}
           hotEventId={hotEventId}
           onHoverEvent={mapShown && mapAvailable ? setHotEventId : undefined}
           openPickerSeq={relatedPickerSeq}
@@ -1096,6 +1091,38 @@ export function DetailNetwork({
           onViewModeChange={setRelatedViewMode}
         />
         </NetworkZone>
+      )}
+
+      {/*
+       * 연결 지도 — 이 사건의 원인·결과(위 인과 구역) 다음. 예전엔 맨 위에서 화면을 다 차지해, 이 사건 자체의 인과가
+       * 맨 아래로 밀렸다. 묶음은 '하위 사건끼리 연결 N' 구역으로 접어 두고(기본 접힘) 눌러서 편다.
+       */}
+      {isCollection && mapAvailable && descendantRelationCount > 0 && (
+        <NetworkZone
+          kind="related"
+          icon={<LuNetwork />}
+          title={`하위 사건끼리 연결 ${descendantRelationCount}`}
+          titleId="network-descendant-map-label"
+          actions={
+            <HeaderControlBtn
+              type="button"
+              $active={mapShown}
+              aria-expanded={mapShown}
+              onClick={() => setMapShown(!mapShown)}
+              aria-label={mapShown ? '연결 지도 접기' : '연결 지도 펼치기'}
+              title={mapShown ? '연결 지도 접기' : '연결 지도 펼치기'}
+            >
+              {mapShown ? <FiChevronUp /> : <FiChevronDown />}
+            </HeaderControlBtn>
+          }
+        >
+          {mapShown ? (
+            <EventRelationMindmap eventId={event.id} isCollection hotId={hotEventId} onHover={setHotEventId} />
+          ) : null}
+        </NetworkZone>
+      )}
+      {!isCollection && mapShown && mapAvailable && (
+        <EventRelationMindmap eventId={event.id} hotId={hotEventId} onHover={setHotEventId} />
       )}
 
       <ZoneTail>

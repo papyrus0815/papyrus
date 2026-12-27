@@ -709,7 +709,7 @@ function EventDetailContent({
       (promoteTreaties ? 0 : countOf(event.treaties)) +
       (event.parentEvent ? 1 : 0) +
       countOf(event.extraParents) +
-      childCount +
+      /* 하위 사건 수는 넣지 않는다 — '하위 사건' 탭이 든다. 넣으면 2차 세계대전이 이 사건 자체의 연결 0인데 '연관 · 요인 11'이었다 */
       relatedCount +
       contextLinkCount,
     media: countOf(event.eventImages),
