@@ -11,7 +11,6 @@ describe('EventAddRecordHub', () => {
   it('기록 추가 메뉴를 열고 비어 있는 항목과 설명을 노출하며 선택 시 콜백을 호출한 뒤 닫는다', () => {
     const onAddSubtitle = jest.fn()
     const onOpenTerritory = jest.fn()
-    const onOpenContextLinks = jest.fn()
 
     renderWithTheme(
       <EventAddRecordHub
@@ -19,13 +18,9 @@ describe('EventAddRecordHub', () => {
         isMilitaryContext
         onAddSubtitle={onAddSubtitle}
         onWriteBackground={jest.fn()}
-        onOpenActors={jest.fn()}
-        onOpenMetrics={jest.fn()}
         onOpenForces={jest.fn()}
         onOpenTerritory={onOpenTerritory}
         onOpenStatehood={jest.fn()}
-        onOpenContextLinks={onOpenContextLinks}
-        onOpenLinks={jest.fn()}
       />,
     )
 
@@ -37,7 +32,9 @@ describe('EventAddRecordHub', () => {
     expect(screen.getByRole('menu', { name: '기록 추가 카탈로그' })).toBeInTheDocument()
     expect(screen.getByText(/부제 · 이칭 · 작전명/)).toBeInTheDocument()
     expect(screen.getByText(/참전 부대 편성 · 병기 · 교리/)).toBeInTheDocument()
-    expect(screen.getByText(/작용 요인 \(지형 · 기후 · 법령 · 시설\)/)).toBeInTheDocument()
+    /* 탭에 같은 단추가 있는 항목은 걷었다 */
+    expect(screen.queryByText(/작용 요인/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/참여 주체 · 대립 진영/)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('menuitem', { name: /영토 이전 기록/ }))
     expect(onOpenTerritory).toHaveBeenCalledTimes(1)

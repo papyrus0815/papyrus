@@ -280,6 +280,29 @@ export const SectionNavLink = styled.button<{ $active?: boolean }>`
   }
 `
 
+/** 보기 탭 끝 '더 보기 3' — 자주 안 보는 보기를 펴고 접는다 */
+export const SectionNavMore = styled.button`
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  cursor: pointer;
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 1px;
+  }
+`
+
 /** 탭 줄 오른쪽 끝 거르기 요약 — 내려가 있어도 '걸러 보는 중'이 보이게 */
 export const SectionNavFilter = styled.div`
   flex-shrink: 0;

@@ -85,7 +85,6 @@ import { ModuleCabinets } from './components/module-cabinets'
 import { ModuleMetrics } from './components/module-metrics'
 import { ModuleMilitaryDetails } from './components/module-military-details'
 import { ModuleSides } from './components/module-sides'
-import { OverviewCausalRail } from './components/overview-causal-rail'
 import { PersonDetailModal } from './components/person-detail-modal'
 import { ProseEntityHoverPeek } from './components/prose-entity-peek'
 import {
@@ -103,10 +102,6 @@ import {
   filledSections,
   paragraphOutline,
 } from './components/section-outline.lib'
-import { groupByPhase } from './components/collection-development.lib'
-import { orderByPhase, phaseReach, phaseReachLabel } from './components/event-phase.lib'
-import { compactStartText } from './components/development-date.lib'
-import { compareEventStart } from './components/detail-network.lib'
 import * as S from './styles'
 import { type EventDetail, eventKeys, useEventDetail } from './use-event-detail'
 import { useEventMutation } from './use-event-mutation'
@@ -930,49 +925,13 @@ function EventDetailContent({
     const shown = (id: FoldableSectionId) =>
       visibleKey[FOLDABLE_SECTIONS.findIndex((section) => section.id === id)] ===
       '1'
-    /**
-     * 묶음의 전개 목차 — 본문과 **같은 차례**(국면이 있으면 국면별로 모은 순서)와 같은 표지.
-     * 본문은 번호 노드를 지웠는데 목차만 1·2·3을 달아, 본문에 없는 번호를 가리켰다 → 시작 날짜(앞 줄과 같은 해는 생략).
-     */
-    const collectionOutline = () => {
-      const dated = [...(event.childEvents ?? []), ...(event.extraChildren ?? [])].sort((first, second) =>
-        compareEventStart(first.startDate, second.startDate),
-      )
-      const chapters = [...(event.phases ?? [])].sort((left, right) => left.order - right.order)
-      const reachById = new Map(
-        dated.map((child) => [
-          child.id,
-          phaseReach(chapters, {
-            id: child.id,
-            phaseId: (child as { phaseId?: string | null }).phaseId ?? null,
-            startDate: child.startDate,
-            startDatePrecision: child.startDatePrecision,
-          }),
-        ]),
-      )
-      const ordered =
-        chapters.length > 0 ? orderByPhase(dated, reachById) : groupByPhase(dated, event).flatMap((group) => group.items)
-      return ordered.map((child, position) => {
-        const previous = ordered[position - 1]
-        /* 시작만 쓰되 정밀도는 끝까지 본 행 전체로 — 정밀도 없는 '7.1 ~ 12.31'은 '7월' */
-        const marker = compactStartText(child, previous ?? null) ?? undefined
-        if (chapters.length === 0) return { id: `narrative-${child.id}`, label: child.title, marker }
-        const reach = reachById.get(child.id)!
-        const chapter = reach.from != null ? chapters[reach.from - 1] : null
-        return {
-          id: `narrative-${child.id}`,
-          label: child.title,
-          marker,
-          chapter: chapter ? `${reach.from}국면 · ${chapter.title}` : phaseReachLabel(reach),
-        }
-      })
-    }
     const withParagraphs = (kind: 'background' | 'narrative' | 'aftermath') => {
-      /* 묶음의 전개는 하위 사건이 맡는다 — 목차도 화면과 같은 차례로 하위를 가리킨다 */
-      const children =
-        kind === 'narrative' && event.kind === 'COLLECTION'
-          ? collectionOutline()
-          : paragraphOutline(event, kind)
+      /*
+       * 묶음의 전개는 하위 사건 목록이라 목차에 다시 늘어놓지 않는다 — 본문(국면 목차)과 '하위 사건' 탭에 이미 있고,
+       * 본문이 국면으로 접혀 있으면 목차의 하위 줄은 눌러도 갈 곳이 없었다.
+       */
+      if (kind === 'narrative' && event.kind === 'COLLECTION') return undefined
+      const children = paragraphOutline(event, kind)
       return children.length >= 2 ? children : undefined
     }
 
@@ -1397,9 +1356,6 @@ function EventDetailContent({
           !hasOriginalDate ? () => setOpenOriginalDateSeq((seq) => seq + 1) : undefined
         }
         onAddSeries={!event.seriesId ? () => setOpenSeriesSeq((seq) => seq + 1) : undefined}
-        onAddImage={
-          (event.eventImages?.length ?? 0) === 0 ? () => revealSection('appendix') : undefined
-        }
         onWriteSummary={
           !hasSummary
             ? () => {
@@ -1417,11 +1373,6 @@ function EventDetailContent({
               : undefined
         }
         onWriteAftermath={!isVisible('aftermath') ? () => revealSection('aftermath') : undefined}
-        onOpenActors={() => {
-          setActorsWorkspaceOpen(true)
-          jumpToSection('actors')
-        }}
-        onOpenMetrics={() => jumpToSection('module-metrics')}
         onOpenForces={
           isMilitaryTabContext
             ? () => {
@@ -1431,25 +1382,6 @@ function EventDetailContent({
         }
         onOpenTerritory={() => openTerritorySection(true)}
         onOpenStatehood={openStatehoodSection}
-        onOpenTreaty={
-          !isVisible('treaties')
-            ? () => {
-                if (promoteTreaties) setOverviewTreatyOpened(true)
-                else setLinksWorkspaceOpen(true)
-                setTreatyOpenLinkSeq((seq) => seq + 1)
-                revealSection('treaties')
-              }
-            : undefined
-        }
-        onOpenContextLinks={() => {
-          setLinksWorkspaceOpen(true)
-          setContextLinkOpenSeq((seq) => seq + 1)
-          jumpToSection('context-links')
-        }}
-        onOpenLinks={() => {
-          setLinksWorkspaceOpen(true)
-          jumpToSection('network')
-        }}
       />
       <EventAiHub
         isCollection={isCollection}
@@ -1712,11 +1644,7 @@ function EventDetailContent({
                       />
                       {/* 회담/조약 사건은 조약이 그 사건의 결과물이라 개요에 둔다 */}
                       {promoteTreaties && treatiesSection}
-                      <OverviewCausalRail
-                        currentTitle={event.title}
-                        relations={relationsData}
-                        onOpenAllRelations={() => jumpToSection('network')}
-                      />
+                      {/* '앞뒤 흐름' 카드는 걷었다 — 연관 · 요인 탭의 인과 칸과 같은 내용이었다 */}
                     </>
                   )}
                 </>

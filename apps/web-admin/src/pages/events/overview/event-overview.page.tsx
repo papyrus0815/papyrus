@@ -89,7 +89,6 @@ import {
   WarDeclarationFlowPanel,
 } from './overview-sections'
 import { OverviewEventModal } from './overview-event-modal'
-import { GroupLanesPanel } from './overview-lanes'
 import { MapPanel } from './overview-map-panel'
 import { RelationsPanel } from './overview-relations-panel'
 import {
@@ -117,14 +116,16 @@ import * as S from './overview.styles'
 const SURVEY_VIEWS = [
   { id: 'timeline', label: '연표', hint: '하위 사건이 언제 일어났는지 — 간트 연표와 시기 분포', Icon: LuChartGantt },
   { id: 'participants', label: '참여국', hint: '어느 나라·인물이 몇 건에 나오는지', Icon: LuFlag },
-  { id: 'composition', label: '집계', hint: '유형·분야별 건수와 진영·수치', Icon: LuChartPie },
+  { id: 'composition', label: '집계', hint: '유형·분야별 건수와 진영·수치', Icon: LuChartPie, more: true },
   /* 어디서·왜 — 하위 전부의 핀과 하위끼리의 연결. 루트 상세의 지도·연관은 루트 자신만 봐서 안 보였다 */
   { id: 'map', label: '지도', hint: '하위 사건이 일어난 곳', Icon: LuMapPin },
-  { id: 'spacetime', label: '3D', hint: '시간 × 장소를 입체로', Icon: LuBox },
-  { id: 'links', label: '관계망', hint: '하위 사건끼리의 원인·결과 연결', Icon: LuNetwork },
+  { id: 'spacetime', label: '3D', hint: '시간 × 장소를 입체로', Icon: LuBox, more: true },
+  { id: 'links', label: '관계망', hint: '하위 사건끼리의 원인·결과 연결', Icon: LuNetwork, more: true },
   { id: 'records', label: '점검', hint: '하위 사건마다 빠진 기록 — 채운 비율', Icon: LuClipboardCheck },
 ] as const
 type SurveyView = (typeof SURVEY_VIEWS)[number]['id']
+/** 자주 안 보는 보기(집계·3D·관계망) — '더 보기'를 눌러야 탭 줄에 선다(고른 상태면 늘 보인다) */
+const isMoreView = (view: (typeof SURVEY_VIEWS)[number]) => 'more' in view && view.more
 const isSurveyView = (value: string | null): value is SurveyView =>
   SURVEY_VIEWS.some((view) => view.id === value)
 
@@ -295,6 +296,7 @@ export function EventOverviewPanel({
    * 탭 바꾸기 — 탭 줄이 위에 붙어 있을 만큼 내려와 있었으면 새 탭의 맨 위로 올린다.
    * 예전엔 스크롤 자리가 그대로라 긴 탭(기록 점검)은 중간부터 보였다.
    */
+  const [moreViewsOpen, setMoreViewsOpen] = useState(false)
   const switchView = (view: SurveyView) => {
     const bar = tabBarRef.current
     const stuck = bar
@@ -612,6 +614,8 @@ export function EventOverviewPanel({
     }
   }
 
+  const shownViews = SURVEY_VIEWS.filter((view) => !isMoreView(view) || moreViewsOpen || view.id === activeView)
+  const hiddenMoreCount = SURVEY_VIEWS.length - shownViews.length
   /** 숫자 칸 → 그 숫자를 펼친 탭. 칸 전체가 단추(Enter·Space) */
   const statLink = (view: SurveyView, label: string) => ({
     role: 'button' as const,
@@ -704,7 +708,7 @@ export function EventOverviewPanel({
       {/* 성격별 탭 — 머리 아래 따라온다. 거르기(묶음·나라·세부·시기)는 탭을 건너도 그대로 */}
       <S.SectionNav ref={tabBarRef}>
         <S.SectionTabs role="tablist" aria-label="하위 사건 보기 방식">
-        {SURVEY_VIEWS.map((view) => {
+        {shownViews.map((view) => {
           const selected = activeView === view.id
           const count =
             view.id === 'timeline'
@@ -732,9 +736,9 @@ export function EventOverviewPanel({
               onClick={() => switchView(view.id)}
               onKeyDown={(keyEvent: React.KeyboardEvent<HTMLButtonElement>) => {
                 if (keyEvent.key !== 'ArrowRight' && keyEvent.key !== 'ArrowLeft') return
-                const index = SURVEY_VIEWS.findIndex((item) => item.id === view.id)
+                const index = shownViews.findIndex((item) => item.id === view.id)
                 const step = keyEvent.key === 'ArrowRight' ? 1 : -1
-                const next = SURVEY_VIEWS[(index + step + SURVEY_VIEWS.length) % SURVEY_VIEWS.length]
+                const next = shownViews[(index + step + shownViews.length) % shownViews.length]
                 switchView(next.id)
                 document.getElementById(`survey-tab-${next.id}`)?.focus()
               }}
@@ -748,6 +752,16 @@ export function EventOverviewPanel({
           )
         })}
         </S.SectionTabs>
+        {hiddenMoreCount > 0 || moreViewsOpen ? (
+          <S.SectionNavMore
+            type="button"
+            aria-expanded={moreViewsOpen}
+            onClick={() => setMoreViewsOpen((open) => !open)}
+            title={moreViewsOpen ? '집계 · 3D · 관계망 접기' : '집계 · 3D · 관계망'}
+          >
+            {moreViewsOpen ? '접기' : `더 보기 ${hiddenMoreCount}`}
+          </S.SectionNavMore>
+        ) : null}
         {/* 내려가 있어도 거르기가 걸린 줄 알게 — 탭 줄(따라옴) 오른쪽 끝에 요약 + 한 번에 풀기.
             탭 목록(tablist) 밖에 둔다 — 탭 목록 안에는 탭만 */}
         {visibleIds && (
@@ -890,16 +904,7 @@ export function EventOverviewPanel({
       >
         {activeView === 'timeline' && (
           <>
-            {/* 묶음별 흐름 — 묶음마다 한 줄, 같은 때가 세로로 맞는다(아래 상세 간트와 같은 축) */}
-            <GroupLanesPanel
-              gantt={derived.gantt}
-              grouping={derived.grouping}
-              ordered={derived.ordered}
-              rootPhases={root.phases as EventPhase[] | undefined}
-              visibleIds={visibleIds}
-              numberById={derived.numberById}
-              onOpen={openEventById}
-            />
+            {/* '묶음별 흐름' 줄은 걷었다 — 바로 아래 간트가 같은 축·같은 사건을 다시 그렸다(묶음 거르기 칩이 묶음 구분을 맡는다) */}
             <GanttPanel
               root={{ id: root.id, domain: root.domain }}
               hideFiltered={selectedGroup !== null}

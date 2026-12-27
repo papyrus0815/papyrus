@@ -7,7 +7,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import {
-  FiBarChart2,
   FiBookOpen,
   FiCalendar,
   FiChevronDown,
@@ -17,7 +16,6 @@ import {
   FiFlag,
   FiGitMerge,
   FiGlobe,
-  FiImage,
   FiLayers,
   FiMap,
   FiPlus,
@@ -25,7 +23,6 @@ import {
   FiShield,
   FiShuffle,
   FiType,
-  FiUsers,
   FiZap,
 } from 'react-icons/fi'
 import styled from 'styled-components'
@@ -64,19 +61,13 @@ export interface EventAddRecordHubProps {
   onAddOriginalTitle?: () => void
   onAddOriginalDate?: () => void
   onAddSeries?: () => void
-  onAddImage?: () => void
   onWriteSummary?: () => void
   onWriteBackground?: () => void
   onWriteNarrative?: () => void
   onWriteAftermath?: () => void
-  onOpenActors: () => void
-  onOpenMetrics: () => void
   onOpenForces?: () => void
   onOpenTerritory: () => void
   onOpenStatehood: () => void
-  onOpenTreaty?: () => void
-  onOpenContextLinks: () => void
-  onOpenLinks: () => void
 }
 
 export function EventAddRecordHub({
@@ -86,19 +77,13 @@ export function EventAddRecordHub({
   onAddOriginalTitle,
   onAddOriginalDate,
   onAddSeries,
-  onAddImage,
   onWriteSummary,
   onWriteBackground,
   onWriteNarrative,
   onWriteAftermath,
-  onOpenActors,
-  onOpenMetrics,
   onOpenForces,
   onOpenTerritory,
   onOpenStatehood,
-  onOpenTreaty,
-  onOpenContextLinks,
-  onOpenLinks,
 }: EventAddRecordHubProps) {
   const [open, setOpen] = useState(false)
   const hostRef = useRef<HTMLSpanElement>(null)
@@ -164,17 +149,6 @@ export function EventAddRecordHub({
           },
         ]
       : []),
-    ...(onAddImage
-      ? [
-          {
-            id: 'image',
-            icon: <FiImage aria-hidden />,
-            title: '사료 · 대표 이미지',
-            description: '관련 사진·지도·사료 이미지를 캡션과 함께 등록합니다',
-            onSelect: onAddImage,
-          },
-        ]
-      : []),
   ]
 
   const narrativeItems: AddRecordHubItem[] = [
@@ -227,22 +201,6 @@ export function EventAddRecordHub({
   ]
 
   const actorAndOutcomeItems: AddRecordHubItem[] = [
-    {
-      id: 'actors',
-      icon: <FiUsers aria-hidden />,
-      title: '참여 주체 · 대립 진영',
-      description: '관여한 국가·인물·기관·정당·기업을 연결하고 진영을 나눕니다',
-      badge: '참여',
-      onSelect: onOpenActors,
-    },
-    {
-      id: 'metrics',
-      icon: <FiBarChart2 aria-hidden />,
-      title: '피해 · 규모 수치',
-      description: '병력·사상자·피해액·득표율 등 출처 기반 숫자를 기록합니다',
-      badge: '결과·수치',
-      onSelect: onOpenMetrics,
-    },
     ...(isMilitaryContext && onOpenForces
       ? [
           {
@@ -273,37 +231,6 @@ export function EventAddRecordHub({
     },
   ]
 
-  const linkItems: AddRecordHubItem[] = [
-    ...(onOpenTreaty
-      ? [
-          {
-            id: 'treaty',
-            icon: <FiFileText aria-hidden />,
-            title: '체결 · 관련 조약',
-            description: '이 사건에서 체결·비준·파기된 조약을 연결하거나 생성합니다',
-            badge: '연관',
-            onSelect: onOpenTreaty,
-          },
-        ]
-      : []),
-    {
-      id: 'relations',
-      icon: <FiShuffle aria-hidden />,
-      title: '소속 · 전후 인과 사건',
-      description: '소속된 큰 사건이나 원인이 된 사건·결과로 이어진 사건을 연결합니다',
-      badge: '연관',
-      onSelect: onOpenLinks,
-    },
-    {
-      id: 'context-links',
-      icon: <FiGlobe aria-hidden />,
-      title: '작용 요인 (지형 · 기후 · 법령 · 시설)',
-      description: '사건 전개에 영향을 준 지형·하천·기후·법령·기반시설을 연결합니다',
-      badge: '연관',
-      onSelect: onOpenContextLinks,
-    },
-  ]
-
   const sections: AddRecordHubSection[] = [
     ...(metaItems.length > 0
       ? [{ id: 'sec-meta', label: '비어 있는 표제 · 일시 · 사진', items: metaItems }]
@@ -311,8 +238,11 @@ export function EventAddRecordHub({
     ...(narrativeItems.length > 0
       ? [{ id: 'sec-narrative', label: '비어 있는 본문 서술', items: narrativeItems }]
       : []),
-    { id: 'sec-actors-outcomes', label: '참여 주체 · 사건 결과 · 수치', items: actorAndOutcomeItems },
-    { id: 'sec-links', label: '사건 관계망 · 작용 요인', items: linkItems },
+    /*
+     * 참여 주체·수치·조약·연관 사건·작용 요인·이미지는 걷었다 — 각 탭(참여·결과·연관·자료)에 같은 추가 단추가 있어
+     * 같은 일을 하는 길이 두 겹이었다. 여기는 탭에 자리가 없는 것(표제·일시·본문, 전력·영토·국가 변동)만.
+     */
+    { id: 'sec-actors-outcomes', label: '전력 · 영토 · 국가 변동', items: actorAndOutcomeItems },
   ]
 
   const runAction = (action: () => void) => {

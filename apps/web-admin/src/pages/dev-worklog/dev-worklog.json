@@ -1,5 +1,31 @@
 [
   {
+    "id": "wl-20261227-013",
+    "date": "2026-12-27",
+    "title": "사건 상세 겹치는 것 걷기 — 묶음별 흐름·앞뒤 흐름·목차 하위 줄 제거, 보기 7→4, 기록 추가 메뉴 축소",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "같은 내용을 여러 번 보여 주던 블록(하위 사건 탭 '묶음별 흐름', 개요 '앞뒤 흐름', 목차의 하위 사건 줄)을 걷고, 하위 사건 탭 보기를 4개 + '더 보기'로, 맨 위 '기록 추가' 메뉴를 탭에 자리가 없는 항목만 남게 줄였다.",
+    "details": [
+      "하위 사건 탭 '묶음별 흐름' 제거 — 바로 아래 간트가 같은 축·같은 사건을 다시 그렸음(overview-lanes.tsx 삭제)",
+      "개요 '앞뒤 흐름' 카드 제거 — 연관·요인 탭 인과 칸과 같은 내용(overview-causal-rail.tsx·spec 삭제)",
+      "오른쪽 목차: 묶음 사건의 전개 아래 하위 사건 줄 제거(본문이 국면으로 접혀 있으면 눌러도 갈 곳이 없었음) — 배경·전개·여파·댓글만",
+      "하위 사건 탭 보기 7 → 4(연표·참여국·지도·점검) + '더 보기 3'(집계·3D·관계망), 고른 보기는 늘 보임",
+      "'기록 추가' 메뉴: 참여 주체·수치·조약·연관 사건·작용 요인·이미지 항목 제거(각 탭에 같은 추가 단추) — 표제·일시·본문과 전력·영토·국가 변동만 남김"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/overview/event-overview.page.tsx",
+      "apps/web-admin/src/pages/events/overview/overview.styles.ts",
+      "apps/web-admin/src/pages/events/overview/overview-lanes.tsx",
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-workspace-hubs.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-workspace-hubs.spec.tsx",
+      "apps/web-admin/src/pages/events/detail/components/overview-causal-rail.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-012",
     "date": "2026-12-27",
     "title": "묶음 사건 '하위 종합' 탭 정리 — 이름을 '하위 사건'으로, 숫자 4칸·보기 탭 한 줄",
@@ -21,7 +47,7 @@
       "apps/web-admin/src/pages/events/detail/event-detail.page.tsx",
       "apps/web-admin/src/pages/events/detail/components/event-kind-guide-modal.tsx"
     ],
-    "commit": null,
+    "commit": "aaeb5f891",
     "author": "Claude"
   },
   {
@@ -41,7 +67,7 @@
       "apps/web-admin/src/pages/events/detail/components/detail-appendix.tsx",
       "apps/web-admin/src/pages/events/detail/event-detail.page.tsx"
     ],
-    "commit": null,
+    "commit": "aaeb5f891",
     "author": "Claude"
   },
   {
