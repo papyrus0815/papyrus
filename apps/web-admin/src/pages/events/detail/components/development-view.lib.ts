@@ -261,7 +261,11 @@ export function initialView(input: {
   const urlLevel = (Object.keys(VIEW_OF_LEVEL) as FoldLevel[]).find((level) => VIEW_OF_LEVEL[level] === input.urlView)
   if (urlLevel) return { kind: 'level', level: urlLevel }
   if (input.stored || input.totalCount < AUTO_FOLD_MIN) return null
-  if (input.hasChapterKeys) return { kind: 'level', level: 'chapters' }
+  /*
+   * 큰 갈래(하위 사건만, 그 안은 접음)가 먼저 — '시기 목차'는 국면 머리 두세 줄뿐이라 무엇이 일어났는지 안 보였고,
+   * '전부'는 2차 세계대전 48건이 4단까지 쏟아졌다. 하위 묶음이 없을 때만 국면 목차로.
+   */
   if (input.hasFoldable) return { kind: 'level', level: 'collections' }
+  if (input.hasChapterKeys) return { kind: 'level', level: 'chapters' }
   return null
 }

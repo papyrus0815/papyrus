@@ -251,6 +251,21 @@ describe('syncRowsWithServer', () => {
 })
 
 describe('splitTitlePeriod', () => {
+  it('제목 끝 줄표 뒤 날짜도 떼어 날짜 줄로 올린다', () => {
+    expect(splitTitlePeriod('휴전 — 2025-06-24')).toEqual({ title: '휴전', period: '2025-06-24' })
+    expect(splitTitlePeriod('개전 – 1950년 6월 25일')).toEqual({ title: '개전', period: '1950년 6월 25일' })
+    expect(splitTitlePeriod('철수 - 1953-07 ~ 1953-08')).toEqual({ title: '철수', period: '1953-07 ~ 1953-08' })
+  })
+
+  it('줄표 뒤가 날짜가 아니거나 낱말 속 숫자면 그대로 둔다', () => {
+    expect(splitTitlePeriod('개전 — 라이징 라이언 작전')).toEqual({ title: '개전 — 라이징 라이언 작전', period: null })
+    expect(splitTitlePeriod('결과 — 6월 14일~21일의 상호 공습전')).toEqual({
+      title: '결과 — 6월 14일~21일의 상호 공습전',
+      period: null,
+    })
+    expect(splitTitlePeriod('F-15 요격전')).toEqual({ title: 'F-15 요격전', period: null })
+  })
+
   it('제목 앞 날짜도 시기로 뗀다', () => {
     expect(splitTitlePeriod('1997년 7월 8일 NATO 정상회의 초청')).toEqual({
       title: 'NATO 정상회의 초청',

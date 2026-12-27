@@ -37,6 +37,10 @@ export const EDITOR_WIDTH = PROSE_WIDTH
 export const BREAKOUT_MAX = 160
 const ASIDE_WIDTH = 'clamp(308px, 22cqi, 364px)'
 const COLUMN_GAP = 'clamp(28px, 2.8cqi, 44px)'
+/** 지면 최대 폭 — 여백 40 + 본문 열(가독폭 840 + 머리 단추 자리) + 간격 44 + 장부 364 */
+const BODY_MAX_WIDTH = '1360px'
+/** 장부를 접었을 때 — 본문 한 열이라 더 좁게 모은다(가독폭 840 + 양옆 여백) */
+const BODY_MAX_WIDTH_COLLAPSED = '1120px'
 
 export const breakoutGutter = '0px'
 
@@ -68,6 +72,14 @@ export const proseMeasure = css`
   [role='region'] table ul,
   [role='region'] table ol {
     max-width: none;
+  }
+
+  /*
+   * 문단 태그 없이 글이 바로 든 본문(예전 형식의 '개괄') — p 규칙이 닿지 않아 와이드 모니터에서 한 줄이
+   * 1,800px(190자)까지 늘었다. 표가 없는 본문은 상자째 가독폭으로 묶는다.
+   */
+  [role='region']:not(:has(table)) {
+    max-width: ${PROSE_MAX_WIDTH};
   }
 `
 
@@ -165,6 +177,8 @@ export const PageInner = styled.div`
   width: 100%;
   min-height: calc(var(--canvas-height, 100vh) - var(--detail-topbar-h, 43px));
   margin: 0;
+  /* 고정 탭 줄 바탕이 화면 끝까지 늘어나도(TabsArea ::before/::after) 가로 스크롤이 생기지 않게 — clip은 sticky를 깨지 않는다 */
+  overflow-x: clip;
   /*
    * ⚠️ CSS 컨테이너 쿼리는 컨테이너 요소 자기 자신에는 매칭되지 않는다.
    *    PageInner 자체에 padding + @container 오버라이드를 두면 넓은 화면에서도 기본 하단 패딩(116px)이
@@ -231,7 +245,13 @@ export const Body = styled.div`
       'main aside';
     gap: 0 ${COLUMN_GAP};
     width: 100%;
-    max-width: none;
+    /*
+     * 와이드 모니터에서 지면을 가운데로 모은다 — 글은 840px에서 멈추는데 '줄여 보기'·장부(목차)는 화면 끝에
+     * 붙어, 2560 화면에선 본문과 장부가 1,000px 떨어졌다. 제목·탭·본문이 한 시작선에 서고(제목만 왼쪽 끝에 두니
+     * 시작선이 둘로 갈라져 어색했다), 고정 탭 줄의 바탕만 화면 끝까지 늘린다(TabsArea).
+     */
+    max-width: ${BODY_MAX_WIDTH};
+    margin-inline: auto;
     padding: 0 0 0 clamp(24px, 3vw, 40px);
     min-height: calc(var(--canvas-height, 100vh) - var(--detail-topbar-h, 43px));
   }
@@ -259,6 +279,7 @@ export const Body = styled.div`
         'hero'
         'tabs'
         'main';
+      max-width: ${BODY_MAX_WIDTH_COLLAPSED};
       padding-right: clamp(24px, 3vw, 40px);
     }
   }
@@ -296,6 +317,11 @@ export const Aside = styled.aside`
     [data-inspector-collapsed] > & {
       display: none;
     }
+  }
+
+  /* 지면이 가운데로 모이는 폭 — 장부 바탕이 화면 중간에서 끊겨 띠처럼 보이지 않게 바탕은 지면과 같게(경계선만) */
+  @container eventdetail (min-width: 1361px) {
+    background: transparent;
   }
 `
 
@@ -340,6 +366,37 @@ export const TabsArea = styled.div`
     background: ${({ theme }) => ledgerBackground(theme.mode)};
     box-shadow: ${({ theme }) =>
       theme.mode === 'dark' ? '0 10px 14px -12px rgba(0, 0, 0, 0.9)' : '0 10px 14px -12px rgba(0, 0, 0, 0.18)'};
+  }
+
+  /*
+   * 지면이 가운데로 모여도 고정된 탭 줄은 화면 왼쪽 끝부터 이어진다 — 가운데 1360px만 떠 그림자가 중간에서
+   * 끊겼다. 오른쪽은 장부 경계선까지(장부는 따로 스크롤되는 목차라 덮지 않는다). 넓은 탭은 장부가 히어로 옆에만
+   * 있어 오른쪽 끝까지 잇는다. 바탕·그림자는 탭 줄과 같다.
+   */
+  /* 이음매에서 그림자가 끊기지 않게 16px 겹치고, 탭 글자 밑(z-index -1)에 깐다 */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    background: inherit;
+    box-shadow: inherit;
+    pointer-events: none;
+  }
+  &::before {
+    right: calc(100% - 16px);
+    width: 100vmax;
+  }
+  &::after {
+    left: calc(100% - 16px);
+    /* 보통 탭 — 장부 경계선까지(열 간격만큼) */
+    width: calc(${COLUMN_GAP} + 16px);
+  }
+  [data-wide]:not([data-inspector-collapsed]) > &::after,
+  [data-inspector-collapsed] > &::after {
+    width: 100vmax;
   }
 
   @container eventdetail (min-width: 920px) {
@@ -522,9 +579,13 @@ export const Tab = styled.button<{ $active: boolean }>`
   }
 
   /* 아직 기록이 없는 탭 — 고를 수는 있되 '여기 뭔가 있다'로 읽히지 않게. 선택되면 보통 탭처럼 */
+  /* (예전엔 metaText = 보통 탭 글자색과 같아 흐려지지 않았다 — 실측 163/163) */
   &[data-empty]:not([aria-selected='true']) {
-    color: ${metaText};
     font-weight: 400;
+    opacity: 0.5;
+  }
+  &[data-empty]:not([aria-selected='true']):hover {
+    opacity: 0.85;
   }
 `
 

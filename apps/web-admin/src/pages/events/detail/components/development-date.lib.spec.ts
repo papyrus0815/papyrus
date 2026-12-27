@@ -1,4 +1,4 @@
-import { compactRowDate, compactStartText, shortSpanText } from './development-date.lib'
+import { compactRowDate, compactStartText, shortSpanText, sameDayRuns } from './development-date.lib'
 
 const day = (iso: string, end?: string) => ({
   startDate: iso,
@@ -130,5 +130,38 @@ describe('정밀도 없는 1일 ~ 말일 = 월만 아는 기간', () => {
   })
   it('머리 부제 — 각자의 정밀도 그대로', () => {
     expect(shortSpanText([raw('0974-01-01', '0974-12-31'), raw('0978-04-01', '0978-12-31')])).toBe('974 ~ 978.12')
+  })
+})
+
+describe('sameDayRuns', () => {
+  const day = (id: string, startDate: string, isCollection = false) => ({
+    id,
+    startDate,
+    startDatePrecision: 'day',
+    isCollection,
+  })
+  it('같은 날 개별 사건이 4건 이상 잇따르면 한 묶음 — 첫 행 id로', () => {
+    const runs = sameDayRuns([
+      day('a', '1941-06-21'),
+      day('b', '1941-06-22T03:15:00'),
+      day('c', '1941-06-22T04:00:00'),
+      day('d', '1941-06-22'),
+      day('e', '1941-06-22T21:15:00'),
+      day('f', '1941-06-23'),
+    ])
+    expect([...runs.keys()]).toEqual(['b'])
+    expect(runs.get('b')?.label).toBe('1941년 6월 22일')
+    expect([...(runs.get('b')?.ids ?? [])]).toEqual(['b', 'c', 'd', 'e'])
+  })
+  it('묶음 행이 끼면 끊고, 3건 이하는 묶지 않는다', () => {
+    const runs = sameDayRuns([
+      day('a', '1941-06-22'),
+      day('b', '1941-06-22'),
+      day('x', '1941-06-22', true),
+      day('c', '1941-06-22'),
+      day('d', '1941-06-22'),
+      day('e', '1941-06-22'),
+    ])
+    expect(runs.size).toBe(0)
   })
 })

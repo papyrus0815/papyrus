@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** 접기 상태 저장 열쇠 — 사건마다. 다른 사건에 다녀와도 접어 둔 그대로(예전엔 돌아오면 5,000px가 다 펼쳐졌다) */
-const FOLD_STORAGE_PREFIX = 'event-development-fold:'
+/* v2 — 첫 보기 기본이 '시기 목차'→'큰 갈래'로 바뀌었다. 예전 기본 접기도 기억으로 저장돼 새 기본이 닿지 않으므로 열쇠를 바꾼다 */
+const FOLD_STORAGE_PREFIX = 'event-development-fold:v2:'
 
 function readFoldState(eventId: string): {
   collapsed: Set<string>

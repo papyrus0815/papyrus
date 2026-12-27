@@ -1942,6 +1942,7 @@ function EventDetailContent({
               <S.AsideSticky>
                 <DetailFacts
                   event={event}
+                  hideParticipants={activeTab === 'actors'}
                   onPatch={onPatch}
                   contemporaryLink={<ContemporaryHeadsLink event={event} />}
                   onCountryClick={onCountryClick}

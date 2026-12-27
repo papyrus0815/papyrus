@@ -224,3 +224,48 @@ export function shortSpanText(rows: ReadonlyArray<DatedRow>): string | null {
   const time = timeOf(first)
   return `${yearLabel(first.year)}${tailAfterYear(first)}${time ? ` ${time}` : ''}${endText(first, last)}`
 }
+
+/* ───────────────────────── 같은 날 묶음 ───────────────────────── */
+
+/** 같은 날 사건이 이만큼 잇따르면 날짜 머리 하나로 묶는다(2차 세계대전 1941.6.22 하루 17건이 시각만 늘어섰다) */
+export const DAY_RUN_MIN = 4
+
+export interface DayRun {
+  /** 접기 열쇠 — 'YYYY-M-D' */
+  key: string
+  /** 머리 — '1941년 6월 22일' */
+  label: string
+  ids: ReadonlySet<string>
+}
+
+/**
+ * 잇따른 같은 날(일 단위) 개별 사건 구간 — 첫 행 id → 구간. 묶음 행은 큰 갈래라 구간에 넣지 않고 끊는다
+ * (그날 시작한 '바르바로사 북부전선'이 '6월 22일' 안에 숨으면 안 된다). 날짜가 일 단위가 아니어도 끊는다.
+ */
+export function sameDayRuns(
+  rows: ReadonlyArray<DatedRow & { id: string; isCollection?: boolean }>,
+  min = DAY_RUN_MIN,
+): Map<string, DayRun> {
+  /* 잇따른 같은 날 행끼리 — 일 단위 날짜가 없거나 묶음이면 열쇠 null(끊김) */
+  const spans: Array<{ key: string | null; label: string; ids: string[] }> = []
+  for (const row of rows) {
+    const start = row.isCollection ? null : pointsOf(row).start
+    const key = start && start.precision === 'day' ? `${start.year}-${start.month}-${start.day}` : null
+    const last = spans[spans.length - 1]
+    if (key != null && last?.key === key) {
+      last.ids.push(row.id)
+      continue
+    }
+    spans.push({
+      key,
+      label: start ? `${yearLabel(start.year)}년 ${start.month}월 ${start.day}일` : '',
+      ids: [row.id],
+    })
+  }
+  const runs = new Map<string, DayRun>()
+  for (const span of spans) {
+    if (span.key != null && span.ids.length >= min)
+      runs.set(span.ids[0], { key: span.key, label: span.label, ids: new Set(span.ids) })
+  }
+  return runs
+}

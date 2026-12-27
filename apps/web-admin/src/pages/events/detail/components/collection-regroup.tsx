@@ -232,9 +232,9 @@ export function ExpandToggle({
   count: number
 }) {
   return (
-    <ExpandButton type="button" aria-expanded={expanded} aria-label={`${title} 하위 사건 ${expanded ? '접기' : '펼치기'}`} onClick={onToggle}>
+    <ExpandButton type="button" title={`하위 사건 ${count}건`} aria-expanded={expanded} aria-label={`${title} 하위 사건 ${expanded ? '접기' : '펼치기'}`} onClick={onToggle}>
+      {count}
       {expanded ? <FiChevronDown aria-hidden /> : <FiChevronRight aria-hidden />}
-      하위 {count}
     </ExpandButton>
   )
 }
@@ -532,16 +532,21 @@ const BarHint = styled.span`
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
+/* 하위 수 방울 — '7 ›'. 글('하위 7')이 행마다 붙어 어수선해 숫자만, 풀이는 aria·툴팁 */
 const ExpandButton = styled.button`
+  align-self: center;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 4px 0 0;
+  gap: 1px;
+  height: 20px;
+  padding: 0 4px 0 8px;
   border: none;
-  background: none;
+  border-radius: 999px;
+  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   cursor: pointer;
 

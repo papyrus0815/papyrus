@@ -282,6 +282,14 @@ export function mergeSectionPayload(
 const TITLE_PERIOD = /\s*\(\s*((?:서기|기원전|BC|AD|B\.C\.|A\.D\.)?\s*\d[^()]*)\)\s*$/
 
 /**
+ * 제목 **끝**의 줄표 뒤 날짜 — '휴전 — 2025-06-24'·'개전 – 1950년 6월 25일'·'철수 - 1953-07 ~ 1953-08'.
+ * 이 꼴은 떼어지지 않아 제목에 ISO 날짜가 그대로 남고, 위 날짜 줄(본문 첫머리에서 뽑은 '6월 23일')과
+ * 한 단락에 날짜가 두 번·두 꼴로 섰다. 줄표 앞뒤 공백이 있어야 한다 — 'F-15'·'1950-53' 같은 낱말은 건드리지 않는다.
+ */
+const TRAILING_DASH_PERIOD =
+  /\s+[—–-]\s+((?:BC\s*|기원전\s*)?\d{3,4}(?:-\d{2}(?:-\d{2})?|년(?:\s*\d{1,2}월(?:\s*\d{1,2}일)?)?)(?:\s*[~–]\s*(?:\d{3,4}(?:-\d{2}(?:-\d{2})?|년)?\s*)?(?:\d{1,2}월\s*)?(?:\d{1,2}일)?)?)\s*$/
+
+/**
  * 제목 **앞**의 날짜 — '1997년 7월 8일 NATO 초청'·'1872-10-14 개통식'·'1970년대: 투기꾼'.
  * 날짜 뒤에 공백이나 구분 기호가 와야 한다 — '1949년의 위기'처럼 낱말에 붙은 연도는 제목의 일부다.
  */
@@ -328,6 +336,8 @@ export function addHeadingAnchors(html: string, anchorId: string): string {
 export function splitTitlePeriod(title: string): { title: string; period: string | null } {
   const match = TITLE_PERIOD.exec(title)
   if (match && match.index !== 0) return { title: title.slice(0, match.index), period: match[1].trim() }
+  const dashed = TRAILING_DASH_PERIOD.exec(title)
+  if (dashed && dashed.index > 0) return { title: title.slice(0, dashed.index), period: dashed[1].trim() }
   const leading = LEADING_PERIOD.exec(title.trim())
   if (leading) return { title: leading[2].trim(), period: leading[1].trim() }
   return { title, period: null }

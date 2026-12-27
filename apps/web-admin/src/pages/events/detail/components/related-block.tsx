@@ -647,6 +647,7 @@ export function RelatedBlock({
               </CausalFlowHead>
               {beforeItems.length === 0 ? (
                 <CausalFlowEmptySlot>
+                  <CausalEmptyNote>아직 없음</CausalEmptyNote>
                   <CausalQuickAddBtn
                     type="button"
                     onClick={() => openPickerForDirection('incoming')}
@@ -734,6 +735,7 @@ export function RelatedBlock({
               </CausalFlowHead>
               {afterItems.length === 0 ? (
                 <CausalFlowEmptySlot>
+                  <CausalEmptyNote>아직 없음</CausalEmptyNote>
                   <CausalQuickAddBtn
                     type="button"
                     onClick={() => openPickerForDirection('outgoing')}
@@ -1118,6 +1120,17 @@ const CausalFlowEmptySlot = styled.div`
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
+`
+
+/** 읽기 모드의 빈 칸 — '추가' 단추가 숨으면 머리만 덩그러니 남아, 비었다는 것만 조용히 말한다 */
+const CausalEmptyNote = styled.span`
+  display: none;
+  font-size: 12.5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+
+  [data-reading] & {
+    display: inline;
+  }
 `
 
 const CausalQuickAddBtn = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`

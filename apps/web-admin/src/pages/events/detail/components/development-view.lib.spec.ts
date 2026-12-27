@@ -132,12 +132,13 @@ describe('initialView', () => {
     expect(initialView({ ...base, totalCount: 24 })).toBeNull()
   })
   it('25건부터 접는다 — 대불동맹(39)·제헌(31)·동부전선(29)이 한 건 차이로 다 펼쳐지던 경계', () => {
-    expect(initialView({ ...base, totalCount: 25 })).toEqual({ kind: 'level', level: 'chapters' })
-    expect(initialView({ ...base, totalCount: 39 })).toEqual({ kind: 'level', level: 'chapters' })
+    expect(initialView({ ...base, totalCount: 25 })).toEqual({ kind: 'level', level: 'collections' })
+    expect(initialView({ ...base, totalCount: 39 })).toEqual({ kind: 'level', level: 'collections' })
   })
-  it('큰 트리 첫 방문 — 국면이 있으면 국면만, 없으면 묶음만', () => {
-    expect(initialView(base)).toEqual({ kind: 'level', level: 'chapters' })
+  it('큰 트리 첫 방문 — 하위 묶음이 있으면 큰 갈래, 없으면 국면 목차', () => {
+    expect(initialView(base)).toEqual({ kind: 'level', level: 'collections' })
     expect(initialView({ ...base, hasChapterKeys: false })).toEqual({ kind: 'level', level: 'collections' })
+    expect(initialView({ ...base, hasFoldable: false })).toEqual({ kind: 'level', level: 'chapters' })
     expect(initialView({ ...base, hasChapterKeys: false, hasFoldable: false })).toBeNull()
   })
 })

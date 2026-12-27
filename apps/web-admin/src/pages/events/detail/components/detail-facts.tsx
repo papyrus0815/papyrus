@@ -70,6 +70,11 @@ import { EventSeriesLinkModal } from './series-flow-strip'
 
 interface DetailFactsProps {
   event: EventDetail
+  /**
+   * 참여 탭을 보는 중 — 본문이 곧 참여국·인물·진영·부대 목록이라 장부의 같은 요약(참여국 5곳·주요 인물 7명…)을
+   * 접는다. 날짜·위치·결과·사상자는 그대로.
+   */
+  hideParticipants?: boolean
   onPatch: (patch: UpdateEventDto) => void
   /** 히어로에서 옮겨온 '동시대 수장 비교' 진입점(연도가 있을 때만 렌더). */
   contemporaryLink?: React.ReactNode
@@ -162,6 +167,7 @@ function summarizeCasualtyObservations(
 
 export function DetailFacts({
   event,
+  hideParticipants = false,
   onPatch,
   contemporaryLink,
   onCountryClick,
@@ -522,7 +528,7 @@ export function DetailFacts({
             <ClampedText title={outcome}>{outcome}</ClampedText>
           </FactRow>
         )}
-        {unnamedSides ? (
+        {hideParticipants ? null : unnamedSides ? (
           <FactRow label="진영">
             <JumpButton type="button" onClick={() => jumpTo('actors')} title="진영 이름이 아직 기본값입니다 — 참여 탭에서 수정">
               {sides.length}개 · 이름 짓기
@@ -546,7 +552,7 @@ export function DetailFacts({
         )}
 
         {/* 헤더에서 국가·인물을 뺐으므로 우측 사실 장부가 참여국과 주요 인물을 요약한다 */}
-        {roleGroups.length > 0 && roleGroups.map((group) => {
+        {!hideParticipants && roleGroups.length > 0 && roleGroups.map((group) => {
           const shown = group.countries.slice(0, COUNTRIES_PER_ROLE)
           const overflow = group.countries.length - shown.length
           return (
@@ -586,7 +592,7 @@ export function DetailFacts({
           )
         })}
 
-        {relatedPersons.length > 0 && (() => {
+        {!hideParticipants && relatedPersons.length > 0 && (() => {
           const shownPersons = relatedPersons.slice(0, PERSONS_PREVIEW_LIMIT)
           const personOverflow = relatedPersons.length - shownPersons.length
           return (
@@ -658,7 +664,7 @@ export function DetailFacts({
           )
         })()}
 
-        {uniqueDeployedUnits.length > 0 && (() => {
+        {!hideParticipants && uniqueDeployedUnits.length > 0 && (() => {
           const shownUnits = uniqueDeployedUnits.slice(0, UNITS_PREVIEW_LIMIT)
           const unitOverflow = uniqueDeployedUnits.length - shownUnits.length
           return (

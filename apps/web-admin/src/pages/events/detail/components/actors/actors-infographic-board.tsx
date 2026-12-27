@@ -11,6 +11,7 @@ import {
 } from '@/entities/event/ui/ledger-tokens'
 import { type Observation } from '@/shared/api/evidence'
 import { type SideUnitView } from '@/shared/api/event-sides'
+import { useInlineReadOnly } from '@/shared/ui/inline-edit'
 
 import { type EventDetail } from '../../use-event-detail'
 import { withSideColors } from '../side-colors'
@@ -286,7 +287,16 @@ export function ConfrontationRatioStrip({
   sideStats: ComputedSideConfrontation
   onShowMetrics?: () => void
 }) {
+  const readOnly = useInlineReadOnly()
   if (!sideStats.hasAnyMembersOrMetrics) return null
+  /*
+   * 읽기 모드 — 수치가 하나도 없으면 막대는 '나라 수' 비례(5개국:6개국 → 42:58)라 2차 대전 세력이 42:58처럼
+   * 읽혔다. 읽는 화면에선 세우지 않는다(편집 모드에선 '수치 기록하기' 길잡이로 남긴다).
+   */
+  if (readOnly && sideStats.mode === 'count' && !sideStats.hasAnyLossData) return null
+  /* '수치 기록하기'는 편집 길잡이 — 읽기 모드엔 '상세 비교'만 */
+  const metricsLink =
+    sideStats.mode !== 'count' || sideStats.hasAnyLossData ? '수치 상세 비교 →' : readOnly ? null : '수치 기록하기 →'
   return (
     <SingleBarWrap>
       <SingleTugTrack role="img" aria-label={`${sideStats.metricName ?? '참여 세력'} 비교`}>
@@ -307,13 +317,11 @@ export function ConfrontationRatioStrip({
           {sideStats.primaryDuelMeta?.ratioText && sideStats.primaryDuelMeta.largerSideName
             ? `${sideStats.metricName} — ${sideStats.primaryDuelMeta.largerSideName}${subjectParticle(sideStats.primaryDuelMeta.largerSideName)} ${sideStats.primaryDuelMeta.ratioText}`
             : (sideStats.metricName ?? '참여 세력 비중')}
-          {onShowMetrics && (
+          {onShowMetrics && metricsLink && (
             <>
               {' · '}
               <MetricsInlineBtn type="button" onClick={onShowMetrics}>
-                {sideStats.mode !== 'count' || sideStats.hasAnyLossData
-                  ? '수치 상세 비교 →'
-                  : '수치 기록하기 →'}
+                {metricsLink}
               </MetricsInlineBtn>
             </>
           )}
@@ -349,6 +357,7 @@ export function ActorsInfographicBoard({
   suppressSideMatchup = false,
   onShowMetrics,
 }: ActorsInfographicBoardProps) {
+  const readOnly = useInlineReadOnly()
   const coloredSides = useMemo(
     () => withSideColors((event.sides ?? []).filter((side) => !side.parentSideId)),
     [event.sides],
@@ -511,7 +520,7 @@ export function ActorsInfographicBoard({
                     sideStats.primaryDuelMeta.largerSideName
                       ? `${sideStats.metricName} — ${sideStats.primaryDuelMeta.largerSideName}${subjectParticle(sideStats.primaryDuelMeta.largerSideName)} ${sideStats.primaryDuelMeta.ratioText}`
                       : (sideStats.metricName ?? '참여 세력 비중')}
-                    {onShowMetrics && (
+                    {onShowMetrics && (!readOnly || sideStats.mode !== 'count' || sideStats.hasAnyLossData) && (
                       <>
                         {' · '}
                         <MetricsInlineBtn type="button" onClick={onShowMetrics}>

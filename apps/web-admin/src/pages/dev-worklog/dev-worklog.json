@@ -1,5 +1,122 @@
 [
   {
+    "id": "wl-20261228-004",
+    "date": "2026-12-28",
+    "title": "사건 상세 전개 — 깔끔·귀엽게(숫자 방울·아이콘 보기·점 노드)",
+    "category": "ui",
+    "status": "done",
+    "summary": "'지저분하다' — 전개의 글 머리줄·글 단추·굵은 막대·네모 노드·'하위 7' 글·점선 꼬리를 숫자 방울과 Lucide 아이콘으로 바꿨다. 풀이는 툴팁.",
+    "details": [
+      "머리: '하위 사건 11건 · 그 아래까지 48건 · 기간' → '11/48' 배지(툴팁에 풀이)",
+      "보기 단추 4개 글 → LuRows3·LuBookOpen·LuListTree·LuClock3 아이콘(title·aria-label) · '일부 접힘' 글 제거",
+      "국면 머리: 굵은 검은 막대 → 번호 방울, '1국면' 글·건수 제거(접혔을 때만 건수 방울), 설명 한 줄+툴팁, 접기 꺾쇠는 방울 위에 hover로",
+      "노드: 개별 = 작은 채운 점, 묶음 = 고리 · 연도 굵은 검정 → 같은 회색 계열",
+      "하위 수 '› 하위 7' → '7 ›' 방울 · '비어 있음'·목록 끝 점선 꼬리는 편집 때만"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/collection-development.tsx",
+      "apps/web-admin/src/pages/events/detail/components/collection-development.styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/collection-regroup.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-003",
+    "date": "2026-12-28",
+    "title": "사건 상세 전개 — 큰 갈래 기본 보기·묶음 안 국면 머리 제거·같은 날 묶기",
+    "category": "ui",
+    "status": "done",
+    "summary": "하위가 많은 사건(2차 세계대전 48건·4단)의 전개가 '국면 3줄' 아니면 '전부 쏟아짐' 둘뿐이라 읽기 어려웠다. 첫 보기를 큰 갈래(하위 사건 + 하위 수)로, 묶음 안의 '1국면·2국면' 머리를 없애고, 같은 날 4건 이상은 날짜 머리 하나로 접었다.",
+    "details": [
+      "initialView: 하위 묶음이 있으면 'collections'(큰 갈래) 먼저, 없을 때만 국면 목차 · 보기 단추 순서 큰 갈래 → 시기 목차 → 전부",
+      "접기 기억 열쇠 v2 — 예전 기본(국면 목차)이 기억으로 저장돼 있어 새 기본이 닿지 않던 것",
+      "하위 묶음의 국면 구간(nestedRuns)을 비움 — 국면은 이 사건의 시기에만, 접힌 묶음의 국면 요약 줄도 제거",
+      "sameDayRuns: 잇따른 같은 날 개별 사건 ≥4건 → '1941년 6월 22일 · 16건' 머리(기본 접힘, hidden=until-found로 ⌘F 닿으면 펼침) · 묶음 행은 끊는다"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/collection-development.tsx",
+      "apps/web-admin/src/pages/events/detail/components/collection-development.styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/development-date.lib.ts",
+      "apps/web-admin/src/pages/events/detail/components/development-date.lib.spec.ts",
+      "apps/web-admin/src/pages/events/detail/components/development-view.lib.ts",
+      "apps/web-admin/src/pages/events/detail/components/development-view.lib.spec.ts",
+      "apps/web-admin/src/pages/events/detail/components/use-development-fold.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-002",
+    "date": "2026-12-28",
+    "title": "사건 상세 전개 가독성 — 날짜 왼쪽 칸·한 줄 행·묶음만 굵게",
+    "category": "ui",
+    "status": "done",
+    "summary": "2차 세계대전 전개(하위 48건, 6.22 하루 24건)가 날짜 줄+굵은 제목 줄의 두 줄 행으로 쌓여 읽기 힘들었다. 넓은 화면에선 날짜를 108px 왼쪽 칸으로 빼 한 행 한 줄로, 굵기는 묶음 제목만 남겼다.",
+    "details": [
+      "Grab: @container eventdetail ≥720px에서 grid(날짜 칸 108px + 제목) — 좁은 화면은 예전 두 줄",
+      "StepTitle: 묶음 650 · 개별 사건 450(전엔 모두 600) · 하위 단 14→14.5px",
+      "YearText 800→700 — 해가 바뀌는 행 표지는 유지하되 덜 튀게"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/collection-development.tsx",
+      "apps/web-admin/src/pages/events/detail/components/collection-development.styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-001",
+    "date": "2026-12-28",
+    "title": "사건 상세 디자인 다듬기 — 읽기 모드 편집 흔적·빈 탭·더 보기·제목 날짜·장부 중복",
+    "category": "ui",
+    "status": "done",
+    "summary": "검토에서 나온 5가지를 고쳤다: 읽기 모드에 남던 '수치 기록하기'·나라 수 비례 막대(42:58)·⋯ 테두리·빈 인과 칸, 흐려지지 않던 빈 탭, 글자를 덮던 '더 보기', 제목에 남던 ISO 날짜, 참여 탭에서 장부와 본문이 같은 목록을 두 번 보이던 것.",
+    "details": [
+      "읽기 모드: 수치가 없으면 진영 비중 막대를 세우지 않음(나라 수 비례라 오해), '수치 기록하기'는 편집 때만 · '이후·결과 사건' 빈 칸엔 '아직 없음'",
+      "PopoverMenu ⋯ 단추 테두리 제거(앱 공용) — 옆 아이콘 단추와 같은 결, hover·열림은 옅은 면",
+      "빈 탭: data-empty 색이 보통 탭과 같아(실측 163/163) 안 흐려지던 것을 opacity 0.5로",
+      "ClampedProse: 마지막 줄 끝 그라데이션 → 높이 고정 + float '… 더 보기'(글이 낱말 단위로 그 앞에서 끊김)",
+      "splitTitlePeriod: '휴전 — 2025-06-24'처럼 줄표 뒤 날짜도 날짜 줄로(목차·하위 나누기도 같은 규칙) — 날짜 두 번·두 꼴 해소",
+      "참여 탭에선 장부의 진영·참여국·주요 인물·참전 부대 요약을 접음(hideParticipants)"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/actors/actors-infographic-board.tsx",
+      "apps/web-admin/src/shared/ui/popover-menu/popover-menu.tsx",
+      "apps/web-admin/src/pages/events/detail/components/related-block.tsx",
+      "apps/web-admin/src/pages/events/detail/styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/actors/actors.styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/actors/clamped-prose.tsx",
+      "apps/web-admin/src/pages/events/detail/components/narrative-sections.lib.ts",
+      "apps/web-admin/src/pages/events/detail/components/narrative-sections.spec.ts",
+      "apps/web-admin/src/pages/events/detail/components/detail-facts.tsx",
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261227-017",
+    "date": "2026-12-27",
+    "title": "사건 상세 — 와이드 모니터에서 지면을 가운데로, 고정 탭 줄 바탕은 화면 끝까지",
+    "category": "ui",
+    "status": "done",
+    "summary": "2560 화면에서 '개괄' 문단이 한 줄 1,800px(약 190자)까지 늘고, 장부·목차가 본문과 1,000px 떨어지던 것을 정리했다. 지면(제목·탭·본문·장부)을 최대 1360px로 가운데 모아 한 시작선에 세우고, 고정된 탭 줄의 바탕·그림자만 화면 끝까지 늘렸다. 문단 태그 없는 본문도 가독폭 840px.",
+    "details": [
+      "proseMeasure: 표가 없는 [role=region] 본문은 상자째 840px — p 없이 글이 바로 든 예전 형식 '개괄'이 빠져 있었다",
+      "Body(≥920 2열): max-width 1360px + margin-inline auto · 장부 접힘 1120px",
+      "TabsArea ::before/::after — 바탕·그림자를 왼쪽 화면 끝까지, 오른쪽은 장부 경계선까지(넓은 탭·장부 접힘은 화면 끝까지). 이음매 16px 겹침 + z-index -1",
+      "PageInner overflow-x: clip — 늘린 바탕이 가로 스크롤을 만들지 않게(sticky 유지)",
+      "시도 후 되돌림: 제목·탭만 전체 폭·본문만 가운데 — 시작선이 둘로 갈라져 어색했다",
+      "지면이 모이는 폭(≥1361)에선 장부 바탕을 지면과 같게(경계선만) · 1440 이하 화면은 그대로"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261227-016",
     "date": "2026-12-27",
     "title": "하위 사건 연표 — 시기 분포를 연표 위 '시기 띠'로",

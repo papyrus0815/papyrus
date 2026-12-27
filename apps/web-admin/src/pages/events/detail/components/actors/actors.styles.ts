@@ -1477,14 +1477,23 @@ export const ProseClamp = styled.div<{ $collapsed: boolean; $faded: boolean }>`
       max-height: calc(${CLAMP_LINES} * 1lh + 4px);
       overflow: hidden;
     `}
+  /*
+   * 넘칠 때 — 마지막 줄 끝 글자를 가로 그라데이션으로 흐리던 것을 걷었다('수개월~'처럼 반쯤 지워진 글자 위에
+   * '더 보기'가 얹혔다). 높이를 줄 수로 못박고, 오른쪽 아래에 '… 더 보기'를 띄워(float) 마지막 줄 글이 그 앞에서
+   * 낱말 단위로 끊기게 한다. 앞의 빈 float(::before)가 단추를 맨 아래 줄로 내린다.
+   */
   ${({ $faded }) =>
     $faded &&
     css`
-      mask-image: linear-gradient(#000, #000),
-        linear-gradient(to right, #000 calc(100% - 7em), transparent calc(100% - 4.5em));
-      mask-size: 100% calc(100% - 1lh - 4px), 100% calc(1lh + 4px);
-      mask-position: top, bottom;
-      mask-repeat: no-repeat;
+      height: calc(${CLAMP_LINES} * 1lh);
+      max-height: none;
+
+      &::before {
+        content: '';
+        float: right;
+        width: 0;
+        height: calc(100% - 1lh);
+      }
     `}
 
   &:focus-within {
@@ -1509,16 +1518,26 @@ export const ClampHost = styled.div`
   width: 100%;
 `
 
-export const FloatingMoreSlot = styled.div`
-  position: absolute;
-  right: 0;
-  bottom: 4px;
+/** 접힌 글 마지막 줄 끝의 '… 더 보기' — ProseClamp 안에서 오른쪽 아래로 뜬다 */
+export const InlineMoreToggle = styled.button`
+  float: right;
+  clear: right;
   height: 1lh;
-  display: flex;
-  align-items: center;
+  margin-left: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-style: normal;
+  color: ${({ theme }) => mutedTextColor(theme.mode)};
 
-  > button {
-    margin: 0;
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 `
 

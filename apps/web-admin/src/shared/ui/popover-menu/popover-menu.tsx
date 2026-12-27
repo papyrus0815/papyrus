@@ -12,7 +12,6 @@ import styled from 'styled-components'
 
 import {
   ledgerAccent,
-  ledgerAccentBorder,
   ledgerAccentSubtle,
   ledgerElevated,
   ledgerHairline,
@@ -312,12 +311,9 @@ const DefaultDotsButton = styled.button<{
   width: ${({ $size }) => ($size === 'sm' ? '26px' : '32px')};
   height: ${({ $size }) => ($size === 'sm' ? '26px' : '32px')};
   padding: 0;
-  border-radius: ${({ $size }) => ($size === 'sm' ? '6px' : '8px')};
-  border: 1px solid
-    ${({ theme, $active }) =>
-      $active
-        ? ledgerAccentBorder(theme.mode)
-        : ledgerHairlineStrong(theme.mode)};
+  border-radius: ${({ $size }) => ($size === 'sm' ? '7px' : '9px')};
+  /* 테두리 없이 — 옆 아이콘 단추들(보기 전환 등)과 같은 결. 자리는 유지(투명 1px), 열림·hover는 옅은 면으로 */
+  border: 1px solid transparent;
   background: ${({ theme, $active }) =>
     $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
   color: ${({ theme, $active }) =>
@@ -332,7 +328,6 @@ const DefaultDotsButton = styled.button<{
   &:hover:not(:disabled) {
     background: ${({ theme, $active }) =>
       $active ? ledgerAccentSubtle(theme.mode) : ledgerHoverFill(theme.mode)};
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 

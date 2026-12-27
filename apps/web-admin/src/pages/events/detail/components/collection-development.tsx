@@ -12,6 +12,7 @@ import {
   FiPlus,
 } from 'react-icons/fi'
 import { FaCrown, FaLandmark } from 'react-icons/fa'
+import { LuBookOpen, LuClock3, LuListTree, LuRows3 } from 'react-icons/lu'
 import { flushSync } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -57,10 +58,8 @@ import {
   ChapterHead,
   ChapterKicker,
   ChapterMark,
-  ChapterSummary,
   ChapterText,
   ChapterTitle,
-  CoveredRange,
   DevelopmentHeader,
   DevelopmentSection,
   DevelopmentSubtitle,
@@ -78,10 +77,8 @@ import {
   NestedSteps,
   NextStep,
   NextStepNode,
-  NoBreak,
   Node,
   NodeCol,
-  PartialFold,
   PeriodTag,
   PhaseCount,
   PhaseGroup,
@@ -105,6 +102,11 @@ import {
   YearText,
   markUntilFound,
   clearUntilFound,
+  DayHead,
+  DayNode,
+  DayToggle,
+  ChapterCount,
+  DevelopmentCount,
 } from './collection-development.styles'
 import {
   type DevelopmentPhase,
@@ -128,11 +130,12 @@ import {
   eventWindow,
 } from './contemporary-heads.lib'
 import { compareEventStart, crossPatchErrorMessage } from './detail-network.lib'
-import { compactRowDate, shortDateText, shortSpanText } from './development-date.lib'
+import { type DayRun, compactRowDate, sameDayRuns, shortDateText, shortSpanText } from './development-date.lib'
 import { useDevelopmentFold } from './use-development-fold'
 import {
   type ChapterRun,
   type FoldLevel,
+  type NestedRuns,
   type TreeRow,
   type ViewParam,
   VIEW_OF_LEVEL,
@@ -174,6 +177,9 @@ import {
 } from './event-phase.lib'
 import { REVEAL_MISSING_ANCHOR_EVENT } from './scroll-to-anchor'
 
+/** 하위 묶음의 국면 구간 — 그리지 않으므로 늘 비어 있다(아래 nestedRuns 참고). 렌더마다 새 지도를 만들지 않게 */
+const NO_NESTED_RUNS: ReadonlyMap<string, NestedRuns & { heads: ReadonlyMap<string, ChapterRun> }> = new Map()
+
 const LazyEventRegisterModal = lazy(() =>
   import('@/widgets/event-form/ui/event-register-modal').then((module) => ({
     default: module.EventRegisterModal,
@@ -209,6 +215,8 @@ export function CollectionDevelopment({
   const [previewId, setPreviewId] = useState<string | null>(null)
   const navigate = useNavigate()
   /** 접은 묶음·접은 국면 — 사건마다 기억한다(use-development-fold) */
+  /** 펼친 같은 날 묶음 — '묶음id:YYYY-M-D'. 기억하지 않는다(다시 오면 접힌 채) */
+  const [openDays, setOpenDays] = useState<Set<string>>(() => new Set())
   const { collapsedIds, setCollapsedIds, foldedChapters, setFoldedChapters, foldStoredRef } = useDevelopmentFold(
     event.id,
   )
@@ -885,6 +893,7 @@ export function CollectionDevelopment({
                   viewTransition
                   draggable={false}
                   $nested={nested}
+                  $collection={node.isCollection}
                   aria-haspopup="dialog"
                   onMouseEnter={() => prefetchEvent(node.id)}
                   onFocus={() => prefetchEvent(node.id)}
@@ -898,7 +907,7 @@ export function CollectionDevelopment({
                   {node.title}
                 </StepTitle>
                 {node.isCollection && node.children.length === 0 && (
-                  <PeriodTag>비어 있음</PeriodTag>
+                  <PeriodTag data-edit-only="">비어 있음</PeriodTag>
                 )}
                 {node.isCollection && node.children.length > 0 && (
                   <ExpandToggle
@@ -911,45 +920,6 @@ export function CollectionDevelopment({
                   />
                 )}
               </StepHead>
-              {/* 접힌 묶음 — 안의 국면 차례를 한 줄로(무엇이 접혀 있는지). 누르면 펼친다 */}
-              {node.isCollection &&
-                collapsed &&
-                (nestedRuns.get(node.id)?.heads.size ?? 0) > 0 && (
-                  <ChapterSummary
-                    type="button"
-                    onClick={() =>
-                      setCollapsedIds((prev) => toggleIn(prev, node.id))
-                    }
-                    aria-label={`${node.title} 펼치기`}
-                  >
-                    {(() => {
-                      /* 같은 국면은 합쳐 센다 — 구간이 끊겨도(사이에 국면 밖 사건) '3국면'이 두 번 서지 않게. 국면 순, 밖은 끝 */
-                      const totals = new Map<
-                        string,
-                        { label: string; count: number; order: number }
-                      >()
-                      for (const run of nestedRuns
-                        .get(node.id)
-                        ?.heads.values() ?? []) {
-                        const label =
-                          run.reach.from != null
-                            ? `${run.reach.from}국면`
-                            : '국면 밖'
-                        const entry = totals.get(label) ?? {
-                          label,
-                          count: 0,
-                          order: run.reach.from ?? Number.MAX_SAFE_INTEGER,
-                        }
-                        entry.count += run.count
-                        totals.set(label, entry)
-                      }
-                      return [...totals.values()]
-                        .sort((left, right) => left.order - right.order)
-                        .map((entry) => `${entry.label} ${entry.count}`)
-                        .join(' · ')
-                    })()}
-                  </ChapterSummary>
-                )}
               {owned && !selecting && !draggingId && (
                 <StepTools>
                   <RowMenu
@@ -1006,80 +976,38 @@ export function CollectionDevelopment({
                 ref={collapsed ? markUntilFound : clearUntilFound}
                 data-collapsed-id={collapsed ? node.id : undefined}
               >
-                {/* 하위 번호는 상위 번호를 잇는다 — 3의 하위는 3-1·3-2, 그 하위는 3-1-1(몇 번째 국면의 몇 번째인지) */}
+                {/* 하위 번호는 상위 번호를 잇는다 — 3의 하위는 3-1·3-2, 그 하위는 3-1-1 */}
                 {(() => {
-                  /* 펼친 묶음에도 그 묶음의 국면 — 최상위(프랑스 혁명)에서 대분류 안의 1·2·3국면이 보이게 */
-                  const runs = nestedRuns.get(node.id)
                   /* 이 묶음이 덮는 즉위 표지 — 하위 사건 사이 제 날짜 자리에(직계 차례 끝으로 밀리지 않게) */
                   const pending = [
                     ...(accessionPlacement.byCollection.get(node.id) ?? []),
                   ]
                   const out: ReactNode[] = []
-                  /* 앞 행의 국면이 접혔나 — 장 머리 앞에 끼는 표지는 앞 국면의 끝이라 그 국면을 따른다 */
-                  let previousFolded = false
-                  let foldedRows: ReactNode[] = []
-                  let foldedKey: string | null = null
-                  const flushFolded = () => {
-                    if (foldedKey && foldedRows.length > 0)
-                      out.push(renderFoldedRun(foldedKey, foldedRows, node.depth + 1))
-                    foldedRows = []
-                    foldedKey = null
+                  /* 같은 날 잇따른 사건 — 날짜 머리 하나 아래로(기본 접힘) */
+                  const dayRuns = sameDayRuns(node.children)
+                  let day: DayRun | null = null
+                  let dayRows: ReactNode[] = []
+                  const flushDay = () => {
+                    if (day) out.push(...renderDayRun(node, day, dayRows))
+                    day = null
+                    dayRows = []
                   }
-                  const emptyQueue = runs ? emptyChaptersOf(runs.chapters, runs.rows, runs.reach) : []
-                  const flushEmpty = (beforeRank: number) => {
-                    while (runs && emptyQueue.length > 0 && emptyQueue[0].number < beforeRank) {
-                      const { chapter, number } = emptyQueue.shift()!
-                      out.push(
-                        renderChapterHead(emptyRun(number), `empty-${chapter.id}`, runs.chapters, node.depth + 1, node.id, true),
-                      )
+                  node.children.forEach((child, childIndex) => {
+                    const childKey = eventWindow(child)?.startKey ?? null
+                    const startsDay = dayRuns.get(child.id)
+                    if (startsDay || (day && !day.ids.has(child.id))) flushDay()
+                    while (
+                      childKey != null &&
+                      pending.length > 0 &&
+                      pending[0].sortKey < childKey
+                    ) {
+                      const marker = pending.shift()!
+                      ;(day ? dayRows : out).push(renderAccession(marker, node.depth + 1))
                     }
-                  }
-                  ;(runs?.rows ?? node.children).forEach(
-                    (child, childIndex) => {
-                      const head = runs?.heads.get(child.id)
-                      const runKey = runs?.runOf.get(child.id)
-                      const childKey = eventWindow(child)?.startKey ?? null
-                      const folded = Boolean(
-                        runKey &&
-                        foldedChapters.has(chapterFoldKey(node.id, runKey)),
-                      )
-                      /* 표지는 장 머리보다 먼저 — 다음 국면이 시작되기 전 날짜면 앞 국면 끝에 선다 */
-                      while (
-                        childKey != null &&
-                        pending.length > 0 &&
-                        pending[0].sortKey < childKey
-                      ) {
-                        const marker = pending.shift()!
-                        if (!(head ? previousFolded : folded))
-                          out.push(renderAccession(marker, node.depth + 1))
-                      }
-                      previousFolded = folded
-                      if (head && runs) {
-                        flushFolded()
-                        const rank = rankOfRun(head)
-                        if (rank != null) flushEmpty(rank)
-                        out.push(
-                          renderChapterHead(
-                            head,
-                            child.id,
-                            runs.chapters,
-                            node.depth + 1,
-                            node.id,
-                          ),
-                        )
-                      }
-                      const row = renderRow(child, `${ordinal}-${childIndex + 1}`)
-                      if (folded && runKey) {
-                        foldedKey = chapterFoldKey(node.id, runKey)
-                        foldedRows.push(row)
-                        return
-                      }
-                      flushFolded()
-                      out.push(row)
-                    },
-                  )
-                  flushFolded()
-                  flushEmpty(Number.POSITIVE_INFINITY)
+                    if (startsDay) day = startsDay
+                    ;(day ? dayRows : out).push(renderRow(child, `${ordinal}-${childIndex + 1}`))
+                  })
+                  flushDay()
                   for (const marker of pending)
                     out.push(renderAccession(marker, node.depth + 1))
                   return out
@@ -1090,6 +1018,39 @@ export function CollectionDevelopment({
         </Step>
       </Fragment>
     )
+  }
+
+  /**
+   * 같은 날 묶음 — 날짜 머리('1941년 6월 22일 · 17건') + 그날 사건들. 기본 접힘이고 접힌 동안도 행은 그려 두어
+   * ⌘F가 닿으면 펼쳐진다(beforematch → openDays). 펼치면 행은 시각만 적힌 채 같은 선 위에 이어진다.
+   */
+  const renderDayRun = (owner: TreeRow, run: DayRun, rows: ReactNode[]): ReactNode[] => {
+    const dayKey = `${owner.id}:${run.key}`
+    const open = openDays.has(dayKey)
+    return [
+      <DayHead key={`dayhead-${dayKey}`} $depth={owner.depth + 1}>
+        <NodeCol>
+          <DayNode aria-hidden />
+        </NodeCol>
+        <DayToggle
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpenDays((previous) => toggleIn(previous, dayKey))}
+        >
+          <b>{run.label}</b>
+          <span>{run.ids.size}건</span>
+          <FiChevronDown aria-hidden data-open={open || undefined} />
+        </DayToggle>
+      </DayHead>,
+      <FoldedRun
+        key={`dayrun-${dayKey}`}
+        ref={open ? clearUntilFound : markUntilFound}
+        data-day-key={open ? undefined : dayKey}
+        $depth={owner.depth + 1}
+      >
+        <FoldedList>{rows}</FoldedList>
+      </FoldedRun>,
+    ]
   }
 
   /** 접은 국면의 행 한 덩어리 — '찾으면 펼쳐지는 숨김'. 찾기가 닿으면 beforematch로 그 국면을 편다 */
@@ -1137,46 +1098,11 @@ export function CollectionDevelopment({
     () => chapterRuns(chapters, groups.flatMap((group) => group.items), reachById),
     [chapters, groups, reachById],
   )
-  /** 펼친 하위 묶음마다 그 묶음의 국면 구간 — 렌더마다 다시 세지 않게 한 번에 */
-  const nestedRuns = useMemo(() => {
-    const byId = new Map<
-      string,
-      {
-        chapters: EventPhase[]
-        rows: TreeRow[]
-        reach: Map<string, PhaseReach>
-        heads: Map<string, ChapterRun>
-        runOf: Map<string, string>
-      }
-    >()
-    for (const value of index.values()) {
-      const node = value as TreeRow
-      if (!node.isCollection || !node.phases?.length) continue
-      const nodeChapters = [...node.phases].sort((left, right) => left.order - right.order)
-      const reach = new Map(
-        node.children.map((child) => [
-          child.id,
-          phaseReach(nodeChapters, {
-            id: child.id,
-            phaseId: child.phaseId ?? null,
-            startDate: child.startDate,
-            startDatePrecision: child.startDatePrecision,
-            endDate: child.endDate,
-            endDatePrecision: child.endDatePrecision,
-          }),
-        ]),
-      )
-      /* 국면별로 모아 놓는다 — 날짜 순 그대로면 같은 국면 장 머리가 끊겨 두세 번 섰다 */
-      const rows = orderByPhase(node.children, reach)
-      byId.set(node.id, {
-        chapters: nodeChapters,
-        rows,
-        reach,
-        ...chapterRuns(nodeChapters, rows, reach),
-      })
-    }
-    return byId
-  }, [index])
+  /*
+   * 하위 묶음 안의 국면은 그리지 않는다 — '국면'은 이 사건의 시기에만. 묶음 안에도 '1국면·2국면' 머리가 서
+   * 한 화면에 '1국면'이 세 번, 세로선이 네 겹이었다(2차 세계대전). 묶음의 국면은 그 묶음 자기 지면에서 본다.
+   */
+  const nestedRuns = NO_NESTED_RUNS
   /** 즉위 표지의 자리 — 펼친 묶음 가운데 그 날짜를 덮는 가장 깊은 묶음 안(규칙은 placeAccessions) */
   const accessionPlacement = useMemo(
     () =>
@@ -1271,6 +1197,8 @@ export function CollectionDevelopment({
       const target = matchEvent.target as HTMLElement
       const foldKey = target.dataset.foldKey
       const collapsedId = target.dataset.collapsedId
+      const dayKey = target.dataset.dayKey
+      if (dayKey) setOpenDays((previous) => new Set(previous).add(dayKey))
       if (foldKey) setFoldedChapters((previous) => new Set([...previous].filter((key) => key !== foldKey)))
       if (collapsedId) setCollapsedIds((previous) => new Set([...previous].filter((id) => id !== collapsedId)))
     }
@@ -1473,7 +1401,10 @@ export function CollectionDevelopment({
           )
         }}
       >
-        <ChapterMark aria-hidden $inline={inline} />
+        {/* 국면 번호 방울 — 굵은 막대 대신. 국면 밖은 작은 점 */}
+        <ChapterMark aria-hidden $inline={inline}>
+          {chapter && !inline ? position : null}
+        </ChapterMark>
         <ChapterText data-inline={inline || undefined}>
           <ChapterKicker>
             {/* 이 국면만 접기 — 장 머리는 남고 그 아래 사건만 접힌다 */}
@@ -1485,12 +1416,13 @@ export function CollectionDevelopment({
             >
               {folded ? <FiChevronRight aria-hidden /> : <FiChevronDown aria-hidden />}
             </ChapterFold>}
-            <b>{kicker}</b>
-            {/* 펼친 하위 묶음 안 — 한 줄 구분선: 'N국면 이름 · N건'. 기간은 바로 아래 사건 날짜가 말한다 */}
+            {/* 직계 국면은 번호가 방울에 있으니 '1국면' 글은 뺀다 — 국면 밖('국면 전')만 말로 */}
+            {(inline || !chapter) && <b title={range || undefined}>{kicker}</b>}
             {inline && chapter && <ChapterTitle $inline>{title}</ChapterTitle>}
-            {/* 기간 — 직계는 늘, 하위 묶음 안은 접혔을 때('국면만' 보기는 개요라 '언제'가 빠지면 안 된다) */}
-            {(depth === 1 || folded) && range && <span>{range}</span>}
-            <span>{empty ? '아직 없음' : folded ? `${head.count}건 접힘` : `${head.count}건`}</span>
+            {/* 기간 — 직계 국면만. 국면 밖의 '1국면(…) 이전'은 툴팁으로 */}
+            {chapter && depth === 1 && range && <span>{range}</span>}
+            {/* 건수는 접혔을 때만 — 펼치면 아래 행이 말한다 */}
+            {empty ? <span>아직 없음</span> : folded && <ChapterCount>{head.count}</ChapterCount>}
             {/* 이 국면 자리에서 바로 등록 — 저장되면 이 국면에 지정된다(직계 국면만) */}
             {/* 하위 묶음의 국면도 — 그 묶음 밑에 등록하고 그 국면에 지정한다(빈 국면을 채우는 길) */}
             {chapter && (
@@ -1509,7 +1441,7 @@ export function CollectionDevelopment({
           </ChapterKicker>
           {!inline && <ChapterTitle $inline={false}>{title}</ChapterTitle>}
           {!inline && chapter?.description && (
-            <ChapterDescription>{chapter.description}</ChapterDescription>
+            <ChapterDescription title={chapter.description}>{chapter.description}</ChapterDescription>
           )}
         </ChapterText>
       </ChapterHead>
@@ -1656,56 +1588,53 @@ export function CollectionDevelopment({
       <DragPreview ref={previewRef} aria-hidden />
       <DevelopmentHeader ref={headerRef}>
         <S.SectionTitle>전개</S.SectionTitle>
-        <DevelopmentSubtitle>
-          {directCount === 0 ? (
-            '하위 사건으로 기록'
-          ) : (
-            <>
-              <NoBreak>하위 사건 {directCount}건</NoBreak>
-              {totalCount > directCount && (
-                <>
-                  {' · '}
-                  <NoBreak>그 아래까지 {totalCount}건</NoBreak>
-                </>
-              )}
-            </>
-          )}
-          {coveredRange && directCount > 1 && (
-            <CoveredRange title="하위 사건이 실제로 다룬 기간 — 가장 이른 시작부터 가장 늦은 끝까지">
-              {' · '}
-              {coveredRange}
-            </CoveredRange>
-          )}
-        </DevelopmentSubtitle>
+        {/* 건수·기간은 숫자 배지 하나 + 툴팁 — 제목 옆에 글 한 줄('하위 사건 11건 · 그 아래까지 48건 · …')이 붙어 무거웠다 */}
+        {directCount === 0 ? (
+          <DevelopmentSubtitle>하위 사건으로 기록</DevelopmentSubtitle>
+        ) : (
+          <DevelopmentCount
+            title={[
+              `하위 사건 ${directCount}건`,
+              totalCount > directCount ? `그 아래까지 ${totalCount}건` : null,
+              coveredRange && directCount > 1 ? coveredRange : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          >
+            {directCount}
+            {totalCount > directCount && <small>/{totalCount}</small>}
+          </DevelopmentCount>
+        )}
         {directCount > 0 && (
           <S.SectionActions>
             {(foldableIds.length > 0 ||
               allChapterKeys.length > 0 ||
               totalCount > directCount) && (
               <>
-                {!chronological && foldLevel === null && <PartialFold>일부 접힘</PartialFold>}
                 <FoldLevels role="group" aria-label="전개 보기">
                   {(
                     [
-                      ['events', '전부'],
-                      ...(allChapterKeys.length > 0
-                        ? [['chapters', '시기 목차만']]
-                        : []),
                       ...(foldableIds.length > 0
-                        ? [['collections', '하위 묶음만']]
+                        ? [['collections', '큰 갈래만', <LuRows3 key="i" />]]
                         : []),
-                    ] as Array<[FoldLevel, string]>
-                  ).map(([level, label]) => (
+                      ...(allChapterKeys.length > 0
+                        ? [['chapters', '시기 목차만', <LuBookOpen key="i" />]]
+                        : []),
+                      ['events', '전부 펼치기', <LuListTree key="i" />],
+                    ] as Array<[FoldLevel, string, ReactNode]>
+                  ).map(([level, label, icon]) => (
                     <button
                       key={level}
                       type="button"
+                      aria-label={label}
+                      title={label}
                       aria-pressed={!chronological && foldLevel === level}
                       data-active={
                         (!chronological && foldLevel === level) || undefined
                       }
                       onClick={() => chooseLevel(level)}
                     >
-                      {label}
+                      {icon}
                     </button>
                   ))}
                   {totalCount > directCount && (
@@ -1718,9 +1647,10 @@ export function CollectionDevelopment({
                         setChronological(next)
                         writeView(next ? 'chrono' : VIEW_OF_LEVEL[foldLevel ?? 'events'])
                       }}
-                      title="묶음을 풀고 하위 전부를 시간 순서로 — 국면은 사건마다 자기 날짜로"
+                      aria-label="시간순"
+                      title="시간순 — 묶음을 풀고 하위 전부를 날짜 순서로"
                     >
-                      시간순
+                      <LuClock3 />
                     </button>
                   )}
                 </FoldLevels>
