@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 
-import { FiCheck, FiChevronDown, FiCpu, FiRotateCcw } from 'react-icons/fi'
+import { LuCheck, LuChevronDown, LuRotateCcw, LuSparkles } from 'react-icons/lu'
 import styled from 'styled-components'
 
 import {
   DIGIT_DISPLAY,
   MOTION,
-  RADIUS,
   ledgerAccent,
   ledgerAccentBorder,
   ledgerAccentSubtle,
@@ -18,8 +17,11 @@ import {
   ledgerSubtleFill,
 } from '@/entities/event/ui/ledger-tokens'
 import type { AiModelOption } from '@/shared/api/ai-copilot'
-import { SHARED_AI_MODEL_CATALOG } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
 import { Z_INDEX } from '@/shared/styles/z-index'
+import { SHARED_AI_MODEL_CATALOG } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
+
+const ROUND_SANS =
+  "'Google Sans', 'Pretendard Variable', Pretendard, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
 
 export const DEFAULT_MODEL_OPTIONS: AiModelOption[] =
   SHARED_AI_MODEL_CATALOG.map((spec) => ({
@@ -102,13 +104,16 @@ export function ModelSelectorPopover({
         onClick={() => setOpen((prev) => !prev)}
         title="질의·문서 추출·기록 점검에 사용할 AI 모델을 선택합니다"
       >
-        <FiCpu size={12.5} />
+        <SparkleIconWrap>
+          <LuSparkles size={12} />
+        </SparkleIconWrap>
         <TriggerLabel>{activeDisplay}</TriggerLabel>
-        <FiChevronDown
-          size={12}
+        <LuChevronDown
+          size={12.5}
           style={{
             transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
             transition: `transform ${MOTION.fast}`,
+            opacity: 0.7,
           }}
         />
       </TriggerBtn>
@@ -116,7 +121,7 @@ export function ModelSelectorPopover({
       {open && (
         <PopoverPanel role="dialog" aria-label="AI 모델 선택">
           <PanelHeader>
-            <PanelTitle>AI 분석 모델 선택</PanelTitle>
+            <PanelTitle>AI 분석 모델</PanelTitle>
             <ResetLinkBtn
               type="button"
               onClick={() => {
@@ -124,7 +129,7 @@ export function ModelSelectorPopover({
                 setOpen(false)
               }}
             >
-              <FiRotateCcw size={10.5} /> 기본값
+              <LuRotateCcw size={10.5} /> 기본값
             </ResetLinkBtn>
           </PanelHeader>
 
@@ -152,7 +157,11 @@ export function ModelSelectorPopover({
                     </OptionNameRow>
                     <RightMeta>
                       <SpeedTag>{item.speedLabel}</SpeedTag>
-                      {isSelected && <CheckMark><FiCheck size={13} /></CheckMark>}
+                      {isSelected && (
+                        <CheckMark>
+                          <LuCheck size={13} />
+                        </CheckMark>
+                      )}
                     </RightMeta>
                   </OptionTopRow>
                   <OptionDesc>{item.description}</OptionDesc>
@@ -187,7 +196,7 @@ export function ModelSelectorPopover({
               </ApplyBtn>
             </CustomInputRow>
             <HelperFoot>
-              선택한 모델은 브라우저에 자동 저장됩니다. 무료 등급 키에서 유료 전용 모델 선택 시 응답이 끊기지 않도록 지원 모델로 자동 전환해 안내합니다.
+              선택한 모델은 브라우저에 자동 저장되며, 유료 전용 모델 호출이 제한될 경우 지원 모델로 자동 전환됩니다.
             </HelperFoot>
           </CustomSection>
         </PopoverPanel>
@@ -202,20 +211,43 @@ const AnchorWrap = styled.div`
   align-items: center;
 `
 
+const SparkleIconWrap = styled.span`
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(167, 139, 250, 0.18)'
+      : 'rgba(139, 92, 246, 0.12)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c4b5fd' : '#7c3aed')};
+`
+
 const TriggerBtn = styled.button<{ $open?: boolean }>`
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 6px;
+  height: 32px;
+  padding: 0 11px 0 8px;
+  border-radius: 999px;
   border: 1px solid
     ${({ theme, $open }) =>
-      $open ? ledgerAccentBorder(theme.mode) : ledgerHairlineStrong(theme.mode)};
+      $open
+        ? ledgerAccentBorder(theme.mode)
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.09)'
+          : 'rgba(15, 23, 42, 0.09)'};
   background: ${({ theme, $open }) =>
-    $open ? ledgerAccentSubtle(theme.mode) : ledgerSubtleFill(theme.mode)};
+    $open
+      ? ledgerAccentSubtle(theme.mode)
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.04)'
+        : '#ffffff'};
   color: ${({ theme, $open }) =>
     $open ? ledgerAccent(theme.mode) : theme.colors.text.primary};
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-family: ${ROUND_SANS};
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -236,26 +268,26 @@ const TriggerLabel = styled.span`
 
 const PopoverPanel = styled.div`
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   right: 0;
-  width: 356px;
+  width: 360px;
   z-index: ${Z_INDEX.DIALOG_OVERLAY};
-  border-radius: 8px;
+  border-radius: 18px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1c1c1c' : ledgerBackground(theme.mode)};
+    theme.mode === 'dark' ? '#1c1d22' : ledgerBackground(theme.mode)};
   box-shadow: ${({ theme }) =>
     theme.mode === 'dark'
-      ? '0 16px 38px rgba(0, 0, 0, 0.56)'
-      : '0 12px 32px rgba(0, 0, 0, 0.12)'};
-  padding: 12px;
+      ? '0 18px 44px rgba(0, 0, 0, 0.56)'
+      : '0 14px 36px rgba(15, 23, 42, 0.11)'};
+  padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 
   @media (max-width: 640px) {
     right: -40px;
-    width: 310px;
+    width: 312px;
   }
 `
 
@@ -263,12 +295,13 @@ const PanelHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 2px 6px;
+  padding: 0 4px 8px;
   border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
 `
 
 const PanelTitle = styled.span`
-  font-size: 12px;
+  font-family: ${ROUND_SANS};
+  font-size: 12.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
 `
@@ -277,13 +310,15 @@ const ResetLinkBtn = styled.button`
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
+  font-family: ${ROUND_SANS};
   font-size: 11px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   cursor: pointer;
-  padding: 2px 4px;
-  border-radius: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
 
   &:hover {
     color: ${({ theme }) => ledgerAccent(theme.mode)};
@@ -295,7 +330,7 @@ const OptionList = styled.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 410px;
+  max-height: 390px;
   overflow-y: auto;
 `
 
@@ -303,8 +338,8 @@ const OptionCard = styled.button<{ $selected?: boolean }>`
   width: 100%;
   flex-shrink: 0;
   text-align: left;
-  padding: 9px 10px;
-  border-radius: ${RADIUS.SM};
+  padding: 10px 12px;
+  border-radius: 13px;
   border: 1px solid
     ${({ theme, $selected }) =>
       $selected ? ledgerAccentBorder(theme.mode) : ledgerHairline(theme.mode)};
@@ -342,33 +377,35 @@ const OptionNameRow = styled.div`
 `
 
 const OptionLabel = styled.span`
+  font-family: ${ROUND_SANS};
   font-size: 12.5px;
   font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const TierBadge = styled.span<{ $paid?: boolean }>`
+  font-family: ${ROUND_SANS};
   font-size: 10px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 4px;
+  font-weight: 650;
+  padding: 1px 7px;
+  border-radius: 999px;
   border: 1px solid
     ${({ theme, $paid }) =>
       $paid
         ? theme.mode === 'dark'
           ? 'rgba(245, 158, 11, 0.35)'
-          : 'rgba(217, 119, 6, 0.3)'
+          : 'rgba(217, 119, 6, 0.26)'
         : theme.mode === 'dark'
           ? 'rgba(16, 185, 129, 0.35)'
-          : 'rgba(5, 150, 105, 0.28)'};
+          : 'rgba(5, 150, 105, 0.24)'};
   background: ${({ theme, $paid }) =>
     $paid
       ? theme.mode === 'dark'
-        ? 'rgba(245, 158, 11, 0.12)'
-        : 'rgba(254, 243, 199, 0.7)'
+        ? 'rgba(245, 158, 11, 0.13)'
+        : 'rgba(254, 243, 199, 0.72)'
       : theme.mode === 'dark'
-        ? 'rgba(16, 185, 129, 0.12)'
-        : 'rgba(209, 250, 229, 0.7)'};
+        ? 'rgba(16, 185, 129, 0.13)'
+        : 'rgba(209, 250, 229, 0.72)'};
   color: ${({ theme, $paid }) =>
     $paid
       ? theme.mode === 'dark'
@@ -399,7 +436,7 @@ const CheckMark = styled.span`
 
 const OptionDesc = styled.span`
   font-size: 11.5px;
-  line-height: 1.4;
+  line-height: 1.42;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -418,8 +455,9 @@ const CustomSection = styled.div`
 `
 
 const CustomCaption = styled.span`
+  font-family: ${ROUND_SANS};
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -432,9 +470,9 @@ const CustomInputRow = styled.div`
 const CustomInput = styled.input`
   ${DIGIT_DISPLAY}
   flex: 1;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: ${RADIUS.SM};
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
   color: ${({ theme }) => theme.colors.text.primary};
@@ -447,14 +485,15 @@ const CustomInput = styled.input`
 `
 
 const ApplyBtn = styled.button`
-  height: 28px;
-  padding: 0 10px;
-  border-radius: ${RADIUS.SM};
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
   border: 1px solid ${({ theme }) => ledgerAccentBorder(theme.mode)};
   background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   color: ${({ theme }) => ledgerAccent(theme.mode)};
+  font-family: ${ROUND_SANS};
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
 
   &:disabled {
@@ -465,7 +504,7 @@ const ApplyBtn = styled.button`
 
 const HelperFoot = styled.p`
   margin: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `

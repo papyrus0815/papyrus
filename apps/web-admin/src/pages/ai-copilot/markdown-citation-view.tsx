@@ -6,10 +6,11 @@ import {
   DIGIT_DISPLAY,
   RADIUS,
   ledgerAccent,
-  ledgerAccentBorder,
-  ledgerAccentSubtle,
   ledgerInkLine,
 } from '@/entities/event/ui/ledger-tokens'
+
+const ROUND_SANS =
+  "'Google Sans', 'Pretendard Variable', Pretendard, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
 
 interface MarkdownCitationViewProps {
   content: string
@@ -21,7 +22,7 @@ interface MarkdownCitationViewProps {
 /**
  * AI 응답 마크다운(제목, 불릿, 굵은 글씨, 인라인 코드)과
  * 인라인 각주 토큰([C1], [C2]...)을 파싱하여 클릭·하이라이트 가능한
- * 리걸테크·사료 브리핑 지면 스타일로 렌더링한다.
+ * 사료 열람 지면 스타일로 렌더링한다.
  */
 export function MarkdownCitationView({
   content,
@@ -153,21 +154,33 @@ const ProseContainer = styled.div`
   ${BODY_TEXT}
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
   color: ${({ theme }) => theme.colors.text.primary};
-  font-size: 13.5px;
-  line-height: 1.72;
+  font-size: 14px;
+  line-height: 1.76;
 `
 
 const SectionHeading = styled.h3`
-  margin: 8px 0 2px;
-  padding-left: 10px;
-  border-left: 2.5px solid ${({ theme }) => ledgerAccent(theme.mode)};
-  font-size: 14px;
+  margin: 10px 0 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: ${ROUND_SANS};
+  font-size: 14.5px;
   font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
+  line-height: 1.42;
+  letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.text.primary};
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#fcd34d' : '#d97706'};
+  }
 
   &:first-child {
     margin-top: 0;
@@ -184,7 +197,7 @@ const BulletList = styled.ul`
   padding-left: 18px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 
   li {
     color: ${({ theme }) => theme.colors.text.primary};
@@ -204,10 +217,10 @@ const StrongSpan = styled.strong`
 const InlineCode = styled.code`
   ${DIGIT_DISPLAY}
   font-size: 12px;
-  padding: 1px 6px;
-  border-radius: ${RADIUS.XS};
+  padding: 1px 7px;
+  border-radius: ${RADIUS.SM};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#242424' : '#f4f4f4'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f4f5f8'};
   border: 1px solid ${({ theme }) => ledgerInkLine(theme.mode)};
 `
 
@@ -216,33 +229,45 @@ const CitationChip = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin: 0 2px;
-  padding: 0 6px;
-  height: 19px;
+  margin: 0 2.5px;
+  padding: 0 7.5px;
+  height: 20px;
   font-size: 10.5px;
   font-weight: 700;
-  border-radius: 4px;
+  border-radius: 999px;
   cursor: pointer;
   vertical-align: baseline;
   transform: translateY(-1px);
   color: ${({ theme, $active }) =>
     $active
-      ? theme.mode === 'dark'
-        ? '#141414'
-        : '#ffffff'
-      : ledgerAccent(theme.mode)};
+      ? '#ffffff'
+      : theme.mode === 'dark'
+        ? '#a5b4fc'
+        : '#4f46e5'};
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#f0f0f0'
-        : '#171717'
-      : ledgerAccentSubtle(theme.mode)};
-  border: 1px solid ${({ theme }) => ledgerAccentBorder(theme.mode)};
-  transition: all 0.14s ease;
+        ? '#6366f1'
+        : '#4f46e5'
+      : theme.mode === 'dark'
+        ? 'rgba(129, 140, 248, 0.16)'
+        : 'rgba(99, 102, 241, 0.1)'};
+  border: 1px solid
+    ${({ theme, $active }) =>
+      $active
+        ? 'transparent'
+        : theme.mode === 'dark'
+          ? 'rgba(129, 140, 248, 0.3)'
+          : 'rgba(99, 102, 241, 0.22)'};
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
 
   &:hover {
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+    color: #ffffff;
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+      theme.mode === 'dark' ? '#6366f1' : '#4f46e5'};
+    border-color: transparent;
   }
 `

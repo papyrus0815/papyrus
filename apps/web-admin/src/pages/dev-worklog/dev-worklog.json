@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261228-017",
+    "date": "2026-12-28",
+    "title": "사료 리서치 페이지 디자인 개편 — 중앙 사료 열람실·알약 탭·파스텔 각주·4면 균일 카드",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "각진 회색 도구 줄과 질문 전부터 화면 3분의 1을 차지하던 빈 우측 패널, 탭마다 반복되던 3단 설명 상자를 걷어내고, 여백 중심의 사료 열람실과 동글 알약·파스텔 배지·4면 균일 플랫 카드로 깔끔하고 귀엽게 재정돈했다.",
+    "details": [
+      "상단 헤더 & 알약 탭: 각진 4px 탭과 4개 나열 숫자를 두루마리 파스텔 아이콘 + 999px 알약 탭(사료 질의 · 문서로 등록 · 기록 점검 · 색인·내역) + '서고 N건' 요약 알약 + 원형 ? 안내 버튼으로 단순화",
+      "사료 질의 2단계 열람실: 질문 전에는 빈 우측 패널과 STEP 01~03 상자를 없애고 중앙 입력 캡슐·모래시계 연도 상한(서기/기원전) 방울·2×2 파스텔 추천 질문 카드로 구성하고, 질문 실행 시에만 열람 지면과 우측 참조 사료·조항 인스펙터(1차 사료·연도 배지)가 열리도록 개편",
+      "답변 지면 & border-left 제거: MarkdownCitationView 소제목의 border-left 세로 막대를 따뜻한 색 점 표지로 교체하고 각주(C1·C2)를 둥근 알약 배지로 다듬었으며, 색인·내역 탭의 세로 구분선 스트립도 파스텔 아이콘이 달린 4열 라운드 지표 카드로 전환",
+      "문서로 등록 & 기록 점검 정돈: 원문 편집기를 둥근 원고 시트 카드로 감싸고, 우측 3단계 매뉴얼 상자 대신 간결한 파스텔 아이콘 빈 상태 카드와 라운드 테이블 카드로 정돈"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/ai-copilot/ai-copilot.page.tsx",
+      "apps/web-admin/src/pages/ai-copilot/ai-copilot.styles.ts",
+      "apps/web-admin/src/pages/ai-copilot/markdown-citation-view.tsx",
+      "apps/web-admin/src/pages/ai-copilot/model-selector-popover.tsx",
+      "apps/web-admin/src/pages/ai-copilot/usage-guide-drawer.tsx",
+      "apps/web-admin/src/pages/ai-copilot/ai-copilot.page.spec.tsx"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
     "id": "wl-20261228-016",
     "date": "2026-12-28",
     "title": "3D 인과 성운 도구 줄 — 두 줄 글자 단추 열 개를 아이콘 한 줄로",

@@ -2,21 +2,26 @@ import React, { useEffect, useRef, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  FiArrowRight,
-  FiArrowUpRight,
-  FiCheck,
-  FiCheckSquare,
-  FiClock,
-  FiCornerDownLeft,
-  FiDatabase,
-  FiFilePlus,
-  FiHelpCircle,
-  FiLock,
-  FiMessageSquare,
-  FiRefreshCw,
-  FiRotateCcw,
-  FiUpload,
-} from 'react-icons/fi'
+  LuArrowRight,
+  LuArrowUp,
+  LuArrowUpRight,
+  LuAward,
+  LuBookOpen,
+  LuCheck,
+  LuCircleHelp,
+  LuDatabase,
+  LuFileText,
+  LuHourglass,
+  LuLock,
+  LuRefreshCw,
+  LuRotateCcw,
+  LuScrollText,
+  LuShieldCheck,
+  LuSparkles,
+  LuTarget,
+  LuUpload,
+  LuZap,
+} from 'react-icons/lu'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import {
@@ -61,23 +66,31 @@ const PREFERRED_MODEL_STORAGE_KEY = 'papyrus:ai-preferred-model'
 type WorkspaceTab = 'rag' | 'ingest' | 'agent' | 'eval'
 type DraftSubTab = 'clauses' | 'metrics' | 'warnings'
 
-const SUGGESTED_QUESTIONS: Array<{ category: string; question: string }> = [
+const SUGGESTED_QUESTIONS: Array<{
+  category: string
+  tone: S.MoodTone
+  question: string
+}> = [
   {
     category: '조약 · 개항',
+    tone: 'amber',
     question: '난징 조약의 주요 조항과 제1차 아편전쟁 종결 배경은?',
   },
   {
     category: '강화 · 배상',
+    tone: 'indigo',
     question:
       '베르사유 강화 조약의 전쟁책임·배상 조항과 이후 외교적 여파를 정리해줘',
   },
   {
     category: '수치 · 학설 비교',
+    tone: 'sky',
     question:
       '등록된 주요 전쟁·전투의 양측 병력과 사상자 수치를 출처별로 비교해줘',
   },
   {
     category: '헌법 · 법령',
+    tone: 'violet',
     question: '제정된 주요 헌법·법령의 핵심 조항과 정치 체제 변화를 알려줘',
   },
 ]
@@ -85,11 +98,13 @@ const SUGGESTED_QUESTIONS: Array<{ category: string; question: string }> = [
 const CHECK_PRESETS = [
   {
     label: '출처 미기재 수치 및 조약 날짜 점검',
+    tone: 'amber' as S.MoodTone,
     prompt:
       '최근 등록된 사건·조약·측정값 중 출처 인용(Citation)이 빠져 있거나 서명일·발효일 순서가 어긋난 기록을 점검해줘',
   },
   {
     label: '세부 조항이 비어 있는 조약 찾기',
+    tone: 'indigo' as S.MoodTone,
     prompt:
       '등록된 조약 가운데 본문 조항(TreatyTerm)이 아직 입력되지 않은 항목을 찾아 정리해줘',
   },
@@ -101,17 +116,6 @@ const DOC_KIND_KO: Record<string, string> = {
   LAW_ARTICLE: '법령',
   CITATION_QUOTE: '출처 인용',
   OBSERVATION_METRIC: '측정 수치',
-}
-
-const OP_LABEL_KO: Record<string, string> = {
-  DOCUMENT_PARSE: '문서 분석',
-  DRAFT_EXTRACT: '초안 추출',
-  RAG_QUERY: '사료 질의',
-  TIME_BRIEFING: '연도 기준 질의',
-  AGENT_REVIEW: '기록 점검',
-  COMMIT_DRAFT: '일괄 등록',
-  VECTOR_SYNC: '색인 갱신',
-  BENCHMARK_EVAL: '검색 진단',
 }
 
 const STAGE_LABEL_KO: Record<string, { title: string; desc: string }> = {
@@ -128,7 +132,7 @@ const STAGE_LABEL_KO: Record<string, { title: string; desc: string }> = {
     desc: '문맥 유사도와 고유명사·조항 번호 키워드 일치를 함께 반영',
   },
   v3: {
-    title: '사료 등급 · 분야 가중치 적용 (현재 적용)',
+    title: '사료 등급 · 분야 가중치 적용',
     desc: '1차 사료와 질문 의도(조약·법령·수치)에 맞는 정본을 우선 배치',
   },
 }
@@ -511,13 +515,100 @@ export function AiCopilotPage() {
     }
   }
 
+  const totalCorpusRecords =
+    (statusData?.dbCounts.events ?? 0) +
+    (statusData?.dbCounts.treaties ?? 0) +
+    (statusData?.dbCounts.laws ?? 0) +
+    (statusData?.dbCounts.citations ?? 0)
+
+  const corpusTooltip = `사건 ${(statusData?.dbCounts.events ?? 0).toLocaleString()} · 조약 ${statusData?.dbCounts.treaties ?? 0} · 법령 ${statusData?.dbCounts.laws ?? 0} · 사료 인용 ${statusData?.dbCounts.citations ?? 0}`
+
+  const renderRagComposer = (isHero: boolean) => (
+    <S.ComposerFrame $hero={isHero}>
+      <S.ComposerInput
+        $hero={isHero}
+        aria-label="사료 리서치 질문 입력"
+        value={ragInput}
+        onChange={(ev) => setRagInput(ev.target.value)}
+        onKeyDown={(ev) => {
+          if (
+            (ev.metaKey || ev.ctrlKey) &&
+            ev.key === 'Enter' &&
+            ragInput.trim()
+          ) {
+            ev.preventDefault()
+            submitRagQuestion()
+          }
+        }}
+        placeholder="사건 배경, 조약 조항(예: 난징 조약 제2조), 법령 내용, 학설별 피해 규모를 물어보세요..."
+      />
+      <S.ComposerToolbar>
+        <S.InlineRow>
+          <S.UtilityBtn
+            type="button"
+            $active={enableCutoff}
+            onClick={() => setEnableCutoff((prev) => !prev)}
+          >
+            <LuHourglass size={12} />
+            {enableCutoff ? '연도 상한 켜짐' : '연도 상한'}
+          </S.UtilityBtn>
+
+          {enableCutoff && (
+            <S.CutoffInlineBubble>
+              <S.EraMiniToggle
+                type="button"
+                onClick={() =>
+                  setCutoffEra((prev) => (prev === 'AD' ? 'BC' : 'AD'))
+                }
+              >
+                {cutoffEra === 'AD' ? '서기' : '기원전'}
+              </S.EraMiniToggle>
+              <S.YearMiniInput
+                aria-label="상한 연도"
+                value={cutoffYearInput}
+                onChange={(ev) => setCutoffYearInput(ev.target.value)}
+                placeholder="연도"
+              />
+              <span style={{ fontSize: 11.5, opacity: 0.78 }}>년 이전만</span>
+            </S.CutoffInlineBubble>
+          )}
+
+          <S.UtilityBtn
+            type="button"
+            $active={includeSecretClauses}
+            onClick={() => setIncludeSecretClauses((prev) => !prev)}
+          >
+            <LuLock size={11.5} />
+            비밀 조항 포함
+          </S.UtilityBtn>
+        </S.InlineRow>
+
+        <S.InlineRow>
+          <S.KeycapHint>⌘↵</S.KeycapHint>
+          <S.PrimaryBtn
+            type="button"
+            disabled={ragMutation.isPending || !ragInput.trim()}
+            onClick={() => submitRagQuestion()}
+          >
+            물어보기
+            <LuArrowUp size={13} />
+          </S.PrimaryBtn>
+        </S.InlineRow>
+      </S.ComposerToolbar>
+    </S.ComposerFrame>
+  )
+
+  const isRagReadingMode = Boolean(ragResult || ragMutation.isPending)
+
   return (
     <S.WorkspaceRoot>
-      {/* ==================== 상단 워크스페이스 헤더 바 ==================== */}
+      {/* ==================== 상단 헤더 바 ==================== */}
       <S.TopChromeBar>
         <S.ChromeLeft>
           <S.BrandTitleWrap>
-            <S.HeadlineAccentBar />
+            <S.BrandIconBadge aria-hidden>
+              <LuScrollText size={15} />
+            </S.BrandIconBadge>
             <S.BrandTitle>사료 리서치</S.BrandTitle>
           </S.BrandTitleWrap>
 
@@ -529,7 +620,7 @@ export function AiCopilotPage() {
               $active={activeTab === 'rag'}
               onClick={() => switchTab('rag')}
             >
-              <FiMessageSquare size={13.5} />
+              <LuBookOpen size={13.5} />
               사료 질의
             </S.UnderlineTabBtn>
             <S.UnderlineTabBtn
@@ -539,7 +630,7 @@ export function AiCopilotPage() {
               $active={activeTab === 'ingest'}
               onClick={() => switchTab('ingest')}
             >
-              <FiFilePlus size={13.5} />
+              <LuFileText size={13.5} />
               문서로 등록
             </S.UnderlineTabBtn>
             <S.UnderlineTabBtn
@@ -549,7 +640,7 @@ export function AiCopilotPage() {
               $active={activeTab === 'agent'}
               onClick={() => switchTab('agent')}
             >
-              <FiCheckSquare size={13.5} />
+              <LuShieldCheck size={13.5} />
               기록 점검
             </S.UnderlineTabBtn>
             <S.UnderlineTabBtn
@@ -559,31 +650,19 @@ export function AiCopilotPage() {
               $active={activeTab === 'eval'}
               onClick={() => switchTab('eval')}
             >
-              <FiDatabase size={13.5} />
+              <LuDatabase size={13.5} />
               색인 · 내역
             </S.UnderlineTabBtn>
           </S.UnderlineTabs>
         </S.ChromeLeft>
 
         <S.ChromeRight>
-          <S.CorpusSummaryMeta>
+          <S.CorpusPill title={corpusTooltip}>
             <S.StatusDot $online={Boolean(statusData?.geminiConfigured)} />
             <span>
-              사건 <b>{(statusData?.dbCounts.events ?? 0).toLocaleString()}</b>
+              서고 <b>{totalCorpusRecords.toLocaleString()}</b>건
             </span>
-            <span>·</span>
-            <span>
-              조약 <b>{statusData?.dbCounts.treaties ?? 0}</b>
-            </span>
-            <span>·</span>
-            <span>
-              법령 <b>{statusData?.dbCounts.laws ?? 0}</b>
-            </span>
-            <span>·</span>
-            <span>
-              인용 <b>{statusData?.dbCounts.citations ?? 0}</b>
-            </span>
-          </S.CorpusSummaryMeta>
+          </S.CorpusPill>
 
           <ModelSelectorPopover
             selectedModel={selectedModel}
@@ -596,114 +675,117 @@ export function AiCopilotPage() {
             type="button"
             disabled={syncMutation.isPending}
             onClick={() => syncMutation.mutate()}
-            title="최근 추가·수정한 사건과 조약을 검색 대상에 반영합니다"
+            title="최근 추가·수정한 사건과 조약을 검색 서고에 반영합니다"
           >
-            <FiRefreshCw size={12} />
+            <S.SpinningIcon $spinning={syncMutation.isPending}>
+              <LuRefreshCw size={12} />
+            </S.SpinningIcon>
             {syncMutation.isPending ? '갱신 중...' : '색인 갱신'}
           </S.UtilityBtn>
 
-          <S.UtilityBtn
+          <S.HelpCircleBtn
             type="button"
+            aria-label="사용 안내"
+            title="사료 리서치 사용 안내"
             $active={isGuideOpen}
             onClick={() => setIsGuideOpen(true)}
           >
-            <FiHelpCircle size={13} />
-            사용 안내
-          </S.UtilityBtn>
+            <LuCircleHelp size={15} />
+          </S.HelpCircleBtn>
         </S.ChromeRight>
       </S.TopChromeBar>
 
-      {/* ==================== 메인 풀스크린 스테이지 ==================== */}
+      {/* ==================== 메인 스테이지 ==================== */}
       <S.MainStage id="main-content">
         {/* -------------------------------------------------------------------
-            1. 사료 질의 (좌/중앙: 리서치 캔버스 + 하단 입력독 | 우: 참조 출처 사이드바)
+            1. 사료 질의
+               - 질문 전: 여백 중심 중앙 사료 열람실 (빈 우측 패널 숨김)
+               - 질문 후: 좌측 열람 지면 + 우측 참조 사료·조항 인스펙터
            ------------------------------------------------------------------- */}
-        {activeTab === 'rag' && (
+        {activeTab === 'rag' && !isRagReadingMode && (
+          <S.OpenReadingRoomScroll>
+            <S.ReadingRoomHero>
+              <S.HeroIntroStack>
+                <S.ArchivePillBadge $tone="amber">
+                  <LuScrollText size={13} />
+                  <span>
+                    파피루스 사료 열람실
+                    {(statusData?.indexedChunkCount ?? 0) > 0
+                      ? ` · 조각 ${(statusData?.indexedChunkCount ?? 0).toLocaleString()}건`
+                      : ''}
+                  </span>
+                </S.ArchivePillBadge>
+                <S.HeroHeading>
+                  어떤 역사 기록과 사료를 찾아볼까요?
+                </S.HeroHeading>
+                <S.HeroSubLead>
+                  등록된 사건 본문, 조약·법령 조항, 사료 인용과 측정 수치를 교차
+                  대조해 출처 각주(C1·C2)와 함께 정리해 드려요.
+                </S.HeroSubLead>
+              </S.HeroIntroStack>
+
+              {renderRagComposer(true)}
+
+              <S.StarterSection>
+                <S.StarterHeaderRow>
+                  <span>추천 사료 질문</span>
+                </S.StarterHeaderRow>
+                <S.StarterCardsGrid>
+                  {SUGGESTED_QUESTIONS.map((item) => (
+                    <S.StarterPromptCard
+                      key={item.question}
+                      type="button"
+                      onClick={() => submitRagQuestion(item.question)}
+                    >
+                      <S.StarterCategoryRow>
+                        <S.MoodTagPill $tone={item.tone}>
+                          {item.category}
+                        </S.MoodTagPill>
+                        <LuArrowRight size={14} className="arrow" />
+                      </S.StarterCategoryRow>
+                      <S.StarterQuestionText>
+                        {item.question}
+                      </S.StarterQuestionText>
+                    </S.StarterPromptCard>
+                  ))}
+                </S.StarterCardsGrid>
+              </S.StarterSection>
+            </S.ReadingRoomHero>
+          </S.OpenReadingRoomScroll>
+        )}
+
+        {activeTab === 'rag' && isRagReadingMode && (
           <>
             <S.FlexColumnPane $flex="1">
               <S.ResearchCanvasScroll>
-                {!ragResult && !ragMutation.isPending && (
-                  <S.WelcomeCenter>
-                    <div>
-                      <h2>사건 · 조약 · 법령 근거 질의</h2>
-                      <p className="lead" style={{ marginTop: 6 }}>
-                        파피루스에 등록된 사건 본문, 조약 조항, 법령, 출처
-                        인용과 측정 수치를 대조하여 답변합니다.
-                      </p>
-                    </div>
-
-                    {/* 직관적인 3단계 사용법 안내 */}
-                    <S.HowToStepsGrid>
-                      <S.HowToStepCard>
-                        <S.StepBadge>STEP 01</S.StepBadge>
-                        <S.StepTitle>질문 입력 또는 예시 선택</S.StepTitle>
-                        <S.StepDesc>
-                          아래 예시 카드를 누르거나 하단 입력창에 궁금한 사건·조약
-                          조항을 적고 ⌘+Enter를 누릅니다.
-                        </S.StepDesc>
-                      </S.HowToStepCard>
-                      <S.HowToStepCard>
-                        <S.StepBadge>STEP 02</S.StepBadge>
-                        <S.StepTitle>연도 상한 · 비밀 조항 설정</S.StepTitle>
-                        <S.StepDesc>
-                          특정 연도 이전 기록만 보려면 입력창 아래 [연도 상한
-                          지정]을 켜고 연도를 입력합니다.
-                        </S.StepDesc>
-                      </S.HowToStepCard>
-                      <S.HowToStepCard>
-                        <S.StepBadge>STEP 03</S.StepBadge>
-                        <S.StepTitle>각주 번호로 원문 대조</S.StepTitle>
-                        <S.StepDesc>
-                          답변 문장 끝의 C1 · C2 번호를 클릭하면 우측 목록에서
-                          근거 원문이 강조되며 상세 페이지로 이동할 수 있습니다.
-                        </S.StepDesc>
-                      </S.HowToStepCard>
-                    </S.HowToStepsGrid>
-
-                    <S.FieldGroup>
-                      <S.FieldCaption>바로 물어볼 수 있는 예시 질문</S.FieldCaption>
-                      <S.StarterCardsGrid>
-                        {SUGGESTED_QUESTIONS.map((item) => (
-                          <S.StarterPromptCard
-                            key={item.question}
-                            type="button"
-                            onClick={() => submitRagQuestion(item.question)}
-                          >
-                            <S.StarterCategory>
-                              <span>{item.category}</span>
-                              <FiArrowRight size={13} />
-                            </S.StarterCategory>
-                            <S.StarterQuestionText>
-                              {item.question}
-                            </S.StarterQuestionText>
-                          </S.StarterPromptCard>
-                        ))}
-                      </S.StarterCardsGrid>
-                    </S.FieldGroup>
-                  </S.WelcomeCenter>
-                )}
-
                 {ragMutation.isPending && (
                   <S.ResearchContentInner>
-                    <S.QuestionTitle>{ragInput}</S.QuestionTitle>
-                    <S.AnswerMetaLine>
+                    <S.QuestionHeaderBlock>
+                      <S.QuestionTitle>{ragInput}</S.QuestionTitle>
+                    </S.QuestionHeaderBlock>
+                    <S.LoadingPaperCard>
+                      <S.BrandIconBadge aria-hidden>
+                        <LuSparkles size={14} />
+                      </S.BrandIconBadge>
                       <S.LoadingText>
-                        관련 사료와 조약·법령 조항을 찾아 정리하고 있습니다...
+                        사료 서고에서 관련 사건·조약·인용 구절을 대조하고
+                        있어요...
                       </S.LoadingText>
-                    </S.AnswerMetaLine>
+                    </S.LoadingPaperCard>
                   </S.ResearchContentInner>
                 )}
 
                 {ragResult && !ragMutation.isPending && (
                   <S.ResearchContentInner>
-                    <div>
+                    <S.QuestionHeaderBlock>
                       <S.QuestionTitle>{submittedQuestion}</S.QuestionTitle>
-                      <S.AnswerMetaLine style={{ marginTop: 8 }}>
+                      <S.AnswerMetaLine>
                         <S.InlineRow>
-                          <span>참조 근거 {ragResult.citations.length}건</span>
-                          <span>·</span>
+                          <S.MoodTagPill $tone="indigo">
+                            근거 {ragResult.citations.length}건
+                          </S.MoodTagPill>
                           <span>
-                            {(ragResult.latencyMs / 1000).toFixed(1)}초 소요
+                            {(ragResult.latencyMs / 1000).toFixed(1)}초
                           </span>
                           <span>·</span>
                           <span>
@@ -713,74 +795,76 @@ export function AiCopilotPage() {
                             )}
                           </span>
                           {ragResult.temporalCutoffApplied && (
-                            <>
-                              <span>·</span>
-                              <S.ToneText $tone="warn">
-                                {cutoffEra === 'BC' ? '기원전 ' : ''}
-                                {cutoffYearInput}년 이전 기록만 참조
-                              </S.ToneText>
-                            </>
+                            <S.MoodTagPill $tone="amber">
+                              {cutoffEra === 'BC' ? '기원전 ' : '서기 '}
+                              {cutoffYearInput}년 이전 사료만
+                            </S.MoodTagPill>
                           )}
                           {ragResult.externalCallBlocked && (
-                            <>
-                              <span>·</span>
-                              <S.ToneText $tone="danger">
-                                비밀 조항 포함 (내부 처리됨)
-                              </S.ToneText>
-                            </>
+                            <S.MoodTagPill $tone="rose">
+                              비밀 조항 내부 처리
+                            </S.MoodTagPill>
                           )}
                         </S.InlineRow>
 
                         <S.UtilityBtn type="button" onClick={resetRagSession}>
-                          <FiRotateCcw size={11} /> 새 질문 · 안내 보기
+                          <LuRotateCcw size={11.5} /> 새 질문
                         </S.UtilityBtn>
                       </S.AnswerMetaLine>
-                    </div>
+                    </S.QuestionHeaderBlock>
 
-                    <MarkdownCitationView
-                      content={ragResult.answer}
-                      activeRefKey={highlightedRefKey}
-                      onHoverCitation={setHighlightedRefKey}
-                      onClickCitation={focusReferenceItem}
-                    />
+                    <S.AnswerPaperCard>
+                      <MarkdownCitationView
+                        content={ragResult.answer}
+                        activeRefKey={highlightedRefKey}
+                        onHoverCitation={setHighlightedRefKey}
+                        onClickCitation={focusReferenceItem}
+                      />
+                    </S.AnswerPaperCard>
 
                     {ragResult.disputedMetrics.length > 0 && (
-                      <S.FieldGroup style={{ marginTop: 8 }}>
+                      <S.FieldGroup>
                         <S.FieldCaption>수치 기록 · 학설 비교</S.FieldCaption>
-                        <S.FlatLedgerTable>
-                          <thead>
-                            <tr>
-                              <th>사건</th>
-                              <th>항목</th>
-                              <th>대표 채택값</th>
-                              <th>다른 학설 · 발표</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {ragResult.disputedMetrics.map((metric, idx) => (
-                              <tr key={`${metric.eventTitle}-${idx}`}>
-                                <td>{metric.eventTitle}</td>
-                                <td>{metric.metricName}</td>
-                                <td className="num">
-                                  {formatMetricValueKo(metric.preferredValue)}
-                                </td>
-                                <td>
-                                  {metric.disputedOrAltValues.length > 0
-                                    ? metric.disputedOrAltValues
-                                        .map((val) => formatMetricValueKo(val))
-                                        .join(', ')
-                                    : '-'}
-                                </td>
+                        <S.LedgerCardWrap>
+                          <S.FlatLedgerTable>
+                            <thead>
+                              <tr>
+                                <th>사건</th>
+                                <th>항목</th>
+                                <th>대표 채택값</th>
+                                <th>다른 학설 · 발표</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </S.FlatLedgerTable>
+                            </thead>
+                            <tbody>
+                              {ragResult.disputedMetrics.map((metric, idx) => (
+                                <tr key={`${metric.eventTitle}-${idx}`}>
+                                  <td>{metric.eventTitle}</td>
+                                  <td>{metric.metricName}</td>
+                                  <td className="num">
+                                    {formatMetricValueKo(metric.preferredValue)}
+                                  </td>
+                                  <td>
+                                    {metric.disputedOrAltValues.length > 0
+                                      ? metric.disputedOrAltValues
+                                          .map((val) =>
+                                            formatMetricValueKo(val),
+                                          )
+                                          .join(', ')
+                                      : '-'}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </S.FlatLedgerTable>
+                        </S.LedgerCardWrap>
                       </S.FieldGroup>
                     )}
 
                     {ragResult.graphConnections.length > 0 && (
                       <S.FieldGroup>
-                        <S.FieldCaption>이어진 사건 · 조약 · 국가</S.FieldCaption>
+                        <S.FieldCaption>
+                          이어진 사건 · 조약 · 국가
+                        </S.FieldCaption>
                         <S.InlineRow>
                           {ragResult.graphConnections.map((edge, idx) => (
                             <S.UtilityBtn
@@ -795,7 +879,7 @@ export function AiCopilotPage() {
                                 · {edge.relationLabel} ·
                               </S.ToneText>
                               <strong>{edge.toLabel}</strong>
-                              <FiArrowUpRight size={11} />
+                              <LuArrowUpRight size={11.5} />
                             </S.UtilityBtn>
                           ))}
                         </S.InlineRow>
@@ -805,92 +889,13 @@ export function AiCopilotPage() {
                 )}
               </S.ResearchCanvasScroll>
 
-              {/* 하단 고정 질문 입력 독 */}
               <S.ComposerDockWrap>
-                <S.ComposerFrame>
-                  <S.ComposerInput
-                    value={ragInput}
-                    onChange={(ev) => setRagInput(ev.target.value)}
-                    onKeyDown={(ev) => {
-                      if (
-                        (ev.metaKey || ev.ctrlKey) &&
-                        ev.key === 'Enter' &&
-                        ragInput.trim()
-                      ) {
-                        ev.preventDefault()
-                        submitRagQuestion()
-                      }
-                    }}
-                    placeholder="사건 배경, 조약 조항(예: 난징 조약 제2조), 법령 내용, 피해 규모 등을 질문하세요..."
-                  />
-                  <S.ComposerToolbar>
-                    <S.InlineRow>
-                      <S.UtilityBtn
-                        type="button"
-                        $active={enableCutoff}
-                        onClick={() => setEnableCutoff((prev) => !prev)}
-                      >
-                        <FiClock size={12} />
-                        {enableCutoff ? '연도 제한 켜짐' : '연도 상한 지정'}
-                      </S.UtilityBtn>
-
-                      {enableCutoff && (
-                        <S.InlineRow>
-                          <S.UtilityBtn
-                            type="button"
-                            $active={cutoffEra === 'AD'}
-                            onClick={() =>
-                              setCutoffEra((prev) =>
-                                prev === 'AD' ? 'BC' : 'AD',
-                              )
-                            }
-                          >
-                            {cutoffEra === 'AD' ? '서기' : '기원전'}
-                          </S.UtilityBtn>
-                          <S.InputField
-                            style={{ width: 82, height: 29 }}
-                            value={cutoffYearInput}
-                            onChange={(ev) =>
-                              setCutoffYearInput(ev.target.value)
-                            }
-                            placeholder="연도"
-                          />
-                          <span style={{ fontSize: 11.5, opacity: 0.7 }}>
-                            년 이전만
-                          </span>
-                        </S.InlineRow>
-                      )}
-
-                      <S.UtilityBtn
-                        type="button"
-                        $active={includeSecretClauses}
-                        onClick={() =>
-                          setIncludeSecretClauses((prev) => !prev)
-                        }
-                      >
-                        <FiLock size={11} />
-                        비밀 조항 포함
-                      </S.UtilityBtn>
-                    </S.InlineRow>
-
-                    <S.InlineRow>
-                      <S.ToneText $tone="muted">⌘↵</S.ToneText>
-                      <S.PrimaryBtn
-                        type="button"
-                        disabled={ragMutation.isPending || !ragInput.trim()}
-                        onClick={() => submitRagQuestion()}
-                      >
-                        질문
-                        <FiCornerDownLeft size={12} />
-                      </S.PrimaryBtn>
-                    </S.InlineRow>
-                  </S.ComposerToolbar>
-                </S.ComposerFrame>
+                {renderRagComposer(false)}
               </S.ComposerDockWrap>
             </S.FlexColumnPane>
 
-            {/* 우측 참조 사료·조항 인스펙터 */}
-            <S.FlexColumnPane $width="390px" $borderLeft $tinted>
+            {/* 우측 참조 사료·조항 인스펙터 (질의 실행 시에만 노출) */}
+            <S.FlexColumnPane $width="380px" $borderLeft $tinted>
               <S.PaneSubHeader>
                 <S.PaneSubTitle>
                   참조 사료 · 조항
@@ -902,23 +907,15 @@ export function AiCopilotPage() {
 
               <S.PaneScrollArea $padding="0">
                 {!ragResult ? (
-                  <S.SidebarHelpBox>
-                    <strong>참조 출처 패널 안내</strong>
-                    <span>
-                      질문을 실행하면 답변 작성에 사용된 사건 단락, 조약 조항,
-                      법령, 출처 인용문이 이곳에 카드로 정리됩니다.
-                    </span>
-                    <span>
-                      답변 문장 끝의 <b>C1 · C2</b> 배지를 누르면 해당 출처
-                      카드가 강조되며, <b>원문 열기</b>를 눌러 곧바로 정본 상세
-                      화면으로 이동할 수 있습니다.
-                    </span>
-                  </S.SidebarHelpBox>
+                  <S.SidebarQuietState>
+                    답변에 인용된 사건 단락·조약 조항·출처 카드가 이곳에
+                    정리됩니다.
+                  </S.SidebarQuietState>
                 ) : ragResult.citations.length === 0 ? (
-                  <S.SidebarHelpBox>
-                    조건에 해당하는 참조 기록이 없습니다. 연도 상한을 넓히거나
+                  <S.SidebarQuietState>
+                    조건에 해당하는 참조 사료가 없습니다. 연도 상한을 넓히거나
                     다른 키워드로 질문해 보세요.
-                  </S.SidebarHelpBox>
+                  </S.SidebarQuietState>
                 ) : (
                   <S.RefList>
                     {ragResult.citations.map((cit) => (
@@ -940,11 +937,16 @@ export function AiCopilotPage() {
                               {DOC_KIND_KO[cit.docKind] ?? cit.docKind}
                             </S.ToneText>
                             {cit.sourceTier && (
-                              <S.ToneText $tone="ok">
-                                ·{' '}
+                              <S.MoodTagPill
+                                $tone={
+                                  cit.sourceTier === 'PRIMARY'
+                                    ? 'emerald'
+                                    : 'sky'
+                                }
+                              >
                                 {SOURCE_TIER_LABEL_KO[cit.sourceTier] ??
                                   cit.sourceTier}
-                              </S.ToneText>
+                              </S.MoodTagPill>
                             )}
                             {cit.yearLabel && (
                               <S.ToneText $tone="muted">
@@ -952,7 +954,9 @@ export function AiCopilotPage() {
                               </S.ToneText>
                             )}
                             {cit.isSecret && (
-                              <S.ToneText $tone="danger">· 비밀조항</S.ToneText>
+                              <S.MoodTagPill $tone="rose">
+                                비밀조항
+                              </S.MoodTagPill>
                             )}
                           </S.InlineRow>
 
@@ -962,7 +966,7 @@ export function AiCopilotPage() {
                               navigateToRecord(cit.docKind, cit.subjectId)
                             }
                           >
-                            원문 열기 <FiArrowUpRight size={11} />
+                            원문 열기 <LuArrowUpRight size={11.5} />
                           </S.TextLinkBtn>
                         </S.InlineRow>
 
@@ -982,24 +986,23 @@ export function AiCopilotPage() {
         )}
 
         {/* -------------------------------------------------------------------
-            2. 문서로 등록 (좌: 풀하이트 원문 편집기 | 우: 사용법 안내 & 등록 초안 폼)
+            2. 문서로 등록 (좌: 원문 사료 시트 | 우: 등록 초안)
            ------------------------------------------------------------------- */}
         {activeTab === 'ingest' && (
           <>
             <S.FlexColumnPane $flex="1" $borderRight>
               <S.PaneSubHeader>
                 <S.InlineRow>
-                  <S.PaneSubTitle>원문 문서</S.PaneSubTitle>
-                  <S.ToneText $tone="muted">예시 불러오기:</S.ToneText>
+                  <S.PaneSubTitle>원문 사료</S.PaneSubTitle>
                   {SAMPLE_DOCUMENTS.map((sample) => (
-                    <S.TextLinkBtn
+                    <S.SamplePillBtn
                       key={sample.id}
                       type="button"
                       $active={selectedSampleId === sample.id}
                       onClick={() => loadSampleDoc(sample.id)}
                     >
                       {sample.shortLabel}
-                    </S.TextLinkBtn>
+                    </S.SamplePillBtn>
                   ))}
                 </S.InlineRow>
 
@@ -1011,7 +1014,7 @@ export function AiCopilotPage() {
                     onChange={handleFileChange}
                   />
                   <S.UtilityBtn as="span">
-                    <FiUpload size={11} />
+                    <LuUpload size={12} />
                     {uploadedFileName
                       ? uploadedFileName
                       : '파일 열기 (PDF·TXT·HTML)'}
@@ -1019,31 +1022,35 @@ export function AiCopilotPage() {
                 </label>
               </S.PaneSubHeader>
 
-              <S.DocMetaInputsBar>
-                <S.InputField
-                  value={docTitle}
-                  onChange={(ev) => setDocTitle(ev.target.value)}
-                  placeholder="문서 또는 조약·법령 제목을 입력하세요"
-                />
-                <S.InputField
-                  value={docSourceUrl}
-                  onChange={(ev) => setDocSourceUrl(ev.target.value)}
-                  placeholder="웹 문서 주소 URL (선택 — 표 자동 추출)"
-                />
-              </S.DocMetaInputsBar>
+              <S.ManuscriptCanvas>
+                <S.DocMetaInputsBar>
+                  <S.InputField
+                    value={docTitle}
+                    onChange={(ev) => setDocTitle(ev.target.value)}
+                    placeholder="문서 또는 조약·법령 제목을 입력하세요"
+                  />
+                  <S.InputField
+                    value={docSourceUrl}
+                    onChange={(ev) => setDocSourceUrl(ev.target.value)}
+                    placeholder="웹 문서 주소 URL (선택 — 표 자동 추출)"
+                  />
+                </S.DocMetaInputsBar>
 
-              <S.FullBleedEditor
-                value={docRawText}
-                onChange={(ev) => setDocRawText(ev.target.value)}
-                placeholder="조약문, 법령 조항(제1조, 제2조...), 사료 발췌문 또는 마크다운 표가 포함된 텍스트를 붙여넣으세요..."
-              />
+                <S.EditorPaperWrap>
+                  <S.FullBleedEditor
+                    value={docRawText}
+                    onChange={(ev) => setDocRawText(ev.target.value)}
+                    placeholder="조약문, 법령 조항(제1조, 제2조...), 사료 발췌문 또는 마크다운 표가 포함된 텍스트를 붙여넣으세요..."
+                  />
+                </S.EditorPaperWrap>
+              </S.ManuscriptCanvas>
 
               <S.PaneFooterBar>
                 <S.InlineRow>
-                  <S.ToneText $tone="muted">
+                  <S.MoodTagPill $tone="indigo">
                     {docRawText.length.toLocaleString()}자
-                  </S.ToneText>
-                  <S.InlineRow style={{ marginLeft: 8 }}>
+                  </S.MoodTagPill>
+                  <S.InlineRow style={{ marginLeft: 4 }}>
                     <S.SwitchToggle
                       type="button"
                       role="switch"
@@ -1070,8 +1077,7 @@ export function AiCopilotPage() {
               </S.PaneFooterBar>
             </S.FlexColumnPane>
 
-            {/* 우측: 추출 전 사용법 가이드 / 추출 후 편집 폼 */}
-            <S.FlexColumnPane $flex="1.06">
+            <S.FlexColumnPane $flex="1.06" $tinted>
               <S.PaneSubHeader>
                 <S.PaneSubTitle>
                   등록 초안
@@ -1112,68 +1118,26 @@ export function AiCopilotPage() {
 
               <S.PaneScrollArea>
                 {!draftResult ? (
-                  <S.EmptyGuideWrap>
-                    <div>
-                      <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>
-                        원문 문서로 등록하는 방법
-                      </h3>
-                      <p
-                        style={{
-                          margin: 0,
-                          fontSize: 12.5,
-                          lineHeight: 1.6,
-                          opacity: 0.8,
-                        }}
-                      >
-                        긴 조약문이나 법령, 사료 원문을 직접 한 칸씩 옮겨 적지
-                        않고 한 번에 사건·조약·수치 초안으로 발췌해 등록합니다.
-                      </p>
-                    </div>
-
-                    <S.HowToStepsGrid style={{ gridTemplateColumns: '1fr' }}>
-                      <S.HowToStepCard>
-                        <S.StepBadge>1단계 · 원문 입력</S.StepBadge>
-                        <S.StepTitle>
-                          텍스트 붙여넣기, 파일 열기(PDF·TXT·HTML), 또는 URL 입력
-                        </S.StepTitle>
-                        <S.StepDesc>
-                          좌측 상단 [예시 불러오기]를 눌러 샘플 원문으로 먼저
-                          동작을 확인해 볼 수도 있습니다.
-                        </S.StepDesc>
-                      </S.HowToStepCard>
-
-                      <S.HowToStepCard>
-                        <S.StepBadge>2단계 · 항목 추출 및 다듬기</S.StepBadge>
-                        <S.StepTitle>
-                          좌측 하단 [원문에서 항목 추출] 클릭
-                        </S.StepTitle>
-                        <S.StepDesc>
-                          자동으로 나뉜 조항(제1조, 비밀의정서 등), 표 안의 정량
-                          수치, 연도 이상 여부를 확인하고 제목·개요를 다듬습니다.
-                        </S.StepDesc>
-                      </S.HowToStepCard>
-
-                      <S.HowToStepCard>
-                        <S.StepBadge>3단계 · 선택 등록</S.StepBadge>
-                        <S.StepTitle>
-                          반영할 항목을 고른 뒤 [선택 항목 등록] 클릭
-                        </S.StepTitle>
-                        <S.StepDesc>
-                          사건·단락, 조약·조항, 법령, 측정값 중 원하는 항목만
-                          체크해 데이터베이스에 일괄 저장합니다.
-                        </S.StepDesc>
-                      </S.HowToStepCard>
-                    </S.HowToStepsGrid>
-
-                    <S.FieldGroup>
-                      <S.FieldCaption>자동 인식되는 원문 서식 예시</S.FieldCaption>
-                      <S.FormatExamplePre>{`제1조(불가침) 조항 번호가 있으면 조항별로 자동 분리됩니다.
-비밀의정서 부속 합의
-제1조 '비밀의정서' 아래 조항은 비밀 조항으로 자동 분류됩니다.
-| 항목 | 수치 | 비고 |
-| 동원 병력 | 100,000 | 표는 측정 수치로 자동 추출됩니다 |`}</S.FormatExamplePre>
-                    </S.FieldGroup>
-                  </S.EmptyGuideWrap>
+                  <S.CalmEmptyCenter>
+                    <S.EmptyIconBubble $tone="amber">
+                      <LuScrollText size={22} />
+                    </S.EmptyIconBubble>
+                    <S.EmptyTitle>
+                      조약문·법령·사료 원문을 초안으로 발췌해요
+                    </S.EmptyTitle>
+                    <S.EmptyLead>
+                      왼쪽에 원문을 넣고 <b>원문에서 항목 추출</b>을 누르면
+                      사건·조항·수치 초안으로 깔끔하게 나뉩니다.
+                    </S.EmptyLead>
+                    <S.InlineRow style={{ justifyContent: 'center' }}>
+                      <S.MoodTagPill $tone="amber">조항 자동 분리</S.MoodTagPill>
+                      <S.MoodTagPill $tone="rose">비밀의정서 감지</S.MoodTagPill>
+                      <S.MoodTagPill $tone="sky">표 수치 추출</S.MoodTagPill>
+                    </S.InlineRow>
+                    <S.FormatExamplePre>{`제1조(불가침) 조항 번호가 있으면 조항별로 자동 분리됩니다.
+비밀의정서 아래 조항은 비밀 조항으로 자동 분류됩니다.
+| 동원 병력 | 100,000 | 표는 측정 수치로 추출됩니다 |`}</S.FormatExamplePre>
+                  </S.CalmEmptyCenter>
                 ) : (
                   <div
                     style={{
@@ -1202,13 +1166,15 @@ export function AiCopilotPage() {
                           <S.InlineRow
                             style={{ justifyContent: 'space-between' }}
                           >
-                            <S.FieldCaption>사건 제목 (편집 가능)</S.FieldCaption>
-                            <S.ToneText $tone="accent">
+                            <S.FieldCaption>
+                              사건 제목 (편집 가능)
+                            </S.FieldCaption>
+                            <S.MoodTagPill $tone="indigo">
                               {formatDomainAndTypeKo(
                                 draftResult.event.domain,
                                 draftResult.event.eventType,
                               )}
-                            </S.ToneText>
+                            </S.MoodTagPill>
                           </S.InlineRow>
                           <S.InputField
                             value={editableEventTitle}
@@ -1233,125 +1199,142 @@ export function AiCopilotPage() {
                             분리된 조항 · 단락 (
                             {draftResult.parseResult.clauses.length}건)
                           </S.FieldCaption>
-                          <S.FlatLedgerTable>
-                            <thead>
-                              <tr>
-                                <th>위치</th>
-                                <th>구분</th>
-                                <th>내용</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {draftResult.parseResult.clauses.map((clause) => (
-                                <tr key={clause.index}>
-                                  <td className="num">{clause.clauseCode}</td>
-                                  <td style={{ whiteSpace: 'nowrap' }}>
-                                    {clause.isSecret ? (
-                                      <S.ToneText $tone="danger">
-                                        비밀조항
-                                      </S.ToneText>
-                                    ) : (
-                                      <S.ToneText $tone="muted">일반</S.ToneText>
-                                    )}
-                                  </td>
-                                  <td>{clause.content}</td>
+                          <S.LedgerCardWrap>
+                            <S.FlatLedgerTable>
+                              <thead>
+                                <tr>
+                                  <th>위치</th>
+                                  <th>구분</th>
+                                  <th>내용</th>
                                 </tr>
-                              ))}
-                            </tbody>
-                          </S.FlatLedgerTable>
+                              </thead>
+                              <tbody>
+                                {draftResult.parseResult.clauses.map(
+                                  (clause) => (
+                                    <tr key={clause.index}>
+                                      <td className="num">
+                                        {clause.clauseCode}
+                                      </td>
+                                      <td style={{ whiteSpace: 'nowrap' }}>
+                                        {clause.isSecret ? (
+                                          <S.MoodTagPill $tone="rose">
+                                            비밀조항
+                                          </S.MoodTagPill>
+                                        ) : (
+                                          <S.ToneText $tone="muted">
+                                            일반
+                                          </S.ToneText>
+                                        )}
+                                      </td>
+                                      <td>{clause.content}</td>
+                                    </tr>
+                                  ),
+                                )}
+                              </tbody>
+                            </S.FlatLedgerTable>
+                          </S.LedgerCardWrap>
                         </S.FieldGroup>
                       </>
                     )}
 
                     {draftSubTab === 'metrics' && (
-                      <S.FlatLedgerTable>
-                        <thead>
-                          <tr>
-                            <th>항목</th>
-                            <th>수치 · 범위</th>
-                            <th>성격 · 산출 방식</th>
-                            <th>원문 위치</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {draftResult.observations.length === 0 ? (
+                      <S.LedgerCardWrap>
+                        <S.FlatLedgerTable>
+                          <thead>
                             <tr>
-                              <td colSpan={4}>추출된 정량 수치가 없습니다.</td>
+                              <th>항목</th>
+                              <th>수치 · 범위</th>
+                              <th>성격 · 산출 방식</th>
+                              <th>원문 위치</th>
                             </tr>
-                          ) : (
-                            draftResult.observations.map((obs, idx) => (
-                              <tr key={`${obs.metricLabel}-${idx}`}>
-                                <td>{obs.metricLabel}</td>
-                                <td className="num">
-                                  {obs.approx ? '약 ' : ''}
-                                  {obs.value
-                                    ? formatNumberStringKo(obs.value)
-                                    : `${formatNumberStringKo(obs.low)}~${formatNumberStringKo(obs.high)}`}
+                          </thead>
+                          <tbody>
+                            {draftResult.observations.length === 0 ? (
+                              <tr>
+                                <td colSpan={4}>
+                                  추출된 정량 수치가 없습니다.
                                 </td>
-                                <td>
-                                  {(obs.estimateRole
-                                    ? ESTIMATE_ROLE_LABEL_KO[
-                                        obs.estimateRole
-                                      ] ?? obs.estimateRole
-                                    : '-') +
-                                    ' · ' +
-                                    (obs.method
-                                      ? ESTIMATE_METHOD_LABEL_KO[obs.method] ??
-                                        obs.method
-                                      : '-')}
-                                </td>
-                                <td>{obs.locator ?? '-'}</td>
                               </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </S.FlatLedgerTable>
+                            ) : (
+                              draftResult.observations.map((obs, idx) => (
+                                <tr key={`${obs.metricLabel}-${idx}`}>
+                                  <td>{obs.metricLabel}</td>
+                                  <td className="num">
+                                    {obs.approx ? '약 ' : ''}
+                                    {obs.value
+                                      ? formatNumberStringKo(obs.value)
+                                      : `${formatNumberStringKo(obs.low)}~${formatNumberStringKo(obs.high)}`}
+                                  </td>
+                                  <td>
+                                    {(obs.estimateRole
+                                      ? ESTIMATE_ROLE_LABEL_KO[
+                                          obs.estimateRole
+                                        ] ?? obs.estimateRole
+                                      : '-') +
+                                      ' · ' +
+                                      (obs.method
+                                        ? ESTIMATE_METHOD_LABEL_KO[
+                                            obs.method
+                                          ] ?? obs.method
+                                        : '-')}
+                                  </td>
+                                  <td>{obs.locator ?? '-'}</td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </S.FlatLedgerTable>
+                      </S.LedgerCardWrap>
                     )}
 
                     {draftSubTab === 'warnings' && (
-                      <S.FlatLedgerTable>
-                        <thead>
-                          <tr>
-                            <th>구분</th>
-                            <th>대상</th>
-                            <th>확인 내용</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {draftResult.consistencyWarnings.length === 0 ? (
+                      <S.LedgerCardWrap>
+                        <S.FlatLedgerTable>
+                          <thead>
                             <tr>
-                              <td colSpan={3}>
-                                연도나 날짜 순서에서 특별한 이상이 발견되지
-                                않았습니다.
-                              </td>
+                              <th>구분</th>
+                              <th>대상</th>
+                              <th>확인 내용</th>
                             </tr>
-                          ) : (
-                            draftResult.consistencyWarnings.map((warn, idx) => (
-                              <tr key={`${warn.code}-${idx}`}>
-                                <td style={{ whiteSpace: 'nowrap' }}>
-                                  <S.ToneText
-                                    $tone={
-                                      warn.severity === 'ERROR'
-                                        ? 'danger'
-                                        : warn.severity === 'WARNING'
-                                          ? 'warn'
-                                          : 'accent'
-                                    }
-                                  >
-                                    {warn.severity === 'ERROR'
-                                      ? '오류'
-                                      : warn.severity === 'WARNING'
-                                        ? '확인 권장'
-                                        : '안내'}
-                                  </S.ToneText>
+                          </thead>
+                          <tbody>
+                            {draftResult.consistencyWarnings.length === 0 ? (
+                              <tr>
+                                <td colSpan={3}>
+                                  연도나 날짜 순서에서 특별한 이상이 발견되지
+                                  않았습니다.
                                 </td>
-                                <td>{warn.subject}</td>
-                                <td>{warn.message}</td>
                               </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </S.FlatLedgerTable>
+                            ) : (
+                              draftResult.consistencyWarnings.map(
+                                (warn, idx) => (
+                                  <tr key={`${warn.code}-${idx}`}>
+                                    <td style={{ whiteSpace: 'nowrap' }}>
+                                      <S.MoodTagPill
+                                        $tone={
+                                          warn.severity === 'ERROR'
+                                            ? 'rose'
+                                            : warn.severity === 'WARNING'
+                                              ? 'amber'
+                                              : 'sky'
+                                        }
+                                      >
+                                        {warn.severity === 'ERROR'
+                                          ? '오류'
+                                          : warn.severity === 'WARNING'
+                                            ? '확인 권장'
+                                            : '안내'}
+                                      </S.MoodTagPill>
+                                    </td>
+                                    <td>{warn.subject}</td>
+                                    <td>{warn.message}</td>
+                                  </tr>
+                                ),
+                              )
+                            )}
+                          </tbody>
+                        </S.FlatLedgerTable>
+                      </S.LedgerCardWrap>
                     )}
 
                     {commitResult && (
@@ -1370,7 +1353,7 @@ export function AiCopilotPage() {
                                 )
                               }
                             >
-                              사건 상세 보기 <FiArrowUpRight size={11} />
+                              사건 상세 보기 <LuArrowUpRight size={11.5} />
                             </S.UtilityBtn>
                           )}
                           {commitResult.committedTreatyId && (
@@ -1384,7 +1367,7 @@ export function AiCopilotPage() {
                                 )
                               }
                             >
-                              조약 상세 보기 <FiArrowUpRight size={11} />
+                              조약 상세 보기 <LuArrowUpRight size={11.5} />
                             </S.UtilityBtn>
                           )}
                         </S.InlineRow>
@@ -1402,7 +1385,7 @@ export function AiCopilotPage() {
                       $active={includeEventCommit}
                       onClick={() => setIncludeEventCommit((prev) => !prev)}
                     >
-                      <FiCheck size={11} /> 사건·단락
+                      <LuCheck size={11.5} /> 사건·단락
                     </S.UtilityBtn>
                     {draftResult.treaty && (
                       <S.UtilityBtn
@@ -1410,7 +1393,7 @@ export function AiCopilotPage() {
                         $active={includeTreatyCommit}
                         onClick={() => setIncludeTreatyCommit((prev) => !prev)}
                       >
-                        <FiCheck size={11} /> 조약·조항 (
+                        <LuCheck size={11.5} /> 조약·조항 (
                         {draftResult.treaty.terms.length})
                       </S.UtilityBtn>
                     )}
@@ -1420,7 +1403,7 @@ export function AiCopilotPage() {
                         $active={includeLawsCommit}
                         onClick={() => setIncludeLawsCommit((prev) => !prev)}
                       >
-                        <FiCheck size={11} /> 법령 ({draftResult.laws.length})
+                        <LuCheck size={11.5} /> 법령 ({draftResult.laws.length})
                       </S.UtilityBtn>
                     )}
                     {draftResult.observations.length > 0 && (
@@ -1429,7 +1412,7 @@ export function AiCopilotPage() {
                         $active={includeObsCommit}
                         onClick={() => setIncludeObsCommit((prev) => !prev)}
                       >
-                        <FiCheck size={11} /> 수치 (
+                        <LuCheck size={11.5} /> 수치 (
                         {draftResult.observations.length})
                       </S.UtilityBtn>
                     )}
@@ -1451,17 +1434,17 @@ export function AiCopilotPage() {
         )}
 
         {/* -------------------------------------------------------------------
-            3. 기록 점검 (좌: 점검 조건 사이드바 | 우: 사용 안내 & 점검 결과 원장)
+            3. 기록 점검 (좌: 점검 조건 | 우: 점검 리포트)
            ------------------------------------------------------------------- */}
         {activeTab === 'agent' && (
           <>
-            <S.FlexColumnPane $width="360px" $borderRight $tinted>
+            <S.FlexColumnPane $width="356px" $borderRight $tinted>
               <S.PaneSubHeader>
-                <S.PaneSubTitle>점검 조건 설정</S.PaneSubTitle>
+                <S.PaneSubTitle>점검 조건</S.PaneSubTitle>
               </S.PaneSubHeader>
 
               <S.PaneScrollArea
-                $padding="16px 18px"
+                $padding="18px 20px"
                 style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
               >
                 <S.FieldGroup>
@@ -1470,25 +1453,21 @@ export function AiCopilotPage() {
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: 6,
+                      gap: 8,
                     }}
                   >
                     {CHECK_PRESETS.map((preset) => (
-                      <S.UtilityBtn
+                      <S.PresetCardBtn
                         key={preset.label}
                         type="button"
-                        style={{
-                          justifyContent: 'flex-start',
-                          height: 'auto',
-                          padding: '9px 11px',
-                          whiteSpace: 'normal',
-                          textAlign: 'left',
-                        }}
                         $active={checkInstruction === preset.prompt}
                         onClick={() => setCheckInstruction(preset.prompt)}
                       >
-                        {preset.label}
-                      </S.UtilityBtn>
+                        <S.MetricIconDot $tone={preset.tone}>
+                          <LuShieldCheck size={14} />
+                        </S.MetricIconDot>
+                        <span>{preset.label}</span>
+                      </S.PresetCardBtn>
                     ))}
                   </div>
                 </S.FieldGroup>
@@ -1505,7 +1484,7 @@ export function AiCopilotPage() {
 
                 <S.InlineRow style={{ justifyContent: 'space-between' }}>
                   <span style={{ fontSize: 12 }}>
-                    완료 후 좌측 알림함에 결과 남기기
+                    완료 후 알림함에 결과 남기기
                   </span>
                   <S.SwitchToggle
                     type="button"
@@ -1547,105 +1526,88 @@ export function AiCopilotPage() {
 
               <S.PaneScrollArea $padding="24px 32px">
                 {!checkResponse ? (
-                  <S.EmptyGuideWrap>
-                    <div>
-                      <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>
-                        기록 점검 사용 방법
-                      </h3>
-                      <p
-                        style={{
-                          margin: 0,
-                          fontSize: 12.5,
-                          lineHeight: 1.6,
-                          opacity: 0.8,
-                        }}
-                      >
-                        등록된 사건·조약·측정 수치를 순회하며 누락되거나 앞뒤
-                        날짜가 어긋난 데이터를 자동으로 찾아 정리합니다.
-                      </p>
-                    </div>
-
-                    <S.HowToStepsGrid>
-                      <S.HowToStepCard>
-                        <S.StepBadge>점검 항목 01</S.StepBadge>
-                        <S.StepTitle>출처 미기재 수치 탐지</S.StepTitle>
-                        <S.StepDesc>
-                          병력·사상자·배상금 등 정량 수치 가운데 사료 인용이
-                          연결되지 않은 항목을 찾습니다.
-                        </S.StepDesc>
-                      </S.HowToStepCard>
-                      <S.HowToStepCard>
-                        <S.StepBadge>점검 항목 02</S.StepBadge>
-                        <S.StepTitle>날짜 · 연도 역전 확인</S.StepTitle>
-                        <S.StepDesc>
-                          조약 서명일보다 발효일이 앞서거나 시작·종료 연도가
-                          뒤바뀐 사건을 확인합니다.
-                        </S.StepDesc>
-                      </S.HowToStepCard>
-                      <S.HowToStepCard>
-                        <S.StepBadge>점검 항목 03</S.StepBadge>
-                        <S.StepTitle>본문 조항 누락 조약</S.StepTitle>
-                        <S.StepDesc>
-                          조약 기본 정보만 있고 세부 조항(제1조, 제2조...)이
-                          비어 있는 조약을 추려 줍니다.
-                        </S.StepDesc>
-                      </S.HowToStepCard>
-                    </S.HowToStepsGrid>
-                  </S.EmptyGuideWrap>
+                  <S.CalmEmptyCenter>
+                    <S.EmptyIconBubble $tone="emerald">
+                      <LuShieldCheck size={22} />
+                    </S.EmptyIconBubble>
+                    <S.EmptyTitle>
+                      사료 출처 누락과 연도 어긋남을 점검해요
+                    </S.EmptyTitle>
+                    <S.EmptyLead>
+                      등록된 사건·조약·측정 수치를 순회하며 인용이 빠졌거나
+                      서명일·발효일 순서가 어긋난 기록을 찾아 정리합니다.
+                    </S.EmptyLead>
+                    <S.InlineRow style={{ justifyContent: 'center' }}>
+                      <S.MoodTagPill $tone="amber">
+                        출처 미기재 수치
+                      </S.MoodTagPill>
+                      <S.MoodTagPill $tone="rose">
+                        서명·발효일 역전
+                      </S.MoodTagPill>
+                      <S.MoodTagPill $tone="indigo">
+                        빈 조항 조약
+                      </S.MoodTagPill>
+                    </S.InlineRow>
+                  </S.CalmEmptyCenter>
                 ) : (
                   <div
                     style={{
-                      maxWidth: 980,
+                      maxWidth: 920,
+                      margin: '0 auto',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: 24,
+                      gap: 20,
                     }}
                   >
-                    <MarkdownCitationView
-                      content={checkResponse.summaryReport}
-                    />
+                    <S.AnswerPaperCard>
+                      <MarkdownCitationView
+                        content={checkResponse.summaryReport}
+                      />
+                    </S.AnswerPaperCard>
 
                     {checkResponse.warnings.length > 0 && (
                       <S.FieldGroup>
                         <S.FieldCaption>
                           세부 확인 목록 ({checkResponse.warnings.length}건)
                         </S.FieldCaption>
-                        <S.FlatLedgerTable>
-                          <thead>
-                            <tr>
-                              <th>구분</th>
-                              <th>대상 항목</th>
-                              <th>상세 내용</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {checkResponse.warnings.map((warn, idx) => (
-                              <tr key={`${warn.code}-${idx}`}>
-                                <td style={{ whiteSpace: 'nowrap' }}>
-                                  <S.ToneText
-                                    $tone={
-                                      warn.severity === 'ERROR'
-                                        ? 'danger'
-                                        : warn.severity === 'WARNING'
-                                          ? 'warn'
-                                          : 'muted'
-                                    }
-                                  >
-                                    {warn.severity === 'ERROR'
-                                      ? '오류'
-                                      : warn.severity === 'WARNING'
-                                        ? '보완 권장'
-                                        : '참고'}
-                                  </S.ToneText>
-                                </td>
-                                <td style={{ fontWeight: 650 }}>
-                                  {warn.subject}
-                                </td>
-                                <td>{warn.message}</td>
+                        <S.LedgerCardWrap>
+                          <S.FlatLedgerTable>
+                            <thead>
+                              <tr>
+                                <th>구분</th>
+                                <th>대상 항목</th>
+                                <th>상세 내용</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </S.FlatLedgerTable>
+                            </thead>
+                            <tbody>
+                              {checkResponse.warnings.map((warn, idx) => (
+                                <tr key={`${warn.code}-${idx}`}>
+                                  <td style={{ whiteSpace: 'nowrap' }}>
+                                    <S.MoodTagPill
+                                      $tone={
+                                        warn.severity === 'ERROR'
+                                          ? 'rose'
+                                          : warn.severity === 'WARNING'
+                                            ? 'amber'
+                                            : 'sky'
+                                      }
+                                    >
+                                      {warn.severity === 'ERROR'
+                                        ? '오류'
+                                        : warn.severity === 'WARNING'
+                                          ? '보완 권장'
+                                          : '참고'}
+                                    </S.MoodTagPill>
+                                  </td>
+                                  <td style={{ fontWeight: 650 }}>
+                                    {warn.subject}
+                                  </td>
+                                  <td>{warn.message}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </S.FlatLedgerTable>
+                        </S.LedgerCardWrap>
                       </S.FieldGroup>
                     )}
                   </div>
@@ -1656,138 +1618,159 @@ export function AiCopilotPage() {
         )}
 
         {/* -------------------------------------------------------------------
-            4. 색인 · 내역 (풀폭 원장 뷰 + 안내 배너)
+            4. 색인 · 내역 (서고 지표 카드 + 품질 진단 + 호출 로그)
            ------------------------------------------------------------------- */}
         {activeTab === 'eval' && (
           <S.FlexColumnPane $flex="1">
-            <S.PaneScrollArea $padding="24px 36px 64px">
-              <S.QuietNoticeBar style={{ marginBottom: 22 }}>
-                <span>
-                  💡 <b>색인 · 내역 활용 안내</b>: 다른 메뉴(사건·조약·출처
-                  서고)에서 데이터를 새로 추가하거나 수정한 뒤에는 우측 상단{' '}
-                  <b>[색인 갱신]</b>을 눌러야 사료 질의 결과에 즉시 반영됩니다.
-                </span>
-              </S.QuietNoticeBar>
+            <S.PaneScrollArea $padding="26px 32px 64px">
+              <S.EvalContainer>
+                <S.MetricGrid4>
+                  <S.MetricCard>
+                    <S.MetricCardTop>
+                      <S.FieldCaption>색인된 사료 조각</S.FieldCaption>
+                      <S.MetricIconDot $tone="indigo">
+                        <LuDatabase size={14} />
+                      </S.MetricIconDot>
+                    </S.MetricCardTop>
+                    <S.SummaryMetricNumber>
+                      {(statusData?.indexedChunkCount ?? 0).toLocaleString()}건
+                    </S.SummaryMetricNumber>
+                    <S.SummaryMetricSub>
+                      단락 {statusData?.indexedBreakdown.EVENT_SECTION ?? 0} ·
+                      조약 {statusData?.indexedBreakdown.TREATY_TERM ?? 0} · 법령{' '}
+                      {statusData?.indexedBreakdown.LAW_ARTICLE ?? 0} · 인용{' '}
+                      {statusData?.indexedBreakdown.CITATION_QUOTE ?? 0}
+                    </S.SummaryMetricSub>
+                  </S.MetricCard>
 
-              <S.DividedSummaryStrip>
-                <div>
-                  <S.FieldCaption>색인된 전체 문서 조각</S.FieldCaption>
-                  <S.SummaryMetricNumber>
-                    {(statusData?.indexedChunkCount ?? 0).toLocaleString()}건
-                  </S.SummaryMetricNumber>
-                  <S.SummaryMetricSub>
-                    단락 {statusData?.indexedBreakdown.EVENT_SECTION ?? 0} · 조약{' '}
-                    {statusData?.indexedBreakdown.TREATY_TERM ?? 0} · 법령{' '}
-                    {statusData?.indexedBreakdown.LAW_ARTICLE ?? 0} · 인용{' '}
-                    {statusData?.indexedBreakdown.CITATION_QUOTE ?? 0}
-                  </S.SummaryMetricSub>
-                </div>
+                  <S.MetricCard>
+                    <S.MetricCardTop>
+                      <S.FieldCaption>상위 5건 적중</S.FieldCaption>
+                      <S.MetricIconDot $tone="emerald">
+                        <LuTarget size={14} />
+                      </S.MetricIconDot>
+                    </S.MetricCardTop>
+                    <S.SummaryMetricNumber>
+                      {latestBenchmark
+                        ? `${Math.round(latestBenchmark.configs[3].recallAt5 * latestBenchmark.sampleSize)} / ${latestBenchmark.sampleSize}건`
+                        : '-'}
+                    </S.SummaryMetricNumber>
+                    <S.SummaryMetricSub>
+                      {latestBenchmark
+                        ? `기본 검색 ${Math.round(latestBenchmark.configs[0].recallAt5 * latestBenchmark.sampleSize)}건 대비 +${Math.round(latestBenchmark.configs[3].recallAt5 * latestBenchmark.sampleSize) - Math.round(latestBenchmark.configs[0].recallAt5 * latestBenchmark.sampleSize)}건 개선`
+                        : '진단 기록 없음'}
+                    </S.SummaryMetricSub>
+                  </S.MetricCard>
 
-                <div>
-                  <S.FieldCaption>점검 질문 상위 5건 적중</S.FieldCaption>
-                  <S.SummaryMetricNumber>
-                    {latestBenchmark
-                      ? `${Math.round(latestBenchmark.configs[3].recallAt5 * latestBenchmark.sampleSize)} / ${latestBenchmark.sampleSize}건`
-                      : '-'}
-                  </S.SummaryMetricNumber>
-                  <S.SummaryMetricSub>
-                    {latestBenchmark
-                      ? `기본 검색 ${Math.round(latestBenchmark.configs[0].recallAt5 * latestBenchmark.sampleSize)}건 대비 +${Math.round(latestBenchmark.configs[3].recallAt5 * latestBenchmark.sampleSize) - Math.round(latestBenchmark.configs[0].recallAt5 * latestBenchmark.sampleSize)}건 개선`
-                      : '진단 기록 없음'}
-                  </S.SummaryMetricSub>
-                </div>
+                  <S.MetricCard>
+                    <S.MetricCardTop>
+                      <S.FieldCaption>1순위 출처 정확 일치</S.FieldCaption>
+                      <S.MetricIconDot $tone="amber">
+                        <LuAward size={14} />
+                      </S.MetricIconDot>
+                    </S.MetricCardTop>
+                    <S.SummaryMetricNumber>
+                      {latestBenchmark
+                        ? `${Math.round(latestBenchmark.configs[3].citationPrecision * latestBenchmark.sampleSize)} / ${latestBenchmark.sampleSize}건`
+                        : '-'}
+                    </S.SummaryMetricNumber>
+                    <S.SummaryMetricSub>
+                      {latestBenchmark
+                        ? `기본 검색 ${Math.round(latestBenchmark.configs[0].citationPrecision * latestBenchmark.sampleSize)}건 대비 +${Math.round(latestBenchmark.configs[3].citationPrecision * latestBenchmark.sampleSize) - Math.round(latestBenchmark.configs[0].citationPrecision * latestBenchmark.sampleSize)}건 개선`
+                        : '진단 기록 없음'}
+                    </S.SummaryMetricSub>
+                  </S.MetricCard>
 
-                <div>
-                  <S.FieldCaption>1순위 출처 정확 일치</S.FieldCaption>
-                  <S.SummaryMetricNumber>
-                    {latestBenchmark
-                      ? `${Math.round(latestBenchmark.configs[3].citationPrecision * latestBenchmark.sampleSize)} / ${latestBenchmark.sampleSize}건`
-                      : '-'}
-                  </S.SummaryMetricNumber>
-                  <S.SummaryMetricSub>
-                    기본 검색{' '}
-                    {latestBenchmark
-                      ? `${Math.round(latestBenchmark.configs[0].citationPrecision * latestBenchmark.sampleSize)}건 → 전 문항 1순위 배치`
-                      : '-'}
-                  </S.SummaryMetricSub>
-                </div>
+                  <S.MetricCard>
+                    <S.MetricCardTop>
+                      <S.FieldCaption>평균 검색 응답 속도</S.FieldCaption>
+                      <S.MetricIconDot $tone="sky">
+                        <LuZap size={14} />
+                      </S.MetricIconDot>
+                    </S.MetricCardTop>
+                    <S.SummaryMetricNumber>
+                      {latestBenchmark
+                        ? `${latestBenchmark.configs[3].avgLatencyMs}ms`
+                        : '-'}
+                    </S.SummaryMetricNumber>
+                    <S.SummaryMetricSub>
+                      의미 유사도 · 고유명사 키워드 결합 기준
+                    </S.SummaryMetricSub>
+                  </S.MetricCard>
+                </S.MetricGrid4>
 
-                <div>
-                  <S.FieldCaption>평균 검색 응답 속도</S.FieldCaption>
-                  <S.SummaryMetricNumber>
-                    {latestBenchmark
-                      ? `${latestBenchmark.configs[3].avgLatencyMs}ms`
-                      : '-'}
-                  </S.SummaryMetricNumber>
-                  <S.SummaryMetricSub>
-                    의미 유사도 · 부분어절 키워드 병렬 결합 기준
-                  </S.SummaryMetricSub>
-                </div>
-              </S.DividedSummaryStrip>
-
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 32,
-                }}
-              >
                 {latestBenchmark && (
                   <S.FieldGroup>
                     <S.InlineRow style={{ justifyContent: 'space-between' }}>
-                      <S.FieldCaption>검색 방식별 순위 · 적중 건수 비교 (대표 점검 질문 {latestBenchmark.sampleSize}건 기준)</S.FieldCaption>
+                      <S.FieldCaption>
+                        검색 방식별 적중 비교 (대표 사료 질문{' '}
+                        {latestBenchmark.sampleSize}건 기준)
+                      </S.FieldCaption>
                       <S.UtilityBtn
                         type="button"
                         disabled={benchmarkMutation.isPending}
                         onClick={() => benchmarkMutation.mutate()}
                       >
-                        <FiRefreshCw size={11} />
+                        <S.SpinningIcon $spinning={benchmarkMutation.isPending}>
+                          <LuRefreshCw size={11.5} />
+                        </S.SpinningIcon>
                         {benchmarkMutation.isPending
                           ? '진단 중...'
                           : '품질 진단 다시 실행'}
                       </S.UtilityBtn>
                     </S.InlineRow>
 
-                    <S.FlatLedgerTable>
-                      <thead>
-                        <tr>
-                          <th>검색 구성</th>
-                          <th>적용 내용</th>
-                          <th>상위 5건 적중</th>
-                          <th>평균 순위 점수</th>
-                          <th>1순위 출처 일치</th>
-                          <th>검색 소요</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {latestBenchmark.configs.map((cfg) => {
-                          const meta = STAGE_LABEL_KO[cfg.version] ?? {
-                            title: cfg.label,
-                            desc: cfg.description,
-                          }
-                          const isCurrent = cfg.version === 'v3'
-                          const sampleN = latestBenchmark.sampleSize
-                          const hit5 = Math.round(cfg.recallAt5 * sampleN)
-                          const hit1 = Math.round(cfg.citationPrecision * sampleN)
-                          return (
-                            <tr key={cfg.version}>
-                              <td style={{ fontWeight: isCurrent ? 700 : 500 }}>
-                                {meta.title}
-                              </td>
-                              <td>{meta.desc}</td>
-                              <td className="num">
-                                {hit5} / {sampleN}건
-                              </td>
-                              <td className="num">{cfg.mrr.toFixed(2)}</td>
-                              <td className="num">
-                                {hit1} / {sampleN}건
-                              </td>
-                              <td className="num">{cfg.avgLatencyMs}ms</td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </S.FlatLedgerTable>
+                    <S.LedgerCardWrap>
+                      <S.FlatLedgerTable>
+                        <thead>
+                          <tr>
+                            <th>검색 구성</th>
+                            <th>적용 내용</th>
+                            <th>상위 5건 적중</th>
+                            <th>평균 순위 점수</th>
+                            <th>1순위 출처 일치</th>
+                            <th>검색 소요</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {latestBenchmark.configs.map((cfg) => {
+                            const meta = STAGE_LABEL_KO[cfg.version] ?? {
+                              title: cfg.label,
+                              desc: cfg.description,
+                            }
+                            const isCurrent = cfg.version === 'v3'
+                            const sampleN = latestBenchmark.sampleSize
+                            const hit5 = Math.round(cfg.recallAt5 * sampleN)
+                            const hit1 = Math.round(
+                              cfg.citationPrecision * sampleN,
+                            )
+                            return (
+                              <tr key={cfg.version}>
+                                <td style={{ fontWeight: isCurrent ? 700 : 500 }}>
+                                  <S.InlineRow>
+                                    <span>{meta.title}</span>
+                                    {isCurrent && (
+                                      <S.MoodTagPill $tone="emerald">
+                                        현재 적용
+                                      </S.MoodTagPill>
+                                    )}
+                                  </S.InlineRow>
+                                </td>
+                                <td>{meta.desc}</td>
+                                <td className="num">
+                                  {hit5} / {sampleN}건
+                                </td>
+                                <td className="num">{cfg.mrr.toFixed(2)}</td>
+                                <td className="num">
+                                  {hit1} / {sampleN}건
+                                </td>
+                                <td className="num">{cfg.avgLatencyMs}ms</td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </S.FlatLedgerTable>
+                    </S.LedgerCardWrap>
                   </S.FieldGroup>
                 )}
 
@@ -1795,7 +1778,7 @@ export function AiCopilotPage() {
                   <S.AuditHeaderBar>
                     <S.AuditTitleCluster>
                       <S.FieldCaption>
-                        최근 AI 호출 및 오류 진단 로그
+                        최근 AI 호출 및 진단 내역
                       </S.FieldCaption>
                       <S.AuditFilterGroup
                         role="tablist"
@@ -1841,175 +1824,178 @@ export function AiCopilotPage() {
                       type="button"
                       onClick={() => refetchAuditLogs()}
                     >
-                      <FiRefreshCw size={11} /> 새로고침
+                      <LuRefreshCw size={11.5} /> 새로고침
                     </S.UtilityBtn>
                   </S.AuditHeaderBar>
 
-                  <S.FlatLedgerTable>
-                    <thead>
-                      <tr>
-                        <th>시각</th>
-                        <th>상태</th>
-                        <th>도구 · 대상</th>
-                        <th>처리 결과 · 원인 및 해결 안내</th>
-                        <th style={{ textAlign: 'right' }}>모델 · 소요 시간</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredAuditRows.length === 0 ? (
+                  <S.LedgerCardWrap>
+                    <S.FlatLedgerTable>
+                      <thead>
                         <tr>
-                          <td
-                            colSpan={5}
-                            style={{
-                              padding: '28px 12px',
-                              textAlign: 'center',
-                            }}
-                          >
-                            <S.ToneText $tone="muted">
-                              {auditFilter === 'errors'
-                                ? '최근 기록된 AI 호출 오류나 폴백 내역이 없습니다.'
-                                : '표시할 AI 호출 내역이 없습니다.'}
-                            </S.ToneText>
-                          </td>
+                          <th>시각</th>
+                          <th>상태</th>
+                          <th>도구 · 대상</th>
+                          <th>처리 결과 · 원인 및 해결 안내</th>
+                          <th style={{ textAlign: 'right' }}>
+                            모델 · 소요 시간
+                          </th>
                         </tr>
-                      ) : (
-                        filteredAuditRows.map((row) => {
-                          const isErrorRow =
-                            row.statusKind === 'error_fallback' ||
-                            row.statusKind === 'error_failed'
-                          const isRawOpen = expandedRawLogIds.has(row.id)
+                      </thead>
+                      <tbody>
+                        {filteredAuditRows.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={5}
+                              style={{
+                                padding: '32px 12px',
+                                textAlign: 'center',
+                              }}
+                            >
+                              <S.ToneText $tone="muted">
+                                {auditFilter === 'errors'
+                                  ? '최근 기록된 AI 호출 오류나 폴백 내역이 없습니다.'
+                                  : '표시할 AI 호출 내역이 없습니다.'}
+                              </S.ToneText>
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredAuditRows.map((row) => {
+                            const isErrorRow =
+                              row.statusKind === 'error_fallback' ||
+                              row.statusKind === 'error_failed'
+                            const isRawOpen = expandedRawLogIds.has(row.id)
 
-                          return (
-                            <S.AuditLedgerRow key={row.id}>
-                              <td>
-                                <S.AuditTimeCell>
-                                  <span className="main">{row.timeMain}</span>
-                                  {row.timeSub && (
-                                    <span className="sub">{row.timeSub}</span>
-                                  )}
-                                </S.AuditTimeCell>
-                              </td>
-
-                              <td>
-                                <S.AuditStatusStack>
-                                  {row.statusKind === 'secret_blocked' ? (
-                                    <S.AuditStatusInline $tone="accent">
-                                      {row.statusLabel}
-                                    </S.AuditStatusInline>
-                                  ) : isErrorRow && row.error ? (
-                                    <>
-                                      <S.AuditStatusInline
-                                        $tone={row.error.severity}
-                                      >
-                                        {row.error.badgeLabel}
-                                      </S.AuditStatusInline>
-                                      <S.AuditSubTag>
-                                        {row.statusLabel}
-                                      </S.AuditSubTag>
-                                    </>
-                                  ) : (
-                                    <S.AuditStatusInline $tone="ok">
-                                      {row.statusLabel}
-                                    </S.AuditStatusInline>
-                                  )}
-                                  {row.piiBadge && (
-                                    <S.AuditSubTag>
-                                      {row.piiBadge}
-                                    </S.AuditSubTag>
-                                  )}
-                                </S.AuditStatusStack>
-                              </td>
-
-                              <td>
-                                <S.AuditFeatureCell>
-                                  <strong className="feature">
-                                    {row.featureLabel}
-                                  </strong>
-                                  {row.targetTitle && (
-                                    <span className="target">
-                                      {row.targetTitle}
-                                    </span>
-                                  )}
-                                </S.AuditFeatureCell>
-                              </td>
-
-                              <td>
-                                {isErrorRow && row.error ? (
-                                  <S.AuditErrorStack>
-                                    <S.AuditErrorHeadline>
-                                      {row.error.headline}
-                                    </S.AuditErrorHeadline>
-                                    <S.AuditErrorGuide>
-                                      {row.error.actionGuide}
-                                    </S.AuditErrorGuide>
-                                    <S.AuditErrorMetaRow>
-                                      {row.fallbackOutcomeNote && (
-                                        <span>{row.fallbackOutcomeNote}</span>
-                                      )}
-                                      {row.error.actionUrl && (
-                                        <S.AuditActionExternalLink
-                                          href={row.error.actionUrl.href}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                        >
-                                          <span>
-                                            {row.error.actionUrl.label}
-                                          </span>
-                                          <FiArrowUpRight size={11} />
-                                        </S.AuditActionExternalLink>
-                                      )}
-                                      {row.error.rawDetail && (
-                                        <S.AuditRawToggleBtn
-                                          type="button"
-                                          aria-expanded={isRawOpen}
-                                          onClick={() => toggleRawLog(row.id)}
-                                        >
-                                          {isRawOpen
-                                            ? '원문 닫기'
-                                            : '원문 보기'}
-                                        </S.AuditRawToggleBtn>
-                                      )}
-                                    </S.AuditErrorMetaRow>
-                                    {isRawOpen && row.error.rawDetail && (
-                                      <S.AuditRawDetailPre>
-                                        {row.error.rawDetail}
-                                      </S.AuditRawDetailPre>
+                            return (
+                              <S.AuditLedgerRow key={row.id}>
+                                <td>
+                                  <S.AuditTimeCell>
+                                    <span className="main">{row.timeMain}</span>
+                                    {row.timeSub && (
+                                      <span className="sub">{row.timeSub}</span>
                                     )}
-                                  </S.AuditErrorStack>
-                                ) : (
-                                  <S.AuditSuccessSummary>
-                                    {row.summaryText ??
-                                      (row.targetTitle ? '정상 반영됨' : '-')}
-                                  </S.AuditSuccessSummary>
-                                )}
-                              </td>
+                                  </S.AuditTimeCell>
+                                </td>
 
-                              <td>
-                                <S.AuditModelCell>
-                                  <span className="model">
-                                    {row.modelPrimary}
-                                  </span>
-                                  <span className="meta">
-                                    {row.modelSecondary
-                                      ? `${row.modelSecondary} · ${row.durationLabel}`
-                                      : row.durationLabel}
-                                  </span>
-                                </S.AuditModelCell>
-                              </td>
-                            </S.AuditLedgerRow>
-                          )
-                        })
-                      )}
-                    </tbody>
-                  </S.FlatLedgerTable>
+                                <td>
+                                  <S.AuditStatusStack>
+                                    {row.statusKind === 'secret_blocked' ? (
+                                      <S.AuditStatusInline $tone="accent">
+                                        {row.statusLabel}
+                                      </S.AuditStatusInline>
+                                    ) : isErrorRow && row.error ? (
+                                      <>
+                                        <S.AuditStatusInline
+                                          $tone={row.error.severity}
+                                        >
+                                          {row.error.badgeLabel}
+                                        </S.AuditStatusInline>
+                                        <S.AuditSubTag>
+                                          {row.statusLabel}
+                                        </S.AuditSubTag>
+                                      </>
+                                    ) : (
+                                      <S.AuditStatusInline $tone="ok">
+                                        {row.statusLabel}
+                                      </S.AuditStatusInline>
+                                    )}
+                                    {row.piiBadge && (
+                                      <S.AuditSubTag>
+                                        {row.piiBadge}
+                                      </S.AuditSubTag>
+                                    )}
+                                  </S.AuditStatusStack>
+                                </td>
+
+                                <td>
+                                  <S.AuditFeatureCell>
+                                    <strong className="feature">
+                                      {row.featureLabel}
+                                    </strong>
+                                    {row.targetTitle && (
+                                      <span className="target">
+                                        {row.targetTitle}
+                                      </span>
+                                    )}
+                                  </S.AuditFeatureCell>
+                                </td>
+
+                                <td>
+                                  {isErrorRow && row.error ? (
+                                    <S.AuditErrorStack>
+                                      <S.AuditErrorHeadline>
+                                        {row.error.headline}
+                                      </S.AuditErrorHeadline>
+                                      <S.AuditErrorGuide>
+                                        {row.error.actionGuide}
+                                      </S.AuditErrorGuide>
+                                      <S.AuditErrorMetaRow>
+                                        {row.fallbackOutcomeNote && (
+                                          <span>{row.fallbackOutcomeNote}</span>
+                                        )}
+                                        {row.error.actionUrl && (
+                                          <S.AuditActionExternalLink
+                                            href={row.error.actionUrl.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                          >
+                                            <span>
+                                              {row.error.actionUrl.label}
+                                            </span>
+                                            <LuArrowUpRight size={11} />
+                                          </S.AuditActionExternalLink>
+                                        )}
+                                        {row.error.rawDetail && (
+                                          <S.AuditRawToggleBtn
+                                            type="button"
+                                            aria-expanded={isRawOpen}
+                                            onClick={() => toggleRawLog(row.id)}
+                                          >
+                                            {isRawOpen
+                                              ? '원문 닫기'
+                                              : '원문 보기'}
+                                          </S.AuditRawToggleBtn>
+                                        )}
+                                      </S.AuditErrorMetaRow>
+                                      {isRawOpen && row.error.rawDetail && (
+                                        <S.AuditRawDetailPre>
+                                          {row.error.rawDetail}
+                                        </S.AuditRawDetailPre>
+                                      )}
+                                    </S.AuditErrorStack>
+                                  ) : (
+                                    <S.AuditSuccessSummary>
+                                      {row.summaryText ??
+                                        (row.targetTitle ? '정상 반영됨' : '-')}
+                                    </S.AuditSuccessSummary>
+                                  )}
+                                </td>
+
+                                <td>
+                                  <S.AuditModelCell>
+                                    <span className="model">
+                                      {row.modelPrimary}
+                                    </span>
+                                    <span className="meta">
+                                      {row.modelSecondary
+                                        ? `${row.modelSecondary} · ${row.durationLabel}`
+                                        : row.durationLabel}
+                                    </span>
+                                  </S.AuditModelCell>
+                                </td>
+                              </S.AuditLedgerRow>
+                            )
+                          })
+                        )}
+                      </tbody>
+                    </S.FlatLedgerTable>
+                  </S.LedgerCardWrap>
                 </S.FieldGroup>
-              </div>
+              </S.EvalContainer>
             </S.PaneScrollArea>
           </S.FlexColumnPane>
         )}
       </S.MainStage>
 
-      {/* 우측 슬라이드 사용 안내 드로어 */}
       <UsageGuideDrawer
         isOpen={isGuideOpen}
         onClose={() => setIsGuideOpen(false)}
