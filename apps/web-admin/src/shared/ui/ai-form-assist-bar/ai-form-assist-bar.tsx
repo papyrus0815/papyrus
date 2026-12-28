@@ -6,15 +6,14 @@ import {
   FiArrowUpRight,
   FiCheck,
   FiChevronDown,
-  FiCornerDownLeft,
   FiCpu,
   FiPlus,
   FiRefreshCw,
   FiRotateCcw,
-  FiUpload,
   FiX,
   FiZap,
 } from 'react-icons/fi'
+import { LuEraser, LuPaperclip, LuSparkles } from 'react-icons/lu'
 import styled, { css, keyframes } from 'styled-components'
 
 import { describeAiErrorForUser } from '@/shared/lib/ai-error-presenter'
@@ -378,13 +377,14 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
     <FlushSection role="region" aria-label={title} $loading={loading}>
       <TopProgressRule $loading={loading} aria-hidden="true" />
       <SectionTopRow>
-        <TitleInlineGroup>
+        {/* 긴 설명 문장은 제목 옆에 늘 서 있으면 한 줄을 다 먹는다 — 제목에 마우스를 올리면 툴팁으로 */}
+        <TitleInlineGroup data-tip={subtitle}>
           <AccentIconBadge aria-hidden="true">
             {/* 진행 표시는 위쪽 흐르는 선과 실행 버튼 한 곳에만 둔다 — 제목 아이콘까지 돌면 표시가 겹친다 */}
-            <FiZap size={13} />
+            <LuSparkles size={14} />
           </AccentIconBadge>
           <SectionTitleText>{title}</SectionTitleText>
-          <SectionSubtitleText>{subtitle}</SectionSubtitleText>
+          <VisuallyHidden>{subtitle}</VisuallyHidden>
         </TitleInlineGroup>
 
         <TopRightControls>
@@ -407,64 +407,29 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
         </TopRightControls>
       </SectionTopRow>
 
-      {(examples.length > 0 || inputText.trim().length > 0) && (
+      {/* 예시는 입력칸이 비었을 때만 — 쓰는 중엔 자리만 차지한다(지우개로 다시 볼 수 있다). 파일·지우개는 아래 줄로 */}
+      {examples.length > 0 && !inputText.trim() && (
         <QuickBarRow>
-          {/* 예시는 입력칸이 비었을 때만 — 쓰는 중엔 자리만 차지한다(비우기로 다시 볼 수 있다) */}
-          {examples.length > 0 && !inputText.trim() ? (
-            <ExampleLinksRow>
-              <ExamplePrefix>예시</ExamplePrefix>
-              {examples.map((ex) => {
-                const isPicked = inputText.trim() === ex.value.trim()
-                return (
-                  <ExampleLinkBtn
-                    key={ex.label}
-                    type="button"
-                    disabled={loading}
-                    $active={isPicked}
-                    onClick={() => {
-                      setInputText(ex.value)
-                      textareaRef.current?.focus()
-                    }}
-                  >
-                    {ex.label}
-                  </ExampleLinkBtn>
-                )
-              })}
-            </ExampleLinksRow>
-          ) : (
-            <div />
-          )}
-
-          <InlineTextTools>
-            <TextToolBtn
-              type="button"
-              disabled={loading}
-              title="텍스트(.txt, .md) 사료·원문 파일 불러오기"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <FiUpload size={11.5} aria-hidden="true" />
-              <span>파일 불러오기</span>
-            </TextToolBtn>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".txt,.md,text/plain"
-              hidden
-              onChange={handleFileLoad}
-            />
-            {inputText.trim().length > 0 && (
-              <TextToolBtn
-                type="button"
-                disabled={loading}
-                onClick={() => {
-                  setInputText('')
-                  textareaRef.current?.focus()
-                }}
-              >
-                <span>비우기</span>
-              </TextToolBtn>
-            )}
-          </InlineTextTools>
+          <ExampleLinksRow>
+            <ExamplePrefix>예시</ExamplePrefix>
+            {examples.map((ex) => {
+              const isPicked = inputText.trim() === ex.value.trim()
+              return (
+                <ExampleLinkBtn
+                  key={ex.label}
+                  type="button"
+                  disabled={loading}
+                  $active={isPicked}
+                  onClick={() => {
+                    setInputText(ex.value)
+                    textareaRef.current?.focus()
+                  }}
+                >
+                  {ex.label}
+                </ExampleLinkBtn>
+              )
+            })}
+          </ExampleLinksRow>
         </QuickBarRow>
       )}
 
@@ -500,14 +465,42 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
             <SwitchTrack $checked={overwriteExisting} aria-hidden="true">
               <SwitchThumb $checked={overwriteExisting} />
             </SwitchTrack>
-            <span>이미 입력된 칸도 덮어쓰기</span>
+            <span title="켜면 이미 입력된 칸도 AI 값으로 바꿉니다. 끄면 빈 칸만 채웁니다">
+              <VisuallyHidden>이미 입력된 칸도 </VisuallyHidden>덮어쓰기
+            </span>
           </OverwriteSwitchLabel>
-
-          {!loading && (
-            <ShortcutInlineText aria-hidden="true">
-              ⌘+Enter 실행
-            </ShortcutInlineText>
-          )}
+          <InlineTextTools>
+            <TextToolBtn
+              type="button"
+              disabled={loading}
+              aria-label="파일 불러오기"
+              title="파일 불러오기 — 텍스트(.txt, .md) 사료·원문"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <LuPaperclip size={14} aria-hidden="true" />
+            </TextToolBtn>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".txt,.md,text/plain"
+              hidden
+              onChange={handleFileLoad}
+            />
+            {inputText.trim().length > 0 && (
+              <TextToolBtn
+                type="button"
+                disabled={loading}
+                aria-label="비우기"
+                title="비우기 — 예시가 다시 보입니다"
+                onClick={() => {
+                  setInputText('')
+                  textareaRef.current?.focus()
+                }}
+              >
+                <LuEraser size={14} aria-hidden="true" />
+              </TextToolBtn>
+            )}
+          </InlineTextTools>
           {/* 화면 낭독기용 진행 알림 — 눈에 보이는 진행 문구는 실행 버튼 하나뿐 */}
           <VisuallyHidden role="status" aria-live="polite">
             {loading ? 'AI가 기존 기록과 맞춰 보고 양식을 채우는 중입니다' : ''}
@@ -531,25 +524,37 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
             </DiagToggleBtn>
           )}
           {onUndo && !loading && (
-            <UndoGhostBtn type="button" onClick={onUndo}>
+            <UndoGhostBtn
+              type="button"
+              onClick={onUndo}
+              aria-label="이전 값으로 되돌리기"
+              title="AI가 채우기 전 값으로 되돌리기"
+            >
               <FiRotateCcw size={11.5} aria-hidden="true" />
-              <span>이전 값으로 되돌리기</span>
+              <span>되돌리기</span>
             </UndoGhostBtn>
           )}
           <RunPrimaryBtn
             type="button"
             disabled={loading || !effectiveText}
             onClick={triggerRun}
+            aria-label={loading ? '양식을 채우는 중' : '양식 자동 채우기'}
+            title={
+              effectiveText
+                ? '양식 자동 채우기 (⌘↵)'
+                : '사건명이나 설명을 먼저 적어 주세요'
+            }
           >
             {loading ? (
               <>
                 <SpinRefreshIcon size={12.5} aria-hidden="true" />
-                <span>양식을 채우는 중…</span>
+                <span>채우는 중…</span>
               </>
             ) : (
               <>
-                <span>양식 자동 채우기</span>
-                <FiCornerDownLeft size={12} aria-hidden="true" />
+                <LuSparkles size={13} aria-hidden="true" />
+                <span>채우기</span>
+                <RunKbd aria-hidden="true">⌘↵</RunKbd>
               </>
             )}
           </RunPrimaryBtn>
@@ -1029,13 +1034,12 @@ const FlushSection = styled.div<{ $loading?: boolean }>`
   position: relative;
   overflow: hidden;
   margin-bottom: 16px;
-  padding: 12px 14px 13px;
-  border-radius: 6px;
-  border: 1px solid
-    ${({ theme, $loading }) =>
-      $loading ? theme.colors.text.primary : theme.colors.border.default};
+  padding: 14px 16px 14px;
+  /* 테 두른 상자 안에 테 두른 예시·입력·단추 — 상자 속 상자였다. 바깥은 옅은 면, 입력만 흰 면 */
+  border-radius: 18px;
+  border: 1px solid transparent;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1c1c1c' : '#fafafa'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'};
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1084,19 +1088,20 @@ const TitleInlineGroup = styled.div`
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
+  cursor: help;
 `
 
 const AccentIconBadge = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
   flex-shrink: 0;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#262626' : '#ebebeb'};
-  color: ${({ theme }) => theme.colors.text.primary};
+    theme.mode === 'dark' ? 'rgba(167, 139, 250, 0.18)' : 'rgba(139, 92, 246, 0.1)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c4b5fd' : '#7c3aed')};
 `
 
 const SectionTitleText = styled.span`
@@ -1104,15 +1109,6 @@ const SectionTitleText = styled.span`
   font-weight: 700;
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.text.primary};
-`
-
-const SectionSubtitleText = styled.span`
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-
-  @media (max-width: 720px) {
-    display: none;
-  }
 `
 
 const TopRightControls = styled.div`
@@ -1123,9 +1119,9 @@ const TopRightControls = styled.div`
 `
 
 const CloseIconBtn = styled.button`
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
@@ -1172,20 +1168,18 @@ const ExamplePrefix = styled.span`
 `
 
 const ExampleLinkBtn = styled.button<{ $active?: boolean }>`
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 5px;
-  border: 1px solid
-    ${({ theme, $active }) =>
-      $active ? theme.colors.text.primary : theme.colors.border.default};
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#262626'
-        : '#ebebeb'
+        ? 'rgba(255, 255, 255, 0.16)'
+        : '#ffffff'
       : theme.mode === 'dark'
-        ? '#181818'
-        : '#ffffff'};
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(0, 0, 0, 0.045)'};
   color: ${({ theme, $active }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
   font: inherit;
@@ -1199,7 +1193,8 @@ const ExampleLinkBtn = styled.button<{ $active?: boolean }>`
 
   &:hover:not(:disabled) {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#ffffff'};
   }
 
   &:disabled {
@@ -1211,13 +1206,16 @@ const ExampleLinkBtn = styled.button<{ $active?: boolean }>`
 const InlineTextTools = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin-left: auto;
+  gap: 2px;
 `
 
 const TextToolBtn = styled.button`
-  padding: 2px 0;
+  width: 28px;
+  height: 28px;
+  justify-content: center;
+  padding: 0;
   border: none;
+  border-radius: 999px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   font: inherit;
@@ -1231,6 +1229,10 @@ const TextToolBtn = styled.button`
 
   &:hover:not(:disabled) {
     color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(0, 0, 0, 0.05)'};
   }
 
   &:disabled {
@@ -1239,18 +1241,18 @@ const TextToolBtn = styled.button`
   }
 `
 
-// Only ONE bordered element in the entire section — matches standard modal FormInput!
+// 입력칸 — 옅은 면 위의 흰 면. 테 대신 포커스 때 부드러운 고리
 const PromptTextarea = styled.textarea`
   display: block;
   width: 100%;
   min-height: 76px;
   max-height: 200px;
   resize: vertical;
-  padding: 10px 12px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#161616' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.28)' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 13px;
@@ -1264,14 +1266,15 @@ const PromptTextarea = styled.textarea`
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
 
-  &:hover:not(:disabled):not(:focus) {
-    border-color: ${({ theme }) => theme.colors.border.medium};
-  }
-
   &:focus {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#181818' : '#ffffff'};
-    border-color: ${({ theme }) => theme.colors.text.primary};
+    /* 전역 입력칸 포커스 테(밝은 회색)를 덮는다 — 고리와 같은 보라 */
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(167, 139, 250, 0.55)' : 'rgba(139, 92, 246, 0.45)'};
+    box-shadow: 0 0 0 3px
+      ${({ theme }) =>
+        theme.mode === 'dark'
+          ? 'rgba(167, 139, 250, 0.28)'
+          : 'rgba(139, 92, 246, 0.16)'};
   }
 
   @media (max-width: 768px) {
@@ -1329,7 +1332,7 @@ const SwitchTrack = styled.span<{ $checked: boolean }>`
     $checked
       ? theme.colors.button.primary
       : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.18)'
+        ? 'rgba(255, 255, 255, 0.26)'
         : 'rgba(0, 0, 0, 0.18)'};
   transition: background-color 0.15s ease;
 `
@@ -1345,14 +1348,6 @@ const SwitchThumb = styled.span<{ $checked: boolean }>`
   transition: transform 0.15s ease;
 `
 
-const ShortcutInlineText = styled.span`
-  font-size: 11.5px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-
-  @media (max-width: 640px) {
-    display: none;
-  }
-`
 
 
 const ActionRightGroup = styled.div`
@@ -1399,9 +1394,9 @@ const UndoGhostBtn = styled.button`
 `
 
 const RunPrimaryBtn = styled.button`
-  height: 30px;
-  padding: 0 14px;
-  border-radius: 6px;
+  height: 32px;
+  padding: 0 8px 0 13px;
+  border-radius: 999px;
   border: 1px solid transparent;
   background: ${({ theme }) => theme.colors.button.primary};
   color: ${({ theme }) => theme.colors.button.text};
@@ -1425,9 +1420,21 @@ const RunPrimaryBtn = styled.button`
   }
 
   &:disabled {
-    opacity: 0.45;
+    opacity: 0.32;
     cursor: not-allowed;
   }
+`
+
+const RunKbd = styled.kbd`
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(128, 128, 128, 0.28);
 `
 
 const DiagToggleBtn = styled.button`

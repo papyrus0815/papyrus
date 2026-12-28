@@ -1158,7 +1158,10 @@ const CenturyChartWrap = styled.div`
   gap: 10px;
 `
 
-const CenturyBarsRow = styled.div<{ $dense?: boolean }>`
+// 국가 대시보드 카드 안에선 면을 걷는다(카드 속 상자) — 그쪽이 이 className으로 덮는다
+const CenturyBarsRow = styled.div.attrs({ className: 'century-bars-row' })<{
+  $dense?: boolean
+}>`
   display: flex;
   align-items: flex-end;
   gap: ${({ $dense }) => ($dense ? '3px' : '6px')};

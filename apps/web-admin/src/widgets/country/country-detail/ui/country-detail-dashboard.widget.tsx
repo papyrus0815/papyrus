@@ -2,6 +2,14 @@ import type { ReactNode } from 'react'
 import { useMemo, useRef, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
+import {
+  LuGavel,
+  LuHandshake,
+  LuLandmark,
+  LuScrollText,
+  LuShield,
+  LuUsers,
+} from 'react-icons/lu'
 import { useNavigate } from 'react-router-dom'
 
 import {
@@ -36,6 +44,7 @@ import {
   BentoGridAsym,
   type MissingAxisChip,
 } from './dashboard-infographic/bento-primitives'
+import { DashboardKpiStrip } from './dashboard-infographic/dashboard-kpi-strip'
 import { ExecutiveMindMapBentoHero } from './dashboard-infographic/executive-mindmap-hero'
 import {
   CompactGeoBentoCard,
@@ -599,8 +608,68 @@ export function CountryDetailDashboard({
   return (
     <>
       {header}
-      <S.DashboardRoot ref={rootRef}>
+      <S.DashboardRoot ref={rootRef} $tinted>
         <BentoCanvas>
+          {/* 0단: 기록 요약 숫자 타일 — 대시보드 첫 줄에 '얼마나 있는지' */}
+          <DashboardKpiStrip
+            items={[
+              {
+                key: 'events',
+                label: '사건',
+                value: stats.eventCount,
+                loading: stats.loading.events,
+                icon: LuScrollText,
+                tone: '#f97316',
+                onOpen: goEvents,
+              },
+              {
+                key: 'persons',
+                label: '인물',
+                value: stats.personCount,
+                loading: stats.loading.persons,
+                icon: LuUsers,
+                tone: '#8b5cf6',
+                onOpen: goPersons,
+              },
+              {
+                key: 'laws',
+                label: '법령',
+                value: stats.lawCount,
+                loading: stats.loading.laws,
+                icon: LuGavel,
+                tone: '#0ea5e9',
+                onOpen: goLaws,
+              },
+              {
+                key: 'treaties',
+                label: '조약',
+                value: stats.treatyCount,
+                loading: stats.loading.treaties,
+                icon: LuHandshake,
+                tone: '#10b981',
+                onOpen: goTreaty,
+              },
+              {
+                key: 'military',
+                label: '군사 편제',
+                value: stats.militaryCount,
+                loading: stats.loading.military,
+                icon: LuShield,
+                tone: '#ef4444',
+                onOpen: goMilitary,
+              },
+              {
+                key: 'historical',
+                label: '과거 국가',
+                value: stats.historicalCountryCount,
+                icon: LuLandmark,
+                tone: '#d97706',
+                tip: '이 나라의 전신·구성 정치체 보기',
+                onOpen: goHistorical,
+              },
+            ]}
+          />
+
           {/* 1단 비대칭 히어로 벤토: [좌측: 국가 형태 · 현직 및 역대 국가수반] | [우측: 인터랙티브 지도 · 인구/영토/거시 제원] */}
           <BentoGridAsym $leftFr={1.34} $rightFr={1}>
             <ModernGovernanceAndLeadersHeroCard

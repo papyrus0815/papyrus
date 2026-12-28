@@ -21,7 +21,6 @@ import {
   toSignedYear,
 } from '@/entities/political-system/model/political-system'
 import {
-  DIGIT_DISPLAY,
   ledgerAccent,
   ledgerAccentBorder,
   ledgerAccentSubtle,
@@ -32,6 +31,8 @@ import {
   ledgerSubtleFill,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
+
+import { DIGIT_DISPLAY } from './dashboard-digits'
 import type { Country } from '@/entities/country/api'
 import type { PoliticalSystem } from '@/shared/api/political-system'
 import {
@@ -1001,23 +1002,12 @@ const MilestoneStep = styled.div<{ $highlight?: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 12px 14px;
+  padding: 4px 0;
   border-radius: 16px;
-  border: 1px solid
-    ${({ theme, $highlight }) =>
-      $highlight
-        ? theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.24)'
-          : 'rgba(115, 115, 115, 0.14)'
-        : 'transparent'};
-  background: ${({ theme, $highlight }) =>
-    $highlight
-      ? theme.mode === 'dark'
-        ? 'linear-gradient(135deg, rgba(115, 115, 115, 0.14), rgba(30, 41, 59, 0.45))'
-        : 'linear-gradient(135deg, rgba(238, 242, 255, 0.75), rgba(248, 250, 252, 0.9))'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.04)'
-        : 'rgba(15, 23, 42, 0.032)'};
+  /* 가운데(존속) 칸만 테를 두르던 것 — 면 색만으로도 강조가 된다 */
+  border: 1px solid transparent;
+  /* 카드 안 칸 — 면 없이 글만(카드 속 상자 금지). 화살표로 세 단계가 이어진다 */
+  background: transparent;
   cursor: ${({ onClick }) => (onClick ? 'pointer' : 'default')};
   transition: transform 0.15s ease;
 
@@ -1231,11 +1221,7 @@ const RulerChipBtn = styled.button<{ $active?: boolean }>`
   border-radius: 999px;
   border: 1px solid
     ${({ theme, $active }) =>
-      $active
-        ? ledgerAccentBorder(theme.mode)
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.07)'
-          : 'rgba(15, 23, 42, 0.06)'};
+      $active ? ledgerAccentBorder(theme.mode) : 'transparent'};
   background: ${({ theme, $active }) =>
     $active
       ? ledgerAccentSubtle(theme.mode)
@@ -1272,8 +1258,9 @@ const RulerChipBtn = styled.button<{ $active?: boolean }>`
 const MoreChipBtn = styled.button`
   padding: 3px 8px;
   border-radius: 999px;
-  border: 1px dashed ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: transparent;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'};
   color: ${({ theme }) => ledgerAccent(theme.mode)};
   font-family: inherit;
   font-size: 11px;
@@ -1679,9 +1666,9 @@ const ArchiveDomainRowBtn = styled.button<{ $empty: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 5px 7px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 6px 9px;
+  border-radius: 12px;
+  border: none;
   background: transparent;
   opacity: ${({ $empty }) => ($empty ? 0.65 : 1)};
   font-family: inherit;
@@ -1690,7 +1677,6 @@ const ArchiveDomainRowBtn = styled.button<{ $empty: boolean }>`
 
   &:hover {
     opacity: 1;
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     background: ${({ theme }) => ledgerHoverFill(theme.mode)};
   }
 `

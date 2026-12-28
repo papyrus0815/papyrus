@@ -1621,10 +1621,16 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
         ? combinedBase
         : combinedBase.filter((c) => c.region === effectiveRegion)
 
-    const limit = query ? combined.length : 120
+    /*
+     * 빠른 선택은 말 그대로 '빠른' 몇 줄 — 120칸(3열 40줄)이 오른쪽 칸을 끝없는 국가 목록으로 만들었다.
+     * 24칸(8줄)만 두고 나머지는 '전체 목록'으로. 고른 나라는 순번 밖이어도 늘 보인다(해제할 수 있게).
+     */
+    const limit = query ? combined.length : 24
+    const head = combined.slice(0, limit)
+    const pickedBeyond = combined.slice(limit).filter((candidate) => candidate.selected)
 
     return {
-      items: combined.slice(0, limit),
+      items: [...head, ...pickedBeyond],
       totalCount: combined.length,
       availableRegions,
       effectiveRegion,
@@ -7472,15 +7478,16 @@ const CountryDeckOpenAllCard = styled.button`
   gap: 8px;
   height: 36px;
   padding: 0 12px;
-  border-radius: 8px;
-  border: 1px dashed ${({ theme }) => theme.colors.border.default};
+  border-radius: 999px;
+  border: 1px solid transparent;
   box-shadow: none;
   font: inherit;
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
   color: ${({ theme }) => S.activeInk(theme)};
-  background: transparent;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)'};
   transition: border-color 0.14s ease, background-color 0.14s ease;
 
   &:hover {
@@ -8141,9 +8148,8 @@ const FormGroupTitle = styled.h3<{ $step?: number; $done?: boolean }>`
   width: 100%;
   box-sizing: border-box;
   min-height: 38px;
-  margin: 0 0 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  /* 제목 밑 가름선 — 좌우 두 칸 모두 제목마다 선이 그어져 폼이 표처럼 보였다. 여백이 구획을 나눈다 */
+  margin: 0 0 8px;
   font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -8630,10 +8636,10 @@ const EventCoverStage = styled.div<{ $hasImage: boolean; $dragOver: boolean }>`
   position: relative;
   width: 100%;
   margin: 0 0 14px;
-  border-radius: 10px;
-  border: 1px ${({ $hasImage }) => ($hasImage ? 'solid' : 'dashed')}
-    ${({ $dragOver, theme }) =>
-      $dragOver ? theme.colors.primary : theme.colors.border.default};
+  border-radius: 14px;
+  /* 빈 표지 칸의 점선 테 — 폼 맨 위에서 가장 먼저 눈에 걸리는 선이었다. 빈 칸은 옅은 면, 끌어 놓을 때만 테 */
+  border: 1px solid
+    ${({ $dragOver, theme }) => ($dragOver ? theme.colors.primary : 'transparent')};
   background: ${({ $dragOver, $hasImage, theme }) =>
     $dragOver
       ? theme.mode === 'dark'
@@ -8641,7 +8647,9 @@ const EventCoverStage = styled.div<{ $hasImage: boolean; $dragOver: boolean }>`
         : 'rgba(128, 128, 128, 0.05)'
       : $hasImage
         ? '#171717'
-        : 'transparent'};
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.04)'
+          : 'rgba(0, 0, 0, 0.028)'};
   overflow: hidden;
   box-shadow: none;
   cursor: ${({ $hasImage }) => ($hasImage ? 'default' : 'pointer')};
@@ -8653,11 +8661,10 @@ const EventCoverStage = styled.div<{ $hasImage: boolean; $dragOver: boolean }>`
     !$hasImage &&
     `
       &:hover {
-        border-color: ${theme.colors.primary};
         background-color: ${
           theme.mode === 'dark'
-            ? 'rgba(128, 128, 128, 0.09)'
-            : 'rgba(128, 128, 128, 0.035)'
+            ? 'rgba(255, 255, 255, 0.07)'
+            : 'rgba(0, 0, 0, 0.045)'
         };
       }
     `}

@@ -14,7 +14,6 @@ import { useNavigate } from 'react-router-dom'
 import styled, { css, useTheme } from 'styled-components'
 
 import {
-  DIGIT_DISPLAY,
   ledgerAccent,
   ledgerAccentBorder,
   ledgerAccentSubtle,
@@ -27,6 +26,8 @@ import {
   MOTION,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
+
+import { DIGIT_DISPLAY } from './dashboard-digits'
 import { primaryHouseLabel } from '@/entities/political-system/model/political-system'
 import { invalidateTenureQueries } from '@/shared/api/invalidate-tenure'
 import { getUploadImageUrl } from '@/shared/api/upload'
@@ -1734,7 +1735,7 @@ const ConnectorSvg = styled.svg<{ $side: 'left' | 'right'; $muted: boolean }>`
 const nodeSharedCss = css`
   height: ${NODE_HEIGHT}px;
   padding: 0 14px 0 9px;
-  border-radius: 8px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -1756,11 +1757,8 @@ const MinisterNodeBtn = styled.button<{
   $accent?: string
 }>`
   ${nodeSharedCss}
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.065)'};
+  /* 테 대신 그림자만 — 장관 칸 여섯 개가 각자 테를 두르면 선이 선을 부른다 */
+  border: 1px solid transparent;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(30, 41, 59, 0.72)' : '#ffffff'};
   box-shadow: ${({ theme }) =>
@@ -1781,15 +1779,10 @@ const MinisterNodeBtn = styled.button<{
 
 const VacantNodeBtn = styled.button<{ $side: 'left' | 'right' }>`
   ${nodeSharedCss}
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.09)'
-        : 'rgba(15, 23, 42, 0.075)'};
+  /* 공석 — 테 없는 옅은 면. 채워진 칸(흰 면 + 그림자)과 한눈에 갈린다 */
+  border: 1px solid transparent;
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.03)'
-      : 'rgba(248, 250, 252, 0.85)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'};
   opacity: 0.92;
 
   &:hover {
@@ -1882,9 +1875,7 @@ const DomainLegendPill = styled.span`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.045)'
-      : 'rgba(15, 23, 42, 0.035)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'};
 
   .dot {
     width: 7px;
@@ -2107,16 +2098,14 @@ const LeaderCenterCard = styled.button<{ $monarch: boolean }>`
   padding: 18px 16px 14px;
   box-sizing: border-box;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 20px;
   border: 1px solid
     ${({ theme, $monarch }) =>
       $monarch
         ? theme.mode === 'dark'
-          ? 'rgba(252, 211, 77, 0.3)'
-          : 'rgba(217, 119, 6, 0.22)'
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.12)'
-          : 'rgba(15, 23, 42, 0.09)'};
+          ? 'rgba(252, 211, 77, 0.22)'
+          : 'rgba(217, 119, 6, 0.14)'
+        : 'transparent'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.72)' : '#ffffff'};
   font-family: inherit;

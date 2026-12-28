@@ -39,7 +39,6 @@ import {
   STATE_STRUCTURE_LABEL,
 } from '@/entities/political-system/model/political-system'
 import {
-  DIGIT_DISPLAY,
   ledgerAccent,
   ledgerAccentBorder,
   ledgerAccentSubtle,
@@ -50,6 +49,8 @@ import {
   ledgerSubtleFill,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
+
+import { DIGIT_DISPLAY } from './dashboard-digits'
 import type {
   BondYield,
   DemographicIndicator,
@@ -126,7 +127,7 @@ import {
 } from './bento-primitives'
 
 const PARTY_FALLBACK_PALETTE = [
-  '#1f1f1f',
+  '#64748b',
   '#0284c7',
   '#0d9488',
   '#d97706',
@@ -195,7 +196,7 @@ export function GovernancePowerBentoCard({
           currentPolity.lowerHouseName?.trim() ||
           primaryHouseLabel(currentPolity.legislatureType ?? null),
         value: currentPolity.lowerHouseSeats,
-        color: '#1f1f1f',
+        color: '#64748b',
         meta: `${currentPolity.lowerHouseSeats.toLocaleString('ko-KR')}석`,
       })
     }
@@ -1177,21 +1178,21 @@ export function DemographicsBentoCard({
               label: '유소년 (0–19)',
               value: young,
               color: theme.mode === 'dark' ? '#38bdf8' : '#0ea5e9',
-              gradient: 'linear-gradient(90deg, #0ea5e9, #38bdf8)',
+              gradient: '#0ea5e9',
             },
             {
               key: 'working',
               label: '생산연령 (20–59)',
               value: working,
               color: theme.mode === 'dark' ? '#34d399' : '#10b981',
-              gradient: 'linear-gradient(90deg, #10b981, #06b6d4)',
+              gradient: '#10b981',
             },
             {
               key: 'senior',
               label: '고령 (60+)',
               value: senior,
               color: theme.mode === 'dark' ? '#fbbf24' : '#f59e0b',
-              gradient: 'linear-gradient(90deg, #f59e0b, #fb7185)',
+              gradient: '#f59e0b',
             },
           ]
         : []
@@ -1422,24 +1423,24 @@ export function TradeAndIndustryBentoCard({
 
   const VIBRANT_COMMODITY_PALETTE = [
     {
-      solid: '#1f1f1f',
-      grad: 'linear-gradient(90deg, #1f1f1f, #d4d4d4)',
+      solid: '#64748b',
+      grad: '#94a3b8',
     },
     {
       solid: '#0ea5e9',
-      grad: 'linear-gradient(90deg, #0284c7, #38bdf8)',
+      grad: '#0284c7',
     },
     {
       solid: '#f59e0b',
-      grad: 'linear-gradient(90deg, #d97706, #fbbf24)',
+      grad: '#d97706',
     },
     {
       solid: '#10b981',
-      grad: 'linear-gradient(90deg, #059669, #34d399)',
+      grad: '#059669',
     },
     {
       solid: '#ec4899',
-      grad: 'linear-gradient(90deg, #db2777, #f472b6)',
+      grad: '#db2777',
     },
   ]
 
@@ -2588,16 +2589,16 @@ export function ModernLineageCard({
             </BentoSubLabel>
             {spanBars.items.map((bar, idx) => {
               const LINEAGE_ERA_GRADIENTS = [
-                'linear-gradient(90deg, #d97706, #fbbf24)',
-                'linear-gradient(90deg, #e11d48, #fb7185)',
-                'linear-gradient(90deg, #1f1f1f, #e5e5e5)',
-                'linear-gradient(90deg, #0284c7, #38bdf8)',
-                'linear-gradient(90deg, #059669, #34d399)',
+                '#d97706',
+                '#e11d48',
+                '#94a3b8',
+                '#0284c7',
+                '#059669',
               ]
               const LINEAGE_ERA_DOTS = [
                 '#d97706',
                 '#e11d48',
-                '#1f1f1f',
+                '#64748b',
                 '#0284c7',
                 '#059669',
               ]
@@ -2697,7 +2698,9 @@ export function ModernEventsCard({
     <BentoCard aria-label="역사 연표 및 시대별 핵심 사건 흐름">
       <BentoCardHeader>
         <BentoCardTitleGroup>
-          <BentoCardTitle>역사 연표 · 핵심 전환점</BentoCardTitle>
+          <BentoCardTitle data-tip="이 나라 사건이 어느 시대·분야에 몰렸는지와 연대기 순 결정적 전환점">
+            역사 연표 · 핵심 전환점
+          </BentoCardTitle>
           <BentoCardBadge>수록 {eventCount.toLocaleString('ko-KR')}건</BentoCardBadge>
           {warSummary && warSummary.totalMilitaryEvents > 0 ? (
             <BentoPill>
@@ -2711,10 +2714,6 @@ export function ModernEventsCard({
           </BentoActionBtn>
         </BentoHeaderActions>
       </BentoCardHeader>
-
-      <EventsCardSubtitle>
-        국가에 기록된 사건들이 어떤 시대·분야에 집중되었는지와 연대기 순 결정적 전환점을 보여줍니다.
-      </EventsCardSubtitle>
 
       <BentoCardBody>
         <CenturyEventMatrixAndMilestones
@@ -3305,23 +3304,16 @@ const HeadCardBtn = styled.button`
   align-items: center;
   gap: 12px;
   padding: 11px 14px;
-  border-radius: 6px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.1)'
-        : 'rgba(15, 23, 42, 0.08)'};
+  border-radius: 16px;
+  border: none;
   background: transparent;
   text-align: left;
   font-family: inherit;
   cursor: pointer;
-  transition:
-    border-color 0.16s ease,
-    background 0.16s ease;
+  transition: background 0.16s ease;
 
   &:hover {
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   }
 `
 
@@ -3386,10 +3378,7 @@ const ElectionBarBtn = styled.button`
   padding: 9px 12px;
   border-radius: 6px;
   border: 1px solid transparent;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.04)'
-      : 'rgba(15, 23, 42, 0.032)'};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 12px;
@@ -3398,6 +3387,11 @@ const ElectionBarBtn = styled.button`
 
   &:hover {
     border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
+  }
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
   }
 `
 
@@ -3422,6 +3416,7 @@ const ElectionBarLeft = styled.span`
 const ScaleCellsGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   flex: 1;
 
   @media (max-width: 560px) {
@@ -3436,23 +3431,14 @@ const ScaleCellBtn = styled.button`
   gap: 4px;
   padding: 13px 15px;
   border: none;
-  border-right: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  border-radius: 14px;
   background: transparent;
   text-align: left;
   font-family: inherit;
   cursor: pointer;
 
-  &:nth-child(2n) {
-    border-right: none;
-  }
-
-  &:nth-last-child(-n + 2) {
-    border-bottom: none;
-  }
-
   &:hover {
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   }
 `
 
@@ -3519,13 +3505,15 @@ const SparkHeadRow = styled.div`
 
 const SparkTitle = styled.span`
   font-size: 11px;
+  white-space: nowrap;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const DeltaChip = styled.span`
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
   font-size: 10.5px;
   font-weight: 700;
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
@@ -3599,23 +3587,25 @@ const PyramidHalf = styled.div<{ $align: 'left' | 'right' }>`
   justify-content: ${({ $align }) =>
     $align === 'right' ? 'flex-end' : 'flex-start'};
   height: 10px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.05)'
-      : 'rgba(15, 23, 42, 0.045)'};
+  background: transparent;
   border-radius: 999px;
   overflow: hidden;
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
+  }
 `
 
 const PyramidBarMale = styled.div`
   height: 100%;
-  background: linear-gradient(90deg, #38bdf8 0%, #3b82f6 52%, #1f1f1f 100%);
+  background: #3b82f6;
   border-radius: 999px 0 0 999px;
 `
 
 const PyramidBarFemale = styled.div`
   height: 100%;
-  background: linear-gradient(90deg, #f43f5e 0%, #ec4899 52%, #f472b6 100%);
+  background: #f43f5e;
   border-radius: 0 999px 999px 0;
 `
 
@@ -3639,10 +3629,7 @@ const DemoMetricBox = styled.div`
   gap: 2px;
   padding: 9px 11px;
   border-radius: 6px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.035)'
-      : 'rgba(15, 23, 42, 0.028)'};
+  background: transparent;
 
   span {
     font-size: 10px;
@@ -3658,6 +3645,11 @@ const DemoMetricBox = styled.div`
   small {
     font-size: 9.5px;
     color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
   }
 `
 
@@ -3696,8 +3688,8 @@ const TradeBarFill = styled.div<{ $tone: 'export' | 'import' }>`
   border-radius: 999px;
   background: ${({ $tone }) =>
     $tone === 'export'
-      ? 'linear-gradient(90deg, #10b981 0%, #06b6d4 100%)'
-      : 'linear-gradient(90deg, #1f1f1f 0%, #f43f5e 100%)'};
+      ? '#10b981'
+      : '#f43f5e'};
 `
 
 const CommodityBarsCol = styled.div`
@@ -3756,13 +3748,6 @@ const CommodityBarRow = styled.div`
   }
 `
 
-const EventsCardSubtitle = styled.p`
-  margin: -6px 0 0;
-  padding: 0 0 12px 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
 
 const TradeDirVal = styled.span`
   font-size: 11.5px;
@@ -3911,9 +3896,7 @@ const DivisionChipBtn = styled.button`
   border-radius: 999px;
   border: 1px solid transparent;
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.05)'
-      : 'rgba(15, 23, 42, 0.042)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
   font-size: 11px;
@@ -4039,15 +4022,17 @@ const MiniPyramidBtn = styled.button`
   padding: 11px 12px;
   border-radius: 8px;
   border: 1px solid transparent;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.035)'
-      : 'rgba(15, 23, 42, 0.028)'};
+  background: transparent;
   font-family: inherit;
   cursor: pointer;
 
   &:hover {
     border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
+  }
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
   }
 `
 
@@ -4064,18 +4049,22 @@ const TradeBalanceBtn = styled.button`
   gap: 7px;
   width: 100%;
   padding: 11px 14px;
+  margin: 0 -14px;
+  width: calc(100% + 28px);
   border-radius: 8px;
   border: 1px solid transparent;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.035)'
-      : 'rgba(15, 23, 42, 0.028)'};
+  background: transparent;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
 
   &:hover {
     border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
+  }
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
   }
 `
 
@@ -5268,7 +5257,7 @@ export function ParliamentAndPartyBentoCard({
                 key: 'lower-house',
                 label: lowerLabel,
                 value: lowerSeats,
-                color: '#1f1f1f',
+                color: '#64748b',
                 meta: `${lowerSeats.toLocaleString('ko-KR')}석`,
               },
               {
@@ -5294,7 +5283,7 @@ export function ParliamentAndPartyBentoCard({
               key: 'majority-threshold',
               label: '과반 기준',
               value: majority,
-              color: '#1f1f1f',
+              color: '#64748b',
               meta: `${majority.toLocaleString('ko-KR')}석`,
             },
             {
@@ -5570,8 +5559,8 @@ export function DiplomacyTreatyLawBentoCard({
         key: 'LAWS',
         label: '헌법·법령',
         value: lawCount,
-        color: '#1f1f1f',
-        gradient: 'linear-gradient(90deg, #1f1f1f, #e5e5e5)',
+        color: '#64748b',
+        gradient: '#94a3b8',
         meta: `${lawCount}건`,
       })
     }
@@ -6045,10 +6034,12 @@ const ParliamentSplitGrid = styled.div<{ $hasHemicycle: boolean }>`
 const ParliamentLeftBox = styled.div`
   padding: 6px 8px;
   border-radius: 8px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.035)'
-      : 'rgba(15, 23, 42, 0.026)'};
+  background: transparent;
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
+  }
 `
 
 const ParliamentRightCol = styled.div`
@@ -6076,12 +6067,10 @@ const CivicLedgerRowBtn = styled.button`
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
+  margin: 0 -12px;
   border-radius: 6px;
   border: 1px solid transparent;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.038)'
-      : 'rgba(15, 23, 42, 0.028)'};
+  background: transparent;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -6493,18 +6482,13 @@ const RelatedPolitiesBlock = styled.div<{ $withDivider: boolean }>`
 const PolityMatrixGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  padding: 2px 0 16px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.065)'};
+  /* 칸 사이 세로선·아래 가름선 대신 옅은 면 네 칸 */
+  gap: 8px;
+  padding: 2px 0 0;
+  margin-bottom: 18px;
 
   @media (max-width: 720px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 14px;
   }
 `
 
@@ -6513,45 +6497,18 @@ const PolityMatrixCell = styled.button<{ $empty?: boolean }>`
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  padding: 4px 14px 4px 0;
+  padding: 6px 0;
   border: none;
-  border-right: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.065)'};
-  border-radius: 0;
+  border-radius: 14px;
   background: transparent;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
   min-width: 0;
-  transition: opacity 0.15s ease;
-
-  &:not(:first-child) {
-    padding-left: 14px;
-  }
-
-  &:last-child {
-    border-right: none;
-    padding-right: 0;
-  }
+  transition: background 0.15s ease;
 
   &:hover {
-    opacity: 0.78;
-  }
-
-  @media (max-width: 720px) {
-    padding: 0 10px 0 0;
-
-    &:not(:first-child) {
-      padding-left: 0;
-    }
-
-    &:nth-child(2n) {
-      border-right: none;
-      padding-left: 12px;
-    }
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   }
 
   .kicker {
@@ -6593,28 +6550,19 @@ const PastHeadChipBtn = styled.button<{ $active: boolean }>`
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid
-    ${({ theme, $active }) =>
-      $active
-        ? ledgerAccentBorder(theme.mode)
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.08)'
-          : 'rgba(15, 23, 42, 0.07)'};
-  background: ${({ theme, $active }) =>
-    $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
+  padding: 8px 12px 8px 8px;
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'};
   font-family: inherit;
   text-align: left;
   cursor: pointer;
   min-width: 0;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+  transition: background 0.15s ease;
 
   &:hover {
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   }
 
   .meta {
@@ -6690,17 +6638,12 @@ const IncumbentEmptyStrip = styled.button`
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  padding: 10px 14px;
-  border-radius: 6px;
-  border: 1px dashed
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.1)'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.03)'
-      : 'rgba(248, 250, 252, 0.8)'};
+  padding: 10px 12px;
+  margin: 0 -12px;
+  width: calc(100% + 24px);
+  border-radius: 14px;
+  border: none;
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
   font-size: 11.5px;
@@ -6712,16 +6655,14 @@ const IncumbentEmptyStrip = styled.button`
   }
 
   &:hover {
-    border-style: solid;
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   }
 `
 
 const GeoScaleStripGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 20px;
+  gap: 8px;
   padding: 14px 0 4px;
 
   @media (max-width: 520px) {
@@ -6734,24 +6675,20 @@ const GeoScaleCell = styled.button<{ $spanFull?: boolean }>`
   flex-direction: column;
   justify-content: space-between;
   gap: 5px;
-  padding: 4px 0 12px;
+  /* 밑줄 가름선 대신 옅은 면 — 위 '국가 형태' 네 칸과 같은 모양 */
+  padding: 6px 0;
   border: none;
-  border-bottom: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.065)'};
-  border-radius: 0;
+  border-radius: 14px;
   background: transparent;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
   min-width: 0;
   grid-column: ${({ $spanFull }) => ($spanFull ? '1 / -1' : 'auto')};
-  transition: opacity 0.15s ease;
+  transition: background 0.15s ease;
 
   &:hover {
-    opacity: 0.78;
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   }
 
   @media (max-width: 520px) {
@@ -6765,13 +6702,10 @@ const SummaryLinkRow = styled.button`
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  padding: 12px 0 0;
+  padding: 2px 0 0;
+  /* 옆 카드 높이에 맞춰 늘어난 카드 — 맺음 줄을 바닥에 붙여 빈 띠를 없앤다 */
+  margin-top: auto;
   border: none;
-  border-top: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.065)'};
   border-radius: 0;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};

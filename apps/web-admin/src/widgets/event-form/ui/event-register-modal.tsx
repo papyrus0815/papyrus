@@ -731,7 +731,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
               </HeaderContextBadge>
             )}
             {isStageIntro && (
-              <HeaderWizardSwitchGroup aria-label="등록 단계">
+              <WizardStepGroup aria-label="등록 단계">
                 <WizardStepPill
                   type="button"
                   $active={currentIntroStep === 1}
@@ -780,7 +780,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 >
                   <span>4 진영 · 맥락</span>
                 </WizardStepPill>
-              </HeaderWizardSwitchGroup>
+              </WizardStepGroup>
             )}
             {!isStageIntro && !isEditMode && (
               activeDomainDef ? (
@@ -862,7 +862,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
               </SectionJumpNav>
             )}
             {(isStep3 || isStep4) && (
-              <HeaderWizardSwitchGroup aria-label="등록 단계">
+              <WizardStepGroup aria-label="등록 단계">
                 <WizardStepPill
                   type="button"
                   $active={isStep3}
@@ -898,7 +898,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                     </SectionJumpBadge>
                   )}
                 </WizardStepPill>
-              </HeaderWizardSwitchGroup>
+              </WizardStepGroup>
             )}
             <AiAssistHeaderButton
               active={Boolean(formState.isAiAssistOpen)}
@@ -1170,8 +1170,41 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
   )
 }
 
+/**
+ * 단계 — 테 두른 알약 넷이 머리 막대에 따로 서 있었다. 3단계의 구획 이동(SectionJumpNav)과 같은
+ * 한 덩어리 회색 면 위의 알약으로 — 지금 단계만 흰 알약(다크는 밝은 면)으로 떠오른다.
+ */
+const WizardStepGroup = styled(HeaderWizardSwitchGroup)`
+  && {
+    gap: 3px;
+    padding: 4px;
+    border: none;
+    border-radius: 999px;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.045)'};
+  }
+`
+
 /** 단계 알약 — 갈 수 없는 단계는 흐리게 (PersonRegisterViewModal과 동일한 공용 크롬) */
 const WizardStepPill = styled(HeaderWizardStepBtn)`
+  && {
+    height: 28px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 999px;
+    background: ${({ $active, theme }) =>
+      $active ? (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.14)' : '#ffffff') : 'transparent'};
+    color: ${({ $active, theme }) => ($active ? theme.colors.text.primary : theme.colors.text.secondary)};
+    font-weight: ${({ $active }) => ($active ? 700 : 600)};
+    box-shadow: ${({ $active }) => ($active ? '0 1px 2px rgba(0, 0, 0, 0.08)' : 'none')};
+  }
+
+  &&:hover:not(:disabled) {
+    border: none;
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#ffffff')};
+  }
+
   &:disabled:not([aria-current]) {
     opacity: 0.45;
     cursor: not-allowed;
@@ -1257,11 +1290,9 @@ const HeaderContextBadge = styled.button`
   height: 26px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.3)' : 'rgba(128, 128, 128, 0.22)'};
+  border: 1px solid transparent;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.06)'};
+    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.08)'};
   color: ${({ theme }) =>
     theme.mode === 'dark' ? '#e5e5e5' : activeInk(theme)};
   font: inherit;
@@ -1295,10 +1326,11 @@ const HeaderDomainSwitchBtn = styled.button`
   gap: 5px;
   height: 32px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: 999px;
   /* 면·글자는 중립 — 군사 빨강 면이 머리 막대에서 오류 배지처럼 보였다. 분야 색은 아이콘에만 */
-  border: 1px solid ${({ theme }) => theme.colors.border.medium};
-  background: transparent;
+  border: 1px solid transparent;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)'};
   color: ${({ theme }) => theme.colors.text.primary};
 
   > svg {

@@ -1223,7 +1223,7 @@ function HistoricalOverviewSection({
   )
 
   return (
-    <DashboardRoot ref={rootRef}>
+    <DashboardRoot ref={rootRef} $tinted>
       <BentoCanvas>
         {/* 1단 비대칭 히어로 벤토: [좌측: 국가 형태 · 역대 통치자] | [우측: 강역 지도 · 행정구역] */}
         <BentoGridAsym $leftFr={1.34} $rightFr={1}>

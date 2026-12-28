@@ -951,8 +951,7 @@ const StageTopBar = styled.header`
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  padding-bottom: 12px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  padding-bottom: 4px;
 `
 
 const StageTitleRow = styled.div`
@@ -968,10 +967,9 @@ const StepCounterText = styled.span`
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.045)'};
   font-size: 11.5px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -985,8 +983,8 @@ const ParentDomainCrumbBtn = styled.button`
   gap: 5px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 999px;
+  border: 1px solid transparent;
   background: ${({ theme }) =>
     `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.16 : 0.08})`};
   color: var(--cat-text);
@@ -1267,16 +1265,16 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
   gap: 6px;
   min-height: 118px;
   padding: 15px 17px;
-  border-radius: 12px;
+  border-radius: 16px;
+  /* 칸마다 테 + 속 가름선 + 번호 상자 — 아홉 칸이 상자 서른 개로 보였다. 면만 두고 테는 고른 칸·hover에만 */
   border: 1px solid
-    ${({ theme, $selected }) =>
-      $selected ? 'rgba(var(--cat-rgb), 0.65)' : theme.colors.border.default};
+    ${({ $selected }) => ($selected ? 'rgba(var(--cat-rgb), 0.65)' : 'transparent')};
   background: ${({ theme, $selected }) =>
     $selected
       ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.2 : 0.075})`
       : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.025)'
-        : '#ffffff'};
+        ? 'rgba(255, 255, 255, 0.04)'
+        : 'rgba(0, 0, 0, 0.028)'};
   box-shadow: none;
   outline: none;
   text-align: left;
@@ -1308,7 +1306,7 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
     justify-content: center;
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: 999px;
     flex-shrink: 0;
     background: ${({ theme }) =>
       `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.11})`};
@@ -1333,11 +1331,10 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
     min-width: 19px;
     height: 19px;
     padding: 0 5px;
-    border-radius: 5px;
-    border: 1px solid ${({ theme }) => theme.colors.border.light};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'};
+    border-radius: 999px;
+    background: transparent;
     color: ${({ theme }) => theme.colors.text.tertiary};
+    opacity: 0.7;
     font-family: inherit;
     font-size: 10.5px;
     font-weight: 700;
@@ -1409,8 +1406,7 @@ const ScenarioDomainCard = styled.button<{ $selected: boolean }>`
 
   .card-example {
     margin-top: auto;
-    padding-top: 8px;
-    border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+    padding-top: 4px;
     width: 100%;
     font-size: 11.5px;
     line-height: 1.38;
@@ -1459,8 +1455,9 @@ const MoreSubtypesBtn = styled.button`
   height: 36px;
   padding: 0 15px;
   border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.secondary};
+  border: 1px solid transparent;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   outline: none;
   font: inherit;
@@ -1481,8 +1478,7 @@ const StageBottomBar = styled.div<{ $split?: boolean }>`
   justify-content: ${({ $split }) => ($split ? 'space-between' : 'flex-end')};
   width: 100%;
   margin-top: 4px;
-  padding-top: 14px;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  padding-top: 6px;
   flex-wrap: wrap;
   gap: 10px 16px;
 `
@@ -1493,9 +1489,10 @@ const StagePrevStepBtn = styled.button`
   gap: 7px;
   height: 38px;
   padding: 0 16px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.primary};
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   outline: none;
   box-shadow: none;
@@ -1532,9 +1529,10 @@ const StageSkipButton = styled.button`
   gap: 7px;
   height: 38px;
   padding: 0 16px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.primary};
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)'};
   color: ${({ theme }) => activeInk(theme)};
   outline: none;
   box-shadow: none;

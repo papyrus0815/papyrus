@@ -13,7 +13,6 @@ import {
   domainLabel,
 } from '@/entities/event/model/event-domain'
 import {
-  DIGIT_DISPLAY,
   ledgerAccent,
   ledgerAccentBorder,
   ledgerAccentSubtle,
@@ -25,6 +24,8 @@ import {
   MOTION,
   RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
+
+import { DIGIT_DISPLAY } from './dashboard-digits'
 import {
   type CenturyDomainBucket,
   HdiScaleBar,
@@ -71,32 +72,11 @@ export const BentoCanvas = styled.div`
   padding: 0 0 48px;
   box-sizing: border-box;
 
-  > * {
-    padding: 32px 0;
-  }
-
-  > *:first-child {
-    padding-top: 4px;
-    padding-bottom: 32px;
-  }
-
-  > *:last-child {
-    padding-bottom: 0;
-  }
-
-  > * + * {
-    border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  }
+  /* 대시보드 — 구획마다 옅은 면 카드 한 장, 카드 사이는 같은 간격. 가름선 없음 */
+  gap: 16px;
 
   @media (max-width: 768px) {
-    > * {
-      padding: 24px 0;
-    }
-
-    > *:first-child {
-      padding-top: 4px;
-      padding-bottom: 24px;
-    }
+    gap: 12px;
   }
 `
 
@@ -107,64 +87,25 @@ export const BentoGridAsym = styled.div<{
   display: grid;
   grid-template-columns: ${({ $leftFr = 1.2, $rightFr = 1 }) =>
     `minmax(0, ${$leftFr}fr) minmax(0, ${$rightFr}fr)`};
-  gap: 0;
-  align-items: start;
-
-  > *:first-child {
-    padding-right: 32px;
-  }
-
-  > *:nth-child(2) {
-    padding-left: 32px;
-    border-left: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  }
+  gap: 16px;
+  /* 두 카드 높이를 맞춘다 — 들쭉날쭉하면 격자가 무너져 보인다 */
+  align-items: stretch;
 
   @media (max-width: 1040px) {
     grid-template-columns: 1fr;
-
-    > *:first-child {
-      padding-right: 0;
-    }
-
-    > *:nth-child(2) {
-      padding-left: 0;
-      border-left: none;
-      margin-top: 28px;
-      padding-top: 28px;
-      border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-    }
+    gap: 12px;
   }
 `
 
 export const BentoGrid2Col = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0;
-  align-items: start;
-
-  > *:first-child {
-    padding-right: 32px;
-  }
-
-  > *:nth-child(2) {
-    padding-left: 32px;
-    border-left: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  }
+  gap: 16px;
+  align-items: stretch;
 
   @media (max-width: 980px) {
     grid-template-columns: 1fr;
-
-    > *:first-child {
-      padding-right: 0;
-    }
-
-    > *:nth-child(2) {
-      padding-left: 0;
-      border-left: none;
-      margin-top: 28px;
-      padding-top: 28px;
-      border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-    }
+    gap: 12px;
   }
 `
 
@@ -183,15 +124,26 @@ export const BentoGrid3Col = styled.div`
   }
 `
 
+/**
+ * 대시보드 카드 — 옅은 회색 바탕 위 흰 면 한 장(테·그림자 없음). 카드 안 칸들은 면을 두르지 않는다(카드 속 카드 금지).
+ */
 export const BentoCard = styled.section`
   display: flex;
   flex-direction: column;
   border: none;
-  border-radius: 0;
-  background: transparent;
+  border-radius: 22px;
+  padding: 20px 22px 22px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.035)' : '#ffffff'};
   box-shadow: none;
   overflow: visible;
   min-width: 0;
+  box-sizing: border-box;
+
+  @media (max-width: 768px) {
+    padding: 16px 16px 18px;
+    border-radius: 18px;
+  }
 `
 
 export const BentoCardHeader = styled.div`
@@ -217,8 +169,8 @@ export const BentoCardTitle = styled.h2`
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 15.5px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
@@ -303,13 +255,13 @@ export const BentoPill = styled.span<{ $accent?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
   font-size: 11px;
   font-weight: 500;
   background: ${({ theme, $accent }) =>
     $accent ? ledgerAccentSubtle(theme.mode) : ledgerSubtleFill(theme.mode)};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  border: none;
   color: ${({ theme, $accent }) =>
     $accent ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
   ${DIGIT_DISPLAY}
@@ -416,49 +368,49 @@ const BRANCH_META: Record<
     label: '육군',
     light: '#059669',
     dark: '#34d399',
-    gradient: 'linear-gradient(90deg, #10b981 0%, #34d399 100%)',
+    gradient: '#10b981',
   },
   NAVY: {
     label: '해군',
     light: '#0284c7',
     dark: '#38bdf8',
-    gradient: 'linear-gradient(90deg, #0284c7 0%, #38bdf8 100%)',
+    gradient: '#0284c7',
   },
   AIR_FORCE: {
     label: '공군',
     light: '#1f1f1f',
     dark: '#d4d4d4',
-    gradient: 'linear-gradient(90deg, #1f1f1f 0%, #d4d4d4 100%)',
+    gradient: '#94a3b8',
   },
   MARINE_CORPS: {
     label: '해병대',
     light: '#e11d48',
     dark: '#fb7185',
-    gradient: 'linear-gradient(90deg, #e11d48 0%, #fb7185 100%)',
+    gradient: '#e11d48',
   },
   JOINT: {
     label: '합동·통합',
     light: '#1f1f1f',
     dark: '#c084fc',
-    gradient: 'linear-gradient(90deg, #1f1f1f 0%, #c084fc 100%)',
+    gradient: '#c084fc',
   },
   COAST_GUARD: {
     label: '해안경비',
     light: '#0d9488',
     dark: '#2dd4bf',
-    gradient: 'linear-gradient(90deg, #0d9488 0%, #2dd4bf 100%)',
+    gradient: '#0d9488',
   },
   SPACE_FORCE: {
     label: '우주군',
     light: '#334155',
     dark: '#94a3b8',
-    gradient: 'linear-gradient(90deg, #475569 0%, #94a3b8 100%)',
+    gradient: '#475569',
   },
   OTHER: {
     label: '기타 편제',
     light: '#d97706',
     dark: '#fbbf24',
-    gradient: 'linear-gradient(90deg, #d97706 0%, #fbbf24 100%)',
+    gradient: '#d97706',
   },
 }
 
@@ -862,15 +814,11 @@ const MissingChipBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 3.5px 10px;
+  padding: 4.5px 11px;
   border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.07)'};
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
   font-size: 11px;
@@ -882,7 +830,6 @@ const MissingChipBtn = styled.button`
     border-color ${MOTION.fast} ease;
 
   &:hover {
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
   }
@@ -921,23 +868,19 @@ const TickerBtn = styled.button`
   align-items: center;
   gap: 6px;
   max-width: 210px;
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.06)'};
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
   font-size: 11px;
   cursor: pointer;
-  transition: border-color ${MOTION.fast} ease;
+  transition: background ${MOTION.fast} ease;
 
   &:hover {
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   }
 
   .label {
@@ -953,10 +896,6 @@ const TickerBtn = styled.button`
     font-size: 10px;
     color: ${({ theme }) => theme.colors.text.tertiary};
     ${DIGIT_DISPLAY}
-  }
-
-  &:hover {
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
   }
 `
 
@@ -1815,6 +1754,13 @@ const EventChartPane = styled.div`
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+
+  /* 공용 세기 막대의 회색 면 — 카드 안이라 걷는다 */
+  .century-bars-row {
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+  }
 `
 
 const EventDomainSummaryBox = styled.div`
@@ -1823,10 +1769,12 @@ const EventDomainSummaryBox = styled.div`
   gap: 14px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.03)'
-      : 'rgba(15, 23, 42, 0.024)'};
+  background: transparent;
+
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
+  }
 `
 
 const EventDomainPillsCol = styled.div`
@@ -1845,13 +1793,9 @@ const EventDomainPill = styled.span`
   border-radius: 999px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.045)'
-      : '#ffffff'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.06)'};
+      ? 'rgba(255, 255, 255, 0.06)'
+      : 'rgba(15, 23, 42, 0.05)'};
+  border: none;
   font-size: 11px;
   color: ${({ theme }) => theme.colors.text.secondary};
 
@@ -1996,18 +1940,11 @@ const MilestoneStripWrap = styled.div<{
   min-width: 0;
   padding-top: ${({ $split, $noTopBorder }) =>
     $split || $noTopBorder ? 0 : '8px'};
-  padding-left: ${({ $split }) => ($split ? '16px' : '0')};
-  border-top: ${({ $split, $noTopBorder, theme }) =>
-    $split || $noTopBorder ? 'none' : `1px solid ${ledgerHairline(theme.mode)}`};
-  border-left: ${({ $split, theme }) =>
-    $split ? `1px solid ${ledgerHairline(theme.mode)}` : 'none'};
+  /* 그림판과 연표 사이 세로선·위 가름선은 걷는다 — 두 칸 사이 여백(22px)으로 충분히 나뉜다 */
+  padding-left: 0;
 
   @media (max-width: 960px) {
-    padding-left: 0;
-    border-left: none;
     padding-top: ${({ $noTopBorder }) => ($noTopBorder ? 0 : '10px')};
-    border-top: ${({ $noTopBorder, theme }) =>
-      $noTopBorder ? 'none' : `1px solid ${ledgerHairline(theme.mode)}`};
   }
 `
 
@@ -2017,24 +1954,7 @@ const ChronoSpineList = styled.div`
   flex-direction: column;
   gap: 7px;
 
-  &::before {
-    content: '';
-    position: absolute;
-    left: 73px;
-    top: 16px;
-    bottom: 16px;
-    width: 2px;
-    border-radius: 999px;
-    background: linear-gradient(
-      180deg,
-      #1f1f1f 0%,
-      #0ea5e9 38%,
-      #10b981 72%,
-      #f59e0b 100%
-    );
-    opacity: 0.45;
-    pointer-events: none;
-  }
+  /* 무지개 세로 줄기는 걷었다 — 연도·점만으로 흐름이 읽힌다 */
 `
 
 const ChronoNodeBtn = styled.button<{ $accentColor: string }>`
@@ -2044,12 +1964,10 @@ const ChronoNodeBtn = styled.button<{ $accentColor: string }>`
   align-items: center;
   gap: 0;
   padding: 8px 12px 8px 6px;
+  margin: 0 -12px 0 -6px;
   border-radius: 6px;
   border: 1px solid transparent;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.035)'
-      : 'rgba(15, 23, 42, 0.025)'};
+  background: transparent;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
