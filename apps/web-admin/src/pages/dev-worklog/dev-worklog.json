@@ -1,5 +1,104 @@
 [
   {
+    "id": "wl-20261228-034",
+    "date": "2026-12-28",
+    "title": "국가 대시보드 — 나라마다 다른 데이터 양: '아직 없는 기록' 위로·혼자 남은 구획 폭·주인 전용 채우기",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "'나라마다 나오는 게 있고 안 나오는 게 있다' 검토 → A안(있는 것만 크게, 없는 건 한곳에 작게). 빈 구획은 계속 숨기고, 빠진 기록은 숫자 줄 바로 아래 아이콘 칩 한 줄로, 짝이 깨져 혼자 남은 구획은 내용 폭 880px에서 멈추게, 채우기 단추는 주인 전용으로 묶었다.",
+    "details": [
+      "MissingRecordsRow(신규): '아직 없는 기록 N' + 기록 종류별 Lucide 아이콘 칩(최대 10, 나머지 +N 툴팁) — 현대는 숫자 줄 아래, 과거 국가는 맨 위",
+      "ArchiveFootprintBar showMissing=false — 맨 아래엔 최근 편집만",
+      "SoloDomainRow(신규): 짝 없이 남은 구획은 제목 줄만 끝까지, 내용은 880px에서 멈춤(현대·과거 국가 짝 배치 모두)",
+      "DashboardEditableContext(신규, 기본 true): '아직 없는 기록' 줄·'수반 등록'·'정당 추가' 단추를 주인에게만 — 공개 열람이 생기면 Provider로 false를 내려 한 번에 숨김",
+      "검증: 좁힌 tsc 새 오류 0, 변경 파일 lint 증가 0(신규 파일 0), 대한민국(1440·2200)·프랑스·프랑스 제3공화국 화면 확인"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/missing-records-row.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/dashboard-editable.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/bento-primitives.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/modern-bento-cards.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/country-detail-dashboard.widget.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-country-detail.widget.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-033",
+    "date": "2026-12-28",
+    "title": "국가 대시보드 — 빈 칸 단추화·행정부 그림 묶기·남은 면 걷기",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "'디자인 더 개선' 검토의 추천 1~3. 빈 칸 안내를 '아이콘 + 짧은 말' 단추로 바꾸고(설명은 툴팁), 넓은 화면에서 흩어지던 행정부 그림을 가운데로 묶고, 남은 회색·색 면과 테를 걷었다.",
+    "details": [
+      "빈 칸: '현직 국가수반 미등록 / + 현직 수반 · 행정부 등록' 두 겹 → '수반 등록' 단추(LuUserPlus), 의회 '등록된 원내 정당…' 문장 → '정당 추가' 단추(LuVote), 설명은 data-tip",
+      "군사 구획: 내용 폭 640px에서 멈춤 — 혼자 한 줄을 써도 막대가 화면 끝까지 늘지 않음",
+      "행정부 그림: 묶음 최대 1080px 가운데, 장관 칸 최대 300px, '+ 임명'을 '공석' 바로 옆으로",
+      "이전 국가수반: 회색 알약 면 제거(선택된 수반만 옅은 강조), 칸 폭 140~220px — 한 명이어도 줄 전체로 늘지 않음",
+      "교역 '무역흑자' 초록 띠 상자 → 글자색만",
+      "과거 국가 머리: '현대: ○○ →' 칩 테 제거(옅은 파랑 알약), 국기 자리 테 제거 — 흰 바탕 국기만 아주 옅은 안쪽 윤곽",
+      "검증: 좁힌 tsc 새 오류 0(남은 3건은 사건 상세 기존 오류), 변경 파일 lint 증가 0, 대한민국·프랑스(1440·2200)·프랑스 제3공화국 화면 확인"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/modern-bento-cards.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/executive-mindmap-hero.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/bento-primitives.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/country-detail.styles.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-country-detail.widget.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-032",
+    "date": "2026-12-28",
+    "title": "국가 대시보드 — 사건 상세처럼 가운데 지면(1280px)·좌우 여백",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "'사건 상세처럼 좌우 여백' 요청. 탭 줄은 화면 끝까지 두고, 국가 머리와 대시보드 본문을 가운데 1280px 지면으로 모아 와이드 화면에서 좌우 여백이 생기게 했다.",
+    "details": [
+      "BentoCanvas: max-width 1280px + margin-inline auto (DASHBOARD_BODY_MAX_WIDTH) — 현대·과거 국가 대시보드만 사용",
+      "HeroBand(국가 머리): padding-inline max(clamp(24,3vw,40), (100%−1280)/2) — 국기·이름·정보 수정 단추가 본문과 같은 시작·끝선",
+      "탭 줄은 사건 상세처럼 화면 끝까지 그대로, 좁은 화면(지면 < 1280)은 기존 여백 그대로",
+      "검증: 변경 파일 lint 증가 0, 2200px 화면에서 프랑스·프랑스 제3공화국 확인"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/bento-primitives.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/country-detail.styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-031",
+    "date": "2026-12-28",
+    "title": "국가 대시보드 — 테·그림자·회색 바탕 없이 여백과 아이콘 제목으로 구획",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "'회색 바탕 이질감' → '테두리·그림자 없이' 피드백. 카드 틀을 아예 없애고, 구획은 넉넉한 여백(52px)과 색 아이콘 동그라미가 달린 제목으로만 나눴다. 숫자 칸·행정부 그림·머리 칩도 틀 없이.",
+    "details": [
+      "바탕: 대시보드만 회색이던 $tinted 제거 — 앱과 같은 흰 바탕",
+      "BentoCard: 테·그림자·면·안쪽 여백 0 — 틀 없는 구획. 구획 사이 52px(모바일 40px), 2단 격자 사이 48px",
+      "BentoCardTitle: 제목 글자로 아이콘을 골라 색 동그라미 30px 자동 표시(국가 형태 🏛·지리 🗺·행정부 💼·의회 🗳·법령 ⚖·교역 🚢·연표 📜·계보·군사 🛡·인구·인물), 16px 굵게",
+      "숫자 칸 6개: 칸 없이 아이콘·숫자(22px)·이름만, 마우스 올릴 때만 옅은 면",
+      "행정부 그림: 수반 카드 테·그림자·흰 면 제거, 장관 칸 그림자·hover 테 제거, 수반 숫자 상자 면 제거, 좌우 넘기기 단추 옅은 회색 원, 점선 연결선 더 옅고 가늘게",
+      "국가 머리: 아래 가름선 제거, '유럽'·'FR' 칩 테 없는 알약, '정보 수정' 단추 테 없는 옅은 알약",
+      "검증: 좁힌 tsc 0 에러, 변경 파일 lint 증가 0, 프랑스(라이트·다크)·대한민국·프랑스 제3공화국 화면 확인, 인물·조약 탭은 영향 없음"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-detail/ui/country-detail-dashboard.styles.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/country-detail-dashboard.widget.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/historical-country-detail.widget.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/country-detail.styles.ts",
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/bento-primitives.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/dashboard-kpi-strip.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/executive-mindmap-hero.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261228-030",
     "date": "2026-12-28",
     "title": "국가 대시보드 — 회색 상자 대신 옅은 회색 바탕 + 흰 카드",
@@ -22,7 +121,7 @@
       "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/historical-bento-cards.tsx",
       "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/executive-mindmap-hero.tsx"
     ],
-    "commit": null,
+    "commit": "3affd9ebd",
     "author": "Claude"
   },
   {
@@ -49,7 +148,7 @@
       "apps/web-admin/src/widgets/country/country-detail/ui/country-detail-dashboard.widget.tsx",
       "apps/web-admin/src/entities/event/ui/bento-primitives.tsx"
     ],
-    "commit": null,
+    "commit": "3affd9ebd",
     "author": "Claude"
   },
   {
@@ -77,7 +176,7 @@
       "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/historical-bento-cards.tsx",
       "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/dashboard-digits.ts"
     ],
-    "commit": null,
+    "commit": "3affd9ebd",
     "author": "Claude"
   },
   {
@@ -99,7 +198,7 @@
     "files": [
       "apps/web-admin/src/shared/ui/ai-form-assist-bar/ai-form-assist-bar.tsx"
     ],
-    "commit": null,
+    "commit": "3affd9ebd",
     "author": "Claude"
   },
   {
@@ -121,7 +220,7 @@
       "apps/web-admin/src/widgets/event-form/ui/event-register-modal.tsx",
       "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx"
     ],
-    "commit": null,
+    "commit": "3affd9ebd",
     "author": "Claude"
   },
   {

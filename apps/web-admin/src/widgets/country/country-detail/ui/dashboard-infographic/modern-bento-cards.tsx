@@ -12,6 +12,7 @@ import {
   FiTrendingUp,
   FiUser,
 } from 'react-icons/fi'
+import { LuUserPlus, LuVote } from 'react-icons/lu'
 import styled, { useTheme } from 'styled-components'
 
 import {
@@ -51,6 +52,7 @@ import {
 } from '@/entities/event/ui/ledger-tokens'
 
 import { DIGIT_DISPLAY } from './dashboard-digits'
+import { useDashboardEditable } from './dashboard-editable'
 import type {
   BondYield,
   DemographicIndicator,
@@ -2339,13 +2341,16 @@ export function ModernGovernanceAndLeadersHeroCard({
                 <span>각료 {currentCabinet.ministerCount}명 상세 보기 →</span>
               </IncumbentEmptyStrip>
             ) : (
-              <IncumbentEmptyStrip
+              <OwnerEmptyAddBtn
                 type="button"
                 onClick={() => onOpenCabinets(null)}
+                data-tip="현직 국가수반·행정부를 등록하면 여기에 얼굴과 취임일이 나와요"
               >
-                <span>현직 국가수반 미등록</span>
-                <strong>+ 현직 수반 · 행정부 등록</strong>
-              </IncumbentEmptyStrip>
+                <span className="icon" aria-hidden="true">
+                  <LuUserPlus size={14} />
+                </span>
+                수반 등록
+              </OwnerEmptyAddBtn>
             )}
           </div>
         ) : null}
@@ -3761,17 +3766,11 @@ const BalanceCallout = styled.div<{ $surplus: boolean }>`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 10px;
-  border-radius: 6px;
+  /* 색 띠 상자 대신 글자색만 — 막대 줄과 같은 시작·끝선 */
+  padding: 2px 0 0;
+  border-radius: 0;
   font-size: 11.5px;
-  background: ${({ theme, $surplus }) =>
-    $surplus
-      ? theme.mode === 'dark'
-        ? 'rgba(16, 185, 129, 0.14)'
-        : 'rgba(16, 185, 129, 0.09)'
-      : theme.mode === 'dark'
-        ? 'rgba(244, 63, 94, 0.14)'
-        : 'rgba(244, 63, 94, 0.09)'};
+  background: transparent;
   color: ${({ theme, $surplus }) =>
     $surplus
       ? theme.mode === 'dark'
@@ -5431,9 +5430,18 @@ export function ParliamentAndPartyBentoCard({
                 <StackedSegmentBar slices={spectrumSlices} height={10} />
               </div>
             ) : hemicycleSpec ? (
-              <ScaleCellSub>
-                등록된 원내 정당·선거 결과를 추가하면 정당별 의석 분포가 표시됩니다.
-              </ScaleCellSub>
+              <OwnerEmptyAddBtn
+                type="button"
+                onClick={() =>
+                  onOpenPoliticalSystem ? onOpenPoliticalSystem() : onOpenElections()
+                }
+                data-tip="원내 정당·선거 결과를 추가하면 정당별 의석 분포가 나와요"
+              >
+                <span className="icon" aria-hidden="true">
+                  <LuVote size={14} />
+                </span>
+                정당 추가
+              </OwnerEmptyAddBtn>
             ) : null}
 
             {spectrumSource.length <= 8 && spectrumSource.length > 0 ? (
@@ -6542,7 +6550,8 @@ const PolityMatrixCell = styled.button<{ $empty?: boolean }>`
 
 const PastHeadsRow = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  /* 한 명뿐이어도 줄 전체로 늘어나지 않게 — 칸 폭은 이름 길이만큼 */
+  grid-template-columns: repeat(auto-fill, minmax(140px, 220px));
   gap: 8px;
 `
 
@@ -6550,11 +6559,13 @@ const PastHeadChipBtn = styled.button<{ $active: boolean }>`
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 8px 12px 8px 8px;
+  padding: 6px 12px 6px 6px;
+  margin-left: -6px;
   border-radius: 999px;
   border: none;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'};
+  /* 면 없이 얼굴·이름만 — 마우스를 올릴 때만 옅은 면 */
+  background: ${({ theme, $active }) =>
+    $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -6629,6 +6640,56 @@ const InlineCabinetLink = styled.button`
 
   &:hover {
     text-decoration: underline;
+  }
+`
+
+/** 채우기 단추는 주인에게만 — 공개 열람에선 빈 칸 자체를 숨긴다 */
+function OwnerEmptyAddBtn(props: React.ComponentProps<typeof EmptyAddBtn>) {
+  const editable = useDashboardEditable()
+  if (!editable) return null
+  return <EmptyAddBtn {...props} />
+}
+
+/** 빈 칸 — '아이콘 + 짧은 말' 단추 한 개. 긴 설명은 툴팁(data-tip)으로 */
+const EmptyAddBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 9px;
+  padding: 5px 14px 5px 5px;
+  margin-left: -5px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+
+  .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+  }
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
   }
 `
 

@@ -63,6 +63,7 @@ import {
   TRANSITION_EVENT_LABELS,
 } from './historical-relations-sections'
 import { CountryDetailHeader } from './country-detail-header.widget'
+import { MissingRecordsRow } from './dashboard-infographic/missing-records-row'
 import { CountryTabSubmenu } from './country-tab-submenu'
 import type { OverviewSubTab } from './overview-sub-tabs'
 import * as TabStyles from './overview-sub-tabs.styles'
@@ -98,6 +99,7 @@ import {
   BentoCardTitleGroup,
   BentoDivider,
   BentoGrid2Col,
+  SoloDomainRow,
   BentoGridAsym,
   BentoHeaderActions,
   CenturyEventMatrixAndMilestones,
@@ -1192,7 +1194,9 @@ function HistoricalOverviewSection({
         </BentoGrid2Col>,
       )
     } else {
-      coreHistoricalRows.push(<div key={first.key}>{first.node}</div>)
+      coreHistoricalRows.push(
+        <SoloDomainRow key={first.key}>{first.node}</SoloDomainRow>,
+      )
     }
   }
 
@@ -1223,8 +1227,11 @@ function HistoricalOverviewSection({
   )
 
   return (
-    <DashboardRoot ref={rootRef} $tinted>
+    <DashboardRoot ref={rootRef}>
       <BentoCanvas>
+        {/* 0단: 아직 없는 기록 — 데이터 없는 구획은 숨기고, 빠진 것은 맨 위 한곳에(주인에게만) */}
+        <MissingRecordsRow chips={missingChips} />
+
         {/* 1단 비대칭 히어로 벤토: [좌측: 국가 형태 · 역대 통치자] | [우측: 강역 지도 · 행정구역] */}
         <BentoGridAsym $leftFr={1.34} $rightFr={1}>
           <HistoricalHeroFlowCard
@@ -1342,8 +1349,9 @@ function HistoricalOverviewSection({
           militaryCardNode
         )}
 
-        {/* 하단: 더 채울 수 있는 기록 + 최근 편집 */}
+        {/* 하단: 최근 편집 ('아직 없는 기록'은 맨 위로 올렸다) */}
         <ArchiveFootprintBar
+          showMissing={false}
           filled={stats.completeness.filled}
           total={stats.completeness.total}
           totalRecords={totalRecords}
@@ -1526,19 +1534,20 @@ const HeaderModernLinkBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 4px;
-  background: transparent;
+  height: 21px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 999px;
+  background: ${({ theme }) => theme.colors.activeLight};
   font-family: inherit;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.active};
   cursor: pointer;
+  transition: filter 0.15s ease;
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.active};
-    background: ${({ theme }) => theme.colors.activeLight};
+    filter: brightness(0.96);
   }
 `
 

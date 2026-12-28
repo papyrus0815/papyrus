@@ -136,20 +136,14 @@ const surfaceInteractive = css<{ $accent?: AccentKey }>`
 
 /* ─── Layout root ─────────────────────────────────────────────────────── */
 
-export const DashboardRoot = styled.div<{ $tinted?: boolean }>`
+export const DashboardRoot = styled.div`
   position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
   padding: 24px clamp(24px, 3vw, 40px) 64px;
   gap: 24px;
-  /* $tinted(국가 대시보드): 바탕은 아주 옅은 회색, 그 위 카드는 흰 면(테 없음) — 회색 상자를 여러 장 쌓지 않는다.
-     같은 Root를 쓰는 인물·관계 탭은 그대로 흰 바탕 */
-  /* 내용이 짧아도 회색 바탕이 화면 끝까지 닿게(위 머리·탭 높이만큼 뺀다) — 부모가 늘어나지 않는 구조라 높이로 메운다 */
-  ${({ $tinted }) =>
-    $tinted ? 'flex: 1 0 auto; min-height: calc(100dvh - 130px);' : ''}
-  background: ${({ theme, $tinted }) =>
-    $tinted && theme.mode !== 'dark' ? '#f4f5f7' : ledgerBackground(theme.mode)};
+  background: ${({ theme }) => ledgerBackground(theme.mode)};
 
   @media (max-width: 768px) {
     padding: 18px 16px 40px;

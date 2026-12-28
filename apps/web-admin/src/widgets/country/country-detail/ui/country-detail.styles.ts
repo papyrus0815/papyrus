@@ -3004,8 +3004,8 @@ export const HeroBand = styled.div<{ $historical?: boolean }>`
   align-items: center;
   gap: 16px;
   min-height: 76px;
-  padding: 18px clamp(24px, 3vw, 40px);
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  /* 대시보드 지면(가운데 1280px)과 같은 시작선 — 와이드 화면에서 국기·이름이 본문 왼쪽 끝과 줄을 맞춘다 */
+  padding: 18px max(clamp(24px, 3vw, 40px), calc((100% - 1280px) / 2));
   background: ${({ theme }) => ledgerBackground(theme.mode)};
 
   @media (max-width: 768px) {
@@ -3053,10 +3053,23 @@ export const HeroFlagTile = styled.div`
   justify-content: center;
   font-size: 20px;
   line-height: 1;
+  /* 테 없이 — 국기 없는 나라는 옅은 면 위 아이콘만. 흰 바탕 국기(대한민국·일본)는 가장자리가 흰 화면에
+     녹아 사라지므로 국기 그림에만 아주 옅은 안쪽 윤곽 */
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  border: none;
   color: ${({ theme }) => theme.colors.text.secondary};
   box-shadow: none;
+
+  &:has(img)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px
+      ${({ theme }) =>
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.07)'};
+  }
 
   img {
     width: 100%;
@@ -3128,14 +3141,14 @@ export const HeroMetaChip = styled.span`
   display: inline-flex;
   align-items: center;
   height: 21px;
-  padding: 0 7px;
-  border-radius: 5px;
+  padding: 0 8px;
+  border-radius: 999px;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  border: none;
 `
 
 export const HeroMetaSep = styled.span`
@@ -3159,9 +3172,10 @@ export const HeroEditButton = styled.button`
   gap: 6px;
   height: 32px;
   padding: 0 11px;
-  border-radius: 7px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: transparent;
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'};
   box-shadow: none;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
@@ -3182,8 +3196,8 @@ export const HeroEditButton = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => ledgerHairlineHover(theme.mode)};
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)'};
   }
 
   &:focus-visible {

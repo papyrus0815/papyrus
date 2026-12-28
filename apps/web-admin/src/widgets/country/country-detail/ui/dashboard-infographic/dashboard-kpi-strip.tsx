@@ -55,7 +55,9 @@ export function DashboardKpiStrip({ items }: { items: DashboardKpiItem[] }) {
 const KpiGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
+  gap: 4px;
+  /* hover 면만큼 바깥으로 — 숫자 줄이 아래 구획 제목과 같은 선에서 시작한다 */
+  margin: 0 -12px;
 
   @media (max-width: 1180px) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -63,7 +65,7 @@ const KpiGrid = styled.div`
 
   @media (max-width: 560px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 2px;
   }
 `
 
@@ -74,27 +76,23 @@ const KpiTile = styled.button<{ $empty: boolean }>`
   column-gap: 12px;
   row-gap: 1px;
   align-items: center;
-  padding: 14px 16px;
+  /* 칸 없이 아이콘·숫자·이름만 — 마우스를 올렸을 때만 옅은 면 */
+  padding: 10px 12px;
   border: none;
-  border-radius: 20px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.035)' : '#ffffff'};
+  border-radius: 16px;
+  background: transparent;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
   opacity: ${({ $empty }) => ($empty ? 0.55 : 1)};
   transition:
     background 0.15s ease,
-    transform 0.15s ease,
     opacity 0.15s ease;
 
   &:hover {
     opacity: 1;
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#ffffff'};
-    box-shadow: ${({ theme }) =>
-      theme.mode === 'dark' ? 'none' : '0 6px 18px -10px rgba(15, 23, 42, 0.18)'};
-    transform: translateY(-1px);
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
   }
 
   &:focus-visible {
@@ -108,8 +106,8 @@ const KpiIcon = styled.span<{ $tone: string }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
   color: ${({ $tone }) => $tone};
   background: ${({ $tone, theme }) =>
@@ -117,7 +115,7 @@ const KpiIcon = styled.span<{ $tone: string }>`
 `
 
 const KpiValue = styled.strong`
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;

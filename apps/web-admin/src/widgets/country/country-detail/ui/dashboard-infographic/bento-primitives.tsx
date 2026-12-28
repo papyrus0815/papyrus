@@ -6,6 +6,19 @@ import {
   FiShield,
   FiUser,
 } from 'react-icons/fi'
+import {
+  LuBriefcase,
+  LuGitBranch,
+  LuLandmark,
+  LuMap,
+  LuScale,
+  LuScrollText,
+  LuShield,
+  LuShip,
+  LuUser,
+  LuUsersRound,
+  LuVote,
+} from 'react-icons/lu'
 import styled, { useTheme } from 'styled-components'
 
 import {
@@ -64,19 +77,37 @@ export {
 
 /* ─── Cardless Open Editorial Canvas Primitives (무카드 에디토리얼 레이아웃) ─── */
 
+/**
+ * 대시보드 지면 폭 — 사건 상세처럼 와이드 화면에선 가운데로 모은다(탭 줄만 화면 끝까지).
+ * 국가 머리(HeroBand)도 같은 값으로 시작선을 맞춘다.
+ */
+export const DASHBOARD_BODY_MAX_WIDTH = 1280
+
 export const BentoCanvas = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0;
   width: 100%;
+  max-width: ${DASHBOARD_BODY_MAX_WIDTH}px;
+  margin-inline: auto;
   padding: 0 0 48px;
   box-sizing: border-box;
 
-  /* 대시보드 — 구획마다 옅은 면 카드 한 장, 카드 사이는 같은 간격. 가름선 없음 */
-  gap: 16px;
+  /* 대시보드 — 테·그림자·회색 면 없이 구획은 넉넉한 여백과 아이콘 달린 제목으로만 나눈다 */
+  gap: 52px;
 
   @media (max-width: 768px) {
-    gap: 12px;
+    gap: 40px;
+  }
+`
+
+/**
+ * 짝 없이 혼자 남은 구획 — 한 줄을 다 쓰되 내용은 읽기 좋은 폭에서 멈춘다(제목 줄은 끝까지).
+ * 나라마다 빠진 구획이 달라 짝이 깨지면 법령 목록·막대가 1,280px로 늘어지던 것을 막는다.
+ */
+export const SoloDomainRow = styled.div`
+  & > section > *:not(:first-child) {
+    max-width: 880px;
   }
 `
 
@@ -87,25 +118,24 @@ export const BentoGridAsym = styled.div<{
   display: grid;
   grid-template-columns: ${({ $leftFr = 1.2, $rightFr = 1 }) =>
     `minmax(0, ${$leftFr}fr) minmax(0, ${$rightFr}fr)`};
-  gap: 16px;
-  /* 두 카드 높이를 맞춘다 — 들쭉날쭉하면 격자가 무너져 보인다 */
-  align-items: stretch;
+  gap: 52px 48px;
+  align-items: start;
 
   @media (max-width: 1040px) {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 40px;
   }
 `
 
 export const BentoGrid2Col = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: stretch;
+  gap: 52px 48px;
+  align-items: start;
 
   @media (max-width: 980px) {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 40px;
   }
 `
 
@@ -125,25 +155,19 @@ export const BentoGrid3Col = styled.div`
 `
 
 /**
- * 대시보드 카드 — 옅은 회색 바탕 위 흰 면 한 장(테·그림자 없음). 카드 안 칸들은 면을 두르지 않는다(카드 속 카드 금지).
+ * 대시보드 구획 — 틀이 없다(테·그림자·면 없음). 구획은 여백과 아이콘 달린 제목으로만 나뉜다.
+ * 안쪽 칸들도 면을 두르지 않는다 — 마우스를 올렸을 때만 옅은 면.
  */
 export const BentoCard = styled.section`
   display: flex;
   flex-direction: column;
   border: none;
-  border-radius: 22px;
-  padding: 20px 22px 22px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.035)' : '#ffffff'};
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
   box-shadow: none;
   overflow: visible;
   min-width: 0;
-  box-sizing: border-box;
-
-  @media (max-width: 768px) {
-    padding: 16px 16px 18px;
-    border-radius: 18px;
-  }
 `
 
 export const BentoCardHeader = styled.div`
@@ -164,16 +188,76 @@ export const BentoCardTitleGroup = styled.div`
   min-width: 0;
 `
 
-export const BentoCardTitle = styled.h2`
+const BentoCardTitleText = styled.h2`
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
   color: ${({ theme }) => theme.colors.text.primary};
 `
+
+const SectionIconDot = styled.span<{ $tone: string }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  color: ${({ $tone }) => $tone};
+  background: ${({ $tone, theme }) =>
+    `color-mix(in srgb, ${$tone} ${theme.mode === 'dark' ? 22 : 12}%, transparent)`};
+`
+
+/**
+ * 구획 제목 아이콘 — 틀 없는 대시보드에서 구획의 시작을 알리는 유일한 표지.
+ * 제목 글자로 고른다(카드마다 아이콘 prop을 다는 대신 한 곳에서). 맞는 게 없으면 아이콘 없이.
+ */
+const SECTION_ICON_RULES: ReadonlyArray<{
+  test: RegExp
+  icon: React.ComponentType<{ size?: number }>
+  tone: string
+}> = [
+  { test: /^국가 형태/, icon: LuLandmark, tone: '#6366f1' },
+  { test: /^지리/, icon: LuMap, tone: '#0ea5e9' },
+  { test: /^(행정부|군 통수부)$/, icon: LuBriefcase, tone: '#8b5cf6' },
+  { test: /^의회/, icon: LuVote, tone: '#f59e0b' },
+  { test: /^헌법|^법령/, icon: LuScale, tone: '#14b8a6' },
+  { test: /^교역/, icon: LuShip, tone: '#10b981' },
+  { test: /^역사 연표/, icon: LuScrollText, tone: '#f97316' },
+  { test: /^국가 계보/, icon: LuGitBranch, tone: '#d97706' },
+  { test: /^군사/, icon: LuShield, tone: '#ef4444' },
+  { test: /^인구 구조/, icon: LuUsersRound, tone: '#ec4899' },
+  { test: /^주요 인물/, icon: LuUser, tone: '#8b5cf6' },
+]
+
+function plainText(node: React.ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(plainText).join('')
+  return ''
+}
+
+export function BentoCardTitle({
+  children,
+  ...rest
+}: React.ComponentProps<typeof BentoCardTitleText>) {
+  const text = plainText(children).trim()
+  const rule = SECTION_ICON_RULES.find((iconRule) => iconRule.test.test(text))
+  const Icon = rule?.icon
+  return (
+    <BentoCardTitleText {...rest}>
+      {Icon && rule ? (
+        <SectionIconDot $tone={rule.tone} aria-hidden="true">
+          <Icon size={15} />
+        </SectionIconDot>
+      ) : null}
+      {children}
+    </BentoCardTitleText>
+  )
+}
 
 export const BentoCardBadge = styled.span`
   display: inline-flex;
@@ -553,6 +637,8 @@ export function MilitaryForceInfographicBlock({
 const MIN_DECIDED_FOR_WIN_RATE = 5
 
 const ForceVisualRow = styled.div<{ $hasDonut: boolean }>`
+  /* 구획이 혼자 한 줄을 다 써도 막대가 화면 끝까지 늘어지지 않게 — 읽기 좋은 폭에서 멈춘다 */
+  max-width: 640px;
   display: grid;
   grid-template-columns: ${({ $hasDonut }) =>
     $hasDonut ? '70px minmax(0, 1fr)' : 'minmax(0, 1fr)'};
@@ -662,11 +748,14 @@ export function ArchiveFootprintBar({
   missingChips,
   recentActivity,
   onSelectActivity,
+  showMissing = true,
 }: {
   filled?: number
   total?: number
   totalRecords: number
   missingChips: MissingAxisChip[]
+  /** false — '아직 없는 기록'은 위쪽 MissingRecordsRow가 보여 주므로 여기선 최근 편집만 */
+  showMissing?: boolean
   recentActivity: RecentActivityItem[]
   onSelectActivity?: (item: RecentActivityItem) => void
 }) {
@@ -683,10 +772,11 @@ export function ArchiveFootprintBar({
     return list
   }, [recentActivity])
 
-  if (missingChips.length === 0 && uniqueRecent.length === 0) return null
+  if ((!showMissing || missingChips.length === 0) && uniqueRecent.length === 0) return null
 
   return (
     <FootprintCard aria-label="더 채울 수 있는 기록 및 최근 편집">
+      {showMissing ? (
       <FootprintLeft>
         <FootprintMeta>
           {missingChips.length > 0 ? (
@@ -714,6 +804,7 @@ export function ArchiveFootprintBar({
           )}
         </FootprintMeta>
       </FootprintLeft>
+      ) : null}
 
       {uniqueRecent.length > 0 ? (
         <FootprintRight>
@@ -818,7 +909,7 @@ const MissingChipBtn = styled.button`
   border-radius: 999px;
   border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.045)' : 'rgba(15, 23, 42, 0.035)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
   font-size: 11px;
@@ -872,7 +963,7 @@ const TickerBtn = styled.button`
   border-radius: 999px;
   border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.045)' : 'rgba(15, 23, 42, 0.035)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
   font-size: 11px;

@@ -41,10 +41,12 @@ import {
   ArchiveFootprintBar,
   BentoCanvas,
   BentoGrid2Col,
+  SoloDomainRow,
   BentoGridAsym,
   type MissingAxisChip,
 } from './dashboard-infographic/bento-primitives'
 import { DashboardKpiStrip } from './dashboard-infographic/dashboard-kpi-strip'
+import { MissingRecordsRow } from './dashboard-infographic/missing-records-row'
 import { ExecutiveMindMapBentoHero } from './dashboard-infographic/executive-mindmap-hero'
 import {
   CompactGeoBentoCard,
@@ -458,7 +460,7 @@ export function CountryDetailDashboard({
           </BentoGrid2Col>,
         )
       } else {
-        rows.push(<div key={first.key}>{first.node}</div>)
+        rows.push(<SoloDomainRow key={first.key}>{first.node}</SoloDomainRow>)
       }
     }
     return rows
@@ -608,7 +610,7 @@ export function CountryDetailDashboard({
   return (
     <>
       {header}
-      <S.DashboardRoot ref={rootRef} $tinted>
+      <S.DashboardRoot ref={rootRef}>
         <BentoCanvas>
           {/* 0단: 기록 요약 숫자 타일 — 대시보드 첫 줄에 '얼마나 있는지' */}
           <DashboardKpiStrip
@@ -669,6 +671,8 @@ export function CountryDetailDashboard({
               },
             ]}
           />
+          {/* 0-B단: 아직 없는 기록 — 데이터 없는 구획은 숨기고, 빠진 것은 여기 한곳에(주인에게만) */}
+          <MissingRecordsRow chips={missingChips} />
 
           {/* 1단 비대칭 히어로 벤토: [좌측: 국가 형태 · 현직 및 역대 국가수반] | [우측: 인터랙티브 지도 · 인구/영토/거시 제원] */}
           <BentoGridAsym $leftFr={1.34} $rightFr={1}>
@@ -779,8 +783,9 @@ export function CountryDetailDashboard({
           {/* 6단: 보조 도메인 ([국가 계보 · 과거 정치체 | 군사 · 전적]) */}
           {appendixDomainRows}
 
-          {/* 하단: 더 채울 수 있는 기록 + 최근 편집 */}
+          {/* 하단: 최근 편집 ('아직 없는 기록'은 숫자 줄 아래로 올렸다) */}
           <ArchiveFootprintBar
+            showMissing={false}
             filled={stats.completeness.filled}
             total={stats.completeness.total}
             totalRecords={totalRecords}

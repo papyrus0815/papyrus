@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
+
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   FiArrowUpRight,
@@ -14,6 +15,8 @@ import { useNavigate } from 'react-router-dom'
 import styled, { css, useTheme } from 'styled-components'
 
 import {
+  MOTION,
+  RADIUS,
   ledgerAccent,
   ledgerAccentBorder,
   ledgerAccentSubtle,
@@ -23,18 +26,14 @@ import {
   ledgerHairlineStrong,
   ledgerHoverFill,
   ledgerSubtleFill,
-  MOTION,
-  RADIUS,
 } from '@/entities/event/ui/ledger-tokens'
-
-import { DIGIT_DISPLAY } from './dashboard-digits'
 import { primaryHouseLabel } from '@/entities/political-system/model/political-system'
 import { invalidateTenureQueries } from '@/shared/api/invalidate-tenure'
 import { getUploadImageUrl } from '@/shared/api/upload'
 import { pathKeys } from '@/shared/router'
 import {
-  InstitutionAppointmentModal,
   type InstitutionAppointmentContextType,
+  InstitutionAppointmentModal,
 } from '@/shared/ui/institution-appointment-modal'
 
 import type {
@@ -42,11 +41,11 @@ import type {
   ElectionSummary,
 } from '../../model/use-country-dashboard-stats'
 import {
-  formatMindMapElapsed,
-  formatShortMindMapDate,
   type MindMapMember,
   type MindMapMilitaryCommandItem,
   type MindMapVacantSlot,
+  formatMindMapElapsed,
+  formatShortMindMapDate,
   useDashboardMindMap,
 } from '../../model/use-dashboard-mindmap'
 import {
@@ -60,6 +59,7 @@ import {
   type SegmentSlice,
   StackedSegmentBar,
 } from './bento-primitives'
+import { DIGIT_DISPLAY } from './dashboard-digits'
 
 const NODE_HEIGHT = 54
 const NODE_GAP = 10
@@ -136,7 +136,10 @@ const MINISTRY_DOMAIN_ORDER: MinistryDomainKey[] = [
   'social',
 ]
 
-function inferMinistryDomain(rawText: string, isMilitary = false): MinistryDomainMeta {
+function inferMinistryDomain(
+  rawText: string,
+  isMilitary = false,
+): MinistryDomainMeta {
   if (isMilitary) return MINISTRY_DOMAINS.security
   const normalized = rawText.toLowerCase()
   if (
@@ -230,11 +233,7 @@ function AvatarThumb({
   const resolved = !failed && imageUrl ? getUploadImageUrl(imageUrl) : null
 
   return (
-    <AvatarCircle
-      $size={size}
-      $monarch={monarch}
-      $accentColor={accentColor}
-    >
+    <AvatarCircle $size={size} $monarch={monarch} $accentColor={accentColor}>
       {resolved ? (
         <img src={resolved} alt={name} onError={() => setFailed(true)} />
       ) : (
@@ -301,7 +300,11 @@ function BezierBranchGroup({
                   y2="50%"
                 >
                   <stop offset="0%" stopColor={hubColor} stopOpacity="0.65" />
-                  <stop offset="100%" stopColor={targetColor} stopOpacity="0.78" />
+                  <stop
+                    offset="100%"
+                    stopColor={targetColor}
+                    stopOpacity="0.78"
+                  />
                 </linearGradient>
               )
             })}
@@ -448,7 +451,9 @@ function BezierBranchGroup({
                       {cmd.unitName}
                     </DomainMinistryBadge>
                     {cmd.commanderRankOrTitle ? (
-                      <span className="sub-role">{cmd.commanderRankOrTitle}</span>
+                      <span className="sub-role">
+                        {cmd.commanderRankOrTitle}
+                      </span>
                     ) : null}
                   </NodeRoleLine>
                   <NodePersonLine>
@@ -488,9 +493,9 @@ function BezierBranchGroup({
                 </NodeRoleLine>
                 <NodePersonLine>
                   <VacantStatusLabel>공석</VacantStatusLabel>
+                  <VacantAssignTag>+ 임명</VacantAssignTag>
                 </NodePersonLine>
               </NodeMainText>
-              <VacantAssignTag>+ 임명</VacantAssignTag>
             </VacantNodeBtn>
           )
         }
@@ -521,9 +526,9 @@ function BezierBranchGroup({
               </NodeRoleLine>
               <NodePersonLine>
                 <VacantStatusLabel>공석</VacantStatusLabel>
+                <VacantAssignTag>+ 임명</VacantAssignTag>
               </NodePersonLine>
             </NodeMainText>
-            <VacantAssignTag>+ 임명</VacantAssignTag>
           </VacantNodeBtn>
         )
       })}
@@ -997,8 +1002,7 @@ export function ExecutiveMindMapBentoHero({
   }, [countryId, historicalCountryId])
 
   const appointedMilitaryBranches = useMemo(
-    () =>
-      mindmap.militaryBranches.filter((cmd) => Boolean(cmd.commanderName)),
+    () => mindmap.militaryBranches.filter((cmd) => Boolean(cmd.commanderName)),
     [mindmap.militaryBranches],
   )
 
@@ -1082,7 +1086,9 @@ export function ExecutiveMindMapBentoHero({
           count: 1,
           color:
             m.partyColor ||
-            PARTY_FALLBACK_PALETTE[partyMap.size % PARTY_FALLBACK_PALETTE.length],
+            PARTY_FALLBACK_PALETTE[
+              partyMap.size % PARTY_FALLBACK_PALETTE.length
+            ],
         })
       }
     }
@@ -1126,7 +1132,8 @@ export function ExecutiveMindMapBentoHero({
     return out
   }, [mindmap.activePoliticalSystem])
 
-  const activeElection = mindmap.linkedElection ?? nextElection ?? recentElection
+  const activeElection =
+    mindmap.linkedElection ?? nextElection ?? recentElection
 
   const headPeriodSummary = useMemo(() => {
     const activeHead = mindmap.head
@@ -1142,11 +1149,11 @@ export function ExecutiveMindMapBentoHero({
     return `${start || '?'} ~ ${end}${elapsed ? ` (${elapsed})` : ''}`
   }, [mindmap.head])
 
-  const showPowerRibbon = !cabinetMindMapMode && (
-    cabinetPartySlices.length > 0 ||
-    seatSlices.length > 0 ||
-    Boolean(activeElection)
-  )
+  const showPowerRibbon =
+    !cabinetMindMapMode &&
+    (cabinetPartySlices.length > 0 ||
+      seatSlices.length > 0 ||
+      Boolean(activeElection))
 
   const hasExecutiveHeroData = cabinetMindMapMode
     ? Boolean(mindmap.head) || mindmap.members.length > 0
@@ -1162,7 +1169,9 @@ export function ExecutiveMindMapBentoHero({
 
   React.useEffect(() => {
     if (cabinetMindMapMode) {
-      onVisibilityChangeRef.current?.(!mindmap.isLoading && hasExecutiveHeroData)
+      onVisibilityChangeRef.current?.(
+        !mindmap.isLoading && hasExecutiveHeroData,
+      )
     }
   }, [cabinetMindMapMode, mindmap.isLoading, hasExecutiveHeroData])
 
@@ -1319,11 +1328,7 @@ export function ExecutiveMindMapBentoHero({
         ) : null}
 
         <MindMapSlideViewport>
-          <AnimatePresence
-            initial={false}
-            custom={slideDir}
-            mode="popLayout"
-          >
+          <AnimatePresence initial={false} custom={slideDir} mode="popLayout">
             <MindMapSlidePanel
               key={mindmap.activeStepKey}
               custom={slideDir}
@@ -1439,7 +1444,9 @@ export function ExecutiveMindMapBentoHero({
             >
               <RibbonCellHead as="div">
                 <span>
-                  {mindmap.linkedElection ? '정권 출범 선거' : '최근 · 예정 선거'}
+                  {mindmap.linkedElection
+                    ? '정권 출범 선거'
+                    : '최근 · 예정 선거'}
                 </span>
                 <FiArrowUpRight size={12} />
               </RibbonCellHead>
@@ -1568,6 +1575,11 @@ const ModeSwitchBtn = styled.button<{ $active: boolean }>`
 
 const MindMapCarouselShell = styled.div<{ $withArrows: boolean }>`
   position: relative;
+  /* 넓은 지면에서 장관·연결선·넘기기 단추가 흩어지지 않게 그림 묶음 폭을 둔다 */
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+  box-sizing: border-box;
   padding: ${({ $withArrows }) => ($withArrows ? '0 48px' : '0')};
 
   @media (max-width: 820px) {
@@ -1598,20 +1610,13 @@ const StageEdgeArrowBtn = styled.button<{ $side: 'left' | 'right' }>`
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.14)'
-        : 'rgba(15, 23, 42, 0.1)'};
+  border: none;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(30, 41, 59, 0.92)'
-      : 'rgba(255, 255, 255, 0.96)'};
+      ? 'rgba(255, 255, 255, 0.05)'
+      : 'rgba(15, 23, 42, 0.04)'};
   color: ${({ theme }) => theme.colors.text.primary};
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? '0 8px 24px -6px rgba(0, 0, 0, 0.55)'
-      : '0 6px 20px -6px rgba(15, 23, 42, 0.14)'};
+  box-shadow: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1624,10 +1629,11 @@ const StageEdgeArrowBtn = styled.button<{ $side: 'left' | 'right' }>`
     opacity ${MOTION.fast} ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     color: ${({ theme }) => ledgerAccent(theme.mode)};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(49, 46, 129, 0.55)' : '#ffffff'};
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.09)'
+        : 'rgba(15, 23, 42, 0.07)'};
     transform: translateY(-50%) scale(1.06);
   }
 
@@ -1652,7 +1658,11 @@ const MindMapStage = styled.div`
 
 const MindMapGrid = styled.div`
   display: grid;
-  grid-template-columns: minmax(186px, 1fr) ${HUB_CARD_WIDTH}px minmax(186px, 1fr);
+  /* 장관 칸은 300px까지만 — 넓은 지면에서 연결선 끝(점)이 장관 이름과 멀어지지 않게 */
+  grid-template-columns: minmax(186px, 300px) ${HUB_CARD_WIDTH}px minmax(
+      186px,
+      300px
+    );
   gap: ${GUTTER}px;
   align-items: center;
   justify-content: center;
@@ -1710,9 +1720,10 @@ const ConnectorSvg = styled.svg<{ $side: 'left' | 'right'; $muted: boolean }>`
       $muted
         ? ledgerHairlineStrong(theme.mode)
         : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.36)'
-          : 'rgba(115, 115, 115, 0.32)'};
-    stroke-width: 1.75;
+          ? 'rgba(255, 255, 255, 0.2)'
+          : 'rgba(115, 115, 115, 0.2)'};
+    /* 틀 없는 대시보드 — 연결선은 '이어져 있다'만 알 만큼 옅고 가늘게 */
+    stroke-width: 1.25;
     stroke-linecap: round;
   }
 
@@ -1759,20 +1770,14 @@ const MinisterNodeBtn = styled.button<{
   ${nodeSharedCss}
   /* 테 대신 그림자만 — 장관 칸 여섯 개가 각자 테를 두르면 선이 선을 부른다 */
   border: 1px solid transparent;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(30, 41, 59, 0.72)' : '#ffffff'};
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? '0 6px 18px -8px rgba(0, 0, 0, 0.48)'
-      : '0 4px 16px -6px rgba(15, 23, 42, 0.075)'};
+  background: transparent;
+  box-shadow: none;
 
   &:hover {
-    border-color: ${({ $accent, theme }) =>
-      $accent ?? ledgerAccentBorder(theme.mode)};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(30, 41, 59, 0.92)'
-        : 'rgba(248, 250, 255, 1)'};
+        ? 'rgba(255, 255, 255, 0.05)'
+        : 'rgba(15, 23, 42, 0.04)'};
     transform: translateY(-1.5px);
   }
 `
@@ -1781,13 +1786,11 @@ const VacantNodeBtn = styled.button<{ $side: 'left' | 'right' }>`
   ${nodeSharedCss}
   /* 공석 — 테 없는 옅은 면. 채워진 칸(흰 면 + 그림자)과 한눈에 갈린다 */
   border: 1px solid transparent;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'};
+  background: ${({ theme }) => 'transparent'};
   opacity: 0.92;
 
   &:hover {
     opacity: 1;
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
     transform: translateY(-1px);
   }
@@ -1875,7 +1878,9 @@ const DomainLegendPill = styled.span`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'};
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.07)'
+      : 'rgba(15, 23, 42, 0.05)'};
 
   .dot {
     width: 7px;
@@ -2099,28 +2104,22 @@ const LeaderCenterCard = styled.button<{ $monarch: boolean }>`
   box-sizing: border-box;
   flex-shrink: 0;
   border-radius: 20px;
-  border: 1px solid
-    ${({ theme, $monarch }) =>
-      $monarch
-        ? theme.mode === 'dark'
-          ? 'rgba(252, 211, 77, 0.22)'
-          : 'rgba(217, 119, 6, 0.14)'
-        : 'transparent'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(15, 23, 42, 0.72)' : '#ffffff'};
+  border: none;
+  /* 틀 없이 큰 얼굴·이름만 — 테·그림자·면 없음 */
+  background: transparent;
   font-family: inherit;
   text-align: center;
   cursor: pointer;
-  box-shadow: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? '0 14px 32px -14px rgba(0, 0, 0, 0.5)'
-      : '0 10px 28px -14px rgba(15, 23, 42, 0.14)'};
+  box-shadow: none;
   transition:
     border-color ${MOTION.fast} ease,
     transform ${MOTION.fast} ease;
 
   &:hover {
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.04)'
+        : 'rgba(15, 23, 42, 0.03)'};
     transform: translateY(-1px);
   }
 `
@@ -2194,8 +2193,7 @@ const IncumbentBadge = styled.span`
   white-space: nowrap;
   flex-shrink: 0;
   color: #ffffff;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1f1f1f' : '#1f1f1f'};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#1f1f1f' : '#1f1f1f')};
 `
 
 const RegnalEraChip = styled.span`
@@ -2250,10 +2248,7 @@ const LeaderKpiMiniRow = styled.span`
   box-sizing: border-box;
   padding: 7px 10px;
   border-radius: 6px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.045)'
-      : 'rgba(15, 23, 42, 0.035)'};
+  background: transparent;
 `
 
 const LeaderKpiCell = styled.span`
