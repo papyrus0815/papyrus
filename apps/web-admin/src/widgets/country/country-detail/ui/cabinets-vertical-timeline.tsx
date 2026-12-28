@@ -28,7 +28,6 @@ import { FiAward, FiFlag, FiGitBranch } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
-  DIGIT_DISPLAY,
   ledgerAccent,
   ledgerHairline,
   ledgerHairlineStrong,
@@ -36,6 +35,8 @@ import {
 } from '@/entities/event/ui/ledger-tokens'
 
 import type { CabinetListMarker } from './cabinets-section.helpers'
+/* 숫자는 본문 글꼴 + 고른 폭 숫자 — 공용 DIGIT_DISPLAY(코드 글꼴)는 날짜·'3년 11개월'이 딱딱하게 보였다 */
+import { DIGIT_DISPLAY } from './dashboard-infographic/dashboard-digits'
 
 export interface CabinetVerticalTimelineRow {
   id: string
@@ -544,8 +545,8 @@ const SpineAvatar = styled.span<{ $ring: string | null; $current: boolean; $empt
       return `0 0 0 1.5px ${ledgerHairlineStrong(theme.mode)}, ${gap}`
     }
     const ring = $current ? ledgerAccent(theme.mode) : ($ring ?? ledgerHairlineStrong(theme.mode))
-    const lift = theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.45)'
-    return `0 0 0 2.5px ${ring}, ${gap}, 0 10px 22px -10px ${lift}`
+    /* 그림자 없이 — 소속 색 고리 + 바탕색 틈(축선을 끊는 자리)만 */
+    return `0 0 0 2px ${ring}, ${gap}`
   }};
   background: ${({ theme, $empty }) =>
     $empty ? ledgerHoverFill(theme.mode) : theme.mode === 'dark' ? '#262626' : '#eef0f4'};
@@ -597,10 +598,9 @@ const TickRow = styled.li<{ $major: boolean; $void: boolean }>`
   > ${Spine} {
     align-self: stretch;
   }
+  /* 본문 쪽 가로 점선은 걷는다 — 연대마다 화면 폭 전체로 선이 그어져 선만 많아 보였다(눈금 글자·축 위 짧은 선으로 충분) */
   .tick-rule {
     height: 0;
-    border-top: 1px ${({ $major }) => ($major ? 'solid' : 'dashed')}
-      ${({ theme }) => ledgerHairline(theme.mode)};
   }
 `
 
@@ -628,9 +628,9 @@ const MarkerRow = styled.li<{ $kind: CabinetListMarker['kind'] | 'regime' }>`
     ${({ $kind, theme }) =>
       $kind === 'gap'
         ? `
-      padding: 5px 10px;
-      border-radius: 8px;
-      border: 1px dashed ${ledgerHairlineStrong(theme.mode)};
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: none;
       background: ${ledgerHoverFill(theme.mode)};
     `
         : ''}

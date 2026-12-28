@@ -2663,90 +2663,50 @@ export function CabinetsSection({
                         </CabT.ToolbarContainer>
 
                         {regimeFilterChipEntries.length >= 2 ? (
-                          <div
+                          <CabS.RegimeChipRow
                             role="tablist"
                             aria-label="헌정 체제 시대별 필터"
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              flexWrap: 'wrap',
-                              gap: 6,
-                              paddingTop: 4,
-                            }}
                           >
-                            <button
+                            <CabS.RegimeChip
                               type="button"
                               role="tab"
                               aria-selected={!activeRegimeFilter}
+                              $active={!activeRegimeFilter}
                               onClick={clearRegimeFilter}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                padding: '3px 10px',
-                                borderRadius: 999,
-                                border: `1px solid ${!activeRegimeFilter ? palette.accent : palette.borderMid}`,
-                                background: !activeRegimeFilter
-                                  ? palette.accentBg
-                                  : palette.inputBg,
-                                color: !activeRegimeFilter
-                                  ? palette.accent
-                                  : palette.textMuted,
-                                fontSize: 11.5,
-                                fontWeight: !activeRegimeFilter ? 700 : 600,
-                                cursor: 'pointer',
-                              }}
                             >
                               <span>전체 체제</span>
                               <strong>{countryFilteredCabinets.length}</strong>
-                            </button>
+                            </CabS.RegimeChip>
                             {regimeFilterChipEntries.map((regimeEntry) => {
                               const isActive =
                                 activeRegimeFilter?.id === regimeEntry.id
                               return (
-                                <button
+                                <CabS.RegimeChip
                                   key={regimeEntry.id}
                                   type="button"
                                   role="tab"
                                   aria-selected={isActive}
+                                  $active={isActive}
+                                  $empty={regimeEntry.count === 0}
+                                  data-tip={
+                                    regimeEntry.count === 0
+                                      ? '이 체제엔 아직 등록된 행정부가 없어요'
+                                      : undefined
+                                  }
                                   onClick={() =>
                                     setRegimeFilterInUrl(
                                       isActive ? '' : regimeEntry.id,
                                     )
                                   }
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 5,
-                                    padding: '3px 10px',
-                                    borderRadius: 999,
-                                    border: `1px solid ${isActive ? palette.accent : palette.borderMid}`,
-                                    background: isActive
-                                      ? palette.accentBg
-                                      : palette.inputBg,
-                                    color: isActive
-                                      ? palette.accent
-                                      : palette.text,
-                                    fontSize: 11.5,
-                                    fontWeight: isActive ? 700 : 600,
-                                    cursor: 'pointer',
-                                  }}
                                 >
                                   <span>{regimeEntry.label}</span>
-                                  <span
-                                    style={{
-                                      color: isActive
-                                        ? palette.accent
-                                        : palette.textMuted,
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    {regimeEntry.count}
-                                  </span>
-                                </button>
+                                  {regimeEntry.count > 0 ? (
+                                    <strong>{regimeEntry.count}</strong>
+                                  ) : null}
+                                </CabS.RegimeChip>
                               )
                             })}
-                          </div>
+                          </CabS.RegimeChipRow>
                         ) : null}
 
                         {hasActiveToolbarFilters ? (
@@ -2769,8 +2729,8 @@ export function CabinetsSection({
                                   gap: 5,
                                   padding: '3px 9px',
                                   borderRadius: 999,
-                                  border: `1px solid ${palette.borderMid}`,
-                                  background: palette.inputBg,
+                                  border: 'none',
+                                  background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)',
                                   color: palette.text,
                                   fontSize: 11.5,
                                   fontWeight: 600,
@@ -2800,8 +2760,8 @@ export function CabinetsSection({
                                   gap: 5,
                                   padding: '3px 9px',
                                   borderRadius: 999,
-                                  border: `1px solid ${palette.borderMid}`,
-                                  background: palette.inputBg,
+                                  border: 'none',
+                                  background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)',
                                   color: palette.text,
                                   fontSize: 11.5,
                                   fontWeight: 600,
@@ -2837,8 +2797,8 @@ export function CabinetsSection({
                                   gap: 5,
                                   padding: '3px 9px',
                                   borderRadius: 999,
-                                  border: `1px solid ${palette.borderMid}`,
-                                  background: palette.inputBg,
+                                  border: 'none',
+                                  background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)',
                                   color: palette.text,
                                   fontSize: 11.5,
                                   fontWeight: 600,
@@ -2936,7 +2896,7 @@ export function CabinetsSection({
                               gap: 8,
                               padding: '8px 14px',
                               borderRadius: 10,
-                              border: `1px solid ${palette.borderMid}`,
+                              border: 'none',
                               background: palette.bgSubtle,
                               fontSize: 12,
                               color: palette.textMuted,
@@ -2955,7 +2915,7 @@ export function CabinetsSection({
                                   gap: 4,
                                   padding: '3px 9px',
                                   borderRadius: 6,
-                                  border: `1px solid ${palette.borderMid}`,
+                                  border: 'none',
                                   background: palette.cardBg,
                                   color: hasAnyPoliticalSystem
                                     ? palette.textMuted
@@ -2982,7 +2942,7 @@ export function CabinetsSection({
                                   gap: 4,
                                   padding: '3px 9px',
                                   borderRadius: 6,
-                                  border: `1px solid ${palette.borderMid}`,
+                                  border: 'none',
                                   background: palette.cardBg,
                                   color: hasAnyDepartment
                                     ? palette.textMuted
@@ -3008,7 +2968,7 @@ export function CabinetsSection({
                                 gap: 4,
                                 padding: '3px 9px',
                                 borderRadius: 6,
-                                border: `1px solid ${palette.borderMid}`,
+                                border: 'none',
                                 background: palette.cardBg,
                                 color: palette.text,
                                 fontSize: 11.5,
@@ -3102,12 +3062,12 @@ export function CabinetsSection({
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 5,
-                              padding: '3px 9px',
+                              padding: '4px 10px',
                               borderRadius: 999,
-                              border: `1px solid ${palette.borderMid}`,
+                              border: 'none',
                               background: showTimelineLegend
                                 ? palette.accentBg
-                                : 'transparent',
+                                : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'),
                               color: showTimelineLegend
                                 ? palette.accent
                                 : palette.textMuted,

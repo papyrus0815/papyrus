@@ -1851,6 +1851,8 @@ const EventChartPane = styled.div`
     background: transparent;
     padding-left: 0;
     padding-right: 0;
+    /* 세기가 두세 개뿐이면 막대(최대 64px)가 왼쪽에 몰려 휑했다 — 칸 안에 고르게 퍼뜨린다 */
+    justify-content: space-evenly;
   }
 `
 

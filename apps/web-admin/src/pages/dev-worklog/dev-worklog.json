@@ -1,5 +1,49 @@
 [
   {
+    "id": "wl-20261228-036",
+    "date": "2026-12-28",
+    "title": "행정부·내각 페이지 — 테·점선·그림자 걷고 숫자 글꼴 정리",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "'행정부 내각 페이지 디자인 개선'. 검색창·체제 칩·필터 칩의 테를 걷어 옅은 알약으로, 연대마다 화면 폭으로 긋던 점선과 얼굴 그림자를 없애고, 날짜·기간에 걸린 코드 글꼴을 본문 글꼴로 바꿨다.",
+    "details": [
+      "검색창: 테 있는 상자 → 옅은 알약(38px), 초점일 때만 흰 면 + 옅은 고리",
+      "헌정 체제 칩: 인라인 스타일 → RegimeChip(테 없음, 선택은 진한 알약). 행정부 0개 체제는 흐리게 + 숫자 0 대신 툴팁",
+      "적용 중 필터 칩·범례 단추·빈 화면 '추천 세팅 순서' 단추 테 제거",
+      "세로 연표: 연대 눈금의 본문 쪽 가로 점선 제거, 얼굴 그림자 제거(소속 색 고리 2px만), '제○~○대 미등록' 칸 점선 테 → 옅은 알약",
+      "숫자: 공용 DIGIT_DISPLAY(코드 글꼴, 173개 파일 공유) 대신 대시보드용 dashboard-digits(본문 글꼴 + 고른 폭 숫자)를 연표에서만 사용",
+      "남긴 것: '전체 시대 · 정치체' 선택 칸(SearchableSelect)·'⋯'(GovMorePopover)은 공용 부품이라 그대로",
+      "검증: 좁힌 tsc 새 오류 0, 변경 파일 lint 증가 0, 내각 테스트 4묶음 47건 통과, 일본(라이트·다크)·대한민국 화면 확인"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-detail/ui/cabinets-section.widget.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/cabinets-section.styled.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/cabinets-vertical-timeline.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-035",
+    "date": "2026-12-28",
+    "title": "국가 대시보드 — 세기 막대 고르게·법령 종류 색 범례와 통일·정당 칩 테 제거",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "검토 때 남긴 4·5번. 세기가 두세 개뿐이면 막대가 왼쪽에 몰리던 것을 고르게 퍼뜨리고, 법령·조약 목록의 종류를 범례와 같은 색 점 + 회색 글자로 통일했다.",
+    "details": [
+      "연표 세기 막대(대시보드 한정 덮어쓰기): justify-content space-evenly — 공용 StackedCenturyDomainChart는 그대로",
+      "법령·조약 목록: 종류 글자색 제각각 → 범례 막대와 같은 색 점(docSlices 색 공유) + 회색 글자, 줄 hover 테 제거",
+      "정당 색 칩: 테·흰 면 → 테 없는 옅은 알약",
+      "검증: 좁힌 tsc 새 오류 0, 변경 파일 lint 증가 0, 대한민국(라이트·다크)·프랑스 화면 확인"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/bento-primitives.tsx",
+      "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/modern-bento-cards.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261228-034",
     "date": "2026-12-28",
     "title": "국가 대시보드 — 나라마다 다른 데이터 양: '아직 없는 기록' 위로·혼자 남은 구획 폭·주인 전용 채우기",
@@ -21,7 +65,7 @@
       "apps/web-admin/src/widgets/country/country-detail/ui/country-detail-dashboard.widget.tsx",
       "apps/web-admin/src/widgets/country/country-detail/ui/historical-country-detail.widget.tsx"
     ],
-    "commit": null,
+    "commit": "bdb16e67f",
     "author": "Claude"
   },
   {
@@ -47,7 +91,7 @@
       "apps/web-admin/src/widgets/country/country-detail/ui/country-detail.styles.ts",
       "apps/web-admin/src/widgets/country/country-detail/ui/historical-country-detail.widget.tsx"
     ],
-    "commit": null,
+    "commit": "bdb16e67f",
     "author": "Claude"
   },
   {
@@ -67,7 +111,7 @@
       "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/bento-primitives.tsx",
       "apps/web-admin/src/widgets/country/country-detail/ui/country-detail.styles.ts"
     ],
-    "commit": null,
+    "commit": "bdb16e67f",
     "author": "Claude"
   },
   {
@@ -95,7 +139,7 @@
       "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/dashboard-kpi-strip.tsx",
       "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/executive-mindmap-hero.tsx"
     ],
-    "commit": null,
+    "commit": "bdb16e67f",
     "author": "Claude"
   },
   {

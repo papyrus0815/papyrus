@@ -5601,6 +5601,8 @@ export function DiplomacyTreatyLawBentoCard({
     return out
   }, [civicSnapshot.recentTreaties, lawCount, theme.mode])
 
+  const docToneByKey = new Map(docSlices.map((slice) => [slice.key, slice.color]))
+
   if (treatyCount === 0 && lawCount === 0 && ethnicityCount === 0) {
     return null
   }
@@ -5649,16 +5651,19 @@ export function DiplomacyTreatyLawBentoCard({
         <CivicLedgerList>
           {civicSnapshot.recentLaws.slice(0, 2).map((lw) => (
             <CivicLedgerRowBtn key={lw.id} type="button" onClick={onOpenLaws}>
-              <span className="tag law">법령</span>
+              <span className="tag">
+                <i style={{ background: docToneByKey.get('LAWS') ?? '#64748b' }} />
+                법령
+              </span>
               <strong className="nm">{lw.title}</strong>
               <span className="yr">{lw.yearLabel ?? '—'}</span>
             </CivicLedgerRowBtn>
           ))}
           {civicSnapshot.recentTreaties.slice(0, 2).map((tr) => {
+            /* 범례 막대와 같은 색 — 따로 고르면 '기타'처럼 범례와 목록 색이 어긋났다 */
             const tone =
-              tr.type === 'OTHER'
-                ? '#0ea5e9'
-                : treatyTypeTone(tr.type as TreatyType, theme.mode)
+              docToneByKey.get(tr.type) ??
+              treatyTypeTone(tr.type as TreatyType, theme.mode)
             const typeText =
               TREATY_TYPE_LABELS[tr.type as TreatyType] ?? tr.type
             return (
@@ -5667,7 +5672,8 @@ export function DiplomacyTreatyLawBentoCard({
                 type="button"
                 onClick={() => onSelectTreaty(tr.id)}
               >
-                <span className="tag" style={{ color: tone }}>
+                <span className="tag">
+                  <i style={{ background: tone }} />
                   {typeText}
                 </span>
                 <strong className="nm">{tr.name}</strong>
@@ -5696,23 +5702,15 @@ const PartyColorChipBtn = styled.button`
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.07)'};
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.045)'
-      : 'rgba(255, 255, 255, 0.9)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
   font-size: 11px;
   font-weight: 650;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    transform 0.15s ease;
+  transition: background 0.15s ease;
 
   i {
     width: 7.5px;
@@ -5722,8 +5720,8 @@ const PartyColorChipBtn = styled.button`
   }
 
   &:hover {
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
-    transform: translateY(-0.5px);
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.09)' : 'rgba(15, 23, 42, 0.07)'};
   }
 `
 
@@ -6076,32 +6074,38 @@ const CivicLedgerRowBtn = styled.button`
   gap: 10px;
   padding: 8px 12px;
   margin: 0 -12px;
-  border-radius: 6px;
-  border: 1px solid transparent;
+  border-radius: 12px;
+  border: none;
   background: transparent;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
+  transition: background 0.15s ease;
 
   &:hover {
-    border-color: ${({ theme }) => ledgerAccentBorder(theme.mode)};
     background: ${({ theme }) =>
       theme.mode === 'dark'
         ? 'rgba(115, 115, 115, 0.12)'
         : 'rgba(115, 115, 115, 0.055)'};
   }
 
+  /* 종류는 범례와 같은 색 점 + 회색 글자 — 줄마다 글자색이 달라 알록달록하던 것을 정리 */
   .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 64px;
     font-size: 10.5px;
-    font-weight: 800;
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.tertiary};
     white-space: nowrap;
   }
 
-  .tag.law {
-    color: ${({ theme }) => ledgerAccent(theme.mode)};
+  .tag i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
   }
 
   .nm {

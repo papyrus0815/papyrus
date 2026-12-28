@@ -914,6 +914,70 @@ export const CabListControlsRow = styled.div`
   align-items: center;
   gap: 8px;
 `
+/** 헌정 체제 칩 줄 — 테 없는 알약. 행정부가 없는 체제는 한 단 흐리게(숫자 0 대신 툴팁) */
+export const RegimeChipRow = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+`
+
+export const RegimeChip = styled.button<{ $active: boolean; $empty?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? 700 : 600)};
+  white-space: nowrap;
+  cursor: pointer;
+  color: ${({ theme, $active, $empty }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? '#111111'
+        : '#ffffff'
+      : $empty
+        ? theme.colors.text.tertiary
+        : theme.colors.text.secondary};
+  background: ${({ theme, $active }) =>
+    $active
+      ? theme.colors.text.primary
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.045)'};
+  opacity: ${({ $empty, $active }) => ($empty && !$active ? 0.7 : 1)};
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+
+  strong {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    opacity: ${({ $active }) => ($active ? 0.85 : 0.75)};
+  }
+
+  &:hover {
+    opacity: 1;
+    background: ${({ theme, $active }) =>
+      $active
+        ? theme.colors.text.primary
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.1)'
+          : 'rgba(15, 23, 42, 0.08)'};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 2px;
+  }
+`
+
 export const CabListSearchBox = styled.div`
   position: relative;
   flex: 1;
@@ -921,7 +985,7 @@ export const CabListSearchBox = styled.div`
 `
 export const CabListSearchIcon = styled.span`
   position: absolute;
-  left: 11px;
+  left: 14px;
   top: 50%;
   transform: translateY(-50%);
   color: ${({ theme }) => theme.colors.text.tertiary};
@@ -931,16 +995,17 @@ export const CabListSearchIcon = styled.span`
 `
 export const CabListSearchInput = styled.input<{ $hasTrailing: boolean }>`
   width: 100%;
-  height: 34px;
+  height: 38px;
   box-sizing: border-box;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-radius: 8px;
-  padding: 0 ${(p) => (p.$hasTrailing ? '46px' : '12px')} 0 34px;
+  /* 테 없는 옅은 알약 — 초점일 때만 흰 면 + 옅은 고리 */
+  border: none;
+  border-radius: 999px;
+  padding: 0 ${(p) => (p.$hasTrailing ? '50px' : '16px')} 0 38px;
   font-size: 13px;
   font-weight: 500;
   color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'};
   transition:
     border-color 0.14s ease,
     box-shadow 0.14s ease,
@@ -950,17 +1015,15 @@ export const CabListSearchInput = styled.input<{ $hasTrailing: boolean }>`
     font-weight: 400;
   }
   &:hover {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.18)' : '#d1d5db'};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.065)'};
   }
   &:focus {
     outline: none;
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
-    box-shadow: 0 0 0 2px
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#ffffff')};
+    box-shadow: 0 0 0 3px
       ${({ theme }) =>
-        theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.22)'
-          : 'rgba(115, 115, 115, 0.14)'};
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.1)'};
   }
   @media (max-width: 768px) {
     height: 40px;
