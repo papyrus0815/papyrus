@@ -154,7 +154,7 @@ function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & Li
             aria-pressed={dimension === '2d'}
             onClick={() => setDimension('2d')}
             aria-label="2D 지도"
-            title="2D 지도"
+            title="2D 지도 — 평면 마인드맵, 선을 누르면 이어진 이유"
           >
             <LuMap aria-hidden />
           </button>
@@ -163,7 +163,7 @@ function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & Li
             aria-pressed={dimension === '3d'}
             onClick={() => setDimension('3d')}
             aria-label="3D 인과 성운"
-            title="3D 인과 성운"
+            title="3D 인과 성운 — 소속 나무 위로 원인 → 결과 아치를 입체로, 끌어서 돌려 보기"
           >
             <LuOrbit aria-hidden />
           </button>
@@ -177,7 +177,7 @@ function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & Li
                 aria-pressed={mode === 'chains'}
                 onClick={() => setMode('chains')}
                 aria-label={`원인 → 결과 사슬 ${relationCount}`}
-                title={`원인 → 결과 사슬 ${relationCount}`}
+                title={`원인 → 결과 사슬 ${relationCount} — 하위 사건끼리 이은 관련 사건을 원인에서 결과로`}
               >
                 <LuWorkflow aria-hidden />
                 {relationCount}
@@ -187,7 +187,7 @@ function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & Li
                 aria-pressed={mode === 'all'}
                 onClick={() => setMode('all')}
                 aria-label="소속 구조"
-                title="소속 구조"
+                title="소속 구조 — 묶음 → 국면 → 사건 나무 위에 연결"
               >
                 <LuListTree aria-hidden />
               </button>
@@ -220,9 +220,6 @@ function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & Li
           </>
         )}
 
-        {dimension === '3d' && (
-          <HelpTip text="바닥 원반 = 소속 가지 · 공중 아치 = 원인 → 결과 사슬 · 위성 = 여러 사건을 잇는 공통 인물·국가" />
-        )}
       </Toolbar>
 
       {dimension === '2d' && mindmap && (
@@ -270,6 +267,7 @@ function CollectionMindmap({ eventId, hotId, onHover }: { eventId: string } & Li
               navigate(pathKeys.events.detail(nodeId.startsWith('ext:') ? nodeId.slice(4) : nodeId))
             }}
             actorsEnabled={showActors3D}
+            helpNote="바닥 원반 = 소속 가지 · 공중 아치 = 원인 → 결과 사슬 · 위성 = 여러 사건을 잇는 공통 인물·국가"
             onToggleActors={() => setShowActors3D((prev) => !prev)}
           />
         </Suspense>
@@ -333,7 +331,7 @@ function EgoMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHov
               setFocusCenterId(eventId)
             }}
             aria-label="2D 지도"
-            title="2D 지도"
+            title="2D 지도 — 평면 마인드맵, 선을 누르면 이어진 이유"
           >
             <LuMap aria-hidden />
           </button>
@@ -342,14 +340,19 @@ function EgoMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHov
             aria-pressed={dimension === '3d'}
             onClick={() => setDimension('3d')}
             aria-label="3D 인과 성운"
-            title="3D 인과 성운"
+            title="3D 인과 성운 — 소속 나무 위로 원인 → 결과 아치를 입체로, 끌어서 돌려 보기"
           >
             <LuOrbit aria-hidden />
           </button>
         </Switch>
 
         <Switch role="group" aria-label="관련 사건 몇 단까지">
-          <button type="button" aria-pressed={hops === 1} onClick={() => setHops(1)}>
+          <button
+            type="button"
+            aria-pressed={hops === 1}
+            onClick={() => setHops(1)}
+            title="바로 — 이 사건과 직접 이어진 사건만"
+          >
             바로
           </button>
           <button
@@ -357,6 +360,7 @@ function EgoMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHov
             aria-pressed={hops === 2}
             onClick={() => setHops(2)}
             disabled={farCount === 0}
+            title={farCount > 0 ? `한 단 더 — 이어진 사건에 또 이어진 ${farCount}건까지` : '한 단 더 이어진 사건이 없습니다'}
           >
             한 단 더{farCount > 0 ? ` +${farCount}` : ''}
           </button>
@@ -364,17 +368,15 @@ function EgoMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHov
 
         {dimension === '3d' && focusCenterId !== eventId && (
           <ResetCenterBtn type="button" onClick={() => setFocusCenterId(eventId)}>
-            원래 사건 중심으로 복귀
+            처음 사건으로
           </ResetCenterBtn>
         )}
 
-        <HelpTip
-          text={
-            dimension === '2d'
-              ? `왼쪽 = 상위·원인, 오른쪽 = 하위·결과 · 관계 ${relationCount}개 · 선을 누르면 이유${readOnly ? '' : ' · 마디 끝 ●을 끌어 놓으면 새 연결'}${data.truncated ? ' · 마디가 많아 일부만' : ''}`
-              : '왼쪽 = 원인·상위 · 가운데 = 이 사건 · 오른쪽 = 결과·하위 (마디를 누르면 새 중심으로)'
-          }
-        />
+        {dimension === '2d' && (
+          <HelpTip
+            text={`왼쪽 = 상위·원인, 오른쪽 = 하위·결과 · 관계 ${relationCount}개 · 선을 누르면 이유${readOnly ? '' : ' · 마디 끝 ●을 끌어 놓으면 새 연결'}${data.truncated ? ' · 마디가 많아 일부만' : ''}`}
+          />
+        )}
       </Toolbar>
 
       {dimension === '2d' && mindmap && (
@@ -403,6 +405,7 @@ function EgoMindmap({ eventId, hotId, onHover }: { eventId: string } & LinkedHov
             onHover={onHover}
             onOpen={(id) => navigate(pathKeys.events.detail(id))}
             onRecenter={(nextCenterId) => setFocusCenterId(nextCenterId)}
+            helpNote="왼쪽 = 원인·상위 · 가운데 = 이 사건 · 오른쪽 = 결과·하위 (마디를 누르면 새 중심으로)"
           />
         </Suspense>
       )}

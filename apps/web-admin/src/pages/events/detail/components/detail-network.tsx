@@ -1040,7 +1040,7 @@ export function DetailNetwork({
                     aria-pressed={relatedViewMode === 'board'}
                     onClick={() => setRelatedViewMode('board')}
                     aria-label="흐름으로 보기"
-                    title="흐름으로 보기"
+                    title="흐름으로 — 원인 → 이 사건 → 결과 세 칸"
                   >
                     <LuWorkflow />
                   </HeaderControlBtn>
@@ -1063,7 +1063,7 @@ export function DetailNetwork({
                   aria-expanded={mapShown}
                   onClick={() => setMapShown(!mapShown)}
                   aria-label={mapShown ? '관계망 지도 접기' : '관계망 지도 보기'}
-                  title={mapShown ? '관계망 지도 접기' : '관계망 지도 보기'}
+                  title={mapShown ? '관계망 지도 접기' : '관계망 지도 — 이 사건을 가운데 두고 이어진 사건을 그림으로'}
                 >
                   <LuNetwork />
                 </HeaderControlBtn>

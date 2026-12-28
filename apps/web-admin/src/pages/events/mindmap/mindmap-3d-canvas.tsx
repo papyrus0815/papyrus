@@ -10,21 +10,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  FiBox,
-  FiCompass,
   FiExternalLink,
-  FiGitBranch,
-  FiMaximize2,
-  FiMinimize2,
   FiNavigation,
-  FiRefreshCw,
-  FiRotateCw,
-  FiSearch,
-  FiShuffle,
   FiTarget,
-  FiUsers,
   FiX,
 } from 'react-icons/fi'
+import {
+  LuArrowRightLeft,
+  LuBox,
+  LuCircleDot,
+  LuCircleHelp,
+  LuGitBranch,
+  LuMaximize2,
+  LuMinimize2,
+  LuOrbit,
+  LuRotateCcw,
+  LuSearch,
+  LuSpline,
+  LuUsers,
+} from 'react-icons/lu'
 import styled, { useTheme } from 'styled-components'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -86,6 +90,8 @@ export interface Mindmap3DCanvasProps {
   /** 대형 사건 모드에서 공통 인물·국가 위성 레이어 토글 지원 여부 */
   actorsEnabled?: boolean
   onToggleActors?: () => void
+  /** 그림 풀이 — ? 툴팁 맨 앞(바깥 줄에 ?가 하나 더 서지 않게 여기로 모은다) */
+  helpNote?: string
 }
 
 function computePresetGoal(preset: Mind3DCameraPreset, maxRadius: number): CameraGoal {
@@ -108,6 +114,13 @@ function computePresetGoal(preset: Mind3DCameraPreset, maxRadius: number): Camer
   }
 }
 
+/** 시점 셋 — 아이콘, 고른 것만 이름 */
+const VIEW_PRESETS = [
+  { id: 'iso', label: '입체', hint: '입체 — 바닥 소속 나무와 공중 인과 아치를 함께', Icon: LuBox },
+  { id: 'top', label: '위에서', hint: '위에서 — 360° 방사형으로 내려다보기', Icon: LuCircleDot },
+  { id: 'side', label: '옆에서', hint: '옆에서 — 인과 아치와 인물·국가 층을 강조', Icon: LuArrowRightLeft },
+] as const
+
 export function Mindmap3DCanvas({
   model,
   height = 560,
@@ -117,6 +130,7 @@ export function Mindmap3DCanvas({
   onRecenter,
   actorsEnabled,
   onToggleActors,
+  helpNote,
 }: Mindmap3DCanvasProps) {
   const theme = useTheme()
   const isDark = theme.mode === 'dark'
@@ -943,6 +957,12 @@ export function Mindmap3DCanvas({
     return '사건 열기'
   }
 
+  const helpText =
+    (helpNote ? `${helpNote}\n` : '') +
+    `마디 ${model.stats.eventCount} · 인과 ${model.stats.causalEdgeCount}` +
+    (model.stats.actorBridgeCount > 0 ? ` · 주역 ${model.stats.actorBridgeCount}` : '') +
+    '\n누르면 인과 스포트라이트 · 두 번 누르면 열기 · 빛 흐름 = 원인 → 결과 · 끌어서 돌리기'
+
   return (
     <>
       {isFullscreen && (
@@ -956,47 +976,72 @@ export function Mindmap3DCanvas({
         $fullscreen={isFullscreen}
         aria-label="3D 인과 성운 마인드맵"
       >
+        {/*
+          도구 줄 한 줄 — 두 줄에 글자·테두리 단추 열 개가 서 있었다. 시점·층·도구를 아이콘 묶음으로,
+          이름은 툴팁, 고른 시점만 이름이 붙는다. 마디 수·조작법은 ? 안으로.
+        */}
         <TopBar>
           <BarGroup>
-            <PresetGroup role="group" aria-label="3D 마인드맵 시점 전환">
-              <PresetButton
-                type="button"
-                $active={preset === 'iso'}
-                aria-pressed={preset === 'iso'}
-                onClick={() => applyPreset('iso')}
-                title="바닥 소속 나무와 공중 인과 아크를 동시에 보는 입체 시점"
-              >
-                <FiBox size={12} aria-hidden />
-                입체 성운
-              </PresetButton>
-              <PresetButton
-                type="button"
-                $active={preset === 'top'}
-                aria-pressed={preset === 'top'}
-                onClick={() => applyPreset('top')}
-                title="위에서 수직으로 내려다보는 360° 방사형 마인드맵 시점"
-              >
-                <FiCompass size={12} aria-hidden />
-                방사형 평면
-              </PresetButton>
-              <PresetButton
-                type="button"
-                $active={preset === 'side'}
-                aria-pressed={preset === 'side'}
-                onClick={() => applyPreset('side')}
-                title="옆에서 바라보아 공중 인과 아치와 인물·국가 위성 층위를 강조합니다"
-              >
-                <FiShuffle size={12} aria-hidden />
-                인과 측면
-              </PresetButton>
-            </PresetGroup>
+            <IconGroup role="group" aria-label="시점">
+              {VIEW_PRESETS.map((item) => (
+                <IconToggle
+                  key={item.id}
+                  type="button"
+                  $active={preset === item.id}
+                  aria-pressed={preset === item.id}
+                  aria-label={item.hint}
+                  title={item.hint}
+                  onClick={() => applyPreset(item.id)}
+                >
+                  <item.Icon aria-hidden />
+                  {preset === item.id && <span>{item.label}</span>}
+                </IconToggle>
+              ))}
+            </IconGroup>
 
+            <IconGroup role="group" aria-label="보이는 층">
+              <IconToggle
+                type="button"
+                $active={showTree}
+                aria-pressed={showTree}
+                aria-label="소속 가지"
+                title={`소속 가지 — 바닥의 묶음 → 사건 나무 (${showTree ? '눌러서 끄기' : '눌러서 켜기'})`}
+                onClick={() => setShowTree((prev) => !prev)}
+              >
+                <LuGitBranch aria-hidden />
+              </IconToggle>
+              <IconToggle
+                type="button"
+                $active={showCausal}
+                aria-pressed={showCausal}
+                aria-label="인과 아치"
+                title={`인과 아치 — 원인에서 결과로 흐르는 빛줄기 (${showCausal ? '눌러서 끄기' : '눌러서 켜기'})`}
+                onClick={() => setShowCausal((prev) => !prev)}
+              >
+                <LuSpline aria-hidden />
+              </IconToggle>
+              {onToggleActors && (
+                <IconToggle
+                  type="button"
+                  $active={Boolean(actorsEnabled)}
+                  aria-pressed={Boolean(actorsEnabled)}
+                  aria-label="공통 인물 · 국가"
+                  title="공통 인물 · 국가 — 하위 사건 둘 이상에 나오는 인물·나라를 위성으로"
+                  onClick={onToggleActors}
+                >
+                  <LuUsers aria-hidden />
+                </IconToggle>
+              )}
+            </IconGroup>
+          </BarGroup>
+
+          <BarGroup>
             <SearchWrap>
-              <FiSearch size={12} aria-hidden />
+              <LuSearch aria-hidden />
               <SearchInput
                 type="search"
                 value={searchQuery}
-                placeholder="마디·인물 찾기…"
+                placeholder="찾기"
                 aria-label="3D 마인드맵 마디 검색"
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => window.setTimeout(() => setSearchFocused(false), 160)}
@@ -1029,89 +1074,45 @@ export function Mindmap3DCanvas({
               )}
             </SearchWrap>
 
-            <StatsBadge>
-              마디 <strong>{model.stats.eventCount}</strong> · 인과{' '}
-              <strong>{model.stats.causalEdgeCount}</strong>
-              {model.stats.actorBridgeCount > 0 && (
-                <span> · 주역 {model.stats.actorBridgeCount}</span>
-              )}
-            </StatsBadge>
-          </BarGroup>
-
-          <BarGroup>
-            <LayerBtn
-              type="button"
-              $active={showTree}
-              aria-pressed={showTree}
-              onClick={() => setShowTree((prev) => !prev)}
-            >
-              <FiGitBranch size={12} aria-hidden />
-              소속 가지
-            </LayerBtn>
-            <LayerBtn
-              type="button"
-              $active={showCausal}
-              aria-pressed={showCausal}
-              onClick={() => setShowCausal((prev) => !prev)}
-            >
-              <FiShuffle size={12} aria-hidden />
-              인과 광섬유
-            </LayerBtn>
-            {onToggleActors && (
-              <LayerBtn
+            <IconGroup role="group" aria-label="도구">
+              <IconToggle
                 type="button"
-                $active={Boolean(actorsEnabled)}
-                aria-pressed={Boolean(actorsEnabled)}
-                onClick={onToggleActors}
-                title="2개 이상의 하위 사건에 공통 등장하는 핵심 인물·참여국을 상부 위성 연결고리로 띄웁니다"
+                $active={autoOrbit}
+                aria-pressed={autoOrbit}
+                aria-label="천천히 돌리기"
+                title={`천천히 돌리기 — 성운이 저절로 돈다 (${autoOrbit ? '눌러서 멈춤' : '눌러서 시작'})`}
+                onClick={() => setAutoOrbit((prev) => !prev)}
               >
-                <FiUsers size={12} aria-hidden />
-                공통 인물 · 국가
-              </LayerBtn>
-            )}
-            <LayerBtn
-              type="button"
-              $active={autoOrbit}
-              aria-pressed={autoOrbit}
-              onClick={() => setAutoOrbit((prev) => !prev)}
-              title="성운을 천천히 자동 회전합니다"
-            >
-              <FiRotateCw size={12} aria-hidden />
-              공전
-            </LayerBtn>
-            <LayerBtn
-              type="button"
-              onClick={() => {
-                setLockedId(null)
-                setPathStartId(null)
-                setPathEndId(null)
-                setPickingPathTarget(false)
-                applyPreset('iso')
-              }}
-              title="선택 잠금 및 경로 추적을 해제하고 기본 입체 각도로 돌아갑니다"
-            >
-              <FiRefreshCw size={12} aria-hidden />
-              초기화
-            </LayerBtn>
-            <LayerBtn
-              type="button"
-              $active={isFullscreen}
-              aria-pressed={isFullscreen}
-              onClick={() => setIsFullscreen((prev) => !prev)}
-              title={isFullscreen ? '전체 화면 닫기 (Esc)' : '전체 화면으로 크게 보기'}
-            >
-              {isFullscreen ? (
-                <>
-                  <FiMinimize2 size={12} aria-hidden />
-                  축소
-                </>
-              ) : (
-                <>
-                  <FiMaximize2 size={12} aria-hidden />
-                  전체 화면
-                </>
-              )}
-            </LayerBtn>
+                <LuOrbit aria-hidden />
+              </IconToggle>
+              <IconToggle
+                type="button"
+                aria-label="처음 각도로"
+                title="처음 각도로 — 선택·경로 추적도 풀기"
+                onClick={() => {
+                  setLockedId(null)
+                  setPathStartId(null)
+                  setPathEndId(null)
+                  setPickingPathTarget(false)
+                  applyPreset('iso')
+                }}
+              >
+                <LuRotateCcw aria-hidden />
+              </IconToggle>
+              <IconToggle
+                type="button"
+                $active={isFullscreen}
+                aria-pressed={isFullscreen}
+                aria-label={isFullscreen ? '전체 화면 닫기' : '전체 화면'}
+                title={isFullscreen ? '전체 화면 닫기 (Esc)' : '전체 화면 — 크게 보기, Esc로 닫기'}
+                onClick={() => setIsFullscreen((prev) => !prev)}
+              >
+                {isFullscreen ? <LuMinimize2 aria-hidden /> : <LuMaximize2 aria-hidden />}
+              </IconToggle>
+            </IconGroup>
+            <HelpGlyph role="img" tabIndex={0} aria-label={helpText} title={helpText}>
+              <LuCircleHelp aria-hidden />
+            </HelpGlyph>
           </BarGroup>
         </TopBar>
 
@@ -1178,7 +1179,6 @@ export function Mindmap3DCanvas({
               })}
 
               <BottomLegend aria-hidden>
-                <span>클릭: 인과 스포트라이트 · 더블클릭: 바로 열기 · 빛 흐름: 원인 → 결과</span>
                 <LegendSwatches>
                   <span><SwatchDot $color="#38bdf8" /> 선행 원인</span>
                   <span><SwatchDot $color="#f97316" /> 파생 결과</span>
@@ -1434,8 +1434,7 @@ const Shell = styled.div<{ $height: number; $fullscreen: boolean }>`
   height: ${({ $height, $fullscreen }) =>
     $fullscreen ? 'calc(100vh - 32px)' : `${$height}px`};
   min-height: 440px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-radius: ${RADIUS.MD};
+  border-radius: 16px;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
   overflow: hidden;
 
@@ -1455,8 +1454,7 @@ const TopBar = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 8px 12px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 0 0 10px;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
 `
 
@@ -1467,33 +1465,66 @@ const BarGroup = styled.div`
   gap: 6px;
 `
 
-const PresetGroup = styled.div`
-  display: inline-flex;
-  padding: 2px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-`
-
-const PresetButton = styled.button<{ $active: boolean }>`
+/** 아이콘 묶음 — 옅은 면 알약 하나에 단추 여럿 */
+const IconGroup = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 9px;
-  border: none;
-  border-radius: 4px;
-  background: ${({ theme, $active }) =>
-    $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
-  color: ${({ theme, $active }) =>
-    $active ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
-  cursor: pointer;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.045)')};
+`
 
+/** 아이콘 단추 — 켜진 것은 흰 면 + 강조색, 꺼진 것은 흐린 글자. 고른 시점만 이름이 붙어 넓어진다 */
+const IconToggle = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: ${({ theme, $active }) => ($active ? theme.colors.background.primary : 'transparent')};
+  box-shadow: ${({ $active }) => ($active ? '0 1px 2px rgba(0,0,0,0.08), 0 1px 6px rgba(0,0,0,0.05)' : 'none')};
+  color: ${({ theme, $active }) => ($active ? ledgerAccent(theme.mode) : theme.colors.text.tertiary)};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+  span {
+    color: ${({ theme }) => theme.colors.text.primary};
+    padding-right: 3px;
+  }
   &:hover {
-    color: ${({ theme, $active }) =>
-      $active ? ledgerAccent(theme.mode) : theme.colors.text.primary};
+    color: ${({ theme, $active }) => ($active ? ledgerAccent(theme.mode) : theme.colors.text.primary)};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 1px;
+  }
+`
+
+const HelpGlyph = styled.span`
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  cursor: help;
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    border-radius: 50%;
   }
 `
 
@@ -1501,17 +1532,25 @@ const SearchWrap = styled.div`
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme }) => ledgerBackground(theme.mode)};
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.045)')};
   color: ${({ theme }) => theme.colors.text.tertiary};
+
+  > svg {
+    width: 14px;
+    height: 14px;
+  }
 `
 
 const SearchInput = styled.input`
-  width: 126px;
+  width: 72px;
+  transition: width 0.18s ease;
+  &:focus {
+    width: 150px;
+  }
   border: none;
   outline: none;
   background: transparent;
@@ -1566,41 +1605,6 @@ const SearchResultTitle = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-`
-
-const LayerBtn = styled.button<{ $active?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid
-    ${({ theme, $active }) =>
-      $active ? ledgerAccentBorder(theme.mode) : ledgerHairlineStrong(theme.mode)};
-  background: ${({ theme, $active }) =>
-    $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
-  color: ${({ theme, $active }) =>
-    $active ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background: ${({ theme, $active }) =>
-      $active ? ledgerAccentSubtle(theme.mode) : ledgerHoverFill(theme.mode)};
-  }
-`
-
-const StatsBadge = styled.span`
-  font-size: 11.5px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-
-  strong {
-    color: ${({ theme }) => theme.colors.text.primary};
-    font-weight: 700;
-  }
 `
 
 const StageArea = styled.div`
@@ -1748,10 +1752,9 @@ const BottomLegend = styled.div`
   align-items: center;
   gap: 8px 14px;
   padding: 5px 10px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  border-radius: 999px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(8, 13, 23, 0.82)' : 'rgba(255, 255, 255, 0.88)'};
+    theme.mode === 'dark' ? 'rgba(8, 13, 23, 0.7)' : 'rgba(255, 255, 255, 0.8)'};
   font-size: 11px;
   color: ${({ theme }) => theme.colors.text.secondary};
   pointer-events: none;

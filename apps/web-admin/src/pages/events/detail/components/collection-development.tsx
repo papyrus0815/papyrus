@@ -810,8 +810,13 @@ export function CollectionDevelopment({
     const collapsed = collapsedIds.has(node.id)
     const checked = selectedIds.has(node.id)
     const hint = dropHint?.targetId === node.id ? dropHint.action : null
-    /* 앞 형제와 같은 해·같은 날은 생략 — 해가 바뀌는 행만 연도를 굵게 */
-    const compactDate = compactRowDate(node, previousById.get(node.id) ?? null)
+    /*
+     * 앞 형제와 같은 해·같은 날은 생략 — 해가 바뀌는 행만 연도를 굵게.
+     * 국면 머리 바로 아래 첫 행은 앞 국면과 견주지 않고 연도부터 쓴다 — 국면이 바뀌는데 '8.23 ~ 1941.1.23'처럼
+     * 시작 연도가 빠지면 어느 해인지 위 국면까지 거슬러 읽어야 했다.
+     */
+    const startsChapter = rootRuns.heads.has(node.id)
+    const compactDate = compactRowDate(node, startsChapter ? null : (previousById.get(node.id) ?? null))
     const domain = node.domain ? eventDomainDef(node.domain) : null
     /** 진행 기간·앞 사건과의 간격 — 날짜 줄에 붙인다(행 높이를 늘리지 않게) */
     const span = spanText(node)

@@ -75,13 +75,14 @@ export class EventCountryParticipantService {
         participation: true,
         joinReason: true,
         withdrawReason: true,
+        createdAt: true,
       },
     })
     await assertSidesBelongToEvent(tx, eventId, desired)
-    const existingByKey = new Map(existing.map((row) => [partyKeyOf(row), row]))
+    const existingByKey = primaryRowsByKey(existing)
     const desiredKeys = new Set(desired.map((participant) => participant.key))
 
-    /** 요청에서 빠진 행 = 제거 */
+    /** 요청에서 빠진 나라 = 제거 — 편을 바꿔 생긴 뒷줄까지 그 나라 줄은 모두 */
     const removedIds = existing
       .filter((row) => !desiredKeys.has(partyKeyOf(row)))
       .map((row) => row.id)
@@ -167,9 +168,10 @@ export class EventCountryParticipantService {
         participation: true,
         joinReason: true,
         withdrawReason: true,
+        createdAt: true,
       },
     })
-    const existingByKey = new Map(existing.map((row) => [partyKeyOf(row), row]))
+    const existingByKey = primaryRowsByKey(existing)
     for (const participant of desired) {
       const current = existingByKey.get(participant.key)
       if (!current) {
@@ -304,6 +306,150 @@ export class EventCountryParticipantService {
       })),
     })
   }
+}
+
+/**
+ * 편 바꾸기 — '이 나라가 그 시점에 다른 진영으로 넘어갔다'.
+ * 지금 줄에 이탈 시점·사유를 적고, 같은 나라의 새 줄을 새 진영에 그 시점 가담으로 만든다.
+ * (예: 이탈리아 왕국 — 추축국 ~1943.9 / 연합국 편 1943.10~)
+ */
+export async function switchParticipantSide(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  participantId: string,
+  input: { sideId: string; at: StructuredPointInput; reason?: string | null },
+): Promise<{ id: string }> {
+  const source = await tx.eventCountryRelation.findFirst({
+    where: { id: participantId, eventId },
+    select: {
+      id: true,
+      countryId: true,
+      historicalCountryId: true,
+      role: true,
+      sideId: true,
+      participation: true,
+      joinEra: true,
+      joinYear: true,
+      joinMonth: true,
+      joinDay: true,
+      withdrawYear: true,
+    },
+  })
+  if (!source) throw new ConflictException('참여국 줄을 찾을 수 없습니다. 화면을 새로 고친 뒤 다시 시도하세요.')
+  if (!input?.sideId) throw new BadRequestException('넘어갈 진영을 고르세요.')
+  if (input.sideId === source.sideId) throw new BadRequestException('지금과 같은 진영입니다.')
+  const side = await tx.eventSide.count({ where: { id: input.sideId, eventId } })
+  if (side === 0) throw new BadRequestException('이 사건의 진영이 아닙니다.')
+  const at = normalizePoint(input.at, '편을 바꾼 시점')
+  const sourceJoin =
+    source.joinYear != null && source.joinEra
+      ? normalizePoint(
+          { era: source.joinEra, year: source.joinYear, month: source.joinMonth, day: source.joinDay },
+          '가담 시점',
+        )
+      : null
+  if (sourceJoin) assertPointOrder(sourceJoin, at)
+  const reason = input.reason?.trim() || null
+
+  // 앞줄 — 이탈이 비어 있을 때만 그 시점으로 닫는다(이미 적힌 이탈은 큐레이션이라 둔다)
+  if (source.withdrawYear == null) {
+    await tx.eventCountryRelation.update({
+      where: { id: source.id },
+      data: { ...withdrawColumns(at), withdrawReason: reason },
+    })
+  }
+  const last = await tx.eventCountryRelation.aggregate({ where: { eventId }, _max: { sortOrder: true } })
+  return tx.eventCountryRelation.create({
+    data: {
+      eventId,
+      countryId: source.countryId,
+      historicalCountryId: source.countryId ? null : source.historicalCountryId,
+      role: source.role,
+      sortOrder: (last._max.sortOrder ?? 0) + 1,
+      sideId: input.sideId,
+      participation: source.participation,
+      ...joinColumns(at),
+      joinReason: reason,
+    },
+    select: { id: true },
+  })
+}
+
+/**
+ * 편을 바꿔 생긴 뒷줄 지우기 — 나라의 **첫 줄은 지우지 않는다**(그건 참여국 빼기다).
+ * 앞줄의 이탈 시점이 이 줄의 가담 시점과 같으면(편 바꾸기가 적은 값) 함께 비운다.
+ */
+export async function removeSwitchedParticipant(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  participantId: string,
+): Promise<void> {
+  const rows = await tx.eventCountryRelation.findMany({
+    where: { eventId },
+    select: {
+      id: true,
+      countryId: true,
+      historicalCountryId: true,
+      createdAt: true,
+      joinEra: true,
+      joinYear: true,
+      joinMonth: true,
+      joinDay: true,
+      withdrawEra: true,
+      withdrawYear: true,
+      withdrawMonth: true,
+      withdrawDay: true,
+    },
+  })
+  const target = rows.find((row) => row.id === participantId)
+  if (!target) throw new ConflictException('이미 지워진 줄입니다.')
+  const primary = primaryRowsByKey(rows).get(partyKeyOf(target))
+  if (primary?.id === target.id) {
+    throw new BadRequestException('나라의 첫 줄은 여기서 지울 수 없습니다. 참여국에서 빼세요.')
+  }
+  const samePoint = (row: (typeof rows)[number]) =>
+    row.withdrawYear != null &&
+    row.withdrawEra === target.joinEra &&
+    row.withdrawYear === target.joinYear &&
+    (row.withdrawMonth ?? null) === (target.joinMonth ?? null) &&
+    (row.withdrawDay ?? null) === (target.joinDay ?? null)
+  const previous = rows.filter(
+    (row) => row.id !== target.id && partyKeyOf(row) === partyKeyOf(target) && samePoint(row),
+  )
+  for (const row of previous) {
+    await tx.eventCountryRelation.update({
+      where: { id: row.id },
+      data: { ...withdrawColumns(null), withdrawReason: null },
+    })
+  }
+  await removeObservationsForSubjects(tx, ObservationSubjectType.EVENT_PARTICIPANT, [target.id])
+  await tx.eventCountryRelation.delete({ where: { id: target.id } })
+}
+
+/**
+ * 나라마다 **첫 줄**(가장 먼저 만든 줄) — 목록 편집(sync·patchRows)이 다루는 줄이다.
+ * 같은 나라의 나머지 줄은 편을 바꿔 생긴 '다음 시기' 줄이라 목록 편집이 건드리지 않는다.
+ */
+export function primaryRowsByKey<
+  Row extends { id: string; countryId: string | null; historicalCountryId: string | null; createdAt?: Date | null },
+>(rows: readonly Row[]): Map<string, Row> {
+  const byKey = new Map<string, Row>()
+  for (const row of rows) {
+    const key = partyKeyOf(row)
+    const current = byKey.get(key)
+    if (!current || isEarlier(row, current)) byKey.set(key, row)
+  }
+  return byKey
+}
+
+function isEarlier(
+  left: { id: string; createdAt?: Date | null },
+  right: { id: string; createdAt?: Date | null },
+): boolean {
+  const l = left.createdAt?.getTime() ?? 0
+  const r = right.createdAt?.getTime() ?? 0
+  if (l !== r) return l < r
+  return left.id < right.id
 }
 
 /** 참여국 입력 — 3상 규약이 적용되는 canonical 입력 형태 */

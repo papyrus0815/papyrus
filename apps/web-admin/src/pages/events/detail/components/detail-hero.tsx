@@ -56,6 +56,8 @@ interface DetailHeroProps {
   summaryAutoEdit?: boolean
   /** 요약이 비어 있을 때 '+ 사건 핵심 요약 작성하기' 트리거를 표시할지 */
   showEmptySummaryPrompt?: boolean
+  /** 요약을 접지 않고 다 펼칠지 — 개요 아래 읽을 글이 없으면 접어 둘 까닭이 없다 */
+  summaryUnclamped?: boolean
   /** 대표 이미지를 누르면 — 자료 탭. 주면 히어로에 대표 이미지 칸이 선다(탭 지면) */
   onOpenMedia?: () => void
   /** 윗줄 맨 끝 — 사건 단위 동작 메뉴(⋯). 휴지통에 있는 사건이면 비운다 */
@@ -329,6 +331,7 @@ export function DetailHero({
   withSummary = true,
   summaryAutoEdit = false,
   showEmptySummaryPrompt = true,
+  summaryUnclamped = false,
   onOpenMedia,
   menu,
   subtitleOpen = false,
@@ -457,7 +460,7 @@ export function DetailHero({
           onPatch={onPatch}
           autoEdit={summaryAutoEdit}
           hideEmptyPrompt={!showEmptySummaryPrompt}
-          clampLines={3}
+          clampLines={summaryUnclamped ? 400 : 3}
         />
       )}
       </S.HeroText>

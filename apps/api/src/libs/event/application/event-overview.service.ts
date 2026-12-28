@@ -746,7 +746,12 @@ export class EventOverviewService {
     metricsByEvent: Map<string, EventOverviewMetric[]>,
   ): EventOverviewNode {
     const countries: EventOverviewCountry[] = []
+    // 편을 바꿔 같은 나라가 두 줄이어도 조망은 나라 하나로 센다(먼저 놓인 줄)
+    const seenParty = new Set<string>()
     for (const relation of row.countryRelations) {
+      const partyKey = relation.countryId ? `c:${relation.countryId}` : `h:${relation.historicalCountryId}`
+      if (seenParty.has(partyKey)) continue
+      seenParty.add(partyKey)
       const join = columnsToPoint({
         era: relation.joinEra ?? null,
         year: relation.joinYear ?? null,

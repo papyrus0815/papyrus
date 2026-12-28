@@ -380,3 +380,46 @@ export async function syncEventSideWeapons(
   const data = (await res.json()) as { data?: SideWeaponView[] } & SideWeaponView[]
   return data?.data ?? data
 }
+
+async function failMessage(res: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await res.json()) as { message?: string | string[] }
+    const message = Array.isArray(body?.message) ? body.message.join(' ') : body?.message
+    return message || fallback
+  } catch {
+    return fallback
+  }
+}
+
+/**
+ * 편 바꾸기 — 이 참여국 줄을 그 시점에 다른 진영으로 넘긴다.
+ * 앞줄은 그 시점 이탈(비어 있을 때만), 같은 나라의 새 줄이 새 진영에 그 시점 가담으로 생긴다.
+ */
+export async function switchParticipantSide(
+  eventId: string,
+  participantId: string,
+  body: { sideId: string; at: { era: 'BC' | 'AD'; year: number; month?: number | null; day?: number | null }; reason?: string | null },
+): Promise<{ participantId: string }> {
+  const conn = getApiConnection()
+  const res = await fetch(
+    `${conn.host}/events/${encodeURIComponent(eventId)}/participants/${encodeURIComponent(participantId)}/switch-side`,
+    {
+      method: 'POST',
+      headers: { ...conn.headers, 'Content-Type': 'application/json' } as HeadersInit,
+      body: JSON.stringify(body),
+      credentials: 'include',
+    },
+  )
+  if (!res.ok) throw new Error(await failMessage(res, '편을 바꾸지 못했습니다'))
+  return (await res.json()) as { participantId: string }
+}
+
+/** 편을 바꿔 생긴 뒷줄 지우기 — 앞줄의 이탈(같은 시점)도 함께 비운다 */
+export async function removeSwitchedParticipant(eventId: string, participantId: string): Promise<void> {
+  const conn = getApiConnection()
+  const res = await fetch(
+    `${conn.host}/events/${encodeURIComponent(eventId)}/participants/${encodeURIComponent(participantId)}/switch-side`,
+    { method: 'DELETE', headers: conn.headers as HeadersInit, credentials: 'include' },
+  )
+  if (!res.ok) throw new Error(await failMessage(res, '바꾼 편을 지우지 못했습니다'))
+}

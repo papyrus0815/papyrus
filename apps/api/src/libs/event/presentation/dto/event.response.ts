@@ -387,6 +387,30 @@ export class EventResponseDto {
 
   @ApiProperty({
     description:
+      '편을 바꿔 생긴 같은 나라의 뒷줄 (상세 조회에서만). relatedCountries·relatedHistoricalCountries엔 나라당 첫 줄만 싣는다',
+    required: false,
+  })
+  countrySwitches?: Array<{
+    countryId: string | null
+    historicalCountryId: string | null
+    name: string
+    flagEmoji?: string | null
+    role?: string | null
+    participantId: string | null
+    sideId?: string | null
+    sideName?: string | null
+    sideColor?: string | null
+    sideOutcome?: string | null
+    sideOutcomeNote?: string | null
+    participation?: string | null
+    join?: StructuredPointView | null
+    joinReason?: string | null
+    withdraw?: StructuredPointView | null
+    withdrawReason?: string | null
+  }>
+
+  @ApiProperty({
+    description:
       '이 사건에 걸린 조약 요약 (상세 조회에서만). 서명국·조항 전문은 GET /treaties/:id가 정본',
     required: false,
   })

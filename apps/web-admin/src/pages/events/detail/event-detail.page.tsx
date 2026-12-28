@@ -751,6 +751,26 @@ function EventDetailContent({
     contextLinkOpenSeq === 0 &&
     !linksWorkspaceOpen
 
+  /**
+   * 읽기 모드의 빈 탭 — 누르면 '아직 기록이 없어요'뿐인 탭은 읽는 사람에게 갈 곳이 아니라 걷는다.
+   * (편집 모드에선 '여기에 무엇을 더할 수 있나'의 입구라 흐리게 남긴다.) 지금 열린 탭은 걷지 않는다.
+   */
+  const isTabEmptyForReader = (tabId: EventTabId): boolean => {
+    switch (tabId) {
+      case 'overview':
+        return false
+      case 'actors':
+        return isActorsTabEmpty
+      case 'modules':
+        return isModulesTabEmpty
+      case 'links':
+        // 읽기 모드에선 '하위 사건끼리 연결'을 접어 두므로 하위 수는 세지 않는다
+        return tabCounts.links === 0 && countOf(event.keywords) === 0 && !event.parentEventId
+      default:
+        return tabCounts[tabId] === 0
+    }
+  }
+
   const tabsAnchorRef = useRef<HTMLDivElement>(null)
   const tabsRef = useRef<HTMLDivElement>(null)
   const [tabGlider, setTabGlider] = useState<{ left: number; width: number } | null>(null)
@@ -780,7 +800,7 @@ function EventDetailContent({
      */
     bar.querySelectorAll<HTMLElement>('[role="tab"]').forEach((tabEl) => observer?.observe(tabEl))
     return () => observer?.disconnect()
-  }, [activeTab, visibleTabs, event.id])
+  }, [activeTab, visibleTabs, event.id, viewOnly])
   /**
    * 탭 바 높이를 CSS 변수(--event-tabs-height)로 — 탭 안에서 그 아래에 붙는 것(조망 섹션 목차)이
    * 탭 바 밑으로 숨지 않게. 탭 바는 sticky라 그 높이만큼 아래가 '화면 위쪽'이다.
@@ -848,8 +868,12 @@ function EventDetailContent({
   const handleTabKeyDown = (keyEvent: KeyboardEvent<HTMLDivElement>) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(keyEvent.key)) return
     keyEvent.preventDefault()
-    const current = visibleTabs.findIndex((tab) => tab.id === activeTab)
-    const last = visibleTabs.length - 1
+    // 읽기 모드에서 걷은 빈 탭은 건너뛴다
+    const navTabs = visibleTabs.filter(
+      (tab) => !viewOnly || tab.id === activeTab || !isTabEmptyForReader(tab.id),
+    )
+    const current = navTabs.findIndex((tab) => tab.id === activeTab)
+    const last = navTabs.length - 1
     const nextIndex =
       keyEvent.key === 'Home'
         ? 0
@@ -862,7 +886,7 @@ function EventDetailContent({
             : current === last
               ? 0
               : current + 1
-    const next = visibleTabs[nextIndex].id
+    const next = navTabs[nextIndex].id
     setActiveTab(next)
     tabsRef.current?.querySelector<HTMLButtonElement>(`#event-tab-${next}`)?.focus()
   }
@@ -1514,6 +1538,15 @@ function EventDetailContent({
               withSummary
               summaryAutoEdit={summaryOpen && !hasSummary}
               showEmptySummaryPrompt={activeTab === 'overview' && !isOverviewTabEmpty && !viewOnly}
+              summaryUnclamped={
+                viewOnly &&
+                activeTab === 'overview' &&
+                !filled.background &&
+                !filled.aftermath &&
+                (isCollection ? childCount === 0 : !filled.narrative) &&
+                (event.treaties?.length ?? 0) === 0 &&
+                !hasWarDeclarationParticipants
+              }
               /* 휴지통 사건은 사진이 없으면 '대표 이미지 추가' 칸을 세우지 않는다 */
               onOpenMedia={
                 isTrashed && (event.eventImages?.length ?? 0) === 0 ? undefined : () => setActiveTab('media')
@@ -1536,6 +1569,7 @@ function EventDetailContent({
                 {visibleTabs.map((tab) => {
                   const count = tabCounts[tab.id]
                   const selected = activeTab === tab.id
+                  if (viewOnly && !selected && isTabEmptyForReader(tab.id)) return null
                   const isEmptyTab = tab.id !== 'overview' && count === 0
                   return (
                     <S.Tab

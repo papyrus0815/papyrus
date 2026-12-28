@@ -129,6 +129,24 @@ export interface EventDetailHistoricalCountryRef {
   withdrawReason?: string | null
 }
 
+/** 편을 바꿔 생긴 뒷줄 — participantId가 이 줄의 id */
+export interface EventDetailCountrySwitch {
+  countryId: string | null
+  historicalCountryId: string | null
+  name: string
+  flagEmoji?: string | null
+  role?: EventCountryRole | null
+  participantId: string | null
+  sideId: string | null
+  sideName?: string | null
+  sideColor?: string | null
+  participation?: 'FULL' | 'LIMITED' | 'INDIRECT' | 'NON_COMBATANT' | null
+  join?: StructuredPoint | null
+  joinReason?: string | null
+  withdraw?: StructuredPoint | null
+  withdrawReason?: string | null
+}
+
 export interface EventDetailTreatySignatory {
   participationType: 'SIGNATORY' | 'GUARANTOR' | 'MEDIATOR' | 'RATIFIER' | 'OBSERVER'
   countryId: string | null
@@ -320,6 +338,11 @@ export interface EventDetail {
   relatedHistoricalCountryIds?: string[]
   relatedCountries?: EventDetailCountryRef[]
   relatedHistoricalCountries?: EventDetailHistoricalCountryRef[]
+  /**
+   * 편을 바꿔 생긴 같은 나라의 뒷줄 — 목록(위 두 배열)엔 나라당 첫 줄만 온다.
+   * (예: 이탈리아 왕국 — 추축국 줄은 relatedHistoricalCountries, 1943.10~ 연합국 편 줄은 여기)
+   */
+  countrySwitches?: EventDetailCountrySwitch[]
   /** 이 사건에서 체결·비준·파기된 조약 */
   treaties?: EventDetailTreaty[]
   /** 이 사건을 서사로 가진 선거 — 결과는 GET /elections/:id가 정본 */

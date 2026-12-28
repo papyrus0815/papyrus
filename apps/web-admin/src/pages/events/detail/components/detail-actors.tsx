@@ -100,6 +100,7 @@ import { PersonLinkModal } from './actors/person-link-modal'
 import { SidesAiPanel } from './actors/sides-ai-panel'
 import { ActorPersonRow } from './actors/person-row'
 import { SideColumnHeader } from './actors/side-column-header'
+import { SideTimelineStrip } from './actors/side-timeline-strip'
 import { useActorMutations } from './actors/use-actor-mutations'
 import { useSideManagement } from './actors/use-side-management'
 import {
@@ -1164,6 +1165,10 @@ export function DetailActors({
                   onCountryClick={onCountryClick}
                   onPersonClick={onPersonClick}
                 />
+              )}
+
+              {viewMode === 'board' && !manageMode && (
+                <SideTimelineStrip event={event} countryRows={countryRows} readOnly={readOnly} />
               )}
 
               {manageMode && viewMode === 'board' && (

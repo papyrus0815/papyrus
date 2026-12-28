@@ -8,7 +8,6 @@ import styled from 'styled-components'
 import {
   ledgerAccent,
   ledgerAccentSubtle,
-  ledgerHairline,
   ledgerHairlineStrong,
 } from '@/entities/event/ui/ledger-tokens'
 import { eventDomainDef } from '@/entities/event/model/event-domain'
@@ -120,6 +119,9 @@ const startFieldsOf = (
 })
 
 /** 상대 사건 날짜 — 정밀도를 지켜(연도만 아는 사건에 1월 1일을 붙이지 않게), BC는 구조화 연도로 */
+/** 원인·결과 칸에 처음 보이는 수 — 넘치면 '+N' */
+const CAUSAL_PREVIEW = 4
+
 function counterpartDateLabel(event: EventRelationCounterpart): string | null {
   if (event.startDate) {
     return formatDateRange(event.startDate, undefined, event.startDatePrecision ?? undefined)
@@ -477,11 +479,16 @@ export function RelatedBlock({
   const setViewMode = onViewModeChange ?? setLocalViewMode
   const viewSwitchOutside = controlledViewMode !== undefined
 
-  const renderCausalPill = (relation: EventRelationItem, dragHint: string) => (
+  const renderCausalPill = (relation: EventRelationItem, dragHint: string, compact = false) => {
+    const category = eventDomainDef(relation.event.domain)
+    const dateLabel = counterpartDateLabel(relation.event)
+    const relationName = EVENT_RELATION_LABELS[relation.relationType]?.name ?? null
+    return (
     <CausalFlowPill
       key={relation.id}
       draggable
       $hot={hotEventId === relation.event.id}
+      $compact={compact}
       title={dragHint}
       onMouseEnter={() => {
         prefetchEvent(relation.event.id)
@@ -500,9 +507,19 @@ export function RelatedBlock({
       <CausalFlowPillLink
         to={pathKeys.events.detail(relation.event.id)}
         viewTransition
-        title={`${relation.event.title} (${EVENT_RELATION_LABELS[relation.relationType]?.name ?? relation.relationType})`}
+        title={`${relation.event.title}${relationName ? ` (${relationName})` : ''}${relation.description ? `\n${relation.description}` : ''}`}
       >
-        {relation.event.title}
+        {!compact && (
+          <CausalFlowDot $color={category.color} $dark={category.dark} aria-hidden>
+            <category.Icon />
+          </CausalFlowDot>
+        )}
+        <CausalFlowPillText>
+          <span className="title">{relation.event.title}</span>
+          {!compact && (dateLabel || relationName) && (
+            <span className="meta">{[dateLabel, relationName].filter(Boolean).join(' · ')}</span>
+          )}
+        </CausalFlowPillText>
       </CausalFlowPillLink>
       <CausalFlowPillEdit
         type="button"
@@ -527,7 +544,8 @@ export function RelatedBlock({
         ×
       </CausalFlowPillRemove>
     </CausalFlowPill>
-  )
+    )
+  }
 
   const relatedModal = (
     <RelatedLinkModal
@@ -624,9 +642,11 @@ export function RelatedBlock({
               onDrop={(dragEvent) => handleDropToSide(dragEvent, 'before')}
             >
               <CausalFlowHead>
-                <span title="이 사건을 일으켰거나 배경·도화선이 된 앞선 사건">이전 · 원인 사건</span>
-                <CausalFlowHeadEnd>
+                <span title="이 사건을 일으켰거나 배경·도화선이 된 앞선 사건">
+                  원인 · 이전
                   {beforeItems.length > 0 && <CausalFlowCount>{beforeItems.length}</CausalFlowCount>}
+                </span>
+                <CausalFlowHeadEnd>
                   <CausalAiTrigger
                     type="button"
                     onClick={() => openCausalAi('BEFORE')}
@@ -652,15 +672,15 @@ export function RelatedBlock({
                 </CausalFlowEmptySlot>
               ) : (
                 <CausalFlowPillList>
-                  {(expandedCausalBefore ? beforeItems : beforeItems.slice(0, 3)).map((relation) =>
+                  {(expandedCausalBefore ? beforeItems : beforeItems.slice(0, CAUSAL_PREVIEW)).map((relation) =>
                     renderCausalPill(relation, '드래그하여 결과·동시대로 이동'),
                   )}
-                  {beforeItems.length > 3 && (
+                  {beforeItems.length > CAUSAL_PREVIEW && (
                     <CausalFlowMoreBtn
                       type="button"
                       onClick={() => setExpandedCausalBefore((previous) => !previous)}
                     >
-                      {expandedCausalBefore ? '접기' : `+${beforeItems.length - 3} 더 보기`}
+                      {expandedCausalBefore ? '접기' : `+${beforeItems.length - CAUSAL_PREVIEW}`}
                     </CausalFlowMoreBtn>
                   )}
                   <CausalAddMoreBtn
@@ -680,7 +700,7 @@ export function RelatedBlock({
             </CausalFlowArrow>
 
             <CausalFlowSelfNode>
-              <CausalFlowSelfBadge>현재 사건</CausalFlowSelfBadge>
+              <CausalFlowSelfBadge>이 사건</CausalFlowSelfBadge>
               <CausalFlowSelfTitle>{eventTitle}</CausalFlowSelfTitle>
               {selfDateText && (
                 <CausalFlowSelfDate>{selfDateText}</CausalFlowSelfDate>
@@ -712,9 +732,11 @@ export function RelatedBlock({
               onDrop={(dragEvent) => handleDropToSide(dragEvent, 'after')}
             >
               <CausalFlowHead>
-                <span title="이 사건이 촉발했거나 뒤따라 일어난 후속·대응 사건">이후 · 결과 사건</span>
-                <CausalFlowHeadEnd>
+                <span title="이 사건이 촉발했거나 뒤따라 일어난 후속·대응 사건">
+                  결과 · 이후
                   {afterItems.length > 0 && <CausalFlowCount>{afterItems.length}</CausalFlowCount>}
+                </span>
+                <CausalFlowHeadEnd>
                   <CausalAiTrigger
                     type="button"
                     onClick={() => openCausalAi('AFTER')}
@@ -740,15 +762,15 @@ export function RelatedBlock({
                 </CausalFlowEmptySlot>
               ) : (
                 <CausalFlowPillList>
-                  {(expandedCausalAfter ? afterItems : afterItems.slice(0, 3)).map((relation) =>
+                  {(expandedCausalAfter ? afterItems : afterItems.slice(0, CAUSAL_PREVIEW)).map((relation) =>
                     renderCausalPill(relation, '드래그하여 원인·동시대로 이동'),
                   )}
-                  {afterItems.length > 3 && (
+                  {afterItems.length > CAUSAL_PREVIEW && (
                     <CausalFlowMoreBtn
                       type="button"
                       onClick={() => setExpandedCausalAfter((previous) => !previous)}
                     >
-                      {expandedCausalAfter ? '접기' : `+${afterItems.length - 3} 더 보기`}
+                      {expandedCausalAfter ? '접기' : `+${afterItems.length - CAUSAL_PREVIEW}`}
                     </CausalFlowMoreBtn>
                   )}
                   <CausalAddMoreBtn
@@ -785,14 +807,15 @@ export function RelatedBlock({
               }}
               onDrop={(dragEvent) => handleDropToSide(dragEvent, 'beside')}
             >
-              <CausalFlowBesideLabel>
-                ↔ 병렬 · 동시대 ({besideItems.length})
+              <CausalFlowBesideLabel title="같은 때 나란히 일어났거나 서로 영향을 준 사건">
+                동시대
+                {besideItems.length > 0 && <CausalFlowCount>{besideItems.length}</CausalFlowCount>}
               </CausalFlowBesideLabel>
               {besideItems.length === 0 ? (
                 <CausalFlowEmpty>여기에 놓으면 동시대 관계로 전환</CausalFlowEmpty>
               ) : (
                 besideItems.map((relation) =>
-                  renderCausalPill(relation, '드래그하여 원인·결과로 이동'),
+                  renderCausalPill(relation, '드래그하여 원인·결과로 이동', true),
                 )
               )}
             </CausalFlowBesideBar>
@@ -999,9 +1022,9 @@ const CausalFlowBoard = styled.div<{ $hasRelations: boolean }>`
 
 const CausalFlowMainGrid = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(170px, 0.85fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(170px, 0.7fr) auto minmax(0, 1fr);
   align-items: stretch;
-  gap: 14px;
+  gap: 16px;
 
   @media (max-width: 760px) {
     grid-template-columns: minmax(0, 1fr);
@@ -1013,7 +1036,7 @@ const CausalFlowNode = styled.div<{ $dragOver?: boolean }>`
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 10px;
+  gap: 8px;
   padding: 4px 0;
   border-radius: 8px;
   background: ${({ $dragOver, theme }) =>
@@ -1030,9 +1053,16 @@ const CausalFlowHead = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  min-height: 24px;
   font-size: 12.5px;
   font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
 `
 
 const CausalFlowHeadEnd = styled.span`
@@ -1069,6 +1099,8 @@ const CausalAiTrigger = styled.button.attrs({ 'data-edit-only': '' } as Record<s
 
 /** 사건이 든 칸 끝의 작은 '+' — 같은 칸에 하나 더 */
 const CausalAddMoreBtn = styled.button.attrs({ 'data-edit-only': '' } as Record<string, string>)`
+  align-self: flex-start;
+  margin: 2px 0 0 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1093,10 +1125,19 @@ const CausalAddMoreBtn = styled.button.attrs({ 'data-edit-only': '' } as Record<
   }
 `
 
+/** 칸 숫자 — 이름 바로 옆 작은 방울(예전엔 칸 오른쪽 끝에 떨어져 있었다) */
 const CausalFlowCount = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)')};
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   color: ${metaText};
 `
 
@@ -1150,58 +1191,109 @@ const CausalQuickAddBtn = styled.button.attrs({ 'data-edit-only': '' } as Record
 
 const CausalFlowPillList = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
 `
 
-const CausalFlowPill = styled.span<{ $hot?: boolean }>`
-  display: inline-flex;
-  align-items: center;
+/**
+ * 원인·결과 한 줄 — 분야 아이콘 + 제목(두 줄까지) + 날짜 · 관계. 예전 회색 알약은 제목이 스무 자에서 잘리고
+ * 언제·어떤 관계인지 없어 태그처럼 읽혔다. 면·테두리 없이, 올리면 옅은 면. 동시대 줄은 작은 알약($compact).
+ */
+const CausalFlowPill = styled.span<{ $hot?: boolean; $compact?: boolean }>`
+  display: ${({ $compact }) => ($compact ? 'inline-flex' : 'flex')};
+  align-items: ${({ $compact }) => ($compact ? 'center' : 'flex-start')};
   gap: 4px;
   max-width: 100%;
-  padding: 2px 6px 2px 8px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme, $hot }) => ($hot ? ledgerAccent(theme.mode) : 'transparent')};
-  font-size: 12px;
+  min-width: 0;
+  padding: ${({ $compact }) => ($compact ? '3px 8px 3px 10px' : '6px 6px 6px 6px')};
+  border-radius: ${({ $compact }) => ($compact ? '999px' : '10px')};
+  font-size: ${({ $compact }) => ($compact ? '12px' : '13px')};
   font-weight: 600;
-  color: ${({ theme, $hot }) =>
-    $hot ? ledgerAccent(theme.mode) : theme.colors.text.primary};
-  background: ${({ theme, $hot }) =>
+  color: ${({ theme, $hot }) => ($hot ? ledgerAccent(theme.mode) : theme.colors.text.primary)};
+  background: ${({ theme, $hot, $compact }) =>
     $hot
       ? ledgerAccentSubtle(theme.mode)
-      : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.08)'
-        : 'rgba(0, 0, 0, 0.06)'};
-  transform: ${({ $hot }) => ($hot ? 'translateY(-1px)' : 'none')};
+      : $compact
+        ? theme.mode === 'dark'
+          ? 'rgba(255,255,255,0.07)'
+          : 'rgba(15,23,42,0.05)'
+        : 'transparent'};
   transition:
     background 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease,
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    color 0.16s ease;
   cursor: grab;
 
+  &:hover {
+    background: ${({ theme, $hot }) =>
+      $hot ? ledgerAccentSubtle(theme.mode) : theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.045)'};
+  }
   &:active {
     cursor: grabbing;
   }
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
-    transform: none;
   }
 `
 
 const CausalFlowPillLink = styled(Link)`
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 190px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  flex: 1 1 auto;
+  min-width: 0;
   color: inherit;
   text-decoration: none;
 
-  &:hover {
+  &:hover .title {
     text-decoration: underline;
     text-underline-offset: 2px;
+  }
+`
+
+/** 분야 아이콘 방울 — 분야 색 옅은 면 */
+const CausalFlowDot = styled.span<{ $color: string; $dark: string }>`
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 8px;
+  background: ${({ $color, $dark, theme }) =>
+    `color-mix(in srgb, ${theme.mode === 'dark' ? $dark : $color} 16%, ${theme.colors.background.primary})`};
+  color: ${({ $color, $dark, theme }) => (theme.mode === 'dark' ? $dark : $color)};
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+`
+
+const CausalFlowPillText = styled.span`
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+
+  .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.4;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .meta {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: ${metaText};
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 `
 
@@ -1247,7 +1339,9 @@ const CausalFlowPillRemove = styled.button.attrs({ 'data-edit-only': '' } as Rec
 `
 
 const CausalFlowMoreBtn = styled.button`
-  padding: 2px 6px;
+  align-self: flex-start;
+  margin-left: 39px;
+  padding: 2px 8px;
   border: none;
   border-radius: 999px;
   background: transparent;
@@ -1255,7 +1349,6 @@ const CausalFlowMoreBtn = styled.button`
   font-size: 11.5px;
   font-weight: 600;
   color: ${metaText};
-  align-self: center;
   cursor: pointer;
 
   &:hover {
@@ -1278,14 +1371,17 @@ const CausalFlowArrow = styled.div`
   }
 `
 
+/** 가운데 '이 사건' — 이 판에서 유일한 면. 제목은 세 줄까지(예전엔 한 줄에서 잘렸다) */
 const CausalFlowSelfNode = styled.div`
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 3px;
-  padding: 6px 12px;
-  background: transparent;
+  align-self: center;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
   text-align: center;
   min-width: 0;
 `
@@ -1297,17 +1393,20 @@ const CausalFlowSelfBadge = styled.span`
 `
 
 const CausalFlowSelfTitle = styled.span`
-  font-size: 12.5px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.text.primary};
-  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const CausalFlowSelfDate = styled.span`
-  font-size: 11px;
+  font-size: 11.5px;
   color: ${metaText};
 `
 
@@ -1316,19 +1415,21 @@ const CausalFlowBesideBar = styled.div<{ $dragOver?: boolean }>`
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 6px 2px 0;
-  border-top: 1px dashed
-    ${({ $dragOver, theme }) =>
-      $dragOver ? ledgerAccent(theme.mode) : ledgerHairline(theme.mode)};
+  padding: 4px 2px;
+  border-radius: 10px;
   background: ${({ $dragOver, theme }) =>
     $dragOver ? ledgerAccentSubtle(theme.mode) : 'transparent'};
+  outline: ${({ $dragOver, theme }) => ($dragOver ? `1.5px dashed ${ledgerAccent(theme.mode)}` : 'none')};
 `
 
 const CausalFlowBesideLabel = styled.span`
-  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 6px;
+  font-size: 12.5px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.secondary};
-  margin-right: 2px;
 `
 
 const Group = styled.div<{ $dragOver?: boolean }>`

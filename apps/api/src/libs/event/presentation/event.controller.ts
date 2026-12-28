@@ -35,6 +35,11 @@ import { MilitaryEventService } from '../application/military-event.service'
 import { EventSideService } from '../application/event-side.service'
 import { EventSeriesService } from '../application/event-series.service'
 import { columnsToPoint } from '../../shared/structured-point'
+import {
+  primaryRowsByKey,
+  removeSwitchedParticipant,
+  switchParticipantSide,
+} from '../application/event-country-participant.service'
 import { EventRelationService } from '../application/event-relation.service'
 import {
   CreateEventDto,
@@ -537,9 +542,28 @@ export class EventController {
     const relatedHistoricalCountryIds: string[] = []
     const relatedCountries: any[] = []
     const relatedHistoricalCountries: any[] = []
-    
+    /** 편을 바꿔 생긴 같은 나라의 뒷줄 — 목록(위 두 배열)엔 나라당 첫 줄만 싣는다 */
+    const countrySwitches: any[] = []
+
     if (event.countryRelations && Array.isArray(event.countryRelations)) {
+      const primaryIds = new Set(
+        [...primaryRowsByKey(event.countryRelations as any[]).values()].map((row: any) => row.id),
+      )
       event.countryRelations.forEach((relation: any) => {
+        if (relation.id && !primaryIds.has(relation.id)) {
+          const name = relation.country?.name ?? relation.historicalCountry?.name
+          if (name) {
+            countrySwitches.push({
+              countryId: relation.countryId ?? null,
+              historicalCountryId: relation.countryId ? null : (relation.historicalCountryId ?? null),
+              name,
+              flagEmoji: relation.country?.flagEmoji ?? null,
+              role: relation.role ?? null,
+              ...participantMembership(relation),
+            })
+          }
+          return
+        }
         if (relation.countryId && relation.country) {
           relatedCountryIds.push(relation.countryId)
           relatedCountries.push({
@@ -718,6 +742,7 @@ export class EventController {
       relatedHistoricalCountryIds: relatedHistoricalCountryIds.length > 0 ? relatedHistoricalCountryIds : undefined,
       relatedCountries: relatedCountries.length > 0 ? relatedCountries : undefined,
       relatedHistoricalCountries: relatedHistoricalCountries.length > 0 ? relatedHistoricalCountries : undefined,
+      countrySwitches: countrySwitches.length > 0 ? countrySwitches : undefined,
       /**
        * 이 사건에 걸린 조약 요약 — 상세(loadEventDetail) 경로에서만 include되므로
        * 로드됐을 때만 실린다(conditional 계약). 서명국·조항 전문은 /treaties/:id가 정본.
@@ -3642,6 +3667,41 @@ export class EventController {
     @Request() req?: any,
   ): Promise<void> {
     await this.eventRelationService.remove(id, relationId, req.user?.id)
+  }
+
+  // ========================================================================
+  // 편 바꾸기 — 같은 나라가 시기에 따라 다른 진영
+  // ========================================================================
+
+  /**
+   * 참여국 줄을 그 시점에 다른 진영으로 넘긴다 — 앞줄은 그 시점 이탈, 새 줄은 그 시점 가담.
+   * @tag events
+   */
+  @Post(':id/participants/:participantId/switch-side')
+  async switchParticipantSide(
+    @Param('id') id: string,
+    @Param('participantId') participantId: string,
+    @Body() body: { sideId: string; at: { era: 'BC' | 'AD'; year: number; month?: number | null; day?: number | null }; reason?: string | null },
+    @Request() req?: { user?: { id?: string } },
+  ): Promise<{ participantId: string }> {
+    await assertEventOwnership(this.prisma, id, req?.user?.id, { action: '수정', deleted: 'conflict' })
+    if (!body?.at) throw new BadRequestException('편을 바꾼 시점이 필요합니다.')
+    const row = await this.prisma.$transaction((tx) => switchParticipantSide(tx, id, participantId, body))
+    return { participantId: row.id }
+  }
+
+  /**
+   * 편을 바꿔 생긴 뒷줄 지우기 — 나라의 첫 줄은 지우지 않는다.
+   * @tag events
+   */
+  @Delete(':id/participants/:participantId/switch-side')
+  async removeSwitchedParticipant(
+    @Param('id') id: string,
+    @Param('participantId') participantId: string,
+    @Request() req?: { user?: { id?: string } },
+  ): Promise<void> {
+    await assertEventOwnership(this.prisma, id, req?.user?.id, { action: '수정' })
+    await this.prisma.$transaction((tx) => removeSwitchedParticipant(tx, id, participantId))
   }
 
   // ========================================================================

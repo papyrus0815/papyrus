@@ -720,7 +720,7 @@ export function EventOverviewPanel({
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 $active={Boolean(selectedGroupLabel)}
-                title={selectedGroupLabel ? `묶음: ${selectedGroupLabel}` : '묶음으로 거르기'}
+                title={selectedGroupLabel ? `묶음: ${selectedGroupLabel} — 눌러서 다른 묶음·전체` : '묶음으로 거르기 — 한 묶음만 남겨 연표·지도에 보기'}
               >
                 {selectedGroupItem && (
                   <S.GroupDot $color={S.groupColor(selectedGroupItem.index, theme.mode)} aria-hidden="true" />
@@ -783,7 +783,7 @@ export function EventOverviewPanel({
             )
           })}
         </S.ViewIcons>
-        <PopoverMenu items={moreMenu} ariaLabel="다른 보기" title="다른 보기 — 참여국 · 집계 · 3D" size="sm" />
+        <PopoverMenu items={moreMenu} ariaLabel="다른 보기" title="다른 보기 — 참여국 · 집계 · 3D 시공간" size="sm" />
       </S.SectionNav>
       <div
         ref={contentTopRef}

@@ -12,7 +12,7 @@ import { Link } from 'react-router-dom'
 import { type UpdateEventDto } from '@/shared/api/events'
 import { formatYearLabel } from '@/shared/lib/iso-date'
 import { pathKeys } from '@/shared/router'
-import { InlineText } from '@/shared/ui/inline-edit'
+import { InlineText, useInlineReadOnly } from '@/shared/ui/inline-edit'
 import { PopoverMenu, type PopoverMenuEntry } from '@/shared/ui/popover-menu'
 import { SelectModal } from '@/shared/ui/select-modal/select-modal'
 
@@ -62,6 +62,7 @@ export function ParentBlock({
   extrasAddRef,
 }: ParentBlockProps) {
   const prefetchEvent = usePrefetchEventDetail()
+  const readOnly = useInlineReadOnly()
   const parentEvent = event.parentEvent
 
   // 추가 상위 칩의 연결 사유 편집 라인 — 한 번에 하나만 펼침(칩 행 밀도 유지).
@@ -198,8 +199,12 @@ export function ParentBlock({
       <NetStyles.ParentZoneHead>
         <NetStyles.ParentZoneTitleGroup>
           <NetStyles.ParentZoneTitle>소속된 큰 사건</NetStyles.ParentZoneTitle>
-          <NetStyles.ParentZoneHint>이 사건이 속한 큰 사건과 상위 계보 경로입니다.</NetStyles.ParentZoneHint>
+          {!readOnly && (
+            <NetStyles.ParentZoneHint>이 사건이 속한 큰 사건과 상위 계보 경로입니다.</NetStyles.ParentZoneHint>
+          )}
         </NetStyles.ParentZoneTitleGroup>
+        {/* 읽기 모드 — 변경·관리 단추 없이 경로만 */}
+        {!readOnly && (
         <NetStyles.MembershipActions>
           {parentEvent ? (
             <>
@@ -235,6 +240,7 @@ export function ParentBlock({
             </HeaderControlBtn>
           )}
         </NetStyles.MembershipActions>
+        )}
       </NetStyles.ParentZoneHead>
       <NetStyles.MembershipRow>
         {parentEvent && (
@@ -264,6 +270,7 @@ export function ParentBlock({
           {parentEndYear != null && parentEndYear !== parentStartYear ? `–${formatYearLabel(parentEndYear)}` : ''}) 밖에
           {' '}{outsideBy}년 떨어져 있습니다 — 날짜 오타이거나 상위를 잘못 고른 것일 수 있습니다{' '}
           <NetStyles.TextBtn
+            data-edit-only=""
             type="button"
             onClick={onOpenParentModal}
             aria-label="기간 불일치 상위 사건 변경"
@@ -283,11 +290,13 @@ export function ParentBlock({
           <span>
             {chapterName(currentChapterId)}
             {reach.to != null && reach.from != null && reach.to > reach.from ? ` → ${phaseReachLabel(reach)}에 걸침` : ''}
-            {manualChapter ? ' · 직접 지정' : ' · 날짜로 자동'}
+            {readOnly ? '' : manualChapter ? ' · 직접 지정' : ' · 날짜로 자동'}
           </span>
-          <NetStyles.TextBtn type="button" onClick={() => setChapterPickerOpen(true)} aria-label="국면 바꾸기">
-            바꾸기
-          </NetStyles.TextBtn>
+          {!readOnly && (
+            <NetStyles.TextBtn type="button" onClick={() => setChapterPickerOpen(true)} aria-label="국면 바꾸기">
+              바꾸기
+            </NetStyles.TextBtn>
+          )}
           <SelectModal
             isOpen={chapterPickerOpen}
             onClose={() => setChapterPickerOpen(false)}

@@ -497,7 +497,7 @@ export function MapPanel({
         {node.title}
         {node.location?.trim() && <span className="place">{node.location}</span>}
       </button>
-      <PinButton type="button" onClick={() => setPinning(node)} aria-label="지도에 찍기" title="지도에 찍기">
+      <PinButton type="button" onClick={() => setPinning(node)} aria-label="지도에 찍기" title="지도에 찍기 — 이 사건이 일어난 자리를 지도에서 고르기">
         <LuMapPinPlus aria-hidden />
       </PinButton>
       {candidates.has(node.id) && (
@@ -560,7 +560,7 @@ export function MapPanel({
               aria-pressed={route}
               onClick={() => setRoute((previous) => !previous)}
               aria-label="시간 순으로 잇기"
-              title="시간 순으로 잇기"
+              title="시간 순으로 잇기 — 핀을 일어난 차례대로 점선으로"
             >
               <LuRoute aria-hidden />
             </S.ViewSwitchItem>

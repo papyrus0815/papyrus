@@ -1,5 +1,93 @@
 [
   {
+    "id": "wl-20261228-022",
+    "date": "2026-12-28",
+    "title": "사건 상세 — 읽기 모드 정리(빈 탭·빈 조약 걷기, 요약 펼침)·여백·국면 첫 행 연도·대표 사진 채우기",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "읽는 사람에게 갈 곳 없는 것(빈 탭·빈 조약 칸·같은 길이뿐인 시기별 진영 띠)을 걷고, 섹션 여백을 줄이고, 국면이 바뀌는 첫 행에 연도를 쓰고, 비율이 비슷한 대표 사진은 틀을 채운다.",
+    "details": [
+      "읽기 모드: 빈 탭(참여·결과·연관·자료·하위)은 탭 줄에서 걷는다 — 열린 탭은 남기고, ←/→ 이동도 건너뛴다. 편집 모드는 예전처럼 흐리게",
+      "읽기 모드: 조약이 없으면 '아직 연결된 조약…+ 연결' 칸을 통째로 걷고, 있을 때도 연결·만들기 단추는 숨긴다",
+      "읽기 모드: 개요 아래 배경·전개·여파·조약이 없으면 요약을 접지 않고 다 펼친다(베르사유 강화조약 체결)",
+      "시기별 진영 띠: 가담·이탈·편 바꿈이 하나도 없으면 읽기 모드에선 숨기고, 편집 모드에선 '시기별 진영 · 모두 처음부터 끝까지' 한 줄로 접는다(informative 판정 + 스펙)",
+      "섹션 사이 80→56px(모바일 56→40), 제목↔본문 28→18px",
+      "전개 연표: 국면 머리 바로 아래 첫 행은 앞 국면과 견주지 않고 연도부터('8.23 ~ 1941.1.23' → '1939.8.23 ~ 1941.1.23')",
+      "대표 사진: 사진·틀 비율 차이 1.45배 안쪽이면 cover(위 30% 기준)로 채우고, 길쭉한 사진만 contain + 흐린 배경. 틀 테두리 제거",
+      "검증: 상세 관련 jest 11 스위트 102 통과, 좁은 tsc 신규 오류 0, 변경 파일 lint 0. 2차 세계대전·베르사유 읽기/편집 화면 확인"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx",
+      "apps/web-admin/src/pages/events/detail/styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/detail-treaties.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-hero.tsx",
+      "apps/web-admin/src/pages/events/detail/components/hero-thumbnail.tsx",
+      "apps/web-admin/src/pages/events/detail/components/collection-development.tsx",
+      "apps/web-admin/src/pages/events/detail/components/actors/side-timeline-strip.tsx",
+      "apps/web-admin/src/pages/events/detail/components/actors/side-timeline.lib.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-021",
+    "date": "2026-12-28",
+    "title": "참여 진영 시기별 — 편 바꾸기와 '시기별 진영' 띠",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "같은 나라가 시기에 따라 다른 진영에 설 수 있게 했다(이탈리아 1943, 루마니아 1944 등). 참여 탭에 나라별 진영 막대를 사건 기간 위에 그리는 '시기별 진영' 띠를 두고, 편집 모드에서 ⇄로 편을 바꾼다.",
+    "details": [
+      "서버: 참여국 줄은 나라당 '첫 줄'(먼저 만든 줄)만 목록 편집(sync·patchRows)이 다루고, 편을 바꿔 생긴 뒷줄은 건드리지 않는다. 나라를 빼면 뒷줄까지 함께 빠진다",
+      "POST /events/:id/participants/:participantId/switch-side — 앞줄은 그 시점 이탈(비어 있을 때만)·사유, 같은 나라 새 줄은 새 진영에 그 시점 가담. 같은 진영·다른 사건 진영·가담보다 이른 시점은 400",
+      "DELETE 같은 경로 — 뒷줄만 지우고, 앞줄의 같은 시점 이탈도 비운다. 첫 줄은 지울 수 없다",
+      "상세 응답: relatedCountries·relatedHistoricalCountries엔 나라당 첫 줄만, 뒷줄은 countrySwitches로 따로. 조망(overview)은 나라 하나로 센다",
+      "프론트: side-timeline.lib(소수 연도 축·눈금·막대·이음매) + SideTimelineStrip — 편 바꾼 나라를 위로, ⇄ 이음매 표지, 막대 툴팁(기간·가담/이탈 사유), 마우스 위치의 시점 안내선, 10개 넘으면 +N",
+      "편집 모드: 줄 끝 ⇄ → 진영 알약·언제(1943.10)·왜 한 줄 폼, 뒷줄 막대에 × 지우기. 읽기 모드엔 편집 칸 없음",
+      "검증: api 스펙 event 112, 편 바꾸기 스펙 6, web actors 23 + 띠 lib 3 통과. 시험 서버(8100/3100)에서 2차 세계대전 이탈리아 편 바꾸기→표시→지우기(원상 복구) 확인"
+    ],
+    "files": [
+      "apps/api/src/libs/event/application/event-country-participant.service.ts",
+      "apps/api/src/libs/event/application/event-country-switch.spec.ts",
+      "apps/api/src/libs/event/application/event-overview.service.ts",
+      "apps/api/src/libs/event/presentation/event.controller.ts",
+      "apps/api/src/libs/event/presentation/dto/event.response.ts",
+      "apps/web-admin/src/pages/events/detail/components/actors/side-timeline.lib.ts",
+      "apps/web-admin/src/pages/events/detail/components/actors/side-timeline-strip.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-actors.tsx",
+      "apps/web-admin/src/pages/events/detail/use-event-detail.ts",
+      "apps/web-admin/src/shared/api/event-sides.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-019",
+    "date": "2026-12-28",
+    "title": "단추 hover 설명 — 전역 말풍선 레이어",
+    "category": "ui",
+    "status": "done",
+    "summary": "글자 단추를 아이콘으로 바꾸며 설명을 title에 옮겼는데, 브라우저 기본 툴팁은 1초쯤 늦게 작게 떠 '설명이 없다'로 읽혔고 ⋯처럼 title이 없는 아이콘 단추는 아예 설명이 없었다.",
+    "details": [
+      "HoverTipLayer(shared/ui/hover-tip) 앱 뿌리에 한 번 — title 단 단추·링크·탭·?(role=img)와 글자 없는 아이콘 단추의 aria-label을 바로 뜨는 말풍선으로(0.28초, 훑을 땐 즉시), 키보드 초점에도",
+      "떠 있는 동안 title을 떼어 기본 툴팁 겹침 방지, 아이콘 단추는 그동안 aria-label로 이름 유지, 떠나면 복원",
+      "\\n 줄바꿈, 위가 모자라면 아래, 지도(leaflet)·[data-no-tip] 제외",
+      "설명 보강: 2D/3D·바로/한 단 더·사슬/소속 구조, 3D 층·돌리기·전체 화면, 흐름으로·관계망 지도, 시간 순으로 잇기·지도에 찍기, 묶음 고르기·다른 보기"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/hover-tip/hover-tip-layer.tsx",
+      "apps/web-admin/src/shared/ui/hover-tip/hover-tip-layer.spec.tsx",
+      "apps/web-admin/src/shared/ui/hover-tip/index.ts",
+      "apps/web-admin/src/app/app.tsx",
+      "apps/web-admin/src/pages/events/mindmap/event-relation-mindmap.tsx",
+      "apps/web-admin/src/pages/events/mindmap/mindmap-3d-canvas.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-network.tsx",
+      "apps/web-admin/src/pages/events/overview/overview-map-panel.tsx",
+      "apps/web-admin/src/pages/events/overview/event-overview.page.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261228-017",
     "date": "2026-12-28",
     "title": "사료 리서치 페이지 디자인 개편 — 중앙 사료 열람실·알약 탭·파스텔 각주·4면 균일 카드",

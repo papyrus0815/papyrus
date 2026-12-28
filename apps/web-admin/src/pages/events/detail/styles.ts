@@ -614,11 +614,12 @@ export const TabCount = styled.span<{ $active?: boolean }>`
 export const TabStage = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 80px;
+  /* 섹션 사이 — 80px이면 배경→전개→여파가 한 글로 이어 읽히지 않고 끊겨 보였다 */
+  gap: 56px;
   width: 100%;
 
   @media (max-width: 768px) {
-    gap: 56px;
+    gap: 40px;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -1284,7 +1285,8 @@ export const RailSubLabel = styled.span`
 export const Section = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  /* 제목과 본문 — 28px이면 제목이 본문과 떨어져 떠 보였다 */
+  gap: 18px;
   scroll-margin-top: 108px;
 
   &[data-arrival-flash='true'] h2,

@@ -36,6 +36,8 @@ export function HeroThumbnail({ event, onPatch, onOpenMedia }: HeroThumbnailProp
   const [uploading, setUploading] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  /** 채워 자를까(cover) — 사진 비율이 틀과 비슷하면 채운다. 원본은 '확대'로 본다 */
+  const [fill, setFill] = useState(false)
 
   /* 갤러리(detail-appendix)와 같은 순서 — 대표 먼저, 그다음 order */
   const images = (event.eventImages ?? []).slice().sort((left, right) => {
@@ -118,13 +120,25 @@ export function HeroThumbnail({ event, onPatch, onOpenMedia }: HeroThumbnailProp
   return (
     <Slot>
       <Frame data-drag={dragOver || undefined} {...dragHandlers}>
-        <Backdrop aria-hidden style={{ backgroundImage: `url("${src}")` }} />
+        {!fill && <Backdrop aria-hidden style={{ backgroundImage: `url("${src}")` }} />}
         <ImageButton
           type="button"
           onClick={() => setLightboxIndex(0)}
           aria-label={`대표 이미지${primary.caption ? ` — ${primary.caption}` : ''} · 크게 보기`}
         >
-          <img src={src} alt="" loading="eager" decoding="async" />
+          <img
+            src={src}
+            alt=""
+            loading="eager"
+            decoding="async"
+            data-fit={fill ? 'cover' : 'contain'}
+            onLoad={(loadEvent) => {
+              const image = loadEvent.currentTarget
+              const frame = image.parentElement?.parentElement
+              if (!image.naturalWidth || !image.naturalHeight || !frame) return
+              setFill(shouldFillFrame(image.naturalWidth / image.naturalHeight, frame.clientWidth / Math.max(frame.clientHeight, 1)))
+            }}
+          />
         </ImageButton>
         <FrameActions>
           <FrameAction type="button" onClick={() => setLightboxIndex(0)} title="원본 비율로 크게 보기">
@@ -163,6 +177,17 @@ export function HeroThumbnail({ event, onPatch, onOpenMedia }: HeroThumbnailProp
 
 /* ───────────────────────── 조판 ───────────────────────── */
 
+/**
+ * 사진 비율이 틀 비율과 1.45배 안쪽이면 채워 자른다(가장자리만 조금 잘린다).
+ * 흑백 사진을 contain으로 두면 양옆을 메운 흐린 배경이 회색 띠로 보였다(2차 세계대전 대표 사진).
+ * 아주 길쭉한 사진(세로 포스터·파노라마)만 contain + 흐린 배경으로 온전히 보인다.
+ */
+export function shouldFillFrame(imageRatio: number, frameRatio: number): boolean {
+  if (!Number.isFinite(imageRatio) || !Number.isFinite(frameRatio) || imageRatio <= 0 || frameRatio <= 0) return false
+  const difference = imageRatio > frameRatio ? imageRatio / frameRatio : frameRatio / imageRatio
+  return difference <= 1.45
+}
+
 const Slot = styled.div`
   grid-area: thumb;
   min-width: 0;
@@ -183,7 +208,6 @@ const Frame = styled.div`
   max-height: 184px;
   width: 100%;
   border-radius: ${RADIUS.MD};
-  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1f1f1f' : '#f5f5f5')};
 
   @container eventdetail (min-width: 1240px) {
@@ -227,6 +251,10 @@ const ImageButton = styled.button`
     width: 100%;
     height: 100%;
     object-fit: contain;
+    &[data-fit='cover'] {
+      object-fit: cover;
+      object-position: center 30%;
+    }
     transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   }
 

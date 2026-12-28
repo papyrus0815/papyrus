@@ -35,7 +35,7 @@ import {
 } from '@/shared/api/treaty'
 import { pathKeys } from '@/shared/router'
 import { confirm } from '@/shared/ui/confirm-dialog/confirm'
-import { InlineSelect } from '@/shared/ui/inline-edit'
+import { InlineSelect, useInlineReadOnly } from '@/shared/ui/inline-edit'
 import { SelectModal } from '@/shared/ui/select-modal/select-modal'
 import { notify } from '@/shared/ui/toast'
 
@@ -65,6 +65,7 @@ interface DetailTreatiesProps {
 
 export function DetailTreaties({ event, onInvalidate, openLinkSeq = 0 }: DetailTreatiesProps) {
   const queryClient = useQueryClient()
+  const readOnly = useInlineReadOnly()
   const [linkModalOpen, setLinkModalOpen] = useState(openLinkSeq > 0)
 
   useEffect(() => {
@@ -268,13 +269,16 @@ export function DetailTreaties({ event, onInvalidate, openLinkSeq = 0 }: DetailT
       (event.relatedHistoricalCountries?.length ?? 0) >
     0
 
+  // 읽는 사람에게 '아직 없습니다 + 연결 단추'는 할 일이 아니다 — 빈 조약 칸은 통째로 걷는다
+  if (readOnly && treaties.length === 0) return null
+
   return (
     <S.Section id="treaties">
       <S.SectionHeaderGroup>
         <S.SectionHeader>
           <S.SectionTitle>조약</S.SectionTitle>
           {treaties.length > 0 && <S.SectionSubtitle>{treaties.length}</S.SectionSubtitle>}
-          {treaties.length > 0 && (
+          {treaties.length > 0 && !readOnly && (
             <S.SectionActions>
               <HeaderControlBtn type="button" onClick={() => setLinkModalOpen(true)}>
                 기존 조약 연결

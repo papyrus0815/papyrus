@@ -19,6 +19,7 @@ import { getTheme } from '@/shared/styles/theme'
 import { useThemeStore } from '@/shared/styles/theme.store'
 import { Z_INDEX } from '@/shared/styles/z-index'
 import { ConfirmHost } from '@/shared/ui/confirm-dialog'
+import { HoverTipLayer } from '@/shared/ui/hover-tip'
 import { EnvConfigModal } from '@/shared/ui/env-config-modal/env-config-modal.ui'
 import { logError } from '@/shared/ui/error-handler/error-handler.lib'
 import { ErrorHandler } from '@/shared/ui/error-handler/error.handler.ui'
@@ -273,6 +274,8 @@ export default function App() {
               <ThemedToaster />
               {/* 명령형 confirm() 호스트 (window.confirm 대체) */}
               <ConfirmHost />
+              {/* 단추 hover 설명 — title을 바로 뜨는 말풍선으로 */}
+              <HoverTipLayer />
               {/* 환경 변수 설정 모달 */}
               {showModal && (
                 <EnvConfigModal
