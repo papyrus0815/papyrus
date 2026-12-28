@@ -3,7 +3,10 @@ import {
   eventCountryRoleLabel,
   extractYearSuggestionFromTitle,
   findReplacementForMismatchedCountry,
+  formatPointShort,
+  membershipPeriodLabel,
   moveParticipant,
+  parseCompactPoint,
   participantKey,
   quickRoleDescriptionPresets,
   readRecentParticipants,
@@ -83,12 +86,79 @@ describe('country-participant 유틸', () => {
     expect(eventCountryRoleHint(null)).toBeNull()
   })
 
-  it('toParticipants — 현대·역사 국가를 sortOrder 순으로 한 배열에 합친다', () => {
+  it('toParticipants — 현대·역사 국가를 sortOrder 순으로 한 배열에 합치고 가담·이탈 시점과 사유를 보존한다', () => {
     const merged = toParticipants(
-      [{ id: 'fr', role: 'PARTICIPANT', sortOrder: 1 }],
-      [{ id: 'prussia', role: 'INITIATOR', sortOrder: 0 }],
+      [
+        {
+          id: 'us',
+          role: 'PARTICIPANT',
+          sortOrder: 1,
+          join: { era: 'AD', year: 1917, month: 4, day: 6, precision: 'day' },
+          joinReason: '무제한 잠수함 작전',
+        },
+      ],
+      [
+        {
+          id: 'russia-empire',
+          role: 'INITIATOR',
+          sortOrder: 0,
+          withdraw: { era: 'AD', year: 1918, month: 3, day: null, precision: 'month' },
+          withdrawReason: '브레스트-리토프스크 조약',
+        },
+      ],
     )
-    expect(merged.map(participantKey)).toEqual(['h:prussia', 'm:fr'])
+    expect(merged.map(participantKey)).toEqual(['h:russia-empire', 'm:us'])
+    expect(merged[0]?.withdraw).toEqual({
+      era: 'AD',
+      year: 1918,
+      month: 3,
+      day: null,
+      precision: 'month',
+    })
+    expect(merged[0]?.withdrawReason).toBe('브레스트-리토프스크 조약')
+    expect(merged[1]?.join).toEqual({
+      era: 'AD',
+      year: 1917,
+      month: 4,
+      day: 6,
+      precision: 'day',
+    })
+    expect(merged[1]?.joinReason).toBe('무제한 잠수함 작전')
+  })
+
+  it('parseCompactPoint · formatPointShort · membershipPeriodLabel — 가담·이탈 시점을 파싱하고 포맷한다', () => {
+    const parsedJoin = parseCompactPoint('1917.4.6')
+    const parsedWithdraw = parseCompactPoint('1918-03')
+    const parsedBc = parseCompactPoint('기원전 44.3')
+    expect(parsedJoin).toEqual({
+      era: 'AD',
+      year: 1917,
+      month: 4,
+      day: 6,
+      precision: 'day',
+    })
+    expect(parsedWithdraw).toEqual({
+      era: 'AD',
+      year: 1918,
+      month: 3,
+      day: null,
+      precision: 'month',
+    })
+    expect(parsedBc).toEqual({
+      era: 'BC',
+      year: 44,
+      month: 3,
+      day: null,
+      precision: 'month',
+    })
+    expect(parseCompactPoint('')).toBeNull()
+    expect(parseCompactPoint('1917.13')).toBe('invalid')
+    if (parsedJoin !== 'invalid' && parsedWithdraw !== 'invalid') {
+      expect(formatPointShort(parsedJoin)).toBe('1917.4.6')
+      expect(
+        membershipPeriodLabel({ join: parsedJoin, withdraw: parsedWithdraw }),
+      ).toBe('1917.4.6 가담 · 1918.3 이탈')
+    }
   })
 
   it('suggestCountriesFromTitle — 양자 약칭(청일·독소 등)과 국가명을 사건명·연도에 맞춰 추천하고 이미 추가된 나라는 제외한다', () => {

@@ -217,7 +217,12 @@ export function ActorsLedgerTable({
                         {roleText}
                       </RoleCellTag>
                       {(participation || period) && (
-                        <SubMetaLine>
+                        <SubMetaLine
+                          title={
+                            [row.joinReason, row.withdrawReason].filter(Boolean).join(' / ') ||
+                            undefined
+                          }
+                        >
                           {[participation, period].filter(Boolean).join(' · ')}
                         </SubMetaLine>
                       )}

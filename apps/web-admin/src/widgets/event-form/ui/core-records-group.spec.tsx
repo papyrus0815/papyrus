@@ -1658,4 +1658,56 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
       },
     ])
   })
+
+  it('진영 보드(SidesField)의 소속 국가 칩에서 가담·이탈 시점 및 사유를 인라인으로 기입하고 칩에 표시한다', () => {
+    const onUpdateParticipant = jest.fn()
+    const initialDrafts: RegisterFacetDrafts = {
+      ...emptyRegisterFacetDrafts(),
+      sides: {
+        names: ['협상국', '동맹국'],
+        assignment: { 'm:us': 'A', 'h:de': 'B' },
+      },
+    }
+
+    renderGroup(
+      <CoreRecordsGroup
+        type="WAR"
+        domain="MILITARY"
+        drafts={initialDrafts}
+        onDraftsChange={jest.fn()}
+        participants={[
+          {
+            countryId: 'us',
+            role: 'PARTICIPANT',
+            join: { era: 'AD', year: 1917, month: 4, day: null, precision: 'month' },
+          },
+          { historicalCountryId: 'de', role: 'INITIATOR' },
+        ]}
+        participantName={(row) => (row.countryId === 'us' ? '미국' : '독일 제국')}
+        onUpdateParticipant={onUpdateParticipant}
+        onAddCountryWithRole={jest.fn()}
+        onRemoveParticipant={jest.fn()}
+        eventTitle="제1차 세계 대전"
+        playClickSound={jest.fn()}
+      />,
+    )
+
+    expect(screen.getByText('미국 · 1917.4 가담')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '미국 진영 가담·이탈 시점 기입' }))
+    fireEvent.change(screen.getByLabelText('미국 가담 시점'), {
+      target: { value: '1917.4.6' },
+    })
+    fireEvent.change(screen.getByLabelText('미국 가담 경위'), {
+      target: { value: '무제한 잠수함 작전' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '적용' }))
+
+    expect(onUpdateParticipant).toHaveBeenCalledWith('m:us', {
+      join: { era: 'AD', year: 1917, month: 4, day: 6, precision: 'day' },
+      joinReason: '무제한 잠수함 작전',
+      withdraw: null,
+      withdrawReason: null,
+    })
+  })
 })

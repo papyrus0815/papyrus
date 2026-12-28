@@ -1,4 +1,4 @@
-import { type DragEvent, Fragment, type ReactNode, useMemo } from 'react'
+import { type DragEvent, Fragment, type ReactNode, useMemo, useState } from 'react'
 
 import {
   FiAlertTriangle,
@@ -6,6 +6,7 @@ import {
   FiArrowUp,
   FiBarChart2,
   FiChevronDown,
+  FiClock,
   FiEdit2,
   FiUserPlus,
 } from 'react-icons/fi'
@@ -22,12 +23,15 @@ import { pathKeys } from '@/shared/router'
 import { confirm } from '@/shared/ui/confirm-dialog/confirm'
 import { PopoverMenu, type PopoverMenuEntry } from '@/shared/ui/popover-menu'
 import { shouldInterceptEntityClick } from '@/widgets/country/country-inline-modal'
+import { notify } from '@/shared/ui/toast'
 
 import { type HeadAtTime } from '../contemporary-heads.lib'
 import {
   type CountryRowData,
   countryRowKey,
+  formatPointShort,
   membershipPeriodLabel,
+  parseCompactPoint,
   PARTICIPATION_LABEL,
 } from './actors.lib'
 import {
@@ -52,6 +56,10 @@ import {
   HeadQuickLinkBtn,
   HistoricalCountryName,
   MismatchNote,
+  PeriodInlineActions,
+  PeriodInlineEditor,
+  PeriodInlineField,
+  PeriodInlineGrid,
   QuickSideAssignBtn,
   ReplaceCountryBtn,
   roleVisualToneOf,
@@ -158,6 +166,54 @@ export function ActorCountryRow({
 
   const summaryFigures = useMemo(() => figures.slice(0, 4), [figures])
   const showContemporaryHead = !children && Boolean(contemporaryHead)
+  const hasSideContext = Boolean(row.sideId || side || sideOptions.length > 1)
+  const hasExistingPeriod = Boolean(
+    row.join || row.withdraw || row.joinReason?.trim() || row.withdrawReason?.trim(),
+  )
+
+  const [periodEditing, setPeriodEditing] = useState(false)
+  const [joinDraft, setJoinDraft] = useState('')
+  const [joinReasonDraft, setJoinReasonDraft] = useState('')
+  const [withdrawDraft, setWithdrawDraft] = useState('')
+  const [withdrawReasonDraft, setWithdrawReasonDraft] = useState('')
+
+  const openPeriodEditor = () => {
+    setJoinDraft(formatPointShort(row.join) ?? '')
+    setJoinReasonDraft(row.joinReason ?? '')
+    setWithdrawDraft(formatPointShort(row.withdraw) ?? '')
+    setWithdrawReasonDraft(row.withdrawReason ?? '')
+    setPeriodEditing(true)
+  }
+
+  const savePeriodEditor = () => {
+    const parsedJoin = parseCompactPoint(joinDraft)
+    if (parsedJoin === 'invalid') {
+      notify.error('가담 시점 형식을 확인해 주세요 (예: 1917, 1917.4, 1917.4.6)')
+      return
+    }
+    const parsedWithdraw = parseCompactPoint(withdrawDraft)
+    if (parsedWithdraw === 'invalid') {
+      notify.error('이탈 시점 형식을 확인해 주세요 (예: 1918, 1918.3)')
+      return
+    }
+    onUpdate(rowKey, {
+      join: parsedJoin,
+      joinReason: joinReasonDraft.trim() || null,
+      withdraw: parsedWithdraw,
+      withdrawReason: withdrawReasonDraft.trim() || null,
+    })
+    setPeriodEditing(false)
+  }
+
+  const clearPeriodEditor = () => {
+    onUpdate(rowKey, {
+      join: null,
+      joinReason: null,
+      withdraw: null,
+      withdrawReason: null,
+    })
+    setPeriodEditing(false)
+  }
 
   const metaSegments = useMemo(() => {
     const items: Array<{ key: string; node: ReactNode }> = []
@@ -180,15 +236,30 @@ export function ActorCountryRow({
       })
     }
     if (period) {
+      const reasonText = [row.joinReason?.trim(), row.withdrawReason?.trim()]
+        .filter(Boolean)
+        .join(' / ')
+      const periodTooltip = [
+        reasonText || null,
+        !readOnly ? '클릭하여 가담·이탈 시점 편집' : null,
+      ]
+        .filter(Boolean)
+        .join(' — ')
       items.push({
         key: 'period',
-        node: (
-          <span
-            title={
-              [row.joinReason, row.withdrawReason].filter(Boolean).join(' / ') || undefined
-            }
+        node: !readOnly ? (
+          <FigureInlineBtn
+            type="button"
+            title={periodTooltip || undefined}
+            onClick={openPeriodEditor}
           >
+            <span>{period}</span>
+            {reasonText && <span>({reasonText})</span>}
+          </FigureInlineBtn>
+        ) : (
+          <span title={reasonText || undefined}>
             {period}
+            {reasonText ? ` (${reasonText})` : ''}
           </span>
         ),
       })
@@ -259,6 +330,8 @@ export function ActorCountryRow({
     historicalCue,
     participation,
     period,
+    row.join,
+    row.withdraw,
     row.joinReason,
     row.withdrawReason,
     row.name,
@@ -339,6 +412,12 @@ export function ActorCountryRow({
         icon: <FiEdit2 size={13} />,
         onSelect: () => onOpenEdit(),
       },
+      {
+        id: 'edit-period',
+        label: hasExistingPeriod ? '가담·이탈 시점 수정' : '진영 가담·이탈 시점 기입',
+        icon: <FiClock size={13} />,
+        onSelect: () => openPeriodEditor(),
+      },
       ...(onAddDelegate
         ? ([
             {
@@ -409,6 +488,7 @@ export function ActorCountryRow({
     onUpdate,
     rowKey,
     figures.length,
+    hasExistingPeriod,
   ])
 
   return (
@@ -533,14 +613,26 @@ export function ActorCountryRow({
                     </GhostRowBtn>
                   </>
                 ) : (
-                  <GhostRowBtn
-                    type="button"
-                    onClick={onOpenEdit}
-                    title={`${row.name} 역할 · 한 일 · 참전 시점 편집`}
-                  >
-                    <FiEdit2 aria-hidden />
-                    <span>편집</span>
-                  </GhostRowBtn>
+                  <>
+                    {hasSideContext && (
+                      <GhostRowBtn
+                        type="button"
+                        onClick={openPeriodEditor}
+                        title={`${row.name} 진영 가담·이탈 시점 기입`}
+                      >
+                        <FiClock aria-hidden />
+                        <span>시점</span>
+                      </GhostRowBtn>
+                    )}
+                    <GhostRowBtn
+                      type="button"
+                      onClick={onOpenEdit}
+                      title={`${row.name} 역할 · 한 일 · 참전 시점 편집`}
+                    >
+                      <FiEdit2 aria-hidden />
+                      <span>편집</span>
+                    </GhostRowBtn>
+                  </>
                 )}
                 <PopoverMenu
                   size="sm"
@@ -561,6 +653,85 @@ export function ActorCountryRow({
                 </Fragment>
               ))}
             </CountryMetaFlow>
+          )}
+
+          {periodEditing && !readOnly && (
+            <PeriodInlineEditor
+              role="region"
+              aria-label={`${row.name} 진영 가담·이탈 시점 편집`}
+              onKeyDown={(keyEvent) => {
+                if (keyEvent.key === 'Escape') {
+                  keyEvent.preventDefault()
+                  keyEvent.stopPropagation()
+                  setPeriodEditing(false)
+                } else if (
+                  keyEvent.key === 'Enter' &&
+                  !keyEvent.nativeEvent.isComposing
+                ) {
+                  keyEvent.preventDefault()
+                  savePeriodEditor()
+                }
+              }}
+            >
+              <PeriodInlineGrid>
+                <PeriodInlineField>
+                  <span>진영 가담 시점</span>
+                  <input
+                    type="text"
+                    autoFocus
+                    value={joinDraft}
+                    placeholder="예: 1917.4"
+                    aria-label={`${row.name} 가담 시점`}
+                    onChange={(changeEvent) => setJoinDraft(changeEvent.target.value)}
+                  />
+                </PeriodInlineField>
+                <PeriodInlineField>
+                  <span>가담 경위 (선택)</span>
+                  <input
+                    type="text"
+                    value={joinReasonDraft}
+                    placeholder="예: 무제한 잠수함 작전"
+                    aria-label={`${row.name} 가담 경위`}
+                    onChange={(changeEvent) => setJoinReasonDraft(changeEvent.target.value)}
+                  />
+                </PeriodInlineField>
+                <PeriodInlineField>
+                  <span>중도 이탈 시점</span>
+                  <input
+                    type="text"
+                    value={withdrawDraft}
+                    placeholder="예: 1918.3"
+                    aria-label={`${row.name} 이탈 시점`}
+                    onChange={(changeEvent) => setWithdrawDraft(changeEvent.target.value)}
+                  />
+                </PeriodInlineField>
+                <PeriodInlineField>
+                  <span>이탈 사유 (선택)</span>
+                  <input
+                    type="text"
+                    value={withdrawReasonDraft}
+                    placeholder="예: 브레스트-리토프스크 조약"
+                    aria-label={`${row.name} 이탈 사유`}
+                    onChange={(changeEvent) =>
+                      setWithdrawReasonDraft(changeEvent.target.value)
+                    }
+                  />
+                </PeriodInlineField>
+              </PeriodInlineGrid>
+              <PeriodInlineActions>
+                {hasExistingPeriod && (
+                  <button type="button" data-clear onClick={clearPeriodEditor}>
+                    시점 비우기
+                  </button>
+                )}
+                <button type="button" onClick={() => setPeriodEditing(false)}>
+                  취소
+                </button>
+                <button type="button" data-primary onClick={savePeriodEditor}>
+                  저장
+                </button>
+              </PeriodInlineActions>
+            </PeriodInlineEditor>
           )}
 
           {hasRoleDescription && (

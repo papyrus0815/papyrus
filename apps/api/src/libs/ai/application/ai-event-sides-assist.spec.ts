@@ -118,4 +118,60 @@ describe('buildSidesSuggestion', () => {
     })
     expect(result.sides).toEqual([])
   })
+
+  it('국가의 후발 가담·중도 이탈 시점은 사건 기간 안일 때만 제안하고 개전 당사국 시점은 걸러낸다', () => {
+    const sides: SidesRecordSide[] = [
+      { id: 'side-entente', name: '협상국', outcome: 'VICTORY', outcomeNote: '승리', description: '협상국 진영' },
+    ]
+    const actors = [
+      // 미배정 + 후발 참전
+      actor({ key: 'C1', targetId: 'm:us', name: '미국', sideId: null }),
+      // 이미 진영 배정됨 + 시점 미기록 → 중도 이탈 시점만 제안 가능
+      actor({ key: 'C2', targetId: 'h:russia', name: '러시아 제국', sideId: 'side-entente', hasJoin: false, hasWithdraw: false }),
+      // 미배정 + 개전 시점(1914.7)과 동일한 join → 불필요한 가담 시점 제거
+      actor({ key: 'C3', targetId: 'm:fr', name: '프랑스', sideId: null }),
+    ]
+    const result = buildSidesSuggestion(
+      sides,
+      actors,
+      {
+        sides: [{ ref: 'S1', name: '협상국', outcome: 'VICTORY' }],
+        assignments: [
+          { actor: 'C1', side: 1, join: '1917-04-06', joinReason: '무제한 잠수함 작전' },
+          { actor: 'C2', side: 1, withdraw: '1918.3', withdrawReason: '브레스트-리토프스크 조약' },
+          { actor: 'C3', side: 1, join: '1914-07-28', withdraw: '1918-11-11' },
+        ],
+      },
+      {
+        start: { era: 'AD', year: 1914, month: 7, day: 28 },
+        end: { era: 'AD', year: 1918, month: 11, day: 11 },
+      },
+    )
+
+    expect(result.assignments).toEqual([
+      {
+        kind: 'COUNTRY',
+        targetId: 'm:us',
+        name: '미국',
+        sideKey: 'S1',
+        join: { era: 'AD', year: 1917, month: 4, day: 6, precision: 'day' },
+        joinReason: '무제한 잠수함 작전',
+      },
+      {
+        kind: 'COUNTRY',
+        targetId: 'h:russia',
+        name: '러시아 제국',
+        sideKey: 'S1',
+        sideAlreadyAssigned: true,
+        withdraw: { era: 'AD', year: 1918, month: 3, day: null, precision: 'month' },
+        withdrawReason: '브레스트-리토프스크 조약',
+      },
+      {
+        kind: 'COUNTRY',
+        targetId: 'm:fr',
+        name: '프랑스',
+        sideKey: 'S1',
+      },
+    ])
+  })
 })

@@ -48,10 +48,102 @@ export interface EventCountryParticipant {
    */
   sideId?: string | null
   participation?: 'FULL' | 'LIMITED' | 'INDIRECT' | 'NON_COMBATANT' | null
-  join?: { era: 'BC' | 'AD'; year: number; month?: number | null; day?: number | null } | null
+  join?: {
+    era: 'BC' | 'AD'
+    year: number
+    month?: number | null
+    day?: number | null
+    precision?: 'year' | 'month' | 'day'
+  } | null
   joinReason?: string | null
-  withdraw?: { era: 'BC' | 'AD'; year: number; month?: number | null; day?: number | null } | null
+  withdraw?: {
+    era: 'BC' | 'AD'
+    year: number
+    month?: number | null
+    day?: number | null
+    precision?: 'year' | 'month' | 'day'
+  } | null
   withdrawReason?: string | null
+}
+
+/** 시점 한 토막 — '1914.8' · '1917.4.6' · '기원전 44' */
+export function formatPointShort(
+  point:
+    | {
+        era: 'BC' | 'AD'
+        year: number
+        month?: number | null
+        day?: number | null
+      }
+    | null
+    | undefined,
+): string | null {
+  if (!point) return null
+  const year = point.era === 'BC' ? `기원전 ${point.year}` : String(point.year)
+  if (point.month && point.day) return `${year}.${point.month}.${point.day}`
+  return point.month ? `${year}.${point.month}` : year
+}
+
+/**
+ * 한 줄 시점 문자열('1917', '1917.4', '1917-04-06', '기원전 44', 'BC 44.3') → 구조화 시점.
+ * 빈 문자열은 null(비움), 형식이 맞지 않으면 'invalid'를 돌려준다.
+ */
+export function parseCompactPoint(raw: string):
+  | {
+      era: 'BC' | 'AD'
+      year: number
+      month: number | null
+      day: number | null
+      precision: 'year' | 'month' | 'day'
+    }
+  | null
+  | 'invalid' {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  let era: 'BC' | 'AD' = 'AD'
+  let rest = trimmed
+  const bcMatch = rest.match(/^(?:기원전|BC|B\.C\.)\s*(.+)$/i)
+  if (bcMatch) {
+    era = 'BC'
+    rest = bcMatch[1].trim()
+  } else if (rest.startsWith('-')) {
+    era = 'BC'
+    rest = rest.slice(1).trim()
+  }
+  const match = rest.match(/^(\d{1,4})(?:[.\-/](\d{1,2})(?:[.\-/](\d{1,2}))?)?$/)
+  if (!match) return 'invalid'
+  const year = Number(match[1])
+  const month = match[2] !== undefined ? Number(match[2]) : null
+  const day = match[3] !== undefined ? Number(match[3]) : null
+  if (!Number.isInteger(year) || year <= 0) return 'invalid'
+  if (month !== null && (month < 1 || month > 12)) return 'invalid'
+  if (day !== null && (day < 1 || day > 31)) return 'invalid'
+  const precision: 'year' | 'month' | 'day' =
+    day !== null ? 'day' : month !== null ? 'month' : 'year'
+  return { era, year, month, day, precision }
+}
+
+/** 가담·이탈 한 줄 — '1914.8 가담 · 1918.11 이탈'. 둘 다 없으면 null */
+export function membershipPeriodLabel(row: {
+  join?: {
+    era: 'BC' | 'AD'
+    year: number
+    month?: number | null
+    day?: number | null
+  } | null
+  withdraw?: {
+    era: 'BC' | 'AD'
+    year: number
+    month?: number | null
+    day?: number | null
+  } | null
+}): string | null {
+  const join = formatPointShort(row.join)
+  const withdraw = formatPointShort(row.withdraw)
+  if (!join && !withdraw) return null
+  return [join && `${join} 가담`, withdraw && `${withdraw} 이탈`]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /**
@@ -256,6 +348,10 @@ export function toParticipants(
     roleDescription?: string | null
     note?: string | null
     sortOrder?: number
+    join?: EventCountryParticipant['join']
+    joinReason?: string | null
+    withdraw?: EventCountryParticipant['withdraw']
+    withdrawReason?: string | null
   }> = [],
   historical: ReadonlyArray<{
     id: string
@@ -263,8 +359,25 @@ export function toParticipants(
     roleDescription?: string | null
     note?: string | null
     sortOrder?: number
+    join?: EventCountryParticipant['join']
+    joinReason?: string | null
+    withdraw?: EventCountryParticipant['withdraw']
+    withdrawReason?: string | null
   }> = [],
 ): EventCountryParticipant[] {
+  const carryMembershipPeriod = (country: {
+    join?: EventCountryParticipant['join']
+    joinReason?: string | null
+    withdraw?: EventCountryParticipant['withdraw']
+    withdrawReason?: string | null
+  }): Partial<EventCountryParticipant> => ({
+    ...(country.join != null && { join: country.join }),
+    ...(country.joinReason != null && { joinReason: country.joinReason }),
+    ...(country.withdraw != null && { withdraw: country.withdraw }),
+    ...(country.withdrawReason != null && {
+      withdrawReason: country.withdrawReason,
+    }),
+  })
   const rows = [
     ...modern.map((country, index) => ({
       sortOrder: country.sortOrder ?? index,
@@ -273,6 +386,7 @@ export function toParticipants(
         role: (country.role ?? undefined) as EventCountryRole | undefined,
         roleDescription: country.roleDescription ?? null,
         note: country.note ?? null,
+        ...carryMembershipPeriod(country),
       } satisfies EventCountryParticipant,
     })),
     ...historical.map((country, index) => ({
@@ -282,6 +396,7 @@ export function toParticipants(
         role: (country.role ?? undefined) as EventCountryRole | undefined,
         roleDescription: country.roleDescription ?? null,
         note: country.note ?? null,
+        ...carryMembershipPeriod(country),
       } satisfies EventCountryParticipant,
     })),
   ]

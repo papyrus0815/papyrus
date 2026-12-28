@@ -41,7 +41,15 @@ export interface EventSidesAssistSideDto {
   description: string | null
 }
 
-/** 아직 진영이 없는 참여자를 어느 진영에 둘지 */
+export interface EventSidesAssistPointDto {
+  era: 'BC' | 'AD'
+  year: number
+  month: number | null
+  day: number | null
+  precision: 'year' | 'month' | 'day'
+}
+
+/** 아직 진영이 없는 참여자의 배정, 또는 국가의 후발 가담·중도 이탈 시점 보강 */
 export interface EventSidesAssistAssignmentDto {
   kind: EventSidesAssistActorKind
   /**
@@ -51,6 +59,12 @@ export interface EventSidesAssistAssignmentDto {
   targetId: string
   name: string
   sideKey: string
+  /** 이미 해당 진영에 배정되어 있고 가담·이탈 시점만 새로 제안하는 경우 true */
+  sideAlreadyAssigned?: boolean
+  join?: EventSidesAssistPointDto | null
+  joinReason?: string | null
+  withdraw?: EventSidesAssistPointDto | null
+  withdrawReason?: string | null
 }
 
 export interface EventSidesAssistResponseDto {

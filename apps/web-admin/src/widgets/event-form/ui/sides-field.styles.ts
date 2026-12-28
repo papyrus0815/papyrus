@@ -302,8 +302,8 @@ export const MemberMain = styled.button`
   }
 `
 
-/** 칩 끝 작은 단추(빼기·소속 인물 불러오기) — 마우스를 올리거나 포커스가 들어올 때만 */
-export const ChipAction = styled.button`
+/** 칩 끝 작은 단추(빼기·시점·소속 인물 불러오기) — 마우스를 올리거나 포커스·활성 시 보인다 */
+export const ChipAction = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -313,9 +313,10 @@ export const ChipAction = styled.button`
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme, $active }) =>
+    $active ? theme.colors.primary : theme.colors.text.tertiary};
   cursor: pointer;
-  opacity: 0;
+  opacity: ${({ $active }) => ($active ? 1 : 0)};
   transition: opacity 0.12s ease, color 0.12s ease;
 
   ${MemberChip}:hover &,
@@ -394,4 +395,101 @@ export const UnassignDrop = styled.div<{ $dragOver?: boolean }>`
   background: ${({ $dragOver, theme }) => ($dragOver ? `${theme.colors.primary}10` : 'transparent')};
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+export const PeriodPanel = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+  background: ${({ theme }) => S.getC(theme).background.content};
+`
+
+export const PeriodPanelHead = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.secondary};
+`
+
+export const PeriodPanelGrid = styled.div`
+  display: grid;
+  grid-template-columns: minmax(96px, 118px) minmax(0, 1fr);
+  gap: 6px 8px;
+  align-items: center;
+`
+
+export const PeriodField = styled.label`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  span {
+    font-size: 10.5px;
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    height: 27px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.2)' : '#ffffff'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    font: inherit;
+    font-size: 12px;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border-color: ${({ theme }) => theme.colors.primary};
+    }
+  }
+`
+
+export const PeriodPanelActions = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+
+  button {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+    background: transparent;
+    color: ${({ theme }) => theme.colors.text.secondary};
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 650;
+    cursor: pointer;
+
+    &:hover {
+      color: ${({ theme }) => theme.colors.text.primary};
+    }
+
+    &[data-primary] {
+      border-color: transparent;
+      background: ${({ theme }) => theme.colors.primary};
+      color: #ffffff;
+    }
+
+    &[data-clear] {
+      margin-right: auto;
+      padding: 0 6px;
+      border-color: transparent;
+      color: ${({ theme }) => theme.colors.text.tertiary};
+    }
+  }
 `

@@ -7,6 +7,7 @@
 import { getSavedPreferredAiModel } from '@/shared/ui/ai-form-assist-bar/ai-model-preference'
 
 import { getApiConnection } from './client'
+import type { StructuredPoint } from './evidence'
 import type { SideOutcome } from './event-sides'
 
 export type EventSidesAssistActorKind =
@@ -33,6 +34,12 @@ export interface EventSidesAssistAssignment {
   targetId: string
   name: string
   sideKey: string
+  /** 이미 해당 진영에 배정된 국가에 가담·이탈 시점만 새로 제안하는 경우 true */
+  sideAlreadyAssigned?: boolean
+  join?: StructuredPoint | null
+  joinReason?: string | null
+  withdraw?: StructuredPoint | null
+  withdrawReason?: string | null
 }
 
 export interface EventSidesAssistResponse {

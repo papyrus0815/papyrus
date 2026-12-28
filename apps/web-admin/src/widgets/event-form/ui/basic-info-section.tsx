@@ -32,7 +32,10 @@ import {
   eventCountryRoleHint,
   extractYearSuggestionFromTitle,
   findReplacementForMismatchedCountry,
+  formatPointShort,
+  membershipPeriodLabel,
   moveParticipant,
+  parseCompactPoint,
   participantKey,
   quickRoleDescriptionPresets,
   readRecentParticipants,
@@ -824,6 +827,13 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   const [focusedRoleDescKey, setFocusedRoleDescKey] = useState<string | null>(
     null,
   )
+  const [editingParticipantPeriod, setEditingParticipantPeriod] = useState<{
+    key: string
+    joinText: string
+    joinReason: string
+    withdrawText: string
+    withdrawReason: string
+  } | null>(null)
   const parsedLocationCoord = useMemo(
     () => parseCoordinateInput(locationSlot?.location ?? ''),
     [locationSlot?.location],
@@ -3586,6 +3596,43 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                 {historicalLifespanText}
                               </ParticipantHistPeriodTag>
                             )}
+                            {membershipPeriodLabel(participant) && (
+                              <ParticipantJoinPeriodBadge
+                                type="button"
+                                title={
+                                  [
+                                    participant.joinReason?.trim(),
+                                    participant.withdrawReason?.trim(),
+                                    '눌러서 가담·이탈 시점 수정',
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                                }
+                                onClick={() => {
+                                  playClickSound()
+                                  setEditingParticipantPeriod((previous) =>
+                                    previous?.key === key
+                                      ? null
+                                      : {
+                                          key,
+                                          joinText:
+                                            formatPointShort(participant.join) ??
+                                            '',
+                                          joinReason:
+                                            participant.joinReason ?? '',
+                                          withdrawText:
+                                            formatPointShort(
+                                              participant.withdraw,
+                                            ) ?? '',
+                                          withdrawReason:
+                                            participant.withdrawReason ?? '',
+                                        },
+                                  )
+                                }}
+                              >
+                                {membershipPeriodLabel(participant)}
+                              </ParticipantJoinPeriodBadge>
+                            )}
                           </ParticipantNameWrap>
 
                           <ParticipantHeaderRight>
@@ -3694,6 +3741,34 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                 </Step4InductionPill>
                               )}
                             <ParticipantActions>
+                              <ParticipantMoveButton
+                                type="button"
+                                aria-label={`${country.name} 가담·이탈 시점 기입`}
+                                title="진영 가담·이탈 시점 기입"
+                                onClick={() => {
+                                  playClickSound()
+                                  setEditingParticipantPeriod((previous) =>
+                                    previous?.key === key
+                                      ? null
+                                      : {
+                                          key,
+                                          joinText:
+                                            formatPointShort(participant.join) ??
+                                            '',
+                                          joinReason:
+                                            participant.joinReason ?? '',
+                                          withdrawText:
+                                            formatPointShort(
+                                              participant.withdraw,
+                                            ) ?? '',
+                                          withdrawReason:
+                                            participant.withdrawReason ?? '',
+                                        },
+                                  )
+                                }}
+                              >
+                                <FiClock size={13} />
+                              </ParticipantMoveButton>
                               {relatedCountries.length > 1 && (
                                 <>
                                   <ParticipantMoveButton
@@ -3842,6 +3917,191 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                             </ParticipantDescFooterRow>
                           )}
                         </RoleDescriptionWrap>
+
+                        {editingParticipantPeriod?.key === key && (
+                          <ParticipantPeriodEditor
+                            role="region"
+                            aria-label={`${country.name} 가담·이탈 시점 편집`}
+                            onKeyDown={(keyEvent) => {
+                              if (keyEvent.key === 'Escape') {
+                                keyEvent.preventDefault()
+                                keyEvent.stopPropagation()
+                                setEditingParticipantPeriod(null)
+                              } else if (
+                                keyEvent.key === 'Enter' &&
+                                !keyEvent.nativeEvent.isComposing
+                              ) {
+                                keyEvent.preventDefault()
+                                const parsedJoin = parseCompactPoint(
+                                  editingParticipantPeriod.joinText,
+                                )
+                                if (parsedJoin === 'invalid') {
+                                  notify.error(
+                                    '가담 시점 형식을 확인해 주세요 (예: 1917, 1917.4, 1917.4.6)',
+                                  )
+                                  return
+                                }
+                                const parsedWithdraw = parseCompactPoint(
+                                  editingParticipantPeriod.withdrawText,
+                                )
+                                if (parsedWithdraw === 'invalid') {
+                                  notify.error(
+                                    '이탈 시점 형식을 확인해 주세요 (예: 1918, 1918.3)',
+                                  )
+                                  return
+                                }
+                                patch({
+                                  join: parsedJoin,
+                                  joinReason:
+                                    editingParticipantPeriod.joinReason.trim() ||
+                                    null,
+                                  withdraw: parsedWithdraw,
+                                  withdrawReason:
+                                    editingParticipantPeriod.withdrawReason.trim() ||
+                                    null,
+                                })
+                                setEditingParticipantPeriod(null)
+                              }
+                            }}
+                          >
+                            <ParticipantPeriodGrid>
+                              <ParticipantPeriodField>
+                                <span>가담 시점</span>
+                                <input
+                                  type="text"
+                                  autoFocus
+                                  value={editingParticipantPeriod.joinText}
+                                  placeholder="예: 1917.4"
+                                  aria-label={`${country.name} 가담 시점`}
+                                  onChange={(changeEvent) =>
+                                    setEditingParticipantPeriod({
+                                      ...editingParticipantPeriod,
+                                      joinText: changeEvent.target.value,
+                                    })
+                                  }
+                                />
+                              </ParticipantPeriodField>
+                              <ParticipantPeriodField>
+                                <span>가담 경위 (선택)</span>
+                                <input
+                                  type="text"
+                                  value={editingParticipantPeriod.joinReason}
+                                  placeholder="예: 무제한 잠수함 작전"
+                                  aria-label={`${country.name} 가담 경위`}
+                                  onChange={(changeEvent) =>
+                                    setEditingParticipantPeriod({
+                                      ...editingParticipantPeriod,
+                                      joinReason: changeEvent.target.value,
+                                    })
+                                  }
+                                />
+                              </ParticipantPeriodField>
+                              <ParticipantPeriodField>
+                                <span>이탈 시점</span>
+                                <input
+                                  type="text"
+                                  value={editingParticipantPeriod.withdrawText}
+                                  placeholder="예: 1918.3"
+                                  aria-label={`${country.name} 이탈 시점`}
+                                  onChange={(changeEvent) =>
+                                    setEditingParticipantPeriod({
+                                      ...editingParticipantPeriod,
+                                      withdrawText: changeEvent.target.value,
+                                    })
+                                  }
+                                />
+                              </ParticipantPeriodField>
+                              <ParticipantPeriodField>
+                                <span>이탈 사유 (선택)</span>
+                                <input
+                                  type="text"
+                                  value={
+                                    editingParticipantPeriod.withdrawReason
+                                  }
+                                  placeholder="예: 브레스트-리토프스크 조약"
+                                  aria-label={`${country.name} 이탈 사유`}
+                                  onChange={(changeEvent) =>
+                                    setEditingParticipantPeriod({
+                                      ...editingParticipantPeriod,
+                                      withdrawReason: changeEvent.target.value,
+                                    })
+                                  }
+                                />
+                              </ParticipantPeriodField>
+                            </ParticipantPeriodGrid>
+                            <ParticipantPeriodActions>
+                              {Boolean(
+                                participant.join ||
+                                  participant.withdraw ||
+                                  participant.joinReason?.trim() ||
+                                  participant.withdrawReason?.trim(),
+                              ) && (
+                                <button
+                                  type="button"
+                                  data-clear
+                                  onClick={() => {
+                                    playClickSound()
+                                    patch({
+                                      join: null,
+                                      joinReason: null,
+                                      withdraw: null,
+                                      withdrawReason: null,
+                                    })
+                                    setEditingParticipantPeriod(null)
+                                  }}
+                                >
+                                  시점 비우기
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingParticipantPeriod(null)
+                                }
+                              >
+                                취소
+                              </button>
+                              <button
+                                type="button"
+                                data-primary
+                                onClick={() => {
+                                  const parsedJoin = parseCompactPoint(
+                                    editingParticipantPeriod.joinText,
+                                  )
+                                  if (parsedJoin === 'invalid') {
+                                    notify.error(
+                                      '가담 시점 형식을 확인해 주세요 (예: 1917, 1917.4, 1917.4.6)',
+                                    )
+                                    return
+                                  }
+                                  const parsedWithdraw = parseCompactPoint(
+                                    editingParticipantPeriod.withdrawText,
+                                  )
+                                  if (parsedWithdraw === 'invalid') {
+                                    notify.error(
+                                      '이탈 시점 형식을 확인해 주세요 (예: 1918, 1918.3)',
+                                    )
+                                    return
+                                  }
+                                  playClickSound()
+                                  patch({
+                                    join: parsedJoin,
+                                    joinReason:
+                                      editingParticipantPeriod.joinReason.trim() ||
+                                      null,
+                                    withdraw: parsedWithdraw,
+                                    withdrawReason:
+                                      editingParticipantPeriod.withdrawReason.trim() ||
+                                      null,
+                                  })
+                                  setEditingParticipantPeriod(null)
+                                }}
+                              >
+                                적용
+                              </button>
+                            </ParticipantPeriodActions>
+                          </ParticipantPeriodEditor>
+                        )}
                       </ParticipantRow>
                     )
                   })}
@@ -7563,6 +7823,118 @@ const ParticipantDescClearBtn = styled.button`
   &:hover {
     color: ${({ theme }) => theme.colors.error};
     border-color: ${({ theme }) => theme.colors.error};
+  }
+`
+
+const ParticipantJoinPeriodBadge = styled.button`
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.primary};
+  }
+`
+
+const ParticipantPeriodEditor = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+  background: ${({ theme }) => S.getC(theme).background.content};
+`
+
+const ParticipantPeriodGrid = styled.div`
+  display: grid;
+  grid-template-columns: minmax(105px, 136px) minmax(0, 1fr);
+  gap: 6px 8px;
+  align-items: center;
+`
+
+const ParticipantPeriodField = styled.label`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  span {
+    font-size: 10.5px;
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.18)' : '#ffffff'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    font: inherit;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border-color: ${({ theme }) => theme.colors.primary};
+    }
+  }
+`
+
+const ParticipantPeriodActions = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+
+  button {
+    height: 25px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+    background: transparent;
+    color: ${({ theme }) => theme.colors.text.secondary};
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 650;
+    cursor: pointer;
+
+    &:hover {
+      color: ${({ theme }) => theme.colors.text.primary};
+    }
+
+    &[data-primary] {
+      border-color: transparent;
+      background: ${({ theme }) => theme.colors.primary};
+      color: #ffffff;
+    }
+
+    &[data-clear] {
+      margin-right: auto;
+      padding: 0 6px;
+      border-color: transparent;
+      color: ${({ theme }) => theme.colors.text.tertiary};
+    }
   }
 `
 

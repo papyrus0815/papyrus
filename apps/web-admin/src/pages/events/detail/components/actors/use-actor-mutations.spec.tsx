@@ -186,6 +186,34 @@ describe('useActorMutations', () => {
         withdraw: null,
       },
     ])
+
+    act(() => {
+      result.current.upsertCountry({
+        id: 'hist-de',
+        isHistorical: true,
+        name: '독일 제국',
+        role: 'INITIATOR',
+        sideId: 'side-central',
+        join: { era: 'AD', year: 1914, month: 8, day: 1, precision: 'day' },
+        joinReason: '대러 선전포고',
+        withdraw: { era: 'AD', year: 1918, month: 11, day: 11, precision: 'day' },
+        withdrawReason: '콩피에뉴 휴전 협정',
+      })
+    })
+    expect(patches[2].relatedCountriesPatch).toEqual([
+      {
+        historicalCountryId: 'hist-de',
+        role: 'INITIATOR',
+        sideId: 'side-central',
+        roleDescription: null,
+        note: null,
+        participation: null,
+        join: { era: 'AD', year: 1914, month: 8, day: 1, precision: 'day' },
+        joinReason: '대러 선전포고',
+        withdraw: { era: 'AD', year: 1918, month: 11, day: 11, precision: 'day' },
+        withdrawReason: '콩피에뉴 휴전 협정',
+      },
+    ])
   })
 
   it('진영 탭의 배정은 고친 줄만 보내고, 소속국 진영과 같은 값은 따름(null)으로 접는다', () => {

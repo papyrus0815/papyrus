@@ -183,4 +183,59 @@ describe('SidesAiPanel', () => {
       { savedLabel: 'AI 진영 배정' },
     )
   })
+
+  it('AI가 후발 가담·중도 이탈 시점을 함께 제안하면 칩에 표시하고 패치에 반영한다', async () => {
+    mockAssist.mockResolvedValue({
+      ...response(),
+      assignments: [
+        {
+          kind: 'COUNTRY',
+          targetId: 'h:hc-prussia',
+          name: '프로이센',
+          sideKey: 'S1',
+          join: { era: 'AD', year: 1866, month: 6, day: 15, precision: 'day' },
+          joinReason: '선전포고 및 진격',
+        },
+        {
+          kind: 'COUNTRY',
+          targetId: 'h:hc-austria',
+          name: '오스트리아 제국',
+          sideKey: 'S1',
+          sideAlreadyAssigned: true,
+          withdraw: { era: 'AD', year: 1866, month: 7, day: 26, precision: 'day' },
+          withdrawReason: '니콜스부르크 가조약',
+        },
+      ],
+    })
+    mockSync.mockResolvedValue([
+      { id: 'side-1', name: '프로이센 측' },
+      { id: 'side-new', name: '오스트리아 측' },
+    ])
+    const { onPatch, onClose } = renderPanel()
+
+    const prussiaSide = await screen.findByRole('group', { name: '진영 프로이센 측' })
+    expect(within(prussiaSide).getByText('1866.6.15 가담')).toBeInTheDocument()
+    expect(within(prussiaSide).getByText('1866.7.26 이탈')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /고른 4개 반영/ }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onPatch).toHaveBeenCalledWith(
+      {
+        relatedCountriesPatch: [
+          {
+            historicalCountryId: 'hc-prussia',
+            sideId: 'side-1',
+            join: { era: 'AD', year: 1866, month: 6, day: 15, precision: 'day' },
+            joinReason: '선전포고 및 진격',
+          },
+          {
+            historicalCountryId: 'hc-austria',
+            withdraw: { era: 'AD', year: 1866, month: 7, day: 26, precision: 'day' },
+            withdrawReason: '니콜스부르크 가조약',
+          },
+        ],
+      },
+      { savedLabel: 'AI 진영 배정' },
+    )
+  })
 })

@@ -8,10 +8,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 
 import { PrismaService } from '../../../../prisma/prisma.service'
+import { requireActorId } from '../../shared/actor-context'
 import type {
   EventSidesAssistActorKind,
   EventSidesAssistAssignmentDto,
   EventSidesAssistOutcome,
+  EventSidesAssistPointDto,
   EventSidesAssistRequestDto,
   EventSidesAssistResponseDto,
   EventSidesAssistSideDto,
@@ -63,6 +65,10 @@ const RESPONSE_SCHEMA: Record<string, unknown> = {
         properties: {
           actor: { type: 'STRING' },
           side: { type: 'INTEGER' },
+          join: { type: 'STRING' },
+          joinReason: { type: 'STRING' },
+          withdraw: { type: 'STRING' },
+          withdrawReason: { type: 'STRING' },
         },
         required: ['actor', 'side'],
       },
@@ -93,6 +99,14 @@ export interface SidesRecordActor {
   role: string | null
   /** 지금(실효) 진영 — 인물은 소속국 진영을 따른 것까지 */
   sideId: string | null
+  /** 국가 전용 — 이미 가담/이탈 시점이 기록되어 있으면 true(덮어쓰지 않음) */
+  hasJoin?: boolean
+  hasWithdraw?: boolean
+}
+
+export interface SidesEventBounds {
+  start?: { era?: string | null; year?: number | null; month?: number | null; day?: number | null }
+  end?: { era?: string | null; year?: number | null; month?: number | null; day?: number | null }
 }
 
 export interface SidesAiOutput {
@@ -103,7 +117,14 @@ export interface SidesAiOutput {
     outcomeNote?: string
     description?: string
   }>
-  assignments: Array<{ actor?: string; side?: number }>
+  assignments: Array<{
+    actor?: string
+    side?: number
+    join?: string
+    joinReason?: string
+    withdraw?: string
+    withdrawReason?: string
+  }>
 }
 
 function trimmed(value: unknown, maxLength: number): string | null {
@@ -112,18 +133,133 @@ function trimmed(value: unknown, maxLength: number): string | null {
   return text ? text.slice(0, maxLength) : null
 }
 
+function parseAiPoint(raw: unknown): EventSidesAssistPointDto | null {
+  if (typeof raw !== 'string') return null
+  const text = raw.trim()
+  if (!text) return null
+  let era: 'BC' | 'AD' = 'AD'
+  let rest = text
+  const bcMatch = rest.match(/^(?:기원전|BC|B\.C\.)\s*(.+)$/i)
+  if (bcMatch) {
+    era = 'BC'
+    rest = bcMatch[1].trim()
+  } else if (rest.startsWith('-')) {
+    era = 'BC'
+    rest = rest.slice(1).trim()
+  }
+  const match = rest.match(/^(\d{1,4})(?:[.\-/](\d{1,2})(?:[.\-/](\d{1,2}))?)?$/)
+  if (!match) return null
+  const year = Number(match[1])
+  const month = match[2] !== undefined ? Number(match[2]) : null
+  const day = match[3] !== undefined ? Number(match[3]) : null
+  if (!Number.isInteger(year) || year <= 0) return null
+  if (month !== null && (month < 1 || month > 12)) return null
+  if (day !== null && (day < 1 || day > 31)) return null
+  const precision: EventSidesAssistPointDto['precision'] =
+    day !== null ? 'day' : month !== null ? 'month' : 'year'
+  return { era, year, month, day, precision }
+}
+
+function pointOrderKey(
+  point: { era?: string | null; year?: number | null; month?: number | null; day?: number | null },
+  fill: 'min' | 'max',
+): number | null {
+  if (point.year == null) return null
+  const signedYear = point.era === 'BC' ? -Math.abs(point.year) : Math.abs(point.year)
+  const month = point.month ?? (fill === 'min' ? 1 : 12)
+  const day = point.day ?? (fill === 'min' ? 1 : 31)
+  return signedYear * 10_000 + month * 100 + day
+}
+
+function filterCountryPeriod(
+  raw: SidesAiOutput['assignments'][number],
+  actor: SidesRecordActor,
+  bounds?: SidesEventBounds,
+): {
+  join: EventSidesAssistPointDto | null
+  joinReason: string | null
+  withdraw: EventSidesAssistPointDto | null
+  withdrawReason: string | null
+} {
+  if (actor.kind !== 'COUNTRY') {
+    return { join: null, joinReason: null, withdraw: null, withdrawReason: null }
+  }
+  let join = actor.hasJoin ? null : parseAiPoint(raw.join)
+  let withdraw = actor.hasWithdraw ? null : parseAiPoint(raw.withdraw)
+
+  if (join && bounds?.start?.year != null) {
+    const startMax = pointOrderKey(bounds.start, 'max')
+    const joinMax = pointOrderKey(join, 'max')
+    const startMin = pointOrderKey(bounds.start, 'min')
+    const joinMin = pointOrderKey(join, 'min')
+    // 사건 시작보다 앞서거나 시작 시점과 구분되지 않으면(개전 당사국) 후발 가담으로 보지 않는다
+    if (
+      (startMin != null && joinMax != null && joinMax < startMin) ||
+      (startMax != null && joinMin != null && joinMax != null && joinMin <= startMax && joinMax <= startMax)
+    ) {
+      join = null
+    }
+  }
+  if (join && bounds?.end?.year != null) {
+    const endMax = pointOrderKey(bounds.end, 'max')
+    const joinMin = pointOrderKey(join, 'min')
+    if (endMax != null && joinMin != null && joinMin > endMax) {
+      join = null
+    }
+  }
+
+  if (withdraw && bounds?.end?.year != null) {
+    const endMin = pointOrderKey(bounds.end, 'min')
+    const withdrawMin = pointOrderKey(withdraw, 'min')
+    const endMax = pointOrderKey(bounds.end, 'max')
+    const withdrawMax = pointOrderKey(withdraw, 'max')
+    // 사건 종료 시점 이후이거나 종전과 같으면 중도 이탈이 아니다
+    if (
+      (endMax != null && withdrawMin != null && withdrawMin > endMax) ||
+      (endMin != null && withdrawMin != null && withdrawMax != null && withdrawMin >= endMin && withdrawMax >= endMin)
+    ) {
+      withdraw = null
+    }
+  }
+  if (withdraw && bounds?.start?.year != null) {
+    const startMin = pointOrderKey(bounds.start, 'min')
+    const withdrawMax = pointOrderKey(withdraw, 'max')
+    if (startMin != null && withdrawMax != null && withdrawMax < startMin) {
+      withdraw = null
+    }
+  }
+
+  if (join && withdraw) {
+    const joinMin = pointOrderKey(join, 'min')
+    const withdrawMax = pointOrderKey(withdraw, 'max')
+    if (joinMin != null && withdrawMax != null && joinMin > withdrawMax) {
+      withdraw = null
+    }
+  }
+
+  return {
+    join,
+    joinReason: join ? trimmed(raw.joinReason, 60) : null,
+    withdraw,
+    withdrawReason: withdraw ? trimmed(raw.withdrawReason, 60) : null,
+  }
+}
+
 /**
  * AI 답 → 화면에 보일 제안. 이미 있는 것은 덮어쓰지 않는다.
  * - 기존 진영: 비어 있는 결과·결과 설명·소개만, 이름은 기본 이름('진영 N')일 때만
  * - 새 진영: 기존 진영과 이름이 겹치지 않고, 합쳐 MAX_SIDES를 넘지 않을 때만
- * - 배정: 지금 진영이 없는 참여자만, 남은 진영을 가리킬 때만
+ * - 배정: 지금 진영이 없는 참여자(국가면 후발 가담·중도 이탈 시점 포함), 또는 이미 진영이 있는 국가 중
+ *   비어 있는 후발 가담·중도 이탈 시점이 새로 제안된 경우만
  */
 export function buildSidesSuggestion(
   existingSides: ReadonlyArray<SidesRecordSide>,
   actors: ReadonlyArray<SidesRecordActor>,
   output: SidesAiOutput,
+  bounds?: SidesEventBounds,
 ): { sides: EventSidesAssistSideDto[]; assignments: EventSidesAssistAssignmentDto[] } {
   const existingByRef = new Map(existingSides.map((side, index) => [`S${index + 1}`, side]))
+  const existingRefById = new Map(existingSides.map((side, index) => [side.id, `S${index + 1}`]))
   const usedNames = new Set(existingSides.map((side) => side.name.replace(/\s+/g, '')))
   const usedExistingIds = new Set<string>()
   /** AI 답의 진영 번호(1부터) → 응답의 sideKey */
@@ -185,15 +321,48 @@ export function buildSidesSuggestion(
     })
   })
 
+  const sideByKey = new Map(sides.map((side) => [side.sideKey, side]))
   const actorByKey = new Map(actors.map((actor) => [actor.key, actor]))
   const assignedTargets = new Set<string>()
   const assignments: EventSidesAssistAssignmentDto[] = []
   for (const raw of output.assignments) {
     const key = typeof raw.actor === 'string' ? raw.actor.trim().toUpperCase() : ''
     const actor = actorByKey.get(key)
-    if (!actor || actor.sideId) continue
-    const sideKey = typeof raw.side === 'number' ? keyByAiIndex.get(raw.side) : undefined
-    if (!sideKey) continue
+    if (!actor) continue
+
+    const period = filterCountryPeriod(raw, actor, bounds)
+    const hasProposedPeriod = Boolean(period.join || period.withdraw)
+
+    let resolvedSideKey: string | undefined
+    let sideAlreadyAssigned = false
+
+    if (actor.sideId) {
+      if (!hasProposedPeriod) continue
+      const existingRef = existingRefById.get(actor.sideId)
+      if (!existingRef) continue
+      // 기존 진영이 output.sides에서 빠졌더라도 시점 보강 제안을 담기 위해 보충한다
+      if (!sideByKey.has(existingRef)) {
+        const existingSide = existingByRef.get(existingRef)
+        if (!existingSide) continue
+        const placeholderSide: EventSidesAssistSideDto = {
+          sideKey: existingRef,
+          existingSideId: existingSide.id,
+          currentName: existingSide.name,
+          name: null,
+          outcome: null,
+          outcomeNote: null,
+          description: null,
+        }
+        sides.push(placeholderSide)
+        sideByKey.set(existingRef, placeholderSide)
+      }
+      resolvedSideKey = existingRef
+      sideAlreadyAssigned = true
+    } else {
+      resolvedSideKey = typeof raw.side === 'number' ? keyByAiIndex.get(raw.side) : undefined
+      if (!resolvedSideKey) continue
+    }
+
     const targetKey = `${actor.kind}:${actor.targetId}`
     if (assignedTargets.has(targetKey)) continue
     assignedTargets.add(targetKey)
@@ -201,7 +370,12 @@ export function buildSidesSuggestion(
       kind: actor.kind,
       targetId: actor.targetId,
       name: actor.name,
-      sideKey,
+      sideKey: resolvedSideKey,
+      ...(sideAlreadyAssigned && { sideAlreadyAssigned: true }),
+      ...(period.join && { join: period.join }),
+      ...(period.joinReason && { joinReason: period.joinReason }),
+      ...(period.withdraw && { withdraw: period.withdraw }),
+      ...(period.withdrawReason && { withdrawReason: period.withdrawReason }),
     })
   }
 
@@ -241,9 +415,17 @@ function parseAiOutput(text: string): SidesAiOutput | null {
   }
 }
 
-function dateLabel(era: string | null, year: number | null): string | null {
+function fullDateLabel(
+  era: string | null,
+  year: number | null,
+  month?: number | null,
+  day?: number | null,
+): string | null {
   if (year == null) return null
-  return era === 'BC' ? `기원전 ${year}년` : `${year}년`
+  const yearPart = era === 'BC' ? `기원전 ${year}년` : `${year}년`
+  if (month && day) return `${yearPart} ${month}월 ${day}일`
+  if (month) return `${yearPart} ${month}월`
+  return yearPart
 }
 
 function personDisplayName(person: { name: string; surname: string | null }): string {
@@ -264,7 +446,7 @@ export class AiEventSidesAssistService {
   ): Promise<EventSidesAssistResponseDto> {
     const startedAt = Date.now()
     const event = await this.prisma.event.findFirst({
-      where: { id: dto.eventId, deletedAt: null },
+      where: { id: dto.eventId, createdById: requireActorId(actorAccountId), deletedAt: null },
       select: {
         id: true,
         title: true,
@@ -274,8 +456,12 @@ export class AiEventSidesAssistService {
         aftermath: true,
         startEra: true,
         startYear: true,
+        startMonth: true,
+        startDay: true,
         endEra: true,
         endYear: true,
+        endMonth: true,
+        endDay: true,
         eventSections: {
           select: { title: true, content: true },
           orderBy: { order: 'asc' },
@@ -297,6 +483,8 @@ export class AiEventSidesAssistService {
             historicalCountryId: true,
             role: true,
             sideId: true,
+            joinYear: true,
+            withdrawYear: true,
             country: { select: { name: true } },
             historicalCountry: { select: { name: true } },
           },
@@ -386,9 +574,10 @@ export class AiEventSidesAssistService {
         '2. [기존 진영]이 있으면 그 진영을 ref(S1·S2…)로 다시 쓰고, 정말 필요할 때만 새 진영(ref 빈 문자열)을 더하십시오. 기존 진영의 name은 그대로 옮기되, 이름이 "진영 1"처럼 기본 이름이면 알맞은 이름을 지어 주십시오.',
         '3. 진영 이름은 그 편을 가리키는 짧은 한국어 명사구(예: "연합국", "동맹국", "왕당파", "의회파")로 쓰십시오.',
         '4. outcome은 그 진영에게 사건이 어떻게 끝났는지: VICTORY(승리)·DEFEAT(패배)·DRAW(무승부·교착)·WITHDRAWAL(중도 철수)·INCONCLUSIVE(결론 없음) 중 하나, 모르면 빈 문자열. outcomeNote는 결과를 한마디로(40자 이내, 예: "결정적 승리", "전술적 패배·전략적 승리"), description은 진영 소개 한 문장(80자 이내).',
-        '5. assignments: [진영이 없는 참여자]의 키(C·P·O·G로 시작)만 쓰고, side는 위 sides 배열에서의 순번(1부터)입니다. 기록과 일반 역사 지식으로 분명할 때만 배정하고, 중재국·관찰국·중립이거나 확실하지 않으면 빼십시오.',
-        '6. 인물은 소속국과 같은 편이면 배정하지 않아도 됩니다(소속국 진영을 따릅니다). 같은 나라 사람이 반대편에 선 경우만 배정하십시오.',
-        '7. 목록에 없는 참여자나 키를 지어내지 마십시오.',
+        '5. assignments: [진영이 없는 참여자]의 키(C·P·O·G로 시작)와 side(위 sides 배열에서의 순번, 1부터)를 쓰십시오. 기록과 일반 역사 지식으로 분명할 때만 배정하고, 중재국·관찰국·중립이거나 확실하지 않으면 빼십시오.',
+        '6. 국가(C로 시작)가 사건 시작일 이후에 후발 참전·가담했거나 사건 종료일 전에 중도 이탈·단독 강화한 사실이 분명하면, join("YYYY", "YYYY-MM", "YYYY-MM-DD", 기원전은 "BC YYYY")·joinReason(30자 이내, 예: "무제한 잠수함 작전")·withdraw·withdrawReason(30자 이내, 예: "브레스트-리토프스크 조약")을 함께 적으십시오. 이미 기존 진영에 배정된 국가([기존 진영] 소속 중 시점 미기록 C키)도 후발 참전·중도 이탈이 분명하면 그 기존 진영 순번과 함께 시점을 제안할 수 있습니다. 처음부터 끝까지 참여한 국가는 join·withdraw를 비우십시오.',
+        '7. 인물은 소속국과 같은 편이면 배정하지 않아도 됩니다(소속국 진영을 따릅니다). 같은 나라 사람이 반대편에 선 경우만 배정하십시오.',
+        '8. 목록에 없는 참여자나 키를 지어내지 마십시오.',
       ].join('\n')
       const userPrompt = [
         '[사건 기록과 참여자 목록]',
@@ -415,7 +604,20 @@ export class AiEventSidesAssistService {
     }
 
     const suggestion = output
-      ? buildSidesSuggestion(existingSides, actors, output)
+      ? buildSidesSuggestion(existingSides, actors, output, {
+          start: {
+            era: event.startEra,
+            year: event.startYear,
+            month: event.startMonth,
+            day: event.startDay,
+          },
+          end: {
+            era: event.endEra,
+            year: event.endYear,
+            month: event.endMonth,
+            day: event.endDay,
+          },
+        })
       : { sides: [], assignments: [] }
     const latencyMs = Date.now() - startedAt
 
@@ -453,6 +655,8 @@ export class AiEventSidesAssistService {
       historicalCountryId: string | null
       role: string
       sideId: string | null
+      joinYear: number | null
+      withdrawYear: number | null
       country: { name: string } | null
       historicalCountry: { name: string } | null
     }>
@@ -495,6 +699,8 @@ export class AiEventSidesAssistService {
         name,
         role: relation.role,
         sideId: relation.sideId,
+        hasJoin: relation.joinYear != null,
+        hasWithdraw: relation.withdrawYear != null,
       })
     })
     event.persons.slice(0, MAX_ACTORS_PER_KIND).forEach((link, index) => {
@@ -545,8 +751,12 @@ export class AiEventSidesAssistService {
       aftermath: string | null
       startEra: string | null
       startYear: number | null
+      startMonth: number | null
+      startDay: number | null
       endEra: string | null
       endYear: number | null
+      endMonth: number | null
+      endDay: number | null
       eventSections: Array<{ title: string; content: string | null }>
       persons: Array<{
         personId: string
@@ -558,8 +768,13 @@ export class AiEventSidesAssistService {
     actors: ReadonlyArray<SidesRecordActor>,
     sideNameById: ReadonlyMap<string, string>,
   ): string {
-    const start = dateLabel(event.startEra, event.startYear)
-    const end = dateLabel(event.endEra, event.endYear)
+    const start = fullDateLabel(
+      event.startEra,
+      event.startYear,
+      event.startMonth,
+      event.startDay,
+    )
+    const end = fullDateLabel(event.endEra, event.endYear, event.endMonth, event.endDay)
     const narrative = [
       htmlToNarrativeText(event.description ?? ''),
       htmlToNarrativeText(event.background ?? ''),
@@ -611,7 +826,11 @@ export class AiEventSidesAssistService {
             .map((side, index) => {
               const members = assigned
                 .filter((actor) => actor.sideId === side.id)
-                .map((actor) => actor.name)
+                .map((actor) =>
+                  actor.kind === 'COUNTRY' && (!actor.hasJoin || !actor.hasWithdraw)
+                    ? `${actor.key} ${actor.name}`
+                    : actor.name,
+                )
               return `- S${index + 1} ${side.name}${side.outcome ? ` (결과 ${side.outcome})` : ''}${members.length ? ` — 소속: ${members.join(', ')}` : ''}`
             })
             .join('\n')

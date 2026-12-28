@@ -13,6 +13,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from 're
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   FiBriefcase,
+  FiClock,
   FiDownload,
   FiFlag,
   FiPlus,
@@ -32,6 +33,9 @@ import {
 import {
   type EventCountryParticipant,
   type EventCountryRole,
+  formatPointShort,
+  membershipPeriodLabel,
+  parseCompactPoint,
   participantKey,
 } from '@/entities/event/model/country-participant'
 import { ORGANIZATION_ROLE_OPTIONS } from '@/features/event-facets/model/organization-roles'
@@ -182,6 +186,8 @@ interface CoreRecordsGroupProps {
   onAddCountryWithRole: (role: 'FOUNDED' | 'DISSOLVED' | 'INITIATOR' | 'TARGET') => void
   /** 이미 참여국에 들어 있는 나라의 배역을 바로 지정한다 */
   onAssignParticipantRole?: (key: string, role: 'FOUNDED' | 'DISSOLVED' | 'INITIATOR' | 'TARGET') => void
+  /** 진영 보드에서 참여국의 가담·이탈 시점 및 사유를 바로 수정한다 */
+  onUpdateParticipant?: (key: string, patch: Partial<EventCountryParticipant>) => void
   /** 성립·소멸 및 진영 칸 안에서 인라인 빠른 검색으로 나라를 즉시 추가·역할 배정 */
   onQuickAddCountryWithRole?: (
     target: { countryId?: string; historicalCountryId?: string },
@@ -232,6 +238,7 @@ export function CoreRecordsGroup({
   onOpenCountryModal,
   onAddCountryWithRole,
   onAssignParticipantRole,
+  onUpdateParticipant,
   onQuickAddCountryWithRole,
   availableCountries,
   availableHistoricalCountries,
@@ -844,6 +851,7 @@ export function CoreRecordsGroup({
           availableCountries={availableCountries}
           availableHistoricalCountries={availableHistoricalCountries}
           onQuickAddCountryWithRole={onQuickAddCountryWithRole}
+          onUpdateParticipant={onUpdateParticipant}
           onOpenCountryModal={onOpenCountryModal}
           onImportOrgMembers={importOrganizationMembers}
           personContext={personContext}
@@ -1970,6 +1978,7 @@ function SidesField({
   availableCountries,
   availableHistoricalCountries,
   onQuickAddCountryWithRole,
+  onUpdateParticipant,
   onOpenCountryModal: _onOpenCountryModal,
   onImportOrgMembers,
   personContext,
@@ -1989,6 +1998,10 @@ function SidesField({
   onQuickAddCountryWithRole?: (
     target: { countryId?: string; historicalCountryId?: string },
     role: EventCountryRole,
+  ) => void
+  onUpdateParticipant?: (
+    key: string,
+    patch: Partial<EventCountryParticipant>,
   ) => void
   onOpenCountryModal?: () => void
   onImportOrgMembers: (
@@ -2019,6 +2032,72 @@ function SidesField({
   /** ⋯ 메뉴 '계파 불러오기'로 계파 고르기 칸을 편 진영 */
   const [factionPickerSlot, setFactionPickerSlot] = useState<SideSlot | null>(null)
   const [activeSlotResultIndex, setActiveSlotResultIndex] = useState(0)
+  const [editingPeriod, setEditingPeriod] = useState<{
+    slot: SideSlot
+    key: string
+    name: string
+    joinText: string
+    joinReason: string
+    withdrawText: string
+    withdrawReason: string
+    hasExisting: boolean
+  } | null>(null)
+
+  const openChipPeriodEditor = (slot: SideSlot, key: string, name: string) => {
+    const matched = participants.find((row) => participantKey(row) === key)
+    if (!matched) return
+    if (editingPeriod?.key === key && editingPeriod.slot === slot) {
+      setEditingPeriod(null)
+      return
+    }
+    setEditingPeriod({
+      slot,
+      key,
+      name,
+      joinText: formatPointShort(matched.join) ?? '',
+      joinReason: matched.joinReason ?? '',
+      withdrawText: formatPointShort(matched.withdraw) ?? '',
+      withdrawReason: matched.withdrawReason ?? '',
+      hasExisting: Boolean(
+        matched.join ||
+          matched.withdraw ||
+          matched.joinReason?.trim() ||
+          matched.withdrawReason?.trim(),
+      ),
+    })
+  }
+
+  const applyChipPeriod = () => {
+    if (!editingPeriod || !onUpdateParticipant) return
+    const parsedJoin = parseCompactPoint(editingPeriod.joinText)
+    if (parsedJoin === 'invalid') {
+      notify.error('가담 시점 형식을 확인해 주세요 (예: 1917, 1917.4, 1917.4.6)')
+      return
+    }
+    const parsedWithdraw = parseCompactPoint(editingPeriod.withdrawText)
+    if (parsedWithdraw === 'invalid') {
+      notify.error('이탈 시점 형식을 확인해 주세요 (예: 1918, 1918.3)')
+      return
+    }
+    onUpdateParticipant(editingPeriod.key, {
+      join: parsedJoin,
+      joinReason: editingPeriod.joinReason.trim() || null,
+      withdraw: parsedWithdraw,
+      withdrawReason: editingPeriod.withdrawReason.trim() || null,
+    })
+    setEditingPeriod(null)
+  }
+
+  const clearChipPeriod = () => {
+    if (!editingPeriod || !onUpdateParticipant) return
+    onUpdateParticipant(editingPeriod.key, {
+      join: null,
+      joinReason: null,
+      withdraw: null,
+      withdrawReason: null,
+    })
+    setEditingPeriod(null)
+  }
 
   const allPersonsQuery = useQuery({
     queryKey: ['persons', 'all'],
@@ -2927,12 +3006,22 @@ function SidesField({
               key: string
               name: string
               note?: string
+              hasPeriod?: boolean
             }> = [
-              ...members.map((row) => ({
-                kind: 'country' as const,
-                key: participantKey(row),
-                name: participantName(row),
-              })),
+              ...members.map((row) => {
+                const periodLabel = membershipPeriodLabel(row)
+                return {
+                  kind: 'country' as const,
+                  key: participantKey(row),
+                  name: participantName(row),
+                  note: periodLabel ?? undefined,
+                  hasPeriod: Boolean(
+                    periodLabel ||
+                      row.joinReason?.trim() ||
+                      row.withdrawReason?.trim(),
+                  ),
+                }
+              }),
               ...personMembers.map((person) => ({
                 kind: 'person' as const,
                 key: person.personId,
@@ -3134,6 +3223,24 @@ function SidesField({
                               {chip.note ? ` · ${chip.note}` : ''}
                             </span>
                           </SF.MemberMain>
+                          {chip.kind === 'country' && onUpdateParticipant && (
+                            <SF.ChipAction
+                              type="button"
+                              $active={Boolean(
+                                chip.hasPeriod ||
+                                  (editingPeriod?.slot === slot &&
+                                    editingPeriod.key === chip.key),
+                              )}
+                              aria-label={`${chip.name} 진영 가담·이탈 시점 기입`}
+                              title={`${chip.name} 진영 가담·이탈 시점 기입`}
+                              onClick={() => {
+                                playClickSound()
+                                openChipPeriodEditor(slot, chip.key, chip.name)
+                              }}
+                            >
+                              <FiClock size={12} />
+                            </SF.ChipAction>
+                          )}
                           {chip.kind === 'organization' && (
                             <SF.ChipAction
                               type="button"
@@ -3165,6 +3272,106 @@ function SidesField({
                       ? '위 미배정에서 끌어 놓거나 색 점을 누르세요'
                       : '아래 + 추가로 국가·인물·조직을 넣으세요'}
                   </SF.ColumnHint>
+                )}
+
+                {editingPeriod?.slot === slot && onUpdateParticipant && (
+                  <SF.PeriodPanel
+                    role="region"
+                    aria-label={`${editingPeriod.name} 진영 가담·이탈 시점`}
+                    onKeyDown={(keyEvent) => {
+                      if (keyEvent.key === 'Escape') {
+                        keyEvent.preventDefault()
+                        keyEvent.stopPropagation()
+                        setEditingPeriod(null)
+                      } else if (
+                        keyEvent.key === 'Enter' &&
+                        !keyEvent.nativeEvent.isComposing
+                      ) {
+                        keyEvent.preventDefault()
+                        applyChipPeriod()
+                      }
+                    }}
+                  >
+                    <SF.PeriodPanelHead>
+                      <span>{editingPeriod.name} · 진영 가담·이탈 시점</span>
+                    </SF.PeriodPanelHead>
+                    <SF.PeriodPanelGrid>
+                      <SF.PeriodField>
+                        <span>가담 시점</span>
+                        <input
+                          type="text"
+                          autoFocus
+                          value={editingPeriod.joinText}
+                          placeholder="예: 1917.4"
+                          aria-label={`${editingPeriod.name} 가담 시점`}
+                          onChange={(changeEvent) =>
+                            setEditingPeriod({
+                              ...editingPeriod,
+                              joinText: changeEvent.target.value,
+                            })
+                          }
+                        />
+                      </SF.PeriodField>
+                      <SF.PeriodField>
+                        <span>가담 경위 (선택)</span>
+                        <input
+                          type="text"
+                          value={editingPeriod.joinReason}
+                          placeholder="예: 무제한 잠수함 작전"
+                          aria-label={`${editingPeriod.name} 가담 경위`}
+                          onChange={(changeEvent) =>
+                            setEditingPeriod({
+                              ...editingPeriod,
+                              joinReason: changeEvent.target.value,
+                            })
+                          }
+                        />
+                      </SF.PeriodField>
+                      <SF.PeriodField>
+                        <span>이탈 시점</span>
+                        <input
+                          type="text"
+                          value={editingPeriod.withdrawText}
+                          placeholder="예: 1918.3"
+                          aria-label={`${editingPeriod.name} 이탈 시점`}
+                          onChange={(changeEvent) =>
+                            setEditingPeriod({
+                              ...editingPeriod,
+                              withdrawText: changeEvent.target.value,
+                            })
+                          }
+                        />
+                      </SF.PeriodField>
+                      <SF.PeriodField>
+                        <span>이탈 사유 (선택)</span>
+                        <input
+                          type="text"
+                          value={editingPeriod.withdrawReason}
+                          placeholder="예: 브레스트-리토프스크 조약"
+                          aria-label={`${editingPeriod.name} 이탈 사유`}
+                          onChange={(changeEvent) =>
+                            setEditingPeriod({
+                              ...editingPeriod,
+                              withdrawReason: changeEvent.target.value,
+                            })
+                          }
+                        />
+                      </SF.PeriodField>
+                    </SF.PeriodPanelGrid>
+                    <SF.PeriodPanelActions>
+                      {editingPeriod.hasExisting && (
+                        <button type="button" data-clear onClick={clearChipPeriod}>
+                          시점 비우기
+                        </button>
+                      )}
+                      <button type="button" onClick={() => setEditingPeriod(null)}>
+                        취소
+                      </button>
+                      <button type="button" data-primary onClick={applyChipPeriod}>
+                        적용
+                      </button>
+                    </SF.PeriodPanelActions>
+                  </SF.PeriodPanel>
                 )}
 
                 {adding ? (

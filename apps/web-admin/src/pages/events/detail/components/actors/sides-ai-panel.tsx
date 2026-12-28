@@ -34,7 +34,11 @@ import { type PatchOptions } from '../../use-undoable-patch'
 import * as S from '../ai-panel.styles'
 import { SIDE_PALETTE, withSideColors } from '../side-colors'
 import { SIDE_OUTCOME_LABEL } from '../side-outcome'
-import { countrySideMapOf, delegationKeyOf } from './actors.lib'
+import {
+  countrySideMapOf,
+  delegationKeyOf,
+  membershipPeriodLabel,
+} from './actors.lib'
 import { SideOutcomeTag } from './actors.styles'
 import * as SP from './sides-ai-panel.styles'
 
@@ -289,8 +293,24 @@ export function SidesAiPanel({ event, onPatch, onClose }: SidesAiPanelProps) {
         const sideId = sideIdByKey.get(assignment.sideKey)
         if (!sideId) continue
         const [prefix, id] = [assignment.targetId.slice(0, 1), assignment.targetId.slice(2)]
+        const periodPatch = {
+          ...(assignment.join ? { join: assignment.join } : {}),
+          ...(assignment.joinReason ? { joinReason: assignment.joinReason } : {}),
+          ...(assignment.withdraw ? { withdraw: assignment.withdraw } : {}),
+          ...(assignment.withdrawReason ? { withdrawReason: assignment.withdrawReason } : {}),
+        }
         relatedCountriesPatch.push(
-          prefix === 'h' ? { historicalCountryId: id, sideId } : { countryId: id, sideId },
+          prefix === 'h'
+            ? {
+                historicalCountryId: id,
+                ...(!assignment.sideAlreadyAssigned ? { sideId } : {}),
+                ...periodPatch,
+              }
+            : {
+                countryId: id,
+                ...(!assignment.sideAlreadyAssigned ? { sideId } : {}),
+                ...periodPatch,
+              },
         )
         countrySideByKey.set(assignment.targetId, sideId)
       }
@@ -388,8 +408,8 @@ export function SidesAiPanel({ event, onPatch, onClose }: SidesAiPanelProps) {
         </S.Controls>
       </S.HeaderRow>
       <S.Hint>
-        이어진 참여국·인물·조직을 바탕으로 진영 이름·결과와 아직 진영이 없는 참여자의 배정을
-        제안합니다. 체크한 것만 반영되고, 이미 정한 진영 이름·결과·배정은 바꾸지 않습니다.
+        이어진 참여국·인물·조직을 바탕으로 진영 이름·결과, 미배정 참여자의 진영 배정, 후발 참전·중도
+        이탈 시점을 제안합니다. 체크한 것만 반영되고 이미 정한 값은 바꾸지 않습니다.
       </S.Hint>
 
       {loading && (
@@ -463,6 +483,19 @@ export function SidesAiPanel({ event, onPatch, onClose }: SidesAiPanelProps) {
                           const inherited =
                             assignment.kind === 'PERSON' && inheritedPersonIds.has(assignment.targetId)
                           const on = selected.has(key) && !blocked
+                          const periodNote =
+                            assignment.kind === 'COUNTRY'
+                              ? membershipPeriodLabel({
+                                  join: assignment.join ?? null,
+                                  withdraw: assignment.withdraw ?? null,
+                                })
+                              : null
+                          const reasonTooltip = [
+                            assignment.joinReason,
+                            assignment.withdrawReason,
+                          ]
+                            .filter(Boolean)
+                            .join(' / ')
                           return (
                             <SP.MemberChip
                               key={key}
@@ -478,11 +511,19 @@ export function SidesAiPanel({ event, onPatch, onClose }: SidesAiPanelProps) {
                                   ? '새 진영을 골라야 반영됩니다'
                                   : inherited
                                     ? '소속국이 이 진영이라 따로 적지 않아도 이 진영에 섭니다'
-                                    : `${KIND_LABEL[assignment.kind]} · 눌러서 빼기/넣기`
+                                    : [
+                                        KIND_LABEL[assignment.kind],
+                                        assignment.sideAlreadyAssigned ? '시점 보강' : null,
+                                        reasonTooltip || null,
+                                        '눌러서 빼기/넣기',
+                                      ]
+                                        .filter(Boolean)
+                                        .join(' · ')
                               }
                             >
                               <Icon size={11} aria-label={KIND_LABEL[assignment.kind]} />
                               {assignment.name}
+                              {periodNote && <SP.ChipNote>{periodNote}</SP.ChipNote>}
                               {inherited && on && <SP.ChipNote>소속국 따라감</SP.ChipNote>}
                             </SP.MemberChip>
                           )

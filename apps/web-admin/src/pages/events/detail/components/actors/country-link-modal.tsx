@@ -111,7 +111,9 @@ interface CountryLinkDraft {
   sideId: string
   participation: NonNullable<CountryRowData['participation']>
   joinText: string
+  joinReason: string
   withdrawText: string
+  withdrawReason: string
   roleDescription: string
   note: string
 }
@@ -212,7 +214,9 @@ export function CountryLinkModal({
         sideId: existingRow.sideId ?? 'none',
         participation: existingRow.participation ?? 'FULL',
         joinText: formatPointShort(existingRow.join) ?? '',
+        joinReason: existingRow.joinReason ?? '',
         withdrawText: formatPointShort(existingRow.withdraw) ?? '',
+        withdrawReason: existingRow.withdrawReason ?? '',
         roleDescription: existingRow.roleDescription ?? '',
         note: existingRow.note ?? '',
       }
@@ -228,7 +232,9 @@ export function CountryLinkModal({
       sideId: defaultSideId ?? 'none',
       participation: 'FULL',
       joinText: '',
+      joinReason: '',
       withdrawText: '',
+      withdrawReason: '',
       roleDescription: '',
       note: '',
     }
@@ -425,7 +431,9 @@ export function CountryLinkModal({
       sideId: draft.sideId === 'none' ? null : draft.sideId,
       participation: draft.participation,
       join: parsedJoin,
+      joinReason: draft.joinReason,
       withdraw: parsedWithdraw,
+      withdrawReason: draft.withdrawReason,
     })
 
     if (keepOpen) {
@@ -480,9 +488,15 @@ export function CountryLinkModal({
   const previewSentence = useMemo(() => {
     if (!draft) return ''
     const roleLabel = ROLE_MAP.get(draft.role)?.label ?? draft.role
+    const joinLabel = draft.joinText.trim() ? `${draft.joinText.trim()} 가담` : null
+    const withdrawLabel = draft.withdrawText.trim()
+      ? `${draft.withdrawText.trim()} 이탈`
+      : null
     const qualifiers = [
       selectedSideLabel,
       draft.participation !== 'FULL' ? PARTICIPATION_LABEL[draft.participation] : null,
+      joinLabel,
+      withdrawLabel,
     ].filter(Boolean)
     const qualText = qualifiers.length > 0 ? `(${qualifiers.join(' · ')})` : ''
     return `‘${draft.name}’${qualText}${koParticle(draft.name, '을/를')} ‘${eventTitle}’의 ‘${roleLabel}’ 국가로 ${
@@ -776,11 +790,11 @@ export function CountryLinkModal({
 
                   <InlineTwoCol>
                     <Field>
-                      <FieldLabel>중도 가담 시점 (선택)</FieldLabel>
+                      <FieldLabel>진영 가담 · 후발 참전 시점 (선택)</FieldLabel>
                       <input
                         type="text"
                         value={draft.joinText}
-                        placeholder="예: 1917.4"
+                        placeholder="예: 1917.4 또는 1917.4.6"
                         aria-label="중도 가담 시점"
                         onChange={(changeEvent) =>
                           setDraft({ ...draft, joinText: changeEvent.target.value })
@@ -788,7 +802,7 @@ export function CountryLinkModal({
                       />
                     </Field>
                     <Field>
-                      <FieldLabel>중도 이탈 시점 (선택)</FieldLabel>
+                      <FieldLabel>중도 이탈 · 강화 시점 (선택)</FieldLabel>
                       <input
                         type="text"
                         value={draft.withdrawText}
@@ -796,6 +810,33 @@ export function CountryLinkModal({
                         aria-label="중도 이탈 시점"
                         onChange={(changeEvent) =>
                           setDraft({ ...draft, withdrawText: changeEvent.target.value })
+                        }
+                      />
+                    </Field>
+                  </InlineTwoCol>
+
+                  <InlineTwoCol>
+                    <Field>
+                      <FieldLabel>가담 경위 · 사유 (선택)</FieldLabel>
+                      <input
+                        type="text"
+                        value={draft.joinReason}
+                        placeholder="예: 무제한 잠수함 작전"
+                        aria-label="가담 경위 및 사유"
+                        onChange={(changeEvent) =>
+                          setDraft({ ...draft, joinReason: changeEvent.target.value })
+                        }
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel>이탈 · 강화 사유 (선택)</FieldLabel>
+                      <input
+                        type="text"
+                        value={draft.withdrawReason}
+                        placeholder="예: 브레스트-리토프스크 조약"
+                        aria-label="이탈 및 강화 사유"
+                        onChange={(changeEvent) =>
+                          setDraft({ ...draft, withdrawReason: changeEvent.target.value })
                         }
                       />
                     </Field>

@@ -3186,7 +3186,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           notify.error(res.fallbackNotice || res.errorDetail)
         } else {
           setAiPanelOpen(false)
-          notify.success(`사건 초안을 채웠습니다 (${summaryMsg})`)
+          notify.success(`사건 초안을 채웠습니다 · ${summaryMsg}`)
           if (res.fallbackNotice) {
             notify.info(res.fallbackNotice, { duration: TOAST_DURATION.long })
           }
@@ -3489,6 +3489,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         setRelatedCountries(
           relatedCountries.map((row) =>
             participantKey(row) === key ? { ...row, role } : row,
+          ),
+        )
+      }
+      onUpdateParticipant={(key, patch) =>
+        setRelatedCountries((previous) =>
+          previous.map((row) =>
+            participantKey(row) === key ? { ...row, ...patch } : row,
           ),
         )
       }

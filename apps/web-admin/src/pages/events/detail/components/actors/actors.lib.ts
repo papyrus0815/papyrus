@@ -2,7 +2,12 @@
  * 참여 탭 순수 헬퍼 — 저장 payload 직렬화·참여국 합치기·인물 표시 이름.
  * (detail-actors.tsx에서 옮김. 화면 없이 테스트할 수 있게 React를 쓰지 않는다)
  */
-import { type EventCountryRole } from '@/entities/event/model'
+import {
+  type EventCountryRole,
+  formatPointShort,
+  membershipPeriodLabel,
+  parseCompactPoint,
+} from '@/entities/event/model/country-participant'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 
 import { type StructuredPoint } from '@/shared/api/evidence'
@@ -537,50 +542,4 @@ export const PARTICIPATION_LABEL: Record<string, string> = {
   NON_COMBATANT: '비전투',
 }
 
-/** 시점 한 토막 — '1914.8' · '기원전 44' */
-export function formatPointShort(
-  point: { era: 'BC' | 'AD'; year: number; month?: number | null; day?: number | null } | null | undefined,
-): string | null {
-  if (!point) return null
-  const year = point.era === 'BC' ? `기원전 ${point.year}` : String(point.year)
-  if (point.month && point.day) return `${year}.${point.month}.${point.day}`
-  return point.month ? `${year}.${point.month}` : year
-}
-
-/**
- * 한 줄 시점 문자열('1917', '1917.4', '1917-04-06', '기원전 44', 'BC 44.3') → StructuredPoint.
- * 빈 문자열은 null(비움), 형식이 맞지 않으면 'invalid'를 돌려준다.
- */
-export function parseCompactPoint(raw: string): StructuredPoint | null | 'invalid' {
-  const trimmed = raw.trim()
-  if (!trimmed) return null
-  let era: 'BC' | 'AD' = 'AD'
-  let rest = trimmed
-  const bcMatch = rest.match(/^(?:기원전|BC|B\.C\.)\s*(.+)$/i)
-  if (bcMatch) {
-    era = 'BC'
-    rest = bcMatch[1].trim()
-  } else if (rest.startsWith('-')) {
-    era = 'BC'
-    rest = rest.slice(1).trim()
-  }
-  const match = rest.match(/^(\d{1,4})(?:[.\-/](\d{1,2})(?:[.\-/](\d{1,2}))?)?$/)
-  if (!match) return 'invalid'
-  const year = Number(match[1])
-  const month = match[2] !== undefined ? Number(match[2]) : null
-  const day = match[3] !== undefined ? Number(match[3]) : null
-  if (!Number.isInteger(year) || year <= 0) return 'invalid'
-  if (month !== null && (month < 1 || month > 12)) return 'invalid'
-  if (day !== null && (day < 1 || day > 31)) return 'invalid'
-  const precision: StructuredPoint['precision'] =
-    day !== null ? 'day' : month !== null ? 'month' : 'year'
-  return { era, year, month, day, precision }
-}
-
-/** 가담·이탈 한 줄 — '1914.8 가담 · 1918.11 이탈'. 둘 다 없으면 null */
-export function membershipPeriodLabel(row: Pick<CountryRowData, 'join' | 'withdraw'>): string | null {
-  const join = formatPointShort(row.join)
-  const withdraw = formatPointShort(row.withdraw)
-  if (!join && !withdraw) return null
-  return [join && `${join} 가담`, withdraw && `${withdraw} 이탈`].filter(Boolean).join(' · ')
-}
+export { formatPointShort, membershipPeriodLabel, parseCompactPoint }

@@ -7,6 +7,7 @@ import {
   ledgerAccentBorder,
   ledgerAccentSubtle,
   ledgerBackground,
+  ledgerHairline,
   ledgerHairlineStrong,
   ledgerHoverFill,
   ledgerSubtleFill,
@@ -944,6 +945,102 @@ export const FigureInlineBtn = styled.button`
 
   &:hover {
     background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+  }
+`
+
+export const PeriodInlineEditor = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 2px 31px;
+  padding: 10px 12px;
+  border-radius: ${RADIUS.SM};
+  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  background: ${({ theme }) => ledgerSubtleFill(theme.mode)};
+`
+
+export const PeriodInlineGrid = styled.div`
+  display: grid;
+  grid-template-columns: minmax(110px, 140px) minmax(0, 1fr);
+  gap: 6px 8px;
+  align-items: center;
+
+  @container eventdetail (max-width: 480px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`
+
+export const PeriodInlineField = styled.label`
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+
+  span {
+    font-size: 10.5px;
+    font-weight: 650;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+
+  input {
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.24)' : '#ffffff'};
+    color: ${({ theme }) => theme.colors.text.primary};
+    font: inherit;
+    font-size: 12px;
+    ${DIGIT_DISPLAY}
+
+    &:focus {
+      outline: none;
+      border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    }
+  }
+`
+
+export const PeriodInlineActions = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+
+  button {
+    height: 25px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+    background: transparent;
+    color: ${({ theme }) => theme.colors.text.secondary};
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 650;
+    cursor: pointer;
+
+    &:hover {
+      background: ${({ theme }) => ledgerHoverFill(theme.mode)};
+      color: ${({ theme }) => theme.colors.text.primary};
+    }
+
+    &[data-primary] {
+      border-color: transparent;
+      background: ${({ theme }) => ledgerAccent(theme.mode)};
+      color: #ffffff;
+
+      &:hover {
+        opacity: 0.92;
+      }
+    }
+
+    &[data-clear] {
+      margin-right: auto;
+      border-color: transparent;
+      padding: 0 6px;
+      color: ${({ theme }) => theme.colors.text.tertiary};
+    }
   }
 `
 

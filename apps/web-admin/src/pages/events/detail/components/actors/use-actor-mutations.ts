@@ -79,7 +79,9 @@ export interface UpsertCountryInput {
   sideId?: string | null
   participation?: 'FULL' | 'LIMITED' | 'INDIRECT' | 'NON_COMBATANT' | null
   join?: StructuredPoint | null
+  joinReason?: string | null
   withdraw?: StructuredPoint | null
+  withdrawReason?: string | null
 }
 
 export interface AddCountriesContext {
@@ -517,6 +519,10 @@ export function useActorMutations({
     const sideIdValue = input.sideId || null
     const participationValue =
       input.participation && input.participation !== 'FULL' ? input.participation : null
+    const joinReasonValue =
+      input.joinReason !== undefined ? input.joinReason?.trim() || null : undefined
+    const withdrawReasonValue =
+      input.withdrawReason !== undefined ? input.withdrawReason?.trim() || null : undefined
 
     const alreadyConfirmed = countryRows.some((row) => countryRowKey(row) === rowKey)
     const alreadyPending = pendingAddedCountriesRef.current.has(rowKey)
@@ -534,7 +540,11 @@ export function useActorMutations({
             sideId: sideIdValue,
             participation: participationValue,
             join: input.join ?? null,
+            ...(joinReasonValue !== undefined ? { joinReason: joinReasonValue } : {}),
             withdraw: input.withdraw ?? null,
+            ...(withdrawReasonValue !== undefined
+              ? { withdrawReason: withdrawReasonValue }
+              : {}),
           },
           addedAt: Date.now(),
         })
@@ -552,7 +562,11 @@ export function useActorMutations({
               sideId: sideIdValue,
               participation: participationValue,
               join: input.join ?? null,
+              ...(joinReasonValue !== undefined ? { joinReason: joinReasonValue } : {}),
               withdraw: input.withdraw ?? null,
+              ...(withdrawReasonValue !== undefined
+                ? { withdrawReason: withdrawReasonValue }
+                : {}),
             },
           ],
         },
@@ -572,7 +586,9 @@ export function useActorMutations({
       ...(sideIdValue ? { sideId: sideIdValue } : {}),
       ...(participationValue ? { participation: participationValue } : {}),
       ...(input.join ? { join: input.join } : {}),
+      ...(joinReasonValue ? { joinReason: joinReasonValue } : {}),
       ...(input.withdraw ? { withdraw: input.withdraw } : {}),
+      ...(withdrawReasonValue ? { withdrawReason: withdrawReasonValue } : {}),
     }
     pendingAddedCountriesRef.current.set(rowKey, { payload, addedAt: Date.now() })
     onPatch(

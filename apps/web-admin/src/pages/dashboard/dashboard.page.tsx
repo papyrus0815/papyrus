@@ -1,335 +1,421 @@
 // src/pages/dashboard/dashboard.page.tsx
-import { useEffect, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 import {
-  FiArrowRight,
-  FiArrowUpRight,
-  FiBookOpen,
-  FiCalendar,
-  FiCompass,
-  FiCpu,
-  FiFilePlus,
-  FiFlag,
-  FiGlobe,
-  FiLayers,
-  FiPlus,
-  FiSearch,
-  FiShield,
-  FiUsers,
-} from 'react-icons/fi'
+  LuArrowRight,
+  LuChevronRight,
+  LuCompass,
+  LuDices,
+  LuFilePen,
+  LuHourglass,
+  LuPlus,
+  LuSearch,
+  LuSparkles,
+  LuStar,
+} from 'react-icons/lu'
 import { useNavigate } from 'react-router-dom'
 import { useTheme } from 'styled-components'
 
-import {
-  domainAccent,
-  domainLabel,
-  EVENT_DOMAIN_ORDER,
-  formatDomainPath,
-  isEventDomainKey,
-  type EventDomainKey,
-} from '@/entities/event/model'
+import { domainAccent } from '@/entities/event/model'
 import { sessionQueryOptions } from '@/entities/session'
-import { getAllCountries } from '@/shared/api/countries'
 import { eventKeys } from '@/shared/api/event-query-keys'
 import {
   EVENTS_LIMIT_ALL,
   getAllEvents,
-  getEventsCount,
   getEventsOnThisDay,
   type EventResponseDto,
 } from '@/shared/api/events'
-import { getAllHistoricalCountries } from '@/shared/api/historical-countries'
-import { militaryUnitApi } from '@/shared/api/military-unit'
-import { getInfographicPersons } from '@/shared/api/persons'
-import { treatyApi } from '@/shared/api/treaty'
+import { useBookmarks } from '@/shared/hooks/use-bookmarks.hook'
+import { useRecentEvents } from '@/shared/hooks/use-recent-events.hook'
 import { pathKeys } from '@/shared/router'
 import { useCommandPaletteStore } from '@/widgets/command-palette'
-import type { CenturyDomainBucket } from '@/widgets/country/country-detail/model/use-country-dashboard-stats'
-import { StackedCenturyDomainChart } from '@/widgets/country/country-detail/ui/dashboard-infographic/bento-primitives'
+import {
+  type EventDraftEnvelope,
+  formatDraftSummaryLabel,
+  readEventDraft,
+} from '@/widgets/event-form/lib/use-event-draft'
 import { useEventRegisterModalUrl } from '@/widgets/event-form/model/use-event-register-modal-url'
 import { EventRegisterModal } from '@/widgets/event-form/ui/event-register-modal'
 
 import * as S from './dashboard.styles'
 
-type DeckTab = 'feed' | 'infographic' | 'volume' | 'all'
+type DeskTab = 'thisMonth' | 'recentViewed' | 'bookmarks' | 'gaps' | 'latest'
 
-/** 사건 응답에서 부호 있는 연도 추출 (BC는 음수, AD는 양수) */
+const CLOCK_FORMAT_STORAGE_KEY = 'papyrus:dashboard:clock-24h'
+const WEEKDAYS_KO = [
+  '일요일',
+  '월요일',
+  '화요일',
+  '수요일',
+  '목요일',
+  '금요일',
+  '토요일',
+] as const
+
+const ERA_JUMPS: ReadonlyArray<{
+  label: string
+  href: string
+  title: string
+}> = [
+  {
+    label: '고대',
+    href: '/events/?century=-21&centuryTo=5',
+    title: '기원전 ~ 5세기 고대사 연대표',
+  },
+  {
+    label: '중세',
+    href: '/events/?century=6&centuryTo=15',
+    title: '6 ~ 15세기 중세사 연대표',
+  },
+  {
+    label: '근세',
+    href: '/events/?century=16&centuryTo=18',
+    title: '16 ~ 18세기 근세사 연대표',
+  },
+  {
+    label: '19세기',
+    href: '/events/?century=19',
+    title: '19세기 근대사 연대표',
+  },
+  {
+    label: '현대',
+    href: '/events/?century=20&centuryTo=21',
+    title: '20 ~ 21세기 현대사 연대표',
+  },
+]
+
+function padTwoDigits(num: number): string {
+  return String(num).padStart(2, '0')
+}
+
+function resolveMoodToneByHour(hour: number): S.MoodTone {
+  if (hour < 6) return 'indigo'
+  if (hour < 12) return 'amber'
+  if (hour < 18) return 'sky'
+  return 'violet'
+}
+
+/**
+ * 입력창에 순수 연도('1592', '1592년', '기원전 221', 'BC 44', '-221')가 들어오면
+ * 부호 있는 연도로 해석해 그 해의 세계 수장 지도 아틀라스로 시간여행할 수 있게 한다.
+ */
+export function parseHistoricalYearInput(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const bcMatch = trimmed.match(/^(?:기원전|BC|B\.C\.)\s*(\d{1,4})\s*년?$/i)
+  if (bcMatch) {
+    const absYear = Number(bcMatch[1])
+    return absYear > 0 && absYear <= 3000 ? -absYear : null
+  }
+  const signedMatch = trimmed.match(/^(-?\d{1,4})\s*년?$/)
+  if (!signedMatch) return null
+  const yearVal = Number(signedMatch[1])
+  if (!Number.isInteger(yearVal) || yearVal === 0) return null
+  if (yearVal < -3000 || yearVal > 2100) return null
+  return yearVal
+}
+
+function formatSignedYearKo(signedYear: number): string {
+  return signedYear < 0 ? `기원전 ${Math.abs(signedYear)}년` : `${signedYear}년`
+}
+
+/** 역사 연도에 0년은 없으므로 기원전 연도는 1년을 빼서 경과 연수를 계산한다 */
+function formatYearsAgo(
+  signedYear: number | null,
+  currentYear: number,
+): string | null {
+  if (signedYear == null) return null
+  const elapsed =
+    signedYear < 0
+      ? currentYear - signedYear - 1
+      : currentYear - signedYear
+  if (elapsed < 0) return null
+  if (elapsed === 0) return '올해'
+  return `${elapsed.toLocaleString('ko-KR')}년 전`
+}
+
 function extractSignedEventYear(event: EventResponseDto): number | null {
-  const anyEv = event as {
+  const structured = event as {
     startYear?: number | null
     startEra?: string | null
     startDate?: string | null
   }
-  if (typeof anyEv.startYear === 'number' && Number.isFinite(anyEv.startYear)) {
-    const absY = Math.abs(Math.trunc(anyEv.startYear))
-    if (absY === 0) return null
-    return String(anyEv.startEra ?? 'AD').toUpperCase() === 'BC' ? -absY : absY
+  if (
+    typeof structured.startYear === 'number' &&
+    Number.isFinite(structured.startYear)
+  ) {
+    const absYear = Math.abs(Math.trunc(structured.startYear))
+    if (absYear === 0) return null
+    return String(structured.startEra ?? 'AD').toUpperCase() === 'BC'
+      ? -absYear
+      : absYear
   }
-  const raw = anyEv.startDate?.trim()
+  const raw = structured.startDate?.trim()
   if (!raw) return null
   const bcMatch = raw.match(/^-(\d{1,6})/)
   if (bcMatch) {
-    const y = Number(bcMatch[1])
-    return Number.isFinite(y) && y > 0 ? -y : null
+    const yearNum = Number(bcMatch[1])
+    return Number.isFinite(yearNum) && yearNum > 0 ? -yearNum : null
   }
   const adMatch = raw.match(/^(\d{1,4})/)
   if (adMatch) {
-    const y = Number(adMatch[1])
-    return Number.isFinite(y) && y > 0 ? y : null
+    const yearNum = Number(adMatch[1])
+    return Number.isFinite(yearNum) && yearNum > 0 ? yearNum : null
   }
   const parsed = new Date(raw).getUTCFullYear()
   if (Number.isNaN(parsed) || parsed === 0) return null
   return parsed
 }
 
-function signedYearToCentury(signedYear: number): number | null {
-  if (!Number.isFinite(signedYear) || signedYear === 0) return null
-  const c =
-    signedYear < 0
-      ? -(Math.floor((Math.abs(signedYear) - 1) / 100) + 1)
-      : Math.floor((signedYear - 1) / 100) + 1
-  return Math.abs(c) <= 21 ? c : null
-}
-
-function eraLabelFromEvent(event: EventResponseDto): string | null {
-  const y = extractSignedEventYear(event)
-  if (y == null) return null
-  if (y < 0) return `기원전 ${Math.abs(y)}년`
-  return `${y}년`
-}
-
-function stripHtmlSummary(raw?: string | null): string | null {
+function extractEventMonth(event: EventResponseDto): number | null {
+  const structured = event as {
+    startMonth?: number | null
+    startDate?: string | null
+    startDatePrecision?: string | null
+  }
+  if (
+    typeof structured.startMonth === 'number' &&
+    structured.startMonth >= 1 &&
+    structured.startMonth <= 12
+  ) {
+    return structured.startMonth
+  }
+  if (structured.startDatePrecision === 'year') return null
+  const raw = structured.startDate?.trim()
   if (!raw) return null
+  const isoMatch = raw.match(/^-?\d{1,6}-(\d{2})/)
+  if (!isoMatch) return null
+  const monthNum = Number(isoMatch[1])
+  return monthNum >= 1 && monthNum <= 12 ? monthNum : null
+}
+
+function summarizePolityCue(event: EventResponseDto): string | null {
+  const relationView = event as {
+    relatedCountries?: ReadonlyArray<{
+      name?: string
+      flagEmoji?: string | null
+    }> | null
+    relatedHistoricalCountries?: ReadonlyArray<{ name?: string }> | null
+  }
+  const flags = (relationView.relatedCountries ?? [])
+    .map((countryItem) => countryItem.flagEmoji?.trim())
+    .filter((emoji): emoji is string => Boolean(emoji))
+  if (flags.length > 0) {
+    return Array.from(new Set(flags)).slice(0, 3).join(' ')
+  }
+  const firstHistorical = relationView.relatedHistoricalCountries?.[0]?.name?.trim()
+  if (firstHistorical) return firstHistorical
+  const firstModern = relationView.relatedCountries?.[0]?.name?.trim()
+  return firstModern ?? null
+}
+
+function hasTextSummary(raw?: string | null): boolean {
+  if (!raw) return false
   const cleaned = raw
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-  return cleaned.length > 0 ? cleaned : null
+  return cleaned.length > 0
 }
 
-const PlayIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden>
-    <path d="M10 16.5l6-4.5-6-4.5v9z" />
-  </svg>
-)
-
-/** 사건 카드 1개 — 기존 홈 EventCard 디자인틀 유지 + 분야 색상 바·HTML 요약 정제 */
-function EventCardItem({ event }: { event: EventResponseDto }) {
-  const navigate = useNavigate()
-  const theme = useTheme()
-  const era = eraLabelFromEvent(event)
-  const category = formatDomainPath(event.domain, event.type)
-  const summary = stripHtmlSummary(event.description)
-  const accent = domainAccent(event.domain, theme.mode)
-
+function countLinkedCountries(event: EventResponseDto): number {
+  const relationView = event as {
+    relatedCountries?: ReadonlyArray<unknown> | null
+    relatedHistoricalCountries?: ReadonlyArray<unknown> | null
+  }
   return (
-    <S.EventCard
-      type="button"
-      $accentColor={accent}
-      onClick={() => navigate(pathKeys.events.detail(event.id))}
-    >
-      <S.EventTitle>{event.title}</S.EventTitle>
-      {(era || category) && (
-        <S.CardMetaRow>
-          {era && <span>{era}</span>}
-          {era && category && <S.MetaDot />}
-          {category && <span>{category}</span>}
-        </S.CardMetaRow>
-      )}
-      {summary && <S.DescLine>{summary}</S.DescLine>}
-      <S.CardFooter>
-        <S.OpenChip>
-          <PlayIcon />
-          자세히 보기
-        </S.OpenChip>
-      </S.CardFooter>
-    </S.EventCard>
+    (relationView.relatedCountries?.length ?? 0) +
+    (relationView.relatedHistoricalCountries?.length ?? 0)
   )
 }
 
-/** 9대 사건 분야 SVG 멀티 세그먼트 도넛 링 + 수평 비례 바 카드 */
-function EventDomainInfographicCard({
-  domainBreakdown,
-  totalSampled,
-  onSelectDomain,
-  onOpenEvents,
+/**
+ * 초대형 중앙 역사 시계 — 현재 시각(서기 YYYY년 M월 D일 HH:MM)과
+ * 바로 아래 'N년 전 오늘(또는 이달)의 역사' 한 줄 타임캡슐을 하나로 잇는다.
+ */
+function HugeHistoricalClock({
+  displayName,
+  bridge,
+  onOpenBridgeEvent,
 }: {
-  domainBreakdown: Array<{ domain: EventDomainKey; count: number }>
-  totalSampled: number
-  onSelectDomain: (domain: EventDomainKey) => void
-  onOpenEvents: () => void
+  displayName: string | null
+  bridge: {
+    event: EventResponseDto
+    prefixLabel: string
+  } | null
+  onOpenBridgeEvent: (eventId: string) => void
+}) {
+  const [now, setNow] = useState<Date>(() => new Date())
+  const [use24Hour, setUse24Hour] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.localStorage) return true
+    return window.localStorage.getItem(CLOCK_FORMAT_STORAGE_KEY) !== '12'
+  })
+
+  useEffect(() => {
+    const timerId = window.setInterval(() => {
+      setNow(new Date())
+    }, 1000)
+    return () => window.clearInterval(timerId)
+  }, [])
+
+  const toggleHourFormat = () => {
+    setUse24Hour((previous) => {
+      const nextValue = !previous
+      try {
+        window.localStorage.setItem(
+          CLOCK_FORMAT_STORAGE_KEY,
+          nextValue ? '24' : '12',
+        )
+      } catch {
+        // ignore storage error
+      }
+      return nextValue
+    })
+  }
+
+  const rawHours = now.getHours()
+  const minutes = padTwoDigits(now.getMinutes())
+  const displayHours = use24Hour
+    ? padTwoDigits(rawHours)
+    : padTwoDigits(rawHours % 12 || 12)
+  const meridiemLabel = rawHours < 12 ? '오전' : '오후'
+  const eraDateLabel = `서기 ${now.getFullYear()}년 · ${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS_KO[now.getDay()]}`
+  const moodTone = resolveMoodToneByHour(rawHours)
+
+  return (
+    <S.ClockHero aria-label="현재 시각 및 오늘의 역사">
+      <S.EraDatePill $tone={moodTone}>
+        <LuHourglass size={13} aria-hidden />
+        <span>{eraDateLabel}</span>
+      </S.EraDatePill>
+
+      <S.BigClockButton
+        type="button"
+        onClick={toggleHourFormat}
+        aria-label="12시간제·24시간제 전환"
+        title="눌러서 12시간 / 24시간 표시 바꾸기"
+      >
+        {!use24Hour && <S.MeridiemBubble>{meridiemLabel}</S.MeridiemBubble>}
+        <S.HugeClockTime
+          dateTime={now.toISOString()}
+          aria-label={`현재 시각 ${displayHours}시 ${minutes}분`}
+        >
+          <span>{displayHours}</span>
+          <span className="colon" aria-hidden>
+            :
+          </span>
+          <span>{minutes}</span>
+        </S.HugeClockTime>
+      </S.BigClockButton>
+
+      {bridge ? (
+        <S.TimeBridgePill
+          type="button"
+          onClick={() => onOpenBridgeEvent(bridge.event.id)}
+          title="눌러서 이 역사 사건 열기"
+        >
+          <LuSparkles size={13} aria-hidden style={{ flexShrink: 0 }} />
+          <span className="ago">{bridge.prefixLabel}</span>
+          <span aria-hidden style={{ opacity: 0.4 }}>
+            ·
+          </span>
+          <span className="title">{bridge.event.title}</span>
+          <LuChevronRight
+            size={14}
+            aria-hidden
+            style={{ opacity: 0.5, flexShrink: 0 }}
+          />
+        </S.TimeBridgePill>
+      ) : (
+        <S.GreetingLine>
+          {displayName ? `${displayName}님, ` : ''}오늘의 연대기를 펼쳐볼까요?
+        </S.GreetingLine>
+      )}
+    </S.ClockHero>
+  )
+}
+
+function ChronicleCard({
+  event,
+  currentYear,
+  bookmarked,
+  gapHint,
+  onOpen,
+  onToggleBookmark,
+}: {
+  event: EventResponseDto
+  currentYear: number
+  bookmarked: boolean
+  gapHint?: string | null
+  onOpen: () => void
+  onToggleBookmark: () => void
 }) {
   const theme = useTheme()
-  const [hoveredDomain, setHoveredDomain] = useState<EventDomainKey | null>(
-    null,
-  )
-  const radius = 38
-  const circumference = 2 * Math.PI * radius
-  const maxDomainCount = Math.max(1, ...domainBreakdown.map((d) => d.count))
-
-  const donutArcs = useMemo(() => {
-    if (totalSampled <= 0) return []
-    let cumulative = 0
-    return domainBreakdown
-      .filter((d) => d.count > 0)
-      .map((d) => {
-        const fraction = d.count / totalSampled
-        const dashLength = Math.max(0, fraction * circumference - 1.5)
-        const dashOffset = -cumulative * circumference
-        cumulative += fraction
-        return {
-          key: d.domain,
-          count: d.count,
-          sharePct: Math.round(fraction * 100),
-          color: domainAccent(d.domain, theme.mode),
-          dashArray: `${dashLength} ${Math.max(0, circumference - dashLength)}`,
-          dashOffset,
-        }
-      })
-  }, [domainBreakdown, totalSampled, circumference, theme.mode])
-
-  const activeHoverItem = hoveredDomain
-    ? (donutArcs.find((a) => a.key === hoveredDomain) ?? null)
-    : null
+  const dotColor = domainAccent(event.domain, theme.mode)
+  const signedYear = extractSignedEventYear(event)
+  const eraLabel = signedYear != null ? formatSignedYearKo(signedYear) : null
+  const agoLabel = formatYearsAgo(signedYear, currentYear)
+  const polityCue = summarizePolityCue(event)
 
   return (
-    <S.SurfaceCard aria-label="사건 9대 분야 분포">
-      <S.CardHeader>
-        <S.CardTitleGroup>
-          <S.CardTitle>9대 사건 분야 비중</S.CardTitle>
-          <S.CardBadge>
-            {domainBreakdown.filter((d) => d.count > 0).length}개 분야
-          </S.CardBadge>
-        </S.CardTitleGroup>
-        <S.ViewAllButton type="button" onClick={onOpenEvents}>
-          사건 총람
-          <FiArrowUpRight size={12} aria-hidden />
-        </S.ViewAllButton>
-      </S.CardHeader>
+    <S.ChronicleCardShell>
+      <S.ChronicleCardHit type="button" onClick={onOpen}>
+        <S.ChronicleTopMeta>
+          <S.YearCoordinate>
+            {eraLabel ?? '연대 미상'}
+            {agoLabel && <span className="ago"> · {agoLabel}</span>}
+          </S.YearCoordinate>
+          {gapHint ? (
+            <S.SoftGapHint>{gapHint}</S.SoftGapHint>
+          ) : (
+            polityCue && <S.PolityCue>{polityCue}</S.PolityCue>
+          )}
+        </S.ChronicleTopMeta>
 
-      {totalSampled === 0 ? (
-        <S.EmptyState>아직 집계할 사건 데이터가 없습니다.</S.EmptyState>
-      ) : (
-        <S.DomainInfographicBody>
-          <S.DonutWrap>
-            <svg width={100} height={100} viewBox="0 0 100 100" aria-hidden>
-              <circle
-                cx={50}
-                cy={50}
-                r={radius}
-                fill="none"
-                stroke={
-                  theme.mode === 'dark'
-                    ? 'rgba(255,255,255,0.08)'
-                    : '#ebebeb'
-                }
-                strokeWidth={10}
-              />
-              <g transform="rotate(-90 50 50)">
-                {donutArcs.map((arc) => {
-                  const isHovered = hoveredDomain === arc.key
-                  const isDimmed =
-                    Boolean(hoveredDomain) && hoveredDomain !== arc.key
-                  return (
-                    <circle
-                      key={arc.key}
-                      cx={50}
-                      cy={50}
-                      r={radius}
-                      fill="none"
-                      stroke={arc.color}
-                      strokeWidth={isHovered ? 12.5 : 10}
-                      strokeOpacity={isDimmed ? 0.35 : 1}
-                      strokeDasharray={arc.dashArray}
-                      strokeDashoffset={arc.dashOffset}
-                      style={{ cursor: 'pointer', transition: 'all 0.14s ease' }}
-                      onMouseEnter={() => setHoveredDomain(arc.key)}
-                      onMouseLeave={() => setHoveredDomain(null)}
-                      onClick={() => onSelectDomain(arc.key)}
-                    />
-                  )
-                })}
-              </g>
-            </svg>
-            <S.DonutCenter>
-              {activeHoverItem ? (
-                <>
-                  <S.DonutTotalNum style={{ color: activeHoverItem.color }}>
-                    {activeHoverItem.sharePct}%
-                  </S.DonutTotalNum>
-                  <S.DonutTotalLabel>
-                    {domainLabel(activeHoverItem.key)} ·{' '}
-                    {activeHoverItem.count.toLocaleString('ko-KR')}
-                  </S.DonutTotalLabel>
-                </>
-              ) : (
-                <>
-                  <S.DonutTotalNum>
-                    {totalSampled.toLocaleString('ko-KR')}
-                  </S.DonutTotalNum>
-                  <S.DonutTotalLabel>집계 사건</S.DonutTotalLabel>
-                </>
-              )}
-            </S.DonutCenter>
-          </S.DonutWrap>
+        <S.MiniTitleRow>
+          <S.CuteDot $color={dotColor} aria-hidden />
+          <S.MiniTitle>{event.title}</S.MiniTitle>
+        </S.MiniTitleRow>
+      </S.ChronicleCardHit>
 
-          <S.DomainBarList>
-            {domainBreakdown
-              .filter((item) => item.count > 0)
-              .map((item) => {
-                const color = domainAccent(item.domain, theme.mode)
-                const barPct = Math.max(
-                  5,
-                  Math.round((item.count / maxDomainCount) * 100),
-                )
-                const sharePct = Math.round((item.count / totalSampled) * 100)
-                return (
-                  <S.DomainBarRow
-                    key={item.domain}
-                    type="button"
-                    $active={hoveredDomain === item.domain}
-                    $dimmed={
-                      Boolean(hoveredDomain) && hoveredDomain !== item.domain
-                    }
-                    onMouseEnter={() => setHoveredDomain(item.domain)}
-                    onMouseLeave={() => setHoveredDomain(null)}
-                    onClick={() => onSelectDomain(item.domain)}
-                    title={`${domainLabel(item.domain)} 분야 사건 목록 열기`}
-                  >
-                    <S.DomainLabelCell>
-                      <S.DomainSwatch $color={color} />
-                      <span>{domainLabel(item.domain)}</span>
-                    </S.DomainLabelCell>
-                    <S.DomainTrack>
-                      <S.DomainFill $pct={barPct} $color={color} />
-                    </S.DomainTrack>
-                    <S.DomainStatCell>
-                      {item.count.toLocaleString('ko-KR')} ({sharePct}%)
-                    </S.DomainStatCell>
-                  </S.DomainBarRow>
-                )
-              })}
-          </S.DomainBarList>
-        </S.DomainInfographicBody>
-      )}
-    </S.SurfaceCard>
+      <S.StarCornerBtn
+        type="button"
+        $active={bookmarked}
+        aria-label={
+          bookmarked ? `${event.title} 북마크 해제` : `${event.title} 북마크`
+        }
+        aria-pressed={bookmarked}
+        title={bookmarked ? '북마크 해제' : '북마크'}
+        onClick={onToggleBookmark}
+      >
+        <LuStar
+          size={13.5}
+          fill={bookmarked ? 'currentColor' : 'none'}
+          aria-hidden
+        />
+      </S.StarCornerBtn>
+    </S.ChronicleCardShell>
   )
 }
 
 export default function DashboardPage() {
-  const theme = useTheme()
   const navigate = useNavigate()
-  const openCommandPalette = useCommandPaletteStore((s) => s.openPalette)
+  const openCommandPalette = useCommandPaletteStore(
+    (storeState) => storeState.openPalette,
+  )
   const { data: user } = useQuery(sessionQueryOptions)
   const displayName = user?.account ?? null
 
-  const [deckTab, setDeckTab] = useState<DeckTab>('feed')
+  const { recentEvents: recentViewedIds } = useRecentEvents()
+  const { bookmarks, toggleBookmark, isBookmarked } = useBookmarks()
+
+  const [manualTab, setManualTab] = useState<DeskTab | null>(null)
   const [studioPrompt, setStudioPrompt] = useState('')
-  const [eraAxisMode, setEraAxisMode] = useState<
-    'events' | 'persons' | 'polities'
-  >('events')
+  const [savedDraft, setSavedDraft] = useState<EventDraftEnvelope | null>(() =>
+    readEventDraft(),
+  )
 
   const {
     isOpen: createEventOpen,
@@ -339,814 +425,455 @@ export default function DashboardPage() {
   } = useEventRegisterModalUrl()
 
   useEffect(() => {
+    setSavedDraft(readEventDraft())
+  }, [createEventOpen])
+
+  useEffect(() => {
     document.body.setAttribute('data-dashboard', 'true')
     const globalBg = document.getElementById('global-bg')
     if (globalBg) globalBg.style.display = 'none'
 
     return () => {
       document.body.removeAttribute('data-dashboard')
-      const gb = document.getElementById('global-bg')
-      if (gb) gb.style.display = ''
+      const restoredBg = document.getElementById('global-bg')
+      if (restoredBg) restoredBg.style.display = ''
     }
   }, [])
 
   const today = useMemo(() => {
-    const now = new Date()
-    return { month: now.getMonth() + 1, day: now.getDate() }
+    const current = new Date()
+    return {
+      year: current.getFullYear(),
+      month: current.getMonth() + 1,
+      day: current.getDate(),
+    }
   }, [])
-
-  // --- 경량·캐시 공유 아카이브 볼륨 & 큐레이션 쿼리 ---
-  const { data: countries = [] } = useQuery({
-    queryKey: ['countries'],
-    queryFn: getAllCountries,
-    staleTime: 5 * 60_000,
-  })
-
-  const { data: historicalCountries = [] } = useQuery({
-    queryKey: ['historical-countries'],
-    queryFn: getAllHistoricalCountries,
-    staleTime: 5 * 60_000,
-  })
-
-  const { data: persons = [] } = useQuery({
-    queryKey: ['persons', 'infographic'],
-    queryFn: getInfographicPersons,
-    staleTime: 5 * 60_000,
-  })
-
-  const { data: totalEventsCount } = useQuery({
-    queryKey: ['dashboard-events-count'],
-    queryFn: () => getEventsCount({ includeSubEvents: true }),
-    staleTime: 3 * 60_000,
-  })
-
-  const { data: allSampledEvents = [], isLoading: isInfographicLoading } =
-    useQuery({
-      queryKey: ['dashboard-events-overview'],
-      queryFn: () =>
-        getAllEvents({ limit: EVENTS_LIMIT_ALL, includeSubEvents: true }),
-      staleTime: 5 * 60_000,
-    })
-
-  const { data: militaryUnits = [] } = useQuery({
-    queryKey: ['military-units', 'global-catalog'],
-    queryFn: () => militaryUnitApi.getAll(),
-    staleTime: 5 * 60_000,
-  })
-
-  const { data: treatyMeta } = useQuery({
-    queryKey: ['treaties', 'dashboard-total'],
-    queryFn: () => treatyApi.getAll({ take: 1 }),
-    staleTime: 5 * 60_000,
-  })
 
   const { data: onThisDayEvents = [] } = useQuery({
     queryKey: ['dashboard-on-this-day', today.month, today.day],
     queryFn: () =>
-      getEventsOnThisDay({ month: today.month, day: today.day, limit: 2 }),
+      getEventsOnThisDay({ month: today.month, day: today.day, limit: 4 }),
     staleTime: 30 * 60_000,
   })
 
-  const {
-    data: recentEvents = [],
-    isLoading: isRecentLoading,
-    isError: isRecentError,
-  } = useQuery({
+  const { data: recentEvents = [], isLoading: isRecentLoading } = useQuery({
     queryKey: [...eventKeys.dashboardRecent(), 4],
     queryFn: () => getAllEvents({ limit: 4, createdSinceDays: 36500 }),
     staleTime: 60_000,
   })
 
-  // --- 세기별 사건 밀도 & 9대 분야 인포그래픽 집계 ---
-  const { centuryBuckets, domainBreakdown, sampledTotal } = useMemo(() => {
-    const centuryMap = new Map<number, Record<string, number>>()
-    const domainCounts: Record<EventDomainKey, number> = {
-      POLITICS: 0,
-      DIPLOMACY: 0,
-      MILITARY: 0,
-      ECONOMY: 0,
-      SOCIETY: 0,
-      CULTURE: 0,
-      RELIGION: 0,
-      SCIENCE: 0,
-      OTHER: 0,
-    }
+  const { data: allSampledEvents = [] } = useQuery({
+    queryKey: ['dashboard-events-overview'],
+    queryFn: () =>
+      getAllEvents({ limit: EVENTS_LIMIT_ALL, includeSubEvents: true }),
+    staleTime: 5 * 60_000,
+  })
 
-    for (const ev of allSampledEvents) {
-      const domKey: EventDomainKey = isEventDomainKey(ev.domain)
-        ? ev.domain
-        : 'OTHER'
-      domainCounts[domKey] += 1
+  const eventByIdMap = useMemo(() => {
+    const map = new Map<string, EventResponseDto>()
+    for (const item of allSampledEvents) map.set(item.id, item)
+    for (const item of recentEvents) map.set(item.id, item)
+    for (const item of onThisDayEvents) map.set(item.id, item)
+    return map
+  }, [allSampledEvents, recentEvents, onThisDayEvents])
 
-      const signedYear = extractSignedEventYear(ev)
-      const century =
-        signedYear != null ? signedYearToCentury(signedYear) : null
-      if (century != null) {
-        const bucket = centuryMap.get(century) ?? {}
-        bucket[domKey] = (bucket[domKey] ?? 0) + 1
-        centuryMap.set(century, bucket)
+  // 오늘 날짜 일치 사건 + 같은 달(M월) 사건 결합
+  const todayAndMonthEvents = useMemo(() => {
+    const seen = new Set<string>()
+    const combined: EventResponseDto[] = []
+    for (const item of onThisDayEvents) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id)
+        combined.push(item)
       }
     }
-
-    const sortedBuckets: CenturyDomainBucket[] = Array.from(
-      centuryMap.entries(),
-    )
-      .sort(([a], [b]) => a - b)
-      .map(([century, domains]) => ({
-        century,
-        total: Object.values(domains).reduce((acc, v) => acc + v, 0),
-        domains,
-      }))
-
-    const sortedDomains = EVENT_DOMAIN_ORDER.map((domain) => ({
-      domain,
-      count: domainCounts[domain],
-    })).sort((a, b) => b.count - a.count)
-
-    return {
-      centuryBuckets: sortedBuckets,
-      domainBreakdown: sortedDomains,
-      sampledTotal: allSampledEvents.length,
+    const sameMonth = allSampledEvents
+      .filter(
+        (item) =>
+          !seen.has(item.id) && extractEventMonth(item) === today.month,
+      )
+      .sort(
+        (leftItem, rightItem) =>
+          (extractSignedEventYear(leftItem) ?? 0) -
+          (extractSignedEventYear(rightItem) ?? 0),
+      )
+    for (const item of sameMonth) {
+      seen.add(item.id)
+      combined.push(item)
+      if (combined.length >= 4) break
     }
+    return combined.slice(0, 4)
+  }, [onThisDayEvents, allSampledEvents, today.month])
+
+  // 시계 바로 아래 '시간의 다리' 한 줄에 올릴 대표 사건
+  const clockBridge = useMemo(() => {
+    const exactToday = onThisDayEvents[0]
+    if (exactToday) {
+      const signed = extractSignedEventYear(exactToday)
+      const ago = formatYearsAgo(signed, today.year)
+      const prefixLabel = ago
+        ? `${ago} 오늘`
+        : `${today.month}월 ${today.day}일의 역사`
+      return { event: exactToday, prefixLabel }
+    }
+    const monthFallback = todayAndMonthEvents[0]
+    if (monthFallback) {
+      const signed = extractSignedEventYear(monthFallback)
+      const yearText = signed != null ? ` (${formatSignedYearKo(signed)})` : ''
+      return {
+        event: monthFallback,
+        prefixLabel: `${today.month}월의 역사${yearText}`,
+      }
+    }
+    return null
+  }, [onThisDayEvents, todayAndMonthEvents, today.year, today.month, today.day])
+
+  const recentViewedEvents = useMemo(
+    () =>
+      recentViewedIds
+        .map((eventId) => eventByIdMap.get(eventId))
+        .filter((item): item is EventResponseDto => Boolean(item))
+        .slice(0, 4),
+    [recentViewedIds, eventByIdMap],
+  )
+
+  const bookmarkedEvents = useMemo(
+    () =>
+      Array.from(bookmarks)
+        .map((eventId) => eventByIdMap.get(eventId))
+        .filter((item): item is EventResponseDto => Boolean(item))
+        .slice(0, 4),
+    [bookmarks, eventByIdMap],
+  )
+
+  const gapEntries = useMemo(() => {
+    const entries: Array<{ event: EventResponseDto; hint: string }> = []
+    for (const item of allSampledEvents) {
+      const noDesc = !hasTextSummary(item.description)
+      const noCountry = countLinkedCountries(item) === 0
+      if (!noDesc && !noCountry) continue
+      const hint =
+        noDesc && noCountry
+          ? '개요·참여국 비어 있음'
+          : noDesc
+            ? '개요 미작성'
+            : '참여국 미연결'
+      entries.push({ event: item, hint })
+    }
+    return entries
   }, [allSampledEvents])
 
-  const personCenturyBuckets = useMemo(() => {
-    const map = new Map<number, number>()
-    for (const p of persons) {
-      const anyP = p as {
-        birthYear?: number | null
-        birthEra?: string | null
-        floruitStartYear?: number | null
-        floruitEra?: string | null
-        birthDate?: string | null
-      }
-      let signed: number | null = null
-      if (typeof anyP.birthYear === 'number' && Number.isFinite(anyP.birthYear)) {
-        signed =
-          String(anyP.birthEra ?? 'AD').toUpperCase() === 'BC'
-            ? -Math.abs(anyP.birthYear)
-            : Math.abs(anyP.birthYear)
-      } else if (
-        typeof anyP.floruitStartYear === 'number' &&
-        Number.isFinite(anyP.floruitStartYear)
-      ) {
-        signed =
-          String(anyP.floruitEra ?? 'AD').toUpperCase() === 'BC'
-            ? -Math.abs(anyP.floruitStartYear)
-            : Math.abs(anyP.floruitStartYear)
-      } else if (anyP.birthDate) {
-        const m = /^(-?\d{1,6})/.exec(anyP.birthDate.trim())
-        if (m) signed = Number(m[1])
-      }
-      const c = signed != null ? signedYearToCentury(signed) : null
-      if (c != null) map.set(c, (map.get(c) ?? 0) + 1)
+  const defaultTab: DeskTab =
+    recentViewedEvents.length > 0
+      ? 'recentViewed'
+      : todayAndMonthEvents.length > 0
+        ? 'thisMonth'
+        : 'latest'
+  const activeTab: DeskTab = manualTab ?? defaultTab
+
+  const travelYear = useMemo(
+    () => parseHistoricalYearInput(studioPrompt),
+    [studioPrompt],
+  )
+
+  const handlePromptSubmit = (submitEvent: FormEvent) => {
+    submitEvent.preventDefault()
+    if (travelYear != null) {
+      navigate(pathKeys.headsOfStateAtlas(travelYear))
+      return
     }
-    return [...map.entries()]
-      .sort(([a], [b]) => a - b)
-      .map(([century, count]) => ({ century, count }))
-  }, [persons])
-
-  const polityCenturyBuckets = useMemo(() => {
-    const map = new Map<number, number>()
-    for (const hc of historicalCountries) {
-      const sY =
-        hc.startYear != null
-          ? hc.startEra === 'BC'
-            ? -Math.abs(hc.startYear)
-            : Math.abs(hc.startYear)
-          : null
-      const eY =
-        hc.endYear != null
-          ? hc.endEra === 'BC'
-            ? -Math.abs(hc.endYear)
-            : Math.abs(hc.endYear)
-          : sY
-      if (sY == null) continue
-      const cStart = signedYearToCentury(sY)
-      const cEnd = eY != null ? signedYearToCentury(eY) : cStart
-      if (cStart == null || cEnd == null) continue
-      const lo = Math.max(-21, Math.min(cStart, cEnd))
-      const hi = Math.min(21, Math.max(cStart, cEnd))
-      for (let c = lo; c <= hi; c += 1) {
-        if (c === 0) continue
-        map.set(c, (map.get(c) ?? 0) + 1)
-      }
-    }
-    return [...map.entries()]
-      .sort(([a], [b]) => a - b)
-      .map(([century, count]) => ({ century, count }))
-  }, [historicalCountries])
-
-  const effectiveEventTotal = totalEventsCount ?? sampledTotal
-  const treatyTotal = treatyMeta?.total ?? 0
-  const totalCountriesCount = countries.length + historicalCountries.length
-
-  const showFeed = deckTab === 'feed' || deckTab === 'all'
-  const showInfographic = deckTab === 'infographic' || deckTab === 'all'
-  const showVolume = deckTab === 'volume' || deckTab === 'all'
-
-  const visibleRecentEvents = recentEvents.slice(0, 4)
-
-  const handleStudioPromptSubmit = (ev: React.FormEvent) => {
-    ev.preventDefault()
-    const q = studioPrompt.trim()
-    if (q) {
-      navigate(`/ai-copilot?q=${encodeURIComponent(q)}`)
+    const queryText = studioPrompt.trim()
+    if (queryText) {
+      navigate(`/ai-copilot?q=${encodeURIComponent(queryText)}`)
     } else {
       navigate('/ai-copilot')
     }
   }
 
+  const handleRandomHistoryWalk = () => {
+    const pool =
+      allSampledEvents.length > 0 ? allSampledEvents : recentEvents
+    if (pool.length === 0) return
+    const randomPick = pool[Math.floor(Math.random() * pool.length)]
+    if (randomPick) {
+      navigate(pathKeys.events.detail(randomPick.id))
+    }
+  }
+
+  const randomPoolAvailable =
+    allSampledEvents.length > 0 || recentEvents.length > 0
+
   return (
     <S.DashboardContainer
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
+      transition={{ duration: 0.2 }}
     >
-      <S.StudioInner>
-        {/* 1. Google AI Studio 홈 히어로 & 프롬프트 캡슐 */}
-        <S.HeroSection>
-          <S.HeroHeader>
-            <S.StudioEyebrow>
-              <span>✦</span>
-              <span>
-                Papyrus AI Studio · {today.month}월 {today.day}일
-              </span>
-            </S.StudioEyebrow>
-            <S.HeroTitle>
-              {displayName ? `${displayName}님, ` : ''}무엇을{' '}
-              <span className="gradient">탐색하거나 기록</span>할까요?
-            </S.HeroTitle>
-            <S.HeroSubtitle>
-              사료·조약·법령 원문에 근거한 AI 리서치와 세계사 국가·사건·인물 아카이브를 한 워크스페이스에서 다룹니다.
-            </S.HeroSubtitle>
-          </S.HeroHeader>
+      <S.Canvas>
+        {/* 1. 초대형 역사 시계 & N년 전 오늘의 역사 브리지 */}
+        <HugeHistoricalClock
+          displayName={displayName}
+          bridge={clockBridge}
+          onOpenBridgeEvent={(eventId) =>
+            navigate(pathKeys.events.detail(eventId))
+          }
+        />
 
-          <S.PromptCapsule onSubmit={handleStudioPromptSubmit}>
-            <S.PromptInput
+        {/* 2. 타임머신(연도 시간여행) · 사료 질문 캡슐 & 시대 알약 */}
+        <S.SearchCenterGroup>
+          <S.SearchPillForm
+            $timeTravel={travelYear != null}
+            onSubmit={handlePromptSubmit}
+          >
+            <S.LeadIconDot
+              $tone={travelYear != null ? 'sky' : 'indigo'}
+              aria-hidden
+            >
+              {travelYear != null ? (
+                <LuCompass size={15} />
+              ) : (
+                <LuSparkles size={14} />
+              )}
+            </S.LeadIconDot>
+
+            <S.SearchInput
               value={studioPrompt}
-              onChange={(ev) => setStudioPrompt(ev.target.value)}
-              placeholder="사건·조약·법령 근거를 질문해 보세요 (예: 난징 조약의 주요 조항과 외교적 여파는?)"
-              aria-label="사료 리서치 질문 입력"
+              onChange={(changeEvent) =>
+                setStudioPrompt(changeEvent.target.value)
+              }
+              placeholder="연도로 시간여행(예: 1592, 기원전 221) 또는 사료 질문…"
+              aria-label="연도 시간여행 또는 사료 질문 입력"
             />
-            <S.PromptFooter>
-              <S.PromptQuickChips>
-                <S.CapsuleActionChip
-                  type="button"
-                  onClick={openCommandPalette}
-                >
-                  <FiSearch size={13} />
-                  통합 검색 (⌘K)
-                </S.CapsuleActionChip>
-                <S.CapsuleActionChip
-                  type="button"
-                  onClick={() => navigate('/ai-copilot?tab=ingest')}
-                >
-                  <FiFilePlus size={13} />
-                  문서로 초안 추출
-                </S.CapsuleActionChip>
-                <S.CapsuleActionChip
-                  type="button"
-                  onClick={openCreateEvent}
-                >
-                  <FiPlus size={13} />
-                  새 사건 등록
-                </S.CapsuleActionChip>
-              </S.PromptQuickChips>
 
-              <S.PromptSubmitBtn type="submit">
-                <span>리서치 실행</span>
-                <FiArrowRight size={14} />
-              </S.PromptSubmitBtn>
-            </S.PromptFooter>
-          </S.PromptCapsule>
-        </S.HeroSection>
-
-        {/* 2. Google AI Studio 4열 Quick-Start 카드 그리드 */}
-        <S.StudioCardsGrid>
-          <S.StudioFeatureCard
-            type="button"
-            onClick={() => navigate('/ai-copilot')}
-          >
-            <S.StudioCardTop>
-              <S.StudioCardIconBadge>
-                <FiCpu size={17} />
-              </S.StudioCardIconBadge>
-              <S.StudioCardArrow>
-                <FiArrowUpRight size={15} />
-              </S.StudioCardArrow>
-            </S.StudioCardTop>
-            <S.StudioCardBody>
-              <S.StudioCardTitle>사료 질의 플레이그라운드</S.StudioCardTitle>
-              <S.StudioCardDesc>
-                사건 본문·조약 조항·출처 인용을 각주와 함께 대조합니다
-              </S.StudioCardDesc>
-            </S.StudioCardBody>
-          </S.StudioFeatureCard>
-
-          <S.StudioFeatureCard
-            type="button"
-            onClick={() => navigate('/ai-copilot?tab=ingest')}
-          >
-            <S.StudioCardTop>
-              <S.StudioCardIconBadge>
-                <FiFilePlus size={17} />
-              </S.StudioCardIconBadge>
-              <S.StudioCardArrow>
-                <FiArrowUpRight size={15} />
-              </S.StudioCardArrow>
-            </S.StudioCardTop>
-            <S.StudioCardBody>
-              <S.StudioCardTitle>문서 구조화 등록</S.StudioCardTitle>
-              <S.StudioCardDesc>
-                원문 텍스트·PDF에서 사건·조약·측정 수치를 자동 추출합니다
-              </S.StudioCardDesc>
-            </S.StudioCardBody>
-          </S.StudioFeatureCard>
-
-          <S.StudioFeatureCard
-            type="button"
-            onClick={() => navigate(pathKeys.country())}
-          >
-            <S.StudioCardTop>
-              <S.StudioCardIconBadge>
-                <FiGlobe size={17} />
-              </S.StudioCardIconBadge>
-              <S.StudioCardArrow>
-                <FiArrowUpRight size={15} />
-              </S.StudioCardArrow>
-            </S.StudioCardTop>
-            <S.StudioCardBody>
-              <S.StudioCardTitle>국가 · 정치체 아틀라스</S.StudioCardTitle>
-              <S.StudioCardDesc>
-                {totalCountriesCount > 0
-                  ? `현대 주권국 · 역사 정치체 ${totalCountriesCount.toLocaleString('ko-KR')}개 수록`
-                  : '현대 국가 및 역사 정치체 계보·내각·법령'}
-              </S.StudioCardDesc>
-            </S.StudioCardBody>
-          </S.StudioFeatureCard>
-
-          <S.StudioFeatureCard
-            type="button"
-            onClick={() => navigate(pathKeys.events.root())}
-          >
-            <S.StudioCardTop>
-              <S.StudioCardIconBadge>
-                <FiCalendar size={17} />
-              </S.StudioCardIconBadge>
-              <S.StudioCardArrow>
-                <FiArrowUpRight size={15} />
-              </S.StudioCardArrow>
-            </S.StudioCardTop>
-            <S.StudioCardBody>
-              <S.StudioCardTitle>사건 연대표 총람</S.StudioCardTitle>
-              <S.StudioCardDesc>
-                {effectiveEventTotal > 0
-                  ? `등록된 역사 사건 ${effectiveEventTotal.toLocaleString('ko-KR')}건 탐색`
-                  : '시대·분야별 세계사 사건 카탈로그'}
-              </S.StudioCardDesc>
-            </S.StudioCardBody>
-          </S.StudioFeatureCard>
-        </S.StudioCardsGrid>
-
-        {/* 3. 도메인 바로가기 알약 바 */}
-        <S.DomainPillStrip>
-          <S.TextButton
-            type="button"
-            onClick={() => navigate(pathKeys.personsTimeline())}
-          >
-            <FiUsers size={13} aria-hidden />
-            인물 아카이브
-            {persons.length > 0 && (
-              <span className="count">
-                {persons.length.toLocaleString('ko-KR')}
-              </span>
+            {travelYear != null && (
+              <S.TimeTravelBadge>
+                {formatSignedYearKo(travelYear)} 세계 지도
+              </S.TimeTravelBadge>
             )}
-          </S.TextButton>
 
-          <S.TextButton
-            type="button"
-            onClick={() => navigate(pathKeys.government.list())}
-          >
-            <FiLayers size={13} aria-hidden />
-            정부 · 내각
-          </S.TextButton>
-
-          <S.TextButton
-            type="button"
-            onClick={() => navigate(pathKeys.military())}
-          >
-            <FiShield size={13} aria-hidden />
-            군사 편제
-            {militaryUnits.length > 0 && (
-              <span className="count">
-                {militaryUnits.length.toLocaleString('ko-KR')}
-              </span>
-            )}
-          </S.TextButton>
-
-          <S.TextButton
-            type="button"
-            onClick={() => navigate(pathKeys.treaties.list())}
-          >
-            <FiFlag size={13} aria-hidden />
-            조약 카탈로그
-            {treatyTotal > 0 && (
-              <span className="count">
-                {treatyTotal.toLocaleString('ko-KR')}
-              </span>
-            )}
-          </S.TextButton>
-
-          <S.TextButton
-            type="button"
-            $subtle
-            onClick={() => navigate(pathKeys.headsOfState())}
-          >
-            수장 비교
-          </S.TextButton>
-
-          <S.TextButton
-            type="button"
-            $subtle
-            onClick={() => navigate(pathKeys.headsOfStateAtlas())}
-          >
-            수장 지도
-          </S.TextButton>
-
-          <S.TextButton
-            type="button"
-            $subtle
-            onClick={() => navigate(pathKeys.dynasty())}
-          >
-            왕조 · 가문
-          </S.TextButton>
-
-          <S.TextButton
-            type="button"
-            $subtle
-            onClick={() => navigate(pathKeys.personGroups())}
-          >
-            집단 · 계파
-          </S.TextButton>
-
-          <S.TextButton
-            type="button"
-            $subtle
-            onClick={() => navigate(pathKeys.companies.root())}
-          >
-            기업 · 상단
-          </S.TextButton>
-
-          <S.TextButton
-            type="button"
-            $subtle
-            onClick={() => navigate(pathKeys.sources())}
-          >
-            <FiBookOpen size={13} aria-hidden />
-            출처 서고
-          </S.TextButton>
-        </S.DomainPillStrip>
-
-        {/* 4. 최근 기록 · 시대/분야 인포그래픽 · 수록 규모 */}
-        <S.BottomSection>
-          <S.DeckModeBar>
-            <S.DeckTabGroup role="tablist" aria-label="홈 하단 보드 전환">
-              <S.DeckTabBtn
-                type="button"
-                role="tab"
-                aria-selected={deckTab === 'feed'}
-                $active={deckTab === 'feed'}
-                onClick={() => setDeckTab('feed')}
-              >
-                최근 · 오늘의 사건
-              </S.DeckTabBtn>
-              <S.DeckTabBtn
-                type="button"
-                role="tab"
-                aria-selected={deckTab === 'infographic'}
-                $active={deckTab === 'infographic'}
-                onClick={() => setDeckTab('infographic')}
-              >
-                시대 · 분야 인포그래픽
-              </S.DeckTabBtn>
-              <S.DeckTabBtn
-                type="button"
-                role="tab"
-                aria-selected={deckTab === 'volume'}
-                $active={deckTab === 'volume'}
-                onClick={() => setDeckTab('volume')}
-              >
-                수록 규모 총람
-                <S.DeckTabCount>6</S.DeckTabCount>
-              </S.DeckTabBtn>
-            </S.DeckTabGroup>
-
-            <S.ViewAllButton
-              type="button"
-              onClick={() =>
-                setDeckTab((prev) => (prev === 'all' ? 'feed' : 'all'))
+            <S.SubmitCircleBtn
+              type="submit"
+              $timeTravel={travelYear != null}
+              aria-label={
+                travelYear != null
+                  ? `${formatSignedYearKo(travelYear)} 세계 지도로 시간여행`
+                  : '리서치 질문 보내기'
               }
             >
-              {deckTab === 'all' ? '기본 보기로 접기' : '모두 펼쳐보기'}
-            </S.ViewAllButton>
-          </S.DeckModeBar>
+              <LuArrowRight size={16} aria-hidden />
+            </S.SubmitCircleBtn>
+          </S.SearchPillForm>
 
-          {/* 1) 기존 홈 주력 섹션: 역사 속 오늘 + 최근 사건 2열 카드 */}
-          {showFeed && (
-            <>
-              {onThisDayEvents.length > 0 && (
-                <S.Section>
-                  <S.SectionHeader>
-                    <S.SectionTitle>
-                      역사 속 오늘 · {today.month}월 {today.day}일
-                    </S.SectionTitle>
-                  </S.SectionHeader>
-                  <S.EventGrid>
-                    {onThisDayEvents.map((ev) => (
-                      <EventCardItem key={ev.id} event={ev} />
-                    ))}
-                  </S.EventGrid>
-                </S.Section>
+          <S.QuickBubbleRow aria-label="시대 시간여행 및 빠른 실행">
+            {ERA_JUMPS.map((eraItem) => (
+              <S.EraChipBtn
+                key={eraItem.label}
+                type="button"
+                title={eraItem.title}
+                onClick={() => navigate(eraItem.href)}
+              >
+                {eraItem.label}
+              </S.EraChipBtn>
+            ))}
+
+            <S.RowDotDivider aria-hidden />
+
+            <S.ActionBubbleBtn
+              type="button"
+              $tone="violet"
+              disabled={!randomPoolAvailable}
+              title="아카이브 속 무작위 역사 사건으로 떠납니다"
+              onClick={handleRandomHistoryWalk}
+            >
+              <LuDices size={13.5} aria-hidden />
+              <span>역사 산책</span>
+            </S.ActionBubbleBtn>
+
+            <S.ActionBubbleBtn type="button" onClick={openCreateEvent}>
+              <LuPlus size={13.5} aria-hidden />
+              <span>새 사건</span>
+            </S.ActionBubbleBtn>
+
+            <S.ActionBubbleBtn
+              type="button"
+              title="통합 검색 열기 (⌘K)"
+              onClick={openCommandPalette}
+            >
+              <LuSearch size={13} aria-hidden />
+              <S.KeyHint>⌘K</S.KeyHint>
+            </S.ActionBubbleBtn>
+
+            {savedDraft && (
+              <S.ActionBubbleBtn
+                type="button"
+                $tone="amber"
+                onClick={openCreateEvent}
+                title="임시 저장된 사건 초안을 이어서 작성합니다"
+              >
+                <LuFilePen size={13} aria-hidden />
+                <span>{formatDraftSummaryLabel(savedDraft.data)} 이어쓰기</span>
+              </S.ActionBubbleBtn>
+            )}
+          </S.QuickBubbleRow>
+        </S.SearchCenterGroup>
+
+        {/* 3. 연대기 서재 (4칸 미니 역사 카드: 연도·N년 전·참여국 국기·분야 점·제목) */}
+        <S.DeskSection aria-label="연대기 서재">
+          <S.DeskBar>
+            <S.TabRow role="tablist" aria-label="연대기 서재 전환">
+              {recentViewedEvents.length > 0 && (
+                <S.SoftTab
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'recentViewed'}
+                  $active={activeTab === 'recentViewed'}
+                  onClick={() => setManualTab('recentViewed')}
+                >
+                  <span>이어보기</span>
+                </S.SoftTab>
               )}
 
-              <S.Section>
-                <S.SectionHeader>
-                  <S.SectionTitle>최근 사건</S.SectionTitle>
-                  <S.ViewAllButton
-                    type="button"
-                    onClick={() => navigate(pathKeys.events.root())}
-                  >
-                    전체 보기
-                  </S.ViewAllButton>
-                </S.SectionHeader>
+              {todayAndMonthEvents.length > 0 && (
+                <S.SoftTab
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'thisMonth'}
+                  $active={activeTab === 'thisMonth'}
+                  onClick={() => setManualTab('thisMonth')}
+                >
+                  <span>{today.month}월의 역사</span>
+                </S.SoftTab>
+              )}
 
-                <S.EventGrid>
-                  {isRecentLoading ? (
-                    <S.EmptyState>불러오는 중…</S.EmptyState>
-                  ) : isRecentError ? (
-                    <S.EmptyState>최근 사건을 불러오지 못했습니다.</S.EmptyState>
-                  ) : visibleRecentEvents.length === 0 ? (
-                    <S.EmptyState>아직 등록된 사건이 없습니다.</S.EmptyState>
-                  ) : (
-                    visibleRecentEvents.map((ev) => (
-                      <EventCardItem key={ev.id} event={ev} />
-                    ))
-                  )}
-                </S.EventGrid>
-              </S.Section>
-            </>
-          )}
+              {recentViewedEvents.length === 0 && (
+                <S.SoftTab
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'latest'}
+                  $active={activeTab === 'latest'}
+                  onClick={() => setManualTab('latest')}
+                >
+                  <span>새 기록</span>
+                </S.SoftTab>
+              )}
 
-          {/* 2) 시대별 3축 밀도 & 9대 분야 도넛 인포그래픽 */}
-          {showInfographic && (
-            <S.InfographicGrid>
-              <S.SurfaceCard aria-label="세기별 역사 아카이브 밀도 히스토그램">
-                <S.CardHeader>
-                  <S.CardTitleGroup>
-                    <S.CardTitle>
-                      {eraAxisMode === 'events'
-                        ? '세기별 사건 밀도'
-                        : eraAxisMode === 'persons'
-                          ? '세기별 인물 밀도'
-                          : '세기별 존속 정치체'}
-                    </S.CardTitle>
-                  </S.CardTitleGroup>
-
-                  <S.EraModeSwitch
-                    role="tablist"
-                    aria-label="세기별 밀도 기준 전환"
-                  >
-                    <S.EraModeBtn
-                      type="button"
-                      $active={eraAxisMode === 'events'}
-                      onClick={() => setEraAxisMode('events')}
-                    >
-                      사건 ({centuryBuckets.length})
-                    </S.EraModeBtn>
-                    <S.EraModeBtn
-                      type="button"
-                      $active={eraAxisMode === 'persons'}
-                      onClick={() => setEraAxisMode('persons')}
-                    >
-                      인물 ({personCenturyBuckets.length})
-                    </S.EraModeBtn>
-                    <S.EraModeBtn
-                      type="button"
-                      $active={eraAxisMode === 'polities'}
-                      onClick={() => setEraAxisMode('polities')}
-                    >
-                      정치체 ({polityCenturyBuckets.length})
-                    </S.EraModeBtn>
-                  </S.EraModeSwitch>
-                </S.CardHeader>
-
-                {eraAxisMode === 'events' ? (
-                  isInfographicLoading ? (
-                    <S.EmptyState>세기별 분포를 집계하는 중…</S.EmptyState>
-                  ) : centuryBuckets.length === 0 ? (
-                    <S.EmptyState>
-                      연대가 입력된 사건 기록이 아직 없습니다.
-                    </S.EmptyState>
-                  ) : (
-                    <StackedCenturyDomainChart
-                      buckets={centuryBuckets}
-                      domainBreakdown={domainBreakdown}
-                      onSelectCentury={(century) =>
-                        navigate(`${pathKeys.events.root()}?century=${century}`)
-                      }
-                    />
-                  )
-                ) : eraAxisMode === 'persons' ? (
-                  personCenturyBuckets.length === 0 ? (
-                    <S.EmptyState>
-                      연대가 입력된 인물 기록이 아직 없습니다.
-                    </S.EmptyState>
-                  ) : (
-                    <S.SimpleCenturyBarsRow>
-                      {(() => {
-                        const maxP = Math.max(
-                          1,
-                          ...personCenturyBuckets.map((b) => b.count),
-                        )
-                        return personCenturyBuckets.map((b) => (
-                          <S.SimpleCenturyCol
-                            key={b.century}
-                            type="button"
-                            onClick={() => navigate(pathKeys.personsTimeline())}
-                            title={`${b.century < 0 ? `기원전 ${Math.abs(b.century)}세기` : `${b.century}세기`}: 인물 ${b.count}명`}
-                          >
-                            <S.SimpleCenturyCount>
-                              {b.count}
-                            </S.SimpleCenturyCount>
-                            <S.SimpleCenturyTrack>
-                              <S.SimpleCenturyFill
-                                $color={
-                                  theme.mode === 'dark' ? '#e5e5e5' : '#262626'
-                                }
-                                style={{
-                                  height: `${Math.max(8, Math.round((b.count / maxP) * 100))}%`,
-                                }}
-                              />
-                            </S.SimpleCenturyTrack>
-                            <S.SimpleCenturyLabel>
-                              {b.century < 0
-                                ? `BC${Math.abs(b.century)}`
-                                : `${b.century}c`}
-                            </S.SimpleCenturyLabel>
-                          </S.SimpleCenturyCol>
-                        ))
-                      })()}
-                    </S.SimpleCenturyBarsRow>
-                  )
-                ) : polityCenturyBuckets.length === 0 ? (
-                  <S.EmptyState>
-                    존속 연대가 입력된 역사 정치체가 없습니다.
-                  </S.EmptyState>
-                ) : (
-                  <S.SimpleCenturyBarsRow>
-                    {(() => {
-                      const maxH = Math.max(
-                        1,
-                        ...polityCenturyBuckets.map((b) => b.count),
-                      )
-                      return polityCenturyBuckets.map((b) => (
-                        <S.SimpleCenturyCol
-                          key={b.century}
-                          type="button"
-                          onClick={() => navigate(pathKeys.country())}
-                          title={`${b.century < 0 ? `기원전 ${Math.abs(b.century)}세기` : `${b.century}세기`}: 존속 정치체 ${b.count}개`}
-                        >
-                          <S.SimpleCenturyCount>{b.count}</S.SimpleCenturyCount>
-                          <S.SimpleCenturyTrack>
-                            <S.SimpleCenturyFill
-                              $color={
-                                theme.mode === 'dark' ? '#fcd34d' : '#d97706'
-                              }
-                              style={{
-                                height: `${Math.max(8, Math.round((b.count / maxH) * 100))}%`,
-                              }}
-                            />
-                          </S.SimpleCenturyTrack>
-                          <S.SimpleCenturyLabel>
-                            {b.century < 0
-                              ? `BC${Math.abs(b.century)}`
-                              : `${b.century}c`}
-                          </S.SimpleCenturyLabel>
-                        </S.SimpleCenturyCol>
-                      ))
-                    })()}
-                  </S.SimpleCenturyBarsRow>
+              <S.SoftTab
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'bookmarks'}
+                $active={activeTab === 'bookmarks'}
+                onClick={() => setManualTab('bookmarks')}
+              >
+                <span>북마크</span>
+                {bookmarks.size > 0 && (
+                  <S.MiniCount>{bookmarks.size}</S.MiniCount>
                 )}
-              </S.SurfaceCard>
+              </S.SoftTab>
 
-              <EventDomainInfographicCard
-                domainBreakdown={domainBreakdown}
-                totalSampled={sampledTotal}
-                onSelectDomain={(domainKey) =>
-                  navigate(`${pathKeys.events.root()}?cat=${domainKey}`)
-                }
-                onOpenEvents={() => navigate(pathKeys.events.root())}
-              />
-            </S.InfographicGrid>
-          )}
+              {gapEntries.length > 0 && (
+                <S.SoftTab
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'gaps'}
+                  $active={activeTab === 'gaps'}
+                  onClick={() => setManualTab('gaps')}
+                >
+                  <span>다듬을 사료</span>
+                  <S.MiniCount>{gapEntries.length}</S.MiniCount>
+                </S.SoftTab>
+              )}
+            </S.TabRow>
 
-          {/* 3) 6대 도메인 아카이브 수록 규모 총람 */}
-          {showVolume && (
-            <S.VolumeGrid aria-label="도메인별 수록 규모">
-              <S.VolumeCard
-                type="button"
-                onClick={() => navigate(pathKeys.country())}
-              >
-                <S.VolumeTop>
-                  <span>현대 주권국</span>
-                  <FiGlobe size={13} aria-hidden />
-                </S.VolumeTop>
-                <S.VolumeValue>
-                  {countries.length.toLocaleString('ko-KR')}
-                  <S.VolumeUnit>개국</S.VolumeUnit>
-                </S.VolumeValue>
-                <S.VolumeDesc>글로벌 아틀라스 · 국력 지표</S.VolumeDesc>
-              </S.VolumeCard>
+            <S.MoreLinkBtn
+              type="button"
+              onClick={() =>
+                navigate(
+                  activeTab === 'bookmarks'
+                    ? `${pathKeys.events.root()}?bookmarks=1`
+                    : pathKeys.events.root(),
+                )
+              }
+            >
+              <span>연대표</span>
+              <LuChevronRight size={14} aria-hidden />
+            </S.MoreLinkBtn>
+          </S.DeskBar>
 
-              <S.VolumeCard
-                type="button"
-                onClick={() => navigate(pathKeys.country())}
-              >
-                <S.VolumeTop>
-                  <span>역사 정치체</span>
-                  <FiCompass size={13} aria-hidden />
-                </S.VolumeTop>
-                <S.VolumeValue>
-                  {historicalCountries.length.toLocaleString('ko-KR')}
-                  <S.VolumeUnit>개국</S.VolumeUnit>
-                </S.VolumeValue>
-                <S.VolumeDesc>왕조 · 제국 · 고대~근현대 정권</S.VolumeDesc>
-              </S.VolumeCard>
-
-              <S.VolumeCard
-                type="button"
-                onClick={() => navigate(pathKeys.personsTimeline())}
-              >
-                <S.VolumeTop>
-                  <span>등록 인물</span>
-                  <FiUsers size={13} aria-hidden />
-                </S.VolumeTop>
-                <S.VolumeValue>
-                  {persons.length.toLocaleString('ko-KR')}
-                  <S.VolumeUnit>명</S.VolumeUnit>
-                </S.VolumeValue>
-                <S.VolumeDesc>생애 연표 · 가계도 · 관직 이력</S.VolumeDesc>
-              </S.VolumeCard>
-
-              <S.VolumeCard
-                type="button"
-                onClick={() => navigate(pathKeys.events.root())}
-              >
-                <S.VolumeTop>
-                  <span>역사 사건</span>
-                  <FiCalendar size={13} aria-hidden />
-                </S.VolumeTop>
-                <S.VolumeValue>
-                  {effectiveEventTotal.toLocaleString('ko-KR')}
-                  <S.VolumeUnit>건</S.VolumeUnit>
-                </S.VolumeValue>
-                <S.VolumeDesc>하위 국면·전투 포함 전체 기록</S.VolumeDesc>
-              </S.VolumeCard>
-
-              <S.VolumeCard
-                type="button"
-                onClick={() => navigate(pathKeys.military())}
-              >
-                <S.VolumeTop>
-                  <span>군사 편제</span>
-                  <FiShield size={13} aria-hidden />
-                </S.VolumeTop>
-                <S.VolumeValue>
-                  {militaryUnits.length.toLocaleString('ko-KR')}
-                  <S.VolumeUnit>개 부대</S.VolumeUnit>
-                </S.VolumeValue>
-                <S.VolumeDesc>지휘 계통 · 참전 ORBAT 카탈로그</S.VolumeDesc>
-              </S.VolumeCard>
-
-              <S.VolumeCard
-                type="button"
-                onClick={() => navigate(pathKeys.treaties.list())}
-              >
-                <S.VolumeTop>
-                  <span>체결 조약</span>
-                  <FiFlag size={13} aria-hidden />
-                </S.VolumeTop>
-                <S.VolumeValue>
-                  {treatyTotal.toLocaleString('ko-KR')}
-                  <S.VolumeUnit>건</S.VolumeUnit>
-                </S.VolumeValue>
-                <S.VolumeDesc>강화 · 동맹 · 국경 · 통상 협정</S.VolumeDesc>
-              </S.VolumeCard>
-            </S.VolumeGrid>
-          )}
-        </S.BottomSection>
-      </S.StudioInner>
+          <S.CardGrid>
+            {activeTab === 'recentViewed' ? (
+              recentViewedEvents.map((eventItem) => (
+                <ChronicleCard
+                  key={eventItem.id}
+                  event={eventItem}
+                  currentYear={today.year}
+                  bookmarked={isBookmarked(eventItem.id)}
+                  onOpen={() => navigate(pathKeys.events.detail(eventItem.id))}
+                  onToggleBookmark={() => toggleBookmark(eventItem.id)}
+                />
+              ))
+            ) : activeTab === 'thisMonth' ? (
+              todayAndMonthEvents.map((eventItem) => (
+                <ChronicleCard
+                  key={eventItem.id}
+                  event={eventItem}
+                  currentYear={today.year}
+                  bookmarked={isBookmarked(eventItem.id)}
+                  onOpen={() => navigate(pathKeys.events.detail(eventItem.id))}
+                  onToggleBookmark={() => toggleBookmark(eventItem.id)}
+                />
+              ))
+            ) : activeTab === 'bookmarks' ? (
+              bookmarkedEvents.length === 0 ? (
+                <S.QuietEmpty>
+                  카드 오른쪽 별표(★)를 누르면 자주 보는 역사 사건이 모여요
+                </S.QuietEmpty>
+              ) : (
+                bookmarkedEvents.map((eventItem) => (
+                  <ChronicleCard
+                    key={eventItem.id}
+                    event={eventItem}
+                    currentYear={today.year}
+                    bookmarked={isBookmarked(eventItem.id)}
+                    onOpen={() =>
+                      navigate(pathKeys.events.detail(eventItem.id))
+                    }
+                    onToggleBookmark={() => toggleBookmark(eventItem.id)}
+                  />
+                ))
+              )
+            ) : activeTab === 'gaps' ? (
+              gapEntries.slice(0, 4).map((entry) => (
+                <ChronicleCard
+                  key={entry.event.id}
+                  event={entry.event}
+                  currentYear={today.year}
+                  bookmarked={isBookmarked(entry.event.id)}
+                  gapHint={entry.hint}
+                  onOpen={() =>
+                    navigate(pathKeys.events.detail(entry.event.id))
+                  }
+                  onToggleBookmark={() => toggleBookmark(entry.event.id)}
+                />
+              ))
+            ) : isRecentLoading ? (
+              <S.QuietEmpty>연대기를 불러오는 중…</S.QuietEmpty>
+            ) : recentEvents.length === 0 ? (
+              <S.QuietEmpty>아직 기록된 역사 사건이 없어요</S.QuietEmpty>
+            ) : (
+              recentEvents.slice(0, 4).map((eventItem) => (
+                <ChronicleCard
+                  key={eventItem.id}
+                  event={eventItem}
+                  currentYear={today.year}
+                  bookmarked={isBookmarked(eventItem.id)}
+                  onOpen={() => navigate(pathKeys.events.detail(eventItem.id))}
+                  onToggleBookmark={() => toggleBookmark(eventItem.id)}
+                />
+              ))
+            )}
+          </S.CardGrid>
+        </S.DeskSection>
+      </S.Canvas>
 
       <EventRegisterModal
         isOpen={createEventOpen}

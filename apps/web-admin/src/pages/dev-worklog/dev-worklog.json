@@ -1,5 +1,108 @@
 [
   {
+    "id": "wl-20261228-016",
+    "date": "2026-12-28",
+    "title": "3D 인과 성운 도구 줄 — 두 줄 글자 단추 열 개를 아이콘 한 줄로",
+    "category": "ui",
+    "status": "done",
+    "summary": "3D 성운 위에 두 줄로 '입체 성운·방사형 평면·인과 측면', '소속 가지·인과 광섬유·공통 인물·국가·공전·초기화·전체 화면' 테두리 글자 단추와 검색·마디 수가 서 있었고, ?도 두 개였다.",
+    "details": [
+      "시점 셋(입체·위에서·옆에서)·층 셋(소속 가지·인과 아치·공통 인물)·도구 셋(돌리기·처음 각도·전체 화면)을 옅은 면 아이콘 묶음으로, 고른 시점만 이름",
+      "검색은 둥근 '찾기'(누르면 넓어짐), 마디·인과 수와 조작법은 ? 툴팁 하나로(바깥 줄의 3D ? 제거, helpNote prop)",
+      "성운 상자 테두리·도구 줄 아래 선 제거, 아래 범례는 색 점만(조작 문장 → ?)",
+      "'원래 사건 중심으로 복귀' → '처음 사건으로'"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/mindmap/mindmap-3d-canvas.tsx",
+      "apps/web-admin/src/pages/events/mindmap/event-relation-mindmap.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-015",
+    "date": "2026-12-28",
+    "title": "대시보드 역사 정체성 강화 — 현재↔N년 전 오늘 시계 브리지·연도 타임머신·시대 점프·연대기 카드",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "여백 중심의 깔끔한 미니멀 구조를 유지하면서, 초대형 시계가 단순 데스크톱 위젯이 아니라 '지금(서기 YYYY년)과 과거(N년 전 오늘)'를 잇는 역사 기준점이 되도록 시간의 다리·연도 타임머신 검색창·시대 점프·2줄 연대기 카드를 입혔다.",
+    "details": [
+      "초대형 역사 시계 & 시간의 다리(HugeHistoricalClock): 상단 '서기 YYYY년 · M월 D일' 모래시계 알약과 152px 시계 바로 아래에 '131년 전 오늘 · 사건명'(당일 사건이 없으면 같은 달 역사 사건)을 한 줄 타임캡슐 알약으로 연결",
+      "타임머신 검색창(parseHistoricalYearInput): 입력창에 '1592'·'기원전 221'·'BC 44' 같은 연도를 치면 자동으로 나침반 시간여행 모드로 전환되어 그 해의 세계 수장 지도 아틀라스(/heads-of-state/atlas/?year=...)로 이동하고, 사료 질문을 치면 AI 코파일럿으로 연결",
+      "시대 점프 & 역사 산책: 한 줄 소프트 알약으로 고대·중세·근세·19세기·현대 연대표 점프와 무작위 사건 탐험('역사 산책')을 배치",
+      "2줄 연대기 카드(ChronicleCard): 기원전 0년 부재를 반영한 정확한 경과 연수('1648년 · 378년 전')와 당사국 국기·역사국 표지, 분야 색 점 + 사건명만 담백하게 표시"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/dashboard/dashboard.page.tsx",
+      "apps/web-admin/src/pages/dashboard/dashboard.styles.ts",
+      "apps/web-admin/src/pages/dashboard/dashboard.page.spec.tsx"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261228-014",
+    "date": "2026-12-28",
+    "title": "연관·요인 — 원인·결과를 읽히는 줄로, 소속 구역 읽기 모드 정리",
+    "category": "ui",
+    "status": "done",
+    "summary": "원인·결과 칸의 회색 알약은 제목이 스무 자에서 잘리고 날짜·관계가 없어 태그처럼 읽혔고, 칸 숫자는 오른쪽 끝에 떨어져 있었다. 소속된 큰 사건은 읽기 모드에도 변경·관리·바꾸기와 설명 문장이 섰다.",
+    "details": [
+      "원인·결과 한 줄: 분야 아이콘 방울 + 제목(두 줄) + 날짜 · 관계 종류, 면·테두리 없이 올리면 옅은 면, 넷까지 보이고 '+N'",
+      "칸 머리 '원인 · 이전 ②' — 숫자 방울을 이름 옆으로, 가운데 '이 사건'은 옅은 면 카드에 제목 세 줄까지",
+      "동시대 줄: 점선 위 선 제거, '동시대 ②' + 작은 알약",
+      "소속된 큰 사건(읽기 모드): 설명 문장·변경·관리·바꾸기·'날짜로 자동' 감춤 — 경로와 국면만"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/related-block.tsx",
+      "apps/web-admin/src/pages/events/detail/components/parent-block.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-013",
+    "date": "2026-12-28",
+    "title": "대시보드 미니멀 재정돈 — 초대형 중앙 시계(148px)와 여백 중심 4단 서재로 단순화",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "박스·알약·배지·차트가 한 화면에 40개 넘게 겹쳐 조잡해 보이던 대시보드를 과감히 비워내고, 상자 없는 초대형 중앙 시계(최대 148px)와 한 줄 질문 알약, 오늘의 역사 한 줄 배너, 4칸 미니 서재 카드만 남긴 여백 중심 디자인으로 정돈했다.",
+    "details": [
+      "초대형 중앙 시계(HugeDeskClock): 박스를 없애고 오픈 캔버스 정중앙에 최대 148px의 큼직한 시계를 배치, 별도 24H 단추 없이 시계 자체를 눌러 12시간/24시간 표시를 전환",
+      "검색·빠른 동작 다이어트: 52px 둥근 한 줄 질문 알약 아래에 '+ 새 사건'·'문서로 초안'·'검색 ⌘K' 세 알약만 두고, 미완성 사건 초안이 있을 때만 이어쓰기 방울이 붙도록 단순화",
+      "위젯·API 과밀 해소: 사이드바·목록과 겹치던 9개 도메인 알약 띠·예시 질문 줄·충실도 게이지·하단 2개 차트 박스와 불필요한 7개 API 호출을 제거",
+      "미니 서재 카드(MiniEventCard): 카드당 3~4개씩 붙던 다중 배지를 걷어내고 8px 분야 색 점 + 제목 + 연도(다듬을 기록 탭일 때만 짧은 힌트 1개)만 남겨 아기자기하고 깔끔하게 정돈"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/dashboard/dashboard.page.tsx",
+      "apps/web-admin/src/pages/dashboard/dashboard.styles.ts",
+      "apps/web-admin/src/pages/dashboard/dashboard.page.spec.tsx"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261228-012",
+    "date": "2026-12-28",
+    "title": "대시보드 본질 개편 — 커다란 실시간 탁상시계, 초안 이어쓰기, 방금 본 사건·북마크·보완 대기 보드",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "좌측 사이드바와 중복되던 정적 도메인 브로셔 카드들을 한 줄 알약 스트립으로 접고, 커다란 실시간 탁상시계·역사 속 오늘 2열 히어로와 미완성 사건 초안 복원, 방금 본 사건·북마크·기록 빈틈(개요 미작성·참여국 미연결) 보완 큐레이션 보드를 대시보드 중심에 배치했다.",
+    "details": [
+      "커다란 탁상시계(LiveDeskClockCard) + 역사 속 오늘: 초 단위 갱신을 독립 컴포넌트로 격리해 전체 리렌더링을 막고, 12H/24H 토글·시간대 파스텔 배지·내 기여 등급/점수 알약과 우측 '역사 속 오늘' 카드를 대칭 배치",
+      "임시 초안 자동 복원 배너(DraftResumeBanner): localStorage에 작성 중이던 사건 등록 초안이 있으면 제목·저장 시각과 함께 '이어서 쓰기'·'비우기' 배너를 자동 노출",
+      "내 서재 작업 보드 4탭: 방금 본 사건(최근 열람 이력 있을 시 기본 활성화) · 북마크(카드 내 별표 즉시 토글 및 모아보기 연동) · 보완 대기(개요 미작성·참여국 미연결 진단 배지 및 기록 충실도 %) · 최근 등록",
+      "중복 축소: 거대 브로셔 카드 4개 + 도메인 버튼 10개 + 볼륨 카드 6개(총 20개 상자)를 파스텔 아이콘·건수 방울이 달린 한 줄 도메인 알약 띠로 통합"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/dashboard/dashboard.page.tsx",
+      "apps/web-admin/src/pages/dashboard/dashboard.styles.ts",
+      "apps/web-admin/src/pages/dashboard/dashboard.page.spec.tsx"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
     "id": "wl-20261228-011",
     "date": "2026-12-28",
     "title": "하위 사건 탭 — 안쪽 탭 줄·묶음 칩 줄을 도구 줄 하나로",
@@ -18,8 +121,29 @@
       "apps/web-admin/src/pages/events/overview/overview.styles.ts",
       "apps/web-admin/src/pages/events/overview/overview-map-panel.tsx"
     ],
-    "commit": null,
+    "commit": "fc835ed71",
     "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-010",
+    "date": "2026-12-28",
+    "title": "대시보드 디자인 개선 — 파스텔 아이콘·숫자 방울, 동글 알약, 군더더기 없는 사건 카드",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "각진 무채색 회색 상자와 반복되던 '자세히 보기' 칩·좌측 세로 막대로 딱딱해 보이던 대시보드를 파스텔 아이콘 방울, 동글 알약 도메인 띠, 둥근 프롬프트 캡슐과 4면 균일 플랫 카드로 깔끔하고 귀엽게 정돈했다.",
+    "details": [
+      "히어로 & 프롬프트 캡슐: 동글 날짜 알약 배지와 다정한 한 줄 인사말로 다듬고, 20px 라운드 캡슐과 추천 질문 예시 방울·키캡 배지(⌘K)·둥근 '물어보기' 단추 적용",
+      "4열 워크스페이스 카드 & 수록 규모 카드: 무채색 네모 배지를 6종 파스텔 스쿼클 아이콘 방울(indigo·emerald·sky·amber·rose·violet)과 우측 숫자 방울(CountBubble)로 교체하고 설명을 한 줄로 축약",
+      "도메인 바로가기 10종: 어정쩡하게 섞여 있던 사각 버튼들을 Lucide 둥근 아이콘 + 숫자 방울을 갖춘 999px 소프트 알약 띠로 통일",
+      "사건 카드 & 인포그래픽: EventCard의 좌측 세로 강조선(::before)과 반복 푸터([자세히 보기])를 걷어내고 분야 점 알약 + 연도 알약 + 2줄 요약 + 호버 화살표만 남겼으며, 세기별 막대를 둥근 캡슐 막대로 개편"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/dashboard/dashboard.page.tsx",
+      "apps/web-admin/src/pages/dashboard/dashboard.styles.ts",
+      "apps/web-admin/src/pages/dashboard/dashboard.page.spec.tsx"
+    ],
+    "commit": null,
+    "author": "Antigravity"
   },
   {
     "id": "wl-20261228-009",
@@ -39,7 +163,7 @@
       "apps/web-admin/src/pages/events/overview/overview-map-panel.tsx",
       "apps/web-admin/src/pages/events/overview/overview-map-canvas.tsx"
     ],
-    "commit": null,
+    "commit": "fc835ed71",
     "author": "Claude"
   },
   {
@@ -64,8 +188,36 @@
       "apps/web-admin/src/pages/events/mindmap/mindmap-canvas.tsx",
       "apps/web-admin/src/pages/events/mindmap/survey-mindmap.lib.ts"
     ],
-    "commit": null,
+    "commit": "fc835ed71",
     "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-007",
+    "date": "2026-12-28",
+    "title": "사건 참여 진영 · 당사국 가담·이탈 시점 및 사유 기입 UI·AI 보강",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "참여 진영에 소속된 국가가 언제 가담(후발 참전)하고 언제 이탈(단독 강화·휴전)했는지 사건 등록·편집 폼, 상세 진영 카드, 국가 잇기 모달, AI 진영 정리 전반에서 곧바로 기입·확인·제안받을 수 있도록 입력 동선을 완비했다.",
+    "details": [
+      "공통 시점 유틸 승격 및 보존: formatPointShort·parseCompactPoint·membershipPeriodLabel을 entities/event/model로 승격하고, toParticipants 하이드레이션에서 기존 join·joinReason·withdraw·withdrawReason을 보존",
+      "사건 상세 참여 탭: CountryLinkModal에 누락되어 있던 가담 경위(joinReason)·이탈 사유(withdrawReason) 입력란 및 미리보기 반영을 추가하고, 진영 국가 카드(ActorCountryRow)에 호버 시점 버튼·클릭 가능한 시점 배지·인라인 편집기 추가",
+      "사건 등록·수정 폼: 진영 보드(SidesField)의 국가 칩에 가담·이탈 시점 표시 및 인라인 시점 입력기를 추가하고, 참여국 명단(BasicInfoSection)에서도 시점 배지·인라인 편집을 지원",
+      "AI로 진영 정리 확장: AiEventSidesAssistService 및 SidesAiPanel에서 사건 기간과 대조해 후발 참전국의 가담 시점·경위와 조기 이탈국의 이탈 시점·사유까지 함께 제안·반영(개전~종전 당사국 시점 노이즈 자동 필터링)"
+    ],
+    "files": [
+      "apps/web-admin/src/entities/event/model/country-participant.ts",
+      "apps/web-admin/src/pages/events/detail/components/actors/country-link-modal.tsx",
+      "apps/web-admin/src/pages/events/detail/components/actors/country-row.tsx",
+      "apps/web-admin/src/pages/events/detail/components/actors/use-actor-mutations.ts",
+      "apps/web-admin/src/pages/events/detail/components/actors/sides-ai-panel.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/core-records-group.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx",
+      "apps/api/src/libs/ai/application/ai-event-sides-assist.service.ts",
+      "apps/api/src/libs/ai/domain/ai-event-sides-assist.types.ts"
+    ],
+    "commit": null,
+    "author": "Antigravity"
   },
   {
     "id": "wl-20261228-006",
@@ -245,7 +397,7 @@
       "apps/web-admin/src/pages/events/overview/overview.styles.ts",
       "apps/web-admin/src/pages/events/overview/event-overview.page.tsx"
     ],
-    "commit": null,
+    "commit": "83fbd5b30",
     "author": "Claude"
   },
   {
@@ -853,6 +1005,30 @@
     "author": "Claude"
   },
   {
+    "id": "wl-20261226-006",
+    "date": "2026-12-26",
+    "title": "나머지 도메인 계정 범위 — 조약·선거·조직·정당·군부대·기업 등에서 남의 등록분 숨김",
+    "category": "INFRA",
+    "status": "DONE",
+    "summary": "목록·상세·하위 자원·AI 매칭이 계정을 가리지 않던 도메인을 '내 것 + 주인 없는 공유 자료' 기준으로 통일했다. 소유 컬럼이 없던 조직·정당·군부대에는 account_id를 추가하고 기존 행의 주인을 채웠다.",
+    "details": [
+      "조직·정당·군부대에 account_id 추가, 기업 등록자·소속 국가의 주인 기준으로 백필",
+      "OwnedEntityGuard: 남의 엔티티를 가리키는 경로·본문·하위 기록 요청을 컨트롤러 단위로 404",
+      "조약·선거·선전포고·조직·정당·군부대·기업·인물 묶음·정체·내각·부처·의회·영역 보유 적용",
+      "조약 서명국·조항·이미지·사건 연결의 쓰기 소유 검사 누락 해소",
+      "재위·재임 연표, 인물 비교·연보·사망 가해자를 내 인물로 제한",
+      "링크 검색·연결 그래프·등록 AI 매칭·측정값 대상·진영 부대 지휘관 저장에 같은 범위 적용"
+    ],
+    "files": [
+      "libs/db/prisma/{organization,politics,military,common}.prisma",
+      "apps/api/prisma/migrations/20261226160000_add_account_to_org_party_unit",
+      "apps/api/src/libs/shared/account-scope.ts",
+      "apps/api/src/libs/shared/auth/owned-entity.guard.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261226-005",
     "date": "2026-12-26",
     "title": "사건 상세 가독성 — 날짜 줄바꿈·탭 튐·기울임꼴 정리, AI 초안에 읽기 쉬운 문장 규칙",
@@ -878,6 +1054,58 @@
       "apps/api/src/libs/ai/domain/readable-prose-rule.ts",
       "apps/api/src/libs/ai/domain/event-narrative-compose.ts",
       "apps/api/src/libs/ai/application/ai-event-form-assist.service.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-004",
+    "date": "2026-12-26",
+    "title": "사건 상세 AI 계정 범위 — 인과 연결 후보·대상 사건·참여 인물 저장을 내 계정으로 제한",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "등록 AI는 계정별로 맞추고 있었지만 사건 상세 AI는 대상 사건을 id만으로 읽고, 인과 연결 AI는 전 계정 사건을 후보로 썼다. 모두 요청 계정 범위로 맞췄다.",
+    "details": [
+      "인과 연결 AI: 원인·결과 후보를 내 사건에서만 선택",
+      "인과 연결·빈칸 채우기·진영·영토·서술 작성·서술 초안·서술 문답: 대상 사건을 요청 계정 소유로만 조회, 계정을 모르면 401",
+      "사건 등록 AI의 선거 매칭을 내 선거로 제한",
+      "사건 저장 시 새로 붙는 참여 인물이 사건 주인 계정 소유인지 검사(이미 붙은 줄은 통과)",
+      "회귀 테스트 ai-event-account-scope.spec.ts 추가"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-event-causal-links.service.ts",
+      "apps/api/src/libs/ai/application/ai-event-gap-fill.service.ts",
+      "apps/api/src/libs/ai/application/ai-event-sides-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-event-territory-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-event-narrative-compose.service.ts",
+      "apps/api/src/libs/ai/application/ai-event-form-assist.service.ts",
+      "apps/api/src/libs/event/application/event.service.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261226-003",
+    "date": "2026-12-26",
+    "title": "가문 계정별 소유 전환 — 다른 계정이 등록한 가문이 그대로 보이던 문제 수정",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "가문(Dynasty)에 소유 계정이 없어 목록·상세·수정·삭제가 전 계정에 열려 있었다. 계정 컬럼을 추가하고 모든 경로를 요청 계정 범위로 묶었다.",
+    "details": [
+      "dynasty.account_id 추가, 가문명 유일성을 전역에서 (계정, 이름)으로 변경",
+      "기존 가문은 구성원이 가장 많은 계정 소유로 백필, 두 계정이 함께 쓰던 6개는 복제해 각 계정 인물을 자기 가문으로 이동",
+      "가문 목록·상세·수정·삭제·통치 기록·구성원 조회를 요청 계정 범위로 제한(남의 가문은 404), 시조·통치국도 내 데이터만 지정 가능",
+      "인물 등록·수정 시 남의 가문 지정 차단, 엔티티 링크 검색·연결 그래프·인물 등록 AI의 가문 매칭도 같은 범위",
+      "로그인 시 이전 계정의 React Query 캐시를 비워 같은 탭 계정 전환 시 목록이 남지 않게 함"
+    ],
+    "files": [
+      "libs/db/prisma/dynasty.prisma",
+      "apps/api/prisma/migrations/20261226130000_add_dynasty_account/migration.sql",
+      "apps/api/src/libs/dynasty/application/dynasty.service.ts",
+      "apps/api/src/libs/dynasty/infrastructure/dynasty.repository.ts",
+      "apps/api/src/libs/person/application/person.service.ts",
+      "apps/api/src/libs/ai/application/ai-form-assist.service.ts",
+      "apps/web-admin/src/features/session/login/credential-login.ui.tsx"
     ],
     "commit": null,
     "author": "Claude"
@@ -956,6 +1184,29 @@
       "apps/web-admin/src/pages/events/mindmap/event-relation-mindmap.tsx",
       "apps/web-admin/src/pages/events/overview/overview-relations-panel.tsx",
       "apps/web-admin/src/pages/dev-worklog/dev-worklog.json"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261216-003",
+    "date": "2026-12-16",
+    "title": "AI 검색 벤치마크 지표 기준 일원화 — 1순위 적중(Hit@1)과 상위 5건 적중(Recall@5) 측정 단위 일치 및 포트폴리오 전면 개편",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "검색 품질 진단(AiBenchmarkService)에서 상위 5건 적중(Recall@5)은 정확 조항(chunkId·locator) 일치로, 1순위 출처 일치(citationPrecision)는 상위 문서 제목(subjectId) 일치로 측정해 1순위 적중 건수가 상위 5건 적중 건수보다 높게 표시되던 지표 불일치를 수정하고, 입사용 AI 포트폴리오 문서·PDF를 범용 LLM 서비스 엔지니어링 관점으로 재작성했다.",
+    "details": [
+      "벤치마크 지표 정합성 수정(ai-benchmark.service.ts · ai.controller.ts): 1순위 적중(hitsAt1)을 상위 5건 적중(hitsAt5)과 동일한 청크·조항(chunkId / subjectId + locator) 일치 조건(foundIdx === 0)으로 통일해 모든 단계(v0~v3)에서 Hit@1 <= Recall@5가 성립하도록 교정하고 기본 샘플 수를 32문항으로 정렬",
+      "프론트엔드 진단 요약 문구 동적화(ai-copilot.page.tsx): 1순위 출처 일치 보조 설명의 하드코딩된 '전 문항 1순위 배치' 문구를 기본 검색(v0) 대비 실제 개선 건수 계산식으로 교체",
+      "단위 테스트 및 포트폴리오 갱신(ai-benchmark.service.spec.ts · docs/papyrus-ai-portfolio.pdf · docs/ai-portfolio-case-study.md): 동일 문서 내 타 조항 오매칭·2순위 적중 시나리오에서 Hit@1 <= Recall@5 불변식을 검증하는 단위 테스트를 추가하고, 포트폴리오 7페이지 PDF 및 기술 문서를 컨텍스트·비용 최적화, 환각 통제, 스키마·런타임 안정성, 마스터 DB 엔티티 링킹 중심으로 전면 재구성"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-benchmark.service.ts",
+      "apps/api/src/libs/ai/application/ai-benchmark.service.spec.ts",
+      "apps/api/src/libs/ai/presentation/ai.controller.ts",
+      "apps/web-admin/src/pages/ai-copilot/ai-copilot.page.tsx",
+      "docs/ai-portfolio-case-study.md",
+      "docs/papyrus-ai-portfolio.pdf"
     ],
     "commit": null,
     "author": "Antigravity"
