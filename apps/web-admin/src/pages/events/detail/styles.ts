@@ -1798,9 +1798,10 @@ export const EmptyPrimaryAction = styled.button`
   align-items: center;
   gap: 6px;
   height: 34px;
-  padding: 0 14px;
-  border-radius: ${RADIUS.SM};
-  border: 1px solid transparent;
+  padding: 0 15px;
+  /* 보조 단추(알약)와 같은 모양 — 네모·알약이 나란히 서면 서로 다른 부품처럼 보였다 */
+  border-radius: 999px;
+  border: none;
   background: ${({ theme }) => ledgerAccent(theme.mode)};
   color: ${({ theme }) => (theme.mode === 'dark' ? ledgerBackground('dark') : '#ffffff')};
   font: inherit;
@@ -1829,6 +1830,61 @@ export const EmptyPrimaryAction = styled.button`
     outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
     outline-offset: 2px;
   }
+`
+
+/**
+ * 한 줄 빈 상태 — 섹션 제목 바로 아래 [아이콘 · 짧은 말 · 단추]. 긴 설명은 단추 hover 툴팁(data-tip)으로.
+ * 섹션 제목을 되풀이하던 굵은 문장과 두 줄 설명을 걷어 낸 형태.
+ */
+export const EmptyInline = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 2px 0 12px;
+`
+
+export const EmptyInlineLead = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+`
+
+export const EmptyInlineIcon = styled.span<{ $tone?: string }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  color: ${({ $tone, theme }) => $tone ?? theme.colors.text.secondary};
+  background: ${({ $tone, theme }) =>
+    $tone
+      ? `color-mix(in srgb, ${$tone} ${theme.mode === 'dark' ? 20 : 12}%, transparent)`
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.045)'};
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+`
+
+export const EmptyInlineText = styled.span`
+  font-size: 13px;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  white-space: nowrap;
+`
+
+export const EmptyInlineActions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 `
 
 export const EmptySecondaryAction = styled.button`

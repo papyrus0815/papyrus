@@ -1,5 +1,126 @@
 [
   {
+    "id": "wl-20261229-006",
+    "date": "2026-12-29",
+    "title": "결과·수치 탭 단순화 — 빈 탭 한 장 화면·묶음 제목 삭제·'더 추가하기' 압축",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "기록이 없어도 4층(묶음 제목·칸 제목·빈 줄·더 추가하기)으로 쌓이던 결과·수치 탭을 정리했다. 유형상 기대만 되는 빈 결과 칸은 빈 것으로 쳐 한 장짜리 빈 화면을 보이고, 묶음 제목을 걷고, '더 추가하기'는 짧은 이름+아이콘에 사건과 먼 항목은 ⋯로 접었다.",
+    "details": [
+      "isModulesTabEmpty: expectStatehood/Territory/Power만으로는 빈 탭을 깨지 않음(기록·사용자가 연 칸·작업공간 열림·영토 조회 중일 때만 펼침). 읽기 모드에서 이런 탭은 걷힌다",
+      "빈 탭 주 단추(emptyLead): 비군사 사건이 영토·건국·권력 칸을 기대하면 그 칸이 주 단추(영토 이전 기록 / 건국·멸망 지정 / 권력 교체 · 선거), 수치 기록은 보조. 제목·설명·아이콘도 그 칸에 맞춤. 군사 사건은 기존(피해·규모 + 부대·병기)",
+      "openPowerSection 추가 — 빈 화면에서 권력 칸 펼치기",
+      "묶음 제목 '사건 결과 · 제도 · 영토 변동'과 ⓘ 삭제 — 탭 이름과 겹침, 탭 툴팁(hint)이 이미 같은 설명",
+      "'더 추가하기': 수치·부대·병기·작전 개요·영토 이전·건국·멸망 짧은 이름 + Lucide 아이콘, 긴 이름·설명은 data-tip. 군사 항목은 군사 작전 맥락일 때만, 영토·건국은 그런 일이 일어나는 분야(metricsEmptyCopy.suggestTerritory)에서만 앞에 두고 나머지는 ⋯(누르면 펼침)",
+      "영토 칸: 나라마다 반복되던 테두리 '+ 이 나라로 줄 추가' → 그 나라 묶음 hover·초점 시에만 보이는 원형 + 아이콘(툴팁). 방식·지도 태그 테두리 → 옅은 알약 면"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx",
+      "apps/web-admin/src/pages/events/detail/components/module-add.tsx",
+      "apps/web-admin/src/pages/events/detail/components/module-metrics.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-territory.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261229-004",
+    "date": "2026-12-29",
+    "title": "사건 결과 묶음 — 건국·영토·권력 빈 칸 한 줄화, 묶음 설명은 ⓘ 툴팁",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "'사건 결과 · 제도 · 영토 변동' 묶음의 설명 줄을 제목 옆 ⓘ 툴팁으로 옮기고, 국가 성립·소멸 / 영토 이전 / 권력 교체·헌정·선거 빈 칸을 [아이콘 · 짧은 말 · 알약 단추] 한 줄로 맞췄다.",
+    "details": [
+      "묶음 머리: 제목 아래 회색 설명 문장 → 제목 옆 ⓘ(LuInfo) hover·초점 툴팁",
+      "권력 교체·헌정·선거: 왕관 아이콘(주황) + '아직 연결된 기록이 없어요' · [+ 취임·즉위] [헌정 체제] [선거], 각 단추 툴팁에 무엇이 이어지는지",
+      "영토 이전: 지도 핀 아이콘(파랑) + '아직 기록된 이전이 없어요' · [+ 영토 이전 기록] [AI 제안] [분할 N줄 일괄 초안(대상은 툴팁)]. 모양이 다르던 HeaderControlBtn을 보조 알약 단추로 통일",
+      "국가 성립·소멸: 깃발 아이콘(청록) + '아직 지정된 나라가 없어요' · [참여 국가에서 지정], 지정 방법은 툴팁",
+      "detail-territory.spec: 'AI로 이전 내역 제안' → 'AI 제안' 단추 이름 변경 반영"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-power.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-statehood.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-territory.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-territory.spec.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261229-003",
+    "date": "2026-12-29",
+    "title": "AI 배경·전개·결과 초안 패널 단순화 — 입력창 + 한 줄 조작",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "'AI 전개 초안'을 열면 세로 6층(제목·안내 두 줄·관점 줄·양식 줄·입력창·각주)이던 패널을 [입력창] + [관점 칩 · 양식 토글 · 모델 · 생성 · 닫기] 한 줄로 줄였다. 배경·결과 초안에도 같이 적용된다.",
+    "details": [
+      "제목 줄 제거 — 머리의 'AI 전개 초안' 단추(켜짐 표시)와 같은 말을 되풀이했다. 닫기·모델 선택은 조작 줄 오른쪽 끝으로",
+      "상단 두 줄 안내와 입력창 아래 '비워 두면…·⌘/Ctrl Enter' 각주 → '초안 생성' 단추 툴팁(data-tip). 입력창 placeholder는 '강조할 맥락이나 참고 원문 (선택) · 비우면 등록 정보만으로 써요'",
+      "관점 칩은 짧은 이름(시간순·전략 · 결정 / 구조적 원인·외교 · 세력 갈등·직접 계기 / 전후 체제·장기 파장) + 번개 아이콘(누르면 바로 생성). 원래 이름·지시문은 툴팁",
+      "'관점'·'양식' 라벨 제거, 양식(산문/요약+항목)은 작은 알약 토글",
+      "선 정리: 패널 위아래 가름선, 입력창 테두리, 스켈레톤·초안·반영 바 위 가름선, 단락 사이 가로선 제거. 입력창은 테 없는 옅은 면(초점 시 흰 면+고리)",
+      "초안 미리보기 '개괄 요약'의 왼쪽 2px 색 강조선 제거(CLAUDE.md 금지 규칙)",
+      "생성·반영·닫기 단추를 알약(999px)/원형으로 통일",
+      "전개 단락이 0개일 때 AI 패널이 열려 있으면 아래 '아직 작성된 전개 단락이 없습니다' 안내를 숨김 — 쓰는 길이 두 개 겹쳐 보였다"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/event-background-ai-composer.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-narrative.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261229-001",
+    "date": "2026-12-29",
+    "title": "사건 상세 — 국가 기관·관련 기구 빈 칸을 한 줄로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "참여 탭의 '국가 기관 · 사령부'·'관련 기구·협의체·조직' 빈 칸을 [아이콘 · 짧은 말 · 알약 단추] 한 줄로 줄이고, 긴 설명은 단추 툴팁으로 옮겼다.",
+    "details": [
+      "섹션 제목을 되풀이하던 굵은 문장('아직 연결된 … 없습니다')과 두 줄 설명 제거 → '아직 연결된 곳이 없어요' 한 줄",
+      "Lucide 아이콘 원(34px, 색 옅은 바탕): 군사 사건은 방패(청록), 그 외 기관은 관청(파랑), 기구는 조직도(보라), 기업은 건물(주황)",
+      "설명은 단추 hover 툴팁(data-tip)과 aria-description으로 — 화면 글은 줄이고 정보는 남김",
+      "단추 문구 단축: '기관·사령부 연결'(비군사 '기관 연결'), '기구 연결'/'기업 연결', '새로 등록'(툴팁으로 대상 설명)",
+      "공용 EmptyPrimaryAction을 네모(RADIUS.SM)에서 알약(999px)으로 — 옆 보조 단추와 모양 통일. 사건 상세의 다른 빈 칸 단추에도 같이 적용됨",
+      "styles.ts에 EmptyInline·EmptyInlineLead·EmptyInlineIcon·EmptyInlineText·EmptyInlineActions 추가"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/detail-departments.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-organizations.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261228-038",
+    "date": "2026-12-28",
+    "title": "인물 리스트 페이지 디자인 개선 — 테두리 없는 카드·알약 툴바",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "인물 목록(/persons-timeline)의 카드·툴바·세기 머리에서 테두리와 가로선을 걷고, 둥근 사진 카드와 옅은 알약 단추로 정리했다.",
+    "details": [
+      "카드: 1px 테두리·사진 아래 가름선 제거. 사진은 16px 둥근 모서리, 카드는 hover 때만 옅은 면. 고정·선택 상태는 테 대신 옅은 면으로 표시",
+      "사진 없는 인물: 회색 판 대신 분야 색이 은은히 섞인 판, 실루엣 34%. 격자 간격 26px 18px로 넓힘",
+      "툴바: 보기 탭·검색·시대/지역/분야/국가·영향력·생존·정렬 선택·카드/리스트 전환·아이콘 단추를 테 없는 옅은 알약(999px)으로 통일. 필터 묶음의 외곽선과 칸 사이 세로선 제거, 툴바 아래 가름선 제거",
+      "세기 바로가기 줄 아래 선, 세기 머리 오른쪽의 긴 가로선 제거. 세기 사이는 24px 여백으로 구획, 세기 제목 18px. '모두 접기'·'더 보기'·'+N' 단추도 테 없는 알약",
+      "리스트 보기: 목록 위아래 선·머리 줄 선·줄 사이 선·hover 왼쪽 색 막대 제거. 줄은 14px 둥근 hover 면, 아바타 테두리 제거",
+      "국가 상세 인물 탭은 자체 카드 컴포넌트를 써서 영향 없음 확인"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person-infographic/ui/_shared/person-card.tsx",
+      "apps/web-admin/src/widgets/person-infographic/ui/_shared/catalog.styles.ts",
+      "apps/web-admin/src/widgets/person-infographic/ui/_shared/scope-dropdown.tsx",
+      "apps/web-admin/src/widgets/person-infographic/ui/_shared/group-section.tsx",
+      "apps/web-admin/src/widgets/person-infographic/ui/era-story-view.tsx",
+      "apps/web-admin/src/widgets/person-infographic/ui/infographic-content.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261228-036",
     "date": "2026-12-28",
     "title": "행정부·내각 페이지 — 테·점선·그림자 걷고 숫자 글꼴 정리",
@@ -20,7 +141,7 @@
       "apps/web-admin/src/widgets/country/country-detail/ui/cabinets-section.styled.tsx",
       "apps/web-admin/src/widgets/country/country-detail/ui/cabinets-vertical-timeline.tsx"
     ],
-    "commit": null,
+    "commit": "e9bbeb53d",
     "author": "Claude"
   },
   {
@@ -40,7 +161,7 @@
       "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/bento-primitives.tsx",
       "apps/web-admin/src/widgets/country/country-detail/ui/dashboard-infographic/modern-bento-cards.tsx"
     ],
-    "commit": null,
+    "commit": "e9bbeb53d",
     "author": "Claude"
   },
   {

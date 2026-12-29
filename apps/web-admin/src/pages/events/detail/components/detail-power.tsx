@@ -16,6 +16,7 @@ import { useMemo, useState } from 'react'
 
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowUpRight, FiPlus, FiX } from 'react-icons/fi'
+import { LuCrown } from 'react-icons/lu'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
@@ -456,26 +457,39 @@ export function DetailPower({ event, expectPower, onPersonClick }: DetailPowerPr
       )}
 
       {!hasAny && (
-        <S.EmptyGuide>
-          <S.EmptyGuideBody>
-            <S.EmptyGuideTitle>아직 연결된 헌정 출범 · 권력 승계 · 선거 기록이 없습니다</S.EmptyGuideTitle>
-            <S.EmptyGuideDesc>
-              이 사건을 계기로 수립된 헌정 체제, 국가원수·수반 취임·즉위 기록, 또는 선거 결과를 연결하면 권력 구도와 개표 결과가 함께 표시됩니다.
-            </S.EmptyGuideDesc>
-          </S.EmptyGuideBody>
-          <S.EmptyGuideActions>
-            <S.EmptyPrimaryAction type="button" onClick={() => setAccessionPickerOpen(true)}>
+        /* 한 줄 빈 상태 — 긴 제목·설명 대신 아이콘 + 짧은 말, 무엇이 생기는지는 단추 툴팁 */
+        <S.EmptyInline>
+          <S.EmptyInlineLead>
+            <S.EmptyInlineIcon $tone="#d97706" aria-hidden>
+              <LuCrown />
+            </S.EmptyInlineIcon>
+            <S.EmptyInlineText>아직 연결된 기록이 없어요</S.EmptyInlineText>
+          </S.EmptyInlineLead>
+          <S.EmptyInlineActions>
+            <S.EmptyPrimaryAction
+              type="button"
+              data-tip="이 사건으로 시작된 국가원수·수반의 취임·즉위 기록을 이어요"
+              onClick={() => setAccessionPickerOpen(true)}
+            >
               <FiPlus aria-hidden />
-              취임 · 즉위 연결
+              취임·즉위
             </S.EmptyPrimaryAction>
-            <S.EmptySecondaryAction type="button" onClick={() => setRegimePickerOpen(true)}>
-              헌정 체제 연결
+            <S.EmptySecondaryAction
+              type="button"
+              data-tip="이 사건을 계기로 출범·전환된 헌정 체제를 이어요"
+              onClick={() => setRegimePickerOpen(true)}
+            >
+              헌정 체제
             </S.EmptySecondaryAction>
-            <S.EmptySecondaryAction type="button" onClick={() => setElectionPickerOpen(true)}>
-              선거 결과 연결
+            <S.EmptySecondaryAction
+              type="button"
+              data-tip="선거 결과를 이으면 권력 구도와 개표 결과가 함께 보여요"
+              onClick={() => setElectionPickerOpen(true)}
+            >
+              선거
             </S.EmptySecondaryAction>
-          </S.EmptyGuideActions>
-        </S.EmptyGuide>
+          </S.EmptyInlineActions>
+        </S.EmptyInline>
       )}
 
       <SelectModal

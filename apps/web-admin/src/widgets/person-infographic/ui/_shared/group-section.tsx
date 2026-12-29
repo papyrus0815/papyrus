@@ -15,7 +15,7 @@ import type { ReactNode } from 'react'
 import { FiChevronDown } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
-import { BRAND, hairline, metaText, MOTION_FAST, srOnly, surface } from './catalog.styles'
+import { BRAND, metaText, MOTION_FAST, srOnly, surface } from './catalog.styles'
 
 /** 그룹 전체를 감싸는 판 — 외곽 박스 테두리 없이 전체 폭을 활용 */
 export const GroupPanel = styled.div`
@@ -84,10 +84,10 @@ export const GapMarker = styled.div`
 export const MoreBtn = styled.button`
   display: block;
   margin: 14px auto 0;
-  padding: 6px 16px;
+  padding: 7px 18px;
   border-radius: 999px;
-  border: 1px solid ${hairline};
-  background: transparent;
+  border: none;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)')};
   font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -96,7 +96,6 @@ export const MoreBtn = styled.button`
 
   &:hover {
     color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
   }
@@ -108,8 +107,9 @@ export const MoreBtn = styled.button`
 
 const Section = styled.section`
   position: relative;
+  /* 세기 사이 가로선 대신 여백으로 구획 */
   & + & {
-    margin-top: 8px;
+    margin-top: 24px;
   }
 `
 
@@ -151,7 +151,7 @@ const Chevron = styled(FiChevronDown)<{ $collapsed: boolean }>`
 `
 
 const Label = styled.span`
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.015em;
   white-space: nowrap;
@@ -194,7 +194,8 @@ const Rule = styled.span`
   min-width: 16px;
   height: 1px;
   margin-left: 8px;
-  background: ${hairline};
+  /* 머리 오른쪽으로 길게 긋던 선은 걷는다 — 자리(늘어나는 칸)만 남김 */
+  background: transparent;
 `
 
 const Body = styled.div`

@@ -186,14 +186,18 @@ const Trigger = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 13px;
   border: none;
+  border-radius: 999px;
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
         ? BRAND.primarySoftDark
         : BRAND.primarySoft
-      : 'transparent'};
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.045)'};
   color: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
@@ -206,13 +210,6 @@ const Trigger = styled.button<{ $active: boolean }>`
   cursor: pointer;
   transition: background ${MOTION_FAST}, color ${MOTION_FAST};
 
-  /* 그룹 외곽 radius에 맞춰 양 끝만 둥글게 */
-  ${Root}:first-child > & {
-    border-radius: 7px 0 0 7px;
-  }
-  ${Root}:last-child > & {
-    border-radius: 0 7px 7px 0;
-  }
 
   & > svg:first-child {
     color: ${({ $active, theme }) =>
@@ -227,7 +224,7 @@ const Trigger = styled.button<{ $active: boolean }>`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.03)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'};
   }
   &:focus-visible {
     outline: none;

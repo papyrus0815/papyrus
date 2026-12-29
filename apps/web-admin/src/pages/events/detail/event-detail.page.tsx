@@ -29,6 +29,7 @@ import {
 } from '@/widgets/event/event-trash/event-trash'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { FiCheck, FiEdit2 } from 'react-icons/fi'
+import { LuCrown, LuFlag, LuMapPinned } from 'react-icons/lu'
 import styled from 'styled-components'
 
 import {
@@ -726,12 +727,17 @@ function EventDetailContent({
     countOf(event.cabinetEvents) > 0
   const isActorsTabEmpty = !hasActorsTabData && !actorsWorkspaceOpen
 
+  /*
+   * '유형상 기대만 되는' 빈 결과 칸(영토 변경 사건의 영토 이전, 내분 사건의 권력 교체 등)은 빈 것으로 친다.
+   * 예전엔 이 칸들 때문에 기록이 하나도 없어도 묶음 제목·칸 제목·빈 줄·'더 추가하기'가 4층으로 쌓였다.
+   * 이제 빈 탭은 한 장짜리 빈 화면(주 단추 = 기대되는 칸)을 보이고, 칸을 열거나 기록이 생기면 펼친다.
+   */
   const isModulesTabEmpty =
     filledModuleCount === 0 &&
     outcomeItemCount === 0 &&
-    !showStatehood &&
-    !showTerritory &&
-    !showPower &&
+    !statehoodOpened &&
+    !territoryOpened &&
+    !territoryQuery.isLoading &&
     !metricsOpened &&
     !forcesOpened &&
     !modulesWorkspaceOpen
@@ -1365,6 +1371,14 @@ function EventDetailContent({
     })
   }
 
+  /** 권력 교체·헌정·선거 칸 펼치기 — 빈 탭 화면의 주 단추에서 */
+  const openPowerSection = () => {
+    setActiveTab('modules')
+    setModulesWorkspaceOpen(true)
+    window.requestAnimationFrame(() => {
+      scrollToAnchor('power')
+    })
+  }
   const openStatehoodSection = () => {
     setActiveTab('modules')
     setModulesWorkspaceOpen(true)
@@ -1373,6 +1387,38 @@ function EventDetailContent({
       scrollToAnchor('statehood')
     })
   }
+  /**
+   * 빈 결과 탭의 주 단추 — 사건 유형이 기대하는 결과 칸이 있으면 그 칸을, 없으면 수치 기록(기본).
+   * 영토 변경 사건에 '득표·의석 기록'이 주 단추로 서던 어긋남을 막는다.
+   */
+  const outcomeEmptyLead =
+    viewOnly || isMilitaryTabContext
+    ? undefined
+    : features.expectTerritory
+      ? {
+          label: '영토 이전 기록',
+          Icon: LuMapPinned,
+          title: '아직 영토 변동 기록이 없어요',
+          description: '할양·병합·반환된 땅을 적으면 나라별 득실과 지도가 생겨요.',
+          onClick: () => openTerritorySection(true),
+        }
+      : features.expectStatehood
+        ? {
+            label: '건국·멸망 지정',
+            Icon: LuFlag,
+            title: '아직 건국·멸망 기록이 없어요',
+            description: '참여 국가에 건국·멸망 역할을 주면 전신·후신이 이어져요.',
+            onClick: openStatehoodSection,
+          }
+        : features.expectPower
+          ? {
+              label: '권력 교체 · 선거',
+              Icon: LuCrown,
+              title: '아직 권력 변동 기록이 없어요',
+              description: '취임·즉위, 헌정 출범, 선거 결과를 이으면 권력 구도가 보여요.',
+              onClick: openPowerSection,
+            }
+          : undefined
 
   const hasParticipantsForSidesAi =
     countOf(event.relatedCountries) +
@@ -1823,6 +1869,7 @@ function EventDetailContent({
                     }
                     onOpenTerritory={!viewOnly ? () => openTerritorySection(true) : undefined}
                     onOpenStatehood={!viewOnly ? openStatehoodSection : undefined}
+                    emptyLead={outcomeEmptyLead}
                     onOpenModulesWorkspace={() => {
                       setMetricsOpened(true)
                       setModulesWorkspaceOpen(true)
@@ -1848,14 +1895,7 @@ function EventDetailContent({
                       )}
                       {(showStatehood || showTerritory || showPower) && (
                         <OutcomeChapterSection aria-label="사건 결과 및 제도·영토 변동">
-                          <OutcomeChapterHeader>
-                            <OutcomeChapterTitleRow>
-                              <strong>사건 결과 · 제도 · 영토 변동</strong>
-                            </OutcomeChapterTitleRow>
-                            <small>
-                              이 사건으로 일어난 건국·독립·멸망, 영토 할양·반환, 통치자 교체·헌정 출범·선거 결과를 기록합니다.
-                            </small>
-                          </OutcomeChapterHeader>
+                          {/* 묶음 제목('사건 결과 · 제도 · 영토 변동')은 탭 이름과 겹쳐 걷었다 — 칸 제목만 남김 */}
                           {showStatehood && (
                             <DetailStatehood
                               event={event}
@@ -2119,32 +2159,7 @@ const OutcomeChapterSection = styled.div`
   padding-top: 24px;
 `
 
-const OutcomeChapterHeader = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 
-  strong {
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: -0.012em;
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-
-  small {
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: ${({ theme }) => theme.colors.text.secondary};
-  }
-`
-
-const OutcomeChapterTitleRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-`
 
 /** 하위 사건 → 상위 사건 댓글로 유도하는 인라인 링크. */
 const ParentCommentsLink = styled(Link)`

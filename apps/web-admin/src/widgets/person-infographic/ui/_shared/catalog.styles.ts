@@ -67,7 +67,8 @@ export const TopBar = styled.div`
   margin: 0 calc(-1 * var(--person-pane-gutter, clamp(16px, 1.5vw, 28px)));
   padding: 5px var(--person-pane-gutter, clamp(16px, 1.5vw, 28px));
   background: ${surface};
-  border-bottom: 1px solid ${hairline};
+  /* 아래 가름선 없이 — 툴바와 본문은 여백으로 나뉜다 */
+  border-bottom: none;
 `
 
 export const Search = styled.div`
@@ -77,25 +78,24 @@ export const Search = styled.div`
   flex: 1 1 220px;
   min-width: 180px;
   max-width: 380px;
-  height: 32px;
-  border-radius: 6px;
-  transition: border-color ${MOTION_FAST}, background ${MOTION_FAST};
+  height: 34px;
+  /* 테 없는 옅은 알약 — 초점일 때만 흰 면 + 옅은 고리 */
+  border-radius: 999px;
+  transition: box-shadow ${MOTION_FAST}, background ${MOTION_FAST};
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: #202020;
-          border: 1px solid #2c2c2c;
+          background: rgba(255, 255, 255, 0.06);
           &:focus-within {
-            background: #181818;
-            border-color: #666666;
+            background: rgba(255, 255, 255, 0.04);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16);
           }
         `
       : css`
-          background: #fafafa;
-          border: 1px solid #e0e0e0;
+          background: rgba(15, 23, 42, 0.045);
           &:focus-within {
             background: #ffffff;
-            border-color: #171717;
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
           }
         `}
 
@@ -110,7 +110,7 @@ export const Search = styled.div`
 export const SearchIcon = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 0 8px 0 11px;
+  padding: 0 8px 0 14px;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#8c8c8c' : '#737373')};
   flex-shrink: 0;
   pointer-events: none;
@@ -203,13 +203,10 @@ export const FilterGroup = styled.div`
   display: inline-flex;
   align-items: stretch;
   height: 32px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#ffffff')};
-
-  & > * + * {
-    border-left: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5')};
-  }
+  /* 묶음 외곽·칸 사이 세로선 없이 — 필터 하나하나가 옅은 알약 */
+  gap: 4px;
+  border: none;
+  background: transparent;
 `
 
 export const Actions = styled.div`
@@ -228,8 +225,8 @@ export const GhostBtn = styled.button<{ $hideOnMobile?: boolean }>`
   gap: 6px;
   height: 30px;
   padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid transparent;
+  border-radius: 999px;
+  border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 12.5px;
@@ -245,8 +242,7 @@ export const GhostBtn = styled.button<{ $hideOnMobile?: boolean }>`
       theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'};
   }
   &[aria-pressed='true'] {
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#f2f2f2')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)')};
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:focus-visible {
@@ -269,8 +265,8 @@ export const PrimaryBtn = styled.button`
   gap: 5px;
   height: 30px;
   padding: 0 12px;
-  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
-  border-radius: 6px;
+  border: none;
+  border-radius: 999px;
   background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
   font-size: 12.5px;
@@ -280,7 +276,6 @@ export const PrimaryBtn = styled.button`
   transition: background ${MOTION_FAST}, border-color ${MOTION_FAST};
   &:hover {
     background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
@@ -309,11 +304,10 @@ export const ActiveFilterChip = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px 3px 9px;
-  border-radius: 5px;
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#242424' : '#f5f5f5')};
+  padding: 4px 9px 4px 11px;
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)')};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 11.5px;
   font-weight: 600;
@@ -324,8 +318,7 @@ export const ActiveFilterChip = styled.button`
     opacity: 0.6;
   }
   &:hover {
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#525252' : '#a3a3a3')};
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#ebebeb')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)')};
   }
   &:hover > svg {
     opacity: 1;
@@ -337,9 +330,9 @@ export const ActiveFilterChip = styled.button`
 `
 
 export const ActiveFilterClear = styled.button`
-  padding: 3px 9px;
+  padding: 4px 10px;
   border: none;
-  border-radius: 5px;
+  border-radius: 999px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11.5px;
@@ -374,8 +367,8 @@ export const ViewSegmented = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
-  border-radius: 6px;
+  padding: 3px;
+  border-radius: 999px;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -385,12 +378,10 @@ export const ViewSegmented = styled.div`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: #202020;
-          border: 1px solid #2c2c2c;
+          background: rgba(255, 255, 255, 0.06);
         `
       : css`
-          background: #f5f5f5;
-          border: 1px solid #e5e5e5;
+          background: rgba(15, 23, 42, 0.045);
         `}
 `
 
@@ -401,11 +392,9 @@ export const ViewSegment = styled.button<{ $active: boolean }>`
   gap: 5px;
   flex-shrink: 0;
   height: 26px;
-  padding: 0 10px;
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active ? (theme.mode === 'dark' ? '#3a3a3a' : '#dcdcdc') : 'transparent'};
-  border-radius: 4px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
   font-family: inherit;
   font-size: 12px;
   font-weight: ${({ $active }) => ($active ? 650 : 500)};
@@ -452,10 +441,10 @@ export const DisplayOptions = styled.div`
 
 export const Select = styled.select`
   height: 32px;
-  padding: 0 26px 0 10px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
-  background-color: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#ffffff')};
+  padding: 0 28px 0 13px;
+  border-radius: 999px;
+  border: none;
+  background-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)')};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 12.5px;
   font-weight: 500;
@@ -470,11 +459,11 @@ export const Select = styled.select`
     color: ${({ theme }) => theme.colors.text.primary};
   }
   &:hover {
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#404040' : '#bdbdbd')};
+    background-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)')};
   }
   &:focus-visible {
-    outline: none;
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#8c8c8c' : '#171717')};
+    outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
+    outline-offset: 2px;
   }
 `
 
@@ -484,17 +473,15 @@ export const IconBtn = styled.button`
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#ffffff')};
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)')};
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
   transition: color ${MOTION_FAST}, background ${MOTION_FAST}, border-color ${MOTION_FAST};
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#404040' : '#bdbdbd')};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#262626' : '#fafafa'};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)')};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};

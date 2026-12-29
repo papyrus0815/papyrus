@@ -8,6 +8,7 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowRight, FiEdit2, FiPlus } from 'react-icons/fi'
+import { LuLandmark, LuShieldHalf } from 'react-icons/lu'
 import { MdDragIndicator } from 'react-icons/md'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
@@ -754,28 +755,31 @@ export function DetailDepartments({
           })}
         </Rows>
       ) : (
-        <S.EmptyGuide>
-          <S.EmptyGuideBody>
-            <S.EmptyGuideTitle>아직 연결된 국가 기관 · 사령부가 없습니다</S.EmptyGuideTitle>
-            <S.EmptyGuideDesc>
-              내각 부처·참모본부·야전사령부 등 기관을 발령·수령 역할로 연결하면 명령 전달 흐름도가 표시됩니다.
-            </S.EmptyGuideDesc>
-          </S.EmptyGuideBody>
+        /* 한 줄 빈 상태 — 섹션 제목을 되풀이하던 문장·두 줄 설명 대신 아이콘 + 짧은 말, 설명은 단추 툴팁 */
+        <S.EmptyInline>
+          <S.EmptyInlineLead>
+            <S.EmptyInlineIcon $tone={event.domain === 'MILITARY' ? '#0d9488' : '#3b82f6'} aria-hidden>
+              {event.domain === 'MILITARY' ? <LuShieldHalf /> : <LuLandmark />}
+            </S.EmptyInlineIcon>
+            <S.EmptyInlineText>아직 연결된 곳이 없어요</S.EmptyInlineText>
+          </S.EmptyInlineLead>
           {!readOnly && (
-            <S.EmptyGuideActions>
+            <S.EmptyInlineActions>
               <S.EmptyPrimaryAction
                 type="button"
+                data-tip="내각 부처·참모본부·야전사령부를 발령·수령 역할로 이으면 명령 전달 흐름도가 그려져요"
+                aria-description="내각 부처·참모본부·야전사령부를 발령·수령 역할로 이으면 명령 전달 흐름도가 그려집니다"
                 onClick={() => {
                   setInitialDraft(null)
                   setLinkModalOpen(true)
                 }}
               >
                 <FiPlus aria-hidden />
-                기관 · 사령부 연결
+                {event.domain === 'MILITARY' ? '기관·사령부 연결' : '기관 연결'}
               </S.EmptyPrimaryAction>
-            </S.EmptyGuideActions>
+            </S.EmptyInlineActions>
           )}
-        </S.EmptyGuide>
+        </S.EmptyInline>
       )}
 
       {linkModalNode}

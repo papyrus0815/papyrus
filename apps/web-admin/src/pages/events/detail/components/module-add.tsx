@@ -13,10 +13,19 @@
  */
 import { useEffect, useState } from 'react'
 
+import { type IconType } from 'react-icons'
 import { FiChevronDown, FiPlus } from 'react-icons/fi'
+import {
+  LuChartColumn,
+  LuEllipsis,
+  LuFlag,
+  LuMapPinned,
+  LuShield,
+  LuSwords,
+} from 'react-icons/lu'
 import styled from 'styled-components'
 
-import { eventTypeFeatures } from '@/entities/event/model'
+import { eventTypeFeatures, isMilitaryOperationsContext } from '@/entities/event/model'
 import {
   ledgerHoverFill,
   RADIUS,
@@ -33,6 +42,7 @@ import {
   CollapsedActorChipBtn,
   CollapsedActorSlot,
 } from './actors/actors.styles'
+import { metricsEmptyCopy } from './metrics-empty-copy'
 import { MODULE_COLOR } from './module-colors'
 
 interface ModuleAddProps {
@@ -59,6 +69,28 @@ const MODULE_DESCRIPTION: Record<EventDetailModuleKey, string> = {
   sides: '각 진영에 투입된 군사 부대(전투서열), 병기·장비, 진영별 작전 목표·교리를 기록합니다.',
   'military-details': '전투 양상(지상·해상·공중)·작전 종합 결과·전쟁 비용 등 작전 총괄 개요를 적습니다.',
   cabinets: '이 사건을 다룬 각국 행정부(내각)를 확인합니다.',
+}
+
+/** '더 추가하기' 칩 — 짧은 이름 + 아이콘, 긴 이름·설명은 툴팁 */
+const MODULE_SHORT: Record<EventDetailModuleKey, string> = {
+  metrics: '수치',
+  sides: '부대·병기',
+  'military-details': '작전 개요',
+  cabinets: '행정부',
+}
+const MODULE_ICON: Record<EventDetailModuleKey, IconType> = {
+  metrics: LuChartColumn,
+  sides: LuShield,
+  'military-details': LuSwords,
+  cabinets: LuFlag,
+}
+
+interface DirectoryItem {
+  key: string
+  short: string
+  tip: string
+  Icon: IconType
+  run: () => void
 }
 
 interface ModuleOption {
@@ -167,45 +199,88 @@ export function ModuleAdd({
     )
   }
 
-  const orderedOptions = [...suggestedOptions, ...otherOptions]
+  /*
+   * 한 줄 디렉터리 — 사건 성격에 맞는 것만 앞에 두고 나머지는 '⋯' 안으로.
+   * 예전엔 숙청·영토 분할 조약에도 '참전 부대 편성 · 병기 · 교리'·'작전 총괄 · 전장 개요' 같은 긴 군사 항목이
+   * 다섯 개씩 늘어섰다. 군사 항목은 군사 작전 맥락일 때만, 영토·건국은 그런 일이 일어나는 분야에서만 앞에 둔다.
+   */
+  const militaryFront = isMilitaryOperationsContext(event.type, event.domain)
+  const outcomeFront = metricsEmptyCopy(event.domain, militaryFront).suggestTerritory
+  const toItem = (opt: ModuleOption): DirectoryItem => ({
+    key: opt.key,
+    short: MODULE_SHORT[opt.key],
+    tip: `${opt.label} — ${MODULE_DESCRIPTION[opt.key]}`,
+    Icon: MODULE_ICON[opt.key],
+    run: () => apply(opt),
+  })
+  const moduleItems = [...suggestedOptions, ...otherOptions].map((opt) => ({
+    item: toItem(opt),
+    front:
+      opt.key === 'sides' || opt.key === 'military-details'
+        ? militaryFront && suggestedOptions.includes(opt)
+        : true,
+  }))
+  const outcomeItems: Array<{ item: DirectoryItem; front: boolean }> = [
+    ...(onOpenTerritory
+      ? [
+          {
+            item: {
+              key: 'territory',
+              short: '영토 이전',
+              tip: '분할·할양·병합·반환으로 넘어간 영토와 국가별 득실, 영역 지도를 기록해요',
+              Icon: LuMapPinned,
+              run: onOpenTerritory,
+            },
+            front: outcomeFront,
+          },
+        ]
+      : []),
+    ...(onOpenStatehood
+      ? [
+          {
+            item: {
+              key: 'statehood',
+              short: '건국·멸망',
+              tip: '이 사건으로 건국·독립·멸망한 나라를 지정해요',
+              Icon: LuFlag,
+              run: onOpenStatehood,
+            },
+            front: outcomeFront,
+          },
+        ]
+      : []),
+  ]
+  const allItems = [...moduleItems, ...outcomeItems]
+  let frontItems = allItems.filter((entry) => entry.front).map((entry) => entry.item)
+  let foldedItems = allItems.filter((entry) => !entry.front).map((entry) => entry.item)
+  /* 앞에 둘 것이 하나도 없으면 접지 않는다 — '⋯' 하나만 덩그러니 남지 않게 */
+  if (frontItems.length === 0) {
+    frontItems = foldedItems
+    foldedItems = []
+  }
+  const shownItems = showFolded ? [...frontItems, ...foldedItems] : frontItems
 
   return (
     <DirectoryBar aria-label="추가 결과 및 수치 모듈">
       <DirectoryLabel>더 추가하기</DirectoryLabel>
       <DirectoryChipList>
-        {orderedOptions.map((opt) => (
-          <CollapsedActorSlot key={opt.key}>
-            <CollapsedActorChipBtn
-              type="button"
-              title={MODULE_DESCRIPTION[opt.key]}
-              onClick={() => apply(opt)}
-            >
-              <FiPlus size={13} aria-hidden />
-              <span>{opt.label}</span>
+        {shownItems.map((item) => (
+          <CollapsedActorSlot key={item.key}>
+            <CollapsedActorChipBtn type="button" data-tip={item.tip} onClick={item.run}>
+              <item.Icon size={13} aria-hidden />
+              <span>{item.short}</span>
             </CollapsedActorChipBtn>
           </CollapsedActorSlot>
         ))}
-        {onOpenTerritory && (
+        {foldedItems.length > 0 && !showFolded && (
           <CollapsedActorSlot>
             <CollapsedActorChipBtn
               type="button"
-              title="분할·할양·병합·반환으로 넘어간 영토와 국가별 득실, 영역 지도를 기록합니다"
-              onClick={onOpenTerritory}
+              aria-label={`다른 기록 ${foldedItems.length}개 더 보기`}
+              data-tip={foldedItems.map((item) => item.short).join(' · ')}
+              onClick={() => setShowFolded(true)}
             >
-              <FiPlus size={13} aria-hidden />
-              <span>영토 이전 기록</span>
-            </CollapsedActorChipBtn>
-          </CollapsedActorSlot>
-        )}
-        {onOpenStatehood && (
-          <CollapsedActorSlot>
-            <CollapsedActorChipBtn
-              type="button"
-              title="이 사건으로 건국·독립·멸망한 국가를 지정합니다"
-              onClick={onOpenStatehood}
-            >
-              <FiPlus size={13} aria-hidden />
-              <span>국가 성립 · 소멸</span>
+              <LuEllipsis size={14} aria-hidden />
             </CollapsedActorChipBtn>
           </CollapsedActorSlot>
         )}

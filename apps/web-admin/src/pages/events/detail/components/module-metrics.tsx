@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { type IconType } from 'react-icons'
 import { Link } from 'react-router-dom'
 import {
   FiAlertTriangle,
@@ -118,6 +119,17 @@ interface ModuleMetricsProps {
   onStartForces?: () => void
   onOpenTerritory?: () => void
   onOpenStatehood?: () => void
+  /**
+   * 빈 탭 화면의 주 단추 대체 — 사건 유형이 기대하는 결과 칸(영토·건국·권력)이 있으면 그 칸이 앞에 서고
+   * 수치 기록은 보조로 내려간다. 없으면 수치 기록이 주 단추(기존).
+   */
+  emptyLead?: {
+    label: string
+    Icon: IconType
+    title: string
+    description: string
+    onClick: () => void
+  }
   onOpenModulesWorkspace?: () => void
 }
 
@@ -150,6 +162,7 @@ export function ModuleMetrics({
   onStartForces,
   onOpenTerritory,
   onOpenStatehood,
+  emptyLead,
   onOpenModulesWorkspace,
 }: ModuleMetricsProps) {
   const queryClient = useQueryClient()
@@ -441,7 +454,8 @@ export function ModuleMetrics({
   const showFullEmptyState = fullTabEmpty && observations.length === 0 && !hasDescendantMetrics
   const emptyCopy = metricsEmptyCopy(event.domain, isMilitaryContext, readOnly)
   /* 보조 단추가 '여러 지표 한 번에'로 떨어지면 아래 바로가기에서 같은 항목을 또 세우지 않는다 */
-  const emptySecondaryIsBatch = !onStartForces && !(onOpenTerritory && emptyCopy.suggestTerritory)
+  const emptySecondaryIsBatch =
+    !emptyLead && !onStartForces && !(onOpenTerritory && emptyCopy.suggestTerritory)
 
   if (
     !showFullEmptyState &&
@@ -458,23 +472,32 @@ export function ModuleMetrics({
     <S.Section id="module-metrics">
       {showFullEmptyState ? (
         <EventTabEmptyState
-          Icon={FiBarChart2}
+          Icon={emptyLead?.Icon ?? FiBarChart2}
           ariaLabel={isMilitaryContext ? '전력·결과·수치 빈 상태' : '결과·수치 빈 상태'}
           domain={isMilitaryContext ? 'MILITARY' : event.domain}
-          title={emptyCopy.title}
-          description={emptyCopy.description}
+          title={emptyLead?.title ?? emptyCopy.title}
+          description={emptyLead?.description ?? emptyCopy.description}
           primaryAction={
             !readOnly
-              ? {
-                  label: emptyCopy.primaryLabel,
-                  Icon: FiPlus,
-                  onClick: () => setEditing({ kind: 'new' }),
-                }
+              ? emptyLead
+                ? { label: emptyLead.label, Icon: FiPlus, onClick: emptyLead.onClick }
+                : {
+                    label: emptyCopy.primaryLabel,
+                    Icon: FiPlus,
+                    onClick: () => setEditing({ kind: 'new' }),
+                  }
               : undefined
           }
           secondaryAction={
             !readOnly
-              ? onStartForces
+              ? emptyLead
+                ? {
+                    /* 기대되는 결과 칸이 앞에 서면 수치 기록은 보조로 */
+                    label: emptyCopy.primaryLabel,
+                    Icon: FiBarChart2,
+                    onClick: () => setEditing({ kind: 'new' }),
+                  }
+                : onStartForces
                 ? {
                     label: '참전 부대 · 병기 기록',
                     Icon: FiShield,
@@ -512,7 +535,9 @@ export function ModuleMetrics({
                         },
                       ]
                     : []),
-                  ...(onOpenStatehood && emptyCopy.suggestTerritory
+                  ...(onOpenStatehood &&
+                  emptyCopy.suggestTerritory &&
+                  emptyLead?.onClick !== onOpenStatehood
                     ? [
                         {
                           label: '국가 성립 · 소멸 지정하기',

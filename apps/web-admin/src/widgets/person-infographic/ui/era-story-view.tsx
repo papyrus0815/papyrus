@@ -29,7 +29,7 @@ import {
 } from '../model/filter.store'
 import { makeSortFnWithPinned } from '../model/sort-helpers'
 
-import { BRAND, hairline, metaText, MOTION_FAST, surface } from './_shared/catalog.styles'
+import { BRAND, metaText, MOTION_FAST, surface } from './_shared/catalog.styles'
 import { EmptyState } from './_shared/empty-state'
 import {
   GapMarker,
@@ -703,7 +703,6 @@ const CenturyIndex = styled.nav`
   gap: 10px;
   margin-bottom: 6px;
   padding: 4px 0 10px;
-  border-bottom: 1px solid ${hairline};
 `
 
 const CenturyIndexPills = styled.div`
@@ -725,8 +724,8 @@ const IndexMoreBtn = styled.button`
   padding: 4px 10px;
   border-radius: 999px;
   flex-shrink: 0;
-  border: 1px dashed ${hairline};
-  background: transparent;
+  border: none;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)')};
   font-size: 11.5px;
   font-weight: 600;
   color: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
@@ -735,7 +734,6 @@ const IndexMoreBtn = styled.button`
   transition: background ${MOTION_FAST}, border-color ${MOTION_FAST};
 
   &:hover {
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3a3a3a' : '#d4d4d4')};
     background: ${({ theme }) =>
       theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
   }
@@ -749,11 +747,11 @@ const CollapseAllBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
-  border-radius: 8px;
+  padding: 4px 11px;
+  border-radius: 999px;
   flex-shrink: 0;
-  border: 1px solid ${hairline};
-  background: transparent;
+  border: none;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)')};
   font-size: 11.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -763,10 +761,7 @@ const CollapseAllBtn = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)'};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)'};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)')};
   }
   &:focus-visible {
     outline: none;
@@ -778,8 +773,8 @@ const CenturyJump = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
   flex-shrink: 0;
   border: none;
   background: transparent;

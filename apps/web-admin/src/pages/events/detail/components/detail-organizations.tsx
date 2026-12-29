@@ -8,6 +8,7 @@ import React, { lazy, Suspense, useMemo, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiEdit2, FiExternalLink, FiGlobe, FiPlus, FiUsers } from 'react-icons/fi'
+import { LuBuilding2, LuNetwork } from 'react-icons/lu'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
@@ -701,6 +702,11 @@ function DomainOrganizationSection({
 
   if (readOnly && relations.length === 0) return null
 
+  /** 빈 상태 '연결' 단추 툴팁 — 예전 두 줄 설명을 hover로 옮겼다 */
+  const emptyLinkTip = isCompanyMode
+    ? '창립·상장·인수합병·교역·분쟁 등 사건에 관여한 기업과 역할을 기록해요'
+    : '유엔·동맹기구·정상회의체·민간단체의 역할을 기록하고 회원국·소속 인물을 한 번에 반영해요'
+
   if (collapsed) {
     if (displayFilter === 'expanded-only') return null
     return (
@@ -784,37 +790,42 @@ function DomainOrganizationSection({
           ))}
         </Rows>
       ) : (
-        <S.EmptyGuide>
-          <S.EmptyGuideBody>
-            <S.EmptyGuideTitle>
-              {isCompanyMode
-                ? '아직 연결된 관련 기업이 없습니다'
-                : '아직 연결된 관련 기구 · 조직이 없습니다'}
-            </S.EmptyGuideTitle>
-            <S.EmptyGuideDesc>
-              {isCompanyMode
-                ? '창립·상장·인수합병·교역·산업 분쟁 등 사건에 관여한 기업과 역할을 기록합니다.'
-                : '유엔·동맹기구·정상회의체·민간단체의 역할을 기록하며 회원국·소속 인물을 일괄 반영할 수 있습니다.'}
-            </S.EmptyGuideDesc>
-          </S.EmptyGuideBody>
+        /* 한 줄 빈 상태 — 섹션 제목을 되풀이하던 문장·두 줄 설명 대신 아이콘 + 짧은 말, 설명은 단추 툴팁 */
+        <S.EmptyInline>
+          <S.EmptyInlineLead>
+            <S.EmptyInlineIcon $tone={isCompanyMode ? '#d97706' : '#8b5cf6'} aria-hidden>
+              {isCompanyMode ? <LuBuilding2 /> : <LuNetwork />}
+            </S.EmptyInlineIcon>
+            <S.EmptyInlineText>아직 연결된 곳이 없어요</S.EmptyInlineText>
+          </S.EmptyInlineLead>
           {!readOnly && (
-            <S.EmptyGuideActions>
+            <S.EmptyInlineActions>
               <S.EmptyPrimaryAction
                 type="button"
+                data-tip={emptyLinkTip}
+                aria-description={emptyLinkTip}
                 onClick={() => {
                   setInitialDraft(null)
                   setLinkModalOpen(true)
                 }}
               >
                 <FiPlus aria-hidden />
-                {isCompanyMode ? '관련 기업 연결' : '관련 기구 · 조직 연결'}
+                {isCompanyMode ? '기업 연결' : '기구 연결'}
               </S.EmptyPrimaryAction>
-              <S.EmptySecondaryAction type="button" onClick={() => setCreatingOpen(true)}>
-                {isCompanyMode ? '새 기업 등록' : '새 기구 · 조직 등록'}
+              <S.EmptySecondaryAction
+                type="button"
+                data-tip={
+                  isCompanyMode
+                    ? '목록에 없는 기업을 새로 만들어 바로 이어요'
+                    : '목록에 없는 기구·조직을 새로 만들어 바로 이어요'
+                }
+                onClick={() => setCreatingOpen(true)}
+              >
+                새로 등록
               </S.EmptySecondaryAction>
-            </S.EmptyGuideActions>
+            </S.EmptyInlineActions>
           )}
-        </S.EmptyGuide>
+        </S.EmptyInline>
       )}
 
       {modalsNode}

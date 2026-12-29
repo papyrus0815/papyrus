@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowRight, FiEdit2, FiLink, FiMap, FiPlus, FiX, FiZap } from 'react-icons/fi'
+import { LuMapPinned } from 'react-icons/lu'
 import styled from 'styled-components'
 
 import { ledgerAccent, ledgerAccentSubtle, ledgerHairlineStrong, ledgerHoverFill, RADIUS } from '@/entities/event/ui/ledger-tokens'
@@ -619,45 +620,51 @@ export function DetailTerritory({
       ) : isError ? (
         <S.HelperText>영토 이전을 불러오지 못했습니다.</S.HelperText>
       ) : rows.length === 0 ? (
-        <S.EmptyGuide>
-          <S.EmptyGuideBody>
-            <S.EmptyGuideTitle>아직 기록된 영토 이전 내역이 없습니다</S.EmptyGuideTitle>
-            <S.EmptyGuideDesc>
-              분할·할양·병합·반환된 지역과 당사국, 영역 다각형 지도를 적으면 국가별 득실 합계와 영토 변천 연표·지도가 연동됩니다.
-            </S.EmptyGuideDesc>
-          </S.EmptyGuideBody>
+        /* 한 줄 빈 상태 — 무엇이 연동되는지는 단추 툴팁 */
+        <S.EmptyInline>
+          <S.EmptyInlineLead>
+            <S.EmptyInlineIcon $tone="#3b82f6" aria-hidden>
+              <LuMapPinned />
+            </S.EmptyInlineIcon>
+            <S.EmptyInlineText>아직 기록된 이전이 없어요</S.EmptyInlineText>
+          </S.EmptyInlineLead>
           {!readOnly && (
-            <S.EmptyGuideActions>
-              <S.EmptyPrimaryAction type="button" onClick={addRow}>
-                <FiPlus aria-hidden />
-                영토 이전 기록하기
-              </S.EmptyPrimaryAction>
-              <HeaderControlBtn
+            <S.EmptyInlineActions>
+              <S.EmptyPrimaryAction
                 type="button"
+                data-tip="분할·할양·병합·반환된 지역과 당사국을 적으면 나라별 득실 합계와 영토 연표·지도가 이어져요"
+                onClick={addRow}
+              >
+                <FiPlus aria-hidden />
+                영토 이전 기록
+              </S.EmptyPrimaryAction>
+              <S.EmptySecondaryAction
+                type="button"
+                data-tip="참여 국가·시기를 바탕으로 AI가 이전 내역을 제안해요"
                 onClick={() => {
                   setAiAssistSeq((seq) => seq + 1)
                   setAiAssistOpen(true)
                 }}
               >
-                <FiZap size={13} aria-hidden />
-                AI로 이전 내역 제안
-              </HeaderControlBtn>
+                <FiZap aria-hidden />
+                AI 제안
+              </S.EmptySecondaryAction>
               {bulkPartitionPreset ? (
-                <HeaderControlBtn
+                <S.EmptySecondaryAction
                   type="button"
                   disabled={saveMutation.isPending}
+                  data-tip={`${partyName(bulkPartitionPreset.from)} → ${partyName(bulkPartitionPreset.targets[0]!)} 외 ${
+                    bulkPartitionPreset.targets.length - 1
+                  }곳 분할을 ${bulkPartitionPreset.targets.length}줄 초안으로 한 번에 만들어요`}
                   onClick={() => void handleCreateBulkPartition()}
                 >
-                  <FiPlus size={13} aria-hidden />
-                  분할 {bulkPartitionPreset.targets.length}줄 일괄 초안 (
-                  {partyName(bulkPartitionPreset.from)} →{' '}
-                  {partyName(bulkPartitionPreset.targets[0]!)} 외{' '}
-                  {bulkPartitionPreset.targets.length - 1}곳)
-                </HeaderControlBtn>
+                  <FiPlus aria-hidden />
+                  분할 {bulkPartitionPreset.targets.length}줄 일괄 초안
+                </S.EmptySecondaryAction>
               ) : null}
-            </S.EmptyGuideActions>
+            </S.EmptyInlineActions>
           )}
-        </S.EmptyGuide>
+        </S.EmptyInline>
       ) : (
         <>
           {/* 양방향 영토 이동 플로우 인포그래픽 + 나라별 합계 */}
@@ -758,8 +765,9 @@ export function DetailTerritory({
                     type="button"
                     onClick={() => addRowForGroup(group)}
                     aria-label={`${partyName(group.party)}이(가) 받은 땅 줄 추가`}
+                    data-tip={`${partyName(group.party)}이(가) 받은 땅 줄 추가`}
                   >
-                    + 이 나라로 줄 추가
+                    <FiPlus size={14} aria-hidden />
                   </GroupAddBtn>
                 )}
               </GroupHeadRow>
@@ -1078,20 +1086,43 @@ const GroupHead = styled.h3`
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
+/*
+ * 나라별 '줄 추가' — 나라마다 테두리 단추가 반복돼 어수선했다. 작은 원형 + 아이콘으로,
+ * 그 나라 묶음에 마우스를 올리거나 키보드 초점이 들어올 때만 보인다(설명은 툴팁).
+ */
 const GroupAddBtn = styled.button`
-  padding: 2px 9px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-radius: ${RADIUS.XS};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
   background: transparent;
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
   color: ${metaText};
   cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.12s ease,
+    background 0.12s ease,
+    color 0.12s ease;
 
+  section:hover > div > &,
+  &:focus-visible {
+    opacity: 1;
+  }
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)'};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
+    outline-offset: 1px;
+  }
+  @media (hover: none) {
+    opacity: 1;
   }
 `
 
@@ -1133,9 +1164,10 @@ const Region = styled.span`
 `
 
 const MethodTag = styled.span`
-  padding: 0 6px;
-  border-radius: 4px;
-  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0, 0, 0, 0.14)')};
+  /* 테 대신 옅은 면 */
+  padding: 0 7px;
+  border-radius: 999px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)')};
   font-size: 11px;
   font-weight: 600;
   line-height: 16px;
@@ -1146,8 +1178,8 @@ const MapShapeTag = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 0 6px;
-  border-radius: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(59, 130, 246, 0.16)'

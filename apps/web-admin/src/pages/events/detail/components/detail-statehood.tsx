@@ -16,6 +16,7 @@ import { type DragEvent, useState } from 'react'
 
 import { useQueries } from '@tanstack/react-query'
 import { FiArrowRight, FiArrowUp } from 'react-icons/fi'
+import { LuFlag } from 'react-icons/lu'
 import { MdDragIndicator } from 'react-icons/md'
 import styled from 'styled-components'
 
@@ -403,22 +404,27 @@ export function DetailStatehood({
       )}
 
       {entries.length === 0 && otherParticipants.length === 0 ? (
-        <S.EmptyGuide>
-          <S.EmptyGuideBody>
-            <S.EmptyGuideTitle>아직 지정된 성립 · 소멸 국가가 없습니다</S.EmptyGuideTitle>
-            <S.EmptyGuideDesc>
-              위 ‘참여 국가’ 구역에서 나라를 연결하고 역할을 ‘건국(성립)’ 또는 ‘멸망(소멸)’으로 지정하면 전신·후신 계승 관계가 연동됩니다.
-            </S.EmptyGuideDesc>
-          </S.EmptyGuideBody>
+        /* 한 줄 빈 상태 — 지정 방법은 단추 툴팁 */
+        <S.EmptyInline>
+          <S.EmptyInlineLead>
+            <S.EmptyInlineIcon $tone="#0d9488" aria-hidden>
+              <LuFlag />
+            </S.EmptyInlineIcon>
+            <S.EmptyInlineText>아직 지정된 나라가 없어요</S.EmptyInlineText>
+          </S.EmptyInlineLead>
           {onPatch && (
-            <S.EmptyGuideActions>
-              <S.EmptyPrimaryAction type="button" onClick={() => scrollToAnchor('actors')}>
+            <S.EmptyInlineActions>
+              <S.EmptyPrimaryAction
+                type="button"
+                data-tip="참여 국가의 역할을 ‘건국(성립)’·‘멸망(소멸)’으로 지정하면 전신·후신 계승 관계가 이어져요"
+                onClick={() => scrollToAnchor('actors')}
+              >
                 <FiArrowUp aria-hidden />
-                위 참여 국가에서 지정
+                참여 국가에서 지정
               </S.EmptyPrimaryAction>
-            </S.EmptyGuideActions>
+            </S.EmptyInlineActions>
           )}
-        </S.EmptyGuide>
+        </S.EmptyInline>
       ) : entries.length > 0 ? (
         <Rows>
           {entries.map((entry) => (

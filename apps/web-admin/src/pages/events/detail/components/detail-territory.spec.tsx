@@ -117,7 +117,7 @@ describe('DetailTerritory — 사건 영토 이전·분할 및 다각형 지도'
     expect(screen.getByText('영역 지도 (선택)')).toBeInTheDocument()
     expect(screen.getByText('지도에 영토 영역 그리기')).toBeInTheDocument()
     expect(screen.getByText(/분할 2줄 일괄 초안/)).toBeInTheDocument()
-    expect(screen.getByText('AI로 이전 내역 제안')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'AI 제안' })).toBeInTheDocument()
   })
 
   it('면적이 미상인 고대·중세 분할 내역에서 지역 수·지역명을 표시하고 다각형 분할 지도와 범례 필터를 렌더링한다', async () => {

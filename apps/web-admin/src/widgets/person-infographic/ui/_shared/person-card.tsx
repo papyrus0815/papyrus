@@ -29,7 +29,7 @@ import { colorForField } from '../../model/constants'
 import type { EraGroupOrder, PersonSortKey } from '../../model/filter.store'
 import type { AdaptedPerson } from '../../model/types'
 
-import { BRAND, hairline, metaText, MOTION_FAST, surface } from './catalog.styles'
+import { BRAND, metaText, MOTION_FAST } from './catalog.styles'
 import { highlight } from './highlight'
 
 interface PersonCardProps {
@@ -277,7 +277,8 @@ export const EraCardGrid = styled.div`
   display: grid;
   /* 172px — 본문 920px에서 한 줄 5장. 220px일 땐 3장이라 한 화면에 3명만 보였다. */
   grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
-  gap: 16px 14px;
+  /* 카드에 테가 없으니 줄 사이를 넉넉히 — 사진과 글 덩어리가 서로 붙어 보이지 않게 */
+  gap: 26px 18px;
 
   @media (max-width: 640px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -290,18 +291,19 @@ const Card = styled.div<{ $pinned?: boolean; $selected?: boolean }>`
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border-radius: 6px;
-  overflow: hidden;
-  background: ${surface};
-  border: 1px solid ${hairline};
+  /* 테 없는 카드 — 둥근 사진 + 글 두세 줄. 올리면 카드 전체에 옅은 면 */
+  padding: 6px;
+  margin: -6px;
+  border-radius: 20px;
+  overflow: visible;
+  background: transparent;
+  border: none;
   cursor: pointer;
-  transition:
-    border-color ${MOTION_FAST},
-    background ${MOTION_FAST};
+  transition: background ${MOTION_FAST};
 
   &:hover {
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? '#3f3f3f' : '#c7c7c7')};
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#1e1e1e' : '#fafafa')};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
   }
   &:focus-visible {
     outline: 2px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
@@ -311,14 +313,12 @@ const Card = styled.div<{ $pinned?: boolean; $selected?: boolean }>`
     $pinned &&
     !$selected &&
     css`
-      border-color: ${theme.mode === 'dark' ? '#525252' : '#a3a3a3'};
+      background: ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.03)'};
     `}
   ${({ $selected, theme }) =>
     $selected &&
     css`
-      border-color: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
-      box-shadow: inset 0 0 0 1px ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
-      background: ${theme.mode === 'dark' ? '#222222' : '#f7f7f7'};
+      background: ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)'};
     `}
 
   @media (prefers-reduced-motion: reduce) {
@@ -330,7 +330,17 @@ const Visual = styled.div`
   position: relative;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border-bottom: 1px solid ${hairline};
+  border-radius: 16px;
+  /* 흰 화면에 녹는 밝은 초상 가장자리만 아주 옅은 안쪽 윤곽(테 대신) */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px
+      ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.05)')};
+  }
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1f1f1f' : '#f5f5f5')};
 `
 
@@ -363,14 +373,15 @@ const Empty = styled.div`
   align-items: flex-end;
   justify-content: center;
   /* 사진 없음은 데이터 상태 — 분야 색(--field)을 은은하게 섞어 회색 벽 현상을 완화 */
+  /* 회색 벽 대신 분야 색이 은은히 도는 판 — 격자 전체가 회색 상자로 가득해 보이던 것을 덜어 준다 */
   color: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'color-mix(in srgb, var(--field, #666666) 16%, #24262b)'
-      : 'color-mix(in srgb, var(--field, #666666) 14%, #e5e8ef)'};
+      ? 'color-mix(in srgb, var(--field, #666666) 30%, #2a2c31)'
+      : 'color-mix(in srgb, var(--field, #666666) 24%, #e9ecf2)'};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'radial-gradient(circle at 75% 20%, color-mix(in srgb, var(--field, #666666) 8%, #1a1b1f), #1a1b1f 75%)'
-      : 'radial-gradient(circle at 75% 20%, color-mix(in srgb, var(--field, #666666) 6%, #f4f5f7), #f4f5f7 75%)'};
+      ? 'color-mix(in srgb, var(--field, #666666) 12%, #1a1b1f)'
+      : 'color-mix(in srgb, var(--field, #666666) 9%, #f6f7f9)'};
   ${zoomOnHover}
 
   /*
@@ -378,7 +389,7 @@ const Empty = styled.div`
    */
   svg {
     display: block;
-    width: 28%;
+    width: 34%;
     height: auto;
   }
 `
@@ -489,10 +500,11 @@ const Body = styled.div`
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 10px 12px 11px;
+  /* 테 없는 카드 — 글은 사진 가장자리와 같은 선에서 시작 */
+  padding: 10px 4px 2px;
 
   @media (max-width: 640px) {
-    padding: 10px 10px 11px;
+    padding: 9px 3px 2px;
   }
 `
 
@@ -911,9 +923,9 @@ export const PersonRowList = styled.div`
   container: personrowlist / inline-size;
   display: flex;
   flex-direction: column;
-  border-top: 1px solid ${hairline};
-  border-bottom: 1px solid ${hairline};
-  background: ${surface};
+  /* 위아래 가름선 없이 — 줄은 여백과 hover 면으로만 구분 */
+  gap: 2px;
+  background: transparent;
 `
 
 const rowGridColumns = css`
@@ -942,9 +954,8 @@ const RowHeaderBar = styled.div`
   ${rowGridColumns}
   padding: 6px 14px 6px 10px;
   min-height: 32px;
-  border-bottom: 1px solid ${hairline};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafafa'};
+  border-bottom: none;
+  background: transparent;
   font-size: 11px;
   font-weight: 600;
   color: ${metaText};
@@ -1029,17 +1040,15 @@ const RowHeaderScoreCol = styled.span`
 const RowCard = styled.div<{ $pinned?: boolean; $selected?: boolean }>`
   ${rowGridColumns}
   padding: 7px 14px 7px 10px;
-  min-height: 46px;
-  background: ${surface};
+  min-height: 50px;
+  border-radius: 14px;
+  background: transparent;
   cursor: pointer;
   transition: background ${MOTION_FAST};
 
-  & + & {
-    border-top: 1px solid ${hairline};
-  }
   &:hover {
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1e' : '#fafafa')};
-    box-shadow: inset 3px 0 0 var(--field, ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')});
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
   }
   &:focus-visible {
     outline: none;
@@ -1057,7 +1066,6 @@ const RowCard = styled.div<{ $pinned?: boolean; $selected?: boolean }>`
     $selected &&
     css`
       background: ${theme.mode === 'dark' ? BRAND.primarySoftDark : BRAND.primarySoft};
-      box-shadow: inset 3px 0 0 ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
     `}
 
   @container personrowlist (max-width: 520px) {
@@ -1100,7 +1108,7 @@ const RowAvatar = styled.div`
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  border: 1px solid ${hairline};
+  border: none;
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1b1f' : '#f4f5f7')};
 
   img {

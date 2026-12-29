@@ -942,6 +942,8 @@ export function DetailNarrative({
             />
           )}
           {narrativeRows.length === 0 ? (
+            /* AI 초안 패널이 열려 있으면 빈 안내는 숨김 — 같은 자리에 '쓰는 길'이 두 개 겹쳐 보였다 */
+            openAiKind === 'narrative' ? null : (
             <S.EmptyGuide>
               <S.EmptyGuideBody>
                 <S.EmptyGuideTitle>아직 작성된 전개 단락이 없습니다</S.EmptyGuideTitle>
@@ -956,6 +958,7 @@ export function DetailNarrative({
                 </S.EmptyPrimaryAction>
               </S.EmptyGuideActions>
             </S.EmptyGuide>
+            )
           ) : (
             <div id="narrative-body">
             <NarrativeSectionList

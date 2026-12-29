@@ -1287,13 +1287,14 @@ const ExtraFilterBtn = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 0 5px 5px 0;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
   border: none;
   background: ${({ $active, theme }) => {
     const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
-    return $active ? ledgerAccentSubtle(themeMode) : 'transparent'
+    if ($active) return ledgerAccentSubtle(themeMode)
+    return theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'
   }};
   color: ${({ $active, theme }) => {
     const themeMode = theme.mode === 'dark' ? 'dark' : 'light'
@@ -1312,7 +1313,7 @@ const ExtraFilterBtn = styled.button<{ $active?: boolean }>`
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
-      ledgerHoverFill(theme.mode === 'dark' ? 'dark' : 'light')};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'};
   }
   &:focus-visible {
     outline: 2px solid
@@ -1832,10 +1833,11 @@ const LayoutSegmented = styled.div`
   align-items: center;
   gap: 1px;
   height: 32px;
-  padding: 2px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#2c2c2c' : '#e0e0e0')};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#202020' : '#f5f5f5')};
+  padding: 3px;
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'};
 `
 
 const LayoutSegmentBtn = styled.button<{ $active: boolean }>`
@@ -1844,11 +1846,9 @@ const LayoutSegmentBtn = styled.button<{ $active: boolean }>`
   justify-content: center;
   gap: 4px;
   height: 26px;
-  padding: 0 8px;
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active ? (theme.mode === 'dark' ? '#3a3a3a' : '#dcdcdc') : 'transparent'};
-  border-radius: 4px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
   font-family: inherit;
   font-size: 11.5px;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
