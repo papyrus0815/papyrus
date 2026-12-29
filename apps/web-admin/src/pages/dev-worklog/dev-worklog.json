@@ -1,5 +1,22 @@
 [
   {
+    "id": "wl-20261230-012",
+    "date": "2026-12-30",
+    "title": "인물 리스트 페이지 좌우 여백 확대",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "인물 목록·연표·능력치·기록 비교의 좌우 여백을 화면 폭에 비례해 약 3배로 넓혔다.",
+    "details": [
+      "1440px 기준 좌우 22px → 65px(최대 96px), 모바일은 16~18px로 거의 그대로",
+      "필터 줄이 1440px에서 한 줄로 남도록 검색칸의 기본 폭을 줄임"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person-infographic"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-010",
     "date": "2026-12-30",
     "title": "인물 등록·수정 화면을 사건 등록 페이지와 같은 결로, 학력·경력·수상은 연도만으로도 기록",

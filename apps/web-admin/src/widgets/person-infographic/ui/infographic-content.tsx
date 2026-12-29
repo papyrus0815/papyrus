@@ -1819,11 +1819,15 @@ const SubBar = styled.div`
   gap: 8px 10px;
   flex-wrap: wrap;
   min-height: 44px;
-  margin: 0 calc(-1 * var(--person-pane-gutter, clamp(16px, 1.5vw, 28px)));
-  padding: 6px var(--person-pane-gutter, clamp(16px, 1.5vw, 28px));
+  margin: 0 calc(-1 * var(--person-pane-gutter, clamp(16px, 4.5vw, 96px)));
+  padding: 6px var(--person-pane-gutter, clamp(16px, 4.5vw, 96px));
   background: ${({ theme }) => (theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc')};
   border-bottom: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 
+  /* 노트북 폭(1440)에서 필터와 표시 옵션이 한 줄에 서도록 검색칸이 먼저 양보한다 */
+  & > ${Search} {
+    flex-basis: 180px;
+  }
   & > ${DisplayOptions} {
     margin-left: auto;
   }

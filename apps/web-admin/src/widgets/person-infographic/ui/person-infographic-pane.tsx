@@ -140,6 +140,6 @@ export function PersonInfographicPane({
 
 /* AI Studio 플랫 분할 지면 — 상단 바는 전폭 풀블리드 헤어라인, 본문은 좌우 거터 정렬 */
 const PaneWrap = styled.div`
-  --person-pane-gutter: clamp(16px, 1.5vw, 28px);
+  --person-pane-gutter: clamp(16px, 4.5vw, 96px);
   padding: 0 var(--person-pane-gutter) 0;
 `

@@ -64,8 +64,8 @@ export const TopBar = styled.div`
   gap: 10px;
   flex-wrap: wrap;
   min-height: 42px;
-  margin: 0 calc(-1 * var(--person-pane-gutter, clamp(16px, 1.5vw, 28px)));
-  padding: 5px var(--person-pane-gutter, clamp(16px, 1.5vw, 28px));
+  margin: 0 calc(-1 * var(--person-pane-gutter, clamp(16px, 4.5vw, 96px)));
+  padding: 5px var(--person-pane-gutter, clamp(16px, 4.5vw, 96px));
   background: ${surface};
   /* 아래 가름선 없이 — 툴바와 본문은 여백으로 나뉜다 */
   border-bottom: none;
