@@ -4,7 +4,7 @@
  *   - 전체 모달(PersonRegisterViewModal) — 사건·가족·인간관계 화면에서 등록한 인물을 바로 이을 때
  *   - 빠른 등록 모달(`mode="quick"`) — 1단계(이름·국적·성별)만. '자세히 쓰기'가 쓰던 내용 그대로 페이지로 넘긴다
  *
- * **단계형 — 한 단계에 한 주제, 한 열**(2026-12-30: 좌우 2단 분할을 걷고 네 단계를 일곱으로 잘게 나눴다).
+ * **단계형 — 한 단계에 한 주제, 한 열**(2026-12-30: 좌우 2단 분할을 걷고 네 단계를 여덟로 잘게 나눴다).
  * 왼쪽 단계 목록과 푸터의 이전/다음 단추로 오간다.
  *   1. 기본 — 사진·이름·국적·성별(필수 3칸이 전부 여기)
  *   2. 생몰 — 생몰일·사망 유형·출생지·사망지·묘소
@@ -12,9 +12,10 @@
  *   4. 소속 — 가문·종교·국가 소속
  *   5. 가족 — 부모·배우자 → 여기서 '인물 등록'. 필수 칸이 1단계에만 있어 1~4단계에서도 '지금 등록'으로 끝낼 수 있다
  *   6. 재위·재임 — 저장된 인물에 직위 보유 기록(선택). 인물 id가 있어야 해 저장 뒤에 온다
- *   7. 인간관계 — 저장된 인물과 다른 인물의 관계(선택)
+ *   7. 경력·학력 — 학력·경력·수상(선택)
+ *   8. 인간관계 — 저장된 인물과 다른 인물의 관계(선택)
  * 신규는 저장 뒤 1~5단계로 돌아가지 않는다(고치려면 상세에서 수정). 수정 모드는 잠긴 단계 없이 오가고,
- * 1~5단계에서 고친 내용은 '수정 완료'로, 6·7단계 기록은 추가·수정할 때마다 그 자리에서 저장된다.
+ * 1~5단계에서 고친 내용은 '수정 완료'로, 6~8단계 기록은 추가·수정할 때마다 그 자리에서 저장된다.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -24,6 +25,7 @@ import { FiArrowLeft, FiArrowRight } from 'react-icons/fi'
 import {
   LuCheck,
   LuCrown,
+  LuGraduationCap,
   LuHeartHandshake,
   LuHourglass,
   LuIdCard,
@@ -39,8 +41,10 @@ import type {
   PersonFormAssistRelationship,
   PersonFormAssistTenure,
 } from '@/shared/api/ai-copilot'
+import { personKeys } from '@/entities/person/query-keys'
 import { personCareerApi } from '@/shared/api/person-career'
 import { getHumanRelationships } from '@/shared/api/person-human-relationships'
+import { getPersonDetailById } from '@/shared/api/persons-detail'
 import { type ReturnToState, pathKeys } from '@/shared/router'
 import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 import { confirm } from '@/shared/ui/confirm-dialog'
@@ -73,6 +77,7 @@ import {
   PersonRegisterModalStickyFooter,
   WORKSPACE_REGISTER_MODAL_SIZE,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
+import { PersonCareerStep } from '@/widgets/person/person-career-step/person-career-step'
 import {
   PersonRelationshipStep,
   personRelationshipsQueryKey,
@@ -136,6 +141,13 @@ const WIZARD_STEPS: ReadonlyArray<{
   },
   {
     step: 7,
+    label: '경력·학력',
+    hint: '학교·직장·수상',
+    tone: '#2563eb',
+    Icon: LuGraduationCap,
+  },
+  {
+    step: 8,
     label: '인간관계',
     hint: '스승·동료·정적',
     tone: '#0d9488',
@@ -143,7 +155,7 @@ const WIZARD_STEPS: ReadonlyArray<{
   },
 ]
 
-/** 저장 뒤 단계(재위·재임·인간관계) — 인물 폼은 숨기고 기록 목록을 보여 준다 */
+/** 저장 뒤 단계(재위·재임·경력·인간관계) — 인물 폼은 숨기고 기록 목록을 보여 준다 */
 const isAfterSaveStepNumber = (step: PersonRegisterWizardStep) =>
   step > PERSON_FORM_LAST_STEP
 
@@ -154,7 +166,7 @@ const REQUIRED_TOTAL = 3
 export interface PersonRegisterRouteState extends ReturnToState {
   /** 빠른 등록에서 옮겨 온 내용 — 칸 값은 임시저장에 있고, 여기는 사진·AI 후보 */
   handoff?: PersonRegisterHandoff
-  /** 방금 이 페이지에서 등록한 인물 — 저장 뒤 6·7단계를 '등록 완료' 흐름으로 보여 준다 */
+  /** 방금 이 페이지에서 등록한 인물 — 저장 뒤 6~8단계를 '등록 완료' 흐름으로 보여 준다 */
   created?: PersonRegisterCreatedSummary
 }
 
@@ -205,7 +217,7 @@ export interface PersonRegisterWizardProps
   onDirtyChange?: (dirty: boolean) => void
   /** 신규 저장 직후 — 있으면 같은 폼에서 6단계로 넘기는 대신 이걸 부른다(페이지는 수정 주소로 옮긴다) */
   onCreatedAdvance?: (summary: PersonRegisterCreatedSummary) => void
-  /** 수정 주소로 열렸지만 방금 등록한 인물 — 6·7단계를 '등록 완료' 흐름으로 */
+  /** 수정 주소로 열렸지만 방금 등록한 인물 — 6~8단계를 '등록 완료' 흐름으로 */
   justCreated?: PersonRegisterCreatedSummary | null
   /** justCreated일 때 '다른 인물 등록' */
   onRegisterAnother?: () => void
@@ -245,15 +257,21 @@ export function PersonRegisterWizard({
   const [innerStep, setInnerStep] = useState<PersonRegisterWizardStep>(1)
   const wizardStep = controlledStep ?? innerStep
   const setWizardStep = onStepChange ?? setInnerStep
-  /** 신규 등록에서 저장한 인물 — 있으면 6단계(재위·재임)·7단계(인간관계) */
+  /** 신규 등록에서 저장한 인물 — 있으면 6~8단계가 열린다 */
   const [createdPerson, setCreatedPerson] =
     useState<PersonRegisterCreatedSummary | null>(null)
-  /** 6·7단계가 다루는 인물 — 수정은 처음부터, 신규는 저장 뒤에 생긴다 */
+  /** 6~8단계가 다루는 인물 — 수정은 처음부터, 신규는 저장 뒤에 생긴다 */
   const tenurePersonId = editPersonId ?? createdPerson?.id ?? null
   const isTenureStep = wizardStep === 6 && tenurePersonId !== null
-  const isRelationshipStep = wizardStep === 7 && tenurePersonId !== null
-  /** 저장 뒤 단계(6·7) — 인물 폼은 숨기고 기록 목록을 세로로 보여 준다 */
-  const isAfterSaveStep = isTenureStep || isRelationshipStep
+  const isCareerStep = wizardStep === 7 && tenurePersonId !== null
+  const isRelationshipStep = wizardStep === 8 && tenurePersonId !== null
+  /** 저장 뒤 단계(6~8) — 인물 폼은 숨기고 기록 목록을 세로로 보여 준다 */
+  const isAfterSaveStep = isTenureStep || isCareerStep || isRelationshipStep
+  const afterSaveSubject = isTenureStep
+    ? '재위·재임은'
+    : isCareerStep
+      ? '학력·경력·수상은'
+      : '인간관계는'
 
   // 6단계 배지(기록 수) — 6단계 화면과 같은 캐시 키라 요청은 한 번이다
   const { data: personTenures } = useQuery({
@@ -263,7 +281,18 @@ export function PersonRegisterWizard({
   })
   const tenureCount = Array.isArray(personTenures) ? personTenures.length : 0
 
-  // 7단계 배지(관계 수) — 7단계 화면과 같은 캐시 키
+  // 7단계 배지(학력+경력+수상 수) — 7단계 화면과 같은 캐시 키
+  const { data: personDetail } = useQuery({
+    queryKey: personKeys.detailFull(tenurePersonId ?? ''),
+    queryFn: () => getPersonDetailById(tenurePersonId ?? ''),
+    enabled: isOpen && tenurePersonId !== null,
+  })
+  const careerCount =
+    (personDetail?.educations?.length ?? 0) +
+    (personDetail?.careers?.length ?? 0) +
+    (personDetail?.awards?.length ?? 0)
+
+  // 8단계 배지(관계 수) — 8단계 화면과 같은 캐시 키
   const { data: personRelationships } = useQuery({
     queryKey: personRelationshipsQueryKey(tenurePersonId ?? ''),
     queryFn: () => getHumanRelationships(tenurePersonId ?? ''),
@@ -312,13 +341,25 @@ export function PersonRegisterWizard({
   }, [isOpen, markDirty])
 
   /**
-   * 수정 모달에서 AI 초안을 적용했다면 그 재위·재임·인간관계 후보 — 6·7단계로 갈 때 폼에서 읽어 둔다.
+   * 수정 모달에서 AI 초안을 적용했다면 그 재위·재임·인간관계 후보 — 6~8단계로 갈 때 폼에서 읽어 둔다.
    * (신규 등록은 저장 요약 createdPerson에 실려 온다)
    */
   const [editAiSuggestions, setEditAiSuggestions] = useState<{
     tenures: PersonFormAssistTenure[]
     relationships: PersonFormAssistRelationship[]
   } | null>(null)
+
+  /** 좁은 화면에선 단계 목록이 가로로 넘친다 — 지금 단계가 보이게 목록만 옮긴다 */
+  const stepRailRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const rail = stepRailRef.current
+    const active = rail?.querySelector<HTMLElement>('[aria-current="step"]')
+    if (!rail || !active || rail.scrollWidth <= rail.clientWidth) return
+    const railBox = rail.getBoundingClientRect()
+    const activeBox = active.getBoundingClientRect()
+    rail.scrollLeft +=
+      activeBox.left - railBox.left - (railBox.width - activeBox.width) / 2
+  }, [wizardStep, isOpen])
 
   /** 단계를 바꾸면 스크롤을 맨 위로 */
   const goToWizardStep = useCallback(
@@ -475,7 +516,7 @@ export function PersonRegisterWizard({
   /** Esc·오버레이·취소 공통 — dirty면 확인부터 */
   const requestClose = useCallback(async () => {
     if (isSubmitting) return
-    // 6·7단계 — 인물은 이미 저장됐다. 닫기 = 완료(목록 갱신·onSuccess 통지)
+    // 6~8단계 — 인물은 이미 저장됐다. 닫기 = 완료(목록 갱신·onSuccess 통지)
     if (createdPerson) {
       handleSuccessRef.current(createdPerson.id)
       return
@@ -510,7 +551,7 @@ export function PersonRegisterWizard({
   const handleSuccessRef = useRef(handleSuccess)
   handleSuccessRef.current = handleSuccess
 
-  /** 6·7단계 '다른 인물 등록' — 직전 주 국적을 남긴 빈 폼으로 1단계부터 */
+  /** 6~8단계 '다른 인물 등록' — 직전 주 국적을 남긴 빈 폼으로 1단계부터 */
   const handleRegisterAnother = () => {
     setCreatedPerson(null)
     goToWizardStep(1)
@@ -521,7 +562,7 @@ export function PersonRegisterWizard({
 
   /** 단계 목록 한 줄의 상태 — 갈 수 있나, 채웠나(✓), 몇 건인가 */
   const describeStep = (step: PersonRegisterWizardStep) => {
-    // 신규: 저장 전엔 6·7단계로 못 가고, 저장 뒤엔 1~5단계로 못 돌아간다(이미 저장된 인물).
+    // 신규: 저장 전엔 6~8단계로 못 가고, 저장 뒤엔 1~5단계로 못 돌아간다(이미 저장된 인물).
     // 수정: 인물이 이미 있으니 잠금 없음
     const isLocked = isEdit
       ? false
@@ -541,8 +582,10 @@ export function PersonRegisterWizard({
           : step === 6
             ? tenureCount
             : step === 7
-              ? relationshipCount
-              : 0
+              ? careerCount
+              : step === 8
+                ? relationshipCount
+                : 0
     const isDone =
       step === 1
         ? isValid && !isLoading
@@ -571,7 +614,7 @@ export function PersonRegisterWizard({
     else navigate(pathKeys.personsTimelineDetail(personId))
   }
 
-  // 저장 뒤 6·7단계는 같은 모달이 이어지는 것 — 제목이 계속 '인물 등록'이면 새 등록창이 또 뜬 것처럼 보였다
+  // 저장 뒤 6~8단계는 같은 모달이 이어지는 것 — 제목이 계속 '인물 등록'이면 새 등록창이 또 뜬 것처럼 보였다
   const savedPerson = createdPerson ?? justCreated
   const resolvedTitle =
     savedPerson && isAfterSaveStep
@@ -584,9 +627,12 @@ export function PersonRegisterWizard({
           : '인물 등록'))
   /** 수정 대상 이름 — 호출부가 안 주면 폼이 불러온 이름 */
   const editTargetName = editPersonName ?? formState.displayName ?? ''
-  /** 방금 등록한 인물의 6·7단계(페이지) — 고친 게 없으면 '수정 완료' 대신 마무리 단추를 보여 준다 */
+  /** 방금 등록한 인물의 6~8단계(페이지) — 고친 게 없으면 '수정 완료' 대신 마무리 단추를 보여 준다 */
   const isJustCreatedWrapUp =
     isEdit && Boolean(justCreated) && isAfterSaveStep && !isDirty
+
+  const goToNextStep = () =>
+    goToWizardStep((wizardStep + 1) as PersonRegisterWizardStep)
 
   const headerActions = (
         <HeaderActionsBar>
@@ -629,7 +675,7 @@ export function PersonRegisterWizard({
     <>
       <WizardBody>
         {!isQuick && (
-        <StepRail aria-label={isEdit ? '수정 단계' : '등록 단계'}>
+        <StepRail ref={stepRailRef} aria-label={isEdit ? '수정 단계' : '등록 단계'}>
           {WIZARD_STEPS.map(({ step, label, hint, tone, Icon }) => {
             const isActive = wizardStep === step
             const { isLocked, lockedTip, count, isDone } = describeStep(step)
@@ -699,6 +745,17 @@ export function PersonRegisterWizard({
                 }
               />
             )}
+            {isCareerStep && tenurePersonId && (
+              <PersonCareerStep
+                variant={savedPerson ? 'created' : 'edit'}
+                person={
+                  savedPerson ?? {
+                    id: tenurePersonId,
+                    displayName: editTargetName,
+                  }
+                }
+              />
+            )}
             {isRelationshipStep && tenurePersonId && (
               <PersonRelationshipStep
                 variant={savedPerson ? 'created' : 'edit'}
@@ -714,7 +771,7 @@ export function PersonRegisterWizard({
               />
             )}
             {isOpen && (
-              // 6·7단계에서도 폼은 마운트해 둔다 — '다른 인물 등록'이 직전 주 국적을 이어받는다
+              // 6~8단계에서도 폼은 마운트해 둔다 — '다른 인물 등록'이 직전 주 국적을 이어받는다
               <div hidden={isAfterSaveStep}>
                 <PersonRegisterView
                   initialCountryId={initialCountryId}
@@ -778,7 +835,7 @@ export function PersonRegisterWizard({
           ) : isAfterSaveStep && isEdit && !isJustCreatedWrapUp ? (
             <FooterReadyGroup>
               <FooterReadyBadge>
-                {isRelationshipStep ? '인간관계는' : '재위·재임은'} 추가·수정할
+                {afterSaveSubject} 추가·수정할
                 때마다 바로 저장됩니다
               </FooterReadyBadge>
               {isDirty && (
@@ -788,7 +845,7 @@ export function PersonRegisterWizard({
           ) : isAfterSaveStep ? (
             <FooterReadyGroup>
               <FooterReadyBadge>
-                {isRelationshipStep ? '인간관계는' : '재위·재임은'} 선택
+                {afterSaveSubject} 선택
                 사항입니다
               </FooterReadyBadge>
               <span>나중에 인물 상세에서도 추가할 수 있습니다</span>
@@ -857,7 +914,7 @@ export function PersonRegisterWizard({
                   다른 인물 등록
                 </WizardFooterStepBtn>
               )}
-              {isTenureStep && (
+              {!isRelationshipStep && (
                 <WizardFooterStepBtn
                   type="button"
                   onClick={() => handleViewDetail(justCreated.id)}
@@ -865,10 +922,10 @@ export function PersonRegisterWizard({
                   인물 상세로
                 </WizardFooterStepBtn>
               )}
-              {isTenureStep ? (
+              {!isRelationshipStep ? (
                 <WizardPrimaryNextBtn
                   type="button"
-                  onClick={() => goToWizardStep(7)}
+                  onClick={goToNextStep}
                 >
                   <span>다음</span>
                   <FiArrowRight size={15} aria-hidden="true" />
@@ -916,10 +973,12 @@ export function PersonRegisterWizard({
             </>
           ) : isAfterSaveStep && createdPerson ? (
             <>
-              {isRelationshipStep && (
+              {!isTenureStep && (
                 <WizardFooterStepBtn
                   type="button"
-                  onClick={() => goToWizardStep(6)}
+                  onClick={() =>
+                    goToWizardStep((wizardStep - 1) as PersonRegisterWizardStep)
+                  }
                 >
                   <FiArrowLeft size={14} aria-hidden="true" />
                   <span>이전 단계</span>
@@ -940,20 +999,20 @@ export function PersonRegisterWizard({
                   상세 보기
                 </WizardFooterStepBtn>
               )}
-              {isTenureStep && (
+              {!isRelationshipStep && (
                 <WizardFooterStepBtn
                   type="button"
                   onClick={() => handleSuccess(createdPerson.id)}
-                  title="인물 등록은 끝났습니다 — 재위·재임·인간관계 없이 창을 닫습니다"
+                  title="인물 등록은 끝났습니다 — 남은 단계 없이 창을 닫습니다"
                 >
                   완료하고 닫기
                 </WizardFooterStepBtn>
               )}
-              {isTenureStep ? (
+              {!isRelationshipStep ? (
                 <WizardPrimaryNextBtn
                   type="button"
-                  onClick={() => goToWizardStep(7)}
-                  title="이 인물과 다른 인물의 관계를 기록하는 7단계로 이동합니다 (없으면 창을 닫아도 등록은 끝났습니다)"
+                  onClick={goToNextStep}
+                  title="다음 기록으로 이동합니다 (없으면 창을 닫아도 등록은 끝났습니다)"
                 >
                   <span>다음 단계</span>
                   <FiArrowRight size={15} aria-hidden="true" />

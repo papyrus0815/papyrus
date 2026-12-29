@@ -148,6 +148,20 @@ jest.mock(
     ),
   }),
 )
+jest.mock('@/widgets/person/person-career-step/person-career-step', () => ({
+  PersonCareerStep: ({
+    person,
+    variant,
+  }: {
+    person: { id: string }
+    variant?: string
+  }) => (
+    <div data-testid="person-career-step">
+      {variant}:{person.id}
+    </div>
+  ),
+}))
+
 jest.mock('@/shared/api/person-human-relationships', () => {
   const actual = jest.requireActual('@/shared/api/person-human-relationships')
   return {
@@ -450,14 +464,14 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('한 단계에 한 묶음 — 1 기본 → 2 생몰 → 3 이름·약력 → 4 소속 → 5 가족으로 넘어가고, 6·7단계는 저장 전엔 잠겨 있다', async () => {
+  it('한 단계에 한 묶음 — 1 기본 → 2 생몰 → 3 이름·약력 → 4 소속 → 5 가족으로 넘어가고, 6~8단계는 저장 전엔 잠겨 있다', async () => {
     renderPersonModal()
 
     expect(
       await screen.findByRole('button', { name: /^6단계 재위·재임/ }),
     ).toBeDisabled()
     expect(
-      screen.getByRole('button', { name: /^7단계 인간관계/ }),
+      screen.getByRole('button', { name: /^8단계 인간관계/ }),
     ).toBeDisabled()
     // 좌우 2단 분할 단추는 걷었다
     expect(
@@ -545,7 +559,34 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('수정 모드는 7단계(인간관계)로도 바로 가고, 관계 수가 단계 목록에 붙는다', async () => {
+  it('수정 모드 7단계(경력·학력) 배지는 학력·경력·수상을 더한 수다', async () => {
+    const { getPersonDetailById } = jest.requireMock(
+      '@/shared/api/persons-detail',
+    ) as { getPersonDetailById: jest.Mock }
+    getPersonDetailById.mockResolvedValue({
+      id: 'person-1',
+      name: '순신',
+      surname: '이',
+      gender: 'MALE',
+      countryId: 'mod-kr',
+      educations: [{ id: 'edu-1' }],
+      careers: [{ id: 'car-1', kind: 'military' }, { id: 'car-2', kind: 'legal' }],
+      awards: [{ id: 'aw-1' }],
+    })
+    renderPersonModal('person-1')
+
+    const careerPill = await screen.findByRole('button', {
+      name: /^7단계 경력·학력/,
+    })
+    await waitFor(() => expect(careerPill).toHaveTextContent('4'))
+    fireEvent.click(careerPill)
+    expect(await screen.findByTestId('person-career-step')).toHaveTextContent(
+      'edit:person-1',
+    )
+    expect(screen.getByText(/학력·경력·수상은 추가·수정할/)).toBeInTheDocument()
+  })
+
+  it('수정 모드는 8단계(인간관계)로도 바로 가고, 관계 수가 단계 목록에 붙는다', async () => {
     const { getPersonDetailById } = jest.requireMock(
       '@/shared/api/persons-detail',
     ) as { getPersonDetailById: jest.Mock }
@@ -560,7 +601,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     renderPersonModal('person-1')
 
     const relationshipPill = await screen.findByRole('button', {
-      name: /^7단계 인간관계/,
+      name: /^8단계 인간관계/,
     })
     await waitFor(() => expect(relationshipPill).toHaveTextContent('3'))
     expect(relationshipPill).toBeEnabled()
@@ -577,7 +618,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     ).toBeInTheDocument()
   })
 
-  it('수정 모드에서 AI 초안을 적용하면 그 재위·재임·인간관계 후보가 6·7단계로 넘어간다', async () => {
+  it('수정 모드에서 AI 초안을 적용하면 그 재위·재임·인간관계 후보가 6·8단계로 넘어간다', async () => {
     const { getPersonDetailById } = jest.requireMock(
       '@/shared/api/persons-detail',
     ) as { getPersonDetailById: jest.Mock }
@@ -595,7 +636,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
       relationships: [{ personName: '류성룡' }, { personName: '원균' }],
     })
     renderPersonModal('person-1')
-    await screen.findByRole('button', { name: /^7단계 인간관계/ })
+    await screen.findByRole('button', { name: /^8단계 인간관계/ })
 
     fireEvent.click(screen.getByRole('button', { name: /AI 초안/ }))
     fireEvent.change(screen.getByPlaceholderText(/인물 이름\(예: 이순신/), {
@@ -611,7 +652,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     expect(await screen.findByTestId('person-tenure-step')).toHaveTextContent(
       'edit:person-1 ai:1',
     )
-    fireEvent.click(screen.getByRole('button', { name: /^7단계 인간관계/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^8단계 인간관계/ }))
     expect(
       await screen.findByTestId('person-relationship-step'),
     ).toHaveTextContent('edit:person-1 ai:2')

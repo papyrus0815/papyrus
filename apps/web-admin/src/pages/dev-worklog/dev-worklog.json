@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261230-006",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정에 경력·학력 단계 추가 — 학력·경력·수상을 한 자리에서",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "인물 등록·수정 폼에 7단계 '경력·학력'을 넣어 학력·경력·수상을 추가·수정·삭제할 수 있게 했다. 인간관계는 8단계로 옮겼다.",
+    "details": [
+      "등록 창은 인물 상세와 같은 것을 쓴다(백엔드·DB 변경 없음)",
+      "단계 목록 배지는 학력+경력+수상 수, 기록은 추가할 때마다 바로 저장",
+      "경력 창의 '군사 보직'은 재임 등록 창으로 넘긴다",
+      "종료일을 모르면 '현재'로 단정하지 않고 비워 둔다, 기원전 날짜도 순서대로 정렬",
+      "좁은 화면에서 단계 목록이 지금 단계를 따라 움직인다"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-career-step/person-career-step.tsx",
+      "apps/web-admin/src/widgets/person/person-career-step/career-step-rows.ts",
+      "apps/web-admin/src/widgets/person/person-career-step/person-career-step.spec.tsx",
+      "apps/web-admin/src/widgets/country/country-list/ui/person-register-view-modal.tsx",
+      "apps/web-admin/src/pages/persons-timeline/person-edit.page.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-004",
     "date": "2026-12-30",
     "title": "인물 등록·수정 페이지 — 7단계 폼을 주소가 있는 페이지로, 국가 화면은 빠른 등록 모달로",

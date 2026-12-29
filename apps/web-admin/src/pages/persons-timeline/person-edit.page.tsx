@@ -1,7 +1,7 @@
 /**
  * 인물 등록 / 수정 페이지
  * - /persons-timeline/create[?step=1~5]            → 신규 등록
- * - /persons-timeline/:personId/edit[?step=1~7]    → 기존 인물 수정
+ * - /persons-timeline/:personId/edit[?step=1~8]    → 기존 인물 수정
  *
  * 폼·단계·푸터는 모달과 같은 `PersonRegisterWizard`(surface="page")가 그리고, 여기는 주소와 이동만 맡는다.
  * - 단계는 `?step=`이 정본 — 새로고침해도 쓰던 단계로 돌아온다. 히스토리는 쌓지 않아(replace) '뒤로'가 곧 나가기다.
@@ -40,7 +40,7 @@ export function parsePersonStep(
   isEdit: boolean,
 ): PersonRegisterWizardStep {
   const step = Number(rawStep)
-  const lastStep = isEdit ? 7 : PERSON_FORM_LAST_STEP
+  const lastStep = isEdit ? 8 : PERSON_FORM_LAST_STEP
   return Number.isInteger(step) && step >= 1 && step <= lastStep
     ? (step as PersonRegisterWizardStep)
     : 1

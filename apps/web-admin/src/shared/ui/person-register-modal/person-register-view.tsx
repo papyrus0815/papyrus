@@ -197,7 +197,7 @@ export interface PersonRegisterViewHandle {
    */
   registerAnother?: () => void
   /**
-   * 마지막으로 적용한 AI 초안의 재위·재임·인간관계 후보 — 수정 모달이 6·7단계로 넘어갈 때 읽는다
+   * 마지막으로 적용한 AI 초안의 재위·재임·인간관계 후보 — 수정 모달이 6·8단계로 넘어갈 때 읽는다
    * (신규 등록은 저장 직후 onCreatedAdvance 요약으로 받는다).
    */
   getAiSuggestions?: () => {
@@ -225,7 +225,7 @@ export interface PersonRegisterHandoff {
  * 6 재위·재임 · 7 인간관계 = 저장 뒤 단계(폼은 숨김).
  * 모든 묶음은 마운트된 채 숨겨 두므로 단계를 오가도 입력·하위 상태가 남는다.
  */
-export type PersonRegisterWizardStep = 1 | 2 | 3 | 4 | 5 | 6 | 7
+export type PersonRegisterWizardStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 
 /** 인물 폼의 마지막 단계(여기서 저장) — 이후 단계는 저장된 인물에 붙는 기록 */
 export const PERSON_FORM_LAST_STEP = 5
@@ -251,7 +251,7 @@ export interface PersonRegisterCreatedSummary {
   historicalCountryId: string
   /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 6단계가 'AI 제안'으로 보여 준다 */
   aiTenures?: PersonFormAssistTenure[]
-  /** 마지막으로 적용한 AI 초안의 인간관계 후보 — 7단계가 'AI 제안'으로 보여 준다 */
+  /** 마지막으로 적용한 AI 초안의 인간관계 후보 — 8단계가 'AI 제안'으로 보여 준다 */
   aiRelationships?: PersonFormAssistRelationship[]
 }
 
@@ -571,7 +571,7 @@ export function PersonRegisterView({
   const [quickCreatingKey, setQuickCreatingKey] = useState<string | null>(null)
   /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 저장 뒤 6단계로 넘긴다(폼 칸이 아니라 ref) */
   const aiTenureSuggestionsRef = useRef<PersonFormAssistTenure[]>([])
-  /** 같은 초안의 인간관계 후보 — 저장 뒤 7단계로 넘긴다 */
+  /** 같은 초안의 인간관계 후보 — 저장 뒤 8단계로 넘긴다 */
   const aiRelationshipSuggestionsRef = useRef<PersonFormAssistRelationship[]>(
     [],
   )
@@ -2236,7 +2236,7 @@ export function PersonRegisterView({
         ) {
           return
         }
-        // 단계형 6·7단계(저장 뒤 재위·재임·인간관계)에선 폼이 숨어 있다 — 다시 제출하면 같은 인물이 또 생긴다.
+        // 단계형 6·8단계(저장 뒤 재위·재임·인간관계)에선 폼이 숨어 있다 — 다시 제출하면 같은 인물이 또 생긴다.
         if (wizardStep && wizardStep > PERSON_FORM_LAST_STEP) return
         e.preventDefault()
         // 1~4단계의 ⌘↵ = 다음 단계, 5단계(가족)에서 저장. ⇧⌘↵(등록 후 계속)은 어느 단계든 바로 저장
