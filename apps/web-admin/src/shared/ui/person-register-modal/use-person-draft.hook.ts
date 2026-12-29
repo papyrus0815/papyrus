@@ -136,6 +136,16 @@ export function usePersonDraft<T extends PersonDraftValue>(
     }, SAVE_THROTTLE_MS)
   }, [enabled, key])
 
+  /** 디바운스를 기다리지 않고 지금 값을 바로 저장 — 다른 지면으로 옮겨 이어 쓰기 직전에. */
+  const saveNow = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    writeDraft(key, getSnapshotRef.current())
+    setSavedAt(Date.now())
+  }, [key])
+
   /** 진입 시 저장된 draft 읽기 (한 번만 호출 — 사용자 응답 후 결정). */
   const peekDraft = useCallback(
     () => readDraft<T>(key),
@@ -169,6 +179,7 @@ export function usePersonDraft<T extends PersonDraftValue>(
 
   return {
     scheduleSave,
+    saveNow,
     peekDraft,
     discardDraft,
     savedAt,

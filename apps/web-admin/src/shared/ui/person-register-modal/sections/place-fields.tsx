@@ -14,6 +14,7 @@
 import React, { useState } from 'react'
 
 import { FiCopy, FiMapPin, FiPlus } from 'react-icons/fi'
+import { softButtonCss, softFieldCss } from '@/shared/styles/soft-field'
 import styled, { css } from 'styled-components'
 
 import { placeApi } from '@/shared/api/place'
@@ -518,6 +519,7 @@ const MapChip = styled.button<{ $active: boolean }>`
     outline: none;
     box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
+  ${({ $active }) => !$active && softButtonCss()}
 `
 
 const PlaceStack = styled.div`
@@ -562,6 +564,7 @@ const TaggedField = styled.label`
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
   }
+  ${softFieldCss({ composite: true })}
 `
 
 const FieldTag = styled.span`
@@ -630,6 +633,7 @@ const PinButton = styled.button<{ $pinned: boolean }>`
     outline: none;
     box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
+  ${({ $pinned }) => !$pinned && softButtonCss()}
 `
 
 const PlaceGrid = styled.div<{ $hasHistorical: boolean }>`

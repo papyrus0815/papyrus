@@ -689,6 +689,7 @@ function CountryListInner({
 
       {/* 인물 등록 모달 — 사이드바 + 메뉴에서 트리거 */}
       <PersonRegisterViewModal
+        mode="quick"
         isOpen={showPersonRegisterModal}
         onClose={() => setShowPersonRegisterModal(false)}
         onSuccess={() => setShowPersonRegisterModal(false)}

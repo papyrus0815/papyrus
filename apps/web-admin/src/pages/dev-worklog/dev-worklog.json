@@ -1,5 +1,70 @@
 [
   {
+    "id": "wl-20261230-004",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 페이지 — 7단계 폼을 주소가 있는 페이지로, 국가 화면은 빠른 등록 모달로",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "인물 등록 모달의 좌우 2단 분할을 걷고 한 단계에 한 주제인 7단계로 나눈 뒤, 인물 목록·상세의 등록·수정을 사건 등록처럼 전용 페이지로 옮겼다. 국가 화면의 등록은 이름·국적·성별만 받는 빠른 등록 모달로 줄이고 '자세히 쓰기'로 페이지에서 이어 쓴다.",
+    "details": [
+      "7단계: 기본 / 생몰 / 이름·약력 / 소속 / 가족 / 재위·재임 / 인간관계. 왼쪽 단계 목록(채움 ✓·건수), 필수 칸은 1단계에만 있어 2단계부터 '지금 등록' 가능",
+      "단계 로직은 PersonRegisterWizard 한 벌 — 페이지(surface=page)·전체 모달·빠른 등록(mode=quick)이 겉모양만 다르다",
+      "/persons-timeline/create · /:id/edit 페이지: ?step= 동기화(히스토리 미누적), 2단계 이후 새로고침은 임시저장 자동 복원, 저장 뒤엔 수정 주소 6단계로 교체",
+      "빠른 등록 → 페이지: 칸 값은 임시저장, 사진·AI 후보는 라우터 state로 이동",
+      "사건 연관 인물·가족 AI·인간관계에서 여는 등록은 바로 잇는 흐름이라 전체 모달 유지",
+      "수정: '등록 후 계속' 뒤 1단계로 안 돌아가던 문제, 초기화해도 임시저장이 남던 문제, 재위·재임/인간관계 머리의 옛 단계 번호(3/4·4/4)",
+      "검증: 관련 스펙 25건 통과, 변경 파일 타입 오류 0, 브라우저에서 이동·새로고침 복원·빠른 등록 이어쓰기 확인(실제 저장은 테스트로만 확인)"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/persons-timeline/person-edit.page.tsx",
+      "apps/web-admin/src/pages/persons-timeline/person-edit.page.spec.tsx",
+      "apps/web-admin/src/pages/persons-timeline/persons-timeline.page.tsx",
+      "apps/web-admin/src/widgets/country/country-list/ui/person-register-view-modal.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/person-register-view.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/use-person-draft.hook.ts",
+      "apps/web-admin/src/shared/ui/person-register-modal/person-tenure-step.tsx",
+      "apps/web-admin/src/widgets/person/person-relationship-step/person-relationship-step.tsx",
+      "apps/web-admin/src/widgets/person/person-list/ui/person-sidebar.tsx",
+      "apps/web-admin/src/widgets/person-infographic/ui/infographic-content.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261230-001",
+    "date": "2026-12-30",
+    "title": "인물 등록 모달 디자인 정리 — 테 없는 옅은 면 칸, 섹션 아이콘, 회색 상자·(선택) 걷기",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "인물 등록·수정 모달 한 화면에 1px 테 두른 칸·단추가 30여 개 늘어서 어수선하던 것을, 범위 opt-in 'soft field'(테 대신 옅은 면, 포커스 시 바탕+옅은 테)로 바꾸고 섹션 머리에 Lucide 아이콘을 달았다. 1단계 기준 테 있는 요소 37 → 4.",
+    "details": [
+      "shared/styles/soft-field: softFieldCss(composite 옵션)·softButtonCss(bare 옵션) — [data-soft-fields] 조상 안에서만 켜져 앱 다른 폼은 그대로",
+      "적용: FormInput·Textarea·PlaceSelect·등록 키트(KitAddButton·KitChoiceChip·kitDateTriggerCss)·SelectBtn·세그먼트(토글·그룹·항목)·날짜/장소/검색/별칭/활동기 칸·국가 소속/배우자 카드 안 칸",
+      "PersonFormLayoutWrap에 data-soft-fields 부여",
+      "섹션 머리: 밑줄·점 → 옅은 색 원 아이콘(기본 정보 LuIdCard·생애 LuHourglass·약력 LuScrollText·소속 LuLandmark·가족 관계 LuUsers)",
+      "프로필 머리 회색 그라데이션 상자·테 제거, 비필수 라벨 '(선택)' 표기 제거(필수는 붉은 *), 요약 알약 테 제거·다크 글자색(primary→secondary) 수정",
+      "프로필 사진 안내 3줄 → '프로필 사진'만, 방법·규격은 툴팁(data-tip)·낭독은 VisuallyHidden",
+      "국가 소속·배우자 카드: 테·면 걷어 카드 속 카드 방지(오류 시 붉은 테 유지)",
+      "머리: 단계 알약 4개를 옅은 면 트랙 하나에, '2단 분할'·초기화 단추 테 없는 알약(공용 register-modal-chrome + 인물 모달 사본), 푸터 '필수 입력'·자동저장 배지 테 제거",
+      "AI 초안 단추(ai-form-assist-bar)는 다른 세션 작업 중이라 손대지 않음"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/styles/soft-field.ts",
+      "apps/web-admin/src/shared/ui/person-register-modal/person-register-view.styles.ts",
+      "apps/web-admin/src/shared/ui/person-register-modal/person-register-view.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/_form-primitives.ts",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/",
+      "apps/web-admin/src/shared/ui/register-modal-shell/register-modal-chrome.tsx",
+      "apps/web-admin/src/shared/ui/register-form-kit/register-form-kit.tsx",
+      "apps/web-admin/src/shared/ui/form-input/form-input.tsx",
+      "apps/web-admin/src/shared/ui/textarea/textarea.ui.tsx",
+      "apps/web-admin/src/shared/ui/place-autocomplete/place-autocomplete.tsx",
+      "apps/web-admin/src/widgets/country/country-list/ui/person-register-view-modal.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261229-018",
     "date": "2026-12-29",
     "title": "연표 표지 원클릭 단추 일원화 + '용인 반도체 클러스터' 2921년 날짜 오타 수정",

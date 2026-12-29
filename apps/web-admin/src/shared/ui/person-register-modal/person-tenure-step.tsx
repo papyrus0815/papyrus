@@ -1,5 +1,5 @@
 /**
- * 인물 등록 3단계 — 재위·재임. 1·2단계에서 인물을 저장한 **뒤에** 열린다.
+ * 인물 등록 6단계 — 재위·재임. 1~5단계에서 인물을 저장한 **뒤에** 열린다.
  *
  * 재위와 재임은 한 기록(직위 보유, GovernmentPositionTenure)이라 등록 폼도 하나(`TenureRegisterPanel`)다.
  * 여기서는 '재위로 열기'(군주 칭호 우선·왕호 칸)와 '재임으로 열기'만 나누고, 방금 만든 인물의
@@ -194,7 +194,6 @@ export function PersonTenureStep({
     >
       <StepTopBar>
         <StepTitleRow>
-          <StepCounterText>3 / 4</StepCounterText>
           <StepHeading id="person-tenure-step-heading">재위 · 재임</StepHeading>
           {variant === 'created' && <OptionalPill>선택 사항</OptionalPill>}
         </StepTitleRow>
@@ -207,15 +206,14 @@ export function PersonTenureStep({
           </CreatedCheck>
           <span>
             <strong>{person.displayName}</strong>을(를) 등록했습니다. 군주로
-            다스렸거나 공직을 맡았다면 이어서 기록하세요. 없으면{' '}
-            <strong>다음 단계</strong>(인간관계)로 넘어가거나{' '}
-            <strong>완료하고 닫기</strong>를 누르세요.
+            다스렸거나 공직을 맡았다면 이어서 기록하세요. 없으면 건너뛰어도
+            됩니다.
           </span>
         </CreatedBanner>
       ) : (
         <EditNote>
           재위·재임은 추가하거나 고칠 때마다 <strong>바로 저장</strong>됩니다.
-          1·2단계에서 고친 인물 정보는 <strong>수정 완료</strong>로 따로
+          앞 단계에서 고친 인물 정보는 <strong>수정 완료</strong>로 따로
           저장하세요.
         </EditNote>
       )}
@@ -455,23 +453,6 @@ const StepTitleRow = styled.div`
   gap: 9px;
   flex-wrap: wrap;
   min-width: 0;
-`
-
-/** 사건 등록 1·2단계 머리의 '1 / 4'와 같은 칩 */
-const StepCounterText = styled.span`
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
-  font-size: 11.5px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.03em;
-  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const StepHeading = styled.h2`

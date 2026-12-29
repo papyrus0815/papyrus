@@ -8,6 +8,7 @@ import React from 'react'
 import {
   FiAlertCircle,
 } from 'react-icons/fi'
+import { softFieldCss } from '@/shared/styles/soft-field'
 import styled from 'styled-components'
 
 import type { Era } from '@/shared/api/persons'
@@ -604,6 +605,7 @@ const FloruitYearInput = styled.input`
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   ${mobileInputFontMixin}
   ${({ theme }) => inputFocusMixin(theme)}
+  ${softFieldCss()}
 `
 
 const FloruitTilde = styled.span`

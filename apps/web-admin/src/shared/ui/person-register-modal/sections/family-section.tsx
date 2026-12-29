@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 
 import { FiAlertCircle, FiChevronDown, FiPlus } from 'react-icons/fi'
+import { softFieldCss } from '@/shared/styles/soft-field'
 import styled from 'styled-components'
 
 import type { PersonResponseDto } from '@/shared/api/persons'
@@ -1268,6 +1269,7 @@ const BirthOrderInput = styled.input`
   color: ${({ theme }) => theme.colors.text.primary};
   ${mobileInputFontMixin}
   ${({ theme }) => inputFocusMixin(theme)}
+  ${softFieldCss()}
 `
 
 const BirthOrderUnit = styled.span`
@@ -1413,6 +1415,13 @@ const SpouseRowCard = styled.div`
   border-radius: ${RADIUS.card};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.015)'};
+  /* 부드러운 칸 범위 — 안의 칸이 이미 옅은 면이라 상자는 테·면 없이(카드 속 카드 방지) */
+  [data-soft-fields] & {
+    border-color: transparent;
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+  }
 `
 
 const SpouseRowMain = styled.div`
@@ -1537,6 +1546,7 @@ const SpouseRankSelect = styled.select`
   cursor: pointer;
   ${mobileInputFontMixin}
   ${({ theme }) => inputFocusMixin(theme)}
+  ${softFieldCss()}
 `
 
 const SpouseRankCaret = styled.span`

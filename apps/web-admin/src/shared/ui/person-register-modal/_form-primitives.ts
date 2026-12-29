@@ -9,6 +9,7 @@
  *
  * 사용처는 모두 이 파일에서 import — 값 변경은 한 곳에서만.
  */
+import { softFieldCss, softFieldFill, softFieldHoverFill } from '@/shared/styles/soft-field'
 import styled, { css } from 'styled-components'
 
 import {
@@ -92,6 +93,16 @@ export function segmentToggleMixin(
       opacity: 0.5;
       cursor: not-allowed;
     }
+
+    /* 부드러운 칸 범위 — 테를 걷고 면으로만(고른 것은 activeLight 면 + active 글자) */
+    [data-soft-fields] & {
+      border-color: ${error ? theme.colors.alert.danger.fg : 'transparent'};
+      background: ${active ? theme.colors.activeLight : softFieldFill(theme)};
+    }
+    [data-soft-fields] &:hover:not(:disabled) {
+      border-color: ${error ? theme.colors.alert.danger.fg : 'transparent'};
+      background: ${active ? theme.colors.activeLight : softFieldHoverFill(theme)};
+    }
   `
 }
 
@@ -112,6 +123,12 @@ export function segmentGroupMixin(theme: DefaultTheme, error?: boolean) {
     border-radius: ${RADIUS.control};
     background: ${theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f4f4f4'};
     width: fit-content;
+
+    [data-soft-fields] & {
+      border-color: ${error ? theme.colors.alert.danger.fg : 'transparent'};
+      background: ${softFieldFill(theme)};
+      border-radius: 999px;
+    }
   `
 }
 
@@ -141,6 +158,11 @@ export function segmentItemMixin(theme: DefaultTheme, active?: boolean) {
     box-shadow: ${active && theme.mode !== 'dark'
       ? '0 1px 2px rgba(0, 0, 0, 0.08)'
       : 'none'};
+
+    [data-soft-fields] & {
+      box-shadow: none;
+      border-radius: 999px;
+    }
     transition:
       background 0.15s ease,
       color 0.15s ease,
@@ -312,6 +334,7 @@ export const SelectBtn = styled.button<{
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  ${softFieldCss()}
 `
 
 // ─── Disclosure 카드 (이름의 뜻·부가 상세 등 옵셔널 입력 그룹) ─────────────────

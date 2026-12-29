@@ -7,6 +7,7 @@
 import React from 'react'
 
 import { FiChevronDown, FiPlus, FiX } from 'react-icons/fi'
+import { softButtonCss, softFieldCss } from '@/shared/styles/soft-field'
 import styled from 'styled-components'
 
 import {
@@ -167,6 +168,7 @@ const TypeSelect = styled.select`
       theme.mode === 'dark' ? '#18181b' : '#ffffff'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
+  ${softFieldCss()}
 `
 
 const SelectCaret = styled.span`
@@ -189,6 +191,7 @@ const NameInput = styled.input`
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   ${mobileInputFontMixin}
   ${({ theme }) => inputFocusMixin(theme)}
+  ${softFieldCss()}
 `
 
 /** 별칭 이유·유래 — 상단 행(유형+별칭) 아래 풀폭. 삭제 버튼 폭만큼 우측 여백을 둬 정렬. */
@@ -211,6 +214,7 @@ const ReasonInput = styled.input`
   &::placeholder {
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
+  ${softFieldCss()}
 `
 
 const RemoveBtn = styled.button`
@@ -231,5 +235,6 @@ const RemoveBtn = styled.button`
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(239,68,68,0.12)' : 'rgba(239,68,68,0.08)'};
   }
+  ${softButtonCss({ bare: true })}
 `
 

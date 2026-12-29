@@ -11,6 +11,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 
 import { FiTrash2, FiCalendar, FiAlertCircle, FiInfo } from 'react-icons/fi'
+import { softButtonCss, softFieldCss } from '@/shared/styles/soft-field'
 import styled from 'styled-components'
 
 import { signedYearFromIsoLike } from '@/shared/lib/country-period'
@@ -514,6 +515,13 @@ const RowCard = styled.div<{ $invalid?: boolean }>`
   border-radius: ${RADIUS.card};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#fafafa'};
+  /* 부드러운 칸 범위 — 안의 칸이 이미 옅은 면이라 상자는 테·면 없이(카드 속 카드 방지) */
+  [data-soft-fields] & {
+    border-color: ${({ $invalid, theme }) => ($invalid ? theme.colors.alert.danger.fg : 'transparent')};
+    background: transparent;
+    padding-left: ${({ $invalid }) => ($invalid ? undefined : '0')};
+    padding-right: ${({ $invalid }) => ($invalid ? undefined : '0')};
+  }
 `
 
 /* 국가 · 유형 · 삭제 — 무엇(국가)이 먼저, 어떤 관계(유형)가 뒤. 좁은 폭에선 국가 전체 폭 위, 유형·삭제 아래 */
@@ -584,6 +592,7 @@ const RemoveBtn = styled.button`
   &:hover {
     border-color: ${({ theme }) => theme.colors.alert.danger.border};
   }
+  ${softButtonCss({ bare: true })}
 `
 
 const RowBottom = styled.div`
@@ -624,6 +633,7 @@ const DateTriggerBtn = styled.button<{ $hasValue?: boolean }>`
     border-color: ${({ theme }) => theme.colors.primary};
     box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
+  ${softFieldCss()}
 `
 
 const DateSep = styled.span`
@@ -658,5 +668,6 @@ const NoteInput = styled.input`
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fff'};
   ${mobileInputFontMixin}
   ${({ theme }) => inputFocusMixin(theme)}
+  ${softFieldCss()}
 `
 

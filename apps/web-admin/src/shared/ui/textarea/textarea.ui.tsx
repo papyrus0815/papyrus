@@ -1,4 +1,5 @@
 import React, { forwardRef } from 'react';
+import { softFieldCss } from '@/shared/styles/soft-field';
 import styled from 'styled-components';
 
 export interface TextareaGroupProps {
@@ -63,6 +64,7 @@ const StyledTextarea = styled.textarea`
     outline: none;
     border-color: ${({ theme }) => theme.colors.text.primary};
   }
+  ${softFieldCss()}
 `;
 
 export default React.memo(TextareaGroup);

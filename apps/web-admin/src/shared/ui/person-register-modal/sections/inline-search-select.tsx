@@ -9,6 +9,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { FiCheck, FiChevronDown, FiPlus, FiX } from 'react-icons/fi'
+import { softFieldCss } from '@/shared/styles/soft-field'
 import styled from 'styled-components'
 
 import {
@@ -465,6 +466,7 @@ const InputBox = styled.div<{ $open?: boolean; $error?: boolean }>`
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
+  ${softFieldCss({ composite: true })}
 `
 
 /** 인물 얼굴 칸 — 32px 원, 사진 없으면 첫 글자(인물 등록 모달 프로필 머리와 같은 중립 면) */

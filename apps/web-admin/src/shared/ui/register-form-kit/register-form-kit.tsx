@@ -18,6 +18,7 @@
  */
 import React, { useRef } from 'react'
 
+import { softButtonCss, softFieldCss, softFieldFill, softFieldHoverFill } from '@/shared/styles/soft-field'
 import styled, { css, type DefaultTheme, keyframes } from 'styled-components'
 
 // ─── 색 — 사건 폼 getC(LIGHT_COLORS / DARK_COLORS)와 같은 값 ──────────────────
@@ -113,6 +114,22 @@ export const KitChoiceChip = styled.button<{ $selected: boolean; $error?: boolea
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  /* 부드러운 칸 범위 — 테를 걷고 면으로만: 고른 칩은 제 색 면, 나머지는 옅은 면 */
+  [data-soft-fields] & {
+    border-color: ${({ $error, theme }) => ($error ? theme.colors.alert.danger.fg : 'transparent')};
+    background: ${({ $selected, theme }) =>
+      $selected
+        ? `rgba(${CHIP_RGB}, ${theme.mode === 'dark' ? 0.2 : 0.12})`
+        : softFieldFill(theme)};
+  }
+  [data-soft-fields] &:hover:not(:disabled) {
+    border-color: ${({ $error, theme }) => ($error ? theme.colors.alert.danger.fg : 'transparent')};
+    background: ${({ $selected, theme }) =>
+      $selected
+        ? `rgba(${CHIP_RGB}, ${theme.mode === 'dark' ? 0.25 : 0.16})`
+        : softFieldHoverFill(theme)};
   }
 `
 
@@ -313,6 +330,7 @@ export const KitAddButton = styled.button`
     opacity: 0.5;
     cursor: not-allowed;
   }
+  ${softButtonCss()}
 `
 
 /** 사건 폼 SelectedItemsContainer — 고른 항목 칩 + 추가 버튼이 한 줄로 흐른다 */
@@ -410,6 +428,8 @@ export const kitDateTriggerCss = css<{ $error?: boolean }>`
     border-color: ${({ $error, theme }) =>
       $error ? theme.colors.alert.danger.fg : kitC(theme).focus};
   }
+
+  ${softFieldCss({ composite: true })}
 `
 
 // ─── 선택 버튼(모달·드롭다운을 여는 칸) ──────────────────────────────────────

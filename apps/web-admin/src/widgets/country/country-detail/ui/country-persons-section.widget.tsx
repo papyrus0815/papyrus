@@ -1835,6 +1835,7 @@ export function CountryPersonsSection({
         />
 
         <PersonRegisterViewModal
+          mode="quick"
           isOpen={registerModalOpen}
           onClose={() => {
             setRegisterModalOpen(false)

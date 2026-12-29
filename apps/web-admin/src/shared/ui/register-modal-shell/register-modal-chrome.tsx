@@ -108,16 +108,15 @@ export const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
   align-items: center;
   gap: 5px;
   height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active ? theme.colors.text.primary : theme.colors.border.default};
+  padding: 0 11px;
+  /* 테 없는 알약 — 켜짐은 옅은 면, 꺼짐은 글자만 */
+  border-radius: 999px;
+  border: none;
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
         ? 'rgba(255, 255, 255, 0.08)'
-        : '#f0f0f0'
+        : 'rgba(15, 23, 42, 0.06)'
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
@@ -131,11 +130,15 @@ export const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
     display: none;
   }
 
-  &:hover,
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'};
+  }
   &:focus-visible {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.text.primary};
-    outline: none;
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+    outline-offset: 2px;
   }
 `
 
@@ -161,11 +164,11 @@ export const FooterJumpButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#222222' : '#f3f3f3'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12px;
@@ -174,11 +177,13 @@ export const FooterJumpButton = styled.button`
   text-align: left;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 
-  &:hover,
+  &:hover {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'};
+  }
   &:focus-visible {
-    background: ${({ theme }) => theme.colors.hover};
-    border-color: ${({ theme }) => theme.colors.text.primary};
-    outline: none;
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+    outline-offset: 2px;
   }
 `
 
@@ -188,8 +193,8 @@ export const FooterJumpArrow = styled.span`
 `
 
 export const FooterMissingCount = styled.span`
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -481,19 +486,22 @@ export const HeaderKindSwitchBtn = styled.button`
 export const HeaderWizardSwitchGroup = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  /* 단계 알약 네 개가 각자 테를 둘러 흩어져 있었다 — 옅은 면 트랙 하나에 담는다 */
+  padding: 2px;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'};
 `
 
 export const HeaderWizardStepBtn = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active ? theme.colors.button.primary : theme.colors.border.default};
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
   background: ${({ $active, theme }) =>
     $active ? theme.colors.button.primary : 'transparent'};
   color: ${({ $active, theme }) =>
@@ -510,10 +518,12 @@ export const HeaderWizardStepBtn = styled.button<{ $active?: boolean }>`
     color 140ms ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ $active, theme }) =>
-      $active ? theme.colors.button.primary : theme.colors.border.medium};
     background: ${({ $active, theme }) =>
-      $active ? theme.colors.button.primary : theme.colors.hover};
+      $active
+        ? theme.colors.button.primary
+        : theme.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.08)'
+          : 'rgba(255, 255, 255, 0.9)'};
     color: ${({ $active, theme }) =>
       $active ? theme.colors.button.text : theme.colors.text.primary};
   }
@@ -535,9 +545,6 @@ export const DraftSavedBadge = styled.span`
   color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.1)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(16, 185, 129, 0.28)' : 'rgba(16, 185, 129, 0.22)'};
 
   &::before {
     content: '';

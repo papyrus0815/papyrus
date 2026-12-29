@@ -2,7 +2,7 @@
  * 인물 목록 사이드바의 자립 래퍼 — 지면(page)이 아니라 **레이아웃**이 렌더한다.
  *
  * 셸이 ContentLayout으로 올라가면서 사이드바는 페이지보다 오래 살아남는다. 그래서 예전에
- * 페이지가 내려주던 것(선택 id·등록 모달·상세 필터 시트)을 여기서 직접 소유한다 —
+ * 페이지가 내려주던 것(선택 id·등록 진입·상세 필터 시트)을 여기서 직접 소유한다 —
  * 페이지에 의존하면 페이지가 언마운트될 때 사이드바가 같이 죽는다.
  *
  * 상세 지면 전용이다 — 목록 지면(/persons-timeline)은 사이드바 없이 본문 툴바의 '필터'가
@@ -12,9 +12,8 @@ import React, { useCallback, useState } from 'react'
 
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import { pathKeys } from '@/shared/router'
+import { pathKeys, returnTo } from '@/shared/router'
 import { SidebarSheet } from '@/widgets/content-shell'
-import { PersonRegisterViewModal } from '@/widgets/country/country-list/ui/person-register-view-modal'
 import {
   PersonFilterPanel,
   usePersonInfographicFilterStore,
@@ -38,15 +37,25 @@ export function PersonSidebar({
   onToggleCollapse,
 }: PersonSidebarProps) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
   const personId = selectedPersonId(pathname)
 
   const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false)
-  const [createOpen, setCreateOpen] = useState(false)
   const countryScope = usePersonInfographicFilterStore(
     (state) => state.scopes.country,
   )
 
+  /** 등록 페이지로 — 나라 하나로 좁혀 보던 중이면 그 나라를 채워 둔다 */
+  const openCreatePage = () =>
+    navigate(
+      `${pathKeys.personsTimelineCreate()}${
+        countryScope.length === 1
+          ? `?countryId=${encodeURIComponent(countryScope[0])}`
+          : ''
+      }`,
+      returnTo(location),
+    )
   const openAdvanced = useCallback(() => setAdvancedFilterOpen(true), [])
 
   // 사이드바는 내비게이션 — 어느 모드든 행을 누르면 모달 없이 곧장 상세로 간다.
@@ -63,7 +72,7 @@ export function PersonSidebar({
       <PersonList
         selectedId={personId}
         onSelect={openDetail}
-        onAdd={() => setCreateOpen(true)}
+        onAdd={openCreatePage}
         onOpenAdvancedFilters={openAdvanced}
         collapsed={collapsed}
         onToggleCollapse={onToggleCollapse}
@@ -77,16 +86,6 @@ export function PersonSidebar({
         <PersonFilterPanel />
       </SidebarSheet>
 
-      {/* 등록 전용 — 수정 모달은 상세 패널을 가진 페이지가 따로 소유한다 */}
-      <PersonRegisterViewModal
-        isOpen={createOpen}
-        onClose={() => setCreateOpen(false)}
-        editPersonId={null}
-        initialCountryId={
-          countryScope.length === 1 ? countryScope[0] : undefined
-        }
-        onSuccess={() => setCreateOpen(false)}
-      />
     </>
   )
 }

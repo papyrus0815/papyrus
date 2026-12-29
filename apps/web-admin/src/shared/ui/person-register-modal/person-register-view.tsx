@@ -22,13 +22,21 @@ import {
   FiRotateCcw,
   FiX,
 } from 'react-icons/fi'
+import {
+  LuHourglass,
+  LuIdCard,
+  LuLandmark,
+  LuLanguages,
+  LuScrollText,
+  LuUsers,
+} from 'react-icons/lu'
 
 import { onContentRegistered } from '@/entities/gamification'
 import {
   type PersonFormAssistFamilyMember,
   type PersonFormAssistPlace,
-  type PersonFormAssistResponse,
   type PersonFormAssistRelationship,
+  type PersonFormAssistResponse,
   type PersonFormAssistTenure,
   assistDynastyForm,
   assistPersonForm,
@@ -55,6 +63,7 @@ import {
   validateImageFile,
 } from '@/shared/api/upload'
 import { isoToDateInput, signedDateFromParts } from '@/shared/lib/iso-date'
+import { findSimilarDynasty } from '@/shared/lib/korean-name-similarity'
 import { marriageRankOrder } from '@/shared/lib/marriage-rank-labels'
 import { normalizeNicknameType } from '@/shared/lib/nickname-type-labels'
 import {
@@ -67,7 +76,6 @@ import {
   partialPartsSortKey,
   partialPartsToDateInfo,
 } from '@/shared/lib/partial-date-string'
-import { findSimilarDynasty } from '@/shared/lib/korean-name-similarity'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import {
   AiFormAssistPanel,
@@ -93,6 +101,12 @@ import {
 import { SegmentControl } from '@/shared/ui/segment-control/segment-control'
 import { notify } from '@/shared/ui/toast'
 
+import { AiDraftSummaryLine } from './ai-draft-summary-line'
+import {
+  AiFoundDynasty,
+  type AiFoundParentItem,
+  AiFoundParents,
+} from './ai-found-family'
 import {
   COUNTRY_OPTION_LIMIT,
   buildCountrySearchOptions,
@@ -111,6 +125,8 @@ import {
   resolveNameRequiredError,
 } from './person-register-view.helpers'
 import {
+  BiographyArea,
+  BiographyLockedNote,
   ConflictReloadBtn,
   DraftBanner,
   DraftBannerActions,
@@ -120,9 +136,8 @@ import {
   DraftRestoreBtn,
   FieldError,
   FieldErrorActionBtn,
-  BiographyArea,
-  BiographyLockedNote,
   FormGroup,
+  FormGroupIcon,
   FormGroupSummaryBadge,
   FormGroupTitle,
   InlineFields,
@@ -149,8 +164,6 @@ import {
   buildDynastySearchOptions,
   estimateBirthAnchor,
 } from './relation-search-options'
-import { AiDraftSummaryLine } from './ai-draft-summary-line'
-import { AiFoundDynasty, type AiFoundParentItem, AiFoundParents } from './ai-found-family'
 import { AffiliationSection } from './sections/affiliation-section'
 import {
   type CountryAffiliationRow,
@@ -184,21 +197,49 @@ export interface PersonRegisterViewHandle {
    */
   registerAnother?: () => void
   /**
-   * 마지막으로 적용한 AI 초안의 재위·재임·인간관계 후보 — 수정 모달이 3·4단계로 넘어갈 때 읽는다
+   * 마지막으로 적용한 AI 초안의 재위·재임·인간관계 후보 — 수정 모달이 6·7단계로 넘어갈 때 읽는다
    * (신규 등록은 저장 직후 onCreatedAdvance 요약으로 받는다).
    */
   getAiSuggestions?: () => {
     tenures: PersonFormAssistTenure[]
     relationships: PersonFormAssistRelationship[]
   }
+  /**
+   * 빠른 등록 모달 → 등록 페이지로 옮기기 직전 — 쓰던 칸을 임시저장에 바로 적고, 임시저장에 못 담는 것
+   * (고른 사진 파일·AI 후보)을 돌려준다. 옮길 내용이 없으면 null.
+   */
+  prepareHandoff?: () => PersonRegisterHandoff | null
+}
+
+/** 폼을 다른 지면(등록 페이지)에서 이어 쓸 때 넘기는 것 — 칸 값은 임시저장(localStorage)이 옮긴다 */
+export interface PersonRegisterHandoff {
+  /** 아직 올리지 않은 프로필 사진 */
+  photo: File | null
+  tenures: PersonFormAssistTenure[]
+  relationships: PersonFormAssistRelationship[]
 }
 
 /**
- * 단계형 등록 — 모달이 폼을 단계로 나눠 보여 줄 때(신규 등록 전용).
- * 1 = 기본 정보·생애, 2 = 소속·가족, 3 = 저장 뒤 재위·재임(폼은 숨김).
+ * 단계형 등록 — 모달이 폼을 한 주제씩 나눠 보여 줄 때.
+ * 1 기본(사진·이름·국적·성별) · 2 생몰 · 3 이름·약력 · 4 소속 · 5 가족 → 여기까지가 인물 폼(5에서 등록),
+ * 6 재위·재임 · 7 인간관계 = 저장 뒤 단계(폼은 숨김).
  * 모든 묶음은 마운트된 채 숨겨 두므로 단계를 오가도 입력·하위 상태가 남는다.
  */
-export type PersonRegisterWizardStep = 1 | 2 | 3 | 4
+export type PersonRegisterWizardStep = 1 | 2 | 3 | 4 | 5 | 6 | 7
+
+/** 인물 폼의 마지막 단계(여기서 저장) — 이후 단계는 저장된 인물에 붙는 기록 */
+export const PERSON_FORM_LAST_STEP = 5
+
+/** 검증 오류 칸 → 그 칸이 있는 단계. 폼 단위 오류(`_form`)는 없음(지금 단계 유지) */
+export const PERSON_ERROR_STEP: Readonly<
+  Record<string, PersonRegisterWizardStep>
+> = {
+  name: 1,
+  countryId: 1,
+  gender: 1,
+  birth: 2,
+  death: 2,
+}
 
 /** 단계형 등록에서 저장 직후 모달에 넘기는 요약 — 재위·재임 단계의 머리와 국가 미리 채우기용 */
 export interface PersonRegisterCreatedSummary {
@@ -208,9 +249,9 @@ export interface PersonRegisterCreatedSummary {
   countryId: string
   /** 주 국적(역사) — 비어 있으면 '' */
   historicalCountryId: string
-  /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 3단계가 'AI 제안'으로 보여 준다 */
+  /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 6단계가 'AI 제안'으로 보여 준다 */
   aiTenures?: PersonFormAssistTenure[]
-  /** 마지막으로 적용한 AI 초안의 인간관계 후보 — 4단계가 'AI 제안'으로 보여 준다 */
+  /** 마지막으로 적용한 AI 초안의 인간관계 후보 — 7단계가 'AI 제안'으로 보여 준다 */
   aiRelationships?: PersonFormAssistRelationship[]
 }
 
@@ -224,14 +265,20 @@ export interface PersonRegisterFormState {
   missingCount?: number
   draftSavedAt?: number | null
   lifeFilled?: boolean
+  /** 3단계(이름·약력) 칸 중 하나라도 채웠나 — 원어·뜻·별칭·약력 */
+  namesFilled?: boolean
   affiliationSectionCount?: number
   familySectionCount?: number
   isAiAssistOpen?: boolean
   isAiAssistLoading?: boolean
+  /** 지금 폼에 적힌 이름(표시 순서 적용) — 저장 뒤 단계·지면 머리에서 '누구'인지 보여 줄 때 */
+  displayName?: string
 }
 
 export interface PersonRegisterViewProps {
   initialCountryId?: string | null
+  /** 주 국적을 역사국가로 미리 채울 때 — initialCountryId(현대)가 있으면 그쪽이 우선 */
+  initialHistoricalCountryId?: string | null
   onCancel: () => void
   onSuccess?: (personId: string) => void
   /**
@@ -274,9 +321,9 @@ export interface PersonRegisterViewProps {
   formHandleRef?: React.MutableRefObject<PersonRegisterViewHandle | null>
   /** 모달 래퍼(헤더 섹션 배지·푸터 필수 안내/준비 완료 상태) 동기화 콜백 */
   onFormStateChange?: (state: PersonRegisterFormState) => void
-  /** 단계형 등록의 현재 단계 — 없으면 모든 묶음을 한 화면에(수정·페이지 모드) */
+  /** 단계형 등록의 현재 단계 — 없으면 모든 묶음을 한 화면에 */
   wizardStep?: PersonRegisterWizardStep
-  /** 단계형 1단계에서 ⌘↵ — 저장 대신 다음 단계로 */
+  /** 단계형 1~4단계에서 ⌘↵ — 저장 대신 다음 단계로 */
   onWizardNext?: () => void
   /**
    * 검증 실패 직후(첫 오류 칸으로 포커스하기 전) — 단계형 모달이 그 칸이 있는 단계로 먼저 넘긴다.
@@ -293,8 +340,13 @@ export interface PersonRegisterViewProps {
    * 사건 AI의 '미등록 연관 후보 → 자세히 등록'이 미리보기 카드에서 본 초안을 그대로 넘긴다.
    */
   initialAiDraft?: { prompt: string; response: PersonFormAssistResponse } | null
-  /** 단계형 모달에서 다른 단계로 넘겨 달라고 할 때 — AI 초안 요약 줄의 '미등록 가문·부모'가 2단계로 간다 */
+  /** 단계형 모달에서 다른 단계로 넘겨 달라고 할 때 — AI 초안 요약 줄의 '미등록 가문·부모'가 4·5단계로 간다 */
   onRequestWizardStep?: (step: PersonRegisterWizardStep) => void
+  /**
+   * 임시저장을 묻지 않고 바로 이어 쓴다(신규 전용) — 빠른 등록에서 '자세히 쓰기'로 넘어왔거나 등록 페이지를
+   * 새로고침했을 때. 객체를 주면 임시저장에 없는 사진·AI 후보까지 채운다.
+   */
+  resumeDraft?: boolean | PersonRegisterHandoff
 }
 
 /**
@@ -337,6 +389,7 @@ function makeFormField<K extends keyof PersonDraftSnapshot>(
 
 export function PersonRegisterView({
   initialCountryId,
+  initialHistoricalCountryId,
   onCancel,
   onSuccess,
   onCreated,
@@ -356,6 +409,7 @@ export function PersonRegisterView({
   onCreatedAdvance,
   initialAiDraft,
   onRequestWizardStep,
+  resumeDraft = false,
 }: PersonRegisterViewProps) {
   const isEditMode = Boolean(editPersonId)
   // 기본 정보
@@ -515,9 +569,9 @@ export function PersonRegisterView({
     motherName: string | null
   }>({ dynastyName: null, fatherName: null, motherName: null })
   const [quickCreatingKey, setQuickCreatingKey] = useState<string | null>(null)
-  /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 저장 뒤 3단계로 넘긴다(폼 칸이 아니라 ref) */
+  /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 저장 뒤 6단계로 넘긴다(폼 칸이 아니라 ref) */
   const aiTenureSuggestionsRef = useRef<PersonFormAssistTenure[]>([])
-  /** 같은 초안의 인간관계 후보 — 저장 뒤 4단계로 넘긴다 */
+  /** 같은 초안의 인간관계 후보 — 저장 뒤 7단계로 넘긴다 */
   const aiRelationshipSuggestionsRef = useRef<PersonFormAssistRelationship[]>(
     [],
   )
@@ -564,6 +618,12 @@ export function PersonRegisterView({
   // create 모드의 실시간 initialCountryId 반영은 아래 별도 effect(setCountryId)가 담당한다.
   const initialCountryIdRef = useRef(initialCountryId)
   initialCountryIdRef.current = initialCountryId
+  /** 현대국가가 우선(상호배타) — 역사국가는 현대가 비었을 때만 */
+  const seedHistoricalCountryId = initialCountryId
+    ? ''
+    : (initialHistoricalCountryId ?? '')
+  const seedHistoricalCountryIdRef = useRef(seedHistoricalCountryId)
+  seedHistoricalCountryIdRef.current = seedHistoricalCountryId
   useEffect(() => {
     onValuesChangeRef.current?.({
       name: !!name?.trim(),
@@ -643,10 +703,19 @@ export function PersonRegisterView({
       if (p.id === motherId) return false
       if (p.id === adoptiveFatherId) return false
       if (p.id === adoptiveMotherId) return false
-      if (spouseRows.some((relation) => relation.spouseId === p.id)) return false
+      if (spouseRows.some((relation) => relation.spouseId === p.id))
+        return false
       return true
     })
-  }, [recentlyRegistered, editPersonId, fatherId, motherId, adoptiveFatherId, adoptiveMotherId, spouseRows])
+  }, [
+    recentlyRegistered,
+    editPersonId,
+    fatherId,
+    motherId,
+    adoptiveFatherId,
+    adoptiveMotherId,
+    spouseRows,
+  ])
 
   /** countryId → defaultNameDisplayOrder. 이름 미리보기 순서 결정용. */
   const countryNameOrderById = useMemo(() => {
@@ -683,7 +752,14 @@ export function PersonRegisterView({
       },
       false,
     )
-  }, [name, surname, middleName, primaryCountryId, countryNameOrderById, nameFormat])
+  }, [
+    name,
+    surname,
+    middleName,
+    primaryCountryId,
+    countryNameOrderById,
+    nameFormat,
+  ])
 
   /** 향년 계산 — 둘 다 정상값일 때만. */
   const lifespanText = useMemo(() => {
@@ -731,7 +807,10 @@ export function PersonRegisterView({
 
   /** SelectModal 형식 — '선택 안 함' 옵션을 맨 위에 prepend. */
   const dynastySelectOptions = useMemo(
-    () => [{ value: '', label: '선택 안 함' }, ...buildDynastySearchOptions(dynasties)],
+    () => [
+      { value: '', label: '선택 안 함' },
+      ...buildDynastySearchOptions(dynasties),
+    ],
     [dynasties],
   )
   const religionSelectOptions = useMemo(
@@ -785,7 +864,10 @@ export function PersonRegisterView({
   // 마운트 후 idle에 인물 풀 프리로드 — essentials 첫 페인트/빠른 등록(15초) 경로를 막지 않도록 지연.
   useEffect(() => {
     const ric = window as typeof window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      requestIdleCallback?: (
+        cb: () => void,
+        opts?: { timeout: number },
+      ) => number
       cancelIdleCallback?: (id: number) => void
     }
     if (typeof ric.requestIdleCallback === 'function') {
@@ -820,9 +902,9 @@ export function PersonRegisterView({
     // 수정 모드에서는 인물 데이터가 권위 — 부모가 흘려보낸 initialCountryId가 덮어쓰지 않게.
     if (editPersonId) return
     setCountryId(initialCountryId ?? '')
-    setHistoricalCountryId('') // 부모 컨텍스트(initialCountryId)는 항상 현대국가
+    setHistoricalCountryId(seedHistoricalCountryId)
     setCountryName('')
-  }, [initialCountryId, editPersonId])
+  }, [initialCountryId, seedHistoricalCountryId, editPersonId])
 
   useEffect(() => {
     return () => {
@@ -840,7 +922,12 @@ export function PersonRegisterView({
     makeFormField('middleName', () => middleName, setMiddleName, ''),
     makeFormField('nameFormat', () => nameFormat, setNameFormat, 'auto'),
     makeFormField('originalName', () => originalName, setOriginalName, ''),
-    makeFormField('surnameMeaning', () => surnameMeaning, setSurnameMeaning, ''),
+    makeFormField(
+      'surnameMeaning',
+      () => surnameMeaning,
+      setSurnameMeaning,
+      '',
+    ),
     makeFormField('nameMeaning', () => nameMeaning, setNameMeaning, ''),
     makeFormField(
       'middleNameMeaning',
@@ -855,8 +942,18 @@ export function PersonRegisterView({
       setIsBirthDateUnknown,
       false,
     ),
-    makeFormField('isBirthDateApproximate', () => isBirthDateApproximate, setIsBirthDateApproximate, false),
-    makeFormField('isDeathDateApproximate', () => isDeathDateApproximate, setIsDeathDateApproximate, false),
+    makeFormField(
+      'isBirthDateApproximate',
+      () => isBirthDateApproximate,
+      setIsBirthDateApproximate,
+      false,
+    ),
+    makeFormField(
+      'isDeathDateApproximate',
+      () => isDeathDateApproximate,
+      setIsDeathDateApproximate,
+      false,
+    ),
     makeFormField('birthEra', () => birthEra, setBirthEra, 'AD'),
     makeFormField('birthYear', () => birthYear, setBirthYear, ''),
     makeFormField('birthMonth', () => birthMonth, setBirthMonth, ''),
@@ -877,11 +974,26 @@ export function PersonRegisterView({
     makeFormField('deathYear', () => deathYear, setDeathYear, ''),
     makeFormField('deathMonth', () => deathMonth, setDeathMonth, ''),
     makeFormField('deathDay', () => deathDay, setDeathDay, ''),
-    makeFormField('floruitStartYear', () => floruitStartYear, setFloruitStartYear, ''),
-    makeFormField('floruitEndYear', () => floruitEndYear, setFloruitEndYear, ''),
+    makeFormField(
+      'floruitStartYear',
+      () => floruitStartYear,
+      setFloruitStartYear,
+      '',
+    ),
+    makeFormField(
+      'floruitEndYear',
+      () => floruitEndYear,
+      setFloruitEndYear,
+      '',
+    ),
     makeFormField('floruitEra', () => floruitEra, setFloruitEra, 'AD'),
     makeFormField('countryId', () => countryId, setCountryId, ''),
-    makeFormField('historicalCountryId', () => historicalCountryId, setHistoricalCountryId, ''),
+    makeFormField(
+      'historicalCountryId',
+      () => historicalCountryId,
+      setHistoricalCountryId,
+      '',
+    ),
     makeFormField(
       'countryAffiliations',
       () => countryAffiliations,
@@ -894,21 +1006,56 @@ export function PersonRegisterView({
     makeFormField('birthPlace', () => birthPlace, setBirthPlace, null),
     makeFormField('deathPlace', () => deathPlace, setDeathPlace, null),
     makeFormField('burialPlace', () => burialPlace, setBurialPlace, null),
-    makeFormField('birthHistoricalLabel', () => birthHistoricalLabel, setBirthHistoricalLabel, ''),
-    makeFormField('deathHistoricalLabel', () => deathHistoricalLabel, setDeathHistoricalLabel, ''),
-    makeFormField('burialHistoricalLabel', () => burialHistoricalLabel, setBurialHistoricalLabel, ''),
+    makeFormField(
+      'birthHistoricalLabel',
+      () => birthHistoricalLabel,
+      setBirthHistoricalLabel,
+      '',
+    ),
+    makeFormField(
+      'deathHistoricalLabel',
+      () => deathHistoricalLabel,
+      setDeathHistoricalLabel,
+      '',
+    ),
+    makeFormField(
+      'burialHistoricalLabel',
+      () => burialHistoricalLabel,
+      setBurialHistoricalLabel,
+      '',
+    ),
     makeFormField('burialNote', () => burialNote, setBurialNote, ''),
     makeFormField('dynastyId', () => dynastyId, setDynastyId, ''),
     makeFormField('religionId', () => religionId, setReligionId, ''),
     makeFormField('fatherId', () => fatherId, setFatherId, ''),
     makeFormField('motherId', () => motherId, setMotherId, ''),
-    makeFormField('adoptiveFatherId', () => adoptiveFatherId, setAdoptiveFatherId, ''),
-    makeFormField('adoptiveMotherId', () => adoptiveMotherId, setAdoptiveMotherId, ''),
+    makeFormField(
+      'adoptiveFatherId',
+      () => adoptiveFatherId,
+      setAdoptiveFatherId,
+      '',
+    ),
+    makeFormField(
+      'adoptiveMotherId',
+      () => adoptiveMotherId,
+      setAdoptiveMotherId,
+      '',
+    ),
     makeFormField('illegitimate', () => illegitimate, setIllegitimate, false),
     makeFormField('birthOrder', () => birthOrder, setBirthOrder, ''),
-    makeFormField('genderBirthOrder', () => genderBirthOrder, setGenderBirthOrder, ''),
+    makeFormField(
+      'genderBirthOrder',
+      () => genderBirthOrder,
+      setGenderBirthOrder,
+      '',
+    ),
     makeFormField('spouseRelations', () => spouseRows, setSpouseRows, []),
-    makeFormField('profileImageUrl', () => profileImageUrl, setProfileImageUrl, ''),
+    makeFormField(
+      'profileImageUrl',
+      () => profileImageUrl,
+      setProfileImageUrl,
+      '',
+    ),
   ]
   /** snapshot이 deps 없이도 최신 값을 읽도록 ref로 노출 (필드 추가 시 deps 누락 무관). */
   const formFieldsRef = useRef(formFields)
@@ -946,7 +1093,9 @@ export function PersonRegisterView({
       const nextCountryId = preserved
         ? preserved.countryId
         : (initialCountryIdRef.current ?? '')
-      const nextHistoricalCountryId = preserved ? preserved.historicalCountryId : ''
+      const nextHistoricalCountryId = preserved
+        ? preserved.historicalCountryId
+        : seedHistoricalCountryIdRef.current
       preserveCountryIdRef.current = null
       // 폼 필드는 레지스트리에서 일괄 초기화 — 주 국적 두 필드만 보존 값으로 대체.
       formFieldsRef.current.forEach((field) =>
@@ -964,9 +1113,8 @@ export function PersonRegisterView({
         nextPrimary
           ? (modernCountries.find((country) => country.id === nextPrimary)
               ?.name ??
-              historicalCountries.find(
-                (country) => country.id === nextPrimary,
-              )?.name ??
+              historicalCountries.find((country) => country.id === nextPrimary)
+                ?.name ??
               '')
           : '',
       )
@@ -1032,8 +1180,7 @@ export function PersonRegisterView({
             .filter(
               (a: any) =>
                 !(
-                  a.affiliationType === 'CITIZENSHIP' &&
-                  (a.priority ?? 1) === 0
+                  a.affiliationType === 'CITIZENSHIP' && (a.priority ?? 1) === 0
                 ),
             )
             .map((a: any) =>
@@ -1045,10 +1192,20 @@ export function PersonRegisterView({
                   a.historicalCountry?.name ?? a.country?.name ?? '',
                 // 구조화 날짜가 진실(기원전·서기 1000년 이전 포함) — 없으면 DATETIME에서
                 startDate:
-                  signedDateFromParts(a.startEra, a.startYear, a.startMonth, a.startDay) ??
+                  signedDateFromParts(
+                    a.startEra,
+                    a.startYear,
+                    a.startMonth,
+                    a.startDay,
+                  ) ??
                   (isoToDateInput(a.startDate) || undefined),
                 endDate:
-                  signedDateFromParts(a.endEra, a.endYear, a.endMonth, a.endDay) ??
+                  signedDateFromParts(
+                    a.endEra,
+                    a.endYear,
+                    a.endMonth,
+                    a.endDay,
+                  ) ??
                   (isoToDateInput(a.endDate) || undefined),
                 note: a.note ?? undefined,
                 // 정렬 메타 — 폼에 편집 UI는 없지만 보존해 왕복(미보존 시 서버가 전부 1로 재기록).
@@ -1065,7 +1222,9 @@ export function PersonRegisterView({
         const loadedPlaces = (((p as any).places ?? []) as any[]).filter(
           (row) =>
             !(
-              (row.role === 'BIRTH' || row.role === 'DEATH' || row.role === 'BURIAL') &&
+              (row.role === 'BIRTH' ||
+                row.role === 'DEATH' ||
+                row.role === 'BURIAL') &&
               (row.estimateRole ?? 'PREFERRED') === 'PREFERRED'
             ),
         )
@@ -1075,7 +1234,9 @@ export function PersonRegisterView({
           const bp = (p as any).birthPlace
           setBirthPlace({
             placeId: bp.id,
-            displayName: bp.modernAddress ? `${bp.name} (${bp.modernAddress})` : bp.name,
+            displayName: bp.modernAddress
+              ? `${bp.name} (${bp.modernAddress})`
+              : bp.name,
             shortName: bp.name,
             latitude: bp.latitude ?? null,
             longitude: bp.longitude ?? null,
@@ -1111,7 +1272,9 @@ export function PersonRegisterView({
           const dp = (p as any).deathPlace
           setDeathPlace({
             placeId: dp.id,
-            displayName: dp.modernAddress ? `${dp.name} (${dp.modernAddress})` : dp.name,
+            displayName: dp.modernAddress
+              ? `${dp.name} (${dp.modernAddress})`
+              : dp.name,
             shortName: dp.name,
             latitude: dp.latitude ?? null,
             longitude: dp.longitude ?? null,
@@ -1147,7 +1310,9 @@ export function PersonRegisterView({
           const brp = (p as any).burialPlace
           setBurialPlace({
             placeId: brp.id,
-            displayName: brp.modernAddress ? `${brp.name} (${brp.modernAddress})` : brp.name,
+            displayName: brp.modernAddress
+              ? `${brp.name} (${brp.modernAddress})`
+              : brp.name,
             shortName: brp.name,
             latitude: brp.latitude ?? null,
             longitude: brp.longitude ?? null,
@@ -1162,12 +1327,20 @@ export function PersonRegisterView({
         setReligionId(p.religionId ?? '')
         setFatherId(p.fatherId ?? p.father?.id ?? '')
         setMotherId(p.motherId ?? p.mother?.id ?? '')
-        setAdoptiveFatherId((p as any).adoptiveFatherId ?? (p as any).adoptiveFather?.id ?? '')
-        setAdoptiveMotherId((p as any).adoptiveMotherId ?? (p as any).adoptiveMother?.id ?? '')
+        setAdoptiveFatherId(
+          (p as any).adoptiveFatherId ?? (p as any).adoptiveFather?.id ?? '',
+        )
+        setAdoptiveMotherId(
+          (p as any).adoptiveMotherId ?? (p as any).adoptiveMother?.id ?? '',
+        )
         setIllegitimate(Boolean((p as any).illegitimate))
-        setBirthOrder((p as any).birthOrder != null ? String((p as any).birthOrder) : '')
+        setBirthOrder(
+          (p as any).birthOrder != null ? String((p as any).birthOrder) : '',
+        )
         setGenderBirthOrder(
-          (p as any).genderBirthOrder != null ? String((p as any).genderBirthOrder) : '',
+          (p as any).genderBirthOrder != null
+            ? String((p as any).genderBirthOrder)
+            : '',
         )
         // 배우자 관계 전체(결혼 시작/종료일·서열·해소사유·귀속주체·다중 배우자 포함)를 반복 행으로 로드.
         // 날짜는 era+precision을 반영한 부분 정밀 부호 문자열('1526'·'-0044-03-15')로 복원 —
@@ -1211,7 +1384,8 @@ export function PersonRegisterView({
           // 서버가 서열→부호연도→id로 정렬해 주지만, 방어적으로 같은 키로 재정렬(스냅샷 draft 등
           // 서버 정렬을 안 거친 행 대비). 서열 명시가 이기고, 혼인 시작 미상은 뒤.
           .sort((rowA: SpouseFormRow, rowB: SpouseFormRow) => {
-            const rankDiff = marriageRankOrder(rowA.rank) - marriageRankOrder(rowB.rank)
+            const rankDiff =
+              marriageRankOrder(rowA.rank) - marriageRankOrder(rowB.rank)
             if (rankDiff !== 0) return rankDiff
             const keyA = partialPartsSortKey(rowA.start)
             const keyB = partialPartsSortKey(rowB.start)
@@ -1302,13 +1476,22 @@ export function PersonRegisterView({
         setDeathCause((p as any).deathCause ?? '')
         setDeathNote((p as any).deathNote ?? '')
         setBirthNote((p as any).birthNote ?? '')
-        loadedBiographyRef.current = typeof p.biography === 'string' ? p.biography : ''
+        loadedBiographyRef.current =
+          typeof p.biography === 'string' ? p.biography : ''
         setBiography(loadedBiographyRef.current)
         setIsBirthDateApproximate((p as any).isBirthDateApproximate ?? false)
         setIsDeathDateApproximate((p as any).isDeathDateApproximate ?? false)
         // 활동시기(floruit)
-        setFloruitStartYear((p as any).floruitStartYear != null ? String((p as any).floruitStartYear) : '')
-        setFloruitEndYear((p as any).floruitEndYear != null ? String((p as any).floruitEndYear) : '')
+        setFloruitStartYear(
+          (p as any).floruitStartYear != null
+            ? String((p as any).floruitStartYear)
+            : '',
+        )
+        setFloruitEndYear(
+          (p as any).floruitEndYear != null
+            ? String((p as any).floruitEndYear)
+            : '',
+        )
         setFloruitEra(((p as any).floruitEra as Era) ?? 'AD')
         // 수정 모드: 값이 존재하는 부가 섹션은 자동으로 펼쳐 둔다.
         const hasNameDetails =
@@ -1318,42 +1501,38 @@ export function PersonRegisterView({
           (p.middleNameMeaning && String(p.middleNameMeaning).trim()) ||
           ((p as any).nicknames && (p as any).nicknames.length > 0)
         setNameMeaningsOpen(Boolean(hasNameDetails))
-        const hasLifeDetails =
-          Boolean(
-            p.birthCityId ||
-              p.deathCityId ||
-              (p as any).birthCity?.name ||
-              (p as any).deathCity?.name ||
-              (p as any).birthAdminDivision?.name ||
-              (p as any).deathAdminDivision?.name ||
-              (p as any).birthPlaceText ||
-              (p as any).deathPlaceText ||
-              ((p as any).birthNote && String((p as any).birthNote).trim()) ||
-              ((p as any).deathCause && String((p as any).deathCause).trim()) ||
-              ((p as any).deathNote && String((p as any).deathNote).trim()),
-          )
+        const hasLifeDetails = Boolean(
+          p.birthCityId ||
+          p.deathCityId ||
+          (p as any).birthCity?.name ||
+          (p as any).deathCity?.name ||
+          (p as any).birthAdminDivision?.name ||
+          (p as any).deathAdminDivision?.name ||
+          (p as any).birthPlaceText ||
+          (p as any).deathPlaceText ||
+          ((p as any).birthNote && String((p as any).birthNote).trim()) ||
+          ((p as any).deathCause && String((p as any).deathCause).trim()) ||
+          ((p as any).deathNote && String((p as any).deathNote).trim()),
+        )
         setLifeDetailsOpen(hasLifeDetails)
         const extraAffs = ((p as any).countryAffiliations ?? []).filter(
           (a: any) =>
-            !(
-              a.affiliationType === 'CITIZENSHIP' &&
-              (a.priority ?? 1) === 0
-            ),
+            !(a.affiliationType === 'CITIZENSHIP' && (a.priority ?? 1) === 0),
         )
         setExtraAffiliationsOpen(extraAffs.length > 0)
         const hasFamily = Boolean(
           p.fatherId ||
-            p.father?.id ||
-            p.motherId ||
-            p.mother?.id ||
-            (p as any).adoptiveFatherId ||
-            (p as any).adoptiveFather?.id ||
-            (p as any).adoptiveMotherId ||
-            (p as any).adoptiveMother?.id ||
-            (p as any).illegitimate ||
-            (p as any).birthOrder != null ||
-            (p as any).genderBirthOrder != null ||
-            spouseRels.length > 0,
+          p.father?.id ||
+          p.motherId ||
+          p.mother?.id ||
+          (p as any).adoptiveFatherId ||
+          (p as any).adoptiveFather?.id ||
+          (p as any).adoptiveMotherId ||
+          (p as any).adoptiveMother?.id ||
+          (p as any).illegitimate ||
+          (p as any).birthOrder != null ||
+          (p as any).genderBirthOrder != null ||
+          spouseRels.length > 0,
         )
         setFamilyOpen(hasFamily)
         setEditLoadStatus('loaded')
@@ -1382,7 +1561,10 @@ export function PersonRegisterView({
   }, [editPersonId, resetCounter])
 
   useEffect(() => {
-    if (!primaryCountryId || (!modernCountries.length && !historicalCountries.length))
+    if (
+      !primaryCountryId ||
+      (!modernCountries.length && !historicalCountries.length)
+    )
       return
     if (countryId) {
       const modern = modernCountries.find(
@@ -1402,7 +1584,11 @@ export function PersonRegisterView({
         setCountryName(historical.name ?? '')
         return
       }
-      if (!editPersonId && modernCountries.length > 0 && historicalCountries.length > 0) {
+      if (
+        !editPersonId &&
+        modernCountries.length > 0 &&
+        historicalCountries.length > 0
+      ) {
         setCountryId('')
         setCountryName('')
       }
@@ -1416,13 +1602,23 @@ export function PersonRegisterView({
         if (historicalCountryId !== historical.id)
           setHistoricalCountryId(historical.id)
         setCountryName(historical.name ?? '')
-      } else if (!editPersonId && modernCountries.length > 0 && historicalCountries.length > 0) {
+      } else if (
+        !editPersonId &&
+        modernCountries.length > 0 &&
+        historicalCountries.length > 0
+      ) {
         setHistoricalCountryId('')
         setCountryName('')
       }
     }
-  }, [countryId, historicalCountryId, primaryCountryId, modernCountries, historicalCountries, editPersonId])
-
+  }, [
+    countryId,
+    historicalCountryId,
+    primaryCountryId,
+    modernCountries,
+    historicalCountries,
+    editPersonId,
+  ])
 
   // ─── Draft (localStorage) ──────────────────────────────────────────────────
   // 레지스트리에서 직렬화 — 필드별 deps 나열 없이 항상 최신 값을 읽는다(formFieldsRef).
@@ -1452,14 +1648,22 @@ export function PersonRegisterView({
     if (isEditMode) return
     if (isLoadingEdit) return
     if (draftPeekedRef.current === draftScopeId) return
+    if (resumeDraft) {
+      // 마운트 때의 폼 초기화 effect가 끝난 다음 프레임에 채운다(바로 채우면 초기화가 덮는다)
+      const frame = requestAnimationFrame(() => {
+        draftPeekedRef.current = draftScopeId
+        resumeDraftRef.current()
+      })
+      return () => cancelAnimationFrame(frame)
+    }
     draftPeekedRef.current = draftScopeId
     const env = draft.peekDraft()
     if (env && env.savedAt) {
       setPendingDraftSavedAt(env.savedAt)
     }
-  }, [draftScopeId, isLoadingEdit, draft, isEditMode])
+  }, [draftScopeId, isLoadingEdit, draft, isEditMode, resumeDraft])
 
-  const restoreDraft = () => {
+  const restoreDraft = (options?: { silent?: boolean }) => {
     const env = draft.peekDraft()
     if (!env) {
       setPendingDraftSavedAt(null)
@@ -1518,7 +1722,46 @@ export function PersonRegisterView({
       // 다시 confirm을 띄울 필요 없음.
       setIsDirty(false)
     })
-    notify.success('임시 저장된 내용을 복원했습니다.')
+    draftResumedRef.current = true
+    if (!options?.silent) notify.success('임시 저장된 내용을 복원했습니다.')
+  }
+
+  /** 임시저장을 폼에 되살린 적이 있나 — 되살린 직후엔 dirty가 아니어도 옮길 내용이 있다 */
+  const draftResumedRef = useRef(false)
+
+  const resumeDraftRef = useRef<() => void>(() => undefined)
+  resumeDraftRef.current = () => {
+    if (draft.peekDraft()) restoreDraft({ silent: true })
+    if (typeof resumeDraft !== 'object') return
+    aiTenureSuggestionsRef.current = resumeDraft.tenures
+    aiRelationshipSuggestionsRef.current = resumeDraft.relationships
+    if (resumeDraft.photo) {
+      setPendingThumbnailFile(resumeDraft.photo)
+      setThumbnailObjectUrl(URL.createObjectURL(resumeDraft.photo))
+    }
+  }
+
+  const discardDraftRef = useRef<() => void>(() => undefined)
+  discardDraftRef.current = () => {
+    draftResumedRef.current = false
+    draft.discardDraft()
+    setPendingDraftSavedAt(null)
+  }
+
+  const prepareHandoffRef = useRef<() => PersonRegisterHandoff | null>(
+    () => null,
+  )
+  prepareHandoffRef.current = () => {
+    if (isEditMode) return null
+    if (!isDirty && !draftResumedRef.current && !pendingThumbnailFile) {
+      return null
+    }
+    draft.saveNow()
+    return {
+      photo: pendingThumbnailFile,
+      tenures: aiTenureSuggestionsRef.current,
+      relationships: aiRelationshipSuggestionsRef.current,
+    }
   }
 
   const dismissDraft = () => {
@@ -1642,14 +1885,25 @@ export function PersonRegisterView({
    * 생몰년이 있으면 그 시기에 존속한 역사국가를 앞으로 끌어올린다(제외는 없다 — 망명·사후 추존 등 경계 사례).
    * 생몰년이 1945년 이전이면 역사국가 묶음을, 아니면 현대 국가 묶음을 먼저 보인다(국가 피커의 첫 탭 규칙과 같다).
    */
-  const nationalityValue = encodeCountryValue({ countryId, historicalCountryId })
+  const nationalityValue = encodeCountryValue({
+    countryId,
+    historicalCountryId,
+  })
   /** 생몰년 시기 힌트 — 국적·소속 드롭다운이 그 시기 역사국가를 앞으로 */
   const lifespanHint = useMemo(
-    () => ({ startYear: signedYearOf(birthEra, birthYear), endYear: signedYearOf(deathEra, deathYear) }),
+    () => ({
+      startYear: signedYearOf(birthEra, birthYear),
+      endYear: signedYearOf(deathEra, deathYear),
+    }),
     [birthEra, birthYear, deathEra, deathYear],
   )
   const nationalityOptions = useMemo(
-    () => buildCountrySearchOptions(modernCountries, historicalCountries, lifespanHint),
+    () =>
+      buildCountrySearchOptions(
+        modernCountries,
+        historicalCountries,
+        lifespanHint,
+      ),
     [modernCountries, historicalCountries, lifespanHint],
   )
 
@@ -1662,7 +1916,9 @@ export function PersonRegisterView({
       estimateBirthAnchor(lifespanHint.startYear, {
         father: fatherId ? personById.get(fatherId) : null,
         mother: motherId ? personById.get(motherId) : null,
-        spouses: spouseRows.map((row) => (row.spouseId ? personById.get(row.spouseId) : null)),
+        spouses: spouseRows.map((row) =>
+          row.spouseId ? personById.get(row.spouseId) : null,
+        ),
       }),
     [lifespanHint.startYear, fatherId, motherId, spouseRows, personById],
   )
@@ -1676,8 +1932,17 @@ export function PersonRegisterView({
     if (dynastyId || !fatherId) return null
     const fatherDynastyId = personById.get(fatherId)?.dynastyId
     if (!fatherDynastyId) return null
-    const option = dynastySelectOptions.find((candidate) => candidate.value === fatherDynastyId)
-    return option ? { value: option.value, label: option.label, meta: option.meta, basis: '아버지' } : null
+    const option = dynastySelectOptions.find(
+      (candidate) => candidate.value === fatherDynastyId,
+    )
+    return option
+      ? {
+          value: option.value,
+          label: option.label,
+          meta: option.meta,
+          basis: '아버지',
+        }
+      : null
   }, [dynastyId, fatherId, personById, dynastySelectOptions])
 
   /** 가문 칸 '새로 등록' — 검색어를 이름으로 최소 가문을 만들고 바로 지정(기간·문장은 가문 페이지에서) */
@@ -1692,7 +1957,9 @@ export function PersonRegisterView({
       })
       if (!ok) return
       try {
-        const created = (await dynastyApi.create({ name: trimmed })) as unknown as DynastyOptionSource
+        const created = (await dynastyApi.create({
+          name: trimmed,
+        })) as unknown as DynastyOptionSource
         if (!created?.id) throw new Error('no id')
         setDynasties((prev) => [...prev, created])
         setDynastyId(created.id)
@@ -1711,12 +1978,16 @@ export function PersonRegisterView({
    * (2026-11 실측: 출생지 250명·사망지 332명, 서로 다른 지명 226종). 같은 국적 인물 것을 앞에, 그다음 많이 쓴 순.
    */
   const placeHistory = useMemo(() => {
-    const byText = new Map<string, { text: string; count: number; inScope: number }>()
+    const byText = new Map<
+      string,
+      { text: string; count: number; inScope: number }
+    >()
     for (const person of persons) {
       if (person.id === editPersonId) continue
       const sameNationality =
         !!primaryCountryId &&
-        (person.countryId === primaryCountryId || person.historicalCountryId === primaryCountryId)
+        (person.countryId === primaryCountryId ||
+          person.historicalCountryId === primaryCountryId)
       for (const raw of [person.birthPlaceText, person.deathPlaceText]) {
         const text = raw?.trim()
         if (!text) continue
@@ -1745,7 +2016,12 @@ export function PersonRegisterView({
       return
     }
     const picked = nationalityOptions.find((option) => option.value === next)
-    if (picked) handleCountrySelect({ id: picked.id, name: picked.name, isHistorical: picked.isHistorical })
+    if (picked)
+      handleCountrySelect({
+        id: picked.id,
+        name: picked.name,
+        isHistorical: picked.isHistorical,
+      })
   }
 
   /**
@@ -1861,7 +2137,14 @@ export function PersonRegisterView({
         day: birthDay,
         unknown: isBirthDateUnknown,
       },
-      { era, year: yStr, month: mStr, day: dStr, unknown: isDeathDateUnknown, alive: isAlive },
+      {
+        era,
+        year: yStr,
+        month: mStr,
+        day: dStr,
+        unknown: isDeathDateUnknown,
+        alive: isAlive,
+      },
     )
     setOrClearError('birth', errs.birth)
     setOrClearError('death', errs.death)
@@ -1894,11 +2177,7 @@ export function PersonRegisterView({
       const target = e.target as HTMLElement | null
       if (!target) return
       const tag = target.tagName?.toLowerCase()
-      if (
-        tag === 'input' ||
-        tag === 'textarea' ||
-        target.isContentEditable
-      ) {
+      if (tag === 'input' || tag === 'textarea' || target.isContentEditable) {
         return
       }
       const items = e.clipboardData?.items
@@ -1957,10 +2236,16 @@ export function PersonRegisterView({
         ) {
           return
         }
-        // 단계형 3·4단계(저장 뒤 재위·재임·인간관계)에선 폼이 숨어 있다 — 다시 제출하면 같은 인물이 또 생긴다.
-        if (wizardStep === 3 || wizardStep === 4) return
+        // 단계형 6·7단계(저장 뒤 재위·재임·인간관계)에선 폼이 숨어 있다 — 다시 제출하면 같은 인물이 또 생긴다.
+        if (wizardStep && wizardStep > PERSON_FORM_LAST_STEP) return
         e.preventDefault()
-        if (wizardStep === 1 && onWizardNext && !e.shiftKey) {
+        // 1~4단계의 ⌘↵ = 다음 단계, 5단계(가족)에서 저장. ⇧⌘↵(등록 후 계속)은 어느 단계든 바로 저장
+        if (
+          wizardStep &&
+          wizardStep < PERSON_FORM_LAST_STEP &&
+          onWizardNext &&
+          !e.shiftKey
+        ) {
           onWizardNext()
           return
         }
@@ -1992,6 +2277,8 @@ export function PersonRegisterView({
       },
       reset: () => {
         preserveCountryIdRef.current = null
+        // 비운 폼인데 임시저장이 남으면 새로고침 때 지운 내용이 되살아난다
+        discardDraftRef.current()
         setResetCounter((prev) => prev + 1)
         requestAnimationFrame(() => {
           document.getElementById(fid('surname'))?.focus()
@@ -2005,6 +2292,7 @@ export function PersonRegisterView({
         tenures: aiTenureSuggestionsRef.current,
         relationships: aiRelationshipSuggestionsRef.current,
       }),
+      prepareHandoff: () => prepareHandoffRef.current(),
     }
     return () => {
       formHandleRef.current = null
@@ -2259,7 +2547,7 @@ export function PersonRegisterView({
     ],
   )
 
-  /** AI가 찾았지만 DB에 없는 부모 — 2단계 가족 관계 칸 위 'AI가 찾은 부모' */
+  /** AI가 찾았지만 DB에 없는 부모 — 5단계 가족 관계 칸 위 'AI가 찾은 부모' */
   const aiFoundParents = useMemo<AiFoundParentItem[]>(
     () =>
       [
@@ -2289,10 +2577,13 @@ export function PersonRegisterView({
     [namePreview, name, countryId, historicalCountryId],
   )
 
-  /** 요약 줄에서 '미등록 가문·부모'를 누르면 — 단계형이면 2단계로 넘긴 뒤 그 블록으로 */
+  /** 요약 줄에서 '미등록 가문·부모'를 누르면 — 단계형이면 가문은 4단계(소속)·부모는 5단계(가족)로 넘긴 뒤 그 블록으로 */
   const jumpToAiFound = useCallback(
     (targetId: string) => {
-      if (wizardStep && wizardStep !== 2) onRequestWizardStep?.(2)
+      const targetStep: PersonRegisterWizardStep =
+        targetId === 'ai-found-dynasty' ? 4 : 5
+      if (wizardStep && wizardStep !== targetStep)
+        onRequestWizardStep?.(targetStep)
       window.setTimeout(() => {
         const target = document.getElementById(targetId)
         target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
@@ -2317,15 +2608,17 @@ export function PersonRegisterView({
       setAiLoading(true)
       setAiErrorMessage(null)
       try {
-        const res = options?.presetResponse ?? await assistPersonForm({
-          promptOrText: trimmedPrompt,
-          currentName: name.trim() || undefined,
-          currentSurname: surname.trim() || undefined,
-          countryId: countryId || null,
-          historicalCountryId: historicalCountryId || null,
-          excludePersonId: editPersonId ?? null,
-          preferredModel,
-        })
+        const res =
+          options?.presetResponse ??
+          (await assistPersonForm({
+            promptOrText: trimmedPrompt,
+            currentName: name.trim() || undefined,
+            currentSurname: surname.trim() || undefined,
+            countryId: countryId || null,
+            historicalCountryId: historicalCountryId || null,
+            excludePersonId: editPersonId ?? null,
+            preferredModel,
+          }))
 
         aiTenureSuggestionsRef.current = res.tenures ?? []
         aiRelationshipSuggestionsRef.current = res.relationships ?? []
@@ -2402,7 +2695,9 @@ export function PersonRegisterView({
         }
         if (
           res.nameDisplayOrder &&
-          (shouldOverwrite || nameFormat === 'auto' || typedCombinedIntoNameOnly)
+          (shouldOverwrite ||
+            nameFormat === 'auto' ||
+            typedCombinedIntoNameOnly)
         ) {
           setNameFormat(res.nameDisplayOrder)
         }
@@ -2521,8 +2816,7 @@ export function PersonRegisterView({
           filledCount += 1
         }
 
-        const deathEmpty =
-          !deathYear.trim() && !isAlive && !isDeathDateUnknown
+        const deathEmpty = !deathYear.trim() && !isAlive && !isDeathDateUnknown
         if (
           (res.isAlive || res.death.year != null || res.death.isUnknown) &&
           (shouldOverwrite || deathEmpty)
@@ -2705,12 +2999,15 @@ export function PersonRegisterView({
 
         if (res.countryAffiliations.length > 0) {
           const incomingAffs = res.countryAffiliations
-            .filter((aff) => aff.matchedCountryId || aff.matchedHistoricalCountryId)
+            .filter(
+              (aff) => aff.matchedCountryId || aff.matchedHistoricalCountryId,
+            )
             .map((aff) =>
               makeAffiliationRow({
                 affiliationType: aff.affiliationType,
                 countryId: aff.matchedCountryId ?? undefined,
-                historicalCountryId: aff.matchedHistoricalCountryId ?? undefined,
+                historicalCountryId:
+                  aff.matchedHistoricalCountryId ?? undefined,
                 countryLabel: aff.countryName,
                 startDate: aff.startDate ?? undefined,
                 endDate: aff.endDate ?? undefined,
@@ -2809,10 +3106,7 @@ export function PersonRegisterView({
           setFamilyOpen(true)
           filledCount += 1
         }
-        if (
-          res.birthOrder != null &&
-          (shouldOverwrite || !birthOrder.trim())
-        ) {
+        if (res.birthOrder != null && (shouldOverwrite || !birthOrder.trim())) {
           setBirthOrder(String(res.birthOrder))
           setFamilyOpen(true)
           filledCount += 1
@@ -2987,7 +3281,8 @@ export function PersonRegisterView({
   // 넘겨받은 AI 초안은 한 번만 채운다 — 신규 등록에서만
   const initialAiDraftAppliedRef = useRef(false)
   useEffect(() => {
-    if (!initialAiDraft || isEditMode || initialAiDraftAppliedRef.current) return
+    if (!initialAiDraft || isEditMode || initialAiDraftAppliedRef.current)
+      return
     initialAiDraftAppliedRef.current = true
     void runPersonAiAssist(initialAiDraft.prompt, undefined, {
       presetResponse: initialAiDraft.response,
@@ -3163,10 +3458,13 @@ export function PersonRegisterView({
     // 소속 행이 상시 노출이라 파생 aria-invalid로 handleSubmit 첫-오류 스크롤이 곧바로 착지한다.
     if (hasAffiliationDateError(countryAffiliations)) {
       setExtraAffiliationsOpen(true)
-      e._form = '국가 소속의 기간을 확인해주세요. 종료일이 시작일보다 빠른 행이 있습니다.'
+      e._form =
+        '국가 소속의 기간을 확인해주세요. 종료일이 시작일보다 빠른 행이 있습니다.'
     }
     // 배우자 미선택 행에 혼인일·서열·메모만 입력하면 저장 시 조용히 폐기되므로 제출 차단.
-    const normalizedSpouseRows = spouseRows.map((row) => normalizeSpouseRow(row))
+    const normalizedSpouseRows = spouseRows.map((row) =>
+      normalizeSpouseRow(row),
+    )
     const orphanSpouseMeta = normalizedSpouseRows.some(
       (row) =>
         !row.spouseId &&
@@ -3199,7 +3497,9 @@ export function PersonRegisterView({
       adoptiveMotherId,
     ].filter(Boolean)
     if (editPersonId && parentSlots.includes(editPersonId)) {
-      familyDomainErrors.push('자기 자신을 부모(양부모 포함)로 지정할 수 없습니다.')
+      familyDomainErrors.push(
+        '자기 자신을 부모(양부모 포함)로 지정할 수 없습니다.',
+      )
     }
     if (new Set(parentSlots).size !== parentSlots.length) {
       familyDomainErrors.push(
@@ -3253,7 +3553,9 @@ export function PersonRegisterView({
         const mag = Math.abs(p.birthYear)
         return p.birthEra === 'BC' ? -mag : mag
       }
-      const legacyBirthDate = (p as PersonResponseDto & { birthDate?: string | null }).birthDate
+      const legacyBirthDate = (
+        p as PersonResponseDto & { birthDate?: string | null }
+      ).birthDate
       if (legacyBirthDate) {
         const parsed = parseDateString(legacyBirthDate)
         if (parsed.year > 0) {
@@ -3270,7 +3572,9 @@ export function PersonRegisterView({
         const mag = Math.abs(p.deathYear)
         return p.deathEra === 'BC' ? -mag : mag
       }
-      const legacyDeathDate = (p as PersonResponseDto & { deathDate?: string | null }).deathDate
+      const legacyDeathDate = (
+        p as PersonResponseDto & { deathDate?: string | null }
+      ).deathDate
       if (legacyDeathDate) {
         const parsed = parseDateString(legacyDeathDate)
         if (parsed.year > 0) {
@@ -3501,8 +3805,13 @@ export function PersonRegisterView({
       if (
         selfGenderUpper === 'FEMALE' &&
         directChildren.some((c) => {
-          const cExt = c as PersonResponseDto & { adoptiveFatherId?: string | null }
-          return cExt.fatherId === editPersonId || cExt.adoptiveFatherId === editPersonId
+          const cExt = c as PersonResponseDto & {
+            adoptiveFatherId?: string | null
+          }
+          return (
+            cExt.fatherId === editPersonId ||
+            cExt.adoptiveFatherId === editPersonId
+          )
         })
       ) {
         familyDomainErrors.push(
@@ -3512,8 +3821,13 @@ export function PersonRegisterView({
       if (
         selfGenderUpper === 'MALE' &&
         directChildren.some((c) => {
-          const cExt = c as PersonResponseDto & { adoptiveMotherId?: string | null }
-          return cExt.motherId === editPersonId || cExt.adoptiveMotherId === editPersonId
+          const cExt = c as PersonResponseDto & {
+            adoptiveMotherId?: string | null
+          }
+          return (
+            cExt.motherId === editPersonId ||
+            cExt.adoptiveMotherId === editPersonId
+          )
         })
       ) {
         familyDomainErrors.push(
@@ -3599,10 +3913,15 @@ export function PersonRegisterView({
       setFamilyOpen(true)
       const parts: string[] = [...familyDomainErrors]
       if (orphanSpouseMeta)
-        parts.push('배우자가 선택되지 않은 행에 혼인일·서열·메모가 입력되어 있습니다. 배우자를 선택하거나 행을 비워주세요.')
-      if (badSpouseDate) parts.push('배우자 혼인 종료일이 시작일보다 빠른 행이 있습니다.')
+        parts.push(
+          '배우자가 선택되지 않은 행에 혼인일·서열·메모가 입력되어 있습니다. 배우자를 선택하거나 행을 비워주세요.',
+        )
+      if (badSpouseDate)
+        parts.push('배우자 혼인 종료일이 시작일보다 빠른 행이 있습니다.')
       if (duplicateSpouse)
-        parts.push('같은 배우자가 여러 행에 있습니다. 한 배우자는 한 행에만 두고 서열·혼인일은 그 행에서 갱신해 주세요.')
+        parts.push(
+          '같은 배우자가 여러 행에 있습니다. 한 배우자는 한 행에만 두고 서열·혼인일은 그 행에서 갱신해 주세요.',
+        )
       e._form = [e._form, ...parts].filter(Boolean).join(' ')
     }
     setErrors(e)
@@ -3757,49 +4076,51 @@ export function PersonRegisterView({
         (burialPlace?.isManual ? burialPlace.shortName : null),
       burialNote: burialNote.trim() || null,
       birthPlaceText:
-        birthHistoricalLabel.trim() ||
-        birthPlace?.shortName ||
-        null,
+        birthHistoricalLabel.trim() || birthPlace?.shortName || null,
       deathPlaceText:
-        deathHistoricalLabel.trim() ||
-        deathPlace?.shortName ||
-        null,
+        deathHistoricalLabel.trim() || deathPlace?.shortName || null,
       personPlaces: (() => {
         const rows: any[] = []
-        if (birthPlace?.placeId || birthPlace?.shortName || birthHistoricalLabel.trim()) {
+        if (
+          birthPlace?.placeId ||
+          birthPlace?.shortName ||
+          birthHistoricalLabel.trim()
+        ) {
           rows.push({
             role: 'BIRTH',
             placeId: birthPlace?.placeId ?? null,
             historicalLabel:
-              birthHistoricalLabel.trim() ||
-              birthPlace?.shortName ||
-              null,
+              birthHistoricalLabel.trim() || birthPlace?.shortName || null,
             estimateRole: 'PREFERRED',
             certainty: 'CERTAIN',
             sortOrder: 0,
           })
         }
-        if (deathPlace?.placeId || deathPlace?.shortName || deathHistoricalLabel.trim()) {
+        if (
+          deathPlace?.placeId ||
+          deathPlace?.shortName ||
+          deathHistoricalLabel.trim()
+        ) {
           rows.push({
             role: 'DEATH',
             placeId: deathPlace?.placeId ?? null,
             historicalLabel:
-              deathHistoricalLabel.trim() ||
-              deathPlace?.shortName ||
-              null,
+              deathHistoricalLabel.trim() || deathPlace?.shortName || null,
             estimateRole: 'PREFERRED',
             certainty: 'CERTAIN',
             sortOrder: 0,
           })
         }
-        if (burialPlace?.placeId || burialPlace?.shortName || burialHistoricalLabel.trim()) {
+        if (
+          burialPlace?.placeId ||
+          burialPlace?.shortName ||
+          burialHistoricalLabel.trim()
+        ) {
           rows.push({
             role: 'BURIAL',
             placeId: burialPlace?.placeId ?? null,
             historicalLabel:
-              burialHistoricalLabel.trim() ||
-              burialPlace?.shortName ||
-              null,
+              burialHistoricalLabel.trim() || burialPlace?.shortName || null,
             estimateRole: 'PREFERRED',
             certainty: 'CERTAIN',
             sortOrder: 0,
@@ -3829,24 +4150,31 @@ export function PersonRegisterView({
       illegitimate,
       birthOrder: (() => {
         const parsed = parseInt(birthOrder.trim(), 10)
-        return birthOrder.trim() && !isNaN(parsed) && parsed >= 1 ? parsed : null
+        return birthOrder.trim() && !isNaN(parsed) && parsed >= 1
+          ? parsed
+          : null
       })(),
       genderBirthOrder: (() => {
         const parsed = parseInt(genderBirthOrder.trim(), 10)
-        return genderBirthOrder.trim() && !isNaN(parsed) && parsed >= 1 ? parsed : null
+        return genderBirthOrder.trim() && !isNaN(parsed) && parsed >= 1
+          ? parsed
+          : null
       })(),
       // 신규: 첫 배우자만 / 수정: 보존된 전체 관계를 왕복(첫 관계만 교체, 비우면 첫 관계 제거).
       spouseRelations: buildSpouseRelations(),
       isBirthDateUnknown,
       isDeathDateUnknown,
       // 미상↔추정 배타(클라 1차) — 서버도 정규화하나 페이로드에서 선반영.
-      isBirthDateApproximate: isBirthDateUnknown ? false : isBirthDateApproximate,
-      isDeathDateApproximate: isAlive || isDeathDateUnknown ? false : isDeathDateApproximate,
+      isBirthDateApproximate: isBirthDateUnknown
+        ? false
+        : isBirthDateApproximate,
+      isDeathDateApproximate:
+        isAlive || isDeathDateUnknown ? false : isDeathDateApproximate,
       isAlive,
       // 생존중일 때는 사망 상세를 강제로 비움 — UI에서 숨겨도 state에 남아 있을 수 있어 명시 nullify.
-      deathType: isAlive ? null : (deathType || null),
-      deathCause: isAlive ? null : (deathCause.trim() || null),
-      deathNote: isAlive ? null : (deathNote.trim() || null),
+      deathType: isAlive ? null : deathType || null,
+      deathCause: isAlive ? null : deathCause.trim() || null,
+      deathNote: isAlive ? null : deathNote.trim() || null,
       birthNote: birthNote.trim() || null,
       // 약력 — 신규는 채웠을 때만, 수정은 바뀌었을 때만(서식 약력·손대지 않은 약력은 그대로 둔다)
       ...(isEditMode
@@ -3883,11 +4211,15 @@ export function PersonRegisterView({
     // 활동시기(floruit) — 값 유무와 무관하게 왕복(수정 시 해제 = null). 생몰이 있으면 표시엔 무시되나 저장은 보존.
     const floruitStart = parseInt(floruitStartYear, 10)
     const floruitEnd = parseInt(floruitEndYear, 10)
-    input.floruitStartYear = floruitStartYear.trim() && !isNaN(floruitStart) ? floruitStart : null
-    input.floruitEndYear = floruitEndYear.trim() && !isNaN(floruitEnd) ? floruitEnd : null
+    input.floruitStartYear =
+      floruitStartYear.trim() && !isNaN(floruitStart) ? floruitStart : null
+    input.floruitEndYear =
+      floruitEndYear.trim() && !isNaN(floruitEnd) ? floruitEnd : null
     // era는 floruit 연도가 있을 때만 기록 — 모든 인물의 era 컬럼이 'AD'로 오염되지 않게.
     input.floruitEra =
-      input.floruitStartYear != null || input.floruitEndYear != null ? floruitEra : null
+      input.floruitStartYear != null || input.floruitEndYear != null
+        ? floruitEra
+        : null
     return input
   }
 
@@ -3966,14 +4298,17 @@ export function PersonRegisterView({
           el.scrollIntoView({ behavior: 'smooth', block: 'center' })
           const focusable = el.matches('input, button, select, textarea')
             ? el
-            : el.querySelector<HTMLElement>(
+            : (el.querySelector<HTMLElement>(
                 'input:not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled])',
-              ) ?? el
+              ) ?? el)
           focusable.focus?.()
         } else if (validationErrors._form) {
           // 필드 앵커가 없는 _form-only 실패(배우자 orphan·중복·기간역전 등)는
           // 스크롤이 착지할 곳이 없어 제출이 '먹통'처럼 보인다 → 최상단 TopAlert로 폴백 스크롤.
-          layoutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          layoutRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          })
         }
       })
       // 2단 분할 레이아웃이나 하단 스크롤 상태에서도 왜 등록이 막혔는지 즉시 알 수 있도록 토스트 피드백 보장.
@@ -4036,7 +4371,8 @@ export function PersonRegisterView({
           burialPlaceId: burialPlace?.placeId || null,
           birthPlaceHistoricalLabel: payload.birthPlaceHistoricalLabel ?? null,
           deathPlaceHistoricalLabel: payload.deathPlaceHistoricalLabel ?? null,
-          burialPlaceHistoricalLabel: payload.burialPlaceHistoricalLabel ?? null,
+          burialPlaceHistoricalLabel:
+            payload.burialPlaceHistoricalLabel ?? null,
           burialNote: payload.burialNote ?? null,
           personPlaces: payload.personPlaces,
           // 날짜가 비워졌으면(미상·생존 전환 포함) null = 해제.
@@ -4085,7 +4421,10 @@ export function PersonRegisterView({
             countryId || historicalCountryId
               ? { countryId, historicalCountryId }
               : null
+          draftResumedRef.current = false
           setResetCounter((prev) => prev + 1)
+          // 다음 인물은 이름부터 — 단계형이면 1단계로 먼저 돌려놔야 성 칸에 포커스가 간다
+          onRequestWizardStep?.(1)
           requestAnimationFrame(() => {
             document.getElementById(fid('surname'))?.focus()
           })
@@ -4123,12 +4462,11 @@ export function PersonRegisterView({
       const base =
         err?.message ??
         (isEditMode ? '수정에 실패했습니다.' : '등록에 실패했습니다.')
-      const extra =
-        profileImageUploadedThisSubmit
-          ? isEditMode
-            ? ' 이미지는 업로드되었습니다. 저장을 다시 시도해 주세요.'
-            : ' 이미지는 업로드되었습니다. 등록을 다시 시도해 주세요.'
-          : ''
+      const extra = profileImageUploadedThisSubmit
+        ? isEditMode
+          ? ' 이미지는 업로드되었습니다. 저장을 다시 시도해 주세요.'
+          : ' 이미지는 업로드되었습니다. 등록을 다시 시도해 주세요.'
+        : ''
       setErrors((prev) => ({ ...prev, _form: base + extra }))
       notify.error(base + extra)
     } finally {
@@ -4138,17 +4476,19 @@ export function PersonRegisterView({
     }
   }
 
-
   // 4가지 상태(업로드 중 / 제출 중 / 수정 / 신규) 중 하나의 라벨을 lookup으로 결정.
   // 진입점(모달/페이지) 간 제출 라벨 단일 출처 — 모달 wrapper의 '수정 완료'/'인물 등록'과 일치.
   const submitButtonLabel = uploadingThumbnail
     ? '이미지 업로드 중…'
     : isSubmitting
-      ? isEditMode ? '저장 중…' : '등록 중…'
-      : isEditMode ? '수정 완료' : '인물 등록'
+      ? isEditMode
+        ? '저장 중…'
+        : '등록 중…'
+      : isEditMode
+        ? '수정 완료'
+        : '인물 등록'
 
-  // 페이지 wrapper(`PersonRegisterPage`)가 sticky 푸터·뒤로가기 헤더·버튼 라벨을 담당.
-  // 이 컴포넌트는 폼 본체만 렌더한다 — 모달은 CountryFormShell이, 페이지는 wrapper가 외곽을 책임.
+  // 이 컴포넌트는 폼 본체만 렌더한다 — 머리·단계 목록·푸터는 PersonRegisterWizard가 그린다(모달·페이지 공용).
   React.useEffect(() => {
     onSubmitLabelChange?.(submitButtonLabel)
   }, [submitButtonLabel, onSubmitLabelChange])
@@ -4253,15 +4593,22 @@ export function PersonRegisterView({
 
   const lifeFilled = Boolean(
     birthYear.trim() ||
-      isBirthDateUnknown ||
-      deathYear.trim() ||
-      isDeathDateUnknown ||
-      isAlive ||
-      birthPlace ||
-      deathPlace ||
-      birthNote.trim() ||
-      deathCause.trim() ||
-      deathNote.trim(),
+    isBirthDateUnknown ||
+    deathYear.trim() ||
+    isDeathDateUnknown ||
+    isAlive ||
+    birthPlace ||
+    deathPlace ||
+    birthNote.trim() ||
+    deathCause.trim() ||
+    deathNote.trim(),
+  )
+
+  const namesFilled = Boolean(
+    originalName.trim() ||
+    nameMeaning.trim() ||
+    biography.trim() ||
+    nicknameRows.some((row) => row.nickname.trim()),
   )
 
   const affiliationSummaryBadge = useMemo(() => {
@@ -4318,10 +4665,12 @@ export function PersonRegisterView({
       missingCount: missingItems.length,
       draftSavedAt: draft.savedAt ?? pendingDraftSavedAt,
       lifeFilled,
+      namesFilled,
       affiliationSectionCount,
       familySectionCount,
       isAiAssistOpen: aiPanelOpen,
       isAiAssistLoading: aiLoading,
+      displayName: namePreview,
     })
   }, [
     isEditMode,
@@ -4334,10 +4683,12 @@ export function PersonRegisterView({
     draft.savedAt,
     pendingDraftSavedAt,
     lifeFilled,
+    namesFilled,
     affiliationSectionCount,
     familySectionCount,
     aiPanelOpen,
     aiLoading,
+    namePreview,
   ])
 
   const showSurnameMeaning = Boolean(surname.trim() || surnameMeaning.trim())
@@ -4350,6 +4701,9 @@ export function PersonRegisterView({
   const basicGroup = (
     <FormGroup id="person-form-group-basic" data-form-section="basic">
       <FormGroupTitle>
+        <FormGroupIcon $tone="#6366f1" aria-hidden="true">
+          <LuIdCard />
+        </FormGroupIcon>
         기본 정보
         {namePreview && (
           <FormGroupSummaryBadge aria-live="polite">
@@ -4415,9 +4769,7 @@ export function PersonRegisterView({
                   aria-required
                   $error={!!errors.name}
                   aria-invalid={!!errors.name}
-                  aria-describedby={
-                    errors.name ? fid('name-err') : undefined
-                  }
+                  aria-describedby={errors.name ? fid('name-err') : undefined}
                 />
               </NameCell>
               <NameCell>
@@ -4504,7 +4856,9 @@ export function PersonRegisterView({
                   limit={COUNTRY_OPTION_LIMIT}
                   error={!!errors.countryId}
                   ariaInvalid={!!errors.countryId}
-                  ariaDescribedBy={errors.countryId ? fid('countryId-err') : undefined}
+                  ariaDescribedBy={
+                    errors.countryId ? fid('countryId-err') : undefined
+                  }
                 />
                 {errors.countryId && (
                   <FieldError id={fid('countryId-err')} role="alert">
@@ -4572,12 +4926,24 @@ export function PersonRegisterView({
             )}
         </ProfileIdentity>
       </ProfileHeader>
+    </FormGroup>
+  )
 
+  /**
+   * 이름 상세 — 원어·뜻·별칭. 예전엔 기본 정보 묶음 아래쪽 행이었는데, 단계형에선 필수 3칸(1단계)과
+   * 떼어 약력과 함께 3단계에 둔다(1단계가 '사진·이름·국적·성별'만 남아 한눈에 끝난다).
+   */
+  const nameDetailGroup = (
+    <FormGroup id="person-form-group-names" data-form-section="names">
+      <FormGroupTitle>
+        <FormGroupIcon $tone="#7c3aed" aria-hidden="true">
+          <LuLanguages />
+        </FormGroupIcon>
+        이름
+      </FormGroupTitle>
       <FormRows>
         <FieldRow>
-          <FieldLabel htmlFor={fid('originalName')}>
-            이름 원어
-          </FieldLabel>
+          <FieldLabel htmlFor={fid('originalName')}>이름 원어</FieldLabel>
           <FieldControl>
             <OriginalNameInputWrap>
               <FormInput
@@ -4591,9 +4957,7 @@ export function PersonRegisterView({
         </FieldRow>
 
         <FieldRow>
-          <FieldLabel htmlFor={fid('nameMeaning')}>
-            이름의 뜻
-          </FieldLabel>
+          <FieldLabel htmlFor={fid('nameMeaning')}>이름의 뜻</FieldLabel>
           <FieldControl>
             {/* 해당 없는 칸(성·중간이름이 없는 인물)은 '(없음)' 비활성 칸으로 두지 않고 뺀다 — 값이 남아 있으면 유지 */}
             <InlineFields $cols={nameMeaningColumnCount}>
@@ -4644,6 +5008,9 @@ export function PersonRegisterView({
   const lifeGroup = (
     <FormGroup id="person-form-group-life" data-form-section="life">
       <FormGroupTitle>
+        <FormGroupIcon $tone="#d97706" aria-hidden="true">
+          <LuHourglass />
+        </FormGroupIcon>
         생애
         {lifespanText && (
           <FormGroupSummaryBadge aria-live="polite">
@@ -4779,6 +5146,9 @@ export function PersonRegisterView({
   const biographyGroup = (
     <FormGroup id="person-form-group-biography" data-form-section="biography">
       <FormGroupTitle>
+        <FormGroupIcon $tone="#0d9488" aria-hidden="true">
+          <LuScrollText />
+        </FormGroupIcon>
         약력
         {biography.trim() && !biographyLocked && (
           <FormGroupSummaryBadge aria-live="polite">
@@ -4819,6 +5189,9 @@ export function PersonRegisterView({
       data-form-section="affiliation"
     >
       <FormGroupTitle>
+        <FormGroupIcon $tone="#0284c7" aria-hidden="true">
+          <LuLandmark />
+        </FormGroupIcon>
         소속
         {affiliationSummaryBadge && (
           <FormGroupSummaryBadge aria-live="polite">
@@ -4844,7 +5217,9 @@ export function PersonRegisterView({
           onCreate={() => {
             void handleQuickCreateUnmatchedDynasty(aiFoundDynastyName)
           }}
-          onDismiss={() => setAiUnmatchedHints((prev) => ({ ...prev, dynastyName: null }))}
+          onDismiss={() =>
+            setAiUnmatchedHints((prev) => ({ ...prev, dynastyName: null }))
+          }
         />
       )}
       <CountryAffiliationsSection
@@ -4864,6 +5239,9 @@ export function PersonRegisterView({
   const familyGroup = (
     <FormGroup id="person-form-group-family" data-form-section="family">
       <FormGroupTitle>
+        <FormGroupIcon $tone="#e11d48" aria-hidden="true">
+          <LuUsers />
+        </FormGroupIcon>
         가족 관계
         {familySummaryBadge && (
           <FormGroupSummaryBadge aria-live="polite">
@@ -4876,7 +5254,9 @@ export function PersonRegisterView({
           items={aiFoundParents}
           loadDraft={loadAiParentDraft}
           creatingSlot={
-            quickCreatingKey === 'father' || quickCreatingKey === 'mother' ? quickCreatingKey : null
+            quickCreatingKey === 'father' || quickCreatingKey === 'mother'
+              ? quickCreatingKey
+              : null
           }
           onCreate={(item, draft) => {
             void handleQuickCreateParent(item.slot, item.name, draft)
@@ -4884,11 +5264,17 @@ export function PersonRegisterView({
           onSkip={(slot) =>
             setAiUnmatchedHints((prev) => ({
               ...prev,
-              ...(slot === 'father' ? { fatherName: null } : { motherName: null }),
+              ...(slot === 'father'
+                ? { fatherName: null }
+                : { motherName: null }),
             }))
           }
           onDismiss={() =>
-            setAiUnmatchedHints((prev) => ({ ...prev, fatherName: null, motherName: null }))
+            setAiUnmatchedHints((prev) => ({
+              ...prev,
+              fatherName: null,
+              motherName: null,
+            }))
           }
         />
       )}
@@ -4953,7 +5339,7 @@ export function PersonRegisterView({
             <DraftDiscardBtn type="button" onClick={dismissDraft}>
               버리기
             </DraftDiscardBtn>
-            <DraftRestoreBtn type="button" onClick={restoreDraft}>
+            <DraftRestoreBtn type="button" onClick={() => restoreDraft()}>
               복원
             </DraftRestoreBtn>
           </DraftBannerActions>
@@ -5023,8 +5409,10 @@ export function PersonRegisterView({
           ]}
           laterNote={(() => {
             const tenureCount = aiTenureSuggestionsRef.current.length
-            const relationshipCount = aiRelationshipSuggestionsRef.current.length
-            if (editPersonId || (tenureCount === 0 && relationshipCount === 0)) return null
+            const relationshipCount =
+              aiRelationshipSuggestionsRef.current.length
+            if (editPersonId || (tenureCount === 0 && relationshipCount === 0))
+              return null
             return `저장 뒤 확인: ${[
               tenureCount > 0 ? `재위·재임 ${tenureCount}` : null,
               relationshipCount > 0 ? `인간관계 ${relationshipCount}` : null,
@@ -5059,8 +5447,8 @@ export function PersonRegisterView({
           </NotFoundIcon>
           <NotFoundTitle>인물을 불러오지 못했습니다</NotFoundTitle>
           <NotFoundDesc>
-            요청한 인물이 삭제되었거나 권한이 없을 수 있습니다. 잠시 후
-            다시 시도하거나 목록으로 돌아가 주세요.
+            요청한 인물이 삭제되었거나 권한이 없을 수 있습니다. 잠시 후 다시
+            시도하거나 목록으로 돌아가 주세요.
           </NotFoundDesc>
           <SubmitButton type="button" onClick={onCancel}>
             목록으로
@@ -5085,39 +5473,24 @@ export function PersonRegisterView({
             style={isLoadingEdit ? { display: 'none' } : undefined}
           >
             {wizardStep ? (
-              // 단계형 — 네 묶음을 늘 같은 자리에 마운트해 두고 단계 밖 묶음만 숨긴다
+              // 단계형 — 다섯 묶음을 늘 같은 자리에 마운트해 두고 단계 밖 묶음만 숨긴다
               // (자리를 옮기면 React가 다시 마운트해 묶음 안의 검색어·펼침 상태가 사라진다).
-              layoutMode === 'split' ? (
-                <SplitColumnsGrid>
-                  <SplitColumnLeft id="person-form-split-left">
-                    <div hidden={wizardStep !== 1}>{basicGroup}</div>
-                    <div hidden={wizardStep !== 2}>{affiliationGroup}</div>
-                  </SplitColumnLeft>
-                  <SplitColumnRight id="person-form-split-right">
-                    <div hidden={wizardStep !== 1}>
-                      {lifeGroup}
-                      {biographyGroup}
-                    </div>
-                    <div hidden={wizardStep !== 2}>{familyGroup}</div>
-                  </SplitColumnRight>
-                </SplitColumnsGrid>
-              ) : (
-                <>
-                  <div hidden={wizardStep !== 1}>
-                    {basicGroup}
-                    {lifeGroup}
-                    {biographyGroup}
-                  </div>
-                  <div hidden={wizardStep !== 2}>
-                    {affiliationGroup}
-                    {familyGroup}
-                  </div>
-                </>
-              )
+              // 한 단계 = 한 열·한 주제 — 좌우 2단 분할은 걷었다(2026-12-30).
+              <>
+                <div hidden={wizardStep !== 1}>{basicGroup}</div>
+                <div hidden={wizardStep !== 2}>{lifeGroup}</div>
+                <div hidden={wizardStep !== 3}>
+                  {nameDetailGroup}
+                  {biographyGroup}
+                </div>
+                <div hidden={wizardStep !== 4}>{affiliationGroup}</div>
+                <div hidden={wizardStep !== 5}>{familyGroup}</div>
+              </>
             ) : layoutMode === 'split' ? (
               <SplitColumnsGrid>
                 <SplitColumnLeft id="person-form-split-left">
                   {basicGroup}
+                  {nameDetailGroup}
                   {lifeGroup}
                   {biographyGroup}
                 </SplitColumnLeft>
@@ -5129,6 +5502,7 @@ export function PersonRegisterView({
             ) : (
               <>
                 {basicGroup}
+                {nameDetailGroup}
                 {lifeGroup}
                 {biographyGroup}
                 {affiliationGroup}
@@ -5166,7 +5540,9 @@ export function PersonRegisterView({
         cancelLabel="닫기"
         // 초기 포커스는 ConfirmDialog 규약대로 '닫기' — 주 액션 '상세 보기'는 페이지 이탈이라
         // 반사적 Enter로 연속 등록 흐름이 끊기지 않게 한다(이동은 명시적 클릭/Tab으로만).
-        onConfirm={onViewDetail ? handleViewCreatedDetail : handleRegisterAnother}
+        onConfirm={
+          onViewDetail ? handleViewCreatedDetail : handleRegisterAnother
+        }
         onCancel={handleClosePostSuccess}
       />
 

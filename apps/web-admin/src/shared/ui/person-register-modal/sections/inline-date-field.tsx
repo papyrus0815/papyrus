@@ -7,6 +7,7 @@
 import React, { useRef } from 'react'
 
 import { FiCalendar } from 'react-icons/fi'
+import { softButtonCss, softFieldCss } from '@/shared/styles/soft-field'
 import styled from 'styled-components'
 
 import type { Era } from '@/shared/api/persons'
@@ -490,6 +491,7 @@ const DateInput = styled.input<{ $w: number; $error?: boolean }>`
   @media (max-width: 768px) {
     font-size: 16px;
   }
+  ${softFieldCss()}
 `
 
 const Sep = styled.span`
@@ -526,6 +528,7 @@ const PickerBtn = styled.button`
     border-color: ${({ theme }) => theme.colors.primary};
     box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
+  ${softButtonCss()}
 `
 
 const DisabledBox = styled.div`
@@ -593,6 +596,7 @@ const FieldIconBtn = styled.button`
     color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) => theme.colors.activeLight};
   }
+  ${softButtonCss({ bare: true })}
 `
 
 /** 테 없는 숫자 칸 — 칸(FieldBox) 하나가 테를 가진다 */
@@ -654,6 +658,7 @@ const EraSwitch = styled.button<{ $bc: boolean }>`
     outline: none;
     box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
+  ${({ $bc }) => !$bc && softButtonCss({ bare: true })}
 `
 
 const FieldDisabledText = styled.span`

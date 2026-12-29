@@ -1,22 +1,37 @@
 /**
- * 인물 등록 뷰 모달 — 사건 등록 모달(EventRegisterModal)과 동일한 RegisterModal 셸·2단 분할·스티키 푸터 사용.
- * 페이지 임베드(person-edit.page)는 PersonRegisterView 직접 사용.
+ * 인물 등록·수정 — 단계 로직은 `PersonRegisterWizard` 한 벌이고, 겉모양만 셋이다.
+ *   - 페이지(`surface="page"`, person-edit.page) — 인물 목록·상세의 '등록'·'수정'. 주소가 있어 새로고침해도 이어진다
+ *   - 전체 모달(PersonRegisterViewModal) — 사건·가족·인간관계 화면에서 등록한 인물을 바로 이을 때
+ *   - 빠른 등록 모달(`mode="quick"`) — 1단계(이름·국적·성별)만. '자세히 쓰기'가 쓰던 내용 그대로 페이지로 넘긴다
  *
- * **신규 등록은 사건 등록처럼 단계형**이다 — 머리의 단계 알약과 푸터의 이전/다음 단추로 오간다.
- *   1. 기본 정보 · 생애 (필수 3칸: 이름·국적·성별)
- *   2. 소속 · 가족 → 여기서 '인물 등록'으로 저장
- *   3. 재위 · 재임 — 저장된 인물에 직위 보유 기록을 붙인다(선택). 재위·재임 폼은 인물 id가 있어야 해
- *      저장 뒤에 온다. 그래서 3·4단계에선 1·2단계로 돌아가지 않는다(고치려면 상세에서 수정).
- *   4. 인간관계 — 저장된 인물과 다른 인물의 관계(선택). AI 초안의 관계 후보를 확인·조정해 추가한다.
- * 수정 모드도 같은 네 단계지만 인물이 이미 있으므로 잠긴 단계 없이 오간다 — 1·2단계에서 고친 내용은
- * '수정 완료'로 저장하고, 3·4단계 기록은 추가·수정할 때마다 그 자리에서 저장된다.
+ * **단계형 — 한 단계에 한 주제, 한 열**(2026-12-30: 좌우 2단 분할을 걷고 네 단계를 일곱으로 잘게 나눴다).
+ * 왼쪽 단계 목록과 푸터의 이전/다음 단추로 오간다.
+ *   1. 기본 — 사진·이름·국적·성별(필수 3칸이 전부 여기)
+ *   2. 생몰 — 생몰일·사망 유형·출생지·사망지·묘소
+ *   3. 이름·약력 — 원어·뜻·별칭·약력
+ *   4. 소속 — 가문·종교·국가 소속
+ *   5. 가족 — 부모·배우자 → 여기서 '인물 등록'. 필수 칸이 1단계에만 있어 1~4단계에서도 '지금 등록'으로 끝낼 수 있다
+ *   6. 재위·재임 — 저장된 인물에 직위 보유 기록(선택). 인물 id가 있어야 해 저장 뒤에 온다
+ *   7. 인간관계 — 저장된 인물과 다른 인물의 관계(선택)
+ * 신규는 저장 뒤 1~5단계로 돌아가지 않는다(고치려면 상세에서 수정). 수정 모드는 잠긴 단계 없이 오가고,
+ * 1~5단계에서 고친 내용은 '수정 완료'로, 6·7단계 기록은 추가·수정할 때마다 그 자리에서 저장된다.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { FiArrowLeft, FiArrowRight, FiColumns } from 'react-icons/fi'
-import { useNavigate } from 'react-router-dom'
+import { FiArrowLeft, FiArrowRight } from 'react-icons/fi'
+import {
+  LuCheck,
+  LuCrown,
+  LuHeartHandshake,
+  LuHourglass,
+  LuIdCard,
+  LuLandmark,
+  LuLanguages,
+  LuUsers,
+} from 'react-icons/lu'
+import { useLocation, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { invalidatePersonCaches } from '@/entities/person/api'
@@ -25,29 +40,27 @@ import type {
   PersonFormAssistTenure,
 } from '@/shared/api/ai-copilot'
 import { personCareerApi } from '@/shared/api/person-career'
-import { pathKeys } from '@/shared/router'
+import { getHumanRelationships } from '@/shared/api/person-human-relationships'
+import { type ReturnToState, pathKeys } from '@/shared/router'
 import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import { notify } from '@/shared/ui/toast'
 import {
+  PERSON_ERROR_STEP,
+  PERSON_FORM_LAST_STEP,
   type PersonRegisterCreatedSummary,
   type PersonRegisterFormState,
+  type PersonRegisterHandoff,
   PersonRegisterView,
   type PersonRegisterViewHandle,
   type PersonRegisterViewProps,
   type PersonRegisterWizardStep,
 } from '@/shared/ui/person-register-modal/person-register-view'
 import { PersonTenureStep } from '@/shared/ui/person-register-modal/person-tenure-step'
-import { getHumanRelationships } from '@/shared/api/person-human-relationships'
-import {
-  PersonRelationshipStep,
-  personRelationshipsQueryKey,
-} from '@/widgets/person/person-relationship-step/person-relationship-step'
 import { RegisterModal } from '@/shared/ui/register-modal-shell/register-modal'
 import {
   FooterStepDot,
   FooterStepDots,
-  HeaderWizardStepBtn,
-  HeaderWizardSwitchGroup,
   ProgressCount,
   ProgressPrimaryBtn,
   WizardFooterStepBtn,
@@ -60,6 +73,10 @@ import {
   PersonRegisterModalStickyFooter,
   WORKSPACE_REGISTER_MODAL_SIZE,
 } from '@/shared/ui/register-modal-shell/register-modal-shell'
+import {
+  PersonRelationshipStep,
+  personRelationshipsQueryKey,
+} from '@/widgets/person/person-relationship-step/person-relationship-step'
 
 const CREATE_LEAVE_MESSAGE =
   '작성 중인 내용은 임시 저장되어 다음에 이어 쓸 수 있습니다. 창을 닫으시겠습니까?'
@@ -67,30 +84,78 @@ const EDIT_LEAVE_MESSAGE = '저장하지 않은 변경 사항이 있습니다. �
 const RESET_CONFIRM_MESSAGE =
   '작성 중인 내용을 모두 지우고 처음 상태로 되돌리시겠습니까?'
 
-/** 신규 등록 단계 — 머리 알약 문구(사건 등록의 '3 기본 · 참여국가'와 같은 형식) */
+/** 단계 목록 — 아이콘·색은 본문 섹션 머리(FormGroupIcon)와 같다 */
 const WIZARD_STEPS: ReadonlyArray<{
   step: PersonRegisterWizardStep
   label: string
+  hint: string
+  tone: string
+  Icon: React.ComponentType<{ size?: number }>
 }> = [
-  { step: 1, label: '기본 · 생애' },
-  { step: 2, label: '소속 · 가족' },
-  { step: 3, label: '재위 · 재임' },
-  { step: 4, label: '인간관계' },
+  {
+    step: 1,
+    label: '기본',
+    hint: '사진·이름·국적·성별',
+    tone: '#6366f1',
+    Icon: LuIdCard,
+  },
+  {
+    step: 2,
+    label: '생몰',
+    hint: '생몰일·출생지·사망지',
+    tone: '#d97706',
+    Icon: LuHourglass,
+  },
+  {
+    step: 3,
+    label: '이름·약력',
+    hint: '원어·별칭·약력',
+    tone: '#7c3aed',
+    Icon: LuLanguages,
+  },
+  {
+    step: 4,
+    label: '소속',
+    hint: '가문·종교·국가',
+    tone: '#0284c7',
+    Icon: LuLandmark,
+  },
+  {
+    step: 5,
+    label: '가족',
+    hint: '부모·배우자',
+    tone: '#e11d48',
+    Icon: LuUsers,
+  },
+  {
+    step: 6,
+    label: '재위·재임',
+    hint: '군주·공직 기간',
+    tone: '#ca8a04',
+    Icon: LuCrown,
+  },
+  {
+    step: 7,
+    label: '인간관계',
+    hint: '스승·동료·정적',
+    tone: '#0d9488',
+    Icon: LuHeartHandshake,
+  },
 ]
+
+/** 저장 뒤 단계(재위·재임·인간관계) — 인물 폼은 숨기고 기록 목록을 보여 준다 */
+const isAfterSaveStepNumber = (step: PersonRegisterWizardStep) =>
+  step > PERSON_FORM_LAST_STEP
 
 /** 필수 칸 수 — 이름·국적·성별(뷰의 missingCount와 같은 기준) */
 const REQUIRED_TOTAL = 3
 
-const LAYOUT_STORAGE_KEY = 'papyrus:person-register-layout'
-
-function readInitialLayoutMode(): 'split' | 'single' {
-  if (typeof window === 'undefined') return 'split'
-  try {
-    const saved = window.localStorage.getItem(LAYOUT_STORAGE_KEY)
-    return saved === 'single' ? 'single' : 'split'
-  } catch {
-    return 'split'
-  }
+/** 인물 등록·수정 페이지(`/persons-timeline/create`·`/:id/edit`)로 갈 때 싣는 라우터 state */
+export interface PersonRegisterRouteState extends ReturnToState {
+  /** 빠른 등록에서 옮겨 온 내용 — 칸 값은 임시저장에 있고, 여기는 사진·AI 후보 */
+  handoff?: PersonRegisterHandoff
+  /** 방금 이 페이지에서 등록한 인물 — 저장 뒤 6·7단계를 '등록 완료' 흐름으로 보여 준다 */
+  created?: PersonRegisterCreatedSummary
 }
 
 export interface PersonRegisterViewModalProps {
@@ -118,12 +183,40 @@ export interface PersonRegisterViewModalProps {
    * 마지막 인물만 알리므로, 저장한 인물을 바로 어딘가에 잇는 호출부(사건 연관 인물)는 이걸 쓴다.
    */
   onPersonCreated?: (personId: string) => void
+  /**
+   * `quick` — 신규 등록을 1단계(이름·국적·성별)만으로 끝내는 작은 모달. 나머지는 '자세히 쓰기'로 등록
+   * 페이지에서 이어 쓴다. 수정(editPersonId)이면 무시된다.
+   */
+  mode?: 'full' | 'quick'
 }
 
-export function PersonRegisterViewModal({
+export function PersonRegisterViewModal(props: PersonRegisterViewModalProps) {
+  return <PersonRegisterWizard {...props} />
+}
+
+export interface PersonRegisterWizardProps
+  extends PersonRegisterViewModalProps {
+  surface?: 'modal' | 'page'
+  initialHistoricalCountryId?: string | null
+  /** 단계를 바깥(페이지의 ?step=)이 쥘 때 — onStepChange와 함께 준다 */
+  step?: PersonRegisterWizardStep
+  onStepChange?: (step: PersonRegisterWizardStep) => void
+  /** 미저장 변경 — 페이지가 이탈 경고에 쓴다 */
+  onDirtyChange?: (dirty: boolean) => void
+  /** 신규 저장 직후 — 있으면 같은 폼에서 6단계로 넘기는 대신 이걸 부른다(페이지는 수정 주소로 옮긴다) */
+  onCreatedAdvance?: (summary: PersonRegisterCreatedSummary) => void
+  /** 수정 주소로 열렸지만 방금 등록한 인물 — 6·7단계를 '등록 완료' 흐름으로 */
+  justCreated?: PersonRegisterCreatedSummary | null
+  /** justCreated일 때 '다른 인물 등록' */
+  onRegisterAnother?: () => void
+  resumeDraft?: PersonRegisterViewProps['resumeDraft']
+}
+
+export function PersonRegisterWizard({
   isOpen,
   onClose,
   initialCountryId,
+  initialHistoricalCountryId,
   onSuccess,
   onViewDetail,
   editPersonId,
@@ -131,24 +224,38 @@ export function PersonRegisterViewModal({
   editPersonName,
   initialAiDraft,
   onPersonCreated,
-}: PersonRegisterViewModalProps) {
+  mode = 'full',
+  surface = 'modal',
+  step: controlledStep,
+  onStepChange,
+  onDirtyChange,
+  onCreatedAdvance,
+  justCreated = null,
+  onRegisterAnother,
+  resumeDraft,
+}: PersonRegisterWizardProps) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const location = useLocation()
+  const isPage = surface === 'page'
   const formHandleRef = useRef<PersonRegisterViewHandle | null>(null)
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const isEdit = Boolean(editPersonId)
-  const [wizardStep, setWizardStep] = useState<PersonRegisterWizardStep>(1)
-  /** 신규 등록 2단계에서 저장한 인물 — 있으면 3단계(재위·재임)·4단계(인간관계) */
+  const isQuick = mode === 'quick' && !isEdit
+  const [innerStep, setInnerStep] = useState<PersonRegisterWizardStep>(1)
+  const wizardStep = controlledStep ?? innerStep
+  const setWizardStep = onStepChange ?? setInnerStep
+  /** 신규 등록에서 저장한 인물 — 있으면 6단계(재위·재임)·7단계(인간관계) */
   const [createdPerson, setCreatedPerson] =
     useState<PersonRegisterCreatedSummary | null>(null)
-  /** 3·4단계가 다루는 인물 — 수정은 처음부터, 신규는 저장 뒤에 생긴다 */
+  /** 6·7단계가 다루는 인물 — 수정은 처음부터, 신규는 저장 뒤에 생긴다 */
   const tenurePersonId = editPersonId ?? createdPerson?.id ?? null
-  const isTenureStep = wizardStep === 3 && tenurePersonId !== null
-  const isRelationshipStep = wizardStep === 4 && tenurePersonId !== null
-  /** 저장 뒤 단계(3·4) — 인물 폼은 숨기고 기록 목록을 세로로 보여 준다 */
+  const isTenureStep = wizardStep === 6 && tenurePersonId !== null
+  const isRelationshipStep = wizardStep === 7 && tenurePersonId !== null
+  /** 저장 뒤 단계(6·7) — 인물 폼은 숨기고 기록 목록을 세로로 보여 준다 */
   const isAfterSaveStep = isTenureStep || isRelationshipStep
 
-  // 3단계 알약 배지(기록 수) — 3단계 화면과 같은 캐시 키라 요청은 한 번이다
+  // 6단계 배지(기록 수) — 6단계 화면과 같은 캐시 키라 요청은 한 번이다
   const { data: personTenures } = useQuery({
     queryKey: ['person-tenures', tenurePersonId],
     queryFn: () => personCareerApi.getTenuresByPersonId(tenurePersonId ?? ''),
@@ -156,7 +263,7 @@ export function PersonRegisterViewModal({
   })
   const tenureCount = Array.isArray(personTenures) ? personTenures.length : 0
 
-  // 4단계 알약 배지(관계 수) — 4단계 화면과 같은 캐시 키
+  // 7단계 배지(관계 수) — 7단계 화면과 같은 캐시 키
   const { data: personRelationships } = useQuery({
     queryKey: personRelationshipsQueryKey(tenurePersonId ?? ''),
     queryFn: () => getHumanRelationships(tenurePersonId ?? ''),
@@ -176,39 +283,36 @@ export function PersonRegisterViewModal({
   const isDirtyRef = useRef(false)
   isDirtyRef.current = isDirty
 
-  const markDirty = useCallback((next: boolean) => {
-    isDirtyRef.current = next
-    setIsDirty(next)
-  }, [])
-
-  const [layoutMode, setLayoutMode] = useState<'split' | 'single'>(
-    readInitialLayoutMode,
+  const markDirty = useCallback(
+    (next: boolean) => {
+      isDirtyRef.current = next
+      setIsDirty(next)
+      onDirtyChange?.(next)
+    },
+    [onDirtyChange],
   )
 
-  const toggleLayoutMode = useCallback(() => {
-    setLayoutMode((prev) => {
-      const next = prev === 'split' ? 'single' : 'split'
-      try {
-        window.localStorage.setItem(LAYOUT_STORAGE_KEY, next)
-      } catch {
-        // storage disabled
-      }
-      return next
-    })
+  // 예전 '2단 분할 / 1단 보기' 선택값 — 분할을 걷었으니 남은 저장값을 치운다(한 번)
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem('papyrus:person-register-layout')
+    } catch {
+      // storage disabled
+    }
   }, [])
 
   // 모달 닫힐 때 상태 리셋
   useEffect(() => {
     if (!isOpen) {
       markDirty(false)
-      setWizardStep(1)
+      setInnerStep(1)
       setCreatedPerson(null)
       setEditAiSuggestions(null)
     }
   }, [isOpen, markDirty])
 
   /**
-   * 수정 모달에서 1단계에 AI 초안을 적용했다면 그 재위·재임·인간관계 후보 — 3·4단계로 갈 때 폼에서 읽어 둔다.
+   * 수정 모달에서 AI 초안을 적용했다면 그 재위·재임·인간관계 후보 — 6·7단계로 갈 때 폼에서 읽어 둔다.
    * (신규 등록은 저장 요약 createdPerson에 실려 온다)
    */
   const [editAiSuggestions, setEditAiSuggestions] = useState<{
@@ -216,45 +320,93 @@ export function PersonRegisterViewModal({
     relationships: PersonFormAssistRelationship[]
   } | null>(null)
 
-  /** 단계를 바꾸면 스크롤을 맨 위로 — 2단 분할은 좌우 칸이 따로 스크롤된다 */
-  const goToWizardStep = useCallback((step: PersonRegisterWizardStep) => {
-    if (step >= 3) {
-      setEditAiSuggestions(formHandleRef.current?.getAiSuggestions?.() ?? null)
-    }
-    setWizardStep(step)
-    requestAnimationFrame(() => {
-      for (const element of [
-        scrollContainerRef.current,
-        document.getElementById('person-form-split-left'),
-        document.getElementById('person-form-split-right'),
-      ]) {
-        if (!element) continue
+  /** 단계를 바꾸면 스크롤을 맨 위로 */
+  const goToWizardStep = useCallback(
+    (step: PersonRegisterWizardStep) => {
+      if (isAfterSaveStepNumber(step)) {
+        setEditAiSuggestions(
+          formHandleRef.current?.getAiSuggestions?.() ?? null,
+        )
+      }
+      setWizardStep(step)
+      requestAnimationFrame(() => {
+        const element = scrollContainerRef.current
+        if (!element) return
         element.scrollTo?.({ top: 0 })
         element.scrollTop = 0
-      }
-    })
-  }, [])
-
-  const handleWizardNext = useCallback(
-    () => goToWizardStep(2),
-    [goToWizardStep],
+      })
+    },
+    [setWizardStep],
   )
 
-  /** 검증 실패 — 필수 칸은 모두 1단계에 있다. 폼 단위 오류(`_form`)는 지금 단계에 둔다 */
+  /** 빠른 등록 → 등록 페이지. 쓰던 칸은 임시저장으로, 사진·AI 후보는 라우터 state로 옮긴다 */
+  const continueOnPage = useCallback(
+    (step: PersonRegisterWizardStep) => {
+      const handoff = formHandleRef.current?.prepareHandoff?.() ?? undefined
+      const params = new URLSearchParams()
+      if (step > 1) params.set('step', String(step))
+      if (!handoff && initialCountryId) {
+        params.set('countryId', initialCountryId)
+      }
+      const search = params.toString()
+      const state: PersonRegisterRouteState = {
+        from: `${location.pathname}${location.search}`,
+        handoff,
+      }
+      markDirty(false)
+      onClose()
+      navigate(
+        `${pathKeys.personsTimelineCreate()}${search ? `?${search}` : ''}`,
+        { state },
+      )
+    },
+    [initialCountryId, location, markDirty, navigate, onClose],
+  )
+
+  /** 폼이 다른 단계를 부를 때 — 빠른 등록엔 1단계뿐이라 나머지는 페이지로 넘긴다 */
+  const handleRequestStep = useCallback(
+    (step: PersonRegisterWizardStep) => {
+      if (isQuick && step !== 1) continueOnPage(step)
+      else goToWizardStep(step)
+    },
+    [continueOnPage, goToWizardStep, isQuick],
+  )
+
+  /** 다음 단계 — 인물 폼 안(1→5)에서만. 5단계의 다음은 '인물 등록'(저장)이다 */
+  const handleWizardNext = useCallback(() => {
+    if (wizardStep >= PERSON_FORM_LAST_STEP) return
+    goToWizardStep((wizardStep + 1) as PersonRegisterWizardStep)
+  }, [goToWizardStep, wizardStep])
+
+  /** 검증 실패 — 오류 칸이 있는 단계로(필수는 1단계, 생몰 날짜는 2단계). 폼 단위 오류(`_form`)는 지금 단계에 둔다 */
   const handleInvalidSubmit = useCallback(
     (firstErrorKey: string | undefined) => {
-      if (firstErrorKey && firstErrorKey !== '_form') setWizardStep(1)
+      const targetStep = firstErrorKey
+        ? PERSON_ERROR_STEP[firstErrorKey]
+        : undefined
+      if (!targetStep) return
+      if (isQuick && targetStep !== 1) {
+        // AI 초안이 채운 생몰일이 어긋난 경우 — 이 모달엔 그 칸이 없다
+        notify.error('생몰일을 확인해 주세요 — 등록 페이지에서 이어서 고칩니다.')
+        continueOnPage(targetStep)
+        return
+      }
+      setWizardStep(targetStep)
     },
-    [],
+    [continueOnPage, isQuick, setWizardStep],
   )
 
   const handleCreatedAdvance = useCallback(
     (summary: PersonRegisterCreatedSummary) => {
       markDirty(false)
+      if (onCreatedAdvance) {
+        onCreatedAdvance(summary)
+        return
+      }
       setCreatedPerson(summary)
-      goToWizardStep(3)
+      goToWizardStep(6)
     },
-    [goToWizardStep, markDirty],
+    [goToWizardStep, markDirty, onCreatedAdvance],
   )
 
   const {
@@ -275,16 +427,6 @@ export function PersonRegisterViewModal({
       scrollContainerRef.current.scrollTo?.({ top: 0, behavior: 'smooth' })
       scrollContainerRef.current.scrollTop = 0
     }
-    const leftPane = document.getElementById('person-form-split-left')
-    if (leftPane) {
-      leftPane.scrollTo?.({ top: 0, behavior: 'smooth' })
-      leftPane.scrollTop = 0
-    }
-    const rightPane = document.getElementById('person-form-split-right')
-    if (rightPane) {
-      rightPane.scrollTo?.({ top: 0, behavior: 'smooth' })
-      rightPane.scrollTop = 0
-    }
     const nameInput = scrollContainerRef.current?.querySelector<HTMLElement>(
       '[data-jump-target="name"]',
     )
@@ -303,7 +445,7 @@ export function PersonRegisterViewModal({
     markDirty(false)
     setWizardStep(1)
     scrollToTopAndFocusFirst()
-  }, [busy, markDirty, scrollToTopAndFocusFirst])
+  }, [busy, markDirty, scrollToTopAndFocusFirst, setWizardStep])
 
   const focusFirstMissingField = useCallback(() => {
     if (!firstErrorTarget) return
@@ -326,14 +468,14 @@ export function PersonRegisterViewModal({
     }
     el.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
     el.focus?.()
-  }, [firstErrorTarget, wizardStep])
+  }, [firstErrorTarget, setWizardStep, wizardStep])
   const focusFirstMissingFieldRef = useRef(focusFirstMissingField)
   focusFirstMissingFieldRef.current = focusFirstMissingField
 
   /** Esc·오버레이·취소 공통 — dirty면 확인부터 */
   const requestClose = useCallback(async () => {
     if (isSubmitting) return
-    // 3·4단계 — 인물은 이미 저장됐다. 닫기 = 완료(목록 갱신·onSuccess 통지)
+    // 6·7단계 — 인물은 이미 저장됐다. 닫기 = 완료(목록 갱신·onSuccess 통지)
     if (createdPerson) {
       handleSuccessRef.current(createdPerson.id)
       return
@@ -368,7 +510,7 @@ export function PersonRegisterViewModal({
   const handleSuccessRef = useRef(handleSuccess)
   handleSuccessRef.current = handleSuccess
 
-  /** 3·4단계 '다른 인물 등록' — 직전 주 국적을 남긴 빈 폼으로 1단계부터 */
+  /** 6·7단계 '다른 인물 등록' — 직전 주 국적을 남긴 빈 폼으로 1단계부터 */
   const handleRegisterAnother = () => {
     setCreatedPerson(null)
     goToWizardStep(1)
@@ -376,6 +518,41 @@ export function PersonRegisterViewModal({
   }
 
   const missingRequired = typeof missingCount === 'number' ? missingCount : 0
+
+  /** 단계 목록 한 줄의 상태 — 갈 수 있나, 채웠나(✓), 몇 건인가 */
+  const describeStep = (step: PersonRegisterWizardStep) => {
+    // 신규: 저장 전엔 6·7단계로 못 가고, 저장 뒤엔 1~5단계로 못 돌아간다(이미 저장된 인물).
+    // 수정: 인물이 이미 있으니 잠금 없음
+    const isLocked = isEdit
+      ? false
+      : isAfterSaveStepNumber(step)
+        ? !createdPerson
+        : Boolean(createdPerson)
+    const lockedTip = !isLocked
+      ? undefined
+      : isAfterSaveStepNumber(step)
+        ? '5단계에서 인물을 등록하면\n이어서 기록할 수 있어요'
+        : '이미 등록한 인물이에요\n고치려면 인물 상세에서 수정'
+    const count =
+      step === 4
+        ? (affiliationSectionCount ?? 0)
+        : step === 5
+          ? (familySectionCount ?? 0)
+          : step === 6
+            ? tenureCount
+            : step === 7
+              ? relationshipCount
+              : 0
+    const isDone =
+      step === 1
+        ? isValid && !isLoading
+        : step === 2
+          ? Boolean(formState.lifeFilled)
+          : step === 3
+            ? Boolean(formState.namesFilled)
+            : count > 0
+    return { isLocked, lockedTip, count, isDone }
+  }
   const requiredProgress = (REQUIRED_TOTAL - missingRequired) / REQUIRED_TOTAL
 
   /**
@@ -383,94 +560,41 @@ export function PersonRegisterViewModal({
    * 방금 등록한 인물 상세로 이동. 등록 직후 재위·경력 등 나머지 기록을 이어서 채우는 경로.
    */
   const handleViewDetail = (personId: string) => {
-    handleSuccess(personId)
+    if (isPage) {
+      // 페이지의 닫기는 '온 곳으로 이동'이라 상세 이동과 겹친다 — 정산만 하고 이동은 한 번
+      invalidatePersonCaches(queryClient, { personId })
+      markDirty(false)
+    } else {
+      handleSuccess(personId)
+    }
     if (typeof onViewDetail === 'function') onViewDetail(personId)
     else navigate(pathKeys.personsTimelineDetail(personId))
   }
 
-  // 저장 뒤 3·4단계는 같은 모달이 이어지는 것 — 제목이 계속 '인물 등록'이면 새 등록창이 또 뜬 것처럼 보였다
+  // 저장 뒤 6·7단계는 같은 모달이 이어지는 것 — 제목이 계속 '인물 등록'이면 새 등록창이 또 뜬 것처럼 보였다
+  const savedPerson = createdPerson ?? justCreated
   const resolvedTitle =
-    !isEdit && createdPerson && isAfterSaveStep
-      ? `‘${createdPerson.displayName}’ 등록 완료`
-      : (title ?? (isEdit ? '인물 수정' : '인물 등록'))
+    savedPerson && isAfterSaveStep
+      ? `‘${savedPerson.displayName}’ 등록 완료`
+      : (title ??
+        (isEdit
+          ? isPage && formState.displayName
+            ? `‘${formState.displayName}’ 수정`
+            : '인물 수정'
+          : '인물 등록'))
+  /** 수정 대상 이름 — 호출부가 안 주면 폼이 불러온 이름 */
+  const editTargetName = editPersonName ?? formState.displayName ?? ''
+  /** 방금 등록한 인물의 6·7단계(페이지) — 고친 게 없으면 '수정 완료' 대신 마무리 단추를 보여 준다 */
+  const isJustCreatedWrapUp =
+    isEdit && Boolean(justCreated) && isAfterSaveStep && !isDirty
 
-  return (
-    <RegisterModal
-      isOpen={isOpen}
-      onClose={() => {
-        void requestClose()
-      }}
-      title={resolvedTitle}
-      headerActions={
+  const headerActions = (
         <HeaderActionsBar>
-          {isEdit && editPersonName && (
-            <HeaderContextBadge title={`편집 대상: ${editPersonName}`}>
-              <HeaderContextBadgeText>{editPersonName}</HeaderContextBadgeText>
+          {isEdit && !isPage && editTargetName && (
+            <HeaderContextBadge title={`편집 대상: ${editTargetName}`}>
+              <HeaderContextBadgeText>{editTargetName}</HeaderContextBadgeText>
             </HeaderContextBadge>
           )}
-          <HeaderWizardSwitchGroup
-            aria-label={isEdit ? '수정 단계' : '등록 단계'}
-          >
-            {WIZARD_STEPS.map(({ step, label }) => {
-              const isActive = wizardStep === step
-              // 신규: 저장 전엔 3·4단계로 못 가고, 저장 뒤엔 1·2단계로 못 돌아간다(이미 저장된 인물).
-              // 수정: 인물이 이미 있으니 잠금 없음
-              const isLocked = isEdit
-                ? false
-                : step >= 3
-                  ? !createdPerson
-                  : Boolean(createdPerson)
-              const badge =
-                step === 1
-                  ? isValid && !isLoading
-                    ? '✓'
-                    : null
-                  : step === 2
-                    ? (affiliationSectionCount ?? 0) +
-                        (familySectionCount ?? 0) >
-                      0
-                      ? String(
-                          (affiliationSectionCount ?? 0) +
-                            (familySectionCount ?? 0),
-                        )
-                      : null
-                    : step === 3
-                      ? tenureCount > 0
-                        ? String(tenureCount)
-                        : null
-                      : relationshipCount > 0
-                        ? String(relationshipCount)
-                        : null
-              return (
-                <WizardStepPill
-                  key={step}
-                  type="button"
-                  $active={isActive}
-                  disabled={isActive || isLocked || busy}
-                  aria-current={isActive ? 'step' : undefined}
-                  title={
-                    step === 3 && !tenurePersonId
-                      ? '2단계에서 인물을 등록하면 재위·재임을 이어서 기록할 수 있습니다'
-                      : step === 4 && !tenurePersonId
-                        ? '2단계에서 인물을 등록하면 인간관계를 이어서 기록할 수 있습니다'
-                      : isLocked
-                        ? '이미 등록한 인물입니다 — 기본 정보 수정은 인물 상세에서 합니다'
-                        : undefined
-                  }
-                  onClick={() => goToWizardStep(step)}
-                >
-                  <span>
-                    {step} {label}
-                  </span>
-                  {badge && (
-                    <SectionJumpBadge $done={badge === '✓'} aria-hidden="true">
-                      {badge}
-                    </SectionJumpBadge>
-                  )}
-                </WizardStepPill>
-              )
-            })}
-          </HeaderWizardSwitchGroup>
           {!isAfterSaveStep && (
             <AiAssistHeaderButton
               active={Boolean(formState.isAiAssistOpen)}
@@ -481,35 +605,10 @@ export function PersonRegisterViewModal({
                     top: 0,
                     behavior: 'smooth',
                   })
-                  const leftPane = document.getElementById(
-                    'person-form-split-left',
-                  )
-                  leftPane?.scrollTo?.({ top: 0, behavior: 'smooth' })
                 }
                 formHandleRef.current?.toggleAiAssist?.()
               }}
             />
-          )}
-          {!isAfterSaveStep && (
-            <LayoutModeToggleBtn
-              type="button"
-              $active={layoutMode === 'split'}
-              aria-pressed={layoutMode === 'split'}
-              aria-label={
-                layoutMode === 'split'
-                  ? '1단 세로 보기로 전환'
-                  : '2단 좌우 분할 보기로 전환'
-              }
-              title={
-                layoutMode === 'split'
-                  ? '좌우 2단 분할 보기 중 (클릭 시 1단 세로 보기로 전환)'
-                  : '1단 세로 보기 중 (클릭 시 좌우 2단 분할 보기로 전환)'
-              }
-              onClick={toggleLayoutMode}
-            >
-              <FiColumns size={13} />
-              <span>{layoutMode === 'split' ? '2단 분할' : '1단 보기'}</span>
-            </LayoutModeToggleBtn>
           )}
           {!isEdit && !isAfterSaveStep && isDirty && !busy && (
             <HeaderResetBtn
@@ -524,92 +623,139 @@ export function PersonRegisterViewModal({
             </HeaderResetBtn>
           )}
         </HeaderActionsBar>
-      }
-      // 사건 등록 모달과 같은 크기 — 사건 등록 안에서 열려도 상자가 줄었다 늘었다 하지 않는다
-      maxWidth={
-        layoutMode === 'split'
-          ? WORKSPACE_REGISTER_MODAL_SIZE.splitWidth
-          : WORKSPACE_REGISTER_MODAL_SIZE.singleWidth
-      }
-      height={WORKSPACE_REGISTER_MODAL_SIZE.height}
-      maxHeight={WORKSPACE_REGISTER_MODAL_SIZE.height}
-      fullBleedOnMobile
-      closeOnEsc={!isSubmitting}
-      closeOnOverlayClick={!isSubmitting}
-    >
-      <PersonModalFormScroll
-        ref={scrollContainerRef}
-        // 3·4단계는 칸 나눔 없이 세로로 스크롤(2단 분할의 overflow-y:hidden이면 긴 목록이 잘린다)
-        $layoutMode={isAfterSaveStep ? 'single' : layoutMode}
-      >
-        {isSubmitting && (
-          <BusyBar role="status" aria-live="polite">
-            {isEdit ? '수정 사항을 저장하는 중...' : '인물을 등록하는 중...'}
-          </BusyBar>
-        )}
-        {isTenureStep && tenurePersonId && (
-          <PersonTenureStep
-            variant={isEdit ? 'edit' : 'created'}
-            person={
-              createdPerson ?? {
-                id: tenurePersonId,
-                displayName: editPersonName ?? '',
-                countryId: '',
-                historicalCountryId: '',
-                aiTenures: editAiSuggestions?.tenures,
-              }
-            }
-          />
-        )}
-        {isRelationshipStep && tenurePersonId && (
-          <PersonRelationshipStep
-            variant={isEdit ? 'edit' : 'created'}
-            // 미등록 상대를 등록할 창 — 이 모달 자신(모달 위 모달)
-            PersonRegisterModal={PersonRegisterViewModal}
-            person={
-              createdPerson ?? {
-                id: tenurePersonId,
-                displayName: editPersonName ?? '',
-                aiRelationships: editAiSuggestions?.relationships,
-              }
-            }
-          />
-        )}
-        {isOpen && (
-          // 3·4단계에서도 폼은 마운트해 둔다 — '다른 인물 등록'이 직전 주 국적을 이어받는다
-          <div hidden={isAfterSaveStep}>
-            <PersonRegisterView
-              initialCountryId={initialCountryId}
-              initialAiDraft={initialAiDraft}
-              editPersonId={editPersonId ?? undefined}
-              layoutMode={layoutMode}
-              formHandleRef={formHandleRef}
-              onCancel={() => {
-                void requestClose()
-              }}
-              onSuccess={handleSuccess}
-              onCreated={handleCreated}
-              onViewDetail={
-                onViewDetail === false ? undefined : handleViewDetail
-              }
-              onDirtyChange={markDirty}
-              onFormStateChange={setFormState}
-              wizardStep={wizardStep}
-              // 수정 모드의 ⌘↵은 어느 단계에서든 바로 저장(예전과 같다)
-              onWizardNext={isEdit ? undefined : handleWizardNext}
-              onInvalidSubmit={handleInvalidSubmit}
-              onRequestWizardStep={goToWizardStep}
-              onCreatedAdvance={isEdit ? undefined : handleCreatedAdvance}
-            />
-          </div>
-        )}
-      </PersonModalFormScroll>
+  )
 
-      <PersonRegisterModalStickyFooter>
+  const content = (
+    <>
+      <WizardBody>
+        {!isQuick && (
+        <StepRail aria-label={isEdit ? '수정 단계' : '등록 단계'}>
+          {WIZARD_STEPS.map(({ step, label, hint, tone, Icon }) => {
+            const isActive = wizardStep === step
+            const { isLocked, lockedTip, count, isDone } = describeStep(step)
+            return (
+              <React.Fragment key={step}>
+                {step === PERSON_FORM_LAST_STEP + 1 && (
+                  <StepRailDivider aria-hidden="true">
+                    {isEdit ? '바로 저장되는 기록' : '등록한 뒤 · 선택'}
+                  </StepRailDivider>
+                )}
+                <StepRailItem
+                  type="button"
+                  $active={isActive}
+                  $tone={tone}
+                  disabled={isLocked || busy}
+                  aria-current={isActive ? 'step' : undefined}
+                  aria-label={`${step}단계 ${label}${count > 0 ? ` · ${count}건` : isDone ? ' · 입력함' : ''}`}
+                  data-tip={lockedTip}
+                  onClick={() => {
+                    if (!isActive) goToWizardStep(step)
+                  }}
+                >
+                  <StepRailIcon
+                    $tone={tone}
+                    $active={isActive}
+                    aria-hidden="true"
+                  >
+                    <Icon size={14} />
+                  </StepRailIcon>
+                  <StepRailText>
+                    <StepRailLabel>{label}</StepRailLabel>
+                    <StepRailHint>{hint}</StepRailHint>
+                  </StepRailText>
+                  {count > 0 ? (
+                    <StepRailCount aria-hidden="true">{count}</StepRailCount>
+                  ) : isDone ? (
+                    <StepRailDone aria-hidden="true">
+                      <LuCheck size={12} />
+                    </StepRailDone>
+                  ) : null}
+                </StepRailItem>
+              </React.Fragment>
+            )
+          })}
+        </StepRail>
+        )}
+        <PersonModalFormScroll ref={scrollContainerRef}>
+          <StepColumn>
+            {isSubmitting && (
+              <BusyBar role="status" aria-live="polite">
+                {isEdit
+                  ? '수정 사항을 저장하는 중...'
+                  : '인물을 등록하는 중...'}
+              </BusyBar>
+            )}
+            {isTenureStep && tenurePersonId && (
+              <PersonTenureStep
+                variant={savedPerson ? 'created' : 'edit'}
+                person={
+                  savedPerson ?? {
+                    id: tenurePersonId,
+                    displayName: editTargetName,
+                    countryId: '',
+                    historicalCountryId: '',
+                    aiTenures: editAiSuggestions?.tenures,
+                  }
+                }
+              />
+            )}
+            {isRelationshipStep && tenurePersonId && (
+              <PersonRelationshipStep
+                variant={savedPerson ? 'created' : 'edit'}
+                // 미등록 상대를 등록할 창 — 이 모달 자신(모달 위 모달)
+                PersonRegisterModal={PersonRegisterViewModal}
+                person={
+                  savedPerson ?? {
+                    id: tenurePersonId,
+                    displayName: editTargetName,
+                    aiRelationships: editAiSuggestions?.relationships,
+                  }
+                }
+              />
+            )}
+            {isOpen && (
+              // 6·7단계에서도 폼은 마운트해 둔다 — '다른 인물 등록'이 직전 주 국적을 이어받는다
+              <div hidden={isAfterSaveStep}>
+                <PersonRegisterView
+                  initialCountryId={initialCountryId}
+                  initialHistoricalCountryId={initialHistoricalCountryId}
+                  resumeDraft={resumeDraft}
+                  initialAiDraft={initialAiDraft}
+                  editPersonId={editPersonId ?? undefined}
+                  layoutMode="single"
+                  formHandleRef={formHandleRef}
+                  onCancel={() => {
+                    void requestClose()
+                  }}
+                  onSuccess={handleSuccess}
+                  onCreated={handleCreated}
+                  onViewDetail={
+                    onViewDetail === false ? undefined : handleViewDetail
+                  }
+                  onDirtyChange={markDirty}
+                  onFormStateChange={setFormState}
+                  wizardStep={wizardStep}
+                  // 수정 모드·빠른 등록의 ⌘↵은 바로 저장
+                  onWizardNext={isEdit || isQuick ? undefined : handleWizardNext}
+                  onInvalidSubmit={handleInvalidSubmit}
+                  onRequestWizardStep={handleRequestStep}
+                  // 빠른 등록은 저장 뒤 단계 없이 완료 다이얼로그(상세 보기 / 다른 인물 등록 / 닫기)로 끝난다
+                  onCreatedAdvance={
+                    isEdit || isQuick ? undefined : handleCreatedAdvance
+                  }
+                />
+              </div>
+            )}
+          </StepColumn>
+        </PersonModalFormScroll>
+      </WizardBody>
+
+      <WizardFooter $alignToColumn={isPage}>
         <FooterHint
+          $keepOnMobile={isQuick}
           $warning={!isAfterSaveStep && !isValid && Boolean(firstError)}
         >
-          {!isEdit && !isAfterSaveStep && Boolean(draftSavedAt) && (
+          {!isEdit && !isQuick && !isAfterSaveStep && Boolean(draftSavedAt) && (
             <DraftSavedBadge
               role="status"
               aria-label="임시 자동 저장됨"
@@ -619,14 +765,24 @@ export function PersonRegisterViewModal({
               자동 저장됨
             </DraftSavedBadge>
           )}
-          {isAfterSaveStep && isEdit ? (
+          {isQuick ? (
+            <MoreDetailBtn
+              type="button"
+              disabled={busy}
+              data-tip={'생몰·약력·소속·가족까지 쓰는 페이지로\n지금 쓴 내용은 그대로 옮겨져요'}
+              onClick={() => continueOnPage(isValid ? 2 : 1)}
+            >
+              <span>자세히 쓰기</span>
+              <FiArrowRight size={14} aria-hidden="true" />
+            </MoreDetailBtn>
+          ) : isAfterSaveStep && isEdit && !isJustCreatedWrapUp ? (
             <FooterReadyGroup>
               <FooterReadyBadge>
                 {isRelationshipStep ? '인간관계는' : '재위·재임은'} 추가·수정할
                 때마다 바로 저장됩니다
               </FooterReadyBadge>
               {isDirty && (
-                <span>1·2단계에서 고친 내용은 수정 완료로 저장하세요</span>
+                <span>1~5단계에서 고친 내용은 수정 완료로 저장하세요</span>
               )}
             </FooterReadyGroup>
           ) : isAfterSaveStep ? (
@@ -667,7 +823,7 @@ export function PersonRegisterViewModal({
                 <span>바로 저장</span>
               </FooterShortcutItem>
             </FooterReadyGroup>
-          ) : wizardStep === 1 ? (
+          ) : wizardStep < PERSON_FORM_LAST_STEP ? (
             <FooterReadyGroup>
               <FooterReadyBadge>✓ 필수 정보 입력 완료</FooterReadyBadge>
               <FooterShortcutItem>
@@ -690,7 +846,43 @@ export function PersonRegisterViewModal({
           )}
         </FooterHint>
         <WizardFooterActions>
-          {isEdit ? (
+          {isJustCreatedWrapUp && justCreated ? (
+            <>
+              {onRegisterAnother && (
+                <WizardFooterStepBtn
+                  type="button"
+                  onClick={onRegisterAnother}
+                  title="같은 국적으로 다음 인물을 1단계부터 등록합니다"
+                >
+                  다른 인물 등록
+                </WizardFooterStepBtn>
+              )}
+              {isTenureStep && (
+                <WizardFooterStepBtn
+                  type="button"
+                  onClick={() => handleViewDetail(justCreated.id)}
+                >
+                  인물 상세로
+                </WizardFooterStepBtn>
+              )}
+              {isTenureStep ? (
+                <WizardPrimaryNextBtn
+                  type="button"
+                  onClick={() => goToWizardStep(7)}
+                >
+                  <span>다음</span>
+                  <FiArrowRight size={15} aria-hidden="true" />
+                </WizardPrimaryNextBtn>
+              ) : (
+                <WizardPrimaryNextBtn
+                  type="button"
+                  onClick={() => handleViewDetail(justCreated.id)}
+                >
+                  인물 상세로
+                </WizardPrimaryNextBtn>
+              )}
+            </>
+          ) : isEdit ? (
             <>
               <PersonRegisterModalCancelBtn
                 type="button"
@@ -727,7 +919,7 @@ export function PersonRegisterViewModal({
               {isRelationshipStep && (
                 <WizardFooterStepBtn
                   type="button"
-                  onClick={() => goToWizardStep(3)}
+                  onClick={() => goToWizardStep(6)}
                 >
                   <FiArrowLeft size={14} aria-hidden="true" />
                   <span>이전 단계</span>
@@ -760,8 +952,8 @@ export function PersonRegisterViewModal({
               {isTenureStep ? (
                 <WizardPrimaryNextBtn
                   type="button"
-                  onClick={() => goToWizardStep(4)}
-                  title="이 인물과 다른 인물의 관계를 기록하는 4단계로 이동합니다 (없으면 창을 닫아도 등록은 끝났습니다)"
+                  onClick={() => goToWizardStep(7)}
+                  title="이 인물과 다른 인물의 관계를 기록하는 7단계로 이동합니다 (없으면 창을 닫아도 등록은 끝났습니다)"
                 >
                   <span>다음 단계</span>
                   <FiArrowRight size={15} aria-hidden="true" />
@@ -777,39 +969,66 @@ export function PersonRegisterViewModal({
             </>
           ) : (
             <>
-              <PersonRegisterModalCancelBtn
-                type="button"
-                onClick={() => {
-                  void requestClose()
-                }}
-                disabled={isSubmitting}
-              >
-                취소
-              </PersonRegisterModalCancelBtn>
-              {wizardStep === 1 ? (
-                <WizardPrimaryNextBtn
+              {wizardStep === 1 && (
+                <PersonRegisterModalCancelBtn
                   type="button"
-                  disabled={busy}
-                  onClick={handleWizardNext}
-                  title="소속(가문·종교·국가)과 가족 관계를 입력하는 2단계로 이동합니다"
+                  onClick={() => {
+                    void requestClose()
+                  }}
+                  disabled={isSubmitting}
                 >
-                  <span>다음 단계</span>
-                  <FiArrowRight size={15} aria-hidden="true" />
-                </WizardPrimaryNextBtn>
+                  취소
+                </PersonRegisterModalCancelBtn>
+              )}
+              {wizardStep > 1 && (
+                <WizardFooterStepBtn
+                  type="button"
+                  onClick={() =>
+                    goToWizardStep((wizardStep - 1) as PersonRegisterWizardStep)
+                  }
+                  disabled={isSubmitting}
+                >
+                  <FiArrowLeft size={14} aria-hidden="true" />
+                  <span>이전</span>
+                </WizardFooterStepBtn>
+              )}
+              {!isQuick && wizardStep < PERSON_FORM_LAST_STEP ? (
+                <>
+                  {/* 필수 칸은 1단계에만 있다 — 2단계부터는 나머지를 건너뛰고 바로 저장할 수 있다 */}
+                  {wizardStep > 1 && (
+                    <PersonRegisterModalCancelBtn
+                      type="button"
+                      disabled={!isValid || busy}
+                      data-tip={
+                        isValid
+                          ? '남은 단계는 비워 두고 지금 저장\n저장 뒤 재위·재임으로 이어져요'
+                          : undefined
+                      }
+                      onClick={() => {
+                        formHandleRef.current?.submit({
+                          continueAfterSave: false,
+                        })
+                      }}
+                    >
+                      지금 등록
+                    </PersonRegisterModalCancelBtn>
+                  )}
+                  <WizardPrimaryNextBtn
+                    type="button"
+                    disabled={busy}
+                    onClick={handleWizardNext}
+                    data-tip={`${WIZARD_STEPS[wizardStep]?.label ?? ''} 단계로 (⌘↵)`}
+                  >
+                    <span>다음</span>
+                    <FiArrowRight size={15} aria-hidden="true" />
+                  </WizardPrimaryNextBtn>
+                </>
               ) : (
                 <>
-                  <WizardFooterStepBtn
-                    type="button"
-                    onClick={() => goToWizardStep(1)}
-                    disabled={isSubmitting}
-                  >
-                    <FiArrowLeft size={14} aria-hidden="true" />
-                    <span>이전 단계</span>
-                  </WizardFooterStepBtn>
                   <PersonRegisterModalCancelBtn
                     type="button"
                     disabled={!isValid || busy}
-                    title="저장 후 재위·재임 단계 없이 같은 국적으로 다음 인물을 바로 등록합니다 (단축키: ⌘/Ctrl + Shift + Enter)"
+                    title="저장 후 같은 국적으로 다음 인물을 바로 등록합니다 (단축키: ⌘/Ctrl + Shift + Enter)"
                     onClick={() => {
                       formHandleRef.current?.submit({
                         continueAfterSave: true,
@@ -834,7 +1053,9 @@ export function PersonRegisterViewModal({
                           ? firstError
                             ? `필수 입력: ${firstError}`
                             : '필수 정보를 입력해야 등록할 수 있습니다'
-                          : '저장한 뒤 재위·재임 단계로 넘어갑니다 (단축키: ⌘/Ctrl + Enter)'
+                          : isQuick
+                            ? '단축키: ⌘/Ctrl + Enter'
+                            : '저장한 뒤 재위·재임 단계로 넘어갑니다 (단축키: ⌘/Ctrl + Enter)'
                     }
                   >
                     {isSubmitting ? '등록 중...' : '인물 등록'}
@@ -843,7 +1064,7 @@ export function PersonRegisterViewModal({
                         {REQUIRED_TOTAL - missingRequired}/{REQUIRED_TOTAL}
                       </ProgressCount>
                     )}
-                    {isValid && !isSubmitting && (
+                    {isValid && !isSubmitting && !isQuick && (
                       <FiArrowRight size={15} aria-hidden="true" />
                     )}
                   </ProgressPrimaryBtn>
@@ -852,14 +1073,158 @@ export function PersonRegisterViewModal({
             </>
           )}
         </WizardFooterActions>
-      </PersonRegisterModalStickyFooter>
+      </WizardFooter>
+    </>
+  )
+
+  if (isPage) {
+    return (
+      <PageShell>
+        <PageHeader>
+          <PageBackBtn
+            type="button"
+            disabled={isSubmitting}
+            onClick={() => {
+              void requestClose()
+            }}
+          >
+            <FiArrowLeft size={15} aria-hidden="true" />
+            <span>돌아가기</span>
+          </PageBackBtn>
+          <PageTitle>{resolvedTitle}</PageTitle>
+          {headerActions}
+        </PageHeader>
+        {content}
+      </PageShell>
+    )
+  }
+
+  return (
+    <RegisterModal
+      isOpen={isOpen}
+      onClose={() => {
+        void requestClose()
+      }}
+      title={resolvedTitle}
+      headerActions={headerActions}
+      // 사건 등록 모달과 같은 크기 — 사건 등록 안에서 열려도 상자가 줄었다 늘었다 하지 않는다.
+      // 빠른 등록은 세 칸뿐이라 내용만큼만.
+      {...(isQuick
+        ? { maxWidth: 'min(720px, 96vw)', minHeight: '0' }
+        : {
+            maxWidth: WORKSPACE_REGISTER_MODAL_SIZE.singleWidth,
+            height: WORKSPACE_REGISTER_MODAL_SIZE.height,
+            maxHeight: WORKSPACE_REGISTER_MODAL_SIZE.height,
+          })}
+      fullBleedOnMobile
+      closeOnEsc={!isSubmitting}
+      closeOnOverlayClick={!isSubmitting}
+    >
+      {content}
     </RegisterModal>
   )
 }
 
-/** 단계 알약 — 갈 수 없는 단계(저장 전 3·4단계, 저장 뒤 1·2단계)는 흐리게 */
-const WizardStepPill = styled(HeaderWizardStepBtn)`
-  &:disabled:not([aria-current]) {
+/** 페이지 — 화면 높이에 맞춘 한 장. 머리·푸터는 제자리, 가운데 폼만 스크롤(모달과 같은 구조) */
+const PageShell = styled.div`
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: ${({ theme }) => theme.colors.background.primary};
+`
+
+const PageHeader = styled.header`
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px 10px 18px;
+
+  @media (max-width: 768px) {
+    padding: 10px 16px;
+  }
+`
+
+const PageBackBtn = styled.button`
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.045)'};
+  }
+`
+
+const PageTitle = styled.h1`
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+/** 페이지에선 단추가 화면 끝으로 멀어지지 않게 폼 한 줄 폭(StepColumn)에 맞춘다 — 왼쪽은 단계 목록 폭만큼 비운다 */
+const WizardFooter = styled(PersonRegisterModalStickyFooter)<{
+  $alignToColumn: boolean
+}>`
+  ${({ $alignToColumn }) =>
+    $alignToColumn
+      ? `
+    @media (min-width: 861px) {
+      padding-left: calc(212px + max(32px, (100% - 212px - 760px) / 2));
+      padding-right: max(32px, (100% - 212px - 760px) / 2);
+    }
+  `
+      : ''}
+`
+
+const MoreDetailBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  margin-left: -8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.045)'};
+  }
+  &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
@@ -906,86 +1271,11 @@ const HeaderContextBadgeText = styled.span`
   white-space: nowrap;
 `
 
-const SectionJumpBadge = styled.span<{ $done?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 4px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  background: ${({ $done, theme }) =>
-    $done
-      ? theme.mode === 'dark'
-        ? 'rgba(16, 185, 129, 0.2)'
-        : 'rgba(16, 185, 129, 0.14)'
-      : theme.mode === 'dark'
-        ? 'rgba(115, 115, 115, 0.24)'
-        : 'rgba(115, 115, 115, 0.12)'};
-  color: ${({ $done, theme }) =>
-    $done
-      ? theme.mode === 'dark'
-        ? '#6ee7b7'
-        : '#047857'
-      : theme.colors.primary};
-`
-
-const LayoutModeToggleBtn = styled.button<{ $active?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? 'rgba(115, 115, 115, 0.35)'
-          : 'rgba(115, 115, 115, 0.28)'
-        : theme.colors.border.light};
-  background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? 'rgba(115, 115, 115, 0.14)'
-        : 'rgba(115, 115, 115, 0.06)'
-      : 'transparent'};
-  color: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#f0f0f0'
-        : theme.colors.primary
-      : theme.colors.text.secondary};
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    color 0.14s ease,
-    border-color 0.14s ease,
-    background-color 0.14s ease;
-
-  @media (max-width: 1180px) {
-    display: none;
-  }
-
-  &:hover,
-  &:focus-visible {
-    color: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
-    outline: none;
-  }
-`
-
 const HeaderResetBtn = styled.button`
   height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
@@ -1010,20 +1300,175 @@ const HeaderResetBtn = styled.button`
   }
 `
 
-const PersonModalFormScroll = styled(PersonRegisterModalFormScroll)<{
-  $layoutMode: 'split' | 'single'
-}>`
+const PersonModalFormScroll = styled(PersonRegisterModalFormScroll)`
+  flex: 1;
+  min-width: 0;
   overflow-x: hidden;
+`
 
-  ${({ $layoutMode }) =>
-    $layoutMode === 'split'
-      ? `
-    @media (min-width: 1180px) {
-      overflow-y: hidden;
-      padding: 22px 28px;
-    }
-  `
-      : ''}
+/** 왼쪽 단계 목록 + 오른쪽 한 열 폼 — 셸의 세로 flex 안에서 가로로 나눈다 */
+const WizardBody = styled.div`
+  flex: 1;
+  min-height: 0;
+  display: flex;
+
+  @media (max-width: 860px) {
+    flex-direction: column;
+  }
+`
+
+/** 한 단계 = 한 열 — 넓은 모달에서도 칸이 늘어지지 않게 가운데 한 줄 폭 */
+const StepColumn = styled.div`
+  max-width: 760px;
+  margin: 0 auto;
+`
+
+/** 단계 목록 — 테·면 없는 세로 목록. 지금 단계만 옅은 면 알약 */
+const StepRail = styled.nav`
+  flex: 0 0 212px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 22px 10px 22px 18px;
+  overflow-y: auto;
+
+  @media (max-width: 860px) {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 4px;
+    padding: 10px 16px 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+`
+
+const StepRailDivider = styled.div`
+  margin: 12px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+
+  @media (max-width: 860px) {
+    display: none;
+  }
+`
+
+const StepRailItem = styled.button<{ $active: boolean; $tone: string }>`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px 7px 7px;
+  border: none;
+  border-radius: 12px;
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.045)'
+      : 'transparent'};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover:not(:disabled):not([aria-current]) {
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.04)'
+        : 'rgba(15, 23, 42, 0.03)'};
+  }
+  &:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ $tone }) => $tone};
+    outline-offset: 1px;
+  }
+
+  @media (max-width: 860px) {
+    width: auto;
+    flex: 0 0 auto;
+    padding: 5px 10px 5px 5px;
+    border-radius: 999px;
+  }
+`
+
+const StepRailIcon = styled.span<{ $tone: string; $active: boolean }>`
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: ${({ $tone }) => $tone};
+  background: ${({ $tone, $active }) =>
+    `color-mix(in srgb, ${$tone} ${$active ? 22 : 11}%, transparent)`};
+  transition: background 0.15s ease;
+`
+
+const StepRailText = styled.span`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+`
+
+const StepRailLabel = styled.span`
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+`
+
+const StepRailHint = styled.span`
+  font-size: 11px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  @media (max-width: 860px) {
+    display: none;
+  }
+`
+
+const StepRailCount = styled.span`
+  flex: 0 0 auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(15, 23, 42, 0.06)'};
+`
+
+const StepRailDone = styled.span`
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#6ee7b7' : '#047857')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(16, 185, 129, 0.2)'
+      : 'rgba(16, 185, 129, 0.14)'};
 `
 
 const BusyBar = styled.div`
@@ -1037,7 +1482,7 @@ const BusyBar = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
-const FooterHint = styled.div<{ $warning?: boolean }>`
+const FooterHint = styled.div<{ $warning?: boolean; $keepOnMobile?: boolean }>`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1050,7 +1495,7 @@ const FooterHint = styled.div<{ $warning?: boolean }>`
     $warning ? theme.colors.text.secondary : theme.colors.text.tertiary};
 
   @media (max-width: 768px) {
-    display: none;
+    display: ${({ $keepOnMobile }) => ($keepOnMobile ? 'flex' : 'none')};
   }
 `
 
@@ -1067,11 +1512,6 @@ const DraftSavedBadge = styled.span`
     theme.mode === 'dark'
       ? 'rgba(16, 185, 129, 0.14)'
       : 'rgba(16, 185, 129, 0.1)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(16, 185, 129, 0.28)'
-        : 'rgba(16, 185, 129, 0.22)'};
 `
 
 const DraftSavedDot = styled.span`
@@ -1086,17 +1526,13 @@ const FooterJumpButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 11px;
+  padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(115, 115, 115, 0.32)'
-        : 'rgba(115, 115, 115, 0.24)'};
+  border: none;
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(115, 115, 115, 0.14)'
-      : 'rgba(115, 115, 115, 0.07)'};
+      ? 'rgba(255, 255, 255, 0.06)'
+      : 'rgba(15, 23, 42, 0.045)'};
   color: ${({ theme }) =>
     theme.mode === 'dark' ? '#f0f0f0' : theme.colors.primary};
   font: inherit;
@@ -1113,9 +1549,8 @@ const FooterJumpButton = styled.button`
   &:focus-visible {
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(115, 115, 115, 0.22)'
-        : 'rgba(115, 115, 115, 0.13)'};
-    border-color: ${({ theme }) => theme.colors.primary};
+        ? 'rgba(255, 255, 255, 0.1)'
+        : 'rgba(15, 23, 42, 0.075)'};
     outline: none;
   }
 `

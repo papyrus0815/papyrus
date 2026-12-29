@@ -97,22 +97,33 @@ export const FormGroupTitle = styled.h3`
   flex-wrap: wrap;
   gap: 8px;
   width: 100%;
-  margin: 0 0 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
-  font-size: 14px;
+  /* 밑줄·점 대신 섹션 아이콘(FormGroupIcon)이 경계를 맡는다 — 사건 상세 섹션 머리와 같은 결 */
+  margin: 0 0 8px;
+  padding-bottom: 0;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.35;
   color: ${({ theme }) => theme.colors.text.primary};
+`
 
-  &::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: ${({ theme }) => theme.colors.primary};
-    transition: background-color 0.2s ease;
+/** 섹션 머리 아이콘 — 옅은 색 원 안의 Lucide 아이콘(사건 상세 SectionIconDot과 같은 결) */
+export const FormGroupIcon = styled.span<{ $tone: string }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: ${({ $tone, theme }) =>
+    theme.mode === 'dark' ? `color-mix(in srgb, ${$tone} 70%, #ffffff)` : $tone};
+  background: ${({ $tone, theme }) =>
+    `color-mix(in srgb, ${$tone} ${theme.mode === 'dark' ? 22 : 12}%, transparent)`};
+
+  svg {
+    width: 15px;
+    height: 15px;
   }
 `
 
@@ -125,12 +136,12 @@ export const FormGroupSummaryBadge = styled.span`
   font-size: 11.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.primary};
+  /* primary는 다크에서 바탕과 같은 톤이라 글자가 사라졌다 — 보조 글자색으로 */
+  color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(128, 128, 128, 0.16)'
-      : 'rgba(128, 128, 128, 0.08)'};
-  border: 1px solid rgba(128, 128, 128, 0.22);
+      ? 'rgba(255, 255, 255, 0.06)'
+      : 'rgba(15, 23, 42, 0.045)'};
 `
 
 export const CoreDivider = styled.div`
@@ -219,14 +230,9 @@ export const ProfileHeader = styled.div`
   /* 오른쪽 끝도 아래 필드 열(680px) 끝에 맞춘다 — 넓은 페이지에서 판만 화면 끝까지 늘어나지 않게 */
   max-width: calc(172px + 680px + 17px);
   box-sizing: border-box;
-  margin: 2px 0 12px;
-  padding: 20px 16px 18px 15px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 6px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'linear-gradient(180deg, rgba(128, 128, 128, 0.07) 0%, rgba(255,255,255,0.02) 62%)'
-      : 'linear-gradient(180deg, rgba(128, 128, 128, 0.06) 0%, rgba(250, 250, 250, 0.7) 62%)'};
+  /* 회색 상자·테를 걷었다 — 칸들이 이미 옅은 면이라 상자 안 면이 겹쳐 '카드 속 카드'가 됐다 */
+  margin: 4px 0 14px;
+  padding: 8px 0 4px;
 
   @media (max-width: 1024px) {
     --profile-avatar-size: 100px;
@@ -237,7 +243,7 @@ export const ProfileHeader = styled.div`
     --profile-avatar-size: 84px;
     grid-template-columns: minmax(0, 1fr);
     row-gap: 18px;
-    padding: 16px 14px;
+    padding: 8px 0 4px;
   }
 `
 
@@ -349,7 +355,10 @@ export const SplitColumnRight = styled.div`
   }
 `
 
-export const PersonFormLayoutWrap = styled.div`
+/** `data-soft-fields` — 이 폼 안의 칸·칩·세그먼트를 테 없는 옅은 면으로(shared/styles/soft-field) */
+export const PersonFormLayoutWrap = styled.div.attrs(
+  () => ({ 'data-soft-fields': '' }) as Record<string, string>,
+)`
   /* 모달 셸의 스크롤 여백(28px)과 겹쳐 머리글 아래 56px 빈 띠가 생기던 것 — 셸 여백만 남긴다. */
   ${FormSectionInner} {
     padding-top: 0;
@@ -412,17 +421,8 @@ export const PersonFormLayoutWrap = styled.div`
     color: ${({ theme }) => theme.colors.text.secondary};
   }
 
-  /* 선택(비필수) 필드 라벨 옆 (선택) 표기 — 사건 등록 폼 OptionalTag와 동일 */
-  ${FieldRow} > ${FieldLabel}:not([data-no-optional]):not(:has(${Required}))::after,
-  ${FieldRow} > :has(> ${FieldLabel}) > ${FieldLabel}:not([data-no-optional]):not(:has(${Required}))::after {
-    content: '(선택)';
-    display: inline-block;
-    white-space: nowrap;
-    margin-left: 4px;
-    font-size: 11.5px;
-    font-weight: 500;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#71717a' : '#8c8c8c')};
-  }
+  /* (제거) 비필수 라벨 옆 '(선택)' — 필수 칸에 붉은 '*'가 있어 나머지는 저절로 선택이다.
+     한 화면에 '(선택)'이 열 번 넘게 반복돼 라벨보다 먼저 읽혔다. */
 
   /* 두 칸 묶음 호환 */
   ${CoreFieldPair} {

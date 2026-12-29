@@ -21,11 +21,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { motion } from 'framer-motion'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom'
 import styled from 'styled-components'
 
-import { goBackOr, pathKeys } from '@/shared/router'
-import { PersonRegisterViewModal } from '@/widgets/country/country-list/ui/person-register-view-modal'
+import { goBackOr, pathKeys, returnTo } from '@/shared/router'
 import { PersonDetailPanel } from '@/widgets/person/person-detail-panel/person-detail-panel'
 import { useRecentPersonsStore } from '@/widgets/person/person-list'
 import { PersonSplitView } from '@/widgets/person/person-side-panel/person-side-panel'
@@ -53,11 +57,10 @@ function findScrollParent(el: HTMLElement | null): HTMLElement | null {
 
 export default function PersonsTimelinePage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const params = useParams<{ personId?: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const personId = params.personId ?? null
-  const [editModalOpen, setEditModalOpen] = useState(false)
-  const [editingPersonId, setEditingPersonId] = useState<string | null>(null)
 
   // 최근 방문 인물 캐시 — 사이드바 '최근' 빠른 접근 그룹용
   const pushRecentPerson = useRecentPersonsStore((store) => store.push)
@@ -227,10 +230,11 @@ export default function PersonsTimelinePage() {
     },
     [markShown, pushRecentPerson],
   )
-  const openEditModal = useCallback((id: string) => {
-    setEditingPersonId(id)
-    setEditModalOpen(true)
-  }, [])
+  /** 수정은 등록·수정 페이지에서 — 저장하거나 나가면 보던 자리(목록의 열린 패널·상세)로 돌아온다 */
+  const openEditPage = useCallback(
+    (id: string) => navigate(pathKeys.personsTimelineEdit(id), returnTo(location)),
+    [location, navigate],
+  )
 
   return (
     <>
@@ -244,14 +248,10 @@ export default function PersonsTimelinePage() {
             // 상세가 되면서 가계도·기업·국가 상세 등 대시보드 밖 진입이 전부 여기로
             // 들어온다. 목록으로 고정 이동시키면 그 맥락이 사라진다.
             onClose={() => goBackOr(navigate, pathKeys.personsTimeline())}
-            onEdit={(id) => {
-              setEditingPersonId(id)
-              setEditModalOpen(true)
-            }}
-            onAdd={() => {
-              setEditingPersonId(null)
-              setEditModalOpen(true)
-            }}
+            onEdit={openEditPage}
+            onAdd={() =>
+              navigate(pathKeys.personsTimelineCreate(), returnTo(location))
+            }
             onLinkedPersonClick={openDetail}
             closeLabel="뒤로"
           />
@@ -269,12 +269,11 @@ export default function PersonsTimelinePage() {
             onClose={closePersonPanel}
             onOpenDetail={openDetail}
             onPersonShown={handlePanelPersonShown}
-            onEdit={openEditModal}
+            onEdit={openEditPage}
             orderedPersonIds={orderedPersonIds}
             onSelectPerson={openPersonPanel}
             pinnedIds={pinnedSet}
             onTogglePin={storeTogglePin}
-            suspendFocusTrap={editModalOpen}
           >
             <PersonInfographicPane
               onPersonClick={openPersonPanel}
@@ -283,13 +282,6 @@ export default function PersonsTimelinePage() {
           </PersonSplitView>
         </motion.div>
       )}
-
-      <PersonRegisterViewModal
-        isOpen={editModalOpen}
-        onClose={() => setEditModalOpen(false)}
-        editPersonId={editingPersonId}
-        onSuccess={() => setEditModalOpen(false)}
-      />
     </>
   )
 }

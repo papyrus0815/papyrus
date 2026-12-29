@@ -1,5 +1,5 @@
 /**
- * 인물 등록 4단계 — 인간관계. 인물을 저장한 **뒤에** 열린다(관계는 두 인물 id가 있어야 한다).
+ * 인물 등록 7단계 — 인간관계. 인물을 저장한 **뒤에** 열린다(관계는 두 인물 id가 있어야 한다).
  *
  * 인물을 AI 초안으로 채웠다면 초안의 인간관계 후보(가족 제외, 최대 5명)를 먼저 보여 준다.
  * - 친밀도는 줄 안의 점(−2…+2)을 눌러 바로 조정한다. 같은 점을 다시 누르면 '기록 없음'.
@@ -275,7 +275,6 @@ export function PersonRelationshipStep({
     >
       <StepTopBar>
         <StepTitleRow>
-          <StepCounterText>4 / 4</StepCounterText>
           <StepHeading id="person-relationship-step-heading">
             인간관계
           </StepHeading>
@@ -288,8 +287,7 @@ export function PersonRelationshipStep({
           <>
             <strong>{person.displayName}</strong>과(와) 관계가 분명한 사람 —
             스승·제자, 맹우, 후원자, 정적, 라이벌 — 을 기록합니다. 가족은
-            2단계에서 이미 다뤘습니다. 없으면 <strong>완료</strong>를 누르면
-            됩니다.
+            가족 단계에서 이미 다뤘습니다. 없으면 비워 두어도 됩니다.
           </>
         ) : (
           <>
@@ -526,23 +524,6 @@ const StepTitleRow = styled.div`
   gap: 9px;
   flex-wrap: wrap;
   min-width: 0;
-`
-
-/** 재위·재임 단계 머리의 '3 / 4'와 같은 칩 */
-const StepCounterText = styled.span`
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#fafafa'};
-  font-size: 11.5px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.03em;
-  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const StepHeading = styled.h2`

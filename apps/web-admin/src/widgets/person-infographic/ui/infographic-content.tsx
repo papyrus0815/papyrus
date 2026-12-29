@@ -36,6 +36,7 @@ import {
   FiSliders,
   FiX,
 } from 'react-icons/fi'
+import { useLocation, useNavigate } from 'react-router-dom'
 import styled, { useTheme } from 'styled-components'
 
 import {
@@ -64,8 +65,8 @@ import {
   ledgerSubtleFill,
 } from '@/entities/event/ui/ledger-tokens'
 import { usePersonsInfographic } from '@/entities/person/api'
+import { pathKeys, returnTo } from '@/shared/router'
 import { LoadingBar } from '@/shared/ui/loading-bar'
-import { PersonRegisterViewModal } from '@/widgets/country/country-list/ui/person-register-view-modal'
 
 import {
   colorForField,
@@ -260,7 +261,18 @@ export function InfographicContent({
     [searchInput, setSearchInput],
   )
 
-  const [formOpen, setFormOpen] = useState(false)
+  const navigate = useNavigate()
+  const location = useLocation()
+  /** 등록 페이지로 — 나라 하나로 좁혀 보던 중이면 그 나라를 채워 둔다 */
+  const openCreatePage = () =>
+    navigate(
+      `${pathKeys.personsTimelineCreate()}${
+        scopes.country.length === 1
+          ? `?countryId=${encodeURIComponent(scopes.country[0])}`
+          : ''
+      }`,
+      returnTo(location),
+    )
   const [extraFilterOpen, setExtraFilterOpen] = useState(false)
   const extraFilterRef = useRef<HTMLDivElement>(null)
 
@@ -676,7 +688,7 @@ export function InfographicContent({
                 <span>분포 · 통계</span>
               </GhostBtn>
             )}
-            <PrimaryBtn type="button" onClick={() => setFormOpen(true)}>
+            <PrimaryBtn type="button" onClick={openCreatePage}>
               <FiPlus size={16} />새 인물 등록
             </PrimaryBtn>
           </Actions>
@@ -1247,17 +1259,6 @@ export function InfographicContent({
           )}
         </div>
       </Wrap>
-
-      <PersonRegisterViewModal
-        isOpen={formOpen}
-        onClose={() => setFormOpen(false)}
-        onSuccess={() => setFormOpen(false)}
-        initialCountryId={
-          scopes.country.length === 1 ? scopes.country[0] : undefined
-        }
-        // 등록 후 '상세 보기'는 모달 기본값(/persons-timeline/:id)으로 바로 상세 진입
-      />
-
     </motion.div>
   )
 }

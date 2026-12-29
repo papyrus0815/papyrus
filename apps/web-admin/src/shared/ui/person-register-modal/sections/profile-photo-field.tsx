@@ -16,6 +16,7 @@ import { FiAlertTriangle, FiCamera, FiPlus, FiUser } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
 import { kitC } from '@/shared/ui/register-form-kit/register-form-kit'
+import { VisuallyHidden } from '@/shared/ui/visually-hidden'
 
 export interface ProfilePhotoFieldProps {
   /** 파일 입력 id — 라벨 htmlFor와 잇는다 */
@@ -112,6 +113,7 @@ export function ProfilePhotoField({
         aria-label={hasPhoto ? '프로필 사진 바꾸기' : '프로필 사진 올리기'}
         aria-describedby={hintId}
         title={hasPhoto ? '눌러서 바꾸기' : undefined}
+        data-tip={hasPhoto ? undefined : '누르기 · 끌어 놓기 · ⌘V\nJPG·PNG·WEBP · 10MB 이하'}
       >
         <Avatar $empty={!hasPhoto} $dragOver={dragOver}>
           {hasPhoto && src ? (
@@ -174,8 +176,8 @@ export function ProfilePhotoField({
         ) : (
           <>
             <Status>{dragOver ? '여기에 놓아 올리기' : '프로필 사진'}</Status>
-            <Meta id={hintId}>누르기 · 끌어 놓기 · ⌘V</Meta>
-            <Spec>JPG·PNG·WEBP · 10MB 이하</Spec>
+            {/* 올리는 방법·규격은 툴팁으로(세 줄 안내가 사진 원보다 무거웠다) — 낭독에는 그대로 */}
+            <VisuallyHidden id={hintId}>누르기 · 끌어 놓기 · ⌘V · JPG·PNG·WEBP · 10MB 이하</VisuallyHidden>
           </>
         )}
       </Caption>
@@ -372,11 +374,6 @@ const Meta = styled.span`
   color: ${({ theme }) => kitC(theme).textSecondary};
 `
 
-const Spec = styled.span`
-  font-size: 11px;
-  line-height: 1.45;
-  color: ${({ theme }) => kitC(theme).textMuted};
-`
 
 const Warning = styled.span`
   display: inline-flex;

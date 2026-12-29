@@ -19,6 +19,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { FiCheck, FiChevronDown, FiClock, FiEdit3, FiMapPin, FiX } from 'react-icons/fi'
+import { softFieldCss } from '@/shared/styles/soft-field'
 import styled, { keyframes } from 'styled-components'
 
 import {
@@ -699,6 +700,8 @@ const Box = styled.div<{ $disabled?: boolean; $open?: boolean }>`
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
   }
+
+  ${softFieldCss({ composite: true })}
 `
 
 const Input = styled.input`

@@ -1,5 +1,6 @@
 import React from 'react'
 
+import { softFieldCss } from '@/shared/styles/soft-field'
 import styled from 'styled-components'
 
 // ─── Styled primitives ────────────────────────────────────────────────────────
@@ -66,6 +67,7 @@ const StyledInput = styled.input<{ $error?: boolean }>`
   @media (max-width: 768px) {
     font-size: 16px;
   }
+  ${softFieldCss()}
 `
 
 const StyledTextarea = styled.textarea<{
@@ -118,6 +120,7 @@ const StyledTextarea = styled.textarea<{
     opacity: 0.5;
     cursor: not-allowed;
   }
+  ${softFieldCss()}
 `
 
 // ─── Public components ────────────────────────────────────────────────────────
