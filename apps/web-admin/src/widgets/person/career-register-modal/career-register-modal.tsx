@@ -16,7 +16,20 @@ import { createPortal } from 'react-dom'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { IconType } from 'react-icons'
 import { FiChevronDown, FiX } from 'react-icons/fi'
+import {
+  LuBriefcase,
+  LuBuilding2,
+  LuChurch,
+  LuFlaskConical,
+  LuNewspaper,
+  LuPalette,
+  LuScale,
+  LuShield,
+  LuStethoscope,
+  LuTrophy,
+} from 'react-icons/lu'
 import styled from 'styled-components'
 
 import { personKeys } from '@/entities/person/query-keys'
@@ -33,6 +46,31 @@ import { militaryUnitTypeLabelKo } from '@/shared/lib/military-unit-type-label'
 import { Z_INDEX } from '@/shared/styles/z-index'
 import { Modal, ModalBody, ModalFooter } from '@/shared/ui/modal'
 import { notify } from '@/shared/ui/toast'
+import {
+  type CareerDateValue,
+  EMPTY_CAREER_DATE,
+  isDateRangeReversed,
+  precisionToSave,
+  toCareerDate,
+} from '@/widgets/person/career-form-kit/career-date'
+import { CareerDateField } from '@/widgets/person/career-form-kit/career-date-field'
+import {
+  CancelBtn,
+  ContinueBtn,
+  DateHint,
+  Field,
+  FieldErrorText,
+  Label,
+  Required,
+  SaveBtn,
+  Spacer,
+  TextArea,
+  TextInput,
+  ToneChip,
+  ToneIcon,
+  ToneTitle,
+  TwoCol,
+} from '@/widgets/person/career-form-kit/career-form-kit'
 
 export type CareerKind =
   | 'military'
@@ -194,6 +232,19 @@ const KIND_CONFIG: Record<CareerKind, KindConfig> = {
   },
 }
 
+/** 분야 알약의 아이콘·색 — 색은 사건 등록의 분야 색과 같은 계열 */
+const KIND_LOOK: Record<CareerKind, { tone: string; Icon: IconType }> = {
+  business: { tone: '#b45309', Icon: LuBuilding2 },
+  military: { tone: '#b91c1c', Icon: LuShield },
+  academic: { tone: '#0e7490', Icon: LuFlaskConical },
+  religious: { tone: '#a16207', Icon: LuChurch },
+  artist: { tone: '#db2777', Icon: LuPalette },
+  athlete: { tone: '#15803d', Icon: LuTrophy },
+  media: { tone: '#0284c7', Icon: LuNewspaper },
+  legal: { tone: '#6d28d9', Icon: LuScale },
+  medical: { tone: '#0d9488', Icon: LuStethoscope },
+}
+
 const KIND_ORDER: CareerKind[] = [
   'business',
   'military',
@@ -257,7 +308,9 @@ export interface PersonCareerEditTarget {
   beat?: string | null
   specialization?: string | null
   startDate?: string | null
+  startDatePrecision?: string | null
   endDate?: string | null
+  endDatePrecision?: string | null
   notes?: string | null
 }
 
@@ -287,11 +340,21 @@ export function CareerRegisterModal({
   const [militaryUnitId, setMilitaryUnitId] = useState('')
   const [positionId, setPositionId] = useState('')
   const [extras, setExtras] = useState<Record<string, string>>({})
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
+  const [startDate, setStartDate] = useState<CareerDateValue>(EMPTY_CAREER_DATE)
+  const [endDate, setEndDate] = useState<CareerDateValue>(EMPTY_CAREER_DATE)
+  const [hasStartError, setHasStartError] = useState(false)
+  const [hasEndError, setHasEndError] = useState(false)
+  /** 창을 다시 채울 때 올린다 — 날짜가 못 된 채 남은 글자까지 비운다 */
+  const [dateFieldKey, setDateFieldKey] = useState(0)
   const [notes, setNotes] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const isEditMode = Boolean(initialCareer?.id)
+
+  const resetDateFields = useCallback(() => {
+    setHasStartError(false)
+    setHasEndError(false)
+    setDateFieldKey((key) => key + 1)
+  }, [])
 
   const cfg = KIND_CONFIG[kind]
 
@@ -419,13 +482,13 @@ export function CareerRegisterModal({
         }
       }
       setExtras(nextExtras)
-      const toIsoDateInput = (iso: string | null | undefined) => {
-        if (!iso) return ''
-        const isoText = String(iso)
-        return isoText.startsWith('-') ? isoText.slice(0, 11) : isoText.slice(0, 10)
-      }
-      setStartDate(toIsoDateInput(initialCareer.startDate))
-      setEndDate(toIsoDateInput(initialCareer.endDate))
+      setStartDate(
+        toCareerDate(initialCareer.startDate, initialCareer.startDatePrecision),
+      )
+      setEndDate(
+        toCareerDate(initialCareer.endDate, initialCareer.endDatePrecision),
+      )
+      resetDateFields()
       setNotes(initialCareer.notes ?? '')
       setSubmitting(false)
       return
@@ -435,20 +498,21 @@ export function CareerRegisterModal({
     setMilitaryUnitId('')
     setPositionId('')
     setExtras({})
-    setStartDate('')
-    setEndDate('')
+    setStartDate(EMPTY_CAREER_DATE)
+    setEndDate(EMPTY_CAREER_DATE)
+    resetDateFields()
     setNotes('')
     setSubmitting(false)
-  }, [open, initialCareer])
+  }, [open, initialCareer, resetDateFields])
 
-  const dateRangeInvalid =
-    startDate.length > 0 && endDate.length > 0 && endDate < startDate
+  const dateRangeInvalid = isDateRangeReversed(startDate, endDate)
+  const hasDateError = hasStartError || hasEndError || dateRangeInvalid
 
   const canSubmit =
     !submitting &&
     positionId.length > 0 &&
     (!cfg.orgRequired || organizationId.length > 0) &&
-    !dateRangeInvalid
+    !hasDateError
 
   const handleKindChange = (next: CareerKind) => {
     if (isEditMode) return
@@ -468,8 +532,10 @@ export function CareerRegisterModal({
         personId,
         organizationId:
           organizationId || (isEditMode ? null : undefined),
-        startDate: startDate || (isEditMode ? null : undefined),
-        endDate: endDate || (isEditMode ? null : undefined),
+        startDate: startDate.iso || (isEditMode ? null : undefined),
+        startDatePrecision: precisionToSave(startDate),
+        endDate: endDate.iso || (isEditMode ? null : undefined),
+        endDatePrecision: precisionToSave(endDate),
         notes: notes.trim() || (isEditMode ? null : undefined),
       }
       // 군사만 Job FK 필드명이 rankId — 나머지는 positionId
@@ -519,8 +585,9 @@ export function CareerRegisterModal({
         setMilitaryUnitId('')
         setPositionId('')
         setExtras({})
-        setStartDate('')
-        setEndDate('')
+        setStartDate(EMPTY_CAREER_DATE)
+        setEndDate(EMPTY_CAREER_DATE)
+        resetDateFields()
         setNotes('')
       } else {
         onClose()
@@ -545,11 +612,15 @@ export function CareerRegisterModal({
     <Modal
       isOpen={open}
       onClose={onClose}
-      title={isEditMode ? '경력 수정' : '경력 등록'}
+      title={
+        <ToneTitle tone="#b45309" icon={<LuBriefcase size={15} />}>
+          {isEditMode ? '경력 수정' : '경력 등록'}
+        </ToneTitle>
+      }
       subtitle="분야를 고르고 조직·직급을 선택하세요. 조직이 목록에 없으면 조직 관리에서 먼저 등록해야 합니다."
       maxWidth="600px"
     >
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} data-soft-fields="">
         <ModalBody>
           <Field>
             <Label>
@@ -561,13 +632,15 @@ export function CareerRegisterModal({
                   kindValue === 'military' &&
                   !isEditMode &&
                   Boolean(onSwitchToMilitaryTenure)
+                const { tone, Icon } = KIND_LOOK[kindValue]
                 return (
-                  <KindChip
+                  <ToneChip
                     key={kindValue}
                     type="button"
                     role="radio"
                     aria-checked={kind === kindValue}
                     $active={kind === kindValue}
+                    $tone={tone}
                     disabled={isEditMode && kind !== kindValue}
                     title={
                       isMilitaryRedirect
@@ -576,10 +649,13 @@ export function CareerRegisterModal({
                     }
                     onClick={() => handleKindChange(kindValue)}
                   >
+                    <ToneIcon $tone={tone} $size={26} aria-hidden="true">
+                      <Icon size={14} />
+                    </ToneIcon>
                     {isMilitaryRedirect
                       ? '군사 보직 →'
                       : KIND_CONFIG[kindValue].label}
-                  </KindChip>
+                  </ToneChip>
                 )
               })}
             </KindGrid>
@@ -660,29 +736,26 @@ export function CareerRegisterModal({
             </TwoCol>
           )}
 
-          <TwoCol>
-            <Field>
-              <Label>시작일</Label>
-              <TextInput
-                type="date"
-                value={startDate}
-                onChange={(event) => setStartDate(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <Label>종료일</Label>
-              <TextInput
-                type="date"
-                value={endDate}
-                onChange={(event) => setEndDate(event.target.value)}
-              />
-            </Field>
+          <TwoCol key={dateFieldKey}>
+            <CareerDateField
+              label="시작일"
+              value={startDate}
+              onChange={setStartDate}
+              onErrorChange={setHasStartError}
+              hasRangeError={dateRangeInvalid}
+            />
+            <CareerDateField
+              label="종료일"
+              value={endDate}
+              onChange={setEndDate}
+              onErrorChange={setHasEndError}
+              hasRangeError={dateRangeInvalid}
+            />
           </TwoCol>
-
-          {dateRangeInvalid && (
-            <FieldErrorText role="alert">
-              종료일이 시작일보다 빠릅니다.
-            </FieldErrorText>
+          {dateRangeInvalid ? (
+            <FieldErrorText role="alert">종료일이 시작일보다 빠릅니다.</FieldErrorText>
+          ) : (
+            <DateHint>연도만 알면 연도만, 월까지 알면 월까지만 적어도 됩니다.</DateHint>
           )}
 
           <Field>
@@ -933,33 +1006,6 @@ function SearchPicker({
 }
 
 // ────── styled ──────
-const Field = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-`
-
-const TwoCol = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-`
-
-const Label = styled.label`
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.tertiary : '#666666'};
-`
-
-const Required = styled.span`
-  color: #ef4444;
-  text-transform: none;
-`
-
 const KindGrid = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -973,12 +1019,7 @@ const MilitaryTenureGuideBanner = styled.div`
   gap: 8px;
   margin-top: 4px;
   padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.35)'
-        : 'rgba(128, 128, 128, 0.25)'};
+  border-radius: 16px;
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(128, 128, 128, 0.12)'
@@ -1000,8 +1041,8 @@ const MilitaryTenureGuideText = styled.p`
 `
 
 const MilitaryTenureSwitchBtn = styled.button`
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
   border: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
   color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
@@ -1013,87 +1054,6 @@ const MilitaryTenureSwitchBtn = styled.button`
   &:hover {
     background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
     border-color: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
-  }
-`
-
-const KindChip = styled.button<{ $active: boolean }>`
-  padding: 7px 14px;
-  font-size: 13px;
-  font-weight: 700;
-  border-radius: 999px;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active
-        ? '#525252'
-        : theme.mode === 'dark'
-          ? 'rgba(255,255,255,0.12)'
-          : '#e5e5e5'};
-  background: ${({ $active, theme }) =>
-    $active
-      ? 'rgba(128, 128, 128, 0.14)'
-      : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.04)'
-        : '#fff'};
-  color: ${({ $active, theme }) =>
-    $active
-      ? '#525252'
-      : theme.mode === 'dark'
-        ? theme.colors.text.secondary
-        : '#525252'};
-`
-
-const fieldBase = `
-  width: 100%;
-  border-radius: 12px;
-  padding: 12px 16px;
-  font-size: 14px;
-  font-weight: 500;
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
-`
-
-const TextInput = styled.input`
-  ${fieldBase}
-  border: 1px solid
-    ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
-  &:focus {
-    border-color: #525252;
-    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.14);
-  }
-  &::placeholder {
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#8c8c8c'};
-  }
-`
-
-const TextArea = styled.textarea`
-  ${fieldBase}
-  resize: vertical;
-  line-height: 1.6;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
-  &:focus {
-    border-color: #525252;
-    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.14);
-  }
-  &::placeholder {
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#8c8c8c'};
   }
 `
 
@@ -1153,7 +1113,7 @@ const PickerDropdown = styled.div`
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#1e2230' : '#fff')};
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#212121' : '#fff')};
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
 `
 
@@ -1194,70 +1154,4 @@ const PickerHint = styled.div`
   font-size: 12.5px;
   color: ${({ theme }) =>
     theme.mode === 'dark' ? theme.colors.text.tertiary : '#8c8c8c'};
-`
-
-const FieldErrorText = styled.div`
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #ef4444;
-`
-
-const Spacer = styled.div`
-  flex: 1;
-`
-
-const baseBtn = `
-  padding: 11px 20px;
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  border-radius: 12px;
-  border: none;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, transform 0.1s;
-`
-
-const SaveBtn = styled.button`
-  ${baseBtn}
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  &:hover:not(:disabled) {
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
-  }
-`
-
-const ContinueBtn = styled.button`
-  ${baseBtn}
-  background: transparent;
-  color: #525252;
-  border: 1px solid rgba(128, 128, 128, 0.55);
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  &:hover:not(:disabled) {
-    background: rgba(128, 128, 128, 0.08);
-  }
-`
-
-const CancelBtn = styled.button`
-  ${baseBtn}
-  background: transparent;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.secondary : '#525252'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  &:hover:not(:disabled) {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.04)'};
-  }
 `

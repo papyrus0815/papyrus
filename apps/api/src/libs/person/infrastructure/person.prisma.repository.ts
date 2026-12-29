@@ -652,6 +652,12 @@ const REGNAL_ERAS_ORDER = {
 /**
  * Prisma 기반 인물 Repository 구현체
  */
+/** 경력·학력 날짜를 어디까지 아는가 — 'year' | 'month' | 'day', null=이전 기록(전체 날짜) */
+interface CareerDatePrecisions {
+  startDatePrecision?: string | null
+  endDatePrecision?: string | null
+}
+
 @Injectable()
 export class PersonPrismaRepository implements IPersonRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -1233,7 +1239,9 @@ export class PersonPrismaRepository implements IPersonRepository {
       position: career.position,
       termNumber: career.termNumber,
       startDate: career.startDate?.toISOString() || null,
+      startDatePrecision: career.startDatePrecision ?? null,
       endDate: career.endDate?.toISOString() || null,
+      endDatePrecision: career.endDatePrecision ?? null,
       notes: career.notes,
       createdAt: career.createdAt.toISOString(),
       updatedAt: career.updatedAt.toISOString(),
@@ -1252,7 +1260,9 @@ export class PersonPrismaRepository implements IPersonRepository {
       title: career.title,
       level: career.level,
       startDate: career.startDate?.toISOString() || null,
+      startDatePrecision: career.startDatePrecision ?? null,
       endDate: career.endDate?.toISOString() || null,
+      endDatePrecision: career.endDatePrecision ?? null,
       notes: career.notes,
       createdAt: career.createdAt.toISOString(),
       updatedAt: career.updatedAt.toISOString(),
@@ -1271,7 +1281,9 @@ export class PersonPrismaRepository implements IPersonRepository {
       department: career.department,
       researchField: career.researchField,
       startDate: career.startDate?.toISOString() || null,
+      startDatePrecision: career.startDatePrecision ?? null,
       endDate: career.endDate?.toISOString() || null,
+      endDatePrecision: career.endDatePrecision ?? null,
       notes: career.notes,
       createdAt: career.createdAt.toISOString(),
       updatedAt: career.updatedAt.toISOString(),
@@ -1291,7 +1303,9 @@ export class PersonPrismaRepository implements IPersonRepository {
       position: career.position,
       jerseyNumber: career.jerseyNumber,
       startDate: career.startDate?.toISOString() || null,
+      startDatePrecision: career.startDatePrecision ?? null,
       endDate: career.endDate?.toISOString() || null,
+      endDatePrecision: career.endDatePrecision ?? null,
       notes: career.notes,
       createdAt: career.createdAt.toISOString(),
       updatedAt: career.updatedAt.toISOString(),
@@ -1311,7 +1325,9 @@ export class PersonPrismaRepository implements IPersonRepository {
       denominationId: career.denominationId,
       title: career.title,
       startDate: career.startDate?.toISOString() || null,
+      startDatePrecision: career.startDatePrecision ?? null,
       endDate: career.endDate?.toISOString() || null,
+      endDatePrecision: career.endDatePrecision ?? null,
       notes: career.notes,
       createdAt: career.createdAt.toISOString(),
       updatedAt: career.updatedAt.toISOString(),
@@ -1330,7 +1346,9 @@ export class PersonPrismaRepository implements IPersonRepository {
       genre: career.genre,
       artField: career.artField,
       startDate: career.startDate?.toISOString() || null,
+      startDatePrecision: career.startDatePrecision ?? null,
       endDate: career.endDate?.toISOString() || null,
+      endDatePrecision: career.endDatePrecision ?? null,
       notes: career.notes,
       createdAt: career.createdAt.toISOString(),
       updatedAt: career.updatedAt.toISOString(),
@@ -1349,7 +1367,9 @@ export class PersonPrismaRepository implements IPersonRepository {
       department: career.department,
       beat: career.beat,
       startDate: career.startDate?.toISOString() || null,
+      startDatePrecision: career.startDatePrecision ?? null,
       endDate: career.endDate?.toISOString() || null,
+      endDatePrecision: career.endDatePrecision ?? null,
       notes: career.notes,
       createdAt: career.createdAt.toISOString(),
       updatedAt: career.updatedAt.toISOString(),
@@ -1367,7 +1387,9 @@ export class PersonPrismaRepository implements IPersonRepository {
       organizationId: career.organizationId,
       specialization: career.specialization,
       startDate: career.startDate?.toISOString() || null,
+      startDatePrecision: career.startDatePrecision ?? null,
       endDate: career.endDate?.toISOString() || null,
+      endDatePrecision: career.endDatePrecision ?? null,
       notes: career.notes,
       createdAt: career.createdAt.toISOString(),
       updatedAt: career.updatedAt.toISOString(),
@@ -1386,7 +1408,9 @@ export class PersonPrismaRepository implements IPersonRepository {
       specialization: career.specialization,
       department: career.department,
       startDate: career.startDate?.toISOString() || null,
+      startDatePrecision: career.startDatePrecision ?? null,
       endDate: career.endDate?.toISOString() || null,
+      endDatePrecision: career.endDatePrecision ?? null,
       notes: career.notes,
       createdAt: career.createdAt.toISOString(),
       updatedAt: career.updatedAt.toISOString(),
@@ -1407,7 +1431,9 @@ export class PersonPrismaRepository implements IPersonRepository {
       status: education.status,
       studentNumber: education.studentNumber,
       startDate: education.startDate?.toISOString() || null,
+      startDatePrecision: education.startDatePrecision ?? null,
       endDate: education.endDate?.toISOString() || null,
+      endDatePrecision: education.endDatePrecision ?? null,
       notes: education.notes,
       createdAt: education.createdAt.toISOString(),
       updatedAt: education.updatedAt.toISOString(),
@@ -1422,6 +1448,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       category: award.category,
       awardingBody: award.awardingBody,
       awardDate: award.awardDate?.toISOString() || null,
+      awardDatePrecision: award.awardDatePrecision ?? null,
       description: award.description,
       createdAt: award.createdAt.toISOString(),
       updatedAt: award.updatedAt.toISOString(),
@@ -2524,7 +2551,9 @@ export class PersonPrismaRepository implements IPersonRepository {
             department: true,
             studentNumber: true,
             startDate: true,
+            startDatePrecision: true,
             endDate: true,
+            endDatePrecision: true,
             status: true,
             notes: true,
             organization: { select: { id: true, name: true } },
@@ -2539,6 +2568,7 @@ export class PersonPrismaRepository implements IPersonRepository {
             category: true,
             awardingBody: true,
             awardDate: true,
+            awardDatePrecision: true,
             description: true,
           },
           orderBy: { awardDate: Prisma.SortOrder.desc },
@@ -2552,7 +2582,8 @@ export class PersonPrismaRepository implements IPersonRepository {
           select: {
             id: true, timelineTitle: true, showPositionInfo: true,
             branch: true, position: true, termNumber: true,
-            startDate: true, endDate: true, notes: true,
+            startDate: true, startDatePrecision: true,
+            endDate: true, endDatePrecision: true, notes: true,
             militaryUnitId: true,
             rank: { select: { id: true, title: true } },
             organization: { select: { id: true, name: true } },
@@ -2566,7 +2597,8 @@ export class PersonPrismaRepository implements IPersonRepository {
           select: {
             id: true, timelineTitle: true, showPositionInfo: true,
             title: true, level: true,
-            startDate: true, endDate: true, notes: true,
+            startDate: true, startDatePrecision: true,
+            endDate: true, endDatePrecision: true, notes: true,
             position: { select: { id: true, title: true } },
             organization: { select: { id: true, name: true } },
           },
@@ -2576,7 +2608,8 @@ export class PersonPrismaRepository implements IPersonRepository {
           select: {
             id: true, timelineTitle: true, showPositionInfo: true,
             department: true, researchField: true,
-            startDate: true, endDate: true, notes: true,
+            startDate: true, startDatePrecision: true,
+            endDate: true, endDatePrecision: true, notes: true,
             position: { select: { id: true, title: true } },
             organization: { select: { id: true, name: true } },
           },
@@ -2586,7 +2619,8 @@ export class PersonPrismaRepository implements IPersonRepository {
           select: {
             id: true, timelineTitle: true, showPositionInfo: true,
             title: true,
-            startDate: true, endDate: true, notes: true,
+            startDate: true, startDatePrecision: true,
+            endDate: true, endDatePrecision: true, notes: true,
             position: { select: { id: true, title: true } },
             organization: { select: { id: true, name: true } },
           },
@@ -2596,7 +2630,8 @@ export class PersonPrismaRepository implements IPersonRepository {
           select: {
             id: true, timelineTitle: true, showPositionInfo: true,
             genre: true, artField: true,
-            startDate: true, endDate: true, notes: true,
+            startDate: true, startDatePrecision: true,
+            endDate: true, endDatePrecision: true, notes: true,
             position: { select: { id: true, title: true } },
             organization: { select: { id: true, name: true } },
           },
@@ -2606,7 +2641,8 @@ export class PersonPrismaRepository implements IPersonRepository {
           select: {
             id: true, timelineTitle: true, showPositionInfo: true,
             sport: true, position: true, jerseyNumber: true,
-            startDate: true, endDate: true, notes: true,
+            startDate: true, startDatePrecision: true,
+            endDate: true, endDatePrecision: true, notes: true,
             job: { select: { id: true, title: true } },
             organization: { select: { id: true, name: true } },
           },
@@ -2616,7 +2652,8 @@ export class PersonPrismaRepository implements IPersonRepository {
           select: {
             id: true, timelineTitle: true, showPositionInfo: true,
             department: true, beat: true,
-            startDate: true, endDate: true, notes: true,
+            startDate: true, startDatePrecision: true,
+            endDate: true, endDatePrecision: true, notes: true,
             position: { select: { id: true, title: true } },
             organization: { select: { id: true, name: true } },
           },
@@ -2626,7 +2663,8 @@ export class PersonPrismaRepository implements IPersonRepository {
           select: {
             id: true, timelineTitle: true, showPositionInfo: true,
             specialization: true,
-            startDate: true, endDate: true, notes: true,
+            startDate: true, startDatePrecision: true,
+            endDate: true, endDatePrecision: true, notes: true,
             position: { select: { id: true, title: true } },
             organization: { select: { id: true, name: true } },
           },
@@ -2636,7 +2674,8 @@ export class PersonPrismaRepository implements IPersonRepository {
           select: {
             id: true, timelineTitle: true, showPositionInfo: true,
             department: true, specialization: true,
-            startDate: true, endDate: true, notes: true,
+            startDate: true, startDatePrecision: true,
+            endDate: true, endDatePrecision: true, notes: true,
             position: { select: { id: true, title: true } },
             organization: { select: { id: true, name: true } },
           },
@@ -3576,42 +3615,69 @@ export class PersonPrismaRepository implements IPersonRepository {
 
   /**
    * 경력·학력 시작일/종료일 역전 검증 (종료일이 시작일보다 앞설 수 없음).
+   * 둘 중 덜 아는 쪽까지만 견준다 — '1950년 3월 ~ 1950년'은 종료가 1950-01-01로 채워져 있어도 역전이 아니다.
    */
   private assertCareerDateRange(
     startDate?: Date | null,
     endDate?: Date | null,
+    precision: CareerDatePrecisions = {},
   ): void {
-    if (startDate && endDate && endDate.getTime() < startDate.getTime()) {
+    if (!startDate || !endDate) return
+    const known = [precision.startDatePrecision, precision.endDatePrecision]
+    const comparable = (date: Date) => {
+      if (known.includes('year')) return date.getUTCFullYear()
+      if (known.includes('month')) return date.getUTCFullYear() * 12 + date.getUTCMonth()
+      return date.getTime()
+    }
+    if (comparable(endDate) < comparable(startDate)) {
       throw new BadRequestException('종료일이 시작일보다 앞설 수 없습니다.')
     }
   }
 
+  /** 날짜가 바뀌면 정밀도도 함께 정한다 — 안 보냈거나 날짜를 비웠으면 null(옛 '연도만' 표시가 새 날짜에 남지 않게) */
   private async resolveAndAssertUpdateCareerDates(
     delegate: {
-      findUnique: (args: any) => Promise<{ startDate?: Date | null; endDate?: Date | null } | null>
+      findUnique: (args: any) => Promise<
+        ({ startDate?: Date | null; endDate?: Date | null } & CareerDatePrecisions) | null
+      >
     },
     id: string,
     startDateInput?: string | Date | null,
     endDateInput?: string | Date | null,
-  ): Promise<{ startDate?: Date | null; endDate?: Date | null }> {
+    precision: CareerDatePrecisions = {},
+  ): Promise<{ startDate?: Date | null; endDate?: Date | null } & CareerDatePrecisions> {
     const nextStart = this.toCareerDate(startDateInput)
     const nextEnd = this.toCareerDate(endDateInput)
+    const startPrecision = nextStart ? (precision.startDatePrecision ?? null) : null
+    const endPrecision = nextEnd ? (precision.endDatePrecision ?? null) : null
     if (startDateInput !== undefined || endDateInput !== undefined) {
-      let effectiveStart = nextStart
-      let effectiveEnd = nextEnd
-      if (startDateInput === undefined || endDateInput === undefined) {
-        const current = await delegate.findUnique({
-          where: { id },
-          select: { startDate: true, endDate: true },
-        })
-        if (startDateInput === undefined) effectiveStart = current?.startDate ?? null
-        if (endDateInput === undefined) effectiveEnd = current?.endDate ?? null
-      }
-      this.assertCareerDateRange(effectiveStart, effectiveEnd)
+      const current =
+        startDateInput === undefined || endDateInput === undefined
+          ? await delegate.findUnique({
+              where: { id },
+              select: {
+                startDate: true,
+                endDate: true,
+                startDatePrecision: true,
+                endDatePrecision: true,
+              },
+            })
+          : null
+      this.assertCareerDateRange(
+        startDateInput === undefined ? current?.startDate : nextStart,
+        endDateInput === undefined ? current?.endDate : nextEnd,
+        {
+          startDatePrecision:
+            startDateInput === undefined ? current?.startDatePrecision : startPrecision,
+          endDatePrecision: endDateInput === undefined ? current?.endDatePrecision : endPrecision,
+        },
+      )
     }
     return {
-      ...(startDateInput !== undefined ? { startDate: nextStart } : {}),
-      ...(endDateInput !== undefined ? { endDate: nextEnd } : {}),
+      ...(startDateInput !== undefined
+        ? { startDate: nextStart, startDatePrecision: startPrecision }
+        : {}),
+      ...(endDateInput !== undefined ? { endDate: nextEnd, endDatePrecision: endPrecision } : {}),
     }
   }
 
@@ -3622,7 +3688,7 @@ export class PersonPrismaRepository implements IPersonRepository {
     const { images, startDate, endDate, ...careerData } = dto
     const resolvedStart = this.toCareerDate(startDate) ?? undefined
     const resolvedEnd = this.toCareerDate(endDate) ?? undefined
-    this.assertCareerDateRange(resolvedStart, resolvedEnd)
+    this.assertCareerDateRange(resolvedStart, resolvedEnd, dto)
 
     const career = await this.prisma.militaryCareer.create({
       data: {
@@ -3646,7 +3712,7 @@ export class PersonPrismaRepository implements IPersonRepository {
     const { images, startDate, endDate, ...careerData } = dto
     const resolvedStart = this.toCareerDate(startDate) ?? undefined
     const resolvedEnd = this.toCareerDate(endDate) ?? undefined
-    this.assertCareerDateRange(resolvedStart, resolvedEnd)
+    this.assertCareerDateRange(resolvedStart, resolvedEnd, dto)
 
     const career = await this.prisma.businessCareer.create({
       data: {
@@ -3669,7 +3735,7 @@ export class PersonPrismaRepository implements IPersonRepository {
     const { images, startDate, endDate, ...careerData } = dto
     const resolvedStart = this.toCareerDate(startDate) ?? undefined
     const resolvedEnd = this.toCareerDate(endDate) ?? undefined
-    this.assertCareerDateRange(resolvedStart, resolvedEnd)
+    this.assertCareerDateRange(resolvedStart, resolvedEnd, dto)
 
     const career = await this.prisma.academicCareer.create({
       data: {
@@ -3692,7 +3758,7 @@ export class PersonPrismaRepository implements IPersonRepository {
     const { images, startDate, endDate, ...careerData } = dto
     const resolvedStart = this.toCareerDate(startDate) ?? undefined
     const resolvedEnd = this.toCareerDate(endDate) ?? undefined
-    this.assertCareerDateRange(resolvedStart, resolvedEnd)
+    this.assertCareerDateRange(resolvedStart, resolvedEnd, dto)
 
     const career = await this.prisma.athleteCareer.create({
       data: {
@@ -3715,7 +3781,7 @@ export class PersonPrismaRepository implements IPersonRepository {
     const { images, startDate, endDate, religion, denomination, rank, ...careerData } = dto
     const resolvedStart = this.toCareerDate(startDate) ?? undefined
     const resolvedEnd = this.toCareerDate(endDate) ?? undefined
-    this.assertCareerDateRange(resolvedStart, resolvedEnd)
+    this.assertCareerDateRange(resolvedStart, resolvedEnd, dto)
 
     const career = await this.prisma.religiousCareer.create({
       data: {
@@ -3739,7 +3805,7 @@ export class PersonPrismaRepository implements IPersonRepository {
     const { images, startDate, endDate, artForm, style, ...careerData } = dto
     const resolvedStart = this.toCareerDate(startDate) ?? undefined
     const resolvedEnd = this.toCareerDate(endDate) ?? undefined
-    this.assertCareerDateRange(resolvedStart, resolvedEnd)
+    this.assertCareerDateRange(resolvedStart, resolvedEnd, dto)
 
     const career = await this.prisma.artistCareer.create({
       data: {
@@ -3764,7 +3830,7 @@ export class PersonPrismaRepository implements IPersonRepository {
     const { images, startDate, endDate, mediaType, role, ...careerData } = dto
     const resolvedStart = this.toCareerDate(startDate) ?? undefined
     const resolvedEnd = this.toCareerDate(endDate) ?? undefined
-    this.assertCareerDateRange(resolvedStart, resolvedEnd)
+    this.assertCareerDateRange(resolvedStart, resolvedEnd, dto)
 
     const career = await this.prisma.mediaCareer.create({
       data: {
@@ -3790,7 +3856,7 @@ export class PersonPrismaRepository implements IPersonRepository {
     const { images, startDate, endDate, courtLevel, ...careerData } = dto
     const resolvedStart = this.toCareerDate(startDate) ?? undefined
     const resolvedEnd = this.toCareerDate(endDate) ?? undefined
-    this.assertCareerDateRange(resolvedStart, resolvedEnd)
+    this.assertCareerDateRange(resolvedStart, resolvedEnd, dto)
     const mergedSpec = [careerData.specialization, courtLevel]
       .filter((v): v is string => !!v && v.trim().length > 0)
       .join(' · ')
@@ -3817,7 +3883,7 @@ export class PersonPrismaRepository implements IPersonRepository {
     const { images, startDate, endDate, ...careerData } = dto
     const resolvedStart = this.toCareerDate(startDate) ?? undefined
     const resolvedEnd = this.toCareerDate(endDate) ?? undefined
-    this.assertCareerDateRange(resolvedStart, resolvedEnd)
+    this.assertCareerDateRange(resolvedStart, resolvedEnd, dto)
 
     const career = await this.prisma.medicalCareer.create({
       data: {
@@ -8993,7 +9059,7 @@ export class PersonPrismaRepository implements IPersonRepository {
     const { images, startDate, endDate, ...educationData } = dto
     const resolvedStart = this.toCareerDate(startDate) ?? undefined
     const resolvedEnd = this.toCareerDate(endDate) ?? undefined
-    this.assertCareerDateRange(resolvedStart, resolvedEnd)
+    this.assertCareerDateRange(resolvedStart, resolvedEnd, dto)
 
     const education = await this.prisma.personEducation.create({
       data: {
@@ -9035,6 +9101,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       id,
       startDate,
       endDate,
+      dto,
     )
     const row = await this.prisma.militaryCareer.update({
       where: { id },
@@ -9053,6 +9120,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       id,
       startDate,
       endDate,
+      dto,
     )
     const row = await this.prisma.businessCareer.update({
       where: { id },
@@ -9071,6 +9139,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       id,
       startDate,
       endDate,
+      dto,
     )
     const row = await this.prisma.academicCareer.update({
       where: { id },
@@ -9089,6 +9158,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       id,
       startDate,
       endDate,
+      dto,
     )
     const row = await this.prisma.athleteCareer.update({
       where: { id },
@@ -9107,6 +9177,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       id,
       startDate,
       endDate,
+      dto,
     )
     const row = await this.prisma.religiousCareer.update({
       where: { id },
@@ -9126,6 +9197,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       id,
       startDate,
       endDate,
+      dto,
     )
     const row = await this.prisma.artistCareer.update({
       where: { id },
@@ -9146,6 +9218,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       id,
       startDate,
       endDate,
+      dto,
     )
     const row = await this.prisma.mediaCareer.update({
       where: { id },
@@ -9166,6 +9239,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       id,
       startDate,
       endDate,
+      dto,
     )
     const specDefined = rest.specialization !== undefined || courtLevel !== undefined
     const mergedSpec = [rest.specialization, courtLevel]
@@ -9189,6 +9263,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       id,
       startDate,
       endDate,
+      dto,
     )
     const row = await this.prisma.medicalCareer.update({
       where: { id },
@@ -9207,6 +9282,7 @@ export class PersonPrismaRepository implements IPersonRepository {
       id,
       startDate,
       endDate,
+      dto,
     )
     const row = await this.prisma.personEducation.update({
       where: { id },
@@ -9224,7 +9300,10 @@ export class PersonPrismaRepository implements IPersonRepository {
       where: { id },
       data: {
         ...rest,
-        ...(awardDate !== undefined ? { awardDate: this.toCareerDate(awardDate) } : {}),
+        ...(awardDate !== undefined ? {
+              awardDate: this.toCareerDate(awardDate),
+              awardDatePrecision: awardDate ? (dto.awardDatePrecision ?? null) : null,
+            } : {}),
       } as any,
     })
     return this.mapToPersonAwardResponse(row)

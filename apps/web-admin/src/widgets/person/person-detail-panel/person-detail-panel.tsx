@@ -868,7 +868,9 @@ export function PersonDetailPanel({
         id: c.id,
         recordKey: c.id ? `career-${c.id}` : 'section-career',
         startDate: c.startDate ?? null,
+        startDatePrecision: c.startDatePrecision ?? null,
         endDate: c.endDate ?? null,
+        endDatePrecision: c.endDatePrecision ?? null,
         title: c.timelineTitle || c.title || null,
         notes: c.notes ?? null,
         kindLabel: KIND_LABELS[c.kind] ?? c.kind ?? null,
@@ -888,7 +890,9 @@ export function PersonDetailPanel({
         id: `edu-${edu.id}`,
         recordKey: edu.id ? `education-${edu.id}` : 'section-education',
         startDate: edu.startDate ?? null,
+        startDatePrecision: edu.startDatePrecision ?? null,
         endDate: edu.endDate ?? null,
+        endDatePrecision: edu.endDatePrecision ?? null,
         title: edu.timelineTitle || subParts.join(' · ') || '학력',
         notes: edu.notes ?? null,
         kindLabel: '학력',
@@ -902,6 +906,7 @@ export function PersonDetailPanel({
         id: `award-${aw.id}`,
         recordKey: aw.id ? `award-${aw.id}` : 'section-awards',
         startDate: aw.awardDate ?? null,
+        startDatePrecision: aw.awardDatePrecision ?? null,
         endDate: null,
         title: aw.awardName ?? '수상·훈장',
         notes: aw.description ?? null,
@@ -3985,8 +3990,8 @@ export function PersonDetailPanel({
                                 </ActivityGroupTitle>
                                 <SimpleEntryList>
                                   {sorted.map((c, cIdx) => {
-                                    const start = formatIsoDateKo(c.startDate)
-                                    const end = formatIsoDateKo(c.endDate)
+                                    const start = formatIsoDateKo(c.startDate, c.startDatePrecision)
+                                    const end = formatIsoDateKo(c.endDate, c.endDatePrecision)
                                     const period =
                                       formatPeriod(start, end, isDeceased ? '미상' : '현재')
                                     const isOngoing =
@@ -4148,8 +4153,8 @@ export function PersonDetailPanel({
                             return ta - tb
                           })
                           .map((e, eduIdx) => {
-                            const start = formatIsoDateKo(e.startDate)
-                            const end = formatIsoDateKo(e.endDate)
+                            const start = formatIsoDateKo(e.startDate, e.startDatePrecision)
+                            const end = formatIsoDateKo(e.endDate, e.endDatePrecision)
                             const period =
                               formatPeriod(start, end, isDeceased ? '미상' : '재학중')
                             const isOngoing =
@@ -4281,7 +4286,10 @@ export function PersonDetailPanel({
                             return ta - tb
                           })
                           .map((a, awardIdx) => {
-                            const awardDateStr = formatIsoDateKo(a.awardDate)
+                            const awardDateStr = formatIsoDateKo(
+                              a.awardDate,
+                              a.awardDatePrecision,
+                            )
                             return (
                               <SimpleEntryItem
                                 key={a.id ?? `award-${awardIdx}`}

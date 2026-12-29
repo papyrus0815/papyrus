@@ -1,5 +1,55 @@
 [
   {
+    "id": "wl-20261230-010",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 화면을 사건 등록 페이지와 같은 결로, 학력·경력·수상은 연도만으로도 기록",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "상단 막대·단계 목록·칩·카드를 알약과 파스텔 원 아이콘으로 맞추고, 학력·경력·수상 날짜를 연도만 또는 연·월까지만 적어도 저장·표시되게 했다.",
+    "details": [
+      "학력·경력 9종·수상에 날짜 정밀도 칸 추가(기존 기록은 비워 두고 전체 날짜로 취급)",
+      "학력·경력·수상 창의 날짜 칸을 사건 등록과 같은 직접 입력 칸으로 교체, 세 창의 공용 부품을 career-form-kit으로 모음",
+      "끝이 시작보다 앞서는지는 아는 데까지만 비교, 기원전·1000년 이전은 저장 전에 안내",
+      "인물 상세의 이력 목록·연표도 아는 데까지만 표시",
+      "상단 막대에 단계 알약(1 / 8), 단계 목록에 단계 색 면, 고른 칩은 또렷한 테, 경력 분야는 아이콘 알약"
+    ],
+    "files": [
+      "libs/db/prisma/person.prisma",
+      "apps/api/src/libs/person",
+      "apps/web-admin/src/widgets/person/career-form-kit",
+      "apps/web-admin/src/widgets/person/education-register-modal",
+      "apps/web-admin/src/widgets/person/career-register-modal",
+      "apps/web-admin/src/widgets/person/award-register-modal",
+      "apps/web-admin/src/widgets/country/country-list/ui/person-register-view-modal.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261230-008",
+    "date": "2026-12-30",
+    "title": "학력 등록 — 학교만 먼저 보이고, 없는 학교는 그 자리에서 등록",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "학력 창의 기관 목록에 기업·정치 조직이 섞여 나오던 것을 학교만 먼저 보이게 바꾸고, 없는 학교는 이름·유형만 확인해 바로 등록하고 고를 수 있게 했다.",
+    "details": [
+      "등록된 학교가 0곳이라 조직 화면에 먼저 다녀와야 학력을 넣을 수 있던 문제 해소",
+      "학교가 아닌 조직은 '학교가 아닌 조직 N건도 보기'로 연다(교단·연구기관에서 배운 경우)",
+      "띄어쓰기·대소문자만 다른 같은 이름은 새로 만들지 않고 기존 것을 고르게 한다",
+      "사관학교·군관학교는 이름으로 군사교육기관을 미리 고른다",
+      "Esc는 등록 칸만 닫고, 한글 조합 중 Enter는 선택으로 새지 않는다"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/education-register-modal/school-picker.tsx",
+      "apps/web-admin/src/widgets/person/education-register-modal/school-options.ts",
+      "apps/web-admin/src/widgets/person/education-register-modal/school-picker.spec.tsx",
+      "apps/web-admin/src/widgets/person/education-register-modal/education-register-modal.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-006",
     "date": "2026-12-30",
     "title": "인물 등록·수정에 경력·학력 단계 추가 — 학력·경력·수상을 한 자리에서",

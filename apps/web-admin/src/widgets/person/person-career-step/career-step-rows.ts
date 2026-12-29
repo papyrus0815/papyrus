@@ -42,9 +42,14 @@ const joinParts = (parts: Array<string | null | undefined>) =>
   parts.filter(Boolean).join(' · ')
 
 /** 끝을 모르면 '현재'로 단정하지 않고 비워 둔다 — 역사 인물이 많다 */
-function formatRange(start?: string | null, end?: string | null): string {
-  const startLabel = formatIsoDateKo(start)
-  const endLabel = formatIsoDateKo(end)
+function formatRange(item: {
+  startDate?: string | null
+  startDatePrecision?: string | null
+  endDate?: string | null
+  endDatePrecision?: string | null
+}): string {
+  const startLabel = formatIsoDateKo(item.startDate, item.startDatePrecision)
+  const endLabel = formatIsoDateKo(item.endDate, item.endDatePrecision)
   if (!startLabel && !endLabel) return ''
   return `${startLabel} ~ ${endLabel}`.trim()
 }
@@ -74,7 +79,7 @@ export const toEducationRows = (
       item.classNumber != null ? `${item.classNumber}기` : null,
       item.status,
     ]),
-    period: formatRange(item.startDate, item.endDate),
+    period: formatRange(item),
     education: item,
   }))
 
@@ -94,7 +99,7 @@ export const toCareerRows = (
         item.department,
         item.termNumber != null ? `${item.termNumber}대` : null,
       ]),
-      period: formatRange(item.startDate, item.endDate),
+      period: formatRange(item),
       careerKind: item.kind,
       career: item,
     }
@@ -107,6 +112,6 @@ export const toAwardRows = (
     id: item.id,
     title: item.awardName ?? '이름 없음',
     meta: joinParts([item.category, item.awardingBody]),
-    period: formatIsoDateKo(item.awardDate),
+    period: formatIsoDateKo(item.awardDate, item.awardDatePrecision),
     award: item,
   }))

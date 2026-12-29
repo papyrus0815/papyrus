@@ -41,6 +41,7 @@ export function softFieldCss(options: { composite?: boolean } = {}) {
     [data-soft-fields] & {
       border-color: ${(props: ExecutionContext) => errorOr(props, 'transparent')};
       background: ${({ theme }: ExecutionContext) => softFieldFill(theme)};
+      border-radius: 12px;
       box-shadow: none;
     }
     [data-soft-fields] &:hover:not(:disabled):not(:focus):not(:focus-within) {
@@ -75,6 +76,7 @@ export function softButtonCss(options: { bare?: boolean } = {}) {
       border-color: transparent;
       background: ${({ theme }: ExecutionContext) =>
         options.bare ? 'transparent' : softFieldFill(theme)};
+      ${options.bare ? '' : 'border-radius: 12px;'}
       box-shadow: none;
     }
     [data-soft-fields] &:hover:not(:disabled) {

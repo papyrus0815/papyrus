@@ -703,7 +703,7 @@ export function PersonRegisterWizard({
                     $active={isActive}
                     aria-hidden="true"
                   >
-                    <Icon size={14} />
+                    <Icon size={16} />
                   </StepRailIcon>
                   <StepRailText>
                     <StepRailLabel>{label}</StepRailLabel>
@@ -1151,6 +1151,9 @@ export function PersonRegisterWizard({
             <span>돌아가기</span>
           </PageBackBtn>
           <PageTitle>{resolvedTitle}</PageTitle>
+          <PageStepPill>
+            {wizardStep} / {WIZARD_STEPS.length}
+          </PageStepPill>
           {headerActions}
         </PageHeader>
         {content}
@@ -1198,10 +1201,23 @@ const PageHeader = styled.header`
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 24px 10px 18px;
+  min-height: 55px;
+  padding: 10px 24px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+
+  /* 'AI 초안'도 사건 등록 막대처럼 알약으로 — 공용 단추라 이 막대 안에서만 */
+  button[aria-expanded] {
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 999px;
+  }
+  button[aria-expanded='false']:not(:hover) {
+    background: transparent;
+  }
 
   @media (max-width: 768px) {
-    padding: 10px 16px;
+    /* 오른쪽 위에 떠 있는 둥근 단추(테마 풍경)와 'AI 초안'이 겹치지 않게 */
+    padding: 10px 68px 10px 16px;
   }
 `
 
@@ -1211,11 +1227,11 @@ const PageBackBtn = styled.button`
   align-items: center;
   gap: 6px;
   height: 32px;
-  padding: 0 11px;
-  border: none;
+  padding: 0 13px 0 11px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
   border-radius: 999px;
   background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -1241,6 +1257,29 @@ const PageTitle = styled.h1`
   font-weight: 700;
   letter-spacing: -0.02em;
   color: ${({ theme }) => theme.colors.text.primary};
+`
+
+/** 지금 몇 단계인지 — 사건 등록의 '1 / 4' 알약과 같은 모양 */
+const PageStepPill = styled.span`
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.07)'
+      : 'rgba(15, 23, 42, 0.055)'};
+
+  /* 좁은 화면은 바로 아래 단계 줄이 지금 자리를 보여 준다 — 제목에 폭을 준다 */
+  @media (max-width: 480px) {
+    display: none;
+  }
 `
 
 /** 페이지에선 단추가 화면 끝으로 멀어지지 않게 폼 한 줄 폭(StepColumn)에 맞춘다 — 왼쪽은 단계 목록 폭만큼 비운다 */
@@ -1387,7 +1426,7 @@ const StepRail = styled.nav`
   flex: 0 0 212px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   padding: 22px 10px 22px 18px;
   overflow-y: auto;
 
@@ -1418,14 +1457,12 @@ const StepRailItem = styled.button<{ $active: boolean; $tone: string }>`
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 7px 10px 7px 7px;
+  padding: 8px 12px 8px 8px;
   border: none;
-  border-radius: 12px;
-  background: ${({ $active, theme }) =>
+  border-radius: 16px;
+  background: ${({ $active, $tone, theme }) =>
     $active
-      ? theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(15, 23, 42, 0.045)'
+      ? `color-mix(in srgb, ${$tone} ${theme.mode === 'dark' ? 16 : 8}%, transparent)`
       : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : theme.colors.text.secondary};
@@ -1461,10 +1498,11 @@ const StepRailIcon = styled.span<{ $tone: string; $active: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 999px;
-  color: ${({ $tone }) => $tone};
+  color: ${({ $tone, theme }) =>
+    theme.mode === 'dark' ? `color-mix(in srgb, ${$tone} 65%, #ffffff)` : $tone};
   background: ${({ $tone, $active }) =>
     `color-mix(in srgb, ${$tone} ${$active ? 22 : 11}%, transparent)`};
   transition: background 0.15s ease;
@@ -1479,8 +1517,8 @@ const StepRailText = styled.span`
 `
 
 const StepRailLabel = styled.span`
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
   white-space: nowrap;
 `
 
@@ -1533,7 +1571,7 @@ const StepRailDone = styled.span`
 const BusyBar = styled.div`
   margin: 0 0 16px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 12px;
   font-size: 13px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -1685,7 +1723,7 @@ const WizardFooterActions = styled(FooterActions)`
   ${PersonRegisterModalCancelBtn} {
     height: 40px;
     padding: 0 16px;
-    border-radius: 10px;
+    border-radius: 999px;
     font-size: 13.5px;
     font-weight: 650;
   }

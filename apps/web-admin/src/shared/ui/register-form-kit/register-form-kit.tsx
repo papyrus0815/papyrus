@@ -116,16 +116,28 @@ export const KitChoiceChip = styled.button<{ $selected: boolean; $error?: boolea
     cursor: not-allowed;
   }
 
-  /* 부드러운 칸 범위 — 테를 걷고 면으로만: 고른 칩은 제 색 면, 나머지는 옅은 면 */
+  /* 부드러운 칸 범위 — 옅은 면 알약: 고른 칩만 제 색 면 + 또렷한 테 */
   [data-soft-fields] & {
-    border-color: ${({ $error, theme }) => ($error ? theme.colors.alert.danger.fg : 'transparent')};
+    padding: 0 14px;
+    border-radius: 999px;
+    border-color: ${({ $selected, $error, theme }) =>
+      $error
+        ? theme.colors.alert.danger.fg
+        : $selected
+          ? `var(--chip-border, ${theme.colors.text.primary})`
+          : 'transparent'};
     background: ${({ $selected, theme }) =>
       $selected
         ? `rgba(${CHIP_RGB}, ${theme.mode === 'dark' ? 0.2 : 0.12})`
         : softFieldFill(theme)};
   }
   [data-soft-fields] &:hover:not(:disabled) {
-    border-color: ${({ $error, theme }) => ($error ? theme.colors.alert.danger.fg : 'transparent')};
+    border-color: ${({ $selected, $error, theme }) =>
+      $error
+        ? theme.colors.alert.danger.fg
+        : $selected
+          ? `var(--chip-border, ${theme.colors.text.primary})`
+          : 'transparent'};
     background: ${({ $selected, theme }) =>
       $selected
         ? `rgba(${CHIP_RGB}, ${theme.mode === 'dark' ? 0.25 : 0.16})`

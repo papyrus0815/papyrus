@@ -21,8 +21,10 @@ import { getPersonDetailById } from '@/shared/api/persons-detail'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { notify } from '@/shared/ui/toast'
 import { TenureRegisterPanel } from '@/shared/ui/tenure-register-panel/tenure-register-panel'
+import { FormGroupIcon } from '@/shared/ui/person-register-modal/person-register-view.styles'
 import { AwardRegisterModal } from '@/widgets/person/award-register-modal/award-register-modal'
 import { CareerRegisterModal } from '@/widgets/person/career-register-modal/career-register-modal'
+import { ToneIcon } from '@/widgets/person/career-form-kit/career-form-kit'
 import { EducationRegisterModal } from '@/widgets/person/education-register-modal/education-register-modal'
 
 import {
@@ -89,6 +91,7 @@ export function PersonCareerStep({
     kind: CareerRecordKind
     label: string
     hint: string
+    tone: string
     icon: ReactNode
     rows: CareerStepRow[]
   }> = [
@@ -96,13 +99,15 @@ export function PersonCareerStep({
       kind: 'education',
       label: '학력',
       hint: '학교·전공·사관학교 기수',
-      icon: <LuGraduationCap size={16} />,
+      tone: '#2563eb',
+      icon: <LuGraduationCap size={15} />,
       rows: toEducationRows(source.educations),
     },
     {
       kind: 'career',
       label: '경력',
       hint: '기업·군·학계·예술 등에서 일한 기간',
+      tone: '#b45309',
       icon: <LuBriefcase size={15} />,
       rows: toCareerRows(source.careers),
     },
@@ -110,6 +115,7 @@ export function PersonCareerStep({
       kind: 'award',
       label: '수상·훈장',
       hint: '훈장·포장·상',
+      tone: '#ca8a04',
       icon: <LuAward size={15} />,
       rows: toAwardRows(source.awards),
     },
@@ -121,6 +127,9 @@ export function PersonCareerStep({
       aria-labelledby="person-career-step-heading"
     >
       <StepTopBar>
+        <FormGroupIcon $tone="#2563eb" aria-hidden="true">
+          <LuGraduationCap />
+        </FormGroupIcon>
         <StepHeading id="person-career-step-heading">경력 · 학력</StepHeading>
         {variant === 'created' && <OptionalPill>선택 사항</OptionalPill>}
       </StepTopBar>
@@ -155,7 +164,9 @@ export function PersonCareerStep({
       {sections.map((section) => (
         <RecordSection key={section.kind} aria-label={section.label}>
           <SectionHead>
-            <SectionIcon aria-hidden="true">{section.icon}</SectionIcon>
+            <ToneIcon $tone={section.tone} $size={28} aria-hidden="true">
+              {section.icon}
+            </ToneIcon>
             <SectionTitle>
               {section.label}
               {section.rows.length > 0 && (
@@ -251,20 +262,18 @@ const StepRoot = styled.section`
   width: 100%;
   max-width: 910px;
   margin: 0 auto;
-  padding: 4px 0 24px;
+  padding: 0 0 24px;
 `
 
 const StepTopBar = styled.header`
   display: flex;
   align-items: center;
   gap: 9px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const StepHeading = styled.h2`
   margin: 0;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -287,15 +296,14 @@ const OptionalPill = styled.span`
 `
 
 const StepNote = styled.p`
+  border-radius: 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.028)'};
   display: flex;
   align-items: flex-start;
   gap: 8px;
   margin: 0;
   padding: 11px 14px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#fafafa'};
   font-size: 13px;
   line-height: 1.55;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -331,12 +339,6 @@ const SectionHead = styled.div`
   align-items: center;
   gap: 8px;
   min-width: 0;
-`
-
-const SectionIcon = styled.span`
-  display: inline-flex;
-  flex-shrink: 0;
-  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 const SectionTitle = styled.h3`
@@ -402,23 +404,25 @@ const TextBtn = styled.button`
 const AddBtn = styled(TextBtn)``
 
 const EmptyText = styled.p`
+  border-radius: 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.028)'};
   margin: 0;
   padding: 14px 16px;
-  border-radius: 10px;
-  border: 1px dashed ${({ theme }) => theme.colors.border.default};
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.tertiary};
   text-align: center;
 `
 
 const RecordList = styled.ul`
+  border-radius: 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.028)'};
   display: flex;
   flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 10px;
   overflow: hidden;
 `
 
@@ -491,7 +495,7 @@ const IconBtn = styled.button`
   width: 30px;
   height: 30px;
   border: none;
-  border-radius: 8px;
+  border-radius: 50%;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;

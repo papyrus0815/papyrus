@@ -1466,7 +1466,9 @@ export class PersonController {
               beat: c.beat ?? null,
               specialization: c.specialization ?? null,
               startDate: c.startDate ?? null,
+              startDatePrecision: c.startDatePrecision ?? null,
               endDate: c.endDate ?? null,
+              endDatePrecision: c.endDatePrecision ?? null,
               notes: c.notes ?? null,
             })
           }

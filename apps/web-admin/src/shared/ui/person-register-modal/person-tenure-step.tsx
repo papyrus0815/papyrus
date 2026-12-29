@@ -39,6 +39,7 @@ import { TenureRegisterPanel } from '@/shared/ui/tenure-register-panel/tenure-re
 import { notify } from '@/shared/ui/toast'
 
 import type { PersonRegisterCreatedSummary } from './person-register-view'
+import { FormGroupIcon } from './person-register-view.styles'
 
 /** `/persons/:id/tenures` 행 중 이 화면이 읽는 칸 */
 export interface PersonTenureRow {
@@ -194,6 +195,9 @@ export function PersonTenureStep({
     >
       <StepTopBar>
         <StepTitleRow>
+          <FormGroupIcon $tone="#ca8a04" aria-hidden="true">
+            <LuCrown />
+          </FormGroupIcon>
           <StepHeading id="person-tenure-step-heading">재위 · 재임</StepHeading>
           {variant === 'created' && <OptionalPill>선택 사항</OptionalPill>}
         </StepTitleRow>
@@ -333,8 +337,8 @@ export function PersonTenureStep({
           style={
             {
               '--cat-rgb': '37, 99, 235',
-              '--cat-text': '#333333',
-              '--cat-text-dark': '#d4d4d4',
+              '--cat-text': '#1d4ed8',
+              '--cat-text-dark': '#93c5fd',
             } as React.CSSProperties
           }
           onClick={() => openPanel('tenure')}
@@ -435,7 +439,7 @@ const StepRoot = styled.section`
   width: 100%;
   max-width: 910px;
   margin: 0 auto;
-  padding: 4px 0 24px;
+  padding: 0 0 24px;
 `
 
 const StepTopBar = styled.header`
@@ -443,8 +447,6 @@ const StepTopBar = styled.header`
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const StepTitleRow = styled.div`
@@ -457,7 +459,7 @@ const StepTitleRow = styled.div`
 
 const StepHeading = styled.h2`
   margin: 0;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -484,7 +486,7 @@ const CreatedBanner = styled.div`
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 16px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
@@ -507,12 +509,11 @@ const CreatedBanner = styled.div`
 
 /** 수정 모달 안내 — 완료 배너(초록)와 달리 무채색 */
 const EditNote = styled.p`
+  border-radius: 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.028)'};
   margin: 0;
   padding: 11px 14px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#fafafa'};
   font-size: 13px;
   line-height: 1.55;
   color: ${({ theme }) => theme.colors.text.secondary};
@@ -555,10 +556,10 @@ const KindCard = styled.button`
   gap: 8px;
   min-height: 132px;
   padding: 18px 20px;
-  border-radius: 12px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 16px;
+  border: 1px solid transparent;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.028)'};
   outline: none;
   text-align: left;
   font: inherit;
@@ -588,7 +589,7 @@ const KindCard = styled.button`
     justify-content: center;
     width: 36px;
     height: 36px;
-    border-radius: 10px;
+    border-radius: 50%;
     flex-shrink: 0;
     background: ${({ theme }) =>
       `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.24 : 0.11})`};
@@ -615,8 +616,7 @@ const KindCard = styled.button`
 
   .card-example {
     margin-top: auto;
-    padding-top: 10px;
-    border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+    padding-top: 6px;
     width: 100%;
     font-size: 12px;
     color: ${({ theme }) => theme.colors.text.tertiary};
@@ -671,23 +671,25 @@ const ListCount = styled.span`
 `
 
 const EmptyText = styled.p`
+  border-radius: 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.028)'};
   margin: 0;
   padding: 18px 16px;
-  border-radius: 10px;
-  border: 1px dashed ${({ theme }) => theme.colors.border.default};
   font-size: 13px;
   color: ${({ theme }) => theme.colors.text.tertiary};
   text-align: center;
 `
 
 const TenureList = styled.ul`
+  border-radius: 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.028)'};
   display: flex;
   flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-radius: 10px;
   overflow: hidden;
 `
 
@@ -707,7 +709,7 @@ const KindTag = styled.span<{ $reign: boolean }>`
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: 999px;
   flex-shrink: 0;
   font-size: 11.5px;
   font-weight: 700;
@@ -762,7 +764,7 @@ const EditBtn = styled.button`
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: 50%;
   border: 1px solid transparent;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.tertiary};
@@ -804,7 +806,7 @@ const TextActionBtn = styled.button`
   height: 30px;
   padding: 0 8px;
   border: none;
-  border-radius: 7px;
+  border-radius: 999px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
@@ -831,7 +833,7 @@ const AddSuggestionBtn = styled.button`
   height: 30px;
   padding: 0 11px;
   border: none;
-  border-radius: 7px;
+  border-radius: 999px;
   background: ${({ theme }) => theme.colors.primary};
   color: ${({ theme }) => theme.colors.button.text};
   font: inherit;

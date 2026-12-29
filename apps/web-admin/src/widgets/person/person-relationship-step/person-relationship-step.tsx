@@ -17,6 +17,7 @@ import { type ComponentType, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { FiCheck, FiPlus, FiZap } from 'react-icons/fi'
+import { LuHeartHandshake } from 'react-icons/lu'
 import styled from 'styled-components'
 
 import {
@@ -48,6 +49,7 @@ import {
   toRelationshipCreatePreset,
 } from '@/shared/lib/person-ai-relationship'
 import { notify } from '@/shared/ui/toast'
+import { FormGroupIcon } from '@/shared/ui/person-register-modal/person-register-view.styles'
 import {
   PersonHumanRelationshipsSection,
   formatRelationshipApiError,
@@ -275,6 +277,9 @@ export function PersonRelationshipStep({
     >
       <StepTopBar>
         <StepTitleRow>
+          <FormGroupIcon $tone="#0d9488" aria-hidden="true">
+            <LuHeartHandshake />
+          </FormGroupIcon>
           <StepHeading id="person-relationship-step-heading">
             인간관계
           </StepHeading>
@@ -506,7 +511,7 @@ const StepRoot = styled.section`
   width: 100%;
   max-width: 910px;
   margin: 0 auto;
-  padding: 4px 0 24px;
+  padding: 0 0 24px;
 `
 
 const StepTopBar = styled.header`
@@ -514,8 +519,6 @@ const StepTopBar = styled.header`
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
 `
 
 const StepTitleRow = styled.div`
@@ -528,7 +531,7 @@ const StepTitleRow = styled.div`
 
 const StepHeading = styled.h2`
   margin: 0;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -623,15 +626,16 @@ const SuggestionList = styled.ul`
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 16px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.028)'};
 `
 
 const SuggestionItem = styled.li`
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 2px;
+  padding: 12px 14px;
 
   & + & {
     border-top: 1px solid ${({ theme }) => theme.colors.border.light};
@@ -649,7 +653,7 @@ const KindTag = styled.span<{ $mentor: boolean }>`
   height: 22px;
   margin-top: 1px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: 999px;
   flex-shrink: 0;
   font-size: 11.5px;
   font-weight: 700;
@@ -705,7 +709,7 @@ const AddAllBtn = styled.button`
   height: 28px;
   margin-left: auto;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
   color: ${({ theme }) => theme.colors.primary};
@@ -774,7 +778,7 @@ const AffinityDot = styled.button<{ $level: number; $selected: boolean }>`
   min-width: 26px;
   height: 24px;
   padding: 0 4px;
-  border-radius: 6px;
+  border-radius: 999px;
   border: 1px solid
     ${({ $level, $selected, theme }) =>
       $selected ? `rgba(${affinityRgb($level)}, 0.6)` : theme.colors.border.light};
@@ -818,7 +822,7 @@ const TextActionBtn = styled.button`
   height: 30px;
   padding: 0 8px;
   border: none;
-  border-radius: 7px;
+  border-radius: 999px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
@@ -845,7 +849,7 @@ const AddSuggestionBtn = styled.button`
   height: 30px;
   padding: 0 11px;
   border: none;
-  border-radius: 7px;
+  border-radius: 999px;
   background: ${({ theme }) => theme.colors.primary};
   color: ${({ theme }) => theme.colors.button.text};
   font: inherit;

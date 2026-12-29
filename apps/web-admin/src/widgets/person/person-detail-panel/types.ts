@@ -248,7 +248,9 @@ export interface PersonDetailData {
     major?: string | null
     department?: string | null
     startDate?: string | null
+    startDatePrecision?: string | null
     endDate?: string | null
+    endDatePrecision?: string | null
     status?: string | null
     notes?: string | null
   }> | null
@@ -257,6 +259,7 @@ export interface PersonDetailData {
     awardName?: string | null
     awardingBody?: string | null
     awardDate?: string | null
+    awardDatePrecision?: string | null
     category?: string | null
     description?: string | null
   }> | null
@@ -273,7 +276,9 @@ export interface PersonDetailData {
     department?: string | null
     termNumber?: number | null
     startDate?: string | null
+    startDatePrecision?: string | null
     endDate?: string | null
+    endDatePrecision?: string | null
     notes?: string | null
   }> | null
   country?: {

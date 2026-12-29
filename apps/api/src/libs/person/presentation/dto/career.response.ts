@@ -19,7 +19,9 @@ export interface MilitaryCareerResponseDto {
   position: string | null
   termNumber: number | null
   startDate: string | null
+  startDatePrecision: string | null
   endDate: string | null
+  endDatePrecision: string | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -61,7 +63,9 @@ export interface BusinessCareerResponseDto {
   title: string | null
   level: string | null
   startDate: string | null
+  startDatePrecision: string | null
   endDate: string | null
+  endDatePrecision: string | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -81,7 +85,9 @@ export interface AcademicCareerResponseDto {
   department: string | null
   researchField: string | null
   startDate: string | null
+  startDatePrecision: string | null
   endDate: string | null
+  endDatePrecision: string | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -102,7 +108,9 @@ export interface AthleteCareerResponseDto {
   position: string | null
   jerseyNumber: number | null
   startDate: string | null
+  startDatePrecision: string | null
   endDate: string | null
+  endDatePrecision: string | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -123,7 +131,9 @@ export interface ReligiousCareerResponseDto {
   denominationId: string | null
   title: string | null
   startDate: string | null
+  startDatePrecision: string | null
   endDate: string | null
+  endDatePrecision: string | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -143,7 +153,9 @@ export interface ArtistCareerResponseDto {
   genre: string | null
   artField: string | null
   startDate: string | null
+  startDatePrecision: string | null
   endDate: string | null
+  endDatePrecision: string | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -163,7 +175,9 @@ export interface MediaCareerResponseDto {
   department: string | null
   beat: string | null
   startDate: string | null
+  startDatePrecision: string | null
   endDate: string | null
+  endDatePrecision: string | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -182,7 +196,9 @@ export interface LegalCareerResponseDto {
   organizationId: string | null
   specialization: string | null
   startDate: string | null
+  startDatePrecision: string | null
   endDate: string | null
+  endDatePrecision: string | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -202,7 +218,9 @@ export interface MedicalCareerResponseDto {
   specialization: string | null
   department: string | null
   startDate: string | null
+  startDatePrecision: string | null
   endDate: string | null
+  endDatePrecision: string | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -224,7 +242,9 @@ export interface PersonEducationResponseDto {
   status: string | null
   studentNumber: string | null
   startDate: string | null
+  startDatePrecision: string | null
   endDate: string | null
+  endDatePrecision: string | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -240,6 +260,7 @@ export interface PersonAwardResponseDto {
   category: string | null
   awardingBody: string | null
   awardDate: string | null
+  awardDatePrecision: string | null
   description: string | null
   createdAt: string
   updatedAt: string

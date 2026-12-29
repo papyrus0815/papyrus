@@ -94,14 +94,25 @@ export function segmentToggleMixin(
       cursor: not-allowed;
     }
 
-    /* 부드러운 칸 범위 — 테를 걷고 면으로만(고른 것은 activeLight 면 + active 글자) */
+    /* 부드러운 칸 범위 — 옅은 면 알약. 고른 것만 바탕색 + 또렷한 테(회색 면끼리는 구별이 안 됐다) */
     [data-soft-fields] & {
-      border-color: ${error ? theme.colors.alert.danger.fg : 'transparent'};
-      background: ${active ? theme.colors.activeLight : softFieldFill(theme)};
+      height: 34px;
+      padding: 0 14px;
+      border-radius: ${RADIUS.pill};
+      border-color: ${error
+        ? theme.colors.alert.danger.fg
+        : active
+          ? theme.colors.text.primary
+          : 'transparent'};
+      background: ${active ? theme.colors.background.primary : softFieldFill(theme)};
     }
     [data-soft-fields] &:hover:not(:disabled) {
-      border-color: ${error ? theme.colors.alert.danger.fg : 'transparent'};
-      background: ${active ? theme.colors.activeLight : softFieldHoverFill(theme)};
+      border-color: ${error
+        ? theme.colors.alert.danger.fg
+        : active
+          ? theme.colors.text.primary
+          : 'transparent'};
+      background: ${active ? theme.colors.background.primary : softFieldHoverFill(theme)};
     }
   `
 }

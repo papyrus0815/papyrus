@@ -55,11 +55,19 @@ export function parseIsoDateParts(
   }
 }
 
-/** ISO 날짜 문자열 → "YYYY년 M월 D일" (BC면 "기원전 N년 …") */
-export function formatIsoDateKo(iso: string | null | undefined): string {
+/**
+ * ISO 날짜 문자열 → "YYYY년 M월 D일" (BC면 "기원전 N년 …").
+ * 정밀도가 'year'·'month'면 아는 데까지만 — 01-01은 채움값이라 날짜로 보이면 안 된다.
+ */
+export function formatIsoDateKo(
+  iso: string | null | undefined,
+  precision?: string | null,
+): string {
   const p = parseIsoDateParts(iso)
   if (!p) return ''
   const prefix = p.era === 'BC' ? '기원전 ' : ''
+  if (precision === 'year') return `${prefix}${p.year}년`
+  if (precision === 'month') return `${prefix}${p.year}년 ${p.month}월`
   return `${prefix}${p.year}년 ${p.month}월 ${p.day}일`
 }
 

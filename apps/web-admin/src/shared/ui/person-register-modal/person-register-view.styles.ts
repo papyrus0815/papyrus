@@ -95,14 +95,14 @@ export const FormGroupTitle = styled.h3`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   /* 밑줄·점 대신 섹션 아이콘(FormGroupIcon)이 경계를 맡는다 — 사건 상세 섹션 머리와 같은 결 */
-  margin: 0 0 8px;
+  margin: 0 0 14px;
   padding-bottom: 0;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1.35;
   color: ${({ theme }) => theme.colors.text.primary};
 `
@@ -113,8 +113,8 @@ export const FormGroupIcon = styled.span<{ $tone: string }>`
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   color: ${({ $tone, theme }) =>
     theme.mode === 'dark' ? `color-mix(in srgb, ${$tone} 70%, #ffffff)` : $tone};
@@ -122,8 +122,8 @@ export const FormGroupIcon = styled.span<{ $tone: string }>`
     `color-mix(in srgb, ${$tone} ${theme.mode === 'dark' ? 22 : 12}%, transparent)`};
 
   svg {
-    width: 15px;
-    height: 15px;
+    width: 17px;
+    height: 17px;
   }
 `
 

@@ -13,6 +13,9 @@ import { Type } from 'class-transformer'
 
 import { DateInfoDto } from './create-person.dto'
 
+/** 날짜 정밀도 — 연도만·연월까지·전체 */
+const DATE_PRECISIONS = ['year', 'month', 'day']
+
 /**
  * Career 이미지 DTO
  */
@@ -71,9 +74,19 @@ export class CreateMilitaryCareerDto {
   @IsDateString()
   startDate?: string
 
+  /** startDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  startDatePrecision?: string | null
+
   @IsOptional()
   @IsDateString()
   endDate?: string
+
+  /** endDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  endDatePrecision?: string | null
 
   @IsOptional()
   @IsString()
@@ -183,9 +196,19 @@ export class CreateBusinessCareerDto {
   @IsDateString()
   startDate?: string
 
+  /** startDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  startDatePrecision?: string | null
+
   @IsOptional()
   @IsDateString()
   endDate?: string
+
+  /** endDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  endDatePrecision?: string | null
 
   @IsOptional()
   @IsString()
@@ -235,9 +258,19 @@ export class CreateAcademicCareerDto {
   @IsDateString()
   startDate?: string
 
+  /** startDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  startDatePrecision?: string | null
+
   @IsOptional()
   @IsDateString()
   endDate?: string
+
+  /** endDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  endDatePrecision?: string | null
 
   @IsOptional()
   @IsString()
@@ -292,9 +325,19 @@ export class CreateAthleteCareerDto {
   @IsDateString()
   startDate?: string
 
+  /** startDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  startDatePrecision?: string | null
+
   @IsOptional()
   @IsDateString()
   endDate?: string
+
+  /** endDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  endDatePrecision?: string | null
 
   @IsOptional()
   @IsString()
@@ -361,9 +404,19 @@ export class CreateReligiousCareerDto {
   @IsDateString()
   startDate?: string
 
+  /** startDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  startDatePrecision?: string | null
+
   @IsOptional()
   @IsDateString()
   endDate?: string
+
+  /** endDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  endDatePrecision?: string | null
 
   @IsOptional()
   @IsString()
@@ -422,9 +475,19 @@ export class CreateArtistCareerDto {
   @IsDateString()
   startDate?: string
 
+  /** startDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  startDatePrecision?: string | null
+
   @IsOptional()
   @IsDateString()
   endDate?: string
+
+  /** endDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  endDatePrecision?: string | null
 
   @IsOptional()
   @IsString()
@@ -483,9 +546,19 @@ export class CreateMediaCareerDto {
   @IsDateString()
   startDate?: string
 
+  /** startDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  startDatePrecision?: string | null
+
   @IsOptional()
   @IsDateString()
   endDate?: string
+
+  /** endDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  endDatePrecision?: string | null
 
   @IsOptional()
   @IsString()
@@ -536,9 +609,19 @@ export class CreateLegalCareerDto {
   @IsDateString()
   startDate?: string
 
+  /** startDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  startDatePrecision?: string | null
+
   @IsOptional()
   @IsDateString()
   endDate?: string
+
+  /** endDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  endDatePrecision?: string | null
 
   @IsOptional()
   @IsString()
@@ -589,9 +672,19 @@ export class CreateMedicalCareerDto {
   @IsDateString()
   startDate?: string
 
+  /** startDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  startDatePrecision?: string | null
+
   @IsOptional()
   @IsDateString()
   endDate?: string
+
+  /** endDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  endDatePrecision?: string | null
 
   @IsOptional()
   @IsString()
@@ -650,9 +743,19 @@ export class CreateEducationDto {
   @IsDateString()
   startDate?: string
 
+  /** startDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  startDatePrecision?: string | null
+
   @IsOptional()
   @IsDateString()
   endDate?: string
+
+  /** endDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  endDatePrecision?: string | null
 
   @IsOptional()
   @IsString()
@@ -686,6 +789,11 @@ export class CreatePersonAwardDto {
   @IsOptional()
   @IsDateString()
   awardDate?: string
+
+  /** awardDate를 어디까지 아는가 — 'year'면 연도만, 'month'면 연·월까지 */
+  @IsOptional()
+  @IsIn(DATE_PRECISIONS)
+  awardDatePrecision?: string | null
 
   @IsOptional()
   @IsString()

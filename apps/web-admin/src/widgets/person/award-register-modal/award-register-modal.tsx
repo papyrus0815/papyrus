@@ -12,12 +12,32 @@ import { useEffect, useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
 
-import styled from 'styled-components'
+import { LuAward } from 'react-icons/lu'
 
 import { personKeys } from '@/entities/person/query-keys'
 import { personCareerApi } from '@/shared/api/person-career'
 import { Modal, ModalBody, ModalFooter } from '@/shared/ui/modal'
 import { notify } from '@/shared/ui/toast'
+import {
+  type CareerDateValue,
+  EMPTY_CAREER_DATE,
+  precisionToSave,
+  toCareerDate,
+} from '@/widgets/person/career-form-kit/career-date'
+import { CareerDateField } from '@/widgets/person/career-form-kit/career-date-field'
+import {
+  CancelBtn,
+  DateHint,
+  Field,
+  Label,
+  Required,
+  SaveBtn,
+  Spacer,
+  TextArea,
+  TextInput,
+  ToneTitle,
+  TwoCol,
+} from '@/widgets/person/career-form-kit/career-form-kit'
 
 export interface PersonAwardEditTarget {
   id: string
@@ -25,6 +45,7 @@ export interface PersonAwardEditTarget {
   category?: string | null
   awardingBody?: string | null
   awardDate?: string | null
+  awardDatePrecision?: string | null
   description?: string | null
 }
 
@@ -49,7 +70,10 @@ export function AwardRegisterModal({
   const [awardName, setAwardName] = useState('')
   const [category, setCategory] = useState('')
   const [awardingBody, setAwardingBody] = useState('')
-  const [awardDate, setAwardDate] = useState('')
+  const [awardDate, setAwardDate] = useState<CareerDateValue>(EMPTY_CAREER_DATE)
+  const [hasDateError, setHasDateError] = useState(false)
+  /** 창을 다시 채울 때 올린다 — 날짜가 못 된 채 남은 글자까지 비운다 */
+  const [dateFieldKey, setDateFieldKey] = useState(0)
   const [description, setDescription] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const isEditMode = Boolean(initialAward?.id)
@@ -62,24 +86,22 @@ export function AwardRegisterModal({
       setCategory(initialAward.category ?? '')
       setAwardingBody(initialAward.awardingBody ?? '')
       setAwardDate(
-        initialAward.awardDate
-          ? String(initialAward.awardDate).startsWith('-')
-            ? String(initialAward.awardDate).slice(0, 11)
-            : String(initialAward.awardDate).slice(0, 10)
-          : '',
+        toCareerDate(initialAward.awardDate, initialAward.awardDatePrecision),
       )
       setDescription(initialAward.description ?? '')
     } else {
       setAwardName('')
       setCategory('')
       setAwardingBody('')
-      setAwardDate('')
+      setAwardDate(EMPTY_CAREER_DATE)
       setDescription('')
     }
+    setHasDateError(false)
+    setDateFieldKey((key) => key + 1)
     setSubmitting(false)
   }, [open, initialAward])
 
-  const canSubmit = awardName.trim().length > 0 && !submitting
+  const canSubmit = awardName.trim().length > 0 && !hasDateError && !submitting
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -97,7 +119,8 @@ export function AwardRegisterModal({
           awardName: awardName.trim(),
           category: category.trim() || (null as unknown as undefined),
           awardingBody: awardingBody.trim() || (null as unknown as undefined),
-          awardDate: awardDate || (null as unknown as undefined),
+          awardDate: awardDate.iso || (null as unknown as undefined),
+          awardDatePrecision: precisionToSave(awardDate),
           description: description.trim() || (null as unknown as undefined),
         })
         invalidateRelatedPersonQueries()
@@ -111,7 +134,8 @@ export function AwardRegisterModal({
         awardName: awardName.trim(),
         category: category.trim() || undefined,
         awardingBody: awardingBody.trim() || undefined,
-        awardDate: awardDate || undefined,
+        awardDate: awardDate.iso || undefined,
+        awardDatePrecision: precisionToSave(awardDate),
         description: description.trim() || undefined,
       })
       invalidateRelatedPersonQueries()
@@ -133,10 +157,14 @@ export function AwardRegisterModal({
     <Modal
       isOpen={open}
       onClose={onClose}
-      title={isEditMode ? '수상·훈장 수정' : '수상·훈장 등록'}
+      title={
+        <ToneTitle tone="#ca8a04" icon={<LuAward size={15} />}>
+          {isEditMode ? '수상·훈장 수정' : '수상·훈장 등록'}
+        </ToneTitle>
+      }
       subtitle="받은 상·훈장을 기록하세요."
     >
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} data-soft-fields="">
         <ModalBody>
           <Field>
             <Label>
@@ -163,15 +191,15 @@ export function AwardRegisterModal({
                 maxLength={120}
               />
             </Field>
-            <Field>
-              <Label>수상일</Label>
-              <TextInput
-                type="date"
-                value={awardDate}
-                onChange={(e) => setAwardDate(e.target.value)}
-              />
-            </Field>
+            <CareerDateField
+              key={dateFieldKey}
+              label="수상일"
+              value={awardDate}
+              onChange={setAwardDate}
+              onErrorChange={setHasDateError}
+            />
           </TwoCol>
+          <DateHint>수상일은 연도만 알면 연도만 적어도 됩니다.</DateHint>
 
           <Field>
             <Label>수여 기관</Label>
@@ -208,127 +236,3 @@ export function AwardRegisterModal({
     </Modal>
   )
 }
-
-// ────── styled ──────
-const Field = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-`
-
-const TwoCol = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-`
-
-const Label = styled.label`
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.tertiary : '#666666'};
-`
-
-const Required = styled.span`
-  color: #ef4444;
-  text-transform: none;
-`
-
-const fieldBase = `
-  width: 100%;
-  border-radius: 12px;
-  padding: 12px 16px;
-  font-size: 14px;
-  font-weight: 500;
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
-`
-
-const TextInput = styled.input`
-  ${fieldBase}
-  border: 1px solid
-    ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
-  &:focus {
-    border-color: #525252;
-    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.14);
-  }
-  &::placeholder {
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#8c8c8c'};
-  }
-`
-
-const TextArea = styled.textarea`
-  ${fieldBase}
-  resize: vertical;
-  line-height: 1.6;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff'};
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
-  &:focus {
-    border-color: #525252;
-    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.14);
-  }
-  &::placeholder {
-    color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.35)' : '#8c8c8c'};
-  }
-`
-
-const Spacer = styled.div`
-  flex: 1;
-`
-
-const baseBtn = `
-  padding: 11px 20px;
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  border-radius: 12px;
-  border: none;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, transform 0.1s;
-`
-
-const SaveBtn = styled.button`
-  ${baseBtn}
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#f0f0f0' : '#171717')};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  &:hover:not(:disabled) {
-    background: ${({ theme }) => (theme.mode === 'dark' ? '#dcdcdc' : '#2c2c2c')};
-  }
-`
-
-const CancelBtn = styled.button`
-  ${baseBtn}
-  background: transparent;
-  color: ${({ theme }) =>
-    theme.mode === 'dark' ? theme.colors.text.secondary : '#525252'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  &:hover:not(:disabled) {
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.04)'};
-  }
-`

@@ -488,7 +488,10 @@ export interface CreateEducationDto {
   status?: string // 상태 (졸업, 수료, 중퇴)
   studentNumber?: string // 학번
   startDate?: string
+  /** 'year' | 'month' | 'day' — 연도만·연월까지 아는 날짜 */
+  startDatePrecision?: string | null
   endDate?: string
+  endDatePrecision?: string | null
   notes?: string
   images?: CareerImageDto[]
 }
@@ -502,6 +505,7 @@ export interface CreatePersonAwardDto {
   category?: string // 분야 (물리학상, 100m 달리기)
   awardingBody?: string // 수여 기관
   awardDate?: string
+  awardDatePrecision?: string | null
   description?: string
   images?: CareerImageDto[]
 }
