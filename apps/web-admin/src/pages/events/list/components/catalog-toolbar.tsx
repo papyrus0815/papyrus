@@ -705,7 +705,6 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
   const allLeadersHidden =
     LEADER_TOGGLES.length > 0 &&
     LEADER_TOGGLES.every(({ kind }) => hiddenLeaderKinds.includes(kind))
-  const visibleLeaderCount = LEADER_TOGGLES.length - hiddenLeaderKinds.length
 
   const handleToggleAllLeaders = () => {
     if (!onToggleLeaderKind) return
@@ -779,22 +778,9 @@ export const CatalogViewUtilities: React.FC<ViewUtilitiesProps> = ({
         <span>세기 개관</span>
       </ToolbarStyles.ToolbarBtn>
     )}
-    {isTimelineView && onToggleLeaderKind && (
-      <ToolbarStyles.ToolbarBtn
-        type="button"
-        $active={!allLeadersHidden}
-        $hideOnMobile
-        title={
-          allLeadersHidden
-            ? '연표 표지(군주 즉위·취임·건국·멸망) 모두 켜기'
-            : `연표 표지 표시 중 (${visibleLeaderCount}/${LEADER_TOGGLES.length}) — 눌러서 모두 숨기기 (세부 선택은 ⋯ 메뉴)`
-        }
-        aria-pressed={!allLeadersHidden}
-        onClick={handleToggleAllLeaders}
-      >
-        <span>연표 표지</span>
-      </ToolbarStyles.ToolbarBtn>
-    )}
+    {/* (제거) 도구 줄의 '연표 표지' 원클릭 토글 — 연대표 바로 위 줄(EventCompactList 상단)의
+        '연표 표지' 단추와 **같은 상태**(hiddenLeaderKinds 전부/없음)를 켜고 끄는 중복이었다(2026-12-29).
+        원클릭은 영향을 받는 목록 바로 위 한 곳, 종류별 선택은 아래 ⋯ 메뉴에 남긴다. */}
     <UtilityMenuWrap ref={menuWrapRef}>
       <ToolbarStyles.ToolbarBtn
         ref={menuTriggerRef}

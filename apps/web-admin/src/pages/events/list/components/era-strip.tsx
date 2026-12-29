@@ -12,19 +12,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { FiChevronUp } from 'react-icons/fi'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import {
   EVENT_DOMAIN_ORDER,
-  domainAccent,
   domainLabel,
-  isEventDomainKey,
 } from '@/entities/event/model/event-domain'
-import {
-  ledgerAccent,
-  ledgerHairline,
-  ledgerHairlineStrong,
-} from '@/entities/event/ui/ledger-tokens'
+import { ledgerAccent } from '@/entities/event/ui/ledger-tokens'
 import { parseIsoDateParts } from '@/shared/lib/iso-date'
 
 import type { HistoricalEvent } from '../../create/events.types'
@@ -85,8 +79,6 @@ export function EraStrip({
   onJumpToCentury?: (century: number) => void
   collapsedCenturies?: ReadonlySet<number>
 }) {
-  const theme = useTheme()
-  const mode = theme.mode === 'dark' ? 'dark' : 'light'
 
   const model = useMemo(() => {
     const starts: Array<{ year: number; domain: string | null }> = []
@@ -266,21 +258,14 @@ export function EraStrip({
                             height: `${Math.max(12, Math.sqrt(count / peak) * 100)}%`,
                           }}
                         >
-                          {bucket.segments.map((seg, segIdx) => {
-                            const segColor =
-                              seg.domain && isEventDomainKey(seg.domain)
-                                ? domainAccent(seg.domain, mode)
-                                : ledgerAccent(mode)
-                            return (
-                              <DecadeSegment
-                                key={seg.domain ?? `other-${segIdx}`}
-                                style={{
-                                  height: `${(seg.count / count) * 100}%`,
-                                  background: segColor,
-                                }}
-                              />
-                            )
-                          })}
+                          {/* 분야별 색 띠는 뗐다 — 수십 개 막대가 저마다 무지개라 화면 맨 위가 가장
+                              무거운 층이었다. 분포(높이)만 한 색으로, 분야 구성은 툴팁이 말한다. */}
+                          {bucket.segments.map((seg, segIdx) => (
+                            <DecadeSegment
+                              key={seg.domain ?? `other-${segIdx}`}
+                              style={{ height: `${(seg.count / count) * 100}%` }}
+                            />
+                          ))}
                         </DecadeBarStack>
                       )}
                     </Decade>
@@ -343,11 +328,9 @@ const Strip = styled.div`
   margin: 0;
   padding: 8px clamp(16px, 1.4vw, 24px) 5px;
   border-radius: 0;
+  /* 면·아래선 없이 지면 위에 — 목록과는 여백이 가른다 */
   border: none;
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a1a1a' : '#fcfcfc'};
+  background: transparent;
   box-shadow: none;
 
   @media (max-width: 640px) {
@@ -366,8 +349,8 @@ const HideButton = styled.button`
   width: 20px;
   height: 20px;
   padding: 0;
-  border-radius: 4px;
-  border: 1px solid transparent;
+  border-radius: 999px;
+  border: none;
   background: transparent;
   color: ${metaText};
   opacity: 0;
@@ -383,8 +366,6 @@ const HideButton = styled.button`
     opacity: 1;
     background: ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#333333' : '#dedede'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
@@ -414,11 +395,8 @@ const SpanLine = styled.span`
 
 const Bars = styled.div`
   position: relative;
-  height: 34px;
+  height: 28px;
   margin-top: 4px;
-  border-bottom: 1px solid
-    ${({ theme }) =>
-      ledgerHairlineStrong(theme.mode === 'dark' ? 'dark' : 'light')};
 `
 
 /** 지금 화면 — 옅은 면 + 위아래 테두리 없이 좌우만 */
@@ -426,12 +404,10 @@ const Window = styled.span`
   position: absolute;
   top: -22px;
   bottom: -1px;
-  border-left: 1.5px solid
-    ${({ theme }) => ledgerAccent(theme.mode === 'dark' ? 'dark' : 'light')};
-  border-right: 1.5px solid
-    ${({ theme }) => ledgerAccent(theme.mode === 'dark' ? 'dark' : 'light')};
+  /* 지금 보는 구간 — 양옆 굵은 세로선 대신 옅은 강조색 면(둥근 모서리) */
+  border-radius: 6px;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.055)'};
+    theme.mode === 'dark' ? 'rgba(96, 165, 250, 0.16)' : 'rgba(37, 99, 235, 0.1)'};
   pointer-events: none;
   transition: left 0.15s ease, width 0.15s ease;
 `
@@ -455,9 +431,8 @@ const Century = styled.div`
   display: grid;
   grid-template-columns: repeat(10, 1fr);
   gap: 1px;
-  padding: 0 1px;
-  border-left: 1px solid
-    ${({ theme }) => ledgerHairline(theme.mode === 'dark' ? 'dark' : 'light')};
+  /* 세기 칸 경계선 대신 간격 — 세기 이름은 아래 라벨이 말한다 */
+  padding: 0 2px;
 `
 
 const DecadeBarStack = styled.span`
@@ -466,9 +441,10 @@ const DecadeBarStack = styled.span`
   width: 100%;
   border-radius: 2px 2px 0 0;
   overflow: hidden;
+  /* 한 가지 옅은 잉크 — 올리면 강조색(아래 Decade hover) */
   background: ${({ theme }) =>
-    ledgerAccent(theme.mode === 'dark' ? 'dark' : 'light')};
-  transition: filter 0.12s ease, opacity 0.12s ease;
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.28)' : 'rgba(15, 23, 42, 0.22)'};
+  transition: background 0.12s ease, opacity 0.12s ease;
 `
 
 const DecadeSegment = styled.span`
@@ -493,7 +469,7 @@ const Decade = styled.button`
 
   &:hover:not(:disabled) ${DecadeBarStack},
   &:focus-visible ${DecadeBarStack} {
-    filter: brightness(1.16) saturate(1.12);
+    background: ${({ theme }) => ledgerAccent(theme.mode === 'dark' ? 'dark' : 'light')};
   }
 
   &:focus-visible {
@@ -520,7 +496,7 @@ const CenturyLabelButton = styled.button<{ $collapsed?: boolean }>`
   height: 16px;
   line-height: 16px;
   border: none;
-  border-radius: 3px;
+  border-radius: 999px;
   background: transparent;
   font: inherit;
   color: ${({ $collapsed, theme }) =>

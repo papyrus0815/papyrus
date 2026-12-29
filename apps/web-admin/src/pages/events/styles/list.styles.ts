@@ -1071,6 +1071,12 @@ export const ReignYearLabel = styled.span`
   @media (max-width: 640px) {
     min-width: 0;
   }
+
+  /* 넓은 폭 — 이 행은 줄기 오른쪽(--head-pad-l)에서 시작하므로 날짜 열 폭만큼 비울 이유가 없다 */
+  @media (min-width: 641px) {
+    margin-left: 6px;
+    min-width: 0;
+  }
 `
 
 /**
@@ -1087,10 +1093,11 @@ export const ReignMarkerList = styled.span`
    * 그림자와 꼬리를 걷어내고 미세한 반투명 틴트 + 얇은 테두리로 낮춰 사건 제목이
    * 시각적 주인공 자리를 유지하게 한다.
    */
+  /* 테두리 없는 옅은 면 — 다른 알약·카드와 같은 결(예전 0.016 면 + 1px 테) */
   --bubble-bg: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.018)'
-      : 'rgba(0, 0, 0, 0.016)'};
+      ? 'rgba(255, 255, 255, 0.05)'
+      : 'rgba(15, 23, 42, 0.04)'};
   --bubble-line: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(255, 255, 255, 0.055)'
@@ -1105,15 +1112,22 @@ export const ReignMarkerList = styled.span`
   margin-left: 0;
   min-width: 0;
   min-height: 23px;
-  padding: 1px 8px;
-  border: 1px solid var(--bubble-line);
-  border-radius: 6px;
+  padding: 1px 10px;
+  border: none;
+  border-radius: 12px;
   background: var(--bubble-bg);
   font-size: 11.5px;
 
   /* 초상으로 시작하는 항목이 첫 항목이면 캡슐 왼쪽 안쪽 여백을 줄인다 */
   &:has(> :first-child > img:first-child) {
     padding-left: 4px;
+  }
+
+  /* 줄기가 날짜 열 뒤 트랙으로 옮겨 온 뒤(넓은 폭) — 말풍선이 날짜 바로 뒤에서 시작하면 줄기 위
+     표지 아이콘(ReignMarkerIcon)이 말풍선 첫 글자를 덮었다('프랑크 왕국' → '랑크 왕국').
+     사건 제목과 같은 x(줄기 트랙 + 열 간격 뒤)에서 시작한다. */
+  @media (min-width: 641px) {
+    margin-left: calc(var(--col-rail, 0px) + var(--row-col-gap, 12px));
   }
 
   @media (forced-colors: active) {
@@ -1900,6 +1914,10 @@ export const CollapsedPeek = styled.button`
   min-width: 0;
   margin: 0 0 6px;
   padding: 4px var(--row-pad-r, 12px) 6px var(--row-pad-l, 12px);
+  /* 넓은 폭 — 줄기 위 깃발(MarkerRunIcon)이 '즉위·취임' 글자 한가운데를 덮지 않게 줄기 오른쪽에서 시작 */
+  @media (min-width: 641px) {
+    padding-left: calc(var(--rail-x) - var(--rail-gutter) + 18px);
+  }
   border: none;
   border-radius: 6px;
   background: transparent;

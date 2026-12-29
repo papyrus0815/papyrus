@@ -2222,7 +2222,8 @@ const TimelineTopBar: React.FC<{
           }
         >
           <FaCrown size={10} aria-hidden="true" />
-          <span>정권 표지</span>
+          {/* 이름은 ⋯ 메뉴 구역과 같은 '연표 표지' — 도구 줄의 같은 토글은 걷었다(중복) */}
+          <span>연표 표지</span>
         </TimelineQuickToggle>
       )}
       {canToggleChildren && (onCollapseAllChildren || onExpandAllChildren) && (

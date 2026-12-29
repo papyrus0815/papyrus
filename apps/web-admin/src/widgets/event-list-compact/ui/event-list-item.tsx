@@ -3003,6 +3003,8 @@ const Flags = styled.span.attrs(() => ({ 'data-col': 'flags' }) as Record<string
 
   @media (min-width: 641px) {
     justify-content: flex-start;
+    /* 카드 메타 줄은 오른쪽 칸 폭 제약이 없다 — 나라 이름이 덜 잘리게 */
+    --flag-name-max: 160px;
   }
 
   @media (max-width: 640px) {

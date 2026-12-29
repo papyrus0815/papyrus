@@ -1,5 +1,68 @@
 [
   {
+    "id": "wl-20261229-018",
+    "date": "2026-12-29",
+    "title": "연표 표지 원클릭 단추 일원화 + '용인 반도체 클러스터' 2921년 날짜 오타 수정",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "도구 줄 '연표 표지'와 연대표 위 '정권 표지'가 같은 상태(hiddenLeaderKinds 전부/없음)를 켜고 끄는 중복이라, 원클릭은 연대표 바로 위 한 곳('연표 표지'로 이름 통일)에 두고 종류별 선택은 ⋯ 메뉴에 남겼다. 2921년으로 잘못 들어가 가짜 30세기를 만들던 사건 날짜를 2021-03-29로 고쳤다.",
+    "details": [
+      "catalog-toolbar: CatalogViewUtilities의 도구 줄 원클릭 토글 제거, 안 쓰는 visibleLeaderCount 제거(메뉴 '전부 숨기기/표시'는 유지)",
+      "event-compact-list: 상단 줄 단추 라벨 '정권 표지' → '연표 표지'(메뉴 구역 이름과 통일)",
+      "catalog-view-utilities.spec: 도구 줄 원클릭 부재 + 메뉴 일괄 토글 6회 호출로 갱신",
+      "DB: event 9f5cc40c… '용인 반도체 클러스터 일반산업단지 조성' start/end_date 2921-03-29 → 2021-03-29, start/end_year 2921 → 2021 (사용자 승인, 단건·기존값 조건 트랜잭션). 2100년 이후 사건은 이 1건뿐이었음"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/list/components/catalog-toolbar.tsx",
+      "apps/web-admin/src/pages/events/list/components/catalog-view-utilities.spec.tsx",
+      "apps/web-admin/src/widgets/event-list-compact/ui/event-compact-list.tsx",
+      "apps/web-admin/src/pages/events/styles/list-toolbar.styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261229-017",
+    "date": "2026-12-29",
+    "title": "연대표 다듬기 — 정권 표지 말풍선·나라 칩 상자 걷기, 세기 분포 띠 한 색으로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "정권 표지 말풍선의 1px 테두리, 역사국가 이름 칩의 회색 상자, 세기 분포 띠의 분야별 무지개 막대·면·선을 걷어 연대표 위아래를 같은 옅은 결로 맞췄다.",
+    "details": [
+      "ReignMarkerList: 1px 테 + 0.016 면 → 테 없는 0.04 면, 12px 둥근 모서리",
+      "CountryFlags: 이름 칩 회색 상자 제거(글자만), 칩 간격 3→7px, 앞 칩이 있으면 옅은 가운뎃점, +N은 점 없이",
+      "연대표 메타 줄 --flag-name-max 160px(이름이 덜 잘림)",
+      "EraStrip: 분야별 색 세그먼트 → 한 가지 옅은 잉크(호버 시 강조색), 띠 면·아래선·세기 칸 경계선 제거, 막대 높이 34→28px, 보는 구간 창은 양옆 굵은 선 대신 옅은 강조색 둥근 면, 숨기기·세기 라벨 단추 알약",
+      "동시대 보기도 같은 분포 띠를 쓰므로 함께 바뀜"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/styles/list.styles.ts",
+      "apps/web-admin/src/shared/ui/country-flags/country-flags.tsx",
+      "apps/web-admin/src/widgets/event-list-compact/ui/event-list-item.tsx",
+      "apps/web-admin/src/pages/events/list/components/era-strip.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261229-016",
+    "date": "2026-12-29",
+    "title": "연대표 — 줄기 이동 뒤 정권 표지 말풍선·접힌 표지 줄이 줄기 아이콘에 가려지던 회귀 수정",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "줄기를 날짜 열 뒤로 옮긴(32b21a323) 뒤 정권 표지 말풍선과 접힌 표지 요약 줄이 날짜 바로 뒤(=줄기 트랙)에서 시작해 줄기 위 아이콘이 첫 글자를 덮었다. 넓은 폭에서 사건 제목과 같은 x로 옮겼다.",
+    "details": [
+      "ReignMarkerList: ≥641px margin-left = 줄기 트랙 + 열 간격 ('프랑크 왕국'이 '랑크 왕국'으로 가려지던 문제)",
+      "ReignYearLabel(즉위만 있는 해): 날짜 열 폭 min-width 해제, 줄기 오른쪽 라벨 바로 뒤 말풍선",
+      "CollapsedPeek(접힌 표지 줄): ≥641px padding-left를 줄기 오른쪽(+18px)으로 — 깃발이 '즉위·취임' 글자를 덮던 문제"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/styles/list.styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261229-015",
     "date": "2026-12-29",
     "title": "연대표 카드형 타임라인 — 표 칸을 걷고 '날짜 ● 제목/메타' 두 줄 카드로",
@@ -21,7 +84,7 @@
       "apps/web-admin/src/widgets/event-list-compact/ui/event-list-item.tsx",
       "apps/web-admin/src/pages/events/styles/list.styles.ts"
     ],
-    "commit": null,
+    "commit": "fd6206c15",
     "author": "Claude"
   },
   {

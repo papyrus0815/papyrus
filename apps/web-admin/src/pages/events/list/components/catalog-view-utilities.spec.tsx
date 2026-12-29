@@ -177,18 +177,13 @@ describe('CatalogViewUtilities — 표시 설정 메뉴', () => {
     ).toBeInTheDocument()
   })
 
-  it('onToggleLeaderKind가 주어지면 상단 연표 표지 원클릭 토글과 메뉴 내 일괄 토글이 동작한다', () => {
+  it('연표 표지 원클릭은 도구 줄에 두지 않고(연대표 위 단추와 중복), 메뉴의 일괄 토글은 동작한다', () => {
     const onToggleLeaderKind = jest.fn()
-    renderWithTheme(
-      <CatalogViewUtilities
-        {...baseProps}
-        hiddenLeaderKinds={[]}
-        onToggleLeaderKind={onToggleLeaderKind}
-      />,
-    )
-    const quickToggle = screen.getByRole('button', { name: /연표 표지/ })
-    expect(quickToggle).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(quickToggle)
+    openMenu({ hiddenLeaderKinds: [], onToggleLeaderKind })
+    expect(
+      screen.queryByRole('button', { name: /^연표 표지/ }),
+    ).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '전부 숨기기' }))
     expect(onToggleLeaderKind).toHaveBeenCalledTimes(6)
   })
 

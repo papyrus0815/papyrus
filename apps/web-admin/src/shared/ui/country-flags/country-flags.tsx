@@ -235,7 +235,8 @@ const Chips = styled.span<{ $size: 'sm' | 'md'; $fit?: boolean }>`
   display: inline-flex;
   align-items: center;
   min-width: 0;
-  gap: ${({ $size }) => ($size === 'sm' ? '3px' : '4px')};
+  /* 상자 없는 이름 칩끼리 붙지 않게 — 국기만 늘어선 줄도 이 간격이면 충분하다 */
+  gap: ${({ $size }) => ($size === 'sm' ? '7px' : '8px')};
   ${({ $fit }) =>
     $fit &&
     css`
@@ -268,7 +269,7 @@ const chipMixin = css<ChipProps>`
       : css`
           flex-shrink: 0;
         `}
-  border-radius: ${({ $size }) => ($size === 'sm' ? '4px' : '5px')};
+  border-radius: 999px;
   /* 면 없는 칩은 패딩도 없다 — 상자가 사라진 뒤에도 좌우 4px이 남으면 묶음의 오른쪽
      끝이 트랙(과 열 머리글) 끝에서 4px 안쪽에 서서, 우측 정렬한 이유가 절반만 남는다.
      칩 사이 간격은 Wrap의 gap이 이미 맡고 있다. */
@@ -294,10 +295,18 @@ const chipMixin = css<ChipProps>`
             background: none;
           `
         : css`
+            /* 이름 칩(역사국가)도 상자 없이 글자만 — 국기 칩과 같은 결. 칩 사이는 Chips 간격이 가른다.
+               (예전: 회색 면 상자 — 메타 줄에 국기와 상자가 섞여 들쭉날쭉했다) */
             color: ${theme.colors.text.secondary};
-            background: ${theme.mode === 'dark'
-              ? 'rgba(255,255,255,0.05)'
-              : 'rgba(15,23,42,0.05)'};
+            background: none;
+            padding: 0;
+
+            /* 상자가 없으니 이름끼리 한 이름처럼 붙어 읽힌다 — 앞 칩이 있으면 옅은 가운뎃점 */
+            * + &::before {
+              content: '·';
+              margin-right: 7px;
+              opacity: 0.45;
+            }
           `}
 `
 
@@ -367,6 +376,10 @@ const More = styled.span<ChipProps>`
   ${chipMixin}
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
+  margin-left: 3px;
+  &::before {
+    content: none;
+  }
   ${({ theme, $tone }) =>
     $tone === 'inline' &&
     css`
