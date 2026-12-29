@@ -32,7 +32,6 @@ import {
   LIST_STEPS,
   SURFACE,
   metaText,
-  rowHairline,
   type ListDensity,
 } from '../../../pages/events/styles/theme'
 import { groupYearsByCentury } from '@/features/event-hierarchy/model'
@@ -2291,7 +2290,7 @@ const TimelineTopBarRow = styled.div`
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  border-bottom: 1px solid ${rowHairline};
+  /* 아래 괘선 제거 — 연표는 줄기와 여백이 가른다 */
 
   @media (max-width: 640px) {
     padding: 6px 12px 6px var(--rail-gutter);
@@ -2320,29 +2319,24 @@ const TimelineQuickToggle = styled.button<{ $active?: boolean }>`
   align-items: center;
   gap: 4px;
   height: 24px;
-  padding: 0 8px;
-  border-radius: 5px;
+  padding: 0 10px;
+  /* 테두리 대신 옅은 면 알약 — 켜짐은 한 단 진한 면 */
+  border-radius: 999px;
   font-family: inherit;
   font-size: 11.5px;
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.22)'
-          : 'rgba(0, 0, 0, 0.2)'
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.08)'
-          : 'rgba(0, 0, 0, 0.09)'};
+  transition: background 0.14s ease, color 0.14s ease;
+  border: none;
   background: ${({ $active, theme }) =>
     $active
       ? theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.09)'
-        : 'rgba(0, 0, 0, 0.05)'
-      : 'transparent'};
+        ? 'rgba(255, 255, 255, 0.1)'
+        : 'rgba(15, 23, 42, 0.075)'
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.05)'
+        : 'rgba(15, 23, 42, 0.04)'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : metaText};
 
@@ -2354,8 +2348,8 @@ const TimelineQuickToggle = styled.button<{ $active?: boolean }>`
     color: ${({ theme }) => theme.colors.text.primary};
     background: ${({ theme }) =>
       theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(0, 0, 0, 0.045)'};
+        ? 'rgba(255, 255, 255, 0.12)'
+        : 'rgba(15, 23, 42, 0.09)'};
   }
 
   &:focus-visible {
@@ -2368,11 +2362,10 @@ const TimelineSortGroup = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding-left: 6px;
-  border-left: 1px solid ${rowHairline};
+  /* 앞 세로줄 대신 간격 */
+  padding-left: 8px;
 
   @media (max-width: 640px) {
-    border-left: none;
     padding-left: 0;
   }
 `
@@ -2382,13 +2375,19 @@ const TimelineSortBtn = styled.button<{ $active: boolean }>`
   align-items: center;
   gap: 2px;
   height: 24px;
-  padding: 0 6px;
+  padding: 0 9px;
   border: none;
-  border-radius: 4px;
-  background: transparent;
+  /* 켜진 정렬은 옅은 면 알약(게시판 정렬과 같은 결) */
+  border-radius: 999px;
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(15, 23, 42, 0.055)'
+      : 'transparent'};
   font-family: inherit;
   font-size: 11.5px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  font-weight: ${({ $active }) => ($active ? 650 : 500)};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : metaText};
   cursor: pointer;

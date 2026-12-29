@@ -143,6 +143,14 @@ export const FilterTriggerButton = styled.button<{
     color: inherit;
   }
 
+  /* 좁은 도구 줄(사이드바 편 1440px 등) — 축 앞 장식 아이콘을 뗀다. 축 이름(분야·세부·대륙·국가·세기)이
+     글자로 이미 있어 뜻은 그대로고, 다섯 개 × 19px로 오른쪽 액션이 한 줄에 들어온다. 꺾쇠(마지막 svg)는 남긴다. */
+  @container catalogtoolbar (max-width: 1560px) {
+    & > svg:first-child {
+      display: none;
+    }
+  }
+
   ${({ $inGroup, theme }) =>
     $inGroup
       ? css`

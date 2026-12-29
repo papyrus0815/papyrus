@@ -215,8 +215,22 @@ export const TimelineCanvas = styled.div.attrs(
   padding: 0 var(--list-pad-r) 32px var(--rail-gutter);
   position: relative;
 
-  --rail-gutter: 48px;
-  --rail-x: 17px;
+  /*
+   * ═══ 줄기는 날짜와 사건 **사이**에 선다 — "날짜 ● 사건" ═══
+   * 예전엔 축선이 좌측 거터(17px)에 있고 날짜 열(약 120px)이 그 오른쪽에 와서, 점과 그 날짜가
+   * 130px 떨어진 채 줄마다 괘선이 그어진 **표**로 읽혔다(사용자 판정: "연대표는 타임라인 보는
+   * 느낌이 들어야 한다"). 날짜 열 바로 뒤에 줄기 전용 트랙([rail], rowGridTemplate)을 두고
+   * 축선을 그 한가운데로 옮긴다 — 날짜는 축 왼쪽에 오른쪽 정렬, 사건은 축 오른쪽.
+   * 좌표 셋(거터·행 안쪽 여백·날짜 열)은 전부 이 요소의 변수라 한 식으로 따라온다.
+   * 세기·연도 머리글 글자는 축 오른쪽(--head-pad-l)에서 시작한다 — 점은 축 위, 글은 사건과 같은 쪽.
+   */
+  --rail-gutter: 16px;
+  --col-rail: 30px;
+  --rail-x: calc(
+    var(--rail-gutter) + var(--row-pad-l) + var(--col-date) +
+      var(--row-col-gap) + var(--col-rail) / 2
+  );
+  --head-pad-l: calc(var(--rail-x) + 18px);
   --rail-depth-step: 10px;
   --rail-tail: 104px;
 
@@ -272,8 +286,7 @@ export const TimelineCanvas = styled.div.attrs(
   }
 
   @media (max-width: 1024px) {
-    --rail-gutter: 24px;
-    --rail-x: 11px;
+    --rail-gutter: 8px;
     /* 좁은 대역의 한 단.
      *
      * ⚠️ 4px이었다. 눈금이 축 위로 올라온 뒤로 이 값은 **하위 눈금이 축선에서 비켜나는
@@ -308,8 +321,11 @@ export const TimelineCanvas = styled.div.attrs(
     && {
       --rail-inset: 12px;
     }
+    /* 모바일은 날짜 열이 좁아 예전처럼 좌측 거터의 축선으로 되돌린다(줄기 트랙 0). */
     --rail-gutter: 24px;
     --rail-x: 11px;
+    --col-rail: 0px;
+    --head-pad-l: var(--rail-gutter);
     /*
      * 모바일에서는 한 단을 **0**으로 눕힌다 — 하위 구슬이 줄기(축선) 위로 돌아온다.
      *
@@ -426,6 +442,7 @@ export const rowGridTemplate = css`
   /* ── step 0 (카드 < summary) — 6트랙. 신축은 제목. */
   grid-template-columns:
     [date] var(--col-date)
+    [rail] var(--col-rail, 0px)
     [cat] var(--track-cat)
     [title] minmax(0, 1fr)
     [sumend dur] var(--track-dur)
@@ -452,6 +469,7 @@ export const rowGridTemplate = css`
   @container eventcard (min-width: ${LIST_STEPS.summary}px) {
     grid-template-columns:
       [date] var(--col-date)
+      [rail] var(--col-rail, 0px)
       [cat] var(--track-cat)
       [title] minmax(0, 1fr)
       [sumend kw] var(--track-kw)
@@ -463,6 +481,7 @@ export const rowGridTemplate = css`
   @container eventcard (min-width: ${LIST_STEPS.ledger}px) {
     grid-template-columns:
       [date] var(--col-date)
+      [rail] var(--col-rail, 0px)
       [cat] var(--track-cat)
       [title] minmax(0, 1.5fr)
       [sumend kw] var(--track-kw)
@@ -474,6 +493,7 @@ export const rowGridTemplate = css`
   @container eventcard (min-width: ${LIST_STEPS.atlas}px) {
     grid-template-columns:
       [date] var(--col-date)
+      [rail] var(--col-rail, 0px)
       [cat] var(--track-cat)
       [title] minmax(0, 1.5fr)
       [sumend kw] var(--track-kw)
@@ -909,7 +929,7 @@ export const ReignMarker = styled.div<{
   padding: 4px var(--list-pad-r, 20px) 4px
     ${({ $asYear }) =>
       $asYear
-        ? 'var(--rail-gutter)'
+        ? 'var(--head-pad-l, var(--rail-gutter))'
         : 'calc(var(--rail-gutter) + var(--row-pad-l, 10px))'};
   column-gap: var(--row-col-gap, 12px);
 
@@ -1400,7 +1420,8 @@ export const YearDivider = styled.button`
   margin-bottom: var(--year-mb);
   /* 세로 패딩 6 → 3. 머리글이 51개에서 119개로 늘어난 만큼(모든 연 그룹) 한 벌의
      높이를 줄여 총량을 지킨다 — 라벨은 13px 한 줄이라 3px 패딩으로 충분하다. */
-  padding: 3px calc(var(--list-pad-r, 20px) + 12px) 3px var(--rail-gutter);
+  padding: 3px calc(var(--list-pad-r, 20px) + 12px) 3px
+    var(--head-pad-l, var(--rail-gutter));
   min-height: var(--year-h);
   border: none;
   /*
@@ -1439,8 +1460,8 @@ export const YearDivider = styled.button`
     left: var(--rail-x);
     top: 50%;
     transform: translate(-50%, -50%);
-    width: 7px;
-    height: 7px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     /*
      * 축 위의 **앵커** — 지면에서 파랑이 남는 두 자리 중 하나(다른 하나는 세기).
@@ -1661,7 +1682,8 @@ export const CenturyDivider = styled.button`
   ${bleedToEdges}
   margin-top: 0;
   margin-bottom: 0;
-  padding: 8px calc(var(--list-pad-r, 20px) + 16px) 8px var(--rail-gutter);
+  padding: 8px calc(var(--list-pad-r, 20px) + 16px) 8px
+    var(--head-pad-l, var(--rail-gutter));
   /* --century-header-h를 '선언된 상수'가 아니라 '실제 높이'로 만든다.
    * (세기 헤더가 sticky이던 시절엔 연 헤더의 top이 이 값에 붙어 있어 상수와 실측 높이가
    *  어긋나면 두 띠 사이에 슬릿이 생겼다. 지금은 밴드 높이를 밀도 토큰에 묶는 역할이다.) */

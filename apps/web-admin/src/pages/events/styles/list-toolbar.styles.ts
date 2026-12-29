@@ -222,12 +222,15 @@ export const ToolbarActions = styled.div`
   /*
    * 좁은 도구 줄(사이드바를 편 1440px 화면 포함) — 액션 묶음이 690px을 원하는데 484px뿐이라 두 줄로 꺾여
    * 오른쪽이 들쭉날쭉했다. 보기 전환(게시판·연표·동시대·3D)과 북마크는 아이콘만 남기고 이름은 툴팁(title)·
-   * 화면 낭독기로. '최상위'는 아이콘만으로 뜻이 안 서서 글자를 둔다.
+   * 화면 낭독기로. 최상위(깃발 + 개수)·세기 개관(막대)도 아이콘만 — 연대표 모드에서 두 단추가 더 붙어
+   * 다시 두 줄이 되던 문제. '연표 표지'는 아이콘이 없어 글자를 둔다.
    */
   @container catalogtoolbar (max-width: 1560px) {
     > [role='group'] > button > span:not([class]),
     > div > button > span:not([class]),
-    > button[aria-pressed][title^='북마크'] > span:not([class]) {
+    > button[aria-pressed][title^='북마크'] > span:not([class]),
+    > button[aria-pressed][title^='하위 사건을 가진'] > span:not([class]),
+    > span > button[aria-pressed][title*='세기'] > span:not([class]) {
       position: absolute;
       width: 1px;
       height: 1px;

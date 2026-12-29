@@ -45,7 +45,6 @@ import {
   metaText,
   RAIL_CONNECTOR,
   RAIL_TICK,
-  rowHairline,
   SPAN_GRID,
 } from '../../../pages/events/styles/theme'
 import {
@@ -1207,17 +1206,8 @@ const Stop = styled.div<{
   );
   scroll-margin-bottom: 12px;
 
-  /* 사건 단위 분리 — hairline bottom border. 마지막 행은 자동 제거.
-   * YearDivider/CenturyDivider 직전 Stop도 border-bottom 제거(:has(+ button)):
-   * divider 자신이 border-top hairline을 그어 트리플 라인 회피.
-   * 값은 rowHairline 토큰이 소유한다 — 스켈레톤이 같은 값을 읽어야 로딩→데이터에서
-   * 선 굵기가 안 튄다. 전폭에서 행이 3.2배 길어져 alpha 0.05는 지각 하한 미만이었다. */
-  border-bottom: 1px solid ${rowHairline};
-
-  &:last-of-type,
-  &:has(+ button) {
-    border-bottom: none;
-  }
+  /* (제거) 사건 단위 hairline bottom border(rowHairline).
+   * 줄마다 괘선(표의 문법)은 걷었다 — 타임라인에서 사건을 가르는 것은 축 위의 구슬과 여백이다. */
 
   /* 활성 상태 좌측 인디고 막대(굵게) + 우측 라운드 — 긴 리스트에서도 위치 즉시 인지.
    *
@@ -1315,13 +1305,16 @@ const Stop = styled.div<{
     /* 줄기·가지(RailBranch)보다 위 — 점이 선에 덮이면 눈금이 사라진다. */
     z-index: 1;
     transform: translate(-50%, -50%);
-    width: 5px;
-    height: 5px;
+    /* 줄기에 꿰인 **속 빈 구슬** — 축이 날짜 바로 옆으로 온 뒤로 5px 점은 선 위에서 묻혔다.
+       속을 지면색으로 채워 축선이 구슬 안에서 끊기게 한다(연표의 '구슬 꿴 실' 문법).
+       크기 7px = 연 앵커(9px)보다 작고 세기(10px)보다 작다 — 눈금 서열 유지. */
+    width: 7px;
+    height: 7px;
+    box-sizing: border-box;
     border-radius: 50%;
-    /* 중립 — 축(3:1)보다 한 단 진한 5:1이라 선 위의 **구슬**로 읽힌다(theme.ts RAIL_TICK).
-       파랑은 세기·연 앵커와 선택 행에만 남는다: 301개가 전부 같은 파랑이면 정보량 0이다. */
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? RAIL_TICK.dark : RAIL_TICK.light};
+    border: 1.5px solid
+      ${({ theme }) => (theme.mode === 'dark' ? RAIL_TICK.dark : RAIL_TICK.light)};
+    background: ${({ theme }) => theme.colors.background.primary};
     /* ⚠️ 지면색 링(0 0 0 2px)을 뺐다 — 눈금이 축 위로 올라온 지금 그 링은 축을 눈금마다
        2px씩 끊어 **점선처럼** 보이게 하던 원인이다. 구슬이 선보다 진하므로 링 없이도
        선이 구슬 뒤로 사라진다. */
@@ -1347,8 +1340,9 @@ const Stop = styled.div<{
     $depth > 0 &&
     css`
       &::before {
-        width: 4px;
-        height: 4px;
+        width: 5px;
+        height: 5px;
+        border-width: 1px;
         /* (제거) 속 빈 원 + 지면색 링. 링은 가로 스텁이 원 한가운데를 가로지르는 걸
            막으려던 장치인데, 스텁이 사라진 지금은 **세로 가지선**을 구슬마다 3px씩
            끊어 선을 파선으로 만든다.
@@ -1362,8 +1356,9 @@ const Stop = styled.div<{
     $active &&
     css`
       &::before {
-        width: 6px;
-        height: 6px;
+        width: 8px;
+        height: 8px;
+        border-color: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
         background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
       }
     `}
@@ -1675,9 +1670,11 @@ const RailBranch = styled.span<{
    * 그러면 가지선이 행 경계마다 1px씩 끊겨 파선으로 보인다(줄기는 스크롤러 배경이라
    * 끊기지 않는데 가지선만 끊기면 둘이 다른 종류의 선으로 읽힌다). 실측 31px/32px.
    */
-  bottom: -1px;
+  bottom: 0;
   left: 0;
-  width: var(--rail-gutter);
+  /* 축선이 날짜 열 뒤로 옮겨 왔다 — 거터 폭이 아니라 축선 + 두 단까지 덮는다.
+     (행 괘선을 걷어 -1px 보정도 필요 없어졌다.) */
+  width: calc(var(--rail-x) + var(--rail-depth-step, 6px) * 3);
   /* 구슬(Stop::before, z-index 1) **아래**로 깔린다 — 선이 구슬을 덮으면 눈금이 사라진다. */
   z-index: 0;
   pointer-events: none;
