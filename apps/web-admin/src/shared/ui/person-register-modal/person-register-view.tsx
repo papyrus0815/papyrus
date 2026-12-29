@@ -4739,6 +4739,7 @@ export function PersonRegisterView({
                 <FieldLabel htmlFor={fid('surname')}>성</FieldLabel>
                 <FormInput
                   id={fid('surname')}
+                  data-title-field
                   value={surname}
                   onChange={(changeEvent) =>
                     setSurname(changeEvent.target.value)
@@ -4752,6 +4753,7 @@ export function PersonRegisterView({
                 </FieldLabel>
                 <FormInput
                   id={fid('name')}
+                  data-title-field
                   value={name}
                   onChange={(changeEvent) => {
                     setName(changeEvent.target.value)
@@ -4770,6 +4772,7 @@ export function PersonRegisterView({
                 <FieldLabel htmlFor={fid('middleName')}>중간이름</FieldLabel>
                 <FormInput
                   id={fid('middleName')}
+                  data-title-field
                   value={middleName}
                   onChange={(changeEvent) =>
                     setMiddleName(changeEvent.target.value)

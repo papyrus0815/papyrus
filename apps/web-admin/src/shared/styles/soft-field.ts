@@ -16,11 +16,12 @@ import type { DefaultTheme, ExecutionContext } from 'styled-components'
 /** 범위 속성 — 감싸는 요소에 `data-soft-fields=""` */
 export const SOFT_FIELDS_ATTR = 'data-soft-fields'
 
+/** 면 색은 `--soft-field-fill`·`--soft-field-hover`로 바꿀 수 있다(인물 등록 페이지가 단계 색을 옅게 입힌다) */
 export const softFieldFill = (theme: DefaultTheme) =>
-  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'
+  `var(--soft-field-fill, ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'})`
 
 export const softFieldHoverFill = (theme: DefaultTheme) =>
-  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'
+  `var(--soft-field-hover, ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'})`
 
 /** 섞이는 컴포넌트마다 props가 달라(오류·열림이 없는 칸도 있다) 실행 문맥에서 선택적으로 읽는다 */
 type SoftFieldContext = ExecutionContext & { $error?: boolean; $open?: boolean }

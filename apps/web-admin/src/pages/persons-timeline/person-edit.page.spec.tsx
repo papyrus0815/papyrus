@@ -237,6 +237,21 @@ describe('인물 등록·수정 페이지', () => {
     expect(screen.queryByText('임시 저장된 내용')).not.toBeInTheDocument()
   })
 
+  it('필수 칸이 비었을 때 저장을 누르면 막지 않고 1단계의 그 칸으로 데려간다', async () => {
+    const { createPerson } = jest.requireMock('@/shared/api/persons') as {
+      createPerson: jest.Mock
+    }
+    createPerson.mockClear()
+    const router = renderPage(['/persons-timeline/create?step=3'])
+    await nextFrame()
+    fireEvent.click(screen.getByRole('button', { name: /^인물 등록/ }))
+    await waitFor(() => expect(router.state.location.search).toBe('?step=1'))
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('길동')).toHaveFocus(),
+    )
+    expect(createPerson).not.toHaveBeenCalled()
+  })
+
   it('저장하면 수정 주소 5단계로 바뀌고 등록 완료 흐름이 이어진다', async () => {
     const { createPerson } = jest.requireMock('@/shared/api/persons') as {
       createPerson: jest.Mock
@@ -262,7 +277,7 @@ describe('인물 등록·수정 페이지', () => {
     })
     fireEvent.click(screen.getByRole('radio', { name: /^남/ }))
     fireEvent.click(screen.getByRole('button', { name: '다음' }))
-    const saveNow = await screen.findByRole('button', { name: '지금 등록' })
+    const saveNow = await screen.findByRole('button', { name: '인물 등록' })
     await waitFor(() => expect(saveNow).toBeEnabled())
     fireEvent.click(saveNow)
 
