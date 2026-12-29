@@ -21,7 +21,6 @@ import {
   FiPlus,
   FiShield,
 } from 'react-icons/fi'
-import { MdDragIndicator } from 'react-icons/md'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
@@ -55,6 +54,7 @@ import {
 } from '@/widgets/country/country-detail/ui/war-declaration-form-modal'
 
 import * as S from '../styles'
+import { LaneAddMenu } from './lane-add-menu'
 import { type EventDetail } from '../use-event-detail'
 
 export type WarDeclarationRole = 'INITIATOR' | 'TARGET'
@@ -180,18 +180,10 @@ export function DetailWarDeclaration({
   const [dragOverRole, setDragOverRole] = useState<WarDeclarationRole | null>(
     null,
   )
-  const [showAllParticipants, setShowAllParticipants] = useState(false)
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editingDto, setEditingDto] = useState<WarDeclarationDto | null>(null)
   const [loadingEditId, setLoadingEditId] = useState<string | null>(null)
-
-  const QUICK_ASSIGN_CAP = 4
-  const visibleParticipants = showAllParticipants
-    ? otherParticipants
-    : otherParticipants.slice(0, QUICK_ASSIGN_CAP)
-  const hiddenParticipantCount =
-    otherParticipants.length - visibleParticipants.length
 
   const assignDeclarationRole = (
     target: { id: string; historical: boolean },
@@ -772,7 +764,7 @@ export function DetailWarDeclaration({
                   <span>{initiatorEntries.length}곳</span>
                 )}
               </DeclarationLaneHead>
-              {initiatorEntries.length > 0 ? (
+              {initiatorEntries.length > 0 || onPatch ? (
                 <DeclarationPillList>
                   {initiatorEntries.map((entry) => (
                     <DeclarationPill
@@ -810,7 +802,7 @@ export function DetailWarDeclaration({
                             onClick={() =>
                               assignDeclarationRole(entry, 'TARGET')
                             }
-                            title="대상국으로 역할 전환"
+                            data-tip="대상국으로 바꾸기"
                             aria-label={`${entry.name} 대상국으로 역할 전환`}
                           >
                             ⇄
@@ -820,7 +812,7 @@ export function DetailWarDeclaration({
                             onClick={() =>
                               assignDeclarationRole(entry, 'PARTICIPANT')
                             }
-                            title="선포국 역할 해제"
+                            data-tip="선포국에서 빼기"
                             aria-label={`${entry.name} 선포국 역할 해제`}
                           >
                             ×
@@ -829,13 +821,17 @@ export function DetailWarDeclaration({
                       )}
                     </DeclarationPill>
                   ))}
+                  {onPatch && (
+                    <LaneAddMenu
+                      laneLabel="선포국"
+                      candidates={otherParticipants}
+                      onPick={(candidate) => assignDeclarationRole(candidate, 'INITIATOR')}
+                      tip="참여국을 골라 선포국으로 지정 — 나라 알약을 이 칸으로 끌어 놓아도 돼요"
+                    />
+                  )}
                 </DeclarationPillList>
               ) : (
-                <DeclarationEmpty>
-                  {onPatch
-                    ? '아래 참여국에서 ‘+ 선포국’을 누르거나 끌어 놓으세요'
-                    : '선포국 미지정'}
-                </DeclarationEmpty>
+                <DeclarationEmpty>선포국 미지정</DeclarationEmpty>
               )}
             </DeclarationLane>
 
@@ -879,7 +875,7 @@ export function DetailWarDeclaration({
                   <span>{targetEntries.length}곳</span>
                 )}
               </DeclarationLaneHead>
-              {targetEntries.length > 0 ? (
+              {targetEntries.length > 0 || onPatch ? (
                 <DeclarationPillList>
                   {targetEntries.map((entry) => (
                     <DeclarationPill
@@ -917,7 +913,7 @@ export function DetailWarDeclaration({
                             onClick={() =>
                               assignDeclarationRole(entry, 'INITIATOR')
                             }
-                            title="선포국으로 역할 전환"
+                            data-tip="선포국으로 바꾸기"
                             aria-label={`${entry.name} 선포국으로 역할 전환`}
                           >
                             ⇄
@@ -927,7 +923,7 @@ export function DetailWarDeclaration({
                             onClick={() =>
                               assignDeclarationRole(entry, 'PARTICIPANT')
                             }
-                            title="대상국 역할 해제"
+                            data-tip="대상국에서 빼기"
                             aria-label={`${entry.name} 대상국 역할 해제`}
                           >
                             ×
@@ -936,73 +932,21 @@ export function DetailWarDeclaration({
                       )}
                     </DeclarationPill>
                   ))}
+                  {onPatch && (
+                    <LaneAddMenu
+                      laneLabel="대상국"
+                      candidates={otherParticipants}
+                      onPick={(candidate) => assignDeclarationRole(candidate, 'TARGET')}
+                      tip="참여국을 골라 대상국으로 지정 — 나라 알약을 이 칸으로 끌어 놓아도 돼요"
+                    />
+                  )}
                 </DeclarationPillList>
               ) : (
-                <DeclarationEmpty>
-                  {onPatch
-                    ? '아래 참여국에서 ‘+ 대상국’을 누르거나 끌어 놓으세요'
-                    : '대상국 미지정'}
-                </DeclarationEmpty>
+                <DeclarationEmpty>대상국 미지정</DeclarationEmpty>
               )}
             </DeclarationLane>
           </DeclarationGrid>
 
-          {onPatch && otherParticipants.length > 0 && (
-            <QuickAssignBar aria-label="참여국 선포국·대상국 빠른 지정">
-              <QuickAssignLabel>참여국 빠른 배정</QuickAssignLabel>
-              {visibleParticipants.map((participant) => (
-                <QuickAssignChip
-                  key={`${participant.historical ? 'h' : 'c'}:${participant.id}`}
-                  draggable
-                  onDragStart={(dragEvent) => {
-                    setDragCountry(participant)
-                    dragEvent.dataTransfer.effectAllowed = 'move'
-                    dragEvent.dataTransfer.setData(
-                      'text/plain',
-                      encodeDragPayload(participant),
-                    )
-                  }}
-                  onDragEnd={() => {
-                    setDragCountry(null)
-                    setDragOverRole(null)
-                  }}
-                >
-                  <DragName>
-                    <MdDragIndicator aria-hidden />
-                    {participant.name}
-                  </DragName>
-                  <QuickAssignBtn
-                    type="button"
-                    $initiator
-                    onClick={() =>
-                      assignDeclarationRole(participant, 'INITIATOR')
-                    }
-                  >
-                    + 선포국
-                  </QuickAssignBtn>
-                  <QuickAssignBtn
-                    type="button"
-                    $initiator={false}
-                    onClick={() => assignDeclarationRole(participant, 'TARGET')}
-                  >
-                    + 대상국
-                  </QuickAssignBtn>
-                </QuickAssignChip>
-              ))}
-              {otherParticipants.length > QUICK_ASSIGN_CAP && (
-                <QuickAssignMoreBtn
-                  type="button"
-                  onClick={() =>
-                    setShowAllParticipants((previous) => !previous)
-                  }
-                >
-                  {showAllParticipants
-                    ? '접기'
-                    : `+${hiddenParticipantCount}개국 더 보기`}
-                </QuickAssignMoreBtn>
-              )}
-            </QuickAssignBar>
-          )}
         </DeclarationBoard>
       ) : (
         <S.EmptyGuide>
@@ -1350,9 +1294,10 @@ const DeclarationGrid = styled.div`
 const DeclarationLane = styled.div<{ $dragOver?: boolean }>`
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 10px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
   background: ${({ theme, $dragOver }) =>
     $dragOver ? ledgerAccentSubtle(theme.mode) : 'transparent'};
   transition: background 0.14s;
@@ -1361,7 +1306,13 @@ const DeclarationLane = styled.div<{ $dragOver?: boolean }>`
 const DeclarationLaneHead = styled.div<{ $initiator: boolean }>`
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
+
+  /* 개수는 이름 바로 옆에 옅게 */
+  > span + span {
+    font-weight: 600;
+    opacity: 0.6;
+  }
   font-size: 11.5px;
   font-weight: 700;
   color: ${({ theme, $initiator }) =>
@@ -1371,24 +1322,56 @@ const DeclarationLaneHead = styled.div<{ $initiator: boolean }>`
 const DeclarationPillList = styled.div`
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 `
 
 const DeclarationPill = styled.span<{ $initiator: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: 0;
+  height: 26px;
+  padding: 0 11px;
   border-radius: ${RADIUS.PILL};
-  border: 1px solid
-    ${({ theme, $initiator }) =>
-      $initiator ? ledgerAccent(theme.mode) : ledgerHairlineStrong(theme.mode)};
+  /* 테두리 대신 옅은 면 — 선포국은 강조색, 대상국은 회청 */
   background: ${({ theme, $initiator }) =>
-    $initiator ? ledgerAccentSubtle(theme.mode) : 'transparent'};
+    $initiator
+      ? ledgerAccentSubtle(theme.mode)
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.045)'};
   font-size: 12.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   cursor: grab;
+
+  /* ⇄ · × 는 올렸을 때만 — 알약이 부드럽게 늘어나며 나타난다(빈 자리를 남기지 않게) */
+  > button:not(:first-child) {
+    max-width: 0;
+    margin-left: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      max-width 0.16s,
+      margin-left 0.16s,
+      opacity 0.16s;
+  }
+  &:hover > button:not(:first-child),
+  &:focus-within > button:not(:first-child) {
+    max-width: 20px;
+    margin-left: 6px;
+    opacity: 0.75;
+  }
+  > button:not(:first-child):hover {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    > button:not(:first-child) {
+      max-width: 20px;
+      margin-left: 6px;
+      opacity: 0.75;
+    }
+  }
 `
 
 const DeclarationPillName = styled.button`
@@ -1477,79 +1460,6 @@ const DeclarationCenterTitle = styled.span`
   line-height: 1.3;
 `
 
-const QuickAssignBar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  padding-top: 4px;
-`
-
-const QuickAssignLabel = styled.span`
-  font-size: 11.5px;
-  font-weight: 700;
-  color: ${metaText};
-`
-
-const DragName = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-
-  svg {
-    flex: none;
-    color: ${metaText};
-  }
-`
-
-const QuickAssignChip = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: ${RADIUS.PILL};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: transparent;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.primary};
-  cursor: grab;
-`
-
-const QuickAssignBtn = styled.button<{ $initiator: boolean }>`
-  ${buttonReset}
-  padding: 1px 6px;
-  border-radius: ${RADIUS.XS};
-  background: ${({ theme, $initiator }) =>
-    $initiator
-      ? ledgerAccentSubtle(theme.mode)
-      : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.08)'
-        : 'rgba(0, 0, 0, 0.06)'};
-  font-size: 11px;
-  font-weight: 700;
-  color: ${({ theme, $initiator }) =>
-    $initiator ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
-
-  &:hover {
-    opacity: 0.85;
-  }
-`
-
-const QuickAssignMoreBtn = styled.button`
-  ${buttonReset}
-  padding: 2px 9px;
-  border-radius: ${RADIUS.PILL};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  font-size: 11.5px;
-  font-weight: 600;
-  color: ${metaText};
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
-  }
-`
 
 const Rows = styled.ul`
   list-style: none;

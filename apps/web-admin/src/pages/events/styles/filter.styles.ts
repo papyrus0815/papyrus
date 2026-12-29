@@ -50,40 +50,17 @@ export const FilterGroup = styled.div<{ $overflowing?: boolean }>`
   display: inline-flex;
   align-items: stretch;
   ${toolbarControlHeight}
-  border-radius: 8px;
-  overflow: hidden;
-  transition: border-color ${MOTION.fast};
   /*
-   * 면(fill) 없음 — **테두리 한 겹만** 그룹을 만든다.
-   *
-   * 453px짜리 회색 면이 검색 필드(흰 면 + 테두리) 바로 옆에 서면, 도구줄 상단이 큰
-   * 색 덩어리 둘로 읽혀 목록 지면에서 가장 무거운 층이 된다("상단 툴바가 무겁다",
-   * 사용자 판정 2026-09-24). 그룹의 경계·내부 구획·높이는 테두리와 hairline이 이미
-   * 전부 만들고 있어, 면은 무게만 싣고 있었다.
-   * 면은 **상태**에만 남는다 — 트리거 hover(insetHover)와 활성 필터의 tint.
+   * 테두리 + 사이 hairline(세로줄 넷) 대신 **옅은 면 알약 하나**에 트리거 알약을 얹는다 — 검색창·보기 전환과 같은 결.
+   * (예전 메모: 회색 '면'이 무겁다는 판정은 #fafafa 큰 면 + 테두리 조합이었다. 지금 면은 0.045로 옅고 테두리가 없다.)
    */
-  background: transparent;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? CONTROL.borderDark : CONTROL.borderLight};
-
-  /* 형제 **사이**의 hairline — '사이'는 컨테이너의 관심사라 여기 남는다.
-   * 자손 결합자도 !important도 필요 없다: 직속 자식(PopoverWrap)은 자기 보더가 없다. */
-  & > * + * {
-    border-left: 1px solid
-      ${({ theme }) =>
-        theme.mode === 'dark' ? CONTROL.dividerDark : CONTROL.dividerLight};
-  }
-
-  &:hover {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#404040' : '#cccccc'};
-  }
-
-  &:focus-within {
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#525252' : '#a3a3a3'};
-  }
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'};
 
   /* 좁은 폭 — 트리거 4개 합폭이 뷰포트를 넘으면 우측이 overflow:hidden으로 잘려
    * 접근 불가하던 문제. 가로 스크롤로 전부 접근 가능하게. */
@@ -174,9 +151,9 @@ export const FilterTriggerButton = styled.button<{
            * 값이 선택되면 TriggerValue(max-width: 15ch)만큼 자연스럽게 확장된다. */
           height: 100%;
           min-width: 0;
-          padding: 7px 12px;
+          padding: 0 12px;
           border: none;
-          border-radius: 0;
+          border-radius: 999px;
           background: transparent;
           color: ${theme.mode === 'dark'
             ? CONTROL.textDark
@@ -188,8 +165,8 @@ export const FilterTriggerButton = styled.button<{
 
           &:hover {
             background: ${theme.mode === 'dark'
-              ? CONTROL.insetHoverDark
-              : CONTROL.insetHoverLight};
+              ? 'rgba(255, 255, 255, 0.08)'
+              : 'rgba(255, 255, 255, 0.9)'};
             color: ${theme.colors.text.primary};
           }
 
@@ -230,29 +207,14 @@ export const FilterTriggerButton = styled.button<{
   &[data-active='true'] {
     color: ${({ theme }) =>
       theme.mode === 'dark' ? BRAND.primaryTextOnDark : '#111111'};
+    /* 켜진 축은 묶음 위로 떠오른 흰 알약 — 둥근 알약 안 하단 밑줄은 어색했다. 값 굵기(700)·색과 함께 3중 표시 */
     background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(0, 0, 0, 0.05)'};
-
-    &::after {
-      content: '';
-      position: absolute;
-      left: 9px;
-      right: 9px;
-      bottom: 0;
-      height: 2px;
-      border-radius: 2px 2px 0 0;
-      background: ${({ theme }) =>
-        theme.mode === 'dark' ? BRAND.primaryTextOnDark : BRAND.primary};
-    }
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.14)' : '#ffffff'};
   }
 
   &[data-active='true']:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(0, 0, 0, 0.08)'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.18)' : '#ffffff'};
   }
 
   @media (prefers-reduced-motion: reduce) {

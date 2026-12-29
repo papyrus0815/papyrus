@@ -218,6 +218,8 @@ function MindmapFlow({
   const { fitView, getZoom, setCenter, setViewport } = useReactFlow()
   const hostRef = useRef<HTMLDivElement>(null)
   const zoom = useStore((state) => state.transform[2])
+  /* 지도 라이브러리가 잰 칸 높이 — 칸이 그림에 맞춰 줄어든 뒤 이 값이 따라올 때까지 맞춤을 미룬다 */
+  const flowHeight = useStore((state) => state.height)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [bubbleOnLeft, setBubbleOnLeft] = useState(false)
   /** 좁은 지도(본문 열) — 옆에 띄우면 어느 쪽이든 이웃을 덮어 아래 띠로 붙인다 */
@@ -458,6 +460,11 @@ function MindmapFlow({
    */
   const signature = [...positions.keys()].join('|')
   useEffect(() => {
+    /*
+     * 칸 높이(fittedHeight)가 바뀐 직후엔 라이브러리가 아직 옛 높이(560)를 안다 — 그때 맞추면 560 기준으로 놓인 그림이
+     * 296px 칸 밖으로 잘렸다(베르사유 조약: 마디 아래 끝 381px). 라이브러리 높이가 따라온 뒤에 맞춘다.
+     */
+    if (flowHeight > 0 && Math.abs(flowHeight - fittedHeight) > 2) return undefined
     const frame = requestAnimationFrame(() => {
       void fitView({ padding: 0.08, maxZoom: 1.1 }).then(() => {
         if (getZoom() < READABLE_ZOOM) {
@@ -486,7 +493,7 @@ function MindmapFlow({
     })
     return () => cancelAnimationFrame(frame)
     // centerOn은 positions·specs에서 나온다(signature가 그 변화를 잡는다). 높이가 그림에 맞춰 바뀌면 다시 맞춘다
-  }, [signature, fittedHeight, fitView])
+  }, [signature, fittedHeight, flowHeight, fitView])
   /*
    * 칸이 열리고 닫히면 지도 폭이 바뀐다 — 다시 맞춘다. **첫 마운트는 건너뛴다**: 위 effect가 읽히는 배율로 잡아 둔
    * 화면을 이 전체 맞춤이 두 프레임 뒤에 덮어써, '일부만 보입니다' 안내는 떠 있는데 그림은 전체가 깨알(글자 5px)로 보였다.
@@ -636,9 +643,13 @@ function MindmapFlow({
           </DrawerToggle>
         )}
         {fullscreenTitle && onFullscreen && (
-          <FullscreenButton type="button" onClick={onFullscreen} aria-label={`${fullscreenTitle} 전체 화면`}>
+          <FullscreenButton
+            type="button"
+            onClick={onFullscreen}
+            aria-label={`${fullscreenTitle} 전체 화면`}
+            data-tip="전체 화면으로 크게 보기"
+          >
             <FiMaximize2 aria-hidden />
-            전체 화면
           </FullscreenButton>
         )}
       </TopBar>
@@ -850,10 +861,37 @@ const Host = styled.div`
   .react-flow__edge-text {
     fill: ${({ theme }) => theme.colors.text.primary};
   }
+  /*
+   * 확대·축소 — 테두리·그림자 없는 알약 묶음, 지도에 올렸을 때만(오른쪽 결과 마디로 가는 선을 늘 덮었다).
+   * 키보드로 들어오면 보인다.
+   */
+  .react-flow__controls {
+    box-shadow: none;
+    border-radius: 999px;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.16s;
+  }
+  &:hover .react-flow__controls,
+  .react-flow__controls:focus-within {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .react-flow__controls {
+      opacity: 1;
+    }
+  }
   .react-flow__controls button {
+    width: 28px;
+    height: 26px;
+    border: none;
     background: ${({ theme }) => theme.colors.background.primary};
+    color: ${({ theme }) => theme.colors.text.secondary};
+  }
+  .react-flow__controls button:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.border.default};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.06)'};
   }
 `
 
@@ -867,9 +905,8 @@ const Legend = styled.ul`
   gap: 2px 12px;
   max-width: calc(100% - 80px);
   margin: 0;
-  padding: 5px 9px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
   list-style: none;
   background: ${({ theme }) => theme.colors.background.primary};
   font-size: 11.5px;
@@ -887,18 +924,20 @@ const Legend = styled.ul`
 `
 
 const DrawerToggle = styled.button`
-  padding: 4px 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
   background: ${({ theme }) => theme.colors.background.primary};
   font: inherit;
   font-size: 12.5px;
+  font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   cursor: pointer;
 
   &[aria-pressed='true'] {
-    border-color: ${({ theme }) => theme.colors.text.primary};
-    font-weight: 700;
+    color: ${({ theme }) => theme.colors.background.primary};
+    background: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
@@ -1083,9 +1122,11 @@ const SearchBox = styled.label`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
+  height: 28px;
+  padding: 0 12px 0 10px;
+  /* 테두리 대신 지도 바탕 위 흰 알약 */
+  border: none;
+  border-radius: 999px;
   background: ${({ theme }) => theme.colors.background.primary};
   font-size: 12.5px;
   color: ${metaText};
@@ -1103,13 +1144,14 @@ const SearchBox = styled.label`
     font-variant-numeric: tabular-nums;
   }
   &:focus-within {
-    border-color: ${({ theme }) => theme.colors.text.secondary};
+    outline: 2px solid ${({ theme }) => theme.colors.text.secondary};
+    outline-offset: 1px;
   }
 `
 
 const Cropped = styled.span`
-  padding: 3px 8px;
-  border-radius: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
   background: ${({ theme }) => theme.colors.background.primary};
   font-size: 12px;
   color: ${metaText};
@@ -1125,19 +1167,29 @@ const Cropped = styled.span`
   }
 `
 
+/* 전체 화면 — 글자 단추 대신 둥근 아이콘 단추, 이름은 툴팁 */
 const FullscreenButton = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
   margin-left: auto;
-  padding: 4px 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
   background: ${({ theme }) => theme.colors.background.primary};
-  font: inherit;
-  font-size: 12.5px;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
+  transition: color 0.14s;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+    outline-offset: 2px;
+  }
 
   svg {
     width: 13px;

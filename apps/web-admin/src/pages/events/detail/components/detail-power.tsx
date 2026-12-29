@@ -16,7 +16,6 @@ import { useMemo, useState } from 'react'
 
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowUpRight, FiPlus, FiX } from 'react-icons/fi'
-import { LuCrown } from 'react-icons/lu'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
@@ -460,9 +459,7 @@ export function DetailPower({ event, expectPower, onPersonClick }: DetailPowerPr
         /* 한 줄 빈 상태 — 긴 제목·설명 대신 아이콘 + 짧은 말, 무엇이 생기는지는 단추 툴팁 */
         <S.EmptyInline>
           <S.EmptyInlineLead>
-            <S.EmptyInlineIcon $tone="#d97706" aria-hidden>
-              <LuCrown />
-            </S.EmptyInlineIcon>
+            {/* 아이콘은 섹션 제목이 이미 달고 있어 빈 줄에선 뺐다 */}
             <S.EmptyInlineText>아직 연결된 기록이 없어요</S.EmptyInlineText>
           </S.EmptyInlineLead>
           <S.EmptyInlineActions>

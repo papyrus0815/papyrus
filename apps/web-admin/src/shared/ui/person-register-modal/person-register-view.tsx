@@ -143,8 +143,6 @@ import {
   SplitColumnRight,
   SplitColumnsGrid,
   TopAlert,
-  UndoToastBody,
-  UndoToastButton,
 } from './person-register-view.styles'
 import {
   type DynastyOptionSource,
@@ -1800,23 +1798,16 @@ export function PersonRegisterView({
     setDeathCityId(birthPlace.cityId ?? '')
     markDirty()
     if (prevDeathPlace) {
-      notify.show(
-        (t) => (
-          <UndoToastBody>
-            <span>사망지를 출생지로 덮어썼습니다</span>
-            <UndoToastButton
-              type="button"
-              onClick={() => {
-                setDeathPlace(prevDeathPlace)
-                setDeathCityId(prevDeathCityId)
-                notify.dismiss(t.id)
-              }}
-            >
-              되돌리기
-            </UndoToastButton>
-          </UndoToastBody>
-        ),
-        { duration: 6000, icon: '🔄' },
+      notify.action(
+        '사망지를 출생지로 덮어썼습니다',
+        {
+          label: '되돌리기',
+          onClick: () => {
+            setDeathPlace(prevDeathPlace)
+            setDeathCityId(prevDeathCityId)
+          },
+        },
+        { duration: 6000 },
       )
     } else {
       notify.success('출생지를 사망지로 복사했습니다.')

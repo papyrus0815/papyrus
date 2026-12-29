@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 
 import { QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Toaster } from 'react-hot-toast'
-import { ThemeProvider, useTheme } from 'styled-components'
+import { ThemeProvider } from 'styled-components'
 import styled, { keyframes } from 'styled-components'
 
 import { attachAuthInterceptor } from '@/entities/session/session.lib'
@@ -17,9 +15,9 @@ import { queryClient } from '@/shared/queryClient'
 import { useBackgroundStore } from '@/shared/store/background.store'
 import { getTheme } from '@/shared/styles/theme'
 import { useThemeStore } from '@/shared/styles/theme.store'
-import { Z_INDEX } from '@/shared/styles/z-index'
 import { ConfirmHost } from '@/shared/ui/confirm-dialog'
 import { HoverTipLayer } from '@/shared/ui/hover-tip'
+import { AppToaster } from '@/shared/ui/toast'
 import { EnvConfigModal } from '@/shared/ui/env-config-modal/env-config-modal.ui'
 import { logError } from '@/shared/ui/error-handler/error-handler.lib'
 import { ErrorHandler } from '@/shared/ui/error-handler/error.handler.ui'
@@ -29,82 +27,7 @@ import { BootstrappedRouter } from './browser-router'
 
 attachAuthInterceptor()
 
-// ThemeProvider 내부에서 테마 값을 읽어 Toaster에 전달
-function ThemedToaster() {
-  const theme = useTheme()
-  const isDark = theme.mode === 'dark'
-
-  const bg = theme.colors.background.primary
-  const border = theme.colors.border.default
-  const textPrimary = theme.colors.text.primary
-
-  const toastBase = {
-    background: isDark ? '#1e1e1e' : '#ffffff',
-    color: textPrimary,
-    fontSize: '13px',
-    lineHeight: 1.45,
-    borderRadius: '6px',
-    padding: '10px 14px',
-    fontWeight: '500',
-    letterSpacing: '-0.01em',
-    boxShadow: isDark
-      ? '0 8px 24px rgba(0, 0, 0, 0.45)'
-      : '0 8px 24px rgba(0, 0, 0, 0.09)',
-    border: `1px solid ${isDark ? '#2e2e2e' : border}`,
-    maxWidth: 'min(420px, calc(100vw - 32px))',
-    minWidth: '240px',
-  } as const
-
-  /*
-   * body로 포털한다. 이 컴포넌트는 ContentContainer(position:relative; z-index:10) 안에 있어서
-   * 알림의 z-index가 그 쌓임 맥락에 갇혔다 — body에 바로 붙는 모달 오버레이(9999)가 늘 위에
-   * 와서, 모달 안에서 한 일의 알림(연결 모달의 '추가했습니다')이 어두운 배경 밑에 깔렸다.
-   * 포털은 React 컨텍스트(테마)를 그대로 잇는다.
-   */
-  return createPortal(
-    <Toaster
-      position="bottom-center"
-      gutter={8}
-      containerStyle={{ bottom: 24, zIndex: Z_INDEX.TOAST }}
-      toastOptions={{
-        duration: 3500,
-        style: toastBase,
-        success: {
-          duration: 3200,
-          style: {
-            ...toastBase,
-            border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.32)' : 'rgba(16, 185, 129, 0.32)'}`,
-          },
-          iconTheme: {
-            primary: theme.colors.success,
-            secondary: isDark ? '#1e1e1e' : '#ffffff',
-          },
-        },
-        error: {
-          duration: 4200,
-          style: {
-            ...toastBase,
-            border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.38)' : 'rgba(239, 68, 68, 0.32)'}`,
-          },
-          iconTheme: {
-            primary: theme.colors.error,
-            secondary: isDark ? '#1e1e1e' : '#ffffff',
-          },
-        },
-        loading: {
-          style: {
-            ...toastBase,
-          },
-          iconTheme: {
-            primary: theme.colors.text.primary,
-            secondary: isDark ? '#1e1e1e' : '#ffffff',
-          },
-        },
-      }}
-    />,
-    document.body,
-  )
-}
+// 알림 컨테이너·겉모습은 shared/ui/toast/toast-style.tsx(AppToaster)가 단일 정본
 
 // 전역 배경 컨테이너
 const GlobalBackgroundContainer = styled.div<{ $isVisible: boolean }>`
@@ -271,7 +194,7 @@ export default function App() {
               <BootstrappedRouter />
               <DevtoolsLauncher />
               {/* Toast 알림 */}
-              <ThemedToaster />
+              <AppToaster />
               {/* 명령형 confirm() 호스트 (window.confirm 대체) */}
               <ConfirmHost />
               {/* 단추 hover 설명 — title을 바로 뜨는 말풍선으로 */}

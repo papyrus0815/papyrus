@@ -45,7 +45,6 @@ import {
   ledgerAccent,
   ledgerAccentBorder,
   ledgerAccentSubtle,
-  ledgerHairline,
   ledgerHairlineStrong,
   ledgerHoverFill,
   ledgerSubtleFill,
@@ -494,13 +493,11 @@ export const EventBoardList: React.FC<EventBoardListProps> = ({
                   <CaptionControlsRight>
                     {onSortChange && (
                       <InlineSortGroup role="group" aria-label="피드 정렬 기준">
-                        {INLINE_SORT_ITEMS.map((sortItem, sortIdx) => {
+                        {INLINE_SORT_ITEMS.map((sortItem) => {
                           const isActiveSort = sortBy === sortItem.key
                           return (
                             <React.Fragment key={sortItem.key}>
-                              {sortIdx > 0 && (
-                                <InlineSep aria-hidden="true">·</InlineSep>
-                              )}
+                              {/* 정렬 단추 사이 가운뎃점은 뺐다 — 켜진 것이 알약으로 보여 구분이 된다 */}
                               <InlineSortBtn
                                 type="button"
                                 $active={isActiveSort}
@@ -524,9 +521,6 @@ export const EventBoardList: React.FC<EventBoardListProps> = ({
                           )
                         })}
                       </InlineSortGroup>
-                    )}
-                    {onSortChange && canToggleChildren && (
-                      <ClusterDivider aria-hidden="true">|</ClusterDivider>
                     )}
                     {canToggleChildren && (
                       <InlineExpandAllBtn
@@ -1250,8 +1244,7 @@ const FeedContextCaption = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 4px 8px;
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  padding: 14px 4px 10px;
   font-size: 12px;
   color: ${metaText};
 `
@@ -1284,8 +1277,9 @@ const InlineExpandAllBtn = styled.button`
   gap: 3px;
   border: none;
   background: transparent;
-  padding: 2px 4px;
-  border-radius: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -1310,16 +1304,21 @@ const InlineSortBtn = styled.button<{ $active: boolean }>`
   align-items: center;
   gap: 2px;
   border: none;
-  background: transparent;
-  padding: 2px 3px;
-  border-radius: 4px;
+  /* 켜진 정렬은 옅은 면 알약 — 글자 굵기 차이만으로는 어느 것이 켜졌는지 잘 안 보였다 */
+  background: ${({ $active, theme }) =>
+    $active ? (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.055)') : 'transparent'};
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
   font-family: inherit;
   font-size: 12px;
-  font-weight: ${({ $active }) => ($active ? 600 : 400)};
+  font-weight: ${({ $active }) => ($active ? 650 : 450)};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.text.primary : metaText};
   cursor: pointer;
-  transition: color ${MOTION.fast} ease;
+  transition:
+    color ${MOTION.fast} ease,
+    background ${MOTION.fast} ease;
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
@@ -1378,17 +1377,16 @@ const ArticleCard = styled.div<{
 }>`
   content-visibility: auto;
   contain-intrinsic-size: auto 124px;
-  margin-left: ${({ $depth }) => Math.min($depth, 3) * 20}px;
+  /*
+   * 줄 사이 가로선·하위 사건 왼쪽 세로선 대신 여백과 둥근 면으로 — 올리면 면이 생기고 줄끼리는 띄운다.
+   * 하위 사건은 들여쓰기만(좌측 강조선 금지 규칙).
+   */
+  margin: 0 -12px 4px ${({ $depth }) => Math.min($depth, 3) * 24 - 12}px;
   padding: ${({ $depth }) =>
     $depth > 0
-      ? '10px 10px 10px 16px'
-      : 'var(--feed-pad-y, 16px) 8px'};
-  border-left: ${({ $depth, theme }) =>
-    $depth > 0
-      ? `2px solid ${ledgerHairlineStrong(theme.mode)}`
-      : 'none'};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
-  border-radius: ${({ $active }) => ($active ? '6px' : '0')};
+      ? '10px 12px'
+      : 'var(--feed-pad-y, 16px) 12px'};
+  border-radius: 16px;
   background: ${({ $active, theme }) =>
     $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
   opacity: ${({ $dimmed }) => ($dimmed ? 0.62 : 1)};
@@ -1513,8 +1511,9 @@ const ClusterDivider = styled.span`
   user-select: none;
 `
 
+/* 사건 날짜 — 코드 글꼴(모노) 대신 본문 글꼴의 고른 숫자 */
 const PeriodSpan = styled.span`
-  ${DIGIT_DISPLAY}
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
@@ -1537,11 +1536,19 @@ const LocationSpan = styled.span`
   color: ${metaText};
 `
 
+/* 등록일 — 읽을 때는 소음이라 줄에 올렸을 때만(사건 날짜와 나란히 서서 어느 것이 사건 날짜인지 헷갈렸다) */
 const RegisteredSpan = styled.span`
-  ${DIGIT_DISPLAY}
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: ${metaText};
   margin-right: 2px;
+  opacity: 0;
+  transition: opacity ${MOTION.fast} ease;
+
+  ${ArticleCard}:hover &,
+  ${ArticleCard}:focus-visible & {
+    opacity: 1;
+  }
 
   @media (max-width: 640px) {
     display: none;

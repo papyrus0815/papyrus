@@ -1,5 +1,150 @@
 [
   {
+    "id": "wl-20261229-012",
+    "date": "2026-12-29",
+    "title": "사건 목록(게시판) 디자인 정리 — 선 걷어내고 알약·여백으로, 도구 줄 한 줄로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "도구 줄 아래선·정렬 줄 아래선·줄마다 가로선·하위 사건 좌측 세로선을 모두 걷어내고 여백과 둥근 호버 면으로 가른다. 검색창·필터 묶음·보기 버튼·정렬은 테두리 없는 옅은 면 알약으로 통일했고, 1440px에서 두 줄로 꺾이던 오른쪽 도구를 한 줄로 맞췄다.",
+    "details": [
+      "도구 줄(TopFilterBarShell)·적용 필터 줄(ActiveFiltersRow) border-bottom 제거",
+      "검색창: 1px 테두리 → 옅은 면 알약(999px), 단축키 칩도 테두리·그림자 제거",
+      "필터 묶음(분야·세부·대륙·국가·세기): 외곽 테두리 + 사이 세로줄 → 옅은 면 알약 하나에 트리거 알약, 켜진 축은 하단 밑줄 대신 떠오른 흰 알약",
+      "보조 단추(ToolbarBtn)·적용 필터 칩·전체 초기화: 테두리·세로줄 제거, 켜짐은 옅은 면 알약",
+      "새 사건 등록: 999px 알약, 테두리 제거",
+      "도구 줄 폭 1560px 이하(컨테이너 쿼리)에서 보기 전환·북마크는 아이콘만(이름은 title·sr-only) — 1440px+사이드바에서 액션이 두 줄로 꺾이던 문제(필요 690 / 가용 484)",
+      "사건 줄: 가로선·하위 사건 좌측 2px 세로선(강조선 금지 규칙) 제거 → 4px 간격 + 16px 둥근 호버 면, 하위는 24px 들여쓰기만",
+      "사건 날짜·등록일: 모노 코드 글꼴 → 본문 글꼴 tabular-nums, 등록일은 줄 호버·포커스 때만 보임",
+      "정렬 줄: 아래선·가운뎃점·세로줄 제거, 켜진 정렬은 옅은 면 알약, 하위 펼치기도 알약"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/styles/layout.styles.ts",
+      "apps/web-admin/src/pages/events/styles/list-toolbar.styles.ts",
+      "apps/web-admin/src/pages/events/styles/filter.styles.ts",
+      "apps/web-admin/src/pages/events/list/components/event-board-list.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261229-011",
+    "date": "2026-12-29",
+    "title": "사건 상세 연관·요인 관계망 지도 — 잘림 고침·도구 알약화",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "관계망 지도 칸이 그림 높이(296px)로 줄기 전, 옛 높이(560px) 기준으로 전체 맞춤을 해 마디가 칸 아래로 잘렸다. 라이브러리 높이가 따라온 뒤 맞추게 고치고, 지도 위 도구를 테두리 없는 알약으로 정리했다.",
+    "details": [
+      "mindmap-canvas: useStore(height)가 fittedHeight와 같아진 뒤에 fitView — 베르사유 조약 지도 마디 아래 끝 381px→249px(칸 296px 안)",
+      "검색창·이을 사건·'일부만 보임'·범례: 테두리 → 흰 알약, 전체 화면은 둥근 아이콘 단추 + 툴팁",
+      "확대·축소 묶음: 테두리·그림자 제거, 지도에 올렸을 때만 보임(결과 마디로 가는 선을 덮던 문제), 터치 기기는 항상",
+      "event-relation-mindmap 도구 줄: 묶음 단추 알약(999px), title → data-tip, '처음 사건으로' 테두리 → 옅은 면"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/mindmap/mindmap-canvas.tsx",
+      "apps/web-admin/src/pages/events/mindmap/event-relation-mindmap.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261229-010",
+    "date": "2026-12-29",
+    "title": "등록 모달 하단 막대 정리 — 가로선·회색 띠 제거, 단추·안내 알약화",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "등록 모달 아래 막대가 가로선 + 회색 띠 위에 네모 테두리 단추([취소]·[이전 단계])와 테두리 안내 칩을 얹어 다른 화면과 결이 달랐다. 공용 하단 막대·단추를 테두리 없는 알약으로 바꿔 인물·국가·사건 등록 모달이 함께 맞춰지게 했다.",
+    "details": [
+      "register-modal-shell: StickyFooter 가로선·회색 띠 제거, 취소 = 글자 단추(올리면 옅은 면), 주 단추 999px",
+      "register-modal-chrome: 이전 단계 = 옅은 면 알약, 다음 단계 = 999px",
+      "사건 등록 모달: 필수 입력 안내·자동 저장됨·입력 완료 배지·단축키 칩의 테두리 제거, 등록 단추(진행 표시) 999px·비활성 면 정리"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/register-modal-shell/register-modal-shell.tsx",
+      "apps/web-admin/src/shared/ui/register-modal-shell/register-modal-chrome.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-register-modal.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261229-009",
+    "date": "2026-12-29",
+    "title": "알림(토스트) 디자인 통일 — 짙은 알약 하나 + Lucide 아이콘 원",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "아래에서 올라오는 알림이 종류마다 달랐다(라이브러리 원형 아이콘+초록·빨강 테두리, OS 이모지 ℹ️⚠️, 네모 되돌리기 단추, 제각각인 되돌리기 막대). 테두리 없는 짙은 알약 한 가지로 통일하고 종류는 아이콘 원 색으로만 가른다.",
+    "details": [
+      "shared/ui/toast/toast-style.tsx 신설 — AppToaster(위치·컨테이너), toastPalette(알림 안 색), ToastIcon·TOAST_TONE(성공·실패·안내·경고·축하)",
+      "app.tsx의 ThemedToaster를 AppToaster로 교체 — 테두리·종류별 테두리 색 제거, radius 16, 글 왼쪽 정렬",
+      "notify: 안내·경고 이모지 → 아이콘 원, notify.show의 'ℹ️'·'⚠️' 아이콘도 자동 변환, 되돌리기 단추는 옅은 알약, notify.celebrate(보라 반짝이) 추가",
+      "편집 되돌리기 막대(use-undoable-patch) 색을 알림 팔레트로 — 짙은 바탕 위 글자·단추·소진 막대",
+      "인물 등록 '사망지를 출생지로 덮어썼습니다'는 자체 JSX(🔄) 대신 notify.action, 안 쓰게 된 UndoToast 스타일 삭제",
+      "완성도 보너스 알림은 ✨📝 이모지 대신 notify.celebrate"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/toast/toast-style.tsx",
+      "apps/web-admin/src/shared/ui/toast/notify.tsx",
+      "apps/web-admin/src/shared/ui/toast/index.ts",
+      "apps/web-admin/src/app/app.tsx",
+      "apps/web-admin/src/pages/events/detail/use-undoable-patch.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/person-register-view.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/person-register-view.styles.ts",
+      "apps/web-admin/src/entities/gamification/completeness.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261229-008",
+    "date": "2026-12-29",
+    "title": "건국·멸망·선전포고 전환 판 단순화 — '참여국 빠른 배정' 줄 제거, 칸마다 [+ 나라]",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "전환 판·빠른 배정 줄·국가 줄이 같은 사실을 3단으로 보여 시선이 흩어졌다. 빠른 배정 줄(나라마다 손잡이·[+ 성립]·[+ 소멸])을 없애고 각 칸에 [+ 나라] 팝오버를 두어 판 한 장으로 읽히게 했다.",
+    "details": [
+      "lane-add-menu.tsx 신설 — 칸의 [+ 나라] 알약, 누르면 아직 역할 없는 참여국 목록(PopoverMenu), 끌어 놓기 안내는 툴팁",
+      "건국·멸망(detail-statehood)·선전포고(detail-war-declaration) 판에서 '참여국 빠른 배정' 줄과 관련 스타일 제거",
+      "칸 안 '나라를 이리로 끌어 놓으면…' 안내 문구 제거(읽기 모드는 '소멸 국가 없음' 등 짧은 문구 유지), 끌어 놓기 자체는 유지",
+      "나라 알약: 테두리 → 옅은 면, ⇄·× 는 올렸을 때 알약이 늘어나며 나타남(터치 기기는 항상), title → data-tip",
+      "칸 개수('1곳')를 칸 이름 바로 옆으로",
+      "건국·멸망 아래 국가 줄은 기간·계승·세운 쪽·통치자·연도 어긋남 중 하나라도 있을 때만(이름만 되풀이하던 줄 숨김)",
+      "detail-statehood.spec.tsx 신설 — [+ 나라]로 소멸 지정, 이름만 있는 줄 숨김, 읽기 모드 3건"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/lane-add-menu.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-statehood.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-war-declaration.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-statehood.spec.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261229-007",
+    "date": "2026-12-29",
+    "title": "사건 상세 섹션 구분 강화 — 섹션 제목에 아이콘 원·한 단 큰 글자",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "배경·전개·여파 등 섹션 제목이 본문 속 소제목과 비슷한 무게로 읽혀 경계가 흐렸다. 제목 글자에 맞춰 색 아이콘 원을 자동으로 붙이고 글자를 22px(하위 16.5px)로 키워 선·면 없이 섹션이 갈리게 했다.",
+    "details": [
+      "section-title.tsx 신설 — 제목 텍스트 규칙(배경·전개·여파·개전·부대·작전·기관·정당·기구·기업·행정부·건국·영토·권력·조약·요인·수치·이미지·댓글·하위)으로 Lucide 아이콘과 색을 골라 32px(하위 26px) 원으로 앞에 붙임",
+      "styles.ts의 SectionTitle은 새 컴포넌트를 다시 내보냄 — 소비처 22곳은 수정 없이 적용",
+      "다크 모드는 아이콘 색을 흰쪽으로 밝히고 원 채움 22%",
+      "빈 칸 한 줄(기관·기구·건국·영토·권력)의 아이콘은 섹션 제목 아이콘과 겹쳐 제거, 안 쓰게 된 import 정리"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/section-title.tsx",
+      "apps/web-admin/src/pages/events/detail/styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/detail-departments.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-organizations.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-statehood.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-power.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-territory.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261229-006",
     "date": "2026-12-29",
     "title": "결과·수치 탭 단순화 — 빈 탭 한 장 화면·묶음 제목 삭제·'더 추가하기' 압축",
@@ -20,7 +165,7 @@
       "apps/web-admin/src/pages/events/detail/components/module-metrics.tsx",
       "apps/web-admin/src/pages/events/detail/components/detail-territory.tsx"
     ],
-    "commit": null,
+    "commit": "a46fc6e6b",
     "author": "Claude"
   },
   {
@@ -44,7 +189,7 @@
       "apps/web-admin/src/pages/events/detail/components/detail-territory.tsx",
       "apps/web-admin/src/pages/events/detail/components/detail-territory.spec.tsx"
     ],
-    "commit": null,
+    "commit": "a46fc6e6b",
     "author": "Claude"
   },
   {
@@ -68,7 +213,7 @@
       "apps/web-admin/src/pages/events/detail/components/event-background-ai-composer.tsx",
       "apps/web-admin/src/pages/events/detail/components/detail-narrative.tsx"
     ],
-    "commit": null,
+    "commit": "a46fc6e6b",
     "author": "Claude"
   },
   {
@@ -91,7 +236,7 @@
       "apps/web-admin/src/pages/events/detail/components/detail-departments.tsx",
       "apps/web-admin/src/pages/events/detail/components/detail-organizations.tsx"
     ],
-    "commit": null,
+    "commit": "a46fc6e6b",
     "author": "Claude"
   },
   {
@@ -117,7 +262,7 @@
       "apps/web-admin/src/widgets/person-infographic/ui/era-story-view.tsx",
       "apps/web-admin/src/widgets/person-infographic/ui/infographic-content.tsx"
     ],
-    "commit": null,
+    "commit": "a46fc6e6b",
     "author": "Claude"
   },
   {

@@ -84,7 +84,7 @@ export const PageWrapper = styled.div`
  * 모바일(<=640px)에서는 toolbar에서 숨기고 우하단 `CreateEventFab`를 별도 렌더 — 좁은 폭에서
  * toolbar가 5-6줄로 흩어지는 문제와, 사용자가 +CTA를 즉시 찾기 어려운 문제 동시 해결. */
 export const CreateEventButton = styled.button`
-  border-radius: 8px;
+  border-radius: 999px;
   padding: 8px 14px;
   ${toolbarControlHeight}
   font-size: 13px;
@@ -97,15 +97,11 @@ export const CreateEventButton = styled.button`
   align-items: center;
   gap: 6px;
   background: ${({ theme }) => theme.colors.button.primary};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#3a3a3a' : theme.colors.button.primary};
+  border: none;
   color: ${({ theme }) => theme.colors.button.text};
 
   &:hover {
     background: ${({ theme }) => theme.colors.button.hover};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#484848' : theme.colors.button.hover};
   }
 
   &:focus-visible {
@@ -182,8 +178,7 @@ export const CreateEventFab = styled.button`
 export const TopFilterBarShell = styled.div`
   width: 100%;
   padding: 0 clamp(16px, 1.4vw, 24px);
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  /* 아래 가로선 제거 — 목록과 여백으로 갈린다(선이 도구 줄·정렬 줄·줄마다 겹겹이었다) */
   background: ${({ theme }) => theme.colors.background.primary};
   container-type: inline-size;
   container-name: catalogtoolbar;
@@ -212,8 +207,6 @@ export const ActiveFiltersRow = styled.div`
   width: 100%;
   min-height: 32px;
   padding: 6px clamp(16px, 1.4vw, 24px);
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
   background: ${({ theme }) => theme.colors.background.primary};
 `
 

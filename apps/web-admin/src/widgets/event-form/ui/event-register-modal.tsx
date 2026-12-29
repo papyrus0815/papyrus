@@ -1577,9 +1577,6 @@ const DraftSavedBadge = styled.span`
     theme.mode === 'dark' ? '#6ee7b7' : '#047857'};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.1)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(16, 185, 129, 0.28)' : 'rgba(16, 185, 129, 0.22)'};
 `
 
 const DraftSavedDot = styled.span`
@@ -1594,13 +1591,13 @@ const FooterJumpButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 11px;
+  height: 30px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.32)' : 'rgba(128, 128, 128, 0.24)'};
+  /* 테두리 대신 옅은 면 — 하단 막대의 다른 알약과 같은 결 */
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.07)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'};
   color: ${({ theme }) =>
     theme.mode === 'dark' ? '#e5e5e5' : activeInk(theme)};
   font: inherit;
@@ -1608,14 +1605,15 @@ const FooterJumpButton = styled.button`
   font-weight: 600;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 
-  &:hover,
-  &:focus-visible {
+  &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.22)' : 'rgba(128, 128, 128, 0.13)'};
-    border-color: ${({ theme }) => theme.colors.primary};
-    outline: none;
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+    outline-offset: 2px;
   }
 `
 
@@ -1657,7 +1655,7 @@ const FooterMissingCount = styled.span`
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.22)' : 'rgba(128, 128, 128, 0.12)'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)'};
 `
 
 const FooterReadyGroup = styled.span`
@@ -1680,11 +1678,6 @@ const FooterReadyBadge = styled.span`
     theme.mode === 'dark'
       ? 'rgba(16, 185, 129, 0.16)'
       : 'rgba(16, 185, 129, 0.11)'};
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(16, 185, 129, 0.3)'
-        : 'rgba(16, 185, 129, 0.24)'};
 `
 
 const FooterReadyCheck = styled.span`
@@ -1707,10 +1700,10 @@ const FooterKbd = styled.kbd`
   min-width: 24px;
   height: 19px;
   padding: 0 5px;
-  border-radius: 5px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  border-radius: 6px;
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-family: inherit;
   font-size: 10.5px;
@@ -1729,7 +1722,7 @@ const FooterActions = styled.div`
   ${PersonRegisterModalCancelBtn} {
     height: 40px;
     padding: 0 16px;
-    border-radius: 10px;
+    border-radius: 999px;
     font-size: 13.5px;
     font-weight: 650;
   }
@@ -1764,7 +1757,7 @@ const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{
   overflow: hidden;
   height: 40px;
   padding: 0 20px;
-  border-radius: 10px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 750;
   gap: 7px;
@@ -1774,8 +1767,7 @@ const ProgressPrimaryBtn = styled(PersonRegisterModalPrimaryBtn)<{
   &:disabled {
     opacity: 1;
     color: ${({ theme }) => (theme.mode === 'dark' ? '#e5e5e5' : '#1f1f1f')};
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.12)' : '#f0f0f0')};
-    border-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.195)' : '#e5e5e5')};
+    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)')};
   }
 
   &:disabled::before {

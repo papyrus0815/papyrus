@@ -694,40 +694,6 @@ export const LoadingHost = styled.div`
   position: relative;
 `
 
-// ─── Undo toast (국가 변경 시 출생/사망지 자동 정리) ──────────────────────────
-
-export const UndoToastBody = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  color: ${({ theme }) => theme.colors.text.primary};
-`
-
-export const UndoToastButton = styled.button`
-  padding: 4px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.primary};
-  background: transparent;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.4)'
-        : 'rgba(128, 128, 128, 0.3)'};
-  border-radius: 999px;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
-  &:hover {
-    color: ${({ theme }) => theme.colors.button.text};
-    background: ${({ theme }) => theme.colors.primary};
-    border-color: ${({ theme }) => theme.colors.button.primary};
-  }
-`
-
 // ─── Top-of-form alert (form-wide error, country stale) ─────────────────────
 
 export const TopAlert = styled.div<{ $tone?: 'error' | 'warn' }>`

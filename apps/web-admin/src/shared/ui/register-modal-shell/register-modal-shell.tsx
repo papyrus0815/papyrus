@@ -248,12 +248,14 @@ export const PersonRegisterModalFormScroll = React.forwardRef<
 ))
 
 /** 스크롤 밖 하단 고정 — `PersonRegisterModalBox` flex 열에서 `FormScroll` 아래 */
+/*
+ * 하단 막대 — 가로선과 회색 띠를 걷었다. 모달 바탕과 한 면으로 이어지고, 단추(알약)만 떠 있다.
+ * 인물·국가·사건 등록 모달이 모두 쓴다.
+ */
 export const PersonRegisterModalStickyFooter = styled.div`
   flex-shrink: 0;
-  padding: 12px 24px;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#1a1a1a' : '#fafafa'};
+  padding: 14px 24px 18px;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -303,8 +305,8 @@ export const PersonRegisterModalPrimaryBtn = styled.button`
   letter-spacing: -0.01em;
   color: ${({ theme }) => theme.colors.button.text};
   background: ${({ theme }) => theme.colors.button.primary};
-  border: 1px solid transparent;
-  border-radius: 6px;
+  border: none;
+  border-radius: 999px;
   box-shadow: none;
   cursor: pointer;
   transition: background 0.15s ease, opacity 0.15s ease;
@@ -326,16 +328,18 @@ export const PersonRegisterModalCancelBtn = styled.button`
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: ${({ theme }) => theme.colors.text.primary};
+  /* 취소는 글자 단추 — 올렸을 때만 옅은 면 */
+  color: ${({ theme }) => theme.colors.text.secondary};
   background: transparent;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: 6px;
+  border: none;
+  border-radius: 999px;
   box-shadow: none;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => theme.colors.border.medium};
-    background: ${({ theme }) => theme.colors.hover};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'};
   }
   &:disabled {
     opacity: 0.45;

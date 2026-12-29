@@ -16,8 +16,6 @@ import { type DragEvent, useState } from 'react'
 
 import { useQueries } from '@tanstack/react-query'
 import { FiArrowRight, FiArrowUp } from 'react-icons/fi'
-import { LuFlag } from 'react-icons/lu'
-import { MdDragIndicator } from 'react-icons/md'
 import styled from 'styled-components'
 
 import {
@@ -43,6 +41,7 @@ import { TRANSITION_EVENT_LABELS } from '@/widgets/country/country-detail/model/
 
 import * as S from '../styles'
 import { type EventDetail } from '../use-event-detail'
+import { LaneAddMenu } from './lane-add-menu'
 import { scrollToAnchor } from './scroll-to-anchor'
 
 type StatehoodRole = 'FOUNDED' | 'DISSOLVED'
@@ -129,13 +128,6 @@ export function DetailStatehood({
 
   const [dragCountry, setDragCountry] = useState<{ id: string; historical: boolean } | null>(null)
   const [dragOverRole, setDragOverRole] = useState<StatehoodRole | null>(null)
-  const [showAllParticipants, setShowAllParticipants] = useState(false)
-
-  const QUICK_ASSIGN_CAP = 4
-  const visibleParticipants = showAllParticipants
-    ? otherParticipants
-    : otherParticipants.slice(0, QUICK_ASSIGN_CAP)
-  const hiddenParticipantCount = otherParticipants.length - visibleParticipants.length
 
   const assignStatehoodRole = (
     target: { id: string; historical: boolean },
@@ -216,7 +208,7 @@ export function DetailStatehood({
                 <span>소멸 · 구체제</span>
                 {dissolvedEntries.length > 0 && <span>{dissolvedEntries.length}곳</span>}
               </TransitionLaneHead>
-              {dissolvedEntries.length > 0 ? (
+              {dissolvedEntries.length > 0 || onPatch ? (
                 <TransitionPillList>
                   {dissolvedEntries.map((entry) => (
                     <TransitionPill
@@ -242,7 +234,7 @@ export function DetailStatehood({
                           <TransitionPillFlip
                             type="button"
                             onClick={() => assignStatehoodRole(entry, 'FOUNDED')}
-                            title="성립(신생국)으로 역할 전환"
+                            data-tip="성립(신생국)으로 바꾸기"
                             aria-label={`${entry.name} 성립으로 역할 전환`}
                           >
                             ⇄
@@ -250,7 +242,7 @@ export function DetailStatehood({
                           <TransitionPillClear
                             type="button"
                             onClick={() => assignStatehoodRole(entry, 'PARTICIPANT')}
-                            title="소멸 역할 해제"
+                            data-tip="소멸에서 빼기"
                             aria-label={`${entry.name} 소멸 역할 해제`}
                           >
                             ×
@@ -259,11 +251,17 @@ export function DetailStatehood({
                       )}
                     </TransitionPill>
                   ))}
+                  {onPatch && (
+                    <LaneAddMenu
+                      laneLabel="소멸"
+                      candidates={otherParticipants}
+                      onPick={(candidate) => assignStatehoodRole(candidate, 'DISSOLVED')}
+                      tip="참여국을 골라 소멸(멸망)로 지정 — 나라 알약을 이 칸으로 끌어 놓아도 돼요"
+                    />
+                  )}
                 </TransitionPillList>
               ) : (
-                <TransitionEmpty>
-                  {onPatch ? '나라를 이리로 끌어 놓으면 소멸(멸망)로 지정' : '소멸 국가 없음'}
-                </TransitionEmpty>
+                <TransitionEmpty>소멸 국가 없음</TransitionEmpty>
               )}
             </TransitionLane>
 
@@ -301,7 +299,7 @@ export function DetailStatehood({
                 <span>성립 · 신생국</span>
                 {foundedEntries.length > 0 && <span>{foundedEntries.length}곳</span>}
               </TransitionLaneHead>
-              {foundedEntries.length > 0 ? (
+              {foundedEntries.length > 0 || onPatch ? (
                 <TransitionPillList>
                   {foundedEntries.map((entry) => (
                     <TransitionPill
@@ -327,7 +325,7 @@ export function DetailStatehood({
                           <TransitionPillFlip
                             type="button"
                             onClick={() => assignStatehoodRole(entry, 'DISSOLVED')}
-                            title="소멸(구체제)로 역할 전환"
+                            data-tip="소멸(구체제)로 바꾸기"
                             aria-label={`${entry.name} 소멸로 역할 전환`}
                           >
                             ⇄
@@ -335,7 +333,7 @@ export function DetailStatehood({
                           <TransitionPillClear
                             type="button"
                             onClick={() => assignStatehoodRole(entry, 'PARTICIPANT')}
-                            title="성립 역할 해제"
+                            data-tip="성립에서 빼기"
                             aria-label={`${entry.name} 성립 역할 해제`}
                           >
                             ×
@@ -344,62 +342,21 @@ export function DetailStatehood({
                       )}
                     </TransitionPill>
                   ))}
+                  {onPatch && (
+                    <LaneAddMenu
+                      laneLabel="성립"
+                      candidates={otherParticipants}
+                      onPick={(candidate) => assignStatehoodRole(candidate, 'FOUNDED')}
+                      tip="참여국을 골라 성립(건국)으로 지정 — 나라 알약을 이 칸으로 끌어 놓아도 돼요"
+                    />
+                  )}
                 </TransitionPillList>
               ) : (
-                <TransitionEmpty>
-                  {onPatch ? '나라를 이리로 끌어 놓으면 성립(건국)으로 지정' : '성립 국가 없음'}
-                </TransitionEmpty>
+                <TransitionEmpty>성립 국가 없음</TransitionEmpty>
               )}
             </TransitionLane>
           </TransitionGrid>
 
-          {onPatch && otherParticipants.length > 0 && (
-            <QuickAssignBar aria-label="참여국 성립·소멸 빠른 지정">
-              <QuickAssignLabel>참여국 빠른 배정</QuickAssignLabel>
-              {visibleParticipants.map((participant) => (
-                <QuickAssignChip
-                  key={`${participant.historical ? 'h' : 'c'}:${participant.id}`}
-                  draggable
-                  onDragStart={(dragEvent) => {
-                    setDragCountry(participant)
-                    dragEvent.dataTransfer.effectAllowed = 'move'
-                    dragEvent.dataTransfer.setData('text/plain', encodeDragPayload(participant))
-                  }}
-                  onDragEnd={() => {
-                    setDragCountry(null)
-                    setDragOverRole(null)
-                  }}
-                >
-                  <DragName>
-                    <MdDragIndicator aria-hidden />
-                    {participant.name}
-                  </DragName>
-                  <QuickAssignBtn
-                    type="button"
-                    $founded
-                    onClick={() => assignStatehoodRole(participant, 'FOUNDED')}
-                  >
-                    + 성립
-                  </QuickAssignBtn>
-                  <QuickAssignBtn
-                    type="button"
-                    $founded={false}
-                    onClick={() => assignStatehoodRole(participant, 'DISSOLVED')}
-                  >
-                    + 소멸
-                  </QuickAssignBtn>
-                </QuickAssignChip>
-              ))}
-              {otherParticipants.length > QUICK_ASSIGN_CAP && (
-                <QuickAssignMoreBtn
-                  type="button"
-                  onClick={() => setShowAllParticipants((previous) => !previous)}
-                >
-                  {showAllParticipants ? '접기' : `+${hiddenParticipantCount}개국 더 보기`}
-                </QuickAssignMoreBtn>
-              )}
-            </QuickAssignBar>
-          )}
         </TransitionBoard>
       )}
 
@@ -407,9 +364,7 @@ export function DetailStatehood({
         /* 한 줄 빈 상태 — 지정 방법은 단추 툴팁 */
         <S.EmptyInline>
           <S.EmptyInlineLead>
-            <S.EmptyInlineIcon $tone="#0d9488" aria-hidden>
-              <LuFlag />
-            </S.EmptyInlineIcon>
+            {/* 아이콘은 섹션 제목이 이미 달고 있어 빈 줄에선 뺐다 */}
             <S.EmptyInlineText>아직 지정된 나라가 없어요</S.EmptyInlineText>
           </S.EmptyInlineLead>
           {onPatch && (
@@ -470,6 +425,17 @@ function StatehoodRow({
   const predecessors = summary?.predecessors ?? []
   const successors = summary?.successors ?? []
   const mismatch = yearMismatch(eventYear, founded ? startYear : endYear)
+  /* 판에 이미 이름이 있으니, 이 줄은 기간·계승·세운 쪽·통치자 같은 더할 말이 있을 때만 */
+  if (
+    !periodLabel &&
+    predecessors.length === 0 &&
+    successors.length === 0 &&
+    agents.length === 0 &&
+    rulers.length === 0 &&
+    !mismatch
+  ) {
+    return null
+  }
   /* 모두 '성립 한참 뒤' 기록이면 '초대'라 부르지 않는다 */
   const rulerLabel = founded
     ? rulers.every((ruler) => firstRulerHint(ruler, startYear)?.includes('초대 기록 없음'))
@@ -620,6 +586,10 @@ const Rows = styled.ul`
   display: flex;
   flex-direction: column;
   gap: 16px;
+
+  &:empty {
+    display: none;
+  }
 `
 
 const Row = styled.li`
@@ -781,9 +751,10 @@ const TransitionGrid = styled.div`
 const TransitionLane = styled.div<{ $dragOver?: boolean }>`
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 10px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
   background: ${({ theme, $dragOver }) =>
     $dragOver ? ledgerAccentSubtle(theme.mode) : 'transparent'};
   transition: background 0.14s;
@@ -792,7 +763,13 @@ const TransitionLane = styled.div<{ $dragOver?: boolean }>`
 const TransitionLaneHead = styled.div<{ $founded: boolean }>`
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
+
+  /* 개수는 이름 바로 옆에 옅게 — 오른쪽 끝에 혼자 떨어져 있었다 */
+  > span + span {
+    font-weight: 600;
+    opacity: 0.6;
+  }
   font-size: 11.5px;
   font-weight: 700;
   color: ${({ theme, $founded }) =>
@@ -802,24 +779,56 @@ const TransitionLaneHead = styled.div<{ $founded: boolean }>`
 const TransitionPillList = styled.div`
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 `
 
 const TransitionPill = styled.span<{ $founded: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: 0;
+  height: 26px;
+  padding: 0 11px;
   border-radius: ${RADIUS.PILL};
-  border: 1px solid
-    ${({ theme, $founded }) =>
-      $founded ? ledgerAccent(theme.mode) : ledgerHairlineStrong(theme.mode)};
+  /* 테두리 대신 옅은 면 — 성립은 강조색, 소멸은 회청 */
   background: ${({ theme, $founded }) =>
-    $founded ? ledgerAccentSubtle(theme.mode) : 'transparent'};
+    $founded
+      ? ledgerAccentSubtle(theme.mode)
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.045)'};
   font-size: 12.5px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.primary};
   cursor: grab;
+
+  /* ⇄ · × 는 올렸을 때만 — 알약이 부드럽게 늘어나며 나타난다(빈 자리를 남기지 않게) */
+  > button:not(:first-child) {
+    max-width: 0;
+    margin-left: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      max-width 0.16s,
+      margin-left 0.16s,
+      opacity 0.16s;
+  }
+  &:hover > button:not(:first-child),
+  &:focus-within > button:not(:first-child) {
+    max-width: 20px;
+    margin-left: 6px;
+    opacity: 0.75;
+  }
+  > button:not(:first-child):hover {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    > button:not(:first-child) {
+      max-width: 20px;
+      margin-left: 6px;
+      opacity: 0.75;
+    }
+  }
 `
 
 const TransitionPillName = styled.button`
@@ -907,77 +916,3 @@ const TransitionCenterTitle = styled.span`
   line-height: 1.3;
 `
 
-const QuickAssignBar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  padding-top: 4px;
-`
-
-const QuickAssignLabel = styled.span`
-  font-size: 11.5px;
-  font-weight: 700;
-  color: ${metaText};
-`
-
-/** 끌 수 있는 이름 — 손잡이 아이콘 + 이름 */
-const DragName = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-
-  svg {
-    flex: none;
-    color: ${metaText};
-  }
-`
-
-const QuickAssignChip = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: ${RADIUS.PILL};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  background: transparent;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.primary};
-  cursor: grab;
-`
-
-const QuickAssignBtn = styled.button<{ $founded: boolean }>`
-  ${buttonReset}
-  padding: 1px 6px;
-  border-radius: ${RADIUS.XS};
-  background: ${({ theme, $founded }) =>
-    $founded
-      ? ledgerAccentSubtle(theme.mode)
-      : theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.08)'
-        : 'rgba(0, 0, 0, 0.06)'};
-  font-size: 11px;
-  font-weight: 700;
-  color: ${({ theme, $founded }) =>
-    $founded ? ledgerAccent(theme.mode) : theme.colors.text.secondary};
-
-  &:hover {
-    opacity: 0.85;
-  }
-`
-
-const QuickAssignMoreBtn = styled.button`
-  ${buttonReset}
-  padding: 2px 9px;
-  border-radius: ${RADIUS.PILL};
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  font-size: 11.5px;
-  font-weight: 600;
-  color: ${metaText};
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => ledgerAccent(theme.mode)};
-  }
-`

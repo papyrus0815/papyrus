@@ -577,10 +577,12 @@ export const WizardFooterStepBtn = styled.button`
   justify-content: center;
   gap: 6px;
   height: 36px;
-  padding: 0 14px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: transparent;
+  padding: 0 16px 0 14px;
+  /* 테두리 대신 옅은 면 알약 */
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'};
   color: ${({ theme }) => theme.colors.text.primary};
   outline: none;
   box-shadow: none;
@@ -588,13 +590,15 @@ export const WizardFooterStepBtn = styled.button`
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
-  transition:
-    border-color 140ms ease,
-    background 140ms ease;
+  transition: background 140ms ease;
 
   &:hover:not(:disabled) {
-    border-color: ${({ theme }) => theme.colors.border.medium};
-    background: ${({ theme }) => theme.colors.hover};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+    outline-offset: 2px;
   }
   &:disabled {
     opacity: 0.45;
@@ -611,8 +615,8 @@ export const WizardPrimaryNextBtn = styled.button`
   height: 36px;
   min-width: 112px;
   padding: 0 18px;
-  border-radius: 6px;
-  border: 1px solid transparent;
+  border-radius: 999px;
+  border: none;
   background: ${({ theme }) => theme.colors.button.primary};
   color: ${({ theme }) => theme.colors.button.text};
   outline: none;

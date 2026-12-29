@@ -17,6 +17,6 @@ export function onContentRegistered(completenessSignals: number): void {
   invalidateGamification(queryClient)
   if (completenessSignals > 0) {
     const pts = completenessSignals * COMPLETENESS_SIGNAL_POINTS
-    notify.show(`✨ 알차게 채워 +${pts} 완성도 보너스!`, { icon: '📝', duration: 4000 })
+    notify.celebrate(`알차게 채워 +${pts} 완성도 보너스!`, { duration: 4000 })
   }
 }

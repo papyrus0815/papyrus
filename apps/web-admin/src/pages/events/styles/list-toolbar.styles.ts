@@ -24,29 +24,32 @@ export const PromSearch = styled.div`
      흡수하는 유일한 입력이므로 폭에 비례시키되 상·하한으로 묶는다. */
   max-width: clamp(280px, 22vw, 560px);
   ${toolbarControlHeight}
-  border-radius: 8px;
+  /* 테두리 대신 옅은 면 알약 — 필터 묶음·보기 전환과 같은 결 */
+  border-radius: 999px;
+  border: none;
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: #202020;
-          border: 1px solid #2e2e2e;
+          background: rgba(255, 255, 255, 0.06);
+          &:hover {
+            background: rgba(255, 255, 255, 0.1);
+          }
           &:focus-within {
-            border-color: #4a4a4a;
-            background: #242424;
+            background: rgba(255, 255, 255, 0.1);
             box-shadow: ${BRAND.focusRing};
           }
         `
       : css`
-          background: #fafafa;
-          border: 1px solid #e5e5e5;
+          background: rgba(15, 23, 42, 0.045);
+          &:hover {
+            background: rgba(15, 23, 42, 0.075);
+          }
           &:focus-within {
-            border-color: #b5b5b5;
-            background: #ffffff;
+            background: rgba(15, 23, 42, 0.075);
             box-shadow: ${BRAND.focusRing};
           }
         `}
-  transition: border-color ${MOTION.fast}, background ${MOTION.fast},
-    box-shadow ${MOTION.fast};
+  transition: background ${MOTION.fast}, box-shadow ${MOTION.fast};
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -148,15 +151,13 @@ export const PromSearchKbd = styled.kbd`
   ${({ theme }) =>
     theme.mode === 'dark'
       ? css`
-          background: #282828;
-          border: 1px solid #383838;
-          box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+          background: rgba(255, 255, 255, 0.08);
+          border: none;
           color: #a3a3a3;
         `
       : css`
           background: #ffffff;
-          border: 1px solid #e0e0e0;
-          box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+          border: none;
           color: #737373;
         `}
   transition: opacity ${MOTION.fast};
@@ -217,6 +218,27 @@ export const ToolbarActions = styled.div`
         그래서 지금까지 무효 선언이었고, 실제 앵커는 이 margin이 만든다.
         (이 주석 안에서 백틱 금지 — styled 템플릿 리터럴이 끊긴다.) */
   margin-left: auto;
+
+  /*
+   * 좁은 도구 줄(사이드바를 편 1440px 화면 포함) — 액션 묶음이 690px을 원하는데 484px뿐이라 두 줄로 꺾여
+   * 오른쪽이 들쭉날쭉했다. 보기 전환(게시판·연표·동시대·3D)과 북마크는 아이콘만 남기고 이름은 툴팁(title)·
+   * 화면 낭독기로. '최상위'는 아이콘만으로 뜻이 안 서서 글자를 둔다.
+   */
+  @container catalogtoolbar (max-width: 1560px) {
+    > [role='group'] > button > span:not([class]),
+    > div > button > span:not([class]),
+    > button[aria-pressed][title^='북마크'] > span:not([class]) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  }
 `
 
 /* secondary action 버튼 — *ghost*. 평소엔 border 없음, hover 시 subtle bg.
@@ -231,21 +253,16 @@ export const ToolbarBtn = styled.button<{
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 10px;
+  padding: 7px 12px;
   ${toolbarControlHeight}
-  border-radius: 8px;
-  border: 1px solid
-    ${({ theme, $active }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? '#3d3d3d'
-          : '#cccccc'
-        : 'transparent'};
+  /* 켜짐은 테두리 대신 옅은 면 알약 */
+  border-radius: 999px;
+  border: none;
   background: ${({ theme, $active }) =>
     $active
       ? theme.mode === 'dark'
-        ? '#282828'
-        : '#efefef'
+        ? 'rgba(255, 255, 255, 0.1)'
+        : 'rgba(15, 23, 42, 0.075)'
       : 'transparent'};
   color: ${({ theme, $active }) =>
     $active
@@ -262,11 +279,11 @@ export const ToolbarBtn = styled.button<{
     background: ${({ theme, $active }) =>
       $active
         ? theme.mode === 'dark'
-          ? '#303030'
-          : '#e5e5e5'
+          ? 'rgba(255, 255, 255, 0.13)'
+          : 'rgba(15, 23, 42, 0.1)'
         : theme.mode === 'dark'
-          ? 'rgba(255,255,255,0.06)'
-          : 'rgba(0,0,0,0.045)'};
+          ? 'rgba(255, 255, 255, 0.06)'
+          : 'rgba(15, 23, 42, 0.045)'};
     color: ${({ theme }) => theme.colors.text.primary};
   }
 
@@ -354,11 +371,10 @@ export const ActiveFilterChip = styled.button`
   align-items: center;
   gap: 6px;
   padding: 4px 10px 4px 11px;
-  border-radius: 6px;
-  border: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#383838' : '#d4d4d4')};
+  border-radius: 999px;
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#242424' : '#f2f2f2'};
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)'};
   color: ${({ theme }) => theme.colors.text.primary};
   font-size: 11.5px;
   font-weight: 600;
@@ -373,9 +389,7 @@ export const ActiveFilterChip = styled.button`
 
   &:hover {
     background: ${({ theme }) =>
-      theme.mode === 'dark' ? '#2e2e2e' : '#e8e8e8'};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#4a4a4a' : '#bfbfbf'};
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.09)'};
   }
   &:hover > svg {
     opacity: 1;
@@ -397,12 +411,9 @@ export const ActiveFilterChip = styled.button`
 export const ActiveFilterClearAll = styled.button`
   margin-left: auto;
   flex-shrink: 0;
-  padding: 5px 12px 5px 14px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  border-left: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark' ? '#2c2c2c' : '#e5e5e5'};
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 11.5px;
@@ -418,8 +429,6 @@ export const ActiveFilterClearAll = styled.button`
         ? 'rgba(255,255,255,0.06)'
         : 'rgba(0,0,0,0.045)'};
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? '#2e2e2e' : '#e5e5e5'};
   }
 
   &:focus-visible {

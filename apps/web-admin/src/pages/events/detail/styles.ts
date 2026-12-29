@@ -1348,20 +1348,8 @@ export const SectionHeader = styled.header`
  * 24px이던 시절엔 본문의 1.55배로 목록의 단조(1.29배)보다 층이 넓었다.
  * 자간도 한글 규약대로 -0.012 → -0.01em.
  */
-export const SectionTitle = styled.h2<{ $sub?: boolean }>`
-  font-size: ${({ $sub }) => ($sub ? '16px' : '20px')};
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.012em;
-  margin: 0;
-  color: ${({ theme }) => theme.colors.text.primary};
-  display: inline-flex;
-  align-items: center;
-
-  @media (max-width: 640px) {
-    font-size: ${({ $sub }) => ($sub ? '15.5px' : '18px')};
-  }
-`
+/* 섹션 제목은 글자에 맞춘 아이콘 원을 붙이는 컴포넌트로 옮겼다(section-title.tsx) — 소비처는 그대로 S.SectionTitle */
+export { SectionTitle } from './section-title'
 
 /**
  * 모듈 SectionTitle 좌측 카테고리 점 — 페이지 안에서 카테고리 색이 여러 톤으로

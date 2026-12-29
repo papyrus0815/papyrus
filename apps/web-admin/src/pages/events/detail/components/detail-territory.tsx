@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowRight, FiEdit2, FiLink, FiMap, FiPlus, FiX, FiZap } from 'react-icons/fi'
-import { LuMapPinned } from 'react-icons/lu'
 import styled from 'styled-components'
 
 import { ledgerAccent, ledgerAccentSubtle, ledgerHairlineStrong, ledgerHoverFill, RADIUS } from '@/entities/event/ui/ledger-tokens'
@@ -623,9 +622,7 @@ export function DetailTerritory({
         /* 한 줄 빈 상태 — 무엇이 연동되는지는 단추 툴팁 */
         <S.EmptyInline>
           <S.EmptyInlineLead>
-            <S.EmptyInlineIcon $tone="#3b82f6" aria-hidden>
-              <LuMapPinned />
-            </S.EmptyInlineIcon>
+            {/* 아이콘은 섹션 제목이 이미 달고 있어 빈 줄에선 뺐다 */}
             <S.EmptyInlineText>아직 기록된 이전이 없어요</S.EmptyInlineText>
           </S.EmptyInlineLead>
           {!readOnly && (

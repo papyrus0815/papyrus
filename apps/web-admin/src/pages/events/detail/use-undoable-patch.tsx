@@ -13,13 +13,9 @@ import { useCallback, useEffect, useRef } from 'react'
 import { FiCheck, FiCornerUpLeft } from 'react-icons/fi'
 import styled, { keyframes } from 'styled-components'
 
-import {
-  ledgerAccent,
-  ledgerHairlineStrong,
-  RADIUS,
-} from '@/entities/event/ui/ledger-tokens'
+import { RADIUS } from '@/entities/event/ui/ledger-tokens'
 import { type UpdateEventDto } from '@/shared/api/events'
-import { notify } from '@/shared/ui/toast'
+import { notify, toastPalette } from '@/shared/ui/toast'
 
 import { type EventDetail } from './use-event-detail'
 
@@ -456,7 +452,8 @@ const Status = styled.span`
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  /* 알림 바탕은 늘 짙다 — 테마 글자색 대신 알림 팔레트 */
+  color: ${({ theme }) => toastPalette(theme.mode).muted};
 
   svg {
     width: 14px;
@@ -470,7 +467,7 @@ const Divider = styled.span`
   width: 1px;
   height: 14px;
   flex-shrink: 0;
-  background: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  background: ${({ theme }) => toastPalette(theme.mode).fill};
 `
 
 const UndoBtn = styled.button`
@@ -485,7 +482,7 @@ const UndoBtn = styled.button`
   margin: -2px 0;
   cursor: pointer;
   border-radius: ${RADIUS.PILL};
-  color: ${({ theme }) => ledgerAccent(theme.mode)};
+  color: ${({ theme }) => toastPalette(theme.mode).foreground};
   transition: background 0.14s;
 
   svg {
@@ -496,10 +493,7 @@ const UndoBtn = styled.button`
 
   &:hover,
   &:focus-visible {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255,255,255,0.08)'
-        : 'rgba(0, 0, 0, 0.05)'};
+    background: ${({ theme }) => toastPalette(theme.mode).fill};
     outline: none;
   }
 `
@@ -512,9 +506,8 @@ const Kbd = styled.kbd`
   line-height: 1;
   padding: 2px 5px;
   border-radius: ${RADIUS.SM};
-  color: ${({ theme }) => ledgerAccent(theme.mode)};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.06)'};
+  color: ${({ theme }) => toastPalette(theme.mode).muted};
+  background: ${({ theme }) => toastPalette(theme.mode).fill};
 `
 
 /* 소진 타이머 트랙 — 콘텐츠 폭 안쪽에 두어 pill 곡률과 충돌하지 않는다. */
@@ -524,8 +517,7 @@ const Track = styled.span`
   height: 2px;
   border-radius: ${RADIUS.PILL};
   overflow: hidden;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0, 0, 0, 0.07)'};
+  background: ${({ theme }) => toastPalette(theme.mode).fill};
 `
 
 const deplete = keyframes`
@@ -538,8 +530,8 @@ const Fill = styled.span`
   width: 100%;
   height: 100%;
   transform-origin: left center;
-  background: ${({ theme }) => ledgerAccent(theme.mode)};
-  opacity: 0.75;
+  background: ${({ theme }) => toastPalette(theme.mode).foreground};
+  opacity: 0.7;
   /* duration은 toast duration과 동일(UNDO_DURATION_MS) — 사라지는 순간 0이 되도록. */
   animation: ${deplete} ${UNDO_DURATION_MS}ms linear forwards;
 

@@ -2,12 +2,16 @@
  * 표준 토스트 래퍼 — react-hot-toast 위에 success/error/info/warning/action/promise를
  * 얇게 감싸 메시지·duration을 한 곳에서 관리한다. 콜사이트에서는 항상 이 모듈을 쓴다.
  *
- * 스타일/위치/테마는 app.tsx의 ThemedToaster가 단일 책임으로 관리하므로 여기서는
- * 의미(variant)와 동작(action/promise)만 담당한다.
+ * 스타일/위치/테마는 toast-style.tsx(AppToaster·toastPalette·ToastIcon)가 단일 책임으로 관리하므로
+ * 여기서는 의미(variant)와 동작(action/promise)만 담당한다.
  */
+import { type ReactElement } from 'react'
+
 import toast, { type ToastOptions } from 'react-hot-toast'
 
 import styled from 'styled-components'
+
+import { ToastIcon, toastPalette } from './toast-style'
 
 /** 토스트 지속시간(ms) — 콜사이트 매직넘버 제거용 중앙 정의 */
 export const TOAST_DURATION = {
@@ -27,9 +31,17 @@ export interface ToastActionConfig {
 
 type NotifyType = 'success' | 'error' | 'info' | 'warning'
 
-const VARIANT_ICON: Record<'info' | 'warning', string> = {
-  info: 'ℹ️',
-  warning: '⚠️',
+const VARIANT_ICON = {
+  info: <ToastIcon tone="info" />,
+  warning: <ToastIcon tone="warning" />,
+  success: <ToastIcon tone="success" />,
+  error: <ToastIcon tone="error" />,
+} as const
+
+/** 예전 콜사이트가 넘기던 이모지 아이콘 → 같은 뜻의 아이콘 원 (기기마다 그림이 다른 이모지를 걷는다) */
+const LEGACY_EMOJI_ICON: Record<string, ReactElement> = {
+  'ℹ️': VARIANT_ICON.info,
+  '⚠️': VARIANT_ICON.warning,
 }
 
 function success(message: string, opts?: ToastOptions) {
@@ -58,7 +70,17 @@ function loading(message: string, opts?: ToastOptions) {
  * 단순 의미 토스트는 success/error/info/warning을 쓴다.
  */
 function show(content: Parameters<typeof toast>[0], opts?: ToastOptions) {
-  return toast(content, opts)
+  const legacyIcon = typeof opts?.icon === 'string' ? LEGACY_EMOJI_ICON[opts.icon] : undefined
+  return toast(content, legacyIcon ? { ...opts, icon: legacyIcon } : opts)
+}
+
+/** 축하 — 완성도 보너스·등급 상승처럼 기분 좋은 소식 (보라 반짝이) */
+function celebrate(message: string, opts?: ToastOptions) {
+  return toast(message, {
+    icon: <ToastIcon tone="celebrate" />,
+    duration: TOAST_DURATION.base,
+    ...opts,
+  })
 }
 
 function dismiss(id?: string) {
@@ -74,10 +96,7 @@ function action(
   config: ToastActionConfig,
   opts?: { type?: NotifyType; duration?: number },
 ) {
-  const icon =
-    opts?.type === 'info' || opts?.type === 'warning'
-      ? VARIANT_ICON[opts.type]
-      : undefined
+  const icon = opts?.type ? VARIANT_ICON[opts.type] : undefined
 
   return toast(
     (instance) => (
@@ -121,6 +140,7 @@ export const notify = {
   warning,
   loading,
   show,
+  celebrate,
   action,
   promise,
   dismiss,
@@ -136,26 +156,27 @@ const ActionMessage = styled.span`
   flex: 1;
 `
 
+/* 짙은 알림 바탕 위 옅은 알약 — 예전엔 테마 테두리 네모 단추라 라이트 모드에서 바탕과 어긋났다 */
 const ActionButton = styled.button`
   flex-shrink: 0;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.primary};
+  border: none;
+  background: ${({ theme }) => toastPalette(theme.mode).fill};
+  color: ${({ theme }) => toastPalette(theme.mode).foreground};
+  font: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  padding: 4px 10px;
-  border-radius: 5px;
-  transition: background 0.15s ease, color 0.15s ease;
+  padding: 5px 12px;
+  margin: -2px -4px -2px 0;
+  border-radius: 999px;
+  transition: background 0.15s ease;
   white-space: nowrap;
 
   &:hover {
-    background: ${({ theme }) => theme.colors.button.primary};
-    color: ${({ theme }) => theme.colors.button.text};
-    border-color: ${({ theme }) => theme.colors.button.primary};
+    background: ${({ theme }) => toastPalette(theme.mode).fillHover};
   }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.button.primary};
+    outline: 2px solid ${({ theme }) => toastPalette(theme.mode).foreground};
     outline-offset: 2px;
   }
 `

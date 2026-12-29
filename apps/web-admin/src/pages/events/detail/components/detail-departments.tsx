@@ -8,7 +8,6 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowRight, FiEdit2, FiPlus } from 'react-icons/fi'
-import { LuLandmark, LuShieldHalf } from 'react-icons/lu'
 import { MdDragIndicator } from 'react-icons/md'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
@@ -758,9 +757,7 @@ export function DetailDepartments({
         /* 한 줄 빈 상태 — 섹션 제목을 되풀이하던 문장·두 줄 설명 대신 아이콘 + 짧은 말, 설명은 단추 툴팁 */
         <S.EmptyInline>
           <S.EmptyInlineLead>
-            <S.EmptyInlineIcon $tone={event.domain === 'MILITARY' ? '#0d9488' : '#3b82f6'} aria-hidden>
-              {event.domain === 'MILITARY' ? <LuShieldHalf /> : <LuLandmark />}
-            </S.EmptyInlineIcon>
+            {/* 아이콘은 섹션 제목이 이미 달고 있어 빈 줄에선 뺐다 */}
             <S.EmptyInlineText>아직 연결된 곳이 없어요</S.EmptyInlineText>
           </S.EmptyInlineLead>
           {!readOnly && (
