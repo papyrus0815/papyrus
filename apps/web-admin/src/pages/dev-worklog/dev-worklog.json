@@ -1,5 +1,25 @@
 [
   {
+    "id": "wl-20261230-014",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 — '이름·약력' 단계를 '기본'에 합쳐 7단계로",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "성·이름과 원어·뜻·별칭이 두 단계로 갈라져 있던 것을 1단계 '기본'에 모으고 약력도 함께 두어 8단계를 7단계로 줄였다.",
+    "details": [
+      "1단계: 기본 정보(사진·이름·국적·성별) → 이름 더 적기(원어·뜻·별칭) → 약력 순서. 없앤 칸은 없음",
+      "국가 화면의 빠른 등록 모달은 지금처럼 필수 칸만 표시",
+      "단계 번호·주소(?step=)·저장 뒤 이동·AI 제안 이동을 새 번호에 맞춤(재위·재임 5, 경력·학력 6, 인간관계 7)"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-list/ui/person-register-view-modal.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/person-register-view.tsx",
+      "apps/web-admin/src/pages/persons-timeline/person-edit.page.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-012",
     "date": "2026-12-30",
     "title": "인물 리스트 페이지 좌우 여백 확대",

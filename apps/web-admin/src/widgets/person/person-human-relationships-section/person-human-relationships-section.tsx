@@ -97,11 +97,11 @@ type Props = {
   /** 읽기 전용(모달 임베드 등) — 관계 추가·수정·삭제·시기 추가/편집 액션을 숨김 */
   readOnly?: boolean
   /**
-   * 등록 창을 이 값으로 채워 연다 — 인물 등록 4단계 AI 후보의 '고쳐서'. 객체가 바뀔 때마다 한 번 연다.
+   * 등록 창을 이 값으로 채워 연다 — 인물 등록 7단계 AI 후보의 '고쳐서'. 객체가 바뀔 때마다 한 번 연다.
    * 상대를 못 찾은 후보(relatedPersonId null)는 창에서 인물을 고르게 한다.
    */
   createPreset?: RelationshipCreatePreset | null
-  /** 다른 화면(인물 등록 4단계)에 넣을 때 — 그 화면 제목과 겹치는 '인간관계' 제목을 숨기고 단추만 둔다 */
+  /** 다른 화면(인물 등록 7단계)에 넣을 때 — 그 화면 제목과 겹치는 '인간관계' 제목을 숨기고 단추만 둔다 */
   embedded?: boolean
 }
 
@@ -2544,7 +2544,7 @@ const HeaderRow = styled.div<{ $embedded?: boolean }>`
   margin-bottom: ${({ $embedded }) => ($embedded ? '10px' : '14px')};
 `
 
-/** 등록 4단계 안 — 'AI가 찾은 후보'와 같은 목록 제목 크기 */
+/** 등록 7단계 안 — 'AI가 찾은 후보'와 같은 목록 제목 크기 */
 const EmbeddedListTitle = styled.h3`
   margin: 0;
   font-size: 14px;

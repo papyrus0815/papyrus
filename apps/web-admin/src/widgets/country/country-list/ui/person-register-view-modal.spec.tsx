@@ -112,7 +112,7 @@ jest.mock('@/shared/api/city', () => ({
   },
 }))
 
-// 3단계(재위·재임)는 저장된 인물의 재임 API·재임 등록 패널을 끌어온다 — 여기선 단계 전환만 본다
+// 5단계(재위·재임)는 저장된 인물의 재임 API·재임 등록 패널을 끌어온다 — 여기선 단계 전환만 본다
 jest.mock('@/shared/ui/person-register-modal/person-tenure-step', () => ({
   PersonTenureStep: ({
     person,
@@ -126,7 +126,7 @@ jest.mock('@/shared/ui/person-register-modal/person-tenure-step', () => ({
     </div>
   ),
 }))
-// 4단계(인간관계)는 인물 상세의 관계 섹션을 끌어온다 — 여기선 단계 전환·배지만 본다
+// 7단계(인간관계)는 인물 상세의 관계 섹션을 끌어온다 — 여기선 단계 전환·배지만 본다
 jest.mock(
   '@/widgets/person/person-relationship-step/person-relationship-step',
   () => ({
@@ -412,7 +412,7 @@ describe('PersonRegisterViewModal — AI 인물 초안 도우미', () => {
 })
 
 describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
-  it('AI 초안의 약력을 약력 칸에 채우고, 2단계에서 [지금 등록]으로 저장하면 6단계(재위·재임)가 "등록 완료" 제목과 [완료하고 닫기]로 이어진다', async () => {
+  it('AI 초안의 약력을 약력 칸에 채우고, 2단계에서 [지금 등록]으로 저장하면 5단계(재위·재임)가 "등록 완료" 제목과 [완료하고 닫기]로 이어진다', async () => {
     mockAssistPersonForm.mockResolvedValue(yiSunSinDraft)
     const { createPerson } = jest.requireMock('@/shared/api/persons') as {
       createPerson: jest.Mock
@@ -457,21 +457,21 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
       biography: '조선 중기의 무신.',
     })
 
-    // 같은 모달이 6단계로 이어진다 — 제목이 '등록 완료'로 바뀌어 새 등록창처럼 보이지 않는다
+    // 같은 모달이 5단계로 이어진다 — 제목이 '등록 완료'로 바뀌어 새 등록창처럼 보이지 않는다
     expect(await screen.findByTestId('person-tenure-step')).toBeInTheDocument()
     expect(screen.getByText(/등록 완료/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '완료하고 닫기' }))
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('한 단계에 한 묶음 — 1 기본 → 2 생몰 → 3 이름·약력 → 4 소속 → 5 가족으로 넘어가고, 6~8단계는 저장 전엔 잠겨 있다', async () => {
+  it('한 단계에 한 묶음 — 1 기본(이름·약력 포함) → 2 생몰 → 3 소속 → 4 가족으로 넘어가고, 5~7단계는 저장 전엔 잠겨 있다', async () => {
     renderPersonModal()
 
     expect(
-      await screen.findByRole('button', { name: /^6단계 재위·재임/ }),
+      await screen.findByRole('button', { name: /^5단계 재위·재임/ }),
     ).toBeDisabled()
     expect(
-      screen.getByRole('button', { name: /^8단계 인간관계/ }),
+      screen.getByRole('button', { name: /^7단계 인간관계/ }),
     ).toBeDisabled()
     // 좌우 2단 분할 단추는 걷었다
     expect(
@@ -481,16 +481,20 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     const visibleGroups = () =>
       [
         'person-form-group-basic',
-        'person-form-group-life',
         'person-form-group-names',
         'person-form-group-biography',
+        'person-form-group-life',
         'person-form-group-affiliation',
         'person-form-group-family',
       ].filter(
         (groupId) => !document.getElementById(groupId)?.closest('[hidden]'),
       )
 
-    expect(visibleGroups()).toEqual(['person-form-group-basic'])
+    expect(visibleGroups()).toEqual([
+        'person-form-group-basic',
+        'person-form-group-names',
+        'person-form-group-biography',
+      ])
     // 1단계는 '취소'와 '다음'만 — 이전·지금 등록은 없다
     expect(
       screen.queryByRole('button', { name: '이전' }),
@@ -501,14 +505,13 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
 
     for (const expectedGroups of [
       ['person-form-group-life'],
-      ['person-form-group-names', 'person-form-group-biography'],
       ['person-form-group-affiliation'],
       ['person-form-group-family'],
     ]) {
       fireEvent.click(screen.getByRole('button', { name: '다음' }))
       await waitFor(() => expect(visibleGroups()).toEqual(expectedGroups))
     }
-    // 5단계(가족)에선 '다음' 대신 등록 — 필수(이름·국적·성별)가 비어 있으면 막힌다
+    // 4단계(가족)에선 '다음' 대신 등록 — 필수(이름·국적·성별)가 비어 있으면 막힌다
     expect(
       screen.queryByRole('button', { name: '다음' }),
     ).not.toBeInTheDocument()
@@ -521,11 +524,15 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     // 단계 목록으로 바로 건너뛴다
     fireEvent.click(screen.getByRole('button', { name: /^1단계 기본/ }))
     await waitFor(() =>
-      expect(visibleGroups()).toEqual(['person-form-group-basic']),
+      expect(visibleGroups()).toEqual([
+        'person-form-group-basic',
+        'person-form-group-names',
+        'person-form-group-biography',
+      ]),
     )
   })
 
-  it('수정 모드는 잠금 없이 6단계(재위·재임)로 바로 가고, 기록 수가 단계 목록에 붙는다', async () => {
+  it('수정 모드는 잠금 없이 5단계(재위·재임)로 바로 가고, 기록 수가 단계 목록에 붙는다', async () => {
     const { getPersonDetailById } = jest.requireMock(
       '@/shared/api/persons-detail',
     ) as { getPersonDetailById: jest.Mock }
@@ -540,7 +547,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     renderPersonModal('person-1')
 
     const tenurePill = await screen.findByRole('button', {
-      name: /^6단계 재위·재임/,
+      name: /^5단계 재위·재임/,
     })
     await waitFor(() => expect(tenurePill).toHaveTextContent('2'))
     expect(tenurePill).toBeEnabled()
@@ -559,7 +566,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('수정 모드 7단계(경력·학력) 배지는 학력·경력·수상을 더한 수다', async () => {
+  it('수정 모드 6단계(경력·학력) 배지는 학력·경력·수상을 더한 수다', async () => {
     const { getPersonDetailById } = jest.requireMock(
       '@/shared/api/persons-detail',
     ) as { getPersonDetailById: jest.Mock }
@@ -576,7 +583,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     renderPersonModal('person-1')
 
     const careerPill = await screen.findByRole('button', {
-      name: /^7단계 경력·학력/,
+      name: /^6단계 경력·학력/,
     })
     await waitFor(() => expect(careerPill).toHaveTextContent('4'))
     fireEvent.click(careerPill)
@@ -586,7 +593,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     expect(screen.getByText(/학력·경력·수상은 추가·수정할/)).toBeInTheDocument()
   })
 
-  it('수정 모드는 8단계(인간관계)로도 바로 가고, 관계 수가 단계 목록에 붙는다', async () => {
+  it('수정 모드는 7단계(인간관계)로도 바로 가고, 관계 수가 단계 목록에 붙는다', async () => {
     const { getPersonDetailById } = jest.requireMock(
       '@/shared/api/persons-detail',
     ) as { getPersonDetailById: jest.Mock }
@@ -601,7 +608,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     renderPersonModal('person-1')
 
     const relationshipPill = await screen.findByRole('button', {
-      name: /^8단계 인간관계/,
+      name: /^7단계 인간관계/,
     })
     await waitFor(() => expect(relationshipPill).toHaveTextContent('3'))
     expect(relationshipPill).toBeEnabled()
@@ -618,7 +625,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     ).toBeInTheDocument()
   })
 
-  it('수정 모드에서 AI 초안을 적용하면 그 재위·재임·인간관계 후보가 6·8단계로 넘어간다', async () => {
+  it('수정 모드에서 AI 초안을 적용하면 그 재위·재임·인간관계 후보가 5·7단계로 넘어간다', async () => {
     const { getPersonDetailById } = jest.requireMock(
       '@/shared/api/persons-detail',
     ) as { getPersonDetailById: jest.Mock }
@@ -636,7 +643,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
       relationships: [{ personName: '류성룡' }, { personName: '원균' }],
     })
     renderPersonModal('person-1')
-    await screen.findByRole('button', { name: /^8단계 인간관계/ })
+    await screen.findByRole('button', { name: /^7단계 인간관계/ })
 
     fireEvent.click(screen.getByRole('button', { name: /AI 초안/ }))
     fireEvent.change(screen.getByPlaceholderText(/인물 이름\(예: 이순신/), {
@@ -648,11 +655,11 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
       expect(screen.getByDisplayValue('李舜臣')).toBeInTheDocument(),
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /^6단계 재위·재임/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^5단계 재위·재임/ }))
     expect(await screen.findByTestId('person-tenure-step')).toHaveTextContent(
       'edit:person-1 ai:1',
     )
-    fireEvent.click(screen.getByRole('button', { name: /^8단계 인간관계/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^7단계 인간관계/ }))
     expect(
       await screen.findByTestId('person-relationship-step'),
     ).toHaveTextContent('edit:person-1 ai:2')
@@ -690,6 +697,12 @@ describe('PersonRegisterViewModal — 빠른 등록(mode="quick")', () => {
 
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '다음' })).toBeNull()
+    // 1단계에 합친 이름 상세·약력은 빠른 등록에선 숨긴다 — 필수 칸만
+    const isHidden = (groupId: string) =>
+      Boolean(document.getElementById(groupId)?.closest('[hidden]'))
+    expect(isHidden('person-form-group-basic')).toBe(false)
+    expect(isHidden('person-form-group-names')).toBe(true)
+    expect(isHidden('person-form-group-biography')).toBe(true)
 
     fireEvent.change(screen.getByPlaceholderText('길동'), {
       target: { value: '길동' },

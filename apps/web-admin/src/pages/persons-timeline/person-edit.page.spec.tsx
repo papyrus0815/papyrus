@@ -98,7 +98,7 @@ jest.mock('@/shared/api/city', () => ({
   },
 }))
 
-// 3단계(재위·재임)는 저장된 인물의 재임 API·재임 등록 패널을 끌어온다 — 여기선 단계 전환만 본다
+// 5단계(재위·재임)는 저장된 인물의 재임 API·재임 등록 패널을 끌어온다 — 여기선 단계 전환만 본다
 jest.mock('@/shared/ui/person-register-modal/person-tenure-step', () => ({
   PersonTenureStep: ({
     person,
@@ -112,7 +112,7 @@ jest.mock('@/shared/ui/person-register-modal/person-tenure-step', () => ({
     </div>
   ),
 }))
-// 4단계(인간관계)는 인물 상세의 관계 섹션을 끌어온다 — 여기선 단계 전환·배지만 본다
+// 7단계(인간관계)는 인물 상세의 관계 섹션을 끌어온다 — 여기선 단계 전환·배지만 본다
 jest.mock(
   '@/widgets/person/person-relationship-step/person-relationship-step',
   () => ({
@@ -203,12 +203,12 @@ const nextFrame = () =>
   })
 
 describe('인물 등록·수정 페이지', () => {
-  it('?step= 해석 — 신규는 5단계까지, 수정은 8단계까지, 나머지는 1단계', () => {
-    expect(parsePersonStep('5', false)).toBe(5)
-    expect(parsePersonStep('6', false)).toBe(1)
-    expect(parsePersonStep('6', true)).toBe(6)
-    expect(parsePersonStep('8', true)).toBe(8)
-    expect(parsePersonStep('9', true)).toBe(1)
+  it('?step= 해석 — 신규는 4단계까지, 수정은 7단계까지, 나머지는 1단계', () => {
+    expect(parsePersonStep('4', false)).toBe(4)
+    expect(parsePersonStep('5', false)).toBe(1)
+    expect(parsePersonStep('5', true)).toBe(5)
+    expect(parsePersonStep('7', true)).toBe(7)
+    expect(parsePersonStep('8', true)).toBe(1)
     expect(parsePersonStep('abc', true)).toBe(1)
     expect(parsePersonStep(null, true)).toBe(1)
   })
@@ -237,7 +237,7 @@ describe('인물 등록·수정 페이지', () => {
     expect(screen.queryByText('임시 저장된 내용')).not.toBeInTheDocument()
   })
 
-  it('저장하면 수정 주소 6단계로 바뀌고 등록 완료 흐름이 이어진다', async () => {
+  it('저장하면 수정 주소 5단계로 바뀌고 등록 완료 흐름이 이어진다', async () => {
     const { createPerson } = jest.requireMock('@/shared/api/persons') as {
       createPerson: jest.Mock
     }
@@ -271,7 +271,7 @@ describe('인물 등록·수정 페이지', () => {
         '/persons-timeline/person-9/edit/',
       ),
     )
-    expect(router.state.location.search).toBe('?step=6')
+    expect(router.state.location.search).toBe('?step=5')
     expect(await screen.findByTestId('person-tenure-step')).toHaveTextContent(
       'created:person-9',
     )
@@ -287,12 +287,12 @@ describe('인물 등록·수정 페이지', () => {
     expect(await screen.findByTestId('person-career-step')).toHaveTextContent(
       'created:person-9',
     )
-    expect(router.state.location.search).toBe('?step=7')
+    expect(router.state.location.search).toBe('?step=6')
     fireEvent.click(screen.getByRole('button', { name: '다음' }))
     expect(
       await screen.findByTestId('person-relationship-step'),
     ).toBeInTheDocument()
-    expect(router.state.location.search).toBe('?step=8')
+    expect(router.state.location.search).toBe('?step=7')
     fireEvent.click(screen.getByRole('button', { name: '인물 상세로' }))
     expect(await screen.findByText('인물 상세 지면')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/persons-timeline/person-9/')

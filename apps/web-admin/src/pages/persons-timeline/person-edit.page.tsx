@@ -1,11 +1,11 @@
 /**
  * 인물 등록 / 수정 페이지
- * - /persons-timeline/create[?step=1~5]            → 신규 등록
- * - /persons-timeline/:personId/edit[?step=1~8]    → 기존 인물 수정
+ * - /persons-timeline/create[?step=1~4]            → 신규 등록
+ * - /persons-timeline/:personId/edit[?step=1~7]    → 기존 인물 수정
  *
  * 폼·단계·푸터는 모달과 같은 `PersonRegisterWizard`(surface="page")가 그리고, 여기는 주소와 이동만 맡는다.
  * - 단계는 `?step=`이 정본 — 새로고침해도 쓰던 단계로 돌아온다. 히스토리는 쌓지 않아(replace) '뒤로'가 곧 나가기다.
- * - 신규 저장 뒤엔 그 인물의 수정 주소 6단계(재위·재임)로 바꿔 끼운다 — 이미 저장된 인물이라 새로고침해도 이어진다.
+ * - 신규 저장 뒤엔 그 인물의 수정 주소 5단계(재위·재임)로 바꿔 끼운다 — 이미 저장된 인물이라 새로고침해도 이어진다.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -34,13 +34,13 @@ const CREATE_LEAVE_MESSAGE =
 const EDIT_LEAVE_MESSAGE =
   '저장하지 않은 변경 사항이 있습니다. 화면을 나가시겠습니까?'
 
-/** `?step=` → 단계. 신규는 저장 전이라 5단계까지만 */
+/** `?step=` → 단계. 신규는 저장 전이라 4단계까지만 */
 export function parsePersonStep(
   rawStep: string | null,
   isEdit: boolean,
 ): PersonRegisterWizardStep {
   const step = Number(rawStep)
-  const lastStep = isEdit ? 8 : PERSON_FORM_LAST_STEP
+  const lastStep = isEdit ? 7 : PERSON_FORM_LAST_STEP
   return Number.isInteger(step) && step >= 1 && step <= lastStep
     ? (step as PersonRegisterWizardStep)
     : 1
@@ -149,7 +149,7 @@ function PersonFormPage({ personId }: { personId: string | null }) {
         from: routeState?.from,
         created,
       }
-      navigate(`${pathKeys.personsTimelineEdit(created.id)}?step=6`, {
+      navigate(`${pathKeys.personsTimelineEdit(created.id)}?step=5`, {
         replace: true,
         state,
       })

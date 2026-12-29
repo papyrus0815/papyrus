@@ -126,7 +126,8 @@ const NicknameRowWrap = styled.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
-  & + & {
+  & + &,
+  & + button {
     margin-top: 12px;
   }
 `

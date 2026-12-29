@@ -142,6 +142,7 @@ import {
   FormGroupTitle,
   InlineFields,
   LoadingHost,
+  NameAndBiographyGroups,
   NameCell,
   NamePreviewBadge,
   NotFoundDesc,
@@ -197,7 +198,7 @@ export interface PersonRegisterViewHandle {
    */
   registerAnother?: () => void
   /**
-   * 마지막으로 적용한 AI 초안의 재위·재임·인간관계 후보 — 수정 모달이 6·8단계로 넘어갈 때 읽는다
+   * 마지막으로 적용한 AI 초안의 재위·재임·인간관계 후보 — 수정 모달이 5·7단계로 넘어갈 때 읽는다
    * (신규 등록은 저장 직후 onCreatedAdvance 요약으로 받는다).
    */
   getAiSuggestions?: () => {
@@ -221,14 +222,14 @@ export interface PersonRegisterHandoff {
 
 /**
  * 단계형 등록 — 모달이 폼을 한 주제씩 나눠 보여 줄 때.
- * 1 기본(사진·이름·국적·성별) · 2 생몰 · 3 이름·약력 · 4 소속 · 5 가족 → 여기까지가 인물 폼(5에서 등록),
- * 6 재위·재임 · 7 인간관계 = 저장 뒤 단계(폼은 숨김).
+ * 1 기본(사진·이름·국적·성별 + 원어·뜻·별칭 + 약력) · 2 생몰 · 3 소속 · 4 가족 → 여기까지가 인물 폼(4에서 등록),
+ * 5 재위·재임 · 6 경력·학력 · 7 인간관계 = 저장 뒤 단계(폼은 숨김).
  * 모든 묶음은 마운트된 채 숨겨 두므로 단계를 오가도 입력·하위 상태가 남는다.
  */
-export type PersonRegisterWizardStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+export type PersonRegisterWizardStep = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
 /** 인물 폼의 마지막 단계(여기서 저장) — 이후 단계는 저장된 인물에 붙는 기록 */
-export const PERSON_FORM_LAST_STEP = 5
+export const PERSON_FORM_LAST_STEP = 4
 
 /** 검증 오류 칸 → 그 칸이 있는 단계. 폼 단위 오류(`_form`)는 없음(지금 단계 유지) */
 export const PERSON_ERROR_STEP: Readonly<
@@ -249,9 +250,9 @@ export interface PersonRegisterCreatedSummary {
   countryId: string
   /** 주 국적(역사) — 비어 있으면 '' */
   historicalCountryId: string
-  /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 6단계가 'AI 제안'으로 보여 준다 */
+  /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 5단계가 'AI 제안'으로 보여 준다 */
   aiTenures?: PersonFormAssistTenure[]
-  /** 마지막으로 적용한 AI 초안의 인간관계 후보 — 8단계가 'AI 제안'으로 보여 준다 */
+  /** 마지막으로 적용한 AI 초안의 인간관계 후보 — 7단계가 'AI 제안'으로 보여 준다 */
   aiRelationships?: PersonFormAssistRelationship[]
 }
 
@@ -265,8 +266,6 @@ export interface PersonRegisterFormState {
   missingCount?: number
   draftSavedAt?: number | null
   lifeFilled?: boolean
-  /** 3단계(이름·약력) 칸 중 하나라도 채웠나 — 원어·뜻·별칭·약력 */
-  namesFilled?: boolean
   affiliationSectionCount?: number
   familySectionCount?: number
   isAiAssistOpen?: boolean
@@ -323,7 +322,9 @@ export interface PersonRegisterViewProps {
   onFormStateChange?: (state: PersonRegisterFormState) => void
   /** 단계형 등록의 현재 단계 — 없으면 모든 묶음을 한 화면에 */
   wizardStep?: PersonRegisterWizardStep
-  /** 단계형 1~4단계에서 ⌘↵ — 저장 대신 다음 단계로 */
+  /** 빠른 등록 — 1단계에서 필수 칸 묶음만 보이고 이름 상세·약력은 숨긴다(값은 남는다) */
+  basicOnly?: boolean
+  /** 단계형 1~3단계에서 ⌘↵ — 저장 대신 다음 단계로 */
   onWizardNext?: () => void
   /**
    * 검증 실패 직후(첫 오류 칸으로 포커스하기 전) — 단계형 모달이 그 칸이 있는 단계로 먼저 넘긴다.
@@ -340,7 +341,7 @@ export interface PersonRegisterViewProps {
    * 사건 AI의 '미등록 연관 후보 → 자세히 등록'이 미리보기 카드에서 본 초안을 그대로 넘긴다.
    */
   initialAiDraft?: { prompt: string; response: PersonFormAssistResponse } | null
-  /** 단계형 모달에서 다른 단계로 넘겨 달라고 할 때 — AI 초안 요약 줄의 '미등록 가문·부모'가 4·5단계로 간다 */
+  /** 단계형 모달에서 다른 단계로 넘겨 달라고 할 때 — AI 초안 요약 줄의 '미등록 가문·부모'가 3·4단계로 간다 */
   onRequestWizardStep?: (step: PersonRegisterWizardStep) => void
   /**
    * 임시저장을 묻지 않고 바로 이어 쓴다(신규 전용) — 빠른 등록에서 '자세히 쓰기'로 넘어왔거나 등록 페이지를
@@ -404,6 +405,7 @@ export function PersonRegisterView({
   formHandleRef,
   onFormStateChange,
   wizardStep,
+  basicOnly = false,
   onWizardNext,
   onInvalidSubmit,
   onCreatedAdvance,
@@ -569,9 +571,9 @@ export function PersonRegisterView({
     motherName: string | null
   }>({ dynastyName: null, fatherName: null, motherName: null })
   const [quickCreatingKey, setQuickCreatingKey] = useState<string | null>(null)
-  /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 저장 뒤 6단계로 넘긴다(폼 칸이 아니라 ref) */
+  /** 마지막으로 적용한 AI 초안의 재위·재임 후보 — 저장 뒤 5단계로 넘긴다(폼 칸이 아니라 ref) */
   const aiTenureSuggestionsRef = useRef<PersonFormAssistTenure[]>([])
-  /** 같은 초안의 인간관계 후보 — 저장 뒤 8단계로 넘긴다 */
+  /** 같은 초안의 인간관계 후보 — 저장 뒤 7단계로 넘긴다 */
   const aiRelationshipSuggestionsRef = useRef<PersonFormAssistRelationship[]>(
     [],
   )
@@ -2236,10 +2238,10 @@ export function PersonRegisterView({
         ) {
           return
         }
-        // 단계형 6·8단계(저장 뒤 재위·재임·인간관계)에선 폼이 숨어 있다 — 다시 제출하면 같은 인물이 또 생긴다.
+        // 단계형 5·7단계(저장 뒤 재위·재임·인간관계)에선 폼이 숨어 있다 — 다시 제출하면 같은 인물이 또 생긴다.
         if (wizardStep && wizardStep > PERSON_FORM_LAST_STEP) return
         e.preventDefault()
-        // 1~4단계의 ⌘↵ = 다음 단계, 5단계(가족)에서 저장. ⇧⌘↵(등록 후 계속)은 어느 단계든 바로 저장
+        // 1~3단계의 ⌘↵ = 다음 단계, 4단계(가족)에서 저장. ⇧⌘↵(등록 후 계속)은 어느 단계든 바로 저장
         if (
           wizardStep &&
           wizardStep < PERSON_FORM_LAST_STEP &&
@@ -2547,7 +2549,7 @@ export function PersonRegisterView({
     ],
   )
 
-  /** AI가 찾았지만 DB에 없는 부모 — 5단계 가족 관계 칸 위 'AI가 찾은 부모' */
+  /** AI가 찾았지만 DB에 없는 부모 — 4단계 가족 관계 칸 위 'AI가 찾은 부모' */
   const aiFoundParents = useMemo<AiFoundParentItem[]>(
     () =>
       [
@@ -2577,11 +2579,11 @@ export function PersonRegisterView({
     [namePreview, name, countryId, historicalCountryId],
   )
 
-  /** 요약 줄에서 '미등록 가문·부모'를 누르면 — 단계형이면 가문은 4단계(소속)·부모는 5단계(가족)로 넘긴 뒤 그 블록으로 */
+  /** 요약 줄에서 '미등록 가문·부모'를 누르면 — 단계형이면 가문은 3단계(소속)·부모는 4단계(가족)로 넘긴 뒤 그 블록으로 */
   const jumpToAiFound = useCallback(
     (targetId: string) => {
       const targetStep: PersonRegisterWizardStep =
-        targetId === 'ai-found-dynasty' ? 4 : 5
+        targetId === 'ai-found-dynasty' ? 3 : 4
       if (wizardStep && wizardStep !== targetStep)
         onRequestWizardStep?.(targetStep)
       window.setTimeout(() => {
@@ -4604,12 +4606,6 @@ export function PersonRegisterView({
     deathNote.trim(),
   )
 
-  const namesFilled = Boolean(
-    originalName.trim() ||
-    nameMeaning.trim() ||
-    biography.trim() ||
-    nicknameRows.some((row) => row.nickname.trim()),
-  )
 
   const affiliationSummaryBadge = useMemo(() => {
     const parts: string[] = []
@@ -4665,7 +4661,6 @@ export function PersonRegisterView({
       missingCount: missingItems.length,
       draftSavedAt: draft.savedAt ?? pendingDraftSavedAt,
       lifeFilled,
-      namesFilled,
       affiliationSectionCount,
       familySectionCount,
       isAiAssistOpen: aiPanelOpen,
@@ -4683,7 +4678,6 @@ export function PersonRegisterView({
     draft.savedAt,
     pendingDraftSavedAt,
     lifeFilled,
-    namesFilled,
     affiliationSectionCount,
     familySectionCount,
     aiPanelOpen,
@@ -4930,8 +4924,8 @@ export function PersonRegisterView({
   )
 
   /**
-   * 이름 상세 — 원어·뜻·별칭. 예전엔 기본 정보 묶음 아래쪽 행이었는데, 단계형에선 필수 3칸(1단계)과
-   * 떼어 약력과 함께 3단계에 둔다(1단계가 '사진·이름·국적·성별'만 남아 한눈에 끝난다).
+   * 이름 상세 — 원어·뜻·별칭. 필수 칸(기본 정보) 바로 아래에 약력과 함께 둔다 — 이름이 두 단계로
+   * 갈라지지 않게(2026-12-30). 빠른 등록(`basicOnly`)에선 둘 다 숨긴다.
    */
   const nameDetailGroup = (
     <FormGroup id="person-form-group-names" data-form-section="names">
@@ -4939,7 +4933,7 @@ export function PersonRegisterView({
         <FormGroupIcon $tone="#7c3aed" aria-hidden="true">
           <LuLanguages />
         </FormGroupIcon>
-        이름
+        이름 더 적기
       </FormGroupTitle>
       <FormRows>
         <FieldRow>
@@ -5473,18 +5467,20 @@ export function PersonRegisterView({
             style={isLoadingEdit ? { display: 'none' } : undefined}
           >
             {wizardStep ? (
-              // 단계형 — 다섯 묶음을 늘 같은 자리에 마운트해 두고 단계 밖 묶음만 숨긴다
+              // 단계형 — 묶음을 늘 같은 자리에 마운트해 두고 단계 밖 묶음만 숨긴다
               // (자리를 옮기면 React가 다시 마운트해 묶음 안의 검색어·펼침 상태가 사라진다).
               // 한 단계 = 한 열·한 주제 — 좌우 2단 분할은 걷었다(2026-12-30).
               <>
-                <div hidden={wizardStep !== 1}>{basicGroup}</div>
-                <div hidden={wizardStep !== 2}>{lifeGroup}</div>
-                <div hidden={wizardStep !== 3}>
-                  {nameDetailGroup}
-                  {biographyGroup}
+                <div hidden={wizardStep !== 1}>
+                  {basicGroup}
+                  <NameAndBiographyGroups hidden={basicOnly}>
+                    {nameDetailGroup}
+                    {biographyGroup}
+                  </NameAndBiographyGroups>
                 </div>
-                <div hidden={wizardStep !== 4}>{affiliationGroup}</div>
-                <div hidden={wizardStep !== 5}>{familyGroup}</div>
+                <div hidden={wizardStep !== 2}>{lifeGroup}</div>
+                <div hidden={wizardStep !== 3}>{affiliationGroup}</div>
+                <div hidden={wizardStep !== 4}>{familyGroup}</div>
               </>
             ) : layoutMode === 'split' ? (
               <SplitColumnsGrid>

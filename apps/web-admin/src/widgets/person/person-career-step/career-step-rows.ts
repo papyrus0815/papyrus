@@ -1,4 +1,4 @@
-/** 인물 상세 응답의 학력·경력·수상 → 7단계 목록 줄 */
+/** 인물 상세 응답의 학력·경력·수상 → 6단계 목록 줄 */
 import type { PersonAwardEditTarget } from '@/widgets/person/award-register-modal/award-register-modal'
 import type { PersonCareerEditTarget } from '@/widgets/person/career-register-modal/career-register-modal'
 import type { PersonEducationEditTarget } from '@/widgets/person/education-register-modal/education-register-modal'

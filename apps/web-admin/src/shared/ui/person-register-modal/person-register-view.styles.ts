@@ -91,6 +91,12 @@ export const FormGroup = styled.section`
   }
 `
 
+/** 1단계 아래쪽(이름 더 적기·약력) — 필수 칸 묶음과의 간격은 FormGroup끼리와 같게 */
+export const NameAndBiographyGroups = styled.div`
+  margin-top: 20px;
+  padding-top: 4px;
+`
+
 export const FormGroupTitle = styled.h3`
   display: flex;
   align-items: center;

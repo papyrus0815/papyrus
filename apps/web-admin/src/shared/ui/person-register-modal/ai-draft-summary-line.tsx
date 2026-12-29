@@ -18,7 +18,7 @@ interface AiDraftSummaryLineProps {
   summaryNote: string
   /** 남은 일 — 0건은 그리지 않는다 */
   items: AiDraftSummaryItem[]
-  /** 저장한 뒤 3·4단계에서 확인할 후보(재위·인간관계) */
+  /** 저장한 뒤 5·7단계에서 확인할 후보(재위·인간관계) */
   laterNote?: string | null
   onUndo?: () => void
   onReopen: () => void
