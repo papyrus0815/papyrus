@@ -1381,12 +1381,36 @@ const ArticleCard = styled.div<{
    * 줄 사이 가로선·하위 사건 왼쪽 세로선 대신 여백과 둥근 면으로 — 올리면 면이 생기고 줄끼리는 띄운다.
    * 하위 사건은 들여쓰기만(좌측 강조선 금지 규칙).
    */
-  margin: 0 -12px 4px ${({ $depth }) => Math.min($depth, 3) * 24 - 12}px;
+  position: relative;
+  margin: 0 -12px 0 ${({ $depth }) => Math.min($depth, 3) * 24 - 12}px;
   padding: ${({ $depth }) =>
     $depth > 0
       ? '10px 12px'
       : 'var(--feed-pad-y, 16px) 12px'};
   border-radius: 16px;
+
+  /*
+   * 게시글 경계 — 선을 다 걷어냈더니 글끼리 구분이 안 갔다. **최상위 글 사이에만** 옅은 구분선을 둔다.
+   * 하위 글은 선 없이 부모에 붙어 한 묶음으로 읽힌다(들여쓰기 + 묶음 끝에서만 선).
+   * 선은 박스 안쪽 맨 위(위·아래 글의 안쪽 여백 사이 한가운데)에 둔다 — content-visibility(페인트 봉쇄)가 박스 밖은 잘라서다.
+   * 올린 글과 그 바로 아래 글의 선은 숨겨 둥근 호버 면과 겹치지 않게 한다.
+   */
+  &[aria-level='1']:not(:first-child)::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 12px;
+    height: 1px;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'};
+    pointer-events: none;
+    transition: opacity ${MOTION.fast} ease;
+  }
+  &[aria-level='1']:hover::before,
+  &:hover + &[aria-level='1']::before {
+    opacity: 0;
+  }
   background: ${({ $active, theme }) =>
     $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
   opacity: ${({ $dimmed }) => ($dimmed ? 0.62 : 1)};

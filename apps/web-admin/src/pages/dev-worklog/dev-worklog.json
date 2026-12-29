@@ -1,5 +1,24 @@
 [
   {
+    "id": "wl-20261229-013",
+    "date": "2026-12-29",
+    "title": "사건 게시판 — 게시글 사이 옅은 구분선(최상위 글끼리만), 하위 글은 부모와 한 묶음",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "선을 다 걷어낸 뒤 글끼리 구분이 안 간다는 판정에 따라, 최상위 글 사이에만 안쪽으로 들인 옅은 1px 구분선을 둔다. 하위 글은 선 없이 부모에 붙어 묶음 끝에서만 선이 그어진다.",
+    "details": [
+      "ArticleCard[aria-level='1']:not(:first-child)::before — 좌우 12px 들인 1px 선(라이트 rgba(15,23,42,.08)·다크 rgba(255,255,255,.08)), 위·아래 글 안쪽 여백(16px) 사이 한가운데",
+      "선은 박스 안쪽 맨 위 — content-visibility: auto의 페인트 봉쇄가 박스 밖을 잘라서",
+      "올린 글과 바로 아래 글의 선은 숨겨 둥근 호버 면과 겹치지 않게",
+      "줄 아래 여백 4px 제거(선이 간격을 맡음)"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/list/components/event-board-list.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261229-012",
     "date": "2026-12-29",
     "title": "사건 목록(게시판) 디자인 정리 — 선 걷어내고 알약·여백으로, 도구 줄 한 줄로",
