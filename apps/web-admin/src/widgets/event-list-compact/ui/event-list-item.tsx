@@ -32,10 +32,7 @@ import { richTextToPlainText } from '@/shared/lib/rich-text-plain'
 import { titleWithoutOwnDate } from '@/shared/lib/title-date'
 
 import { yearSpanGeometry } from '../lib/year-span'
-import {
-  bleedToEdges,
-  rowGridTemplate,
-} from '../../../pages/events/styles/list.styles'
+import { bleedToEdges } from '../../../pages/events/styles/list.styles'
 import {
   BRAND,
   LIST_STEPS,
@@ -646,7 +643,14 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
       $context={!isMatch}
       /* depth를 인라인 CSS 변수로 넘긴다 — styled prop이면 depth마다 클래스가 생성돼
          252행에서 클래스 캐시가 부풀고 React.memo 이득이 깎인다. */
-      style={{ '--depth': depth } as React.CSSProperties}
+      style={
+        {
+          '--depth': depth,
+          /* 구슬 테 색 = 분야 색(분류 칩과 같은 soft 잉크) — 줄기를 훑으면 분야 흐름이 보인다 */
+          '--tick-c': soft.text,
+          '--tick-c-dark': soft.textDark,
+        } as React.CSSProperties
+      }
       onClick={() => onSelect(node.id)}
       onKeyDown={(e) => {
         // 키보드 네비 — Enter/Space로 행 선택. ↑↓ 이동·펼치기는 상위 catalog hook에서 처리
@@ -724,15 +728,6 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
             </EndDateInline>
           )}
         </Year>
-        {/* 분류 칸 = 분야(분야 색) + 세부 두 글자(옅게) — '군사 법령'. 전체 이름은 툴팁·읽기에 */}
-        <CategoryLabel
-          $text={soft.text}
-          $textDark={soft.textDark}
-          title={formatDomainPath(event.domain, event.type)}
-        >
-          {categoryName}
-          {subtypeShort && <SubtypeShort>{subtypeShort}</SubtypeShort>}
-        </CategoryLabel>
 
         {/* 제목 셀 = [들여쓰기][디스클로저][텍스트] 3열 서브격자.
          *
@@ -948,6 +943,19 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
           </TitleText>
         </TitleCell>
 
+        {/* 카드 둘째 줄 — 분야·키워드·기간·국가·등록. 넓은 폭에서는 제목 아래 한 줄(flex),
+            좁은 폭에서는 display: contents라 예전 2줄 행 규약(직속 자식 order)이 그대로 산다. */}
+        <MetaLine>
+        {/* 분류 칸 = 분야(분야 색) + 세부 두 글자(옅게) — '군사 법령'. 전체 이름은 툴팁·읽기에 */}
+        <CategoryLabel
+          $text={soft.text}
+          $textDark={soft.textDark}
+          title={formatDomainPath(event.domain, event.type)}
+        >
+          {categoryName}
+          {subtypeShort && <SubtypeShort>{subtypeShort}</SubtypeShort>}
+        </CategoryLabel>
+
         {/* 키워드 — 열 사다리 step 2 전용. aria-hidden인 이유: 키워드 정본은 상세 패널이
             말하고, 행 낭독을 3배로 늘리지 않는다(스크린리더에 제목·날짜·분류가 먼저다). */}
         {visibleKeywords.length > 0 && (
@@ -1030,6 +1038,10 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
               </SpanTrack>
               {/* 막대는 낭독되지 않는다 — 기간 문자열이 접근성 트리의 유일한 값이다. */}
               <SrOnly>{durationTitle}</SrOnly>
+              {/* 카드형(넓은 폭)은 막대 대신 길이 글자 — 시점은 줄기 위 자리가 이미 말한다 */}
+              {duration && duration !== '1일' && (
+                <DurationCardText aria-hidden="true">{duration}</DurationCardText>
+              )}
             </>
           ) : duration === '1일' ? (
             <SrOnly>1일</SrOnly>
@@ -1057,6 +1069,7 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
             {registeredAt.label}
           </RegisteredCell>
         )}
+        </MetaLine>
 
         <RowActions data-has-bookmark={isBookmarked ? 'true' : undefined}>
           {/* 하위 사건 계층을 손자까지 한눈에 보는 **목록 내 유일한 진입점**이다.
@@ -1301,19 +1314,23 @@ const Stop = styled.div<{
     position: absolute;
     /* 눈금 x — depth 0이면 축선 위다. 디바이더 도트와 같은 좌표계(카드 안쪽 가장자리 기준). */
     left: var(--rail-tick-x);
-    top: 50%;
+    /* 카드형(≥641)에서는 행이 두 줄이라 가운데가 아니라 **제목 줄** 높이에 선다(--tick-y) */
+    top: var(--tick-y, 50%);
     /* 줄기·가지(RailBranch)보다 위 — 점이 선에 덮이면 눈금이 사라진다. */
     z-index: 1;
     transform: translate(-50%, -50%);
     /* 줄기에 꿰인 **속 빈 구슬** — 축이 날짜 바로 옆으로 온 뒤로 5px 점은 선 위에서 묻혔다.
        속을 지면색으로 채워 축선이 구슬 안에서 끊기게 한다(연표의 '구슬 꿴 실' 문법).
        크기 7px = 연 앵커(9px)보다 작고 세기(10px)보다 작다 — 눈금 서열 유지. */
-    width: 7px;
-    height: 7px;
+    width: 9px;
+    height: 9px;
     box-sizing: border-box;
     border-radius: 50%;
-    border: 1.5px solid
-      ${({ theme }) => (theme.mode === 'dark' ? RAIL_TICK.dark : RAIL_TICK.light)};
+    border: 2px solid
+      ${({ theme }) =>
+        theme.mode === 'dark'
+          ? `var(--tick-c-dark, ${RAIL_TICK.dark})`
+          : `var(--tick-c, ${RAIL_TICK.light})`};
     background: ${({ theme }) => theme.colors.background.primary};
     /* ⚠️ 지면색 링(0 0 0 2px)을 뺐다 — 눈금이 축 위로 올라온 지금 그 링은 축을 눈금마다
        2px씩 끊어 **점선처럼** 보이게 하던 원인이다. 구슬이 선보다 진하므로 링 없이도
@@ -1340,9 +1357,9 @@ const Stop = styled.div<{
     $depth > 0 &&
     css`
       &::before {
-        width: 5px;
-        height: 5px;
-        border-width: 1px;
+        width: 7px;
+        height: 7px;
+        border-width: 1.5px;
         /* (제거) 속 빈 원 + 지면색 링. 링은 가로 스텁이 원 한가운데를 가로지르는 걸
            막으려던 장치인데, 스텁이 사라진 지금은 **세로 가지선**을 구슬마다 3px씩
            끊어 선을 파선으로 만든다.
@@ -1356,10 +1373,10 @@ const Stop = styled.div<{
     $active &&
     css`
       &::before {
-        width: 8px;
-        height: 8px;
-        border-color: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
-        background: ${theme.mode === 'dark' ? '#f0f0f0' : '#171717'};
+        width: 11px;
+        height: 11px;
+        /* 선택 = 분야 색으로 속을 채운 구슬 */
+        background: ${theme.mode === 'dark' ? 'var(--tick-c-dark)' : 'var(--tick-c)'};
       }
     `}
 
@@ -1395,6 +1412,40 @@ const Stop = styled.div<{
    * tint가 옅어 그 위 metaText 대비는 비선택 행과 같은 AA를 유지한다.
    */
   background: transparent;
+
+  /*
+   * ═══ 카드형 타임라인(≥641px) ═══
+   * 행 = [날짜] ● [카드: 1줄 제목 / 2줄 분야·기간·국기]. 카드 면은 줄기 오른쪽에서 시작해
+   * 구슬에 매달린 한 장으로 읽힌다 — 올리면 옅은 면, 선택하면 분야 tint(아래 active 블록).
+   * 구슬·가지선은 제목 줄 높이(--tick-y)에 맞춘다.
+   * ⚠️ 이 블록은 active 블록보다 **앞**이어야 한다 — 같은 ::after를 active가 뒤에서 덮는다.
+   */
+  @media (min-width: 641px) {
+    --tick-y: calc(var(--row-pad-y) + 11px);
+    /* 카드 면은 **내 구슬** 오른쪽에서 — 하위 행은 가지 위 구슬이 한 단 안쪽이라 면도 따라 들어간다 */
+    --card-l: calc(var(--rail-tick-x) + 12px);
+    --card-r: 14px;
+    isolation: isolate;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: var(--card-l);
+      right: max(8px, calc(var(--list-pad-r, 20px) - 8px));
+      z-index: -1;
+      border-radius: var(--card-r);
+      background: transparent;
+      pointer-events: none;
+      transition: background ${MOTION.fast};
+    }
+    &:hover::after {
+      background: ${({ theme }) =>
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)'};
+    }
+  }
+
   ${({ $active, theme }) => {
     if (!$active) return ''
     const isDark = theme.mode === 'dark'
@@ -1404,28 +1455,31 @@ const Stop = styled.div<{
         position: absolute;
         top: 2px;
         bottom: 2px;
-        left: calc(var(--rail-gutter) - 6px);
+        left: var(--card-l, calc(var(--rail-gutter) - 6px));
         right: max(8px, calc(var(--list-pad-r, 20px) - 8px));
         z-index: -1;
-        border-radius: 6px;
-        background: ${isDark ? '#252525' : '#efefef'};
-        box-shadow: inset 0 0 0 1px ${isDark ? '#383838' : '#d9d9d9'};
+        border-radius: var(--card-r, 6px);
+        /* 테 없이 면만 — 선택은 채워진 분야 색 구슬이 함께 말한다 */
+        background: ${isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)'};
         pointer-events: none;
         transition: background ${MOTION.fast};
       }
       &:hover::after {
-        background: ${isDark ? '#2a2a2a' : '#eaeaea'};
+        background: ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'};
       }
     `
   }}
 
-  &:hover {
-    background: ${({ theme, $active }) =>
-      $active
-        ? 'transparent'
-        : theme.mode === 'dark'
-          ? 'rgba(255, 255, 255, 0.045)'
-          : 'rgba(0, 0, 0, 0.035)'};
+  /* 전폭 hover 면은 좁은 폭에서만 — 넓은 폭은 위 카드 면(::after)이 맡는다 */
+  @media (max-width: 640px) {
+    &:hover {
+      background: ${({ theme, $active }) =>
+        $active
+          ? 'transparent'
+          : theme.mode === 'dark'
+            ? 'rgba(255, 255, 255, 0.045)'
+            : 'rgba(0, 0, 0, 0.035)'};
+    }
   }
 
   /* 강제 색 모드(Windows 고대비 등)에서는 box-shadow·배경 tint가 전부 제거된다 —
@@ -1454,6 +1508,15 @@ const Stop = styled.div<{
        익명 리터럴로 두면 같은 상황을 만난 다음 사람이 규약이 있는 줄 모른다(검토 A11Y-1). */
     ${focusRingOnTinted}
     border-radius: 6px;
+
+    /* 카드형(넓은 폭) — 전폭 사각 링 대신 카드 면(::after) 둘레에 링을 그린다 */
+    @media (min-width: 641px) {
+      outline: none;
+      box-shadow: none;
+      &::after {
+        box-shadow: ${BRAND.focusRing};
+      }
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1465,11 +1528,8 @@ const Stop = styled.div<{
 `
 
 /**
- * 행 본문 — 원장 격자. 트랙 정의는 **`list.styles.ts`의 `rowGridTemplate`이 단일 출처**다
- * (스켈레톤 `SkeletonBody`가 같은 선언을 읽어야 로딩→데이터 전환에서 열이 안 튄다).
- *
- * ⚠️ 여기에 트랙을 직접 쓰지 말 것. subgrid 금지·fr 1개 규약·열 사다리 4단계의 근거는
- * 전부 그쪽 주석에 있다.
+ * 행 본문 — 카드형 타임라인 격자(2026-12-29). 예전엔 list.styles.ts의 rowGridTemplate(원장 격자)을
+ * 읽었다. 칸이 오른쪽으로 늘어선 표라 타임라인으로 읽히지 않아 카드 두 줄로 바꿨다.
  *
  * ⚠️ max-width도 여기에 두지 않는다. 예전의 880px 캡은 지키는 게 없으면서(콘텐츠 자연
  * 최대 폭이 870px라 실제로 걸려 잘리는 제목은 1행뿐이었다) 행 **안쪽에** 400~900px의
@@ -1478,7 +1538,22 @@ const Stop = styled.div<{
 const Body = styled.div`
   flex: 1;
   min-width: 0;
-  ${rowGridTemplate}
+  /*
+   * 카드형 타임라인 격자 — [날짜] [줄기] [카드] [액션], 카드는 두 줄(제목 / MetaLine).
+   * 예전 원장 격자(rowGridTemplate: 분류·제목·키워드·기간·국가·등록 6~9트랙)는 칸이 오른쪽으로
+   * 길게 늘어선 **표**라 타임라인으로 읽히지 않았다(사용자 판정 2026-12-29). 열을 걷고 메타를
+   * 제목 아래 한 줄로 모은다. 날짜·줄기 트랙 폭은 캔버스 변수 그대로라 축선 좌표(--rail-x)와 맞물린다.
+   */
+  display: grid;
+  grid-template-columns:
+    [date] var(--col-date)
+    [rail] var(--col-rail, 0px)
+    [main] minmax(0, 1fr)
+    [act] var(--col-act);
+  grid-template-rows: auto auto;
+  column-gap: var(--row-col-gap);
+  row-gap: 3px;
+  align-items: baseline;
 
   /**
    * 모바일(≤640px) 2줄 행 — 1줄: 제목, 2줄: 날짜·분류·기간·국기·액션.
@@ -1512,6 +1587,24 @@ const Body = styled.div`
   }
 `
 
+/** 카드 둘째 줄(메타) — 넓은 폭은 제목 아래 flex 한 줄, 좁은 폭은 contents(2줄 행 order 규약 유지). */
+const MetaLine = styled.div`
+  grid-column: main;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 2px;
+  min-width: 0;
+  /* 제목(TitleCell)과 같은 시작점 — 하위 행 한 단 들여쓰기 */
+  margin-left: var(--rail-depth-x, 0px);
+
+  @media (max-width: 640px) {
+    display: contents;
+  }
+`
+
 /**
  * 모바일 전용 줄바꿈 스페이서 — flex 컨테이너에서 강제 개행을 만드는 표준 기법.
  * 데스크톱에서는 렌더 트리에 있지만 박스를 만들지 않는다(display: none).
@@ -1530,6 +1623,7 @@ const RowBreak = styled.span`
 
 const RowActions = styled.div`
   grid-column: act;
+  grid-row: 1 / span 2;
   align-self: center;
   /* 28px 아이콘 버튼이 행 트랙 높이를 정하지 못하게 위아래로 넘치게 둔다.
    * 트랙이 28px로 부풀면 날짜·제목 베이스라인 묶음은 트랙 **위**에 붙고 분류·키워드·
@@ -1603,6 +1697,8 @@ const RowActions = styled.div`
  * 5단 이상은 96px에서 클램프한다(다중 상위 도입으로 depth 3+가 예정돼 있다).
  */
 const TitleCell = styled.div`
+  grid-column: main;
+  grid-row: 1;
   min-width: 0;
   display: grid;
   grid-template-columns:
@@ -1611,6 +1707,23 @@ const TitleCell = styled.div`
     [text] minmax(0, 1fr);
   column-gap: 0;
   align-items: baseline;
+
+  /* 카드형(넓은 폭) — 제목이 카드 왼쪽 끝에서 바로 시작하고, 펼치기(›N)는 제목 **뒤**에 붙는다.
+     예전 순서([들여쓰기][펼치기 칸][제목])는 펼치기 칸 폭만큼 제목이 밀려 아래 메타 줄과 어긋났다.
+     하위의 들여쓰기는 가지선·구슬이 이미 말해서 0으로 둔다(MetaLine과 같은 시작점). */
+  @media (min-width: 641px) {
+    grid-template-columns:
+      [ind text] minmax(0, max-content)
+      [disc] max-content;
+    column-gap: 6px;
+    /* 하위 행은 가지 위 구슬이 한 단 안쪽이라 글도 같은 만큼 들어간다 */
+    margin-left: var(--rail-depth-x, 0px);
+
+    /* 칸 순서를 바꿨으므로 자동 배치가 제목을 다음 줄로 보내지 않게 한 줄에 고정 */
+    & > * {
+      grid-row: 1;
+    }
+  }
 
   /* (제거) 빈 요약 트랙을 제목이 삼키던 grid-column: title / sumend.
      요약이 독립 열이 아니게 되면서 삼킬 빈 셀 자체가 없어졌고, sumend는 이제 제목 직후
@@ -1714,7 +1827,7 @@ const RailBranch = styled.span<{
         top: 0;
         /* 형제가 더 있으면 행 아래까지 이어 다음 형제의 토막과 만난다.
            막내면 50% — 내 구슬이 선의 끝이다. */
-        height: ${$continues ? '100%' : '50%'};
+        height: ${$continues ? '100%' : 'var(--tick-y, 50%)'};
         width: 1px;
         background: ${theme.mode === 'dark'
           ? RAIL_CONNECTOR.dark
@@ -1738,7 +1851,7 @@ const RailBranch = styled.span<{
         content: '';
         position: absolute;
         left: var(--rail-tick-x);
-        top: 50%;
+        top: var(--tick-y, 50%);
         bottom: 0;
         width: calc(var(--rail-child-x) - var(--rail-tick-x) + 1px);
         border-top: 1px solid
@@ -1806,6 +1919,14 @@ const Indent = styled.span<{ $depth: number }>`
        주기(--row-indent)가 한 단 들여쓰기와 같으므로 depth 2의 둘째 선도 자기 부모
        (depth 1) 디스클로저 중심에 맞는다. 오프셋 < 주기라 마지막 선도 트랙 안에 남는다. */
     background-position: calc(var(--row-disc-btn) / 2) 0;
+  }
+
+  /* 카드형(넓은 폭) — 들여쓰기 세로선이 행 전체 높이로 그어져 둘째 줄 메타를 가로질렀다.
+     계층은 줄기의 가지선이 말하므로 뗀다. */
+  @media (min-width: 641px) {
+    &::before {
+      display: none;
+    }
   }
 
   /* 강제 색 모드(Windows 고대비)는 배경 이미지를 통째로 지운다 — 계층이 사라지므로
@@ -1924,6 +2045,10 @@ const DiscSpacer = styled.span`
    * 26px로 부풀고 제목 글자(18px 줄)가 그 **위쪽**에 붙어, 행 가운데에 선 분류·국기보다
    * 5px 높이 떠 있었다. */
   flex-shrink: 0;
+
+  @media (min-width: 641px) {
+    width: 0;
+  }
 
   @media (max-width: 640px) {
     height: var(--row-disc-btn);
@@ -2163,6 +2288,7 @@ const EndRangeDash = styled.span`
 
 const Year = styled.span`
   grid-column: date;
+  grid-row: 1;
   text-align: right;
   font-size: var(--row-meta);
   font-weight: 600;
@@ -2308,6 +2434,11 @@ const CategoryLabel = styled.span.attrs(() => ({ 'data-col': 'cat' }) as Record<
    */
   color: ${({ $text, $textDark, theme }) =>
     theme.mode === 'dark' ? $textDark : $text};
+
+  /* 카드 메타 줄(flex)에서는 트랙 폭(100%)이 아니라 글자 폭 */
+  @media (min-width: 641px) {
+    width: auto;
+  }
 
   @media (max-width: 640px) {
     order: 1;
@@ -2504,6 +2635,10 @@ const RegisteredCell = styled.span.attrs(() => ({ 'data-col': 'reg' }) as Record
 const SpanTrack = styled.span`
   position: relative;
   display: block;
+  /* 카드형(넓은 폭)에서는 '그 해 안 위치' 막대를 그리지 않는다 — 대신 DurationCardText */
+  @media (min-width: 641px) {
+    display: none;
+  }
   /* 셀이 flex가 되면서(Duration) 트랙은 남는 폭을 전부 가져가는 신축 항목이다 */
   flex: 1 1 auto;
   width: 100%;
@@ -2668,6 +2803,13 @@ const OutsideMark = styled.span<{ $side: 'before' | 'after' }>`
  * ⚠️ 우측정렬 + hard clip이면 LTR에서 **시작(좌측)** 이 잘린다 — '12년 11개월'(약 68px)이
  * 56px 트랙에서 '년 11개월'로 렌더돼 앞자리가 소리 없이 사라졌다.
  */
+/* 카드 메타 줄의 길이 글자('3일', '4년 2개월') — 좁은 폭에서는 예전처럼 막대가 말한다 */
+const DurationCardText = styled.span`
+  @media (max-width: 640px) {
+    display: none;
+  }
+`
+
 const DurationText = styled.span`
   min-width: 0;
   position: relative;
@@ -2783,6 +2925,17 @@ const Duration = styled.span.attrs(() => ({ 'data-col': 'dur' }) as Record<strin
     opacity: 0.55;
   }
 
+  /* 카드 메타 줄 — 연 격자 세로선(::before)·당일 점(::after)은 막대 트랙의 장식이라 뗀다.
+     */
+  @media (min-width: 641px) {
+    align-self: center;
+    justify-content: flex-start;
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
   /* 모바일 메타 줄은 **한 줄로 고정**해야 행 높이가 일정하다(들쭉날쭉하면 스캔이 깨진다).
    *
    * 예전엔 ≤640 전체에서 기간을 지웠다. 근거는 '233행 중 218행(94%)이 1일'이었는데,
@@ -2847,6 +3000,10 @@ const Flags = styled.span.attrs(() => ({ 'data-col': 'flags' }) as Record<string
   min-width: 0;
   flex-shrink: 1;
   overflow: hidden;
+
+  @media (min-width: 641px) {
+    justify-content: flex-start;
+  }
 
   @media (max-width: 640px) {
     order: 1;

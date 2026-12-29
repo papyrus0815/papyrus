@@ -1552,6 +1552,11 @@ export const YearDivider = styled.button`
     display: inline-flex;
     align-items: baseline;
     gap: 6px;
+    /* 연도는 줄기 옆에 선 **알약 이정표** — 사건 카드와 다른 옷이라 '해가 바뀐다'가 먼저 읽힌다 */
+    padding: 3px 12px 3px 8px;
+    border-radius: 999px;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'};
     /*
      * 한때 14px/700 primary로 **행 제목과 픽셀 단위로 같았고**, 그걸 17px/800으로 키워
      * 갈랐다. 크기로 이긴 대가가 '오버'였다 — 머리글이 목록보다 커졌다.

@@ -1,5 +1,30 @@
 [
   {
+    "id": "wl-20261229-015",
+    "date": "2026-12-29",
+    "title": "연대표 카드형 타임라인 — 표 칸을 걷고 '날짜 ● 제목/메타' 두 줄 카드로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "줄기를 옮긴 뒤에도 분류·기간 막대·국기 칸이 오른쪽으로 늘어선 표로 읽혀 '타임라인 느낌이 전혀 안 든다'는 판정. 행을 [날짜][줄기][카드][액션] 격자로 바꾸고 카드는 1줄 제목, 2줄 분야·기간·국기·키워드로 모았다. 구슬은 분야 색 테, 연도는 줄기 옆 알약 이정표.",
+    "details": [
+      "Body: rowGridTemplate(6~9트랙 원장 격자) 대신 [date][rail][main][act] 2행 격자 — 제목 1행, MetaLine 2행, 액션은 두 행 세로 가운데",
+      "MetaLine 래퍼 추가 — 넓은 폭은 flex 한 줄, ≤640px는 display: contents라 2줄 행 order 규약 그대로",
+      "분류 칸을 제목 아래 메타 줄로 이동(DOM 순서: 날짜 → 제목 → 분야), 카테고리 폭 auto",
+      "기간: 넓은 폭에서 '그 해 안 위치' 막대·연 격자 세로선·당일 점을 떼고 길이 글자(DurationCardText, '2일'·'4년 2개월')",
+      "제목 셀 넓은 폭 순서 [텍스트][펼치기 ›N] — 펼치기 칸만큼 제목이 밀려 메타와 어긋나던 문제, 들여쓰기 세로선 제거(가지선이 계층 담당), 하위는 --rail-depth-x만큼 글 들여쓰기",
+      "구슬: 9px 속 빈 원, 테 = 분야 soft 색(--tick-c), 선택은 분야 색으로 채움, 제목 줄 높이(--tick-y)에 맞춤 — 가지선 엘보·막내 높이도 --tick-y",
+      "카드 면: 구슬 오른쪽(--rail-tick-x + 12px)부터 14px 둥근 ::after — 호버 옅은 면, 선택 tint(테 없음), 포커스 링도 카드 둘레",
+      "연도 머리글 라벨을 옅은 면 알약으로",
+      "'N년 기록 없음' 공백 표지는 2026-09-25 사용자 지시로 폐지된 이력이 있어 넣지 않음"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-list-compact/ui/event-list-item.tsx",
+      "apps/web-admin/src/pages/events/styles/list.styles.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261229-014",
     "date": "2026-12-29",
     "title": "연대표 — 줄기를 날짜와 사건 사이로 옮겨 '날짜 ● 사건' 타임라인으로",
