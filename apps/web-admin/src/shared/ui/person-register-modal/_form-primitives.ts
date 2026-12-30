@@ -431,3 +431,27 @@ export const AddRowBtn = styled(KitAddButton)`
   /* 사건 등록 폼 AddButton('+ 상위 사건 선택', '+ 국가 추가')과 같은 흰 바탕 테 버튼 */
   align-self: flex-start;
 `
+
+/** 이어진 칸 — 여러 입력이 테 하나를 나눠 갖는다(장소: 현대 위치+당대 지명, 별칭: 유형+이름+유래). 안쪽 칸의 테·면은 끈다 */
+export const JoinedFieldBox = styled.div`
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--soft-input-border, transparent);
+  border-radius: var(--soft-input-radius, 12px);
+  background: var(--soft-input-fill, ${({ theme }) => softFieldFill(theme)});
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--soft-input-border-hover, transparent);
+  }
+  &:focus-within {
+    border-color: ${({ theme }) => theme.colors.border.dark};
+  }
+
+  & > * {
+    --soft-input-border: transparent;
+    --soft-input-border-hover: transparent;
+    --soft-input-fill: transparent;
+    --soft-input-hover: transparent;
+  }
+`

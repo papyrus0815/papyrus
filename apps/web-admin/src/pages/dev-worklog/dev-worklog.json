@@ -1,5 +1,26 @@
 [
   {
+    "id": "wl-20261230-024",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 — 별칭 칸을 한 줄 목록으로",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "별칭마다 칸 셋이 두 줄로 서던 것을 상자 하나에 '유형 | 별칭 | 유래' 한 줄씩 담았다.",
+    "details": [
+      "유형은 줄 머리의 작은 알약, 별칭은 굵게, 유래는 옅게",
+      "긴 유래는 잘리지 않고 줄바꿈, 좁은 화면에선 유래만 아랫줄로",
+      "'별칭 추가'는 상자의 맨 아랫줄 — 누르면 새 줄 이름 칸에 바로 커서",
+      "장소 칸과 같은 상자(JoinedFieldBox)를 공용으로 분리"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/nickname-section.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/_form-primitives.ts",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/place-fields.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-023",
     "date": "2026-12-30",
     "title": "인물 등록·수정 — 칸 순서 정리",

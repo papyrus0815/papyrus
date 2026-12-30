@@ -511,11 +511,6 @@ export const PageStepColumn = styled.div`
       border-bottom-color: ${({ theme }) => theme.colors.text.primary};
     }
   }
-  /* 별칭 사유 칸의 점선 — 다른 칸과 같은 실선으로 */
-  && #person-form-group-names input {
-    border-style: solid;
-  }
-
   /* 원어 | 뜻은 한 줄에 — 별칭은 아래 온 폭 */
   @media (min-width: 1200px) {
     #person-form-group-names > :last-child {

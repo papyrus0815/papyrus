@@ -28,7 +28,7 @@ import {
   type PlaceHistoryEntry,
   type PlaceResult,
 } from '@/shared/ui/place-autocomplete/place-autocomplete'
-import { FONT, RADIUS } from '../_form-primitives'
+import { FONT, JoinedFieldBox, RADIUS } from '../_form-primitives'
 import { LifeLine, LifeLineBody, LifeLineLabel, MemoArea } from './life-layout'
 
 /** 묶음마다 놓일 장소 조각 */
@@ -120,7 +120,7 @@ function PlaceLine({
     <LifeLine role="group" aria-label={title}>
       <LifeLineLabel aria-hidden>장소</LifeLineLabel>
       <LifeLineBody>
-        <PlaceBox>
+        <JoinedFieldBox>
           <SearchRow>
             <PlaceAutocomplete
               value={place}
@@ -152,7 +152,7 @@ function PlaceLine({
               />
             </HistoricalRow>
           )}
-        </PlaceBox>
+        </JoinedFieldBox>
         {children}
         {action}
       </LifeLineBody>
@@ -502,30 +502,6 @@ const MapChip = styled.button<{ $active: boolean }>`
     box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
   ${({ $active }) => !$active && softButtonCss()}
-`
-
-/** 장소 칸 — 두 줄이 테 하나를 나눠 갖는다(안쪽 검색 칸의 테·면은 끈다) */
-const PlaceBox = styled.div`
-  box-sizing: border-box;
-  min-width: 0;
-  border: 1px solid var(--soft-input-border, transparent);
-  border-radius: var(--soft-input-radius, 12px);
-  background: var(--soft-input-fill, ${({ theme }) => softFieldFill(theme)});
-  transition: border-color 0.15s ease;
-
-  &:hover {
-    border-color: var(--soft-input-border-hover, transparent);
-  }
-  &:focus-within {
-    border-color: ${({ theme }) => theme.colors.border.dark};
-  }
-
-  & > * {
-    --soft-input-border: transparent;
-    --soft-input-border-hover: transparent;
-    --soft-input-fill: transparent;
-    --soft-input-hover: transparent;
-  }
 `
 
 const SearchRow = styled.div`
