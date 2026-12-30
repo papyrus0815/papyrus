@@ -32,6 +32,8 @@ interface HeadquartersPickerMapProps {
   onPick: (point: HeadquartersPoint) => void
   flyToken: number
   height: number
+  /** 핀이 없을 때 처음 보여 줄 곳 — 없으면 서울 중심의 넓은 화면 */
+  startView?: { lat: number; lng: number; zoom: number } | null
 }
 
 const roundCoord = (coordValue: number) => Number(coordValue.toFixed(6))
@@ -93,13 +95,16 @@ export default function HeadquartersPickerMap({
   onPick,
   flyToken,
   height,
+  startView,
 }: HeadquartersPickerMapProps) {
   const markerRef = useRef<Leaflet.Marker>(null)
   const initialPointRef = useRef(point)
   const initialCenter: [number, number] = initialPointRef.current
     ? [initialPointRef.current.lat, initialPointRef.current.lng]
-    : [37.5749, 126.9752]
-  const initialZoom = initialPointRef.current ? 15 : 3
+    : startView
+      ? [startView.lat, startView.lng]
+      : [37.5749, 126.9752]
+  const initialZoom = initialPointRef.current ? 15 : (startView?.zoom ?? 3)
 
   const markerEvents = useMemo(
     () => ({
@@ -139,7 +144,7 @@ export default function HeadquartersPickerMap({
             draggable
             eventHandlers={markerEvents}
             ref={markerRef}
-            title="드래그하여 청사 위치 미세 조정"
+            title="드래그하여 위치 미세 조정"
           />
         ) : null}
       </MapContainer>

@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20261230-027",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 생애 단계 — 지도와 생애 막대",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "장소를 고르면 지도에 핀이 꽂혀 출생 → 사망 → 묘소가 이어지고, 날짜를 적으면 생애 막대가 그려진다.",
+    "details": [
+      "좌표 없는 장소는 지명으로 찾은 대략의 위치를 점선 핀으로(보여 주기만, 저장하지 않음), 못 찾으면 '핀 찍기'",
+      "지도는 국적 국가에서 열림",
+      "핀 창: '청사 · 본부 소재지' 문구를 '출생지 핀 찍기' 등으로, 좌표가 없어도 서울이 아닌 그 지역에서 시작",
+      "아래 '지도' 줄과 제목 옆 향년 표기는 지도·막대로 합침"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/life-place-map.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/life-place-map-canvas.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/lifespan-bar.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/place-fields.tsx",
+      "apps/web-admin/src/shared/ui/headquarters-location-field/headquarters-pin-picker-modal.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-026",
     "date": "2026-12-30",
     "title": "인물 등록·수정 — 별칭을 단추 없이 바로 적기",

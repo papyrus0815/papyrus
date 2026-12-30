@@ -117,7 +117,6 @@ import {
   type PersonDraftSnapshot,
   REQUIRED_MESSAGES,
   buildInitialDate,
-  calcLifespan,
   formatRelativeTime,
   normalizePersonNamePayloadFields,
   parseDateString,
@@ -763,50 +762,6 @@ export function PersonRegisterView({
     nameFormat,
   ])
 
-  /** 향년 계산 — 둘 다 정상값일 때만. */
-  const lifespanText = useMemo(() => {
-    if (
-      isBirthDateUnknown ||
-      isAlive ||
-      isDeathDateUnknown ||
-      !birthYear.trim() ||
-      !deathYear.trim()
-    ) {
-      return null
-    }
-    const by = parseInt(birthYear, 10)
-    const dy = parseInt(deathYear, 10)
-    if (isNaN(by) || isNaN(dy)) return null
-    const age = calcLifespan(
-      {
-        era: birthEra,
-        year: by,
-        month: birthMonth ? parseInt(birthMonth, 10) : undefined,
-        day: birthDay ? parseInt(birthDay, 10) : undefined,
-      },
-      {
-        era: deathEra,
-        year: dy,
-        month: deathMonth ? parseInt(deathMonth, 10) : undefined,
-        day: deathDay ? parseInt(deathDay, 10) : undefined,
-      },
-    )
-    if (age == null) return null
-    return `향년 ${age}세`
-  }, [
-    isBirthDateUnknown,
-    isAlive,
-    isDeathDateUnknown,
-    birthEra,
-    birthYear,
-    birthMonth,
-    birthDay,
-    deathEra,
-    deathYear,
-    deathMonth,
-    deathDay,
-  ])
-
   /** SelectModal 형식 — '선택 안 함' 옵션을 맨 위에 prepend. */
   const dynastySelectOptions = useMemo(
     () => [
@@ -843,6 +798,19 @@ export function PersonRegisterView({
       })
       .catch(() => {})
   }, [])
+
+  /** 국적 국가의 위치 — 생애 지도가 처음 여기서 열린다(좌표 없는 국가면 null) */
+  const nationalityPoint = useMemo(() => {
+    const country =
+      modernCountries.find((candidate) => candidate.id === primaryCountryId) ??
+      historicalCountries.find((candidate) => candidate.id === primaryCountryId)
+    const { latitude, longitude } = (country ?? {}) as {
+      latitude?: number | string | null
+      longitude?: number | string | null
+    }
+    if (latitude == null || longitude == null) return null
+    return { lat: Number(latitude), lng: Number(longitude) }
+  }, [modernCountries, historicalCountries, primaryCountryId])
 
   /** 인물 풀이 한 번이라도 로드되었는지 — 같은 모달 인스턴스 내 중복 호출 방지. */
   const personsLoadedRef = useRef(false)
@@ -5011,14 +4979,11 @@ export function PersonRegisterView({
           <LuHourglass />
         </FormGroupIcon>
         생애
-        {lifespanText && (
-          <FormGroupSummaryBadge aria-live="polite">
-            {lifespanText}
-          </FormGroupSummaryBadge>
-        )}
       </FormGroupTitle>
       <PlaceFields
         countryId={primaryCountryId}
+        homePoint={nationalityPoint}
+        homeName={primaryCountryId ? countryName : ''}
         birthPlace={birthPlace}
         deathPlace={deathPlace}
         burialPlace={burialPlace}

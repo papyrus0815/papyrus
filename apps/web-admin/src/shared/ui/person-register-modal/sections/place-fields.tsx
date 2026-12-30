@@ -7,28 +7,28 @@
  * 온 폭으로 서서 세 장소가 칸 아홉 개로 이어졌다.
  * - 당대 지명은 '당대' 꼬리표로 — 두 줄 모두 지명이라 꼬리표 없이는 어느 쪽인지 모른다
  * - 좌표가 찍혀 있으면 핀이 또렷해져 '핀 있음'을 말한다
- * - 지도는 맨 아래 한 줄 — 고른 장소가 칩으로 서고, 누른 하나만 펼친다
+ * - 지도(LifePlaceMap)는 생애 단계 맨 위 — 고른 장소마다 핀이 꽂히고 출생 → 사망 → 묘소가 이어진다
  * - 안장·이장 비고는 쓰는 인물이 드물어 접어 두고, 값이 있으면 펼친다
  *
  * 출생지는 '출생' 묶음, 사망지는 '사망' 묶음에 놓이도록 조각(PlaceSlots)을 children 함수로 넘긴다.
  */
 import React, { useState } from 'react'
 
+import { useQuery } from '@tanstack/react-query'
 import { FiCopy, FiMap, FiPlus } from 'react-icons/fi'
-import { softButtonCss, softFieldFill } from '@/shared/styles/soft-field'
+import { softFieldFill } from '@/shared/styles/soft-field'
 import styled from 'styled-components'
 
+import { cityApi } from '@/shared/api/city'
 import { placeApi } from '@/shared/api/place'
-import {
-  HeadquartersMapPreview,
-  HeadquartersPinPickerModal,
-} from '@/shared/ui/headquarters-location-field'
+import { HeadquartersPinPickerModal } from '@/shared/ui/headquarters-location-field'
 import {
   PlaceSelect as PlaceAutocomplete,
   type PlaceHistoryEntry,
   type PlaceResult,
 } from '@/shared/ui/place-autocomplete/place-autocomplete'
 import { FONT, JoinedFieldBox, RADIUS } from '../_form-primitives'
+import { LifePlaceMap, type LifePlaceRole } from './life-place-map'
 import { LifeLine, LifeLineBody, LifeLineLabel, MemoArea } from './life-layout'
 
 /** 묶음마다 놓일 장소 조각 */
@@ -37,13 +37,17 @@ export interface PlaceSlots {
   death: React.ReactNode
   /** 묘소 칸을 쓰지 않는 폼이면 null */
   burial: React.ReactNode
-  /** 고른 장소가 없으면 null */
+  /** 세 장소를 함께 보는 지도 */
   map: React.ReactNode
 }
 
 export interface PlaceFieldsProps {
   /** 출생지/사망지 자동완성의 국가 스코프 */
   countryId: string
+  /** 국적 국가의 위치 — 지도가 처음 여기서 열린다 */
+  homePoint?: { lat: number; lng: number } | null
+  /** 국적 국가 이름 — 좌표가 등록되지 않은 국가는 이 이름으로 위치를 찾는다 */
+  homeName?: string
   birthPlace: PlaceResult | null
   deathPlace: PlaceResult | null
   burialPlace?: PlaceResult | null
@@ -68,7 +72,21 @@ export interface PlaceFieldsProps {
   children?: (slots: PlaceSlots) => React.ReactNode
 }
 
-type PlaceRole = 'birth' | 'death' | 'burial'
+type PlaceRole = LifePlaceRole
+const LIFE_ROLES: PlaceRole[] = ['birth', 'death']
+const ALL_ROLES: PlaceRole[] = ['birth', 'death', 'burial']
+
+const pinWording = (title: string) => ({
+  title: `${title} 핀 찍기`,
+  subtitle: '장소를 검색하거나 지도를 눌러 핀을 꽂으세요. Google 지도 링크를 붙여넣어도 됩니다',
+  searchPlaceholder: '도시·궁전·묘소 이름, 위·경도, 또는 Google 지도 URL',
+  searchLabel: `${title} 장소 또는 좌표 검색`,
+  nameLabel: '현대 지명',
+  nameTag: '화면에 표시될 이름',
+  namePlaceholder: '예: 우크라이나 오스트로흐, 파리 앵발리드',
+  nameHint: '그 시대에 부르던 이름은 폼의 \'당대\' 칸에 따로 적습니다.',
+  clearLabel: '장소·핀 비우기',
+})
 
 function hasCoordinates(place: PlaceResult | null): boolean {
   return place?.latitude != null && place?.longitude != null
@@ -162,6 +180,8 @@ function PlaceLine({
 
 export function PlaceFields({
   countryId,
+  homePoint: registeredHomePoint = null,
+  homeName = '',
   birthPlace,
   deathPlace,
   burialPlace = null,
@@ -186,7 +206,22 @@ export function PlaceFields({
 }: PlaceFieldsProps) {
   const [pickerRole, setPickerRole] = useState<PlaceRole | null>(null)
   const [burialNoteOpen, setBurialNoteOpen] = useState(false)
-  const [mapRole, setMapRole] = useState<PlaceRole | null>(null)
+  const { data: homeCandidates } = useQuery({
+    queryKey: ['place-search', 'any', homeName],
+    queryFn: () => cityApi.searchPlaces(homeName, undefined, { anyPlace: true }),
+    enabled: !registeredHomePoint && homeName.trim().length >= 2,
+    staleTime: 30 * 60_000,
+  })
+  const foundHome = homeCandidates?.[0]
+  const homePoint =
+    registeredHomePoint ??
+    (homeName && foundHome ? { lat: Number(foundHome.lat), lng: Number(foundHome.lng) } : null)
+  /** 핀 창이 처음 보여 줄 곳 — 지명으로 찾은 대략의 위치, 없으면 국적 국가 */
+  const [pinNear, setPinNear] = useState<{ lat: number; lng: number } | null>(null)
+  const openPin = (role: PlaceRole, near: { lat: number; lng: number } | null = null) => {
+    setPinNear(near)
+    setPickerRole(role)
+  }
   /* 수정 모드는 마운트 뒤에 값이 들어오므로 '열림'은 상태가 아니라 값에서도 파생 */
   const burialNoteVisible = burialNoteOpen || burialNote.trim() !== ''
 
@@ -282,11 +317,6 @@ export function PlaceFields({
     }
 
   const activePickerState = pickerRole ? getRoleState(pickerRole) : null
-  /* 위치 지도 — 고른 장소만 칩으로, 한 번에 하나만 펼친다(장소마다 지도 줄이 서던 것을 한 줄로) */
-  const mappedPlaces = (['birth', 'death', 'burial'] as const)
-    .map((role) => ({ role, ...getRoleState(role) }))
-    .filter((entry) => Boolean(entry.place?.shortName))
-  const shownMap = mappedPlaces.find((entry) => entry.role === mapRole) ?? null
   const canCopyBirth = Boolean(birthPlace) && !samePlace(birthPlace, deathPlace)
 
   const slots: PlaceSlots = {
@@ -305,7 +335,7 @@ export function PlaceFields({
           setBirthHistoricalLabel ? withDirty(setBirthHistoricalLabel) : undefined
         }
         historicalPlaceholder="예: 한성부 건천동"
-        onOpenPin={() => setPickerRole('birth')}
+        onOpenPin={() => openPin('birth')}
         countryId={countryId}
         placeHistory={placeHistory}
         onPlaceListOpen={onPlaceListOpen}
@@ -326,7 +356,7 @@ export function PlaceFields({
           setDeathHistoricalLabel ? withDirty(setDeathHistoricalLabel) : undefined
         }
         historicalPlaceholder="예: 교황령 로마"
-        onOpenPin={() => setPickerRole('death')}
+        onOpenPin={() => openPin('death')}
         countryId={countryId}
         placeHistory={placeHistory}
         onPlaceListOpen={onPlaceListOpen}
@@ -358,7 +388,7 @@ export function PlaceFields({
             setBurialHistoricalLabel ? withDirty(setBurialHistoricalLabel) : undefined
           }
           historicalPlaceholder="능호·묘호 (예: 헌릉)"
-          onOpenPin={() => setPickerRole('burial')}
+          onOpenPin={() => openPin('burial')}
           countryId={countryId}
           placeHistory={placeHistory}
           onPlaceListOpen={onPlaceListOpen}
@@ -386,42 +416,16 @@ export function PlaceFields({
           )}
         </PlaceLine>
     ) : null,
-    map: mappedPlaces.length > 0 ? (
-          <LifeLine>
-            <LifeLineLabel $chips>지도</LifeLineLabel>
-            <LifeLineBody>
-              <MapChips role="group" aria-label="지도에서 볼 장소">
-                {mappedPlaces.map((entry) => {
-                  const active = entry.role === mapRole
-                  return (
-                    <MapChip
-                      key={entry.role}
-                      type="button"
-                      aria-pressed={active}
-                      $active={active}
-                      onClick={() => setMapRole(active ? null : entry.role)}
-                      aria-label={`${entry.title} ${entry.place?.shortName ?? ''}`}
-                      title={`${entry.place?.shortName ?? ''} · ${hasCoordinates(entry.place) ? '핀 좌표 기준' : '지명 검색 기준'}`}
-                    >
-                      {entry.title}
-                    </MapChip>
-                  )
-                })}
-              </MapChips>
-              {shownMap?.place && (
-                <HeadquartersMapPreview
-                  key={shownMap.role}
-                  headquarters={shownMap.place.modernAddress || shownMap.place.shortName}
-                  latitude={shownMap.place.latitude ?? null}
-                  longitude={shownMap.place.longitude ?? null}
-                  departmentName={shownMap.title}
-                  defaultExpanded
-                  mapHeight={220}
-                />
-              )}
-            </LifeLineBody>
-          </LifeLine>
-    ) : null,
+    map: (
+      <LifePlaceMap
+        entries={(setBurialPlace ? ALL_ROLES : LIFE_ROLES).map((role) => {
+          const { title, place } = getRoleState(role)
+          return { role, title, place }
+        })}
+        homePoint={homePoint}
+        onOpenPin={openPin}
+      />
+    ),
   }
 
   return (
@@ -448,7 +452,10 @@ export function PlaceFields({
           }
           initialLatitude={activePickerState.place?.latitude ?? null}
           initialLongitude={activePickerState.place?.longitude ?? null}
-          departmentName={activePickerState.title}
+          wording={pinWording(activePickerState.title)}
+          startView={
+            pinNear ? { ...pinNear, zoom: 6 } : homePoint ? { ...homePoint, zoom: 4 } : null
+          }
           onSave={(saved) => {
             void handleSavePinnedPlace(pickerRole, saved)
             setPickerRole(null)
@@ -460,49 +467,6 @@ export function PlaceFields({
 }
 
 /* ───────────────────────── 조판 ───────────────────────── */
-
-const MapChips = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-`
-
-const MapChip = styled.button<{ $active: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: ${RADIUS.pill};
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active
-        ? theme.colors.primary
-        : theme.colors.border.default};
-  background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.16)'
-        : 'rgba(128, 128, 128, 0.08)'
-      : 'transparent'};
-  font-family: inherit;
-  font-size: ${FONT.meta};
-  color: ${({ theme }) => theme.colors.text.secondary};
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
-
-  &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-  }
-  &:focus-visible {
-    outline: none;
-    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
-  }
-  ${({ $active }) => !$active && softButtonCss()}
-`
 
 const SearchRow = styled.div`
   display: grid;

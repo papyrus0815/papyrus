@@ -1,6 +1,6 @@
 /**
  * 인물 등록/수정 폼의 "생애" 탭.
- * - 출생(날짜·장소·메모) | 사망(날짜·여부·장소·유형·원인·메모) 두 묶음 + 묘소·안장지 + 지도
+ * - 출생(날짜·장소·메모) | 사망(날짜·여부·장소·유형·원인·메모) 두 묶음 + 묘소·안장지. 맨 위에 지도와 생애 막대
  * - 장소 칸은 PlaceFields가 만든 조각(places)을 받아 제 묶음에 놓는다
  * 부모(person-register-view)는 state·setters·errors와 setDeathStatus 헬퍼만 주입.
  */
@@ -36,8 +36,10 @@ import {
   LifeLine,
   LifeLineBody,
   LifeLineLabel,
+  LifeStage,
   MemoArea,
 } from './life-layout'
+import { LifespanBar } from './lifespan-bar'
 import type { PlaceSlots } from './place-fields'
 
 export interface LifeSectionProps {
@@ -149,6 +151,28 @@ export function LifeSection({
 }: LifeSectionProps) {
   return (
     <LifeLayout>
+      <LifeStage>
+        {places.map}
+        <LifespanBar
+          birth={{
+            era: birthEra,
+            year: birthYear,
+            month: birthMonth,
+            day: birthDay,
+            isUnknown: isBirthDateUnknown,
+            isApproximate: isBirthDateApproximate,
+          }}
+          death={{
+            era: deathEra,
+            year: deathYear,
+            month: deathMonth,
+            day: deathDay,
+            isUnknown: isDeathDateUnknown,
+            isApproximate: isDeathDateApproximate,
+          }}
+          isAlive={isAlive}
+        />
+      </LifeStage>
       <LifeGrid>
         <LifeBlock data-life-block="birth" role="group" aria-labelledby={fid('life-birth')}>
           <LifeBlockTitle id={fid('life-birth')}>출생</LifeBlockTitle>
@@ -463,7 +487,6 @@ export function LifeSection({
           </LifeBlock>
         )}
 
-        {places.map && <LifeBlock data-life-block="map">{places.map}</LifeBlock>}
       </LifeGrid>
     </LifeLayout>
   )

@@ -1,6 +1,7 @@
 import React from 'react'
 
 import '@testing-library/jest-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/shared/test/render-with-theme'
@@ -8,11 +9,11 @@ import { renderWithTheme } from '@/shared/test/render-with-theme'
 import { PlaceFields, type PlaceFieldsProps } from './place-fields'
 
 jest.mock('@/shared/api/place', () => ({ placeApi: { resolve: jest.fn() } }))
+jest.mock('@/shared/api/city', () => ({ cityApi: { searchPlaces: jest.fn() } }))
 jest.mock('@/shared/ui/headquarters-location-field', () => ({
-  HeadquartersMapPreview: ({ headquarters }: { headquarters: string }) => (
-    <div data-testid="map-preview">{headquarters}</div>
+  HeadquartersPinPickerModal: ({ wording }: { wording?: { title: string } }) => (
+    <div data-testid="pin-modal">{wording?.title}</div>
   ),
-  HeadquartersPinPickerModal: () => null,
 }))
 jest.mock('@/shared/ui/place-autocomplete/place-autocomplete', () => ({
   PlaceSelect: ({ placeholder }: { placeholder?: string }) => (
@@ -37,18 +38,21 @@ function renderFields(props: Partial<PlaceFieldsProps> = {}) {
     markDirty: jest.fn(),
   }
   renderWithTheme(
-    <PlaceFields countryId="" birthPlace={null} deathPlace={null} {...handlers} {...props} />,
+    <QueryClientProvider client={new QueryClient()}>
+      <PlaceFields countryId="" birthPlace={null} deathPlace={null} {...handlers} {...props} />
+    </QueryClientProvider>,
   )
   return handlers
 }
 
 describe('PlaceFields — 장소 하나 = 한 줄', () => {
-  it('세 장소 모두 당대 지명 칸을 같은 줄에 두고, 지도 요약은 장소를 고르기 전엔 없다', () => {
+  it('세 장소 모두 당대 지명 칸을 같은 칸에 두고, 지도 칩은 장소를 고르기 전엔 없다', () => {
     const handlers = renderFields()
     expect(screen.getByLabelText('출생지 당대 지명 표기')).toBeInTheDocument()
     expect(screen.getByLabelText('사망지 당대 지명 표기')).toBeInTheDocument()
     expect(screen.getByLabelText('묘소·안장지 당대 지명 표기')).toBeInTheDocument()
-    expect(screen.queryByTestId('map-preview')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: '지도에서 볼 장소' })).not.toBeInTheDocument()
+    expect(screen.getByText('장소를 고르면 여기에 핀이 꽂힙니다')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('출생지 당대 지명 표기'), { target: { value: '한성부' } })
     expect(handlers.setBirthHistoricalLabel).toHaveBeenCalledWith('한성부')
     expect(handlers.markDirty).toHaveBeenCalled()
@@ -60,22 +64,17 @@ describe('PlaceFields — 장소 하나 = 한 줄', () => {
     expect(screen.getByRole('button', { name: '사망지 지도에서 핀 찍기' })).toBeInTheDocument()
   })
 
-  it('위치 지도 — 고른 장소만 칩으로, 누른 하나만 펼치고 다시 누르면 접는다', () => {
-    renderFields({ birthPlace: SEOUL })
+  it('지도 칩 — 고른 장소만 서고, 위치를 모르는 장소는 눌러서 그 장소의 핀 창을 연다', () => {
+    renderFields({ birthPlace: SEOUL, deathPlace: { displayName: '모름', shortName: '모' } })
     const chips = within(screen.getByRole('group', { name: '지도에서 볼 장소' }))
-    const chip = chips.getByRole('button', { name: /출생지\s*서울/ })
-    expect(chips.getAllByRole('button')).toHaveLength(1)
-    expect(screen.queryByTestId('map-preview')).not.toBeInTheDocument()
-    fireEvent.click(chip)
-    expect(chip).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByTestId('map-preview')).toHaveTextContent('서울')
-    fireEvent.click(chip)
-    expect(screen.queryByTestId('map-preview')).not.toBeInTheDocument()
-  })
+    expect(chips.getAllByRole('button')).toHaveLength(2)
 
-  it('장소를 하나도 안 고르면 위치 지도 줄이 없다', () => {
-    renderFields()
-    expect(screen.queryByText('위치 지도')).not.toBeInTheDocument()
+    // 좌표가 있는 장소는 지도만 움직인다
+    fireEvent.click(chips.getByRole('button', { name: '출생지 서울' }))
+    expect(screen.queryByTestId('pin-modal')).not.toBeInTheDocument()
+
+    fireEvent.click(chips.getByRole('button', { name: '사망지 모 · 핀 찍기' }))
+    expect(screen.getByTestId('pin-modal')).toHaveTextContent('사망지 핀 찍기')
   })
 
   it('출생지와 같음 — 출생지가 있고 사망지가 다를 때만', () => {

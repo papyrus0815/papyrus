@@ -41,6 +41,35 @@ export interface HeadquartersPickerSaveValue {
   headquartersLongitude: number | null
 }
 
+/** 창의 말 — 기본은 청사·본부, 인물 출생지처럼 다른 장소를 고를 땐 호출부가 바꾼다 */
+export interface PinPickerWording {
+  title: string
+  subtitle: string
+  searchPlaceholder: string
+  searchLabel: string
+  nameLabel: string
+  nameTag: string
+  namePlaceholder: string
+  nameHint: string
+  clearLabel: string
+}
+
+const HEADQUARTERS_WORDING: PinPickerWording = {
+  title: '청사 · 본부 소재지 위치 지정',
+  subtitle:
+    '장소 검색이나 Google 지도 링크로 핀을 꽂고, 구글 지도·위성 뷰로 실제 위치를 대조하세요',
+  searchPlaceholder:
+    '장소명, 위·경도 좌표, 또는 Google 지도 URL 붙여넣기 (예: 정부서울청사, 화이트홀, 37.5749, 126.9752)',
+  searchLabel: '청사 장소 또는 좌표 검색',
+  nameLabel: '청사 · 본부 표기명',
+  nameTag: '화면에 표시될 공식·역사 명칭',
+  namePlaceholder:
+    '예: 서울 정부서울청사, 한성부 광화문 앞 육조거리, 런던 화이트홀, 베를린 빌헬름가 74번지',
+  nameHint:
+    '당대의 역사적 지명·청사명을 그대로 적어도 위에서 찍은 현대 지도 핀은 별도로 보존됩니다.',
+  clearLabel: '소재지·핀 모두 비우기',
+}
+
 export interface HeadquartersPinPickerModalProps {
   isOpen: boolean
   onClose: () => void
@@ -49,6 +78,9 @@ export interface HeadquartersPinPickerModalProps {
   initialLongitude: number | null
   countryName?: string | null
   departmentName?: string | null
+  wording?: PinPickerWording
+  /** 핀이 없을 때 지도가 열릴 곳 — 없으면 서울 */
+  startView?: { lat: number; lng: number; zoom: number } | null
   onSave: (nextValue: HeadquartersPickerSaveValue) => void
 }
 
@@ -62,6 +94,8 @@ export function HeadquartersPinPickerModal({
   initialLongitude,
   countryName,
   departmentName,
+  wording = HEADQUARTERS_WORDING,
+  startView = null,
   onSave,
 }: HeadquartersPinPickerModalProps) {
   const initialPoint = clampValidWgs84(initialLatitude, initialLongitude)
@@ -235,8 +269,8 @@ export function HeadquartersPinPickerModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="청사 · 본부 소재지 위치 지정"
-      subtitle="장소 검색이나 Google 지도 링크로 핀을 꽂고, 구글 지도·위성 뷰로 실제 위치를 대조하세요"
+      title={wording.title}
+      subtitle={wording.subtitle}
       maxWidth="880px"
     >
       <ModalContent
@@ -313,8 +347,8 @@ export function HeadquartersPinPickerModal({
                     setActiveIndex(0)
                   }
                 }}
-                placeholder="장소명, 위·경도 좌표, 또는 Google 지도 URL 붙여넣기 (예: 정부서울청사, 화이트홀, 37.5749, 126.9752)"
-                aria-label="청사 장소 또는 좌표 검색"
+                placeholder={wording.searchPlaceholder}
+                aria-label={wording.searchLabel}
               />
               {queryText ? (
                 <SearchClearBtn
@@ -553,6 +587,7 @@ export function HeadquartersPinPickerModal({
                     point={point}
                     onPick={handleMapPick}
                     flyToken={flyToken}
+                startView={startView}
                     height={284}
                   />
                 </Suspense>
@@ -569,7 +604,7 @@ export function HeadquartersPinPickerModal({
                 <GoogleIframeWrap $height={284}>
                   <iframe
                     key={googleMapsSpec.embedUrl}
-                    title="청사 소재지 구글 지도 검토"
+                    title="구글 지도 검토"
                     src={googleMapsSpec.embedUrl}
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
@@ -582,7 +617,7 @@ export function HeadquartersPinPickerModal({
             <GoogleIframeWrap $height={312}>
               <iframe
                 key={googleMapsSpec.embedUrl}
-                title="청사 소재지 구글 지도 검토"
+                title="구글 지도 검토"
                 src={googleMapsSpec.embedUrl}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
@@ -595,6 +630,7 @@ export function HeadquartersPinPickerModal({
                 point={point}
                 onPick={handleMapPick}
                 flyToken={flyToken}
+                startView={startView}
                 height={312}
               />
             </Suspense>
@@ -653,9 +689,9 @@ export function HeadquartersPinPickerModal({
           <FieldTopRow>
             <LabelGroup>
               <LabelEl htmlFor="hq-picker-label-input">
-                청사 · 본부 표기명
+                {wording.nameLabel}
               </LabelEl>
-              <LabelSubTag>화면에 표시될 공식·역사 명칭</LabelSubTag>
+              <LabelSubTag>{wording.nameTag}</LabelSubTag>
             </LabelGroup>
 
             {suggestedPlaceName && suggestedPlaceName !== labelText.trim() ? (
@@ -678,12 +714,11 @@ export function HeadquartersPinPickerModal({
             maxLength={HEADQUARTERS_MAX_LEN}
             value={labelText}
             onChange={(changeEvent) => setLabelText(changeEvent.target.value)}
-            placeholder="예: 서울 정부서울청사, 한성부 광화문 앞 육조거리, 런던 화이트홀, 베를린 빌헬름가 74번지"
+            placeholder={wording.namePlaceholder}
           />
 
           <SubtleHint>
-            당대의 역사적 지명·청사명을 그대로 적어도 위에서 찍은 현대 지도 핀은
-            별도로 보존됩니다.
+            {wording.nameHint}
           </SubtleHint>
         </FieldCard>
       </ModalContent>
@@ -700,7 +735,7 @@ export function HeadquartersPinPickerModal({
               })
             }
           >
-            소재지·핀 모두 비우기
+            {wording.clearLabel}
           </DangerClearBtn>
         ) : null}
         <CancelBtn type="button" onClick={onClose}>

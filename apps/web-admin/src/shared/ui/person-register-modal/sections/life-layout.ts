@@ -15,6 +15,14 @@ export const LifeLayout = styled.div`
   padding-top: 6px;
 `
 
+/** 생애를 한눈에 — 지도와 생애 막대. 아래 칸에 적는 대로 채워진다 */
+export const LifeStage = styled.div`
+  margin-bottom: 26px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  border-radius: 14px;
+  overflow: hidden;
+`
+
 export const LifeGrid = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -24,14 +32,11 @@ export const LifeGrid = styled.div`
   @container life-layout (min-width: 760px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     /* 사망 열이 길어도 묘소가 출생 바로 아래에 붙도록 남는 높이는 둘째 줄이 갖는다 */
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: auto 1fr;
 
     & > [data-life-block='death'] {
       grid-column: 2;
       grid-row: 1 / span 2;
-    }
-    & > [data-life-block='map'] {
-      grid-column: 1 / -1;
     }
   }
 `
