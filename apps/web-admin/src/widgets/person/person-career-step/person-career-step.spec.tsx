@@ -79,7 +79,7 @@ function renderStep() {
   )
 }
 
-describe('인물 등록 6단계 — 경력·학력·수상', () => {
+describe('인물 등록 6단계 — 학력·경력·수상', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockGetDetail.mockResolvedValue({

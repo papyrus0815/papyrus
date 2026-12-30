@@ -1,5 +1,5 @@
 /**
- * 인물 등록 6단계 — 경력·학력·수상. 인물을 저장한 **뒤에** 열린다(기록은 인물 id가 있어야 한다).
+ * 인물 등록 6단계 — 학력·경력·수상. 인물을 저장한 **뒤에** 열린다(기록은 인물 id가 있어야 한다).
  *
  * 등록·수정 창은 인물 상세와 같은 것(EducationRegisterModal·CareerRegisterModal·AwardRegisterModal)을 쓴다.
  * 목록은 인물 상세 응답(personKeys.detailFull)에서 읽는다 — 세 창이 저장 뒤 그 키를 무효화해 함께 갱신된다.
@@ -130,7 +130,7 @@ export function PersonCareerStep({
         <FormGroupIcon $tone="#2563eb" aria-hidden="true">
           <LuGraduationCap />
         </FormGroupIcon>
-        <StepHeading id="person-career-step-heading">경력 · 학력</StepHeading>
+        <StepHeading id="person-career-step-heading">학력 · 경력</StepHeading>
         {variant === 'created' && <OptionalPill>선택 사항</OptionalPill>}
       </StepTopBar>
 

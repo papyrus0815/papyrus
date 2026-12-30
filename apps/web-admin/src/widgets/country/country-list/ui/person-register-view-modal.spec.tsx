@@ -566,7 +566,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('수정 모드 6단계(경력·학력) 배지는 학력·경력·수상을 더한 수다', async () => {
+  it('수정 모드 6단계(학력·경력) 배지는 학력·경력·수상을 더한 수다', async () => {
     const { getPersonDetailById } = jest.requireMock(
       '@/shared/api/persons-detail',
     ) as { getPersonDetailById: jest.Mock }
@@ -583,7 +583,7 @@ describe('PersonRegisterViewModal — 단계형 신규 등록', () => {
     renderPersonModal('person-1')
 
     const careerPill = await screen.findByRole('button', {
-      name: /^6단계 경력·학력/,
+      name: /^6단계 학력·경력/,
     })
     await waitFor(() => expect(careerPill).toHaveTextContent('4'))
     fireEvent.click(careerPill)

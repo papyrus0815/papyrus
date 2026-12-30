@@ -91,8 +91,8 @@ export const FormGroup = styled.section`
   }
 `
 
-/** 1단계 아래쪽(이름 더 적기·약력) — 필수 칸 묶음과의 간격은 FormGroup끼리와 같게 */
-export const NameAndBiographyGroups = styled.div`
+/** 1단계 아래쪽(약력) — 필수 칸 묶음과의 간격은 FormGroup끼리와 같게 */
+export const BiographyGroupSlot = styled.div`
   margin-top: 20px;
   padding-top: 4px;
 `
@@ -273,6 +273,31 @@ export const ProfileIdentityBlock = styled.div`
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+`
+
+/** 이름 아래 원어·뜻·별칭 — 성명 칸처럼 라벨을 위에 둔다(옆 라벨 행 규칙을 이 안에서만 끈다) */
+export const NameDetails = styled.div`
+  min-width: 0;
+
+  & > * {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  &&& ${FieldRow} {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 0;
+  }
+  &&& ${FieldRow} > * {
+    grid-column: 1;
+    grid-row: auto;
+    max-width: none;
+  }
+  &&& ${FieldLabel} {
+    padding-top: 0;
+  }
 `
 
 // ─── Layout wrapper — 사건 등록 폼(event-create.styles)과 동일한 옆 라벨 행 ──────

@@ -13,7 +13,7 @@ import {
   FormGroupIcon,
   FormGroupSummaryBadge,
   FormGroupTitle,
-  NameAndBiographyGroups,
+  BiographyGroupSlot,
   NameCell,
   ProfileHeader,
   ProfileIdentity,
@@ -388,7 +388,7 @@ export const PageStepColumn = styled.div`
     width: 32px;
     height: 32px;
   }
-  ${FormGroup} + ${FormGroup}, ${NameAndBiographyGroups} {
+  ${FormGroup} + ${FormGroup}, ${BiographyGroupSlot} {
     margin-top: 16px;
   }
 
@@ -522,6 +522,7 @@ export const PageStepColumn = styled.div`
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: 20px;
+      row-gap: 14px;
 
       & > :nth-child(n + 3) {
         grid-column: 1 / -1;

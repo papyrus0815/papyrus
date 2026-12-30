@@ -1,6 +1,6 @@
 /**
  * 인물 등록/수정 폼의 "생애" 탭.
- * - 출생(날짜·장소·메모) | 사망(날짜·여부·유형·장소·원인·메모) 두 묶음 + 묘소·안장지 + 지도
+ * - 출생(날짜·장소·메모) | 사망(날짜·여부·장소·유형·원인·메모) 두 묶음 + 묘소·안장지 + 지도
  * - 장소 칸은 PlaceFields가 만든 조각(places)을 받아 제 묶음에 놓는다
  * 부모(person-register-view)는 state·setters·errors와 setDeathStatus 헬퍼만 주입.
  */
@@ -395,6 +395,8 @@ export function LifeSection({
             </LifeLineBody>
           </LifeLine>
 
+          {places.death}
+
           {/* 사망 유형 — 날짜·유형을 적은 뒤에만 보이는 점진 공개. 그룹 이름은 aria-label로만 남긴다 */}
           {!isAlive &&
             (!!deathType || !!deathYear.trim() || isDeathDateUnknown) && (
@@ -422,8 +424,6 @@ export function LifeSection({
                     </DeathTypeChips>
               </LifeLine>
             )}
-
-          {places.death}
 
           {!isAlive && (
             <>

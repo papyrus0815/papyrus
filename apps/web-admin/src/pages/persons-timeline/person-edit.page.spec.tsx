@@ -297,7 +297,7 @@ describe('인물 등록·수정 페이지', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /^1단계 기본/ })).toBeEnabled(),
     )
-    // 다음 → 경력·학력 → 인간관계
+    // 다음 → 학력·경력 → 인간관계
     fireEvent.click(screen.getByRole('button', { name: '다음' }))
     expect(await screen.findByTestId('person-career-step')).toHaveTextContent(
       'created:person-9',

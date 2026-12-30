@@ -26,7 +26,6 @@ import {
   LuHourglass,
   LuIdCard,
   LuLandmark,
-  LuLanguages,
   LuScrollText,
   LuUsers,
 } from 'react-icons/lu'
@@ -142,7 +141,8 @@ import {
   FormGroupTitle,
   InlineFields,
   LoadingHost,
-  NameAndBiographyGroups,
+  BiographyGroupSlot,
+  NameDetails,
   NameCell,
   NamePreviewBadge,
   NotFoundDesc,
@@ -223,7 +223,7 @@ export interface PersonRegisterHandoff {
 /**
  * 단계형 등록 — 모달이 폼을 한 주제씩 나눠 보여 줄 때.
  * 1 기본(사진·이름·국적·성별 + 원어·뜻·별칭 + 약력) · 2 생몰 · 3 소속 · 4 가족 → 여기까지가 인물 폼(4에서 등록),
- * 5 재위·재임 · 6 경력·학력 · 7 인간관계 = 저장 뒤 단계(폼은 숨김).
+ * 5 재위·재임 · 6 학력·경력 · 7 인간관계 = 저장 뒤 단계(폼은 숨김).
  * 모든 묶음은 마운트된 채 숨겨 두므로 단계를 오가도 입력·하위 상태가 남는다.
  */
 export type PersonRegisterWizardStep = 1 | 2 | 3 | 4 | 5 | 6 | 7
@@ -4692,6 +4692,82 @@ export function PersonRegisterView({
   const nameMeaningColumnCount =
     1 + (showSurnameMeaning ? 1 : 0) + (showMiddleNameMeaning ? 1 : 0)
 
+  /**
+   * 이름 상세 — 원어·뜻·별칭. 성·이름·중간이름과 표시 순서 바로 아래에 이어 둔다 — 국적·성별을 적고 나서
+   * 다시 이름으로 돌아오지 않게(2026-12-30). 빠른 등록(`basicOnly`)에선 숨긴다.
+   */
+  const nameDetails = (
+    <NameDetails
+      id="person-form-group-names"
+      data-form-section="names"
+      role="group"
+      aria-label="이름 원어·뜻·별칭"
+      hidden={basicOnly}
+    >
+      <FormRows>
+        <FieldRow>
+          <FieldLabel htmlFor={fid('originalName')}>이름 원어</FieldLabel>
+          <FieldControl>
+            <OriginalNameInputWrap>
+              <FormInput
+                id={fid('originalName')}
+                value={originalName}
+                onChange={(e) => setOriginalName(e.target.value)}
+                placeholder="예: Franklin D. Roosevelt"
+              />
+            </OriginalNameInputWrap>
+          </FieldControl>
+        </FieldRow>
+
+        <FieldRow>
+          <FieldLabel htmlFor={fid('nameMeaning')}>이름의 뜻</FieldLabel>
+          <FieldControl>
+            {/* 해당 없는 칸(성·중간이름이 없는 인물)은 '(없음)' 비활성 칸으로 두지 않고 뺀다 — 값이 남아 있으면 유지 */}
+            <InlineFields $cols={nameMeaningColumnCount}>
+              {showSurnameMeaning && (
+                <FormInput
+                  id={fid('surnameMeaning')}
+                  value={surnameMeaning}
+                  onChange={(changeEvent) =>
+                    setSurnameMeaning(changeEvent.target.value)
+                  }
+                  placeholder="성의 뜻"
+                  aria-label="성의 뜻"
+                />
+              )}
+              <FormInput
+                id={fid('nameMeaning')}
+                value={nameMeaning}
+                onChange={(changeEvent) =>
+                  setNameMeaning(changeEvent.target.value)
+                }
+                placeholder="이름의 뜻"
+                aria-label="이름의 뜻"
+              />
+              {showMiddleNameMeaning && (
+                <FormInput
+                  id={fid('middleNameMeaning')}
+                  value={middleNameMeaning}
+                  onChange={(changeEvent) =>
+                    setMiddleNameMeaning(changeEvent.target.value)
+                  }
+                  placeholder="중간이름의 뜻"
+                  aria-label="중간이름의 뜻"
+                />
+              )}
+            </InlineFields>
+          </FieldControl>
+        </FieldRow>
+
+        <NicknameSection
+          rows={nicknameRows}
+          setRows={setNicknameRows}
+          markDirty={markDirty}
+        />
+      </FormRows>
+    </NameDetails>
+  )
+
   const basicGroup = (
     <FormGroup id="person-form-group-basic" data-form-section="basic">
       <FormGroupTitle>
@@ -4834,7 +4910,9 @@ export function PersonRegisterView({
             )}
           </ProfileIdentityBlock>
 
-          {/* 국적·성별 — 필수 2항목을 성명 바로 아래 한 줄 좌우 2열로 배치해 시선·탭 동선 단축 */}
+          {nameDetails}
+
+          {/* 국적·성별 — 필수 2항목을 한 줄 좌우 2열로 */}
           <ProfileIdentityBlock>
             <InlineFields $template="minmax(220px, 1.4fr) auto">
               <NameCell>
@@ -4923,82 +5001,6 @@ export function PersonRegisterView({
             )}
         </ProfileIdentity>
       </ProfileHeader>
-    </FormGroup>
-  )
-
-  /**
-   * 이름 상세 — 원어·뜻·별칭. 필수 칸(기본 정보) 바로 아래에 약력과 함께 둔다 — 이름이 두 단계로
-   * 갈라지지 않게(2026-12-30). 빠른 등록(`basicOnly`)에선 둘 다 숨긴다.
-   */
-  const nameDetailGroup = (
-    <FormGroup id="person-form-group-names" data-form-section="names">
-      <FormGroupTitle>
-        <FormGroupIcon $tone="#7c3aed" aria-hidden="true">
-          <LuLanguages />
-        </FormGroupIcon>
-        이름 더 적기
-      </FormGroupTitle>
-      <FormRows>
-        <FieldRow>
-          <FieldLabel htmlFor={fid('originalName')}>이름 원어</FieldLabel>
-          <FieldControl>
-            <OriginalNameInputWrap>
-              <FormInput
-                id={fid('originalName')}
-                value={originalName}
-                onChange={(e) => setOriginalName(e.target.value)}
-                placeholder="예: Franklin D. Roosevelt"
-              />
-            </OriginalNameInputWrap>
-          </FieldControl>
-        </FieldRow>
-
-        <FieldRow>
-          <FieldLabel htmlFor={fid('nameMeaning')}>이름의 뜻</FieldLabel>
-          <FieldControl>
-            {/* 해당 없는 칸(성·중간이름이 없는 인물)은 '(없음)' 비활성 칸으로 두지 않고 뺀다 — 값이 남아 있으면 유지 */}
-            <InlineFields $cols={nameMeaningColumnCount}>
-              {showSurnameMeaning && (
-                <FormInput
-                  id={fid('surnameMeaning')}
-                  value={surnameMeaning}
-                  onChange={(changeEvent) =>
-                    setSurnameMeaning(changeEvent.target.value)
-                  }
-                  placeholder="성의 뜻"
-                  aria-label="성의 뜻"
-                />
-              )}
-              <FormInput
-                id={fid('nameMeaning')}
-                value={nameMeaning}
-                onChange={(changeEvent) =>
-                  setNameMeaning(changeEvent.target.value)
-                }
-                placeholder="이름의 뜻"
-                aria-label="이름의 뜻"
-              />
-              {showMiddleNameMeaning && (
-                <FormInput
-                  id={fid('middleNameMeaning')}
-                  value={middleNameMeaning}
-                  onChange={(changeEvent) =>
-                    setMiddleNameMeaning(changeEvent.target.value)
-                  }
-                  placeholder="중간이름의 뜻"
-                  aria-label="중간이름의 뜻"
-                />
-              )}
-            </InlineFields>
-          </FieldControl>
-        </FieldRow>
-
-        <NicknameSection
-          rows={nicknameRows}
-          setRows={setNicknameRows}
-          markDirty={markDirty}
-        />
-      </FormRows>
     </FormGroup>
   )
 
@@ -5430,10 +5432,9 @@ export function PersonRegisterView({
               <>
                 <div hidden={wizardStep !== 1}>
                   {basicGroup}
-                  <NameAndBiographyGroups hidden={basicOnly}>
-                    {nameDetailGroup}
+                  <BiographyGroupSlot hidden={basicOnly}>
                     {biographyGroup}
-                  </NameAndBiographyGroups>
+                  </BiographyGroupSlot>
                 </div>
                 <div hidden={wizardStep !== 2}>{lifeGroup}</div>
                 <div hidden={wizardStep !== 3}>{affiliationGroup}</div>
@@ -5443,7 +5444,6 @@ export function PersonRegisterView({
               <SplitColumnsGrid>
                 <SplitColumnLeft id="person-form-split-left">
                   {basicGroup}
-                  {nameDetailGroup}
                   {lifeGroup}
                   {biographyGroup}
                 </SplitColumnLeft>
@@ -5455,7 +5455,6 @@ export function PersonRegisterView({
             ) : (
               <>
                 {basicGroup}
-                {nameDetailGroup}
                 {lifeGroup}
                 {biographyGroup}
                 {affiliationGroup}

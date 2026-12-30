@@ -1014,30 +1014,6 @@ export function FamilySection({
                           ariaDescribedBy={dateInverted ? dateErrorId : undefined}
                         />
                       </SpouseMetaField>
-                      {/* 혼인 서열/형태 — 정실·계비·후궁 등 (미분류 허용) */}
-                      <SpouseMetaField>
-                        <SpouseDateLabel>서열</SpouseDateLabel>
-                        <SpouseRankSelectWrap>
-                          <SpouseRankSelect
-                            aria-label={`배우자 ${index + 1} 혼인 서열`}
-                            value={row.rank}
-                            onChange={(event) => {
-                              updateSpouseRow(index, { rank: event.target.value })
-                              markDirty()
-                            }}
-                          >
-                            <option value="">미분류</option>
-                            {MARRIAGE_RANK_OPTIONS.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </SpouseRankSelect>
-                          <SpouseRankCaret>
-                            <FiChevronDown size={14} />
-                          </SpouseRankCaret>
-                        </SpouseRankSelectWrap>
-                      </SpouseMetaField>
                       {/* 혼인 해소 사유 — 사별·이혼·폐비 등 (유지/미지정 허용) */}
                       <SpouseMetaField>
                         <SpouseDateLabel>해소 사유</SpouseDateLabel>
@@ -1052,6 +1028,30 @@ export function FamilySection({
                           >
                             <option value="">유지/미지정</option>
                             {MARRIAGE_END_REASON_OPTIONS.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </SpouseRankSelect>
+                          <SpouseRankCaret>
+                            <FiChevronDown size={14} />
+                          </SpouseRankCaret>
+                        </SpouseRankSelectWrap>
+                      </SpouseMetaField>
+                      {/* 혼인 서열/형태 — 정실·계비·후궁 등 (미분류 허용) */}
+                      <SpouseMetaField>
+                        <SpouseDateLabel>서열</SpouseDateLabel>
+                        <SpouseRankSelectWrap>
+                          <SpouseRankSelect
+                            aria-label={`배우자 ${index + 1} 혼인 서열`}
+                            value={row.rank}
+                            onChange={(event) => {
+                              updateSpouseRow(index, { rank: event.target.value })
+                              markDirty()
+                            }}
+                          >
+                            <option value="">미분류</option>
+                            {MARRIAGE_RANK_OPTIONS.map((option) => (
                               <option key={option.value} value={option.value}>
                                 {option.label}
                               </option>
