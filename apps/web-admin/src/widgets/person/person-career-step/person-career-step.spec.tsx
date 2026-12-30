@@ -110,8 +110,9 @@ describe('인물 등록 6단계 — 학력·경력·수상', () => {
     expect(items[1]).toHaveTextContent('1580년 7월 1일 ~')
     expect(items[1]).not.toHaveTextContent('현재')
     expect(
-      within(screen.getByRole('region', { name: '수상·훈장' })).getByText(
-        '아직 없습니다.',
+      within(screen.getByRole('region', { name: '수상·훈장' })).getByRole(
+        'button',
+        { name: '수상·훈장 추가' },
       ),
     ).toBeInTheDocument()
   })

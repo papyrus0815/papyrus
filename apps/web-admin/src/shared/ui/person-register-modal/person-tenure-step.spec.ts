@@ -2,10 +2,12 @@ import {
   type PersonTenureRow,
   formatTenurePeriod,
   isReignRow,
+  sortTenuresByLife,
   tenureRowTitle,
 } from './person-tenure-step'
 
 jest.mock('@/shared/api/person-career', () => ({ personCareerApi: {} }))
+jest.mock('@/shared/api/persons-detail', () => ({ getPersonDetailById: jest.fn() }))
 jest.mock('@/shared/ui/tenure-register-panel/tenure-register-panel', () => ({
   TenureRegisterPanel: () => null,
 }))
@@ -35,6 +37,16 @@ describe('person-tenure-step 표시', () => {
     )
     expect(formatTenurePeriod(row({ endYear: 1580 }))).toBe('? – 1580')
     expect(formatTenurePeriod(row({}))).toBe('기간 미상')
+  })
+
+  it('생애 순 — 기원전부터, 시작을 모르면 끝으로, 기간 미상은 맨 뒤', () => {
+    const sorted = sortTenuresByLife([
+      row({ id: 'unknown' }),
+      row({ id: 'late', startYear: 1721 }),
+      row({ id: 'endOnly', endYear: 1700 }),
+      row({ id: 'bc', startEra: 'BC', startYear: 27 }),
+    ])
+    expect(sorted.map((item) => item.id)).toEqual(['bc', 'endOnly', 'late', 'unknown'])
   })
 
   it('재위면 왕호, 아니면 대수와 직함을 제목으로', () => {

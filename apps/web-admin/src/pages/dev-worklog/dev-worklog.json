@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20261230-030",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 재위·재임/학력·경력 단계 — 기록을 생애 축 위 구간으로",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "태어난 해에서 떠난 해까지의 축 위에 재위·재임·학력·경력은 구간으로, 수상은 메달로 놓이고 '9세에 즉위 · 39년'이 함께 보인다.",
+    "details": [
+      "두 단계가 같은 생애 축 부품(life-axis)을 공유, 기원전·추정 연도·끝 미상 처리",
+      "학력·경력·수상의 빈 자리 전체가 추가 단추",
+      "재위 등록 창: 네 카드와 겹쳐 보이던 '군주 재위 / 국가원수·정부수반 재임' 카드를 작은 전환으로",
+      "목록 개수·창 단계 번호가 다크에서 안 보이던 글자색 수정"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/life-axis/life-axis.tsx",
+      "apps/web-admin/src/shared/ui/life-axis/life-axis.lib.ts",
+      "apps/web-admin/src/shared/ui/person-register-modal/person-tenure-step.tsx",
+      "apps/web-admin/src/widgets/person/person-career-step/person-career-step.tsx",
+      "apps/web-admin/src/shared/ui/tenure-register-panel/tenure-register-panel.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-029",
     "date": "2026-12-30",
     "title": "인물 등록·수정 가족 단계 — 가계도 자리에서 바로 고르기",

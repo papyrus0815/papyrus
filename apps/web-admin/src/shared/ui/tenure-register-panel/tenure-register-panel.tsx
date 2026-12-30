@@ -1375,7 +1375,7 @@ const TenureStepCircle = styled.span<{ $done?: boolean; $reign?: boolean }>`
         ? theme.mode === 'dark'
           ? '#fcd34d'
           : '#92400e'
-        : theme.colors.primary};
+        : theme.colors.text.primary};
 `
 
 const TenureGroupTrailingBadge = styled.span<{ $tone?: 'reign' | 'count' }>`
@@ -1411,130 +1411,61 @@ const TenureGroupTrailingBadge = styled.span<{ $tone?: 'reign' | 'count' }>`
       ? theme.mode === 'dark'
         ? '#fcd34d'
         : '#92400e'
-      : theme.colors.primary};
+      : theme.colors.text.primary};
 `
 
-/** HEAD 트랙 하단 — 기존 체크박스를 대체하는 군주 재위 vs 원수·수반 재임 2분할 전환 스위치 */
+/**
+ * 국가원수·수반 안에서만 나뉘는 갈래(군주 / 대통령·총리) — 위 네 카드의 하위라 카드가 아닌 작은 전환으로.
+ * (같은 모양 카드가 두 벌 겹쳐 '국가원수'와 '군주 재위'를 둘 다 고르는 것처럼 보였다)
+ */
 const ReignModeSwitchBar = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 2px;
-
-  @media (max-width: 560px) {
-    grid-template-columns: 1fr;
-  }
-`
-
-const ReignModeOptionBtn = styled.button<{
-  $active: boolean
-  $tone: 'reign' | 'office'
-}>`
   display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 9px 12px;
-  border-radius: 6px;
-  border: 1px solid
-    ${({ $active, $tone, theme }) =>
-      $active
-        ? $tone === 'reign'
-          ? theme.mode === 'dark'
-            ? 'rgba(251, 191, 36, 0.52)'
-            : '#d97706'
-          : kitC(theme).focus
-        : kitC(theme).border};
-  background: ${({ $active, $tone, theme }) =>
-    $active
-      ? $tone === 'reign'
-        ? theme.mode === 'dark'
-          ? 'rgba(217, 119, 6, 0.16)'
-          : '#fffbeb'
-        : theme.mode === 'dark'
-          ? 'rgba(128, 128, 128, 0.16)'
-          : '#f0f0f0'
-      : kitC(theme).content};
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.14s ease,
-    background-color 0.14s ease;
-
-  &:hover {
-    border-color: ${({ $active, $tone, theme }) =>
-      $active
-        ? $tone === 'reign'
-          ? '#d97706'
-          : kitC(theme).focus
-        : kitC(theme).borderHover};
-  }
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 2px;
 `
 
-const ReignModeOptionIcon = styled.span<{
-  $active: boolean
-  $tone: 'reign' | 'office'
-}>`
+const ReignModeSegment = styled.div`
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid ${({ theme }) => kitC(theme).border};
+  border-radius: 9px;
+`
+
+const ReignModeOptionBtn = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  margin-top: 1px;
-  border-radius: 7px;
-  flex-shrink: 0;
-  background: ${({ $active, $tone, theme }) =>
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 6px;
+  background: ${({ $active, theme }) =>
     $active
-      ? $tone === 'reign'
-        ? theme.mode === 'dark'
-          ? 'rgba(251, 191, 36, 0.22)'
-          : 'rgba(217, 119, 6, 0.14)'
-        : theme.mode === 'dark'
-          ? 'rgba(168, 199, 250, 0.24)'
-          : 'rgba(128, 128, 128, 0.14)'
-      : kitC(theme).section};
-  color: ${({ $active, $tone, theme }) =>
-    $active
-      ? $tone === 'reign'
-        ? theme.mode === 'dark'
-          ? '#fcd34d'
-          : '#b45309'
-        : theme.mode === 'dark'
-          ? '#f0f0f0'
-          : '#171717'
-      : kitC(theme).textMuted};
-`
-
-const ReignModeOptionBody = styled.span`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-`
-
-const ReignModeOptionTitle = styled.span<{
-  $active: boolean
-  $tone: 'reign' | 'office'
-}>`
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.12)'
+        : 'rgba(0, 0, 0, 0.08)'
+      : 'transparent'};
+  color: ${({ $active, theme }) =>
+    $active ? kitC(theme).textPrimary : kitC(theme).textMuted};
+  font: inherit;
   font-size: 12.5px;
-  font-weight: 750;
-  letter-spacing: -0.01em;
-  color: ${({ $active, $tone, theme }) =>
-    $active
-      ? $tone === 'reign'
-        ? theme.mode === 'dark'
-          ? '#fde68a'
-          : '#92400e'
-        : theme.mode === 'dark'
-          ? '#e6e6e6'
-          : '#171717'
-      : kitC(theme).textPrimary};
+  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => kitC(theme).textPrimary};
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
+  }
 `
 
-const ReignModeOptionDesc = styled.span`
-  font-size: 11px;
-  line-height: 1.4;
+const ReignModeHint = styled.span`
+  font-size: 11.5px;
   color: ${({ theme }) => kitC(theme).textMuted};
   word-break: keep-all;
 `
@@ -5206,72 +5137,45 @@ export function TenureRegisterPanel({
                           role="group"
                           aria-label="원수·수반 기록 유형"
                         >
-                          <ReignModeOptionBtn
-                            id="tenure-monarch-mode-toggle"
-                            type="button"
-                            aria-label="군주 재위"
-                            $tone="reign"
-                            $active={isReign}
-                            aria-pressed={isReign}
-                            onClick={() => {
-                              if (!isReign) {
-                                setMonarchicalMode(true)
-                              }
-                            }}
-                          >
-                            <ReignModeOptionIcon
+                          <ReignModeSegment>
+                            <ReignModeOptionBtn
+                              id="tenure-monarch-mode-toggle"
+                              type="button"
+                              aria-label="군주 재위"
                               $active={isReign}
-                              $tone="reign"
-                              aria-hidden="true"
-                            >
-                              <LuCrown size={14} />
-                            </ReignModeOptionIcon>
-                            <ReignModeOptionBody>
-                              <ReignModeOptionTitle
-                                $active={isReign}
-                                $tone="reign"
-                              >
-                                군주 재위
-                              </ReignModeOptionTitle>
-                              <ReignModeOptionDesc>
-                                국왕·황제·천황 · 왕호·왕조 서수
-                              </ReignModeOptionDesc>
-                            </ReignModeOptionBody>
-                          </ReignModeOptionBtn>
-                          <ReignModeOptionBtn
-                            type="button"
-                            aria-label="국가원수 · 정부수반 재임"
-                            $tone="office"
-                            $active={!isReign}
-                            aria-pressed={!isReign}
-                            onClick={() => {
-                              if (isReign) {
-                                setMonarchicalMode(false)
-                                if (selectedDef?.isMonarchical) {
-                                  setPositionDefinitionId(null)
+                              aria-pressed={isReign}
+                              onClick={() => {
+                                if (!isReign) {
+                                  setMonarchicalMode(true)
                                 }
-                              }
-                            }}
-                          >
-                            <ReignModeOptionIcon
-                              $active={!isReign}
-                              $tone="office"
-                              aria-hidden="true"
+                              }}
                             >
-                              <FiBriefcase size={13.5} />
-                            </ReignModeOptionIcon>
-                            <ReignModeOptionBody>
-                              <ReignModeOptionTitle
-                                $active={!isReign}
-                                $tone="office"
-                              >
-                                국가원수 · 정부수반 재임
-                              </ReignModeOptionTitle>
-                              <ReignModeOptionDesc>
-                                대통령·총리·수상 · 대수·내각·정당
-                              </ReignModeOptionDesc>
-                            </ReignModeOptionBody>
-                          </ReignModeOptionBtn>
+                              <LuCrown size={13} aria-hidden="true" />
+                              군주
+                            </ReignModeOptionBtn>
+                            <ReignModeOptionBtn
+                              type="button"
+                              aria-label="국가원수 · 정부수반 재임"
+                              $active={!isReign}
+                              aria-pressed={!isReign}
+                              onClick={() => {
+                                if (isReign) {
+                                  setMonarchicalMode(false)
+                                  if (selectedDef?.isMonarchical) {
+                                    setPositionDefinitionId(null)
+                                  }
+                                }
+                              }}
+                            >
+                              <FiBriefcase size={13} aria-hidden="true" />
+                              대통령·총리
+                            </ReignModeOptionBtn>
+                          </ReignModeSegment>
+                          <ReignModeHint>
+                            {isReign
+                              ? '국왕·황제·천황 — 왕호와 왕조 서수를 적습니다'
+                              : '대통령·총리·수상 — 대수·내각·정당을 적습니다'}
+                          </ReignModeHint>
                         </ReignModeSwitchBar>
                       )}
                     </FieldControl>

@@ -20,6 +20,8 @@ import { personCareerApi } from '@/shared/api/person-career'
 import { getPersonDetailById } from '@/shared/api/persons-detail'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { notify } from '@/shared/ui/toast'
+import { LIFE_ROW_NARROW, LifeAxisHead, LifeRows, LifeTrack, lifeRowGrid } from '@/shared/ui/life-axis/life-axis'
+import { buildLifeAxis, lifeBoundsOf, spanAgeText } from '@/shared/ui/life-axis/life-axis.lib'
 import { TenureRegisterPanel } from '@/shared/ui/tenure-register-panel/tenure-register-panel'
 import { FormGroupIcon } from '@/shared/ui/person-register-modal/person-register-view.styles'
 import { AwardRegisterModal } from '@/widgets/person/award-register-modal/award-register-modal'
@@ -91,6 +93,10 @@ export function PersonCareerStep({
     kind: CareerRecordKind
     label: string
     hint: string
+    /** 비었을 때 자리에 적히는 물음 */
+    question: string
+    /** 나이 뒤에 붙는 말 — '7세에 입학' */
+    verb: string
     tone: string
     icon: ReactNode
     rows: CareerStepRow[]
@@ -99,6 +105,8 @@ export function PersonCareerStep({
       kind: 'education',
       label: '학력',
       hint: '학교·전공·사관학교 기수',
+      question: '어디서 배웠나요',
+      verb: '입학',
       tone: '#2563eb',
       icon: <LuGraduationCap size={15} />,
       rows: toEducationRows(source.educations),
@@ -107,6 +115,8 @@ export function PersonCareerStep({
       kind: 'career',
       label: '경력',
       hint: '기업·군·학계·예술 등에서 일한 기간',
+      question: '어디서 일했나요',
+      verb: '시작',
       tone: '#b45309',
       icon: <LuBriefcase size={15} />,
       rows: toCareerRows(source.careers),
@@ -115,11 +125,16 @@ export function PersonCareerStep({
       kind: 'award',
       label: '수상·훈장',
       hint: '훈장·포장·상',
+      question: '무엇을 받았나요',
+      verb: '받음',
       tone: '#ca8a04',
       icon: <LuAward size={15} />,
       rows: toAwardRows(source.awards),
     },
   ]
+  const life = lifeBoundsOf(data)
+  const spans = sections.flatMap((section) => section.rows.map((row) => row.span))
+  const axis = buildLifeAxis(life, spans)
 
   return (
     <StepRoot
@@ -161,6 +176,12 @@ export function PersonCareerStep({
         </ErrorNote>
       )}
 
+      <Rows>
+      {axis && (
+        <AxisRow>
+          <LifeAxisHead axis={axis} spans={spans} />
+        </AxisRow>
+      )}
       {sections.map((section) => (
         <RecordSection key={section.kind} aria-label={section.label}>
           <SectionHead>
@@ -174,20 +195,33 @@ export function PersonCareerStep({
               )}
             </SectionTitle>
             <SectionHint>{section.hint}</SectionHint>
-            <AddBtn
-              type="button"
-              aria-label={`${section.label} 추가`}
-              onClick={() => setPanel({ kind: section.kind, row: null })}
-            >
-              <FiPlus size={13} aria-hidden="true" />
-              추가
-            </AddBtn>
+            {section.rows.length > 0 && (
+              <AddBtn
+                type="button"
+                aria-label={`${section.label} 추가`}
+                onClick={() => setPanel({ kind: section.kind, row: null })}
+              >
+                <FiPlus size={13} aria-hidden="true" />
+                추가
+              </AddBtn>
+            )}
           </SectionHead>
           {section.rows.length === 0 ? (
-            !isError && (
-              <EmptyText>
-                {isLoading ? '불러오는 중…' : '아직 없습니다.'}
-              </EmptyText>
+            !isError &&
+            (
+              isLoading ? (
+                <EmptyText>불러오는 중…</EmptyText>
+              ) : (
+                /* 빈 자리가 곧 추가 단추 */
+                <EmptySeat
+                  type="button"
+                  aria-label={`${section.label} 추가`}
+                  onClick={() => setPanel({ kind: section.kind, row: null })}
+                >
+                  <FiPlus size={14} aria-hidden="true" />
+                  {section.question}
+                </EmptySeat>
+              )
             )
           ) : (
             <RecordList>
@@ -197,7 +231,13 @@ export function PersonCareerStep({
                     <RecordTitle>{row.title}</RecordTitle>
                     {row.meta && <RecordMeta>{row.meta}</RecordMeta>}
                   </RecordMain>
-                  <RecordPeriod>{row.period || '연도 미상'}</RecordPeriod>
+                  <TrackCell>
+                    <LifeTrack axis={axis} span={row.span} marker={section.icon} />
+                  </TrackCell>
+                  <RecordPeriod>
+                    <span>{row.period || '연도 미상'}</span>
+                    <small>{spanAgeText(life, row.span, section.verb)}</small>
+                  </RecordPeriod>
                   <RowActions>
                     <IconBtn
                       type="button"
@@ -221,6 +261,7 @@ export function PersonCareerStep({
           )}
         </RecordSection>
       ))}
+      </Rows>
 
       <EducationRegisterModal
         open={panel?.kind === 'education'}
@@ -328,6 +369,18 @@ const ErrorNote = styled.div`
   color: ${({ theme }) => theme.colors.alert.danger.fg};
 `
 
+const Rows = styled(LifeRows)`
+  --life-actions: 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+`
+
+const AxisRow = styled.div`
+  ${lifeRowGrid}
+  padding: 4px 8px 0 14px;
+`
+
 const RecordSection = styled.section`
   display: flex;
   flex-direction: column;
@@ -414,6 +467,31 @@ const EmptyText = styled.p`
   text-align: center;
 `
 
+/** 비어 있는 자리 — 점선 칸 전체가 추가 단추다 */
+const EmptySeat = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  border: 1px dashed ${({ theme }) => theme.colors.border.dark};
+  border-radius: 14px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+    border-color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.text.primary};
+    outline-offset: 2px;
+  }
+`
+
 const RecordList = styled.ul`
   border-radius: 16px;
   background: ${({ theme }) =>
@@ -427,18 +505,19 @@ const RecordList = styled.ul`
 `
 
 const RecordItem = styled.li`
-  display: flex;
-  align-items: center;
-  gap: 4px 12px;
+  ${lifeRowGrid}
   padding: 10px 8px 10px 14px;
 
   & + & {
     border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   }
+`
 
-  @media (max-width: 640px) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+const TrackCell = styled.div`
+  min-width: 0;
+
+  ${LIFE_ROW_NARROW} {
+    grid-column: 1 / -1;
   }
 `
 
@@ -468,13 +547,25 @@ const RecordMeta = styled.span`
 `
 
 const RecordPeriod = styled.span`
-  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
   font-size: 12.5px;
+  text-align: right;
+  word-break: keep-all;
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.text.secondary};
 
-  @media (max-width: 640px) {
-    grid-row: 2;
+  small {
+    font-size: 11.5px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+  ${LIFE_ROW_NARROW} {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
   }
 `
 
@@ -482,9 +573,8 @@ const RowActions = styled.span`
   display: inline-flex;
   flex-shrink: 0;
 
-  @media (max-width: 640px) {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+  ${LIFE_ROW_NARROW} {
+    grid-area: 1 / 2;
   }
 `
 

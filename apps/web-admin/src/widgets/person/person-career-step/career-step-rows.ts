@@ -1,4 +1,5 @@
 /** 인물 상세 응답의 학력·경력·수상 → 6단계 목록 줄 */
+import { type LifeSpan, isoToLifePoint } from '@/shared/ui/life-axis/life-axis.lib'
 import type { PersonAwardEditTarget } from '@/widgets/person/award-register-modal/award-register-modal'
 import type { PersonCareerEditTarget } from '@/widgets/person/career-register-modal/career-register-modal'
 import type { PersonEducationEditTarget } from '@/widgets/person/education-register-modal/education-register-modal'
@@ -6,6 +7,16 @@ import {
   formatIsoDateKo,
   isoDateSortKey,
 } from '@/widgets/person/person-detail-panel/helpers'
+
+const spanOf = (item: {
+  startDate?: string | null
+  startDatePrecision?: string | null
+  endDate?: string | null
+  endDatePrecision?: string | null
+}): LifeSpan => ({
+  start: isoToLifePoint(item.startDate, item.startDatePrecision),
+  end: isoToLifePoint(item.endDate, item.endDatePrecision),
+})
 
 export type CareerRecordKind = 'education' | 'career' | 'award'
 
@@ -20,6 +31,8 @@ export interface CareerStepRow {
   title: string
   meta: string
   period: string
+  /** 생애 축 위의 자리 */
+  span: LifeSpan
   careerKind?: string
   education?: PersonEducationEditTarget
   career?: PersonCareerEditTarget
@@ -80,6 +93,7 @@ export const toEducationRows = (
       item.status,
     ]),
     period: formatRange(item),
+    span: spanOf(item),
     education: item,
   }))
 
@@ -100,6 +114,7 @@ export const toCareerRows = (
         item.termNumber != null ? `${item.termNumber}대` : null,
       ]),
       period: formatRange(item),
+      span: spanOf(item),
       careerKind: item.kind,
       career: item,
     }
@@ -113,5 +128,6 @@ export const toAwardRows = (
     title: item.awardName ?? '이름 없음',
     meta: joinParts([item.category, item.awardingBody]),
     period: formatIsoDateKo(item.awardDate, item.awardDatePrecision),
+    span: { start: isoToLifePoint(item.awardDate, item.awardDatePrecision), end: null, isPoint: true },
     award: item,
   }))

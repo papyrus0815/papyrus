@@ -10,7 +10,7 @@
  * 인물을 AI 초안으로 채웠다면 초안의 재위·재임 후보를 'AI 제안'으로 먼저 보여 준다. 직위·국가·시작 연도가
  * 다 맞춰진 후보는 [추가]로 바로 저장하고, 모자라거나 고치고 싶으면 재임 패널을 후보 값으로 채워 연다.
  */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -22,7 +22,9 @@ import type {
   PersonFormAssistTenure,
   TenureFormAssistResponse,
 } from '@/shared/api/ai-copilot'
+import { personKeys } from '@/entities/person/query-keys'
 import { personCareerApi } from '@/shared/api/person-career'
+import { getPersonDetailById } from '@/shared/api/persons-detail'
 import { getApiErrorMessage } from '@/shared/lib/get-api-error-message'
 import {
   aiTenureBlockerText,
@@ -35,6 +37,14 @@ import {
   formatAiTenurePeriod,
   toTenureAssistResponse,
 } from '@/shared/lib/person-ai-tenure'
+import { LIFE_ROW_NARROW, LifeAxisHead, LifeRows, LifeTrack, lifeRowGrid } from '@/shared/ui/life-axis/life-axis'
+import {
+  type LifeSpan,
+  buildLifeAxis,
+  lifeBoundsOf,
+  spanAgeText,
+  toLifePoint,
+} from '@/shared/ui/life-axis/life-axis.lib'
 import { TenureRegisterPanel } from '@/shared/ui/tenure-register-panel/tenure-register-panel'
 import { notify } from '@/shared/ui/toast'
 
@@ -103,6 +113,20 @@ export function tenureRowTitle(row: PersonTenureRow): string {
   return row.ordinal ? `제${row.ordinal}대 ${positionTitle}` : positionTitle
 }
 
+const rowSpan = (row: PersonTenureRow): LifeSpan => ({
+  start: toLifePoint(row.startEra, row.startYear, row.startMonth, row.startDay),
+  end: toLifePoint(row.endEra, row.endYear, row.endMonth, row.endDay),
+})
+
+/** 생애 순 — 이른 것부터, 시작을 모르면 끝으로, 아무것도 모르면 맨 뒤 */
+export function sortTenuresByLife(rows: ReadonlyArray<PersonTenureRow>): PersonTenureRow[] {
+  const keyOf = (row: PersonTenureRow) => {
+    const { start, end } = rowSpan(row)
+    return start?.value ?? end?.value ?? Number.MAX_SAFE_INTEGER
+  }
+  return [...rows].sort((left, right) => keyOf(left) - keyOf(right))
+}
+
 export function PersonTenureStep({
   person,
   variant = 'created',
@@ -136,6 +160,16 @@ export function PersonTenureStep({
         PersonTenureRow[]
       >,
   })
+
+  // 생애 축의 양 끝 — 6단계(학력·경력)와 같은 상세 캐시를 읽는다
+  const { data: detail } = useQuery({
+    queryKey: personKeys.detailFull(person.id),
+    queryFn: () => getPersonDetailById(person.id),
+  })
+  const life = useMemo(() => lifeBoundsOf(detail), [detail])
+  const rows = useMemo(() => sortTenuresByLife(tenures), [tenures])
+  const spans = useMemo(() => rows.map(rowSpan), [rows])
+  const axis = useMemo(() => buildLifeAxis(life, spans), [life, spans])
 
   const openPanel = (kind: TenureKind, tenureId: string | null = null) =>
     setPanel({ kind, tenureId })
@@ -304,6 +338,84 @@ export function PersonTenureStep({
         </ListSection>
       )}
 
+      <ListSection aria-label="등록한 재위·재임">
+        <ListHeading>
+          생애 위의 재위·재임
+          {tenures.length > 0 && <ListCount>{tenures.length}</ListCount>}
+          {/* 기록이 많으면 아래 추가 카드가 화면 밖으로 밀린다 */}
+          {tenures.length >= 5 && (
+            <HeadActions>
+              <TextActionBtn type="button" onClick={() => openPanel('reign')}>
+                + 재위
+              </TextActionBtn>
+              <TextActionBtn type="button" onClick={() => openPanel('tenure')}>
+                + 재임
+              </TextActionBtn>
+            </HeadActions>
+          )}
+        </ListHeading>
+        {isLoading ? (
+          <EmptyText>불러오는 중…</EmptyText>
+        ) : (
+          <LifeRows>
+            {axis && (
+              <AxisRow>
+                <LifeAxisHead axis={axis} spans={spans} />
+              </AxisRow>
+            )}
+            {rows.length === 0 && (
+              <AxisHint>재위나 재임을 더하면 이 생애 위에 구간으로 놓입니다.</AxisHint>
+            )}
+            <TenureList>
+            {rows.map((row, index) => {
+              const reign = isReignRow(row)
+              const polity =
+                row.historicalCountry?.name ?? row.country?.name ?? null
+              const positionTitle =
+                row.title?.trim() || row.positionDefinition?.title?.trim()
+              const title = tenureRowTitle(row)
+              const ageText = spanAgeText(life, spans[index], reign ? '즉위' : '취임')
+              return (
+                <LifeItem key={row.id}>
+                  <TenureMain>
+                    <TenureTitle>{title}</TenureTitle>
+                    <TenureMeta>
+                      {[
+                        reign ? '재위' : '재임',
+                        polity,
+                        positionTitle && positionTitle !== title
+                          ? positionTitle
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </TenureMeta>
+                  </TenureMain>
+                  <TrackCell>
+                    <LifeTrack axis={axis} span={spans[index]} strong={reign} />
+                  </TrackCell>
+                  <PeriodCell>
+                    <span>{formatTenurePeriod(row)}</span>
+                    {ageText && <small>{ageText}</small>}
+                  </PeriodCell>
+                  <EditBtn
+                    type="button"
+                    aria-label={`${title} 수정`}
+                    title="수정"
+                    onClick={() =>
+                      openPanel(reign ? 'reign' : 'tenure', row.id)
+                    }
+                  >
+                    <FiEdit2 size={14} />
+                  </EditBtn>
+                </LifeItem>
+              )
+            })}
+            </TenureList>
+          </LifeRows>
+        )}
+      </ListSection>
+
       <KindGrid>
         <KindCard
           type="button"
@@ -360,58 +472,6 @@ export function PersonTenureStep({
           </span>
         </KindCard>
       </KindGrid>
-
-      <ListSection aria-label="등록한 재위·재임">
-        <ListHeading>
-          등록한 기록
-          {tenures.length > 0 && <ListCount>{tenures.length}</ListCount>}
-        </ListHeading>
-        {isLoading ? (
-          <EmptyText>불러오는 중…</EmptyText>
-        ) : tenures.length === 0 ? (
-          <EmptyText>아직 없습니다. 위에서 재위나 재임을 추가하세요.</EmptyText>
-        ) : (
-          <TenureList>
-            {tenures.map((row) => {
-              const reign = isReignRow(row)
-              const polity =
-                row.historicalCountry?.name ?? row.country?.name ?? null
-              const positionTitle =
-                row.title?.trim() || row.positionDefinition?.title?.trim()
-              const title = tenureRowTitle(row)
-              return (
-                <TenureItem key={row.id}>
-                  <KindTag $reign={reign}>{reign ? '재위' : '재임'}</KindTag>
-                  <TenureMain>
-                    <TenureTitle>{title}</TenureTitle>
-                    <TenureMeta>
-                      {[
-                        polity,
-                        positionTitle && positionTitle !== title
-                          ? positionTitle
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </TenureMeta>
-                  </TenureMain>
-                  <TenurePeriod>{formatTenurePeriod(row)}</TenurePeriod>
-                  <EditBtn
-                    type="button"
-                    aria-label={`${title} 수정`}
-                    title="수정"
-                    onClick={() =>
-                      openPanel(reign ? 'reign' : 'tenure', row.id)
-                    }
-                  >
-                    <FiEdit2 size={14} />
-                  </EditBtn>
-                </TenureItem>
-              )
-            })}
-          </TenureList>
-        )}
-      </ListSection>
 
       <TenureRegisterPanel
         personId={person.id}
@@ -553,9 +613,8 @@ const KindCard = styled.button`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  min-height: 132px;
-  padding: 18px 20px;
+  gap: 5px;
+  padding: 14px 16px;
   border-radius: 16px;
   border: 1px solid transparent;
   background: ${({ theme }) =>
@@ -615,8 +674,6 @@ const KindCard = styled.button`
   }
 
   .card-example {
-    margin-top: auto;
-    padding-top: 6px;
     width: 100%;
     font-size: 12px;
     color: ${({ theme }) => theme.colors.text.tertiary};
@@ -652,6 +709,11 @@ const ListHeading = styled.h3`
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
+const HeadActions = styled.span`
+  display: inline-flex;
+  margin-left: auto;
+`
+
 const ListCount = styled.span`
   display: inline-flex;
   align-items: center;
@@ -663,7 +725,7 @@ const ListCount = styled.span`
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(128, 128, 128, 0.24)'
@@ -726,6 +788,62 @@ const KindTag = styled.span<{ $reign: boolean }>`
       : `rgba(37, 99, 235, ${theme.mode === 'dark' ? 0.22 : 0.1})`};
 `
 
+const AxisRow = styled.div`
+  ${lifeRowGrid}
+  padding: 4px 14px 12px;
+`
+
+const AxisHint = styled.p`
+  margin: 0;
+  padding: 0 14px 4px;
+  font-size: 13px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+const LifeItem = styled.li`
+  ${lifeRowGrid}
+  padding: 11px 14px;
+
+  & + & {
+    border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  }
+  ${LIFE_ROW_NARROW} {
+    & > button {
+      grid-area: 1 / 2;
+    }
+  }
+`
+
+const TrackCell = styled.div`
+  min-width: 0;
+
+  ${LIFE_ROW_NARROW} {
+    grid-column: 1 / -1;
+  }
+`
+
+const PeriodCell = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  small {
+    font-size: 11.5px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+  ${LIFE_ROW_NARROW} {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+`
+
 const TenureMain = styled.div`
   display: flex;
   flex-direction: column;
@@ -772,7 +890,7 @@ const EditBtn = styled.button`
 
   &:hover,
   &:focus-visible {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
     border-color: ${({ theme }) => theme.colors.border.default};
     outline: none;
   }
@@ -780,7 +898,7 @@ const EditBtn = styled.button`
 
 const AiMark = styled.span`
   display: inline-flex;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const AiHint = styled.p`
@@ -816,7 +934,7 @@ const TextActionBtn = styled.button`
 
   &:hover:not(:disabled),
   &:focus-visible {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
     outline: none;
   }
 
