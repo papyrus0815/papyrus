@@ -87,11 +87,14 @@ import { notify } from '@/shared/ui/toast'
 import { shouldEndFollowStart } from '../lib/event-date-parts'
 
 import { EventHero, HeroPill } from './event-hero'
+import { CountryPickMap, SeatTile } from './country-pick-map'
 import { CountryTile } from './participant-identity'
 import { EventDateField } from './event-date-field'
 import { countryMapView, type MapPoint } from '../lib/country-map-view'
 import { yearPositionPct } from '../lib/enclosing-events'
+import { buildCountryPins, type HistoricalPickSource } from '../lib/country-pick-model'
 import { periodSpanText } from '../lib/period-span-text'
+import { project, useLands } from '../lib/world-land'
 import { PlaceMiniMap } from './place-mini-map'
 
 /*
@@ -1672,6 +1675,44 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     availableHistoricalCountries,
     existingParticipantKeys,
   ])
+  /* ─── 참여 국가 지도(등록 페이지) — 그해의 나라를 지도에서 짚는다 ─── */
+  const [countryPickView, setCountryPickView] = useState<'map' | 'list'>('map')
+  const isCountryMapStep = wizardViewMode === 'studio-step3-countries'
+  const showCountryMap = isCountryMapStep && countryPickView === 'map'
+  const lands = useLands(isCountryMapStep)
+  const { pins: countryPins, unplaced: unplacedCountries } = useMemo(
+    () =>
+      isCountryMapStep
+        ? buildCountryPins({
+            modern: availableCountries,
+            historical: availableHistoricalCountries as unknown as HistoricalPickSource[],
+            scope: countryDeckScope,
+            yearRange: hintYearRange,
+            selectedKeys: existingParticipantKeys,
+            lands,
+          })
+        : { pins: [], unplaced: [] },
+    [
+      isCountryMapStep,
+      availableCountries,
+      availableHistoricalCountries,
+      countryDeckScope,
+      hintYearRange,
+      existingParticipantKeys,
+      lands,
+    ],
+  )
+  const nationColorOf = (key: string) => {
+    const slot = participantSidesSlot?.assignment[key]
+    return slot ? SIDE_SLOT_DOT[slot] : null
+  }
+  const mapYearLabel =
+    hintYearRange.startYear == null
+      ? null
+      : hintYearRange.endYear != null && hintYearRange.endYear !== hintYearRange.startYear
+        ? `${formatSignedYear(hintYearRange.startYear)}–${formatSignedYear(hintYearRange.endYear)}`
+        : formatSignedYear(hintYearRange.startYear)
+
   /* 시대 일치 칸마다 점을 찍으면 거의 모든 칸에 점이 생겼다 — 일치가 하나라도 있으면 어긋난 칸만 흐리게 */
   const someDeckCandidatesEraMatched = countryDeckCandidates.items.some(
     (candidate) => candidate.eraMatched,
@@ -1695,6 +1736,12 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     ])
     setCountryQuickQuery('')
     setActiveCountryResultIndex(0)
+  }
+
+  const removeParticipant = (key: string) => {
+    playClickSound()
+    setRelatedCountries(relatedCountries.filter((row) => participantKey(row) !== key))
+    participantSidesSlot?.onAssign(key, null)
   }
 
   const addBatchParticipants = (
@@ -3201,6 +3248,262 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       </SplitRatioGroup>
     ) : null
 
+  /** 나라 고르는 판 — 지도(등록 페이지) 또는 3열 목록 */
+  const countryPalette = (isCountryMapStep ||
+    (!(countryQuickQuery.trim() && !isCountryQuickDismissed) &&
+      countryDeckCandidates.items.length > 0)) && (
+                  <CountryQuickPalette>
+                    <CountryPaletteHeader>
+                      <CountryPaletteHeaderLeft>
+                        <CountryPaletteLabel>
+                          {isCountryMapStep
+                            ? mapYearLabel
+                              ? `${mapYearLabel}년의 세계`
+                              : '오늘날의 세계'
+                            : relatedCountries.length > 0
+                              ? '국가 더 추가'
+                              : '빠른 선택'}
+                        </CountryPaletteLabel>
+                        {(availableCountries.length > 0 ||
+                          availableHistoricalCountries.length > 0) && (
+                          <CountryDeckScopeTabs
+                            role="group"
+                            aria-label="참여국 시대 필터"
+                          >
+                            {(
+                              [
+                                {
+                                  key: 'all' as const,
+                                  ariaLabel: '전체',
+                                  label: '전체',
+                                },
+                                ...(availableCountries.length > 0
+                                  ? [
+                                      {
+                                        key: 'modern' as const,
+                                        ariaLabel: '현대 국가',
+                                        label: `현대 ${availableCountries.length}`,
+                                      },
+                                    ]
+                                  : []),
+                                ...(availableHistoricalCountries.length > 0
+                                  ? [
+                                      {
+                                        key: 'historical' as const,
+                                        ariaLabel: '역사 국가',
+                                        label: `역사 ${availableHistoricalCountries.length}`,
+                                      },
+                                    ]
+                                  : []),
+                              ]
+                            ).map((tab) => (
+                              <CountryDeckScopeBtn
+                                key={tab.key}
+                                type="button"
+                                aria-label={tab.ariaLabel}
+                                $active={countryDeckScope === tab.key}
+                                aria-pressed={countryDeckScope === tab.key}
+                                onClick={() => {
+                                  playClickSound()
+                                  setCountryDeckScope(tab.key)
+                                }}
+                              >
+                                {tab.label}
+                              </CountryDeckScopeBtn>
+                            ))}
+                          </CountryDeckScopeTabs>
+                        )}
+                      </CountryPaletteHeaderLeft>
+
+                      {!showCountryMap && countryDeckCandidates.availableRegions.length > 1 && (
+                        <CountryRegionFilterBar
+                          role="group"
+                          aria-label="권역 빠른 필터"
+                        >
+                          <CountryRegionChip
+                            type="button"
+                            $active={
+                              countryDeckCandidates.effectiveRegion === 'all'
+                            }
+                            aria-pressed={
+                              countryDeckCandidates.effectiveRegion === 'all'
+                            }
+                            onClick={() => {
+                              playClickSound()
+                              setCountryRegionFilter('all')
+                            }}
+                          >
+                            전체 권역
+                          </CountryRegionChip>
+                          {countryDeckCandidates.availableRegions.map((reg) => {
+                            const active =
+                              countryDeckCandidates.effectiveRegion === reg.key
+                            return (
+                              <CountryRegionChip
+                                key={reg.key}
+                                type="button"
+                                $active={active}
+                                aria-pressed={active}
+                                onClick={() => {
+                                  playClickSound()
+                                  setCountryRegionFilter(
+                                    active ? 'all' : reg.key,
+                                  )
+                                }}
+                              >
+                                {reg.label}
+                              </CountryRegionChip>
+                            )
+                          })}
+                        </CountryRegionFilterBar>
+                      )}
+                      {isCountryMapStep && (
+                        <CountryDeckScopeTabs role="group" aria-label="나라 고르는 방법">
+                          {(
+                            [
+                              ['map', '지도'],
+                              ['list', '목록'],
+                            ] as const
+                          ).map(([mode, label]) => (
+                            <CountryDeckScopeBtn
+                              key={mode}
+                              type="button"
+                              $active={countryPickView === mode}
+                              aria-pressed={countryPickView === mode}
+                              onClick={() => {
+                                playClickSound()
+                                setCountryPickView(mode)
+                              }}
+                            >
+                              {label}
+                            </CountryDeckScopeBtn>
+                          ))}
+                        </CountryDeckScopeTabs>
+                      )}
+                    </CountryPaletteHeader>
+
+                    {showCountryMap ? (
+                      <CountryPickMap
+                        pins={countryPins}
+                        lands={lands}
+                        selectedKeys={existingParticipantKeys}
+                        colorOf={nationColorOf}
+                        focusKeys={
+                          existingParticipantKeys.size > 0
+                            ? existingParticipantKeys
+                            : new Set(titleSuggestedCountries.map((candidate) => candidate.key))
+                        }
+                        caption={[
+                          '땅은 오늘날 국경으로 어림한 것입니다',
+                          unplacedCountries.length > 0
+                            ? `지도에 자리가 없는 나라(${unplacedCountries.slice(0, 2).join(', ')}${unplacedCountries.length > 2 ? ` 외 ${unplacedCountries.length - 2}` : ''})는 목록에서`
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                        emptyText={
+                          countryPins.length > 0
+                            ? null
+                            : countryDeckScope === 'historical' && !mapYearLabel
+                              ? '기본 정보에 날짜를 적으면 그해의 나라가 나타납니다'
+                              : lands
+                                ? '이 시기에 등록된 나라가 없습니다'
+                                : null
+                        }
+                        onToggle={(pin) => {
+                          if (existingParticipantKeys.has(pin.key)) removeParticipant(pin.key)
+                          else
+                            addQuickParticipant({
+                              countryId: pin.countryId,
+                              historicalCountryId: pin.historicalCountryId,
+                            })
+                        }}
+                      />
+                    ) : (
+                    <CountryDeckGrid
+                      $hasSelection={relatedCountries.length > 0}
+                      role="group"
+                      aria-label="참여국 카드 바로 선택"
+                    >
+                      {countryDeckCandidates.items.map((candidate) => (
+                        <CountryDeckCard
+                          $dim={
+                            someDeckCandidatesEraMatched &&
+                            !candidate.eraMatched &&
+                            !candidate.selected
+                          }
+                          key={candidate.key}
+                          type="button"
+                          $selected={candidate.selected}
+                          aria-pressed={candidate.selected}
+                          aria-label={
+                            candidate.selected
+                              ? `${candidate.label} 참여국 선택됨 (클릭 시 해제)`
+                              : `${candidate.label} 참여국으로 선택`
+                          }
+                          title={
+                            candidate.meta
+                              ? `${candidate.label} (${candidate.meta})`
+                              : candidate.label
+                          }
+                          onClick={() => {
+                            if (candidate.selected) {
+                              removeParticipant(candidate.key)
+                              return
+                            }
+                            addQuickParticipant({
+                              countryId: candidate.countryId,
+                              historicalCountryId:
+                                candidate.historicalCountryId,
+                            })
+                          }}
+                        >
+                          {candidate.flagEmoji?.trim() ? (
+                            <CountryDirectFlag aria-hidden="true">
+                              {candidate.flagEmoji.trim()}
+                            </CountryDirectFlag>
+                          ) : (
+                            <CountryHistSeal aria-hidden="true">
+                              {candidate.label.trim().charAt(0) || '?'}
+                            </CountryHistSeal>
+                          )}
+                          <CountryDeckCardName>
+                            {candidate.label}
+                          </CountryDeckCardName>
+                          {!candidate.flagEmoji?.trim() && candidate.meta && !candidate.selected && (
+                            <CountryDeckPeriod aria-hidden="true">{candidate.meta}</CountryDeckPeriod>
+                          )}
+                          {candidate.selected && (
+                            <CountryTileSelectedMark aria-hidden="true">
+                              <FiCheck size={13} />
+                            </CountryTileSelectedMark>
+                          )}
+                        </CountryDeckCard>
+                      ))}
+                      {countryDeckCandidates.totalCount >
+                        countryDeckCandidates.items.length && (
+                        <CountryDeckOpenAllCard
+                          type="button"
+                          aria-label="전체 국가 선택 창 열기"
+                          onClick={() => {
+                            playClickSound()
+                            onOpenCountryModal?.()
+                          }}
+                        >
+                          <span>
+                            나머지{' '}
+                            {countryDeckCandidates.totalCount -
+                              countryDeckCandidates.items.length}
+                            개국 전체 목록에서 보기
+                          </span>
+                          <span aria-hidden="true">→</span>
+                        </CountryDeckOpenAllCard>
+                      )}
+                    </CountryDeckGrid>
+                    )}
+                  </CountryQuickPalette>
+  )
+
   const participantsGroup = (onOpenCountryModal || recordsSlot) ? (
         <FormGroup
           id="event-form-group-participants"
@@ -3461,7 +3764,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   ))}
                 </CountryContextChipBar>
               ) : (
-                eraParticipantSuggestions.length > 0 && (
+                !showCountryMap && eraParticipantSuggestions.length > 0 && (
                   // 기준은 '그 연도에 있던 나라'뿐이다(참전 여부와 무관) — '추천'이라 부르면 30년 전쟁에
                   // 조선이 참여국 후보처럼 보였다. 기준을 그대로 이름에 적는다
                   <CountryContextChipBar aria-label="같은 시기에 있던 나라">
@@ -3483,6 +3786,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   </CountryContextChipBar>
                 )
               )}
+
+              {isCountryMapStep && countryPalette}
 
               {/* 3. 선택된 참여국 명단 (Roster-First: 선택 즉시 최상단에 한눈에 정리) */}
               {(relatedCountries.length > 0 || parentCountriesSlot) && (
@@ -3574,6 +3879,11 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                         )
                     if (!country) return null
                     const key = participantKey(participant)
+                    const { latitude, longitude } = country as HistoricalPickSource
+                    const historicalSeat =
+                      isHistorical && latitude != null && longitude != null
+                        ? project(Number(latitude), Number(longitude))
+                        : null
                     const currentRole: EventCountryRole =
                       participant.role ?? 'PARTICIPANT'
                     const patch = (next: Partial<EventCountryParticipant>) =>
@@ -3720,15 +4030,23 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                 ⠿
                               </ParticipantDragHandle>
                             )}
-                            <CountryTile
-                              flagEmoji={
-                                isHistorical
-                                  ? null
-                                  : (country as CountryResponseDto).flagEmoji
-                              }
-                              name={country.name}
-                              historical={isHistorical}
-                            />
+                            {isHistorical && lands && historicalSeat ? (
+                              <SeatTile
+                                point={historicalSeat}
+                                lands={lands}
+                                color={nationColorOf(key)}
+                              />
+                            ) : (
+                              <CountryTile
+                                flagEmoji={
+                                  isHistorical
+                                    ? null
+                                    : (country as CountryResponseDto).flagEmoji
+                                }
+                                name={country.name}
+                                historical={isHistorical}
+                              />
+                            )}
                             <ParticipantName>{country.name}</ParticipantName>
                             {historicalLifespanText && (
                               <ParticipantHistPeriodTag>
@@ -4271,198 +4589,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
 
               {participantsAside}
 
-              {/* 4. 빠른 추가 국가 팔레트 (가벼운 3열 디렉터리 타일) */}
-              {!(countryQuickQuery.trim() && !isCountryQuickDismissed) &&
-                countryDeckCandidates.items.length > 0 && (
-                  <CountryQuickPalette>
-                    <CountryPaletteHeader>
-                      <CountryPaletteHeaderLeft>
-                        <CountryPaletteLabel>
-                          {relatedCountries.length > 0 ? '국가 더 추가' : '빠른 선택'}
-                        </CountryPaletteLabel>
-                        {(availableCountries.length > 0 ||
-                          availableHistoricalCountries.length > 0) && (
-                          <CountryDeckScopeTabs
-                            role="group"
-                            aria-label="참여국 시대 필터"
-                          >
-                            {(
-                              [
-                                {
-                                  key: 'all' as const,
-                                  ariaLabel: '전체',
-                                  label: '전체',
-                                },
-                                ...(availableCountries.length > 0
-                                  ? [
-                                      {
-                                        key: 'modern' as const,
-                                        ariaLabel: '현대 국가',
-                                        label: `현대 ${availableCountries.length}`,
-                                      },
-                                    ]
-                                  : []),
-                                ...(availableHistoricalCountries.length > 0
-                                  ? [
-                                      {
-                                        key: 'historical' as const,
-                                        ariaLabel: '역사 국가',
-                                        label: `역사 ${availableHistoricalCountries.length}`,
-                                      },
-                                    ]
-                                  : []),
-                              ]
-                            ).map((tab) => (
-                              <CountryDeckScopeBtn
-                                key={tab.key}
-                                type="button"
-                                aria-label={tab.ariaLabel}
-                                $active={countryDeckScope === tab.key}
-                                aria-pressed={countryDeckScope === tab.key}
-                                onClick={() => {
-                                  playClickSound()
-                                  setCountryDeckScope(tab.key)
-                                }}
-                              >
-                                {tab.label}
-                              </CountryDeckScopeBtn>
-                            ))}
-                          </CountryDeckScopeTabs>
-                        )}
-                      </CountryPaletteHeaderLeft>
-
-                      {countryDeckCandidates.availableRegions.length > 1 && (
-                        <CountryRegionFilterBar
-                          role="group"
-                          aria-label="권역 빠른 필터"
-                        >
-                          <CountryRegionChip
-                            type="button"
-                            $active={
-                              countryDeckCandidates.effectiveRegion === 'all'
-                            }
-                            aria-pressed={
-                              countryDeckCandidates.effectiveRegion === 'all'
-                            }
-                            onClick={() => {
-                              playClickSound()
-                              setCountryRegionFilter('all')
-                            }}
-                          >
-                            전체 권역
-                          </CountryRegionChip>
-                          {countryDeckCandidates.availableRegions.map((reg) => {
-                            const active =
-                              countryDeckCandidates.effectiveRegion === reg.key
-                            return (
-                              <CountryRegionChip
-                                key={reg.key}
-                                type="button"
-                                $active={active}
-                                aria-pressed={active}
-                                onClick={() => {
-                                  playClickSound()
-                                  setCountryRegionFilter(
-                                    active ? 'all' : reg.key,
-                                  )
-                                }}
-                              >
-                                {reg.label}
-                              </CountryRegionChip>
-                            )
-                          })}
-                        </CountryRegionFilterBar>
-                      )}
-                    </CountryPaletteHeader>
-
-                    <CountryDeckGrid
-                      $hasSelection={relatedCountries.length > 0}
-                      role="group"
-                      aria-label="참여국 카드 바로 선택"
-                    >
-                      {countryDeckCandidates.items.map((candidate) => (
-                        <CountryDeckCard
-                          $dim={
-                            someDeckCandidatesEraMatched &&
-                            !candidate.eraMatched &&
-                            !candidate.selected
-                          }
-                          key={candidate.key}
-                          type="button"
-                          $selected={candidate.selected}
-                          aria-pressed={candidate.selected}
-                          aria-label={
-                            candidate.selected
-                              ? `${candidate.label} 참여국 선택됨 (클릭 시 해제)`
-                              : `${candidate.label} 참여국으로 선택`
-                          }
-                          title={
-                            candidate.meta
-                              ? `${candidate.label} (${candidate.meta})`
-                              : candidate.label
-                          }
-                          onClick={() => {
-                            if (candidate.selected) {
-                              playClickSound()
-                              setRelatedCountries(
-                                relatedCountries.filter(
-                                  (row) => participantKey(row) !== candidate.key,
-                                ),
-                              )
-                              participantSidesSlot?.onAssign(candidate.key, null)
-                              return
-                            }
-                            addQuickParticipant({
-                              countryId: candidate.countryId,
-                              historicalCountryId:
-                                candidate.historicalCountryId,
-                            })
-                          }}
-                        >
-                          {candidate.flagEmoji?.trim() ? (
-                            <CountryDirectFlag aria-hidden="true">
-                              {candidate.flagEmoji.trim()}
-                            </CountryDirectFlag>
-                          ) : (
-                            <CountryHistSeal aria-hidden="true">
-                              {candidate.label.trim().charAt(0) || '?'}
-                            </CountryHistSeal>
-                          )}
-                          <CountryDeckCardName>
-                            {candidate.label}
-                          </CountryDeckCardName>
-                          {!candidate.flagEmoji?.trim() && candidate.meta && !candidate.selected && (
-                            <CountryDeckPeriod aria-hidden="true">{candidate.meta}</CountryDeckPeriod>
-                          )}
-                          {candidate.selected && (
-                            <CountryTileSelectedMark aria-hidden="true">
-                              <FiCheck size={13} />
-                            </CountryTileSelectedMark>
-                          )}
-                        </CountryDeckCard>
-                      ))}
-                      {countryDeckCandidates.totalCount >
-                        countryDeckCandidates.items.length && (
-                        <CountryDeckOpenAllCard
-                          type="button"
-                          aria-label="전체 국가 선택 창 열기"
-                          onClick={() => {
-                            playClickSound()
-                            onOpenCountryModal()
-                          }}
-                        >
-                          <span>
-                            나머지{' '}
-                            {countryDeckCandidates.totalCount -
-                              countryDeckCandidates.items.length}
-                            개국 전체 목록에서 보기
-                          </span>
-                          <span aria-hidden="true">→</span>
-                        </CountryDeckOpenAllCard>
-                      )}
-                    </CountryDeckGrid>
-                  </CountryQuickPalette>
-                )}
+              {!isCountryMapStep && countryPalette}
             </CountryStudioStack>
           )}
           {!isStudioFineStep &&
