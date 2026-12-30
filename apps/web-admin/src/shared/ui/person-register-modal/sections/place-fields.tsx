@@ -3,19 +3,20 @@
  * - 범용 장소 정본(Place) 검색 + Google 지도 URL·좌표 붙여넣기 + 핀 피커 모달(HeadquartersPinPickerModal)
  * - 당대 지명 표기(historicalLabel)와 현대 정본 위치(Place)를 분리 기록
  *
- * 조판 — 장소 하나 = **한 줄**: [현대 위치 검색][당대 지명][핀]. 예전엔 장소마다 검색 줄·당대 지명 줄·
- * 지도 요약 줄이 따로 서서 세 장소가 9~10줄을 먹었고, 같은 긴 안내문이 세 번 반복됐다.
- * - 당대 지명은 '당대' 꼬리표를 단 칸으로 검색 칸 옆에 — 두 칸 모두 지명이라 꼬리표 없이는 어느 쪽인지 모른다
- * - 지도 핀은 아이콘 칸, 좌표가 찍혀 있으면 강조색으로 '핀 있음'을 말한다
- * - 지도는 장소마다 줄을 세우지 않고 맨 아래 '위치 지도' 한 줄 — 고른 장소가 칩으로 서고, 누른 하나만 펼친다
+ * 조판 — 장소 하나 = **칸 하나, 두 줄**: 윗줄 현대 위치 검색 + 핀, 아랫줄 당대 지명. 예전엔 장소마다 칸 셋이
+ * 온 폭으로 서서 세 장소가 칸 아홉 개로 이어졌다.
+ * - 당대 지명은 '당대' 꼬리표로 — 두 줄 모두 지명이라 꼬리표 없이는 어느 쪽인지 모른다
+ * - 좌표가 찍혀 있으면 핀이 또렷해져 '핀 있음'을 말한다
+ * - 지도는 맨 아래 한 줄 — 고른 장소가 칩으로 서고, 누른 하나만 펼친다
  * - 안장·이장 비고는 쓰는 인물이 드물어 접어 두고, 값이 있으면 펼친다
- * - 칸이 좁으면(컨테이너 440px 이하) 당대 지명이 둘째 줄로 내려간다
+ *
+ * 출생지는 '출생' 묶음, 사망지는 '사망' 묶음에 놓이도록 조각(PlaceSlots)을 children 함수로 넘긴다.
  */
 import React, { useState } from 'react'
 
-import { FiCopy, FiMapPin, FiPlus } from 'react-icons/fi'
-import { softButtonCss, softFieldCss } from '@/shared/styles/soft-field'
-import styled, { css } from 'styled-components'
+import { FiCopy, FiMap, FiPlus } from 'react-icons/fi'
+import { softButtonCss, softFieldFill } from '@/shared/styles/soft-field'
+import styled from 'styled-components'
 
 import { placeApi } from '@/shared/api/place'
 import {
@@ -27,14 +28,18 @@ import {
   type PlaceHistoryEntry,
   type PlaceResult,
 } from '@/shared/ui/place-autocomplete/place-autocomplete'
-import {
-  FieldControl,
-  FieldLabel,
-  FieldRow,
-  FormRows,
-} from '@/shared/ui/register-form-layout/register-form-layout.styles'
-
 import { FONT, RADIUS } from '../_form-primitives'
+import { LifeLine, LifeLineBody, LifeLineLabel, MemoArea } from './life-layout'
+
+/** 묶음마다 놓일 장소 조각 */
+export interface PlaceSlots {
+  birth: React.ReactNode
+  death: React.ReactNode
+  /** 묘소 칸을 쓰지 않는 폼이면 null */
+  burial: React.ReactNode
+  /** 고른 장소가 없으면 null */
+  map: React.ReactNode
+}
 
 export interface PlaceFieldsProps {
   /** 출생지/사망지 자동완성의 국가 스코프 */
@@ -59,6 +64,8 @@ export interface PlaceFieldsProps {
   markDirty: () => void
   placeHistory?: ReadonlyArray<PlaceHistoryEntry>
   onPlaceListOpen?: () => void
+  /** 조각을 원하는 자리에 놓는다. 없으면 차례로 쌓는다 */
+  children?: (slots: PlaceSlots) => React.ReactNode
 }
 
 type PlaceRole = 'birth' | 'death' | 'burial'
@@ -85,13 +92,13 @@ interface PlaceLineProps {
   countryId: string
   placeHistory?: ReadonlyArray<PlaceHistoryEntry>
   onPlaceListOpen?: () => void
-  /** 라벨 아래 보조 액션(출생지와 같음·비고 추가) */
-  labelAction?: React.ReactNode
+  /** 칸 아래 보조 액션(출생지와 같음·비고 추가) */
+  action?: React.ReactNode
   /** 줄 아래 덧붙임(안장 비고) */
   children?: React.ReactNode
 }
 
-/** 장소 한 줄 — 출생·사망·안장이 같은 꼴을 쓰도록 하나로 */
+/** 장소 한 칸 — 출생·사망·안장이 같은 꼴을 쓰도록 하나로 */
 function PlaceLine({
   title,
   place,
@@ -104,47 +111,25 @@ function PlaceLine({
   countryId,
   placeHistory,
   onPlaceListOpen,
-  labelAction,
+  action,
   children,
 }: PlaceLineProps) {
   const pinned = hasCoordinates(place)
-  const hasHistorical = Boolean(onHistoricalLabelChange)
 
   return (
-    <FieldRow>
-      {labelAction ? (
-        <LabelStack>
-          <FieldLabel>{title}</FieldLabel>
-          {labelAction}
-        </LabelStack>
-      ) : (
-        <FieldLabel>{title}</FieldLabel>
-      )}
-      <FieldControl>
-        <PlaceStack>
-          <PlaceGrid $hasHistorical={hasHistorical}>
-            <SearchSlot>
-              <PlaceAutocomplete
-                value={place}
-                onChange={onPlaceChange}
-                placeholder={searchPlaceholder}
-                countryId={countryId || undefined}
-                history={placeHistory}
-                onOpen={onPlaceListOpen}
-              />
-            </SearchSlot>
-            {onHistoricalLabelChange && (
-              <TaggedField>
-                <FieldTag aria-hidden>당대</FieldTag>
-                <TaggedInput
-                  type="text"
-                  value={historicalLabel}
-                  onChange={(changeEvent) => onHistoricalLabelChange(changeEvent.target.value)}
-                  placeholder={historicalPlaceholder}
-                  aria-label={`${title} 당대 지명 표기`}
-                />
-              </TaggedField>
-            )}
+    <LifeLine role="group" aria-label={title}>
+      <LifeLineLabel aria-hidden>장소</LifeLineLabel>
+      <LifeLineBody>
+        <PlaceBox>
+          <SearchRow>
+            <PlaceAutocomplete
+              value={place}
+              onChange={onPlaceChange}
+              placeholder={searchPlaceholder}
+              countryId={countryId || undefined}
+              history={placeHistory}
+              onOpen={onPlaceListOpen}
+            />
             <PinButton
               type="button"
               $pinned={pinned}
@@ -152,13 +137,26 @@ function PlaceLine({
               aria-label={pinned ? `${title} 지도 핀 수정` : `${title} 지도에서 핀 찍기`}
               title={pinned ? '지도 핀 수정 · 위성 확인' : '지도에서 핀 찍기'}
             >
-              <FiMapPin size={15} aria-hidden />
+              <FiMap size={15} aria-hidden />
             </PinButton>
-          </PlaceGrid>
-          {children}
-        </PlaceStack>
-      </FieldControl>
-    </FieldRow>
+          </SearchRow>
+          {onHistoricalLabelChange && (
+            <HistoricalRow>
+              <FieldTag aria-hidden>당대</FieldTag>
+              <TaggedInput
+                type="text"
+                value={historicalLabel}
+                onChange={(changeEvent) => onHistoricalLabelChange(changeEvent.target.value)}
+                placeholder={historicalPlaceholder}
+                aria-label={`${title} 당대 지명 표기`}
+              />
+            </HistoricalRow>
+          )}
+        </PlaceBox>
+        {children}
+        {action}
+      </LifeLineBody>
+    </LifeLine>
   )
 }
 
@@ -184,6 +182,7 @@ export function PlaceFields({
   markDirty,
   placeHistory,
   onPlaceListOpen,
+  children,
 }: PlaceFieldsProps) {
   const [pickerRole, setPickerRole] = useState<PlaceRole | null>(null)
   const [burialNoteOpen, setBurialNoteOpen] = useState(false)
@@ -290,8 +289,8 @@ export function PlaceFields({
   const shownMap = mappedPlaces.find((entry) => entry.role === mapRole) ?? null
   const canCopyBirth = Boolean(birthPlace) && !samePlace(birthPlace, deathPlace)
 
-  return (
-    <FormRows>
+  const slots: PlaceSlots = {
+    birth: (
       <PlaceLine
         title="출생지"
         place={birthPlace}
@@ -311,7 +310,8 @@ export function PlaceFields({
         placeHistory={placeHistory}
         onPlaceListOpen={onPlaceListOpen}
       />
-
+    ),
+    death: (
       <PlaceLine
         title="사망지"
         place={deathPlace}
@@ -330,7 +330,7 @@ export function PlaceFields({
         countryId={countryId}
         placeHistory={placeHistory}
         onPlaceListOpen={onPlaceListOpen}
-        labelAction={
+        action={
           canCopyBirth ? (
             <LabelActionBtn
               type="button"
@@ -343,8 +343,8 @@ export function PlaceFields({
           ) : undefined
         }
       />
-
-      {setBurialPlace && (
+    ),
+    burial: setBurialPlace ? (
         <PlaceLine
           title="묘소·안장지"
           place={burialPlace}
@@ -362,7 +362,7 @@ export function PlaceFields({
           countryId={countryId}
           placeHistory={placeHistory}
           onPlaceListOpen={onPlaceListOpen}
-          labelAction={
+          action={
             setBurialNote && !burialNoteVisible ? (
               <LabelActionBtn type="button" onClick={() => setBurialNoteOpen(true)}>
                 <FiPlus size={11} aria-hidden />
@@ -372,29 +372,24 @@ export function PlaceFields({
           }
         >
           {setBurialNote && burialNoteVisible && (
-            <TaggedField>
-              <FieldTag aria-hidden>비고</FieldTag>
-              <TaggedInput
-                type="text"
-                value={burialNote}
-                autoFocus={burialNoteOpen && burialNote === ''}
-                onChange={(changeEvent) => {
-                  setBurialNote(changeEvent.target.value)
-                  markDirty()
-                }}
-                placeholder="안장·이장 경위 (예: 1840년 세인트헬레나에서 파리로 이장)"
-                aria-label="안장·이장 비고"
-              />
-            </TaggedField>
+            <MemoArea
+              value={burialNote}
+              autoFocus={burialNoteOpen && burialNote === ''}
+              onChange={(changeEvent) => {
+                setBurialNote(changeEvent.target.value)
+                markDirty()
+              }}
+              placeholder="안장·이장 경위 (예: 1840년 세인트헬레나에서 파리로 이장)"
+              aria-label="안장·이장 비고"
+              rows={1}
+            />
           )}
         </PlaceLine>
-      )}
-
-      {mappedPlaces.length > 0 && (
-        <FieldRow>
-          <FieldLabel data-no-optional>위치 지도</FieldLabel>
-          <FieldControl>
-            <PlaceStack>
+    ) : null,
+    map: mappedPlaces.length > 0 ? (
+          <LifeLine>
+            <LifeLineLabel $chips>지도</LifeLineLabel>
+            <LifeLineBody>
               <MapChips role="group" aria-label="지도에서 볼 장소">
                 {mappedPlaces.map((entry) => {
                   const active = entry.role === mapRole
@@ -405,11 +400,10 @@ export function PlaceFields({
                       aria-pressed={active}
                       $active={active}
                       onClick={() => setMapRole(active ? null : entry.role)}
-                      title={hasCoordinates(entry.place) ? '핀 좌표 기준' : '지명 검색 기준'}
+                      aria-label={`${entry.title} ${entry.place?.shortName ?? ''}`}
+                      title={`${entry.place?.shortName ?? ''} · ${hasCoordinates(entry.place) ? '핀 좌표 기준' : '지명 검색 기준'}`}
                     >
-                      <MapChipDot $pinned={hasCoordinates(entry.place)} aria-hidden />
-                      <strong>{entry.title}</strong>
-                      <span>{entry.place?.shortName}</span>
+                      {entry.title}
                     </MapChip>
                   )
                 })}
@@ -425,9 +419,22 @@ export function PlaceFields({
                   mapHeight={220}
                 />
               )}
-            </PlaceStack>
-          </FieldControl>
-        </FieldRow>
+            </LifeLineBody>
+          </LifeLine>
+    ) : null,
+  }
+
+  return (
+    <>
+      {children ? (
+        children(slots)
+      ) : (
+        <>
+          {slots.birth}
+          {slots.death}
+          {slots.burial}
+          {slots.map}
+        </>
       )}
 
       {pickerRole && activePickerState && (
@@ -448,28 +455,16 @@ export function PlaceFields({
           }}
         />
       )}
-    </FormRows>
+    </>
   )
 }
 
 /* ───────────────────────── 조판 ───────────────────────── */
 
-const LabelStack = styled.div``
-
 const MapChips = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-`
-
-const MapChipDot = styled.span<{ $pinned: boolean }>`
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  /* 핀 좌표가 있으면 채운 점, 지명으로만 찾으면 빈 점 */
-  background: ${({ $pinned, theme }) => ($pinned ? theme.colors.primary : 'transparent')};
-  border: 1.5px solid ${({ theme }) => theme.colors.primary};
 `
 
 const MapChip = styled.button<{ $active: boolean }>`
@@ -478,7 +473,7 @@ const MapChip = styled.button<{ $active: boolean }>`
   gap: 6px;
   max-width: 100%;
   height: 30px;
-  padding: 0 11px 0 10px;
+  padding: 0 12px;
   border-radius: ${RADIUS.pill};
   border: 1px solid
     ${({ $active, theme }) =>
@@ -499,19 +494,6 @@ const MapChip = styled.button<{ $active: boolean }>`
     border-color 0.15s ease,
     background 0.15s ease;
 
-  strong {
-    flex-shrink: 0;
-    font-weight: 600;
-    color: ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.text.primary)};
-  }
-  span:last-child {
-    min-width: 0;
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
   }
@@ -522,62 +504,60 @@ const MapChip = styled.button<{ $active: boolean }>`
   ${({ $active }) => !$active && softButtonCss()}
 `
 
-const PlaceStack = styled.div`
-  container: place-line / inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-`
-
-const SearchSlot = styled.div`
-  grid-row: 1;
-  grid-column: 1;
-  min-width: 0;
-`
-
-/* 검색 칸과 같은 41px 칸 — 앞머리 꼬리표로 무슨 칸인지 말한다 */
-const TaggedField = styled.label`
+/** 장소 칸 — 두 줄이 테 하나를 나눠 갖는다(안쪽 검색 칸의 테·면은 끈다) */
+const PlaceBox = styled.div`
   box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--soft-input-border, transparent);
+  border-radius: var(--soft-input-radius, 12px);
+  background: var(--soft-input-fill, ${({ theme }) => softFieldFill(theme)});
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--soft-input-border-hover, transparent);
+  }
+  &:focus-within {
+    border-color: ${({ theme }) => theme.colors.border.dark};
+  }
+
+  & > * {
+    --soft-input-border: transparent;
+    --soft-input-border-hover: transparent;
+    --soft-input-fill: transparent;
+    --soft-input-hover: transparent;
+  }
+`
+
+const SearchRow = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-right: 5px;
+
+  /* 안쪽 검색 칸은 포커스돼도 제 테를 두르지 않는다 — 테는 바깥 칸 하나만 */
+  [data-soft-fields] & > :first-child > :first-child {
+    height: 39px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+`
+
+const HistoricalRow = styled.label`
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
-  height: 41px;
-  padding: 0 10px 0 8px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: ${RADIUS.control};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f9fafb'};
+  height: 36px;
+  margin: 0 12px;
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
   cursor: text;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    background 0.15s ease;
-
-  &:hover {
-    border-color: ${({ theme }) => theme.colors.border.medium};
-  }
-  &:focus-within {
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#fff'};
-  }
-  ${softFieldCss({ composite: true })}
 `
 
 const FieldTag = styled.span`
   flex-shrink: 0;
-  padding: 2px 6px;
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.4;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(0, 0, 0, 0.06)'};
+  font-size: 11.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
 const TaggedInput = styled.input`
@@ -598,74 +578,39 @@ const TaggedInput = styled.input`
 `
 
 const PinButton = styled.button<{ $pinned: boolean }>`
-  grid-row: 1;
-  grid-column: -2 / -1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 41px;
-  height: 41px;
+  width: 30px;
+  height: 30px;
   padding: 0;
-  border-radius: ${RADIUS.control};
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f9fafb'};
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: ${({ $pinned, theme }) =>
+    $pinned ? theme.colors.text.primary : theme.colors.text.tertiary};
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
     color 0.15s ease,
     background 0.15s ease;
 
-  ${({ $pinned, theme }) =>
-    $pinned &&
-    css`
-      color: ${theme.colors.primary};
-      border-color: ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.4)' : 'rgba(128, 128, 128, 0.35)'};
-      background: ${theme.mode === 'dark' ? 'rgba(128, 128, 128, 0.14)' : 'rgba(128, 128, 128, 0.07)'};
-    `}
-
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => softFieldFill(theme)};
   }
   &:focus-visible {
     outline: none;
     box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
   }
-  ${({ $pinned }) => !$pinned && softButtonCss()}
 `
 
-const PlaceGrid = styled.div<{ $hasHistorical: boolean }>`
-  display: grid;
-  grid-template-columns: ${({ $hasHistorical }) =>
-    $hasHistorical
-      ? 'minmax(0, 1.45fr) minmax(0, 1fr) 41px'
-      : 'minmax(0, 1fr) 41px'};
-  gap: 6px;
-  align-items: center;
-
-  > ${TaggedField} {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
-  /* 좁은 칸 — 검색+핀 한 줄, 당대 지명은 아랫줄 전폭 */
-  @container place-line (max-width: 440px) {
-    grid-template-columns: minmax(0, 1fr) 41px;
-    > ${TaggedField} {
-      grid-row: 2;
-      grid-column: 1 / -1;
-    }
-  }
-`
-
-/* 라벨 아래 작은 글자 액션 — 사건 폼 라벨 보조 액션과 같은 결 */
+/* 칸 아래 작은 글자 액션 — 사건 폼 라벨 보조 액션과 같은 결 */
 const LabelActionBtn = styled.button`
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 4px;
-  margin-left: -6px;
+  margin: -2px 0 0 -6px;
   padding: 2px 6px;
   font-family: inherit;
   font-size: ${FONT.meta};

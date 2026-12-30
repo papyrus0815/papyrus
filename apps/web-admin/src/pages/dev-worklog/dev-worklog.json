@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20261230-021",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 생애 단계 — 출생·사망·묘소 세 묶음으로 재배치",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "날짜·장소·메모가 종류별로 온 폭에 줄줄이 서던 생애 단계를 출생 | 사망 두 열과 묘소·안장지 묶음으로 모았다. 입력 항목은 그대로다.",
+    "details": [
+      "사망 날짜·유형·장소·원인·메모를 한 묶음으로(예전엔 세 곳에 흩어짐)",
+      "장소마다 칸 3개(현대 위치·당대 지명·핀) → 두 줄짜리 칸 하나",
+      "위치 지도 줄은 장소 이름만 적은 칩 한 줄로, 중복된 향년 표기 제거",
+      "안장 비고를 줄바꿈되는 메모 칸으로 — 긴 글이 잘리지 않게",
+      "좁은 자리(모달 열·휴대폰)에서는 한 열로 — 컨테이너 폭 기준"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/life-layout.ts",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/life-section.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/place-fields.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/person-register-view.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-020",
     "date": "2026-12-30",
     "title": "인물 등록·수정 페이지 — 폼 칸을 사건 등록 폼과 같은 모양으로",
