@@ -21,7 +21,11 @@ import {
 
 import { type SearchOption } from './sections/inline-search-select'
 
-export type CountryOptionSource = CountrySearchShape & { id: string; flagEmoji?: string | null }
+export type CountryOptionSource = CountrySearchShape & {
+  id: string
+  flagEmoji?: string | null
+  thumbnailUrl?: string | null
+}
 
 export interface CountrySearchOption extends SearchOption {
   id: string

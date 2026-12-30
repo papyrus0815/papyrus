@@ -171,6 +171,7 @@ import {
   hasAffiliationDateError,
   makeAffiliationRow,
 } from './sections/country-affiliations-section'
+import { lifeBoundsOf } from '@/shared/ui/life-axis/life-axis.lib'
 import {
   FamilySection,
   type SpouseFormRow,
@@ -1867,6 +1868,37 @@ export function PersonRegisterView({
     }),
     [birthEra, birthYear, deathEra, deathYear],
   )
+  /** 생애 축의 양 끝 — 소속 단계 국가 카드가 쓴다 */
+  const lifeBounds = useMemo(() => {
+    const numberOf = (text: string) => (text.trim() ? Number(text) || null : null)
+    return lifeBoundsOf({
+      birthEra,
+      birthYear: isBirthDateUnknown ? null : numberOf(birthYear),
+      birthMonth: numberOf(birthMonth),
+      birthDay: numberOf(birthDay),
+      isBirthDateApproximate,
+      deathEra,
+      deathYear: isAlive || isDeathDateUnknown ? null : numberOf(deathYear),
+      deathMonth: numberOf(deathMonth),
+      deathDay: numberOf(deathDay),
+      isDeathDateApproximate,
+      isAlive,
+    })
+  }, [
+    birthEra,
+    birthYear,
+    birthMonth,
+    birthDay,
+    isBirthDateUnknown,
+    isBirthDateApproximate,
+    deathEra,
+    deathYear,
+    deathMonth,
+    deathDay,
+    isDeathDateUnknown,
+    isDeathDateApproximate,
+    isAlive,
+  ])
   const nationalityOptions = useMemo(
     () =>
       buildCountrySearchOptions(
@@ -4897,6 +4929,7 @@ export function PersonRegisterView({
                   selectedLabelFallback={countryName}
                   onChange={handleNationalityChange}
                   limit={COUNTRY_OPTION_LIMIT}
+                  showSelectedMeta
                   error={!!errors.countryId}
                   ariaInvalid={!!errors.countryId}
                   ariaDescribedBy={
@@ -5147,6 +5180,7 @@ export function PersonRegisterView({
         modernCountries={modernCountries}
         historicalCountries={historicalCountries}
         lifespanHint={lifespanHint}
+        life={lifeBounds}
         primaryCountryValue={nationalityValue}
         onDateModalOpenChange={setAffDateModalOpen}
         markDirty={markDirty}

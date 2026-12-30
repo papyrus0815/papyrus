@@ -12,6 +12,10 @@ jest.mock('@/shared/api/client', () => ({
   apiConnection: { host: 'http://localhost:8000', headers: {} },
 }))
 
+jest.mock('@/shared/api/persons-detail', () => ({
+  getPersonDetailById: jest.fn().mockResolvedValue({ profileImageUrl: null }),
+}))
+
 const mockAssistPersonForm = jest.fn()
 jest.mock('@/shared/api/ai-copilot', () => ({
   assistPersonForm: (...args: unknown[]) => mockAssistPersonForm(...args),

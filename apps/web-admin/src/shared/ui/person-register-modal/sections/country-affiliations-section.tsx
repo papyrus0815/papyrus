@@ -7,6 +7,7 @@
  * - 시작/종료일은 폼 전역과 동일한 공용 DatePickerModal(era 인식)로 통일.
  *   · 서버 DTO가 @IsDateString(ISO, AD)이라 BC 확장연도(`-YYYY-...`)는 저장 불가 →
  *     모달에서 BC를 고르면 차단·안내한다. (BC 지원은 백엔드 date 포맷 완화가 선행돼야 함)
+ * - 한 행 = 국가 카드 하나: 국기, 나라 이름과 존속기간, 그 아래 생애 축에 나라가 있던 동안(옅게)과 머문 동안(진하게).
  */
 import React, { useEffect, useMemo, useState } from 'react'
 
@@ -14,9 +15,18 @@ import { FiTrash2, FiCalendar, FiAlertCircle, FiInfo } from 'react-icons/fi'
 import { softButtonCss, softFieldCss } from '@/shared/styles/soft-field'
 import styled from 'styled-components'
 
-import { signedYearFromIsoLike } from '@/shared/lib/country-period'
+import { formatCountryPeriod, signedYearFromIsoLike } from '@/shared/lib/country-period'
 import { type CountryHintYearRange } from '@/shared/lib/country-picker-filter'
 import { dateSortKey, parseIsoDateParts } from '@/shared/lib/iso-date'
+import { LifeAxisHead, LifeTrack } from '@/shared/ui/life-axis/life-axis'
+import {
+  type LifeBounds,
+  type LifeSpan,
+  buildLifeAxis,
+  isoToLifePoint,
+  spanAgeText,
+  toLifePoint,
+} from '@/shared/ui/life-axis/life-axis.lib'
 import { DatePickerModal } from '@/shared/ui/date-picker/date-picker-modal'
 import {
   FieldLabel,
@@ -38,6 +48,7 @@ import {
   encodeCountryValue,
 } from '../country-search-options'
 
+import { CountryFlagTile } from './country-flag-tile'
 import { InlineSearchSelect } from './inline-search-select'
 
 /** 국가 소속 한 행의 폼 상태 (저장 시 DTO로 변환) */
@@ -186,6 +197,7 @@ function AffiliationCountrySelect({
       value={encodeCountryValue(row)}
       selectedLabelFallback={row.countryLabel}
       limit={COUNTRY_OPTION_LIMIT}
+      showSelectedMeta
       error={error}
       ariaInvalid={error}
       onChange={(next) => {
@@ -200,6 +212,26 @@ function AffiliationCountrySelect({
   )
 }
 
+const NO_LIFE: LifeBounds = { birth: null, death: null, isAlive: false }
+
+const staySpan = (row: CountryAffiliationRow): LifeSpan => ({
+  start: isoToLifePoint(row.startDate),
+  end: isoToLifePoint(row.endDate),
+})
+
+/** 나라가 있던 동안 — 현대 국가의 끝은 비워 둔다(축 끝까지 이어진다) */
+const countrySpan = (country: CountryOptionSource, isHistorical: boolean): LifeSpan | undefined => {
+  if (!isHistorical) return undefined
+  return {
+    start: toLifePoint(country.startEra, country.startYear),
+    end: toLifePoint(country.endEra, country.endYear),
+  }
+}
+
+/** '25세에 시작 · 34년' — 태어난 해부터면 '태어나면서' */
+const stayText = (life: LifeBounds, row: CountryAffiliationRow) =>
+  spanAgeText(life, staySpan(row), '시작').replace(/^(약 )?0세에 시작/, '태어나면서')
+
 export interface CountryAffiliationsSectionProps {
   fid: (key: string) => string
   rows: CountryAffiliationRow[]
@@ -209,6 +241,8 @@ export interface CountryAffiliationsSectionProps {
   historicalCountries: ReadonlyArray<CountryOptionSource>
   /** 생몰년 시기 — 기간 없는 행의 국가 정렬 힌트 */
   lifespanHint: CountryHintYearRange | null
+  /** 생몰 — 카드마다 놓이는 생애 축의 양 끝 */
+  life?: LifeBounds
   /** 주 국적 값('m:'/'h:') — 목록에 '주 국적' 표지, 같은 국가를 국적/시민권으로 또 적으면 안내 */
   primaryCountryValue: string
   /** 시작/종료일 피커 열림 여부 보고 — 부모의 ⌘Enter 제출 가드(anyModalOpen)에 포함용 */
@@ -223,6 +257,7 @@ export function CountryAffiliationsSection({
   modernCountries,
   historicalCountries,
   lifespanHint,
+  life = NO_LIFE,
   primaryCountryValue,
   onDateModalOpenChange,
   markDirty,
@@ -306,6 +341,21 @@ export function CountryAffiliationsSection({
     setDateModal(null)
   }
 
+  const axis = useMemo(() => buildLifeAxis(life, rows.map(staySpan)), [life, rows])
+  const countryByValue = useMemo(
+    () =>
+      new Map<string, CountryOptionSource>([
+        ...modernCountries.map((country) => [`m:${country.id}`, country] as const),
+        ...historicalCountries.map((country) => [`h:${country.id}`, country] as const),
+      ]),
+    [modernCountries, historicalCountries],
+  )
+  // 같은 나라가 아래 소속에 이미 있으면 그 카드가 '주 국적'을 달고 있어 따로 세우지 않는다
+  const primaryCountry = rows.some((row) => encodeCountryValue(row) === primaryCountryValue)
+    ? null
+    : (countryByValue.get(primaryCountryValue) ?? null)
+  const isPrimaryHistorical = primaryCountryValue.startsWith('h:')
+
   const activeRow = dateModal
     ? rows.find((row) => row.key === dateModal.rowKey)
     : undefined
@@ -314,22 +364,53 @@ export function CountryAffiliationsSection({
     <FormRows>
       <FieldRow>
         <FieldLabel htmlFor={fid('countryAffiliations')}>
-          추가 국가 소속
+          국가 소속
         </FieldLabel>
         <ControlWide>
-          {rows.length > 0 && (
+          {(primaryCountry || rows.length > 0) && (
             <RowList>
+              {axis && (
+                <AxisHeadRow>
+                  <LifeAxisHead axis={axis} spans={[]} />
+                </AxisHeadRow>
+              )}
+              {primaryCountry && (
+                <RowCard>
+                  <CountryFlagTile country={primaryCountry} />
+                  <CardBody>
+                    <PrimaryLine>
+                      <strong>{primaryCountry.name}</strong>
+                      <span>
+                        {['주 국적', isPrimaryHistorical && formatCountryPeriod(primaryCountry, { variant: 'short' })]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                      <small>기본 단계에서 고칩니다</small>
+                    </PrimaryLine>
+                    {axis && (
+                      <LifeTrack
+                        axis={axis}
+                        span={{ start: null, end: null }}
+                        backdrop={countrySpan(primaryCountry, isPrimaryHistorical)}
+                      />
+                    )}
+                  </CardBody>
+                </RowCard>
+              )}
               {rows.map((row, idx) => {
                 const err = rowError(row)
                 const missingCountry = hasDataButNoCountry(row)
+                const rowCountry = countryByValue.get(encodeCountryValue(row)) ?? null
+                const ageText = stayText(life, row)
                 // 제출 차단 대상(종료<시작)인 행만 날짜 버튼에 aria-invalid 표시 —
                 // 제출 실패 시 폼의 첫 [aria-invalid] 스크롤이 이 행을 잡도록.
                 const dateInvalid =
                   isReversed(row.startDate, row.endDate)
                 return (
                   <RowCard key={row.key} $invalid={!!err}>
+                    <CountryFlagTile country={rowCountry} />
+                    <CardBody>
                     <RowTop>
-
                       <CountryCell>
                         <AffiliationCountrySelect
                           id={fid(`aff-country-${row.key}`)}
@@ -375,6 +456,15 @@ export function CountryAffiliationsSection({
                       </RemoveBtn>
                     </RowTop>
 
+                    {axis && (
+                      <LifeTrack
+                        axis={axis}
+                        span={staySpan(row)}
+                        backdrop={rowCountry ? countrySpan(rowCountry, !!row.historicalCountryId) : undefined}
+                        strong
+                      />
+                    )}
+
                     <RowBottom>
                       <DateTriggerBtn
                         type="button"
@@ -397,6 +487,7 @@ export function CountryAffiliationsSection({
                         <FiCalendar size={13} />
                         <span>{fmtDate(row.endDate) || '종료일'}</span>
                       </DateTriggerBtn>
+                      {ageText && <AgeText>{ageText}</AgeText>}
                       {row.startDate && (
                         <DateClearBtn
                           type="button"
@@ -444,6 +535,7 @@ export function CountryAffiliationsSection({
                         기원전(BC) 날짜는 아직 저장할 수 없습니다. (서버 지원 예정)
                       </FieldError>
                     )}
+                    </CardBody>
                   </RowCard>
                 )
               })}
@@ -501,30 +593,65 @@ const ControlWide = styled.div`
 const RowList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 `
 
+/** 국가 카드 — 안의 칸은 테 없이 글자로 서고, 손을 대면 칸이 드러난다(카드 안에 상자를 겹치지 않는다) */
 const RowCard = styled.div<{ $invalid?: boolean }>`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  --soft-input-fill: transparent;
+  --soft-input-border: transparent;
+  --soft-input-radius: 8px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding: 12px 14px;
   border: 1px solid
-    ${({ $invalid, theme }) =>
-      $invalid ? theme.colors.alert.danger.fg : theme.colors.border.default};
-  border-radius: ${RADIUS.card};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#fafafa'};
-  /* 부드러운 칸 범위 — 안의 칸이 이미 옅은 면이라 상자는 테·면 없이(카드 속 카드 방지) */
-  [data-soft-fields] & {
-    border-color: ${({ $invalid, theme }) => ($invalid ? theme.colors.alert.danger.fg : 'transparent')};
-    background: transparent;
-    padding-left: ${({ $invalid }) => ($invalid ? undefined : '0')};
-    padding-right: ${({ $invalid }) => ($invalid ? undefined : '0')};
-  }
+    ${({ $invalid, theme }) => ($invalid ? theme.colors.alert.danger.fg : theme.colors.border.default)};
+  border-radius: 14px;
+  background: transparent;
 `
 
 /* 국가 · 유형 · 삭제 — 무엇(국가)이 먼저, 어떤 관계(유형)가 뒤. 좁은 폭에선 국가 전체 폭 위, 유형·삭제 아래 */
+const CardBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+`
+
+/* 축 머리는 카드 안의 축과 같은 폭 — 카드 여백 14 + 국기 44 + 간격 14 */
+const AxisHeadRow = styled.div`
+  padding: 0 15px 2px 73px;
+`
+
+const PrimaryLine = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-height: 24px;
+  font-size: ${FONT.meta};
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  strong {
+    font-size: 15px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  small {
+    margin-left: auto;
+    font-size: 11.5px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+`
+
+const AgeText = styled.span`
+  font-size: ${FONT.meta};
+  white-space: nowrap;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
 const RowTop = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px auto;
@@ -550,6 +677,13 @@ const TypeCell = styled.div`
 `
 
 const CountryCell = styled.div`
+  /* 테 없는 칸이라 글자가 축·주 국적 이름과 같은 왼쪽 끝에 서게 칸 안쪽 여백만큼 당긴다 */
+  margin-left: -13px;
+
+  input {
+    font-size: 15px;
+    font-weight: 700;
+  }
   grid-area: country;
   min-width: 0;
 `
@@ -584,18 +718,19 @@ const RemoveBtn = styled.button`
   border-radius: ${RADIUS.control};
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#fff'};
-  color: ${({ theme }) => theme.colors.alert.danger.fg};
+  color: ${({ theme }) => theme.colors.text.tertiary};
   cursor: pointer;
   transition:
     border-color 0.15s ease,
     color 0.15s ease;
   &:hover {
-    border-color: ${({ theme }) => theme.colors.alert.danger.border};
+    color: ${({ theme }) => theme.colors.alert.danger.fg};
   }
   ${softButtonCss({ bare: true })}
 `
 
 const RowBottom = styled.div`
+  margin-left: -11px;
   display: flex;
   align-items: center;
   gap: 8px;

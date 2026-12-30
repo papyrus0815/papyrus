@@ -20,6 +20,7 @@ import { FiCheck, FiPlus, FiZap } from 'react-icons/fi'
 import { LuHeartHandshake } from 'react-icons/lu'
 import styled from 'styled-components'
 
+import { personKeys } from '@/entities/person/query-keys'
 import {
   type PersonFormAssistFamilyMember,
   type PersonFormAssistRelationship,
@@ -35,6 +36,7 @@ import {
   detectAffinityTagConflict,
   getHumanRelationships,
 } from '@/shared/api/person-human-relationships'
+import { getPersonDetailById } from '@/shared/api/persons-detail'
 import {
   type RelationshipCreatePreset,
   aiRelationshipMatchesRow,
@@ -129,6 +131,11 @@ export function PersonRelationshipStep({
     queryFn: () => getHumanRelationships(person.id),
   })
   const rows: PersonHumanRelationshipItem[] = relationships ?? []
+  // 본인 얼굴 — 5·6단계와 같은 상세 캐시
+  const { data: detail } = useQuery({
+    queryKey: personKeys.detailFull(person.id),
+    queryFn: () => getPersonDetailById(person.id),
+  })
 
   const affinityOf = (index: number, suggestion: PersonFormAssistRelationship) =>
     index in affinityOverrides
@@ -443,6 +450,7 @@ export function PersonRelationshipStep({
           createPreset={createPreset}
           onPersonClick={keepInModal}
           embedded
+          self={{ name: person.displayName, photoUrl: detail?.profileImageUrl }}
         />
       )}
 
@@ -594,7 +602,7 @@ const ListCount = styled.span`
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
       ? 'rgba(128, 128, 128, 0.24)'
@@ -603,7 +611,7 @@ const ListCount = styled.span`
 
 const AiMark = styled.span`
   display: inline-flex;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const AiHint = styled.p`
@@ -712,7 +720,7 @@ const AddAllBtn = styled.button`
   border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
   background: transparent;
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12.5px;
   font-weight: 650;
@@ -832,7 +840,7 @@ const TextActionBtn = styled.button`
 
   &:hover:not(:disabled),
   &:focus-visible {
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
     outline: none;
   }
 

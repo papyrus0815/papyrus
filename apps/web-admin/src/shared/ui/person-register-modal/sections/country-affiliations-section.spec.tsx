@@ -5,12 +5,15 @@ import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/shared/test/render-with-theme'
 
+import { type LifeBounds, lifeBoundsOf } from '@/shared/ui/life-axis/life-axis.lib'
+
 import { buildCountrySearchOptions } from '../country-search-options'
 import { type CountryAffiliationRow, CountryAffiliationsSection, makeAffiliationRow } from './country-affiliations-section'
 
 jest.mock('@/shared/hooks/use-click-sound.hook', () => ({ useClickSound: () => jest.fn() }))
 jest.mock('@/shared/api/client', () => ({ getApiConnection: () => ({}) }))
 jest.mock('@/shared/api/api.service', () => ({}))
+jest.mock('@/shared/api/upload', () => ({ getUploadImageUrl: (path: string) => path }))
 
 /* jsdom에는 scrollIntoView가 없다 */
 beforeAll(() => {
@@ -47,7 +50,7 @@ describe('buildCountrySearchOptions', () => {
   })
 })
 
-function Harness({ initial = [] as CountryAffiliationRow[], primary = '' }) {
+function Harness({ initial = [] as CountryAffiliationRow[], primary = '', life = undefined as LifeBounds | undefined }) {
   const [rows, setRows] = useState<CountryAffiliationRow[]>(initial)
   return (
     <>
@@ -59,6 +62,7 @@ function Harness({ initial = [] as CountryAffiliationRow[], primary = '' }) {
         historicalCountries={HISTORICAL}
         lifespanHint={null}
         primaryCountryValue={primary}
+        life={life}
         markDirty={jest.fn()}
       />
       <output data-testid="rows">{JSON.stringify(rows.map(({ key: _key, ...rest }) => rest))}</output>
@@ -92,7 +96,24 @@ describe('CountryAffiliationsSection — 국가 드롭다운', () => {
       <Harness initial={[makeAffiliationRow({ countryId: 'fr', countryLabel: '프랑스' })]} primary="m:fr" />,
     )
     expect(screen.getByText(/주 국적과 같은 국가입니다/)).toBeInTheDocument()
+    // 같은 나라 카드를 두 장 세우지 않는다
+    expect(screen.queryByText('기본 단계에서 고칩니다')).toBeNull()
     expect(screen.getByRole('combobox', { name: '소속 1 국가' })).toHaveValue('프랑스')
+  })
+
+  it('주 국적이 첫 카드로 서고, 머문 기간에 나이와 햇수가 붙는다', () => {
+    const row = makeAffiliationRow({
+      historicalCountryId: 'prussia',
+      countryLabel: '프로이센 왕국',
+      startDate: '1800-01-01',
+      endDate: '1810-01-01',
+    })
+    renderWithTheme(
+      <Harness initial={[row]} primary="h:rome" life={lifeBoundsOf({ birthYear: 1775, deathYear: 1840 })} />,
+    )
+    expect(screen.getByText('로마 제국')).toBeInTheDocument()
+    expect(screen.getByText(/주 국적 · /)).toBeInTheDocument()
+    expect(screen.getByText('약 25세에 시작 · 10년')).toBeInTheDocument()
   })
 
   it('유형도 같은 콤보박스로 바꾼다', () => {

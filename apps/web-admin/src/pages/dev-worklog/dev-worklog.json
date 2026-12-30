@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20261230-032",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 소속/인간관계 단계 — 국가 카드와 얼굴을 잇는 친밀도 선",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "소속은 나라 그림·존속기간·생애 축이 있는 국가 카드로, 인간관계는 본인 얼굴에서 상대 얼굴로 뻗는 선(색=성향, 굵기=친밀도)으로 바꿨다.",
+    "details": [
+      "국가 카드: 나라가 있던 동안은 옅게, 머문 동안은 진하게 생애 축에 놓이고 '25세에 시작 · 15년' 표시, 주 국적도 첫 카드로",
+      "국적 칸에 역사 국가 존속기간 표시",
+      "인간관계: 빈 얼굴이 추가 자리, 상대를 누르면 기존 상세 카드가 아래에 펼쳐짐, 시간 보기·계보는 유지",
+      "AI 후보 목록의 다크에서 안 보이던 글자색 수정"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/country-affiliations-section.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/country-flag-tile.tsx",
+      "apps/web-admin/src/widgets/person/person-human-relationships-section/relationship-web.tsx",
+      "apps/web-admin/src/widgets/person/person-relationship-step/person-relationship-step.tsx",
+      "apps/web-admin/src/shared/ui/life-axis/life-axis.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-030",
     "date": "2026-12-30",
     "title": "인물 등록·수정 재위·재임/학력·경력 단계 — 기록을 생애 축 위 구간으로",

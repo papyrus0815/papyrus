@@ -76,6 +76,8 @@ export function LifeAxisHead({ axis, spans }: LifeAxisHeadProps) {
 interface LifeTrackProps {
   axis: LifeAxisRange | null
   span: LifeSpan
+  /** 구간 뒤에 옅게 깔리는 기간(나라가 있던 동안) */
+  backdrop?: LifeSpan
   /** 재위처럼 두드러질 구간 */
   strong?: boolean
   /** 한 시점 기록의 표시(메달) */
@@ -83,13 +85,20 @@ interface LifeTrackProps {
 }
 
 /** 기록 줄 하나의 축 — 기간 글이 옆에 있어 화면낭독기에는 숨긴다 */
-export function LifeTrack({ axis, span, strong = false, marker }: LifeTrackProps) {
+export function LifeTrack({ axis, span, backdrop, strong = false, marker }: LifeTrackProps) {
   if (!axis) return <TrackBox aria-hidden />
   const place = placeSpan(axis, span)
   const point = span.isPoint ? span.start : null
+  const backdropPlace = backdrop ? placeSpan(axis, backdrop) : null
   return (
     <TrackBox aria-hidden>
       <Base style={{ left: 0, right: 0 }} />
+      {backdropPlace && backdropPlace.width > 0 && (
+        <Backdrop
+          $fade={backdropPlace.fade}
+          style={{ left: `${backdropPlace.left}%`, width: `${backdropPlace.width}%` }}
+        />
+      )}
       {point ? (
         <Marker style={{ left: `${axisPercent(axis, point.value)}%` }}>{marker}</Marker>
       ) : (
@@ -177,6 +186,20 @@ const Segment = styled.span<{ $strong: boolean; $fade: 'left' | 'right' | null }
   min-width: 6px;
   border-radius: 5px;
   background: ${({ $strong, theme }) => ($strong ? theme.colors.text.primary : theme.colors.text.tertiary)};
+  ${({ $fade }) =>
+    $fade &&
+    css`
+      mask-image: linear-gradient(to ${$fade}, #000 30%, transparent);
+    `}
+`
+
+const Backdrop = styled.span<{ $fade: 'left' | 'right' | null }>`
+  position: absolute;
+  top: 3px;
+  height: 16px;
+  border-radius: 5px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.09)'};
   ${({ $fade }) =>
     $fade &&
     css`

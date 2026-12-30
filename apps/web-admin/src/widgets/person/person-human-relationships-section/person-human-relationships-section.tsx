@@ -83,6 +83,7 @@ import {
 import { notify } from '@/shared/ui/toast'
 
 import { RelationshipFaceGroups, RelationshipTimeline } from './relationship-faces'
+import { type RelationshipSelf, RelationshipWeb } from './relationship-web'
 
 type Props = {
   personId: string
@@ -103,6 +104,8 @@ type Props = {
   createPreset?: RelationshipCreatePreset | null
   /** 다른 화면(인물 등록 7단계)에 넣을 때 — 그 화면 제목과 겹치는 '인간관계' 제목을 숨기고 단추만 둔다 */
   embedded?: boolean
+  /** 본인 얼굴 — 넘기면 얼굴 보기가 '본인에서 뻗는 선'으로 바뀐다(인물 등록 7단계) */
+  self?: RelationshipSelf
 }
 
 function normalizeRelationshipType(
@@ -139,6 +142,7 @@ export function PersonHumanRelationshipsSection({
   readOnly = false,
   createPreset = null,
   embedded = false,
+  self,
 }: Props) {
   const queryClient = useQueryClient()
   const rawList = relationships ?? []
@@ -156,6 +160,8 @@ export function PersonHumanRelationshipsSection({
   /** 얼굴 줄 / 시간 막대 — 펼친 관계(자세히)는 보기를 바꿔도 유지 */
   const [relView, setRelView] = useState<'faces' | 'timeline'>('faces')
   const [selectedRelId, setSelectedRelId] = useState<string | null>(null)
+  /** 빈 얼굴이 추가 자리라 머리 단추를 겹쳐 두지 않는다 — 줄이 많아 그 자리가 멀어지면 다시 보인다 */
+  const hasAddSeat = !!self && relView === 'faces' && list.length < 5
   const hasDatedRelationship = useMemo(
     () => list.some((row) => row.startDate || row.endDate),
     [list],
@@ -1476,7 +1482,7 @@ export function PersonHumanRelationshipsSection({
               <FiBookOpen size={14} />
               계보 보기
             </HeaderBtn>
-            {!readOnly && (
+            {!readOnly && !hasAddSeat && (
               <HeaderBtn
                 type="button"
                 onClick={() => openCreateModal('GENERAL')}
@@ -1490,7 +1496,16 @@ export function PersonHumanRelationshipsSection({
         </HeaderRow>
 
         {/* 첫 화면은 성향별 얼굴 줄 — 사람을 누르면 그 묶음 아래에 자세한 카드가 펼쳐진다 */}
-        {list.length === 0 ? (
+        {self && (relView === 'faces' || !hasDatedRelationship) ? (
+          <RelationshipWeb
+            self={self}
+            rels={list}
+            selectedId={selectedRelId}
+            onSelect={setSelectedRelId}
+            renderDetail={renderRelationshipCard}
+            onAdd={readOnly ? undefined : () => openCreateModal('GENERAL')}
+          />
+        ) : list.length === 0 ? (
           <EmptyLine>아직 기록된 관계가 없습니다.</EmptyLine>
         ) : relView === 'timeline' && hasDatedRelationship ? (
           <RelationshipTimeline
@@ -2547,6 +2562,7 @@ const HeaderRow = styled.div<{ $embedded?: boolean }>`
 /** 등록 7단계 안 — 'AI가 찾은 후보'와 같은 목록 제목 크기 */
 const EmbeddedListTitle = styled.h3`
   margin: 0;
+  white-space: nowrap;
   font-size: 14px;
   font-weight: 750;
   color: ${({ theme }) => theme.colors.text.primary};
