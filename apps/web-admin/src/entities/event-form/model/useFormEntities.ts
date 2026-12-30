@@ -91,6 +91,156 @@ let cachedFor: string | null = null
 let inflightFull: Promise<EntitiesSnapshot> | null = null
 let inflightFor: string | null = null
 
+interface FormEntitiesSubscriber {
+  requestedKeys: ReadonlySet<FormEntityKey>
+  upsertHistoricalCountry: (country: HistoricalCountryResponseDto) => void
+  upsertCountry: (country: CountryResponseDto) => void
+  reloadKeys: (keys: readonly FormEntityKey[]) => void
+}
+
+const subscribers = new Set<FormEntitiesSubscriber>()
+
+const pendingUpsertedHistorical = new Map<
+  string,
+  {
+    session: string | null
+    country: HistoricalCountryResponseDto
+    at: number
+  }
+>()
+const pendingUpsertedCountries = new Map<
+  string,
+  {
+    session: string | null
+    country: CountryResponseDto
+    at: number
+  }
+>()
+
+function mergeById<Item extends { id: string }>(
+  list: ReadonlyArray<Item>,
+  incoming: Item,
+): Item[] {
+  const existingIndex = list.findIndex((entry) => entry.id === incoming.id)
+  if (existingIndex === -1) {
+    return [incoming, ...list]
+  }
+  return list.map((entry, idx) =>
+    idx === existingIndex ? { ...entry, ...incoming } : entry,
+  )
+}
+
+function applyPendingHistoricalUpserts(
+  fetchedList: HistoricalCountryResponseDto[],
+): HistoricalCountryResponseDto[] {
+  if (pendingUpsertedHistorical.size === 0) return fetchedList
+  const sessionKey = currentSessionKey()
+  const now = Date.now()
+  let merged = fetchedList
+  for (const [countryId, record] of pendingUpsertedHistorical.entries()) {
+    if (record.session !== sessionKey || now - record.at >= CACHE_TTL_MS) {
+      pendingUpsertedHistorical.delete(countryId)
+      continue
+    }
+    if (merged.some((item) => item.id === countryId)) {
+      pendingUpsertedHistorical.delete(countryId)
+      continue
+    }
+    merged = mergeById(merged, record.country)
+  }
+  return merged
+}
+
+function applyPendingCountryUpserts(
+  fetchedList: CountryResponseDto[],
+): CountryResponseDto[] {
+  if (pendingUpsertedCountries.size === 0) return fetchedList
+  const sessionKey = currentSessionKey()
+  const now = Date.now()
+  let merged = fetchedList
+  for (const [countryId, record] of pendingUpsertedCountries.entries()) {
+    if (record.session !== sessionKey || now - record.at >= CACHE_TTL_MS) {
+      pendingUpsertedCountries.delete(countryId)
+      continue
+    }
+    if (merged.some((item) => item.id === countryId)) {
+      pendingUpsertedCountries.delete(countryId)
+      continue
+    }
+    merged = mergeById(merged, record.country)
+  }
+  return merged
+}
+
+/**
+ * 사건 등록 중(인라인 AI 초안 등록·피커 내 역사국가 등록 등) 새로 만든 역사국가를
+ * 마운트된 모든 `useFormEntities` 인스턴스와 전역 스냅샷에 0ms 즉시 반영한다.
+ */
+export function upsertFormHistoricalCountry(
+  country: HistoricalCountryResponseDto,
+): void {
+  const sessionKey = currentSessionKey()
+  pendingUpsertedHistorical.set(country.id, {
+    session: sessionKey,
+    country,
+    at: Date.now(),
+  })
+  if (cachedSnapshot && cachedFor === sessionKey) {
+    cachedSnapshot = {
+      ...cachedSnapshot,
+      availableHistoricalCountries: mergeById(
+        cachedSnapshot.availableHistoricalCountries,
+        country,
+      ),
+    }
+  }
+  subscribers.forEach((subscriber) => {
+    if (subscriber.requestedKeys.has('historicalCountries')) {
+      subscriber.upsertHistoricalCountry(country)
+    }
+  })
+}
+
+/**
+ * 새로 만든 현대 국가를 마운트된 모든 `useFormEntities` 인스턴스와 전역 스냅샷에 즉시 반영한다.
+ */
+export function upsertFormCountry(country: CountryResponseDto): void {
+  const sessionKey = currentSessionKey()
+  pendingUpsertedCountries.set(country.id, {
+    session: sessionKey,
+    country,
+    at: Date.now(),
+  })
+  if (cachedSnapshot && cachedFor === sessionKey) {
+    cachedSnapshot = {
+      ...cachedSnapshot,
+      availableCountries: mergeById(cachedSnapshot.availableCountries, country),
+    }
+  }
+  subscribers.forEach((subscriber) => {
+    if (subscriber.requestedKeys.has('countries')) {
+      subscriber.upsertCountry(country)
+    }
+  })
+}
+
+/**
+ * 지정한 엔티티(생략 시 전체)의 60초 모듈 캐시를 만료시키고,
+ * 현재 마운트된 `useFormEntities` 인스턴스가 해당 키를 백그라운드에서 다시 불러오게 한다.
+ */
+export function invalidateFormEntities(
+  keys: readonly FormEntityKey[] = ALL_FORM_ENTITY_KEYS,
+): void {
+  if (keys.length === 0) return
+  cachedAt = 0
+  subscribers.forEach((subscriber) => {
+    const overlapping = keys.filter((key) => subscriber.requestedKeys.has(key))
+    if (overlapping.length > 0) {
+      subscriber.reloadKeys(overlapping)
+    }
+  })
+}
+
 const currentSessionKey = (): string | null => useSessionStore.getState().token ?? null
 
 /** 지금 세션의 신선한 캐시만 쓴다 */
@@ -109,10 +259,14 @@ const LOADERS: {
     snapshot.availablePersons = await getAllPersons()
   },
   countries: async (snapshot) => {
-    snapshot.availableCountries = await getAllCountries()
+    snapshot.availableCountries = applyPendingCountryUpserts(
+      await getAllCountries(),
+    )
   },
   historicalCountries: async (snapshot) => {
-    snapshot.availableHistoricalCountries = await getAllHistoricalCountries()
+    snapshot.availableHistoricalCountries = applyPendingHistoricalUpserts(
+      await getAllHistoricalCountries(),
+    )
   },
   militaryUnits: async (snapshot) => {
     snapshot.availableMilitaryUnits = await militaryUnitApi.getAll()
@@ -153,6 +307,10 @@ export const useFormEntities = (options?: UseFormEntitiesOptions) => {
   const requestedKeys = useMemo(
     () => onlyKey.split(',') as FormEntityKey[],
     [onlyKey],
+  )
+  const requestedKeySet = useMemo(
+    () => new Set<FormEntityKey>(requestedKeys),
+    [requestedKeys],
   )
   const isFullLoad = requestedKeys.length === ALL_FORM_ENTITY_KEYS.length
 
@@ -206,6 +364,61 @@ export const useFormEntities = (options?: UseFormEntitiesOptions) => {
   useEffect(() => {
     loadEntities()
   }, [loadEntities])
+
+  useEffect(() => {
+    const subscriber: FormEntitiesSubscriber = {
+      requestedKeys: requestedKeySet,
+      upsertHistoricalCountry: (country) => {
+        setSnapshot((previous) => ({
+          ...previous,
+          availableHistoricalCountries: mergeById(
+            previous.availableHistoricalCountries,
+            country,
+          ),
+        }))
+      },
+      upsertCountry: (country) => {
+        setSnapshot((previous) => ({
+          ...previous,
+          availableCountries: mergeById(previous.availableCountries, country),
+        }))
+      },
+      reloadKeys: (keysToReload) => {
+        void (async () => {
+          const partial = emptySnapshot()
+          const results = await Promise.allSettled(
+            keysToReload.map((key) => LOADERS[key](partial)),
+          )
+          const fulfilledKeys = keysToReload.filter(
+            (_, idx) => results[idx]?.status === 'fulfilled',
+          )
+          if (fulfilledKeys.length === 0) return
+          setSnapshot((previous) => {
+            const next = { ...previous }
+            for (const key of fulfilledKeys) {
+              if (key === 'persons') next.availablePersons = partial.availablePersons
+              else if (key === 'countries') next.availableCountries = partial.availableCountries
+              else if (key === 'historicalCountries') {
+                next.availableHistoricalCountries =
+                  partial.availableHistoricalCountries
+              } else if (key === 'militaryUnits') {
+                next.availableMilitaryUnits = partial.availableMilitaryUnits
+              } else if (key === 'events') next.availableEvents = partial.availableEvents
+              else if (key === 'dynasties') next.availableDynasties = partial.availableDynasties
+              else if (key === 'politicalParties') {
+                next.availablePoliticalParties = partial.availablePoliticalParties
+              }
+            }
+            return next
+          })
+        })()
+      },
+    }
+    subscribers.add(subscriber)
+    return () => {
+      subscribers.delete(subscriber)
+    }
+  }, [requestedKeySet])
 
   return {
     availablePersons: snapshot.availablePersons,

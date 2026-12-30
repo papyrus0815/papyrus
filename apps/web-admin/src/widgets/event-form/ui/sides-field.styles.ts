@@ -1,93 +1,151 @@
 /**
- * 사건 등록 '진영' 칸 — 평평한 진영 열.
+ * 사건 등록 '참여 진영' 1열 풀폭(Full-width) 대립 보드 스타일.
  *
- * 카드·점선 판·VS 막대를 걷어 냈다. 진영마다 위 색 줄 하나와 hairline만 두고, 열 전체가 끌어 놓는 자리다
- * (카드 안 카드 금지). 드문 기능(계파·맞바꾸기)은 ⋯ 메뉴, 소속 칩의 빼기는 마우스를 올릴 때만 보인다.
+ * 중첩 외곽 상자 없이 가로 전체 폭을 쓰면서,
+ * [1진영 / 2진영] 배지 + 상단 2px 진영 구분선 + 진영 간 '── VS ──' 대립선 +
+ * 승리(솔리드 에메랄드 '✓ 승리') vs 패배(로즈 틴트 '패배') 비대칭 고대비 토글로
+ * 누가 어느 편이고 누가 이겼는지 한눈에 드러낸다.
  */
 import styled, { css } from 'styled-components'
 
 import type { SideOutcome } from '@/shared/api/event-sides'
 import * as S from '@/pages/events/create/event-create.styles'
 
-/** '#rrggbb' + 투명도(0~1) → '#rrggbbaa'. 진영 색은 늘 6자리 hex */
-const tint = (hex: string, alpha: number) =>
-  `${hex}${Math.round(alpha * 255)
-    .toString(16)
-    .padStart(2, '0')}`
+export const SidesCanvas = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0 8px;
+  min-width: 0;
+`
 
-/* ── 위 줄: 미배정 + 진영 설정 ── */
+export const SidesHeaderBar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+`
+
+export const SidesHeaderLeft = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+`
+
+export const SidesHeaderTitle = styled.span`
+  font-size: 13.5px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+/* ── 미배정 바 (직관적인 '1진영 · 2진영' 원클릭 배정 버튼) ── */
 
 export const BoardTopRow = styled.div<{ $dragOver?: boolean }>`
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 2px 0 10px;
-  border-radius: 8px;
-  background: ${({ $dragOver, theme }) => ($dragOver ? `${theme.colors.primary}10` : 'transparent')};
-  transition: background 0.14s ease;
+  gap: 10px;
+  padding: 4px 0 12px;
+  border-bottom: 1px dashed ${({ theme }) => theme.colors.border.default};
+  background: ${({ $dragOver, theme }) =>
+    $dragOver
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.04)'
+        : 'rgba(15, 23, 42, 0.03)'
+      : 'transparent'};
 `
 
 export const Tray = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
   flex: 1;
 `
 
 export const TrayLabel = styled.span`
-  margin-right: 2px;
   font-size: 12px;
-  font-weight: 650;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-export const TrayHint = styled.span`
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  margin-right: 4px;
 `
 
 export const TrayChip = styled.span`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 6px 0 10px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+  gap: 3px;
+  height: 30px;
+  padding: 0 5px 0 3px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: transparent;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 650;
   color: ${({ theme }) => theme.colors.text.primary};
   cursor: grab;
 
   &:active {
     cursor: grabbing;
   }
+`
+
+export const TrayChipMain = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 5px 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.primary};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
 
   svg {
     flex: 0 0 auto;
     color: ${({ theme }) => theme.colors.text.tertiary};
   }
+
+  &:hover {
+    color: ${({ theme }) => S.activeInk(theme)};
+  }
 `
 
-/** 미배정 칩 끝의 진영 점 — 누르면 그 진영으로 */
+/** 미배정 항목 옆의 명확한 '1진영' · '2진영' 배정 버튼 */
 export const SlotDot = styled.button<{ $color: string }>`
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  border: 2px solid ${({ $color }) => $color};
-  border-radius: 50%;
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 5px;
+  background: ${({ $color, theme }) =>
+    `color-mix(in srgb, ${$color} ${theme.mode === 'dark' ? 22 : 11}%, transparent)`};
+  color: ${({ $color, theme }) =>
+    theme.mode === 'dark'
+      ? `color-mix(in srgb, ${$color} 68%, #ffffff)`
+      : $color};
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.12s ease, transform 0.12s ease;
+  transition: background 0.12s ease, color 0.12s ease;
 
   &:hover,
   &:focus-visible {
     outline: none;
     background: ${({ $color }) => $color};
-    transform: scale(1.12);
+    color: #ffffff;
   }
 `
 
@@ -96,81 +154,169 @@ export const TopControls = styled.div`
   align-items: center;
   gap: 4px;
   flex: 0 0 auto;
+  margin-left: auto;
 `
 
 export const QuietLinkBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   height: 26px;
-  padding: 0 8px;
+  padding: 0 9px;
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
 
   &:hover,
   &:focus-visible {
     outline: none;
-    color: ${({ theme }) => S.activeInk(theme)};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(15, 23, 42, 0.05)'};
   }
 `
 
-/* ── 진영 열 ── */
+/* ── 1열 풀폭 진영 행 & 진영 간 VS 대립 구분선 ── */
 
 export const SideColumns = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 4px 24px;
-  min-width: 0;
-`
-
-export const SideColumn = styled.div<{ $color: string; $dragOver?: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   min-width: 0;
-  padding: 10px 0 12px;
-  border-top: 2px solid ${({ $color }) => $color};
-  border-radius: 0 0 8px 8px;
-  background: ${({ $color, $dragOver }) => ($dragOver ? tint($color, 0.07) : 'transparent')};
-  transition: background 0.14s ease;
 `
 
-export const SideHead = styled.div`
+export const VsDivider = styled.div`
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
+  margin: 14px 0;
+  user-select: none;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: ${({ theme }) => theme.colors.border.light};
+  }
+
+  span {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+`
+
+export const SideColumn = styled.div<{
+  $color: string
+  $dragOver?: boolean
+  $selected?: boolean
+}>`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 0 6px;
+  border-top: 2px solid ${({ $color }) => $color};
+  border-radius: 0;
+  background: ${({ $dragOver, theme }) =>
+    $dragOver
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.04)'
+        : 'rgba(15, 23, 42, 0.025)'
+      : 'transparent'};
+  outline: ${({ $dragOver, theme }) =>
+    $dragOver ? `1.5px dashed ${theme.colors.border.default}` : 'none'};
+  outline-offset: 4px;
+`
+
+export const SideHead = styled.div<{ $selected?: boolean }>`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   min-width: 0;
 `
 
-/** 진영 이름 — 비워 두면 '○○ 측'으로 저장되므로, 그 자동 이름은 진하게 보인다 */
+export const SideHeadRight = styled.div`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+`
+
+/** 한눈에 읽히는 '1진영' · '2진영' 식별 배지 */
+export const CampBadge = styled.button<{ $color: string; $selected?: boolean }>`
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: ${({ $color, $selected, theme }) =>
+    $selected
+      ? $color
+      : `color-mix(in srgb, ${$color} ${theme.mode === 'dark' ? 22 : 12}%, transparent)`};
+  color: ${({ $color, $selected, theme }) =>
+    $selected
+      ? '#ffffff'
+      : theme.mode === 'dark'
+        ? `color-mix(in srgb, ${$color} 70%, #ffffff)`
+        : $color};
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+
+  &:hover {
+    background: ${({ $color, $selected, theme }) =>
+      $selected
+        ? $color
+        : `color-mix(in srgb, ${$color} ${theme.mode === 'dark' ? 30 : 18}%, transparent)`};
+  }
+`
+
 export const SideNameField = styled.input<{ $color: string; $autoName?: boolean }>`
-  flex: 1;
+  flex: 1 1 200px;
   min-width: 0;
   height: 30px;
-  padding: 0 2px;
+  padding: 0 4px;
   border: none;
   border-bottom: 1px solid transparent;
   border-radius: 0;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
-  font-size: 14.5px;
-  font-weight: 700;
+  font-size: 15.5px;
+  font-weight: 800;
   letter-spacing: -0.015em;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.14s ease;
 
   &::placeholder {
     color: ${({ theme, $autoName }) =>
       $autoName ? theme.colors.text.secondary : S.getC(theme).text.muted};
-    font-weight: ${({ $autoName }) => ($autoName ? 700 : 600)};
+    font-weight: ${({ $autoName }) => ($autoName ? 700 : 550)};
   }
 
   &:hover {
-    border-bottom-color: ${({ theme }) => S.getC(theme).border.default};
+    border-bottom-color: ${({ theme }) => theme.colors.border.default};
   }
 
   &:focus,
@@ -180,46 +326,91 @@ export const SideNameField = styled.input<{ $color: string; $autoName?: boolean 
   }
 `
 
-const outcomeTone = (outcome: SideOutcome | '' | null | undefined, dark: boolean) => {
-  if (outcome === 'VICTORY') return { line: '#10b981', fill: dark ? 'rgba(16,185,129,0.2)' : 'rgba(16,185,129,0.1)', text: dark ? '#34d399' : '#047857' }
-  if (outcome === 'DEFEAT') return { line: '#ef4444', fill: dark ? 'rgba(239,68,68,0.2)' : 'rgba(239,68,68,0.08)', text: dark ? '#f87171' : '#b91c1c' }
-  if (outcome) return { line: '#f59e0b', fill: dark ? 'rgba(245,158,11,0.2)' : 'rgba(245,158,11,0.1)', text: dark ? '#fbbf24' : '#b45309' }
-  return null
+export const OutcomePillRow = styled.div`
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.05)'
+      : 'rgba(15, 23, 42, 0.045)'};
+`
+
+const activeOutcomeStyles = (outcome: SideOutcome, dark: boolean) => {
+  if (outcome === 'VICTORY') {
+    return css`
+      background: ${dark ? '#10b981' : '#059669'};
+      color: ${dark ? '#022c22' : '#ffffff'};
+      border-color: transparent;
+      font-weight: 800;
+    `
+  }
+  if (outcome === 'DEFEAT') {
+    return css`
+      background: ${dark ? 'rgba(244, 63, 94, 0.24)' : 'rgba(225, 29, 72, 0.12)'};
+      color: ${dark ? '#fda4af' : '#be123c'};
+      border-color: ${dark ? 'rgba(251, 113, 133, 0.4)' : 'rgba(225, 29, 72, 0.32)'};
+      font-weight: 800;
+    `
+  }
+  if (outcome === 'DRAW') {
+    return css`
+      background: ${dark ? 'rgba(245, 158, 11, 0.22)' : 'rgba(217, 119, 6, 0.13)'};
+      color: ${dark ? '#fcd34d' : '#b45309'};
+      border-color: ${dark ? 'rgba(251, 191, 36, 0.38)' : 'rgba(217, 119, 6, 0.3)'};
+      font-weight: 750;
+    `
+  }
+  return css`
+    background: ${dark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(71, 85, 105, 0.11)'};
+    color: ${dark ? '#cbd5e1' : '#334155'};
+    border-color: ${dark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(71, 85, 105, 0.26)'};
+    font-weight: 750;
+  `
 }
 
-/** 결과 — 칩 넷 대신 고르는 칸 하나. 고르면 그 결과 색으로 */
-export const OutcomeSelect = styled.select<{ $outcome?: SideOutcome | '' | null }>`
-  flex: 0 0 auto;
-  height: 24px;
-  padding: 0 22px 0 9px;
-  border-radius: 999px;
-  appearance: none;
+export const OutcomePill = styled.button<{
+  $outcome: SideOutcome
+  $active: boolean
+}>`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 25px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
   font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  ${({ $outcome, theme }) => {
-    const tone = outcomeTone($outcome, theme.mode === 'dark')
-    return tone
-      ? css`
-          border: 1px solid ${tone.line};
-          background-color: ${tone.fill};
-          color: ${tone.text};
-        `
-      : css`
-          border: 1px solid ${S.getC(theme).border.light};
-          background-color: transparent;
-          color: ${theme.colors.text.tertiary};
-        `
-  }}
+  transition: background 0.13s ease, color 0.13s ease, border-color 0.13s ease;
 
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
-    outline-offset: 1px;
-  }
+  ${({ $outcome, $active, theme }) =>
+    $active
+      ? activeOutcomeStyles($outcome, theme.mode === 'dark')
+      : css`
+          background: transparent;
+          color: ${theme.colors.text.secondary};
+
+          &:hover {
+            color: ${theme.colors.text.primary};
+            background: ${theme.mode === 'dark'
+              ? 'rgba(255, 255, 255, 0.06)'
+              : 'rgba(255, 255, 255, 0.8)'};
+          }
+        `}
+`
+
+export const SideBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 `
 
 export const FactionLine = styled.div`
@@ -227,8 +418,9 @@ export const FactionLine = styled.div`
   align-items: center;
   gap: 6px;
   min-width: 0;
+  max-width: 380px;
   font-size: 12px;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => theme.colors.text.secondary};
 
   select {
     flex: 1;
@@ -236,33 +428,36 @@ export const FactionLine = styled.div`
     height: 28px;
     padding: 0 8px;
     border-radius: 6px;
-    border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-    background: ${({ theme }) => S.getC(theme).background.content};
+    border: 1px solid ${({ theme }) => S.getC(theme).border.light};
+    background: transparent;
     color: ${({ theme }) => theme.colors.text.primary};
     font: inherit;
     font-size: 12px;
   }
 `
 
-/* ── 소속 칩 ── */
+/* ── 소속 주체 칩 (가로 전체 폭에 여유 있게 한 줄로 흐른다) ── */
 
 export const MemberList = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
+  gap: 7px;
+  min-width: 4px;
 `
 
 export const MemberChip = styled.span<{ $color: string }>`
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  height: 28px;
-  padding: 0 3px 0 0;
-  border-radius: 999px;
-  border: 1px solid ${({ $color }) => tint($color, 0.38)};
-  background: ${({ $color, theme }) => tint($color, theme.mode === 'dark' ? 0.16 : 0.06)};
+  height: 30px;
+  padding: 0 5px 0 0;
+  border-radius: 8px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.07)'
+      : 'rgba(15, 23, 42, 0.05)'};
   cursor: grab;
 
   &:active {
@@ -276,13 +471,13 @@ export const MemberMain = styled.button`
   gap: 5px;
   min-width: 0;
   height: 100%;
-  padding: 0 4px 0 10px;
+  padding: 0 5px 0 11px;
   border: none;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 650;
   cursor: inherit;
 
   &:not(:disabled) {
@@ -293,7 +488,7 @@ export const MemberMain = styled.button`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 160px;
+    max-width: 260px;
   }
 
   svg {
@@ -302,19 +497,18 @@ export const MemberMain = styled.button`
   }
 `
 
-/** 칩 끝 작은 단추(빼기·시점·소속 인물 불러오기) — 마우스를 올리거나 포커스·활성 시 보인다 */
 export const ChipAction = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: 5px;
   background: transparent;
   color: ${({ theme, $active }) =>
-    $active ? theme.colors.primary : theme.colors.text.tertiary};
+    $active ? theme.colors.text.primary : theme.colors.text.tertiary};
   cursor: pointer;
   opacity: ${({ $active }) => ($active ? 1 : 0)};
   transition: opacity 0.12s ease, color 0.12s ease;
@@ -335,45 +529,55 @@ export const ChipAction = styled.button<{ $active?: boolean }>`
 `
 
 export const ColumnHint = styled.span`
-  font-size: 12px;
+  font-size: 12.5px;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
-export const AddLink = styled.button`
-  align-self: flex-start;
-  height: 24px;
-  padding: 0 2px;
+export const AddLink = styled.button<{ $color?: string }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 9px;
   border: none;
+  border-radius: 6px;
   background: transparent;
-  color: ${({ theme }) => theme.colors.text.tertiary};
+  color: ${({ theme }) => theme.colors.text.secondary};
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
 
   &:hover,
   &:focus-visible {
     outline: none;
-    color: ${({ theme }) => S.activeInk(theme)};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(15, 23, 42, 0.05)'};
   }
 `
 
 export const QuickWrap = styled.div`
   position: relative;
   min-width: 0;
+  max-width: 400px;
 `
 
 export const QuickInput = styled.input`
   width: 100%;
   min-width: 0;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 7px;
   border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) => S.getC(theme).background.content};
+  background: transparent;
   color: ${({ theme }) => theme.colors.text.primary};
   font-family: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
 
   &::placeholder {
     color: ${({ theme }) => S.getC(theme).text.muted};
@@ -382,17 +586,13 @@ export const QuickInput = styled.input`
   &:focus,
   &:focus-visible {
     outline: none;
-    border-color: ${({ theme }) => theme.colors.primary};
+    border-color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 
-/** 진영 배정을 풀 때 끌어 놓는 자리 — 미배정이 없을 때 끄는 동안만 */
 export const UnassignDrop = styled.div<{ $dragOver?: boolean }>`
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-top: 1px solid ${({ theme }) => S.getC(theme).border.light};
-  border-radius: 0 0 8px 8px;
-  background: ${({ $dragOver, theme }) => ($dragOver ? `${theme.colors.primary}10` : 'transparent')};
+  padding: 6px 0;
+  border-top: 1px dashed ${({ theme }) => theme.colors.border.light};
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
@@ -401,10 +601,10 @@ export const PeriodPanel = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 9px 10px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) => S.getC(theme).background.content};
+  max-width: 520px;
+  padding: 8px 0 4px;
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: transparent;
 `
 
 export const PeriodPanelHead = styled.div`
@@ -419,7 +619,7 @@ export const PeriodPanelHead = styled.div`
 
 export const PeriodPanelGrid = styled.div`
   display: grid;
-  grid-template-columns: minmax(96px, 118px) minmax(0, 1fr);
+  grid-template-columns: minmax(96px, 128px) minmax(0, 1fr);
   gap: 6px 8px;
   align-items: center;
 `
@@ -439,12 +639,11 @@ export const PeriodField = styled.label`
   input {
     width: 100%;
     min-width: 0;
-    height: 27px;
+    height: 28px;
     padding: 0 8px;
     border-radius: 6px;
-    border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-    background: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(0, 0, 0, 0.2)' : '#ffffff'};
+    border: 1px solid ${({ theme }) => S.getC(theme).border.light};
+    background: transparent;
     color: ${({ theme }) => theme.colors.text.primary};
     font: inherit;
     font-size: 12px;
@@ -452,7 +651,7 @@ export const PeriodField = styled.label`
     &:focus,
     &:focus-visible {
       outline: none;
-      border-color: ${({ theme }) => theme.colors.primary};
+      border-color: ${({ theme }) => theme.colors.text.primary};
     }
   }
 `
@@ -467,8 +666,11 @@ export const PeriodPanelActions = styled.div`
     height: 24px;
     padding: 0 9px;
     border-radius: 6px;
-    border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-    background: transparent;
+    border: none;
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(15, 23, 42, 0.06)'};
     color: ${({ theme }) => theme.colors.text.secondary};
     font: inherit;
     font-size: 11.5px;
@@ -480,15 +682,14 @@ export const PeriodPanelActions = styled.div`
     }
 
     &[data-primary] {
-      border-color: transparent;
-      background: ${({ theme }) => theme.colors.primary};
-      color: #ffffff;
+      background: ${({ theme }) => theme.colors.text.primary};
+      color: ${({ theme }) => theme.colors.background.primary};
     }
 
     &[data-clear] {
       margin-right: auto;
-      padding: 0 6px;
-      border-color: transparent;
+      padding: 0 4px;
+      background: transparent;
       color: ${({ theme }) => theme.colors.text.tertiary};
     }
   }

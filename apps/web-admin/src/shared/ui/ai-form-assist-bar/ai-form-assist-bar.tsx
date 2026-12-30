@@ -303,6 +303,8 @@ export interface AiFormAssistPanelProps {
   diagnosticNotes?: ReadonlyArray<string>
   auditLogHref?: string
   onUndo?: () => void
+  /** 우측 고정 스튜디오 사이드바처럼 상시 열려 있는 곳에서는 닫기(✕) 버튼을 숨긴다 */
+  hideCloseButton?: boolean
 }
 
 export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
@@ -322,6 +324,7 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
   diagnosticNotes = [],
   auditLogHref = '/ai-copilot?tab=eval',
   onUndo,
+  hideCloseButton = false,
 }) => {
   const [inputText, setInputText] = useState('')
   const [diagExpanded, setDiagExpanded] = useState(false)
@@ -395,15 +398,17 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
             ariaLabel="AI 모델 선택"
           />
 
-          <CloseIconBtn
-            type="button"
-            onClick={onClose}
-            disabled={loading}
-            aria-label="AI 초안 도우미 닫기"
-            title="닫기"
-          >
-            <FiX size={15} />
-          </CloseIconBtn>
+          {!hideCloseButton && (
+            <CloseIconBtn
+              type="button"
+              onClick={onClose}
+              disabled={loading}
+              aria-label="AI 초안 도우미 닫기"
+              title="닫기"
+            >
+              <FiX size={15} />
+            </CloseIconBtn>
+          )}
         </TopRightControls>
       </SectionTopRow>
 
@@ -491,7 +496,7 @@ export const AiFormAssistPanel: React.FC<AiFormAssistPanelProps> = ({
                 type="button"
                 disabled={loading}
                 aria-label="비우기"
-                title="비우기 — 예시가 다시 보입니다"
+                title={examples.length > 0 ? '비우기 — 예시가 다시 보입니다' : '비우기'}
                 onClick={() => {
                   setInputText('')
                   textareaRef.current?.focus()

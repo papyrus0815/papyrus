@@ -23,9 +23,14 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { onContentRegistered } from '@/entities/gamification'
+import {
+  invalidateFormEntities,
+  upsertFormHistoricalCountry,
+} from '@/entities/event-form/model'
 import * as historicalCountriesApi from '@/shared/api/historical-countries'
 import type {
   CreateHistoricalCountryDto,
+  HistoricalCountryResponseDto,
   UpdateHistoricalCountryDto,
 } from '@/shared/api/historical-countries'
 import { countryKeys } from '@/features/country/api'
@@ -34,13 +39,13 @@ import { countryKeys } from '@/features/country/api'
 function invalidateLinkedHistoricalByModernCountry(queryClient: QueryClient) {
   queryClient.invalidateQueries({
     predicate: (query) => {
-      const k = query.queryKey
+      const queryKey = query.queryKey
       return (
-        Array.isArray(k) &&
-        k.length === 3 &&
-        k[0] === 'countries' &&
-        typeof k[1] === 'string' &&
-        k[2] === 'historical-countries'
+        Array.isArray(queryKey) &&
+        queryKey.length === 3 &&
+        queryKey[0] === 'countries' &&
+        typeof queryKey[1] === 'string' &&
+        queryKey[2] === 'historical-countries'
       )
     },
   })
@@ -56,7 +61,8 @@ function invalidateLinkedHistoricalByModernCountry(queryClient: QueryClient) {
 export const historicalCountryKeys = {
   all: ['historical-countries'] as const,
   lists: () => [...historicalCountryKeys.all, 'list'] as const,
-  list: (filters?: any) => [...historicalCountryKeys.lists(), filters] as const,
+  list: (filters?: unknown) =>
+    [...historicalCountryKeys.lists(), filters] as const,
   details: () => [...historicalCountryKeys.all, 'detail'] as const,
   detail: (id: string) => [...historicalCountryKeys.details(), id] as const,
 }
@@ -130,17 +136,39 @@ export function useCreateHistoricalCountry() {
     mutationFn: (data: CreateHistoricalCountryDto) =>
       historicalCountriesApi.createHistoricalCountry(data),
     onSuccess: (created) => {
+      if (created?.id) {
+        upsertFormHistoricalCountry(created)
+        queryClient.setQueriesData<HistoricalCountryResponseDto[]>(
+          { queryKey: historicalCountryKeys.all },
+          (oldList) => {
+            if (!Array.isArray(oldList)) return oldList
+            return oldList.some((entry) => entry.id === created.id)
+              ? oldList
+              : [created, ...oldList]
+          },
+        )
+      }
+      invalidateFormEntities(['historicalCountries', 'countries'])
       // 역사적 국가 목록 갱신 (전체 prefix로 entities/features 모두 반영)
       queryClient.invalidateQueries({
         queryKey: historicalCountryKeys.all,
       })
-      // 연대표 페이지의 현대 국가 목록(역사적 국가 중첩) 갱신
-      queryClient.invalidateQueries({ queryKey: countryKeys.lists() })
+      queryClient.invalidateQueries({
+        queryKey: ['historicalCountries'],
+      })
+      // 현대 국가 목록(['countries'] 및 ['countries', 'list'] 모두 역사적 국가 중첩 포함) 갱신
+      queryClient.invalidateQueries({ queryKey: countryKeys.all })
       invalidateLinkedHistoricalByModernCountry(queryClient)
       // 게이미피케이션 즉시 갱신 + 완성도 보너스 피드백 (썸네일·설명·명칭유래)
-      const h = created as { thumbnailUrl?: string | null; description?: string | null; nameOrigin?: string | null }
+      const histRecord = created as {
+        thumbnailUrl?: string | null
+        description?: string | null
+        nameOrigin?: string | null
+      }
       onContentRegistered(
-        (h?.thumbnailUrl ? 1 : 0) + (h?.description ? 1 : 0) + (h?.nameOrigin ? 1 : 0),
+        (histRecord?.thumbnailUrl ? 1 : 0) +
+          (histRecord?.description ? 1 : 0) +
+          (histRecord?.nameOrigin ? 1 : 0),
       )
     },
   })
@@ -172,14 +200,18 @@ export function useUpdateHistoricalCountry() {
       id: string
       data: UpdateHistoricalCountryDto
     }) => historicalCountriesApi.updateHistoricalCountry(id, data),
-    onSuccess: (_, variables) => {
+    onSuccess: (updated, variables) => {
+      if (updated?.id) {
+        upsertFormHistoricalCountry(updated)
+      }
+      invalidateFormEntities(['historicalCountries', 'countries'])
       queryClient.invalidateQueries({
         queryKey: historicalCountryKeys.all,
       })
       queryClient.invalidateQueries({
         queryKey: historicalCountryKeys.detail(variables.id),
       })
-      queryClient.invalidateQueries({ queryKey: countryKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: countryKeys.all })
       invalidateLinkedHistoricalByModernCountry(queryClient)
     },
   })
@@ -207,10 +239,11 @@ export function useDeleteHistoricalCountry() {
     mutationFn: (id: string) =>
       historicalCountriesApi.deleteHistoricalCountry(id),
     onSuccess: () => {
+      invalidateFormEntities(['historicalCountries', 'countries'])
       queryClient.invalidateQueries({
         queryKey: historicalCountryKeys.all,
       })
-      queryClient.invalidateQueries({ queryKey: countryKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: countryKeys.all })
       invalidateLinkedHistoricalByModernCountry(queryClient)
     },
   })

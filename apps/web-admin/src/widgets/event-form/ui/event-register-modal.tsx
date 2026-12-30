@@ -23,7 +23,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { FiArrowLeft, FiArrowRight, FiRotateCcw } from 'react-icons/fi'
+import {
+  FiArrowLeft,
+  FiArrowRight,
+  FiArrowUpRight,
+  FiRotateCcw,
+} from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import styled, { css, keyframes } from 'styled-components'
 
@@ -308,6 +313,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     missingCount,
     draftSavedAt,
     parentEventTitle,
+    parentPhaseTitle,
     relatedEventsCount,
     participantsSectionCount,
     contextSectionCount,
@@ -373,6 +379,12 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
       ? parentEventTitle !== undefined
         ? parentEventTitle
         : (initialParent?.title ?? null)
+      : null
+  const activeParentPhaseTitle =
+    !isEditMode
+      ? parentPhaseTitle !== undefined
+        ? parentPhaseTitle
+        : (initialParent?.phaseTitle ?? null)
       : null
   const activeRelatedCount =
     !isEditMode
@@ -697,6 +709,55 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     refetchMountedLists()
   }, [onClose, refetchMountedLists])
 
+  /**
+   * 빠른 등록 모달에서 전용 2단 AI 스튜디오 페이지(`/events/create`)로 전환.
+   * 작성 중이던 입력 스냅샷은 localStorage 초안에 즉시 기록하고 `?handoff=1`로 넘겨 자동 복원한다.
+   */
+  const handleOpenFullStudioPage = useCallback(() => {
+    if (isSubmitting || isEditMode) return
+    const flushed = Boolean(formRef.current?.flushDraftToStorage?.())
+    markDirty(false)
+    onClose()
+
+    let returnPath = pathKeys.events.root()
+    if (typeof window !== 'undefined') {
+      const nextSearch = new URLSearchParams(window.location.search)
+      nextSearch.delete('eventForm')
+      const searchStr = nextSearch.toString()
+      returnPath = `${window.location.pathname}${searchStr ? `?${searchStr}` : ''}`
+    }
+
+    const targetUrl = flushed
+      ? `${pathKeys.events.create()}?handoff=1`
+      : pathKeys.events.create()
+
+    navigate(targetUrl, {
+      state: {
+        from: returnPath,
+        initialParent,
+        initialDomain: formState.selectedDomain || initialDomain,
+        initialEventType: formState.selectedEventType ?? initialEventType,
+        initialCountries,
+        initialRelatedEvents,
+        initialSeriesPrefill,
+      },
+    })
+  }, [
+    formState.selectedDomain,
+    formState.selectedEventType,
+    initialCountries,
+    initialDomain,
+    initialEventType,
+    initialParent,
+    initialRelatedEvents,
+    initialSeriesPrefill,
+    isEditMode,
+    isSubmitting,
+    markDirty,
+    navigate,
+    onClose,
+  ])
+
   return (
     <>
       <StyledRegisterModal
@@ -711,12 +772,15 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
             {activeParentTitle && (
               <HeaderContextBadge
                 type="button"
-                aria-label={`상위 사건: ${activeParentTitle} (맥락 섹션으로 이동)`}
-                title={`상위 사건 '${activeParentTitle}'의 하위 사건으로 등록합니다 (클릭 시 맥락 섹션으로 이동)`}
+                aria-label={`상위 사건: ${activeParentTitle}${activeParentPhaseTitle ? ` (${activeParentPhaseTitle})` : ''} (맥락 섹션으로 이동)`}
+                title={`상위 사건 '${activeParentTitle}'${activeParentPhaseTitle ? ` (${activeParentPhaseTitle})` : ''}의 하위 사건으로 등록합니다 (클릭 시 맥락 섹션으로 이동)`}
                 onClick={() => scrollToSection('event-form-group-context')}
               >
                 <span>↳</span>
-                <HeaderContextBadgeText>{activeParentTitle} 하위</HeaderContextBadgeText>
+                <HeaderContextBadgeText>
+                  {activeParentTitle}
+                  {activeParentPhaseTitle ? ` › ${activeParentPhaseTitle}` : ''} 하위
+                </HeaderContextBadgeText>
               </HeaderContextBadge>
             )}
             {activeRelatedCount > 0 && (
@@ -913,6 +977,17 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 formRef.current?.toggleAiAssist?.()
               }}
             />
+            {!isEditMode && (
+              <HeaderStudioLinkBtn
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleOpenFullStudioPage}
+                title="작성 중인 내용을 그대로 들고 우측 고정 AI 사이드바가 있는 전체 화면 등록 페이지(/events/create)로 전환합니다"
+              >
+                <span>전체 화면</span>
+                <FiArrowUpRight size={13} aria-hidden="true" />
+              </HeaderStudioLinkBtn>
+            )}
             {/* 2단 분할·좌우 비율·초기화 — 머리 막대에 버튼 7개가 늘어서던 것을 더보기 하나로 */}
             {!isStageIntro && (
               <RegisterModalMoreMenu
@@ -1164,6 +1239,27 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
         onViewDetail={handleViewDetail}
         onViewDetailWithAi={handleViewDetailWithAi}
         onRegisterAnother={isEditMode ? undefined : handleRegisterAnother}
+        parentContext={
+          !isEditMode && initialParent
+            ? { id: initialParent.id, title: initialParent.title }
+            : null
+        }
+        onReturnToParent={
+          !isEditMode &&
+          initialParent &&
+          (typeof window === 'undefined' ||
+            !window.location.pathname.includes(initialParent.id))
+            ? () => {
+                setSavedEventId(null)
+                markDirty(false)
+                onClose()
+                navigate(
+                  `${pathKeys.events.detail(initialParent.id)}#narrative`,
+                  { viewTransition: true },
+                )
+              }
+            : undefined
+        }
         onClose={handleCloseAfterSave}
       />
     </>
@@ -1786,4 +1882,38 @@ const ProgressCount = styled.span`
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
+`
+
+const HeaderStudioLinkBtn = styled.button`
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.14)'
+        : 'rgba(15, 23, 42, 0.12)'};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.04)'};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 `

@@ -7,6 +7,7 @@ import {
   FiCamera,
   FiCheck,
   FiClock,
+  FiEdit2,
   FiExternalLink,
   FiFileText,
   FiFlag,
@@ -87,6 +88,7 @@ import { shouldEndFollowStart } from '../lib/event-date-parts'
 import { EventHero, HeroPill } from './event-hero'
 import { CountryTile } from './participant-identity'
 import { EventDateField } from './event-date-field'
+import { periodSpanText } from '../lib/period-span-text'
 import { PlaceMiniMap } from './place-mini-map'
 
 /*
@@ -233,6 +235,15 @@ interface BasicInfoSectionProps {
   setOriginalTitle?: (value: string) => void
   description: string
   setDescription: (value: string) => void
+  /** 개요 설명 전용 경량 AI 작성 · 다듬기 슬롯 */
+  overviewAiSlot?: {
+    loading: boolean
+    canGenerate: boolean
+    hasUndo: boolean
+    onWrite: () => void
+    onPolish: () => void
+    onUndo: () => void
+  }
   startDate: string
   setStartDate: (value: string) => void
   startTime: string
@@ -270,6 +281,8 @@ interface BasicInfoSectionProps {
   availableCountries?: CountryResponseDto[]
   availableHistoricalCountries?: HistoricalCountryResponseDto[]
   onOpenCountryModal?: () => void
+  /** 선택된 참여국 행에서 해당 역사국가의 등록 정보를 바로 편집할 때 호출 */
+  onEditHistoricalParticipant?: (historicalCountryId: string) => void
 
   /**
    * 상위 사건(선택) 슬롯 — '부모에서 가지를 낳는' 트리 등록용. undefined면 행 자체를
@@ -500,8 +513,15 @@ interface BasicInfoSectionProps {
   defaultClassificationCollapsed?: boolean
   /** 4단계 위저드 모달에서 STEP 3 → STEP 4(진영·세부 기록 전용 화면)로 전환하는 핸들러 */
   onGoToStep4?: () => void
-  /** 위저드 단계별 노출 모드 ('step3-core': 기본 정보+참여국만, 'step4-context': 시대 맥락·부가 정보만, 'full': 전체) */
-  wizardViewMode?: 'full' | 'step3-core' | 'step4-context'
+  /** 위저드 단계별 노출 모드 ('step3-core'·'step4-context': 모달 2탭, 'studio-step2~5': 전용 스튜디오 5스텝, 'full': 전체) */
+  wizardViewMode?:
+    | 'full'
+    | 'step3-core'
+    | 'step4-context'
+    | 'studio-step2-basic'
+    | 'studio-step3-countries'
+    | 'studio-step4-actors'
+    | 'studio-step5-context'
 }
 
 interface DomainPlaySpec {
@@ -636,6 +656,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   setOriginalTitle,
   description,
   setDescription,
+  overviewAiSlot,
   startDate,
   setStartDate,
   startTime,
@@ -660,6 +681,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   availableCountries = [],
   availableHistoricalCountries = [],
   onOpenCountryModal,
+  onEditHistoricalParticipant,
   parentEventSlot,
   eventSeriesSlot,
   relatedEventsSlot,
@@ -824,6 +846,11 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   const [isLocationQuickDismissed, setIsLocationQuickDismissed] = useState(true)
   const [isClassificationCollapsed, setIsClassificationCollapsed] =
     useState(defaultClassificationCollapsed)
+  useEffect(() => {
+    if (defaultClassificationCollapsed) {
+      setIsClassificationCollapsed(true)
+    }
+  }, [defaultClassificationCollapsed])
   const [focusedRoleDescKey, setFocusedRoleDescKey] = useState<string | null>(
     null,
   )
@@ -1899,6 +1926,16 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     heroStartYear != null && heroEndYear != null && heroEndYear > heroStartYear
       ? heroEndYear - heroStartYear
       : null
+  const periodLineText =
+    startDate && endDate && !getDateError()
+      ? periodSpanText({
+          dayDiff: calculateDaysDifference(),
+          yearDiff:
+            heroStartYear != null && heroEndYear != null ? heroEndYear - heroStartYear : null,
+          startPrecision: startDatePrecision,
+          endPrecision: endDatePrecision,
+        })
+      : ''
   const heroCountryFlags = relatedCountries
     .map((participant) =>
       participant.countryId
@@ -1918,30 +1955,6 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       : DEFAULT_PLAY_SPEC
   const overviewTextareaRef = useRef<HTMLTextAreaElement>(null)
 
-  const toggleStoryCue = (cue: string) => {
-    playClickSound()
-    const tag = `【${cue}】`
-    if (description.includes(tag)) {
-      const cleaned = description
-        .split('\n')
-        .filter((line) => line.trim() !== tag)
-        .map((line) => line.replace(`${tag} `, '').replace(tag, ''))
-        .join('\n')
-        .trim()
-      setDescription(cleaned)
-      return
-    }
-    const prefix = description.trim() ? `${description.replace(/\s+$/, '')}\n${tag} ` : `${tag} `
-    setDescription(prefix)
-    requestAnimationFrame(() => {
-      const el = overviewTextareaRef.current
-      if (el) {
-        el.focus()
-        el.setSelectionRange(prefix.length, prefix.length)
-      }
-    })
-  }
-
   const domainKeywordCandidates = useMemo(() => {
     if (!activePlaybook.keywordSparks.length) return []
     const existingLower = new Set(keywords.map((k) => k.trim().toLowerCase()))
@@ -1956,7 +1969,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   }, [activePlaybook.keywordSparks, keywords, suggestedKeywords])
   const effectiveSubtypeLabel = selectedTypeLabel || participantsCoreOf
   const heroTopLeft =
-    wizardViewMode === 'step3-core' ? null : (
+    wizardViewMode === 'step3-core' || wizardViewMode === 'studio-step2-basic'
+      ? null
+      : (
       <>
         {onOpenDomainIntro ? (
           <HeroPill
@@ -2047,6 +2062,156 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     </>
   )
 
+  const isStudioFineStep = wizardViewMode.startsWith('studio-')
+
+  const coverStageNode = (
+    <EventCoverStage
+      data-testid="event-cover-field"
+      $hasImage={Boolean(thumbnail)}
+      $dragOver={isCoverDragOver}
+      onClick={(clickEvent) => {
+        if (thumbnail) return
+        if ((clickEvent.target as HTMLElement).closest('button')) return
+        playClickSound()
+        thumbnailInputRef.current?.click()
+      }}
+      onDragOver={(dragEvent) => {
+        if (
+          !Array.from(dragEvent.dataTransfer?.types ?? []).includes('Files')
+        ) {
+          return
+        }
+        dragEvent.preventDefault()
+        if (!isCoverDragOver) setIsCoverDragOver(true)
+      }}
+      onDragLeave={(dragEvent) => {
+        if (
+          !dragEvent.currentTarget.contains(
+            dragEvent.relatedTarget as Node | null,
+          )
+        ) {
+          setIsCoverDragOver(false)
+        }
+      }}
+      onDrop={(dropEvent) => {
+        const file = dropEvent.dataTransfer.files?.[0]
+        if (!file) return
+        dropEvent.preventDefault()
+        setIsCoverDragOver(false)
+        playClickSound()
+        void handleThumbnailUpload(file)
+      }}
+    >
+      {thumbnail ? (
+        <EventCoverFilledFrame>
+          <img
+            key={thumbnail}
+            src={getImageUrl(thumbnail)}
+            alt="사건 대표 이미지 미리보기"
+            onError={() => {
+              if (thumbnail.startsWith('blob:')) {
+                URL.revokeObjectURL(thumbnail)
+              }
+            }}
+          />
+          <EventCoverScrim aria-hidden="true" />
+          <EventCoverOverlayBar>
+            <EventCoverBadge id="event-cover-hint">
+              <FiImage size={12} aria-hidden="true" />
+              <span>
+                {thumbnail.startsWith('blob:')
+                  ? '대표 이미지 업로드 중…'
+                  : '사건 대표 이미지 · 목록 및 상세 상단 배너'}
+              </span>
+            </EventCoverBadge>
+            <EventCoverOverlayActions>
+              <EventCoverOverlayBtn
+                type="button"
+                aria-label="대표 이미지 바꾸기"
+                aria-describedby="event-cover-hint"
+                onClick={() => {
+                  playClickSound()
+                  thumbnailInputRef.current?.click()
+                }}
+              >
+                <FiCamera size={13} aria-hidden="true" />
+                사진 변경
+              </EventCoverOverlayBtn>
+              <EventCoverOverlayBtn
+                type="button"
+                $danger
+                aria-label="썸네일 제거"
+                onClick={() => {
+                  playClickSound()
+                  if (thumbnail.startsWith('blob:')) {
+                    URL.revokeObjectURL(thumbnail)
+                  }
+                  setThumbnail('')
+                  setThumbnailFile(null)
+                  if (thumbnailInputRef.current) {
+                    thumbnailInputRef.current.value = ''
+                  }
+                }}
+              >
+                <FiTrash2 size={13} aria-hidden="true" />
+                삭제
+              </EventCoverOverlayBtn>
+            </EventCoverOverlayActions>
+          </EventCoverOverlayBar>
+        </EventCoverFilledFrame>
+      ) : (
+        <EventCoverEmptyFrame>
+          <EventCoverEmptyLeft>
+            <EventCoverIconFrame aria-hidden="true">
+              <FiImage size={15} />
+            </EventCoverIconFrame>
+            <EventCoverCopyCol>
+              {/* 등록 페이지 5단계는 바로 위에 '대표 이미지 (선택)' 라벨이 있다 */}
+              {isStudioFineStep ? (
+                <strong>사진을 여기에</strong>
+              ) : (
+                <>
+                  <strong>대표 이미지</strong>
+                  <EventCoverEyebrow>선택</EventCoverEyebrow>
+                </>
+              )}
+              <span id="event-cover-hint">
+                끌어 놓기 · ⌘V 붙여넣기 · 10MB 이하
+              </span>
+            </EventCoverCopyCol>
+          </EventCoverEmptyLeft>
+          <CoverMediaBtn
+            type="button"
+            aria-label="대표 이미지 올리기"
+            aria-describedby="event-cover-hint"
+            onClick={() => {
+              playClickSound()
+              thumbnailInputRef.current?.click()
+            }}
+          >
+            <FiCamera size={13} aria-hidden="true" />
+            사진 선택
+          </CoverMediaBtn>
+        </EventCoverEmptyFrame>
+      )}
+    </EventCoverStage>
+  )
+
+  const coverFileInputNode = (
+    <input
+      ref={thumbnailInputRef}
+      type="file"
+      accept="image/*"
+      aria-label="대표 이미지 파일"
+      style={{ display: 'none' }}
+      onChange={(changeEvent) => {
+        const file = changeEvent.target.files?.[0]
+        if (!file) return
+        void handleThumbnailUpload(file)
+      }}
+    />
+  )
+
   const basicGroup = (
       <FormGroup
         id="event-form-group-basic"
@@ -2058,133 +2223,16 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           $step={groupStepNumber(1)}
           $done={requiredDoneCount === 3}
         >
-          기본 정보
+          {groupStepNumber(1) == null && (
+            <FormGroupIcon $tone="#6366f1" aria-hidden="true">
+              <FiFileText size={16} />
+            </FormGroupIcon>
+          )}
+          <span>기본 정보</span>
         </FormGroupTitle>
 
-        {/* 최상단 대표 이미지 스테이지 — 사건명 라벨과 완전히 분리된 전용 사건 커버 프레임 */}
-        <EventCoverStage
-          data-testid="event-cover-field"
-          $hasImage={Boolean(thumbnail)}
-          $dragOver={isCoverDragOver}
-          onClick={(clickEvent) => {
-            if (thumbnail) return
-            if ((clickEvent.target as HTMLElement).closest('button')) return
-            playClickSound()
-            thumbnailInputRef.current?.click()
-          }}
-          onDragOver={(dragEvent) => {
-            if (
-              !Array.from(dragEvent.dataTransfer?.types ?? []).includes('Files')
-            ) {
-              return
-            }
-            dragEvent.preventDefault()
-            if (!isCoverDragOver) setIsCoverDragOver(true)
-          }}
-          onDragLeave={(dragEvent) => {
-            if (
-              !dragEvent.currentTarget.contains(
-                dragEvent.relatedTarget as Node | null,
-              )
-            ) {
-              setIsCoverDragOver(false)
-            }
-          }}
-          onDrop={(dropEvent) => {
-            const file = dropEvent.dataTransfer.files?.[0]
-            if (!file) return
-            dropEvent.preventDefault()
-            setIsCoverDragOver(false)
-            playClickSound()
-            void handleThumbnailUpload(file)
-          }}
-        >
-          {thumbnail ? (
-            <EventCoverFilledFrame>
-              <img
-                key={thumbnail}
-                src={getImageUrl(thumbnail)}
-                alt="사건 대표 이미지 미리보기"
-                onError={() => {
-                  if (thumbnail.startsWith('blob:')) {
-                    URL.revokeObjectURL(thumbnail)
-                  }
-                }}
-              />
-              <EventCoverScrim aria-hidden="true" />
-              <EventCoverOverlayBar>
-                <EventCoverBadge id="event-cover-hint">
-                  <FiImage size={12} aria-hidden="true" />
-                  <span>
-                    {thumbnail.startsWith('blob:')
-                      ? '대표 이미지 업로드 중…'
-                      : '사건 대표 이미지 · 목록 및 상세 상단 배너'}
-                  </span>
-                </EventCoverBadge>
-                <EventCoverOverlayActions>
-                  <EventCoverOverlayBtn
-                    type="button"
-                    aria-label="대표 이미지 바꾸기"
-                    aria-describedby="event-cover-hint"
-                    onClick={() => {
-                      playClickSound()
-                      thumbnailInputRef.current?.click()
-                    }}
-                  >
-                    <FiCamera size={13} aria-hidden="true" />
-                    사진 변경
-                  </EventCoverOverlayBtn>
-                  <EventCoverOverlayBtn
-                    type="button"
-                    $danger
-                    aria-label="썸네일 제거"
-                    onClick={() => {
-                      playClickSound()
-                      if (thumbnail.startsWith('blob:')) {
-                        URL.revokeObjectURL(thumbnail)
-                      }
-                      setThumbnail('')
-                      setThumbnailFile(null)
-                      if (thumbnailInputRef.current) {
-                        thumbnailInputRef.current.value = ''
-                      }
-                    }}
-                  >
-                    <FiTrash2 size={13} aria-hidden="true" />
-                    삭제
-                  </EventCoverOverlayBtn>
-                </EventCoverOverlayActions>
-              </EventCoverOverlayBar>
-            </EventCoverFilledFrame>
-          ) : (
-            <EventCoverEmptyFrame>
-              <EventCoverEmptyLeft>
-                <EventCoverIconFrame aria-hidden="true">
-                  <FiImage size={15} />
-                </EventCoverIconFrame>
-                <EventCoverCopyCol>
-                  <strong>대표 이미지</strong>
-                  <EventCoverEyebrow>선택</EventCoverEyebrow>
-                  <span id="event-cover-hint">
-                    끌어 놓기 · ⌘V 붙여넣기 · 10MB 이하
-                  </span>
-                </EventCoverCopyCol>
-              </EventCoverEmptyLeft>
-              <CoverMediaBtn
-                type="button"
-                aria-label="대표 이미지 올리기"
-                aria-describedby="event-cover-hint"
-                onClick={() => {
-                  playClickSound()
-                  thumbnailInputRef.current?.click()
-                }}
-              >
-                <FiCamera size={13} aria-hidden="true" />
-                사진 선택
-              </CoverMediaBtn>
-            </EventCoverEmptyFrame>
-          )}
-        </EventCoverStage>
+        {/* 최상단 대표 이미지 스테이지 — 5스텝 스튜디오에서는 5단계(맥락·위치·표지)로 옮겨 2단계를 무스크롤 필수 화면으로 유지 */}
+        {wizardViewMode !== 'studio-step2-basic' && coverStageNode}
 
         <EventHero
           src=""
@@ -2198,7 +2246,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           toneRgb={theme.mode === 'dark' ? '229, 229, 229' : '31, 31, 31'}
           Icon={activeDomainTone?.Icon ?? null}
           topLeft={heroTopLeft}
-          footer={heroPills}
+          footer={isStudioFineStep ? undefined : heroPills}
         >
           <HeroTitleBlock $filled={Boolean(title.trim())}>
             <TitleEyebrow htmlFor="event-form-title">
@@ -2230,6 +2278,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 {titleError}
               </S.ErrorMessage>
             )}
+            <SubtitlePair $inline={isStudioFineStep}>
             {setSubtitle && (
               <SubtitleFieldGroup>
                 <SubtitleAssistRow>
@@ -2315,20 +2364,10 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 </SubtitleInputRow>
               </SubtitleFieldGroup>
             )}
+            </SubtitlePair>
           </HeroTitleBlock>
         </EventHero>
-        <input
-          ref={thumbnailInputRef}
-          type="file"
-          accept="image/*"
-          aria-label="대표 이미지 파일"
-          style={{ display: 'none' }}
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (!file) return
-            void handleThumbnailUpload(file)
-          }}
-        />
+        {wizardViewMode !== 'studio-step2-basic' && coverFileInputNode}
         <HeroBelow>
           {titleAiSlot}
           {(titleSuggestionSlot ||
@@ -2504,7 +2543,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             <div>
               기간 <S.Required>*</S.Required>
             </div>
-            {startDate &&
+            {!isStudioFineStep &&
+              startDate &&
               endDate &&
               !getDateError() &&
               (showStartTime && showEndTime ? (
@@ -2526,7 +2566,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 여기서는 일 단위로 셀 수 있을 때(시각까지 넣은 경우)의 일수만 보탠다 */}
           </S.FormLabel>
           <S.FormField>
-            <DateRangeGrid>
+            <DateRangeGrid $pair={isStudioFineStep}>
               <S.DateRangeColumn id="event-form-start-date">
                 <DateColumnHeaderRow>
                   <S.DateRangeLabel>시작</S.DateRangeLabel>
@@ -2619,7 +2659,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                       </DateQuickActions>
                     )}
                 </DateColumnHeaderRow>
-                <DateTimeLine>
+                <DateTimeLine $inline={isStudioFineStep}>
                   <EventDateField
                     anchorId={startDateAnchorId}
                     value={startDate}
@@ -2696,7 +2736,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                     </DateQuickActions>
                   )}
                 </DateColumnHeaderRow>
-                <DateTimeLine>
+                <DateTimeLine $inline={isStudioFineStep}>
                   <EventDateField
                     anchorId={endDateAnchorId}
                     value={endDate}
@@ -2720,6 +2760,20 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   )}
                 </DateTimeLine>
               </S.DateRangeColumn>
+              {isStudioFineStep && (
+                <PeriodLine
+                  $hasStart={Boolean(startDate)}
+                  $hasEnd={Boolean(endDate)}
+                  role="img"
+                  aria-label={`기간 길이: ${periodLineText || '아직 모름'}`}
+                >
+                  <i />
+                  <b />
+                  <span>{periodLineText || '시작과 끝을 적으면 길이가 나옵니다'}</span>
+                  <b />
+                  <i />
+                </PeriodLine>
+              )}
             </DateRangeGrid>
             {(startInputError || endInputError || startDateError || endDateError || getDateError()) && (
               <S.ErrorMessage role="alert">
@@ -2774,126 +2828,126 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           </S.FormField>
         </S.FormRow>
 
-        {/* 분야 — STEP 3 위저드에서는 상단 헤더에 이미 표시되므로 중복 노출하지 않는다 */}
-        {!(
-          wizardViewMode === 'step3-core' &&
-          category &&
-          isClassificationCollapsed
-        ) && (
-          <S.FormRow>
-            <S.FormLabel as="span" id="event-form-category-label">
-              <div>
-                분야 <S.Required>*</S.Required>
-              </div>
-              {category && (
+        {/* 분야 — 접힌 상태에서도 선택된 분야·세부 분야 요약을 한 줄로 보여주고 즉시 변경할 수 있게 한다 */}
+        <S.FormRow>
+          <S.FormLabel as="span" id="event-form-category-label">
+            <div>
+              분야 <S.Required>*</S.Required>
+            </div>
+            {category && !isClassificationCollapsed && (
+              <DateQuickActionBtn
+                type="button"
+                aria-label="분야 및 세부 분야 접기"
+                style={{ marginTop: 4 }}
+                onClick={() => {
+                  playClickSound()
+                  setIsClassificationCollapsed(true)
+                }}
+              >
+                접기
+              </DateQuickActionBtn>
+            )}
+          </S.FormLabel>
+          <S.FormField>
+            {category && isClassificationCollapsed ? (
+              <CollapsedClassificationBar
+                role="region"
+                aria-label="선택된 분야 요약"
+              >
+                <CollapsedClassificationSummary>
+                  {HeroDomainIcon && (
+                    <ClassificationIcon aria-hidden="true">
+                      <HeroDomainIcon size={14} />
+                    </ClassificationIcon>
+                  )}
+                  <CollapsedClassificationBadge>
+                    {EVENT_DOMAINS[category as EventDomainKey]?.label ??
+                      category}
+                  </CollapsedClassificationBadge>
+                  {effectiveSubtypeLabel ? (
+                    <CollapsedClassificationSub>
+                      {' › '}
+                      {effectiveSubtypeLabel}
+                    </CollapsedClassificationSub>
+                  ) : (
+                    <CollapsedClassificationKind>
+                      {' · 세부 분야 미지정'}
+                    </CollapsedClassificationKind>
+                  )}
+                  {kindSlot && (
+                    <CollapsedClassificationKind>
+                      {' · '}
+                      {kindSlot.value === 'COLLECTION'
+                        ? '묶음 사건'
+                        : '단일 사건'}
+                    </CollapsedClassificationKind>
+                  )}
+                </CollapsedClassificationSummary>
                 <DateQuickActionBtn
                   type="button"
-                  aria-label={
-                    isClassificationCollapsed
-                      ? '분야 및 세부 분야 펼치기'
-                      : '분야 및 세부 분야 접기'
-                  }
-                  style={{ marginTop: 4 }}
+                  aria-label="분야 및 세부 분야 펼치기"
                   onClick={() => {
                     playClickSound()
-                    setIsClassificationCollapsed((prev) => !prev)
+                    setIsClassificationCollapsed(false)
                   }}
                 >
-                  {isClassificationCollapsed ? '분류 펼치기' : '분류 접기'}
+                  변경
                 </DateQuickActionBtn>
-              )}
-            </S.FormLabel>
-            <S.FormField>
-              {category && isClassificationCollapsed ? (
-                <CollapsedClassificationBar
-                  role="region"
-                  aria-label="선택된 분야 요약"
-                >
-                  <CollapsedClassificationSummary>
-                    <CollapsedClassificationBadge>
-                      {EVENT_DOMAINS[category as EventDomainKey]?.label ??
-                        category}
-                    </CollapsedClassificationBadge>
-                    {effectiveSubtypeLabel && (
-                      <CollapsedClassificationSub>
-                        {' › '}
-                        {effectiveSubtypeLabel}
-                      </CollapsedClassificationSub>
-                    )}
-                    {kindSlot && (
-                      <CollapsedClassificationKind>
-                        {' · '}
-                        {kindSlot.value === 'COLLECTION'
-                          ? '묶음 사건'
-                          : '단일 사건'}
-                      </CollapsedClassificationKind>
-                    )}
-                  </CollapsedClassificationSummary>
-                  <DateQuickActionBtn
-                    type="button"
-                    onClick={() => {
-                      playClickSound()
-                      setIsClassificationCollapsed(false)
-                    }}
-                  >
-                    변경 · 펼치기
-                  </DateQuickActionBtn>
-                </CollapsedClassificationBar>
-              ) : (
-                <S.CategoryGrid
-                  id="event-form-category-grid"
-                  role="radiogroup"
-                  aria-labelledby="event-form-category-label"
-                  onKeyDown={handleCategoryKeyDown}
-                >
-                  {EVENT_DOMAIN_ORDER.map((key, index) => {
-                    const domain = EVENT_DOMAINS[key]
-                    const Icon = domain.Icon
-                    const isSelected = category === key
-                    return (
-                      <S.CategoryCard
-                        key={key}
-                        ref={(element) => {
-                          categoryButtonsRef.current[index] = element
-                        }}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        aria-pressed={isSelected}
-                        tabIndex={index === categoryTabStop ? 0 : -1}
-                        title={domain.tagline}
-                        style={
-                          {
-                            '--cat-rgb': domain.soft.rgb,
-                            '--cat-text': isDark
-                              ? domain.soft.textDark
-                              : domain.soft.text,
-                            '--cat-accent': isDark ? domain.dark : domain.badge,
-                          } as React.CSSProperties
-                        }
-                        $selected={isSelected}
-                        onClick={() => {
-                          playClickSound()
-                          setCategory(isSelected ? '' : key)
-                        }}
-                      >
-                        <S.CategoryIcon $selected={isSelected}>
-                          <Icon size={13} />
-                        </S.CategoryIcon>
-                        <S.CategoryLabel>{domain.label}</S.CategoryLabel>
-                      </S.CategoryCard>
-                    )
-                  })}
-                </S.CategoryGrid>
-              )}
-              {categoryError && (
-                <S.ErrorMessage id="event-form-category-error" role="alert">
-                  {categoryError}
-                </S.ErrorMessage>
-              )}
-            </S.FormField>
-          </S.FormRow>
-        )}
+              </CollapsedClassificationBar>
+            ) : (
+              <S.CategoryGrid
+                id="event-form-category-grid"
+                role="radiogroup"
+                aria-labelledby="event-form-category-label"
+                onKeyDown={handleCategoryKeyDown}
+              >
+                {EVENT_DOMAIN_ORDER.map((key, index) => {
+                  const domain = EVENT_DOMAINS[key]
+                  const Icon = domain.Icon
+                  const isSelected = category === key
+                  return (
+                    <S.CategoryCard
+                      key={key}
+                      ref={(element) => {
+                        categoryButtonsRef.current[index] = element
+                      }}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      aria-pressed={isSelected}
+                      tabIndex={index === categoryTabStop ? 0 : -1}
+                      title={domain.tagline}
+                      style={
+                        {
+                          '--cat-rgb': domain.soft.rgb,
+                          '--cat-text': isDark
+                            ? domain.soft.textDark
+                            : domain.soft.text,
+                          '--cat-accent': isDark ? domain.dark : domain.badge,
+                        } as React.CSSProperties
+                      }
+                      $selected={isSelected}
+                      onClick={() => {
+                        playClickSound()
+                        setCategory(isSelected ? '' : key)
+                      }}
+                    >
+                      <S.CategoryIcon $selected={isSelected}>
+                        <Icon size={13} />
+                      </S.CategoryIcon>
+                      <S.CategoryLabel>{domain.label}</S.CategoryLabel>
+                    </S.CategoryCard>
+                  )
+                })}
+              </S.CategoryGrid>
+            )}
+            {categoryError && (
+              <S.ErrorMessage id="event-form-category-error" role="alert">
+                {categoryError}
+              </S.ErrorMessage>
+            )}
+          </S.FormField>
+        </S.FormRow>
 
         {/* 세부 분야 — 분야의 2단계(선택) */}
         {typeSlot && !(category && isClassificationCollapsed) && (
@@ -2905,27 +2959,12 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           </S.FormRow>
         )}
 
-        {/* 개요 설명 — 분야 성격에 맞는 원클릭 서사 뼈대 스파크 + 테 없는 공책 */}
+        {/* 개요 설명 — 테 없는 공책 */}
         <S.FormRow>
           <S.FormLabel>
             개요 설명<OptionalTag>(선택)</OptionalTag>
           </S.FormLabel>
           <S.FormField>
-            <DomainStoryCueBar aria-label="성격별 개요 작성 도우미">
-              {activePlaybook.storyCues.map((cue) => {
-                const cueSelected = description.includes(`【${cue}】`)
-                return (
-                  <StoryCueChip
-                    key={cue}
-                    type="button"
-                    $active={cueSelected}
-                    onClick={() => toggleStoryCue(cue)}
-                  >
-                    {cueSelected ? `✓ ${cue}` : `+ ${cue}`}
-                  </StoryCueChip>
-                )
-              })}
-            </DomainStoryCueBar>
             <OverviewSheet>
               <OverviewTextarea
                 ref={overviewTextareaRef}
@@ -2948,21 +2987,96 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   ),
                 )}
               />
-              {Boolean(description.trim()) && (
+              {(Boolean(overviewAiSlot) || Boolean(description.trim())) && (
                 <OverviewFooterRow>
-                  <OverviewCharCount aria-label="개요 설명 글자 수">
-                    {description.length.toLocaleString()}자
-                  </OverviewCharCount>
-                  <ParticipantDescClearBtn
-                    type="button"
-                    aria-label="개요 설명 비우기"
-                    onClick={() => {
-                      playClickSound()
-                      setDescription('')
-                    }}
-                  >
-                    비우기
-                  </ParticipantDescClearBtn>
+                  <OverviewAiCluster role="group" aria-label="개요 AI 도우미">
+                    {overviewAiSlot &&
+                      (description.trim() ? (
+                        <>
+                          <OverviewAiSoftPill
+                            type="button"
+                            disabled={overviewAiSlot.loading}
+                            onClick={() => {
+                              playClickSound()
+                              overviewAiSlot.onPolish()
+                            }}
+                            title="작성한 개요 초안을 백과사전 문체로 매끄럽게 다듬습니다"
+                          >
+                            {overviewAiSlot.loading
+                              ? '다듬는 중…'
+                              : '✦ AI 다듬기'}
+                          </OverviewAiSoftPill>
+                          <OverviewAiGhostPill
+                            type="button"
+                            disabled={
+                              overviewAiSlot.loading ||
+                              !overviewAiSlot.canGenerate
+                            }
+                            onClick={() => {
+                              playClickSound()
+                              overviewAiSlot.onWrite()
+                            }}
+                            title={
+                              overviewAiSlot.canGenerate
+                                ? '사건명·시기·참여국을 바탕으로 개요를 새로 작성합니다'
+                                : '사건명을 입력하면 새로 작성할 수 있습니다'
+                            }
+                          >
+                            새로 작성
+                          </OverviewAiGhostPill>
+                        </>
+                      ) : (
+                        <OverviewAiSoftPill
+                          type="button"
+                          disabled={
+                            overviewAiSlot.loading ||
+                            !overviewAiSlot.canGenerate
+                          }
+                          onClick={() => {
+                            playClickSound()
+                            overviewAiSlot.onWrite()
+                          }}
+                          title={
+                            overviewAiSlot.canGenerate
+                              ? '입력한 사건명·시기·분야·참여국으로 핵심 개요를 작성합니다'
+                              : '사건명을 먼저 입력하면 AI로 개요를 작성할 수 있습니다'
+                          }
+                        >
+                          {overviewAiSlot.loading
+                            ? '개요 작성 중…'
+                            : '✦ AI 개요 작성'}
+                        </OverviewAiSoftPill>
+                      ))}
+                    {overviewAiSlot?.hasUndo && !overviewAiSlot.loading && (
+                      <OverviewAiGhostPill
+                        type="button"
+                        onClick={() => {
+                          playClickSound()
+                          overviewAiSlot.onUndo()
+                        }}
+                      >
+                        되돌리기
+                      </OverviewAiGhostPill>
+                    )}
+                  </OverviewAiCluster>
+
+                  {Boolean(description.trim()) && (
+                    <OverviewMetaRight>
+                      <OverviewCharCount aria-label="개요 설명 글자 수">
+                        {description.length.toLocaleString()}자
+                      </OverviewCharCount>
+                      <ParticipantDescClearBtn
+                        type="button"
+                        aria-label="개요 설명 비우기"
+                        onClick={() => {
+                          playClickSound()
+                          setDescription('')
+                        }}
+                      >
+                        비우기
+                      </ParticipantDescClearBtn>
+                    </OverviewMetaRight>
+                  )}
                 </OverviewFooterRow>
               )}
             </OverviewSheet>
@@ -3084,8 +3198,13 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             $step={groupStepNumber(2)}
             $done={Boolean(participantsSummaryText)}
           >
+            {groupStepNumber(2) == null && (
+              <FormGroupIcon $tone="#0284c7" aria-hidden="true">
+                <FiGlobe size={16} />
+              </FormGroupIcon>
+            )}
             <span>
-              {wizardViewMode === 'step3-core' ? '참여 국가' : '참여 주체'}
+              {wizardViewMode === 'step3-core' || isStudioFineStep ? '참여 국가' : '참여 주체'}
             </span>
             <FormGroupRightCluster>
               {participantsSummaryText && (
@@ -3694,7 +3813,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                 </option>
                               ))}
                             </RoleSelect>
-                            {participantSidesSlot && !recordsSlot && (
+                            {participantSidesSlot && (
                               <ParticipantSideGroup
                                 role="group"
                                 aria-label={`${country.name} 진영 배정`}
@@ -3712,13 +3831,18 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                       participantSidesSlot.assignment[key] ??
                                       null
                                     const active = currentSlot === slot
+                                    const rawSideLabel =
+                                      participantSidesSlot.sideNames[
+                                        slotIdx
+                                      ]?.trim() ?? ''
                                     return (
                                       <ParticipantSideBtn
                                         key={slot}
                                         type="button"
                                         aria-pressed={active}
                                         $active={active}
-                                        title={`${slotIdx + 1}번 진영 (${participantSidesSlot.sideNames[slotIdx] ?? `진영 ${slotIdx + 1}`})`}
+                                        $slot={slot}
+                                        title={`${slotIdx + 1}번 진영 (${rawSideLabel || `진영 ${slotIdx + 1}`})`}
                                         aria-label={`${country.name} ${slotIdx + 1}편`}
                                         onClick={() => {
                                           playClickSound()
@@ -3728,24 +3852,17 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                           )
                                         }}
                                       >
-                                        {slotIdx + 1}편
+                                        <ParticipantSideDot
+                                          $slot={slot}
+                                          $active={active}
+                                          aria-hidden="true"
+                                        />
+                                        <span>{slotIdx + 1}편</span>
                                       </ParticipantSideBtn>
                                     )
                                   })}
                               </ParticipantSideGroup>
                             )}
-                            {participantSidesSlot &&
-                              recordsSlot &&
-                              participantSidesSlot.assignment[key] && (
-                                <Step4InductionPill $done>
-                                  {(
-                                    ['A', 'B', 'C', 'D'] as const
-                                  ).indexOf(
-                                    participantSidesSlot.assignment[key]!,
-                                  ) + 1}
-                                  편 배정됨
-                                </Step4InductionPill>
-                              )}
                             <ParticipantActions>
                               <ParticipantMoveButton
                                 type="button"
@@ -3817,6 +3934,23 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                   </ParticipantMoveButton>
                                 </>
                               )}
+                              {isHistorical &&
+                                participant.historicalCountryId &&
+                                onEditHistoricalParticipant && (
+                                  <ParticipantMoveButton
+                                    type="button"
+                                    aria-label={`${country.name} 역사국가 정보 편집`}
+                                    title="역사국가 정보 편집"
+                                    onClick={() => {
+                                      playClickSound()
+                                      onEditHistoricalParticipant(
+                                        participant.historicalCountryId!,
+                                      )
+                                    }}
+                                  >
+                                    <FiEdit2 size={12.5} />
+                                  </ParticipantMoveButton>
+                                )}
                               <ParticipantRemove
                                 type="button"
                                 aria-label={`${country.name} 제거`}
@@ -4301,6 +4435,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                           <CountryDeckCardName>
                             {candidate.label}
                           </CountryDeckCardName>
+                          {!candidate.flagEmoji?.trim() && candidate.meta && !candidate.selected && (
+                            <CountryDeckPeriod aria-hidden="true">{candidate.meta}</CountryDeckPeriod>
+                          )}
                           {candidate.selected && (
                             <CountryTileSelectedMark aria-hidden="true">
                               <FiCheck size={13} />
@@ -4332,7 +4469,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 )}
             </CountryStudioStack>
           )}
-          {participantSidesSlot &&
+          {!isStudioFineStep &&
+            participantSidesSlot &&
             recordsSlot &&
             !onGoToStep4 &&
             relatedCountries.length > 0 && (
@@ -4388,7 +4526,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
 
   const hasQuickRecordGuide =
     !onGoToStep4 &&
-    (wizardViewMode === 'step4-context' || layoutMode === 'split') &&
+    (wizardViewMode === 'step4-context' ||
+      wizardViewMode === 'studio-step4-actors' ||
+      layoutMode === 'split') &&
     (Boolean(quickRecordTypesSlot?.parentRecordsSlot) ||
       (quickRecordTypesSlot?.items.length ?? 0) > 0 ||
       Boolean(!recordsSlot && quickRecordTypesSlot))
@@ -4413,6 +4553,11 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           $step={groupStepNumber(3)}
           $done={Boolean(recordsSlot?.summary)}
         >
+          {groupStepNumber(3) == null && (
+            <FormGroupIcon $tone="#8b5cf6" aria-hidden="true">
+              <FiFlag size={16} />
+            </FormGroupIcon>
+          )}
           <span>{recordsGroupTitleText}</span>
           {recordsSlot?.summary && (
             <FormGroupSummaryBadge aria-label="맞춤 기록 요약">
@@ -4506,6 +4651,11 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           $step={groupStepNumber(recordsGroup ? 4 : 3)}
           $done={Boolean(contextSummaryText)}
         >
+          {groupStepNumber(recordsGroup ? 4 : 3) == null && (
+            <FormGroupIcon $tone="#0d9488" aria-hidden="true">
+              <FiMapPin size={16} />
+            </FormGroupIcon>
+          )}
           <span>맥락 · 부가 정보</span>
           <FormGroupRightCluster>
             {contextSummaryText && (
@@ -5063,6 +5213,14 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
               )}
             </S.FormField>
           </S.FormRow>
+        )}
+
+        {/* 이 사건 — 계보 선의 가운데 마디. 위로는 속한 흐름, 아래로는 이어진 사건 */}
+        {(parentEventSlot || relatedEventsSlot) && (
+          <ThisEventNode aria-label="이 사건">
+            <strong>{title.trim() || '사건명 미입력'}</strong>
+            <span>{['이 사건', heroPeriodLabel].filter(Boolean).join(' · ')}</span>
+          </ThisEventNode>
         )}
 
         {/* 연관 사건 */}
@@ -5807,7 +5965,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
               위치<OptionalTag>(선택)</OptionalTag>
             </S.FormLabel>
             <S.FormField>
-              <PlaceCard>
+              <PlaceCard $wide={isStudioFineStep}>
                 <PlaceMapButton
                   type="button"
                   aria-label={
@@ -5828,11 +5986,16 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                       lng={locationSlot.longitude}
                     />
                   ) : (
-                    <PlaceMapEmpty aria-hidden>
-                      <FiMapPin size={20} />
-                      <span>핀 없음</span>
-                      <small>눌러 지도에서 선택</small>
-                    </PlaceMapEmpty>
+                    <>
+                      {isStudioFineStep && <PlaceMiniMap lat={34} lng={18} zoom={2} pinless />}
+                      <PlaceMapEmpty aria-hidden $overMap={isStudioFineStep}>
+                        <span>
+                          <FiMapPin size={isStudioFineStep ? 14 : 20} />
+                          {isStudioFineStep ? '어디에서 일어났나요 — 눌러 핀 찍기' : '핀 없음'}
+                        </span>
+                        {!isStudioFineStep && <small>눌러 지도에서 선택</small>}
+                      </PlaceMapEmpty>
+                    </>
                   )}
                 </PlaceMapButton>
                 <PlaceBody>
@@ -6312,6 +6475,17 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           </S.FormField>
         </S.FormRow>
 
+        {wizardViewMode === 'studio-step5-context' && (
+          <S.FormRow>
+            <S.FormLabel as="span">
+              대표 이미지 <OptionalTag>(선택)</OptionalTag>
+            </S.FormLabel>
+            <S.FormField>
+              {coverStageNode}
+              {coverFileInputNode}
+            </S.FormField>
+          </S.FormRow>
+        )}
       </FormGroup>
   )
 
@@ -6319,7 +6493,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     <BasicFormSection
       data-layout-mode={layoutMode}
       $stackedFields={
-        wizardViewMode === 'step3-core' || wizardViewMode === 'step4-context'
+        wizardViewMode === 'step3-core' ||
+        wizardViewMode === 'step4-context' ||
+        isStudioFineStep
       }
       /*
        * 분야 색은 **세부 칩·안내 글씨(--chip-*)에만** 흘린다. 예전엔 --active-domain-*까지 폼 전체에
@@ -6336,7 +6512,15 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           : undefined
       }
     >
-      {wizardViewMode === 'step4-context' ? (
+      {wizardViewMode === 'studio-step2-basic' ? (
+        basicGroup
+      ) : wizardViewMode === 'studio-step3-countries' ? (
+        participantsGroup
+      ) : wizardViewMode === 'studio-step4-actors' ? (
+        recordsGroup
+      ) : wizardViewMode === 'studio-step5-context' ? (
+        contextGroup
+      ) : wizardViewMode === 'step4-context' ? (
         layoutMode === 'split' && recordsGroup ? (
           <SplitColumnsGrid
             data-testid="event-form-split-grid"
@@ -6417,11 +6601,10 @@ const ParticipantList = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0;
-  margin-bottom: 8px;
-  border-radius: 12px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: ${({ theme }) => S.getC(theme).background.content};
-  overflow: hidden;
+  margin-bottom: 6px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
 `
 
 const ParentPeriodTimelineStrip = styled.div<{ $warning?: boolean }>`
@@ -6749,7 +6932,7 @@ const ParticipantRow = styled.div<{
 
   ${ParticipantList} > & {
     gap: 7px;
-    padding: 11px 14px 10px;
+    padding: 10px 2px;
     border: none;
     border-left: none;
     border-radius: 0;
@@ -6760,8 +6943,7 @@ const ParticipantRow = styled.div<{
     &:focus-within {
       border: none;
       box-shadow: none;
-      background: ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafbfc'};
+      background: transparent;
     }
   }
 
@@ -6812,11 +6994,11 @@ const ParticipantHistPeriodTag = styled.span`
   font-size: 11px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#b45309')};
+  color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(217, 119, 6, 0.16)'
-      : 'rgba(251, 191, 36, 0.15)'};
+      ? 'rgba(255, 255, 255, 0.07)'
+      : 'rgba(15, 23, 42, 0.05)'};
   flex-shrink: 0;
 `
 
@@ -6841,10 +7023,12 @@ const ParticipantRoleChipGroup = styled.div`
   flex-wrap: wrap;
   gap: 1.5px;
   padding: 2px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
+  border-radius: 7px;
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f2f2f2'};
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.05)'
+      : 'rgba(15, 23, 42, 0.045)'};
 `
 
 const ParticipantRoleChipBtn = styled.button<{ $active: boolean }>`
@@ -6875,23 +7059,51 @@ const ParticipantRoleChipBtn = styled.button<{ $active: boolean }>`
   }
 `
 
+const SIDE_SLOT_DOT: Record<'A' | 'B' | 'C' | 'D', string> = {
+  ['A']: '#1d4ed8',
+  ['B']: '#c2593f',
+  ['C']: '#2b7a69',
+  ['D']: '#6b5ca5',
+}
+
 const ParticipantSideGroup = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 30px;
+  height: 27px;
   padding: 2px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
+  border-radius: 7px;
+  border: none;
   background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f2f2f2'};
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.05)'
+      : 'rgba(15, 23, 42, 0.045)'};
   flex-shrink: 0;
 `
 
-const ParticipantSideBtn = styled.button<{ $active: boolean }>`
-  height: 24px;
+const ParticipantSideDot = styled.span<{
+  $slot: 'A' | 'B' | 'C' | 'D'
+  $active: boolean
+}>`
+  flex: 0 0 auto;
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: ${({ $slot }) => SIDE_SLOT_DOT[$slot]};
+  opacity: ${({ $active }) => ($active ? 1 : 0.4)};
+  transition: opacity 0.14s ease;
+`
+
+const ParticipantSideBtn = styled.button<{
+  $active: boolean
+  $slot: 'A' | 'B' | 'C' | 'D'
+}>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 23px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: 5.5px;
   border: none;
   background: ${({ $active, theme }) =>
     $active
@@ -6901,14 +7113,19 @@ const ParticipantSideBtn = styled.button<{ $active: boolean }>`
       : 'transparent'};
   box-shadow: none;
   color: ${({ $active, theme }) =>
-    $active
-      ? `var(--active-domain-text, ${S.activeInk(theme)})`
-      : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   font: inherit;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: ${({ $active }) => ($active ? 700 : 550)};
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.14s ease, color 0.14s ease;
+
+  > span:last-child {
+    max-width: 84px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
@@ -6968,6 +7185,7 @@ const RecentParticipantBar = styled.div<{ $inline?: boolean }>`
 `
 
 const RecentParticipantLabel = styled.span`
+  font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.tertiary};
   white-space: nowrap;
@@ -7038,16 +7256,16 @@ const SuggestAllChip = styled.button`
   height: 26px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid rgba(var(--active-domain-rgb, 99, 102, 241), 0.45);
-  background: rgba(var(--active-domain-rgb, 99, 102, 241), 0.1);
-  color: ${({ theme }) => `var(--active-domain-text, ${S.activeInk(theme)})`};
+  border: 1px solid ${({ theme }) => theme.colors.border.dark};
+  background: rgba(128, 128, 128, 0.12);
+  color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 
   &:hover {
-    background: rgba(var(--active-domain-rgb, 99, 102, 241), 0.16);
+    background: rgba(128, 128, 128, 0.2);
   }
 `
 
@@ -7397,12 +7615,12 @@ const CountryHistSeal = styled.span`
   height: 20px;
   border-radius: 5px;
   font-size: 11px;
-  font-weight: 800;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#b45309')};
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.secondary};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'rgba(217, 119, 6, 0.2)'
-      : 'rgba(251, 191, 36, 0.18)'};
+      ? 'rgba(255, 255, 255, 0.09)'
+      : 'rgba(15, 23, 42, 0.06)'};
 `
 
 const CountryDeckCard = styled.button<{ $selected?: boolean; $dim?: boolean }>`
@@ -7448,6 +7666,18 @@ const CountryDeckCard = styled.button<{ $selected?: boolean; $dim?: boolean }>`
   &:focus-visible {
     outline: none;
     border-color: ${({ theme }) => theme.colors.border.dark};
+  }
+`
+
+/** 역사 국가가 있던 동안 — 국기 대신 언제의 나라인지로 가른다 */
+const CountryDeckPeriod = styled.span`
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+
+  @media (max-width: 1100px) {
+    display: none;
   }
 `
 
@@ -8043,6 +8273,19 @@ const SubtitleSplitBtn = styled.button`
   }
 `
 
+/** 부제 · 원어 — 둘 다 짧은 선택 칸이라 한 줄에 나란히(등록 페이지) */
+const SubtitlePair = styled.div<{ $inline: boolean }>`
+  display: grid;
+  grid-template-columns: ${({ $inline }) =>
+    $inline ? 'repeat(auto-fit, minmax(300px, 1fr))' : 'minmax(0, 1fr)'};
+  gap: 0 20px;
+  min-width: 0;
+
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`
+
 const SubtitleInputRow = styled.div`
   position: relative;
   display: flex;
@@ -8087,8 +8330,87 @@ const OverviewFooterRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
+`
+
+const OverviewAiCluster = styled.div`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+`
+
+const OverviewMetaRight = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+`
+
+const OverviewAiSoftPill = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(99, 102, 241, 0.18)'
+      : 'rgba(79, 70, 229, 0.08)'};
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c7d2fe' : '#4338ca')};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.14s ease, opacity 0.14s ease;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(99, 102, 241, 0.28)'
+        : 'rgba(79, 70, 229, 0.14)'};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+`
+
+const OverviewAiGhostPill = styled.button`
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.06)'
+      : 'rgba(15, 23, 42, 0.045)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+
+  &:hover:not(:disabled) {
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.11)'
+        : 'rgba(15, 23, 42, 0.085)'};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 `
 
 const OverviewCharCount = styled.span`
@@ -8159,45 +8481,32 @@ const FormGroupTitle = styled.h3<{ $step?: number; $done?: boolean }>`
   &::before {
     content: '${({ $step, $done }) =>
       $step != null ? `STEP ${$step}${$done ? ' ✓' : ''}` : ''}';
-    display: inline-flex;
+    display: ${({ $step }) => ($step == null ? 'none' : 'inline-flex')};
     align-items: center;
     justify-content: center;
     flex: none;
-    ${({ $step, $done, theme }) =>
-      $step == null
-        ? `
-      width: 8px;
-      height: 8px;
-      padding: 0;
-      border-radius: 50%;
-      background: ${$done ? '#16a34a' : S.activeInk(theme)};
-    `
-        : `
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      font-variant-numeric: tabular-nums;
-      color: ${
-        $done
-          ? theme.mode === 'dark'
-            ? '#86efac'
-            : '#15803d'
-          : theme.mode === 'dark'
-            ? '#e5e5e5'
-            : '#1f1f1f'
-      };
-      background: ${
-        $done
-          ? theme.mode === 'dark'
-            ? 'rgba(22, 163, 74, 0.2)'
-            : 'rgba(22, 163, 74, 0.1)'
-          : theme.mode === 'dark'
-            ? 'rgba(128, 128, 128, 0.22)'
-            : 'rgba(128, 128, 128, 0.1)'
-      };
-    `}
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: ${({ $done, theme }) =>
+      $done
+        ? theme.mode === 'dark'
+          ? '#86efac'
+          : '#15803d'
+        : theme.mode === 'dark'
+          ? '#e5e5e5'
+          : '#1f1f1f'};
+    background: ${({ $done, theme }) =>
+      $done
+        ? theme.mode === 'dark'
+          ? 'rgba(22, 163, 74, 0.2)'
+          : 'rgba(22, 163, 74, 0.1)'
+        : theme.mode === 'dark'
+          ? 'rgba(128, 128, 128, 0.22)'
+          : 'rgba(128, 128, 128, 0.1)'};
     box-shadow: none;
     transition:
       background-color 0.2s ease,
@@ -8211,6 +8520,22 @@ const FormGroupTitle = styled.h3<{ $step?: number; $done?: boolean }>`
         }
       `}
   }
+`
+
+const FormGroupIcon = styled.span<{ $tone: string }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: ${({ $tone, theme }) =>
+    theme.mode === 'dark'
+      ? `color-mix(in srgb, ${$tone} 70%, #ffffff)`
+      : $tone};
+  background: ${({ $tone, theme }) =>
+    `color-mix(in srgb, ${$tone} ${theme.mode === 'dark' ? 22 : 12}%, transparent)`};
 `
 
 const FormGroupSummaryBadge = styled.span`
@@ -8241,11 +8566,58 @@ const InlineControlRow = styled.div`
  * 위아래로 쌓일 때(2단 왼쪽 판·좁은 화면)는 두 점을 세로 선으로 잇는다(연표의 막대). 판 폭을 따라야 해서
  * 미디어쿼리 대신 컨테이너 쿼리 — 나란히 놓일 땐 점만 남는다.
  */
-const DateRangeGrid = styled.div`
+/** 시작 ●━━ 3일간 ━━● 종료 — 두 날짜 칸을 잇는 막대. 아직 모르는 끝은 빈 점·점선 */
+const PeriodLine = styled.div<{ $hasStart: boolean; $hasEnd: boolean }>`
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 2px 4px 0;
+
+  i {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 2px solid ${({ theme }) => theme.colors.border.dark};
+  }
+  i:first-child {
+    ${({ $hasStart, theme }) =>
+      $hasStart && `border-color: ${theme.colors.text.primary}; background: ${theme.colors.text.primary};`}
+  }
+  i:last-child {
+    ${({ $hasEnd, theme }) =>
+      $hasEnd && `border-color: ${theme.colors.text.primary}; background: ${theme.colors.text.primary};`}
+  }
+  b {
+    flex: 1;
+    border-top: 2px
+      ${({ $hasStart, $hasEnd, theme }) =>
+        $hasStart && $hasEnd
+          ? `solid ${theme.colors.text.primary}`
+          : `dashed ${theme.colors.border.dark}`};
+  }
+  span {
+    padding: 0 12px;
+    font-size: ${({ $hasStart, $hasEnd }) => ($hasStart && $hasEnd ? '13px' : '12px')};
+    font-weight: ${({ $hasStart, $hasEnd }) => ($hasStart && $hasEnd ? 700 : 500)};
+    color: ${({ $hasStart, $hasEnd, theme }) =>
+      $hasStart && $hasEnd ? theme.colors.text.primary : theme.colors.text.tertiary};
+  }
+`
+
+const DateRangeGrid = styled.div<{ $pair?: boolean }>`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
+  grid-template-columns: ${({ $pair }) =>
+    $pair ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(248px, 1fr))'};
   gap: 12px 16px;
   min-width: 0;
+
+  /* 날짜 + 시각이 한 줄에 서려면 칸마다 330px쯤 — 좁으면 시작·종료를 위아래로 */
+  @media (max-width: 1080px) {
+    ${({ $pair }) => $pair && 'grid-template-columns: minmax(0, 1fr);'}
+  }
 
   @media (max-width: 560px) {
     grid-template-columns: minmax(0, 1fr);
@@ -8258,9 +8630,9 @@ const DateRangeGrid = styled.div`
   }
 `
 
-const DateTimeLine = styled.div`
+const DateTimeLine = styled.div<{ $inline?: boolean }>`
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: ${({ $inline }) => ($inline ? 'nowrap' : 'wrap')};
   gap: 8px;
   min-width: 0;
 
@@ -8878,6 +9250,7 @@ const RelatedEventDateMeta = styled.span`
 
 const DateColumnHeaderRow = styled.div`
   display: flex;
+  min-height: 24px;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -9310,11 +9683,11 @@ const CollapsedClassificationBar = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 12px;
-  padding: 9px 14px;
-  border-radius: 12px;
-  border: none;
-  background: ${({ theme }) =>
-    `rgba(var(--chip-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.14 : 0.07})`};
+  min-height: 41px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: transparent;
 `
 
 const CollapsedClassificationSummary = styled.div`
@@ -9323,6 +9696,19 @@ const CollapsedClassificationSummary = styled.div`
   flex-wrap: wrap;
   gap: 6px;
   font-size: 13px;
+`
+
+const ClassificationIcon = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+  border-radius: 50%;
+  color: ${({ theme }) => `var(--active-domain-text, ${S.activeInk(theme)})`};
+  background: ${({ theme }) =>
+    `rgba(var(--active-domain-rgb, 99, 102, 241), ${theme.mode === 'dark' ? 0.2 : 0.12})`};
 `
 
 const CollapsedClassificationBadge = styled.span`
@@ -9597,8 +9983,12 @@ const LinkPickButton = styled(RowAddButton)`
   padding: 0 13px;
   border-radius: 10px;
   border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.035)' : '#fafafa'};
+  background: transparent;
+
+  svg {
+    color: inherit;
+    opacity: 0.8;
+  }
   box-shadow: none;
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: 12.5px;
@@ -9756,30 +10146,6 @@ const TitleEyebrow = styled.label`
 `
 
 /** 위치 — 깔끔한 1px 테두리 카드 위 [작은 지도 | 장소 이름 · 좌표 · 메모 · 동작] */
-const PlaceCard = styled.div`
-  display: grid;
-  grid-template-columns: 152px minmax(0, 1fr);
-  min-width: 0;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  border-radius: 12px;
-  background: ${({ theme }) => S.getC(theme).background.content};
-  box-shadow: none;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
-
-  &:hover:not(:focus-within) {
-    border-color: ${({ theme }) => S.getC(theme).border.hover};
-  }
-
-  &:focus-within {
-    border-color: ${({ theme }) => theme.colors.primary};
-    box-shadow: none;
-  }
-
-  @media (max-width: 560px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-`
-
 const PlaceMapButton = styled.button`
   position: relative;
   min-height: 136px;
@@ -9816,8 +10182,44 @@ const PlaceMapButton = styled.button`
   }
 `
 
+const PlaceCard = styled.div<{ $wide?: boolean }>`
+  display: grid;
+  grid-template-columns: ${({ $wide }) => ($wide ? 'minmax(0, 1fr)' : '152px minmax(0, 1fr)')};
+  min-width: 0;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+  border-radius: 12px;
+  background: ${({ theme }) => S.getC(theme).background.content};
+  box-shadow: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+
+  &:hover:not(:focus-within) {
+    border-color: ${({ theme }) => S.getC(theme).border.hover};
+  }
+
+  &:focus-within {
+    border-color: ${({ theme }) => theme.colors.primary};
+    box-shadow: none;
+  }
+
+  /* 등록 페이지 — 장소는 글자 칸이 아니라 지도 위의 한 점이다 */
+  ${({ $wide, theme }) =>
+    $wide &&
+    css`
+      && ${PlaceMapButton} {
+        height: 240px;
+        border-right: none;
+        border-bottom: 1px solid ${S.getC(theme).border.light};
+        border-radius: 11px 11px 0 0;
+      }
+    `}
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`
+
 /* 핀 없는 지도 — 모눈(지도 종이) 위에 빈 핀 */
-const PlaceMapEmpty = styled.span`
+const PlaceMapEmpty = styled.span<{ $overMap?: boolean }>`
   position: absolute;
   inset: 0;
   display: flex;
@@ -9832,6 +10234,27 @@ const PlaceMapEmpty = styled.span`
     linear-gradient(${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.06)')} 1px, transparent 1px),
     linear-gradient(90deg, ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0, 0, 0, 0.06)')} 1px, transparent 1px);
   background-size: 18px 18px;
+
+  > span {
+    display: inline-flex;
+    flex-direction: ${({ $overMap }) => ($overMap ? 'row' : 'column')};
+    align-items: center;
+    gap: ${({ $overMap }) => ($overMap ? '7px' : '4px')};
+  }
+  ${({ $overMap, theme }) =>
+    $overMap &&
+    css`
+      background: none;
+      > span {
+        padding: 9px 15px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 650;
+        color: ${theme.colors.text.primary};
+        background: ${theme.colors.background.primary};
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+      }
+    `}
 
   small {
     font-size: 10.5px;
@@ -10026,19 +10449,71 @@ const OverviewSheet = styled.div`
  * 좌측에 세로 타임라인 축과 색깔 노드(상위=남색 · 이 사건=초록 · 연관=주황)를 세우고
  * 각 단계가 칼럼 전체 가로폭을 시원하게 쓰도록 구성한다.
  */
+const ThisEventNode = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+
+  strong {
+    font-size: 16px;
+    font-weight: 750;
+    line-height: 1.2;
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  span {
+    font-size: 12px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+  }
+  &&&::before {
+    left: 2px;
+    top: 2px;
+    width: 14px;
+    height: 14px;
+    border-color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
 const LinkTree = styled.div`
   display: flex;
   flex-direction: column;
   gap: 18px;
   min-width: 0;
 
-  && > ${S.FormRow} {
+  /* 왼쪽 계보 선 — 줄마다 빈 마디, 가운데 '이 사건'만 찬 마디 */
+  && > * {
     position: relative;
+    padding: 0 0 0 30px;
+  }
+  && > *::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 2px solid ${({ theme }) => theme.colors.border.dark};
+    background: ${({ theme }) => theme.colors.background.primary};
+    z-index: 1;
+  }
+  && > *:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 14px;
+    bottom: -22px;
+    width: 2px;
+    background: ${({ theme }) => theme.colors.border.default};
+  }
+
+  && > ${S.FormRow} {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 0 0 18px 0;
-    border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+    border-bottom: none;
   }
 
   && > ${S.FormRow} > ${S.FormLabel} {
@@ -10155,10 +10630,7 @@ const ParentTimelineSearchInput = styled(LinkSearchInput)`
     border-radius: 11px;
     font-size: 13.5px;
     padding-left: 36px;
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(0, 0, 0, 0.45)'
-        : '#ffffff'};
+    background: transparent;
   }
 `
 
@@ -10754,62 +11226,7 @@ const HeroProgress = styled.span<{ $done: boolean }>`
   }
 `
 
-/* ─── 성격별 플레이북 서사 칩 & 스파크 칩 ───────────────────────────── */
-
-const DomainStoryCueBar = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-bottom: 4px;
-`
-
-const StoryCueChip = styled.button<{ $active?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ $active, theme }) =>
-      $active ? theme.colors.primary : S.getC(theme).border.default};
-  font: inherit;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  color: ${({ $active, theme }) =>
-    $active ? S.activeInk(theme) : theme.colors.text.secondary};
-  background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.2)'
-        : 'rgba(128, 128, 128, 0.09)'
-      : S.getC(theme).background.content};
-  box-shadow: none;
-  transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-
-  &:hover {
-    color: ${({ theme }) => S.activeInk(theme)};
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: ${({ $active, theme }) =>
-      $active
-        ? theme.mode === 'dark'
-          ? 'rgba(128, 128, 128, 0.24)'
-          : 'rgba(128, 128, 128, 0.13)'
-        : theme.mode === 'dark'
-          ? 'rgba(128, 128, 128, 0.12)'
-          : 'rgba(128, 128, 128, 0.05)'};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
-    outline-offset: 2px;
-  }
-`
+/* ─── 성격별 플레이북 키워드 스파크 칩 ───────────────────────────── */
 
 const DomainKeywordSparkRow = styled.div`
   display: flex;

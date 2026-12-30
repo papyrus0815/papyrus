@@ -1,5 +1,31 @@
 [
   {
+    "id": "wl-20261230-034",
+    "date": "2026-12-30",
+    "title": "사건 등록 페이지 — 기간·연결·장소를 '등록하는 느낌'으로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "두 줄로 밀리던 머리를 한 줄로 줄이고, 기간은 시작과 끝을 잇는 막대로, 사건 연결은 계보 선으로, 위치는 큰 지도 위의 핀으로 바꿨습니다.",
+    "details": [
+      "머리: 사건명을 적으면 제목이 ‘사건명’ 등록으로 바뀌고, 단계마다 되풀이되던 요약 줄은 뺌. 좁은 폭에서는 자동 저장·초기화를 아이콘으로",
+      "기본 정보: 부제와 원어 사건명을 나란히, 날짜와 시각을 한 줄에, 시작–종료 사이 길이(3일간·약 30년)를 막대로 표시. 연도만 아는 날짜는 일수를 세지 않음",
+      "참여 국가: 역사 국가 목록에 존속 기간 표시, 주황색 글자 상자를 무채색으로, 제목을 내비와 같은 '참여 국가'로 통일",
+      "진영: 두 진영이 나란히 설 때 사이에 VS 표시",
+      "맥락·위치: 상위 사건 – 이 사건 – 연관 사건을 한 선으로 잇고, 위치 지도를 전체 폭으로 확대"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/create/event-create.page.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/place-mini-map.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/participant-identity.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/sides-field.styles.ts",
+      "apps/web-admin/src/widgets/event-form/lib/period-span-text.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-032",
     "date": "2026-12-30",
     "title": "인물 등록·수정 소속/인간관계 단계 — 국가 카드와 얼굴을 잇는 친밀도 선",

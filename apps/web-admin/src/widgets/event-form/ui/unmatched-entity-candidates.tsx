@@ -11,12 +11,18 @@
  * - 미등록 연관 사건은 저장 직후 '다음 사건으로 이어 작성'하도록 예약할 수 있다.
  * 미등록 인물 후보와 같은 평평한 띠 — 카드 안 카드를 만들지 않는다.
  */
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useContext, useState } from 'react'
 
+import { QueryClientContext } from '@tanstack/react-query'
 import { FiCheck, FiPlus, FiRefreshCw, FiSearch, FiX } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
+import {
+  invalidateFormEntities,
+  upsertFormHistoricalCountry,
+} from '@/entities/event-form/model'
 import { eventCountryRoleLabel } from '@/entities/event/model'
+import { onContentRegistered } from '@/entities/gamification'
 import {
   assistHistoricalCountryForm,
   type EventFormAssistParticipant,
@@ -27,15 +33,37 @@ import {
   type HistoricalCountryFormAssistResponse,
 } from '@/shared/api/ai-copilot'
 import { companyApi } from '@/shared/api/company'
+import { getApiConnection } from '@/shared/api/client'
 import {
   assistCompanyForm,
   type CompanyFormAssistResponse,
 } from '@/shared/api/company-ai-assist'
 import {
   createHistoricalCountry,
+  type HistoricalCountryResponseDto,
   type HistoricalStateType,
   linkSuzerainMembership,
 } from '@/shared/api/historical-countries'
+import {
+  assistOrganizationForm,
+  type OrganizationFormAssistResponse,
+} from '@/shared/api/organization-ai-assist'
+import {
+  createOrganization,
+  isInternationalOrgType,
+  ORGANIZATION_TYPE_LABEL,
+  type OrganizationScope,
+  type OrganizationType,
+} from '@/shared/api/organizations'
+import {
+  labelPoliticalPartyKind,
+  POLITICAL_POSITION_LABEL,
+  politicalPartyApi,
+} from '@/shared/api/political-party'
+import {
+  assistPoliticalPartyForm,
+  type PoliticalPartyFormAssistResponse,
+} from '@/shared/api/political-party-ai-assist'
 import { plainTextToRichTextHtml } from '@/shared/lib/rich-text-read-view'
 import type { CountryPickerProps } from '@/shared/ui/country-picker'
 import {
@@ -43,6 +71,8 @@ import {
   useCanCreateHistoricalCountry,
 } from '@/shared/ui/country-picker-create/historical-country-create'
 import { notify } from '@/shared/ui/toast'
+
+import { InlineCountryQuickPicker } from './inline-entity-pickers'
 
 const LazyCountryPicker = lazy(() =>
   import('@/shared/ui/country-picker').then((mod) => ({
@@ -113,6 +143,8 @@ export interface UnmatchedEntityCandidatesProps {
   onDismiss: () => void
   /** 참여국 칸·인물 칸·연관 사건 칸 안에 끼울 때 — 머리줄과 왼쪽 선을 빼고 줄부터 그린다 */
   embedded?: boolean
+  /** 모달 팝업 대신 해당 줄 아래에 인라인 검색창을 펼친다 (AI 스튜디오 사이드바용) */
+  inlineMode?: boolean
 }
 
 type CountryDraftState =
@@ -124,6 +156,50 @@ type CompanyDraftState =
   | { status: 'loading' }
   | { status: 'ready'; response: CompanyFormAssistResponse }
   | { status: 'error'; message: string }
+
+type OrganizationDraftState =
+  | { status: 'loading' }
+  | { status: 'ready'; response: OrganizationFormAssistResponse }
+  | { status: 'error'; message: string }
+
+type PartyDraftState =
+  | { status: 'loading' }
+  | { status: 'ready'; response: PoliticalPartyFormAssistResponse }
+  | { status: 'error'; message: string }
+
+function formatPartyDraftSpan(
+  draft: PoliticalPartyFormAssistResponse,
+): string | null {
+  const fmt = (era: 'BC' | 'AD', year: number | null) =>
+    year == null ? null : era === 'BC' ? `기원전 ${year}` : String(year)
+  const startLabel = fmt(draft.founded.era, draft.founded.year)
+  const endLabel = draft.isOngoing
+    ? '현재'
+    : fmt(draft.dissolved.era, draft.dissolved.year)
+  if (!startLabel && !endLabel) return null
+  return `${startLabel ?? '?'}–${endLabel ?? '?'}`
+}
+
+function defaultOrgScopeForType(orgType: OrganizationType): OrganizationScope {
+  if (orgType === 'INTERGOVERNMENTAL_ORG' || orgType === 'MULTILATERAL_FORUM') {
+    return 'INTERNATIONAL'
+  }
+  if (orgType === 'MILITARY_ALLIANCE') {
+    return 'REGIONAL'
+  }
+  return 'NATIONAL'
+}
+
+function formatOrganizationDraftSpan(
+  draft: OrganizationFormAssistResponse,
+): string | null {
+  const formatYear = (year: number | null) =>
+    year == null ? null : year < 0 ? `기원전 ${-year}` : String(year)
+  const startLabel = formatYear(draft.foundedYear)
+  const endLabel = formatYear(draft.dissolvedYear)
+  if (!startLabel && !endLabel) return null
+  return `${startLabel ?? '?'}–${endLabel ?? '현재'}`
+}
 
 const COMPANY_STATUS_LABEL_KO: Record<string, string> = {
   ACTIVE: '활동 중',
@@ -240,7 +316,9 @@ export function UnmatchedEntityCandidates({
   onSkipRelatedEvent,
   onDismiss,
   embedded = false,
+  inlineMode = false,
 }: UnmatchedEntityCandidatesProps) {
+  const queryClient = useContext(QueryClientContext)
   const canCreateHistorical = useCanCreateHistoricalCountry()
   const [creatingFor, setCreatingFor] =
     useState<EventFormAssistParticipant | null>(null)
@@ -263,6 +341,22 @@ export function UnmatchedEntityCandidates({
     Record<string, CompanyDraftState>
   >({})
   const [creatingQuickCompanyName, setCreatingQuickCompanyName] = useState<
+    string | null
+  >(null)
+  const [openOrgDraftFor, setOpenOrgDraftFor] = useState<string | null>(null)
+  const [orgDrafts, setOrgDrafts] = useState<
+    Record<string, OrganizationDraftState>
+  >({})
+  const [creatingQuickOrgName, setCreatingQuickOrgName] = useState<
+    string | null
+  >(null)
+  const [openPartyDraftFor, setOpenPartyDraftFor] = useState<string | null>(
+    null,
+  )
+  const [partyDrafts, setPartyDrafts] = useState<
+    Record<string, PartyDraftState>
+  >({})
+  const [creatingQuickPartyName, setCreatingQuickPartyName] = useState<
     string | null
   >(null)
   const [creatingOrgTarget, setCreatingOrgTarget] = useState<{
@@ -367,11 +461,37 @@ export function UnmatchedEntityCandidates({
           )
         })
       }
+      upsertFormHistoricalCountry(created)
+      invalidateFormEntities(['historicalCountries', 'countries'])
+      if (queryClient) {
+        queryClient.setQueriesData<HistoricalCountryResponseDto[]>(
+          { queryKey: ['historical-countries'] },
+          (oldList) => {
+            if (!Array.isArray(oldList)) return oldList
+            return oldList.some((entry) => entry.id === created.id)
+              ? oldList
+              : [created, ...oldList]
+          },
+        )
+        void queryClient.invalidateQueries({
+          queryKey: ['historical-countries'],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: ['historicalCountries'],
+        })
+        void queryClient.invalidateQueries({ queryKey: ['countries'] })
+      }
+      onContentRegistered(
+        (created.thumbnailUrl ? 1 : 0) +
+          (created.description ? 1 : 0) +
+          (created.nameOrigin ? 1 : 0),
+      )
       notify.success(`역사 국가 ‘${created.name}’을(를) 등록해 참여국에 이었습니다.`)
       setOpenCountryDraftFor(null)
       onLinkParticipant(participant, {
         id: created.id,
         isHistorical: true,
+        name: created.name,
       })
     } catch (error) {
       notify.error(
@@ -483,6 +603,272 @@ export function UnmatchedEntityCandidates({
     }
   }
 
+  const loadOrganizationDraft = (
+    organization: EventFormAssistUnmatchedOrganization,
+  ) => {
+    setOrgDrafts((prev) => ({
+      ...prev,
+      [organization.name]: { status: 'loading' },
+    }))
+    const prompt = eventTitle.trim()
+      ? `${organization.name} (관련 역사 사건: ${eventTitle.trim()})`
+      : organization.name
+    void assistOrganizationForm({
+      promptOrText: prompt,
+      currentName: organization.name,
+      contextCountryId: defaultCountryId,
+      contextHistoricalCountryId: defaultHistoricalCountryId,
+    })
+      .then((response) => {
+        if (response.errorDetail) {
+          setOrgDrafts((prev) => ({
+            ...prev,
+            [organization.name]: {
+              status: 'error',
+              message: response.fallbackNotice || response.errorDetail!,
+            },
+          }))
+          return
+        }
+        setOrgDrafts((prev) => ({
+          ...prev,
+          [organization.name]: { status: 'ready', response },
+        }))
+      })
+      .catch((error: unknown) => {
+        setOrgDrafts((prev) => ({
+          ...prev,
+          [organization.name]: {
+            status: 'error',
+            message:
+              error instanceof Error
+                ? error.message
+                : 'AI 기구·조직 초안을 받지 못했습니다.',
+          },
+        }))
+      })
+  }
+
+  const toggleOrganizationAiDraft = (
+    organization: EventFormAssistUnmatchedOrganization,
+  ) => {
+    if (openOrgDraftFor === organization.name) {
+      setOpenOrgDraftFor(null)
+      return
+    }
+    setOpenOrgDraftFor(organization.name)
+    if (!orgDrafts[organization.name]) {
+      loadOrganizationDraft(organization)
+    }
+  }
+
+  const handleQuickCreateOrganization = async (
+    organization: EventFormAssistUnmatchedOrganization,
+    draft: OrganizationFormAssistResponse,
+  ) => {
+    if (creatingQuickOrgName) return
+    setCreatingQuickOrgName(organization.name)
+    try {
+      const orgType: OrganizationType = draft.type || 'NGO'
+      const isInternational = isInternationalOrgType(orgType)
+      const resolvedHistId = isInternational
+        ? null
+        : (draft.seatHistoricalCountry?.id ??
+          (!draft.seatCountry?.id && !defaultCountryId
+            ? defaultHistoricalCountryId ?? null
+            : null))
+      const resolvedCountryId = isInternational
+        ? null
+        : (draft.seatCountry?.id ??
+          (!resolvedHistId ? defaultCountryId ?? null : null))
+      const foundedIso =
+        draft.foundedYear != null &&
+        draft.foundedYear >= 1000 &&
+        draft.foundedYear <= 9999
+          ? `${String(draft.foundedYear).padStart(4, '0')}-01-01T00:00:00.000Z`
+          : null
+
+      const created = await createOrganization(getApiConnection(), {
+        name: draft.name?.trim() || organization.name,
+        shortName: draft.shortName?.trim() || null,
+        localName: draft.localName?.trim() || null,
+        type: orgType,
+        scope: draft.scope ?? defaultOrgScopeForType(orgType),
+        foundedDate: foundedIso,
+        countryId: resolvedCountryId,
+        historicalCountryId: resolvedHistId,
+        description: draft.description?.trim() || null,
+        ...(draft.members.length > 0
+          ? {
+              members: draft.members.map((memberItem) => ({
+                personId: memberItem.personId,
+                roleTitle: memberItem.roleTitle?.trim() || '위원',
+              })),
+            }
+          : {}),
+        ...(draft.countryMemberships.length > 0
+          ? {
+              countryMemberships: draft.countryMemberships.map(
+                (membershipItem, idx) => ({
+                  countryId: membershipItem.countryId ?? null,
+                  historicalCountryId:
+                    membershipItem.historicalCountryId ?? null,
+                  role: membershipItem.role,
+                  sortOrder: idx,
+                }),
+              ),
+            }
+          : {}),
+      })
+      if (queryClient) {
+        void queryClient.invalidateQueries({ queryKey: ['organizations'] })
+        void queryClient.invalidateQueries({
+          queryKey: ['register-record-candidates', 'organizations'],
+        })
+      }
+      notify.success(`기구·조직 ‘${created.name}’을(를) 등록해 사건에 이었습니다.`)
+      setOpenOrgDraftFor(null)
+      onLinkOrganization(organization, {
+        id: created.id,
+        name: created.name,
+        isPoliticalParty: false,
+      })
+    } catch (error) {
+      notify.error(
+        `기구·조직 등록 실패: ${error instanceof Error ? error.message : '알 수 없는 오류'}`,
+      )
+    } finally {
+      setCreatingQuickOrgName(null)
+    }
+  }
+
+  const loadPartyDraft = (
+    organization: EventFormAssistUnmatchedOrganization,
+  ) => {
+    setPartyDrafts((prev) => ({
+      ...prev,
+      [organization.name]: { status: 'loading' },
+    }))
+    const prompt = eventTitle.trim()
+      ? `${organization.name} (관련 역사 사건: ${eventTitle.trim()})`
+      : organization.name
+    void assistPoliticalPartyForm({
+      promptOrText: prompt,
+      currentName: organization.name,
+      contextCountryId: defaultCountryId,
+      contextHistoricalCountryId: defaultHistoricalCountryId,
+    })
+      .then((response) => {
+        if (response.errorDetail) {
+          setPartyDrafts((prev) => ({
+            ...prev,
+            [organization.name]: {
+              status: 'error',
+              message: response.fallbackNotice || response.errorDetail!,
+            },
+          }))
+          return
+        }
+        setPartyDrafts((prev) => ({
+          ...prev,
+          [organization.name]: { status: 'ready', response },
+        }))
+      })
+      .catch((error: unknown) => {
+        setPartyDrafts((prev) => ({
+          ...prev,
+          [organization.name]: {
+            status: 'error',
+            message:
+              error instanceof Error
+                ? error.message
+                : 'AI 정당 초안을 받지 못했습니다.',
+          },
+        }))
+      })
+  }
+
+  const togglePartyAiDraft = (
+    organization: EventFormAssistUnmatchedOrganization,
+  ) => {
+    if (openPartyDraftFor === organization.name) {
+      setOpenPartyDraftFor(null)
+      return
+    }
+    setOpenPartyDraftFor(organization.name)
+    if (!partyDrafts[organization.name]) {
+      loadPartyDraft(organization)
+    }
+  }
+
+  const handleQuickCreateParty = async (
+    organization: EventFormAssistUnmatchedOrganization,
+    draft: PoliticalPartyFormAssistResponse,
+  ) => {
+    if (creatingQuickPartyName) return
+    setCreatingQuickPartyName(organization.name)
+    try {
+      const resolvedHistId =
+        draft.affiliation?.historicalCountryId ??
+        (!draft.affiliation?.countryId && !defaultCountryId
+          ? defaultHistoricalCountryId ?? null
+          : null)
+      const resolvedCountryId =
+        draft.affiliation?.countryId ??
+        (!resolvedHistId ? defaultCountryId ?? null : null)
+      const created = await politicalPartyApi.create({
+        name: draft.name?.trim() || organization.name,
+        shortName: draft.shortName?.trim() || null,
+        localName: draft.localName?.trim() || null,
+        kind: draft.kind || 'PARTY',
+        position: draft.position ?? null,
+        ideologyIds: draft.ideologies.map((item) => item.id),
+        founded:
+          draft.founded.year != null
+            ? {
+                era: draft.founded.era,
+                year: draft.founded.year,
+                ...(draft.founded.month ? { month: draft.founded.month } : {}),
+                ...(draft.founded.day ? { day: draft.founded.day } : {}),
+              }
+            : null,
+        dissolved:
+          !draft.isOngoing && draft.dissolved.year != null
+            ? {
+                era: draft.dissolved.era,
+                year: draft.dissolved.year,
+                ...(draft.dissolved.month
+                  ? { month: draft.dissolved.month }
+                  : {}),
+                ...(draft.dissolved.day ? { day: draft.dissolved.day } : {}),
+              }
+            : null,
+        brandColor: draft.brandColor ?? null,
+        colorPalette:
+          draft.colorPalette.length > 0 ? draft.colorPalette : null,
+        description: draft.description?.trim() || null,
+        countryId: resolvedCountryId,
+        historicalCountryId: resolvedHistId,
+      })
+      if (queryClient) {
+        void queryClient.invalidateQueries({ queryKey: ['political-parties'] })
+      }
+      notify.success(`정당 ‘${created.name}’을(를) 등록해 사건에 이었습니다.`)
+      setOpenPartyDraftFor(null)
+      onLinkOrganization(organization, {
+        id: created.id,
+        name: created.name,
+        isPoliticalParty: true,
+      })
+    } catch (error) {
+      notify.error(
+        `정당 등록 실패: ${error instanceof Error ? error.message : '알 수 없는 오류'}`,
+      )
+    } finally {
+      setCreatingQuickPartyName(null)
+    }
+  }
+
   return (
     <Region
       role="region"
@@ -551,10 +937,20 @@ export function UnmatchedEntityCandidates({
                 <TextBtn
                   type="button"
                   title={`‘${participant.name}’과(와) 같은 나라를 등록된 국가·역사 국가에서 골라 잇습니다`}
-                  onClick={() => setSearchingFor(participant)}
+                  onClick={() =>
+                    setSearchingFor((prev) =>
+                      inlineMode && prev?.name === participant.name
+                        ? null
+                        : participant,
+                    )
+                  }
                 >
                   <FiSearch size={12} aria-hidden="true" />
-                  {matches.length > 0 ? '다른 기존 나라 찾기' : '기존 나라에서 찾기'}
+                  {inlineMode && searchingFor?.name === participant.name
+                    ? '국가 검색 접기'
+                    : matches.length > 0
+                      ? '다른 기존 나라 찾기'
+                      : '기존 나라에서 찾기'}
                 </TextBtn>
                 {canCreateHistorical && (
                   <>
@@ -579,6 +975,24 @@ export function UnmatchedEntityCandidates({
                   </>
                 )}
               </CreateLine>
+              {inlineMode && searchingFor?.name === participant.name && (
+                <InlineCountryQuickPicker
+                  initialQuery={countrySearchSeed(participant.name)}
+                  eventYear={eventYear}
+                  modernCountries={modernCountries}
+                  historicalCountries={historicalCountries}
+                  ariaLabel={`‘${participant.name}’ 인라인 국가 검색`}
+                  onSelect={(pick) => {
+                    onLinkParticipant(participant, {
+                      id: pick.id,
+                      isHistorical: pick.isHistorical,
+                      name: pick.name,
+                    })
+                    setSearchingFor(null)
+                  }}
+                  onClose={() => setSearchingFor(null)}
+                />
+              )}
               {isDraftOpen && draftState && (
                 <InlineDraftPane>
                   {draftState.status === 'loading' && (
@@ -628,6 +1042,27 @@ export function UnmatchedEntityCandidates({
                           </span>
                         )}
                       </InlineDraftMeta>
+                      {draftState.response.duplicateOf && (
+                        <InlineDraftErrorRow>
+                          <Note>
+                            이미 등록된 역사 국가 ‘{draftState.response.duplicateOf.name}’과(와) 같은 나라일 수 있습니다.
+                          </Note>
+                          <TextBtn
+                            type="button"
+                            onClick={() => {
+                              const dup = draftState.response.duplicateOf!
+                              setOpenCountryDraftFor(null)
+                              onLinkParticipant(participant, {
+                                id: dup.id,
+                                isHistorical: true,
+                                name: dup.name,
+                              })
+                            }}
+                          >
+                            기존 ‘{draftState.response.duplicateOf.name}’(으)로 잇기
+                          </TextBtn>
+                        </InlineDraftErrorRow>
+                      )}
                       {draftState.response.description && (
                         <InlineDraftSummary>
                           {draftState.response.description}
@@ -681,6 +1116,12 @@ export function UnmatchedEntityCandidates({
           const isCompanyDraftOpen = openCompanyDraftFor === organization.name
           const companyDraftState = companyDrafts[organization.name]
           const isSavingCompanyThis = creatingQuickCompanyName === organization.name
+          const isOrgDraftOpen = openOrgDraftFor === organization.name
+          const orgDraftState = orgDrafts[organization.name]
+          const isSavingOrgThis = creatingQuickOrgName === organization.name
+          const isPartyDraftOpen = openPartyDraftFor === organization.name
+          const partyDraftState = partyDrafts[organization.name]
+          const isSavingPartyThis = creatingQuickPartyName === organization.name
 
           return (
             <Row key={`org:${organization.name}`}>
@@ -722,6 +1163,17 @@ export function UnmatchedEntityCandidates({
                 </Note>
               )}
               <CreateLine>
+                {primaryModal === 'ORGANIZATION' && (
+                  <TextBtn
+                    type="button"
+                    onClick={() => toggleOrganizationAiDraft(organization)}
+                  >
+                    <FiPlus size={12} aria-hidden="true" />
+                    {isOrgDraftOpen
+                      ? 'AI 초안 접기'
+                      : 'AI 초안으로 바로 등록·잇기'}
+                  </TextBtn>
+                )}
                 {primaryModal === 'COMPANY' && (
                   <TextBtn
                     type="button"
@@ -729,6 +1181,17 @@ export function UnmatchedEntityCandidates({
                   >
                     <FiPlus size={12} aria-hidden="true" />
                     {isCompanyDraftOpen
+                      ? 'AI 초안 접기'
+                      : 'AI 초안으로 바로 등록·잇기'}
+                  </TextBtn>
+                )}
+                {primaryModal === 'POLITICAL_PARTY' && (
+                  <TextBtn
+                    type="button"
+                    onClick={() => togglePartyAiDraft(organization)}
+                  >
+                    <FiPlus size={12} aria-hidden="true" />
+                    {isPartyDraftOpen
                       ? 'AI 초안 접기'
                       : 'AI 초안으로 바로 등록·잇기'}
                   </TextBtn>
@@ -794,6 +1257,214 @@ export function UnmatchedEntityCandidates({
                   </>
                 )}
               </CreateLine>
+              {isPartyDraftOpen && partyDraftState && (
+                <InlineDraftPane>
+                  {partyDraftState.status === 'loading' && (
+                    <Note>‘{organization.name}’ 정당 초안을 작성하는 중…</Note>
+                  )}
+                  {partyDraftState.status === 'error' && (
+                    <InlineDraftErrorRow>
+                      <Note>{partyDraftState.message}</Note>
+                      <SecondaryTextBtn
+                        type="button"
+                        onClick={() => loadPartyDraft(organization)}
+                      >
+                        <FiRefreshCw size={11} aria-hidden="true" />
+                        다시 시도
+                      </SecondaryTextBtn>
+                    </InlineDraftErrorRow>
+                  )}
+                  {partyDraftState.status === 'ready' &&
+                    (partyDraftState.response.belongsElsewhere ? (
+                      <Note>
+                        AI 판별 결과 ‘{partyDraftState.response.name || organization.name}’은(는) 정당이 아닌 다른 분류({partyDraftState.response.belongsElsewhere})에 가깝습니다 — 위 버튼에서 조직·기구 또는 기업 등록을 선택해 주세요.
+                      </Note>
+                    ) : (
+                      <>
+                        <InlineDraftMeta>
+                          <strong>
+                            {partyDraftState.response.name || organization.name}
+                          </strong>
+                          {partyDraftState.response.shortName && (
+                            <span>{partyDraftState.response.shortName}</span>
+                          )}
+                          {partyDraftState.response.localName && (
+                            <span>{partyDraftState.response.localName}</span>
+                          )}
+                          <span>
+                            {labelPoliticalPartyKind(partyDraftState.response.kind)}
+                          </span>
+                          {partyDraftState.response.position && (
+                            <span>
+                              {POLITICAL_POSITION_LABEL[partyDraftState.response.position] ??
+                                partyDraftState.response.position}
+                            </span>
+                          )}
+                          {formatPartyDraftSpan(partyDraftState.response) && (
+                            <span>
+                              {formatPartyDraftSpan(partyDraftState.response)}
+                            </span>
+                          )}
+                          {partyDraftState.response.affiliation && (
+                            <span>
+                              소속: {partyDraftState.response.affiliation.name}
+                            </span>
+                          )}
+                          {partyDraftState.response.ideologies.length > 0 && (
+                            <span>
+                              이념:{' '}
+                              {partyDraftState.response.ideologies
+                                .map((ideo) => ideo.name)
+                                .join('·')}
+                            </span>
+                          )}
+                        </InlineDraftMeta>
+                        {partyDraftState.response.duplicateOf && (
+                          <Note>
+                            이미 등록된 정당 ‘{partyDraftState.response.duplicateOf.name}’과(와) 같은 정당일 수 있습니다.
+                          </Note>
+                        )}
+                        {partyDraftState.response.description && (
+                          <InlineDraftSummary>
+                            {partyDraftState.response.description}
+                          </InlineDraftSummary>
+                        )}
+                        <CreateLine>
+                          <PrimaryInlineActionBtn
+                            type="button"
+                            disabled={isSavingPartyThis}
+                            onClick={() => {
+                              void handleQuickCreateParty(
+                                organization,
+                                partyDraftState.response,
+                              )
+                            }}
+                          >
+                            <FiCheck size={12} aria-hidden="true" />
+                            {isSavingPartyThis
+                              ? '등록·연결 중…'
+                              : '이 초안으로 등록·잇기'}
+                          </PrimaryInlineActionBtn>
+                          <SecondaryTextBtn
+                            type="button"
+                            onClick={() =>
+                              setCreatingOrgTarget({
+                                org: organization,
+                                modal: 'POLITICAL_PARTY',
+                              })
+                            }
+                          >
+                            자세히 편집 후 등록
+                          </SecondaryTextBtn>
+                        </CreateLine>
+                      </>
+                    ))}
+                </InlineDraftPane>
+              )}
+              {isOrgDraftOpen && orgDraftState && (
+                <InlineDraftPane>
+                  {orgDraftState.status === 'loading' && (
+                    <Note>‘{organization.name}’ 기구·조직 초안을 작성하는 중…</Note>
+                  )}
+                  {orgDraftState.status === 'error' && (
+                    <InlineDraftErrorRow>
+                      <Note>{orgDraftState.message}</Note>
+                      <SecondaryTextBtn
+                        type="button"
+                        onClick={() => loadOrganizationDraft(organization)}
+                      >
+                        <FiRefreshCw size={11} aria-hidden="true" />
+                        다시 시도
+                      </SecondaryTextBtn>
+                    </InlineDraftErrorRow>
+                  )}
+                  {orgDraftState.status === 'ready' &&
+                    (orgDraftState.response.belongsElsewhere ? (
+                      <Note>
+                        AI 판별 결과 ‘{orgDraftState.response.name || organization.name}’은(는) 다른 전용 분류({orgDraftState.response.belongsElsewhere})에 가깝습니다 — 위 버튼에서 정당 또는 기업 등록을 선택해 주세요.
+                      </Note>
+                    ) : (
+                      <>
+                        <InlineDraftMeta>
+                          <strong>
+                            {orgDraftState.response.name || organization.name}
+                          </strong>
+                          {orgDraftState.response.shortName && (
+                            <span>{orgDraftState.response.shortName}</span>
+                          )}
+                          {orgDraftState.response.localName && (
+                            <span>{orgDraftState.response.localName}</span>
+                          )}
+                          <span>
+                            {ORGANIZATION_TYPE_LABEL[orgDraftState.response.type] ??
+                              orgDraftState.response.type}
+                          </span>
+                          {formatOrganizationDraftSpan(orgDraftState.response) && (
+                            <span>
+                              {formatOrganizationDraftSpan(orgDraftState.response)}
+                            </span>
+                          )}
+                          {(orgDraftState.response.seatHistoricalCountry ||
+                            orgDraftState.response.seatCountry) && (
+                            <span>
+                              소재:{' '}
+                              {orgDraftState.response.seatHistoricalCountry?.name ??
+                                orgDraftState.response.seatCountry?.name}
+                            </span>
+                          )}
+                          {orgDraftState.response.countryMemberships.length > 0 && (
+                            <span>
+                              회원국 {orgDraftState.response.countryMemberships.length}개국
+                            </span>
+                          )}
+                          {orgDraftState.response.members.length > 0 && (
+                            <span>
+                              인물 {orgDraftState.response.members.length}명
+                            </span>
+                          )}
+                        </InlineDraftMeta>
+                        {orgDraftState.response.duplicateOf && (
+                          <Note>
+                            이미 등록된 기구·조직 ‘{orgDraftState.response.duplicateOf.name}’과(와) 같은 항목일 수 있습니다.
+                          </Note>
+                        )}
+                        {orgDraftState.response.description && (
+                          <InlineDraftSummary>
+                            {orgDraftState.response.description}
+                          </InlineDraftSummary>
+                        )}
+                        <CreateLine>
+                          <PrimaryInlineActionBtn
+                            type="button"
+                            disabled={isSavingOrgThis}
+                            onClick={() => {
+                              void handleQuickCreateOrganization(
+                                organization,
+                                orgDraftState.response,
+                              )
+                            }}
+                          >
+                            <FiCheck size={12} aria-hidden="true" />
+                            {isSavingOrgThis
+                              ? '등록·연결 중…'
+                              : '이 초안으로 등록·잇기'}
+                          </PrimaryInlineActionBtn>
+                          <SecondaryTextBtn
+                            type="button"
+                            onClick={() =>
+                              setCreatingOrgTarget({
+                                org: organization,
+                                modal: 'ORGANIZATION',
+                              })
+                            }
+                          >
+                            자세히 편집 후 등록
+                          </SecondaryTextBtn>
+                        </CreateLine>
+                      </>
+                    ))}
+                </InlineDraftPane>
+              )}
               {isCompanyDraftOpen && companyDraftState && (
                 <InlineDraftPane>
                   {companyDraftState.status === 'loading' && (
@@ -971,24 +1642,40 @@ export function UnmatchedEntityCandidates({
         })}
       </Rows>
 
-      <HistoricalCountryCreateHost
-        isOpen={creatingFor !== null}
-        onClose={() => setCreatingFor(null)}
-        initialName={creatingFor?.name}
-        modernCountries={modernCountries}
-        historicalCountries={historicalCountries}
-        onCreated={(country) => {
-          if (creatingFor) {
-            onLinkParticipant(creatingFor, {
-              id: country.id,
-              isHistorical: true,
-            })
-          }
-          setCreatingFor(null)
-        }}
-      />
+      {(() => {
+        const preloadedCountryState = creatingFor
+          ? countryDrafts[creatingFor.name]
+          : undefined
+        const preloadedCountryDraft =
+          preloadedCountryState?.status === 'ready'
+            ? preloadedCountryState.response
+            : null
+        return (
+          <HistoricalCountryCreateHost
+            isOpen={creatingFor !== null}
+            onClose={() => setCreatingFor(null)}
+            initialName={creatingFor?.name}
+            initialAiDraft={preloadedCountryDraft}
+            autoRunAi={!preloadedCountryDraft}
+            aiContextHint={eventTitle.trim() || undefined}
+            modernCountries={modernCountries}
+            historicalCountries={historicalCountries}
+            onCreated={(country) => {
+              if (creatingFor) {
+                onLinkParticipant(creatingFor, {
+                  id: country.id,
+                  isHistorical: true,
+                  name: country.name,
+                })
+              }
+              setOpenCountryDraftFor(null)
+              setCreatingFor(null)
+            }}
+          />
+        )
+      })()}
 
-      {searchingFor && (
+      {!inlineMode && searchingFor && (
         <Suspense fallback={null}>
           <LazyCountryPicker
             isOpen
@@ -1014,25 +1701,37 @@ export function UnmatchedEntityCandidates({
         </Suspense>
       )}
 
-      {creatingOrgTarget?.modal === 'ORGANIZATION' && (
-        <Suspense fallback={null}>
-          <LazyOrganizationQuickCreateModal
-            defaultName={creatingOrgTarget.org.name}
-            defaultCountryId={defaultCountryId}
-            defaultHistoricalCountryId={defaultHistoricalCountryId}
-            onClose={() => setCreatingOrgTarget(null)}
-            onCreated={(created) => {
-              const targetOrg = creatingOrgTarget.org
-              setCreatingOrgTarget(null)
-              onLinkOrganization(targetOrg, {
-                id: created.id,
-                name: created.name,
-                isPoliticalParty: false,
-              })
-            }}
-          />
-        </Suspense>
-      )}
+      {creatingOrgTarget?.modal === 'ORGANIZATION' && (() => {
+        const preloadedOrgState = orgDrafts[creatingOrgTarget.org.name]
+        const preloadedOrgDraft =
+          preloadedOrgState?.status === 'ready' &&
+          !preloadedOrgState.response.belongsElsewhere
+            ? preloadedOrgState.response
+            : null
+        return (
+          <Suspense fallback={null}>
+            <LazyOrganizationQuickCreateModal
+              defaultName={creatingOrgTarget.org.name}
+              defaultCountryId={defaultCountryId}
+              defaultHistoricalCountryId={defaultHistoricalCountryId}
+              initialAiDraft={preloadedOrgDraft}
+              autoRunAi={!preloadedOrgDraft}
+              aiContextHint={eventTitle.trim() || undefined}
+              onClose={() => setCreatingOrgTarget(null)}
+              onCreated={(created) => {
+                const targetOrg = creatingOrgTarget.org
+                setCreatingOrgTarget(null)
+                setOpenOrgDraftFor(null)
+                onLinkOrganization(targetOrg, {
+                  id: created.id,
+                  name: created.name,
+                  isPoliticalParty: false,
+                })
+              }}
+            />
+          </Suspense>
+        )
+      })()}
 
       {creatingOrgTarget?.modal === 'COMPANY' && (() => {
         const preloadedDraftState = companyDrafts[creatingOrgTarget.org.name]
@@ -1068,25 +1767,37 @@ export function UnmatchedEntityCandidates({
         )
       })()}
 
-      {creatingOrgTarget?.modal === 'POLITICAL_PARTY' && (
-        <Suspense fallback={null}>
-          <LazyPartyRegisterModal
-            defaultName={creatingOrgTarget.org.name}
-            defaultCountryId={defaultCountryId}
-            defaultHistoricalCountryId={defaultHistoricalCountryId}
-            onClose={() => setCreatingOrgTarget(null)}
-            onSaved={(saved) => {
-              const targetOrg = creatingOrgTarget.org
-              setCreatingOrgTarget(null)
-              onLinkOrganization(targetOrg, {
-                id: saved.id,
-                name: saved.name,
-                isPoliticalParty: true,
-              })
-            }}
-          />
-        </Suspense>
-      )}
+      {creatingOrgTarget?.modal === 'POLITICAL_PARTY' && (() => {
+        const preloadedPartyState = partyDrafts[creatingOrgTarget.org.name]
+        const preloadedPartyDraft =
+          preloadedPartyState?.status === 'ready' &&
+          !preloadedPartyState.response.belongsElsewhere
+            ? preloadedPartyState.response
+            : null
+        return (
+          <Suspense fallback={null}>
+            <LazyPartyRegisterModal
+              defaultName={creatingOrgTarget.org.name}
+              defaultCountryId={defaultCountryId}
+              defaultHistoricalCountryId={defaultHistoricalCountryId}
+              initialAiDraft={preloadedPartyDraft}
+              autoRunAi={!preloadedPartyDraft}
+              aiContextHint={eventTitle.trim() || undefined}
+              onClose={() => setCreatingOrgTarget(null)}
+              onSaved={(saved) => {
+                const targetOrg = creatingOrgTarget.org
+                setCreatingOrgTarget(null)
+                setOpenPartyDraftFor(null)
+                onLinkOrganization(targetOrg, {
+                  id: saved.id,
+                  name: saved.name,
+                  isPoliticalParty: true,
+                })
+              }}
+            />
+          </Suspense>
+        )
+      })()}
     </Region>
   )
 }

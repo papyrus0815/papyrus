@@ -141,6 +141,16 @@ export interface EventVisuals {
   gallery: EventVisualAsset[]
 }
 
+/** 사건 중 숨진 참여 인물 한 명 — 목록 행의 조화 표지 */
+export interface EventDeathAtEvent {
+  personId: string
+  name: string
+  /** '전사' · '처형' · '피살' · '자결' · '사망' */
+  label: string
+  /** '2025.6.13' */
+  dateLabel: string | null
+}
+
 export interface HistoricalEvent {
   id: string
   title: string
@@ -247,6 +257,11 @@ export interface HistoricalEvent {
   }>
   /** 키워드 (동일 사건 매핑/검색용) */
   keywords?: string[] | null
+  /**
+   * 사건 중 숨진 참여 인물(전사·처형·피살·자결 등) — 목록 응답에서 서버가 파생.
+   * 없으면 생략(undefined)이라 '미로드'와 '없음'을 굳이 가르지 않는다(표지는 있을 때만).
+   */
+  deathsAtEvent?: EventDeathAtEvent[]
   /** 이 사건으로 출범·전환된 헌정 체제 (상세 로드 시 선택 포함) */
   politicalSystemsFounded?: Array<{
     id: string

@@ -9,7 +9,11 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 
 import { useSessionStore } from '@/entities/session/session.store'
 
-import { useFormEntities } from './useFormEntities'
+import {
+  invalidateFormEntities,
+  upsertFormHistoricalCountry,
+  useFormEntities,
+} from './useFormEntities'
 
 jest.mock('@/shared/api/countries', () => ({ getAllCountries: jest.fn() }))
 jest.mock('@/shared/api/historical-countries', () => ({
@@ -178,4 +182,55 @@ it('계정이 바뀌면 신선한 캐시도 쓰지 않는다 — 국가·인물�
   expect(historicalApi.getAllHistoricalCountries).toHaveBeenCalledTimes(2)
   expect(other.result.current.availableHistoricalCountries).toEqual([])
   act(() => useSessionStore.getState().reset())
+})
+
+it('upsertFormHistoricalCountry는 마운트된 사건 폼 인스턴스의 역사국가 목록에 새 국가를 즉시 반영한다', async () => {
+  const mounted = renderHook(() =>
+    useFormEntities({ only: ['countries', 'historicalCountries'] }),
+  )
+  await waitFor(() => expect(mounted.result.current.isLoading).toBe(false))
+  expect(mounted.result.current.availableHistoricalCountries).toEqual([
+    { id: 'h1' },
+  ])
+
+  act(() => {
+    upsertFormHistoricalCountry({
+      id: 'h-new-ai',
+      name: '튀링겐 공국',
+    } as Parameters<typeof upsertFormHistoricalCountry>[0])
+  })
+
+  expect(mounted.result.current.availableHistoricalCountries).toEqual([
+    { id: 'h-new-ai', name: '튀링겐 공국' },
+    { id: 'h1' },
+  ])
+  // 기존 현대 국가 목록은 그대로 유지된다
+  expect(mounted.result.current.availableCountries).toEqual([{ id: 'c1' }])
+  mounted.unmount()
+})
+
+it('invalidateFormEntities는 60초 캐시를 만료시키고 마운트된 폼의 해당 엔티티만 백그라운드 재조회한다', async () => {
+  const mounted = renderHook(() =>
+    useFormEntities({ only: ['countries', 'historicalCountries'] }),
+  )
+  await waitFor(() => expect(mounted.result.current.isLoading).toBe(false))
+
+  historicalApi.getAllHistoricalCountries.mockResolvedValue([
+    { id: 'h1' },
+    { id: 'h2', name: '후금' },
+  ])
+
+  act(() => {
+    invalidateFormEntities(['historicalCountries'])
+  })
+
+  await waitFor(() =>
+    expect(mounted.result.current.availableHistoricalCountries).toEqual([
+      { id: 'h1' },
+      { id: 'h2', name: '후금' },
+    ]),
+  )
+  expect(countriesApi.getAllCountries).toHaveBeenCalledTimes(1)
+  expect(historicalApi.getAllHistoricalCountries).toHaveBeenCalledTimes(2)
+  mounted.unmount()
 })

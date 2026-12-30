@@ -13,6 +13,7 @@ import {
   type PoliticalParty,
   politicalPartyApi,
 } from '@/shared/api/political-party'
+import type { PoliticalPartyFormAssistResponse } from '@/shared/api/political-party-ai-assist'
 import { notify } from '@/shared/ui/toast'
 import { PartyFormModal } from '@/widgets/country/country-detail/ui/party-form-modal'
 
@@ -24,6 +25,12 @@ export interface PartyRegisterModalProps {
   defaultHistoricalCountryId?: string | null
   /** 처음 채워 둘 명칭 */
   defaultName?: string
+  /** 사건 미등록 후보 등에서 이미 받아 둔 AI 초안(있으면 재호출 없이 즉시 채움) */
+  initialAiDraft?: PoliticalPartyFormAssistResponse | null
+  /** 열리자마자 defaultName(+ aiContextHint)으로 AI 초안을 자동 실행할지 여부 */
+  autoRunAi?: boolean
+  /** 사건명 등 AI 프롬프트에 함께 실을 문맥 */
+  aiContextHint?: string
   onClose: () => void
   /** 저장이 끝난 정당 — 등록 후 계속으로 이어 등록한 정당은 넘기지 않는다 */
   onSaved?: (party: PoliticalParty) => void
@@ -34,6 +41,9 @@ export function PartyRegisterModal({
   defaultCountryId = null,
   defaultHistoricalCountryId = null,
   defaultName = '',
+  initialAiDraft = null,
+  autoRunAi = false,
+  aiContextHint,
   onClose,
   onSaved,
 }: PartyRegisterModalProps) {
@@ -76,6 +86,9 @@ export function PartyRegisterModal({
       historicalCountryId={defaultHistoricalCountryId ?? undefined}
       scopeSelectable
       defaultName={defaultName}
+      initialAiDraft={initialAiDraft}
+      autoRunAi={autoRunAi}
+      aiContextHint={aiContextHint}
       saving={createMutation.isPending || updateMutation.isPending}
       onClose={onClose}
       onSubmitCreate={(body, options) =>

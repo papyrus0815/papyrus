@@ -317,38 +317,34 @@ export { FormInput as Input, FormTextarea as Textarea } from '@/shared/ui/form-i
 export const CategoryGrid = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 9px 10px;
+  gap: 7px 8px;
 `
-
-// 확장 가능한 카테고리 카드
 
 export const CategoryCard = styled.button<{
   $selected: boolean
 }>`
   position: relative;
-  height: 42px;
-  border: none;
+  height: 36px;
   border-radius: 999px;
-  padding: 0 18px 0 11px;
+  padding: 0 14px 0 8px;
+  border: 1.5px solid
+    ${({ $selected }) =>
+      $selected ? 'rgba(var(--cat-rgb), 0.5)' : 'transparent'};
   background: ${({ $selected, theme }) =>
     $selected
-      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.28 : 0.16})`
+      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.2 : 0.11})`
       : theme.mode === 'dark'
-        ? 'rgba(var(--cat-rgb), 0.1)'
-        : 'rgba(var(--cat-rgb), 0.06)'};
+        ? 'rgba(255, 255, 255, 0.055)'
+        : 'rgba(15, 23, 42, 0.042)'};
   cursor: pointer;
   transition:
-    background 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    color 0.2s ease,
-    box-shadow 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  box-shadow: ${({ $selected }) =>
-    $selected
-      ? '0 6px 16px -6px rgba(var(--cat-rgb), 0.45)'
-      : 'none'};
+  gap: 7px;
+  box-shadow: none;
 
   &:focus-visible {
     outline: 2px solid var(--cat-accent, ${({ theme }) => getC(theme).border.focus});
@@ -356,15 +352,10 @@ export const CategoryCard = styled.button<{
   }
 
   &:hover {
-    transform: translateY(-2px);
     background: ${({ $selected, theme }) =>
       $selected
-        ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.34 : 0.22})`
-        : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.18 : 0.12})`};
-  }
-
-  &:active {
-    transform: scale(0.95);
+        ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.25 : 0.14})`
+        : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.11 : 0.07})`};
   }
 `
 
@@ -372,39 +363,36 @@ export const CategoryIcon = styled.span<{
   $selected?: boolean
 }>`
   flex: none;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
   background: ${({ $selected, theme }) =>
     $selected
-      ? 'var(--cat-accent, var(--cat-text))'
-      : `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.22 : 0.14})`};
-  color: ${({ $selected }) =>
-    $selected ? '#ffffff' : 'var(--cat-accent, var(--cat-text))'};
+      ? `rgba(var(--cat-rgb), ${theme.mode === 'dark' ? 0.28 : 0.18})`
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.05)'};
+  color: ${({ $selected, theme }) =>
+    $selected ? 'var(--cat-text)' : getC(theme).text.secondary};
   display: inline-flex;
   align-items: center;
   justify-content: center;
   transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
-
-  ${CategoryCard}:hover > & {
-    transform: scale(1.1) rotate(-6deg);
-  }
-`
-
-export const CategoryLabel = styled.span`
-  font-size: 14px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: ${({ theme }) => getC(theme).text.primary};
-  white-space: nowrap;
-  transition: color 0.15s ease;
+    background 0.14s ease,
+    color 0.14s ease;
 
   ${CategoryCard}:hover > & {
     color: var(--cat-text);
   }
+`
+
+export const CategoryLabel = styled.span`
+  font-size: 13.5px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  color: ${({ theme }) => getC(theme).text.primary};
+  white-space: nowrap;
+  transition: color 0.14s ease;
 
   [aria-pressed='true'] > & {
     font-weight: 700;

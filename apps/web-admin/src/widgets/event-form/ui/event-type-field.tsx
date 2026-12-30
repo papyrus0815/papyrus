@@ -450,7 +450,35 @@ export function EventTypeField({
 const Wrap = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+
+  button[role='radio'] {
+    height: 33px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border-width: 1.5px;
+    border-color: transparent;
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.055)'
+        : 'rgba(15, 23, 42, 0.042)'};
+  }
+
+  button[role='radio']:hover:not(:disabled) {
+    border-color: transparent;
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.095)'
+        : 'rgba(15, 23, 42, 0.075)'};
+  }
+
+  button[role='radio'][aria-checked='true'] {
+    border-color: rgba(var(--chip-rgb, 99, 102, 241), 0.5);
+    background: rgba(
+      var(--chip-rgb, 99, 102, 241),
+      ${({ theme }) => (theme.mode === 'dark' ? 0.2 : 0.11)}
+    );
+  }
 `
 
 const ToolbarRow = styled.div`
@@ -577,24 +605,21 @@ const Hint = styled.p`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  margin: 4px 0 0;
-  padding: 9px 13px;
-  border-radius: 8px;
-  /* 중립 면 — 분야 색 면(군사=빨강)이면 오류 경고 상자로 읽혔다. 분야 색은 굵은 글씨에만 남긴다 */
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : theme.colors.background.secondary};
-  border: 1px solid ${({ theme }) => getC(theme).border.default};
+  gap: 3px 10px;
+  margin: 2px 0 0;
+  padding: 2px 2px 0;
+  border: none;
+  background: transparent;
   font-size: 12px;
   line-height: 1.5;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  color: ${({ theme }) => theme.colors.text.tertiary};
 
   b {
-    font-weight: 700;
+    font-weight: 650;
     color: ${({ theme }) =>
       theme.mode === 'dark'
-        ? `var(--chip-text-dark, ${theme.colors.text.primary})`
-        : `var(--chip-text, ${theme.colors.text.primary})`};
+        ? `var(--chip-text-dark, ${theme.colors.text.secondary})`
+        : `var(--chip-text, ${theme.colors.text.secondary})`};
   }
 `
 

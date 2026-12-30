@@ -29,6 +29,17 @@ import {
   labelPoliticalPartyKind,
   politicalPartyApi,
 } from '@/shared/api/political-party'
+import {
+  assistPoliticalPartyForm,
+  type PoliticalPartyAssistElsewhere,
+  type PoliticalPartyFormAssistResponse,
+} from '@/shared/api/political-party-ai-assist'
+import {
+  AiAssistHeaderButton,
+  AiFormAssistPanel,
+  AiInlineQuickFillButton,
+  AiUndoInlineStrip,
+} from '@/shared/ui/ai-form-assist-bar'
 import { getUploadImageUrl, uploadImage, validateImageFile } from '@/shared/api/upload'
 import { useClickSound } from '@/shared/hooks/use-click-sound.hook'
 import {
@@ -174,11 +185,22 @@ const partyFormSnapshot = (values: PartyFormValues) =>
     values.colorPalette,
   ])
 
+const PARTY_ELSEWHERE_GUIDE: Record<PoliticalPartyAssistElsewhere, string> = {
+  COMPANY: '영리 기업이라 기업 화면(/companies)에서',
+  GOVERNMENT_AGENCY: '국가 기관이라 정부 화면(/government)에서',
+  MILITARY_UNIT: '군부대·사령부라 군사 화면(/military)에서',
+  INTERNATIONAL_ORG: '국제기구·동맹이라 기구·조직 화면(/organizations)에서',
+  NGO: '민간 단체·학회라 기구·조직 화면(/organizations)에서',
+}
+
 export function PartyFormModal({
   countryId,
   historicalCountryId,
   scopeSelectable = false,
   defaultName = '',
+  initialAiDraft = null,
+  autoRunAi = false,
+  aiContextHint,
   mode,
   partyId,
   saving,
@@ -196,6 +218,12 @@ export function PartyFormModal({
   scopeSelectable?: boolean
   /** 처음 채워 둘 명칭(사건 등록의 '정당 새로 만들기'에서 친 이름) */
   defaultName?: string
+  /** 이미 받아 둔 AI 초안(있으면 모달 진입 즉시 채움) */
+  initialAiDraft?: PoliticalPartyFormAssistResponse | null
+  /** 열리자마자 defaultName(+ aiContextHint)으로 AI 초안을 자동 실행할지 여부 */
+  autoRunAi?: boolean
+  /** 사건명 등 AI 프롬프트에 함께 실을 문맥 */
+  aiContextHint?: string
   mode: 'create' | 'edit'
   partyId?: string
   saving: boolean
@@ -268,9 +296,243 @@ export function PartyFormModal({
   /** 폼을 비울 때 날짜 칸 등 내부 상태를 가진 칸을 새로 그리려는 세대 번호 */
   const [formGeneration, setFormGeneration] = useState(0)
   const [continuing, setContinuing] = useState(false)
-  /* 단계 — 등록은 종류 카드부터, 수정은 바로 2단계. 머리의 '종류 · 변경' 알약으로 언제든 카드로 */
-  const [stage, setStage] = useState<PartyFormStage>(mode === 'create' ? 'kind' : 'basic')
-  const [kindChosenOnCard, setKindChosenOnCard] = useState(mode === 'edit')
+  /* 단계 — 등록은 종류 카드부터, 수정 또는 사전 AI 초안·자동 실행 진입은 바로 2단계 */
+  const skipInitialKindStage =
+    mode === 'edit' || Boolean(initialAiDraft || (autoRunAi && defaultName.trim()))
+  const [stage, setStage] = useState<PartyFormStage>(
+    skipInitialKindStage ? 'basic' : 'kind',
+  )
+  const [kindChosenOnCard, setKindChosenOnCard] = useState(skipInitialKindStage)
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiOverwrite, setAiOverwrite] = useState(false)
+  const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
+  const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
+    values: PartyFormValues
+    scope: { countryId: string | null; historicalCountryId: string | null }
+  } | null>(null)
+
+  const handleUndoPartyAi = () => {
+    if (!aiUndoSnapshot) return
+    const prev = aiUndoSnapshot.values
+    setName(prev.name)
+    setShortName(prev.shortName)
+    setLocalName(prev.localName)
+    setIdeologies(prev.ideologies)
+    setPosition(prev.position)
+    setKind(prev.kind)
+    setFounded(prev.founded)
+    setDissolved(prev.dissolved)
+    setLogoUrl(prev.logoUrl)
+    setBrandColor(prev.brandColor)
+    setColorPalette(prev.colorPalette)
+    if (scopeSelectable) setScope(aiUndoSnapshot.scope)
+    setFormGeneration((generation) => generation + 1)
+    setAiUndoSnapshot(null)
+    setAiLastSummary(null)
+    notify.info('AI 정당 초안 적용 전 상태로 되돌렸습니다.')
+  }
+
+  const applyPartyAiDraft = (
+    response: PoliticalPartyFormAssistResponse,
+    options?: { keepExisting?: boolean; fromPreloaded?: boolean },
+  ) => {
+    setAiDiagnostics(response.diagnostics ?? [])
+    if (response.errorDetail) {
+      const msg = response.fallbackNotice || response.errorDetail
+      setAiErrorMessage(msg)
+      setAiPanelOpen(true)
+      if (!options?.fromPreloaded) notify.error(msg)
+      return
+    }
+    if (response.belongsElsewhere) {
+      const msg = `‘${response.name}’은(는) ${PARTY_ELSEWHERE_GUIDE[response.belongsElsewhere]} 등록합니다.`
+      setAiErrorMessage(msg)
+      setAiPanelOpen(true)
+      if (!options?.fromPreloaded) notify.warning(msg)
+      return
+    }
+
+    const overwrite = options?.keepExisting
+      ? false
+      : options?.fromPreloaded
+        ? true
+        : aiOverwrite
+
+    setAiUndoSnapshot({
+      values: {
+        name,
+        shortName,
+        localName,
+        ideologies: [...ideologies],
+        position,
+        kind,
+        founded: { ...founded },
+        dissolved: { ...dissolved },
+        logoUrl,
+        brandColor,
+        colorPalette: [...colorPalette],
+      },
+      scope: { ...scope },
+    })
+
+    let filledCount = 0
+    if (response.name && (overwrite || !name.trim())) {
+      setName(response.name)
+      filledCount += 1
+    }
+    if (response.shortName && (overwrite || !shortName.trim())) {
+      setShortName(response.shortName)
+      filledCount += 1
+    }
+    if (response.localName && (overwrite || !localName.trim())) {
+      setLocalName(response.localName)
+      filledCount += 1
+    }
+    if (response.kind && (overwrite || !kindChosenOnCard || kind === 'PARTY')) {
+      setKind(response.kind)
+      setKindChosenOnCard(true)
+      filledCount += 1
+    }
+    if (response.position && (overwrite || !position)) {
+      setPosition(response.position)
+      filledCount += 1
+    }
+    if (
+      response.founded.year != null &&
+      (overwrite || founded.year == null)
+    ) {
+      setFounded(
+        periodDateFormValue(
+          response.founded.era,
+          response.founded.year,
+          response.founded.month,
+          response.founded.day,
+        ),
+      )
+      filledCount += 1
+    }
+    if (
+      !response.isOngoing &&
+      response.dissolved.year != null &&
+      (overwrite || dissolved.year == null)
+    ) {
+      setDissolved(
+        periodDateFormValue(
+          response.dissolved.era,
+          response.dissolved.year,
+          response.dissolved.month,
+          response.dissolved.day,
+        ),
+      )
+      filledCount += 1
+    }
+    if (response.brandColor && (overwrite || !brandColor.trim())) {
+      setBrandColor(response.brandColor)
+      filledCount += 1
+    }
+    if (
+      response.colorPalette.length > 0 &&
+      (overwrite || colorPalette.length === 0)
+    ) {
+      setColorPalette(response.colorPalette)
+      filledCount += 1
+    }
+    if (response.ideologies.length > 0 && (overwrite || ideologies.length === 0)) {
+      setIdeologies(
+        response.ideologies.map((item) => ({
+          id: item.id,
+          name: item.name,
+          category: item.category,
+        })),
+      )
+      filledCount += 1
+    }
+    if (
+      scopeSelectable &&
+      response.affiliation &&
+      (overwrite || (!scope.countryId && !scope.historicalCountryId))
+    ) {
+      setScope({
+        countryId: response.affiliation.countryId,
+        historicalCountryId: response.affiliation.historicalCountryId,
+      })
+      filledCount += 1
+    }
+
+    setFormGeneration((generation) => generation + 1)
+    if (stage === 'kind') setStage('basic')
+    const summaryText = options?.fromPreloaded
+      ? `사전 AI 초안 ${filledCount}개 항목 반영됨`
+      : `${filledCount}개 항목 채움 (${(response.latencyMs / 1000).toFixed(1)}초)`
+    setAiLastSummary(summaryText)
+    setAiPanelOpen(Boolean(response.duplicateOf))
+    if (!options?.fromPreloaded) {
+      notify.success(`AI 정당 초안 반영 완료 (${summaryText})`)
+      if (response.duplicateOf) {
+        notify.warning(
+          `이미 등록된 정당 ‘${response.duplicateOf.name}’과(와) 같은 정당일 수 있습니다.`,
+        )
+      }
+    }
+  }
+
+  const runPartyAiAssist = async (
+    promptOrText: string,
+    preferredModel?: string,
+    options?: { keepExisting?: boolean },
+  ) => {
+    const trimmed = promptOrText.trim()
+    if (!trimmed || aiLoading) return
+    setAiLoading(true)
+    setAiErrorMessage(null)
+    try {
+      const response = await assistPoliticalPartyForm({
+        promptOrText: trimmed,
+        currentName: name.trim() || undefined,
+        editingPartyId: partyId,
+        contextCountryId: scope.countryId ?? countryId,
+        contextHistoricalCountryId: scope.historicalCountryId ?? historicalCountryId,
+        preferredModel,
+      })
+      applyPartyAiDraft(response, options)
+    } catch (unknownErr) {
+      const msg =
+        unknownErr instanceof Error
+          ? unknownErr.message
+          : 'AI 정당 초안 생성에 실패했습니다.'
+      setAiErrorMessage(msg)
+      setAiDiagnostics([msg])
+      setAiPanelOpen(true)
+      notify.error(msg)
+    } finally {
+      setAiLoading(false)
+    }
+  }
+
+  const autoAiSeedKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (mode === 'edit') return
+    if (initialAiDraft) {
+      const draftKey = `draft:${defaultName}:${initialAiDraft.name}`
+      if (autoAiSeedKeyRef.current === draftKey) return
+      autoAiSeedKeyRef.current = draftKey
+      applyPartyAiDraft(initialAiDraft, { fromPreloaded: true })
+      return
+    }
+    if (autoRunAi && defaultName.trim()) {
+      const seedName = defaultName.trim()
+      const autoKey = `auto:${seedName}:${aiContextHint ?? ''}`
+      if (autoAiSeedKeyRef.current === autoKey) return
+      autoAiSeedKeyRef.current = autoKey
+      const promptWithContext = aiContextHint?.trim()
+        ? `${seedName} (관련 역사 사건: ${aiContextHint.trim()})`
+        : seedName
+      void runPartyAiAssist(promptWithContext, undefined, { keepExisting: true })
+    }
+  }, [mode, initialAiDraft, autoRunAi, defaultName, aiContextHint])
 
   const handleLogoFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -792,6 +1054,19 @@ export function PartyFormModal({
           </HeroSubGrid>
         </HeroTitleBlock>
       </EventHero>
+      <AiInlineQuickFillButton
+        visible={
+          !aiPanelOpen &&
+          name.trim().length >= 2 &&
+          founded.year == null &&
+          !position
+        }
+        loading={aiLoading}
+        subjectLabel={name.trim()}
+        onClick={() => {
+          void runPartyAiAssist(name.trim(), undefined, { keepExisting: true })
+        }}
+      />
       {suggestsFactionKind && activeSystemForParty ? (
         <KindHintRow>
           <EventFormS.Hint>
@@ -1144,8 +1419,24 @@ export function PartyFormModal({
       trapFocus={false}
       title={mode === 'edit' ? '정당 수정' : '정당 등록'}
       headerActions={
-        stage === 'kind' ? undefined : (
+        stage === 'kind' ? (
           <HeaderActionsBar>
+            <AiAssistHeaderButton
+              active={aiPanelOpen}
+              loading={aiLoading}
+              onClick={() => {
+                setStage('basic')
+                setAiPanelOpen(true)
+              }}
+            />
+          </HeaderActionsBar>
+        ) : (
+          <HeaderActionsBar>
+            <AiAssistHeaderButton
+              active={aiPanelOpen}
+              loading={aiLoading}
+              onClick={() => setAiPanelOpen((prev) => !prev)}
+            />
             <HeaderKindSwitchBtn
               type="button"
               style={
@@ -1248,6 +1539,36 @@ export function PartyFormModal({
       ) : (
         <>
           <FormS.MilitaryModalFormScroll ref={formScrollRef} $layoutMode={layoutMode}>
+            <AiFormAssistPanel
+              isOpen={aiPanelOpen}
+              loading={aiLoading}
+              title="AI 정당 초안 도우미"
+              subtitle="정당·붕당·정파명이나 사료 설명을 넣으면 약칭·원어명·창당/해산 시점·정치 스펙트럼·이념·상징색을 채웁니다."
+              placeholder="예: 독일 사회민주당, 중국 국민당, 볼셰비키, 국가파시스트당, 노론..."
+              examples={[
+                { label: '독일 사회민주당', value: '독일 사회민주당' },
+                { label: '중국 국민당', value: '중국 국민당' },
+                { label: '노론', value: '조선 숙종 시기 서인에서 분화된 노론' },
+              ]}
+              initialSeedText={name}
+              overwriteExisting={aiOverwrite}
+              onOverwriteChange={setAiOverwrite}
+              onRun={(promptText, modelId) => {
+                void runPartyAiAssist(promptText, modelId)
+              }}
+              onClose={() => setAiPanelOpen(false)}
+              lastSummaryNote={aiLastSummary}
+              errorMessage={aiErrorMessage}
+              diagnosticNotes={aiDiagnostics}
+              onUndo={aiUndoSnapshot ? handleUndoPartyAi : undefined}
+            />
+            {!aiPanelOpen && aiLastSummary && aiUndoSnapshot ? (
+              <AiUndoInlineStrip
+                summaryNote={aiLastSummary}
+                onUndo={handleUndoPartyAi}
+                onDismiss={() => setAiLastSummary(null)}
+              />
+            ) : null}
             {loadingEdit ? (
               <KitFormLoading label="정당 정보를 불러오는 중" />
             ) : (

@@ -27,8 +27,18 @@ import {
   militaryUnitApi,
 } from '@/shared/api/military-unit'
 import { militaryUnitTypeLabelKo } from '@/shared/lib/military-unit-type-label'
+import type {
+  CountryPickerHistoricalOption,
+  CountryPickerModernOption,
+  CountryPickerPick,
+} from '@/shared/ui/country-picker'
 import { SelectModal, type SelectOption } from '@/shared/ui/select-modal/select-modal'
 import { notify } from '@/shared/ui/toast'
+
+import {
+  InlineCountryQuickPicker,
+  InlineMilitaryUnitQuickPicker,
+} from './inline-entity-pickers'
 
 const LazyMilitaryUnitFormModal = lazy(() =>
   import('@/widgets/country/country-detail/ui/military-unit-form.modal').then(
@@ -81,6 +91,11 @@ export interface UnmatchedMilitaryUnitCandidatesProps {
   ) => void
   onSkipUnit: (candidate: EventFormAssistUnmatchedMilitaryUnit) => void
   embedded?: boolean
+  /** 모달 팝업 대신 해당 줄 아래에 인라인 부대·국가 검색을 펼친다 (AI 스튜디오 사이드바용) */
+  inlineMode?: boolean
+  modernCountries?: CountryPickerModernOption[]
+  historicalCountries?: CountryPickerHistoricalOption[]
+  eventYear?: number | null
 }
 
 export function UnmatchedMilitaryUnitCandidates({
@@ -92,6 +107,10 @@ export function UnmatchedMilitaryUnitCandidates({
   onLinkUnit,
   onSkipUnit,
   embedded = false,
+  inlineMode = false,
+  modernCountries = [],
+  historicalCountries = [],
+  eventYear = null,
 }: UnmatchedMilitaryUnitCandidatesProps) {
   const queryClient = useQueryClient()
   const [quickCreatingKey, setQuickCreatingKey] = useState<string | null>(null)
@@ -99,6 +118,9 @@ export function UnmatchedMilitaryUnitCandidates({
     useState<EventFormAssistUnmatchedMilitaryUnit | null>(null)
   const [modalCreatingFor, setModalCreatingFor] =
     useState<EventFormAssistUnmatchedMilitaryUnit | null>(null)
+  const [inlineCountryPickKey, setInlineCountryPickKey] = useState<
+    string | null
+  >(null)
 
   const allUnitsQuery = useQuery<MilitaryUnit[]>({
     queryKey: ['military-units', 'event-assist-picker'],
@@ -182,13 +204,20 @@ export function UnmatchedMilitaryUnitCandidates({
 
   const handleQuickCreateUnit = async (
     candidate: EventFormAssistUnmatchedMilitaryUnit,
+    overrideCountry?: CountryPickerPick,
   ) => {
     if (quickCreatingKey) return
-    const targetHistId =
-      candidate.matchedHistoricalCountryId || defaultHistoricalCountryId || null
-    const targetModId =
-      candidate.matchedCountryId ||
-      (!targetHistId ? defaultCountryId || null : null)
+    const targetHistId = overrideCountry
+      ? overrideCountry.isHistorical
+        ? overrideCountry.id
+        : null
+      : candidate.matchedHistoricalCountryId || defaultHistoricalCountryId || null
+    const targetModId = overrideCountry
+      ? overrideCountry.isHistorical
+        ? null
+        : overrideCountry.id
+      : candidate.matchedCountryId ||
+        (!targetHistId ? defaultCountryId || null : null)
     if (!targetHistId && !targetModId) {
       setModalCreatingFor(candidate)
       return
@@ -217,7 +246,7 @@ export function UnmatchedMilitaryUnitCandidates({
         branch: created.branch ?? candidate.branch,
         countryId: created.countryId ?? targetModId,
         historicalCountryId: created.historicalCountryId ?? targetHistId,
-        countryName: candidate.countryName,
+        countryName: overrideCountry?.name ?? candidate.countryName,
       })
     } catch (createError) {
       notify.error(
@@ -332,6 +361,31 @@ export function UnmatchedMilitaryUnitCandidates({
                       상세 폼으로 등록
                     </SecondaryTextBtn>
                   </>
+                ) : inlineMode &&
+                  (modernCountries.length > 0 ||
+                    historicalCountries.length > 0) ? (
+                  <>
+                    <TextBtn
+                      type="button"
+                      onClick={() =>
+                        setInlineCountryPickKey((prev) =>
+                          prev === rowKey ? null : rowKey,
+                        )
+                      }
+                    >
+                      <FiPlus size={12} aria-hidden="true" />
+                      {inlineCountryPickKey === rowKey
+                        ? '소속 국가 선택 접기'
+                        : '소속 국가 골라 바로 등록'}
+                    </TextBtn>
+                    <ActionDot aria-hidden="true">·</ActionDot>
+                    <SecondaryTextBtn
+                      type="button"
+                      onClick={() => setModalCreatingFor(candidate)}
+                    >
+                      상세 폼
+                    </SecondaryTextBtn>
+                  </>
                 ) : (
                   <TextBtn
                     type="button"
@@ -344,20 +398,76 @@ export function UnmatchedMilitaryUnitCandidates({
                 <ActionDot aria-hidden="true">·</ActionDot>
                 <SecondaryTextBtn
                   type="button"
-                  onClick={() => setSearchingFor(candidate)}
+                  onClick={() =>
+                    setSearchingFor((prev) =>
+                      inlineMode && prev && candidateKeyOf(prev) === rowKey
+                        ? null
+                        : candidate,
+                    )
+                  }
                 >
                   <FiSearch size={11} aria-hidden="true" />
-                  {candidate.possibleMatches.length > 0
-                    ? '다른 기존 부대 찾기'
-                    : '기존 부대에서 찾기'}
+                  {inlineMode &&
+                  searchingFor &&
+                  candidateKeyOf(searchingFor) === rowKey
+                    ? '부대 검색 접기'
+                    : candidate.possibleMatches.length > 0
+                      ? '다른 기존 부대 찾기'
+                      : '기존 부대에서 찾기'}
                 </SecondaryTextBtn>
               </CreateLine>
+              {inlineMode && inlineCountryPickKey === rowKey && (
+                <InlineCountryQuickPicker
+                  initialQuery={candidate.countryName ?? ''}
+                  eventYear={eventYear}
+                  modernCountries={modernCountries}
+                  historicalCountries={historicalCountries}
+                  placeholder="이 부대의 소속 국가를 선택하면 바로 생성·투입됩니다…"
+                  ariaLabel={`‘${candidate.name}’ 소속 국가 선택`}
+                  onSelect={(pick) => {
+                    setInlineCountryPickKey(null)
+                    void handleQuickCreateUnit(candidate, pick)
+                  }}
+                  onClose={() => setInlineCountryPickKey(null)}
+                />
+              )}
+              {inlineMode &&
+                searchingFor &&
+                candidateKeyOf(searchingFor) === rowKey && (
+                  <InlineMilitaryUnitQuickPicker
+                    initialQuery={candidate.name}
+                    options={pickerOptions}
+                    isLoading={allUnitsQuery.isLoading}
+                    ariaLabel={`‘${candidate.name}’ 인라인 군부대 검색`}
+                    onSelect={(pickedUnitId) => {
+                      const found = (allUnitsQuery.data ?? []).find(
+                        (unitRow) => unitRow.id === pickedUnitId,
+                      )
+                      if (found) {
+                        onLinkUnit(searchingFor, {
+                          militaryUnitId: found.id,
+                          name: found.name,
+                          unitType: found.unitType ?? null,
+                          branch: found.branch ?? null,
+                          countryId: found.countryId ?? null,
+                          historicalCountryId: found.historicalCountryId ?? null,
+                          countryName:
+                            found.historicalCountry?.name ??
+                            found.country?.name ??
+                            null,
+                        })
+                      }
+                      setSearchingFor(null)
+                    }}
+                    onClose={() => setSearchingFor(null)}
+                  />
+                )}
             </Row>
           )
         })}
       </Rows>
 
-      {searchingFor && (
+      {!inlineMode && searchingFor && (
         <SelectModal<string>
           isOpen
           onClose={() => setSearchingFor(null)}

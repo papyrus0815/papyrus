@@ -19,7 +19,11 @@ import { FiPlus } from 'react-icons/fi'
 import styled, { css } from 'styled-components'
 
 import { useCreateHistoricalCountry } from '@/features/historical-country'
-import { linkSuzerainMembership } from '@/shared/api/historical-countries'
+import type { HistoricalCountryFormAssistResponse } from '@/shared/api/ai-copilot'
+import {
+  type HistoricalCountryResponseDto,
+  linkSuzerainMembership,
+} from '@/shared/api/historical-countries'
 import { notify } from '@/shared/ui/toast'
 
 /** 타입 전용 참조 — 런타임 import가 아니라 순환이 생기지 않는다. */
@@ -50,12 +54,23 @@ export interface HistoricalCountryCreateHostProps {
   onClose: () => void
   /** 신규 생성 시 미리 채울 국가명 */
   initialName?: string
+  /** 이미 받아 둔 AI 초안(있으면 모달 진입 즉시 채움) */
+  initialAiDraft?: HistoricalCountryFormAssistResponse | null
+  /** 열리자마자 AI 초안을 자동 실행할지 여부 */
+  autoRunAi?: boolean
+  /** AI 프롬프트에 함께 실을 사건명 등 문맥 */
+  aiContextHint?: string
   /** 등록 폼의 '연결 현대 국가' 선택지 */
   modernCountries: Array<{ id: string; name: string }>
   /** 등록 폼의 '전임/후임 역사국가' 선택지 */
   historicalCountries?: Array<{ id: string; name: string }>
   /** 등록 성공 → 생성된 국가를 피커가 즉시 선택 */
-  onCreated: (country: { id: string; name: string }) => void
+  onCreated: (
+    country: Partial<HistoricalCountryResponseDto> & {
+      id: string
+      name: string
+    },
+  ) => void
 }
 
 /**
@@ -67,6 +82,9 @@ export function HistoricalCountryCreateHost({
   isOpen,
   onClose,
   initialName,
+  initialAiDraft = null,
+  autoRunAi = false,
+  aiContextHint,
   modernCountries,
   historicalCountries = [],
   onCreated,
@@ -116,7 +134,11 @@ export function HistoricalCountryCreateHost({
           })
         }
         if (created?.id) {
-          onCreated({ id: created.id, name: created.name ?? data.name })
+          onCreated({
+            ...created,
+            id: created.id,
+            name: created.name ?? data.name,
+          })
         }
       } catch (error) {
         notify.error('등록 실패: ' + (error as Error).message, {
@@ -139,6 +161,9 @@ export function HistoricalCountryCreateHost({
           onClose={onClose}
           editing={{}}
           initialName={initialName}
+          initialAiDraft={initialAiDraft}
+          autoRunAi={autoRunAi}
+          aiContextHint={aiContextHint}
           modernCountries={modernCountries}
           historicalCountries={historicalCountries}
           onSave={handleSave}

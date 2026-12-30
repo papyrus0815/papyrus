@@ -1,4 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  invalidateFormEntities,
+  upsertFormHistoricalCountry,
+} from '@/entities/event-form/model'
 import { invalidateGamification } from '@/entities/gamification'
 import * as historicalCountriesApi from '@/shared/api/historical-countries'
 import type {
@@ -76,7 +80,11 @@ export function useCreateHistoricalCountry() {
         await historicalCountriesApi.createHistoricalCountry(data)
       return response as HistoricalCountry
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
+      if (created?.id) {
+        upsertFormHistoricalCountry(created)
+      }
+      invalidateFormEntities(['historicalCountries', 'countries'])
       queryClient.invalidateQueries({ queryKey: historicalCountryKeys.all })
       // 모던 국가 응답에 historicalCountries가 임베드되어 함께 갱신
       queryClient.invalidateQueries({ queryKey: ['countries'] })
@@ -105,7 +113,11 @@ export function useUpdateHistoricalCountry() {
       )
       return response as HistoricalCountry
     },
-    onSuccess: (_, variables) => {
+    onSuccess: (updated, variables) => {
+      if (updated?.id) {
+        upsertFormHistoricalCountry(updated)
+      }
+      invalidateFormEntities(['historicalCountries', 'countries'])
       queryClient.invalidateQueries({ queryKey: historicalCountryKeys.all })
       queryClient.invalidateQueries({
         queryKey: historicalCountryKeys.detail(variables.id),
@@ -127,6 +139,7 @@ export function useDeleteHistoricalCountry() {
       await historicalCountriesApi.deleteHistoricalCountry(id)
     },
     onSuccess: () => {
+      invalidateFormEntities(['historicalCountries', 'countries'])
       queryClient.invalidateQueries({ queryKey: historicalCountryKeys.all })
       // 모던 국가 응답에 historicalCountries가 임베드되어 함께 갱신
       queryClient.invalidateQueries({ queryKey: ['countries'] })

@@ -1,9 +1,9 @@
 /**
- * 위치 카드의 작은 지도 — 좌표 한 점을 가운데 둔 정적 타일 3×3.
+ * 위치 카드의 작은 지도 — 좌표 한 점을 가운데 둔 정적 타일 5×3.
  *
  * 위치는 '글자 칸'이 아니라 '지도 위의 한 점'이다. 핀을 찍어도 예전엔 '48.8566°N, 2.3522°E' 알약만 떠서
  * 맞는 자리에 찍혔는지 눈으로 확인할 수 없었다. leaflet은 무거워(고르기 모달에서만 lazy) 여기선
- * 같은 타일 출처의 그림 9장만 깐다 — 상호작용 없음, 누르면 고르기 모달이 열린다.
+ * 같은 타일 출처의 그림 15장만 깐다 — 상호작용 없음, 누르면 고르기 모달이 열린다.
  */
 import React from 'react'
 
@@ -27,7 +27,18 @@ function worldPixel(lat: number, lng: number, zoom: number) {
   }
 }
 
-export function PlaceMiniMap({ lat, lng, zoom = 8 }: { lat: number; lng: number; zoom?: number }) {
+export function PlaceMiniMap({
+  lat,
+  lng,
+  zoom = 8,
+  pinless = false,
+}: {
+  lat: number
+  lng: number
+  zoom?: number
+  /** 아직 고른 곳이 없을 때 — 지도만 보인다 */
+  pinless?: boolean
+}) {
   const { x, y } = worldPixel(lat, lng, zoom)
   const tileX = Math.floor(x / TILE)
   const tileY = Math.floor(y / TILE)
@@ -36,21 +47,21 @@ export function PlaceMiniMap({ lat, lng, zoom = 8 }: { lat: number; lng: number;
   const tileCount = 2 ** zoom
   const tiles: Array<{ key: string; src: string; left: number; top: number }> = []
   for (let row = -1; row <= 1; row += 1) {
-    for (let col = -1; col <= 1; col += 1) {
+    for (let col = -2; col <= 2; col += 1) {
       const ty = tileY + row
       if (ty < 0 || ty >= tileCount) continue
       const tx = (((tileX + col) % tileCount) + tileCount) % tileCount
       tiles.push({
         key: `${col}:${row}`,
         src: tileUrl(tx, ty, zoom),
-        left: (col + 1) * TILE,
+        left: (col + 2) * TILE,
         top: (row + 1) * TILE,
       })
     }
   }
   return (
     <MapFrame aria-hidden>
-      <TileGrid style={{ transform: `translate(${-(offsetX + TILE)}px, ${-(offsetY + TILE)}px)` }}>
+      <TileGrid style={{ transform: `translate(${-(offsetX + 2 * TILE)}px, ${-(offsetY + TILE)}px)` }}>
         {tiles.map((tile) => (
           <img
             key={tile.key}
@@ -61,10 +72,14 @@ export function PlaceMiniMap({ lat, lng, zoom = 8 }: { lat: number; lng: number;
           />
         ))}
       </TileGrid>
-      <Pin>
-        <FiMapPin size={26} strokeWidth={2.2} />
-      </Pin>
-      <PinShadow />
+      {!pinless && (
+        <>
+          <Pin>
+            <FiMapPin size={26} strokeWidth={2.2} />
+          </Pin>
+          <PinShadow />
+        </>
+      )}
     </MapFrame>
   )
 }
@@ -80,7 +95,7 @@ const TileGrid = styled.span`
   position: absolute;
   left: 50%;
   top: 50%;
-  width: ${TILE * 3}px;
+  width: ${TILE * 5}px;
   height: ${TILE * 3}px;
 
   img {

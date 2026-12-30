@@ -16,6 +16,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider } from 'styled-components'
 
+import { assistEventForm } from '@/shared/api/ai-copilot'
 import { getTheme } from '@/shared/styles/theme'
 
 import {
@@ -27,6 +28,21 @@ import {
 jest.mock('@/shared/api/client', () => ({
   getApiConnection: jest.fn(() => ({ host: 'http://localhost:3000' })),
   apiConnection: { host: 'http://localhost:3000' },
+}))
+jest.mock('@/shared/api/ai-copilot', () => {
+  const actual = jest.requireActual('@/shared/api/ai-copilot')
+  return {
+    ...actual,
+    assistEventForm: jest.fn(),
+    getAiSystemStatus: jest.fn().mockResolvedValue({
+      geminiConfigured: true,
+      geminiModel: 'gemini-3-flash-preview',
+      availableModels: [],
+    }),
+  }
+})
+jest.mock('@/shared/api/event-form-grounding', () => ({
+  findEventFormGrounding: jest.fn().mockResolvedValue({ checks: [] }),
 }))
 jest.mock('@/shared/api/event-sides', () => ({
   syncEventSides: jest.fn(),
@@ -1487,7 +1503,7 @@ describe('EventBasicForm — 분야 · 세부 분야 상호작용', () => {
     expect(screen.getByTestId('category')).toHaveTextContent('SCIENCE')
   })
 
-  it('분야 선택 모달 검색창에서 세부 성격을 바로 검색해 선택할 수 있고, 2단계 하단 이전 단계·바로 작성 버튼과 동기 모달 전환 콜백이 작동한다', async () => {
+  it('분야 선택 화면에서 1차 분야를 바꾸며 인라인 세부 분야를 열거나 바로 작성할 수 있고, 검색창으로 세부 성격을 즉시 선택할 수 있다', async () => {
     const client = makeClient()
     const onDomainIntroChange = jest.fn()
 
@@ -1499,24 +1515,28 @@ describe('EventBasicForm — 분야 · 세부 분야 상호작용', () => {
       { wrapper: wrap(client) },
     )
 
-    // 1. 1차 분야 선택 후 하단 좌우 네비게이션('이전 단계' / '세부 분야 지정 없이 ... 바로 작성') 확인
+    // 1. 1차 분야 선택 시 9개 1차 분야 카드가 그대로 유지된 채 인라인 세부 분야 패널과 '바로 작성' 버튼이 열린다
     fireEvent.click(screen.getByTestId('domain-stage-card-POLITICS'))
     expect(
-      screen.getByRole('button', { name: '이전 단계' }),
+      screen.getByRole('heading', { name: '정치 세부 분야 선택' }),
     ).toBeInTheDocument()
+    expect(screen.getByTestId('domain-stage-card-MILITARY')).toBeInTheDocument()
     expect(
       screen.getByRole('button', {
         name: '세부 분야 지정 없이 ‘정치’로 바로 작성',
       }),
     ).toBeInTheDocument()
 
-    // '이전 단계' 클릭 시 1차 분야 목록으로 복귀
-    fireEvent.click(screen.getByRole('button', { name: '이전 단계' }))
+    // 이전 단계 버튼 없이 다른 1차 분야('군사')를 바로 눌러 즉시 전환할 수 있고 접기 버튼으로도 닫힌다
+    fireEvent.click(screen.getByTestId('domain-stage-card-MILITARY'))
     expect(
-      screen.getByRole('heading', {
-        name: '분야 선택',
-      }),
+      screen.getByRole('heading', { name: '군사 세부 분야 선택' }),
     ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '1차 분야 다시 선택' }))
+    expect(
+      screen.queryByRole('heading', { name: '군사 세부 분야 선택' }),
+    ).not.toBeInTheDocument()
 
     // 2. 검색창에 '조약' 입력 → 외교 › 조약 세부 성격 카드가 즉시 노출되고 클릭 시 STEP 3('step3-core') 진입
     const searchInput = screen.getByLabelText('분야 및 세부 분야 검색')
@@ -1565,5 +1585,58 @@ describe('EventBasicForm — 분야 · 세부 분야 상호작용', () => {
     expect(screen.queryByTestId('event-wizard-step-4')).not.toBeInTheDocument()
     expect(screen.getByTestId('wizardViewMode')).toHaveTextContent('step3-core')
     expect(screen.getByTestId('category')).toHaveTextContent('DIPLOMACY')
+  })
+
+  it('스튜디오 모드에서 initialAiPromptSeed(?q=)로 진입하면 1단계 없이 바로 AI 초안을 자동 실행하고 scope를 전달한다', async () => {
+    const mockAssist = assistEventForm as jest.Mock
+    mockAssist.mockResolvedValueOnce({
+      title: '임진왜란',
+      subtitle: '7년 전쟁',
+      originalTitle: '壬辰倭亂',
+      domain: 'MILITARY',
+      eventType: 'WAR',
+      kind: 'COLLECTION',
+      startDate: '1592-05-23',
+      startDatePrecision: 'day',
+      endDate: '1598-12-16',
+      endDatePrecision: 'day',
+      location: '한반도',
+      locationLatitude: null,
+      locationLongitude: null,
+      locationNote: null,
+      description: '일본 도요토미 정권이 조선을 침략해 일어난 동아시아 국제전.',
+      keywords: ['전쟁', '수군'],
+      participants: [],
+      modelName: 'gemini-3-flash-preview',
+      latencyMs: 1420,
+    })
+
+    const client = makeClient()
+    render(
+      <EventBasicForm
+        aiSidebarMode
+        enableDomainIntro
+        hideInlineStepNav
+        initialAiPromptSeed="임진왜란"
+      />,
+      { wrapper: wrap(client) },
+    )
+
+    // 1단계 분야 보드를 건너뛰고 즉시 Step 2(studio-step2-basic) 화면으로 진입하며 AI 초안을 자동 실행한다
+    await waitFor(() => {
+      expect(mockAssist).toHaveBeenCalledTimes(1)
+    })
+    expect(mockAssist).toHaveBeenCalledWith(
+      expect.objectContaining({
+        promptOrText: '임진왜란',
+        scope: 'full',
+      }),
+    )
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('사건명')).toHaveValue('임진왜란')
+    })
+    expect(screen.getByTestId('category')).toHaveTextContent('MILITARY')
+    expect(screen.getByTestId('startDate')).toHaveTextContent('1592-05-23')
   })
 })

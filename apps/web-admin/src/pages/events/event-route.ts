@@ -5,7 +5,6 @@ import {
 } from 'react-router-dom'
 
 import { pathKeys } from '@/shared/router'
-import { EVENT_FORM_PARAM } from '@/widgets/event-form/model/use-event-register-modal-url'
 
 /**
  * `/events/:eventId/edit` → `/events/:eventId` 흡수.
@@ -53,20 +52,20 @@ export const eventPageRoute: RouteObject = {
 }
 
 /**
- * 예전 등록 페이지 주소 → 사건 목록 위의 등록 모달(`?eventForm=new`).
+ * 사건 등록 전용 2단 AI 스튜디오 페이지 (`/events/create`) 및 옛 수정 주소 리다이렉트.
  *
- * 등록 페이지는 없앴다 — 앱 안의 진입점은 모두 `EventRegisterModal`을 연다. 주소만 남겨 외부
- * 링크·북마크가 404가 되지 않게 한다. 예전 쿼리 프리필(seriesId·domain 등)은 넘기지 않는다
- * — 목록 호스트는 열림만 URL에 싣는다(useEventRegisterModalUrl).
+ * - `/events/create`: 좌측 사건 양식 + 우측 고정 AI/미등록 후보 인스펙터 스튜디오 페이지
+ * - `/events/:eventId/edit`: 상세 인라인 편집으로 흡수 (`editRedirect`)
  */
-const createRedirect = () =>
-  redirect(`${pathKeys.events.root()}?${EVENT_FORM_PARAM}=new`)
-
-/** 콘텐츠 영역 밖(좌측 목록 없음)에 두는 사건 라우트 — 지금은 옛 주소를 넘기는 것뿐 */
 export const eventFormRoutes: RouteObject[] = [
   {
     path: 'events/create',
-    loader: createRedirect,
+    lazy: async () => {
+      const { default: EventCreateStudioPage } = await import(
+        './create/event-create.page'
+      )
+      return { Component: EventCreateStudioPage }
+    },
   },
   {
     // 수정은 상세 인라인 편집으로 흡수 — 위 editRedirect 주석 참고.

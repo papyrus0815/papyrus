@@ -258,12 +258,30 @@ export const emptyRegisterFacetDrafts = (): RegisterFacetDrafts => ({
   election: null,
 })
 
+/** 진영 초안에 이름·결과·배정·연결 집단 중 하나라도 채워져 있는지 여부 */
+export function hasPopulatedSidesDraft(
+  sides: RegisterFacetDrafts['sides'],
+): boolean {
+  return (
+    sides.names.some((name) => name.trim().length > 0) ||
+    (sides.personGroupIds ?? []).some((groupId) => Boolean(groupId)) ||
+    Object.values(sides.outcomes ?? {}).some(Boolean) ||
+    Object.keys(sides.assignment).length > 0 ||
+    Object.keys(sides.personAssignment ?? {}).length > 0 ||
+    Object.keys(sides.organizationAssignment ?? {}).length > 0 ||
+    Object.keys(sides.politicalPartyAssignment ?? {}).length > 0 ||
+    Object.keys(sides.unitAssignment ?? {}).length > 0
+  )
+}
+
 /**
  * 현재 고른 세부 분야의 핵심 기록(`core`)에 속하지 않는 초안 값을 비운다.
  *
  * 세부를 '조약'으로 골라 '새 조약 만들기'를 켜 둔 뒤 세부를 '회담'이나 '전투'로 바꾸면
  * 화면에서 조약 칸은 사라지지만 초안 상태가 남아 엉뚱한 조약·진영·취임이 저장되던 문제를 막는다.
  * 바꾼 세부도 같은 패싯을 쓰면(예: 전투 ↔ 전쟁의 진영, 회담 ↔ 방문의 참여 인물) 그대로 보존한다.
+ * 또한 AI 도우미나 사용자가 이미 채워 둔 진영은 선택 패싯(`optional`)이거나
+ * 세부 미지정(`type === null`) 및 군사·정치·외교·사회 대립 맥락일 때 증발하지 않도록 유지한다.
  */
 export function pruneFacetDraftsForType(
   drafts: RegisterFacetDrafts,
@@ -273,20 +291,28 @@ export function pruneFacetDraftsForType(
   const facets = typeFacets(type ?? null, domain)
   const core = new Set(facets.core)
   const optional = new Set(facets.optional)
+  const populatedSides = hasPopulatedSidesDraft(drafts.sides)
+  const keepSides =
+    core.has('sides') ||
+    (optional.has('sides') && populatedSides) ||
+    ((!type ||
+      domain === 'MILITARY' ||
+      domain === 'POLITICS' ||
+      domain === 'DIPLOMACY' ||
+      domain === 'SOCIETY') &&
+      populatedSides)
   const hasSidePersonAssignment =
-    core.has('sides') &&
-    Object.keys(drafts.sides.personAssignment ?? {}).length > 0
+    keepSides && Object.keys(drafts.sides.personAssignment ?? {}).length > 0
   const hasSideOrgAssignment =
-    core.has('sides') &&
+    keepSides &&
     Object.keys(drafts.sides.organizationAssignment ?? {}).length > 0
   const hasSidePartyAssignment =
-    core.has('sides') &&
+    keepSides &&
     Object.keys(drafts.sides.politicalPartyAssignment ?? {}).length > 0
   const hasSideUnitAssignment =
-    core.has('sides') &&
-    Object.keys(drafts.sides.unitAssignment ?? {}).length > 0
+    keepSides && Object.keys(drafts.sides.unitAssignment ?? {}).length > 0
   const keepDeployedUnits =
-    core.has('sides') ||
+    keepSides ||
     core.has('military') ||
     optional.has('military') ||
     domain === 'MILITARY' ||
@@ -297,7 +323,7 @@ export function pruneFacetDraftsForType(
         ? drafts.persons
         : [],
     power: core.has('power') ? drafts.power : [],
-    sides: core.has('sides') ? drafts.sides : { names: ['', ''], assignment: {} },
+    sides: keepSides ? drafts.sides : { names: ['', ''], assignment: {} },
     treaty: core.has('treaty') ? drafts.treaty : { mode: 'none' },
     organizations:
       core.has('organizations') ||

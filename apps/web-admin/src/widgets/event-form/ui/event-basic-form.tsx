@@ -19,15 +19,19 @@
  * (예전엔 `onSuccess` 콜백이 주어지면 통째로 건너뛰어, 콜백 경로를 쓰는 순간
  *  '등록 직후 무로딩 상세 진입'이 조용히 회귀하는 구조였다.)
  */
-import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import React, { Suspense, lazy, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowLeft, FiArrowRight, FiRotateCcw } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import { personKeys } from '@/entities/person/query-keys'
+import { militaryUnitQueryKeys } from '@/entities/military-unit'
 import { invalidateGamification } from '@/entities/gamification'
-import { useFormEntities } from '@/entities/event-form/model'
+import {
+  upsertFormHistoricalCountry,
+  useFormEntities,
+} from '@/entities/event-form/model'
 import { buildEventSubmitData, checkBasicInfo, validateBasicInfo } from '@/features/event-create/lib'
 import {
   type EventCountryParticipant,
@@ -44,6 +48,7 @@ import {
 } from '@/entities/event/model/event-domain'
 import {
   EVENT_TYPES,
+  type EventFacetKey,
   type EventTypeKey,
   defaultDomainForType,
   formatDomainPath,
@@ -61,6 +66,7 @@ import {
   commitRegisterFacets,
   emptyRegisterFacetDrafts,
   hasAnyFacetDraft,
+  hasPopulatedSidesDraft,
   inferDefaultRelationRole,
   pruneFacetDraftsForType,
   relatedPersonsPayload,
@@ -104,6 +110,7 @@ import { CountryPicker } from '@/shared/ui/country-picker'
 import type { DatePickerPrecision } from '@/shared/ui/date-picker/date-picker-modal'
 import {
   assistEventForm,
+  assistEventOverview,
   type EventFormAssistParticipant,
   type EventFormAssistSideSlot,
   type EventFormAssistUnmatchedMilitaryUnit,
@@ -125,7 +132,16 @@ import {
   type EventDraftSnapshot,
   formatDraftRelativeTime,
   useEventDraft,
+  writeEventDraft,
 } from '@/widgets/event-form/lib/use-event-draft'
+import {
+  countBatchReadyAiCandidates,
+  runBatchCreateAiCandidates,
+} from '@/widgets/event-form/lib/batch-create-ai-candidates'
+import {
+  EventAiStudioSidebar,
+  type EventAiFillScope,
+} from '@/widgets/event-form/ui/event-ai-studio-sidebar'
 import { BasicInfoSection } from '@/widgets/event-form/ui/basic-info-section'
 import { CoreRecordsGroup } from '@/widgets/event-form/ui/core-records-group'
 import { DomainEntryStage } from '@/widgets/event-form/ui/domain-entry-stage'
@@ -145,6 +161,13 @@ import {
 } from '@/widgets/event-form/ui/unmatched-person-candidates'
 import { AiFoundBlock } from '@/widgets/event-form/ui/ai-found-block'
 import { activeInk } from '@/pages/events/create/event-create.styles'
+import { useHistoricalCountryFormModal } from '@/widgets/historical-country/historical-country-form/model/use-historical-country-form-modal.hook'
+
+const LazyInlineHistoricalCountryFormModal = lazy(() =>
+  import(
+    '@/widgets/historical-country/historical-country-form/ui/historical-country-form-modal'
+  ).then((mod) => ({ default: mod.HistoricalCountryFormModal })),
+)
 import {
   AiDraftReviewBar,
   EventFormGroundingChecks,
@@ -171,6 +194,14 @@ export interface EventParentPreset {
   title: string
   /** 상위 사건의 분야(선택) — 주어지면 초기 분야로 바로 채워진다(없으면 parentDetail 조회 시 반영) */
   domain?: EventDomainKey | string | null
+  /** '+ 이 국면에 사건'으로 열었을 때 자동 배정할 국면 id (연속 등록·전체 화면 전환에도 유지) */
+  phaseId?: string | null
+  /** 지정된 국면 라벨 (예: '3국면 기사단의 마지막 반격과 올슈틴 공방전') */
+  phaseTitle?: string | null
+  /** 지정된 국면의 시작 시점 ISO 힌트 (예: '1520-11-01') */
+  phaseStartDate?: string | null
+  /** 지정된 국면의 시작 시점 정밀도 */
+  phaseStartPrecision?: DatePickerPrecision | null
 }
 
 /** 셸이 본체에 명령하는 통로 — 저장 버튼이 셸에 있으므로 필요 */
@@ -186,10 +217,23 @@ export interface EventBasicFormHandle {
   openDomainIntro?: (subStep?: 1 | 2) => void
   /** 4단계 위저드 모달에서 STEP 3(사건 내용) ↔ STEP 4(진영·세부 기록) 화면을 전환한다 */
   goToStep?: (step: 3 | 4) => void
+  /** 5스텝 전용 스튜디오 페이지에서 Step 2(기본) ~ Step 5(맥락·위치) 화면을 전환한다 */
+  goToStudioStep?: (step: 2 | 3 | 4 | 5) => void
   /** AI 초안 도우미 패널 열기/닫기 전환 */
   toggleAiAssist?: () => void
+  /** AI 초안 도우미 패널 명시적 열기 */
+  openAiAssist?: () => void
+  /** 중복 의심이 없는 미등록 인물·군부대 후보 일괄 생성·연결 */
+  batchCreateReadyCandidates?: (options?: {
+    onProgress?: (completed: number, total: number) => void
+  }) => Promise<{
+    createdCount: number
+    skippedCount: number
+  }>
   /** '저장 후 이어서 등록'으로 예약한 연관 사건 제목 — 저장 완료 창이 버튼 이름에 쓴다 */
   getQueuedNextRelatedTitle?: () => string | null
+  /** 현재 입력 스냅샷을 즉시 localStorage 초안에 기록(모달 → 전체 화면 스튜디오 전환용) */
+  flushDraftToStorage?: () => boolean
 }
 
 /** 셸이 헤더·버튼·오버레이를 그리는 데 필요한 본체 상태 */
@@ -204,10 +248,16 @@ export interface EventBasicFormState {
   firstError?: string
   /** 아직 비어 있는 필수 입력 항목 수 (사건명·기간·분야 중 미충족 개수) */
   missingCount?: number
+  /** 지금 적힌 사건명 — 등록 페이지 제목이 된다 */
+  titleText?: string
   /** 신규 등록 임시 자동저장 시각(ms) — 있으면 셸 푸터에 '자동 저장됨' 표시 */
   draftSavedAt?: number | null
+  /** 현재 연결된 상위 사건 id */
+  parentEventId?: string | null
   /** 현재 연결된 상위 사건명 (신규 등록 헤더 배지 표시용) */
   parentEventTitle?: string | null
+  /** 현재 연결된 상위 사건의 지정 국면 라벨 */
+  parentPhaseTitle?: string | null
   /** 현재 연결된 연관 사건 건수 (신규 등록 헤더 배지 표시용) */
   relatedEventsCount?: number
   /** 참여 주체 섹션에 입력된 항목 수 (헤더 섹션 탭 배지 표시용) */
@@ -232,6 +282,22 @@ export interface EventBasicFormState {
   isAiAssistOpen?: boolean
   /** AI 초안 작성 진행 중 여부 */
   isAiAssistLoading?: boolean
+  /** AI가 남긴 미등록 확인 대기 후보 총 건수 (헤더 배지 표시용) */
+  aiPendingCount?: number
+  /** 원클릭 일괄 생성 가능한 확실한 신규 후보(인물·군부대) 건수 */
+  aiBatchReadyCount?: number
+  /** 5스텝 전용 스튜디오의 현재 본문 스텝 번호 (2: 기본, 3: 참여국, 4: 진영·인물, 5: 맥락·위치) */
+  activeStudioStep?: 2 | 3 | 4 | 5
+  /** 현재 분야·세부 유형에 4단계(진영·인물·주체)가 필요한지 여부 */
+  hasActorsStep?: boolean
+  /** 분야·세부 유형에 맞춘 4단계 라벨 (예: '진영 · 인물', '조약 · 인물', '인물 · 주체') */
+  actorsStepLabel?: string
+  /** 5스텝별 AI 미등록 확인 대기 건수 */
+  aiPendingByStep?: {
+    step3Countries: number
+    step4Actors: number
+    step5Context: number
+  }
 }
 
 export interface EventBasicFormProps {
@@ -293,6 +359,17 @@ export interface EventBasicFormProps {
     eventType?: EventTypeKey | null,
     contentStep?: 3 | 4,
   ) => void
+  /**
+   * 전용 페이지(`/events/create`)의 2단 스튜디오 모드:
+   * 좌측엔 순수 사건 입력 양식만 두고, 우측 고정 사이드바에 AI 초안 입력·채우기 범위·미등록 후보 큐를 모은다.
+   */
+  aiSidebarMode?: boolean
+  /** 우측 AI 사이드바 초기 프롬프트 시드(URL `?q=` 등) */
+  initialAiPromptSeed?: string
+  /** 모달에서 '전체 화면으로 전환'으로 넘어왔을 때 임시저장 초안을 즉시 자동 복원 */
+  autoRestoreDraftOnMount?: boolean
+  /** 스튜디오 페이지 URL `?step=2~5` 초기 스텝 시드 */
+  initialStudioStep?: 2 | 3 | 4 | 5
 }
 
 /**
@@ -374,6 +451,10 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   enableDomainIntro = false,
   hideInlineStepNav = false,
   onDomainIntroChange,
+  aiSidebarMode = false,
+  initialAiPromptSeed,
+  autoRestoreDraftOnMount = false,
+  initialStudioStep,
 }) => {
   const queryClient = useQueryClient()
   const playClickSound = useClickSound()
@@ -391,10 +472,18 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           : ''
     : ''
 
+  const hasAutoPromptSeed = Boolean(
+    aiSidebarMode &&
+      !isEditMode &&
+      !autoRestoreDraftOnMount &&
+      initialAiPromptSeed?.trim(),
+  )
+
   const [isDomainIntroOpen, setIsDomainIntroOpen] = useState<boolean>(() =>
     Boolean(
       enableDomainIntro &&
         !isEditMode &&
+        !hasAutoPromptSeed &&
         !resolvedInitialDomain &&
         !resolvedInitialType &&
         !initialParent &&
@@ -403,7 +492,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         !(initialCountries && initialCountries.length > 0),
     ),
   )
-  const [contentWizardStep, setContentWizardStep] = useState<3 | 4>(3)
+  const [contentWizardStep, setContentWizardStep] = useState<3 | 4>(
+    initialStudioStep && initialStudioStep >= 4 ? 4 : 3,
+  )
+  const [studioStep, setStudioStep] = useState<2 | 3 | 4 | 5>(
+    initialStudioStep ?? 2,
+  )
   const [introSubStep, setIntroSubStep] = useState<1 | 2>(1)
   const [introSubStepDomain, setIntroSubStepDomain] =
     useState<EventDomainKey | null>(null)
@@ -415,6 +509,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const enterFormAndFocusTitle = useCallback(
     (nextDomain?: EventDomainKey | '', nextType?: EventTypeKey | null) => {
       setContentWizardStep(3)
+      setStudioStep(2)
       onDomainIntroChange?.(false, nextDomain, nextType, 3)
       setIsDomainIntroOpen(false)
 
@@ -433,9 +528,11 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     availableCountries,
     availableHistoricalCountries,
     isLoading: polityListsLoading,
+    refetch: refetchFormEntities,
   } = useFormEntities({
     only: ['countries', 'historicalCountries'],
   })
+  const historicalParticipantEditModal = useHistoricalCountryFormModal()
 
   // ===== Feature: Basic Info Form =====
   const {
@@ -491,9 +588,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const [showCountryModal, setShowCountryModal] = useState(false)
   const [locationModalOpen, setLocationModalOpen] = useState(false)
   const [submitAttempted, setSubmitAttempted] = useState(false)
-  const [aiPanelOpen, setAiPanelOpen] = useState(false)
+  const [aiPanelOpen, setAiPanelOpen] = useState(() =>
+    Boolean(aiSidebarMode && initialAiPromptSeed),
+  )
   const [aiLoading, setAiLoading] = useState(false)
   const [aiOverwrite, setAiOverwrite] = useState(true)
+  const [aiFillScope, setAiFillScope] = useState<EventAiFillScope>('full')
   const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
   const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
   const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
@@ -745,6 +845,34 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     enabled: !isEditMode && Boolean(selectedSeriesId),
     staleTime: 30_000,
   })
+
+  const phasePrefillAppliedRef = useRef(false)
+  useEffect(() => {
+    if (
+      isEditMode ||
+      !initialParent?.phaseStartDate ||
+      initialSeriesPrefill?.startDate ||
+      phasePrefillAppliedRef.current
+    ) {
+      return
+    }
+    phasePrefillAppliedRef.current = true
+    if (!startDate) {
+      setStartDate(initialParent.phaseStartDate)
+      if (initialParent.phaseStartPrecision) {
+        setStartDatePrecision(initialParent.phaseStartPrecision)
+      }
+      setHydrationToken((prev) => prev + 1)
+    }
+  }, [
+    isEditMode,
+    initialParent?.phaseStartDate,
+    initialParent?.phaseStartPrecision,
+    initialSeriesPrefill?.startDate,
+    startDate,
+    setStartDate,
+    setStartDatePrecision,
+  ])
 
   const seriesPrefillAppliedRef = useRef(false)
   useEffect(() => {
@@ -1650,6 +1778,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     )
     setFacetDrafts(draft.facetDrafts ?? emptyRegisterFacetDrafts())
     setContentWizardStep(3)
+    setStudioStep(2)
     onDomainIntroChange?.(
       false,
       (draft.category ?? '') as EventDomainKey | '',
@@ -1684,6 +1813,36 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     playClickSound()
     discardDraft()
   }, [playClickSound, discardDraft])
+
+  const autoRestoredOnMountRef = useRef(false)
+  useEffect(() => {
+    if (
+      !autoRestoreDraftOnMount ||
+      isEditMode ||
+      autoRestoredOnMountRef.current ||
+      !pendingDraft
+    ) {
+      return
+    }
+    autoRestoredOnMountRef.current = true
+    handleRestoreDraft()
+    if (initialStudioStep && initialStudioStep >= 2) {
+      setStudioStep(initialStudioStep)
+      setContentWizardStep(initialStudioStep >= 4 ? 4 : 3)
+    }
+  }, [
+    autoRestoreDraftOnMount,
+    handleRestoreDraft,
+    initialStudioStep,
+    isEditMode,
+    pendingDraft,
+  ])
+
+  const handleFlushDraftToStorage = useCallback((): boolean => {
+    if (isEditMode) return false
+    const savedTimestamp = writeEventDraft(buildDraftSnapshot())
+    return savedTimestamp !== null
+  }, [buildDraftSnapshot, isEditMode])
 
   // 새로고침·탭 닫기 경고. SPA 내 라우트 전환은 셸(useBlocker)이 담당한다.
   useEffect(() => {
@@ -1741,7 +1900,63 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     (location.trim() || (locationLatitude != null && locationLongitude != null)
       ? 1
       : 0) +
-    (keywords.length > 0 ? 1 : 0)
+    (keywords.length > 0 ? 1 : 0) +
+    (aiSidebarMode && thumbnail ? 1 : 0)
+
+  const step3PendingCount = isEditMode ? 0 : aiUnmatchedParticipants.length
+  const step4PendingCount = isEditMode
+    ? 0
+    : aiUnmatchedPersons.length +
+      aiUnmatchedOrganizations.length +
+      aiUnmatchedMilitaryUnits.length
+  const step5PendingCount = isEditMode ? 0 : aiUnmatchedRelatedEvents.length
+  const aiPendingCount =
+    step3PendingCount + step4PendingCount + step5PendingCount
+  const primaryParticipantModernId =
+    relatedCountries.find((row) => Boolean(row.countryId))?.countryId ??
+    undefined
+  const primaryParticipantHistId =
+    relatedCountries.find((row) => Boolean(row.historicalCountryId))
+      ?.historicalCountryId ?? undefined
+  const aiBatchReadyCount = isEditMode
+    ? 0
+    : countBatchReadyAiCandidates({
+        unmatchedParticipants: aiUnmatchedParticipants,
+        unmatchedMilitaryUnits: aiUnmatchedMilitaryUnits,
+        unmatchedPersons: aiUnmatchedPersons,
+        unmatchedOrganizations: aiUnmatchedOrganizations,
+        primaryParticipantModernId,
+        primaryParticipantHistId,
+      })
+
+  const studioActorFacets: ReadonlyArray<EventFacetKey> = [
+    'sides',
+    'treaty',
+    'election',
+    'persons',
+    'power',
+    'organizations',
+    'statehood',
+  ]
+  const hasActorsStep =
+    !isEditMode &&
+    ([...facets.core, ...facets.optional].some((facetItem) =>
+      studioActorFacets.includes(facetItem),
+    ) ||
+      recordsSectionCount > 0 ||
+      step4PendingCount > 0)
+  const hasPopulatedSides = !isEditMode && hasPopulatedSidesDraft(facetDrafts.sides)
+  const actorsStepLabel =
+    facets.core.includes('sides') || hasPopulatedSides
+      ? '진영 · 인물'
+      : facets.core.includes('treaty')
+        ? '조약 · 인물'
+        : facets.core.includes('election')
+          ? '선거 · 인물'
+          : '인물 · 주체'
+  const effectiveStudioStep: 2 | 3 | 4 | 5 =
+    studioStep === 4 && !hasActorsStep ? 3 : studioStep
+
   useEffect(() => {
     onStateChange?.({
       isEditMode,
@@ -1751,8 +1966,11 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       firstError:
         validation.firstError ?? duplicateError ?? categoryError ?? undefined,
       missingCount,
+      titleText: title.trim(),
       ...(draftSavedAt !== null && { draftSavedAt }),
+      parentEventId: parentEvent?.id ?? null,
       parentEventTitle: parentEvent?.title ?? null,
+      parentPhaseTitle: parentEvent?.phaseTitle ?? null,
       relatedEventsCount: relatedEvents.length,
       participantsSectionCount,
       contextSectionCount,
@@ -1765,6 +1983,16 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       selectedEventType: eventType,
       isAiAssistOpen: aiPanelOpen,
       isAiAssistLoading: aiLoading,
+      aiPendingCount,
+      aiBatchReadyCount,
+      activeStudioStep: effectiveStudioStep,
+      hasActorsStep,
+      actorsStepLabel,
+      aiPendingByStep: {
+        step3Countries: step3PendingCount,
+        step4Actors: step4PendingCount,
+        step5Context: step5PendingCount,
+      },
     })
   }, [
     isEditMode,
@@ -1772,11 +2000,14 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     isSubmitting,
     isValid,
     validation.firstError,
+    title,
     duplicateError,
     categoryError,
     missingCount,
     draftSavedAt,
+    parentEvent?.id,
     parentEvent?.title,
+    parentEvent?.phaseTitle,
     relatedEvents.length,
     participantsSectionCount,
     contextSectionCount,
@@ -1789,6 +2020,14 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     eventType,
     aiPanelOpen,
     aiLoading,
+    aiPendingCount,
+    aiBatchReadyCount,
+    effectiveStudioStep,
+    hasActorsStep,
+    actorsStepLabel,
+    step3PendingCount,
+    step4PendingCount,
+    step5PendingCount,
     onStateChange,
   ])
 
@@ -1907,6 +2146,21 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           relatedPersons: relatedPersonsPayload(facetDrafts, eventType, domainName),
         })
         targetId = saved.id
+        if (
+          parentEvent?.phaseId &&
+          eventData.parentEventId === parentEvent.id
+        ) {
+          try {
+            await updateEvent(saved.id, {
+              phaseId: parentEvent.phaseId,
+            } as Parameters<typeof updateEvent>[1])
+            saved = { ...saved, phaseId: parentEvent.phaseId }
+          } catch {
+            notify.error(
+              '국면 배정을 반영하지 못했습니다 — 상세 전개에서 지정해 주세요',
+            )
+          }
+        }
         /*
          * 세부의 핵심 기록을 잇는다 — 진영·조약·조직·취임·선거. 사건은 이미 저장됐으므로 하나가 실패해도
          * 되돌리지 않고 무엇이 됐고 무엇을 상세에서 마저 할지 알린다. 상세 캐시 시딩(아래)보다 먼저 해야
@@ -2120,13 +2374,24 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       // parentEvent는 의도적으로 유지 — "계속 등록"의 전형이 같은 상위 밑에 형제
       // 가지를 연달아 등록하는 흐름이다(keepCategory와 같은 근거). 칩이 보이므로
       // 원치 않으면 ✕ 한 번으로 해제된다. 유지된 값은 아래 토큰으로 새 기준선에 편입.
+      if (options?.keepCategory && parentEvent?.phaseStartDate) {
+        setStartDate(parentEvent.phaseStartDate)
+        if (parentEvent.phaseStartPrecision) {
+          setStartDatePrecision(parentEvent.phaseStartPrecision)
+        }
+      }
       setSubmitAttempted(false)
       setAiPanelOpen(false)
       setAiLastSummary(null)
       setContentWizardStep(3)
+      setStudioStep(2)
       if (!isEditMode && enableDomainIntro) {
+        const reopenIntro = !options?.keepCategory
+        if (reopenIntro) {
+          setIsDomainIntroOpen(true)
+        }
         onDomainIntroChange?.(
-          false,
+          reopenIntro,
           options?.keepCategory ? category : '',
           nextEventType,
           3,
@@ -2145,6 +2410,10 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       enableDomainIntro,
       onDomainIntroChange,
       setRelatedCountries,
+      setStartDate,
+      setStartDatePrecision,
+      parentEvent?.phaseStartDate,
+      parentEvent?.phaseStartPrecision,
       isEditMode,
       discardDraft,
     ],
@@ -2178,8 +2447,27 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     [isEditMode, enableDomainIntro, onDomainIntroChange, category, eventType],
   )
 
+  const handleGoToStudioStep = useCallback(
+    (nextStep: 2 | 3 | 4 | 5) => {
+      if (isEditMode || !enableDomainIntro) return
+      setIsDomainIntroOpen(false)
+      setStudioStep(nextStep)
+      const mappedContentStep: 3 | 4 = nextStep >= 4 ? 4 : 3
+      setContentWizardStep(mappedContentStep)
+      onDomainIntroChange?.(false, category, eventType, mappedContentStep)
+      document
+        .getElementById('app-content')
+        ?.scrollTo?.({ top: 0, behavior: 'smooth' })
+    },
+    [isEditMode, enableDomainIntro, onDomainIntroChange, category, eventType],
+  )
+
   const handleToggleAiAssist = useCallback(() => {
     setAiPanelOpen((prev) => !prev)
+  }, [])
+
+  const handleOpenAiAssist = useCallback(() => {
+    setAiPanelOpen(true)
   }, [])
 
   const countryNameOf = useCallback(
@@ -2278,11 +2566,25 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       country: { id: string; isHistorical: boolean; name?: string },
     ) => {
       if (country.isHistorical) {
+        if (
+          !availableHistoricalCountries.some((item) => item.id === country.id)
+        ) {
+          if (country.name) {
+            upsertFormHistoricalCountry({
+              id: country.id,
+              name: country.name,
+            } as Parameters<typeof upsertFormHistoricalCountry>[0])
+          }
+          void refetchFormEntities()
+        }
         void queryClient.invalidateQueries({
           queryKey: ['historicalCountries'],
         })
         void queryClient.invalidateQueries({
           queryKey: ['historical-countries'],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: ['countries'],
         })
       }
       const row: EventCountryParticipant = country.isHistorical
@@ -2320,7 +2622,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         prev.filter((item) => item.name !== participant.name),
       )
     },
-    [queryClient],
+    [availableHistoricalCountries, queryClient, refetchFormEntities],
   )
 
   /** 못 맞춘 조직을 고른 기존 조직·정당으로 붙인다 */
@@ -2528,7 +2830,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     async (
       promptOrText: string,
       preferredModel?: string,
-      options?: { keepExisting?: boolean },
+      options?: { keepExisting?: boolean; autoTriggered?: boolean },
     ) => {
       const trimmedPrompt = promptOrText.trim()
       if (!trimmedPrompt || aiLoading) return
@@ -2559,6 +2861,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
 
         const res = await assistEventForm({
           promptOrText: trimmedPrompt,
+          scope: isEditMode ? 'basic' : aiFillScope,
           currentTitle: title.trim() || undefined,
           currentDomain: category || undefined,
           currentEventType: eventType || undefined,
@@ -2584,18 +2887,22 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           preferredModel,
         })
 
+        const includeFullFacets = !isEditMode && aiFillScope === 'full'
+
         setAiDiagnostics(res.diagnostics ?? [])
-        setAiUnmatchedPersons(res.unmatchedPersons ?? [])
+        setAiUnmatchedPersons(
+          includeFullFacets ? (res.unmatchedPersons ?? []) : [],
+        )
         setAiGroundingInput(groundingInputFromDraft(res))
-        // 편집 모드에서는 조직·군부대·연관 사건을 채우지 않으므로 못 찾은 후보 안내도 하지 않는다
+        // 편집 모드 또는 '기본 골격만' 범위에서는 인물·조직·군부대·연관 사건 미등록 후보를 띄우지 않는다
         setAiUnmatchedOrganizations(
-          isEditMode ? [] : (res.unmatchedOrganizations ?? []),
+          includeFullFacets ? (res.unmatchedOrganizations ?? []) : [],
         )
         setAiUnmatchedMilitaryUnits(
-          isEditMode ? [] : (res.unmatchedMilitaryUnits ?? []),
+          includeFullFacets ? (res.unmatchedMilitaryUnits ?? []) : [],
         )
         setAiUnmatchedRelatedEvents(
-          isEditMode ? [] : (res.unmatchedRelatedEvents ?? []),
+          includeFullFacets ? (res.unmatchedRelatedEvents ?? []) : [],
         )
 
         setAiUndoSnapshot({
@@ -2686,20 +2993,40 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             ? res.eventType
             : eventType
 
+        const hasAnyAiSideSignal = Boolean(
+          res.sides?.sideAName?.trim() ||
+            res.sides?.sideBName?.trim() ||
+            res.sides?.sideAOutcome ||
+            res.sides?.sideBOutcome ||
+            res.participants.some((partItem) => isValidSlot(partItem.side)) ||
+            (res.persons ?? []).some((personEntry) => isValidSlot(personEntry.side)) ||
+            (res.organizations ?? []).some((orgEntry) => isValidSlot(orgEntry.side)) ||
+            (res.militaryUnits ?? []).some((unitEntry) => isValidSlot(unitEntry.side)),
+        )
+
         if (!resolvedSubtype) {
           if (res.treaty && res.treaty.mode !== 'none') {
             resolvedSubtype = 'TREATY'
+          } else if (
+            hasAnyAiSideSignal &&
+            (!resolvedDomain || resolvedDomain === 'MILITARY')
+          ) {
+            resolvedSubtype = res.kind === 'COLLECTION' ? 'WAR' : 'BATTLE'
           } else if (res.sides?.sideAName && res.sides?.sideBName) {
             resolvedSubtype = res.kind === 'COLLECTION' ? 'WAR' : 'BATTLE'
           }
         }
 
-        // 진입 프리필(initialDomain·initialEventType)이나 사용자가 이미 카드에서 직접 고른 분류는 덮어쓰지 않고 비어 있을 때만 채운다
+        // 진입 프리필(initialDomain·initialEventType)은 고정하고, 수동 선택 분류는 덮어쓰기(shouldOverwrite)가 꺼져 있을 때만 보호한다
         const preservePickedCategory = Boolean(
-          category && (categoryTouchedRef.current || isEventDomainKey(initialDomain)),
+          category &&
+            (isEventDomainKey(initialDomain) ||
+              (!shouldOverwrite && categoryTouchedRef.current)),
         )
         const preservePickedSubtype = Boolean(
-          eventType && (categoryTouchedRef.current || isEventTypeKey(initialEventType)),
+          eventType &&
+            (isEventTypeKey(initialEventType) ||
+              (!shouldOverwrite && categoryTouchedRef.current)),
         )
         const effectiveDomain =
           (shouldOverwrite && !preservePickedCategory) || !category
@@ -2803,66 +3130,99 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             setRelatedCountries(mappedParticipants)
             filledCount += 1
           } else {
-            const existingSet = new Set(relatedCountries.map(participantKey))
+            const mappedByKey = new Map(
+              mappedParticipants.map((row) => [participantKey(row), row]),
+            )
+            let upgradedExisting = false
+            const updatedExisting = relatedCountries.map((existingRow) => {
+              const aiRow = mappedByKey.get(participantKey(existingRow))
+              if (!aiRow) return existingRow
+              const nextRole =
+                (!existingRow.role || existingRow.role === 'PARTICIPANT') &&
+                aiRow.role &&
+                aiRow.role !== 'PARTICIPANT'
+                  ? aiRow.role
+                  : existingRow.role
+              const nextDesc =
+                !existingRow.roleDescription?.trim() &&
+                aiRow.roleDescription?.trim()
+                  ? aiRow.roleDescription
+                  : existingRow.roleDescription
+              if (
+                nextRole !== existingRow.role ||
+                nextDesc !== existingRow.roleDescription
+              ) {
+                upgradedExisting = true
+                return {
+                  ...existingRow,
+                  role: nextRole,
+                  roleDescription: nextDesc,
+                }
+              }
+              return existingRow
+            })
+            const existingSet = new Set(updatedExisting.map(participantKey))
             const additions = mappedParticipants.filter(
               (row) => !existingSet.has(participantKey(row)),
             )
-            if (additions.length > 0) {
-              finalParticipants = [...relatedCountries, ...additions]
+            if (additions.length > 0 || upgradedExisting) {
+              finalParticipants = [...updatedExisting, ...additions]
               setRelatedCountries(finalParticipants)
               filledCount += 1
             }
           }
         }
 
-        // 상위 사건 · 연관 사건 · 진영 · 인물 · 조약 · 선거 · 조직/정당 자동 채우기
+        // 진영(기본·전체 모드 공통) + 상위·연관·인물·조약·선거·조직/정당('전체 구성' 모드) 자동 채우기
         if (!isEditMode) {
-          // '새 하위 사건 만들기'(initialParent)로 진입해 고정된 상위 사건은 덮어쓰지 않는다
-          const isInitialParentLocked = Boolean(
-            initialParent?.id && parentEvent?.id === initialParent.id,
-          )
-          if (
-            res.parentEvent &&
-            !isInitialParentLocked &&
-            (shouldOverwrite || !parentEvent)
-          ) {
-            setParentEvent({
-              id: res.parentEvent.id,
-              title: res.parentEvent.title,
-            })
-            filledCount += 1
-          }
+          if (includeFullFacets) {
+            // '새 하위 사건 만들기'(initialParent)로 진입해 고정된 상위 사건은 덮어쓰지 않는다
+            const isInitialParentLocked = Boolean(
+              initialParent?.id && parentEvent?.id === initialParent.id,
+            )
+            if (
+              res.parentEvent &&
+              !isInitialParentLocked &&
+              (shouldOverwrite || !parentEvent)
+            ) {
+              setParentEvent({
+                id: res.parentEvent.id,
+                title: res.parentEvent.title,
+              })
+              filledCount += 1
+            }
 
-          if (res.relatedEvents && res.relatedEvents.length > 0) {
-            const nextParentId =
-              (shouldOverwrite || !parentEvent
-                ? res.parentEvent?.id
-                : parentEvent?.id) ?? null
-            const incomingRelated: EventRelatedDraft[] = res.relatedEvents
-              .filter((rel) => rel.relatedEventId !== nextParentId)
-              .map((rel) => ({
-                relatedEventId: rel.relatedEventId,
-                title: rel.title,
-                dateLabel: rel.dateLabel,
-                startYear: rel.startYear,
-                relationType: rel.relationType,
-                direction: rel.direction,
-                description: rel.description,
-              }))
-            if (incomingRelated.length > 0) {
-              if (shouldOverwrite || relatedEvents.length === 0) {
-                setRelatedEvents(incomingRelated)
-                filledCount += 1
-              } else {
-                const haveIds = new Set(
-                  relatedEvents.map((item) => item.relatedEventId),
-                )
-                const freshRelated = incomingRelated.filter(
-                  (item) => !haveIds.has(item.relatedEventId),
-                )
-                if (freshRelated.length > 0) {
-                  setRelatedEvents([...relatedEvents, ...freshRelated])
+            if (res.relatedEvents && res.relatedEvents.length > 0) {
+              const nextParentId =
+                (shouldOverwrite || !parentEvent
+                  ? res.parentEvent?.id
+                  : parentEvent?.id) ?? null
+              const incomingRelated: EventRelatedDraft[] = res.relatedEvents
+                .filter((rel) => rel.relatedEventId !== nextParentId)
+                .map((rel) => ({
+                  relatedEventId: rel.relatedEventId,
+                  title: rel.title,
+                  dateLabel: rel.dateLabel,
+                  startYear: rel.startYear,
+                  relationType: rel.relationType,
+                  direction: rel.direction,
+                  description: rel.description,
+                }))
+              if (incomingRelated.length > 0) {
+                if (shouldOverwrite || relatedEvents.length === 0) {
+                  setRelatedEvents(incomingRelated)
                   filledCount += 1
+                } else {
+                  const haveIds = new Set(
+                    relatedEvents.map((item) => item.relatedEventId),
+                  )
+                  const freshRelated = incomingRelated.filter(
+                    (item) => !haveIds.has(item.relatedEventId),
+                  )
+                  if (freshRelated.length > 0) {
+                    setRelatedEvents([...relatedEvents, ...freshRelated])
+                    filledCount += 1
+                  }
                 }
               }
             }
@@ -2886,22 +3246,32 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               Object.values(aiCountrySideHints).some(
                 (sl) => sl === 'C' || sl === 'D',
               ) ||
-              (res.persons ?? []).some(
-                (personEntry) => personEntry.side === 'C' || personEntry.side === 'D',
-              ) ||
-              (res.organizations ?? []).some(
-                (orgEntry) => orgEntry.side === 'C' || orgEntry.side === 'D',
-              ) ||
-              (res.militaryUnits ?? []).some(
-                (unitEntry) => unitEntry.side === 'C' || unitEntry.side === 'D',
-              ),
+              (includeFullFacets &&
+                ((res.persons ?? []).some(
+                  (personEntry) =>
+                    personEntry.side === 'C' || personEntry.side === 'D',
+                ) ||
+                  (res.organizations ?? []).some(
+                    (orgEntry) => orgEntry.side === 'C' || orgEntry.side === 'D',
+                  ) ||
+                  (res.militaryUnits ?? []).some(
+                    (unitEntry) =>
+                      unitEntry.side === 'C' || unitEntry.side === 'D',
+                  ))),
           )
           const targetSlotCount = hasExtraAiSide
             ? res.sides?.sideDName?.trim() ||
               Object.values(aiCountrySideHints).includes('D') ||
-              (res.persons ?? []).some((personEntry) => personEntry.side === 'D') ||
-              (res.organizations ?? []).some((orgEntry) => orgEntry.side === 'D') ||
-              (res.militaryUnits ?? []).some((unitEntry) => unitEntry.side === 'D')
+              (includeFullFacets &&
+                ((res.persons ?? []).some(
+                  (personEntry) => personEntry.side === 'D',
+                ) ||
+                  (res.organizations ?? []).some(
+                    (orgEntry) => orgEntry.side === 'D',
+                  ) ||
+                  (res.militaryUnits ?? []).some(
+                    (unitEntry) => unitEntry.side === 'D',
+                  )))
               ? 4
               : 3
             : Math.max(2, facetDrafts.sides.names.length)
@@ -2913,19 +3283,27 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 : facetDrafts.sides.names[idx]?.trim() ||
                   (aiSideNameList[idx] ?? ''),
           )
-          const baseCountryAssignment: Record<string, SideSlot> = shouldOverwrite
-            ? { ...aiCountrySideHints }
-            : { ...aiCountrySideHints, ...facetDrafts.sides.assignment }
-          const nextCountryAssignment = suggestSideAssignment(
-            finalParticipants,
-            baseCountryAssignment,
-          )
+          const hadExistingSides = hasPopulatedSidesDraft(facetDrafts.sides)
+          const baseCountryAssignment: Record<string, SideSlot> =
+            shouldOverwrite || !hadExistingSides
+              ? { ...aiCountrySideHints }
+              : { ...aiCountrySideHints, ...facetDrafts.sides.assignment }
+          const shouldSuggestSides =
+            coreSet.has('sides') ||
+            hasAnyAiSideSignal ||
+            hadExistingSides
+          const nextCountryAssignment = shouldSuggestSides
+            ? suggestSideAssignment(finalParticipants, baseCountryAssignment)
+            : {}
           const nextOutcomes: NonNullable<
             ReturnType<typeof pruneFacetDraftsForType>['sides']['outcomes']
           > = {
             ...(shouldOverwrite ? {} : (facetDrafts.sides.outcomes ?? {})),
           }
-          const aiSideOutcomes: Record<SideSlot, NonNullable<typeof res.sides>['sideAOutcome']> = {
+          const aiSideOutcomes: Record<
+            SideSlot,
+            NonNullable<typeof res.sides>['sideAOutcome']
+          > = {
             ['A']: res.sides?.sideAOutcome ?? null,
             ['B']: res.sides?.sideBOutcome ?? null,
             ['C']: res.sides?.sideCOutcome ?? null,
@@ -2941,17 +3319,20 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             }
           }
 
-          const aiPersons = res.persons ?? []
-          const existingPersons = shouldOverwrite ? [] : facetDrafts.persons
+          const aiPersons = includeFullFacets ? (res.persons ?? []) : []
+          const existingPersons =
+            includeFullFacets && shouldOverwrite ? [] : facetDrafts.persons
           const existingPersonIds = new Set(
             existingPersons.map((personItem) => personItem.personId),
           )
           const mergedPersons = [...existingPersons]
-          const nextPersonAssignment: Record<string, SideSlot> = shouldOverwrite
-            ? {}
-            : { ...(facetDrafts.sides.personAssignment ?? {}) }
+          const nextPersonAssignment: Record<string, SideSlot> =
+            includeFullFacets && shouldOverwrite
+              ? {}
+              : { ...(facetDrafts.sides.personAssignment ?? {}) }
 
-          const existingPower = shouldOverwrite ? [] : facetDrafts.power
+          const existingPower =
+            includeFullFacets && shouldOverwrite ? [] : facetDrafts.power
           const existingPowerIds = new Set(
             existingPower.map((powerItem) => powerItem.personId),
           )
@@ -2992,24 +3373,28 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             }
           }
 
-          const aiOrgs = res.organizations ?? []
-          const existingOrgs = shouldOverwrite ? [] : facetDrafts.organizations
+          const aiOrgs = includeFullFacets ? (res.organizations ?? []) : []
+          const existingOrgs =
+            includeFullFacets && shouldOverwrite ? [] : facetDrafts.organizations
           const existingOrgIds = new Set(
             existingOrgs.map((orgEntry) => orgEntry.id),
           )
           const mergedOrgs = [...existingOrgs]
-          const nextOrgAssignment: Record<string, SideSlot> = shouldOverwrite
-            ? {}
-            : { ...(facetDrafts.sides.organizationAssignment ?? {}) }
+          const nextOrgAssignment: Record<string, SideSlot> =
+            includeFullFacets && shouldOverwrite
+              ? {}
+              : { ...(facetDrafts.sides.organizationAssignment ?? {}) }
 
-          const existingParties = shouldOverwrite
-            ? []
-            : (facetDrafts.politicalParties ?? [])
+          const existingParties =
+            includeFullFacets && shouldOverwrite
+              ? []
+              : (facetDrafts.politicalParties ?? [])
           const existingPartyIds = new Set(existingParties.map((pt) => pt.id))
           const mergedParties = [...existingParties]
-          const nextPartyAssignment: Record<string, SideSlot> = shouldOverwrite
-            ? {}
-            : { ...(facetDrafts.sides.politicalPartyAssignment ?? {}) }
+          const nextPartyAssignment: Record<string, SideSlot> =
+            includeFullFacets && shouldOverwrite
+              ? {}
+              : { ...(facetDrafts.sides.politicalPartyAssignment ?? {}) }
 
           for (const org of aiOrgs) {
             if (org.isPoliticalParty) {
@@ -3045,17 +3430,19 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             }
           }
 
-          const aiUnits = res.militaryUnits ?? []
-          const existingUnits = shouldOverwrite
-            ? []
-            : (facetDrafts.deployedUnits ?? [])
+          const aiUnits = includeFullFacets ? (res.militaryUnits ?? []) : []
+          const existingUnits =
+            includeFullFacets && shouldOverwrite
+              ? []
+              : (facetDrafts.deployedUnits ?? [])
           const existingUnitIds = new Set(
             existingUnits.map((unitEntry) => unitEntry.militaryUnitId),
           )
           const mergedUnits = [...existingUnits]
-          const nextUnitAssignment: Record<string, SideSlot> = shouldOverwrite
-            ? {}
-            : { ...(facetDrafts.sides.unitAssignment ?? {}) }
+          const nextUnitAssignment: Record<string, SideSlot> =
+            includeFullFacets && shouldOverwrite
+              ? {}
+              : { ...(facetDrafts.sides.unitAssignment ?? {}) }
           for (const unitEntry of aiUnits) {
             if (!existingUnitIds.has(unitEntry.militaryUnitId)) {
               existingUnitIds.add(unitEntry.militaryUnitId)
@@ -3087,6 +3474,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           }
 
           const nextTreaty =
+            includeFullFacets &&
             res.treaty &&
             res.treaty.mode !== 'none' &&
             (shouldOverwrite || facetDrafts.treaty.mode === 'none')
@@ -3094,7 +3482,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               : facetDrafts.treaty
 
           const nextElection =
-            res.election && (shouldOverwrite || !facetDrafts.election)
+            includeFullFacets &&
+            res.election &&
+            (shouldOverwrite || !facetDrafts.election)
               ? res.election
               : facetDrafts.election
 
@@ -3166,8 +3556,18 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           }
         }
 
+        const nextPendingCount =
+          unmatchedParticipants.length +
+          (includeFullFacets
+            ? (res.unmatchedPersons?.length ?? 0) +
+              (res.unmatchedOrganizations?.length ?? 0) +
+              (res.unmatchedMilitaryUnits?.length ?? 0) +
+              (res.unmatchedRelatedEvents?.length ?? 0)
+            : 0)
+
         if (!isEditMode && isDomainIntroOpen) {
           setContentWizardStep(3)
+          setStudioStep(2)
           onDomainIntroChange?.(
             false,
             resolvedDomain || category,
@@ -3175,7 +3575,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             3,
           )
           setIsDomainIntroOpen(false)
-          setAiPanelOpen(false)
+          if (!aiSidebarMode) {
+            setAiPanelOpen(false)
+          }
         }
 
         const summaryMsg = `${filledCount}개 항목 반영 (${(res.latencyMs / 1000).toFixed(1)}초)`
@@ -3185,7 +3587,13 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           setAiPanelOpen(true)
           notify.error(res.fallbackNotice || res.errorDetail)
         } else {
-          setAiPanelOpen(false)
+          // 스튜디오 사이드바 모드에서는 확인할 미등록 후보가 있거나 사용자가 사이드바를 직접 열어 두었을 때만 우측 패널을 유지한다 (?q= 자동 실행 시 미등록 후보 0건이면 깔끔하게 접힘)
+          setAiPanelOpen(
+            aiSidebarMode
+              ? nextPendingCount > 0 ||
+                  (!options?.autoTriggered && aiPanelOpen)
+              : false,
+          )
           notify.success(`사건 초안을 채웠습니다 · ${summaryMsg}`)
           if (res.fallbackNotice) {
             notify.info(res.fallbackNotice, { duration: TOAST_DURATION.long })
@@ -3207,6 +3615,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     [
       aiLoading,
       aiOverwrite,
+      aiFillScope,
+      aiSidebarMode,
+      aiPanelOpen,
       title,
       subtitle,
       originalTitle,
@@ -3258,6 +3669,93 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     ],
   )
 
+  const autoRanPromptSeedRef = useRef<string | null>(null)
+  useEffect(() => {
+    const trimmedSeed = initialAiPromptSeed?.trim() ?? ''
+    if (
+      !aiSidebarMode ||
+      isEditMode ||
+      autoRestoreDraftOnMount ||
+      !trimmedSeed ||
+      polityListsLoading ||
+      autoRanPromptSeedRef.current === trimmedSeed
+    ) {
+      return
+    }
+    autoRanPromptSeedRef.current = trimmedSeed
+    void runEventAiAssist(trimmedSeed, undefined, { autoTriggered: true })
+  }, [
+    aiSidebarMode,
+    autoRestoreDraftOnMount,
+    initialAiPromptSeed,
+    isEditMode,
+    polityListsLoading,
+    runEventAiAssist,
+  ])
+
+  const handleBatchCreateReadyCandidates = useCallback(
+    async (batchOptions?: {
+      onProgress?: (completed: number, total: number) => void
+    }) => {
+      return runBatchCreateAiCandidates({
+        eventTitle: title,
+        unmatchedParticipants: aiUnmatchedParticipants,
+        unmatchedMilitaryUnits: aiUnmatchedMilitaryUnits,
+        unmatchedPersons: aiUnmatchedPersons,
+        unmatchedOrganizations: aiUnmatchedOrganizations,
+        primaryParticipantModernId,
+        primaryParticipantHistId,
+        fallbackCountryForPerson: unmatchedPersonCountryFor,
+        onLinkParticipant: handleLinkUnmatchedParticipant,
+        onLinkMilitaryUnit: handleLinkUnmatchedMilitaryUnit,
+        onLinkedPerson: handleUnmatchedPersonLinked,
+        onLinkOrganization: (orgCandidate, match) => {
+          handleLinkUnmatchedOrganization(orgCandidate, match)
+          setAiUnmatchedOrganizations((prev) =>
+            prev.filter((item) => item.name !== orgCandidate.name),
+          )
+        },
+        onProgress: batchOptions?.onProgress,
+        onInvalidateCountries: () => {
+          void queryClient.invalidateQueries({
+            queryKey: ['historical-countries'],
+          })
+          void queryClient.invalidateQueries({
+            queryKey: ['historicalCountries'],
+          })
+          void queryClient.invalidateQueries({ queryKey: ['countries'] })
+        },
+        onInvalidateMilitaryUnits: () => {
+          void queryClient.invalidateQueries({
+            queryKey: militaryUnitQueryKeys.all,
+          })
+          void queryClient.invalidateQueries({ queryKey: ['military-units'] })
+        },
+        onInvalidateOrganizations: () => {
+          void queryClient.invalidateQueries({ queryKey: ['organizations'] })
+          void queryClient.invalidateQueries({ queryKey: ['companies'] })
+          void queryClient.invalidateQueries({ queryKey: ['political-parties'] })
+        },
+        silentIfZero: true,
+      })
+    },
+    [
+      aiUnmatchedMilitaryUnits,
+      aiUnmatchedOrganizations,
+      aiUnmatchedParticipants,
+      aiUnmatchedPersons,
+      handleLinkUnmatchedMilitaryUnit,
+      handleLinkUnmatchedOrganization,
+      handleLinkUnmatchedParticipant,
+      handleUnmatchedPersonLinked,
+      primaryParticipantHistId,
+      primaryParticipantModernId,
+      queryClient,
+      title,
+      unmatchedPersonCountryFor,
+    ],
+  )
+
   useImperativeHandle(
     formRef,
     () => ({
@@ -3265,15 +3763,23 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       reset: handleReset,
       openDomainIntro: handleOpenDomainIntro,
       goToStep: handleGoToContentStep,
+      goToStudioStep: handleGoToStudioStep,
       toggleAiAssist: handleToggleAiAssist,
+      openAiAssist: handleOpenAiAssist,
+      batchCreateReadyCandidates: handleBatchCreateReadyCandidates,
       getQueuedNextRelatedTitle: () => queuedNextRelatedRef.current?.title ?? null,
+      flushDraftToStorage: handleFlushDraftToStorage,
     }),
     [
       handleSubmit,
       handleReset,
       handleOpenDomainIntro,
       handleGoToContentStep,
+      handleGoToStudioStep,
       handleToggleAiAssist,
+      handleOpenAiAssist,
+      handleBatchCreateReadyCandidates,
+      handleFlushDraftToStorage,
     ],
   )
 
@@ -3294,16 +3800,14 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       target?.focus({ preventScroll: true })
     }, 120)
   }
-  const primaryParticipantModernId =
-    relatedCountries.find((row) => Boolean(row.countryId))?.countryId ??
-    undefined
-  const primaryParticipantHistId =
-    relatedCountries.find((row) => Boolean(row.historicalCountryId))
-      ?.historicalCountryId ?? undefined
   const unmatchedPersonNames = aiUnmatchedPersons.map((candidate) => candidate.name)
-  const aiPeriodAside = <EventFormGroundingChecks grounding={aiGrounding} kinds={['date']} />
+  const aiPeriodAside = aiSidebarMode ? null : (
+    <EventFormGroundingChecks grounding={aiGrounding} kinds={['date']} />
+  )
   const aiParticipantsAside =
-    !isEditMode && (aiUnmatchedParticipants.length > 0 || aiGroundingInput) ? (
+    !aiSidebarMode &&
+    !isEditMode &&
+    (aiUnmatchedParticipants.length > 0 || aiGroundingInput) ? (
       aiUnmatchedParticipants.length > 0 ? (
         <AiFoundBlock
           id="ai-found-participants"
@@ -3336,7 +3840,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       )
     ) : null
   const aiMilitaryUnitsAside =
-    !isEditMode && aiUnmatchedMilitaryUnits.length > 0 ? (
+    !aiSidebarMode && !isEditMode && aiUnmatchedMilitaryUnits.length > 0 ? (
       <AiFoundBlock
         id="ai-found-military-units"
         title="AI가 찾은 군부대·사령부"
@@ -3376,7 +3880,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     ) : null
 
   const hasAiFoundPeople = aiUnmatchedPersons.length > 0 || aiUnmatchedOrganizations.length > 0
-  const aiPersonsAside = !isEditMode ? (
+  const aiPersonsAside = !aiSidebarMode && !isEditMode ? (
     hasAiFoundPeople ? (
       <AiFoundBlock
         id="ai-found-persons"
@@ -3431,7 +3935,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     )
   ) : null
   const aiRelatedEventsAside =
-    !isEditMode && aiUnmatchedRelatedEvents.length > 0 ? (
+    !aiSidebarMode && !isEditMode && aiUnmatchedRelatedEvents.length > 0 ? (
       <AiFoundBlock
         id="ai-found-related-events"
         title="AI가 찾은 선행·후속 연관 사건"
@@ -3613,8 +4117,103 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     return summaryParts.length > 0 ? summaryParts.join(' · ') : undefined
   }, [facetDrafts])
 
+  const [overviewAiLoading, setOverviewAiLoading] = useState(false)
+  const [overviewUndoValue, setOverviewUndoValue] = useState<string | null>(
+    null,
+  )
+
+  const handleRunOverviewAi = useCallback(
+    async (mode: 'write' | 'polish') => {
+      if (overviewAiLoading) return
+      const trimmedTitle = title.trim()
+      const trimmedDesc = description.trim()
+      if (mode === 'write' && trimmedTitle.length < 2) {
+        notify.info('사건명을 먼저 입력하면 AI가 개요를 작성할 수 있습니다.')
+        return
+      }
+      if (mode === 'polish' && !trimmedDesc) {
+        return
+      }
+      setOverviewAiLoading(true)
+      try {
+        const participantNames = relatedCountries
+          .map((row) => participantName(row))
+          .filter((label) => Boolean(label && label !== '알 수 없는 국가'))
+        const sideNames = facetDrafts.sides.names
+          .map((sideLabel) => sideLabel.trim())
+          .filter(Boolean)
+        const res = await assistEventOverview({
+          title: trimmedTitle || null,
+          subtitle: subtitle.trim() || null,
+          domain: category || null,
+          eventType: eventType ?? null,
+          kind,
+          startDate: startDate || null,
+          endDate: endDate || null,
+          location: location.trim() || null,
+          participantNames,
+          sideNames,
+          parentEventTitle: parentEvent?.title ?? null,
+          currentDescription: trimmedDesc || null,
+          mode,
+        })
+        if (res.errorDetail) {
+          notify.error(res.fallbackNotice || res.errorDetail)
+          return
+        }
+        if (res.overview?.trim()) {
+          setOverviewUndoValue(description)
+          setDescription(res.overview.trim())
+          notify.success(
+            mode === 'polish'
+              ? '개요 설명을 다듬었습니다.'
+              : 'AI 개요 초안을 채웠습니다.',
+          )
+        }
+      } catch (err) {
+        notify.error(
+          err instanceof Error
+            ? err.message
+            : 'AI 개요 생성 중 오류가 발생했습니다.',
+        )
+      } finally {
+        setOverviewAiLoading(false)
+      }
+    },
+    [
+      overviewAiLoading,
+      title,
+      description,
+      relatedCountries,
+      participantName,
+      facetDrafts.sides.names,
+      subtitle,
+      category,
+      eventType,
+      kind,
+      startDate,
+      endDate,
+      location,
+      parentEvent?.title,
+      setDescription,
+    ],
+  )
+
+  const handleUndoOverviewAi = useCallback(() => {
+    if (overviewUndoValue === null) return
+    setDescription(overviewUndoValue)
+    setOverviewUndoValue(null)
+  }, [overviewUndoValue, setDescription])
+
   const renderBasicInfoSection = (
-    viewMode: 'full' | 'step3-core' | 'step4-context',
+    viewMode:
+      | 'full'
+      | 'step3-core'
+      | 'step4-context'
+      | 'studio-step2-basic'
+      | 'studio-step3-countries'
+      | 'studio-step4-actors'
+      | 'studio-step5-context',
   ) => (
     <BasicInfoSection
       wizardViewMode={viewMode}
@@ -3629,6 +4228,18 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       setOriginalTitle={setOriginalTitle}
       description={description}
       setDescription={setDescription}
+      overviewAiSlot={{
+        loading: overviewAiLoading,
+        canGenerate: title.trim().length >= 2,
+        hasUndo: overviewUndoValue !== null,
+        onWrite: () => {
+          void handleRunOverviewAi('write')
+        },
+        onPolish: () => {
+          void handleRunOverviewAi('polish')
+        },
+        onUndo: handleUndoOverviewAi,
+      }}
       startDate={startDate}
       setStartDate={setStartDate}
       startTime={startTime}
@@ -3674,7 +4285,10 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           : undefined
       }
       typeSlot={
-        viewMode === 'step4-context' ? undefined : (
+        viewMode === 'step4-context' ||
+        viewMode === 'studio-step3-countries' ||
+        viewMode === 'studio-step4-actors' ||
+        viewMode === 'studio-step5-context' ? undefined : (
           <EventTypeField
             domain={domainName}
             value={eventType}
@@ -3698,7 +4312,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       }
       roleDescriptionPlaceholder={roleDescriptionPlaceholderForType(eventType)}
       participantSidesSlot={
-        eventType && !isEditMode && facets.core.includes('sides')
+        !isEditMode &&
+        ((eventType && facets.core.includes('sides')) || hasPopulatedSides)
           ? {
               assignment: facetDrafts.sides.assignment,
               sideNames: effectiveSideNames(facetDrafts),
@@ -3743,7 +4358,9 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                     facet !== 'cabinets',
                 )
                   ? `${EVENT_TYPES[eventType].label} 기록`
-                  : '',
+                  : hasPopulatedSides
+                    ? '참여 진영 기록'
+                    : '',
               summary: recordsSummaryLabel,
               content: coreRecordsGroupElement,
             }
@@ -3820,6 +4437,14 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       availableCountries={availableCountries}
       availableHistoricalCountries={availableHistoricalCountries}
       onOpenCountryModal={() => setShowCountryModal(true)}
+      onEditHistoricalParticipant={(historicalId) => {
+        const targetHist = availableHistoricalCountries.find(
+          (item) => item.id === historicalId,
+        )
+        if (targetHist) {
+          historicalParticipantEditModal.openEdit(targetHist)
+        }
+      }}
       kindSlot={
         isEditMode
           ? undefined
@@ -4097,31 +4722,14 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           </DraftBanner>
         )
       })()}
-      {aiPanelOpen && (
+      {!aiSidebarMode && aiPanelOpen && (
         <AiAssistStageHost $intro={!isEditMode && isDomainIntroOpen}>
           <AiFormAssistPanel
             isOpen={aiPanelOpen}
             loading={aiLoading}
             title="AI 사건 초안 도우미"
             subtitle="사건명·한 줄 설명·사료 원문을 넣으면 분야·기간·참여국·진영·인물·조약·위치까지 한 번에 구성합니다."
-            placeholder="사건명(예: 제1차 아편전쟁, 베르사유 강화 회의, 임진왜란)이나 설명·백과 원문을 붙여넣으세요..."
-            examples={[
-              {
-                label: '제1차 아편전쟁',
-                value:
-                  '1839년 청나라의 아편 단속을 계기로 대영제국이 원정 함대를 파견해 1842년 난징 조약으로 종결된 제1차 아편전쟁',
-              },
-              {
-                label: '베르사유 강화 조약',
-                value:
-                  '1919년 6월 28일 파리 근교 베르사유 궁전에서 연합국과 독일 간 체결된 제1차 세계대전 강화 조약',
-              },
-              {
-                label: '노르망디 상륙작전',
-                value:
-                  '1944년 6월 6일 서방 연합군이 프랑스 노르망디 해안에 감행한 제2차 세계대전 최대 상륙작전(오버로드 작전)',
-              },
-            ]}
+            placeholder="사건명이나 설명·백과 원문을 붙여넣으세요..."
             initialSeedText={title}
             overwriteExisting={aiOverwrite}
             onOverwriteChange={setAiOverwrite}
@@ -4136,168 +4744,409 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           />
         </AiAssistStageHost>
       )}
-      {!aiPanelOpen && !aiReviewBarHidden && (aiLastSummary || aiGroundingInput) && (
-        <AiDraftReviewBar
-          summaryNote={aiLastSummary}
-          onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
-          onReopen={() => setAiPanelOpen(true)}
-          onDismiss={() => setAiReviewBarHidden(true)}
-          grounding={aiGrounding}
-          items={
-            isEditMode
-              ? []
-              : [
-                  {
-                    key: 'participants',
-                    label: '미등록 참여국',
-                    count: aiUnmatchedParticipants.length,
-                    onJump: () => jumpToAiFound(3, 'ai-found-participants'),
-                  },
-                  {
-                    key: 'persons',
-                    label: '미등록 인물',
-                    count: aiUnmatchedPersons.length,
-                    onJump: () => jumpToAiFound(4, 'ai-found-persons'),
-                  },
-                  {
-                    key: 'organizations',
-                    label: '미등록 조직',
-                    count: aiUnmatchedOrganizations.length,
-                    onJump: () => jumpToAiFound(4, 'ai-found-persons'),
-                  },
-                  {
-                    key: 'military-units',
-                    label: '미등록 군부대',
-                    count: aiUnmatchedMilitaryUnits.length,
-                    onJump: () => jumpToAiFound(4, 'ai-found-military-units'),
-                  },
-                  {
-                    key: 'related-events',
-                    label: '미등록 연관 사건',
-                    count: aiUnmatchedRelatedEvents.length,
-                    onJump: () => jumpToAiFound(4, 'ai-found-related-events'),
-                  },
-                ]
-          }
-        />
-      )}
-      {!isEditMode && isDomainIntroOpen ? (
-        <DomainEntryStage
-          selectedDomain={category}
-          selectedType={eventType}
-          hasExistingContent={Boolean(category || isDirty)}
-          aiLoading={aiLoading}
-          aiPanelOpen={aiPanelOpen}
-          requestedSubStep={requestedIntroSubStep}
-          onSubStepChange={(nextSubStep, nextDomain) => {
-            setIntroSubStep(nextSubStep)
-            setIntroSubStepDomain(nextDomain)
-          }}
-          onAiQuickStart={(seedQuery) => {
-            playClickSound()
-            if (!title.trim()) setTitle(seedQuery)
-            void runEventAiAssist(seedQuery)
-          }}
-          onSelectDomain={(pickedDomain) => {
-            playClickSound()
-            const nextSubtype =
-              eventType && subtypesForDomain(pickedDomain).primary.includes(eventType)
-                ? eventType
+      {!aiSidebarMode &&
+        !aiPanelOpen &&
+        !aiReviewBarHidden &&
+        (aiLastSummary || aiGroundingInput) && (
+          <AiDraftReviewBar
+            summaryNote={aiLastSummary}
+            onUndo={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+            onReopen={() => setAiPanelOpen(true)}
+            onDismiss={() => setAiReviewBarHidden(true)}
+            grounding={aiGrounding}
+            items={
+              isEditMode
+                ? []
+                : [
+                    {
+                      key: 'participants',
+                      label: '미등록 참여국',
+                      count: aiUnmatchedParticipants.length,
+                      onJump: () => jumpToAiFound(3, 'ai-found-participants'),
+                    },
+                    {
+                      key: 'persons',
+                      label: '미등록 인물',
+                      count: aiUnmatchedPersons.length,
+                      onJump: () => jumpToAiFound(4, 'ai-found-persons'),
+                    },
+                    {
+                      key: 'organizations',
+                      label: '미등록 조직',
+                      count: aiUnmatchedOrganizations.length,
+                      onJump: () => jumpToAiFound(4, 'ai-found-persons'),
+                    },
+                    {
+                      key: 'military-units',
+                      label: '미등록 군부대',
+                      count: aiUnmatchedMilitaryUnits.length,
+                      onJump: () => jumpToAiFound(4, 'ai-found-military-units'),
+                    },
+                    {
+                      key: 'related-events',
+                      label: '미등록 연관 사건',
+                      count: aiUnmatchedRelatedEvents.length,
+                      onJump: () => jumpToAiFound(4, 'ai-found-related-events'),
+                    },
+                  ]
+            }
+          />
+        )}
+      {(() => {
+        const studioViewMode =
+          effectiveStudioStep === 2
+            ? 'studio-step2-basic'
+            : effectiveStudioStep === 3
+              ? 'studio-step3-countries'
+              : effectiveStudioStep === 4
+                ? 'studio-step4-actors'
+                : 'studio-step5-context'
+
+        const prevStudioStep: 2 | 3 | 4 | null =
+          effectiveStudioStep === 2
+            ? null
+            : effectiveStudioStep === 3
+              ? 2
+              : effectiveStudioStep === 4
+                ? 3
+                : hasActorsStep
+                  ? 4
+                  : 3
+        const nextStudioStep: 3 | 4 | 5 | null =
+          effectiveStudioStep === 2
+            ? 3
+            : effectiveStudioStep === 3
+              ? hasActorsStep
+                ? 4
+                : 5
+              : effectiveStudioStep === 4
+                ? 5
                 : null
-            handleCategoryChange(pickedDomain)
-            enterFormAndFocusTitle(pickedDomain, nextSubtype)
-          }}
-          onSelectSubtype={(pickedDomain, pickedSubtype) => {
-            playClickSound()
-            handleApplySuggestion({
-              domain: pickedDomain,
-              type: pickedSubtype,
-            })
-            enterFormAndFocusTitle(pickedDomain, pickedSubtype)
-          }}
-          onSkipToForm={() => {
-            playClickSound()
-            enterFormAndFocusTitle(category, eventType)
-          }}
-        />
-      ) : (
-        <>
-          {isWizardMode && contentWizardStep === 3 && !hideInlineStepNav && (
-            <WizardStep3TopBar>
-              <WizardStepTitleRow>
-                <WizardStepNumBadge>3 / 4</WizardStepNumBadge>
-                <WizardStep3Title>
-                  사건의 기본 정보와 참여 국가를 선택해 주십시오
-                </WizardStep3Title>
-              </WizardStepTitleRow>
-              <WizardNextStepInlineBtn
-                type="button"
-                onClick={() => {
-                  playClickSound()
-                  handleGoToContentStep(4)
-                }}
-              >
-                <span>다음 단계: 진영·맥락·세부 기록 (STEP 4)</span>
-                <FiArrowRight size={15} aria-hidden="true" />
-              </WizardNextStepInlineBtn>
-            </WizardStep3TopBar>
-          )}
-          {isWizardMode && contentWizardStep === 4 && (
-            <WizardStep4SummaryStrip
-              data-testid="event-wizard-step-4"
-              aria-label="진영 구성 · 시대 맥락"
-            >
-              <WizardStep4SummaryLeft>
-                <WizardStepNumBadge>4 / 4</WizardStepNumBadge>
-                <WizardStep4SummaryTitle>
-                  {title.trim() || '사건명 미입력'}
-                </WizardStep4SummaryTitle>
-                {isEventDomainKey(category) && (
-                  <WizardContextChip>
-                    {EVENT_DOMAINS[category].label}
-                    {eventType ? ` › ${EVENT_TYPES[eventType].label}` : ''}
-                  </WizardContextChip>
-                )}
-                {startDate && (
-                  <WizardContextChip>
-                    {/* 원시 ISO('1618-01-01')가 아니라 입력한 정밀도대로 — 연도만 넣었으면 '1618년' */}
-                    {formatDateRange(
-                      startDate,
-                      endDate || undefined,
-                      startDatePrecision,
-                      endDatePrecision,
+
+        const prevStepShortLabel =
+          prevStudioStep === 2
+            ? '2. 기본 정보'
+            : prevStudioStep === 3
+              ? '3. 참여 국가'
+              : prevStudioStep === 4
+                ? `4. ${actorsStepLabel}`
+                : ''
+
+        const nextStepShortLabel =
+          nextStudioStep === 3
+            ? '3. 참여 국가'
+            : nextStudioStep === 4
+              ? `4. ${actorsStepLabel}`
+              : nextStudioStep === 5
+                ? `${hasActorsStep ? '5' : '4'}. 맥락 · 위치`
+                : ''
+
+        const nextStepPendingCount =
+          nextStudioStep === 3
+            ? step3PendingCount
+            : nextStudioStep === 4
+              ? step4PendingCount
+              : nextStudioStep === 5
+                ? step5PendingCount
+                : 0
+
+        const showStudioSideArrows = Boolean(
+          aiSidebarMode && isWizardMode && !isEditMode && !isDomainIntroOpen,
+        )
+
+        const sideStepControlsNode = showStudioSideArrows ? (
+          <>
+            {prevStudioStep !== null && (
+              <StudioSideNavRail $side="left" $twoCol={aiPanelOpen}>
+                <StudioSideStepBtn
+                  type="button"
+                  aria-label={`이전 단계: ${prevStepShortLabel}`}
+                  title={`이전 단계 (${prevStepShortLabel}) · Alt+←`}
+                  onClick={() => {
+                    playClickSound()
+                    handleGoToStudioStep(prevStudioStep)
+                  }}
+                >
+                  <StudioSideArrowCircle aria-hidden="true">
+                    <FiArrowLeft size={16} />
+                  </StudioSideArrowCircle>
+                  <StudioSideStepLabel>이전</StudioSideStepLabel>
+                </StudioSideStepBtn>
+              </StudioSideNavRail>
+            )}
+
+            {nextStudioStep !== null && (
+              <StudioSideNavRail $side="right" $twoCol={aiPanelOpen}>
+                <StudioSideStepBtn
+                  type="button"
+                  aria-label={`다음 단계: ${nextStepShortLabel}`}
+                  title={`다음 단계 (${nextStepShortLabel}) · Alt+→`}
+                  onClick={() => {
+                    playClickSound()
+                    handleGoToStudioStep(nextStudioStep)
+                  }}
+                >
+                  <StudioSideArrowCircle aria-hidden="true">
+                    <FiArrowRight size={16} />
+                    {nextStepPendingCount > 0 && (
+                      <StudioSidePendingDot aria-hidden="true" />
                     )}
-                  </WizardContextChip>
+                  </StudioSideArrowCircle>
+                  <StudioSideStepLabel>다음</StudioSideStepLabel>
+                </StudioSideStepBtn>
+              </StudioSideNavRail>
+            )}
+          </>
+        ) : null
+
+        const mainStageNode =
+          !isEditMode && isDomainIntroOpen ? (
+            <DomainEntryStage
+              selectedDomain={category}
+              selectedType={eventType}
+              hasExistingContent={Boolean(category || isDirty)}
+              aiLoading={aiLoading}
+              aiPanelOpen={aiPanelOpen}
+              requestedSubStep={requestedIntroSubStep}
+              onSubStepChange={(nextSubStep, nextDomain) => {
+                setIntroSubStep(nextSubStep)
+                setIntroSubStepDomain(nextDomain)
+              }}
+              onAiQuickStart={(seedQuery) => {
+                playClickSound()
+                if (!title.trim()) setTitle(seedQuery)
+                void runEventAiAssist(seedQuery)
+              }}
+              onSelectDomain={(pickedDomain) => {
+                playClickSound()
+                const nextSubtype =
+                  eventType &&
+                  subtypesForDomain(pickedDomain).primary.includes(eventType)
+                    ? eventType
+                    : null
+                handleCategoryChange(pickedDomain)
+                enterFormAndFocusTitle(pickedDomain, nextSubtype)
+              }}
+              onSelectSubtype={(pickedDomain, pickedSubtype) => {
+                playClickSound()
+                handleApplySuggestion({
+                  domain: pickedDomain,
+                  type: pickedSubtype,
+                })
+                enterFormAndFocusTitle(pickedDomain, pickedSubtype)
+              }}
+              onSkipToForm={() => {
+                playClickSound()
+                enterFormAndFocusTitle(category, eventType)
+              }}
+            />
+          ) : aiSidebarMode && isWizardMode ? (
+            <>
+              {renderBasicInfoSection(studioViewMode)}
+            </>
+          ) : (
+            <>
+              {isWizardMode &&
+                contentWizardStep === 3 &&
+                !hideInlineStepNav && (
+                  <WizardStep3TopBar>
+                    <WizardStepTitleRow>
+                      <WizardStepNumBadge>3 / 4</WizardStepNumBadge>
+                      <WizardStep3Title>
+                        사건의 기본 정보와 참여 국가를 선택해 주십시오
+                      </WizardStep3Title>
+                    </WizardStepTitleRow>
+                    <WizardNextStepInlineBtn
+                      type="button"
+                      onClick={() => {
+                        playClickSound()
+                        handleGoToContentStep(4)
+                      }}
+                    >
+                      <span>다음 단계: 진영·맥락·세부 기록 (STEP 4)</span>
+                      <FiArrowRight size={15} aria-hidden="true" />
+                    </WizardNextStepInlineBtn>
+                  </WizardStep3TopBar>
                 )}
-                <WizardContextChip>
-                  참여국 {relatedCountries.length}개국
-                </WizardContextChip>
-              </WizardStep4SummaryLeft>
-              <WizardStepBackPill
-                type="button"
-                onClick={() => {
-                  playClickSound()
-                  handleGoToContentStep(3)
+              {isWizardMode && contentWizardStep === 4 && (
+                <WizardStep4SummaryStrip
+                  data-testid="event-wizard-step-4"
+                  aria-label="진영 구성 · 시대 맥락"
+                >
+                  <WizardStep4SummaryLeft>
+                    <WizardStepNumBadge>4 / 4</WizardStepNumBadge>
+                    <WizardStep4SummaryTitle>
+                      {title.trim() || '사건명 미입력'}
+                    </WizardStep4SummaryTitle>
+                    {isEventDomainKey(category) && (
+                      <WizardContextChip>
+                        {EVENT_DOMAINS[category].label}
+                        {eventType ? ` › ${EVENT_TYPES[eventType].label}` : ''}
+                      </WizardContextChip>
+                    )}
+                    {startDate && (
+                      <WizardContextChip>
+                        {/* 원시 ISO('1618-01-01')가 아니라 입력한 정밀도대로 — 연도만 넣었으면 '1618년' */}
+                        {formatDateRange(
+                          startDate,
+                          endDate || undefined,
+                          startDatePrecision,
+                          endDatePrecision,
+                        )}
+                      </WizardContextChip>
+                    )}
+                    <WizardContextChip>
+                      참여국 {relatedCountries.length}개국
+                    </WizardContextChip>
+                  </WizardStep4SummaryLeft>
+                  <WizardStepBackPill
+                    type="button"
+                    onClick={() => {
+                      playClickSound()
+                      handleGoToContentStep(3)
+                    }}
+                  >
+                    <FiArrowLeft size={13} aria-hidden="true" />
+                    <span>
+                      {hideInlineStepNav
+                        ? '3단계 기본·참여국 수정'
+                        : 'STEP 3 기본·참여국으로 돌아가기'}
+                    </span>
+                  </WizardStepBackPill>
+                </WizardStep4SummaryStrip>
+              )}
+              {renderBasicInfoSection(
+                isWizardMode
+                  ? contentWizardStep === 4
+                    ? 'step4-context'
+                    : 'step3-core'
+                  : 'full',
+              )}
+            </>
+          )
+
+        if (!aiSidebarMode) {
+          return mainStageNode
+        }
+
+        if (!aiPanelOpen) {
+          return (
+            <StudioSingleCenteredColumn
+              $intro={Boolean(!isEditMode && isDomainIntroOpen)}
+            >
+              {sideStepControlsNode}
+              {mainStageNode}
+            </StudioSingleCenteredColumn>
+          )
+        }
+
+        return (
+          <StudioTwoColumnGrid>
+            <StudioFormColumn>
+              {sideStepControlsNode}
+              {mainStageNode}
+            </StudioFormColumn>
+            <StudioSidebarColumn>
+              <EventAiStudioSidebar
+                eventTitle={title}
+                activeStudioStep={
+                  !isEditMode && isDomainIntroOpen ? 1 : effectiveStudioStep
+                }
+                actorsStepLabel={actorsStepLabel}
+                hasActorsStep={hasActorsStep}
+                onJumpToStudioStep={handleGoToStudioStep}
+                aiLoading={aiLoading}
+                aiFillScope={aiFillScope}
+                onAiFillScopeChange={setAiFillScope}
+                aiOverwrite={aiOverwrite}
+                onAiOverwriteChange={setAiOverwrite}
+                aiLastSummary={aiLastSummary}
+                aiErrorMessage={aiErrorMessage}
+                aiDiagnostics={aiDiagnostics}
+                onRunAi={(promptText, modelId) => {
+                  void runEventAiAssist(promptText, modelId)
                 }}
-              >
-                <FiArrowLeft size={13} aria-hidden="true" />
-                <span>
-                  {hideInlineStepNav
-                    ? '3단계 기본·참여국 수정'
-                    : 'STEP 3 기본·참여국으로 돌아가기'}
-                </span>
-              </WizardStepBackPill>
-            </WizardStep4SummaryStrip>
-          )}
-          {renderBasicInfoSection(
-            isWizardMode
-              ? contentWizardStep === 4
-                ? 'step4-context'
-                : 'step3-core'
-              : 'full',
-          )}
-        </>
-      )}
+                onUndoAi={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+                onClose={() => setAiPanelOpen(false)}
+                initialPromptSeed={initialAiPromptSeed}
+                grounding={aiGrounding}
+                hasGroundingInput={Boolean(aiGroundingInput)}
+                eventYear={
+                  countryHintYearRange?.startYear ??
+                  countryHintYearRange?.endYear ??
+                  null
+                }
+                modernCountries={availableCountries}
+                historicalCountries={availableHistoricalCountries}
+                primaryParticipantModernId={primaryParticipantModernId}
+                primaryParticipantHistId={primaryParticipantHistId}
+                participantCountryIds={relatedCountries
+                  .map((row) => row.countryId)
+                  .filter((val): val is string => Boolean(val))}
+                participantHistoricalCountryIds={relatedCountries
+                  .map((row) => row.historicalCountryId)
+                  .filter((val): val is string => Boolean(val))}
+                unmatchedParticipants={aiUnmatchedParticipants}
+                unmatchedPersons={aiUnmatchedPersons}
+                unmatchedOrganizations={aiUnmatchedOrganizations}
+                unmatchedMilitaryUnits={aiUnmatchedMilitaryUnits}
+                unmatchedRelatedEvents={aiUnmatchedRelatedEvents}
+                queuedNextRelatedTitle={queuedNextRelatedEvent?.title ?? null}
+                fallbackCountryForPerson={unmatchedPersonCountryFor}
+                countryNameOf={countryNameOf}
+                onLinkParticipant={handleLinkUnmatchedParticipant}
+                onSkipParticipant={(participant) =>
+                  setAiUnmatchedParticipants((prev) =>
+                    prev.filter((item) => item.name !== participant.name),
+                  )
+                }
+                onClearParticipants={() => setAiUnmatchedParticipants([])}
+                onLinkedPerson={handleUnmatchedPersonLinked}
+                onClearPersons={() => setAiUnmatchedPersons([])}
+                onLinkOrganization={handleLinkUnmatchedOrganization}
+                onSkipOrganization={(organization) =>
+                  setAiUnmatchedOrganizations((prev) =>
+                    prev.filter((item) => item.name !== organization.name),
+                  )
+                }
+                onClearOrganizations={() => setAiUnmatchedOrganizations([])}
+                onLinkMilitaryUnit={handleLinkUnmatchedMilitaryUnit}
+                onSkipMilitaryUnit={(unitCandidate) =>
+                  setAiUnmatchedMilitaryUnits((prev) =>
+                    prev.filter(
+                      (item) =>
+                        !(
+                          item.name === unitCandidate.name &&
+                          (item.matchedHistoricalCountryId ??
+                            item.matchedCountryId ??
+                            '') ===
+                            (unitCandidate.matchedHistoricalCountryId ??
+                              unitCandidate.matchedCountryId ??
+                              '')
+                        ),
+                    ),
+                  )
+                }
+                onClearMilitaryUnits={() => setAiUnmatchedMilitaryUnits([])}
+                onLinkRelatedEvent={handleLinkUnmatchedRelatedEvent}
+                onQueueNextRelatedEvent={setQueuedNextRelatedEvent}
+                onSkipRelatedEvent={(rel) => {
+                  setAiUnmatchedRelatedEvents((prev) =>
+                    prev.filter((item) => item.title !== rel.title),
+                  )
+                  if (queuedNextRelatedEvent?.title === rel.title) {
+                    setQueuedNextRelatedEvent(null)
+                  }
+                }}
+                onClearRelatedEvents={() => {
+                  setAiUnmatchedRelatedEvents([])
+                  setQueuedNextRelatedEvent(null)
+                }}
+              />
+            </StudioSidebarColumn>
+          </StudioTwoColumnGrid>
+        )
+      })()}
 
       {/*
        * 참여국 피커 — 두 갈래다.
@@ -4329,6 +5178,16 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             .filter((participant) => participant.role === pendingCountryRole)
             .map((participant) => participant.countryId ?? participant.historicalCountryId ?? '')}
           onSelect={(country) => {
+            if (
+              country.isHistorical &&
+              !availableHistoricalCountries.some((item) => item.id === country.id)
+            ) {
+              upsertFormHistoricalCountry({
+                id: country.id,
+                name: country.name,
+              } as Parameters<typeof upsertFormHistoricalCountry>[0])
+              void refetchFormEntities()
+            }
             /* 이미 있는 나라는 빼지 않고 그 역할로 바꾸고, 없으면 그 역할로 넣는다 */
             const key = country.isHistorical ? `h:${country.id}` : `m:${country.id}`
             const already = relatedCountries.some((participant) => participantKey(participant) === key)
@@ -4360,6 +5219,24 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             (participant) => participant.countryId ?? participant.historicalCountryId ?? '',
           )}
           onCommit={(picks) => {
+            let needsEntityRefetch = false
+            for (const pickedCountry of picks) {
+              if (
+                pickedCountry.isHistorical &&
+                !availableHistoricalCountries.some(
+                  (item) => item.id === pickedCountry.id,
+                )
+              ) {
+                upsertFormHistoricalCountry({
+                  id: pickedCountry.id,
+                  name: pickedCountry.name,
+                } as Parameters<typeof upsertFormHistoricalCountry>[0])
+                needsEntityRefetch = true
+              }
+            }
+            if (needsEntityRefetch) {
+              void refetchFormEntities()
+            }
             const existingKeys = new Set(relatedCountries.map(participantKey))
             const fresh = picks.filter(
               (country) => !existingKeys.has(country.isHistorical ? `h:${country.id}` : `m:${country.id}`),
@@ -4374,6 +5251,34 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             ])
           }}
         />
+      )}
+
+      {historicalParticipantEditModal.isOpen && (
+        <Suspense fallback={null}>
+          <LazyInlineHistoricalCountryFormModal
+            isOpen={historicalParticipantEditModal.isOpen}
+            onClose={historicalParticipantEditModal.close}
+            editing={historicalParticipantEditModal.editingForModal}
+            modernCountries={availableCountries.map((countryItem) => ({
+              id: countryItem.id,
+              name: countryItem.name,
+            }))}
+            historicalCountries={availableHistoricalCountries
+              .filter(
+                (histItem) =>
+                  histItem.id !== historicalParticipantEditModal.editing?.id,
+              )
+              .map((histItem) => ({
+                id: histItem.id,
+                name: histItem.name,
+                startEra: histItem.startEra,
+                startYear: histItem.startYear,
+                endEra: histItem.endEra,
+                endYear: histItem.endYear,
+              }))}
+            onSave={historicalParticipantEditModal.save}
+          />
+        </Suspense>
       )}
 
       {/* 상위 사건 피커 — detail-network의 연결 피커와 동일한 서버검색 SelectModal 패턴 */}
@@ -4778,12 +5683,11 @@ const WizardStep4SummaryStrip = styled.div`
   justify-content: space-between;
   gap: 8px 12px;
   flex-wrap: wrap;
-  padding: 9px 14px;
-  margin-bottom: 18px;
-  border-radius: 10px;
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#fafafa'};
+  padding: 0 0 12px;
+  margin-bottom: 14px;
+  border: none;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: transparent;
 `
 
 const WizardStep4SummaryLeft = styled.div`
@@ -4808,12 +5712,15 @@ const WizardContextChip = styled.span`
   display: inline-flex;
   align-items: center;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 10px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 650;
-  background: ${({ theme }) => theme.colors.background.primary};
-  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.06)'
+      : 'rgba(15, 23, 42, 0.045)'};
+  border: none;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
@@ -4822,21 +5729,27 @@ const WizardStepBackPill = styled.button`
   align-items: center;
   gap: 5px;
   height: 28px;
-  padding: 0 11px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  background: ${({ theme }) => theme.colors.background.primary};
+  border: none;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.06)'
+      : 'rgba(15, 23, 42, 0.045)'};
   color: ${({ theme }) => theme.colors.text.secondary};
   outline: none;
   font: inherit;
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease;
+  transition: background 140ms ease, color 140ms ease;
 
   &:hover {
-    color: ${({ theme }) => activeInk(theme)};
-    border-color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.11)'
+        : 'rgba(15, 23, 42, 0.08)'};
   }
 `
 
@@ -4850,4 +5763,184 @@ const AiAssistStageHost = styled.div<{ $intro?: boolean }>`
     padding-top: 4px;
   `
       : ''}
+`
+
+const StudioSingleCenteredColumn = styled.div<{ $intro?: boolean }>`
+  position: relative;
+  width: 100%;
+  max-width: ${({ $intro }) => ($intro ? '1060px' : '940px')};
+  margin: 0 auto;
+`
+
+/**
+ * 컨텐츠 폭(940px / 2단 그리드 본문 폭)을 1px도 줄이지 않도록 본문 박스 바깥 여백(width: 0 트랙)에
+ * 띄워 두는 좌·우 스텝 이동 레일.
+ * 2단 모드($twoCol)에서 우측 '다음' 단추는 본문과 우측 AI 사이드바 사이의 72px 통로 중앙에 놓여
+ * 노트북 화면에서도 AI 사이드바와 절대 겹치지 않는다.
+ */
+const StudioSideNavRail = styled.div<{
+  $side: 'left' | 'right'
+  $twoCol: boolean
+}>`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  z-index: 16;
+  display: flex;
+  align-items: flex-start;
+  justify-content: ${({ $side }) =>
+    $side === 'left' ? 'flex-end' : 'flex-start'};
+  pointer-events: none;
+  ${({ $side, $twoCol }) =>
+    $side === 'left'
+      ? `right: calc(100% + ${$twoCol ? '16px' : '24px'});`
+      : `left: calc(100% + ${$twoCol ? '12px' : '24px'});`}
+
+  ${({ $side, $twoCol }) =>
+    $twoCol
+      ? $side === 'left'
+        ? `
+    @media (max-width: 1740px) {
+      position: fixed;
+      top: 50%;
+      bottom: auto;
+      width: auto;
+      transform: translateY(-50%);
+      right: auto;
+      left: calc(var(--nav-rail-width, 236px) + 8px);
+    }
+  `
+        : `
+    @media (max-width: 1180px) {
+      position: fixed;
+      top: 50%;
+      bottom: auto;
+      width: auto;
+      transform: translateY(-50%);
+      left: auto;
+      right: 12px;
+    }
+  `
+      : `
+    @media (max-width: 1360px) {
+      position: fixed;
+      top: 50%;
+      bottom: auto;
+      width: auto;
+      transform: translateY(-50%);
+      ${
+        $side === 'left'
+          ? 'right: auto; left: calc(var(--nav-rail-width, 236px) + 12px);'
+          : 'left: auto; right: 12px;'
+      }
+    }
+  `}
+
+  @media (max-width: 640px) {
+    ${({ $side }) =>
+      $side === 'left' ? 'left: 8px; right: auto;' : 'right: 8px; left: auto;'}
+  }
+`
+
+const StudioSideStepBtn = styled.button`
+  position: sticky;
+  top: calc(50vh - 30px);
+  pointer-events: auto;
+  border: none;
+  background: transparent;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.text.secondary};
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const StudioSideArrowCircle = styled.span`
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.16)'
+        : 'rgba(15, 23, 42, 0.13)'};
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(28, 31, 38, 0.92)'
+      : 'rgba(255, 255, 255, 0.94)'};
+  backdrop-filter: blur(8px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 0.14s ease,
+    border-color 0.14s ease,
+    background-color 0.14s ease;
+
+  ${StudioSideStepBtn}:hover & {
+    transform: scale(1.05);
+    border-color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.32)'
+        : 'rgba(15, 23, 42, 0.28)'};
+  }
+`
+
+const StudioSidePendingDot = styled.span`
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f59e0b;
+`
+
+const StudioSideStepLabel = styled.span`
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+`
+
+const StudioTwoColumnGrid = styled.div`
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 416px;
+  gap: 72px;
+  align-items: start;
+  width: 100%;
+
+  @media (max-width: 1180px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+`
+
+const StudioFormColumn = styled.div`
+  position: relative;
+  min-width: 0;
+`
+
+const StudioSidebarColumn = styled.div`
+  min-width: 0;
+  position: sticky;
+  top: 72px;
+  max-height: calc(100vh - 88px);
+  overflow-y: auto;
+  padding-right: 2px;
+
+  @media (max-width: 1180px) {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+    order: -1;
+  }
 `

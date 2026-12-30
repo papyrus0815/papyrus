@@ -83,8 +83,8 @@ const Tile = styled.span<{ $historical: boolean }>`
   background: ${({ $historical, theme }) =>
     $historical
       ? theme.mode === 'dark'
-        ? 'linear-gradient(160deg, rgba(217, 119, 6, 0.22), rgba(217, 119, 6, 0.1))'
-        : 'linear-gradient(160deg, #fef3c7, #fde68a66)'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(15, 23, 42, 0.05)'
       : theme.mode === 'dark'
         ? '#212121'
         : '#fafafa'};
@@ -95,8 +95,8 @@ const Tile = styled.span<{ $historical: boolean }>`
   }
   .mono {
     font-size: 15px;
-    font-weight: 800;
-    color: ${({ theme }) => (theme.mode === 'dark' ? '#fbbf24' : '#b45309')};
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.secondary};
   }
 `
 

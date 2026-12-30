@@ -1480,13 +1480,11 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
       />,
     )
 
-    // 1. 1번 진영에서 '승리·성공' 클릭 시 2번 진영은 자동으로 '패배·실패(DEFEAT)'로 대칭 지정됨
-    fireEvent.change(screen.getByRole('combobox', { name: '1번 진영 결과' }), {
-      target: { value: 'VICTORY' },
-    })
+    // 1. 1번 진영에서 '승리·성공' 원탭 필 클릭 시 2번 진영은 자동으로 '패배·실패(DEFEAT)'로 대칭 지정됨
+    fireEvent.click(screen.getByRole('button', { name: '1번 진영 승리·성공' }))
     expect(drafts.sides.outcomes).toEqual({
-      A: 'VICTORY',
-      B: 'DEFEAT',
+      ['A']: 'VICTORY',
+      ['B']: 'DEFEAT',
     })
 
     rerender(
@@ -1527,9 +1525,13 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
       />,
     )
 
-    // 각 진영 머리의 결과 칸에 승리·패배가 보임
-    expect(screen.getByRole('combobox', { name: '1번 진영 결과' })).toHaveValue('VICTORY')
-    expect(screen.getByRole('combobox', { name: '2번 진영 결과' })).toHaveValue('DEFEAT')
+    // 각 진영의 원탭 결과 필에 승리·패배 선택 상태가 표시됨
+    expect(
+      screen.getByRole('button', { name: '1번 진영 승리·성공' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      screen.getByRole('button', { name: '2번 진영 패배·실패' }),
+    ).toHaveAttribute('aria-pressed', 'true')
 
     // 3. commitRegisterFacets 실행 시 진영 outcome과 조직 roleDescription이 각각 API로 전달됨
     await commitRegisterFacets({
@@ -1708,6 +1710,49 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
       joinReason: '무제한 잠수함 작전',
       withdraw: null,
       withdrawReason: null,
+    })
+  })
+
+  it('캠프 배지를 선택하고 미배정 칩 본문을 누르면 선택된 진영으로 바로 배치된다', () => {
+    let drafts: RegisterFacetDrafts = {
+      ...emptyRegisterFacetDrafts(),
+      sides: {
+        names: ['폴란드 왕국', '튜턴 기사단'],
+        assignment: {},
+      },
+    }
+    const onDraftsChange = jest.fn((nextDrafts) => {
+      drafts = nextDrafts
+    })
+
+    renderGroup(
+      <CoreRecordsGroup
+        type="WAR"
+        domain="MILITARY"
+        drafts={drafts}
+        onDraftsChange={onDraftsChange}
+        participants={[
+          { historicalCountryId: 'hc-poland', role: 'PARTICIPANT' },
+          { historicalCountryId: 'hc-teutonic', role: 'PARTICIPANT' },
+        ]}
+        participantName={(row) =>
+          row.historicalCountryId === 'hc-poland' ? '폴란드 왕국' : '튜턴 기사단국'
+        }
+        onAddCountryWithRole={jest.fn()}
+        onRemoveParticipant={jest.fn()}
+        eventTitle="폴란드-튜턴 전쟁"
+        playClickSound={jest.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '2번 진영 캠프 선택' }))
+    expect(
+      screen.getByRole('button', { name: '2번 진영 캠프 선택' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByRole('button', { name: '튜턴 기사단국' }))
+    expect(drafts.sides.assignment).toEqual({
+      'h:hc-teutonic': 'B',
     })
   })
 })

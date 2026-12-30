@@ -775,6 +775,7 @@ export interface EventFormAssistResponse {
 
 export const assistEventForm = (input: {
   promptOrText: string
+  scope?: 'basic' | 'full'
   currentTitle?: string
   currentDomain?: string
   currentEventType?: string | null
@@ -1478,6 +1479,8 @@ export interface HistoricalCountryFormAssistResponse {
   /** 상위국(종주국) — 존속 내내 '안에' 들어 있던 나라. 후신과 다르다(튀링겐 공국 → 상위국 프랑크 왕국) */
   matchedSuzerainHistoricalCountry?: { id: string; name: string } | null
   suzerainRole?: SuzerainMembershipRole | null
+  /** 이미 등록된 유사·동일 역사국가 의심 항목 */
+  duplicateOf?: { id: string; name: string } | null
   modelName: string
   fallbackNotice?: string | null
   errorDetail?: string | null
@@ -1499,6 +1502,7 @@ export type SuzerainMembershipRole =
 export const assistHistoricalCountryForm = (input: {
   promptOrText: string
   currentName?: string
+  editingHistoricalCountryId?: string
   preferredModel?: string
 }) =>
   request<HistoricalCountryFormAssistResponse>(
@@ -1537,6 +1541,40 @@ export interface DynastyFormAssistResponse {
   diagnostics?: string[]
   latencyMs: number
 }
+
+export interface EventOverviewAssistRequest {
+  eventId?: string | null
+  title?: string | null
+  subtitle?: string | null
+  domain?: string | null
+  eventType?: string | null
+  kind?: 'SINGLE' | 'COLLECTION' | null
+  startDate?: string | null
+  endDate?: string | null
+  location?: string | null
+  participantNames?: string[]
+  sideNames?: string[]
+  parentEventTitle?: string | null
+  currentDescription?: string | null
+  mode?: 'write' | 'polish'
+  focusPrompt?: string | null
+  preferredModel?: string
+}
+
+export interface EventOverviewAssistResponse {
+  overview: string
+  mode: 'write' | 'polish'
+  modelName: string
+  fallbackNotice: string | null
+  errorDetail: string | null
+  latencyMs: number
+}
+
+export const assistEventOverview = (input: EventOverviewAssistRequest) =>
+  request<EventOverviewAssistResponse>('POST', '/ai/assist/event-overview', {
+    ...input,
+    preferredModel: input.preferredModel || getSavedPreferredAiModel(),
+  })
 
 export const assistDynastyForm = (input: {
   promptOrText: string

@@ -31,6 +31,7 @@ import { getAllHistoricalCountries } from '@/shared/api/historical-countries'
 import {
   assistOrganizationForm,
   type OrganizationAssistElsewhere,
+  type OrganizationFormAssistResponse,
 } from '@/shared/api/organization-ai-assist'
 import {
   createOrganization,
@@ -213,6 +214,12 @@ interface Props {
   defaultHistoricalCountryId?: string
   defaultName?: string
   defaultType?: OrganizationType
+  /** 사건 미등록 후보 등에서 이미 받아 둔 AI 초안(있으면 재호출 없이 즉시 채움) */
+  initialAiDraft?: OrganizationFormAssistResponse | null
+  /** 열리자마자 defaultName(+ aiContextHint)으로 AI 초안을 자동 실행할지 여부 */
+  autoRunAi?: boolean
+  /** 사건명 등 AI 프롬프트에 함께 실을 문맥 */
+  aiContextHint?: string
   /** 사건·진영에 이미 추가된 인물들을 원클릭 추천 칩으로 표시 */
   candidatePersons?: Array<{ id: string; name: string; role?: string }>
   defaultMembers?: Array<{ id: string; name: string; roleTitle?: string }>
@@ -262,6 +269,9 @@ export function OrganizationQuickCreateModal({
   defaultHistoricalCountryId,
   defaultName,
   defaultType = 'NGO',
+  initialAiDraft = null,
+  autoRunAi = false,
+  aiContextHint,
   candidatePersons = [],
   defaultMembers = [],
   candidateCountries = [],
@@ -564,6 +574,183 @@ export function OrganizationQuickCreateModal({
     notify.info('AI 초안 적용 전 상태로 되돌렸습니다.')
   }
 
+  const applyOrganizationAiDraft = (
+    response: OrganizationFormAssistResponse,
+    options?: { keepExisting?: boolean; fromPreloaded?: boolean },
+  ) => {
+    setAiDiagnostics(response.diagnostics ?? [])
+
+    if (response.errorDetail) {
+      const message = response.fallbackNotice || response.errorDetail
+      setAiErrorMessage(message)
+      setAiPanelOpen(true)
+      if (!options?.fromPreloaded) notify.error(message)
+      return
+    }
+    if (response.belongsElsewhere) {
+      const message = `‘${response.name}’은(는) ${ELSEWHERE_GUIDE[response.belongsElsewhere]} 등록합니다. 이 창은 기구·협의체·민간 조직용이라 채우지 않았습니다.`
+      setAiErrorMessage(message)
+      setAiPanelOpen(true)
+      if (!options?.fromPreloaded) notify.warning(message)
+      return
+    }
+
+    const overwrite = options?.keepExisting
+      ? false
+      : options?.fromPreloaded
+        ? true
+        : aiOverwrite
+    const snapshot = takeSnapshot()
+    const extraNotes: string[] = []
+    let filledCount = 0
+    const fillText = (
+      current: string,
+      value: string | null,
+      apply: (next: string) => void,
+    ) => {
+      if (!value || current.trim() === value) return
+      if (!overwrite && current.trim()) return
+      apply(value)
+      filledCount += 1
+    }
+
+    // 유형: 아직 기본값 그대로이거나 덮어쓰기일 때만
+    const nextType =
+      (overwrite || type === safeDefaultType) && response.type !== type
+        ? response.type
+        : type
+    const typeChanged = nextType !== type
+    if (typeChanged) {
+      setType(nextType)
+      filledCount += 1
+    }
+    const nextScope =
+      response.scope ?? (typeChanged ? defaultScopeForType(nextType) : scope)
+    if (
+      nextScope !== scope &&
+      (overwrite || typeChanged || scope === defaultScopeForType(type))
+    ) {
+      setScope(nextScope)
+      filledCount += 1
+    }
+
+    fillText(name, response.name, setName)
+    fillText(shortName, response.shortName, setShortName)
+    fillText(localName, response.localName, setLocalName)
+    fillText(description, response.description, setDescription)
+
+    if (response.foundedYear != null) {
+      if (response.foundedYear >= 1000 && response.foundedYear <= 9999) {
+        fillText(foundedYear, String(response.foundedYear), setFoundedYear)
+      } else {
+        const label =
+          response.foundedYear < 0
+            ? `기원전 ${-response.foundedYear}년`
+            : `${response.foundedYear}년`
+        extraNotes.push(
+          `설립 연도(${label})는 이 칸이 1000년 이후만 저장해 비워 두었습니다 — 설명에 남겨 두세요.`,
+        )
+      }
+    }
+
+    // 소재 국가(국내형) — 국제형으로 바뀌면 비운다
+    if (isInternationalOrgType(nextType)) {
+      if (typeChanged && (countryId || historicalCountryId)) {
+        setCountryId('')
+        setHistoricalCountryId('')
+      }
+    } else {
+      if (
+        response.seatHistoricalCountry &&
+        response.seatHistoricalCountry.id !== historicalCountryId &&
+        (overwrite || !historicalCountryId)
+      ) {
+        setHistoricalCountryId(response.seatHistoricalCountry.id)
+        filledCount += 1
+      }
+      if (
+        response.seatCountry &&
+        response.seatCountry.id !== countryId &&
+        (overwrite || !countryId)
+      ) {
+        setCountryId(response.seatCountry.id)
+        filledCount += 1
+      }
+    }
+
+    // 회원국 — 있는 목록에 더한다(덮어쓰기면 새로)
+    if (response.countryMemberships.length > 0) {
+      const merged: OrganizationQuickCountryDraft[] = overwrite
+        ? []
+        : [...countryMemberships]
+      for (const membership of response.countryMemberships) {
+        const key = membership.historicalCountryId
+          ? `H:${membership.historicalCountryId}`
+          : `C:${membership.countryId}`
+        if (merged.some((item) => item.key === key)) continue
+        merged.push({
+          key,
+          countryId: membership.countryId ?? undefined,
+          historicalCountryId: membership.historicalCountryId ?? undefined,
+          name: membership.name,
+          flagEmoji: membership.countryId
+            ? ((countriesQuery.data ?? []).find(
+                (country) => country.id === membership.countryId,
+              )?.flagEmoji ?? null)
+            : null,
+          role: membership.role,
+        })
+      }
+      const added = merged.filter(
+        (item) =>
+          !countryMemberships.some((existing) => existing.key === item.key),
+      ).length
+      if (added > 0 || merged.length !== countryMemberships.length) {
+        setCountryMemberships(merged)
+        filledCount += 1
+      }
+    }
+
+    // 인물 — 없는 사람만 더한다(사건에서 넘어온 인물은 그대로 둔다)
+    const newMembers = response.members.filter(
+      (member) => !members.some((existing) => existing.id === member.personId),
+    )
+    if (newMembers.length > 0) {
+      setMembers((previous) => [
+        ...previous,
+        ...newMembers.map((member) => ({
+          id: member.personId,
+          name: member.name,
+          roleTitle: member.roleTitle,
+        })),
+      ])
+      filledCount += 1
+    }
+
+    setAiUndoSnapshot(snapshot)
+    if (extraNotes.length > 0) {
+      setAiDiagnostics([...(response.diagnostics ?? []), ...extraNotes])
+    }
+    const summary = options?.fromPreloaded
+      ? `사전 AI 초안 ${filledCount}개 항목 반영됨`
+      : `${filledCount}개 항목 채움 (${(response.latencyMs / 1000).toFixed(1)}초)`
+    setAiLastSummary(summary)
+    setAiPanelOpen(
+      response.unmatchedNotes.length > 0 ||
+        extraNotes.length > 0 ||
+        response.duplicateOf != null,
+    )
+    if (!options?.fromPreloaded) {
+      notify.success(`AI 기구·조직 초안 반영 완료 (${summary})`)
+      for (const note of extraNotes) notify.info(note)
+      if (response.duplicateOf) {
+        notify.warning(
+          `이미 등록된 ‘${response.duplicateOf.name}’과(와) 같은 기구일 수 있습니다. 기구 목록에서 확인해 주세요.`,
+        )
+      }
+    }
+  }
+
   const runAiAssist = async (
     promptOrText: string,
     preferredModel?: string,
@@ -582,154 +769,7 @@ export function OrganizationQuickCreateModal({
         contextHistoricalCountryId: defaultHistoricalCountryId,
         preferredModel,
       })
-      setAiDiagnostics(response.diagnostics ?? [])
-
-      if (response.errorDetail) {
-        const message = response.fallbackNotice || response.errorDetail
-        setAiErrorMessage(message)
-        setAiPanelOpen(true)
-        notify.error(message)
-        return
-      }
-      if (response.belongsElsewhere) {
-        const message = `‘${response.name}’은(는) ${ELSEWHERE_GUIDE[response.belongsElsewhere]} 등록합니다. 이 창은 기구·협의체·민간 조직용이라 채우지 않았습니다.`
-        setAiErrorMessage(message)
-        setAiPanelOpen(true)
-        notify.warning(message)
-        return
-      }
-
-      const overwrite = options?.keepExisting ? false : aiOverwrite
-      const snapshot = takeSnapshot()
-      const extraNotes: string[] = []
-      let filledCount = 0
-      const fillText = (current: string, value: string | null, apply: (next: string) => void) => {
-        if (!value || current.trim() === value) return
-        if (!overwrite && current.trim()) return
-        apply(value)
-        filledCount += 1
-      }
-
-      // 유형: 아직 기본값 그대로이거나 덮어쓰기일 때만
-      const nextType =
-        (overwrite || type === safeDefaultType) && response.type !== type ? response.type : type
-      const typeChanged = nextType !== type
-      if (typeChanged) {
-        setType(nextType)
-        filledCount += 1
-      }
-      const nextScope = response.scope ?? (typeChanged ? defaultScopeForType(nextType) : scope)
-      if (
-        nextScope !== scope &&
-        (overwrite || typeChanged || scope === defaultScopeForType(type))
-      ) {
-        setScope(nextScope)
-        filledCount += 1
-      }
-
-      fillText(name, response.name, setName)
-      fillText(shortName, response.shortName, setShortName)
-      fillText(localName, response.localName, setLocalName)
-      fillText(description, response.description, setDescription)
-
-      if (response.foundedYear != null) {
-        if (response.foundedYear >= 1000 && response.foundedYear <= 9999) {
-          fillText(foundedYear, String(response.foundedYear), setFoundedYear)
-        } else {
-          const label =
-            response.foundedYear < 0 ? `기원전 ${-response.foundedYear}년` : `${response.foundedYear}년`
-          extraNotes.push(
-            `설립 연도(${label})는 이 칸이 1000년 이후만 저장해 비워 두었습니다 — 설명에 남겨 두세요.`,
-          )
-        }
-      }
-
-      // 소재 국가(국내형) — 국제형으로 바뀌면 비운다
-      if (isInternationalOrgType(nextType)) {
-        if (typeChanged && (countryId || historicalCountryId)) {
-          setCountryId('')
-          setHistoricalCountryId('')
-        }
-      } else {
-        if (
-          response.seatHistoricalCountry &&
-          response.seatHistoricalCountry.id !== historicalCountryId &&
-          (overwrite || !historicalCountryId)
-        ) {
-          setHistoricalCountryId(response.seatHistoricalCountry.id)
-          filledCount += 1
-        }
-        if (
-          response.seatCountry &&
-          response.seatCountry.id !== countryId &&
-          (overwrite || !countryId)
-        ) {
-          setCountryId(response.seatCountry.id)
-          filledCount += 1
-        }
-      }
-
-      // 회원국 — 있는 목록에 더한다(덮어쓰기면 새로)
-      if (response.countryMemberships.length > 0) {
-        const merged: OrganizationQuickCountryDraft[] = overwrite ? [] : [...countryMemberships]
-        for (const membership of response.countryMemberships) {
-          const key = membership.historicalCountryId
-            ? `H:${membership.historicalCountryId}`
-            : `C:${membership.countryId}`
-          if (merged.some((item) => item.key === key)) continue
-          merged.push({
-            key,
-            countryId: membership.countryId ?? undefined,
-            historicalCountryId: membership.historicalCountryId ?? undefined,
-            name: membership.name,
-            flagEmoji: membership.countryId
-              ? ((countriesQuery.data ?? []).find((country) => country.id === membership.countryId)
-                  ?.flagEmoji ?? null)
-              : null,
-            role: membership.role,
-          })
-        }
-        const added = merged.filter(
-          (item) => !countryMemberships.some((existing) => existing.key === item.key),
-        ).length
-        if (added > 0 || merged.length !== countryMemberships.length) {
-          setCountryMemberships(merged)
-          filledCount += 1
-        }
-      }
-
-      // 인물 — 없는 사람만 더한다(사건에서 넘어온 인물은 그대로 둔다)
-      const newMembers = response.members.filter(
-        (member) => !members.some((existing) => existing.id === member.personId),
-      )
-      if (newMembers.length > 0) {
-        setMembers((previous) => [
-          ...previous,
-          ...newMembers.map((member) => ({
-            id: member.personId,
-            name: member.name,
-            roleTitle: member.roleTitle,
-          })),
-        ])
-        filledCount += 1
-      }
-
-      setAiUndoSnapshot(snapshot)
-      if (extraNotes.length > 0) {
-        setAiDiagnostics([...(response.diagnostics ?? []), ...extraNotes])
-      }
-      const summary = `${filledCount}개 항목 채움 (${(response.latencyMs / 1000).toFixed(1)}초)`
-      setAiLastSummary(summary)
-      setAiPanelOpen(
-        response.unmatchedNotes.length > 0 || extraNotes.length > 0 || response.duplicateOf != null,
-      )
-      notify.success(`AI 기구·조직 초안 반영 완료 (${summary})`)
-      for (const note of extraNotes) notify.info(note)
-      if (response.duplicateOf) {
-        notify.warning(
-          `이미 등록된 ‘${response.duplicateOf.name}’과(와) 같은 기구일 수 있습니다. 기구 목록에서 확인해 주세요.`,
-        )
-      }
+      applyOrganizationAiDraft(response, options)
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'AI 기구·조직 초안 생성에 실패했습니다.'
@@ -741,6 +781,27 @@ export function OrganizationQuickCreateModal({
       setAiLoading(false)
     }
   }
+
+  const autoAiSeedKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (initialAiDraft) {
+      const draftKey = `draft:${defaultName ?? ''}:${initialAiDraft.name ?? ''}`
+      if (autoAiSeedKeyRef.current === draftKey) return
+      autoAiSeedKeyRef.current = draftKey
+      applyOrganizationAiDraft(initialAiDraft, { fromPreloaded: true })
+      return
+    }
+    if (autoRunAi && defaultName?.trim()) {
+      const seedName = defaultName.trim()
+      const autoKey = `auto:${seedName}:${aiContextHint ?? ''}`
+      if (autoAiSeedKeyRef.current === autoKey) return
+      autoAiSeedKeyRef.current = autoKey
+      const promptWithContext = aiContextHint?.trim()
+        ? `${seedName} (관련 역사 사건: ${aiContextHint.trim()})`
+        : seedName
+      void runAiAssist(promptWithContext, undefined, { keepExisting: true })
+    }
+  }, [initialAiDraft, autoRunAi, defaultName, aiContextHint])
 
   /* ─── 섹션 이동 ─── */
 

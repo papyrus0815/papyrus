@@ -3,5 +3,10 @@
  * FSD: entities/event-form/model
  */
 
-export { useFormEntities } from './useFormEntities'
+export {
+  useFormEntities,
+  upsertFormHistoricalCountry,
+  upsertFormCountry,
+  invalidateFormEntities,
+} from './useFormEntities'
 

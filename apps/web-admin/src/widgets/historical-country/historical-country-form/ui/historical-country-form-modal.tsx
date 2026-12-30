@@ -4,7 +4,10 @@
 import React, { useState } from 'react'
 
 import type { HistoricalCountry } from '@/entities/historical-country/api'
-import type { SuzerainMembershipRole } from '@/shared/api/ai-copilot'
+import type {
+  HistoricalCountryFormAssistResponse,
+  SuzerainMembershipRole,
+} from '@/shared/api/ai-copilot'
 import type { TransitionEventType } from '@/shared/api/historical-countries'
 import { AiAssistHeaderButton } from '@/shared/ui/ai-form-assist-bar'
 import { CountryFormShell } from '@/widgets/country/country-form/ui/country-form-shell'
@@ -17,6 +20,12 @@ export interface HistoricalCountryFormModalProps {
   editing: HistoricalCountry | Record<string, never> | null
   /** 신규 생성 시 미리 채울 국가명 */
   initialName?: string
+  /** 사건 미등록 후보 등에서 이미 받아 둔 AI 초안(있으면 재호출 없이 즉시 채움) */
+  initialAiDraft?: HistoricalCountryFormAssistResponse | null
+  /** 열리자마자 initialName(+ aiContextHint)으로 AI 초안을 자동 실행할지 여부 */
+  autoRunAi?: boolean
+  /** 사건명 등 AI 프롬프트에 함께 실을 문맥 */
+  aiContextHint?: string
   /** 등록 모달에서 "막부" 선택 시 폼에 미리 채울 값 */
   initialPreset?: { stateType: 'SHOGUNATE'; entityKind: 'REGIME' }
   modernCountries: Array<{ id: string; name: string }>
@@ -51,6 +60,9 @@ export function HistoricalCountryFormModal({
   onClose,
   editing,
   initialName,
+  initialAiDraft = null,
+  autoRunAi = false,
+  aiContextHint,
   initialPreset,
   modernCountries,
   historicalCountries = [],
@@ -140,6 +152,9 @@ export function HistoricalCountryFormModal({
         <HistoricalCountryForm
           editing={effectiveEditing}
           initialName={initialName}
+          initialAiDraft={initialAiDraft}
+          autoRunAi={autoRunAi}
+          aiContextHint={aiContextHint}
           initialPreset={initialPreset}
           modernCountries={modernCountries}
           historicalCountries={historicalCountries}

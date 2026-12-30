@@ -13,6 +13,7 @@ import type { HistoricalStateType } from '@/shared/api/historical-countries'
 import { useHistoricalCountry } from '@/features/historical-country/use-historical-countries.hook'
 import { useFormDraft } from '@/shared/lib/use-form-draft'
 import {
+  type HistoricalCountryFormAssistResponse,
   type SuzerainMembershipRole,
   assistHistoricalCountryForm,
 } from '@/shared/api/ai-copilot'
@@ -316,6 +317,12 @@ interface HistoricalCountryFormProps {
   aiPanelOpen?: boolean
   onAiPanelOpenChange?: (next: boolean) => void
   onAiLoadingChange?: (loading: boolean) => void
+  /** 사건 미등록 후보 등에서 이미 받아 둔 AI 초안(있으면 재호출 없이 즉시 채움) */
+  initialAiDraft?: HistoricalCountryFormAssistResponse | null
+  /** 열리자마자 initialName(+ aiContextHint)으로 AI 초안을 자동 실행할지 여부 */
+  autoRunAi?: boolean
+  /** 사건명 등 AI 프롬프트에 함께 실을 문맥 */
+  aiContextHint?: string
 }
 
 /**
@@ -400,6 +407,9 @@ export function HistoricalCountryForm({
   aiPanelOpen = false,
   onAiPanelOpenChange,
   onAiLoadingChange,
+  initialAiDraft = null,
+  autoRunAi = false,
+  aiContextHint,
 }: HistoricalCountryFormProps) {
   const [aiLoading, setAiLoading] = useState(false)
   const [aiOverwrite, setAiOverwrite] = useState(false)
@@ -535,8 +545,8 @@ export function HistoricalCountryForm({
         }
         const parentIds = raw?.parentModernCountryIds ?? []
         const parentHistIds = raw?.parentHistoricalCountryIds ?? []
-        const num = (v: number | null | undefined) =>
-          v !== null && v !== undefined ? v : undefined
+        const num = (numVal: number | null | undefined) =>
+          numVal !== null && numVal !== undefined ? numVal : undefined
         reset({
           name: (raw?.name ?? editing.name) || '',
           enName: (raw?.enName ?? editing.enName) || '',
@@ -614,7 +624,11 @@ export function HistoricalCountryForm({
   const isCreateMode = !editing?.id
   const { clear: clearDraft } = useFormDraft({
     key: 'historical-country-create',
-    enabled: isCreateMode && !initialName?.trim(),
+    enabled:
+      isCreateMode &&
+      !initialName?.trim() &&
+      !initialAiDraft &&
+      !autoRunAi,
     values: watchedAll,
     onRestore: (data) => {
       reset(data)
@@ -764,6 +778,167 @@ export function HistoricalCountryForm({
     notify.info('AI 역사국가 초안 적용 전 상태로 되돌렸습니다.')
   }
 
+  const applyHistoricalCountryAiDraft = (
+    res: HistoricalCountryFormAssistResponse,
+    options?: { keepExisting?: boolean; fromPreloaded?: boolean },
+  ) => {
+    setAiDiagnostics(res.diagnostics ?? [])
+    setAiUndoSnapshot({
+      values: { ...watchedAll },
+      selectedModern: [...selectedModernCountries],
+      selectedSuccessorHist: [...selectedParentHistoricalIds],
+      suzerain: { id: suzerainId, role: suzerainRole },
+      scope: transitionScope,
+      transitionType: transitionEventType,
+    })
+
+    const shouldOverwrite = options?.keepExisting
+      ? false
+      : options?.fromPreloaded
+        ? true
+        : aiOverwrite
+    let filled = 0
+
+    if (res.name && (shouldOverwrite || !watchedAll.name?.trim())) {
+      setValue('name', res.name, { shouldValidate: true, shouldDirty: true })
+      filled += 1
+    }
+    if (res.enName && (shouldOverwrite || !watchedAll.enName?.trim())) {
+      setValue('enName', res.enName, {
+        shouldValidate: true,
+        shouldDirty: true,
+      })
+      filled += 1
+    }
+    if (res.stateType && (shouldOverwrite || !watchedAll.stateType)) {
+      setValue('stateType', res.stateType, {
+        shouldValidate: true,
+        shouldDirty: true,
+      })
+      filled += 1
+    }
+    if (res.entityKind && (shouldOverwrite || !watchedAll.entityKind)) {
+      setValue('entityKind', res.entityKind, {
+        shouldValidate: true,
+        shouldDirty: true,
+      })
+      filled += 1
+    }
+    if (res.start.year != null && (shouldOverwrite || !watchedAll.startYear)) {
+      setValue('startEra', res.start.era, { shouldDirty: true })
+      setValue('startYear', res.start.year, {
+        shouldValidate: true,
+        shouldDirty: true,
+      })
+      setValue('startMonth', res.start.month ?? undefined, {
+        shouldDirty: true,
+      })
+      setValue('startDay', res.start.day ?? undefined, { shouldDirty: true })
+      filled += 1
+    }
+    if (
+      !res.isOngoing &&
+      res.end.year != null &&
+      (shouldOverwrite || !watchedAll.endYear)
+    ) {
+      setValue('endEra', res.end.era, { shouldDirty: true })
+      setValue('endYear', res.end.year, {
+        shouldValidate: true,
+        shouldDirty: true,
+      })
+      setValue('endMonth', res.end.month ?? undefined, { shouldDirty: true })
+      setValue('endDay', res.end.day ?? undefined, { shouldDirty: true })
+      filled += 1
+    }
+    if (
+      res.nameOrigin &&
+      (shouldOverwrite || !watchedAll.nameOrigin?.trim())
+    ) {
+      setValue('nameOrigin', res.nameOrigin, { shouldDirty: true })
+      filled += 1
+    }
+    if (
+      res.description &&
+      (shouldOverwrite || !watchedAll.description?.trim())
+    ) {
+      setValue('description', res.description, { shouldDirty: true })
+      setForcePlainDescriptionEdit(true)
+      filled += 1
+    }
+    if (res.history && (shouldOverwrite || !watchedAll.history?.trim())) {
+      setValue('history', res.history, { shouldDirty: true })
+      filled += 1
+    }
+
+    if (res.matchedModernCountries.length > 0) {
+      const validModIds = res.matchedModernCountries
+        .map((modernMatch) => modernMatch.id)
+        .filter((id) => modernCountries.some((opt) => opt.id === id))
+      if (
+        validModIds.length > 0 &&
+        (shouldOverwrite || selectedModernCountries.length === 0)
+      ) {
+        setSelectedModernCountries(validModIds)
+        setValue('parentModernCountryIds', validModIds, {
+          shouldDirty: true,
+        })
+        filled += 1
+      }
+    }
+
+    if (res.matchedSuccessorHistoricalCountries.length > 0) {
+      const validHistIds = res.matchedSuccessorHistoricalCountries
+        .map((histMatch) => histMatch.id)
+        .filter((id) => historicalCountries.some((opt) => opt.id === id))
+      if (
+        validHistIds.length > 0 &&
+        (shouldOverwrite || selectedParentHistoricalIds.length === 0)
+      ) {
+        setSelectedParentHistoricalIds(validHistIds)
+        setValue('parentHistoricalCountryIds', validHistIds, {
+          shouldDirty: true,
+        })
+        setTransitionEventType(res.transitionEventType)
+        if (res.transitionScope) setTransitionScope(res.transitionScope)
+        filled += 1
+      }
+    }
+
+    const aiSuzerain = res.matchedSuzerainHistoricalCountry
+    if (
+      isCreateMode &&
+      aiSuzerain &&
+      historicalCountries.some((opt) => opt.id === aiSuzerain.id) &&
+      (shouldOverwrite || !suzerainId)
+    ) {
+      setSuzerainId(aiSuzerain.id)
+      setSuzerainRole(res.suzerainRole ?? 'VASSAL_STATE')
+      filled += 1
+    }
+
+    const summaryMsg = options?.fromPreloaded
+      ? `사전 AI 초안 ${filled}개 항목 반영됨`
+      : `${filled}개 항목 채움 (${(res.latencyMs / 1000).toFixed(1)}초)`
+    if (res.errorDetail) {
+      setAiErrorMessage(res.fallbackNotice || res.errorDetail)
+      onAiPanelOpenChange?.(true)
+      if (!options?.fromPreloaded) {
+        notify.error(res.fallbackNotice || res.errorDetail)
+      }
+    } else {
+      setAiLastSummary(summaryMsg)
+      onAiPanelOpenChange?.(Boolean(res.duplicateOf))
+      if (!options?.fromPreloaded) {
+        notify.success(`AI 역사국가 초안 반영 완료 (${summaryMsg})`)
+        if (res.duplicateOf) {
+          notify.warning(
+            `이미 등록된 역사 국가 ‘${res.duplicateOf.name}’과(와) 같은 나라일 수 있습니다.`,
+          )
+        }
+      }
+    }
+  }
+
   const runHistoricalCountryAiAssist = async (
     promptOrText: string,
     preferredModel?: string,
@@ -777,148 +952,10 @@ export function HistoricalCountryForm({
       const res = await assistHistoricalCountryForm({
         promptOrText: trimmed,
         currentName: watchedName.trim() || undefined,
+        editingHistoricalCountryId: editing?.id,
         preferredModel,
       })
-      setAiDiagnostics(res.diagnostics ?? [])
-      setAiUndoSnapshot({
-        values: { ...watchedAll },
-        selectedModern: [...selectedModernCountries],
-        selectedSuccessorHist: [...selectedParentHistoricalIds],
-        suzerain: { id: suzerainId, role: suzerainRole },
-        scope: transitionScope,
-        transitionType: transitionEventType,
-      })
-
-      const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
-      let filled = 0
-
-      if (res.name && (shouldOverwrite || !watchedAll.name?.trim())) {
-        setValue('name', res.name, { shouldValidate: true, shouldDirty: true })
-        filled += 1
-      }
-      if (res.enName && (shouldOverwrite || !watchedAll.enName?.trim())) {
-        setValue('enName', res.enName, {
-          shouldValidate: true,
-          shouldDirty: true,
-        })
-        filled += 1
-      }
-      if (res.stateType && (shouldOverwrite || !watchedAll.stateType)) {
-        setValue('stateType', res.stateType, {
-          shouldValidate: true,
-          shouldDirty: true,
-        })
-        filled += 1
-      }
-      if (res.entityKind && (shouldOverwrite || !watchedAll.entityKind)) {
-        setValue('entityKind', res.entityKind, {
-          shouldValidate: true,
-          shouldDirty: true,
-        })
-        filled += 1
-      }
-      if (res.start.year != null && (shouldOverwrite || !watchedAll.startYear)) {
-        setValue('startEra', res.start.era, { shouldDirty: true })
-        setValue('startYear', res.start.year, {
-          shouldValidate: true,
-          shouldDirty: true,
-        })
-        setValue('startMonth', res.start.month ?? undefined, {
-          shouldDirty: true,
-        })
-        setValue('startDay', res.start.day ?? undefined, { shouldDirty: true })
-        filled += 1
-      }
-      if (
-        !res.isOngoing &&
-        res.end.year != null &&
-        (shouldOverwrite || !watchedAll.endYear)
-      ) {
-        setValue('endEra', res.end.era, { shouldDirty: true })
-        setValue('endYear', res.end.year, {
-          shouldValidate: true,
-          shouldDirty: true,
-        })
-        setValue('endMonth', res.end.month ?? undefined, { shouldDirty: true })
-        setValue('endDay', res.end.day ?? undefined, { shouldDirty: true })
-        filled += 1
-      }
-      if (
-        res.nameOrigin &&
-        (shouldOverwrite || !watchedAll.nameOrigin?.trim())
-      ) {
-        setValue('nameOrigin', res.nameOrigin, { shouldDirty: true })
-        filled += 1
-      }
-      if (
-        res.description &&
-        (shouldOverwrite || !watchedAll.description?.trim())
-      ) {
-        setValue('description', res.description, { shouldDirty: true })
-        setForcePlainDescriptionEdit(true)
-        filled += 1
-      }
-      if (res.history && (shouldOverwrite || !watchedAll.history?.trim())) {
-        setValue('history', res.history, { shouldDirty: true })
-        filled += 1
-      }
-
-      if (res.matchedModernCountries.length > 0) {
-        const validModIds = res.matchedModernCountries
-          .map((mc) => mc.id)
-          .filter((id) => modernCountries.some((opt) => opt.id === id))
-        if (
-          validModIds.length > 0 &&
-          (shouldOverwrite || selectedModernCountries.length === 0)
-        ) {
-          setSelectedModernCountries(validModIds)
-          setValue('parentModernCountryIds', validModIds, {
-            shouldDirty: true,
-          })
-          filled += 1
-        }
-      }
-
-      if (res.matchedSuccessorHistoricalCountries.length > 0) {
-        const validHistIds = res.matchedSuccessorHistoricalCountries
-          .map((hc) => hc.id)
-          .filter((id) => historicalCountries.some((opt) => opt.id === id))
-        if (
-          validHistIds.length > 0 &&
-          (shouldOverwrite || selectedParentHistoricalIds.length === 0)
-        ) {
-          setSelectedParentHistoricalIds(validHistIds)
-          setValue('parentHistoricalCountryIds', validHistIds, {
-            shouldDirty: true,
-          })
-          setTransitionEventType(res.transitionEventType)
-          if (res.transitionScope) setTransitionScope(res.transitionScope)
-          filled += 1
-        }
-      }
-
-      const aiSuzerain = res.matchedSuzerainHistoricalCountry
-      if (
-        isCreateMode &&
-        aiSuzerain &&
-        historicalCountries.some((opt) => opt.id === aiSuzerain.id) &&
-        (shouldOverwrite || !suzerainId)
-      ) {
-        setSuzerainId(aiSuzerain.id)
-        setSuzerainRole(res.suzerainRole ?? 'VASSAL_STATE')
-        filled += 1
-      }
-
-      const summaryMsg = `${filled}개 항목 채움 (${(res.latencyMs / 1000).toFixed(1)}초)`
-      if (res.errorDetail) {
-        setAiErrorMessage(res.fallbackNotice || res.errorDetail)
-        onAiPanelOpenChange?.(true)
-        notify.error(res.fallbackNotice || res.errorDetail)
-      } else {
-        setAiLastSummary(summaryMsg)
-        onAiPanelOpenChange?.(false)
-        notify.success(`AI 역사국가 초안 반영 완료 (${summaryMsg})`)
-      }
+      applyHistoricalCountryAiDraft(res, options)
     } catch (err) {
       const msg =
         err instanceof Error
@@ -932,6 +969,33 @@ export function HistoricalCountryForm({
       setAiLoadingSync(false)
     }
   }
+
+  const autoAiSeedKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!editing || editing.id) {
+      autoAiSeedKeyRef.current = null
+      return
+    }
+    if (initialAiDraft) {
+      const draftKey = `draft:${initialName ?? ''}:${initialAiDraft.name ?? ''}`
+      if (autoAiSeedKeyRef.current === draftKey) return
+      autoAiSeedKeyRef.current = draftKey
+      applyHistoricalCountryAiDraft(initialAiDraft, { fromPreloaded: true })
+      return
+    }
+    if (autoRunAi && initialName?.trim()) {
+      const seedName = initialName.trim()
+      const autoKey = `auto:${seedName}:${aiContextHint ?? ''}`
+      if (autoAiSeedKeyRef.current === autoKey) return
+      autoAiSeedKeyRef.current = autoKey
+      const promptWithContext = aiContextHint?.trim()
+        ? `${seedName} (${aiContextHint.trim()})`
+        : seedName
+      void runHistoricalCountryAiAssist(promptWithContext, undefined, {
+        keepExisting: true,
+      })
+    }
+  }, [editingKey, initialAiDraft, autoRunAi, initialName, aiContextHint])
 
   // ==================== 조기 반환 ====================
 
@@ -1578,12 +1642,17 @@ export function HistoricalCountryForm({
         isOpen={showModernCountryModal}
         onClose={() => setShowModernCountryModal(false)}
         title="연결된 현대 국가 선택 (여러 개 선택 가능)"
-        modernCountries={modernCountries.map((c) => ({ id: c.id, name: c.name }))}
+        modernCountries={modernCountries.map((countryOption) => ({
+          id: countryOption.id,
+          name: countryOption.name,
+        }))}
         historicalCountries={[]}
         scope="modern"
         selectedIds={selectedModernCountries}
         onCommit={(countries) =>
-          setSelectedModernCountries(countries.map((c) => c.id))
+          setSelectedModernCountries(
+            countries.map((pickedCountry) => pickedCountry.id),
+          )
         }
         placeholder="국가명으로 검색..."
       />

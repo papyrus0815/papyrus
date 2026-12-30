@@ -1,6 +1,8 @@
 import {
   commitRegisterFacets,
   emptyRegisterFacetDrafts,
+  hasPopulatedSidesDraft,
+  pruneFacetDraftsForType,
 } from './register-facets'
 
 const mockSyncEventSides = jest.fn()
@@ -111,5 +113,64 @@ describe('commitRegisterFacets — 진영별 군부대(SideDeployedUnit) 투입 
     expect(result.done).toEqual(
       expect.arrayContaining(['투입 부대 루프트바페', '투입 부대 흑해 함대']),
     )
+  })
+
+  it('세부 유형이 아직 없거나(type=null) sides가 선택 패싯(CRISIS 등)이어도 AI가 채운 참여 진영을 증발시키지 않고 보존·커밋한다', async () => {
+    mockSyncEventSides.mockResolvedValue([
+      { id: 'side-poland', name: '폴란드 왕국' },
+      { id: 'side-teutonic', name: '튜턴 기사단' },
+    ])
+    mockUpdateEvent.mockResolvedValue({})
+
+    const drafts = emptyRegisterFacetDrafts()
+    drafts.sides = {
+      names: ['폴란드 왕국', '튜턴 기사단'],
+      assignment: {
+        'h:poland': 'A',
+        'h:teutonic': 'B',
+      },
+      outcomes: {
+        ['A']: 'VICTORY',
+        ['B']: 'DEFEAT',
+      },
+    }
+
+    expect(hasPopulatedSidesDraft(drafts.sides)).toBe(true)
+
+    const prunedNullType = pruneFacetDraftsForType(drafts, null, 'MILITARY')
+    expect(prunedNullType.sides.names).toEqual(['폴란드 왕국', '튜턴 기사단'])
+    expect(prunedNullType.sides.assignment).toEqual({
+      'h:poland': 'A',
+      'h:teutonic': 'B',
+    })
+
+    const prunedOptionalType = pruneFacetDraftsForType(drafts, 'CRISIS', 'DIPLOMACY')
+    expect(prunedOptionalType.sides.names).toEqual(['폴란드 왕국', '튜턴 기사단'])
+
+    await commitRegisterFacets({
+      eventId: 'evt-polish-teutonic',
+      eventTitle: '폴란드-튜턴 전쟁',
+      participants: [
+        { historicalCountryId: 'poland', role: 'INITIATOR' },
+        { historicalCountryId: 'teutonic', role: 'TARGET' },
+      ],
+      drafts,
+      eventType: null,
+      domain: 'MILITARY',
+    })
+
+    expect(mockSyncEventSides).toHaveBeenCalledWith(
+      'evt-polish-teutonic',
+      expect.arrayContaining([
+        expect.objectContaining({ name: '폴란드 왕국', outcome: 'VICTORY' }),
+        expect.objectContaining({ name: '튜턴 기사단', outcome: 'DEFEAT' }),
+      ]),
+    )
+    expect(mockUpdateEvent).toHaveBeenCalledWith('evt-polish-teutonic', {
+      relatedCountries: [
+        { historicalCountryId: 'poland', sideId: 'side-poland' },
+        { historicalCountryId: 'teutonic', sideId: 'side-teutonic' },
+      ],
+    })
   })
 })

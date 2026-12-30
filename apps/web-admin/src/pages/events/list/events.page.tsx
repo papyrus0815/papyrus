@@ -2042,14 +2042,61 @@ export const EventsCatalogPage: React.FC = () => {
     setAnchorsOnly(false)
   }, [])
   /**
-   * 사건 등록은 모달로 연다 — 페이지로 나가면 URL에 없는 UI 상태(연도/세기 접힘,
-   * 펼친 행)가 언마운트로 소멸하고, 돌아오는 경로도 필터가 빠진 `/events`였다.
-   * 모달은 아무것도 언마운트하지 않아 복귀가 정확하다.
+   * 메인 '+ 새 사건 등록'은 전용 2단 AI 스튜디오 페이지(`/events/create`)로 진입한다.
+   * 현재 보고 있던 필터·정렬 URL(`from`)과 활성 분야·국가 필터 프리필을 함께 넘겨 복귀 충실도를 지키며,
+   * 드로어·트리 행의 '+ 하위 사건 추가'(`handleCreateChildEvent`)는 제자리 빠른 모달을 그대로 유지한다.
    */
   const handleCreateEvent = useCallback(() => {
     setCreateParentPreset(null)
-    openCreateModal()
-  }, [openCreateModal])
+    const currentSearch = searchParams.toString()
+    const fromPath = `${pathKeys.events.root()}${currentSearch ? `?${currentSearch}` : ''}`
+    const anchorEvent = anchorId ? eventByIdMap.get(anchorId) : undefined
+    const prefillCountries =
+      selectedCountry !== FILTER_ALL
+        ? countries.some((country) => country.id === selectedCountry)
+          ? [{ countryId: selectedCountry, role: 'PARTICIPANT' as const }]
+          : historicalCountries.some((country) => country.id === selectedCountry)
+            ? [
+                {
+                  historicalCountryId: selectedCountry,
+                  role: 'PARTICIPANT' as const,
+                },
+              ]
+            : undefined
+        : undefined
+
+    navigate(pathKeys.events.create(), {
+      state: {
+        from: fromPath,
+        ...(anchorEvent
+          ? {
+              initialParent: {
+                id: anchorEvent.id,
+                title: anchorEvent.title,
+                domain: anchorEvent.domain,
+              },
+            }
+          : {}),
+        ...(selectedCategory !== FILTER_ALL
+          ? { initialDomain: selectedCategory }
+          : {}),
+        ...(selectedSubtype !== FILTER_ALL
+          ? { initialEventType: selectedSubtype }
+          : {}),
+        ...(prefillCountries ? { initialCountries: prefillCountries } : {}),
+      },
+    })
+  }, [
+    anchorId,
+    countries,
+    eventByIdMap,
+    historicalCountries,
+    navigate,
+    searchParams,
+    selectedCategory,
+    selectedCountry,
+    selectedSubtype,
+  ])
 
   const handleCreateChildEvent = useCallback(
     (parent: {

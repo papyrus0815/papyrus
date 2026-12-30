@@ -1809,7 +1809,7 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     expect(setSubtitle).toHaveBeenCalledWith('독소전쟁')
   })
 
-  it('분야 선택에 따라 사건명·부제 예시 문구와 성격별 개요 서사 구성 칩·키워드 스파크 칩이 맞춤 전환되고 원클릭으로 삽입된다', () => {
+  it('분야 선택에 따라 사건명 예시 문구와 키워드 스파크 칩이 맞춤 전환되고 개요 서사 퀵 버튼은 노출되지 않는다', () => {
     const setDescription = jest.fn()
     const setKeywords = jest.fn()
 
@@ -1829,9 +1829,9 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
       screen.getByPlaceholderText('예: 노르망디 상륙 작전 · 한산도 대첩 · 제2차 세계 대전'),
     ).toBeInTheDocument()
 
-    const cueButton = screen.getByRole('button', { name: '+ 발단·개전 배경' })
-    fireEvent.click(cueButton)
-    expect(setDescription).toHaveBeenCalledWith('【발단·개전 배경】 ')
+    expect(
+      screen.queryByRole('button', { name: '+ 발단·개전 배경' }),
+    ).not.toBeInTheDocument()
 
     const sparkButton = screen.getByRole('button', { name: '#전투' })
     fireEvent.click(sparkButton)
@@ -1886,5 +1886,54 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
       screen.getByRole('button', { name: '전체 국가 목록에서 선택' }),
     )
     expect(onOpenCountryModal).toHaveBeenCalledTimes(1)
+  })
+
+  it('개요 설명 시트 하단에서 빈 상태일 때 AI 개요 작성, 입력 상태일 때 AI 다듬기·새로 작성·되돌리기가 동작한다', () => {
+    const onWrite = jest.fn()
+    const onPolish = jest.fn()
+    const onUndo = jest.fn()
+
+    const { rerender } = renderWithTheme(
+      <BasicInfoSection
+        {...makeDefaultProps({
+          title: '폴란드-튜턴 전쟁',
+          description: '',
+          overviewAiSlot: {
+            loading: false,
+            canGenerate: true,
+            hasUndo: false,
+            onWrite,
+            onPolish,
+            onUndo,
+          },
+        })}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '✦ AI 개요 작성' }))
+    expect(onWrite).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <BasicInfoSection
+        {...makeDefaultProps({
+          title: '폴란드-튜턴 전쟁',
+          description: '폴란드와 튜턴 기사단 사이의 마지막 전쟁.',
+          overviewAiSlot: {
+            loading: false,
+            canGenerate: true,
+            hasUndo: true,
+            onWrite,
+            onPolish,
+            onUndo,
+          },
+        })}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '✦ AI 다듬기' }))
+    expect(onPolish).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: '되돌리기' }))
+    expect(onUndo).toHaveBeenCalledTimes(1)
   })
 })

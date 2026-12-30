@@ -66,6 +66,9 @@ import { notify } from '@/shared/ui/toast'
 import { PersonRegisterViewModal } from '@/widgets/country/country-list/ui/person-register-view-modal'
 import { activeInk } from '@/pages/events/create/event-create.styles'
 
+import { InlineCountryQuickPicker } from './inline-entity-pickers'
+import { InlinePersonQuickPicker } from './inline-person-picker'
+
 export interface LinkedPersonSummary {
   id: string
   displayName: string
@@ -106,6 +109,13 @@ export interface UnmatchedPersonCandidatesProps {
   embedded?: boolean
   /** 이름 → 아카이브 근거 번호(없으면 빈 배열 = 근거 없음). 칩에 근거 여부를 붙인다 */
   groundingFor?: (name: string) => string[] | undefined
+  /**
+   * AI 스튜디오 사이드바용 인라인 모드:
+   * - 국적 변경·기존 인물 찾기를 모달 팝업 대신 제자리 검색창으로 펼치고
+   * - 초안 카드를 '이름·생몰년·성별·국적 + 바로 생성' 1~2줄 요약으로 시작하며 부가 초안은 접어 둔다.
+   */
+  inlineMode?: boolean
+  eventYear?: number | null
 }
 
 type ResolvedCountry = PersonAiDraftCountry & {
@@ -203,6 +213,8 @@ export function UnmatchedPersonCandidates({
   onDismiss,
   embedded = false,
   groundingFor,
+  inlineMode = false,
+  eventYear = null,
 }: UnmatchedPersonCandidatesProps) {
   const [openName, setOpenName] = useState<string | null>(null)
   /** '등록된 인물에서 찾아 연결'로 인물 고르기를 연 후보 */
@@ -623,7 +635,26 @@ export function UnmatchedPersonCandidates({
                 }))
               }
               country={countryFor(candidate)}
-              onPickCountry={() => setCountryPickerFor(candidate.name)}
+              onPickCountry={() =>
+                setCountryPickerFor((prev) =>
+                  inlineMode && prev === candidate.name ? null : candidate.name,
+                )
+              }
+              inlineMode={inlineMode}
+              inlineCountryOpen={
+                inlineMode && countryPickerFor === candidate.name
+              }
+              modernCountries={modernCountries}
+              historicalCountries={historicalCountries}
+              eventYear={eventYear}
+              onInlineCountrySelect={(pick) => {
+                setPickedCountryByName((prev) => ({
+                  ...prev,
+                  [candidate.name]: pick,
+                }))
+                setCountryPickerFor(null)
+              }}
+              onInlineCountryClose={() => setCountryPickerFor(null)}
               creating={creatingName === candidate.name}
               onRetry={() => loadDraft(candidate)}
               onCreate={() => void quickCreate(candidate)}
@@ -633,25 +664,48 @@ export function UnmatchedPersonCandidates({
         )}
 
       {openName && candidates.some((candidate) => candidate.name === openName) && (
-        <FindExistingRow>
-          <ActionHint>
-            이미 등록된 인물인데 목록에 없나요? 표기가 다르면 AI가 못 찾을 수 있습니다.
-          </ActionHint>
-          <GhostBtn
-            type="button"
-            disabled={linkingPersonId !== null}
-            onClick={() =>
-              setSearchExistingFor(
-                candidates.find((candidate) => candidate.name === openName) ?? null,
-              )
-            }
-          >
-            <FiSearch size={12} aria-hidden="true" /> 등록된 인물에서 찾아 연결
-          </GhostBtn>
-        </FindExistingRow>
+        <>
+          <FindExistingRow>
+            <ActionHint>
+              이미 등록된 인물인데 목록에 없나요? 표기가 다르면 AI가 못 찾을 수 있습니다.
+            </ActionHint>
+            <GhostBtn
+              type="button"
+              disabled={linkingPersonId !== null}
+              onClick={() => {
+                const activeCandidate =
+                  candidates.find((candidate) => candidate.name === openName) ??
+                  null
+                setSearchExistingFor((prev) =>
+                  inlineMode && prev?.name === activeCandidate?.name
+                    ? null
+                    : activeCandidate,
+                )
+              }}
+            >
+              <FiSearch size={12} aria-hidden="true" />{' '}
+              {inlineMode && searchExistingFor?.name === openName
+                ? '인물 검색 접기'
+                : '등록된 인물에서 찾아 연결'}
+            </GhostBtn>
+          </FindExistingRow>
+          {inlineMode && searchExistingFor && searchExistingFor.name === openName && (
+            <InlinePersonQuickPicker
+              initialQuery={existingSearchQuery(searchExistingFor)}
+              disabled={linkingPersonId !== null}
+              ariaLabel={`‘${searchExistingFor.name}’ 인라인 인물 검색`}
+              onSelect={(personId) => {
+                const targetCandidate = searchExistingFor
+                setSearchExistingFor(null)
+                void linkExisting(personId, targetCandidate)
+              }}
+              onClose={() => setSearchExistingFor(null)}
+            />
+          )}
+        </>
       )}
 
-      {searchExistingFor && (
+      {!inlineMode && searchExistingFor && (
         <PersonPickerModal
           title={`‘${searchExistingFor.name}’과(와) 같은 등록 인물 찾기`}
           searchPlaceholder="이름·원어 이름·생몰 연도로 검색"
@@ -666,7 +720,7 @@ export function UnmatchedPersonCandidates({
         />
       )}
 
-      {countryPickerFor && (
+      {!inlineMode && countryPickerFor && (
         <CountryPicker
           isOpen
           onClose={() => setCountryPickerFor(null)}
@@ -767,6 +821,13 @@ interface CandidateCardProps {
   onGenderChange: (gender: PersonAiDraftGender) => void
   country: ResolvedCountry | null
   onPickCountry: () => void
+  inlineMode?: boolean
+  inlineCountryOpen?: boolean
+  modernCountries?: CountryPickerProps['modernCountries']
+  historicalCountries?: CountryPickerProps['historicalCountries']
+  eventYear?: number | null
+  onInlineCountrySelect?: (pick: CountryPickerPick) => void
+  onInlineCountryClose?: () => void
   creating: boolean
   onRetry: () => void
   onCreate: () => void
@@ -780,11 +841,19 @@ function CandidateCard({
   onGenderChange,
   country,
   onPickCountry,
+  inlineMode = false,
+  inlineCountryOpen = false,
+  modernCountries = [],
+  historicalCountries = [],
+  eventYear = null,
+  onInlineCountrySelect,
+  onInlineCountryClose,
   creating,
   onRetry,
   onCreate,
   onOpenDetail,
 }: CandidateCardProps) {
+  const [detailsExpanded, setDetailsExpanded] = useState(false)
   if (!state || state.status === 'loading') {
     return (
       <Card aria-busy="true">
@@ -935,11 +1004,24 @@ function CandidateCard({
             </InlineWarn>
           )}
           <LinkBtn type="button" onClick={onPickCountry}>
-            {country ? '변경' : '국적 선택'}
+            {inlineCountryOpen ? '접기' : country ? '변경' : '국적 선택'}
           </LinkBtn>
+          {inlineCountryOpen && onInlineCountrySelect && onInlineCountryClose && (
+            <InlineCountryQuickPicker
+              initialQuery={draft.suggestedCountryName ?? ''}
+              eventYear={eventYear}
+              modernCountries={modernCountries}
+              historicalCountries={historicalCountries}
+              ariaLabel={`‘${displayName}’ 국적 인라인 검색`}
+              onSelect={onInlineCountrySelect}
+              onClose={onInlineCountryClose}
+            />
+          )}
         </dd>
 
-        {(draft.matchedDynastyName || draft.suggestedDynastyName) && (
+        {(!inlineMode || detailsExpanded) && (
+          <>
+            {(draft.matchedDynastyName || draft.suggestedDynastyName) && (
           <>
             <dt>가문</dt>
             <dd>
@@ -1073,7 +1155,20 @@ function CandidateCard({
             </dd>
           </>
         )}
+          </>
+        )}
       </Facts>
+
+      {inlineMode && (
+        <GhostBtn
+          type="button"
+          onClick={() => setDetailsExpanded((open) => !open)}
+        >
+          {detailsExpanded
+            ? '세부 초안 접기 ▴'
+            : '세부 초안 보기 (약력·가족·재위) ▾'}
+        </GhostBtn>
+      )}
 
       <Actions>
         <ActionHint>

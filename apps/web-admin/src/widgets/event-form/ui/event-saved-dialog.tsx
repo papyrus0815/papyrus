@@ -16,7 +16,13 @@ import React, { useRef } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
 import { createPortal } from 'react-dom'
-import { FiCheck, FiChevronRight, FiEdit3, FiZap } from 'react-icons/fi'
+import {
+  FiCheck,
+  FiChevronRight,
+  FiCornerUpLeft,
+  FiEdit3,
+  FiZap,
+} from 'react-icons/fi'
 import styled from 'styled-components'
 
 import { domainLabel, isEventDomainKey } from '@/entities/event/model/event-domain'
@@ -41,6 +47,9 @@ interface EventSavedDialogProps {
   onViewDetailWithAi: (mode: SavedAiMode) => void
   /** 계속 등록 — 수정 모드에선 없다 */
   onRegisterAnother?: () => void
+  /** 상위 사건 맥락(하위 사건 등록 시) — 상위 사건 전개 연표로 바로 복귀 지원 */
+  parentContext?: { id: string; title: string } | null
+  onReturnToParent?: () => void
   onClose: () => void
 }
 
@@ -81,6 +90,8 @@ export function EventSavedDialog({
   onViewDetail,
   onViewDetailWithAi,
   onRegisterAnother,
+  parentContext = null,
+  onReturnToParent,
   onClose,
 }: EventSavedDialogProps) {
   const isOpen = eventId !== null
@@ -122,7 +133,11 @@ export function EventSavedDialog({
       ? '세 칸 모두 채워져 있어요 — 다시 다듬을 수 있습니다'
       : `비어 있는 칸(${emptyNarratives.map((kind) => NARRATIVE_LABELS[kind]).join('·')})을 한 번에 씁니다`
 
-  const altLabel = queuedNextTitle ? `‘${shortTitle(queuedNextTitle)}’ 이어서 등록` : '사건 계속 등록'
+  const altLabel = queuedNextTitle
+    ? `‘${shortTitle(queuedNextTitle)}’ 이어서 등록`
+    : parentContext
+      ? '다음 하위 사건 추가'
+      : '사건 계속 등록'
 
   return createPortal(
     <ModalOverlay role="presentation" onClick={onClose} style={{ zIndex: Z_INDEX.MODAL_OVERLAY + 2 }}>
@@ -184,6 +199,22 @@ export function EventSavedDialog({
             )}
             <SectionLabel>이어서 하기</SectionLabel>
             <NextList>
+              {parentContext && onReturnToParent && (
+                <NextRow type="button" onClick={onReturnToParent}>
+                  <NextIcon aria-hidden="true">
+                    <FiCornerUpLeft size={15} />
+                  </NextIcon>
+                  <NextText>
+                    <NextTitle>
+                      ‘{shortTitle(parentContext.title)}’ 전개로 돌아가기
+                    </NextTitle>
+                    <NextHint>
+                      방금 추가한 하위 사건이 연표에 반영된 상위 사건 화면으로 이동합니다
+                    </NextHint>
+                  </NextText>
+                  <FiChevronRight size={16} aria-hidden="true" />
+                </NextRow>
+              )}
               <NextRow type="button" onClick={() => onViewDetailWithAi('narrative')}>
                 <NextIcon aria-hidden="true">
                   <FiEdit3 size={15} />

@@ -1,5 +1,7 @@
 import React from 'react'
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useFormEntities } from '@/entities/event-form/model'
 import type {
   EventFormAssistParticipant,
   EventFormAssistUnmatchedOrganization,
@@ -33,6 +35,81 @@ jest.mock('@/shared/api/company', () => ({
   companyApi: {
     create: (...args: unknown[]) => mockCreateCompany(...args),
   },
+}))
+const mockAssistOrganizationForm = jest.fn()
+jest.mock('@/shared/api/organization-ai-assist', () => ({
+  assistOrganizationForm: (...args: unknown[]) =>
+    mockAssistOrganizationForm(...args),
+}))
+const mockCreateOrganization = jest.fn()
+jest.mock('@/shared/api/organizations', () => ({
+  ...jest.requireActual('@/shared/api/organizations'),
+  createOrganization: (...args: unknown[]) => mockCreateOrganization(...args),
+}))
+const mockAssistPoliticalPartyForm = jest.fn()
+jest.mock('@/shared/api/political-party-ai-assist', () => ({
+  assistPoliticalPartyForm: (...args: unknown[]) =>
+    mockAssistPoliticalPartyForm(...args),
+}))
+const mockCreatePoliticalParty = jest.fn()
+jest.mock('@/shared/api/political-party', () => ({
+  ...jest.requireActual('@/shared/api/political-party'),
+  politicalPartyApi: {
+    create: (...args: unknown[]) => mockCreatePoliticalParty(...args),
+  },
+}))
+jest.mock('@/widgets/political-party/party-register-modal', () => ({
+  PartyRegisterModal: (props: {
+    defaultName?: string
+    autoRunAi?: boolean
+    aiContextHint?: string
+    initialAiDraft?: { shortName?: string | null } | null
+    onSaved?: (party: { id: string; name: string }) => void
+  }) => (
+    <div data-testid="party-register-modal-stub">
+      <span>정당기본명:{props.defaultName}</span>
+      <span>정당자동AI:{String(Boolean(props.autoRunAi))}</span>
+      <span>정당사전초안:{props.initialAiDraft?.shortName ?? '없음'}</span>
+      <button
+        type="button"
+        onClick={() =>
+          props.onSaved?.({
+            id: 'party-spd',
+            name: props.defaultName ?? '독일 사회민주당',
+          })
+        }
+      >
+        정당 모달 저장(가짜)
+      </button>
+    </div>
+  ),
+}))
+jest.mock('@/widgets/organization/organization-quick-create-modal', () => ({
+  OrganizationQuickCreateModal: (props: {
+    defaultName?: string
+    autoRunAi?: boolean
+    aiContextHint?: string
+    initialAiDraft?: { localName?: string | null } | null
+    onCreated: (org: { id: string; name: string }) => void
+  }) => (
+    <div data-testid="org-quick-create-modal-stub">
+      <span>조직기본명:{props.defaultName}</span>
+      <span>조직자동AI:{String(Boolean(props.autoRunAi))}</span>
+      <span>조직문맥:{props.aiContextHint ?? '없음'}</span>
+      <span>조직사전초안:{props.initialAiDraft?.localName ?? '없음'}</span>
+      <button
+        type="button"
+        onClick={() =>
+          props.onCreated({
+            id: 'org-league',
+            name: props.defaultName ?? '국제연맹',
+          })
+        }
+      >
+        조직 모달 저장(가짜)
+      </button>
+    </div>
+  ),
 }))
 jest.mock('@/widgets/company-form', () => ({
   CompanyRegisterModal: (props: {
@@ -77,18 +154,32 @@ jest.mock(
     useCanCreateHistoricalCountry: () => true,
     HistoricalCountryCreateHost: ({
       isOpen,
+      initialName,
+      autoRunAi,
+      aiContextHint,
+      initialAiDraft,
       onCreated,
     }: {
       isOpen: boolean
+      initialName?: string
+      autoRunAi?: boolean
+      aiContextHint?: string
+      initialAiDraft?: { enName?: string | null } | null
       onCreated: (country: { id: string; name: string }) => void
     }) =>
       isOpen ? (
-        <button
-          type="button"
-          onClick={() => onCreated({ id: 'new-nitra', name: '니트라' })}
-        >
-          등록 완료(가짜)
-        </button>
+        <div data-testid="hist-country-create-host-stub">
+          <span>국가기본명:{initialName}</span>
+          <span>국가자동AI:{String(Boolean(autoRunAi))}</span>
+          <span>국가문맥:{aiContextHint ?? '없음'}</span>
+          <span>국가사전초안:{initialAiDraft?.enName ?? '없음'}</span>
+          <button
+            type="button"
+            onClick={() => onCreated({ id: 'new-nitra', name: '니트라' })}
+          >
+            등록 완료(가짜)
+          </button>
+        </div>
       ) : null,
   }),
 )
@@ -227,6 +318,7 @@ describe('UnmatchedEntityCandidates', () => {
     expect(props.onLinkParticipant).toHaveBeenCalledWith(nitra, {
       id: 'new-nitra',
       isHistorical: true,
+      name: '니트라',
     })
   })
 
@@ -324,6 +416,7 @@ describe('UnmatchedEntityCandidates', () => {
       expect(props.onLinkParticipant).toHaveBeenCalledWith(thuringia, {
         id: 'new-thuringia',
         isHistorical: true,
+        name: '튀링겐 공국',
       }),
     )
     expect(mockCreateHistoricalCountry).toHaveBeenCalledWith(
@@ -451,6 +544,328 @@ describe('UnmatchedEntityCandidates', () => {
       id: 'org-eic',
       name: '영국 동인도회사',
       isPoliticalParty: false,
+    })
+  })
+
+  it('AI 초안으로 역사국가를 등록하면 useFormEntities와 React Query 국가 목록 캐시에 즉시 반영된다', async () => {
+    mockAssistHistoricalCountryForm.mockResolvedValue({
+      name: '후금',
+      enName: 'Later Jin',
+      stateType: 'DYNASTY',
+      entityKind: 'STATE',
+      start: { era: 'AD', year: 1616, month: null, day: null },
+      end: { era: 'AD', year: 1636, month: null, day: null },
+      isOngoing: false,
+      nameOrigin: null,
+      description: '누르하치가 세운 여진족 왕조.',
+      history: null,
+      matchedModernCountries: [{ id: 'cn', name: '중국' }],
+      matchedSuccessorHistoricalCountries: [],
+      transitionEventType: 'SUCCESSION',
+      transitionScope: null,
+      matchedSuzerainHistoricalCountry: null,
+      suzerainRole: null,
+      modelName: 'gemini-3-flash-preview',
+      latencyMs: 12,
+    })
+    mockCreateHistoricalCountry.mockResolvedValue({
+      id: 'hc-later-jin',
+      name: '후금',
+    })
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    queryClient.setQueryData(['historical-countries', 'list'], [{ id: 'hc-existing', name: '조선' }])
+    const invalidateSpy = jest.spyOn(queryClient, 'invalidateQueries')
+
+    function Harness() {
+      const { availableHistoricalCountries } = useFormEntities({
+        only: ['historicalCountries'],
+      })
+      return (
+        <div>
+          <div data-testid="form-hist-names">
+            {availableHistoricalCountries.map((entry) => entry.name).join(',')}
+          </div>
+          <UnmatchedEntityCandidates
+            participants={[
+              {
+                name: '후금',
+                role: 'INITIATOR',
+                roleDescription: null,
+                side: 'A',
+                matchedCountryId: null,
+                matchedHistoricalCountryId: null,
+                possibleMatches: [],
+              },
+            ]}
+            organizations={[]}
+            modernCountries={[]}
+            historicalCountries={availableHistoricalCountries}
+            onLinkParticipant={jest.fn()}
+            onLinkOrganization={jest.fn()}
+            onSkipParticipant={jest.fn()}
+            onSkipOrganization={jest.fn()}
+            onDismiss={jest.fn()}
+          />
+        </div>
+      )
+    }
+
+    renderWithTheme(
+      <QueryClientProvider client={queryClient}>
+        <Harness />
+      </QueryClientProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /AI 초안으로 바로 등록·잇기/ }))
+    expect(await screen.findByText('Later Jin')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /이 초안으로 등록·잇기/ }))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('form-hist-names')).toHaveTextContent('후금'),
+    )
+    expect(queryClient.getQueryData(['historical-countries', 'list'])).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'hc-later-jin', name: '후금' })]),
+    )
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['historical-countries'] })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['countries'] })
+    queryClient.clear()
+  })
+
+  it('역사국가 인라인 AI 초안에서 자세히 편집 후 등록을 누르면 사전 초안을 모달로 그대로 전달한다', async () => {
+    mockAssistHistoricalCountryForm.mockResolvedValue({
+      name: '부여',
+      enName: 'Buyeo',
+      stateType: 'KINGDOM',
+      entityKind: 'STATE',
+      start: { era: 'BC', year: 200, month: null, day: null },
+      end: { era: 'AD', year: 494, month: null, day: null },
+      isOngoing: false,
+      nameOrigin: null,
+      description: '만주 송화강 유역의 고대 왕국',
+      history: null,
+      matchedModernCountries: [],
+      matchedSuccessorHistoricalCountries: [],
+      transitionEventType: 'SUCCESSION',
+      transitionScope: null,
+      matchedSuzerainHistoricalCountry: null,
+      suzerainRole: null,
+      modelName: 'gemini-3-flash-preview',
+      latencyMs: 10,
+    })
+
+    renderPanel({
+      eventTitle: '부여-고구려 전쟁',
+      participants: [
+        {
+          name: '부여',
+          role: 'TARGET',
+          roleDescription: null,
+          side: 'B',
+          matchedCountryId: null,
+          matchedHistoricalCountryId: null,
+          possibleMatches: [],
+        },
+      ],
+      organizations: [],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /AI 초안으로 바로 등록·잇기/ }))
+    expect(await screen.findByText('Buyeo')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '자세히 편집 후 등록' }))
+    expect(screen.getByTestId('hist-country-create-host-stub')).toBeInTheDocument()
+    expect(screen.getByText('국가자동AI:false')).toBeInTheDocument()
+    expect(screen.getByText('국가문맥:부여-고구려 전쟁')).toBeInTheDocument()
+    expect(screen.getByText('국가사전초안:Buyeo')).toBeInTheDocument()
+  })
+
+  it('미등록 조직·기구 후보에서 인라인 AI 초안으로 원클릭 등록·잇기하거나 사전 초안을 모달로 넘긴다', async () => {
+    mockAssistOrganizationForm.mockReset()
+    mockCreateOrganization.mockReset()
+    mockAssistOrganizationForm.mockResolvedValue({
+      type: 'INTERGOVERNMENTAL_ORG',
+      belongsElsewhere: null,
+      name: '국제연맹',
+      shortName: 'LN',
+      localName: 'League of Nations',
+      scope: 'INTERNATIONAL',
+      foundedYear: 1920,
+      dissolvedYear: 1946,
+      description: '제1차 세계대전 직후 창설된 국제 평화 기구이다.',
+      seatHistoricalCountry: null,
+      seatCountry: null,
+      countryMemberships: [
+        {
+          countryId: 'fr',
+          historicalCountryId: null,
+          name: '프랑스',
+          role: 'FOUNDER',
+        },
+      ],
+      members: [],
+      duplicateOf: null,
+      unmatchedNotes: [],
+      modelName: 'gemini-3-flash-preview',
+      fallbackNotice: null,
+      errorDetail: null,
+      diagnostics: [],
+      latencyMs: 50,
+    })
+    mockCreateOrganization.mockResolvedValue({
+      id: 'org-league',
+      name: '국제연맹',
+    })
+
+    const leagueCandidate: EventFormAssistUnmatchedOrganization = {
+      name: '국제연맹',
+      role: 'PARTICIPANT',
+      side: null,
+      kindHint: 'ORGANIZATION',
+      possibleMatches: [],
+    }
+    const props = renderPanel({
+      eventTitle: '베르사유 조약',
+      participants: [],
+      organizations: [leagueCandidate],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /AI 초안으로 바로 등록·잇기/ }))
+    expect(await screen.findByText('League of Nations')).toBeInTheDocument()
+    expect(screen.getByText('회원국 1개국')).toBeInTheDocument()
+
+    // '자세히 편집 후 등록' 클릭 시 사전 초안 전달 + autoRunAi=false
+    fireEvent.click(screen.getByRole('button', { name: '자세히 편집 후 등록' }))
+    expect(await screen.findByTestId('org-quick-create-modal-stub')).toBeInTheDocument()
+    expect(screen.getByText('조직자동AI:false')).toBeInTheDocument()
+    expect(screen.getByText('조직사전초안:League of Nations')).toBeInTheDocument()
+
+    // 인라인 원클릭 '이 초안으로 등록·잇기'도 정상 생성·연결된다
+    fireEvent.click(screen.getByRole('button', { name: /이 초안으로 등록·잇기/ }))
+    await waitFor(() => expect(mockCreateOrganization).toHaveBeenCalledTimes(1))
+    expect(props.onLinkOrganization).toHaveBeenCalledWith(leagueCandidate, {
+      id: 'org-league',
+      name: '국제연맹',
+      isPoliticalParty: false,
+    })
+  })
+
+  it('역사국가 AI 초안에서 duplicateOf가 감지되면 원클릭으로 기존 역사국가에 잇는다', async () => {
+    mockAssistHistoricalCountryForm.mockResolvedValue({
+      name: '후금 왕조',
+      enName: 'Later Jin',
+      stateType: 'DYNASTY',
+      entityKind: 'STATE',
+      start: { era: 'AD', year: 1616, month: null, day: null },
+      end: { era: 'AD', year: 1636, month: null, day: null },
+      isOngoing: false,
+      nameOrigin: null,
+      description: '여진 왕조',
+      history: null,
+      matchedModernCountries: [],
+      matchedSuccessorHistoricalCountries: [],
+      transitionEventType: 'SUCCESSION',
+      transitionScope: null,
+      matchedSuzerainHistoricalCountry: null,
+      suzerainRole: null,
+      duplicateOf: { id: 'hc-existing-jin', name: '후금' },
+      modelName: 'gemini-3-flash-preview',
+      latencyMs: 10,
+    })
+
+    const candidate: EventFormAssistParticipant = {
+      name: '대금(후금)',
+      role: 'INITIATOR',
+      roleDescription: null,
+      side: 'A',
+      matchedCountryId: null,
+      matchedHistoricalCountryId: null,
+      possibleMatches: [],
+    }
+    const props = renderPanel({
+      participants: [candidate],
+      organizations: [],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /AI 초안으로 바로 등록·잇기/ }))
+    const linkExistingBtn = await screen.findByRole('button', {
+      name: '기존 ‘후금’(으)로 잇기',
+    })
+    fireEvent.click(linkExistingBtn)
+
+    expect(props.onLinkParticipant).toHaveBeenCalledWith(candidate, {
+      id: 'hc-existing-jin',
+      isHistorical: true,
+      name: '후금',
+    })
+  })
+
+  it('미등록 정당 후보에서도 인라인 AI 초안 원클릭 등록·잇기 및 모달 사전 초안 전달이 동작한다', async () => {
+    mockAssistPoliticalPartyForm.mockReset()
+    mockCreatePoliticalParty.mockReset()
+    mockAssistPoliticalPartyForm.mockResolvedValue({
+      belongsElsewhere: null,
+      name: '독일 사회민주당',
+      shortName: 'SPD',
+      localName: 'Sozialdemokratische Partei Deutschlands',
+      kind: 'PARTY',
+      position: 'CENTER_LEFT',
+      founded: { era: 'AD', year: 1875, month: 5, day: 27 },
+      dissolved: { era: 'AD', year: null, month: null, day: null },
+      isOngoing: true,
+      brandColor: '#e3000f',
+      colorPalette: ['#e3000f'],
+      affiliation: {
+        countryId: null,
+        historicalCountryId: 'hc-empire',
+        name: '독일 제국',
+      },
+      ideologies: [{ id: 'ideo-1', name: '사회민주주의', category: 'IDEOLOGY' }],
+      unmatchedIdeologyNames: [],
+      description: '독일 사회민주주의 정당',
+      duplicateOf: null,
+      unmatchedNotes: [],
+      modelName: 'gemini-3-flash-preview',
+      fallbackNotice: null,
+      errorDetail: null,
+      diagnostics: [],
+      latencyMs: 30,
+    })
+    mockCreatePoliticalParty.mockResolvedValue({
+      id: 'party-spd',
+      name: '독일 사회민주당',
+    })
+
+    const spdCandidate: EventFormAssistUnmatchedOrganization = {
+      name: '독일 사회민주당',
+      role: 'PARTICIPANT',
+      side: 'A',
+      kindHint: 'POLITICAL_PARTY',
+      possibleMatches: [],
+    }
+    const props = renderPanel({
+      eventTitle: '독일 11월 혁명',
+      participants: [],
+      organizations: [spdCandidate],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /AI 초안으로 바로 등록·잇기/ }))
+    expect(await screen.findByText('SPD')).toBeInTheDocument()
+    expect(screen.getByText('이념: 사회민주주의')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '자세히 편집 후 등록' }))
+    expect(await screen.findByTestId('party-register-modal-stub')).toBeInTheDocument()
+    expect(screen.getByText('정당자동AI:false')).toBeInTheDocument()
+    expect(screen.getByText('정당사전초안:SPD')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /이 초안으로 등록·잇기/ }))
+    await waitFor(() => expect(mockCreatePoliticalParty).toHaveBeenCalledTimes(1))
+    expect(props.onLinkOrganization).toHaveBeenCalledWith(spdCandidate, {
+      id: 'party-spd',
+      name: '독일 사회민주당',
+      isPoliticalParty: true,
     })
   })
 })
