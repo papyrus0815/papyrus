@@ -96,8 +96,8 @@ const Trigger = styled.button`
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  border-radius: ${RADIUS.SM};
+  border: 1px solid transparent;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
@@ -113,7 +113,7 @@ const Trigger = styled.button`
   &:hover,
   &[aria-expanded='true'] {
     color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.text.tertiary};
+    border-color: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   }
 
   &:focus-visible {

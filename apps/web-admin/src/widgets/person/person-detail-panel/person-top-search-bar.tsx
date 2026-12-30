@@ -727,9 +727,9 @@ const SearchFieldWrap = styled.div<{ $focused: boolean }>`
   align-items: center;
   flex: 1;
   min-width: 0;
-  height: 36px;
+  height: 32px;
   padding: 0 10px 0 32px;
-  border-radius: 10px;
+  border-radius: 999px;
   border: 1px solid
     ${({ theme, $focused }) =>
       $focused
@@ -816,8 +816,8 @@ const ShortcutKbd = styled.kbd`
 const StepperGroup = styled.div`
   display: inline-flex;
   align-items: center;
-  height: 36px;
-  border-radius: 10px;
+  height: 32px;
+  border-radius: 999px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#e5e5e5'};

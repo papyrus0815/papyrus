@@ -399,7 +399,7 @@ export function SpouseDetailSection({
       {totalSpouseDisplayCount > 0 && (
         <>
           <OverviewSectionHeaderRow>
-            <OverviewSectionHeading>
+            <OverviewSectionHeading $tone="#e11d48">
               <FiUsers size={14} strokeWidth={2.2} />
               <span>배우자 상세</span>
               {totalSpouseDisplayCount > 1 && (

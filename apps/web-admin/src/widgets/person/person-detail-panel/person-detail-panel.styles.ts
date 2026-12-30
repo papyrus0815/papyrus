@@ -256,27 +256,35 @@ export const BioDynastyTooltipPopover = styled.div<{ $x: number; $y: number }>`
  * 여기 두 가지가 단일 출처다 — 개요에 섹션을 더할 때는 이 둘을 쓴다.
  */
 
-/** 섹션 소제목 — 15px 굵게 + 아이콘 타일(24px, 옅은 인디고). 접는 섹션·관계·묶음·능력치가 같은 모양 */
+/**
+ * 섹션 제목 — 사건 상세(section-title.tsx)와 같은 색 원 아이콘 + 굵은 제목. 접는 섹션·관계·묶음·능력치가 같은 모양.
+ * 색은 --section-tone, 크기는 --person-section-size(전용 페이지 22px, 겹쳐 뜨는 창은 17px)로 받는다.
+ */
 export const sectionHeadingCss = css`
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   margin: 0;
-  font-size: 16px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
+  font-size: var(--person-section-size, 17px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.014em;
   color: ${({ theme }) => theme.colors.text.primary};
 
   /* 직속 아이콘만 동그란 바탕에 — 테두리 상자(선)는 없앴다. 접기 화살표(span 안 svg)는 그대로 */
   > svg {
     flex-shrink: 0;
     box-sizing: border-box;
-    width: 28px;
-    height: 28px;
-    padding: 6px;
+    width: var(--person-section-icon, 28px);
+    height: var(--person-section-icon, 28px);
+    padding: calc(var(--person-section-icon, 28px) / 4);
     border-radius: 50%;
-    color: ${({ theme }) => theme.colors.text.secondary};
-    background: ${({ theme }) => theme.colors.background.secondary};
+    color: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'color-mix(in srgb, var(--section-tone, #64748b) 70%, #ffffff)'
+        : 'var(--section-tone, #64748b)'};
+    background: ${({ theme }) =>
+      `color-mix(in srgb, var(--section-tone, #64748b) ${theme.mode === 'dark' ? 22 : 12}%, transparent)`};
   }
 `
 
@@ -332,16 +340,29 @@ export const sectionActionButtonCss = css`
 `
 
 export const PanelRoot = styled.div<{ $embed?: boolean }>`
-  --person-topbar-h: ${({ $embed }) => ($embed ? '0px' : '42px')};
+  --person-topbar-h: ${({ $embed }) => ($embed ? '0px' : '43px')};
   --person-gutter: ${({ $embed }) => ($embed ? '0px' : 'clamp(20px, 3vw, 40px)')};
   display: flex;
   flex-direction: column;
   gap: 0;
   min-width: 0;
   background: transparent;
+  ${({ $embed }) =>
+    !$embed &&
+    css`
+      --person-section-size: 22px;
+      --person-section-icon: 32px;
+      --person-section-gap: 48px;
+    `}
 
   @media (max-width: 640px) {
     --person-gutter: ${({ $embed }) => ($embed ? '0px' : '16px')};
+    ${({ $embed }) =>
+      !$embed &&
+      css`
+        --person-section-size: 19px;
+        --person-section-gap: 36px;
+      `}
   }
 `
 
@@ -358,8 +379,8 @@ export const TopNavBar = styled.div`
   padding: 5px var(--person-gutter, 28px);
   margin-bottom: 0;
   background: ${({ theme }) => theme.colors.background.primary};
-  /* 아래 선 없음 — 머리는 사진 빛으로, 본문은 탭 아래 선 하나로 구획한다 */
-  border-bottom: none;
+  /* 사건 상세의 상단 바와 같은 옅은 아래 선 */
+  border-bottom: 1px solid ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
 
   @media (max-width: 640px) {
     flex-wrap: wrap;
@@ -452,7 +473,7 @@ export const HeroBackdrop = styled.div`
 export const HeaderLeft = styled.div`
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
   gap: 36px;
   min-width: 0;
   width: 100%;
@@ -624,16 +645,16 @@ export const DetailCountryName = styled.span`
 
 export const PageTitle = styled.h1`
   margin: 0;
-  font-size: 36px;
-  font-weight: 800;
-  letter-spacing: -0.8px;
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.2;
   text-align: inherit;
   word-break: keep-all;
   color: ${({ theme }) =>
     theme.mode === 'dark' ? theme.colors.text.primary : '#171717'};
   @media (max-width: 640px) {
-    font-size: 19px;
+    font-size: 22px;
     white-space: normal;
   }
 `
@@ -1131,13 +1152,13 @@ export const FamilyBadge = styled.span`
 export const OverviewSections = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--person-section-gap, 28px);
   /* 묶음(장) 번호 — OverviewClusterLabel이 01·02…를 매긴다. 조건부 묶음이 빠져도 번호가 이어진다 */
   counter-reset: person-chapter;
 
-  /* 접힌(닫힌) 접이식 섹션이 연달아 올 때만 간격을 당긴다 — 열린 섹션끼리는 정상 간격(28px) 유지 */
+  /* 접힌(닫힌) 접이식 섹션이 연달아 올 때만 간격을 당긴다 — 열린 섹션끼리는 정상 간격 유지 */
   & > [data-collapsible][data-open='false'] + [data-collapsible] {
-    margin-top: -14px;
+    margin-top: calc(var(--person-section-gap, 28px) / -2);
   }
 `
 
@@ -1243,9 +1264,16 @@ export const OverviewJumpChip = styled.button<{ $active?: boolean }>`
 export const StickyNavBar = styled.div<{ $sticky: boolean; $raised: boolean }>`
   margin-bottom: 0;
   padding: 0 var(--person-gutter, 0px);
-  background: ${({ theme }) => theme.colors.background.primary};
-  border-bottom: 1px solid
-    ${({ theme }) => (theme.mode === 'dark' ? '#262626' : '#e5e5e5')};
+  /* 창 안에서는 고정되지 않으니 창 바탕을 그대로 둔다 */
+  background: ${({ theme, $sticky }) => ($sticky ? theme.colors.background.primary : 'transparent')};
+  /* 전체 폭 밑줄 대신 — 위에 붙어 본문이 밑으로 흐를 때만 옅은 그림자(사건 상세 TabsArea와 같다) */
+  transition: box-shadow 0.2s ease;
+  box-shadow: ${({ theme, $raised }) =>
+    !$raised
+      ? 'none'
+      : theme.mode === 'dark'
+        ? '0 10px 14px -12px rgba(0, 0, 0, 0.9)'
+        : '0 10px 14px -12px rgba(0, 0, 0, 0.18)'};
   ${({ $sticky }) =>
     $sticky &&
     css`
@@ -1346,7 +1374,8 @@ export const OverviewSectionHeaderRow = styled.div`
   margin-bottom: 14px;
 `
 
-export const OverviewSectionHeading = styled.h3`
+export const OverviewSectionHeading = styled.h3<{ $tone?: string }>`
+  ${({ $tone }) => ($tone ? `--section-tone: ${$tone};` : '')}
   ${sectionHeadingCss}
 `
 
@@ -2302,12 +2331,12 @@ export const PlaceValue = styled.span`
 
 /**
  * 출생·사망·묘소 — 색 칸 대신 납작한 단(段). 동그라미 아이콘(해 뜸·해 짐·꽃) + 제목, 그 아래 날짜를 크게.
- * 본문 줄은 제목 글자 시작(아이콘 30 + 간격 10 = 40px)에 맞춰 들여 쓴다.
+ * 본문 줄은 제목 글자 시작(아이콘 32 + 간격 10 = 42px)에 맞춰 들여 쓴다.
  */
 export const LifeCardGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 24px 40px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 28px 36px;
 `
 
 export const LifeCard = styled.section<{ $tone: 'birth' | 'death' }>`
@@ -2328,8 +2357,8 @@ export const LifeCardIconWrap = styled.span<{ $tone: 'birth' | 'death' }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   /* 출생은 해 뜨는 살구빛, 사망은 해 지는 슬레이트 — 사망은 경고가 아니라 빨강은 쓰지 않는다 */
   color: ${({ $tone, theme }) =>
@@ -2352,9 +2381,10 @@ export const LifeCardIconWrap = styled.span<{ $tone: 'birth' | 'death' }>`
 
 export const LifeCardTitle = styled.h3`
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.014em;
+  color: ${({ theme }) => theme.colors.text.primary};
   flex: 1;
 `
 
@@ -2366,9 +2396,9 @@ export const LifeCardAge = styled.span`
 
 /** 날짜 — 이 단의 주인공. 라벨 없이 크게 */
 export const LifeDate = styled.div<{ $muted?: boolean }>`
-  padding-left: 40px;
-  font-size: 17px;
-  font-weight: 700;
+  padding-left: 42px;
+  font-size: 15.5px;
+  font-weight: 650;
   letter-spacing: -0.01em;
   word-break: keep-all;
   color: ${({ theme, $muted }) => ($muted ? theme.colors.text.tertiary : theme.colors.text.primary)};
@@ -2395,7 +2425,7 @@ export const LifeCardRow = styled.div`
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding-left: 40px;
+  padding-left: 42px;
 `
 
 /** 줄 머리 — 장소는 핀 아이콘($icon), 나머지(출생국·유형·가해…)는 작은 글자 */
@@ -2996,7 +3026,7 @@ export const DeathCauseText = styled.span`
 
 export const DeathNoteText = styled.p`
   margin: 2px 0 0;
-  padding-left: 40px;
+  padding-left: 42px;
   font-size: 13.5px;
   line-height: 1.7;
   white-space: pre-wrap;
@@ -3189,22 +3219,20 @@ export const HeaderActions = styled.div`
   flex-shrink: 0;
 
   ${OutlineButton} {
-    height: 28px;
-    padding: 0 10px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    color: ${({ theme }) => theme.colors.text.secondary};
-    border-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.16)'};
-    background: transparent;
+    /* 사건 상세 '편집'과 같은 알약 */
+    height: 30px;
+    padding: 0 13px;
+    border: none;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.05)'};
 
     &:hover:not(:disabled) {
-      color: ${({ theme }) => theme.colors.text.primary};
-      border-color: ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.28)' : 'rgba(0, 0, 0, 0.28)'};
       background: ${({ theme }) =>
-        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)'};
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.09)'};
     }
   }
 `
@@ -3224,7 +3252,7 @@ export const TabNav = styled.nav<{ $fadeLeft?: boolean; $fadeRight?: boolean }>`
   display: flex;
   align-items: flex-end;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 20px;
   margin-bottom: 0;
   width: 100%;
   min-width: 0;
@@ -3245,7 +3273,7 @@ export const TabBtn = styled.button<{ $active: boolean; $empty?: boolean }>`
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 10px 10px 9px;
+  padding: 10px 2px 9px;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -3265,11 +3293,11 @@ export const TabBtn = styled.button<{ $active: boolean; $empty?: boolean }>`
   &::after {
     content: '';
     position: absolute;
-    left: 6px;
-    right: 6px;
+    left: 0;
+    right: 0;
     bottom: 0;
     height: 2px;
-    border-radius: 0;
+    border-radius: 2px;
     background: ${({ $active, theme }) =>
       $active ? (theme.mode === 'dark' ? '#f0f0f0' : '#171717') : 'transparent'};
     transition: background 0.14s ease;
@@ -3282,7 +3310,7 @@ export const TabBtn = styled.button<{ $active: boolean; $empty?: boolean }>`
   }
 
   @media (max-width: 768px) {
-    padding: 9px 9px 8px;
+    padding: 9px 2px 8px;
     font-size: 13px;
     gap: 5px;
   }
@@ -3292,7 +3320,7 @@ export const TabContentArea = styled.div`
   display: flex;
   flex-direction: column;
   gap: 32px;
-  padding: 22px var(--person-gutter, 0px) 56px;
+  padding: 26px var(--person-gutter, 0px) 104px;
 `
 
 export const TabContent = styled.div`

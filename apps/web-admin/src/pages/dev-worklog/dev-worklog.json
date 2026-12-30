@@ -1,5 +1,31 @@
 [
   {
+    "id": "wl-20261230-019",
+    "date": "2026-12-30",
+    "title": "인물 상세 — 사건 상세와 같은 두 단 지면으로",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "인물 상세를 사건 상세와 같은 틀(왼쪽 글 + 오른쪽 정보 칸)로 바꾸고 상단 바·탭·섹션 제목의 모양을 맞췄다.",
+    "details": [
+      "오른쪽 정보 칸 신설: 사진·생몰·국가·성별·재임 합계·영향력·가문·종교·배우자·가족·전기 목차. 상단 바 단추로 접고 펴며 상태를 기억, 지면 폭 920px 미만이거나 접으면 사진·정보가 머리로 돌아감",
+      "전기 절이 따로 있어 화면에 나오지 않던 약력을 이름 아래 요약으로 표시(본문에 같은 글이 있으면 생략)",
+      "섹션 제목을 색 원 아이콘 + 22px로 통일(가족 관계·연보 포함), 접는 섹션 아래 가로선 제거",
+      "상단 바 43px·아래 선, '수정' → 알약 '편집', 탭 줄은 붙었을 때만 그림자",
+      "소속 그룹의 본인 이름이 어두운 화면에서 안 보이던 색 수정"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-layout.ts",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-lede.lib.ts",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-detail-panel.styles.ts",
+      "apps/web-admin/src/widgets/person/person-detail-panel/person-biography-sections.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/country-affiliation-list.tsx",
+      "apps/web-admin/src/widgets/person/person-detail-panel/collapsible-section.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-017",
     "date": "2026-12-30",
     "title": "인물 등록·수정 페이지 — 단계 색을 옅게 입혀 깔끔하고 귀엽게",

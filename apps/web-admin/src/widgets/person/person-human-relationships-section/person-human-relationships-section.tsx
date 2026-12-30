@@ -2554,6 +2554,7 @@ const EmbeddedListTitle = styled.h3`
 
 /** 부모 패널의 SectionLabel과 동일 톤(11px upper, indigo) */
 const SectionTitle = styled.h3`
+  --section-tone: #0d9488;
   ${sectionHeadingCss}
 `
 

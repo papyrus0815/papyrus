@@ -280,6 +280,7 @@ const HeaderRow = styled.div`
 `
 
 const HeaderTitle = styled.div`
+  --section-tone: #8b5cf6;
   ${sectionHeadingCss}
 `
 
@@ -499,8 +500,7 @@ const AvatarInitial = styled.span`
 const Name = styled.div<{ $current: boolean }>`
   font-size: 12px;
   font-weight: ${({ $current }) => ($current ? 800 : 700)};
-  color: ${({ $current, theme }) =>
-    $current ? theme.colors.primary : theme.colors.text.primary};
+  color: ${({ theme }) => theme.colors.text.primary};
   line-height: 1.3;
   word-break: keep-all;
 `

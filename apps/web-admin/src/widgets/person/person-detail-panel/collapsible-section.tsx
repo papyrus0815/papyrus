@@ -87,6 +87,8 @@ interface CollapsibleSectionProps {
   storageKey: string
   ariaLabel: string
   icon: ReactNode
+  /** 제목 앞 아이콘 원의 색 */
+  tone?: string
   title: string
   count?: number | null
   /** 기본 펼침 여부 (기본 true) */
@@ -103,6 +105,7 @@ export function CollapsibleSection({
   storageKey,
   ariaLabel,
   icon,
+  tone,
   title,
   count,
   defaultOpen = true,
@@ -147,7 +150,7 @@ export function CollapsibleSection({
       data-open={effectiveOpen ? 'true' : 'false'}
       data-empty={isEmpty || undefined}
     >
-      <HeaderRow $open={effectiveOpen}>
+      <HeaderRow $open={effectiveOpen} $tone={tone}>
         {isEmpty ? (
           <StaticHeading>
             {icon}
@@ -198,7 +201,8 @@ const SectionRoot = styled.section`
   scroll-margin-top: var(--person-sticky-offset, 24px);
 `
 
-const HeaderRow = styled.div<{ $open: boolean }>`
+const HeaderRow = styled.div<{ $open: boolean; $tone?: string }>`
+  ${({ $tone }) => ($tone ? `--section-tone: ${$tone};` : '')}
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -206,14 +210,6 @@ const HeaderRow = styled.div<{ $open: boolean }>`
   padding-bottom: ${({ $open }) => ($open ? '10px' : '0')};
   /* 접혀 있으면 아래에 아무것도 없으므로 여백도 두지 않는다 */
   margin-bottom: ${({ $open }) => ($open ? '8px' : '0')};
-  border-bottom: ${({ $open, theme }) =>
-    $open
-      ? `1px solid ${
-          theme.mode === 'dark'
-            ? 'rgba(255, 255, 255, 0.08)'
-            : 'rgba(0, 0, 0, 0.09)'
-        }`
-      : 'none'};
 `
 
 const StaticHeading = styled.h3`

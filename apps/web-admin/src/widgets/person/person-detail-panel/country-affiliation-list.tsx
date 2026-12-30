@@ -6,7 +6,7 @@
 import { useState } from 'react'
 
 import { LuLandmark } from 'react-icons/lu'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 
 import { formatDateKo, formatIsoDateKo, formatPeriod } from './helpers'
 import type { PersonDetailData } from './types'
@@ -156,10 +156,13 @@ export function CountryAffiliationList({
   affiliations,
   isDeceased,
   onOpenCountry,
+  plain = false,
 }: {
   affiliations: Affiliation[]
   isDeceased: boolean
   onOpenCountry: (target: AffiliationCountryTarget) => void
+  /** 정보 칸용 — 알약 바탕 없이 한 줄에 한 나라 */
+  plain?: boolean
 }) {
   const sorted = affiliations
     .slice()
@@ -168,7 +171,7 @@ export function CountryAffiliationList({
   const groups = groupAffiliationsByCountry(sorted)
 
   return (
-    <List>
+    <List $plain={plain}>
       {groups.map((group) => {
         const country = group.head.historicalCountry ?? group.head.country ?? null
         const parts = group.items.map((aff) => {
@@ -218,15 +221,6 @@ export function CountryAffiliationList({
   )
 }
 
-const List = styled.ul`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-`
-
 const Chip = styled.div`
   display: inline-flex;
   align-items: center;
@@ -255,6 +249,33 @@ const Chip = styled.div`
       outline-offset: 2px;
     }
   }
+`
+
+const List = styled.ul<{ $plain: boolean }>`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  ${({ $plain }) =>
+    $plain &&
+    css`
+      flex-direction: column;
+      gap: 10px;
+      ${Chip} {
+        padding: 0;
+        border-radius: 8px;
+        background: none;
+      }
+      ${Chip}:is(button):hover {
+        transform: none;
+        background: none;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+    `}
 `
 
 /** 동그란 국기 — 직사각형 국기를 가운데로 잘라 동전처럼 */

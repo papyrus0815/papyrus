@@ -30,6 +30,7 @@ import {
   FiLink,
   FiMapPin,
   FiPlus,
+  FiSidebar,
   FiTrash2,
   FiTrendingUp,
   FiUsers,
@@ -311,7 +312,6 @@ import {
   PrimaryButton,
   SectionCard,
   SectionCardBio,
-  SectionLabel,
   SectionLabelRow,
   SimpleEntryDateCol,
   SimpleEntryDeleteBtn,
@@ -337,6 +337,20 @@ import {
   TopNavSep,
   UnifiedActionRow,
 } from './person-detail-panel.styles'
+import {
+  AsideAge,
+  AsideLifespan,
+  DetailAside,
+  DetailAsideSticky,
+  DetailBody,
+  DetailMain,
+  FactsToggle,
+  FamilyBadges,
+  Lede,
+  LedeToggle,
+  usePersonDetailColumns,
+} from './person-detail-layout'
+import { personLede } from './person-lede.lib'
 import { PersonActionsMenu } from './person-actions-menu'
 import { PersonTopSearchBar } from './person-top-search-bar'
 
@@ -2492,6 +2506,11 @@ export function PersonDetailPanel({
    * 스크롤 컨테이너가 window가 아니라 레이아웃 내부 요소라, scroll은 capture로 문서 전체에서 받는다.
    */
   const heroRef = useRef<HTMLDivElement>(null)
+  const { setElement: setPanelEl, canSplit, factsOpen, twoColumn, toggleFacts } =
+    usePersonDetailColumns(!embedInModal)
+  /** 정보 칸의 전기 목차 자리(state — 붙은 뒤 전기 섹션이 다시 그려지도록) */
+  const [bioTocEl, setBioTocEl] = useState<HTMLDivElement | null>(null)
+  const [ledeOpen, setLedeOpen] = useState(false)
   /** 전기 '관리' 토글 포털 자리(state — 마운트 뒤 자식이 다시 그려지도록) */
   const [bioToolbarEl, setBioToolbarEl] = useState<HTMLSpanElement | null>(null)
   /** '이력·활동' 탭의 '정당·선거' 머리 추가 버튼 → 섹션 안 등록 모달 */
@@ -2841,99 +2860,15 @@ export function PersonDetailPanel({
     }
   })()
 
-  return (
-    <>
-      <PanelRoot
-        $embed={embedInModal}
-        style={{
-          ['--person-sticky-offset' as string]: `${stickyHeight + (embedInModal ? 16 : 58)}px`,
-        }}
-        as={motion.div}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
-      >
-        {/* 상단 네비바: 평문 복귀 링크(좌) + 통합 인물 검색·이동(중) + 수정·더보기(⋯) 메뉴(우) */}
-        {!hideHeaderActions && (
-          <TopNavBar>
-            <TopNavLeft>
-              <BackToListButton
-                type="button"
-                onClick={() => {
-                  playClickSound()
-                  onClose()
-                }}
-              >
-                <FiArrowLeft size={13} />
-                {backLabel}
-              </BackToListButton>
-              {!embedInModal && (
-                <>
-                  <TopNavSep aria-hidden="true">·</TopNavSep>
-                  <BackToListButton
-                    type="button"
-                    onClick={() => {
-                      playClickSound()
-                      navigate(pathKeys.personsTimeline())
-                    }}
-                  >
-                    인물 목록
-                  </BackToListButton>
-                </>
-              )}
-            </TopNavLeft>
-            {!embedInModal && (
-              <PersonTopSearchBar
-                currentPersonId={person.id}
-                onSelectPerson={(targetId) => {
-                  playClickSound()
-                  if (onLinkedPersonClick) {
-                    onLinkedPersonClick(targetId)
-                  } else {
-                    navigate(buildDetailUrlFor(targetId))
-                  }
-                }}
-              />
-            )}
-            <HeaderActions>
-              <OutlineButton
-                type="button"
-                onClick={() => {
-                  playClickSound()
-                  onEdit(person.id)
-                }}
-              >
-                <FiEdit2 size={12} />
-                수정
-              </OutlineButton>
-              <PersonActionsMenu
-                onAdd={!embedInModal ? onAdd : undefined}
-                onDelete={() => {
-                  playClickSound()
-                  setDeleteConfirmOpen(true)
-                }}
-              />
-            </HeaderActions>
-          </TopNavBar>
-        )}
+  const affiliations = p.countryAffiliations ?? []
+  const countryInAffiliations = affiliations.some(
+    (aff) => (aff.historicalCountry ?? aff.country)?.id === p.country?.id,
+  )
+  const [lifespanDates, lifespanAge] = subtitleLifespan.split(/ (?=\()/)
+  const lede = personLede(person.biography, p.biographySections)
 
-        {/* 머리 카드: 썸네일·이름 + 핵심 정보 줄 + 생애 타임라인 */}
-        <HeroCard ref={heroRef}>
-        {person.profileImageUrl && !avatarBroken && (
-          <HeroBackdrop aria-hidden="true">
-            <img src={getUploadImageUrl(person.profileImageUrl) || person.profileImageUrl} alt="" />
-          </HeroBackdrop>
-        )}
-        <HeaderRow>
-          <HeaderLeft>
-            {/* 숨긴 파일 입력 */}
-            <input
-              ref={avatarInputRef}
-              type="file"
-              accept="image/*"
-              style={{ display: 'none' }}
-              onChange={handleAvatarFileChange}
-            />
+  // 사진·국가·핵심 정보는 두 단일 때 오른쪽 정보 칸, 한 단일 때 머리에 놓인다 — 같은 조각을 자리만 바꿔 쓴다
+  const avatarNode = (
             <AvatarButton
               type="button"
               $loading={uploadingAvatar}
@@ -2945,6 +2880,7 @@ export function PersonDetailPanel({
                 avatarInputRef.current?.click()
               }
               style={embedInModal ? { cursor: 'default' } : undefined}
+              data-empty={!person.profileImageUrl || avatarBroken || undefined}
             >
               {person.profileImageUrl && !avatarBroken ? (
                 <img
@@ -2968,13 +2904,9 @@ export function PersonDetailPanel({
                 </AvatarOverlay>
               )}
             </AvatarButton>
-            <HeaderTitleBlock>
-              <PageTitleRow>
-                <PageTitle title={registeredAtLabel ? `등록 ${registeredAtLabel}` : undefined}>
-                  {fullName}
-                </PageTitle>
-              </PageTitleRow>
-              {p.country?.name && (() => {
+  )
+  const countryNode =
+    p.country?.name && (() => {
                 // /country/:id 셸이 역사국가 id도 그대로 resolve해 전용 상세(14탭)를 렌더하므로
                 // 현대/역사 구분 없이 country 블록의 id를 그대로 목적지로 쓴다(브리지 현대국 우회 불필요).
                 const navTargetId = p.country?.id ?? null
@@ -3017,107 +2949,32 @@ export function PersonDetailPanel({
                   <DetailCountryName>{p.country.name}</DetailCountryName>
                 </DetailCountryRow>
                 )
-              })()}
-              {monarchName && (
-                <MonarchTitleRow>
-                  <MonarchCrownIcon aria-hidden="true">
-                    <LuCrown size={14} />
-                  </MonarchCrownIcon>
-                  <MonarchNameLabel>{monarchName}</MonarchNameLabel>
-                  {monarchPositionTitle && (
-                    <MonarchPositionBadge>{monarchPositionTitle}</MonarchPositionBadge>
-                  )}
-                </MonarchTitleRow>
-              )}
-              <PageSubtitle>{subtitleLifespan}</PageSubtitle>
-              {(() => {
-                const meaningParts = [
-                  p.surname && p.surnameMeaning
-                    ? `${p.surname} ${p.surnameMeaning}`
-                    : null,
-                  p.name && p.nameMeaning
-                    ? `${p.name} ${p.nameMeaning}`
-                    : null,
-                  p.middleName && p.middleNameMeaning
-                    ? `${p.middleName} ${p.middleNameMeaning}`
-                    : null,
-                ].filter(Boolean) as string[]
-                const has =
-                  p.originalName ||
-                  meaningParts.length > 0 ||
-                  effectivePreEnthronementTitle ||
-                  effectivePosthumousName
-                if (!has) return null
-                return (
-                  <NameMetaBlock>
-                    {p.originalName && (
-                      <NameMetaRow>
-                        <NameMetaLabel>원어</NameMetaLabel>
-                        <NameMetaOriginal>{p.originalName}</NameMetaOriginal>
-                      </NameMetaRow>
-                    )}
-                    {meaningParts.length > 0 && (
-                      <NameMetaRow>
-                        <NameMetaLabel>뜻</NameMetaLabel>
-                        <NameMetaValue>
-                          {meaningParts.join(' · ')}
-                        </NameMetaValue>
-                      </NameMetaRow>
-                    )}
-                    {effectivePreEnthronementTitle && (
-                      <NameMetaRow>
-                        <NameMetaLabel>작호</NameMetaLabel>
-                        <NameMetaValue>{effectivePreEnthronementTitle}</NameMetaValue>
-                      </NameMetaRow>
-                    )}
-                    {effectivePosthumousName && (
-                      <NameMetaRow>
-                        <NameMetaLabel>시호</NameMetaLabel>
-                        <NameMetaValue>{effectivePosthumousName}</NameMetaValue>
-                      </NameMetaRow>
-                    )}
-                  </NameMetaBlock>
-                )
-              })()}
-              {p.nicknames && p.nicknames.length > 0 && (() => {
-                // 상단 왕관 배지(monarchName) 및 작호·시호 메타행과 동일한 텍스트는 별칭 칩에서 중복 노출하지 않는다.
-                const deduped = p.nicknames.filter((nick) => {
-                  const val = nick.nickname?.trim()
-                  if (!val) return false
-                  if (nick.type === 'TEMPLE_NAME' && val === effectiveTempleName) return false
-                  if (nick.type === 'POSTHUMOUS_NAME' && val === effectivePosthumousName)
-                    return false
-                  if (
-                    nick.type === 'COURT_TITLE' &&
-                    val === effectivePreEnthronementTitle
-                  )
-                    return false
-                  return true
-                })
-                if (deduped.length === 0) return null
-                const sorted = [...deduped].sort(
-                  (a, b) => (a.priority ?? 999) - (b.priority ?? 999),
-                )
-                return (
-                  <NicknameRow>
-                    {sorted.map((nick, idx) => (
-                      <NicknameChip
-                        key={nick.id ?? nick.nickname ?? `nickname-${idx}`}
-                        title={nick.reason || undefined}
-                      >
-                        {nick.type && (
-                          <NicknameType>
-                            {NICKNAME_TYPE_LABELS[nick.type] ?? nick.type}
-                          </NicknameType>
-                        )}
-                        <NicknameValue>{nick.nickname}</NicknameValue>
-                      </NicknameChip>
-                    ))}
-                  </NicknameRow>
-                )
-              })()}
-              {/* 기본정보 + 요약: 생몰·국가·성별·가문·종교·배우자·저작·정부직위·사건·조직 */}
+              })()
+  const kpiNode = (
               <KpiStrip $compact={embedInModal}>
+                {twoColumn && p.country?.name && !countryInAffiliations && (
+                  <KpiItem title="국가">
+                    <KpiLabel>국가</KpiLabel>
+                    <KpiValue>{countryNode}</KpiValue>
+                  </KpiItem>
+                )}
+                {twoColumn && affiliations.length > 0 && (
+                  <KpiItem title="국가 소속·국적">
+                    <KpiLabel>국가</KpiLabel>
+                    <KpiValue as="div">
+                      <CountryAffiliationList
+                        plain
+                        affiliations={affiliations}
+                        isDeceased={isDeceased}
+                        onOpenCountry={(target) => {
+                          playClickSound()
+                          if (onOpenCountryModal) onOpenCountryModal(target)
+                          else navigate(pathKeys.countryDetail(target.id))
+                        }}
+                      />
+                    </KpiValue>
+                  </KpiItem>
+                )}
                 {/* 국가·생존 기간은 머리(국기 칩·'향년 N세' 부제)에 이미 있어 여기서 반복하지 않는다 */}
                 {(person.gender === 'MALE' || person.gender === 'FEMALE') && (
                   <KpiItem title="성별">
@@ -3146,7 +3003,17 @@ export function PersonDetailPanel({
                       <LuStar size={15} fill="currentColor" />
                     </KpiIcon>
                     <KpiLabel>영향력</KpiLabel>
-                    <KpiValue>{optimisticInfluence}</KpiValue>
+                    <KpiValue>
+                    {twoColumn && (
+                      <LuStar
+                        size={12}
+                        fill="currentColor"
+                        aria-hidden="true"
+                        style={{ color: influenceStarColor(optimisticInfluence), marginRight: 5, verticalAlign: '-1px' }}
+                      />
+                    )}
+                    {optimisticInfluence}
+                  </KpiValue>
                   </KpiItem>
                 )}
                 {person.dynasty && (
@@ -3332,6 +3199,8 @@ export function PersonDetailPanel({
                       <KpiIcon aria-hidden="true">
                         <LuUsers size={15} />
                       </KpiIcon>
+                      <KpiLabel aria-hidden="true">가족</KpiLabel>
+                      <FamilyBadges>
                       {badges.map((badgeItem) => {
                         const handleClick = badgeItem.personId
                           ? () => handlePersonClick(badgeItem.personId!)
@@ -3362,10 +3231,243 @@ export function PersonDetailPanel({
                           </FamilyBadge>
                         )
                       })}
+                      </FamilyBadges>
                     </FamilyBadgeRow>
                   )
                 })()}
               </KpiStrip>
+  )
+
+  return (
+    <>
+      <PanelRoot
+        ref={setPanelEl}
+        $embed={embedInModal}
+        style={{
+          ['--person-sticky-offset' as string]: `${stickyHeight + (embedInModal ? 16 : 58)}px`,
+        }}
+        as={motion.div}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
+      >
+        {/* 상단 네비바: 평문 복귀 링크(좌) + 통합 인물 검색·이동(중) + 수정·더보기(⋯) 메뉴(우) */}
+        {!hideHeaderActions && (
+          <TopNavBar>
+            <TopNavLeft>
+              <BackToListButton
+                type="button"
+                onClick={() => {
+                  playClickSound()
+                  onClose()
+                }}
+              >
+                <FiArrowLeft size={13} />
+                {backLabel}
+              </BackToListButton>
+              {!embedInModal && (
+                <>
+                  <TopNavSep aria-hidden="true">·</TopNavSep>
+                  <BackToListButton
+                    type="button"
+                    onClick={() => {
+                      playClickSound()
+                      navigate(pathKeys.personsTimeline())
+                    }}
+                  >
+                    인물 목록
+                  </BackToListButton>
+                </>
+              )}
+            </TopNavLeft>
+            {!embedInModal && (
+              <PersonTopSearchBar
+                currentPersonId={person.id}
+                onSelectPerson={(targetId) => {
+                  playClickSound()
+                  if (onLinkedPersonClick) {
+                    onLinkedPersonClick(targetId)
+                  } else {
+                    navigate(buildDetailUrlFor(targetId))
+                  }
+                }}
+              />
+            )}
+            <HeaderActions>
+              <OutlineButton
+                type="button"
+                onClick={() => {
+                  playClickSound()
+                  onEdit(person.id)
+                }}
+              >
+                <FiEdit2 size={13} />
+                편집
+              </OutlineButton>
+              <PersonActionsMenu
+                onAdd={!embedInModal ? onAdd : undefined}
+                onDelete={() => {
+                  playClickSound()
+                  setDeleteConfirmOpen(true)
+                }}
+              />
+              {canSplit && (
+                <FactsToggle
+                  type="button"
+                  $active={factsOpen}
+                  aria-pressed={factsOpen}
+                  aria-label={factsOpen ? '오른쪽 정보 칸 접기' : '오른쪽 정보 칸 펼치기'}
+                  title={factsOpen ? '오른쪽 정보 칸 접기' : '오른쪽 정보 칸 펼치기'}
+                  onClick={toggleFacts}
+                >
+                  <FiSidebar aria-hidden />
+                </FactsToggle>
+              )}
+            </HeaderActions>
+          </TopNavBar>
+        )}
+
+        {/* 머리 카드: 썸네일·이름 + 핵심 정보 줄 + 생애 타임라인 */}
+        <DetailBody $twoColumn={twoColumn}>
+        <DetailMain>
+        <HeroCard ref={heroRef}>
+        {!twoColumn && person.profileImageUrl && !avatarBroken && (
+          <HeroBackdrop aria-hidden="true">
+            <img src={getUploadImageUrl(person.profileImageUrl) || person.profileImageUrl} alt="" />
+          </HeroBackdrop>
+        )}
+        <HeaderRow>
+          <HeaderLeft>
+            {/* 숨긴 파일 입력 */}
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={handleAvatarFileChange}
+            />
+            {!twoColumn && avatarNode}
+            <HeaderTitleBlock>
+              <PageTitleRow>
+                <PageTitle title={registeredAtLabel ? `등록 ${registeredAtLabel}` : undefined}>
+                  {fullName}
+                </PageTitle>
+              </PageTitleRow>
+              {!twoColumn && countryNode}
+              {monarchName && (
+                <MonarchTitleRow>
+                  <MonarchCrownIcon aria-hidden="true">
+                    <LuCrown size={14} />
+                  </MonarchCrownIcon>
+                  <MonarchNameLabel>{monarchName}</MonarchNameLabel>
+                  {monarchPositionTitle && (
+                    <MonarchPositionBadge>{monarchPositionTitle}</MonarchPositionBadge>
+                  )}
+                </MonarchTitleRow>
+              )}
+              {!twoColumn && <PageSubtitle>{subtitleLifespan}</PageSubtitle>}
+              {(() => {
+                const meaningParts = [
+                  p.surname && p.surnameMeaning
+                    ? `${p.surname} ${p.surnameMeaning}`
+                    : null,
+                  p.name && p.nameMeaning
+                    ? `${p.name} ${p.nameMeaning}`
+                    : null,
+                  p.middleName && p.middleNameMeaning
+                    ? `${p.middleName} ${p.middleNameMeaning}`
+                    : null,
+                ].filter(Boolean) as string[]
+                const has =
+                  p.originalName ||
+                  meaningParts.length > 0 ||
+                  effectivePreEnthronementTitle ||
+                  effectivePosthumousName
+                if (!has) return null
+                return (
+                  <NameMetaBlock>
+                    {p.originalName && (
+                      <NameMetaRow>
+                        <NameMetaLabel>원어</NameMetaLabel>
+                        <NameMetaOriginal>{p.originalName}</NameMetaOriginal>
+                      </NameMetaRow>
+                    )}
+                    {meaningParts.length > 0 && (
+                      <NameMetaRow>
+                        <NameMetaLabel>뜻</NameMetaLabel>
+                        <NameMetaValue>
+                          {meaningParts.join(' · ')}
+                        </NameMetaValue>
+                      </NameMetaRow>
+                    )}
+                    {effectivePreEnthronementTitle && (
+                      <NameMetaRow>
+                        <NameMetaLabel>작호</NameMetaLabel>
+                        <NameMetaValue>{effectivePreEnthronementTitle}</NameMetaValue>
+                      </NameMetaRow>
+                    )}
+                    {effectivePosthumousName && (
+                      <NameMetaRow>
+                        <NameMetaLabel>시호</NameMetaLabel>
+                        <NameMetaValue>{effectivePosthumousName}</NameMetaValue>
+                      </NameMetaRow>
+                    )}
+                  </NameMetaBlock>
+                )
+              })()}
+              {p.nicknames && p.nicknames.length > 0 && (() => {
+                // 상단 왕관 배지(monarchName) 및 작호·시호 메타행과 동일한 텍스트는 별칭 칩에서 중복 노출하지 않는다.
+                const deduped = p.nicknames.filter((nick) => {
+                  const val = nick.nickname?.trim()
+                  if (!val) return false
+                  if (nick.type === 'TEMPLE_NAME' && val === effectiveTempleName) return false
+                  if (nick.type === 'POSTHUMOUS_NAME' && val === effectivePosthumousName)
+                    return false
+                  if (
+                    nick.type === 'COURT_TITLE' &&
+                    val === effectivePreEnthronementTitle
+                  )
+                    return false
+                  return true
+                })
+                if (deduped.length === 0) return null
+                const sorted = [...deduped].sort(
+                  (a, b) => (a.priority ?? 999) - (b.priority ?? 999),
+                )
+                return (
+                  <NicknameRow>
+                    {sorted.map((nick, idx) => (
+                      <NicknameChip
+                        key={nick.id ?? nick.nickname ?? `nickname-${idx}`}
+                        title={nick.reason || undefined}
+                      >
+                        {nick.type && (
+                          <NicknameType>
+                            {NICKNAME_TYPE_LABELS[nick.type] ?? nick.type}
+                          </NicknameType>
+                        )}
+                        <NicknameValue>{nick.nickname}</NicknameValue>
+                      </NicknameChip>
+                    ))}
+                  </NicknameRow>
+                )
+              })()}
+              {/* 기본정보 + 요약: 생몰·국가·성별·가문·종교·배우자·저작·정부직위·사건·조직 */}
+              {lede && (
+                <>
+                  <Lede $clamped={!ledeOpen}>{lede}</Lede>
+                  {lede.length > 150 && (
+                    <LedeToggle
+                      type="button"
+                      aria-expanded={ledeOpen}
+                      onClick={() => setLedeOpen((open) => !open)}
+                    >
+                      {ledeOpen ? '요약 접기' : '요약 전체 보기'}
+                    </LedeToggle>
+                  )}
+                </>
+              )}
+              {!twoColumn && kpiNode}
             </HeaderTitleBlock>
           </HeaderLeft>
         </HeaderRow>
@@ -3561,10 +3663,10 @@ export function PersonDetailPanel({
                   />
 
                   {/* 국가 소속·국적 (다중) — 동그란 국기 + 이름 + '국적 · 기간' */}
-                  {p.countryAffiliations && p.countryAffiliations.length > 0 && (
+                  {!twoColumn && p.countryAffiliations && p.countryAffiliations.length > 0 && (
                     <section aria-label="국가 소속·국적">
                       <OverviewSectionHeaderRow>
-                        <OverviewSectionHeading>
+                        <OverviewSectionHeading $tone="#0284c7">
                           <FiFlag size={14} strokeWidth={2.2} />
                           <span>국가 소속·국적</span>
                           {countAffiliationCountries(p.countryAffiliations) > 1 && (
@@ -3588,7 +3690,7 @@ export function PersonDetailPanel({
                   {p.foundedDynasties && p.foundedDynasties.length > 0 && (
                     <section aria-label="시조 가문">
                       <OverviewSectionHeaderRow>
-                        <OverviewSectionHeading>
+                        <OverviewSectionHeading $tone="#8b5cf6">
                           <FiGitBranch size={14} strokeWidth={2.2} />
                           <span>시조 가문</span>
                           {p.foundedDynasties.length > 1 && (
@@ -3623,7 +3725,7 @@ export function PersonDetailPanel({
                   {/* 전기 — 개요 탭의 핵심 서술 */}
                   <section aria-label="전기">
                     <OverviewSectionHeaderRow>
-                      <OverviewSectionHeading>
+                      <OverviewSectionHeading $tone="#d97706">
                         <FiBookOpen size={14} strokeWidth={2.2} />
                         <span>전기</span>
                       </OverviewSectionHeading>
@@ -3673,6 +3775,7 @@ export function PersonDetailPanel({
                           legacyBiography={person.biography}
                           readOnly={embedInModal}
                           toolbarContainer={bioToolbarEl}
+                          tocContainer={twoColumn ? bioTocEl : null}
                           lifespanBounds={bioLifespanBounds}
                           personName={person.name ?? undefined}
                           aiGrounding={bioAiGrounding}
@@ -3794,7 +3897,7 @@ export function PersonDetailPanel({
                     >
                       {/* 제목 아래 가로선 없음 — 제목 크기와 여백이 구획한다 */}
                       <OverviewSectionHeaderRow style={{ marginBottom: 20 }}>
-                        <OverviewSectionHeading>
+                        <OverviewSectionHeading $tone="#ca8a04">
                           <LuCrown aria-hidden="true" />
                           <span>재임·재위</span>
                           <CountMuted>{combinedTenures.count}</CountMuted>
@@ -3949,6 +4052,7 @@ export function PersonDetailPanel({
                         storageKey="careers"
                         ariaLabel="분야별 경력"
                         icon={<FiBriefcase size={14} strokeWidth={2.2} />}
+                        tone="#2563eb"
                         title="분야별 경력"
                         count={careers.length}
                         defaultOpen
@@ -4119,6 +4223,7 @@ export function PersonDetailPanel({
                       storageKey="education"
                       ariaLabel="학력"
                       icon={<FiBook size={14} strokeWidth={2.2} />}
+                      tone="#0d9488"
                       title="학력"
                       count={p.educations?.length ?? 0}
                       defaultOpen
@@ -4252,6 +4357,7 @@ export function PersonDetailPanel({
                       storageKey="awards"
                       ariaLabel="수상·훈장"
                       icon={<FiAward size={14} strokeWidth={2.2} />}
+                      tone="#d97706"
                       title="수상·훈장"
                       count={p.awards?.length ?? 0}
                       defaultOpen
@@ -4378,6 +4484,7 @@ export function PersonDetailPanel({
                         storageKey="activities"
                         ariaLabel="활동·이력"
                         icon={<FiFileText size={14} strokeWidth={2.2} />}
+                        tone="#8b5cf6"
                         title="활동·이력"
                         count={total}
                         defaultOpen={total > 0}
@@ -4779,6 +4886,7 @@ export function PersonDetailPanel({
                       storageKey="politics"
                       ariaLabel="정당·선거"
                       icon={<FiFlag size={14} strokeWidth={2.2} />}
+                      tone="#e11d48"
                       title="정당·선거"
                       count={politicsCount}
                       defaultOpen
@@ -5006,7 +5114,12 @@ export function PersonDetailPanel({
                 transition={{ duration: 0.2 }}
               >
                 <section aria-label="가족 관계">
-                  <SectionLabel>가족 관계</SectionLabel>
+                  <OverviewSectionHeaderRow>
+                    <OverviewSectionHeading $tone="#e11d48">
+                      <FiUsers size={14} strokeWidth={2.2} />
+                      <span>가족 관계</span>
+                    </OverviewSectionHeading>
+                  </OverviewSectionHeaderRow>
                   {!embedInModal && (
                     <FamilyActionRow>
                       <FamilyActionBtn
@@ -5752,7 +5865,7 @@ export function PersonDetailPanel({
                   {(!embedInModal || person.influence != null) && (
                     <section aria-label="역사적 영향력">
                       <OverviewSectionHeaderRow>
-                        <OverviewSectionHeading>
+                        <OverviewSectionHeading $tone="#dc2626">
                           <FiTrendingUp size={14} strokeWidth={2.2} />
                           <span>역사적 영향력</span>
                         </OverviewSectionHeading>
@@ -5934,7 +6047,7 @@ export function PersonDetailPanel({
                     hideWhenEmpty
                     heading={
                       <OverviewSectionHeaderRow>
-                        <OverviewSectionHeading>
+                        <OverviewSectionHeading $tone="#64748b">
                           <FiLink size={14} strokeWidth={2.2} />
                           <span>그 밖의 연결</span>
                         </OverviewSectionHeading>
@@ -5971,7 +6084,10 @@ export function PersonDetailPanel({
                     return (
                       <>
                         <SectionLabelRow>
-                          <SectionLabel>연보 · 통합 타임라인</SectionLabel>
+                          <OverviewSectionHeading $tone="#2563eb">
+                            <LuHourglass aria-hidden="true" />
+                            <span>연보</span>
+                          </OverviewSectionHeading>
                           <UnifiedActionRow>
                             {trajectoryStops.length > 0 && (
                               <TenureAddButton
@@ -6118,6 +6234,20 @@ export function PersonDetailPanel({
 
           </AnimatePresence>
         </TabContentArea>
+        </DetailMain>
+        {twoColumn && (
+          <DetailAside aria-label="인물 정보">
+            <DetailAsideSticky>
+              {avatarNode}
+              <AsideLifespan>
+                {lifespanDates} {lifespanAge && <AsideAge>{lifespanAge}</AsideAge>}
+              </AsideLifespan>
+              {kpiNode}
+              <div ref={setBioTocEl} />
+            </DetailAsideSticky>
+          </DetailAside>
+        )}
+        </DetailBody>
       </PanelRoot>
 
       <PersonEventLinkModal

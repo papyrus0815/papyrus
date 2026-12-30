@@ -44,7 +44,7 @@ export function PersonCausedDeathsSection({
   return (
     <section aria-label="관여한 죽음">
       <OverviewSectionHeaderRow>
-        <OverviewSectionHeading>
+        <OverviewSectionHeading $tone="#dc2626">
           <FiCrosshair size={14} strokeWidth={2.2} />
           <span>관여한 죽음</span>
           <CountMuted>{deaths.length}</CountMuted>

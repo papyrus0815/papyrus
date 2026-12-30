@@ -284,6 +284,7 @@ const HeaderRow = styled.div`
 `
 
 const SectionHeading = styled.h3`
+  --section-tone: #2563eb;
   ${sectionHeadingCss}
 `
 

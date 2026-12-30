@@ -19,7 +19,7 @@
  *  5) 전기 AI — 제목 줄 [AI]로 여는 패널(person-biography-ai-composer)에서 받은 단락을 고르면
  *     뒤에 덧붙이거나 통째로 바꿔 같은 저장 경로(persistNow)로 저장한다.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useQueryClient } from '@tanstack/react-query'
@@ -301,6 +301,8 @@ type Props = {
    * (없으면 예전처럼 본문 위 한 줄. 버튼 하나가 제 줄을 통째로 차지하던 배치를 피하려는 것)
    */
   toolbarContainer?: HTMLElement | null
+  /** 목차를 보낼 자리(정보 칸) — 있으면 본문 옆 대신 그곳에 늘 펼쳐 둔다 */
+  tocContainer?: HTMLElement | null
   /** 생몰 부호연도 경계 — 전기 서술 연도가 이 범위 밖이면 편집 중 비차단 힌트(RD7). */
   lifespanBounds?: { minSigned: number | null; maxSigned: number | null }
   /** 전기 AI 안내용 — 인물 이름과 AI가 근거로 읽을 기록 개수 */
@@ -324,6 +326,7 @@ export function PersonBiographySections({
   legacyBiography,
   readOnly = false,
   toolbarContainer,
+  tocContainer,
   lifespanBounds,
   personName,
   aiGrounding,
@@ -1017,6 +1020,7 @@ export function PersonBiographySections({
   }
 
   const showToc = tocEnabled
+  const placeToc = (toc: ReactElement) => (tocContainer ? createPortal(toc, tocContainer) : toc)
 
   // 중복 제목 감지(AU2) — 편집 중 인라인 경고용(TOC·삭제 확인에서 식별 곤란).
   const titleCounts = new Map<string, number>()
@@ -1085,7 +1089,7 @@ export function PersonBiographySections({
       )}
 
 
-      <ReadingLayout $withToc={showToc}>
+      <ReadingLayout $withToc={showToc && !tocContainer}>
       <ReadingMain>
       {rows.map((row, idx) => {
         const isEditing = editingKey === row.key
@@ -1365,8 +1369,8 @@ export function PersonBiographySections({
         </AddRow>
       )}
       </ReadingMain>
-      {showToc && (
-        <TocRail aria-label="전기 목차">
+      {showToc && placeToc(
+        <TocRail aria-label="전기 목차" $inAside={!!tocContainer}>
           <TocToggle
             type="button"
             aria-expanded={tocOpen}
@@ -1380,7 +1384,7 @@ export function PersonBiographySections({
             </TocChevron>
           </TocToggle>
           <TocHeading>목차</TocHeading>
-          <TocList $open={tocOpen}>
+          <TocList $open={tocOpen || !!tocContainer}>
             {rows.map((row) => {
               const active = activeTocKey === row.key
               return (
@@ -1461,7 +1465,7 @@ const ReadingMain = styled.div`
 `
 
 /** 목차 — 좁으면 본문 위 접힌 한 줄, 넓으면 오른쪽에 따라 내려오는 단 */
-const TocRail = styled.nav`
+const TocRail = styled.nav<{ $inAside: boolean }>`
   order: -1;
   min-width: 0;
   @container bio (min-width: 980px) {
@@ -1475,6 +1479,17 @@ const TocRail = styled.nav`
     overflow-y: auto;
     padding-top: 20px;
   }
+  ${({ $inAside }) =>
+    $inAside &&
+    css`
+      margin-inline: -10px;
+      > button {
+        display: none;
+      }
+      > p {
+        display: block;
+      }
+    `}
 `
 
 const TocToggle = styled.button`
