@@ -80,6 +80,7 @@ import { isoPeriodEnd } from '@/shared/lib/iso-date'
 import { formatSignedYear } from '@/shared/lib/lifespan-text'
 import { AlertBox } from '@/shared/ui/alert-box/alert-box'
 import { type DatePickerPrecision } from '@/shared/ui/date-picker/date-picker-modal'
+import { PopoverMenu } from '@/shared/ui/popover-menu'
 import { TimeSegmentField } from '@/shared/ui/time-segment-field/time-segment-field'
 import { notify } from '@/shared/ui/toast'
 
@@ -3798,34 +3799,34 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                   </ParticipantRoleChipBtn>
                                 )
                               })}
+                              <RoleSelect
+                                value={currentRole}
+                                aria-label={`${country.name} 역할`}
+                                title={
+                                  eventCountryRoleHint(currentRole) ?? undefined
+                                }
+                                $highlighted={!isCoreRoleSelected}
+                                onChange={(changeEvent) =>
+                                  selectRoleWithAutoSide(
+                                    changeEvent.target.value as EventCountryRole,
+                                  )
+                                }
+                              >
+                                {EVENT_COUNTRY_ROLE_OPTIONS.filter(
+                                  (option) =>
+                                    !option.deprecated ||
+                                    option.value === participant.role,
+                                ).map((option) => (
+                                  <option
+                                    key={option.value}
+                                    value={option.value}
+                                    title={option.hint}
+                                  >
+                                    {option.label}
+                                  </option>
+                                ))}
+                              </RoleSelect>
                             </ParticipantRoleChipGroup>
-                            <RoleSelect
-                              value={currentRole}
-                              aria-label={`${country.name} 역할`}
-                              title={
-                                eventCountryRoleHint(currentRole) ?? undefined
-                              }
-                              $highlighted={!isCoreRoleSelected}
-                              onChange={(changeEvent) =>
-                                selectRoleWithAutoSide(
-                                  changeEvent.target.value as EventCountryRole,
-                                )
-                              }
-                            >
-                              {EVENT_COUNTRY_ROLE_OPTIONS.filter(
-                                (option) =>
-                                  !option.deprecated ||
-                                  option.value === participant.role,
-                              ).map((option) => (
-                                <option
-                                  key={option.value}
-                                  value={option.value}
-                                  title={option.hint}
-                                >
-                                  {option.label}
-                                </option>
-                              ))}
-                            </RoleSelect>
                             {participantSidesSlot && (
                               <ParticipantSideGroup
                                 role="group"
@@ -3877,93 +3878,75 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                               </ParticipantSideGroup>
                             )}
                             <ParticipantActions>
-                              <ParticipantMoveButton
-                                type="button"
-                                aria-label={`${country.name} 가담·이탈 시점 기입`}
-                                title="진영 가담·이탈 시점 기입"
-                                onClick={() => {
-                                  playClickSound()
-                                  setEditingParticipantPeriod((previous) =>
-                                    previous?.key === key
-                                      ? null
-                                      : {
-                                          key,
-                                          joinText:
-                                            formatPointShort(participant.join) ??
-                                            '',
-                                          joinReason:
-                                            participant.joinReason ?? '',
-                                          withdrawText:
-                                            formatPointShort(
-                                              participant.withdraw,
-                                            ) ?? '',
-                                          withdrawReason:
-                                            participant.withdrawReason ?? '',
+                              <PopoverMenu
+                                size="sm"
+                                align="right"
+                                minWidth={176}
+                                ariaLabel={`${country.name} 더 보기`}
+                                title="시점 · 순서 · 정보 편집"
+                                items={[
+                                  {
+                                    id: 'period',
+                                    label: '가담·이탈 시점',
+                                    icon: <FiClock size={13} />,
+                                    onSelect: () => {
+                                      playClickSound()
+                                      setEditingParticipantPeriod((previous) =>
+                                        previous?.key === key
+                                          ? null
+                                          : {
+                                              key,
+                                              joinText:
+                                                formatPointShort(participant.join) ?? '',
+                                              joinReason: participant.joinReason ?? '',
+                                              withdrawText:
+                                                formatPointShort(participant.withdraw) ?? '',
+                                              withdrawReason: participant.withdrawReason ?? '',
+                                            },
+                                      )
+                                    },
+                                  },
+                                  ...(relatedCountries.length > 1
+                                    ? (['up', 'down'] as const).map((direction) => ({
+                                        id: direction,
+                                        label: direction === 'up' ? '위로 이동' : '아래로 이동',
+                                        icon:
+                                          direction === 'up' ? (
+                                            <FiArrowUp size={13} />
+                                          ) : (
+                                            <FiArrowDown size={13} />
+                                          ),
+                                        disabled:
+                                          direction === 'up'
+                                            ? index === 0
+                                            : index === relatedCountries.length - 1,
+                                        onSelect: () => {
+                                          playClickSound()
+                                          setRelatedCountries(
+                                            moveParticipant(relatedCountries, index, direction),
+                                          )
                                         },
-                                  )
-                                }}
-                              >
-                                <FiClock size={13} />
-                              </ParticipantMoveButton>
-                              {relatedCountries.length > 1 && (
-                                <>
-                                  <ParticipantMoveButton
-                                    type="button"
-                                    disabled={index === 0}
-                                    aria-label={`${country.name} 위로 이동`}
-                                    title="위로 이동"
-                                    onClick={() => {
-                                      playClickSound()
-                                      setRelatedCountries(
-                                        moveParticipant(
-                                          relatedCountries,
-                                          index,
-                                          'up',
-                                        ),
-                                      )
-                                    }}
-                                  >
-                                    <FiArrowUp size={13} />
-                                  </ParticipantMoveButton>
-                                  <ParticipantMoveButton
-                                    type="button"
-                                    disabled={
-                                      index === relatedCountries.length - 1
-                                    }
-                                    aria-label={`${country.name} 아래로 이동`}
-                                    title="아래로 이동"
-                                    onClick={() => {
-                                      playClickSound()
-                                      setRelatedCountries(
-                                        moveParticipant(
-                                          relatedCountries,
-                                          index,
-                                          'down',
-                                        ),
-                                      )
-                                    }}
-                                  >
-                                    <FiArrowDown size={13} />
-                                  </ParticipantMoveButton>
-                                </>
-                              )}
-                              {isHistorical &&
-                                participant.historicalCountryId &&
-                                onEditHistoricalParticipant && (
-                                  <ParticipantMoveButton
-                                    type="button"
-                                    aria-label={`${country.name} 역사국가 정보 편집`}
-                                    title="역사국가 정보 편집"
-                                    onClick={() => {
-                                      playClickSound()
-                                      onEditHistoricalParticipant(
-                                        participant.historicalCountryId!,
-                                      )
-                                    }}
-                                  >
-                                    <FiEdit2 size={12.5} />
-                                  </ParticipantMoveButton>
-                                )}
+                                      }))
+                                    : []),
+                                  ...(isHistorical &&
+                                  participant.historicalCountryId &&
+                                  onEditHistoricalParticipant
+                                    ? [
+                                        {
+                                          id: 'edit',
+                                          label: '역사국가 정보 편집',
+                                          icon: <FiEdit2 size={13} />,
+                                          onSelect: () => {
+                                            playClickSound()
+                                            onEditHistoricalParticipant(
+                                              participant.historicalCountryId!,
+                                            )
+                                          },
+                                        },
+                                      ]
+                                    : []),
+                                ]}
+                              />
                               <ParticipantRemove
                                 type="button"
                                 aria-label={`${country.name} 제거`}
@@ -5660,28 +5643,28 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                   </ParticipantRoleChipBtn>
                                 )
                               })}
+                              <RoleSelect
+                                value={roleKey}
+                                aria-label={`${item.title} 관계 역할`}
+                                $highlighted={!isCoreRelation}
+                                onChange={(changeEvent) => {
+                                  const parsed = parseRelationRoleKey(
+                                    changeEvent.target
+                                      .value as EventRelationRoleKey,
+                                  )
+                                  patchItem({
+                                    relationType: parsed.relationType,
+                                    direction: parsed.direction,
+                                  })
+                                }}
+                              >
+                                {EVENT_RELATION_ROLE_OPTIONS.map((option) => (
+                                  <option key={option.key} value={option.key}>
+                                    {option.label}
+                                  </option>
+                                ))}
+                              </RoleSelect>
                             </ParticipantRoleChipGroup>
-                            <RoleSelect
-                              value={roleKey}
-                              aria-label={`${item.title} 관계 역할`}
-                              $highlighted={!isCoreRelation}
-                              onChange={(changeEvent) => {
-                                const parsed = parseRelationRoleKey(
-                                  changeEvent.target
-                                    .value as EventRelationRoleKey,
-                                )
-                                patchItem({
-                                  relationType: parsed.relationType,
-                                  direction: parsed.direction,
-                                })
-                              }}
-                            >
-                              {EVENT_RELATION_ROLE_OPTIONS.map((option) => (
-                                <option key={option.key} value={option.key}>
-                                  {option.label}
-                                </option>
-                              ))}
-                            </RoleSelect>
                           </ParticipantRoleBar>
                           <RelatedMemoRow>
                             <RelatedSubLabel as="label" htmlFor={`related-memo-${item.relatedEventId}`}>
@@ -6995,6 +6978,14 @@ const ParticipantDragHandle = styled.span`
   user-select: none;
 `
 
+const ParticipantActions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex-shrink: 0;
+`
+
 const ParticipantHeaderRow = styled.div`
   display: flex;
   align-items: center;
@@ -7002,6 +6993,35 @@ const ParticipantHeaderRow = styled.div`
   flex-wrap: wrap;
   gap: 6px 10px;
   min-width: 0;
+
+  /* 끌기 손잡이·더 보기·제거는 옅게 물러나 있다가 그 줄을 짚으면 또렷해진다(자리는 늘 그대로) */
+  @media (hover: hover) {
+    ${ParticipantDragHandle}, ${ParticipantActions} {
+      opacity: 0.4;
+      transition: opacity 0.14s ease;
+    }
+    &:hover ${ParticipantDragHandle},
+    &:hover ${ParticipantActions},
+    &:focus-within ${ParticipantActions} {
+      opacity: 1;
+    }
+  }
+
+  /* 좁은 화면 — 더 보기·제거는 이름 줄 오른쪽 끝에 둔다(셋째 줄로 떨어지지 않게) */
+  @media (max-width: 560px) {
+    position: relative;
+
+    ${ParticipantNameWrap} {
+      width: 100%;
+      box-sizing: border-box;
+      padding-right: 62px;
+    }
+    ${ParticipantActions} {
+      position: absolute;
+      top: 4px;
+      right: 0;
+    }
+  }
 `
 
 const ParticipantHeaderRight = styled.div`
@@ -7157,39 +7177,6 @@ const ParticipantSideBtn = styled.button<{
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
-  }
-`
-
-const ParticipantActions = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-  flex-shrink: 0;
-`
-
-const ParticipantMoveButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 26px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background-color: transparent;
-  color: ${({ theme }) => S.getC(theme).text.muted};
-  cursor: pointer;
-
-  &:hover:not(:disabled),
-  &:focus-visible:not(:disabled) {
-    color: ${({ theme }) => theme.colors.text.primary};
-    background-color: ${({ theme }) => S.getC(theme).background.hover};
-  }
-
-  &:disabled {
-    opacity: 0.35;
-    cursor: default;
   }
 `
 
@@ -7990,28 +7977,38 @@ const participantControl = ({ theme }: { theme: DefaultTheme }) => `
   }
 `
 
+/** 역할 칩 묶음의 마지막 칸 — 평소엔 화살표만, 칩에 없는 역할(관찰국·건국 등)을 고르면 그 이름이 켜진다 */
 const RoleSelect = styled.select<{ $highlighted?: boolean }>`
-  ${participantControl}
   appearance: none;
   flex-shrink: 0;
-  height: 27px;
-  padding: 0 22px 0 8px;
-  border-color: ${({ $highlighted, theme }) =>
-    $highlighted ? theme.colors.primary : S.getC(theme).border.light};
+  box-sizing: border-box;
+  height: 23px;
+  width: ${({ $highlighted }) => ($highlighted ? 'auto' : '24px')};
+  padding: ${({ $highlighted }) => ($highlighted ? '0 20px 0 8px' : '0 0 0 24px')};
+  border: none;
+  border-radius: 5.5px;
   background-color: ${({ $highlighted, theme }) =>
-    $highlighted
-      ? theme.mode === 'dark'
-        ? 'rgba(128, 128, 128, 0.14)'
-        : 'rgba(128, 128, 128, 0.06)'
-      : S.getC(theme).background.content};
+    !$highlighted
+      ? 'transparent'
+      : theme.mode === 'dark'
+        ? theme.colors.activeLight
+        : '#ffffff'};
   color: ${({ $highlighted, theme }) =>
-    $highlighted ? S.activeInk(theme) : theme.colors.text.secondary};
+    $highlighted
+      ? `var(--active-domain-text, ${S.activeInk(theme)})`
+      : theme.colors.text.secondary};
+  font: inherit;
   font-size: 11.5px;
-  font-weight: ${({ $highlighted }) => ($highlighted ? 700 : 600)};
+  font-weight: 700;
   cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 7px center;
+  background-position: right 6px center;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
+  }
 `
 
 const RoleDescriptionWrap = styled.div<{ $indented?: boolean }>`
@@ -8021,7 +8018,8 @@ const RoleDescriptionWrap = styled.div<{ $indented?: boolean }>`
   width: 100%;
   min-width: 0;
   gap: 5px;
-  padding-left: ${({ $indented }) => ($indented ? '20px' : '0')};
+  /* 메모는 국기 아래가 아니라 나라 이름 아래에서 시작한다 */
+  padding-left: ${({ $indented }) => ($indented ? '59px' : '40px')};
   box-sizing: border-box;
 `
 

@@ -1257,6 +1257,35 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     expect(splitGrid).toHaveAttribute('data-split-ratio', 'right-wide')
   })
 
+  it('참여국 줄의 보조 작업(시점·순서)은 더 보기 메뉴에 모여 있고 그대로 동작한다', async () => {
+    const setRelatedCountries = jest.fn()
+    renderWithTheme(
+      <BasicInfoSection
+        {...makeDefaultProps({
+          relatedCountries: [
+            { countryId: 'c1', role: 'PARTICIPANT' },
+            { countryId: 'c2', role: 'OBSERVER' },
+          ],
+          setRelatedCountries,
+        })}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '프랑스 더 보기' }))
+    expect(await screen.findByRole('menuitem', { name: '위로 이동' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('menuitem', { name: '아래로 이동' }))
+    expect(setRelatedCountries).toHaveBeenLastCalledWith([
+      { countryId: 'c2', role: 'OBSERVER' },
+      { countryId: 'c1', role: 'PARTICIPANT' },
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: '프랑스 더 보기' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: '가담·이탈 시점' }))
+    expect(
+      screen.getByRole('region', { name: '프랑스 가담·이탈 시점 편집' }),
+    ).toBeInTheDocument()
+  })
+
   it('참여국 2단 카드에서 빠른 역할 칩 클릭 시 역할 변경 및 진영 자동 배정이 이루어지고, 추천 어구 이어붙이기·비우기가 동작한다', () => {
     const setRelatedCountries = jest.fn()
     const onAssignSide = jest.fn()
