@@ -1,5 +1,27 @@
 [
   {
+    "id": "wl-20261230-029",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 가족 단계 — 가계도 자리에서 바로 고르기",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "부모·본인·배우자를 가계도 자리로 놓고, 사람을 고르면 얼굴이 들어오며 점선이 실선으로 이어진다.",
+    "details": [
+      "부모를 고르면 같은 부모의 형제자매가, 수정할 땐 자녀가 함께 보임(보기 전용)",
+      "배우자 추가·삭제 단추 대신 빈 자리를 항상 열어 두고, 혼인 정보가 있으면 비우기 전에 확인",
+      "양부모 자리는 접어 두고 값이 있으면 펼침",
+      "혼인일·서열·메모는 가계도 아래에 배우자별로"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/family-tree.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/family-section.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/family-section.spec.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/person-register-view.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-027",
     "date": "2026-12-30",
     "title": "인물 등록·수정 생애 단계 — 지도와 생애 막대",

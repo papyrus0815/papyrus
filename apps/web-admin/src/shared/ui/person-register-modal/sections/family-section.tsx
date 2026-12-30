@@ -1,6 +1,7 @@
 /**
  * 인물 등록/수정 폼의 "가족" 탭.
- * - 부/모/배우자 슬롯 + 배우자 메모.
+ * - 가계도(family-tree)가 곧 입력 칸 — 부모·배우자 자리에서 바로 고르고, 형제자매·자녀는 이어진 대로 보인다.
+ * - 혼인 정보(혼인일·서열·메모)는 가계도 아래에 배우자마다 한 묶음.
  * - 각 슬롯 위에 "최근 등록한 인물" dashed 칩 행 (또 등록 모드에서 가계 일괄 등록 가속).
  * - 슬롯 클릭 시 PersonSelectModal — 검색·필터·"+ 새 인물" 인라인 등록.
  */
@@ -29,24 +30,38 @@ import { notify } from '@/shared/ui/toast'
 import { DatePickerModal } from '@/shared/ui/date-picker/date-picker-modal'
 import { PersonSelectModal } from '@/shared/ui/person-select-modal/person-select-modal'
 import {
-  FieldControl,
-  FieldLabel,
-  FieldRow,
   FormRows,
   Textarea,
 } from '@/shared/ui/register-form-layout/register-form-layout.styles'
 
 import {
-  AddRowBtn,
   FONT,
   FieldError,
   RADIUS,
   inputFocusMixin,
   mobileInputFontMixin,
 } from '../_form-primitives'
+import {
+  AdoptiveToggle,
+  ChildStem,
+  ChildrenRow,
+  Couple,
+  Generation,
+  Junction,
+  ParentSeat,
+  RelativeFaces,
+  SelfCell,
+  SelfNode,
+  SelfRow,
+  SiblingCell,
+  SpouseCell,
+  SpouseSeat,
+  Tree,
+} from './family-tree'
 import { InlineDateField } from './inline-date-field'
 import {
   buildPersonSearchOptions,
+  personBirthSignedYear,
   type BirthAnchor,
   type RelationKind,
 } from '../relation-search-options'
@@ -150,6 +165,10 @@ export interface FamilySectionProps {
   initialDescendantIds?: string[]
   /** 수정 모드 상세 응답에서 확보된 형제자매 ID 목록 */
   initialSiblingIds?: string[]
+  /** 수정 모드 상세 응답의 자녀 ID — 가계도 아래 세대로 보여 준다 */
+  initialChildIds?: string[]
+  /** 가계도 한가운데 — 지금 등록하는 인물 */
+  self: { name: string; photoUrl: string | null; years: string }
   /**
    * 이 인물의 출생 부호 연도(본인 생몰년, 없으면 고른 가족에서 추정 — estimateBirthAnchor) —
    * 부모·배우자 후보를 시기가 맞는 순으로 앞에 묶는다(없으면 묶지 않음)
@@ -202,6 +221,8 @@ export function FamilySection({
   initialAncestorIds,
   initialDescendantIds,
   initialSiblingIds,
+  initialChildIds,
+  self,
   subjectBirthAnchor = null,
   markDirty,
   onDateModalOpenChange,
@@ -255,7 +276,6 @@ export function FamilySection({
     rankHolderId: null,
     note: null,
   })
-  const addSpouseRow = () => setSpouseRows((prev) => [...prev, emptySpouseRow()])
   const updateSpouseRow = (index: number, patch: Partial<SpouseFormRow>) =>
     setSpouseRows((prev) =>
       prev.map((row, rowIndex) =>
@@ -307,6 +327,9 @@ export function FamilySection({
     allLinealIds,
     siblingIds,
     spouseConflictParentIds,
+    peopleById,
+    siblingPeople,
+    childPeople,
   } = useMemo(() => {
     const fSet = new Set<string>()
     const mSet = new Set<string>()
@@ -457,6 +480,17 @@ export function FamilySection({
       }
     }
 
+    const childSet = new Set<string>(initialChildIds ?? [])
+    for (const id of editPersonId ? (childrenByParent.get(editPersonId) ?? []) : []) childSet.add(id)
+    const peopleOf = (ids: Iterable<string>) =>
+      [...ids]
+        .map((id) => byId.get(id))
+        .filter((person): person is PersonResponseDto => Boolean(person))
+        .sort(
+          (left, right) =>
+            (personBirthSignedYear(left) ?? Infinity) - (personBirthSignedYear(right) ?? Infinity) || 0,
+        )
+
     const higherAncArr = [...higherAncSet]
     const descArr = [...descSet]
     return {
@@ -467,6 +501,9 @@ export function FamilySection({
       allLinealIds: [...directParents, ...higherAncArr, ...descArr],
       siblingIds: [...sibSet],
       spouseConflictParentIds: [...spouseConflictParentSet],
+      peopleById: byId,
+      siblingPeople: peopleOf(sibSet),
+      childPeople: peopleOf(childSet),
     }
   }, [
     knownPersons,
@@ -480,6 +517,7 @@ export function FamilySection({
     initialAncestorIds,
     initialDescendantIds,
     initialSiblingIds,
+    initialChildIds,
   ])
 
   /** 인물 풀 → 콤보 옵션(슬롯별 exclude 적용, 현재 선택값은 표시 유지를 위해 예외 허용). */
@@ -700,149 +738,102 @@ export function FamilySection({
     )
   }
 
+  const personOf = (id: string) => (id ? (peopleById.get(id) ?? null) : null)
+  const canAdopt = Boolean(setAdoptiveFatherId && setAdoptiveMotherId)
+  /** 양부모 자리 — 쓰는 인물이 드물어 접어 두고, 값이 있으면 펼친다 */
+  const [adoptiveOpened, setAdoptiveOpened] = useState(false)
+  const showAdoptive = canAdopt && (adoptiveOpened || Boolean(adoptiveFatherId || adoptiveMotherId))
+  const parentSeat = (
+    slotKey: (typeof selectSlots)[number]['slot'],
+    label: string,
+    side: 'left' | 'right',
+  ) => {
+    const slot = selectSlots.find((candidate) => candidate.slot === slotKey)
+    if (!slot) return null
+    return (
+      <ParentSeat label={label} person={personOf(slot.selectedId)} side={side}>
+        <InlineSearchSelect
+          ariaLabel={label}
+          placeholder={`${label} 찾기`}
+          options={personOptions(slot.excludeIds, slot.selectedId, 'parent', label)}
+          value={slot.selectedId}
+          onChange={(id) => {
+            slot.setId(id)
+            markDirty()
+          }}
+          onCreateNew={() => slot.setShow(true)}
+          createLabel="새 인물 등록"
+          limit={30}
+        />
+      </ParentSeat>
+    )
+  }
+
+  const normalizedSpouses = spouseRows.map(normalizeSpouseRow)
+  const spouseSeats = normalizedSpouses.some((row) => !row.spouseId)
+    ? normalizedSpouses
+    : [...normalizedSpouses, emptySpouseRow()]
+  const chooseSpouse = async (index: number, id: string) => {
+    const row = normalizedSpouses[index]
+    if (!row) {
+      if (id) setSpouseRows((prev) => [...prev, { ...emptySpouseRow(), spouseId: id }])
+    } else if (id) {
+      updateSpouseRow(index, {
+        spouseId: id,
+        ...(row.spouseId !== id ? { rankHolderId: null } : {}),
+      })
+    } else {
+      // 자리를 비우면 그 혼인 정보도 함께 사라진다 — 적어 둔 것이 있으면 먼저 묻는다
+      if (rowHasMeta(row)) {
+        const ok = await confirm({
+          title: '배우자 삭제',
+          message: `${index + 1}번째 배우자를 지울까요? 입력한 혼인일·메모도 함께 삭제됩니다.`,
+          confirmLabel: '삭제',
+          danger: true,
+        })
+        if (!ok) return
+      }
+      removeSpouseRow(index)
+    }
+    markDirty()
+  }
+
   return (
     <FormRows>
       {renderRecentChips()}
-      {/* 부 · 모 — 사건 등록 폼 '기간' 행처럼 왼쪽 라벨 하나, 오른쪽 두 칸(칸별 작은 머리).
-          사생아·서출은 부모 관계의 성격이라 같은 행 아래 줄에 둔다. */}
-      <FieldRow>
-      <FieldLabel>부모</FieldLabel>
-      <FieldControl>
-      <FamilyParentsRow>
-        <FamilySlot>
-          <FamilySlotLabel>아버지 (친부)</FamilySlotLabel>
-          <InlineSearchSelect
-            ariaLabel="아버지"
-            placeholder="아버지 검색·선택"
-            options={personOptions(
-              [
-                editPersonId ?? '',
-                motherId,
-                adoptiveFatherId,
-                adoptiveMotherId,
-                ...usedSpouseIds,
-                ...higherAncestorIds,
-                ...allDescendantIds,
-                ...spouseConflictParentIds,
-                ...femaleIds,
-              ],
-              fatherId,
-              'parent',
-              '아버지',
-            )}
-            value={fatherId}
-            onChange={(id) => {
-              setFatherId(id)
-              markDirty()
-            }}
-            onCreateNew={() => setShowFatherModal(true)}
-            createLabel="새 인물 등록"
-                      showSelectedMeta
-            limit={30}
-          />
-        </FamilySlot>
-        <FamilySlot>
-          <FamilySlotLabel>어머니 (친모)</FamilySlotLabel>
-          <InlineSearchSelect
-            ariaLabel="어머니"
-            placeholder="어머니 검색·선택"
-            options={personOptions(
-              [
-                editPersonId ?? '',
-                fatherId,
-                adoptiveFatherId,
-                adoptiveMotherId,
-                ...usedSpouseIds,
-                ...higherAncestorIds,
-                ...allDescendantIds,
-                ...spouseConflictParentIds,
-                ...maleIds,
-              ],
-              motherId,
-              'parent',
-              '어머니',
-            )}
-            value={motherId}
-            onChange={(id) => {
-              setMotherId(id)
-              markDirty()
-            }}
-            onCreateNew={() => setShowMotherModal(true)}
-            createLabel="새 인물 등록"
-                      showSelectedMeta
-            limit={30}
-          />
-        </FamilySlot>
-      </FamilyParentsRow>
-      {setAdoptiveFatherId && setAdoptiveMotherId && (
-        <FamilyParentsRow style={{ marginTop: 8 }}>
-          <FamilySlot>
-            <FamilySlotLabel>양부 (입양·출계)</FamilySlotLabel>
-            <InlineSearchSelect
-              ariaLabel="양부"
-              placeholder="양부 검색·선택 (선택)"
-              options={personOptions(
-                [
-                  editPersonId ?? '',
-                  fatherId,
-                  motherId,
-                  adoptiveMotherId,
-                  ...usedSpouseIds,
-                  ...higherAncestorIds,
-                  ...allDescendantIds,
-                  ...spouseConflictParentIds,
-                  ...femaleIds,
-                ],
-                adoptiveFatherId,
-              )}
-              value={adoptiveFatherId}
-              onChange={(id) => {
-                setAdoptiveFatherId(id)
-                markDirty()
-              }}
-              onCreateNew={
-                setShowAdoptiveFatherModal ? () => setShowAdoptiveFatherModal(true) : undefined
-              }
-              createLabel="새 인물 등록"
-                      showSelectedMeta
-              limit={30}
-            />
-          </FamilySlot>
-          <FamilySlot>
-            <FamilySlotLabel>양모 (입양·출계)</FamilySlotLabel>
-            <InlineSearchSelect
-              ariaLabel="양모"
-              placeholder="양모 검색·선택 (선택)"
-              options={personOptions(
-                [
-                  editPersonId ?? '',
-                  fatherId,
-                  motherId,
-                  adoptiveFatherId,
-                  ...usedSpouseIds,
-                  ...higherAncestorIds,
-                  ...allDescendantIds,
-                  ...spouseConflictParentIds,
-                  ...maleIds,
-                ],
-                adoptiveMotherId,
-              )}
-              value={adoptiveMotherId}
-              onChange={(id) => {
-                setAdoptiveMotherId(id)
-                markDirty()
-              }}
-              onCreateNew={
-                setShowAdoptiveMotherModal ? () => setShowAdoptiveMotherModal(true) : undefined
-              }
-              createLabel="새 인물 등록"
-                      showSelectedMeta
-              limit={30}
-            />
-          </FamilySlot>
-        </FamilyParentsRow>
-      )}
-      <IllegitimateRow>
+      <Tree role="group" aria-label="가계도">
+        {canAdopt && !showAdoptive && (
+          <AdoptiveToggle type="button" onClick={() => setAdoptiveOpened(true)}>
+            <FiPlus size={13} aria-hidden /> 양부모
+          </AdoptiveToggle>
+        )}
+        <Generation $split={showAdoptive}>
+          <Couple $filled={Boolean(fatherId || motherId)}>
+            {parentSeat('father', '아버지', 'left')}
+            {parentSeat('mother', '어머니', 'right')}
+          </Couple>
+          {showAdoptive && (
+            <Couple $filled={Boolean(adoptiveFatherId || adoptiveMotherId)}>
+              {parentSeat('adoptiveFather', '양부', 'left')}
+              {parentSeat('adoptiveMother', '양모', 'right')}
+            </Couple>
+          )}
+        </Generation>
+        {showAdoptive && <Junction $filled={Boolean(adoptiveFatherId || adoptiveMotherId)} />}
+        <SelfRow>
+          {siblingPeople.length > 0 ? (
+            <SiblingCell>
+              <RelativeFaces title="형제자매" people={siblingPeople} />
+            </SiblingCell>
+          ) : (
+            <span />
+          )}
+          <SelfCell
+            $hasParent={Boolean(fatherId || motherId || adoptiveFatherId || adoptiveMotherId)}
+            $hasSpouse={usedSpouseIds.length > 0}
+          >
+            <SelfNode {...self} />
+            <IllegitimateRow>
         <IllegitimateCheckbox
           type="checkbox"
           id={fid('illegitimate')}
@@ -900,223 +891,176 @@ export function FamilySection({
           />
           <BirthOrderUnit>번째</BirthOrderUnit>
         </BirthOrderGroup>
-      </IllegitimateRow>
-      </FieldControl>
-      </FieldRow>
-      {/* 배우자 — 반복 행(다중 배우자·혼인일·메모). 정실/후궁·순차 재혼을 직접 편집. */}
-      <FieldRow>
-        <FieldLabel>배우자</FieldLabel>
-        <FieldControl>
-          <SpouseRowList>
-            {spouseRows.map((rawRow, index) => {
-              // 구형 draft 스냅샷 방어 — 어떤 저장 형상이 와도 파츠 행으로 승격
-              const row = normalizeSpouseRow(rawRow)
-              // 역전 검증 — 공통 정밀도까지만 보수 비교(연만 아는 종료일 오탐 방지, BC 안전)
-              const dateInverted = isPartialRangeInverted(row.start, row.end)
-              // 배우자를 고른 뒤에만 혼인 메타(혼인일·메모) 노출 — 빈 새 행 잡음 감소.
-              // 이미 값이 있으면(수정 로드 포함) 항상 노출해 데이터를 숨기지 않는다.
-              const showMeta =
-                Boolean(row.spouseId) && (rowHasMeta(row) || openMetaSpouseIds.has(row.spouseId))
-              const dateErrorId = fid(`spouse-${index}-date-error`)
-              return (
-              <SpouseRowCard key={index}>
-                <SpouseRowMain>
-                  <SpouseRowIndex>{index + 1}</SpouseRowIndex>
-                  <SpouseRowSelect>
-                    <InlineSearchSelect
-                      ariaLabel={`배우자 ${index + 1}`}
-                      placeholder="배우자 검색·선택"
-                      options={personOptions(
-                        [
-                          editPersonId ?? '',
-                          ...allLinealIds,
-                          ...siblingIds,
-                          // 다른 행에 이미 지정된 배우자는 제외(같은 행 값은 표시 유지)
-                          ...usedSpouseIds.filter((id) => id !== row.spouseId),
-                        ],
-                        row.spouseId,
-                        'spouse',
-                        '배우자',
-                      )}
-                      value={row.spouseId}
-                      onChange={(id) => {
-                        updateSpouseRow(index, {
-                          spouseId: id,
-                          ...(row.spouseId !== id ? { rankHolderId: null } : {}),
-                        })
-                        markDirty()
-                      }}
-                      onCreateNew={() => {
-                        setPendingSpouseRowIndex(index)
-                        setShowSpouseModal(true)
-                      }}
-                      createLabel="새 인물 등록"
-                      showSelectedMeta
-                      limit={30}
-                    />
-                  </SpouseRowSelect>
-                  <SpouseRemoveBtn
-                    type="button"
-                    aria-label={`배우자 ${index + 1} 삭제`}
-                    title="이 배우자 행 삭제"
-                    onClick={async () => {
-                      // 입력된 내용이 있으면 무경고 삭제 대신 확인 — 혼인일·서열·메모 유실 방지.
-                      const hasContent = Boolean(row.spouseId || rowHasMeta(row))
-                      if (hasContent) {
-                        const ok = await confirm({
-                          title: '배우자 행 삭제',
-                          message: `${index + 1}번 배우자 행을 삭제할까요? 입력한 혼인일·메모도 함께 삭제됩니다.`,
-                          confirmLabel: '삭제',
-                          danger: true,
-                        })
-                        if (!ok) return
-                      }
-                      removeSpouseRow(index)
+            </IllegitimateRow>
+            {childPeople.length > 0 && <ChildStem aria-hidden />}
+          </SelfCell>
+          <SpouseCell>
+            {/* 마지막 빈 자리는 늘 열려 있다 — 고르면 행이 생기고 다음 자리가 이어진다 */}
+            {spouseSeats.map((row, index) => (
+              <SpouseSeat
+                key={index}
+                label={index === 0 ? '배우자' : row.spouseId ? `배우자 ${index + 1}` : '배우자 한 명 더'}
+                person={personOf(row.spouseId)}
+                action={
+                  row.spouseId && !rowHasMeta(row) ? (
+                    <SpouseMetaToggle
+                      type="button"
+                      aria-expanded={openMetaSpouseIds.has(row.spouseId)}
+                      onClick={() => toggleMetaOpen(row.spouseId)}
+                    >
+                      {openMetaSpouseIds.has(row.spouseId) ? '혼인 정보 접기' : '혼인일·서열·메모 적기'}
+                    </SpouseMetaToggle>
+                  ) : null
+                }
+              >
+                <InlineSearchSelect
+                  ariaLabel={`배우자 ${index + 1}`}
+                  placeholder="배우자 찾기"
+                  options={personOptions(
+                    [
+                      editPersonId ?? '',
+                      ...allLinealIds,
+                      ...siblingIds,
+                      // 다른 자리에 이미 지정된 배우자는 제외(같은 자리 값은 표시 유지)
+                      ...usedSpouseIds.filter((id) => id !== row.spouseId),
+                    ],
+                    row.spouseId,
+                    'spouse',
+                    '배우자',
+                  )}
+                  value={row.spouseId}
+                  onChange={(id) => void chooseSpouse(index, id)}
+                  onCreateNew={() => {
+                    setPendingSpouseRowIndex(index)
+                    setShowSpouseModal(true)
+                  }}
+                  createLabel="새 인물 등록"
+                  limit={30}
+                />
+              </SpouseSeat>
+            ))}
+          </SpouseCell>
+        </SelfRow>
+        {childPeople.length > 0 && (
+          <ChildrenRow>
+            <RelativeFaces title="자녀" people={childPeople} />
+          </ChildrenRow>
+        )}
+      </Tree>
+      {/* 혼인 정보 — 배우자마다 한 묶음. 값이 있으면 늘 보이고, 없으면 자리의 단추로 연다 */}
+      {spouseSeats.map((row, index) => {
+        if (!row.spouseId || !(rowHasMeta(row) || openMetaSpouseIds.has(row.spouseId))) return null
+        // 역전 검증 — 공통 정밀도까지만 보수 비교(연만 아는 종료일 오탐 방지, BC 안전)
+        const dateInverted = isPartialRangeInverted(row.start, row.end)
+        const dateErrorId = fid(`spouse-${index}-date-error`)
+        const spouse = personOf(row.spouseId)
+        return (
+          <Marriage key={row.spouseId} aria-label={`배우자 ${index + 1} 혼인 정보`}>
+            <h4>
+              혼인 <span>{spouse ? getPersonDisplayName(spouse) : `배우자 ${index + 1}`}</span>
+            </h4>
+            <SpouseRowMeta>
+              {/* 혼인일 — 생몰일과 동일한 era/연/월/일 입력(연도만·BC 지원). 월·일은 비워도 된다. */}
+              <SpouseMetaField>
+                <SpouseDateLabel>혼인 시작</SpouseDateLabel>
+                <InlineDateField
+                  ariaLabel={`배우자 ${index + 1} 혼인 시작일`}
+                  era={row.start.era}
+                  year={row.start.year}
+                  month={row.start.month}
+                  day={row.start.day}
+                  onEra={(era) => patchSpouseDateParts(index, 'start', { era })}
+                  onYear={(value) => patchSpouseDateParts(index, 'start', { year: value })}
+                  onMonth={(value) => patchSpouseDateParts(index, 'start', { month: value })}
+                  onDay={(value) => patchSpouseDateParts(index, 'start', { day: value })}
+                  onOpenPicker={() => setSpouseDateModal({ index, side: 'start' })}
+                />
+              </SpouseMetaField>
+              <SpouseMetaField>
+                <SpouseDateLabel>혼인 종료</SpouseDateLabel>
+                <InlineDateField
+                  ariaLabel={`배우자 ${index + 1} 혼인 종료일`}
+                  era={row.end.era}
+                  year={row.end.year}
+                  month={row.end.month}
+                  day={row.end.day}
+                  onEra={(era) => patchSpouseDateParts(index, 'end', { era })}
+                  onYear={(value) => patchSpouseDateParts(index, 'end', { year: value })}
+                  onMonth={(value) => patchSpouseDateParts(index, 'end', { month: value })}
+                  onDay={(value) => patchSpouseDateParts(index, 'end', { day: value })}
+                  onOpenPicker={() => setSpouseDateModal({ index, side: 'end' })}
+                  error={dateInverted}
+                  ariaDescribedBy={dateInverted ? dateErrorId : undefined}
+                />
+              </SpouseMetaField>
+              {/* 혼인 해소 사유 — 사별·이혼·폐비 등 (유지/미지정 허용) */}
+              <SpouseMetaField>
+                <SpouseDateLabel>해소 사유</SpouseDateLabel>
+                <SpouseRankSelectWrap>
+                  <SpouseRankSelect
+                    aria-label={`배우자 ${index + 1} 혼인 해소 사유`}
+                    value={row.endReason ?? ''}
+                    onChange={(event) => {
+                      updateSpouseRow(index, { endReason: event.target.value })
                       markDirty()
                     }}
                   >
-                    ×
-                  </SpouseRemoveBtn>
-                </SpouseRowMain>
-                {showMeta ? (
-                  <>
-                    <SpouseRowMeta>
-                      {/* 혼인일 — 생몰일과 동일한 era/연/월/일 입력(연도만·BC 지원). 월·일은 비워도 된다. */}
-                      <SpouseMetaField>
-                        <SpouseDateLabel>혼인 시작</SpouseDateLabel>
-                        <InlineDateField
-                          ariaLabel={`배우자 ${index + 1} 혼인 시작일`}
-                          era={row.start.era}
-                          year={row.start.year}
-                          month={row.start.month}
-                          day={row.start.day}
-                          onEra={(era) => patchSpouseDateParts(index, 'start', { era })}
-                          onYear={(value) => patchSpouseDateParts(index, 'start', { year: value })}
-                          onMonth={(value) => patchSpouseDateParts(index, 'start', { month: value })}
-                          onDay={(value) => patchSpouseDateParts(index, 'start', { day: value })}
-                          onOpenPicker={() => setSpouseDateModal({ index, side: 'start' })}
-                        />
-                      </SpouseMetaField>
-                      <SpouseMetaField>
-                        <SpouseDateLabel>혼인 종료</SpouseDateLabel>
-                        <InlineDateField
-                          ariaLabel={`배우자 ${index + 1} 혼인 종료일`}
-                          era={row.end.era}
-                          year={row.end.year}
-                          month={row.end.month}
-                          day={row.end.day}
-                          onEra={(era) => patchSpouseDateParts(index, 'end', { era })}
-                          onYear={(value) => patchSpouseDateParts(index, 'end', { year: value })}
-                          onMonth={(value) => patchSpouseDateParts(index, 'end', { month: value })}
-                          onDay={(value) => patchSpouseDateParts(index, 'end', { day: value })}
-                          onOpenPicker={() => setSpouseDateModal({ index, side: 'end' })}
-                          error={dateInverted}
-                          ariaDescribedBy={dateInverted ? dateErrorId : undefined}
-                        />
-                      </SpouseMetaField>
-                      {/* 혼인 해소 사유 — 사별·이혼·폐비 등 (유지/미지정 허용) */}
-                      <SpouseMetaField>
-                        <SpouseDateLabel>해소 사유</SpouseDateLabel>
-                        <SpouseRankSelectWrap>
-                          <SpouseRankSelect
-                            aria-label={`배우자 ${index + 1} 혼인 해소 사유`}
-                            value={row.endReason ?? ''}
-                            onChange={(event) => {
-                              updateSpouseRow(index, { endReason: event.target.value })
-                              markDirty()
-                            }}
-                          >
-                            <option value="">유지/미지정</option>
-                            {MARRIAGE_END_REASON_OPTIONS.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </SpouseRankSelect>
-                          <SpouseRankCaret>
-                            <FiChevronDown size={14} />
-                          </SpouseRankCaret>
-                        </SpouseRankSelectWrap>
-                      </SpouseMetaField>
-                      {/* 혼인 서열/형태 — 정실·계비·후궁 등 (미분류 허용) */}
-                      <SpouseMetaField>
-                        <SpouseDateLabel>서열</SpouseDateLabel>
-                        <SpouseRankSelectWrap>
-                          <SpouseRankSelect
-                            aria-label={`배우자 ${index + 1} 혼인 서열`}
-                            value={row.rank}
-                            onChange={(event) => {
-                              updateSpouseRow(index, { rank: event.target.value })
-                              markDirty()
-                            }}
-                          >
-                            <option value="">미분류</option>
-                            {MARRIAGE_RANK_OPTIONS.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </SpouseRankSelect>
-                          <SpouseRankCaret>
-                            <FiChevronDown size={14} />
-                          </SpouseRankCaret>
-                        </SpouseRankSelectWrap>
-                      </SpouseMetaField>
-                    </SpouseRowMeta>
-                    {dateInverted && (
-                      <SpouseDateError id={dateErrorId} role="alert">
-                        <FiAlertCircle size={13} />
-                        혼인 종료일이 시작일보다 빠릅니다.
-                      </SpouseDateError>
-                    )}
-                    <SpouseNoteTextarea
-                      aria-label={`배우자 ${index + 1} 설명`}
-                      value={row.note ?? ''}
-                      onChange={(e) => {
-                        updateSpouseRow(index, { note: e.target.value || null })
-                        markDirty()
-                      }}
-                      placeholder="1대 왕비, 재위 기간 중 사망"
-                      rows={2}
-                    />
-                    {/* 빈 채로 펼친 행은 다시 접을 수 있게 — 값이 있으면 데이터 은닉 방지차 미노출. */}
-                    {!rowHasMeta(row) && (
-                      <SpouseMetaToggle
-                        type="button"
-                        aria-expanded={showMeta}
-                        onClick={() => toggleMetaOpen(row.spouseId)}
-                      >
-                        혼인 정보 접기
-                      </SpouseMetaToggle>
-                    )}
-                  </>
-                ) : (
-                  row.spouseId && (
-                    <SpouseMetaToggle
-                      type="button"
-                      aria-expanded={showMeta}
-                      onClick={() => toggleMetaOpen(row.spouseId)}
-                    >
-                      <FiPlus size={13} /> 혼인 정보(혼인일·서열·메모) 추가
-                    </SpouseMetaToggle>
-                  )
-                )}
-              </SpouseRowCard>
-              )
-            })}
-            <AddRowBtn
-              type="button"
-              onClick={() => {
-                addSpouseRow()
+                    <option value="">유지/미지정</option>
+                    {MARRIAGE_END_REASON_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </SpouseRankSelect>
+                  <SpouseRankCaret>
+                    <FiChevronDown size={14} />
+                  </SpouseRankCaret>
+                </SpouseRankSelectWrap>
+              </SpouseMetaField>
+              {/* 혼인 서열/형태 — 정실·계비·후궁 등 (미분류 허용) */}
+              <SpouseMetaField>
+                <SpouseDateLabel>서열</SpouseDateLabel>
+                <SpouseRankSelectWrap>
+                  <SpouseRankSelect
+                    aria-label={`배우자 ${index + 1} 혼인 서열`}
+                    value={row.rank}
+                    onChange={(event) => {
+                      updateSpouseRow(index, { rank: event.target.value })
+                      markDirty()
+                    }}
+                  >
+                    <option value="">미분류</option>
+                    {MARRIAGE_RANK_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </SpouseRankSelect>
+                  <SpouseRankCaret>
+                    <FiChevronDown size={14} />
+                  </SpouseRankCaret>
+                </SpouseRankSelectWrap>
+              </SpouseMetaField>
+            </SpouseRowMeta>
+            {dateInverted && (
+              <FieldError id={dateErrorId} role="alert">
+                <FiAlertCircle size={13} />
+                혼인 종료일이 시작일보다 빠릅니다.
+              </FieldError>
+            )}
+            <SpouseNoteTextarea
+              aria-label={`배우자 ${index + 1} 설명`}
+              value={row.note ?? ''}
+              onChange={(e) => {
+                updateSpouseRow(index, { note: e.target.value || null })
                 markDirty()
               }}
-            >
-              <FiPlus size={16} />
-              배우자 추가
-            </AddRowBtn>
-          </SpouseRowList>
-        </FieldControl>
-      </FieldRow>
+              placeholder="1대 왕비, 재위 기간 중 사망"
+              rows={2}
+            />
+          </Marriage>
+        )
+      })}
       {/* 부·모 PersonSelectModal — config 구동(검색·exclude·생성 보존). */}
       {selectSlots.map((slot) =>
         slot.show ? (
@@ -1213,42 +1157,20 @@ export function FamilySection({
 
 // ─── Styled (가족 섹션 전용) ──────────────────────────────────────────────────
 
-/** 부 · 모 슬롯 — 한 쌍이라 2-col grid로 의미적 grouping. */
-const FamilyParentsRow = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  /* 성별·국적·생몰·출생지와 같은 열 간격 — 블록마다 두 열 경계가 한 줄로 맞게 */
-  gap: 16px;
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-`
-
-const FamilySlot = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-`
-
 /** 사생아·서출 체크박스 행 — 부모 슬롯 아래. */
 const IllegitimateRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding-top: 12px;
+  justify-content: center;
+  gap: 8px 14px;
+  padding-top: 8px;
 `
 
 const BirthOrderGroup = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: 12px;
-  padding-left: 12px;
-  border-left: 1px solid ${({ theme }) => theme.colors.border.default};
 `
 
 const BirthOrderLabel = styled.label`
@@ -1258,7 +1180,7 @@ const BirthOrderLabel = styled.label`
 `
 
 const BirthOrderInput = styled.input`
-  width: 64px;
+  width: 58px;
   height: 28px;
   padding: 0 8px;
   font-size: ${FONT.meta};
@@ -1280,7 +1202,7 @@ const BirthOrderUnit = styled.span`
 const IllegitimateCheckbox = styled.input`
   width: 16px;
   height: 16px;
-  margin: 0;
+  margin: 0 -6px 0 0;
   cursor: pointer;
   accent-color: ${({ theme }) => theme.colors.primary};
 `
@@ -1293,14 +1215,6 @@ const IllegitimateLabel = styled.label`
   font-weight: 500;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
-`
-
-/** 아버지·어머니 칸 머리 — 사건 등록 폼 기간 행의 '시작일·종료일'과 같은 11/700 */
-const FamilySlotLabel = styled.label`
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: ${({ theme }) => theme.colors.text.secondary};
 `
 
 /**
@@ -1396,95 +1310,36 @@ const RecentSlotBtn = styled.button`
 `
 
 const SpouseNoteTextarea = styled(Textarea)`
-  max-width: 540px;
+  max-width: none;
 `
 
-// ─── 배우자 반복 행 ──────────────────────────────────────────────────────────
-const SpouseRowList = styled.div`
+const Marriage = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 10px;
-`
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
 
-const SpouseRowCard = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid ${({ theme }) => theme.colors.border.default};
-  border-radius: ${RADIUS.card};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.015)'};
-  /* 부드러운 칸 범위 — 안의 칸이 이미 옅은 면이라 상자는 테·면 없이(카드 속 카드 방지) */
-  [data-soft-fields] & {
-    border-color: transparent;
-    background: transparent;
-    padding-left: 0;
-    padding-right: 0;
+  h4 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.text.primary};
   }
-`
-
-const SpouseRowMain = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`
-
-const SpouseRowIndex = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  font-size: 12px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'};
-  border-radius: 50%;
-`
-
-const SpouseRowSelect = styled.div`
-  flex: 1 1 auto;
-  min-width: 0;
-`
-
-const SpouseRemoveBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
-  padding: 0;
-  font-size: 18px;
-  line-height: 1;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  background: transparent;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: color 0.15s, background 0.15s;
-
-  &:hover {
-    color: #fff;
-    background: ${({ theme }) => theme.colors.alert.danger.fg};
+  h4 span {
+    margin-left: 4px;
+    font-weight: 500;
+    color: ${({ theme }) => theme.colors.text.secondary};
   }
 `
 
 /** 혼인 정보(혼인일·메모) disclosure 토글 — 경량 ghost 텍스트(카드-인-카드 금지, canon). */
 const SpouseMetaToggle = styled.button`
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: 30px;
-  @media (max-width: 480px) {
-    margin-left: 0;
-  }
-  padding: 2px 4px;
-  font-size: ${FONT.meta};
+  padding: 0;
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 16px;
   color: ${({ theme }) => theme.colors.text.tertiary};
   background: transparent;
   border: none;
@@ -1504,13 +1359,7 @@ const SpouseMetaToggle = styled.button`
 const SpouseRowMeta = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  padding-left: 30px;
-
-  /* 좁은 폰: 30px 들여쓰기가 폭을 크게 잠식 → 회수 */
-  @media (max-width: 480px) {
-    padding-left: 0;
-  }
+  gap: 12px 20px;
 `
 
 /** 혼인 메타 필드(혼인일·서열) — 라벨 + 컨트롤 세로 스택. label 태그 아님(내부에 버튼 여럿). */
@@ -1558,12 +1407,3 @@ const SpouseRankCaret = styled.span`
   color: ${({ theme }) => theme.colors.text.tertiary};
   display: inline-flex;
 `
-
-/** 혼인일 역전 오류 — 공용 FieldError(아이콘·톤 통일) + 배우자 카드 들여쓰기(30px). */
-const SpouseDateError = styled(FieldError)`
-  margin-left: 30px;
-  @media (max-width: 480px) {
-    margin-left: 0;
-  }
-`
-

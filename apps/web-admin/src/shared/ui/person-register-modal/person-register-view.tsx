@@ -5154,6 +5154,13 @@ export function PersonRegisterView({
     </FormGroup>
   )
 
+  const yearLabel = (era: Era, year: string, isUnknown: boolean) =>
+    isUnknown || !year.trim() ? '?' : `${era === 'BC' ? '기원전 ' : ''}${year.trim()}`
+  const birthLabel = yearLabel(birthEra, birthYear, isBirthDateUnknown)
+  const deathLabel = isAlive ? '' : yearLabel(deathEra, deathYear, isDeathDateUnknown)
+  const selfYearsText =
+    birthLabel === '?' && (isAlive || deathLabel === '?') ? '' : `${birthLabel}–${deathLabel}`
+
   const familyGroup = (
     <FormGroup id="person-form-group-family" data-form-section="family">
       <FormGroupTitle>
@@ -5234,6 +5241,16 @@ export function PersonRegisterView({
         initialAncestorIds={editFamilyCache.ancestorIds}
         initialDescendantIds={editFamilyCache.descendantIds}
         initialSiblingIds={editFamilyCache.siblingIds}
+        initialChildIds={editFamilyCache.children?.map((child) => child.id)}
+        self={{
+          name: namePreview,
+          photoUrl:
+            thumbnailObjectUrl ||
+            (profileImageUrl.trim()
+              ? getUploadImageUrl(profileImageUrl) || profileImageUrl
+              : null),
+          years: selfYearsText,
+        }}
         subjectBirthAnchor={familyBirthAnchor}
         markDirty={markDirty}
         onDateModalOpenChange={setSpouseDateModalOpen}
