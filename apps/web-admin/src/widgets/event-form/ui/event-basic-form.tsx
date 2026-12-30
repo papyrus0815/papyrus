@@ -5807,6 +5807,11 @@ const StudioSingleCenteredColumn = styled.div<{ $intro?: boolean }>`
   width: 100%;
   max-width: ${({ $intro }) => ($intro ? '1060px' : '940px')};
   margin: 0 auto;
+
+  /* 맨 아래 이전·다음 단추에 마지막 칸이 가려지지 않게 */
+  @media (max-width: 640px) {
+    padding-bottom: ${({ $intro }) => ($intro ? '0' : '76px')};
+  }
 `
 
 /**
@@ -5874,9 +5879,17 @@ const StudioSideNavRail = styled.div<{
     }
   `}
 
+  /* 좁은 화면에는 옆 여백이 없다 — 본문을 가리지 않게 메뉴 단추와 같은 맨 아래 줄에 놓는다 */
   @media (max-width: 640px) {
+    position: fixed;
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    transform: none;
     ${({ $side }) =>
-      $side === 'left' ? 'left: 8px; right: auto;' : 'right: 8px; left: auto;'}
+      $side === 'left'
+        ? 'left: 72px; right: auto; flex-direction: row;'
+        : 'right: 16px; left: auto; flex-direction: row-reverse;'}
   }
 `
 
@@ -5896,6 +5909,20 @@ const StudioSideStepBtn = styled.button`
 
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
+  }
+
+  @media (max-width: 640px) {
+    position: static;
+    flex-direction: inherit;
+    gap: 0;
+    height: 44px;
+    box-sizing: border-box;
+    padding: 0 6px;
+    border: 1px solid ${({ theme }) => theme.colors.border.default};
+    border-radius: 22px;
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
   }
 `
 
@@ -5929,6 +5956,14 @@ const StudioSideArrowCircle = styled.span`
         ? 'rgba(255, 255, 255, 0.32)'
         : 'rgba(15, 23, 42, 0.28)'};
   }
+
+  @media (max-width: 640px) {
+    width: 32px;
+    height: 32px;
+    border-color: transparent;
+    background: transparent;
+    backdrop-filter: none;
+  }
 `
 
 const StudioSidePendingDot = styled.span`
@@ -5945,6 +5980,11 @@ const StudioSideStepLabel = styled.span`
   font-size: 11px;
   font-weight: 650;
   white-space: nowrap;
+
+  @media (max-width: 640px) {
+    padding: 0 5px;
+    font-size: 13px;
+  }
 `
 
 const StudioTwoColumnGrid = styled.div`
@@ -5964,6 +6004,10 @@ const StudioTwoColumnGrid = styled.div`
 const StudioFormColumn = styled.div`
   position: relative;
   min-width: 0;
+
+  @media (max-width: 640px) {
+    padding-bottom: 76px;
+  }
 `
 
 const StudioSidebarColumn = styled.div`
