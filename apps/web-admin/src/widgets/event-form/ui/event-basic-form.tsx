@@ -32,6 +32,7 @@ import {
   upsertFormHistoricalCountry,
   useFormEntities,
 } from '@/entities/event-form/model'
+import { pickEnclosing } from '../lib/enclosing-events'
 import { buildEventSubmitData, checkBasicInfo, validateBasicInfo } from '@/features/event-create/lib'
 import {
   type EventCountryParticipant,
@@ -208,6 +209,8 @@ export interface EventParentPreset {
 export interface EventBasicFormHandle {
   /** 저장 실행. 유효하지 않으면 에러 표시만 하고 아무 일도 일어나지 않는다. */
   submit: () => Promise<void>
+  /** 저장하지 않고 빠진 칸마다 이유만 표시한다 */
+  showErrors?: () => void
   /**
    * 폼 비우기 — 모달의 "사건 계속 등록"처럼 언마운트 없이 다음 입력을 받을 때.
    * 비운 상태가 새 기준선이 되므로 곧바로 dirty가 풀린다.
@@ -1351,6 +1354,21 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         near: currentSignedStartYear,
         window: 15,
         limit: 8,
+      })) ?? [],
+    enabled: !isEditMode && currentSignedStartYear != null,
+    staleTime: 60_000,
+    retry: 1,
+  })
+
+  /** 상위 후보는 시작이 한참 앞설 수 있어(백년 전쟁) 창을 넓게 잡고, 이 사건을 품는지는 받은 뒤 가른다 */
+  const { data: enclosingRaw = [] } = useQuery({
+    queryKey: ['events', 'link-candidates', 'enclosing', currentSignedStartYear],
+    queryFn: async () =>
+      (await getEventLinkCandidates({
+        near: currentSignedStartYear,
+        window: 120,
+        kind: 'COLLECTION',
+        limit: 100,
       })) ?? [],
     enabled: !isEditMode && currentSignedStartYear != null,
     staleTime: 60_000,
@@ -3760,6 +3778,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     formRef,
     () => ({
       submit: handleSubmit,
+      showErrors: () => setSubmitAttempted(true),
       reset: handleReset,
       openDomainIntro: handleOpenDomainIntro,
       goToStep: handleGoToContentStep,
@@ -4535,16 +4554,21 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                   setParentQuickQuery('')
                 },
               },
-              contemporarySuggestions: contemporaryRaw
-                .filter(
-                  (candidate) =>
-                    candidate.kind === 'COLLECTION' &&
-                    !linkedRelatedIdSet.has(candidate.id) &&
-                    // 이름이 같은 사건은 지금 쓰는 사건 자신일 공산이 커 상위로 권하지 않는다
-                    candidate.id !== exactDuplicateCandidate?.id,
-                )
-                .slice(0, 3)
-                .map(toSimpleCandidate),
+              contemporarySuggestions: pickEnclosing(
+                enclosingRaw
+                  .filter(
+                    (candidate) =>
+                      candidate.kind === 'COLLECTION' &&
+                      !linkedRelatedIdSet.has(candidate.id) &&
+                      // 이름이 같은 사건은 지금 쓰는 사건 자신일 공산이 커 상위로 권하지 않는다
+                      candidate.id !== exactDuplicateCandidate?.id,
+                  )
+                  .map(toSimpleCandidate),
+                {
+                  startYear: currentSignedStartYear,
+                  endYear: countryHintYearRange?.endYear ?? null,
+                },
+              ).slice(0, 4),
             }
       }
       relatedEventsSlot={
@@ -5419,14 +5443,20 @@ function candidateSignedStartYear(candidate: EventLinkCandidate): number | null 
   return null
 }
 
+function candidateSignedEndYear(candidate: EventLinkCandidate): number | null {
+  if (candidate.endDate) return signedYearFromIsoLike(candidate.endDate)
+  if (candidate.endYear != null) {
+    return candidate.endEra === 'BC' ? -candidate.endYear : candidate.endYear
+  }
+  return null
+}
+
 function candidateDateLabel(candidate: EventLinkCandidate): string | undefined {
   const startYear = candidateSignedStartYear(candidate)
   if (startYear == null) return undefined
   const formatCompactYear = (signedYear: number) =>
     signedYear < 0 ? `기원전 ${Math.abs(signedYear)}년` : `${signedYear}`
-  const endYear = candidate.endDate
-    ? signedYearFromIsoLike(candidate.endDate)
-    : null
+  const endYear = candidateSignedEndYear(candidate)
   if (endYear != null && endYear !== startYear) {
     return `${formatCompactYear(startYear)} ~ ${formatCompactYear(endYear)}`
   }
@@ -5444,6 +5474,7 @@ function toSimpleCandidate(candidate: EventLinkCandidate) {
     title: candidate.title,
     dateLabel: candidateDateLabel(candidate),
     startYear: candidateSignedStartYear(candidate),
+    endYear: candidateSignedEndYear(candidate),
     kind: candidate.kind,
   }
 }

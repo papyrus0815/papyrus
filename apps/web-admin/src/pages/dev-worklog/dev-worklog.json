@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261230-038",
+    "date": "2026-12-30",
+    "title": "사건 등록 페이지 — 상위 사건 추천 바로잡기, 참여국을 비추는 지도, 표지 자리",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "이 사건보다 늦게 시작한 사건까지 상위로 권하던 추천을 기간을 실제로 품는 사건만 권하도록 고치고, 긴 이름에 밀리던 머리와 약한 빈 칸 안내, 위치·대표 이미지 자리를 다듬었습니다.",
+    "details": [
+      "머리: 긴 사건명은 제목만 말줄임하고 단추는 제자리. 좁은 폭에서는 단계 내비만 아랫줄로",
+      "상위 사건 추천: 앞뒤 15년 안에 시작한 묶음 대신 시작 전후 120년 후보 중 이 사건의 기간을 품는 것만, 짧은 틀부터. 막대 위 점은 이 사건의 실제 연도 자리",
+      "빈 제출: 알림과 함께 사건명·시작일 등 빠진 칸 아래에 이유 표시",
+      "위치: 핀을 찍기 전 지도가 참여국 쪽을 비추고, 지도와 겹치던 '지도에서 찍기' 단추는 핀이 있을 때만",
+      "대표 이미지: 얇은 줄 대신 사건명·시기가 놓인 표지 크기의 자리"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/create/event-create.page.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx",
+      "apps/web-admin/src/widgets/event-form/lib/enclosing-events.ts",
+      "apps/web-admin/src/widgets/event-form/lib/country-map-view.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-034",
     "date": "2026-12-30",
     "title": "사건 등록 페이지 — 기간·연결·장소를 '등록하는 느낌'으로",

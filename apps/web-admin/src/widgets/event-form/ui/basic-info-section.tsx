@@ -88,6 +88,8 @@ import { shouldEndFollowStart } from '../lib/event-date-parts'
 import { EventHero, HeroPill } from './event-hero'
 import { CountryTile } from './participant-identity'
 import { EventDateField } from './event-date-field'
+import { countryMapView, type MapPoint } from '../lib/country-map-view'
+import { yearPositionPct } from '../lib/enclosing-events'
 import { periodSpanText } from '../lib/period-span-text'
 import { PlaceMiniMap } from './place-mini-map'
 
@@ -315,12 +317,13 @@ interface BasicInfoSectionProps {
         startYear?: number | null
       }) => void
     }
-    /** 동시대 추천 상위 묶음 사건 목록 */
+    /** 이 사건의 기간을 품는 묶음 사건 추천 */
     contemporarySuggestions?: Array<{
       id: string
       title: string
       dateLabel?: string
       startYear?: number | null
+      endYear?: number | null
     }>
     onSelectCandidate?: (candidate: {
       id: string
@@ -1946,6 +1949,21 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     )
     .filter((flag): flag is string => Boolean(flag))
     .slice(0, 4)
+  const participantPoints = relatedCountries
+    .map((participant): MapPoint | null => {
+      const country = participant.historicalCountryId
+        ? availableHistoricalCountries.find((item) => item.id === participant.historicalCountryId)
+        : availableCountries.find((item) => item.id === participant.countryId)
+      // 좌표는 경량 목록 응답에만 실려 와 공용 타입에 없을 수 있다(Decimal은 문자열)
+      const { latitude, longitude } = (country ?? {}) as {
+        latitude?: number | string | null
+        longitude?: number | string | null
+      }
+      if (latitude == null || longitude == null) return null
+      return { lat: Number(latitude), lng: Number(longitude) }
+    })
+    .filter((point): point is MapPoint => point !== null)
+  const emptyMapView = countryMapView(participantPoints)
   const heroLocation = locationSlot?.location.trim() ?? ''
   const heroParentTitle = parentEventSlot?.parent?.title ?? ''
   const HeroDomainIcon = activeDomainTone?.Icon ?? null
@@ -2160,7 +2178,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           </EventCoverOverlayBar>
         </EventCoverFilledFrame>
       ) : (
-        <EventCoverEmptyFrame>
+        <EventCoverEmptyFrame $poster={isStudioFineStep}>
           <EventCoverEmptyLeft>
             <EventCoverIconFrame aria-hidden="true">
               <FiImage size={15} />
@@ -2168,7 +2186,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             <EventCoverCopyCol>
               {/* 등록 페이지 5단계는 바로 위에 '대표 이미지 (선택)' 라벨이 있다 */}
               {isStudioFineStep ? (
-                <strong>사진을 여기에</strong>
+                <strong>이 사건의 표지 사진을 걸어 주세요</strong>
               ) : (
                 <>
                   <strong>대표 이미지</strong>
@@ -2192,6 +2210,13 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             <FiCamera size={13} aria-hidden="true" />
             사진 선택
           </CoverMediaBtn>
+          {/* 사건 상세 머리에 걸릴 모습 그대로 — 사진 자리 왼쪽 아래에 이름과 시기 */}
+          {isStudioFineStep && title.trim() && (
+            <CoverCaption aria-hidden="true">
+              <strong>{title.trim()}</strong>
+              {heroPeriodLabel && <span>{heroPeriodLabel}</span>}
+            </CoverCaption>
+          )}
         </EventCoverEmptyFrame>
       )}
     </EventCoverStage>
@@ -5141,7 +5166,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                       <ParentTimelineSuggestionsWrap aria-label="동시대 추천 상위 사건">
                         <ParentTimelineSuggestionsTop>
                           <ParentTimelineSuggestionsLabel>
-                            동시대 상위 사건 추천
+                            이 시기를 품는 사건
                           </ParentTimelineSuggestionsLabel>
                           {hiddenParentCount > 0 && (
                             <RecentMoreChip
@@ -5178,6 +5203,13 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                 ? ` (${candidate.dateLabel})`
                                 : ''
                             }`
+                            const dotPct = yearPositionPct(
+                              {
+                                startYear: candidate.startYear ?? null,
+                                endYear: candidate.endYear ?? null,
+                              },
+                              heroStartYear,
+                            )
                             return (
                               <ParentTimelineSuggestionCard
                                 key={candidate.id}
@@ -5192,7 +5224,9 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                 <ParentSuggestionTrackRow aria-hidden="true">
                                   <span className="year">{span.start}</span>
                                   <span className="rail">
-                                    <i className="dot" />
+                                    {dotPct != null && (
+                                      <i className="dot" style={{ left: `${dotPct}%` }} />
+                                    )}
                                   </span>
                                   {span.end && (
                                     <span className="year">{span.end}</span>
@@ -5987,7 +6021,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                     />
                   ) : (
                     <>
-                      {isStudioFineStep && <PlaceMiniMap lat={34} lng={18} zoom={2} pinless />}
+                      {isStudioFineStep && <PlaceMiniMap {...emptyMapView} pinless />}
                       <PlaceMapEmpty aria-hidden $overMap={isStudioFineStep}>
                         <span>
                           <FiMapPin size={isStudioFineStep ? 14 : 20} />
@@ -6216,19 +6250,23 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                     </LocationNoteRow>
                   )}
                   <PlaceActions>
-                    <PlaceActionButton
-                      type="button"
-                      onClick={() => {
-                        playClickSound()
-                        locationSlot.onOpenMapModal()
-                      }}
-                    >
-                      <FiMapPin size={14} />
-                      {locationSlot.latitude != null &&
-                      locationSlot.longitude != null
-                        ? '지도 핀 수정'
-                        : '지도에서 찍기'}
-                    </PlaceActionButton>
+                    {/* 등록 페이지에선 핀이 없을 때 위 지도 전체가 '눌러 핀 찍기'다 — 같은 단추를 또 두지 않는다 */}
+                    {(!isStudioFineStep ||
+                      (locationSlot.latitude != null && locationSlot.longitude != null)) && (
+                      <PlaceActionButton
+                        type="button"
+                        onClick={() => {
+                          playClickSound()
+                          locationSlot.onOpenMapModal()
+                        }}
+                      >
+                        <FiMapPin size={14} />
+                        {locationSlot.latitude != null &&
+                        locationSlot.longitude != null
+                          ? '지도 핀 수정'
+                          : '지도에서 찍기'}
+                      </PlaceActionButton>
+                    )}
                     {locationSplitSuggestion && locationSlot.setLocationNote && (
                       <LocationClearBtn
                         type="button"
@@ -9042,7 +9080,32 @@ const EventCoverStage = styled.div<{ $hasImage: boolean; $dragOver: boolean }>`
     `}
 `
 
-const EventCoverEmptyFrame = styled.div`
+const CoverCaption = styled.div`
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+
+  strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 17px;
+    font-weight: 750;
+  }
+  span {
+    flex: none;
+    font-size: 12px;
+  }
+`
+
+const EventCoverEmptyFrame = styled.div<{ $poster?: boolean }>`
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -9050,6 +9113,33 @@ const EventCoverEmptyFrame = styled.div`
   min-height: 48px;
   padding: 6px 8px 6px 10px;
   box-sizing: border-box;
+
+  /* 등록 페이지 — 표지 한 장 크기의 자리 */
+  ${({ $poster, theme }) =>
+    $poster &&
+    css`
+      position: relative;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      min-height: 250px;
+      padding: 20px 20px 52px;
+      border: 1px dashed ${theme.colors.border.dark};
+      border-radius: 13px;
+
+      > div:first-child {
+        flex-direction: column;
+        text-align: center;
+
+        > div {
+          justify-content: center;
+        }
+        > div > strong {
+          width: 100%;
+          font-size: 14px;
+        }
+      }
+    `}
 `
 
 const EventCoverEmptyLeft = styled.div`
@@ -10789,11 +10879,11 @@ const ParentSuggestionTrackRow = styled.div`
   .dot {
     position: absolute;
     top: 50%;
-    left: 35%;
-    width: 8px;
-    height: 8px;
+    left: 50%;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
-    background: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.text.primary};
     transform: translate(-50%, -50%);
     transition: left 0.22s ease;
   }

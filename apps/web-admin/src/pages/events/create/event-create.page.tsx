@@ -416,6 +416,8 @@ export default function EventCreateStudioPage() {
       }
       if (!formState.isValid) {
         notify.info(formState.firstError ?? '필수 항목을 입력해 주세요.')
+        // 알림은 곧 사라진다 — 빠진 칸 아래에도 이유를 남긴다
+        formRef.current?.showErrors?.()
         focusFirstMissingField()
         return
       }
@@ -1070,7 +1072,7 @@ const BackBtn = styled.button`
 
 const PageTitle = styled.h1`
   margin: 0;
-  max-width: 220px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1288,7 +1290,33 @@ const TopBarInner = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
-  flex-wrap: wrap;
+
+  /* 제목만 줄어들고 단계 내비·단추는 제 자리를 지킨다 */
+  ${TopBarLeft} {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  ${TopBarLeft} > button {
+    flex: none;
+    white-space: nowrap;
+  }
+  ${StepSwitchNav}, ${TopBarRight} {
+    flex: none;
+  }
+
+  /* 한 줄에 못 서는 폭 — 제목·단추가 윗줄, 단계 내비가 아랫줄 */
+  @container event-topbar (max-width: 1120px) {
+    flex-wrap: wrap;
+
+    ${TopBarLeft} {
+      flex-basis: calc(100% - 400px);
+    }
+    ${StepSwitchNav} {
+      order: 3;
+      flex: 0 1 auto;
+    }
+  }
 
   @container event-topbar (max-width: 1320px) {
     ${AutoSaveBadge} > span:last-child,
@@ -1300,7 +1328,11 @@ const TopBarInner = styled.div`
   @media (max-width: 768px) {
     padding: 10px 16px;
 
+    ${TopBarLeft} {
+      flex-basis: 100%;
+    }
     ${StepSwitchNav} {
+      order: 0;
       border-radius: 18px;
     }
     ${TopBarRight} {
