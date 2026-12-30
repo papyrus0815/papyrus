@@ -1,13 +1,15 @@
 /**
  * 인물 등록/수정 폼의 별칭(아명·출생명·자·아호·필명 등) 저작 섹션.
- * 반복 행(유형 | 별칭 | 유래) — 상자 하나에 별칭마다 한 줄, 맨 아랫줄이 '별칭 추가'. 좁으면 유래만 아랫줄로.
+ * 반복 행(유형 | 별칭 | 유래) — 상자 하나에 별칭마다 한 줄. 좁으면 유래만 아랫줄로.
+ * '추가' 단추는 없다 — 맨 아래 빈 줄이 늘 열려 있고, 거기 쓰는 순간 진짜 줄이 되며 다음 빈 줄이 이어진다.
+ * 빈 줄은 화면에만 있어 rows(저장·초안·AI 채우기)에는 들어가지 않는다.
  * — 저장 시 통째로 delete-and-recreate(백엔드 PersonNickname).
  * 개명 인물의 출생명·동아시아 군주의 아명 등 "출생 정보"를 별도 컬럼 신설 없이 담는다
  * (Wikidata P1477 birth name — 전용 birthName 컬럼 대신 nickname.type 정식화).
  */
-import React, { useState } from 'react'
+import React from 'react'
 
-import { FiChevronDown, FiPlus, FiX } from 'react-icons/fi'
+import { FiChevronDown, FiX } from 'react-icons/fi'
 import { softFieldFill } from '@/shared/styles/soft-field'
 import styled, { css } from 'styled-components'
 
@@ -22,7 +24,7 @@ import {
   FormRows,
 } from '@/shared/ui/register-form-layout/register-form-layout.styles'
 
-import { AddRowBtn, JoinedFieldBox, mobileInputFontMixin } from '../_form-primitives'
+import { JoinedFieldBox, mobileInputFontMixin } from '../_form-primitives'
 
 export interface NicknameRow {
   nickname: string
@@ -31,6 +33,8 @@ export interface NicknameRow {
   /** 이 별칭이 붙은 이유·유래 (선택). type=분류와 직교. */
   reason: string
 }
+
+const EMPTY_ROW: NicknameRow = { nickname: '', type: '', reason: '' }
 
 export interface NicknameSectionProps {
   rows: NicknameRow[]
@@ -43,78 +47,73 @@ export function NicknameSection({
   setRows,
   markDirty,
 }: NicknameSectionProps) {
-  /** 방금 추가한 줄 — 이름 칸에 바로 커서를 둔다 */
-  const [addedIndex, setAddedIndex] = useState<number | null>(null)
+  /** rows 끝을 넘는 줄(빈 줄)에 쓰면 그 자리에 새 줄이 생긴다 — key가 같아 커서가 그대로 이어진다 */
   const update = (idx: number, patch: Partial<NicknameRow>) => {
-    setRows((prev) => prev.map((row, i) => (i === idx ? { ...row, ...patch } : row)))
-    markDirty()
-  }
-  const add = () => {
-    setAddedIndex(rows.length)
-    setRows((prev) => [...prev, { nickname: '', type: '', reason: '' }])
+    setRows((prev) =>
+      idx >= prev.length
+        ? [...prev, { ...EMPTY_ROW, ...patch }]
+        : prev.map((row, rowIndex) => (rowIndex === idx ? { ...row, ...patch } : row)),
+    )
     markDirty()
   }
   const remove = (idx: number) => {
-    setAddedIndex(null)
     setRows((prev) => prev.filter((_, i) => i !== idx))
     markDirty()
   }
+  const lastRow = rows[rows.length - 1]
+  const lastRowIsBlank = Boolean(lastRow && !lastRow.nickname && !lastRow.type && !lastRow.reason)
+  const lines = lastRowIsBlank ? rows : [...rows, EMPTY_ROW]
   return (
     <FormRows>
       <FieldRow>
         <FieldLabel>별칭</FieldLabel>
         <FieldControl>
-          {rows.length === 0 ? (
-            <AddRowBtn type="button" onClick={add}>
-              <FiPlus size={16} aria-hidden />
-              별칭 추가
-            </AddRowBtn>
-          ) : (
-            <NicknameBox>
-              {rows.map((row, idx) => {
-                const typeValue = normalizeNicknameType(row.type)
-                return (
-                  <NicknameLine key={idx} role="group" aria-label={`별칭 ${idx + 1}`}>
-                    <TypeSelectWrap>
-                      <TypeSelect
-                        // draft 복원 등으로 남은 레거시 자유 문자열도 정규화해 표시 — 저장값과 표시 일치
-                        value={typeValue}
-                        $empty={!typeValue}
-                        onChange={(event) => update(idx, { type: event.target.value })}
-                        aria-label="별칭 유형"
-                      >
-                        <option value="">미분류</option>
-                        {NICKNAME_TYPE_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </TypeSelect>
-                      <SelectCaret>
-                        <FiChevronDown size={13} aria-hidden />
-                      </SelectCaret>
-                    </TypeSelectWrap>
-                    <NameInput
-                      value={row.nickname}
-                      onChange={(event) => update(idx, { nickname: event.target.value })}
-                      placeholder="별칭·출생명·자·호…"
-                      aria-label="별칭"
-                      autoFocus={addedIndex === idx}
-                    />
-                    {/* 이유·유래 — type(분류)과 직교. 길면 줄바꿈되지만 값은 한 줄 글 그대로(엔터는 막는다) */}
-                    <ReasonInput
-                      value={row.reason}
-                      onChange={(event) =>
-                        update(idx, { reason: event.target.value.replace(/\n+/g, ' ') })
-                      }
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault()
-                      }}
-                      placeholder="붙은 이유·유래"
-                      aria-label="별칭 이유"
-                      maxLength={300}
-                      rows={1}
-                    />
+          <NicknameBox>
+            {lines.map((row, idx) => {
+              const isBlankLine = idx >= rows.length
+              const typeValue = normalizeNicknameType(row.type)
+              return (
+                <NicknameLine key={idx} role="group" aria-label={`별칭 ${idx + 1}`}>
+                  <TypeSelectWrap>
+                    <TypeSelect
+                      // draft 복원 등으로 남은 레거시 자유 문자열도 정규화해 표시 — 저장값과 표시 일치
+                      value={typeValue}
+                      $empty={!typeValue}
+                      onChange={(event) => update(idx, { type: event.target.value })}
+                      aria-label="별칭 유형"
+                    >
+                      <option value="">미분류</option>
+                      {NICKNAME_TYPE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </TypeSelect>
+                    <SelectCaret>
+                      <FiChevronDown size={13} aria-hidden />
+                    </SelectCaret>
+                  </TypeSelectWrap>
+                  <NameInput
+                    value={row.nickname}
+                    onChange={(event) => update(idx, { nickname: event.target.value })}
+                    placeholder={idx === 0 ? '별칭·출생명·자·호…' : '하나 더 적기'}
+                    aria-label="별칭"
+                  />
+                  {/* 이유·유래 — type(분류)과 직교. 길면 줄바꿈되지만 값은 한 줄 글 그대로(엔터는 막는다) */}
+                  <ReasonInput
+                    value={row.reason}
+                    onChange={(event) =>
+                      update(idx, { reason: event.target.value.replace(/\n+/g, ' ') })
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault()
+                    }}
+                    placeholder="붙은 이유·유래"
+                    aria-label="별칭 이유"
+                    maxLength={300}
+                    rows={1}
+                  />
+                  {!isBlankLine && (
                     <RemoveBtn
                       type="button"
                       onClick={() => remove(idx)}
@@ -122,15 +121,11 @@ export function NicknameSection({
                     >
                       <FiX size={14} aria-hidden />
                     </RemoveBtn>
-                  </NicknameLine>
-                )
-              })}
-              <AddLineBtn type="button" onClick={add}>
-                <FiPlus size={14} aria-hidden />
-                별칭 추가
-              </AddLineBtn>
-            </NicknameBox>
-          )}
+                  )}
+                </NicknameLine>
+              )
+            })}
+          </NicknameBox>
         </FieldControl>
       </FieldRow>
     </FormRows>
@@ -151,7 +146,10 @@ const NicknameLine = styled.div`
   column-gap: 8px;
   align-items: start;
   padding: 6px 6px 6px 8px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border.light};
+
+  & + & {
+    border-top: 1px solid ${({ theme }) => theme.colors.border.light};
+  }
 
   @container nickname-box (max-width: 560px) {
     grid-template-columns: 104px minmax(0, 1fr) 30px;
@@ -279,33 +277,5 @@ const RemoveBtn = styled.button`
   &:focus-visible {
     outline: none;
     box-shadow: ${({ theme }) => theme.colors.focusRing.primary};
-  }
-`
-
-/** 상자의 맨 아랫줄 */
-const AddLineBtn = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  height: 36px;
-  padding: 0 14px;
-  border: none;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-    background: ${({ theme }) => softFieldFill(theme)};
-  }
-  &:focus-visible {
-    outline: none;
-    background: ${({ theme }) => softFieldFill(theme)};
-    color: ${({ theme }) => theme.colors.text.primary};
   }
 `

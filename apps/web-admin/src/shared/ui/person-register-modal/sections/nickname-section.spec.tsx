@@ -16,12 +16,23 @@ function Harness({ initial }: { initial: NicknameRow[] }) {
 }
 
 describe('NicknameSection', () => {
-  it('추가하면 새 줄이 생기고 이름 칸에 커서가 간다', () => {
+  it('단추 없이 빈 줄에 바로 쓰고, 쓰면 다음 빈 줄이 이어진다', () => {
     renderWithTheme(<Harness initial={[]} />)
-    fireEvent.click(screen.getByRole('button', { name: '별칭 추가' }))
-    expect(screen.getByRole('textbox', { name: '별칭' })).toHaveFocus()
-    fireEvent.change(screen.getByRole('textbox', { name: '별칭' }), { target: { value: '충무공' } })
+    const nameInputs = () => screen.getAllByRole('textbox', { name: '별칭' })
+    expect(nameInputs()).toHaveLength(1)
+    expect(latest.rows).toEqual([]) // 빈 줄은 값이 아니다
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+
+    const first = nameInputs()[0]
+    first.focus()
+    fireEvent.change(first, { target: { value: '충무공' } })
     expect(latest.rows).toEqual([{ nickname: '충무공', type: '', reason: '' }])
+    expect(nameInputs()).toHaveLength(2)
+    expect(nameInputs()[0]).toHaveFocus()
+
+    // 도로 지운 줄이 마지막이면 빈 줄을 또 세우지 않는다
+    fireEvent.change(first, { target: { value: '' } })
+    expect(nameInputs()).toHaveLength(1)
   })
 
   it('유래에 붙여넣은 줄바꿈은 한 줄로 펴고, 고른 줄만 지운다', () => {

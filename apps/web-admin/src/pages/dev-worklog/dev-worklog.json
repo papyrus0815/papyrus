@@ -1,5 +1,21 @@
 [
   {
+    "id": "wl-20261230-026",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 — 별칭을 단추 없이 바로 적기",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "'별칭 추가' 단추를 없애고 빈 줄을 늘 열어 두었다. 쓰면 다음 빈 줄이 이어진다.",
+    "details": [
+      "빈 줄은 화면에만 있고 저장·초안 값에는 들어가지 않음"
+    ],
+    "files": [
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/nickname-section.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-024",
     "date": "2026-12-30",
     "title": "인물 등록·수정 — 별칭 칸을 한 줄 목록으로",
