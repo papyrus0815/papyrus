@@ -27,12 +27,14 @@ let capturedBlockerPredicate:
 jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
   useLocation: () => ({
+    key: 'test',
     pathname: '/events/create/',
     search: mockSearchParams.toString()
       ? `?${mockSearchParams.toString()}`
       : '',
     state: mockLocationState,
   }),
+  useNavigationType: () => 'PUSH',
   useSearchParams: () => [mockSearchParams, mockSetSearchParams],
   useBlocker: (
     predicate: (args: {
@@ -244,6 +246,30 @@ describe('EventCreateStudioPage (/events/create — 5스텝 스튜디오)', () =
       expect(mockBatchCreateReady).toHaveBeenCalledTimes(1)
       expect(mockSubmit).toHaveBeenCalledTimes(1)
     })
+  })
+
+  it('단계를 누른 뒤 주소가 아직 옛 단계여도 화면을 되돌리지 않고, 같은 단계를 두 번 쌓지 않는다', () => {
+    mockSearchParams = new URLSearchParams('step=2')
+    renderStudioPage()
+    mockGoToStudioStep.mockClear()
+    mockSetSearchParams.mockClear()
+
+    fireEvent.click(screen.getByRole('button', { name: /3\. 참여 국가/ }))
+    // 폼은 이미 3단계, 주소(mockSearchParams)는 아직 step=2
+    act(() => {
+      capturedFormProps?.onStateChange?.({
+        isEditMode: false,
+        isLoading: false,
+        isSubmitting: false,
+        isValid: true,
+        isDomainIntroActive: false,
+        activeStudioStep: 3,
+        hasActorsStep: true,
+      })
+    })
+
+    expect(mockGoToStudioStep.mock.calls).toEqual([[3]])
+    expect(mockSetSearchParams).toHaveBeenCalledTimes(1)
   })
 
   it('?step=4 딥링크·새로고침 진입 시 임시초안 자동 복원(autoRestoreDraftOnMount)과 해당 스텝 이동을 수행한다', () => {

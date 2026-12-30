@@ -1,5 +1,27 @@
 [
   {
+    "id": "wl-20261230-040",
+    "date": "2026-12-30",
+    "title": "사건 등록 페이지 — 단계 전환 때 화면 흔들림 제거, 단계 내비 가운데 정렬",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "단계를 누르면 새 단계 → 이전 단계 → 새 단계로 되돌아갔다 오던 문제를 없애고, 단계 내비를 머리 한가운데에 고정했습니다.",
+    "details": [
+      "원인: 주소(?step=)가 화면보다 늦게 바뀌는데 그 사이의 옛 주소를 보고 화면을 되돌림 → 보낸 단계가 도착할 때까지 옛 주소를 무시",
+      "뒤로/앞으로 가기는 그대로 화면이 따라옴",
+      "스크롤은 미끄러지지 않고 단계가 바뀌는 순간 맨 위로, 등장 효과는 움직임 없이 옅게만",
+      "머리: 양옆 같은 폭의 격자로 제목 길이와 무관하게 단계 내비를 가운데 고정(좁으면 둘째 줄 가운데)"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/create/event-create.page.tsx",
+      "apps/web-admin/src/pages/events/create/event-create.page.spec.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-039",
     "date": "2026-12-30",
     "title": "사건 등록 페이지 — 추천 인물 얼굴, 잘리던 추천 글자, 작은 단추 다듬기",

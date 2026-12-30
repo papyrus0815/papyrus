@@ -23,6 +23,7 @@ import {
   useBlocker,
   useLocation,
   useNavigate,
+  useNavigationType,
   useSearchParams,
 } from 'react-router-dom'
 import styled from 'styled-components'
@@ -80,6 +81,7 @@ function parseUrlStudioStep(rawValue: string | null): 1 | 2 | 3 | 4 | 5 | null {
 export default function EventCreateStudioPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const navigationType = useNavigationType()
   const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const formRef = useRef<EventBasicFormHandle | null>(null)
@@ -227,10 +229,32 @@ export default function EventCreateStudioPage() {
     })
   }, [blocker])
 
+  /**
+   * 우리가 주소로 보낸 단계 — 주소는 화면보다 한 박자 늦게 바뀐다. 도착할 때까지 옛 주소를 믿으면
+   * 화면이 '새 단계 → 이전 단계 → 새 단계'로 되돌아갔다 온다(단계를 누를 때마다 흔들리던 원인).
+   */
+  const pendingUrlStepRef = useRef<{
+    step: 1 | 2 | 3 | 4 | 5
+    /** 보낼 때의 주소 — 그 뒤 뒤로/앞으로 가기가 끼어들었는지 가린다 */
+    fromKey: string
+    source: 'page' | 'form'
+  } | null>(null)
   const syncStepToUrl = useCallback(
-    (targetStep: 1 | 2 | 3 | 4 | 5, replaceHistory = false) => {
-      const currentRaw = searchParams.get('step')
-      if (currentRaw === String(targetStep)) return
+    (
+      targetStep: 1 | 2 | 3 | 4 | 5,
+      replaceHistory = false,
+      source: 'page' | 'form' = 'page',
+    ) => {
+      const headingTo =
+        pendingUrlStepRef.current === null
+          ? searchParams.get('step')
+          : String(pendingUrlStepRef.current.step)
+      if (headingTo === String(targetStep)) return
+      pendingUrlStepRef.current = {
+        step: targetStep,
+        fromKey: location.key,
+        source,
+      }
       const nextParams = new URLSearchParams(searchParams)
       nextParams.set('step', String(targetStep))
       const preservedState = location.state ?? initialRouteStateRef.current
@@ -239,7 +263,7 @@ export default function EventCreateStudioPage() {
         ...(preservedState ? { state: preservedState } : {}),
       })
     },
-    [location.state, searchParams, setSearchParams],
+    [location.key, location.state, searchParams, setSearchParams],
   )
 
   /** 브라우저 뒤로가기/앞으로가기나 초기 `?step=` 딥링크 진입 시 폼 스텝 동기화 */
@@ -248,6 +272,13 @@ export default function EventCreateStudioPage() {
     if (urlStep === null) {
       lastAppliedUrlStepRef.current = null
       return
+    }
+    const pendingUrlStep = pendingUrlStepRef.current
+    if (pendingUrlStep !== null) {
+      const wentBackOrForward =
+        navigationType === 'POP' && location.key !== pendingUrlStep.fromKey
+      if (pendingUrlStep.step !== urlStep && !wentBackOrForward) return
+      pendingUrlStepRef.current = null
     }
     const isFirstUrlSync = lastAppliedUrlStepRef.current === null
     if (lastAppliedUrlStepRef.current === urlStep) return
@@ -266,7 +297,13 @@ export default function EventCreateStudioPage() {
     ) {
       formRef.current?.goToStudioStep?.(urlStep)
     }
-  }, [formState.activeStudioStep, formState.isDomainIntroActive, urlStep])
+  }, [
+    formState.activeStudioStep,
+    formState.isDomainIntroActive,
+    location.key,
+    navigationType,
+    urlStep,
+  ])
 
   /** 폼 내부에서 스텝이 바뀔 때(예: 1단계 분야 카드 선택 → 2단계 진입, 하단 다음 버튼 클릭) URL `?step=` 반영 */
   const effectiveCurrentStep: 1 | 2 | 3 | 4 | 5 = formState.isDomainIntroActive
@@ -277,8 +314,16 @@ export default function EventCreateStudioPage() {
     const prevStep = prevEffectiveStepRef.current
     if (prevStep === effectiveCurrentStep) return
     prevEffectiveStepRef.current = effectiveCurrentStep
+    // 단계를 잇달아 누르면 앞서 누른 단계의 보고가 늦게 온다 — 주소에 다시 쌓지 않는다
+    const pendingUrlStep = pendingUrlStepRef.current
+    if (
+      pendingUrlStep?.source === 'page' &&
+      pendingUrlStep.step !== effectiveCurrentStep
+    ) {
+      return
+    }
     lastAppliedUrlStepRef.current = effectiveCurrentStep
-    syncStepToUrl(effectiveCurrentStep, false)
+    syncStepToUrl(effectiveCurrentStep, false, 'form')
   }, [effectiveCurrentStep, syncStepToUrl])
 
   const navigateBack = useCallback(() => {
@@ -329,7 +374,7 @@ export default function EventCreateStudioPage() {
   const scrollWorkspaceToTop = useCallback(() => {
     const appContent = document.getElementById('app-content')
     if (appContent && typeof appContent.scrollTo === 'function') {
-      appContent.scrollTo({ top: 0, behavior: 'smooth' })
+      appContent.scrollTo({ top: 0 })
     }
   }, [])
 
@@ -338,9 +383,8 @@ export default function EventCreateStudioPage() {
       lastAppliedUrlStepRef.current = step
       syncStepToUrl(step, false)
       formRef.current?.goToStudioStep?.(step)
-      scrollWorkspaceToTop()
     },
-    [scrollWorkspaceToTop, syncStepToUrl],
+    [syncStepToUrl],
   )
 
   const openIntroStep = useCallback(
@@ -1286,14 +1330,15 @@ const TopBarInner = styled.div`
   width: 100%;
   box-sizing: border-box;
   padding: 10px 24px;
-  display: flex;
+  /* 양옆 칸이 같은 폭이라 단계 내비가 제목 길이와 상관없이 늘 가운데 선다 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  grid-template-areas: 'left nav right';
   align-items: center;
-  justify-content: space-between;
   gap: 10px 14px;
 
-  /* 제목만 줄어들고 단계 내비·단추는 제 자리를 지킨다 */
   ${TopBarLeft} {
-    flex: 1 1 0;
+    grid-area: left;
     min-width: 0;
     flex-wrap: nowrap;
   }
@@ -1301,47 +1346,59 @@ const TopBarInner = styled.div`
     flex: none;
     white-space: nowrap;
   }
-  ${StepSwitchNav}, ${TopBarRight} {
-    flex: none;
+  ${StepSwitchNav} {
+    grid-area: nav;
+    justify-self: center;
   }
-
-  /* 한 줄에 못 서는 폭 — 제목·단추가 윗줄, 단계 내비가 아랫줄 */
-  @container event-topbar (max-width: 1120px) {
-    flex-wrap: wrap;
-
-    ${TopBarLeft} {
-      flex-basis: calc(100% - 400px);
-    }
-    ${StepSwitchNav} {
-      order: 3;
-      flex: 0 1 auto;
-    }
+  ${TopBarRight} {
+    grid-area: right;
+    justify-self: end;
+  }
+  ${TopBarRight} > button {
+    white-space: nowrap;
   }
 
   @container event-topbar (max-width: 1320px) {
+    padding: 10px 16px;
+    column-gap: 10px;
+
     ${AutoSaveBadge} > span:last-child,
     ${GhostActionBtn} > span {
       display: none;
     }
+    ${StepSwitchNav} > button {
+      padding: 0 10px;
+    }
+    ${TopBarRight} {
+      gap: 6px;
+    }
+    ${TopBarRight} > button {
+      padding: 0 11px;
+    }
+  }
+
+  /* 한 줄에 못 서는 폭 — 제목·단추가 윗줄, 단계 내비가 아랫줄 가운데 */
+  @container event-topbar (max-width: 1160px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'left right'
+      'nav nav';
   }
 
   @media (max-width: 768px) {
-    padding: 10px 16px;
-
-    ${TopBarLeft} {
-      flex-basis: 100%;
+    && {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'left'
+        'nav'
+        'right';
     }
     ${StepSwitchNav} {
-      order: 0;
+      justify-content: center;
       border-radius: 18px;
     }
     ${TopBarRight} {
       width: 100%;
-      gap: 6px;
-    }
-    ${TopBarRight} > button {
-      padding: 0 10px;
-      white-space: nowrap;
     }
     ${TopBarRight} > button:last-child {
       flex: 1;

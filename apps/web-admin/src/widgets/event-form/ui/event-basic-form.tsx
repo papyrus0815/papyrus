@@ -19,7 +19,7 @@
  * (예전엔 `onSuccess` 콜백이 주어지면 통째로 건너뛰어, 콜백 경로를 쓰는 순간
  *  '등록 직후 무로딩 상세 진입'이 조용히 회귀하는 구조였다.)
  */
-import React, { Suspense, lazy, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import React, { Suspense, lazy, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FiArrowLeft, FiArrowRight, FiRotateCcw } from 'react-icons/fi'
@@ -1975,6 +1975,15 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const effectiveStudioStep: 2 | 3 | 4 | 5 =
     studioStep === 4 && !hasActorsStep ? 3 : studioStep
 
+  /** 단계가 바뀐 그 순간 맨 위로 — 미끄러지듯 올리면 높이가 다른 두 단계가 섞여 출렁인다 */
+  const shownStudioStepRef = useRef(effectiveStudioStep)
+  useLayoutEffect(() => {
+    if (shownStudioStepRef.current === effectiveStudioStep) return
+    shownStudioStepRef.current = effectiveStudioStep
+    if (isEditMode || !enableDomainIntro) return
+    document.getElementById('app-content')?.scrollTo?.({ top: 0 })
+  }, [effectiveStudioStep, enableDomainIntro, isEditMode])
+
   useEffect(() => {
     onStateChange?.({
       isEditMode,
@@ -2473,9 +2482,6 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       const mappedContentStep: 3 | 4 = nextStep >= 4 ? 4 : 3
       setContentWizardStep(mappedContentStep)
       onDomainIntroChange?.(false, category, eventType, mappedContentStep)
-      document
-        .getElementById('app-content')
-        ?.scrollTo?.({ top: 0, behavior: 'smooth' })
     },
     [isEditMode, enableDomainIntro, onDomainIntroChange, category, eventType],
   )

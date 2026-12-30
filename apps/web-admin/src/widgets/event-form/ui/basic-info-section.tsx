@@ -100,11 +100,9 @@ import { PlaceMiniMap } from './place-mini-map'
 const rowEnter = keyframes`
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 `
 
@@ -121,14 +119,13 @@ const chipPop = keyframes`
   }
 `
 
+/* 자리는 그대로 두고 옅게만 나타난다 — 밀려 올라오면 단계를 누를 때마다 화면이 출렁인다 */
 const groupEnter = keyframes`
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 `
 
