@@ -5949,10 +5949,10 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                 addRelatedEventCandidate(candidate)
                               }
                             >
-                              + {candidate.title}
-                              {candidate.dateLabel
-                                ? ` (${candidate.dateLabel})`
-                                : ''}
+                              <ChipName>+ {candidate.title}</ChipName>
+                              {candidate.dateLabel && (
+                                <ChipDate>{` (${candidate.dateLabel})`}</ChipDate>
+                              )}
                             </RecentParticipantChip>
                           ))}
                           {hiddenRelatedCount > 0 && (
@@ -6463,6 +6463,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 {keywordValidationMsg}
               </S.ErrorMessage>
             )}
+            <KeywordSuggestFlow>
             {suggestedKeywords.length > 0 &&
               keywords.length < KEYWORD_MAX_COUNT && (
                 <RecentParticipantBar aria-label="추천 키워드">
@@ -6510,6 +6511,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   ))}
                 </DomainKeywordSparkRow>
               )}
+            </KeywordSuggestFlow>
           </S.FormField>
         </S.FormRow>
 
@@ -7227,6 +7229,19 @@ const RecentParticipantLabel = styled.span`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text.tertiary};
   white-space: nowrap;
+`
+
+/* 칩이 좁으면 이름만 줄이고 연도는 끝까지 보인다 */
+const ChipName = styled.span`
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`
+
+const ChipDate = styled.span`
+  flex: none;
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
 `
 
 const RecentParticipantChip = styled.button`
@@ -9353,8 +9368,8 @@ const DateQuickActions = styled.div`
 `
 
 const DateQuickActionBtn = styled.button`
-  height: 20px;
-  padding: 0 7px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 999px;
   border: 1px solid ${({ theme }) => theme.colors.border.light};
   background: transparent;
@@ -11317,6 +11332,22 @@ const HeroProgress = styled.span<{ $done: boolean }>`
 `
 
 /* ─── 성격별 플레이북 키워드 스파크 칩 ───────────────────────────── */
+
+/** 이름·참여국에서 뽑은 추천과 분야 추천을 한 흐름으로 잇는다(두 줄로 끊기지 않게) */
+const KeywordSuggestFlow = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+
+  &:empty {
+    display: none;
+  }
+  && > * {
+    display: contents;
+  }
+`
 
 const DomainKeywordSparkRow = styled.div`
   display: flex;

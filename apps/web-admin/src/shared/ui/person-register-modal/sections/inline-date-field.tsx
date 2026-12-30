@@ -631,7 +631,8 @@ const FieldSep = styled.span`
 /** 서기/기원전 — 칸 오른쪽 끝의 작은 글 스위치(기원전일 때만 강조) */
 const EraSwitch = styled.button<{ $bc: boolean }>`
   margin-left: auto;
-  padding: 2px 8px;
+  min-height: 24px;
+  padding: 2px 9px;
   flex-shrink: 0;
   font-size: ${FONT.meta};
   font-weight: ${({ $bc }) => ($bc ? 600 : 500)};

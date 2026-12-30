@@ -4780,14 +4780,16 @@ function PersonListField({
             ).map((person) => {
               const displayName = getPersonDisplayName(person)
               return (
-                <PersonRolePresetChip
+                <PersonFaceChip
                   key={person.id}
                   type="button"
                   aria-label={`추천 인물 ${displayName} 추가`}
                   onClick={() => addQuickPerson(person)}
                 >
-                  + 👤 {displayName}
-                </PersonRolePresetChip>
+                  <PersonFace size={24} src={person.profileImageUrl ?? null} name={displayName} />
+                  {displayName}
+                  <FiPlus size={12} aria-hidden />
+                </PersonFaceChip>
               )
             })}
             {contextualPersonSuggestions.length > 3 && (
@@ -5330,6 +5332,20 @@ const PersonRolePresetChip = styled.button<{ $active?: boolean }>`
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
     color: ${({ theme }) => S.activeInk(theme)};
+  }
+`
+
+/** 추천 인물 — 얼굴로 알아보고 누르면 바로 들어간다 */
+const PersonFaceChip = styled(PersonRolePresetChip)`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px 0 4px;
+  font-size: 12px;
+
+  > svg {
+    opacity: 0.6;
   }
 `
 

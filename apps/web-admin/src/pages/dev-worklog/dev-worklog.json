@@ -1,5 +1,26 @@
 [
   {
+    "id": "wl-20261230-039",
+    "date": "2026-12-30",
+    "title": "사건 등록 페이지 — 추천 인물 얼굴, 잘리던 추천 글자, 작은 단추 다듬기",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "추천 인물을 얼굴 사진으로 보여 주고, 잘리던 동시대 추천은 이름만 줄여 연도를 끝까지 보이게 했습니다.",
+    "details": [
+      "추천 인물: 회색 사람 그림 대신 얼굴(사진이 없으면 이름 첫 글자)",
+      "동시대 추천 칩: 길면 이름만 말줄임, 연도는 항상 표시",
+      "추천 키워드: 두 줄로 끊기던 추천을 한 흐름으로",
+      "서기·변경 등 20px 단추를 24px로(서기 단추는 인물 등록과 공용)"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/core-records-group.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx",
+      "apps/web-admin/src/shared/ui/person-register-modal/sections/inline-date-field.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-038",
     "date": "2026-12-30",
     "title": "사건 등록 페이지 — 상위 사건 추천 바로잡기, 참여국을 비추는 지도, 표지 자리",
