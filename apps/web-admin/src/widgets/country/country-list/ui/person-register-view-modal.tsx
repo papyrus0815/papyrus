@@ -1157,7 +1157,7 @@ export function PersonRegisterWizard({
               ref={stepRailRef}
               aria-label={isEdit ? '수정 단계' : '등록 단계'}
             >
-              {WIZARD_STEPS.map(({ step, label, hint, tone, Icon }) => {
+              {WIZARD_STEPS.map(({ step, label, hint, Icon }) => {
                 const isActive = wizardStep === step
                 const { isLocked, lockedTip, count, isDone } =
                   describeStep(step)
@@ -1166,7 +1166,6 @@ export function PersonRegisterWizard({
                     key={step}
                     type="button"
                     $active={isActive}
-                    $tone={tone}
                     disabled={isLocked || busy}
                     aria-current={isActive ? 'step' : undefined}
                     aria-label={`${step}단계 ${label}${count > 0 ? ` · ${count}건` : isDone ? ' · 입력함' : ''}`}
@@ -1282,7 +1281,7 @@ export function PersonRegisterWizard({
         </PageTopBar>
 
         <PageScroll ref={scrollContainerRef}>
-          <PageStepColumn $tone={WIZARD_STEPS[wizardStep - 1].tone}>
+          <PageStepColumn>
             {canGoPrev && (
               <PageSideNav $side="left">
                 <PageSideStepBtn

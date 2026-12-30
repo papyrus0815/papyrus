@@ -2,10 +2,10 @@
  * 인물 등록·수정 **페이지** 전용 틀 — 사건 등록 페이지(pages/events/create)와 같은 모양.
  *   머리 막대: 돌아가기·제목 | 단계 알약 | AI·초기화·저장
  *   본문: 가운데 한 열(940) + 양옆 둥근 이전/다음, 칸은 라벨이 위
- * 색은 단계마다 하나(`$tone`) — 지금 단계 알약·칸 면·고른 칩·사진 원에 옅게만 입힌다. 단추는 모두 알약.
+ * 색은 묶음 제목의 아이콘 원에만 — 칸은 바탕색 + 얇은 테, 고른 칩·지금 단계는 무채색. 단추는 모두 알약.
  * 등록 모달·빠른 등록은 이 파일을 쓰지 않는다. 폼 안쪽은 `PageStepColumn` 안에서만 덮어쓴다.
  */
-import styled, { type DefaultTheme } from 'styled-components'
+import styled from 'styled-components'
 
 import {
   CoreFieldCell,
@@ -27,12 +27,6 @@ import {
 /** 이 폭부터 본문 양옆에 이전/다음 자리가 난다 — 아래에선 본문 아래 한 줄 */
 const SIDE_NAV_MIN_WIDTH = '1024px'
 const SIDE_NAV_BELOW = '1023.98px'
-
-/** 단계 색을 글자·아이콘에 쓸 때 — 바탕과 대비가 나게 밝히거나 눌러 준다 */
-const toneInk = (tone: string, theme: DefaultTheme) =>
-  theme.mode === 'dark'
-    ? `color-mix(in srgb, ${tone} 45%, #ffffff)`
-    : `color-mix(in srgb, ${tone} 70%, #000000)`
 
 export const PageShell = styled.div`
   height: 100vh;
@@ -152,21 +146,16 @@ export const PageStepNav = styled.nav`
   }
 `
 
-export const PageStepPill = styled.button<{
-  $active: boolean
-  $tone: string
-}>`
+export const PageStepPill = styled.button<{ $active: boolean }>`
   flex-shrink: 0;
   height: 29px;
   padding: 0 11px;
   border: none;
   border-radius: 999px;
-  background: ${({ $active, $tone, theme }) =>
-    $active
-      ? `color-mix(in srgb, ${$tone} ${theme.mode === 'dark' ? 34 : 16}%, ${theme.colors.background.primary})`
-      : 'transparent'};
-  color: ${({ $active, $tone, theme }) =>
-    $active ? toneInk($tone, theme) : theme.colors.text.secondary};
+  background: ${({ $active, theme }) =>
+    $active ? (theme.mode === 'dark' ? '#262932' : '#ffffff') : 'transparent'};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.text.primary : theme.colors.text.secondary};
   font: inherit;
   font-size: 12px;
   font-weight: ${({ $active }) => ($active ? 700 : 600)};
@@ -361,15 +350,16 @@ export const PageScroll = styled.main`
 `
 
 /** 본문 한 열 — 양옆 이전/다음 단추 자리(88px씩)는 늘 남긴다 */
-export const PageStepColumn = styled.div<{ $tone: string }>`
-  --soft-field-fill: ${({ $tone, theme }) =>
+export const PageStepColumn = styled.div`
+  /* 입력 칸 — 사건 등록 폼과 같은 바탕색 + 얇은 테 */
+  --soft-input-fill: transparent;
+  --soft-input-hover: ${({ theme }) =>
     theme.mode === 'dark'
-      ? `color-mix(in srgb, color-mix(in srgb, ${$tone} 35%, #ffffff) 8%, transparent)`
-      : `color-mix(in srgb, ${$tone} 6%, transparent)`};
-  --soft-field-hover: ${({ $tone, theme }) =>
-    theme.mode === 'dark'
-      ? `color-mix(in srgb, color-mix(in srgb, ${$tone} 35%, #ffffff) 13%, transparent)`
-      : `color-mix(in srgb, ${$tone} 11%, transparent)`};
+      ? 'rgba(255, 255, 255, 0.03)'
+      : 'rgba(15, 23, 42, 0.02)'};
+  --soft-input-border: ${({ theme }) => theme.colors.border.default};
+  --soft-input-border-hover: ${({ theme }) => theme.colors.border.medium};
+  --soft-input-radius: 10px;
 
   position: relative;
   width: 100%;
@@ -436,50 +426,49 @@ export const PageStepColumn = styled.div<{ $tone: string }>`
     letter-spacing: -0.01em;
   }
 
-  /* ── 고른 칩: 단계 색 면 + 같은 색 글자 ── */
+  /* ── 고른 칩: 짙은 무채색 면 ── */
   [role='radio'][aria-checked='true'],
   button[aria-pressed='true'] {
-    border-color: transparent;
-    background: ${({ $tone, theme }) =>
-      `color-mix(in srgb, ${$tone} ${theme.mode === 'dark' ? 36 : 15}%, transparent)`};
-    color: ${({ $tone, theme }) => toneInk($tone, theme)};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.18)' : 'rgba(15, 23, 42, 0.13)'};
+    color: ${({ theme }) => theme.colors.text.primary};
     font-weight: 700;
 
     &&:hover:not(:disabled) {
-      border-color: transparent;
-      background: ${({ $tone, theme }) =>
-        `color-mix(in srgb, ${$tone} ${theme.mode === 'dark' ? 44 : 21}%, transparent)`};
+      border-color: ${({ theme }) => theme.colors.border.dark};
+      background: ${({ theme }) =>
+        theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.22)' : 'rgba(15, 23, 42, 0.17)'};
     }
   }
   input[type='checkbox'] {
-    accent-color: ${({ $tone }) => $tone};
+    accent-color: ${({ theme }) => theme.colors.text.primary};
   }
 
-  /* ── 사진 원: 빈 자리에 단계 색을 옅게 ── */
+  /* ── 사진 원 ── */
   button[aria-describedby='person-thumbnail-hint'] > span {
     &:first-child {
-      color: ${({ $tone, theme }) => toneInk($tone, theme)};
-      background: ${({ $tone, theme }) =>
-        `color-mix(in srgb, ${$tone} ${theme.mode === 'dark' ? 24 : 12}%, ${theme.colors.background.primary})`};
+      color: ${({ theme }) => theme.colors.text.secondary};
+      background: ${({ theme }) => theme.colors.background.tertiary};
       box-shadow: none;
     }
     &:last-child {
-      color: #ffffff;
-      background: ${({ $tone }) => $tone};
+      color: ${({ theme }) => theme.colors.background.primary};
+      background: ${({ theme }) => theme.colors.text.primary};
       box-shadow: none;
     }
   }
 
   /* ── 이름: 사건명처럼 큰 글씨 밑줄 칸. 예시 글은 작고 옅게 — 채운 이름처럼 보이지 않게 ── */
   && input[data-title-field] {
-    height: 44px;
+    height: 48px;
     padding: 0;
     border: none;
     border-bottom: 2px solid ${({ theme }) => theme.colors.border.default};
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    font-size: 22px;
+    font-size: 26px;
     font-weight: 800;
     letter-spacing: -0.02em;
 
@@ -491,14 +480,40 @@ export const PageStepColumn = styled.div<{ $tone: string }>`
   }
   @media (max-width: 1320px) {
     && input[data-title-field] {
-      font-size: 19px;
+      font-size: 21px;
     }
   }
   && input[data-title-field]:focus {
-    border-bottom-color: ${({ $tone }) => $tone};
+    border-bottom-color: ${({ theme }) => theme.colors.text.primary};
   }
   && input[data-title-field][aria-invalid='true'] {
     border-bottom-color: ${({ theme }) => theme.colors.error};
+  }
+
+  /* 원어·뜻 — 사건 폼의 부제·원어 사건명처럼 이름에 딸린 가는 밑줄 칸 */
+  && #person-form-group-names > :last-child > :nth-child(-n + 2) input {
+    padding-left: 0;
+    padding-right: 0;
+    border-color: transparent;
+    border-bottom-color: ${({ theme }) => theme.colors.border.default};
+    border-radius: 0;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 500;
+
+    &:hover:not(:focus) {
+      border-color: transparent;
+      border-bottom-color: ${({ theme }) => theme.colors.border.medium};
+      background: transparent;
+    }
+    &:focus {
+      border-color: transparent;
+      border-bottom-color: ${({ theme }) => theme.colors.text.primary};
+    }
+  }
+  /* 별칭 사유 칸의 점선 — 다른 칸과 같은 실선으로 */
+  && #person-form-group-names input {
+    border-style: solid;
   }
 
   /* 원어 | 뜻은 한 줄에 — 별칭은 아래 온 폭 */

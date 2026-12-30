@@ -16,12 +16,22 @@ import type { DefaultTheme, ExecutionContext } from 'styled-components'
 /** 범위 속성 — 감싸는 요소에 `data-soft-fields=""` */
 export const SOFT_FIELDS_ATTR = 'data-soft-fields'
 
-/** 면 색은 `--soft-field-fill`·`--soft-field-hover`로 바꿀 수 있다(인물 등록 페이지가 단계 색을 옅게 입힌다) */
+/** 옅은 면 — 칩·세그먼트·보조 면 */
 export const softFieldFill = (theme: DefaultTheme) =>
-  `var(--soft-field-fill, ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'})`
+  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.045)'
 
 export const softFieldHoverFill = (theme: DefaultTheme) =>
-  `var(--soft-field-hover, ${theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'})`
+  theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.075)'
+
+/**
+ * 입력 칸·보조 단추의 결 — 기본은 옅은 면이고, 감싸는 요소가 아래 변수로 바꿀 수 있다.
+ * 인물 등록 페이지는 사건 등록 페이지처럼 '바탕색 + 얇은 테' 칸으로 바꿔 쓴다(--soft-input-*).
+ */
+const inputFill = (theme: DefaultTheme) => `var(--soft-input-fill, ${softFieldFill(theme)})`
+const inputHoverFill = (theme: DefaultTheme) => `var(--soft-input-hover, ${softFieldHoverFill(theme)})`
+const INPUT_BORDER = 'var(--soft-input-border, transparent)'
+const INPUT_BORDER_HOVER = 'var(--soft-input-border-hover, transparent)'
+const INPUT_RADIUS = 'var(--soft-input-radius, 12px)'
 
 /** 섞이는 컴포넌트마다 props가 달라(오류·열림이 없는 칸도 있다) 실행 문맥에서 선택적으로 읽는다 */
 type SoftFieldContext = ExecutionContext & { $error?: boolean; $open?: boolean }
@@ -40,14 +50,14 @@ export function softFieldCss(options: { composite?: boolean } = {}) {
     : '[data-soft-fields] &:focus'
   return css`
     [data-soft-fields] & {
-      border-color: ${(props: ExecutionContext) => errorOr(props, 'transparent')};
-      background: ${({ theme }: ExecutionContext) => softFieldFill(theme)};
-      border-radius: 12px;
+      border-color: ${(props: ExecutionContext) => errorOr(props, INPUT_BORDER)};
+      background: ${({ theme }: ExecutionContext) => inputFill(theme)};
+      border-radius: ${INPUT_RADIUS};
       box-shadow: none;
     }
     [data-soft-fields] &:hover:not(:disabled):not(:focus):not(:focus-within) {
-      border-color: ${(props: ExecutionContext) => errorOr(props, 'transparent')};
-      background: ${({ theme }: ExecutionContext) => softFieldHoverFill(theme)};
+      border-color: ${(props: ExecutionContext) => errorOr(props, INPUT_BORDER_HOVER)};
+      background: ${({ theme }: ExecutionContext) => inputHoverFill(theme)};
     }
     ${focusSelectors} {
       border-color: ${(props: ExecutionContext) => errorOr(props, props.theme.colors.border.medium)};
@@ -74,15 +84,15 @@ export function softFieldCss(options: { composite?: boolean } = {}) {
 export function softButtonCss(options: { bare?: boolean } = {}) {
   return css`
     [data-soft-fields] & {
-      border-color: transparent;
+      border-color: ${options.bare ? 'transparent' : INPUT_BORDER};
       background: ${({ theme }: ExecutionContext) =>
-        options.bare ? 'transparent' : softFieldFill(theme)};
-      ${options.bare ? '' : 'border-radius: 12px;'}
+        options.bare ? 'transparent' : inputFill(theme)};
+      ${options.bare ? '' : `border-radius: ${INPUT_RADIUS};`}
       box-shadow: none;
     }
     [data-soft-fields] &:hover:not(:disabled) {
-      border-color: transparent;
-      background: ${({ theme }: ExecutionContext) => softFieldHoverFill(theme)};
+      border-color: ${options.bare ? 'transparent' : INPUT_BORDER_HOVER};
+      background: ${({ theme }: ExecutionContext) => inputHoverFill(theme)};
     }
   `
 }

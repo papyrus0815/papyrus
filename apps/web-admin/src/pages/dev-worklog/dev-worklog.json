@@ -1,5 +1,26 @@
 [
   {
+    "id": "wl-20261230-020",
+    "date": "2026-12-30",
+    "title": "인물 등록·수정 페이지 — 폼 칸을 사건 등록 폼과 같은 모양으로",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "단계 색을 입힌 면 칸을 걷고, 사건 등록 폼처럼 바탕색 + 얇은 테 칸과 무채색 칩·단계 알약으로 통일했다.",
+    "details": [
+      "입력 칸: 단계 색 면 → 투명 바탕 + 1px 테, 모서리 10px",
+      "이름 26px 밑줄 칸, 이름 원어·뜻은 사건 폼의 부제·원어 사건명처럼 가는 밑줄 칸",
+      "고른 칩·지금 단계·사진 원·체크박스의 단계 색 제거, 색은 묶음 제목 아이콘 원에만",
+      "공용 soft-field에 --soft-input-* 변수 추가 — 등록 모달 등 다른 폼의 기본 모양은 그대로"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/country/country-list/ui/person-register-page.styles.ts",
+      "apps/web-admin/src/widgets/country/country-list/ui/person-register-view-modal.tsx",
+      "apps/web-admin/src/shared/styles/soft-field.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-019",
     "date": "2026-12-30",
     "title": "인물 상세 — 사건 상세와 같은 두 단 지면으로",
