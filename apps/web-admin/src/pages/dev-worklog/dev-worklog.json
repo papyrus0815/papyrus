@@ -1,5 +1,24 @@
 [
   {
+    "id": "wl-20261230-042",
+    "date": "2026-12-30",
+    "title": "사건 등록 페이지 — 기간 길이를 굵은 막대 대신 제목 옆 작은 칩으로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "날짜 칸보다 튀던 굵은 막대를 없애고, 기간 길이를 제목 옆 무채색 칩으로 옮겼습니다.",
+    "details": [
+      "칸 전체를 가로지르던 흰 막대 제거, '3일간·약 5년' 같은 길이는 '기간' 제목 옆 칩으로",
+      "연도가 같을 때 문구 '한 해 안' → '같은 해', '한 달 안' → '한 달 이내'",
+      "날짜를 적기 전 안내 문구는 같은 자리에 옅은 글로 유지"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx",
+      "apps/web-admin/src/widgets/event-form/lib/period-span-text.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-040",
     "date": "2026-12-30",
     "title": "사건 등록 페이지 — 단계 전환 때 화면 흔들림 제거, 단계 내비 가운데 정렬",

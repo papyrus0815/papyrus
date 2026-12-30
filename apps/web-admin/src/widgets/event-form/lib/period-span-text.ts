@@ -13,12 +13,12 @@ export function periodSpanText(input: {
   const { dayDiff, yearDiff, startPrecision = 'day', endPrecision = 'day' } = input
   if (startPrecision === 'year' || endPrecision === 'year') {
     if (yearDiff == null || yearDiff < 0) return ''
-    return yearDiff === 0 ? '한 해 안' : `약 ${yearDiff}년`
+    return yearDiff === 0 ? '같은 해' : `약 ${yearDiff}년`
   }
   if (dayDiff == null || dayDiff < 0) return ''
   if (startPrecision === 'day' && endPrecision === 'day' && dayDiff < 60)
     return dayDiff === 0 ? '하루' : `${dayDiff + 1}일간`
   const months = Math.round(dayDiff / 30.44)
-  if (months < 1) return '한 달 안'
+  if (months < 1) return '한 달 이내'
   return months < 24 ? `약 ${months}개월` : `약 ${Math.round(dayDiff / 365.25)}년`
 }

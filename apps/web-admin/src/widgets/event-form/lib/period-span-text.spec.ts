@@ -11,7 +11,7 @@ describe('periodSpanText', () => {
   })
   it('연도만 알면 채움값인 날을 세지 않는다', () => {
     const years = { startPrecision: 'year', endPrecision: 'year' } as const
-    expect(periodSpanText({ dayDiff: 0, yearDiff: 0, ...years })).toBe('한 해 안')
+    expect(periodSpanText({ dayDiff: 0, yearDiff: 0, ...years })).toBe('같은 해')
     expect(periodSpanText({ dayDiff: 10957, yearDiff: 30, ...years })).toBe('약 30년')
   })
   it('거꾸로거나 모르면 비운다', () => {

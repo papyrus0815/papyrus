@@ -2564,6 +2564,11 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           <S.FormLabel>
             <div>
               기간 <S.Required>*</S.Required>
+              {isStudioFineStep && !getDateError() && (
+                <PeriodSpan $known={Boolean(periodLineText)}>
+                  {periodLineText || '시작과 끝을 적으면 길이가 나옵니다'}
+                </PeriodSpan>
+              )}
             </div>
             {!isStudioFineStep &&
               startDate &&
@@ -2782,20 +2787,6 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   )}
                 </DateTimeLine>
               </S.DateRangeColumn>
-              {isStudioFineStep && (
-                <PeriodLine
-                  $hasStart={Boolean(startDate)}
-                  $hasEnd={Boolean(endDate)}
-                  role="img"
-                  aria-label={`기간 길이: ${periodLineText || '아직 모름'}`}
-                >
-                  <i />
-                  <b />
-                  <span>{periodLineText || '시작과 끝을 적으면 길이가 나옵니다'}</span>
-                  <b />
-                  <i />
-                </PeriodLine>
-              )}
             </DateRangeGrid>
             {(startInputError || endInputError || startDateError || endDateError || getDateError()) && (
               <S.ErrorMessage role="alert">
@@ -8616,45 +8607,26 @@ const InlineControlRow = styled.div`
  * 위아래로 쌓일 때(2단 왼쪽 판·좁은 화면)는 두 점을 세로 선으로 잇는다(연표의 막대). 판 폭을 따라야 해서
  * 미디어쿼리 대신 컨테이너 쿼리 — 나란히 놓일 땐 점만 남는다.
  */
-/** 시작 ●━━ 3일간 ━━● 종료 — 두 날짜 칸을 잇는 막대. 아직 모르는 끝은 빈 점·점선 */
-const PeriodLine = styled.div<{ $hasStart: boolean; $hasEnd: boolean }>`
-  grid-column: 1 / -1;
-  display: flex;
+/** 기간의 길이 — 제목 옆 작은 칩('3일간'). 아직 모르면 칩 없이 옅은 안내만 */
+const PeriodSpan = styled.span<{ $known: boolean }>`
+  display: inline-flex;
   align-items: center;
-  gap: 0;
-  padding: 2px 4px 0;
-
-  i {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    box-sizing: border-box;
-    border-radius: 50%;
-    border: 2px solid ${({ theme }) => theme.colors.border.dark};
-  }
-  i:first-child {
-    ${({ $hasStart, theme }) =>
-      $hasStart && `border-color: ${theme.colors.text.primary}; background: ${theme.colors.text.primary};`}
-  }
-  i:last-child {
-    ${({ $hasEnd, theme }) =>
-      $hasEnd && `border-color: ${theme.colors.text.primary}; background: ${theme.colors.text.primary};`}
-  }
-  b {
-    flex: 1;
-    border-top: 2px
-      ${({ $hasStart, $hasEnd, theme }) =>
-        $hasStart && $hasEnd
-          ? `solid ${theme.colors.text.primary}`
-          : `dashed ${theme.colors.border.dark}`};
-  }
-  span {
-    padding: 0 12px;
-    font-size: ${({ $hasStart, $hasEnd }) => ($hasStart && $hasEnd ? '13px' : '12px')};
-    font-weight: ${({ $hasStart, $hasEnd }) => ($hasStart && $hasEnd ? 700 : 500)};
-    color: ${({ $hasStart, $hasEnd, theme }) =>
-      $hasStart && $hasEnd ? theme.colors.text.primary : theme.colors.text.tertiary};
-  }
+  height: 22px;
+  margin-left: 8px;
+  padding: 0 ${({ $known }) => ($known ? '9px' : '0')};
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: ${({ $known }) => ($known ? 600 : 500)};
+  letter-spacing: 0;
+  vertical-align: middle;
+  color: ${({ $known, theme }) =>
+    $known ? theme.colors.text.secondary : theme.colors.text.tertiary};
+  background: ${({ $known, theme }) =>
+    !$known
+      ? 'transparent'
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(15, 23, 42, 0.05)'};
 `
 
 const DateRangeGrid = styled.div<{ $pair?: boolean }>`
