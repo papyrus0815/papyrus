@@ -125,8 +125,7 @@ export function EntityPickerModal({
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
               <EmptyState
-                ionicon="search-outline"
-                title="검색 결과가 없습니다"
+                title="검색 결과가 없어요"
                 description="다른 검색어를 입력해 보세요."
               />
             }

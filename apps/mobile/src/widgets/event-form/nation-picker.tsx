@@ -167,7 +167,6 @@ export function NationPicker({
           extraData={pickedUids}
           ListEmptyComponent={
             <EmptyState
-              ionicon="flag-outline"
               title="찾는 나라가 없어요"
               description="다른 이름으로 찾아보세요."
             />

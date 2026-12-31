@@ -16,7 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
 import { formatErrorMessage, resolveImageUrl } from '@/src/shared/api/http'
 import { haptics } from '@/src/shared/lib/haptics'
-import { getInitials } from '@/src/shared/lib/text'
+import { getInitials, keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   formatDomainPathLabel,
@@ -27,7 +27,7 @@ import {
   Typography,
   BrandMark,
 } from '@/src/shared/theme/tokens'
-import { PapyrusMark } from './papyrus-mark'
+import { type MarkMood, PapyrusMark } from './papyrus-mark'
 
 /**
  * 정갈한 전역 메뉴 호출 버튼
@@ -42,7 +42,7 @@ export function RailTriggerButton({ onPress }: { onPress: () => void }) {
       }}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel="전역 메뉴 열기"
+      accessibilityLabel="메뉴 열기"
       style={({ pressed }) => [
         styles.railTrigger,
         {
@@ -467,7 +467,7 @@ export function SearchBar({
   )
 }
 
-export function LoadingState({ label = '화면을 불러오는 중…' }: { label?: string }) {
+export function LoadingState({ label = '두루마리를 펼치고 있어요' }: { label?: string }) {
   const { colors } = useTheme()
   return (
     <View style={styles.stateWrap}>
@@ -479,15 +479,15 @@ export function LoadingState({ label = '화면을 불러오는 중…' }: { labe
   )
 }
 
-export function EmptyState({
-  ionicon = 'layers-outline',
+/** 두루마리가 상황을 알려 주는 빈 자리 — 상자 없이 여백만 */
+function MascotState({
+  mood,
   title,
   description,
   actionLabel,
   onAction,
 }: {
-  icon?: string
-  ionicon?: keyof typeof Ionicons.glyphMap
+  mood: MarkMood
   title: string
   description?: string
   actionLabel?: string
@@ -495,65 +495,63 @@ export function EmptyState({
 }) {
   const { colors } = useTheme()
   return (
-    <View
-      style={[
-        styles.emptyBox,
-        {
-          backgroundColor: colors.bg.elevated,
-          borderColor: colors.border.default,
-        },
-      ]}
-    >
+    <View style={styles.mascotState}>
       <View
-        style={[
-          styles.emptyIconCircle,
-          {
-            backgroundColor: colors.brand.primarySoft,
-            borderColor: colors.brand.primaryBorder,
-          },
-        ]}
+        style={[styles.mascotCircle, { backgroundColor: BrandMark.background }]}
       >
-        <Ionicons name={ionicon} size={22} color={colors.brand.primary} />
+        <PapyrusMark size={52} mood={mood} />
       </View>
       <Text
         style={[
           Typography.titleMd,
-          { color: colors.text.primary, marginTop: Space.md, textAlign: 'center' },
+          styles.mascotText,
+          { color: colors.text.primary },
         ]}
       >
-        {title}
+        {keepWords(title)}
       </Text>
       {description ? (
         <Text
           style={[
-            Typography.bodySm,
-            { color: colors.text.muted, marginTop: 4, textAlign: 'center', maxWidth: 270 },
+            Typography.bodyMd,
+            styles.mascotText,
+            { color: colors.text.muted },
           ]}
         >
-          {description}
+          {keepWords(description)}
         </Text>
       ) : null}
       {actionLabel && onAction ? (
         <Pressable
+          accessibilityRole="button"
           onPress={() => {
             haptics.light()
             onAction()
           }}
           style={({ pressed }) => [
-            styles.ctaBtn,
+            styles.mascotAction,
             {
-              backgroundColor: colors.brand.primary,
-              opacity: pressed ? 0.85 : 1,
+              backgroundColor: colors.brand.primarySoft,
+              opacity: pressed ? 0.7 : 1,
             },
           ]}
         >
-          <Text style={[Typography.titleSm, { color: colors.brand.onPrimary }]}>
+          <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
             {actionLabel}
           </Text>
         </Pressable>
       ) : null}
     </View>
   )
+}
+
+export function EmptyState(props: {
+  title: string
+  description?: string
+  actionLabel?: string
+  onAction?: () => void
+}) {
+  return <MascotState mood="bye" {...props} />
 }
 
 export function ErrorState({
@@ -563,55 +561,14 @@ export function ErrorState({
   error: unknown
   onRetry?: () => void
 }) {
-  const { colors } = useTheme()
   return (
-    <View style={styles.stateWrap}>
-      <View
-        style={[
-          styles.emptyIconCircle,
-          { backgroundColor: colors.status.dangerSoft, borderColor: colors.status.danger },
-        ]}
-      >
-        <Ionicons name="alert-circle-outline" size={24} color={colors.status.danger} />
-      </View>
-      <Text
-        style={[
-          Typography.titleMd,
-          { color: colors.text.primary, marginTop: Space.md, textAlign: 'center' },
-        ]}
-      >
-        데이터를 불러오지 못했습니다
-      </Text>
-      <Text
-        style={[
-          Typography.bodySm,
-          { color: colors.text.secondary, marginTop: 6, textAlign: 'center', maxWidth: 300 },
-        ]}
-      >
-        {formatErrorMessage(error)}
-      </Text>
-      {onRetry ? (
-        <Pressable
-          onPress={() => {
-            haptics.light()
-            onRetry()
-          }}
-          style={({ pressed }) => [
-            styles.ctaBtn,
-            {
-              backgroundColor: colors.bg.elevated,
-              borderWidth: 1,
-              borderColor: colors.border.strong,
-              opacity: pressed ? 0.8 : 1,
-            },
-          ]}
-        >
-          <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
-            다시 시도
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
+    <MascotState
+      mood="sorry"
+      title="기록을 가져오지 못했어요"
+      description={formatErrorMessage(error)}
+      actionLabel="다시 해 보기"
+      onAction={onRetry}
+    />
   )
 }
 
@@ -687,6 +644,27 @@ export function FloatingCreateButton({
 }
 
 const styles = StyleSheet.create({
+  mascotState: {
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 28,
+    paddingHorizontal: Space.xl,
+  },
+  mascotCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  mascotText: { textAlign: 'center', maxWidth: 290 },
+  mascotAction: {
+    marginTop: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 11,
+    borderRadius: Radii.pill,
+  },
   railTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -832,30 +810,6 @@ const styles = StyleSheet.create({
   stateWrap: {
     paddingVertical: 44,
     paddingHorizontal: Space.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyBox: {
-    marginVertical: Space.sm,
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    paddingVertical: 36,
-    paddingHorizontal: Space.xl,
-    alignItems: 'center',
-  },
-  emptyIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaBtn: {
-    marginTop: Space.md,
-    paddingHorizontal: 18,
-    minHeight: 38,
-    borderRadius: Radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

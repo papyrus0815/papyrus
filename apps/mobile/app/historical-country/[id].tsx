@@ -195,8 +195,7 @@ export default function HistoricalCountryDetailScreen() {
             <StorySheet parts={storyParts} />
           ) : (
             <EmptyState
-              ionicon="document-text-outline"
-              title="아직 적힌 역사가 없습니다"
+              title="아직 적힌 역사가 없어요"
             />
           )}
           <StatehoodSection

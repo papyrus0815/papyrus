@@ -137,10 +137,12 @@ export default function PersonsTabScreen() {
           <RailTriggerButton onPress={() => setDrawerOpen(true)} />
           <View style={{ flex: 1, marginLeft: 8 }}>
             <Text style={[Typography.titleLg, { color: colors.text.primary, fontWeight: '800' }]}>
-              인물 열전
+              인물
             </Text>
             <Text style={[Typography.micro, { color: colors.text.muted, fontWeight: '500' }]}>
-              {processedPersons.length.toLocaleString()}명
+              {personsQuery.data
+                ? `${processedPersons.length.toLocaleString()}명`
+                : '–'}
               {sortBy === 'influence' ? ' · 영향력순' : ''}
             </Text>
           </View>
@@ -185,14 +187,14 @@ export default function PersonsTabScreen() {
         <SearchBar
           value={query}
           onChangeText={setQuery}
-          placeholder="이름, 왕호, 국가, 가문 검색"
+          placeholder="이름, 왕호, 나라, 가문으로 찾기"
           onPressFilter={() => setFilterSheetVisible(true)}
           filterCount={activeFilterCount}
         />
       </View>
 
       {personsQuery.isLoading ? (
-        <LoadingState label="인물 목록을 불러오는 중..." />
+        <LoadingState label="인물을 모셔 오고 있어요" />
       ) : personsQuery.isError ? (
         <ErrorState error={personsQuery.error} onRetry={() => void personsQuery.refetch()} />
       ) : (
@@ -233,8 +235,7 @@ export default function PersonsTabScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              ionicon="people-outline"
-              title="일치하는 인물이 없습니다"
+              title="찾는 인물이 없어요"
               description="검색 조건을 바꾸거나 새 인물을 등록해 보세요."
               actionLabel="새 인물 등록"
               onAction={() => nav.toPersonCreate()}

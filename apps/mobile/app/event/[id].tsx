@@ -474,7 +474,7 @@ export default function EventDetailScreen() {
     return (
       <SafeAreaView style={[styles.root, { backgroundColor: colors.bg.canvas }]}>
         <ScreenHeader title="사건 상세" onBack={() => nav.back()} />
-        <LoadingState label="사건 기록을 불러오는 중…" />
+        <LoadingState label="사건을 펼치고 있어요" />
       </SafeAreaView>
     )
   }
@@ -1090,8 +1090,7 @@ export default function EventDetailScreen() {
               sections.length === 0 &&
               !event.aftermath ? (
                 <EmptyState
-                  ionicon="document-text-outline"
-                  title="아직 작성된 서술 본문이 없습니다"
+                  title="아직 작성된 서술 본문이 없어요"
                   description="AI 서술 보강 도우미로 초안을 작성하거나 직접 편집해 보세요."
                   actionLabel="AI 서술 보강"
                   onAction={() => setAiModalOpen(true)}
@@ -1171,8 +1170,7 @@ export default function EventDetailScreen() {
             <View style={styles.tabBodyStack}>
               {actorsTotalCount === 0 ? (
                 <EmptyState
-                  ionicon="people-outline"
-                  title="연결된 참여 국가나 인물이 없습니다"
+                  title="연결된 참여 국가나 인물이 없어요"
                   description="수정 화면에서 참여 국가와 관련 인물을 연결해 보세요."
                   actionLabel="사건 수정"
                   onAction={() => nav.toEventEdit(event.id)}

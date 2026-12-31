@@ -99,7 +99,6 @@ export default function BookmarksScreen() {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <EmptyState
-            ionicon="bookmark-outline"
             title="아직 꽂아 둔 책갈피가 없어요"
             description="다시 보고 싶은 기록에 책갈피를 꽂아 보세요."
           />

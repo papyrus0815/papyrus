@@ -482,7 +482,7 @@ export default function EventsTabScreen() {
                 { color: colors.text.primary, fontWeight: '800' },
               ]}
             >
-              사건 아카이브
+              사건
             </Text>
             <Text
               style={[
@@ -490,7 +490,9 @@ export default function EventsTabScreen() {
                 { color: colors.text.muted, fontWeight: '500' },
               ]}
             >
-              {filteredAndSortedList.length.toLocaleString()}건
+              {eventsQuery.data
+                ? `${filteredAndSortedList.length.toLocaleString()}건`
+                : '–'}
               {selectedPolity ? ` · ${selectedPolity.label}` : ''}
             </Text>
           </View>
@@ -543,7 +545,7 @@ export default function EventsTabScreen() {
           <SearchBar
             value={searchText}
             onChangeText={setSearchText}
-            placeholder="사건명, 장소, 키워드 검색"
+            placeholder="이름, 장소, 낱말로 찾기"
             onPressFilter={() => setFilterSheetOpen(true)}
             filterCount={extraFilterCount}
           />
@@ -681,7 +683,7 @@ export default function EventsTabScreen() {
       </View>
 
       {eventsQuery.isLoading ? (
-        <LoadingState label="사건 목록을 불러오는 중…" />
+        <LoadingState label="사건을 펼치고 있어요" />
       ) : eventsQuery.isError ? (
         <ErrorState
           error={eventsQuery.error}
@@ -768,8 +770,7 @@ export default function EventsTabScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              ionicon="book-outline"
-              title="일치하는 사건이 없습니다"
+              title="찾는 사건이 없어요"
               description="필터 조건을 바꾸거나 새로운 사건을 기록해 보세요."
               actionLabel={hasAnyFilter ? '필터 초기화' : '새 사건 등록'}
               onAction={
@@ -1261,7 +1262,7 @@ export default function EventsTabScreen() {
           </View>
 
           {deletedQuery.isLoading ? (
-            <LoadingState label="휴지통을 불러오는 중…" />
+            <LoadingState label="휴지통을 들여다보고 있어요" />
           ) : (
             <FlatList
               data={deletedQuery.data ?? []}
@@ -1269,9 +1270,8 @@ export default function EventsTabScreen() {
               contentContainerStyle={styles.trashListContent}
               ListEmptyComponent={
                 <EmptyState
-                  ionicon="trash-outline"
-                  title="휴지통이 비어 있습니다"
-                  description="삭제된 사건이 있으면 이곳에서 복구할 수 있습니다."
+                  title="휴지통이 비어 있어요"
+                  description="삭제된 사건이 있으면 이곳에서 복구할 수 있어요."
                 />
               }
               renderItem={({ item }) => (

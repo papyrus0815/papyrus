@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261231-040",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 홈을 한 흐름으로, 메뉴·빈 화면을 쉬운 말로",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "홈의 탭 3개와 상자를 걷어내고 ‘역사 속 오늘’을 첫 장면으로 세웠다. 메뉴, 화면 제목, 빈·오류 화면의 말투와 모양도 새 로고에 맞췄다.",
+    "details": [
+      "홈: 오늘 카드 → 빠른 일 → 찾기 → 최근 사건 → 모은 기록 → 시대·분야 통계 순으로 이어 보여 줌",
+      "통계 막대 높이를 건수에 비례하게(최소 높이 부풀림 제거), 잘리던 첫 세기 이름 수정",
+      "통계용 전체 사건은 통계 가까이 내려왔을 때만 받음",
+      "소식 창을 공용 아래 창으로, 메뉴의 아이콘 상자 제거",
+      "EmptyState·ErrorState를 두루마리 표정으로 통일",
+      "연결이 끊겼을 때 ‘사건이 없습니다’·‘0명’이라고 나오던 것 수정"
+    ],
+    "files": [
+      "apps/mobile/app/(tabs)/index.tsx",
+      "apps/mobile/src/widgets/home/",
+      "apps/mobile/src/widgets/nav-drawer/web-rail-drawer.tsx",
+      "apps/mobile/src/shared/ui/primitives.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-039",
     "date": "2026-12-31",
     "title": "모바일 앱 — 로그인 화면을 상자 없이 깔끔하게",

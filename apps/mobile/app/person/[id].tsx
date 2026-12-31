@@ -399,8 +399,7 @@ export default function PersonDetailScreen() {
             <StorySheet parts={storyParts} />
           ) : (
             <EmptyState
-              ionicon="document-text-outline"
-              title="아직 적힌 생애가 없습니다"
+              title="아직 적힌 생애가 없어요"
               actionLabel="인물 수정"
               onAction={() => nav.toPersonEdit(person.id)}
             />
@@ -441,9 +440,8 @@ export default function PersonDetailScreen() {
       {activeTab === 'family' ? (
         familyRows.length === 0 ? (
           <EmptyState
-            ionicon="git-network-outline"
-            title="아직 이어진 가족이 없습니다"
-            description="부모, 배우자, 자녀를 이으면 가계도가 그려집니다."
+            title="아직 이어진 가족이 없어요"
+            description="부모, 배우자, 자녀를 이으면 가계도가 그려져요."
             actionLabel="인물 수정"
             onAction={() => nav.toPersonEdit(person.id)}
           />
@@ -541,8 +539,7 @@ export default function PersonDetailScreen() {
             </DetailSection>
           ) : (
             <EmptyState
-              ionicon="ribbon-outline"
-              title="아직 적힌 경력이 없습니다"
+              title="아직 적힌 경력이 없어요"
               actionLabel="인물 수정"
               onAction={() => nav.toPersonEdit(person.id)}
             />
@@ -637,7 +634,7 @@ export default function PersonDetailScreen() {
           ) : null}
 
           {contemporariesQuery.isLoading ? (
-            <LoadingState label="같은 때의 통치자를 찾는 중…" />
+            <LoadingState label="같은 때의 통치자를 찾고 있어요" />
           ) : rulers.length > 0 ? (
             <DetailSection
               icon="earth-outline"
@@ -719,9 +716,8 @@ export default function PersonDetailScreen() {
             </DetailSection>
           ) : (
             <EmptyState
-              ionicon="book-outline"
-              title="아직 이어진 사건이 없습니다"
-              description="사건을 등록하거나 고칠 때 이 인물을 참여 인물로 넣을 수 있습니다."
+              title="아직 이어진 사건이 없어요"
+              description="사건을 등록하거나 고칠 때 이 인물을 참여 인물로 넣을 수 있어요."
             />
           )}
           <EntityConnectionsCard kind="person" entityId={person.id} />

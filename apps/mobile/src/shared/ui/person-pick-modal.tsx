@@ -96,7 +96,6 @@ export function PersonPickModal<Option extends PersonPickOption>({
               />
             ) : (
               <EmptyState
-                ionicon="person-outline"
                 title={isSearching ? '찾는 인물이 없어요' : '이름으로 찾아보세요'}
                 description={
                   isSearching ? '다른 이름으로 찾아보세요.' : emptyHint

@@ -122,7 +122,7 @@ export default function AtlasTabScreen() {
               { color: colors.text.primary, fontWeight: '800' },
             ]}
           >
-            국가 아카이브
+            국가
           </Text>
           <Text
             style={[
@@ -130,8 +130,8 @@ export default function AtlasTabScreen() {
               { color: colors.text.muted, fontWeight: '500' },
             ]}
           >
-            {activeQuery.isLoading
-              ? '불러오는 중'
+            {!activeQuery.data
+              ? '–'
               : segment === 'modern'
                 ? `${modernItems.length.toLocaleString()}개국`
                 : segment === 'historical'
@@ -154,9 +154,9 @@ export default function AtlasTabScreen() {
         >
           {(
             [
-              { key: 'modern', label: '현대 국가' },
-              { key: 'historical', label: '역사 국가' },
-              { key: 'dynasty', label: '왕조·가문' },
+              { key: 'modern', label: '오늘날 나라' },
+              { key: 'historical', label: '옛 나라' },
+              { key: 'dynasty', label: '가문' },
             ] as const
           ).map((seg) => {
             const active = segment === seg.key
@@ -197,10 +197,10 @@ export default function AtlasTabScreen() {
           onChangeText={setQuery}
           placeholder={
             segment === 'modern'
-              ? '국가명, 수도, ISO 코드 검색'
+              ? '나라 이름, 수도로 찾기'
               : segment === 'historical'
-                ? '역사 국가, 영문명 검색'
-                : '왕조·가문명, 본관 검색'
+                ? '옛 나라 이름으로 찾기'
+                : '가문 이름, 본관으로 찾기'
           }
         />
 
@@ -250,7 +250,7 @@ export default function AtlasTabScreen() {
       </View>
 
       {activeQuery.isLoading ? (
-        <LoadingState label="목록을 불러오는 중..." />
+        <LoadingState label="지도를 펼치고 있어요" />
       ) : activeQuery.isError ? (
         <ErrorState error={activeQuery.error} onRetry={() => void activeQuery.refetch()} />
       ) : segment === 'modern' ? (
@@ -268,8 +268,7 @@ export default function AtlasTabScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              ionicon="flag-outline"
-              title="등록된 현대 국가가 없습니다"
+              title="찾는 나라가 없어요"
             />
           }
           renderItem={({ item }) => (
@@ -314,8 +313,7 @@ export default function AtlasTabScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              ionicon="hourglass-outline"
-              title="일치하는 역사 국가가 없습니다"
+              title="찾는 옛 나라가 없어요"
             />
           }
           renderItem={({ item }) => {
@@ -356,8 +354,7 @@ export default function AtlasTabScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              ionicon="shield-half-outline"
-              title="등재된 왕조·가문이 없습니다"
+              title="찾는 가문이 없어요"
             />
           }
           renderItem={({ item }) => {

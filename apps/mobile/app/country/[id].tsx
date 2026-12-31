@@ -265,8 +265,7 @@ export default function CountryDetailScreen() {
           ))}
           {linkedGroups.length === 0 ? (
             <EmptyState
-              ionicon="hourglass-outline"
-              title="아직 이어진 옛 나라가 없습니다"
+              title="아직 이어진 옛 나라가 없어요"
             />
           ) : null}
           <EntityConnectionsCard kind="country" entityId={country.id} />

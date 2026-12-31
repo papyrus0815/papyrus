@@ -125,7 +125,7 @@ export default function GlobalSearchScreen() {
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
       <ScreenHeader
-        title="통합 검색"
+        title="찾기"
         backIcon="close"
         onBack={() => nav.back()}
       />
@@ -134,7 +134,7 @@ export default function GlobalSearchScreen() {
         <SearchBar
           value={query}
           onChangeText={setQuery}
-          placeholder="인물, 사건, 국가, 왕조 검색"
+          placeholder="누구를, 무엇을 찾으세요?"
           autoFocus
           onSubmitEditing={() => {
             if (query.trim()) addSearchQuery(query.trim())
@@ -198,24 +198,23 @@ export default function GlobalSearchScreen() {
 
       {debounced.length === 0 ? (
         <View style={styles.historyContainer}>
-          <View style={styles.historyHeader}>
-            <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
-              최근 검색어
-            </Text>
-            {recentQueries.length > 0 ? (
-              <Pressable onPress={clearSearchHistory}>
+          {recentQueries.length > 0 ? (
+            <View style={styles.historyHeader}>
+              <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
+                최근에 찾은 말
+              </Text>
+              <Pressable onPress={clearSearchHistory} hitSlop={8}>
                 <Text style={[Typography.caption, { color: colors.text.muted }]}>
-                  전체 삭제
+                  모두 지우기
                 </Text>
               </Pressable>
-            ) : null}
-          </View>
+            </View>
+          ) : null}
 
           {recentQueries.length === 0 ? (
             <EmptyState
-              ionicon="compass-outline"
-              title="검색어를 입력해 보세요"
-              description="사건명, 인물 이름, 국가, 왕조를 한 번에 가로질러 탐색합니다."
+              title="무엇이 궁금하세요?"
+              description="사건, 인물, 나라, 가문을 한 번에 찾아 드려요."
             />
           ) : (
             <View style={styles.chipGrid}>
@@ -255,8 +254,7 @@ export default function GlobalSearchScreen() {
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
             <EmptyState
-              ionicon="search-outline"
-              title={`'${debounced}' 검색 결과가 없습니다`}
+              title={`'${debounced}' 기록은 아직 없어요`}
             />
           }
           ItemSeparatorComponent={RowDivider}

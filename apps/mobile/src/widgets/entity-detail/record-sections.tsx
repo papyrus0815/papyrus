@@ -35,7 +35,7 @@ export function RelatedEventsSection({
   query: ListQuery<EventItem>
   onAdd?: () => void
 }) {
-  if (query.isLoading) return <LoadingState label="사건을 불러오는 중…" />
+  if (query.isLoading) return <LoadingState label="사건을 펼치고 있어요" />
   if (query.isError) {
     return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   }
@@ -43,8 +43,7 @@ export function RelatedEventsSection({
   if (events.length === 0) {
     return (
       <EmptyState
-        ionicon="book-outline"
-        title="아직 이어진 사건이 없습니다"
+        title="아직 이어진 사건이 없어요"
         actionLabel={onAdd ? '사건 등록' : undefined}
         onAction={onAdd}
       />
@@ -75,7 +74,7 @@ export function RelatedPersonsSection({
   query: ListQuery<Person>
   onAdd?: () => void
 }) {
-  if (query.isLoading) return <LoadingState label="인물을 불러오는 중…" />
+  if (query.isLoading) return <LoadingState label="인물을 모셔 오고 있어요" />
   if (query.isError) {
     return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   }
@@ -83,8 +82,7 @@ export function RelatedPersonsSection({
   if (persons.length === 0) {
     return (
       <EmptyState
-        ionicon="people-outline"
-        title="아직 이어진 인물이 없습니다"
+        title="아직 이어진 인물이 없어요"
         actionLabel={onAdd ? '인물 등록' : undefined}
         onAction={onAdd}
       />

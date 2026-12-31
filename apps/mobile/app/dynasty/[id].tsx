@@ -170,8 +170,7 @@ export default function DynastyDetailScreen() {
             />
           ) : (
             <EmptyState
-              ionicon="document-text-outline"
-              title="아직 적힌 이야기가 없습니다"
+              title="아직 적힌 이야기가 없어요"
             />
           )}
           <EntityConnectionsCard kind="dynasty" entityId={dynasty.id} />
@@ -202,8 +201,7 @@ export default function DynastyDetailScreen() {
           </DetailSection>
         ) : (
           <EmptyState
-            ionicon="flag-outline"
-            title="아직 다스린 나라 기록이 없습니다"
+            title="아직 다스린 나라 기록이 없어요"
           />
         )
       ) : null}
@@ -238,8 +236,7 @@ export default function DynastyDetailScreen() {
           </DetailSection>
         ) : (
           <EmptyState
-            ionicon="people-outline"
-            title="아직 이어진 인물이 없습니다"
+            title="아직 이어진 인물이 없어요"
           />
         )
       ) : null}
