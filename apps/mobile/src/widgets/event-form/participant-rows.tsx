@@ -8,8 +8,8 @@ import { useTheme } from '@/src/shared/theme/theme-provider'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
 import { CountryMark } from '@/src/widgets/event-detail/participant-rows'
-import { BottomSheet } from './bottom-sheet'
-import { ChoiceChip, FieldLabel, GrowingInput, SheetButton } from './form-fields'
+import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
+import { ChoiceChip, FieldLabel, GrowingInput, SheetButton } from '@/src/shared/ui/form-fields'
 import {
   COUNTRY_ROLES,
   type CountryParticipantDraft,

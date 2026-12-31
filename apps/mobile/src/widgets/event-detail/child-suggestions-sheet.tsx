@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
+  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -24,7 +25,7 @@ import {
   getEventTypeLabel,
 } from '@/src/shared/theme/tokens'
 import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
-import { GrowingInput, SheetButton } from '@/src/widgets/event-form/form-fields'
+import { GrowingInput, SheetButton } from '@/src/shared/ui/form-fields'
 import {
   compareSuggestedStart,
   createSuggestedChild,
@@ -147,8 +148,19 @@ export function ChildSuggestionsSheet({
   const hasBlankTitle = pickedRows.some((row) => !row.candidate.title.trim())
   const allPicked = rows.length > 0 && pickedRows.length === rows.length
 
-  const register = async () => {
+  const askRegister = () => {
     if (busy || loadingMore || pickedRows.length === 0 || hasBlankTitle) return
+    Alert.alert(
+      `하위 사건 ${pickedRows.length}건을 등록할까요?`,
+      pickedRows.map((row) => row.candidate.title.trim()).join('\n'),
+      [
+        { text: '더 볼게요', style: 'cancel' },
+        { text: '등록', onPress: () => void register() },
+      ],
+    )
+  }
+
+  const register = async () => {
     haptics.medium()
     const registeredKeys = new Set<string>()
     const errors = new Map<string, string>()
@@ -525,7 +537,7 @@ export function ChildSuggestionsSheet({
                 }
                 loading={busy}
                 disabled={pickedRows.length === 0 || loadingMore || hasBlankTitle}
-                onPress={() => void register()}
+                onPress={askRegister}
               />
             </View>
           ) : null}

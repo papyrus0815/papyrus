@@ -1,18 +1,17 @@
 import React from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
 
-/** AI가 찾았지만 아직 등록되지 않은 기록 — 점선 칸, 오른쪽 +로 등록해 넣는다 */
+/** AI가 찾았지만 아직 등록되지 않은 기록 — 점선 칸, 오른쪽 +로 내용을 읽어 보고 넣는다 */
 export function FoundCandidate({
   icon,
   name,
   tag,
   lines,
   matches = [],
-  busy,
   disabled,
   onMatch,
   onAdd,
@@ -23,7 +22,6 @@ export function FoundCandidate({
   tag?: string | null
   lines: (string | null | undefined)[]
   matches?: { id: string; name: string }[]
-  busy: boolean
   disabled: boolean
   onMatch?: (matchId: string) => void
   onAdd: () => void
@@ -87,14 +85,10 @@ export function FoundCandidate({
         hitSlop={8}
         disabled={disabled}
         accessibilityRole="button"
-        accessibilityLabel={`${name} 등록해 넣기`}
+        accessibilityLabel={`${name} 살펴보고 넣기`}
         style={styles.icon}
       >
-        {busy ? (
-          <ActivityIndicator size="small" color={colors.brand.primary} />
-        ) : (
-          <Ionicons name="add-circle" size={26} color={colors.brand.primary} />
-        )}
+        <Ionicons name="add-circle" size={26} color={colors.brand.primary} />
       </Pressable>
     </View>
   )

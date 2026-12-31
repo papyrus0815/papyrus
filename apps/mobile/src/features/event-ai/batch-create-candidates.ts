@@ -11,6 +11,7 @@ import type {
   EventFormAssistParticipant,
   EventFormAssistUnmatchedMilitaryUnit,
   EventFormAssistUnmatchedPerson,
+  HistoricalCountryFormAssistResponse,
   PersonFormAssistResponse,
 } from '@/src/shared/api/types'
 import {
@@ -167,22 +168,32 @@ export function buildPersonPayloadFromAiDraft(
   }
 }
 
-export async function quickCreateHistoricalCountryFromAi(params: {
+interface CountryDraftParams {
   candidate: EventFormAssistParticipant
   eventTitle: string
   preferredModel?: string
-}): Promise<{ id: string; name: string; isHistorical: true }> {
+}
+
+/** 나라 내용을 AI에게 받기만 한다 — 등록은 createHistoricalCountryFromDraft */
+export async function draftHistoricalCountryFromAi(
+  params: CountryDraftParams,
+): Promise<HistoricalCountryFormAssistResponse> {
   const modelId = params.preferredModel || (await getPreferredAiModel())
   const promptText = params.eventTitle.trim()
     ? `${params.candidate.name} (${params.eventTitle.trim()})`
     : params.candidate.name
 
-  const draft = await aiApi.assistHistoricalCountryForm({
+  return aiApi.assistHistoricalCountryForm({
     promptOrText: promptText,
     currentName: params.candidate.name,
     preferredModel: modelId,
   })
+}
 
+export async function createHistoricalCountryFromDraft(
+  draft: HistoricalCountryFormAssistResponse,
+  candidateName: string,
+): Promise<{ id: string; name: string; isHistorical: true }> {
   if (draft.duplicateOf) {
     return {
       id: draft.duplicateOf.id,
@@ -192,7 +203,7 @@ export async function quickCreateHistoricalCountryFromAi(params: {
   }
 
   const created = await historicalCountriesApi.create({
-    name: draft.name?.trim() || params.candidate.name,
+    name: draft.name?.trim() || candidateName,
     enName: draft.enName ?? null,
     nameOrigin: draft.nameOrigin ?? null,
     description: draft.description ?? null,
@@ -224,16 +235,23 @@ export async function quickCreateHistoricalCountryFromAi(params: {
   }
 }
 
-export async function quickCreatePersonFromAi(params: {
+async function quickCreateHistoricalCountryFromAi(params: CountryDraftParams) {
+  const draft = await draftHistoricalCountryFromAi(params)
+  return createHistoricalCountryFromDraft(draft, params.candidate.name)
+}
+
+interface PersonDraftParams {
   candidate: EventFormAssistUnmatchedPerson
   eventTitle: string
   fallbackCountry: FallbackCountryRef | null
   preferredModel?: string
-}): Promise<{
-  personId: string
-  displayName: string
-  countryId: string | null
-  historicalCountryId: string | null
+}
+
+/** 인물 내용을 AI에게 받기만 한다 — 등록은 createPersonFromPayload */
+export async function draftPersonFromAi(params: PersonDraftParams): Promise<{
+  payload: CreatePersonPayload
+  /** AI가 스스로 찾은 나라 이름 — 사건의 참여국을 물려받으면 null */
+  countryName: string | null
 }> {
   const modelId = params.preferredModel || (await getPreferredAiModel())
   const personPrompt = `${params.candidate.name}${
@@ -251,12 +269,27 @@ export async function quickCreatePersonFromAi(params: {
     preferredModel: modelId,
   })
 
-  const payload = buildPersonPayloadFromAiDraft(
-    draft,
-    params.candidate.name,
-    params.fallbackCountry,
-  )
+  return {
+    payload: buildPersonPayloadFromAiDraft(
+      draft,
+      params.candidate.name,
+      params.fallbackCountry,
+    ),
+    countryName:
+      draft.matchedHistoricalCountryId || draft.matchedCountryId
+        ? draft.matchedCountryName
+        : null,
+  }
+}
 
+export async function createPersonFromPayload(
+  payload: CreatePersonPayload,
+): Promise<{
+  personId: string
+  displayName: string
+  countryId: string | null
+  historicalCountryId: string | null
+}> {
   const created = await personsApi.create(payload)
   return {
     personId: created.id,
@@ -264,6 +297,11 @@ export async function quickCreatePersonFromAi(params: {
     countryId: payload.countryId ?? null,
     historicalCountryId: payload.historicalCountryId ?? null,
   }
+}
+
+async function quickCreatePersonFromAi(params: PersonDraftParams) {
+  const { payload } = await draftPersonFromAi(params)
+  return createPersonFromPayload(payload)
 }
 
 export async function quickCreateMilitaryUnitFromAi(params: {

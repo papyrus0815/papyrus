@@ -9,18 +9,20 @@ import {
   getPreferredAiModel,
   setPreferredAiModel,
 } from '@/src/widgets/ai-assist/ai-form-assist'
-import { BottomSheet } from './bottom-sheet'
-import { ChoiceChip, GrowingInput, SheetButton } from './form-fields'
+import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
+import { ChoiceChip, GrowingInput, SheetButton } from '@/src/shared/ui/form-fields'
 
 export interface AiFillResult {
   filledLabels: string[]
   foundCount: number
 }
 
-const EXAMPLES = ['임진왜란', '베스트팔렌 조약', '프랑스 혁명', '갑오개혁']
-
 /** 묻고 → 채우고 → 무엇을 채웠는지 보여 주는 AI 창 */
-export function EventAiSheet({
+export function AiFillSheet({
+  question,
+  promptLabel,
+  placeholder,
+  examples,
   visible,
   loading,
   seedText,
@@ -32,6 +34,11 @@ export function EventAiSheet({
   onShowFound,
   onClose,
 }: {
+  /** 창 제목 — '무슨 사건인가요?' */
+  question: string
+  promptLabel: string
+  placeholder: string
+  examples: readonly string[]
   visible: boolean
   loading: boolean
   seedText: string
@@ -40,7 +47,8 @@ export function EventAiSheet({
   onOverwrite: (next: boolean) => void
   onRun: (promptText: string, modelId: string) => void
   onUndo?: () => void
-  onShowFound: () => void
+  /** 아직 등록되지 않은 기록을 찾았을 때만 */
+  onShowFound?: () => void
   onClose: () => void
 }) {
   const { colors } = useTheme()
@@ -54,7 +62,7 @@ export function EventAiSheet({
 
   useEffect(() => {
     if (visible) setPromptText((previous) => previous.trim() || seedText.trim())
-    // 창을 열 때만 사건 이름을 옮겨 적는다
+    // 창을 열 때만 적어 둔 이름을 옮겨 적는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
 
@@ -63,7 +71,7 @@ export function EventAiSheet({
   return (
     <BottomSheet
       visible={visible}
-      title={result ? '이만큼 채웠어요' : '무슨 사건인가요?'}
+      title={result ? '이만큼 채웠어요' : question}
       leading={
         <View style={[styles.mark, { backgroundColor: colors.brand.primarySoft }]}>
           <Ionicons name="sparkles" size={16} color={colors.brand.primary} />
@@ -81,7 +89,9 @@ export function EventAiSheet({
             <View style={styles.wide}>
               <SheetButton
                 label={result.foundCount > 0 ? '찾은 기록 보기' : '확인'}
-                onPress={result.foundCount > 0 ? onShowFound : onClose}
+                onPress={
+                  result.foundCount > 0 && onShowFound ? onShowFound : onClose
+                }
               />
             </View>
           </View>
@@ -130,18 +140,18 @@ export function EventAiSheet({
         <>
           <View style={[styles.promptBox, { backgroundColor: colors.bg.subtle }]}>
             <GrowingInput
-              accessibilityLabel="AI에게 물을 사건"
+              accessibilityLabel={promptLabel}
               value={promptText}
               onChangeText={setPromptText}
               editable={!loading}
-              placeholder="사건 이름만 적거나, 읽던 글을 그대로 붙여 넣으세요"
+              placeholder={placeholder}
               minHeight={92}
               style={styles.promptText}
             />
           </View>
           {promptText.trim() ? null : (
             <View style={styles.chips}>
-              {EXAMPLES.map((example) => (
+              {examples.map((example) => (
                 <ChoiceChip
                   key={example}
                   label={example}

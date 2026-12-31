@@ -6,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -18,9 +17,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   batchCreateEventAiCandidates,
   type FallbackCountryRef,
-  quickCreateHistoricalCountryFromAi,
+  createHistoricalCountryFromDraft,
+  createPersonFromPayload,
+  draftHistoricalCountryFromAi,
+  draftPersonFromAi,
   quickCreateMilitaryUnitFromAi,
-  quickCreatePersonFromAi,
 } from '@/src/features/event-ai/batch-create-candidates'
 import {
   aiApi,
@@ -47,11 +48,14 @@ import type {
 } from '@/src/shared/api/types'
 import {
   buildEventIsoString,
+  formatEraSpan,
+  formatPersonLifespan,
   parseEventIsoDate,
   toSignedYear,
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
+import { useBackPress } from '@/src/shared/lib/use-back-press'
 import {
   formatPersonDisplayName,
   preserveRichHtmlIfUnchanged,
@@ -63,7 +67,7 @@ import {
   EntityPickerModal,
   type PickerOption,
 } from '@/src/shared/ui/entity-picker-modal'
-import type { HistoricalDateFieldValue } from '@/src/shared/ui/historical-date-input'
+import type { HistoricalDateFieldValue } from '@/src/shared/ui/date-line'
 import { LoadingState, ScreenHeader } from '@/src/shared/ui/primitives'
 import { EventDomainMark } from '@/src/entities/event/event-card'
 import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
@@ -71,8 +75,8 @@ import { DetailSection } from '@/src/shared/ui/detail-section'
 import { DomainStep } from '@/src/widgets/event-form/domain-step'
 import {
   type AiFillResult,
-  EventAiSheet,
-} from '@/src/widgets/event-form/event-ai-sheet'
+  AiFillSheet,
+} from '@/src/widgets/ai-assist/ai-fill-sheet'
 import {
   type CountryParticipantDraft,
   type DeployedUnitDraft,
@@ -85,19 +89,24 @@ import {
 } from '@/src/widgets/event-form/form-draft.types'
 import {
   AddMoreButton,
+  AddTextRow,
   ChoiceChip,
   DashedSlot,
-  FieldLabel,
   GrowingInput,
   LineField,
   SheetButton,
   TextAddButton,
-} from '@/src/widgets/event-form/form-fields'
+} from '@/src/shared/ui/form-fields'
+import { FormStepFooter } from '@/src/shared/ui/form-step-footer'
 import {
-  FORM_STEPS,
-  type FormStep,
   FormStepHeader,
-} from '@/src/widgets/event-form/form-step-header'
+  type FormStepItem,
+} from '@/src/shared/ui/form-step-header'
+import { StoryBlock, StorySection } from '@/src/shared/ui/story-fields'
+import {
+  type CandidateReviewTarget,
+  CandidateReviewSheet,
+} from '@/src/widgets/event-form/candidate-review-sheet'
 import { FoundCandidate } from '@/src/widgets/event-form/found-candidate'
 import { NationPicker } from '@/src/widgets/event-form/nation-picker'
 import {
@@ -117,6 +126,17 @@ import {
   Space,
   Typography,
 } from '@/src/shared/theme/tokens'
+
+type FormStep = 'domain' | 'basic' | 'participants' | 'story'
+
+const FORM_STEPS: readonly FormStepItem<FormStep>[] = [
+  { key: 'domain', label: '분야' },
+  { key: 'basic', label: '기본' },
+  { key: 'participants', label: '참여' },
+  { key: 'story', label: '이야기' },
+]
+
+const AI_EXAMPLES = ['임진왜란', '베스트팔렌 조약', '프랑스 혁명', '갑오개혁']
 
 interface AiUndoSnapshot {
   title: string
@@ -222,9 +242,9 @@ export default function EventFormScreen() {
   const [unmatchedUnits, setUnmatchedUnits] = useState<
     EventFormAssistUnmatchedMilitaryUnit[]
   >([])
-  const [creatingCandidateKey, setCreatingCandidateKey] = useState<
-    string | null
-  >(null)
+  /** 등록하기 전에 읽어 보는 중인 AI 후보 */
+  const [reviewTarget, setReviewTarget] =
+    useState<CandidateReviewTarget | null>(null)
   const [batchProgress, setBatchProgress] = useState<{
     done: number
     total: number
@@ -984,6 +1004,84 @@ export default function EventFormScreen() {
     haptics.selection()
   }
 
+  const addCreatedCountry = (
+    cand: EventFormAssistParticipant,
+    created: { id: string; name: string },
+  ) => {
+    const uid = `hc-${created.id}`
+    setCountryParticipants((prev) =>
+      prev.some((row) => row.uid === uid)
+        ? prev
+        : [
+            ...prev,
+            {
+              uid,
+              isHistorical: true,
+              id: created.id,
+              name: created.name,
+              role: cand.role || 'PARTICIPANT',
+              roleDescription: cand.roleDescription ?? '',
+              sideSlot: isValidSideSlot(cand.side) ? cand.side : null,
+            },
+          ],
+    )
+    setUnmatchedCountries((prev) =>
+      prev.filter((item) => item.name !== cand.name),
+    )
+    setDirty(true)
+  }
+
+  const addCreatedPerson = (
+    cand: EventFormAssistUnmatchedPerson,
+    created: Awaited<ReturnType<typeof createPersonFromPayload>>,
+  ) => {
+    setPersonParticipants((prev) =>
+      prev.some((row) => row.personId === created.personId)
+        ? prev
+        : [
+            ...prev,
+            {
+              personId: created.personId,
+              name: created.displayName,
+              role: cand.role ?? '',
+              note: cand.note ?? '',
+              countryId: created.countryId,
+              historicalCountryId: created.historicalCountryId,
+              sideSlot: isValidSideSlot(cand.side) ? cand.side : null,
+            },
+          ],
+    )
+    setUnmatchedPersons((prev) =>
+      prev.filter((item) => item.name !== cand.name),
+    )
+    setDirty(true)
+  }
+
+  const addCreatedUnit = (
+    cand: EventFormAssistUnmatchedMilitaryUnit,
+    created: { militaryUnitId: string; name: string },
+  ) => {
+    setDeployedUnits((prev) =>
+      prev.some((row) => row.militaryUnitId === created.militaryUnitId)
+        ? prev
+        : [
+            ...prev,
+            {
+              militaryUnitId: created.militaryUnitId,
+              name: created.name,
+              countryName: cand.countryName,
+              role: cand.role,
+              note: cand.note,
+              sideSlot: isValidSideSlot(cand.side) ? cand.side : 'A',
+            },
+          ],
+    )
+    setUnmatchedUnits((prev) =>
+      prev.filter((item) => item.name !== cand.name),
+    )
+    setDirty(true)
+  }
+
   const handleBatchCreateAllUnmatched = async (): Promise<boolean> => {
     if (batchProgress) return false
     const total =
@@ -1003,69 +1101,9 @@ export default function EventFormScreen() {
         resolveFallbackCountryForSlot,
         onProgress: (done, countTotal) =>
           setBatchProgress({ done, total: countTotal }),
-        onCountryCreated: (cand, created) => {
-          const uid = `hc-${created.id}`
-          setCountryParticipants((prev) =>
-            prev.some((row) => row.uid === uid)
-              ? prev
-              : [
-                  ...prev,
-                  {
-                    uid,
-                    isHistorical: true,
-                    id: created.id,
-                    name: created.name,
-                    role: cand.role || 'PARTICIPANT',
-                    roleDescription: cand.roleDescription ?? '',
-                    sideSlot: isValidSideSlot(cand.side) ? cand.side : null,
-                  },
-                ],
-          )
-          setUnmatchedCountries((prev) =>
-            prev.filter((item) => item.name !== cand.name),
-          )
-        },
-        onPersonCreated: (cand, created) => {
-          setPersonParticipants((prev) =>
-            prev.some((row) => row.personId === created.personId)
-              ? prev
-              : [
-                  ...prev,
-                  {
-                    personId: created.personId,
-                    name: created.displayName,
-                    role: cand.role ?? '',
-                    note: cand.note ?? '',
-                    countryId: created.countryId,
-                    historicalCountryId: created.historicalCountryId,
-                    sideSlot: isValidSideSlot(cand.side) ? cand.side : null,
-                  },
-                ],
-          )
-          setUnmatchedPersons((prev) =>
-            prev.filter((item) => item.name !== cand.name),
-          )
-        },
-        onUnitCreated: (cand, created) => {
-          setDeployedUnits((prev) =>
-            prev.some((row) => row.militaryUnitId === created.militaryUnitId)
-              ? prev
-              : [
-                  ...prev,
-                  {
-                    militaryUnitId: created.militaryUnitId,
-                    name: created.name,
-                    countryName: cand.countryName,
-                    role: cand.role,
-                    note: cand.note,
-                    sideSlot: isValidSideSlot(cand.side) ? cand.side : 'A',
-                  },
-                ],
-          )
-          setUnmatchedUnits((prev) =>
-            prev.filter((item) => item.name !== cand.name),
-          )
-        },
+        onCountryCreated: addCreatedCountry,
+        onPersonCreated: addCreatedPerson,
+        onUnitCreated: addCreatedUnit,
       })
 
       await Promise.all([
@@ -1093,101 +1131,83 @@ export default function EventFormScreen() {
     }
   }
 
-  const handleSingleCreateCountry = async (
-    candidate: EventFormAssistParticipant,
-  ) => {
-    const key = `country:${candidate.name}`
-    if (creatingCandidateKey) return
-    setCreatingCandidateKey(key)
-    try {
-      const created = await quickCreateHistoricalCountryFromAi({
-        candidate,
-        eventTitle: title,
-      })
-      const uid = `hc-${created.id}`
-      setCountryParticipants((prev) =>
-        prev.some((row) => row.uid === uid)
-          ? prev
-          : [
-              ...prev,
-              {
-                uid,
-                isHistorical: true,
-                id: created.id,
-                name: created.name,
-                role: candidate.role || 'PARTICIPANT',
-                roleDescription: candidate.roleDescription ?? '',
-                sideSlot: isValidSideSlot(candidate.side)
-                  ? candidate.side
-                  : null,
-              },
-            ],
-      )
-      setUnmatchedCountries((prev) =>
-        prev.filter((item) => item.name !== candidate.name),
-      )
-      await queryClient.invalidateQueries({
-        queryKey: qk.historicalCountries.all,
-      })
-      setDirty(true)
-      haptics.success()
-    } catch (err) {
-      haptics.error()
-      Alert.alert('역사국가 생성 실패', formatErrorMessage(err))
-    } finally {
-      setCreatingCandidateKey(null)
-    }
-  }
+  const reviewCountry = (candidate: EventFormAssistParticipant) =>
+    setReviewTarget({
+      question: '이 나라를 등록할까요?',
+      name: candidate.name,
+      prepare: async () => {
+        const draft = await draftHistoricalCountryFromAi({
+          candidate,
+          eventTitle: title,
+        })
+        return {
+          name: draft.duplicateOf?.name ?? (draft.name?.trim() || candidate.name),
+          facts: [
+            formatEraSpan({
+              startEra: draft.start.era,
+              startYear: draft.start.year,
+              endEra: draft.end.era,
+              endYear: draft.isOngoing ? null : draft.end.year,
+            }),
+            draft.enName,
+          ],
+          story: stripHtmlToPlain(draft.description),
+          isExisting: Boolean(draft.duplicateOf),
+          register: async () => {
+            const created = await createHistoricalCountryFromDraft(
+              draft,
+              candidate.name,
+            )
+            addCreatedCountry(candidate, created)
+            await queryClient.invalidateQueries({
+              queryKey: qk.historicalCountries.all,
+            })
+          },
+        }
+      },
+    })
 
-  const handleSingleCreatePerson = async (
-    candidate: EventFormAssistUnmatchedPerson,
-  ) => {
-    const key = `person:${candidate.name}`
-    if (creatingCandidateKey) return
-    setCreatingCandidateKey(key)
-    try {
-      const created = await quickCreatePersonFromAi({
-        candidate,
-        eventTitle: title,
-        fallbackCountry: resolveFallbackCountryForSlot(candidate.side),
-      })
-      setPersonParticipants((prev) =>
-        prev.some((row) => row.personId === created.personId)
-          ? prev
-          : [
-              ...prev,
-              {
-                personId: created.personId,
-                name: created.displayName,
-                role: candidate.role ?? '',
-                note: candidate.note ?? '',
-                countryId: created.countryId,
-                historicalCountryId: created.historicalCountryId,
-                sideSlot: isValidSideSlot(candidate.side)
-                  ? candidate.side
-                  : null,
-              },
-            ],
-      )
-      setUnmatchedPersons((prev) =>
-        prev.filter((item) => item.name !== candidate.name),
-      )
-      await queryClient.invalidateQueries({ queryKey: qk.persons.all })
-      setDirty(true)
-      haptics.success()
-    } catch (err) {
-      haptics.error()
-      Alert.alert('인물 AI 생성 실패', formatErrorMessage(err))
-    } finally {
-      setCreatingCandidateKey(null)
-    }
-  }
+  const reviewPerson = (candidate: EventFormAssistUnmatchedPerson) =>
+    setReviewTarget({
+      question: '이 인물을 등록할까요?',
+      name: candidate.name,
+      prepare: async () => {
+        const { payload, countryName } = await draftPersonFromAi({
+          candidate,
+          eventTitle: title,
+          fallbackCountry: resolveFallbackCountryForSlot(candidate.side),
+        })
+        const inheritedCountry = countryParticipants.find(
+          (row) =>
+            row.id === (payload.historicalCountryId ?? payload.countryId),
+        )
+        return {
+          name: formatPersonDisplayName(payload),
+          facts: [
+            formatPersonLifespan({
+              birthEra: payload.birth?.era,
+              birthYear: payload.birth?.year,
+              isBirthDateUnknown: payload.isBirthDateUnknown,
+              isBirthDateApproximate: payload.isBirthDateApproximate,
+              deathEra: payload.death?.era,
+              deathYear: payload.death?.year,
+              isDeathDateUnknown: payload.isDeathDateUnknown,
+              isDeathDateApproximate: payload.isDeathDateApproximate,
+              isAlive: payload.isAlive,
+            }),
+            countryName ?? inheritedCountry?.name,
+            payload.originalName,
+          ],
+          story: stripHtmlToPlain(payload.biography),
+          register: async () => {
+            addCreatedPerson(candidate, await createPersonFromPayload(payload))
+            await queryClient.invalidateQueries({ queryKey: qk.persons.all })
+          },
+        }
+      },
+    })
 
-  const handleSingleCreateUnit = async (
-    candidate: EventFormAssistUnmatchedMilitaryUnit,
-  ) => {
-    const key = `unit:${candidate.name}`
-    if (creatingCandidateKey) return
+  const reviewUnit = (candidate: EventFormAssistUnmatchedMilitaryUnit) => {
     const fallbackCountry = resolveFallbackCountryForSlot(candidate.side)
     if (
       !candidate.matchedCountryId &&
@@ -1195,45 +1215,25 @@ export default function EventFormScreen() {
       !fallbackCountry
     ) {
       Alert.alert(
-        '소속 국가 필요',
-        '먼저 참여 국가를 추가하거나 생성한 뒤 군부대를 생성해 주세요.',
+        '나라를 먼저 골라 주세요',
+        '부대는 어느 나라 소속인지 알아야 등록할 수 있습니다.',
       )
       return
     }
-    setCreatingCandidateKey(key)
-    try {
-      const created = await quickCreateMilitaryUnitFromAi({
-        candidate,
-        fallbackCountry,
-      })
-      setDeployedUnits((prev) =>
-        prev.some((row) => row.militaryUnitId === created.militaryUnitId)
-          ? prev
-          : [
-              ...prev,
-              {
-                militaryUnitId: created.militaryUnitId,
-                name: created.name,
-                countryName: candidate.countryName,
-                role: candidate.role,
-                note: candidate.note,
-                sideSlot: isValidSideSlot(candidate.side)
-                  ? candidate.side
-                  : 'A',
-              },
-            ],
-      )
-      setUnmatchedUnits((prev) =>
-        prev.filter((item) => item.name !== candidate.name),
-      )
-      setDirty(true)
-      haptics.success()
-    } catch (err) {
-      haptics.error()
-      Alert.alert('군부대 생성 실패', formatErrorMessage(err))
-    } finally {
-      setCreatingCandidateKey(null)
-    }
+    setReviewTarget({
+      question: '이 부대를 등록할까요?',
+      name: candidate.name,
+      prepare: async () => ({
+        name: candidate.name,
+        facts: [candidate.countryName, candidate.originalName],
+        story: candidate.note,
+        register: async () =>
+          addCreatedUnit(
+            candidate,
+            await quickCreateMilitaryUnitFromAi({ candidate, fallbackCountry }),
+          ),
+      }),
+    })
   }
 
   const handleResetForm = () => {
@@ -1665,6 +1665,25 @@ export default function EventFormScreen() {
     },
   })
 
+  const askBatchCreate = () => {
+    const names = [
+      ...unmatchedCountries,
+      ...unmatchedPersons,
+      ...unmatchedUnits,
+    ].map((candidate) => candidate.name)
+    Alert.alert(
+      `${names.length}건을 모두 등록할까요?`,
+      `${names.join(', ')}\n\n내용은 AI가 채웁니다. 먼저 읽어 보려면 하나씩 + 를 눌러 주세요.`,
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '모두 등록',
+          onPress: () => void handleBatchCreateAllUnmatched(),
+        },
+      ],
+    )
+  }
+
   const handleSubmitPress = () => {
     if (!title.trim()) {
       goToStep('basic')
@@ -1698,6 +1717,34 @@ export default function EventFormScreen() {
       )
       return
     }
+    if (aiFilled.size > 0) {
+      const counts = [
+        countryParticipants.length > 0 && `나라 ${countryParticipants.length}곳`,
+        personParticipants.length > 0 && `인물 ${personParticipants.length}명`,
+        deployedUnits.length > 0 && `부대 ${deployedUnits.length}개`,
+        !isEdit && relatedEventsDraft.length > 0 &&
+          `이어진 사건 ${relatedEventsDraft.length}건`,
+        !isEdit && treatyDraft.mode === 'create' && '새 조약 1건',
+      ].filter(Boolean)
+      Alert.alert(
+        isEdit ? '이대로 저장할까요?' : '이대로 등록할까요?',
+        [
+          title.trim(),
+          counts.length > 0 ? `${counts.join(', ')}도 함께 들어갑니다.` : null,
+          'AI가 채운 내용이 있으니 한번 읽어 보세요.',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        [
+          { text: '더 볼게요', style: 'cancel' },
+          {
+            text: isEdit ? '저장' : '등록',
+            onPress: () => saveMutation.mutate(),
+          },
+        ],
+      )
+      return
+    }
     saveMutation.mutate()
   }
 
@@ -1711,6 +1758,7 @@ export default function EventFormScreen() {
       { text: '닫기', style: 'destructive', onPress: () => nav.back() },
     ])
   }
+  useBackPress(handleClose)
 
   if (isEdit && detailQuery.isLoading) {
     return (
@@ -1726,7 +1774,7 @@ export default function EventFormScreen() {
   const resolvedCover = resolveImageUrl(coverUrl)
   const totalUnmatchedCount =
     unmatchedCountries.length + unmatchedPersons.length + unmatchedUnits.length
-  const candidateBusy = Boolean(batchProgress || creatingCandidateKey)
+  const candidateBusy = Boolean(batchProgress)
   const saving = saveMutation.isPending || Boolean(batchProgress)
   const stepIndex = FORM_STEPS.findIndex((item) => item.key === step)
   const previousStep = FORM_STEPS[stepIndex - 1]
@@ -1838,6 +1886,7 @@ export default function EventFormScreen() {
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
       <FormStepHeader
+        steps={FORM_STEPS}
         step={step}
         aiLoading={aiLoading}
         onStep={goToStep}
@@ -2105,7 +2154,7 @@ export default function EventFormScreen() {
                     accessibilityRole="button"
                     disabled={candidateBusy}
                     hitSlop={8}
-                    onPress={() => void handleBatchCreateAllUnmatched()}
+                    onPress={askBatchCreate}
                   >
                     {batchProgress ? (
                       <ActivityIndicator
@@ -2200,7 +2249,6 @@ export default function EventFormScreen() {
                       name={candidate.name}
                       lines={[candidate.roleDescription]}
                       matches={candidate.possibleMatches}
-                      busy={creatingCandidateKey === `country:${candidate.name}`}
                       disabled={candidateBusy}
                       onMatch={(matchId) => {
                         const match = candidate.possibleMatches?.find(
@@ -2208,7 +2256,7 @@ export default function EventFormScreen() {
                         )
                         if (match) linkExistingCountry(candidate, match)
                       }}
-                      onAdd={() => void handleSingleCreateCountry(candidate)}
+                      onAdd={() => reviewCountry(candidate)}
                       onDismiss={() =>
                         setUnmatchedCountries((prev) =>
                           prev.filter((item) => item.name !== candidate.name),
@@ -2253,9 +2301,8 @@ export default function EventFormScreen() {
                       name={candidate.name}
                       tag={candidate.originalName}
                       lines={[candidate.role, candidate.note]}
-                      busy={creatingCandidateKey === `person:${candidate.name}`}
                       disabled={candidateBusy}
-                      onAdd={() => void handleSingleCreatePerson(candidate)}
+                      onAdd={() => reviewPerson(candidate)}
                       onDismiss={() =>
                         setUnmatchedPersons((prev) =>
                           prev.filter((item) => item.name !== candidate.name),
@@ -2284,9 +2331,8 @@ export default function EventFormScreen() {
                       name={candidate.name}
                       tag={candidate.countryName}
                       lines={[candidate.note]}
-                      busy={creatingCandidateKey === `unit:${candidate.name}`}
                       disabled={candidateBusy}
-                      onAdd={() => void handleSingleCreateUnit(candidate)}
+                      onAdd={() => reviewUnit(candidate)}
                       onDismiss={() =>
                         setUnmatchedUnits((prev) =>
                           prev.filter((item) => item.name !== candidate.name),
@@ -2317,55 +2363,25 @@ export default function EventFormScreen() {
                   placeholder="왜 일어났나요"
                 />
                 {sections.map((section, sectionIndex) => (
-                  <View
+                  <StorySection
                     key={section.id ?? `new-${sectionIndex}`}
-                    style={[
-                      styles.story,
-                      styles.storyDivider,
-                      { borderTopColor: colors.border.hairline },
-                    ]}
-                  >
-                    <View style={styles.sectionHead}>
-                      <View style={styles.flex}>
-                        <GrowingInput
-                          accessibilityLabel={`${sectionIndex + 1}번째 단락 제목`}
-                          value={section.title}
-                          onChangeText={(nextTitle) =>
-                            patchSection(sectionIndex, { title: nextTitle })
-                          }
-                          placeholder="단락 제목"
-                          style={styles.sectionTitle}
-                        />
-                      </View>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${section.title || '이 단락'} 빼기`}
-                        hitSlop={10}
-                        onPress={() => {
-                          setSections((prev) =>
-                            prev.filter((_, index) => index !== sectionIndex),
-                          )
-                          setDirty(true)
-                        }}
-                      >
-                        <Ionicons
-                          name="close"
-                          size={18}
-                          color={colors.text.muted}
-                        />
-                      </Pressable>
-                    </View>
-                    <GrowingInput
-                      accessibilityLabel={`${sectionIndex + 1}번째 단락 내용`}
-                      value={section.content}
-                      onChangeText={(nextContent) =>
-                        patchSection(sectionIndex, { content: nextContent })
-                      }
-                      placeholder="어떻게 흘러갔나요"
-                      minHeight={72}
-                      style={styles.storyText}
-                    />
-                  </View>
+                    order={sectionIndex + 1}
+                    title={section.title}
+                    content={section.content}
+                    contentPlaceholder="어떻게 흘러갔나요"
+                    onTitle={(nextTitle) =>
+                      patchSection(sectionIndex, { title: nextTitle })
+                    }
+                    onContent={(nextContent) =>
+                      patchSection(sectionIndex, { content: nextContent })
+                    }
+                    onRemove={() => {
+                      setSections((prev) =>
+                        prev.filter((_, index) => index !== sectionIndex),
+                      )
+                      setDirty(true)
+                    }}
+                  />
                 ))}
                 {kind === 'COLLECTION' ? (
                   <Text
@@ -2511,39 +2527,13 @@ export default function EventFormScreen() {
                     ))}
                   </View>
                 ) : null}
-                <View
-                  style={[
-                    styles.keywordInputRow,
-                    { backgroundColor: colors.bg.subtle },
-                  ]}
-                >
-                  <TextInput
-                    accessibilityLabel="키워드"
-                    value={keywordDraft}
-                    onChangeText={setKeywordDraft}
-                    placeholder="키워드 적기"
-                    placeholderTextColor={colors.text.muted}
-                    returnKeyType="done"
-                    onSubmitEditing={addKeyword}
-                    style={[styles.keywordInput, { color: colors.text.primary }]}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="키워드 넣기"
-                    onPress={addKeyword}
-                    hitSlop={8}
-                  >
-                    <Ionicons
-                      name="add-circle"
-                      size={26}
-                      color={
-                        keywordDraft.trim()
-                          ? colors.brand.primary
-                          : colors.border.strong
-                      }
-                    />
-                  </Pressable>
-                </View>
+                <AddTextRow
+                  label="키워드"
+                  placeholder="키워드 적기"
+                  value={keywordDraft}
+                  onChangeText={setKeywordDraft}
+                  onAdd={addKeyword}
+                />
               </DetailSection>
             </>
           ) : null}
@@ -2562,40 +2552,27 @@ export default function EventFormScreen() {
           ) : null}
         </ScrollView>
 
-        <View
-          style={[
-            styles.footer,
-            {
-              backgroundColor: colors.bg.elevated,
-              borderTopColor: colors.border.default,
-            },
-          ]}
-        >
-          {/* 고칠 때는 위에서 단계를 바로 고르므로 저장만 둔다 */}
-          {previousStep && !isEdit ? (
-            <View style={styles.flex}>
-              <SheetButton
-                tone="quiet"
-                label="이전"
-                onPress={() => goToStep(previousStep.key)}
-              />
-            </View>
-          ) : null}
-          <View style={styles.footerMain}>
-            {nextStep && !isEdit ? (
-              <SheetButton label="다음" onPress={() => goToStep(nextStep.key)} />
-            ) : (
-              <SheetButton
-                label={isEdit ? '저장' : '사건 등록'}
-                loading={saving}
-                onPress={handleSubmitPress}
-              />
-            )}
-          </View>
-        </View>
+        {/* 고칠 때는 위에서 단계를 바로 고르므로 저장만 둔다 */}
+        <FormStepFooter
+          onPrevious={
+            previousStep && !isEdit
+              ? () => goToStep(previousStep.key)
+              : undefined
+          }
+          onNext={
+            nextStep && !isEdit ? () => goToStep(nextStep.key) : undefined
+          }
+          submitLabel={isEdit ? '저장' : '사건 등록'}
+          saving={saving}
+          onSubmit={handleSubmitPress}
+        />
       </KeyboardRoom>
 
-      <EventAiSheet
+      <AiFillSheet
+        question="무슨 사건인가요?"
+        promptLabel="AI에게 물을 사건"
+        placeholder="사건 이름만 적거나, 읽던 글을 그대로 붙여 넣으세요"
+        examples={AI_EXAMPLES}
         visible={aiSheetOpen}
         loading={aiLoading}
         seedText={title}
@@ -2611,6 +2588,11 @@ export default function EventFormScreen() {
           goToStep('participants')
         }}
         onClose={() => setAiSheetOpen(false)}
+      />
+
+      <CandidateReviewSheet
+        target={reviewTarget}
+        onClose={() => setReviewTarget(null)}
       />
 
       <NationPicker
@@ -2648,45 +2630,6 @@ export default function EventFormScreen() {
         onClose={() => setPickerTarget(null)}
       />
     </SafeAreaView>
-  )
-}
-
-function StoryBlock({
-  label,
-  aiFilled,
-  first = false,
-  value,
-  onChangeText,
-  placeholder,
-}: {
-  label: string
-  aiFilled?: boolean
-  first?: boolean
-  value: string
-  onChangeText: (next: string) => void
-  placeholder: string
-}) {
-  const { colors } = useTheme()
-  return (
-    <View
-      style={[
-        styles.story,
-        !first && [
-          styles.storyDivider,
-          { borderTopColor: colors.border.hairline },
-        ],
-      ]}
-    >
-      <FieldLabel label={label} aiFilled={aiFilled} />
-      <GrowingInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        minHeight={48}
-        style={styles.storyText}
-      />
-    </View>
   )
 }
 
@@ -2764,11 +2707,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Space.lg,
     borderRadius: Radii.md,
   },
-  story: { gap: 6 },
-  storyDivider: { borderTopWidth: 1, paddingTop: 14 },
-  storyText: { fontSize: 15, lineHeight: 25 },
-  sectionHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  sectionTitle: { fontSize: 15, lineHeight: 22, fontWeight: '700' },
   linkedRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cover: { width: '100%', height: 170, borderRadius: Radii.md },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -2780,22 +2718,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: Radii.pill,
   },
-  keywordInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: Radii.md,
-    paddingLeft: 14,
-    paddingRight: 10,
-    height: 46,
-  },
-  keywordInput: { flex: 1, height: 46, fontSize: 15, outlineWidth: 0 },
   reset: { alignSelf: 'center', paddingVertical: 10 },
-  footer: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: Space.lg,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  footerMain: { flex: 2 },
 })

@@ -320,6 +320,7 @@ export interface CreatePersonPayload {
   isBirthDateApproximate?: boolean
   birthNote?: string | null
   birthPlaceText?: string | null
+  birthPlaceHistoricalLabel?: string | null
   death?: DateInfoPayload | null
   isDeathDateUnknown?: boolean
   isDeathDateApproximate?: boolean
@@ -328,6 +329,7 @@ export interface CreatePersonPayload {
   deathCause?: string | null
   deathNote?: string | null
   deathPlaceText?: string | null
+  deathPlaceHistoricalLabel?: string | null
   floruitEra?: Era | null
   floruitStartYear?: number | null
   floruitEndYear?: number | null
@@ -341,6 +343,7 @@ export interface CreatePersonPayload {
   nicknames?: {
     nickname: string
     type?: string
+    priority?: number
     reason?: string | null
   }[]
   sections?: {
@@ -348,6 +351,7 @@ export interface CreatePersonPayload {
     title: string
     content: string
     order?: number
+    sectionType?: string
   }[]
 }
 

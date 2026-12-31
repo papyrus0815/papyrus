@@ -73,7 +73,7 @@ import {
 } from '@/src/widgets/event-detail/participants.lib'
 import { SideCard } from '@/src/widgets/event-detail/side-card'
 import { SideMatchup } from '@/src/widgets/event-detail/side-matchup'
-import { DashedSlot } from '@/src/widgets/event-form/form-fields'
+import { DashedSlot } from '@/src/shared/ui/form-fields'
 import {
   getDomainVisual,
   Radii,

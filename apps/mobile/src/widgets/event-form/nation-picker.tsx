@@ -10,7 +10,7 @@ import { useTheme } from '@/src/shared/theme/theme-provider'
 import { EmptyState, SearchBar } from '@/src/shared/ui/primitives'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 import { CountryMark } from '@/src/widgets/event-detail/participant-rows'
-import { ChoiceChip, SheetButton } from './form-fields'
+import { ChoiceChip, SheetButton } from '@/src/shared/ui/form-fields'
 
 export interface PickedNation {
   id: string
@@ -28,6 +28,8 @@ function yearText(year: number): string {
 /** 나라를 카드로 늘어놓고 여럿을 한 번에 고른다. 사건 해를 알면 그때 있던 나라부터 */
 export function NationPicker({
   visible,
+  title = '어느 나라가 함께했나요?',
+  single = false,
   modernCountries,
   historicalCountries,
   pickedUids,
@@ -36,6 +38,9 @@ export function NationPicker({
   onClose,
 }: {
   visible: boolean
+  title?: string
+  /** 한 곳만 고른다 — 고르면 바로 닫힌다 */
+  single?: boolean
   modernCountries: Country[]
   historicalCountries: HistoricalCountry[]
   pickedUids: Set<string>
@@ -113,7 +118,7 @@ export function NationPicker({
       >
         <View style={styles.head}>
           <Text style={[Typography.titleXl, { color: colors.text.primary }]}>
-            어느 나라가 함께했나요?
+            {title}
           </Text>
           <SearchBar
             value={query}
@@ -182,6 +187,7 @@ export function NationPicker({
                     name: nation.name,
                     emoji: nation.emoji,
                   })
+                  if (single) onClose()
                 }}
                 style={[
                   styles.card,
@@ -218,8 +224,8 @@ export function NationPicker({
         />
         <View style={styles.foot}>
           <SheetButton
-            label={pickedUids.size > 0 ? `${pickedUids.size}곳 고름 · 완료` : '닫기'}
-            tone={pickedUids.size > 0 ? 'primary' : 'quiet'}
+            label={!single && pickedUids.size > 0 ? `${pickedUids.size}곳 고름 · 완료` : '닫기'}
+            tone={!single && pickedUids.size > 0 ? 'primary' : 'quiet'}
             onPress={onClose}
           />
         </View>

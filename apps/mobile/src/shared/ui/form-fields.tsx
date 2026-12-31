@@ -284,6 +284,50 @@ export function TextAddButton({
   )
 }
 
+/** 적고 더하기를 누르면 목록에 쌓이는 한 줄 */
+export function AddTextRow({
+  label,
+  placeholder,
+  value,
+  onChangeText,
+  onAdd,
+}: {
+  label: string
+  placeholder: string
+  value: string
+  onChangeText: (next: string) => void
+  onAdd: () => void
+}) {
+  const { colors } = useTheme()
+  return (
+    <View style={[styles.addRow, { backgroundColor: colors.bg.subtle }]}>
+      <TextInput
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.text.muted}
+        returnKeyType="done"
+        submitBehavior="submit"
+        onSubmitEditing={onAdd}
+        style={[styles.addInput, { color: colors.text.primary }]}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label} 넣기`}
+        onPress={onAdd}
+        hitSlop={8}
+      >
+        <Ionicons
+          name="add-circle"
+          size={26}
+          color={value.trim() ? colors.brand.primary : colors.border.strong}
+        />
+      </Pressable>
+    </View>
+  )
+}
+
 export function SheetButton({
   label,
   tone = 'primary',
@@ -393,6 +437,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dashedBody: { flex: 1, gap: 1 },
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: Radii.md,
+    paddingLeft: 14,
+    paddingRight: 10,
+    height: 46,
+  },
+  addInput: { flex: 1, height: 46, fontSize: 15, outlineWidth: 0 },
   sheetButton: {
     flexDirection: 'row',
     alignItems: 'center',

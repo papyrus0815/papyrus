@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
-import { BottomSheet } from '@/src/widgets/event-form/bottom-sheet'
+import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
 
 export function formatCenturyLabel(century: number): string {
   return century < 0 ? `기원전 ${Math.abs(century)}세기` : `${century}세기`

@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
-import { BottomSheet } from './bottom-sheet'
-import { ChoiceChip, GrowingInput, SheetButton } from './form-fields'
+import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
+import { ChoiceChip, GrowingInput, SheetButton } from '@/src/shared/ui/form-fields'
 import {
   OUTCOME_OPTIONS,
   SIDE_COLORS,

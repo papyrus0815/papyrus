@@ -5,26 +5,24 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space } from '@/src/shared/theme/tokens'
 
-export type FormStep = 'domain' | 'basic' | 'participants' | 'story'
-
-export const FORM_STEPS: { key: FormStep; label: string }[] = [
-  { key: 'domain', label: '분야' },
-  { key: 'basic', label: '기본' },
-  { key: 'participants', label: '참여' },
-  { key: 'story', label: '이야기' },
-]
+export interface FormStepItem<StepKey extends string> {
+  key: StepKey
+  label: string
+}
 
 /** 닫기 · 가운데 단계 · AI — 양옆 폭이 같아 단계가 늘 한가운데에 있다 */
-export function FormStepHeader({
+export function FormStepHeader<StepKey extends string>({
+  steps,
   step,
   aiLoading,
   onStep,
   onClose,
   onOpenAi,
 }: {
-  step: FormStep
+  steps: readonly FormStepItem<StepKey>[]
+  step: StepKey
   aiLoading: boolean
-  onStep: (next: FormStep) => void
+  onStep: (next: StepKey) => void
   onClose: () => void
   onOpenAi: () => void
 }) {
@@ -41,7 +39,7 @@ export function FormStepHeader({
         <Ionicons name="close" size={24} color={colors.text.primary} />
       </Pressable>
       <View style={[styles.steps, { backgroundColor: colors.bg.subtle }]}>
-        {FORM_STEPS.map((item) => {
+        {steps.map((item) => {
           const active = item.key === step
           return (
             <Pressable

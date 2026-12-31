@@ -38,38 +38,10 @@ import {
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
 import { StorySheet } from '@/src/widgets/event-detail/story-part'
 import { NativeFamilyTree } from '@/src/widgets/family-tree/native-family-tree'
+import { DEATH_TYPE_LABELS, NICKNAME_TYPE_LABELS } from '@/src/shared/lib/person-labels'
 import { Typography } from '@/src/shared/theme/tokens'
 
 type PersonTab = 'bio' | 'family' | 'tenure' | 'events'
-
-const DEATH_TYPE_LABELS: Record<string, string> = {
-  NATURAL: '자연사',
-  ILLNESS: '병사',
-  ASSASSINATION: '암살·피살',
-  EXECUTION: '처형·사형',
-  BATTLE: '전사',
-  ACCIDENT: '사고사',
-  SUICIDE: '자결·자살',
-  UNKNOWN: '사망유형 미상',
-  OTHER: '기타',
-}
-
-const NICKNAME_TYPE_LABELS: Record<string, string> = {
-  EPITHET: '이칭·별호',
-  TEMPLE_NAME: '묘호',
-  POSTHUMOUS_NAME: '시호',
-  COURTESY_NAME: '자(字)',
-  ART_NAME: '호(號)',
-  PEN_NAME: '필명',
-  HONORIFIC: '존칭',
-  COURT_TITLE: '궁호·관칭',
-  BIRTH_NAME: '아명·본명',
-  CHILDHOOD_NAME: '아명',
-  PSEUDONYM: '가명',
-  PET_NAME: '애칭',
-  PEJORATIVE: '멸칭',
-  OTHER: '별칭',
-}
 
 const AFFILIATION_LABELS: Record<string, string> = {
   CITIZENSHIP: '국적·신민',

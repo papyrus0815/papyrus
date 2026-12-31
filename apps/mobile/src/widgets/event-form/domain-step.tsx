@@ -12,7 +12,7 @@ import {
   Typography,
   getDomainBarColor,
 } from '@/src/shared/theme/tokens'
-import { ChoiceChip } from './form-fields'
+import { ChoiceChip } from '@/src/shared/ui/form-fields'
 
 /** 무슨 일이었는지 그림으로 고르는 첫 단계 */
 export function DomainStep({
