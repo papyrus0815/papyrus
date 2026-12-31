@@ -24,6 +24,7 @@ import type { EventOverviewNode } from '@/shared/api/event-overview'
 import { eventDateLabel } from '@/shared/lib/event-date-label'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { pathKeys } from '@/shared/router'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { InlineText } from '@/shared/ui/inline-edit/inline-text'
 import { Modal } from '@/shared/ui/modal'
 import { ModalBody, ModalCloseButton, ModalFooter } from '@/shared/ui/modal/modal.styles'
@@ -174,10 +175,15 @@ export function OverviewEventModal({
         })
         nextDesc = res.description?.trim() ?? null
       }
-      if (nextDesc) {
-        onSaveDescription(targetEventId, nextDesc)
-        notify.success('AI 개요 초안을 저장했습니다.')
-      }
+      if (!nextDesc) return
+      setAiFillingId(null)
+      const isConfirmed = await confirm({
+        title: `‘${event.title}’ 개요로 저장할까요?`,
+        message: nextDesc,
+        confirmLabel: '저장',
+      })
+      // 저장됐다는 알림은 저장을 맡은 쪽이 띄운다
+      if (isConfirmed) onSaveDescription(targetEventId, nextDesc)
     } catch (error) {
       notify.error(
         error instanceof Error
@@ -278,7 +284,7 @@ export function OverviewEventModal({
                   <span>
                     {isAiFilling
                       ? 'AI가 개요를 작성하는 중…'
-                      : 'AI로 개요 바로 채우기'}
+                      : 'AI로 개요 쓰기'}
                   </span>
                 </AiFillLeadBtn>
               </AiFillActionRow>

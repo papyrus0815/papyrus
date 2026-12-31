@@ -8,6 +8,7 @@ import { assistEventCollectionPlan } from '@/shared/api/event-collection-plan'
 import { syncEventSides } from '@/shared/api/event-sides'
 import { createEvent, updateEvent } from '@/shared/api/events'
 import { renderWithTheme } from '@/shared/test/render-with-theme'
+import { confirm } from '@/shared/ui/confirm-dialog'
 
 import { CollectionChildSuggestionsPanel } from './collection-child-suggestions-panel'
 
@@ -28,9 +29,14 @@ jest.mock('@/shared/api/invalidate-events', () => ({
   invalidateEventQueries: jest.fn(),
 }))
 
+jest.mock('@/shared/ui/confirm-dialog', () => ({
+  confirm: jest.fn(),
+}))
+
 describe('CollectionChildSuggestionsPanel', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    jest.mocked(confirm).mockResolvedValue(true)
   })
 
   it('추천된 빠진 하위 사건을 선택해 상위 참여국·국면 배정과 함께 일괄 등록한다', async () => {
@@ -132,6 +138,21 @@ describe('CollectionChildSuggestionsPanel', () => {
     // 두 번째 항목 선택 해제 → 1건만 등록
     const checkboxes = screen.getAllByRole('checkbox')
     fireEvent.click(checkboxes[1])
+
+    // 묻는 창에서 취소하면 아무것도 등록하지 않는다
+    jest.mocked(confirm).mockResolvedValueOnce(false)
+    fireEvent.click(
+      screen.getByRole('button', { name: '선택한 1건 일괄 등록' }),
+    )
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: '하위 사건 1건을 등록할까요?',
+          message: '올슈틴 성 방어전',
+        }),
+      ),
+    )
+    expect(mockedCreateEvent).not.toHaveBeenCalled()
 
     fireEvent.click(
       screen.getByRole('button', { name: '선택한 1건 일괄 등록' }),

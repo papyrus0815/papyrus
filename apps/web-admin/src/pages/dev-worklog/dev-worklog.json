@@ -1,5 +1,32 @@
 [
   {
+    "id": "wl-20261231-035",
+    "date": "2026-12-31",
+    "title": "AI가 찾은 것을 등록·저장하기 전에 먼저 묻기 (앱·웹)",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "단추를 누르면 AI가 만든 내용이 확인 없이 바로 저장되던 곳에 묻는 단계를 넣었다. 무엇이 들어가는지 보여 주고, 취소하면 아무것도 저장하지 않는다.",
+    "details": [
+      "앱·웹: 하위 사건을 등록하기 전에 사건 이름을 보여 주고 묻기",
+      "앱: AI가 찾은 나라·인물·부대의 +를 누르면 들어갈 내용을 먼저 읽는 창(CandidateReviewSheet)이 열리고, 이미 있는 나라면 잇기만 하기",
+      "앱: '모두 등록'과, AI로 채운 사건·인물의 등록·저장 전에 묻기 — '다음'을 두 번 눌러 그대로 등록되는 일도 막음",
+      "웹: 'AI로 요약 채우기'·'AI로 개요 쓰기'는 쓴 글을 보여 준 뒤 저장, 빈 곳 채우기의 일괄 생성도 이름을 보여 주고 묻기"
+    ],
+    "files": [
+      "apps/mobile/src/widgets/event-form/candidate-review-sheet.tsx",
+      "apps/mobile/src/features/event-ai/batch-create-candidates.ts",
+      "apps/mobile/app/event/form.tsx",
+      "apps/mobile/app/person/form.tsx",
+      "apps/mobile/src/widgets/event-detail/child-suggestions-sheet.tsx",
+      "apps/web-admin/src/pages/events/detail/components/collection-child-suggestions-panel.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-gap-fill-panel.tsx",
+      "apps/web-admin/src/pages/events/overview/overview-event-modal.tsx",
+      "apps/web-admin/src/widgets/event/event-inline-modal/event-inline-modal.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-032",
     "date": "2026-12-31",
     "title": "모바일 앱 — 인물 등록을 사건 등록처럼 네 단계로",

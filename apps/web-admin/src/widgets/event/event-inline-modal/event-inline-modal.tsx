@@ -37,6 +37,7 @@ import { eventDateLabel } from '@/shared/lib/event-date-label'
 import { getPersonDisplayName } from '@/shared/lib/person-display-name'
 import { glassCardMixin } from '@/shared/styles/mixins'
 import { Z_INDEX } from '@/shared/styles/z-index'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { LoadingBar } from '@/shared/ui/loading-bar'
 import { useModalBehavior } from '@/shared/ui/modal/use-modal-behavior.hook'
 import { notify } from '@/shared/ui/toast'
@@ -250,6 +251,13 @@ export function EventInlineModal({
                             .then(async (res) => {
                               const nextDesc = res.description?.trim()
                               if (!nextDesc) return
+                              setAiFillingId(null)
+                              const isConfirmed = await confirm({
+                                title: `‘${event.title}’ 요약으로 저장할까요?`,
+                                message: nextDesc,
+                                confirmLabel: '저장',
+                              })
+                              if (!isConfirmed) return
                               await updateEvent(targetId, { description: nextDesc })
                               await queryClient.invalidateQueries({
                                 queryKey: eventKeys.detail(targetId),

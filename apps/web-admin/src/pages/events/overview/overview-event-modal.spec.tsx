@@ -8,7 +8,11 @@ import { MemoryRouter } from 'react-router-dom'
 import type { EventOverviewNode } from '@/shared/api/event-overview'
 import { renderWithTheme } from '@/shared/test/render-with-theme'
 
+import { confirm } from '@/shared/ui/confirm-dialog'
+
 import { OverviewEventModal } from './overview-event-modal'
+
+jest.mock('@/shared/ui/confirm-dialog', () => ({ confirm: jest.fn() }))
 
 const event: EventOverviewNode = {
   id: 'marne',
@@ -97,19 +101,22 @@ it('걸러 둔 상태에선 표 번호와 걸린 집합 안 순서를 함께 말
   expect(screen.getByText('7번 · 걸린 5건 중 2')).toBeInTheDocument()
 })
 
-it('개요가 비어 있을 때 AI로 개요 바로 채우기를 누르면 생성된 개요를 저장한다', async () => {
-  const onGenerateAiDescription = jest
-    .fn()
-    .mockResolvedValue('1914년 9월 영·불 연합군이 마른강에서 독일군의 파리 진격을 저지한 회전이다.')
+it('AI가 쓴 개요는 보여 주고 물은 뒤에만 저장한다', async () => {
+  const draft = '1914년 9월 영·불 연합군이 마른강에서 독일군의 파리 진격을 저지한 회전이다.'
   const props = setup({
     event: { ...event, description: null },
-    onGenerateAiDescription,
+    onGenerateAiDescription: jest.fn().mockResolvedValue(draft),
   })
-  fireEvent.click(screen.getByRole('button', { name: /AI로 개요 바로 채우기/ }))
+  jest.mocked(confirm).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+
+  fireEvent.click(screen.getByRole('button', { name: /AI로 개요 쓰기/ }))
   await waitFor(() =>
-    expect(props.onSaveDescription).toHaveBeenCalledWith(
-      'marne',
-      '1914년 9월 영·불 연합군이 마른강에서 독일군의 파리 진격을 저지한 회전이다.',
-    ),
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ message: draft })),
+  )
+  expect(props.onSaveDescription).not.toHaveBeenCalled()
+
+  fireEvent.click(await screen.findByRole('button', { name: /AI로 개요 쓰기/ }))
+  await waitFor(() =>
+    expect(props.onSaveDescription).toHaveBeenCalledWith('marne', draft),
   )
 })

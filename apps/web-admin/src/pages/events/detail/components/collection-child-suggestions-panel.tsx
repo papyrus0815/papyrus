@@ -40,6 +40,7 @@ import {
   updateEvent,
 } from '@/shared/api/events'
 import { invalidateEventQueries } from '@/shared/api/invalidate-events'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { notify } from '@/shared/ui/toast'
 
 import { type EventPhase, formatPhasePoint } from './event-phase.lib'
@@ -237,6 +238,12 @@ export function CollectionChildSuggestionsPanel({
     if (submitting || loadingMore || pickedRows.length === 0 || hasBlankTitle) {
       return
     }
+    const isConfirmed = await confirm({
+      title: `하위 사건 ${pickedRows.length}건을 등록할까요?`,
+      message: pickedRows.map((row) => row.candidate.title.trim()).join(' · '),
+      confirmLabel: '등록',
+    })
+    if (!isConfirmed) return
     setSubmitting(true)
     const createdKeys = new Set<string>()
     const failures = new Map<string, string>()
