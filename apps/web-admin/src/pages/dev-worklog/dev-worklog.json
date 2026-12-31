@@ -1,5 +1,27 @@
 [
   {
+    "id": "wl-20261231-030",
+    "date": "2026-12-31",
+    "title": "나라 상세에 다른 계정의 옛 나라가 섞이던 것 수정",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "나라를 읽을 때 이어진 옛 나라를 계정 구분 없이 실어, 눌러도 열리지 않는 줄과 같은 이름이 두 번 나오던 것을 고쳤습니다.",
+    "details": [
+      "11개 나라에 다른 계정이 등록한 옛 나라 15건이 섞여 있었음(예: 프랑스의 '프랑스 왕국' 두 개)",
+      "나라 하나·목록·이어진 나라 목록 세 곳 모두 내 것과 공유 자료만 싣도록 통일",
+      "자료는 바꾸지 않음",
+      "시험 2개 추가"
+    ],
+    "files": [
+      "apps/api/src/libs/country/infrastructure/country.prisma.repository.ts",
+      "apps/api/src/libs/country/infrastructure/country.prisma.repository.spec.ts",
+      "apps/api/src/libs/country/application/country.service.ts",
+      "apps/api/src/libs/country/domain/country.repository.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-028",
     "date": "2026-12-31",
     "title": "AI 하위 사건 찾기 — 고쳐 쓰기·더 찾기·참고 자료 표시",

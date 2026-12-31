@@ -1,5 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common'
 import { PrismaService } from '@prisma/prisma.service'
+import { ownedOrShared } from '../../shared/account-scope'
 import { Country } from '../domain/country.entity'
 import {
   CountryRepository,
@@ -55,6 +56,14 @@ function compareByEffectiveStartDesc(
   return bMonth - aMonth || (b.startDay ?? 0) - (a.startDay ?? 0)
 }
 
+/** 다른 계정이 등록한 나라는 빼고 싣는다 — 눌러도 열리지 않는 줄이 섞이고 같은 이름이 두 번 보인다 */
+function visibleHistoricalConnections(accountId?: string) {
+  return {
+    where: { historicalCountry: ownedOrShared(accountId) },
+    include: { historicalCountry: true },
+  }
+}
+
 @Injectable()
 export class CountryPrismaRepository implements CountryRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -64,11 +73,7 @@ export class CountryPrismaRepository implements CountryRepository {
       where: accountId != null ? { accountId } : undefined,
       orderBy: { name: 'asc' },
       include: {
-        historicalConnections: {
-          include: {
-            historicalCountry: true,
-          },
-        },
+        historicalConnections: visibleHistoricalConnections(accountId),
       },
     })
     return countries.map((country) => this.toEntity(country))
@@ -80,21 +85,13 @@ export class CountryPrismaRepository implements CountryRepository {
         ? await this.prisma.country.findFirst({
             where: { id, accountId },
             include: {
-              historicalConnections: {
-                include: {
-                  historicalCountry: true,
-                },
-              },
+              historicalConnections: visibleHistoricalConnections(accountId),
             },
           })
         : await this.prisma.country.findUnique({
             where: { id },
             include: {
-              historicalConnections: {
-                include: {
-                  historicalCountry: true,
-                },
-              },
+              historicalConnections: visibleHistoricalConnections(accountId),
             },
           })
     const entity = country ? this.toEntity(country) : null
@@ -153,11 +150,13 @@ export class CountryPrismaRepository implements CountryRepository {
 
   async findHistoricalCountriesByModernCountryId(
     countryId: string,
+    accountId?: string,
   ): Promise<HistoricalCountrySimple[]> {
     const connections =
       await this.prisma.historicalCountryModernCountry.findMany({
         where: {
           modernCountryId: countryId,
+          historicalCountry: ownedOrShared(accountId),
         },
         include: {
           historicalCountry: true,

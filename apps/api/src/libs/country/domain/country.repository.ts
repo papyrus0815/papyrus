@@ -41,6 +41,7 @@ export interface CountryRepository {
   findByName(name: string, accountId?: string): Promise<Country | null>
   findHistoricalCountriesByModernCountryId(
     countryId: string,
+    accountId?: string,
   ): Promise<HistoricalCountrySimple[]>
   create(data: Omit<Country, 'id'>): Promise<Country>
   update(id: string, data: Partial<Omit<Country, 'id'>>): Promise<Country>

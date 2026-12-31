@@ -111,7 +111,10 @@ export class CountryService {
     accountId?: string,
   ): Promise<HistoricalCountrySimple[]> {
     await this.getCountryById(countryId, accountId)
-    return this.countries.findHistoricalCountriesByModernCountryId(countryId)
+    return this.countries.findHistoricalCountriesByModernCountryId(
+      countryId,
+      accountId,
+    )
   }
 
   /**
