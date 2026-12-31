@@ -16,6 +16,7 @@ import {
   FiClock,
   FiDownload,
   FiFlag,
+  FiHome,
   FiPlus,
   FiShield,
   FiUser,
@@ -59,7 +60,6 @@ import {
   getOrganizationCountryMemberships,
   getOrganizationMembers,
   getOrganizations,
-  isInternationalOrgType,
   ORGANIZATION_TYPE_LABEL,
   resolveOrganizationMembershipRoleAtYear,
 } from '@/shared/api/organizations'
@@ -105,6 +105,16 @@ import { OrganizationQuickCreateModal } from '@/widgets/organization/organizatio
 import { PersonGroupCreateModal } from '@/widgets/person/person-group-create-modal/person-group-create-modal'
 
 import {
+  existedAt,
+  isInScope,
+  lineupPlates,
+  type OrgPlate,
+  type OrgScope,
+  plateOfOrganization,
+  plateOfParty,
+  plateYears,
+} from '../lib/organization-lineup-model'
+import {
   ageLabel,
   couldTakePart,
   eventMomentOf,
@@ -114,6 +124,7 @@ import {
 } from '../lib/person-lineup-model'
 import { SIDE_SLOT_DOT } from '../lib/side-slot-dot'
 import { IdentityMeta, IdentityText, PersonFace } from './participant-identity'
+import { OrganizationLineup, OrgEmblem } from './organization-lineup'
 import { PersonLineup, PersonPortrait } from './person-lineup'
 import * as SF from './sides-field.styles'
 
@@ -259,9 +270,8 @@ export function CoreRecordsGroup({
   const [creatingOrgInitialName, setCreatingOrgInitialName] = useState('')
   const [expandedOptional, setExpandedOptional] = useState<EventFacetKey[]>([])
   const [orgQuickQuery, setOrgQuickQuery] = useState('')
-  const [activeOrgResultIndex, setActiveOrgResultIndex] = useState(0)
+  const [pointedOrgResultIndex, setActiveOrgResultIndex] = useState<number | null>(null)
   const [isOrgQuickDismissed, setIsOrgQuickDismissed] = useState(false)
-  const [isOrgSuggestionsExpanded, setIsOrgSuggestionsExpanded] = useState(false)
   const [electionQuickQuery, setElectionQuickQuery] = useState('')
   const [activeElectionResultIndex, setActiveElectionResultIndex] = useState(0)
   const [isElectionQuickDismissed, setIsElectionQuickDismissed] = useState(false)
@@ -336,26 +346,13 @@ export function CoreRecordsGroup({
 
   const [orgScopeFilter, setOrgScopeFilter] = useState<
     'orgs' | 'parties' | 'companies' | 'all'
-  >(() => (type === 'COMPANY' ? 'companies' : 'orgs'))
+  >(() => (type === 'COMPANY' ? 'companies' : 'all'))
   const [creatingCompanyOpen, setCreatingCompanyOpen] = useState(false)
   const [creatingPartyOpen, setCreatingPartyOpen] = useState(false)
 
   useEffect(() => {
-    setOrgScopeFilter(type === 'COMPANY' ? 'companies' : 'orgs')
+    setOrgScopeFilter(type === 'COMPANY' ? 'companies' : 'all')
   }, [type])
-
-  const matchesOrgScope = (orgType?: string | null) => {
-    if (orgScopeFilter === 'parties') return false
-    if (orgScopeFilter === 'companies') return orgType === 'COMPANY'
-    if (orgScopeFilter === 'orgs') {
-      return (
-        orgType !== 'COMPANY' &&
-        orgType !== 'POLITICAL_PARTY' &&
-        orgType !== 'GOVERNMENT_AGENCY'
-      )
-    }
-    return orgType !== 'POLITICAL_PARTY' && orgType !== 'GOVERNMENT_AGENCY'
-  }
 
   const partyQuickSearchQuery = useQuery({
     queryKey: ['political-parties', 'all-for-quick-search'],
@@ -363,6 +360,7 @@ export function CoreRecordsGroup({
     enabled:
       showOrganizations &&
       (orgScopeFilter === 'parties' ||
+        orgScopeFilter === 'all' ||
         (drafts.politicalParties?.length ?? 0) > 0),
     staleTime: 60_000,
   })
@@ -374,142 +372,162 @@ export function CoreRecordsGroup({
       showOrganizations &&
       (orgQuickQuery.trim().length >= 1 ||
         drafts.organizations.length > 0 ||
-        personContext?.fromYear != null ||
+        personContext != null ||
         type === 'SUMMIT' ||
         domain === 'DIPLOMACY'),
     staleTime: 60_000,
   })
 
-  const orgTypeById = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const org of orgQuickSearchQuery.data ?? []) {
-      if (org.type) map.set(org.id, org.type)
-    }
-    return map
-  }, [orgQuickSearchQuery.data])
-
-  const suggestedOrganizations = useMemo(() => {
-    const allOrgs = orgQuickSearchQuery.data ?? []
-    if (allOrgs.length === 0) return []
-    const isDiplomaticForumEvent =
-      orgScopeFilter !== 'companies' &&
-      (type === 'SUMMIT' || type === 'TREATY' || domain === 'DIPLOMACY')
-    const countryIds = new Set(
-      participants
-        .map((row) => row.countryId)
-        .filter((id): id is string => Boolean(id)),
-    )
-    const histCountryIds = new Set(
-      participants
-        .map((row) => row.historicalCountryId)
-        .filter((id): id is string => Boolean(id)),
-    )
-    if (
-      countryIds.size === 0 &&
-      histCountryIds.size === 0 &&
-      !isDiplomaticForumEvent
-    ) {
-      return []
-    }
-    const existingIds = new Set(drafts.organizations.map((org) => org.id))
-    return allOrgs
-      .filter(
-        (org) =>
-          !existingIds.has(org.id) &&
-          matchesOrgScope(org.type) &&
-          ((org.countryId && countryIds.has(org.countryId)) ||
-            (org.historicalCountryId &&
-              histCountryIds.has(org.historicalCountryId)) ||
-            (isDiplomaticForumEvent && isInternationalOrgType(org.type))),
-      )
-      .slice(0, 6)
-  }, [
-    orgQuickSearchQuery.data,
-    participants,
-    drafts.organizations,
-    type,
-    domain,
-    orgScopeFilter,
-  ])
+  const orgPlates = useMemo(
+    () => [
+      ...(orgQuickSearchQuery.data ?? []).map(plateOfOrganization),
+      ...(partyQuickSearchQuery.data ?? []).map(plateOfParty),
+    ],
+    [orgQuickSearchQuery.data, partyQuickSearchQuery.data],
+  )
+  const plateById = useMemo(() => new Map(orgPlates.map((plate) => [plate.id, plate])), [orgPlates])
+  const eventYear = personContext?.fromYear ?? null
+  const orgLineup = useMemo(
+    () =>
+      lineupPlates(orgPlates, {
+        scope: orgScopeFilter,
+        year: eventYear,
+        nationKeys: new Set(participants.map(participantKey)),
+        diplomatic: type === 'SUMMIT' || type === 'TREATY' || domain === 'DIPLOMACY',
+      }),
+    [orgPlates, orgScopeFilter, eventYear, participants, type, domain],
+  )
+  /** 고른 기구와 정당 — 저장되는 자리는 다르지만 화면에서는 같은 카드다 */
+  const chosenOrgs = [
+    ...(drafts.politicalParties ?? []).map((item) => ({ ...item, isParty: true })),
+    ...drafts.organizations.map((item) => ({ ...item, isParty: false })),
+  ]
+  const chosenOrgKey = chosenOrgs.map((item) => item.id).join()
+  const chosenOrgIds = useMemo(() => new Set(chosenOrgKey.split(',')), [chosenOrgKey])
+  const orgSlotOf = (id: string, isParty: boolean) =>
+    (isParty ? drafts.sides.politicalPartyAssignment : drafts.sides.organizationAssignment)?.[id]
+  const orgSideColor = (id: string, isParty: boolean) => {
+    const slot = orgSlotOf(id, isParty)
+    return slot ? SIDE_SLOT_DOT[slot] : null
+  }
 
   const quickOrgMatches = useMemo(() => {
     const needle = orgQuickQuery.trim().toLowerCase()
     if (!needle) return []
-    if (orgScopeFilter === 'parties') {
-      const existingPartyIds = new Set(
-        (drafts.politicalParties ?? []).map((p) => p.id),
-      )
-      return (partyQuickSearchQuery.data ?? [])
-        .filter(
-          (p) =>
-            !existingPartyIds.has(p.id) &&
-            (p.name.toLowerCase().includes(needle) ||
-              (p.shortName ?? '').toLowerCase().includes(needle) ||
-              (p.localName ?? '').toLowerCase().includes(needle)),
-        )
-        .slice(0, 6)
-        .map((p) => ({
-          id: p.id,
-          name: p.name,
-          shortName: p.shortName ?? null,
-          isParty: true as const,
-        }))
-    }
-    const existingIds = new Set(drafts.organizations.map((org) => org.id))
-    return (orgQuickSearchQuery.data ?? [])
+    const nationKeys = new Set(participants.map(participantKey))
+    const isFromParticipant = (plate: OrgPlate) => plate.nationKeys.some((key) => nationKeys.has(key))
+    return orgPlates
       .filter(
-        (org) =>
-          !existingIds.has(org.id) &&
-          matchesOrgScope(org.type) &&
-          (org.name.toLowerCase().includes(needle) ||
-            (org.shortName ?? '').toLowerCase().includes(needle)),
+        (plate) =>
+          !chosenOrgIds.has(plate.id) &&
+          isInScope(plate, orgScopeFilter) &&
+          `${plate.name} ${plate.shortName ?? ''}`.toLowerCase().includes(needle),
+      )
+      .sort(
+        (left, right) =>
+          Number(existedAt(left, eventYear) === false) -
+            Number(existedAt(right, eventYear) === false) ||
+          Number(isFromParticipant(right)) - Number(isFromParticipant(left)) ||
+          Number(existedAt(right, eventYear) === true) - Number(existedAt(left, eventYear) === true),
       )
       .slice(0, 6)
-      .map((org) => ({
-        id: org.id,
-        name: org.name,
-        shortName: org.shortName,
-        isParty: false as const,
-      }))
-  }, [
-    orgQuickQuery,
-    orgQuickSearchQuery.data,
-    partyQuickSearchQuery.data,
-    drafts.organizations,
-    drafts.politicalParties,
-    orgScopeFilter,
-  ])
+  }, [orgQuickQuery, orgPlates, chosenOrgIds, orgScopeFilter, eventYear, participants])
+  /* 그때 없던 곳은 Enter로 바로 들어가지 않는다 — 화살표로 짚거나 눌러야 들어간다 */
+  const firstLikelyOrg =
+    quickOrgMatches[0] && existedAt(quickOrgMatches[0], eventYear) !== false ? 0 : -1
+  const activeOrgResultIndex = Math.min(
+    pointedOrgResultIndex ?? firstLikelyOrg,
+    quickOrgMatches.length - 1,
+  )
 
-  const addQuickOrganization = (org: {
-    id: string
-    name: string
-    isParty?: boolean
-  }) => {
-    if (org.isParty || orgScopeFilter === 'parties') {
-      const currentParties = drafts.politicalParties ?? []
-      if (currentParties.some((item) => item.id === org.id)) return
-      playClickSound()
-      update({
-        politicalParties: [
-          ...currentParties,
-          { id: org.id, name: org.name, role: 'PRINCIPAL' as const },
-        ],
-      })
-      setOrgQuickQuery('')
-      setActiveOrgResultIndex(0)
-      return
-    }
-    if (drafts.organizations.some((item) => item.id === org.id)) return
+  const addQuickOrganization = (plate: OrgPlate) => {
+    if (chosenOrgIds.has(plate.id)) return
     playClickSound()
+    const entry = { id: plate.id, name: plate.name, role: 'PRINCIPAL' as const }
+    // 인물처럼 그 나라의 진영에 바로 선다 — 카드에서 바꿀 수 있다
+    const slot = hasSides
+      ? plate.nationKeys.map((key) => drafts.sides.assignment[key]).find(Boolean)
+      : undefined
+    const assignmentField = plate.isParty ? 'politicalPartyAssignment' : 'organizationAssignment'
     update({
-      organizations: [
-        ...drafts.organizations,
-        { id: org.id, name: org.name, role: 'PRINCIPAL' as const },
-      ],
+      ...(plate.isParty
+        ? { politicalParties: [...(drafts.politicalParties ?? []), entry] }
+        : { organizations: [...drafts.organizations, entry] }),
+      ...(slot
+        ? {
+            sides: {
+              ...drafts.sides,
+              [assignmentField]: { ...(drafts.sides[assignmentField] ?? {}), [plate.id]: slot },
+            },
+          }
+        : {}),
     })
     setOrgQuickQuery('')
-    setActiveOrgResultIndex(0)
+    setActiveOrgResultIndex(null)
   }
+  const patchOrganization = (
+    id: string,
+    isParty: boolean,
+    patch: { role?: EventOrganizationRole; roleDescription?: string },
+  ) => {
+    if (isParty) {
+      update({
+        politicalParties: (drafts.politicalParties ?? []).map((item) =>
+          item.id === id ? { ...item, ...patch } : item,
+        ),
+      })
+      return
+    }
+    update({
+      organizations: drafts.organizations.map((item) =>
+        item.id === id ? { ...item, ...patch } : item,
+      ),
+    })
+  }
+  const removeOrganization = (id: string, isParty: boolean) => {
+    playClickSound()
+    const field = isParty ? 'politicalPartyAssignment' : 'organizationAssignment'
+    const kept = Object.fromEntries(
+      Object.entries(drafts.sides[field] ?? {}).filter(([assignedId]) => assignedId !== id),
+    )
+    update({
+      ...(isParty
+        ? { politicalParties: (drafts.politicalParties ?? []).filter((item) => item.id !== id) }
+        : { organizations: drafts.organizations.filter((item) => item.id !== id) }),
+      ...(drafts.sides[field] ? { sides: { ...drafts.sides, [field]: kept } } : {}),
+    })
+  }
+  /** 현판을 다시 누르면 빠진다 — 적어 둔 글이 있으면 먼저 묻는다 */
+  const toggleLineupOrganization = async (plate: OrgPlate) => {
+    const chosen = chosenOrgs.find((item) => item.id === plate.id)
+    if (!chosen) {
+      addQuickOrganization(plate)
+      return
+    }
+    if (chosen.roleDescription?.trim()) {
+      const confirmed = await confirm({
+        title: `${chosen.name}을(를) 뺄까요?`,
+        message: '적어 둔 역할 설명도 함께 지워집니다.',
+        confirmLabel: '빼기',
+      })
+      if (!confirmed) return
+    }
+    removeOrganization(plate.id, plate.isParty)
+  }
+  const openOrgCreate = (kind: OrgScope, name: string) => {
+    playClickSound()
+    setCreatingOrgInitialName(name)
+    if (kind === 'companies') setCreatingCompanyOpen(true)
+    else if (kind === 'parties') setCreatingPartyOpen(true)
+    else setCreatingOrgOpen(true)
+    setOrgQuickQuery('')
+  }
+  /** 기관 설립·기업·당대회처럼 기구가 주인공인 사건만 인물보다 위에 둔다 */
+  const organizationsLead = (() => {
+    const organizationsAt = fieldFacets.indexOf('organizations')
+    const personsAt = fieldFacets.indexOf('persons')
+    return organizationsAt >= 0 && (personsAt < 0 || organizationsAt < personsAt)
+  })()
 
   const electionQuickSearchQuery = useQuery({
     queryKey: ['elections', 'all-for-quick-search'],
@@ -859,6 +877,352 @@ export function CoreRecordsGroup({
     }
   }
 
+  const orgScopeNoun =
+    orgScopeFilter === 'companies' ? '기업' : orgScopeFilter === 'parties' ? '정당' : '기구·조직'
+  const organizationsSection = showOrganizations && (
+    <S.FormRow data-core-record="organizations">
+      <S.FormLabel as="span">
+        {orgScopeFilter === 'companies' ? '관련 기업' : '기구·조직'}
+        <RecordOptionalTag>(선택)</RecordOptionalTag>
+      </S.FormLabel>
+      <S.FormField>
+        <OrgActionRow>
+          <QuickSearchAnchor
+            onBlur={(blurEvent) => {
+              if (!blurEvent.currentTarget.contains(blurEvent.relatedTarget as Node | null)) {
+                setIsOrgQuickDismissed(true)
+              }
+            }}
+          >
+            <SearchLeadIcon aria-hidden>
+              <FiHome size={14} />
+            </SearchLeadIcon>
+            <PersonSearchInput
+              type="search"
+              aria-label="기업·조직 빠른 검색"
+              placeholder={
+                orgScopeFilter === 'companies'
+                  ? '기업명 검색 후 Enter로 즉시 추가 (예: 삼성전자, 동인도회사)'
+                  : orgScopeFilter === 'parties'
+                    ? '정당명·약칭 검색 후 Enter로 즉시 추가 (예: SPD, KPD, 자민당)'
+                    : '기구·정당·기업 검색 후 Enter로 즉시 추가 (예: 유엔, SPD, 동인도회사)'
+              }
+              value={orgQuickQuery}
+              onFocus={() => setIsOrgQuickDismissed(false)}
+              onChange={(changeEvent) => {
+                setOrgQuickQuery(changeEvent.target.value)
+                setActiveOrgResultIndex(null)
+                setIsOrgQuickDismissed(false)
+              }}
+              onKeyDown={(keyEvent) => {
+                const count = quickOrgMatches.length
+                if (keyEvent.key === 'Escape' && orgQuickQuery) {
+                  keyEvent.preventDefault()
+                  setOrgQuickQuery('')
+                  setActiveOrgResultIndex(null)
+                } else if (count > 0 && keyEvent.key === 'ArrowDown') {
+                  keyEvent.preventDefault()
+                  setIsOrgQuickDismissed(false)
+                  setActiveOrgResultIndex((activeOrgResultIndex + 1) % count)
+                } else if (count > 0 && keyEvent.key === 'ArrowUp') {
+                  keyEvent.preventDefault()
+                  setIsOrgQuickDismissed(false)
+                  setActiveOrgResultIndex(
+                    activeOrgResultIndex <= 0 ? count - 1 : activeOrgResultIndex - 1,
+                  )
+                } else if (count > 0 && keyEvent.key === 'Enter') {
+                  keyEvent.preventDefault()
+                  const target = quickOrgMatches[activeOrgResultIndex]
+                  if (target) addQuickOrganization(target)
+                }
+              }}
+            />
+            {orgQuickQuery.trim() && !isOrgQuickDismissed && (
+              <QuickResultBox role="region" aria-label="기업·조직 빠른 검색 결과">
+                {quickOrgMatches.map((plate, plateIndex) => {
+                  const absent = existedAt(plate, eventYear) === false
+                  return (
+                    <QuickResultButton
+                      key={plate.id}
+                      type="button"
+                      $active={plateIndex === activeOrgResultIndex}
+                      onMouseEnter={() => {
+                        if (!absent) setActiveOrgResultIndex(plateIndex)
+                      }}
+                      onClick={() => addQuickOrganization(plate)}
+                    >
+                      <QuickResultIdentity>
+                        <OrgEmblem plate={plate} size={26} />
+                        <QuickResultName>{plate.name}</QuickResultName>
+                      </QuickResultIdentity>
+                      <QuickResultMeta>
+                        {[absent ? '그때는 없던 곳' : null, plate.typeLabel, plate.nation, plateYears(plate)]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </QuickResultMeta>
+                    </QuickResultButton>
+                  )
+                })}
+                {quickOrgMatches.length === 0 && (
+                  <QuickResultEmpty>
+                    {orgQuickSearchQuery.isFetching || partyQuickSearchQuery.isFetching
+                      ? '조직 검색 중…'
+                      : `‘${orgQuickQuery.trim()}’에 맞는 기관·조직이 없습니다.`}
+                  </QuickResultEmpty>
+                )}
+                {quickOrgMatches.length > 0 && firstLikelyOrg < 0 && (
+                  <QuickResultEmpty>
+                    모두 그때는 없던 곳입니다. Enter로는 들어가지 않으니 맞다면 눌러서 고르세요.
+                  </QuickResultEmpty>
+                )}
+                {(
+                  [
+                    ['orgs', '새 기구·조직으로 빠른 등록'],
+                    ['parties', '새 정당으로 등록'],
+                    ['companies', '새 기업으로 등록'],
+                  ] as const
+                )
+                  .filter(([kind]) => orgScopeFilter === 'all' || orgScopeFilter === kind)
+                  .map(([kind, createText]) => (
+                    <QuickResultCreateButton
+                      key={kind}
+                      type="button"
+                      onClick={() => openOrgCreate(kind, orgQuickQuery.trim())}
+                    >
+                      + &lsquo;{orgQuickQuery.trim()}&rsquo; {createText}
+                    </QuickResultCreateButton>
+                  ))}
+              </QuickResultBox>
+            )}
+            <SearchInsideButton type="button" onClick={() => setPicker('organizations')}>
+              {chosenOrgs.length > 0 ? `${orgScopeNoun} 더 추가` : `${orgScopeNoun} 고르기`}
+            </SearchInsideButton>
+          </QuickSearchAnchor>
+        </OrgActionRow>
+        <LineupHead>
+          <strong>
+            {eventYear != null
+              ? `${eventYear <= 0 ? `기원전 ${1 - eventYear}` : eventYear}년의 ${orgScopeNoun}`
+              : orgScopeNoun}
+          </strong>
+          <OrgRoleChipGroup
+            role="group"
+            aria-label="연결 대상 분류 선택"
+            style={{ marginLeft: 'auto' }}
+          >
+            {(
+              [
+                ['all', '전체'],
+                ['orgs', '기구·단체'],
+                ['parties', '정당'],
+                ['companies', '기업'],
+              ] as const
+            ).map(([scope, scopeLabel]) => (
+              <OrgRoleChipBtn
+                key={scope}
+                type="button"
+                $active={orgScopeFilter === scope}
+                aria-pressed={orgScopeFilter === scope}
+                onClick={() => {
+                  playClickSound()
+                  setOrgScopeFilter(scope)
+                }}
+              >
+                {scopeLabel}
+              </OrgRoleChipBtn>
+            ))}
+          </OrgRoleChipGroup>
+        </LineupHead>
+        <OrganizationLineup
+          main={orgLineup.main}
+          others={orgLineup.others}
+          chosenIds={chosenOrgIds}
+          colorOf={(plate) => orgSideColor(plate.id, plate.isParty)}
+          onToggle={(plate) => void toggleLineupOrganization(plate)}
+          onCreate={() => openOrgCreate(orgScopeFilter, '')}
+          createLabel={`새 ${orgScopeNoun} 등록`}
+          createAriaLabel={
+            orgScopeFilter === 'companies'
+              ? '새 기업 등록'
+              : orgScopeFilter === 'parties'
+                ? '새 정당 등록'
+                : '새 기관·조직 등록'
+          }
+          playClickSound={playClickSound}
+        />
+        {chosenOrgs.length > 0 && (
+          <>
+            <LineupHead>
+              <strong>고른 기구·조직 {chosenOrgs.length}</strong>
+            </LineupHead>
+            <CastGrid>
+              {chosenOrgs.map((organization) => {
+                const { id, name, isParty } = organization
+                const plate = plateById.get(id) ?? null
+                const isCompany = plate?.type === 'COMPANY'
+                const roleOption = ORGANIZATION_ROLE_OPTIONS.find(
+                  (option) => option.value === organization.role,
+                )
+                const isCoreRole = CORE_ORG_ROLES.some((option) => option.value === organization.role)
+                return (
+                  <CastCard key={id}>
+                    <CastHead>
+                      <CastIdentity>
+                        <OrgCastBoard
+                          style={
+                            {
+                              '--side': orgSideColor(id, isParty) ?? undefined,
+                              '--brand': plate?.brandColor ?? undefined,
+                            } as React.CSSProperties
+                          }
+                        >
+                          <OrgEmblem plate={plate} size={48} />
+                        </OrgCastBoard>
+                        <IdentityText>
+                          <RowName>{name}</RowName>
+                          {plate && (
+                            <IdentityMeta>
+                              <span>{plate.typeLabel}</span>
+                              {plate.nation && <span>{plate.nation}</span>}
+                              {plateYears(plate) && <span>{plateYears(plate)}</span>}
+                            </IdentityMeta>
+                          )}
+                        </IdentityText>
+                      </CastIdentity>
+                      <CastActions>
+                        {hasSides && (
+                          <InlineSideGroup role="group" aria-label={`${name} 진영 선택`}>
+                            {activeSideSlots.map((slot, slotIdx) => {
+                              const isAssigned = orgSlotOf(id, isParty) === slot
+                              return (
+                                <InlineSideBtn
+                                  key={slot}
+                                  type="button"
+                                  $active={isAssigned}
+                                  aria-pressed={isAssigned}
+                                  aria-label={`${name} ${slotIdx + 1}편 토글`}
+                                  onClick={() => {
+                                    playClickSound()
+                                    if (isParty) togglePartySideSlot(id, slot)
+                                    else toggleOrgSideSlot(id, slot)
+                                  }}
+                                >
+                                  {slotIdx + 1}편
+                                </InlineSideBtn>
+                              )
+                            })}
+                          </InlineSideGroup>
+                        )}
+                        <KitRemoveButton
+                          type="button"
+                          aria-label={`${name} 빼기`}
+                          onClick={() => removeOrganization(id, isParty)}
+                        >
+                          <FiX size={14} />
+                        </KitRemoveButton>
+                      </CastActions>
+                    </CastHead>
+                    <OrgRoleBar>
+                      <OrgRoleChipGroup role="group" aria-label={`${name} 빠른 역할 선택`}>
+                        {CORE_ORG_ROLES.map((option) => (
+                          <OrgRoleChipBtn
+                            key={option.value}
+                            type="button"
+                            aria-pressed={organization.role === option.value}
+                            aria-label={`${name} 역할 ${option.label} 선택`}
+                            title={`${option.label} — ${option.description}`}
+                            $active={organization.role === option.value}
+                            onClick={() => {
+                              playClickSound()
+                              patchOrganization(id, isParty, { role: option.value })
+                            }}
+                          >
+                            {option.label}
+                          </OrgRoleChipBtn>
+                        ))}
+                      </OrgRoleChipGroup>
+                      <RowSelect
+                        aria-label={`${name}의 역할`}
+                        value={isCoreRole ? '' : organization.role}
+                        $highlighted={!isCoreRole}
+                        onChange={(change) =>
+                          patchOrganization(id, isParty, {
+                            role: change.target.value as EventOrganizationRole,
+                          })
+                        }
+                      >
+                        {isCoreRole && (
+                          <option value="" disabled>
+                            다른 역할
+                          </option>
+                        )}
+                        {ORGANIZATION_ROLE_OPTIONS.filter(
+                          (option) => !CORE_ORG_ROLES.some((core) => core.value === option.value),
+                        ).map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </RowSelect>
+                      {roleOption?.description && (
+                        <OrgRoleHintText>{roleOption.description}</OrgRoleHintText>
+                      )}
+                    </OrgRoleBar>
+                    <RowRoleWrap>
+                      <CastTextarea
+                        aria-label={`${name} 역할 설명`}
+                        placeholder={
+                          isParty
+                            ? '이 사건에서 정당이 수행한 역할·입장 (선택)'
+                            : '이 사건에서 한 구체적 역할·활동 (선택 · 줄바꿈 가능)'
+                        }
+                        rows={1}
+                        value={organization.roleDescription ?? ''}
+                        onChange={(change) =>
+                          patchOrganization(id, isParty, { roleDescription: change.target.value })
+                        }
+                      />
+                    </RowRoleWrap>
+                    {!isParty && (
+                      <OrgImportRow>
+                        {onImportCountriesFromOrganization && !isCompany && plate?.memberCount !== 0 && (
+                          <button
+                            type="button"
+                            title={`${name} 회원국·파트너국을 사건 참여국으로 일괄 불러오기`}
+                            aria-label={`${name} 회원국 불러오기`}
+                            onClick={() => {
+                              playClickSound()
+                              void importOrganizationCountries(id, name)
+                            }}
+                          >
+                            <FiDownload size={12} aria-hidden />
+                            회원국 불러오기
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          title={`${name} 소속 인물(위원·역할)을 참여 인물로 불러오기`}
+                          aria-label={`${name} 소속 인물 불러오기`}
+                          onClick={() => {
+                            playClickSound()
+                            void importOrganizationMembers(id, name)
+                          }}
+                        >
+                          <FiUsers size={12} aria-hidden />
+                          소속 인물 불러오기
+                        </button>
+                      </OrgImportRow>
+                    )}
+                  </CastCard>
+                )
+              })}
+            </CastGrid>
+          </>
+        )}
+      </S.FormField>
+    </S.FormRow>
+  )
+
   return (
     <>
       {parentRecordsSlot && (
@@ -1120,630 +1484,7 @@ export function CoreRecordsGroup({
         </S.FormRow>
       )}
 
-      {showOrganizations && (
-        <S.FormRow data-core-record="organizations">
-          <S.FormLabel as="span">
-            {orgScopeFilter === 'companies' ? '관련 기업' : '기구·조직'}
-            <RecordOptionalTag>(선택)</RecordOptionalTag>
-          </S.FormLabel>
-          <S.FormField>
-            <PersonSuggestionBar
-              role="group"
-              aria-label="연결 대상 분류 선택"
-              style={{ marginBottom: 6 }}
-            >
-              <OrgRoleChipBtn
-                type="button"
-                $active={orgScopeFilter === 'orgs'}
-                aria-pressed={orgScopeFilter === 'orgs'}
-                onClick={() => setOrgScopeFilter('orgs')}
-              >
-                기구·협의체·조직
-              </OrgRoleChipBtn>
-              <OrgRoleChipBtn
-                type="button"
-                $active={orgScopeFilter === 'parties'}
-                aria-pressed={orgScopeFilter === 'parties'}
-                onClick={() => setOrgScopeFilter('parties')}
-              >
-                정당
-              </OrgRoleChipBtn>
-              <OrgRoleChipBtn
-                type="button"
-                $active={orgScopeFilter === 'companies'}
-                aria-pressed={orgScopeFilter === 'companies'}
-                onClick={() => setOrgScopeFilter('companies')}
-              >
-                기업
-              </OrgRoleChipBtn>
-              <OrgRoleChipBtn
-                type="button"
-                $active={orgScopeFilter === 'all'}
-                aria-pressed={orgScopeFilter === 'all'}
-                onClick={() => setOrgScopeFilter('all')}
-              >
-                전체
-              </OrgRoleChipBtn>
-            </PersonSuggestionBar>
-            {(drafts.politicalParties?.length ?? 0) > 0 && (
-              <RowList>
-                {(drafts.politicalParties ?? []).map((party) => (
-                  <OrgRow key={`party-${party.id}`} $role={party.role}>
-                    <PersonRowHeader>
-                      <RowName>
-                        <FiFlag
-                          size={13}
-                          aria-hidden
-                          style={{ marginRight: 5, verticalAlign: -1 }}
-                        />
-                        {party.name}
-                      </RowName>
-                      <PersonRowActions>
-                        {hasSides && (
-                          <InlineSideGroup
-                            role="group"
-                            aria-label={`${party.name} 진영 선택`}
-                          >
-                            {activeSideSlots.map((slot, slotIdx) => {
-                              const isAssigned =
-                                drafts.sides.politicalPartyAssignment?.[
-                                  party.id
-                                ] === slot
-                              return (
-                                <InlineSideBtn
-                                  key={slot}
-                                  type="button"
-                                  $active={isAssigned}
-                                  aria-pressed={isAssigned}
-                                  aria-label={`${party.name} ${slotIdx + 1}편 토글`}
-                                  onClick={() => {
-                                    playClickSound()
-                                    togglePartySideSlot(party.id, slot)
-                                  }}
-                                >
-                                  {slotIdx + 1}편
-                                </InlineSideBtn>
-                              )
-                            })}
-                          </InlineSideGroup>
-                        )}
-                        <KitRemoveButton
-                          type="button"
-                          aria-label={`${party.name} 빼기`}
-                          onClick={() => {
-                            const nextPartyAssign = {
-                              ...(drafts.sides.politicalPartyAssignment ?? {}),
-                            }
-                            delete nextPartyAssign[party.id]
-                            update({
-                              politicalParties: (
-                                drafts.politicalParties ?? []
-                              ).filter((item) => item.id !== party.id),
-                              sides: {
-                                ...drafts.sides,
-                                politicalPartyAssignment: nextPartyAssign,
-                              },
-                            })
-                          }}
-                        >
-                          <FiX size={14} />
-                        </KitRemoveButton>
-                      </PersonRowActions>
-                    </PersonRowHeader>
-                    <OrgRoleBar>
-                      <RowSelect
-                        aria-label={`${party.name} 역할`}
-                        value={party.role}
-                        onChange={(change) =>
-                          update({
-                            politicalParties: (
-                              drafts.politicalParties ?? []
-                            ).map((item) =>
-                              item.id === party.id
-                                ? {
-                                    ...item,
-                                    role: change.target
-                                      .value as EventOrganizationRole,
-                                  }
-                                : item,
-                            ),
-                          })
-                        }
-                      >
-                        {ORGANIZATION_ROLE_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </RowSelect>
-                    </OrgRoleBar>
-                    <RowRoleWrap>
-                      <RowRoleTextarea
-                        aria-label={`${party.name} 역할 설명`}
-                        placeholder="이 사건에서 정당이 수행한 역할·입장 메모 (선택)"
-                        rows={1}
-                        value={party.roleDescription ?? ''}
-                        onChange={(change) =>
-                          update({
-                            politicalParties: (
-                              drafts.politicalParties ?? []
-                            ).map((item) =>
-                              item.id === party.id
-                                ? {
-                                    ...item,
-                                    roleDescription: change.target.value,
-                                  }
-                                : item,
-                            ),
-                          })
-                        }
-                      />
-                    </RowRoleWrap>
-                  </OrgRow>
-                ))}
-              </RowList>
-            )}
-            {drafts.organizations.length > 0 && (
-              <RowList>
-                {drafts.organizations.map((organization) => {
-                  const isCompanyRow =
-                    orgTypeById.get(organization.id) === 'COMPANY'
-                  const coreOrgRoles: ReadonlyArray<{
-                    value: EventOrganizationRole
-                    label: string
-                    description: string
-                  }> = [
-                    {
-                      value: 'PRINCIPAL',
-                      label: '주체',
-                      description: '사건을 일으키거나 이끈 조직',
-                    },
-                    {
-                      value: 'PARTICIPANT',
-                      label: '참여',
-                      description: '사건에 함께한 조직',
-                    },
-                    {
-                      value: 'FOUNDED',
-                      label: '설립',
-                      description: '이 사건으로 세워진 조직',
-                    },
-                    {
-                      value: 'DISSOLVED',
-                      label: '해산·폐업',
-                      description: '이 사건으로 없어진 조직',
-                    },
-                    {
-                      value: 'VICTIM',
-                      label: '피해',
-                      description: '사건으로 손해를 본 조직',
-                    },
-                  ]
-                  const isCoreOrgRole = coreOrgRoles.some(
-                    (roleOption) => roleOption.value === organization.role,
-                  )
-                  const activeOrgOption = ORGANIZATION_ROLE_OPTIONS.find(
-                    (option) => option.value === organization.role,
-                  )
-                  return (
-                    <OrgRow key={organization.id} $role={organization.role}>
-                      <PersonRowHeader>
-                        <RowName>{organization.name}</RowName>
-                        <PersonRowActions>
-                          {hasSides && (
-                            <InlineSideGroup
-                              role="group"
-                              aria-label={`${organization.name} 진영 선택`}
-                            >
-                              {activeSideSlots.map((slot, slotIdx) => {
-                                const isAssigned =
-                                  drafts.sides.organizationAssignment?.[
-                                    organization.id
-                                  ] === slot
-                                return (
-                                  <InlineSideBtn
-                                    key={slot}
-                                    type="button"
-                                    $active={isAssigned}
-                                    aria-pressed={isAssigned}
-                                    aria-label={`${organization.name} ${slotIdx + 1}편 토글`}
-                                    onClick={() => {
-                                      playClickSound()
-                                      toggleOrgSideSlot(organization.id, slot)
-                                    }}
-                                  >
-                                    {slotIdx + 1}편
-                                  </InlineSideBtn>
-                                )
-                              })}
-                            </InlineSideGroup>
-                          )}
-                          {onImportCountriesFromOrganization && !isCompanyRow && (
-                            <SideNewGroupBtn
-                              type="button"
-                              title={`${organization.name} 회원국·파트너국을 사건 참여국으로 일괄 불러오기`}
-                              aria-label={`${organization.name} 회원국 불러오기`}
-                              onClick={() => {
-                                playClickSound()
-                                void importOrganizationCountries(
-                                  organization.id,
-                                  organization.name,
-                                )
-                              }}
-                            >
-                              회원국 불러오기
-                            </SideNewGroupBtn>
-                          )}
-                          <SideNewGroupBtn
-                            type="button"
-                            title={`${organization.name} 소속 인물(위원·역할)을 참여 인물로 불러오기`}
-                            aria-label={`${organization.name} 소속 인물 불러오기`}
-                            onClick={() => {
-                              playClickSound()
-                              void importOrganizationMembers(
-                                organization.id,
-                                organization.name,
-                              )
-                            }}
-                          >
-                            👥 인물 불러오기
-                          </SideNewGroupBtn>
-                          <KitRemoveButton
-                            type="button"
-                            aria-label={`${organization.name} 빼기`}
-                            onClick={() => {
-                              const nextOrgs = drafts.organizations.filter(
-                                (item) => item.id !== organization.id,
-                              )
-                              const currentOrgAssign =
-                                drafts.sides.organizationAssignment
-                              if (
-                                currentOrgAssign &&
-                                organization.id in currentOrgAssign
-                              ) {
-                                const nextOrgAssign = { ...currentOrgAssign }
-                                delete nextOrgAssign[organization.id]
-                                update({
-                                  organizations: nextOrgs,
-                                  sides: {
-                                    ...drafts.sides,
-                                    organizationAssignment: nextOrgAssign,
-                                  },
-                                })
-                              } else {
-                                update({ organizations: nextOrgs })
-                              }
-                            }}
-                          >
-                            <FiX size={14} />
-                          </KitRemoveButton>
-                        </PersonRowActions>
-                      </PersonRowHeader>
-                      <OrgRoleBar>
-                        <OrgRoleLabel>역할</OrgRoleLabel>
-                        <OrgRoleChipGroup
-                          role="group"
-                          aria-label={`${organization.name} 빠른 역할 선택`}
-                        >
-                          {coreOrgRoles.map((roleOption) => {
-                            const isRoleActive =
-                              organization.role === roleOption.value
-                            return (
-                              <OrgRoleChipBtn
-                                key={roleOption.value}
-                                type="button"
-                                aria-pressed={isRoleActive}
-                                aria-label={`${organization.name} 역할 ${roleOption.label} 선택`}
-                                title={`${roleOption.label} — ${roleOption.description}`}
-                                $active={isRoleActive}
-                                onClick={() => {
-                                  playClickSound()
-                                  update({
-                                    organizations: drafts.organizations.map(
-                                      (item) =>
-                                        item.id === organization.id
-                                          ? { ...item, role: roleOption.value }
-                                          : item,
-                                    ),
-                                  })
-                                }}
-                              >
-                                {roleOption.label}
-                              </OrgRoleChipBtn>
-                            )
-                          })}
-                        </OrgRoleChipGroup>
-                        <RowSelect
-                          aria-label={`${organization.name}의 역할`}
-                          value={organization.role}
-                          $highlighted={!isCoreOrgRole}
-                          onChange={(change) =>
-                            update({
-                              organizations: drafts.organizations.map((item) =>
-                                item.id === organization.id
-                                  ? {
-                                      ...item,
-                                      role: change.target
-                                        .value as EventOrganizationRole,
-                                    }
-                                  : item,
-                              ),
-                            })
-                          }
-                        >
-                          {ORGANIZATION_ROLE_OPTIONS.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </RowSelect>
-                        {activeOrgOption?.description && (
-                          <OrgRoleHintText>
-                            {activeOrgOption.description}
-                          </OrgRoleHintText>
-                        )}
-                      </OrgRoleBar>
-                      <RowRoleWrap>
-                        <RowRoleTextarea
-                          aria-label={`${organization.name} 역할 설명`}
-                          placeholder="이 사건에서 조직·기관이 한 구체적 역할·활동 메모 (선택 · 줄바꿈 가능)"
-                          rows={Math.min(
-                            4,
-                            Math.max(
-                              1,
-                              (organization.roleDescription ?? '').split('\n')
-                                .length,
-                              (organization.roleDescription ?? '').length > 52
-                                ? 2
-                                : 1,
-                            ),
-                          )}
-                          value={organization.roleDescription ?? ''}
-                          onChange={(change) =>
-                            update({
-                              organizations: drafts.organizations.map((item) =>
-                                item.id === organization.id
-                                  ? {
-                                      ...item,
-                                      roleDescription: change.target.value,
-                                    }
-                                  : item,
-                              ),
-                            })
-                          }
-                        />
-                        {Boolean(
-                          (organization.roleDescription ?? '').trim(),
-                        ) && (
-                          <PersonRolePresetBar>
-                            <PersonRoleClearBtn
-                              type="button"
-                              aria-label={`${organization.name} 역할 설명 비우기`}
-                              onClick={() => {
-                                playClickSound()
-                                update({
-                                  organizations: drafts.organizations.map(
-                                    (item) =>
-                                      item.id === organization.id
-                                        ? { ...item, roleDescription: '' }
-                                        : item,
-                                  ),
-                                })
-                              }}
-                            >
-                              비우기
-                            </PersonRoleClearBtn>
-                          </PersonRolePresetBar>
-                        )}
-                      </RowRoleWrap>
-                    </OrgRow>
-                  )
-                })}
-              </RowList>
-            )}
-            <OrgActionRow>
-              <QuickSearchAnchor
-                onBlur={(blurEvent) => {
-                  if (
-                    !blurEvent.currentTarget.contains(
-                      blurEvent.relatedTarget as Node | null,
-                    )
-                  ) {
-                    setIsOrgQuickDismissed(true)
-                  }
-                }}
-              >
-                <QuickSearchInput
-                  type="search"
-                  aria-label="기업·조직 빠른 검색"
-                  placeholder={
-                    orgScopeFilter === 'companies'
-                      ? '기업명 검색 후 Enter로 즉시 추가 (예: 삼성전자, 동인도회사)'
-                      : orgScopeFilter === 'parties'
-                        ? '정당명·약칭 검색 후 Enter로 즉시 추가 (예: SPD, KPD, 자민당)'
-                        : '기구·협의체·조직 검색 후 Enter로 즉시 추가 (예: 아세안, 쿼드, 유엔)'
-                  }
-                  value={orgQuickQuery}
-                  onFocus={() => setIsOrgQuickDismissed(false)}
-                  onChange={(changeEvent) => {
-                    setOrgQuickQuery(changeEvent.target.value)
-                    setActiveOrgResultIndex(0)
-                    setIsOrgQuickDismissed(false)
-                  }}
-                  onKeyDown={(keyEvent) => {
-                    if (keyEvent.key === 'ArrowDown') {
-                      if (quickOrgMatches.length > 0) {
-                        keyEvent.preventDefault()
-                        setIsOrgQuickDismissed(false)
-                        setActiveOrgResultIndex(
-                          (prev) => (prev + 1) % quickOrgMatches.length,
-                        )
-                      }
-                    } else if (keyEvent.key === 'ArrowUp') {
-                      if (quickOrgMatches.length > 0) {
-                        keyEvent.preventDefault()
-                        setIsOrgQuickDismissed(false)
-                        setActiveOrgResultIndex(
-                          (prev) =>
-                            (prev - 1 + quickOrgMatches.length) %
-                            quickOrgMatches.length,
-                        )
-                      }
-                    } else if (keyEvent.key === 'Enter') {
-                      if (quickOrgMatches.length > 0) {
-                        keyEvent.preventDefault()
-                        const target =
-                          quickOrgMatches[
-                            Math.min(
-                              activeOrgResultIndex,
-                              quickOrgMatches.length - 1,
-                            )
-                          ] ?? quickOrgMatches[0]
-                        addQuickOrganization(target)
-                      }
-                    } else if (keyEvent.key === 'Escape' && orgQuickQuery) {
-                      keyEvent.preventDefault()
-                      setOrgQuickQuery('')
-                      setActiveOrgResultIndex(0)
-                    }
-                  }}
-                />
-                {orgQuickQuery.trim() && !isOrgQuickDismissed && (
-                  <QuickResultBox
-                    role="region"
-                    aria-label="기업·조직 빠른 검색 결과"
-                  >
-                    {quickOrgMatches.length > 0 ? (
-                      quickOrgMatches.map((orgMatch, orgIdx) => (
-                        <QuickResultButton
-                          key={orgMatch.id}
-                          type="button"
-                          $active={orgIdx === activeOrgResultIndex}
-                          onMouseEnter={() => setActiveOrgResultIndex(orgIdx)}
-                          onClick={() => addQuickOrganization(orgMatch)}
-                        >
-                          <QuickResultName>+ 🏢 {orgMatch.name}</QuickResultName>
-                          {orgMatch.shortName && (
-                            <QuickResultMeta>{orgMatch.shortName}</QuickResultMeta>
-                          )}
-                        </QuickResultButton>
-                      ))
-                    ) : (
-                      <QuickResultEmpty>
-                        {orgQuickSearchQuery.isFetching
-                          ? '조직 검색 중…'
-                          : `‘${orgQuickQuery.trim()}’에 맞는 기관·조직이 없습니다.`}
-                      </QuickResultEmpty>
-                    )}
-                    <QuickResultCreateButton
-                      type="button"
-                      onClick={() => {
-                        playClickSound()
-                        if (orgScopeFilter === 'companies') {
-                          setCreatingOrgInitialName(orgQuickQuery.trim())
-                          setCreatingCompanyOpen(true)
-                        } else if (orgScopeFilter === 'parties') {
-                          setCreatingOrgInitialName(orgQuickQuery.trim())
-                          setCreatingPartyOpen(true)
-                        } else {
-                          setCreatingOrgInitialName(orgQuickQuery.trim())
-                          setCreatingOrgOpen(true)
-                        }
-                        setOrgQuickQuery('')
-                      }}
-                    >
-                      {orgScopeFilter === 'companies'
-                        ? `+ ‘${orgQuickQuery.trim()}’ 새 기업으로 등록`
-                        : orgScopeFilter === 'parties'
-                          ? `+ ‘${orgQuickQuery.trim()}’ 새 정당으로 등록`
-                          : `+ ‘${orgQuickQuery.trim()}’ 새 기구·조직으로 빠른 등록`}
-                    </QuickResultCreateButton>
-                  </QuickResultBox>
-                )}
-              </QuickSearchAnchor>
-              <GhostAddButton type="button" onClick={() => setPicker('organizations')}>
-                <FiPlus size={15} />
-                {orgScopeFilter === 'parties'
-                  ? (drafts.politicalParties?.length ?? 0) > 0
-                    ? '정당 더 추가'
-                    : '정당 고르기'
-                  : drafts.organizations.length > 0
-                    ? orgScopeFilter === 'companies'
-                      ? '기업 더 추가'
-                      : '기구·조직 더 추가'
-                    : orgScopeFilter === 'companies'
-                      ? '기업 고르기'
-                      : '기구·조직 고르기'}
-              </GhostAddButton>
-              <GhostAddButton
-                type="button"
-                aria-label={
-                  orgScopeFilter === 'companies'
-                    ? '새 기업 등록'
-                    : orgScopeFilter === 'parties'
-                      ? '새 정당 등록'
-                      : '새 기관·조직 등록'
-                }
-                onClick={() => {
-                  playClickSound()
-                  if (orgScopeFilter === 'companies') {
-                    setCreatingOrgInitialName('')
-                    setCreatingCompanyOpen(true)
-                  } else if (orgScopeFilter === 'parties') {
-                    setCreatingOrgInitialName('')
-                    setCreatingPartyOpen(true)
-                  } else {
-                    setCreatingOrgInitialName('')
-                    setCreatingOrgOpen(true)
-                  }
-                }}
-              >
-                <FiPlus size={15} />
-                {orgScopeFilter === 'companies'
-                  ? '새 기업 등록'
-                  : orgScopeFilter === 'parties'
-                    ? '새 정당 등록'
-                    : '새 기구·조직 등록'}
-              </GhostAddButton>
-            </OrgActionRow>
-            {suggestedOrganizations.length > 0 && (
-              <PersonSuggestionBar role="group" aria-label="참여국 추천 조직">
-                <OrgRoleLabel>추천 조직</OrgRoleLabel>
-                {(isOrgSuggestionsExpanded
-                  ? suggestedOrganizations
-                  : suggestedOrganizations.slice(0, 3)
-                ).map((candidate) => (
-                  <PersonRolePresetChip
-                    key={candidate.id}
-                    type="button"
-                    onClick={() => addQuickOrganization(candidate)}
-                  >
-                    + 🏢 {candidate.name}
-                  </PersonRolePresetChip>
-                ))}
-                {suggestedOrganizations.length > 3 && (
-                  <SuggestionMoreChip
-                    type="button"
-                    aria-label={
-                      isOrgSuggestionsExpanded
-                        ? '추천 조직 접기'
-                        : `추천 조직 ${suggestedOrganizations.length - 3}건 더 보기`
-                    }
-                    onClick={() => {
-                      playClickSound()
-                      setIsOrgSuggestionsExpanded((previous) => !previous)
-                    }}
-                  >
-                    {isOrgSuggestionsExpanded
-                      ? '접기'
-                      : `+${suggestedOrganizations.length - 3} 더 보기`}
-                  </SuggestionMoreChip>
-                )}
-              </PersonSuggestionBar>
-            )}
-          </S.FormField>
-        </S.FormRow>
-      )}
+      {organizationsLead && organizationsSection}
 
       {showPersons && (
         <PersonListField
@@ -1789,6 +1530,7 @@ export function CoreRecordsGroup({
 
       {!hasSides && militaryUnitsAside}
       {personsAside}
+      {!organizationsLead && organizationsSection}
 
       {(canExpandOrganizations || canExpandPersons) && (
         <OptionalRecordsStrip aria-label="추가 기록 열기">
@@ -5189,6 +4931,57 @@ const OrgRoleChipBtn = styled.button<{ $active: boolean }>`
   }
 `
 
+/** 카드에 바로 내놓는 역할 — 나머지는 '다른 역할'에 */
+const CORE_ORG_ROLES: ReadonlyArray<{
+  value: EventOrganizationRole
+  label: string
+  description: string
+}> = [
+  { value: 'PRINCIPAL', label: '주체', description: '사건을 일으키거나 이끈 조직' },
+  { value: 'PARTICIPANT', label: '참여', description: '사건에 함께한 조직' },
+  { value: 'FOUNDED', label: '설립', description: '이 사건으로 세워진 조직' },
+  { value: 'DISSOLVED', label: '해산·폐업', description: '이 사건으로 없어진 조직' },
+  { value: 'VICTIM', label: '피해', description: '사건으로 손해를 본 조직' },
+]
+
+/** 고른 기구의 휘장 자리 — 인물 카드의 초상과 같은 크기 */
+const OrgCastBoard = styled.span`
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 70px;
+  height: 80px;
+  margin: 2px;
+  border-radius: 12px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#26262a' : '#f3f4f7')};
+  box-shadow: 0 0 0 2px var(--side, ${({ theme }) => S.getC(theme).border.light});
+`
+
+const OrgImportRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
 /** 초상 줄·고른 인물 위의 작은 제목 줄 */
 const LineupHead = styled.div`
   display: flex;
@@ -5362,27 +5155,6 @@ const PersonSuggestionBar = styled.div`
   gap: 5px 6px;
   margin-top: 2px;
   font-size: 11.5px;
-`
-
-const SuggestionMoreChip = styled.button`
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 999px;
-  border: 1px dashed ${({ theme }) => theme.colors.border.default};
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-    border-color: ${({ theme }) => theme.colors.primary};
-  }
 `
 
 const PersonRoleClearBtn = styled.button`
@@ -5603,29 +5375,6 @@ const QuickSearchInput = styled.input`
     outline: none;
     border-color: ${({ theme }) => theme.colors.primary};
     box-shadow: none;
-  }
-`
-
-/* 진영 칸 밖(인물·조직 빠른 검색)에서도 쓰는 부품 */
-const SideNewGroupBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => S.activeInk(theme)};
   }
 `
 

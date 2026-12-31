@@ -582,7 +582,7 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     })
     fireEvent.focus(orgInput)
     fireEvent.change(orgInput, { target: { value: '자코뱅' } })
-    await screen.findByText('+ 🏢 자코뱅 클럽')
+    await screen.findByText('자코뱅 클럽')
     fireEvent.keyDown(orgInput, { key: 'Enter' })
 
     expect(onDraftsChange).toHaveBeenLastCalledWith(
@@ -935,6 +935,79 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     })
   })
 
+  it.each([
+    ['UPRISING', 'POLITICS', '인물이 먼저'],
+    ['INSTITUTION', 'SOCIETY', '기구가 먼저'],
+  ] as const)('%s 사건은 참여 인물과 기구·조직 가운데 %s — %s', (type, domain, expected) => {
+    const drafts = {
+      ...emptyRegisterFacetDrafts(),
+      organizations: [{ id: 'org-1', name: '공안위원회', role: 'PRINCIPAL' as const }],
+      persons: [{ personId: 'p-1', name: '로베스피에르' }],
+    }
+    renderGroup(
+      <CoreRecordsGroup
+        type={type}
+        domain={domain}
+        drafts={drafts}
+        onDraftsChange={jest.fn()}
+        participants={[]}
+        participantName={() => ''}
+        onAddCountryWithRole={jest.fn()}
+        onRemoveParticipant={jest.fn()}
+        eventTitle="순서"
+        playClickSound={jest.fn()}
+      />,
+    )
+    const persons = screen.getByRole('searchbox', { name: '참여 인물 빠른 검색' })
+    const organizations = screen.getByRole('searchbox', { name: '기업·조직 빠른 검색' })
+    const personsFirst = Boolean(
+      persons.compareDocumentPosition(organizations) & Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(personsFirst).toBe(expected === '인물이 먼저')
+  })
+
+  it('초상을 누르면 그 나라의 진영에 서고, 그때 어린아이였던 사람은 검색 Enter로 들어가지 않는다', async () => {
+    const { getAllPersons } = jest.requireMock('@/shared/api/persons') as {
+      getAllPersons: jest.Mock
+    }
+    getAllPersons.mockResolvedValue([
+      { id: 'p-ney', name: '미셸 네', birthEra: 'AD', birthYear: 1769, deathEra: 'AD', deathYear: 1815, countryId: 'c-fr' },
+      { id: 'p-louis', name: '루이 나폴레옹', birthEra: 'AD', birthYear: 1808, deathEra: 'AD', deathYear: 1873, countryId: 'c-fr' },
+    ])
+    const drafts = emptyRegisterFacetDrafts()
+    drafts.sides = { ...drafts.sides, assignment: { 'm:c-fr': 'B' } }
+    const onDraftsChange = jest.fn()
+    renderGroup(
+      <CoreRecordsGroup
+        type="BATTLE"
+        domain="MILITARY"
+        drafts={drafts}
+        onDraftsChange={onDraftsChange}
+        participants={[{ countryId: 'c-fr', role: 'PARTICIPANT' }]}
+        participantName={() => '프랑스'}
+        onAddCountryWithRole={jest.fn()}
+        onRemoveParticipant={jest.fn()}
+        eventTitle="워털루 전투"
+        startDate="1815-06-18"
+        playClickSound={jest.fn()}
+      />,
+    )
+
+    const portrait = await screen.findByRole('button', { name: '추천 인물 미셸 네 추가' })
+    expect(screen.queryByRole('button', { name: /추천 인물 루이 나폴레옹/ })).toBeNull()
+
+    const search = screen.getByRole('searchbox', { name: '참여 인물 빠른 검색' })
+    fireEvent.change(search, { target: { value: '나폴레옹' } })
+    expect(screen.getByText(/당시 7세 무렵/)).toBeInTheDocument()
+    fireEvent.keyDown(search, { key: 'Enter' })
+    expect(onDraftsChange).not.toHaveBeenCalled()
+
+    fireEvent.click(portrait)
+    const next = onDraftsChange.mock.lastCall?.[0]
+    expect(next.persons.map((person: { personId: string }) => person.personId)).toEqual(['p-ney'])
+    expect(next.sides.personAssignment).toEqual({ 'p-ney': 'B' })
+  })
+
   it('동시대·참여국 추천 인물 원클릭 추가, 인물 역할 비우기, 조약 인라인 빠른 검색 연결, 점프 이벤트 자동 펼침이 동작한다', async () => {
     const { getAllPersons } = jest.requireMock('@/shared/api/persons') as {
       getAllPersons: jest.Mock
@@ -1147,10 +1220,10 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     )
 
     const orgChip = await screen.findByRole('button', {
-      name: '+ 🏢 공안위원회',
+      name: '추천 조직 공안위원회 추가',
     })
     expect(
-      screen.queryByRole('button', { name: '+ 🏢 동인도회사' }),
+      screen.queryByRole('button', { name: '추천 조직 동인도회사 추가' }),
     ).not.toBeInTheDocument()
     fireEvent.click(orgChip)
     expect(drafts.organizations).toEqual([
