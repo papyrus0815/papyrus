@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
-import { dynastiesApi, qk } from '@/src/shared/api/endpoints'
+import { useRecordVisit } from '@/src/entities/recent/recent-store'
+import { dynastiesApi, entityGraphApi, qk } from '@/src/shared/api/endpoints'
 import { formatEraSpan } from '@/src/shared/lib/date'
 import { nav } from '@/src/shared/lib/nav'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
@@ -27,6 +28,9 @@ import {
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
 import { StorySheet } from '@/src/widgets/event-detail/story-part'
 
+/** 구성원은 인물 탭에 모두 있다 */
+const SHOWN_IN_TABS: ReadonlySet<string> = new Set(['person.dynasty'])
+
 type DynastyTab = 'overview' | 'rules' | 'members'
 
 export default function DynastyDetailScreen() {
@@ -44,6 +48,32 @@ export default function DynastyDetailScreen() {
     state.isBookmarked('dynasty', id ?? ''),
   )
   const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
+
+  // 구성원의 생몰은 이어진 기록에만 실려 온다
+  const connectionsQuery = useQuery({
+    queryKey: qk.entityGraph.connections('dynasty', id),
+    queryFn: () => entityGraphApi.getConnections('dynasty', id),
+    enabled: Boolean(id),
+  })
+  const memberSpans = new Map(
+    (connectionsQuery.data?.edges ?? []).map(({ target }) => [
+      target.id,
+      target.subtitle,
+    ]),
+  )
+
+  const visited = dynastyQuery.data
+  useRecordVisit(
+    visited
+      ? {
+          kind: 'dynasty',
+          id: visited.id,
+          title: visited.name,
+          subtitle: formatEraSpan(visited) ?? '가문',
+          imageUrl: visited.crestImageUrl || visited.thumbnailUrl,
+        }
+      : null,
+  )
 
   if (dynastyQuery.isLoading || dynastyQuery.isError || !dynastyQuery.data) {
     return (
@@ -93,7 +123,7 @@ export default function DynastyDetailScreen() {
           id: dynasty.id,
           title: dynasty.name,
           subtitle: span ?? `인물 ${dynasty.memberCount}명`,
-          badge: '왕조·가문',
+          badge: '가문',
           imageUrl: dynasty.crestImageUrl || dynasty.thumbnailUrl,
         })
       }
@@ -173,7 +203,11 @@ export default function DynastyDetailScreen() {
               title="아직 적힌 이야기가 없어요"
             />
           )}
-          <EntityConnectionsCard kind="dynasty" entityId={dynasty.id} />
+          <EntityConnectionsCard
+            kind="dynasty"
+            entityId={dynasty.id}
+            skipRelations={SHOWN_IN_TABS}
+          />
         </>
       ) : null}
 
@@ -228,6 +262,7 @@ export default function DynastyDetailScreen() {
                       />
                     }
                     title={memberName}
+                    meta={memberSpans.get(member.id)}
                     onPress={() => nav.toPersonDetail(member.id)}
                   />
                 )

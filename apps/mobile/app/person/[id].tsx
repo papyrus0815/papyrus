@@ -5,6 +5,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
+import { useRecentStore, useRecordVisit } from '@/src/entities/recent/recent-store'
 import { EventDomainMark } from '@/src/entities/event/event-card'
 import { formatPersonCountry } from '@/src/entities/person/person-country'
 import { personsApi, qk } from '@/src/shared/api/endpoints'
@@ -37,8 +38,8 @@ import {
   ScreenHeader,
 } from '@/src/shared/ui/primitives'
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
-import { StorySheet } from '@/src/widgets/event-detail/story-part'
 import { NativeFamilyTree } from '@/src/widgets/family-tree/native-family-tree'
+import { PersonStoryTab } from '@/src/widgets/person-detail/person-story-tab'
 import { DEATH_TYPE_LABELS, NICKNAME_TYPE_LABELS } from '@/src/shared/lib/person-labels'
 import { Typography } from '@/src/shared/theme/tokens'
 
@@ -104,10 +105,25 @@ export default function PersonDetailScreen() {
   const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
   const removeBookmark = useBookmarkStore((state) => state.removeBookmark)
 
+  const visited = detailQuery.data
+  useRecordVisit(
+    visited
+      ? {
+          kind: 'person',
+          id: visited.id,
+          title: formatPersonDisplayName(visited),
+          subtitle: formatPersonLifespan(visited),
+          imageUrl: visited.profileImageUrl,
+        }
+      : null,
+  )
+  const forgetVisit = useRecentStore((state) => state.forget)
+
   const deleteMutation = useMutation({
     mutationFn: () => personsApi.remove(id),
     onSuccess: async () => {
       removeBookmark('person', id)
+      forgetVisit('person', id)
       await queryClient.invalidateQueries({ queryKey: qk.persons.all })
       haptics.success()
       nav.back()
@@ -178,10 +194,6 @@ export default function PersonDetailScreen() {
           precision: person.deathDatePrecision,
           approximate: person.isDeathDateApproximate,
         })
-
-  const bioSections = [...(person.biographySections ?? [])].sort(
-    (left, right) => (left.order ?? 0) - (right.order ?? 0),
-  )
 
   const familyRows = [
     { role: '아버지', ref: person.father },
@@ -254,15 +266,6 @@ export default function PersonDetailScreen() {
   )
   const rulers = contemporariesQuery.data?.rulers ?? []
   const rulerWindow = contemporariesQuery.data?.meta.window
-
-  const storyParts = [
-    { key: 'biography', title: '생애', content: person.biography },
-    ...bioSections.map((section) => ({
-      key: section.id,
-      title: section.title || '이야기',
-      content: section.content,
-    })),
-  ].filter((part) => Boolean(part.content))
 
   const birthPlace = person.birthPlaceHistoricalLabel || person.birthPlaceText
   const deathDetail = [
@@ -395,15 +398,7 @@ export default function PersonDetailScreen() {
     >
       {activeTab === 'bio' ? (
         <>
-          {storyParts.length > 0 ? (
-            <StorySheet parts={storyParts} />
-          ) : (
-            <EmptyState
-              title="아직 적힌 생애가 없어요"
-              actionLabel="인물 수정"
-              onAction={() => nav.toPersonEdit(person.id)}
-            />
-          )}
+          <PersonStoryTab person={person}>
           {person.nicknames && person.nicknames.length > 0 ? (
             <DetailSection
               icon="pricetag-outline"
@@ -434,6 +429,7 @@ export default function PersonDetailScreen() {
               </View>
             </DetailSection>
           ) : null}
+          </PersonStoryTab>
         </>
       ) : null}
 

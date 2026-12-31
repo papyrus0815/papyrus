@@ -56,6 +56,7 @@ import type {
   HistoricalCountryFormAssistResponse,
   NotificationItem,
   Person,
+  PersonBiographyAssistResponse,
   PersonContemporariesResponse,
   PersonDetail,
   PersonFormAssistResponse,
@@ -796,6 +797,18 @@ export const aiApi = {
       method: 'POST',
       body: input,
       timeoutMs: 60000,
+    }),
+
+  assistPersonBiography: (input: {
+    personId: string
+    mode: 'write' | 'enrich'
+    focusPrompt?: string
+    preferredModel?: string
+  }) =>
+    httpRequest<PersonBiographyAssistResponse>('/ai/assist/person-biography', {
+      method: 'POST',
+      body: input,
+      timeoutMs: 100000,
     }),
 
   suggestCausalLinks: (input: { eventId: string; preferredModel?: string }) =>

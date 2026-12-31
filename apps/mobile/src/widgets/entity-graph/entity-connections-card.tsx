@@ -34,14 +34,14 @@ type SupportedSubjectKind =
 const TARGET_KIND_LABELS: Record<EntityConnectionTarget['kind'], string> = {
   person: '인물',
   event: '사건',
-  country: '현대국가',
-  historicalCountry: '역사국가',
-  dynasty: '왕조·가문',
-  organization: '조직·기관',
+  country: '오늘날 나라',
+  historicalCountry: '옛 나라',
+  dynasty: '가문',
+  organization: '기관',
   treaty: '조약',
   militaryUnit: '군부대',
   politicalParty: '정당',
-  personGroup: '인물집단',
+  personGroup: '인물 모임',
 }
 
 /** 얼굴이나 문장이 없는 것은 글자 대신 그림으로 보인다 */
@@ -132,12 +132,15 @@ export function EntityConnectionsCard({
   entityId,
   title = '이어진 기록',
   shownIds,
+  skipRelations,
 }: {
   kind: SupportedSubjectKind
   entityId: string
   title?: string
   /** 같은 화면의 다른 자리에 이미 나온 것 — 되풀이하지 않는다 */
   shownIds?: ReadonlySet<string>
+  /** 다른 탭이 이미 다 보여 주는 관계 */
+  skipRelations?: ReadonlySet<string>
 }) {
   const { colors } = useTheme()
   const [selectedKind, setSelectedKind] = useState<string>('ALL')
@@ -150,10 +153,14 @@ export function EntityConnectionsCard({
 
   const connections = useMemo(
     () =>
-      mergeByTarget(connectionsQuery.data?.edges ?? []).filter(
+      mergeByTarget(
+        (connectionsQuery.data?.edges ?? []).filter(
+          (edge) => !skipRelations?.has(edge.relation),
+        ),
+      ).filter(
         ({ target }) => !shownIds?.has(target.id),
       ),
-    [connectionsQuery.data, shownIds],
+    [connectionsQuery.data, shownIds, skipRelations],
   )
 
   const kindTabs = useMemo(() => {

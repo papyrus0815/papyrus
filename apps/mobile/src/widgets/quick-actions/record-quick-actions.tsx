@@ -13,7 +13,7 @@ import {
   type QuickActionTarget,
 } from '@/src/shared/lib/quick-actions-store'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
-import { getDomainVisual } from '@/src/shared/theme/tokens'
+import { getDomainVisual, getEventMarkDomain } from '@/src/shared/theme/tokens'
 import { ActionSheet } from '@/src/shared/ui/action-sheet'
 
 type BookmarkDraft = Omit<BookmarkEntry, 'key' | 'savedAt'>
@@ -32,6 +32,7 @@ function describe(target: QuickActionTarget): {
         title: event.title,
         subtitle: formatEventPeriod(event),
         badge: getDomainVisual(event.domain).label,
+        domain: getEventMarkDomain(event.domain, event.type),
         imageUrl: event.thumbnail,
       },
       detail: event.subtitle,

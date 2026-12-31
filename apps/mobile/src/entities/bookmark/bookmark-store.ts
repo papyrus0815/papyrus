@@ -11,6 +11,10 @@ export interface BookmarkEntry {
   subtitle?: string | null
   badge?: string | null
   imageUrl?: string | null
+  /** 나라면 국기 */
+  emoji?: string | null
+  /** 사건이면 분야 */
+  domain?: string | null
   savedAt: string
 }
 

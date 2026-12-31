@@ -1411,6 +1411,17 @@ export interface EventNarrativeAssistResponse {
   latencyMs: number
 }
 
+export interface PersonBiographyAssistResponse {
+  mode: 'write' | 'enrich'
+  sections: {
+    title: string
+    contentHtml: string
+    sectionType: 'life' | 'achievement' | 'evaluation' | 'anecdote' | 'narrative'
+  }[]
+  fallbackNotice?: string | null
+  errorDetail?: string | null
+}
+
 export interface RagCitationItem {
   refKey: string
   chunkId: string

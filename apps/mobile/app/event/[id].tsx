@@ -18,9 +18,11 @@ import { useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
+import { useRecentStore, useRecordVisit } from '@/src/entities/recent/recent-store'
 import { eventsApi, qk } from '@/src/shared/api/endpoints'
 import { formatErrorMessage, resolveImageUrl } from '@/src/shared/api/http'
 import {
+  formatEventDate,
   formatEventDuration,
   formatEventPeriod,
 } from '@/src/shared/lib/date'
@@ -78,12 +80,7 @@ import {
 } from '@/src/widgets/event-detail/participants.lib'
 import { SideCard } from '@/src/widgets/event-detail/side-card'
 import { SideMatchup } from '@/src/widgets/event-detail/side-matchup'
-import {
-  getDomainVisual,
-  Radii,
-  Space,
-  Typography,
-} from '@/src/shared/theme/tokens'
+import { getEventMarkDomain, getDomainVisual, Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
 type DetailTab = 'story' | 'actors' | 'timeline' | 'outcome' | 'context'
 
@@ -194,10 +191,24 @@ export default function EventDetailScreen() {
   const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
   const removeBookmark = useBookmarkStore((state) => state.removeBookmark)
 
+  useRecordVisit(
+    event
+      ? {
+          kind: 'event',
+          id: event.id,
+          title: event.title,
+          subtitle: formatEventDate(event.startDate, event.startDatePrecision),
+          domain: getEventMarkDomain(event.domain, event.type),
+        }
+      : null,
+  )
+  const forgetVisit = useRecentStore((state) => state.forget)
+
   const deleteMutation = useMutation({
     mutationFn: (withChildren: boolean) => eventsApi.remove(id, withChildren),
     onSuccess: async () => {
       removeBookmark('event', id)
+      forgetVisit('event', id)
       await queryClient.invalidateQueries({ queryKey: qk.events.all })
       haptics.success()
       nav.back()
@@ -637,6 +648,7 @@ export default function EventDetailScreen() {
                   title: event.title,
                   subtitle: period,
                   badge: domainVisual.label,
+                  domain: getEventMarkDomain(event.domain, event.type),
                   imageUrl: event.thumbnail,
                 })
               }}

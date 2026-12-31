@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useRecentStore } from '@/src/entities/recent/recent-store'
 import { accountApi, authApi } from '@/src/shared/api/endpoints'
 import {
   getApiBaseUrl,
@@ -10,6 +11,7 @@ import {
 } from '@/src/shared/api/http'
 import type { AccountMe } from '@/src/shared/api/types'
 import {
+  readLastVisitor,
   removeAccessToken,
   saveAccessToken,
   saveApiHostOverride,
@@ -87,6 +89,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch {
       // ignore me fetch failure right after login
     }
+    // 다른 사람이 들어오면 앞사람이 본 것을 보이지 않는다
+    const last = await readLastVisitor()
+    if (last && last.account !== account.trim()) useRecentStore.getState().clear()
     await saveLastVisitor({
       account: account.trim(),
       name: me?.displayName || account.trim(),

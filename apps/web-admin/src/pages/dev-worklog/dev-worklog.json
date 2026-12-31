@@ -1,5 +1,32 @@
 [
   {
+    "id": "wl-20261231-051",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 인물 글을 그 자리에서 고치고 AI로 쓰기, 방금 본 기록",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "인물 상세에서 생애와 단락을 바로 고치고 더하고, AI가 쓴 단락 중 고른 것만 담는다. 홈과 찾기에서 방금 본 기록으로 돌아간다.",
+    "details": [
+      "글 쓰는 화면을 사건과 인물이 함께 쓰는 부품(WritingPad)으로 분리",
+      "인물 저장에 수정 시각을 함께 보내, 그사이 다른 곳에서 고친 글을 덮지 않는다",
+      "방금 본 기록 20건을 휴대폰에만 남기고, 다른 계정으로 들어오면 비운다",
+      "가문·나라 개요에서 인물 탭과 겹치던 이어진 기록을 걷어 내고, 가문 인물 줄에 생몰을 적는다",
+      "책갈피는 꽂아 둔 종류만 거르기로 보이고 다른 목록과 같은 줄 모양으로",
+      "서버: 전기 AI가 줄바꿈을 글자로 적어 보내면 문단으로 나눈다"
+    ],
+    "files": [
+      "apps/mobile/src/widgets/person-detail",
+      "apps/mobile/src/shared/ui/writing-pad.tsx",
+      "apps/mobile/src/entities/recent",
+      "apps/mobile/src/widgets/home/recent-strip.tsx",
+      "apps/mobile/app/search.tsx",
+      "apps/mobile/app/bookmarks.tsx",
+      "apps/api/src/libs/ai/application/person-biography-assist.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-050",
     "date": "2026-12-31",
     "title": "모바일 앱 — 쓰인 병기를 AI로 찾기",

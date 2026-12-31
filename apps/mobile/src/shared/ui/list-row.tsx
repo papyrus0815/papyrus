@@ -16,6 +16,7 @@ export function ListRow({
   meta,
   detail,
   trailing,
+  action,
   saved = false,
   titleLines = 1,
   detailLines = 1,
@@ -28,6 +29,8 @@ export function ListRow({
   meta?: string | null
   detail?: string | null
   trailing?: string | null
+  /** 줄 끝에 따로 누르는 단추 */
+  action?: React.ReactNode
   saved?: boolean
   titleLines?: number
   detailLines?: number
@@ -95,6 +98,7 @@ export function ListRow({
           {trailing}
         </Text>
       ) : null}
+      {action}
     </Pressable>
   )
 }

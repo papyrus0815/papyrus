@@ -8,7 +8,9 @@ import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
 import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
 import { showDialog } from '@/src/shared/ui/dialog'
-import { SheetButton } from '@/src/shared/ui/form-fields'
+import { LineField, SheetButton } from '@/src/shared/ui/form-fields'
+
+const LONG_DETAIL = 200
 
 export interface AiPick {
   key: string
@@ -32,6 +34,7 @@ export function AiPicksSheet<Pick extends AiPick>({
   emptyText,
   confirmTitle,
   hint,
+  ask,
   load,
   apply,
   onClose,
@@ -42,26 +45,32 @@ export function AiPicksSheet<Pick extends AiPick>({
   confirmTitle: (count: number) => string
   /** 찾은 것 위에 한 줄로 알릴 말 */
   hint?: string
-  load: () => Promise<{ picks: Pick[]; notice: string | null }>
+  /** 있으면 바로 찾지 않고, 바라는 것을 먼저 묻는다 */
+  ask?: { label: string; placeholder: string; note: string; start: string }
+  /** focus — 먼저 물은 것에 적은 말 */
+  load: (focus: string) => Promise<{ picks: Pick[]; notice: string | null }>
   /** 담지 못한 것의 이름을 돌려준다 */
   apply: (picks: Pick[]) => Promise<string[]>
   onClose: () => void
 }) {
   const { colors } = useTheme()
+  const [asking, setAsking] = useState(ask !== undefined)
+  const [focus, setFocus] = useState('')
   const [picks, setPicks] = useState<Pick[] | null>(null)
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
   const [notice, setNotice] = useState<string | null>(null)
   const [applying, setApplying] = useState(false)
   const loadRef = useRef(load)
   const requestRef = useRef(0)
+  const focusRef = useRef('')
 
-  const find = useCallback(async () => {
+  const find = useCallback(async (wish: string) => {
     const requestId = requestRef.current + 1
     requestRef.current = requestId
     setPicks(null)
     setNotice(null)
     try {
-      const found = await loadRef.current()
+      const found = await loadRef.current(wish)
       if (requestRef.current !== requestId) return
       setPicks(found.picks)
       setNotice(found.notice)
@@ -80,11 +89,11 @@ export function AiPicksSheet<Pick extends AiPick>({
   }, [])
 
   useEffect(() => {
-    void find()
+    if (!asking) void find(focusRef.current)
     return () => {
       requestRef.current += 1
     }
-  }, [find])
+  }, [find, asking])
 
   const isBlocked = (pick: Pick) =>
     pick.requires !== undefined && !chosen.has(pick.requires)
@@ -125,7 +134,15 @@ export function AiPicksSheet<Pick extends AiPick>({
       title={title}
       onClose={onClose}
       footer={
-        picks === null ? null : chosenPicks.length > 0 || picks.length > 0 ? (
+        asking ? (
+          <SheetButton
+            label={ask?.start ?? ''}
+            onPress={() => {
+              focusRef.current = focus.trim()
+              setAsking(false)
+            }}
+          />
+        ) : picks === null ? null : chosenPicks.length > 0 || picks.length > 0 ? (
           <SheetButton
             label={chosenPicks.length > 0 ? `${chosenPicks.length}개 담기` : '담을 것을 골라 주세요'}
             loading={applying}
@@ -142,11 +159,25 @@ export function AiPicksSheet<Pick extends AiPick>({
             }
           />
         ) : (
-          <SheetButton label="다시 찾기" tone="quiet" onPress={() => void find()} />
+          <SheetButton label="다시 찾기" tone="quiet" onPress={() => void find(focusRef.current)} />
         )
       }
     >
-      {picks === null ? (
+      {asking && ask ? (
+        <>
+          <LineField
+            first
+            label={ask.label}
+            value={focus}
+            onChangeText={setFocus}
+            placeholder={ask.placeholder}
+          />
+          <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+            {keepWords(ask.note)}
+          </Text>
+        </>
+      ) : null}
+      {picks === null && !asking ? (
         <View style={styles.waiting}>
           <ActivityIndicator color={colors.brand.primary} />
           <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
@@ -226,7 +257,11 @@ export function AiPicksSheet<Pick extends AiPick>({
                       return next
                     })
                   }}
-                  style={[styles.row, blocked && styles.blocked]}
+                  style={[
+                    styles.row,
+                    (pick.detail?.length ?? 0) > LONG_DETAIL && styles.longRow,
+                    blocked && styles.blocked,
+                  ]}
                 >
                   {body}
                   <Ionicons
@@ -248,5 +283,7 @@ const styles = StyleSheet.create({
   waiting: { alignItems: 'center', gap: 8, paddingVertical: 36 },
   group: { paddingBottom: 2 },
   blocked: { opacity: 0.45 },
+  // 긴 글은 제목 옆에서 고른다
+  longRow: { alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
 })

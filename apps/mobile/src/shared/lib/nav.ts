@@ -8,6 +8,22 @@ function replaceHref(path: string) {
   router.replace(path as Href)
 }
 
+/** 상세 화면이 있는 기록의 종류 */
+export type RecordKind =
+  | 'event'
+  | 'person'
+  | 'country'
+  | 'historicalCountry'
+  | 'dynasty'
+
+const RECORD_PATHS: Record<RecordKind, string> = {
+  event: 'event',
+  person: 'person',
+  country: 'country',
+  historicalCountry: 'historical-country',
+  dynasty: 'dynasty',
+}
+
 export const nav = {
   back: () => {
     if (router.canGoBack()) {
@@ -26,6 +42,8 @@ export const nav = {
     ),
   toBookmarks: () => pushHref('/bookmarks'),
   toAiCopilot: () => pushHref('/ai-copilot'),
+  toRecord: (kind: RecordKind, id: string) =>
+    pushHref(`/${RECORD_PATHS[kind]}/${encodeURIComponent(id)}`),
   toEventDetail: (id: string, tab?: 'timeline') =>
     pushHref(`/event/${encodeURIComponent(id)}${tab ? `?tab=${tab}` : ''}`),
   /** 앞뒤 사건으로 옮겨 갈 때 — 뒤로 가기가 길게 쌓이지 않는다 */

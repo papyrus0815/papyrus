@@ -14,6 +14,7 @@ describe('person-biography-assist', () => {
     expect(htmlToPlainText('<p>가 &amp; 나</p><p>다<br/>라&nbsp;마</p>')).toBe(
       '가 & 나\n다\n라 마',
     )
+    expect(toParagraphHtml('첫째\\n\\n둘째')).toBe('<p>첫째</p><p>둘째</p>')
     expect(toParagraphHtml('첫 <문단>\n이어짐\n\n둘째')).toBe(
       '<p>첫 &lt;문단&gt;<br/>이어짐</p><p>둘째</p>',
     )

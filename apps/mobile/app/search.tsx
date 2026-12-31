@@ -12,6 +12,8 @@ import { useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
+import { useRecentStore } from '@/src/entities/recent/recent-store'
+import { RecordThumb } from '@/src/entities/recent/record-thumb'
 import { qk, searchApi } from '@/src/shared/api/endpoints'
 import type { EntitySearchItem } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
@@ -41,19 +43,22 @@ const TYPE_META: Record<
 > = {
   event: { label: '사건', navigable: true, group: 'event', icon: 'book-outline' },
   person: { label: '인물', navigable: true, group: 'person' },
-  country: { label: '현대국가', navigable: true, group: 'polity' },
-  historicalCountry: { label: '역사국가', navigable: true, group: 'polity' },
-  dynasty: { label: '왕조·가문', navigable: true, group: 'dynasty' },
+  country: { label: '오늘날 나라', navigable: true, group: 'polity' },
+  historicalCountry: { label: '옛 나라', navigable: true, group: 'polity' },
+  dynasty: { label: '가문', navigable: true, group: 'dynasty' },
   company: { label: '기업', navigable: false, group: 'all', icon: 'storefront-outline' },
   organization: { label: '조직', navigable: false, group: 'all', icon: 'business-outline' },
   militaryUnit: { label: '부대', navigable: false, group: 'all', icon: 'shield-outline' },
   politicalParty: { label: '정당', navigable: true, group: 'polity', icon: 'megaphone-outline' },
-  personGroup: { label: '인물집단', navigable: false, group: 'person', icon: 'people-outline' },
+  personGroup: { label: '인물 모임', navigable: false, group: 'person', icon: 'people-outline' },
 }
 
 export default function GlobalSearchScreen() {
   const { colors } = useTheme()
   const params = useLocalSearchParams<{ q?: string }>()
+
+  const recentRecords = useRecentStore((state) => state.items)
+  const clearRecents = useRecentStore((state) => state.clear)
 
   const [query, setQuery] = useState(params.q ?? '')
   const [debounced, setDebounced] = useState(params.q ?? '')
@@ -109,12 +114,14 @@ export default function GlobalSearchScreen() {
 
   const handleSelectItem = (item: EntitySearchItem) => {
     addSearchQuery(debounced)
-    if (item.type === 'event') nav.toEventDetail(item.id)
-    else if (item.type === 'person') nav.toPersonDetail(item.id)
-    else if (item.type === 'country') nav.toCountryDetail(item.id)
-    else if (item.type === 'historicalCountry')
-      nav.toHistoricalCountryDetail(item.id)
-    else if (item.type === 'dynasty') nav.toDynastyDetail(item.id)
+    if (
+      item.type === 'event' ||
+      item.type === 'person' ||
+      item.type === 'country' ||
+      item.type === 'historicalCountry' ||
+      item.type === 'dynasty'
+    )
+      nav.toRecord(item.type, item.id)
     else if (item.type === 'politicalParty' && item.countryId)
       nav.toCountryDetail(item.countryId)
   }
@@ -152,8 +159,8 @@ export default function GlobalSearchScreen() {
                 { key: 'all', label: '전체' },
                 { key: 'event', label: '사건' },
                 { key: 'person', label: '인물' },
-                { key: 'polity', label: '국가·정치체' },
-                { key: 'dynasty', label: '왕조' },
+                { key: 'polity', label: '나라' },
+                { key: 'dynasty', label: '가문' },
               ] as const
             ).map((tab) => {
               const count = categoryCounts[tab.key]
@@ -197,53 +204,74 @@ export default function GlobalSearchScreen() {
       </View>
 
       {debounced.length === 0 ? (
-        <View style={styles.historyContainer}>
-          {recentQueries.length > 0 ? (
-            <View style={styles.historyHeader}>
-              <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
-                최근에 찾은 말
-              </Text>
-              <Pressable onPress={clearSearchHistory} hitSlop={8}>
-                <Text style={[Typography.caption, { color: colors.text.muted }]}>
-                  모두 지우기
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
-
-          {recentQueries.length === 0 ? (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.history}
+        >
+          {recentQueries.length === 0 && recentRecords.length === 0 ? (
             <EmptyState
               title="무엇이 궁금하세요?"
               description="사건, 인물, 나라, 가문을 한 번에 찾아 드려요."
             />
-          ) : (
-            <View style={styles.chipGrid}>
-              {recentQueries.map((rq) => (
-                <View
-                  key={rq}
-                  style={[
-                    styles.historyChip,
-                    {
-                      backgroundColor: colors.bg.card,
-                      borderColor: colors.border.default,
-                    },
-                  ]}
-                >
-                  <Pressable onPress={() => setQuery(rq)}>
-                    <Text
-                      style={[Typography.caption, { color: colors.text.primary }]}
+          ) : null}
+          {recentQueries.length > 0 ? (
+            <View style={styles.historyBlock}>
+              <HistoryHeader title="최근에 찾은 말" onClear={clearSearchHistory} />
+              <View style={styles.chipGrid}>
+                {recentQueries.map((rq) => (
+                  <View
+                    key={rq}
+                    style={[
+                      styles.historyChip,
+                      {
+                        backgroundColor: colors.bg.card,
+                        borderColor: colors.border.default,
+                      },
+                    ]}
+                  >
+                    <Pressable
+                      accessibilityRole="button"
+                      hitSlop={6}
+                      onPress={() => setQuery(rq)}
                     >
-                      {rq}
-                    </Text>
-                  </Pressable>
-                  <Pressable onPress={() => removeSearchQuery(rq)} hitSlop={8}>
-                    <Ionicons name="close" size={14} color={colors.text.muted} />
-                  </Pressable>
-                </View>
+                      <Text
+                        style={[Typography.caption, { color: colors.text.primary }]}
+                      >
+                        {rq}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${rq} 지우기`}
+                      onPress={() => removeSearchQuery(rq)}
+                      hitSlop={8}
+                    >
+                      <Ionicons name="close" size={14} color={colors.text.muted} />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {recentRecords.length > 0 ? (
+            <View>
+              <View style={styles.historyBlock}>
+                <HistoryHeader title="방금 본 기록" onClear={clearRecents} />
+              </View>
+              {recentRecords.map((record, index) => (
+                <React.Fragment key={`${record.kind}:${record.id}`}>
+                  {index > 0 ? <RowDivider /> : null}
+                  <ListRow
+                    leading={<RecordThumb {...record} />}
+                    title={record.title}
+                    meta={record.subtitle}
+                    onPress={() => nav.toRecord(record.kind, record.id)}
+                  />
+                </React.Fragment>
               ))}
             </View>
-          )}
-        </View>
+          ) : null}
+        </ScrollView>
       ) : searchQuery.isLoading ? (
         <LoadingState label="기록을 찾고 있어요" />
       ) : (
@@ -288,6 +316,22 @@ export default function GlobalSearchScreen() {
   )
 }
 
+function HistoryHeader({ title, onClear }: { title: string; onClear: () => void }) {
+  const { colors } = useTheme()
+  return (
+    <View style={styles.historyHeader}>
+      <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
+        {title}
+      </Text>
+      <Pressable accessibilityRole="button" onPress={onClear} hitSlop={10}>
+        <Text style={[Typography.caption, { color: colors.text.muted }]}>
+          모두 지우기
+        </Text>
+      </Pressable>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   searchBoxWrap: {
@@ -305,11 +349,8 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     borderWidth: 1,
   },
-  historyContainer: {
-    paddingHorizontal: Space.lg,
-    paddingTop: Space.md,
-    gap: Space.md,
-  },
+  history: { paddingTop: Space.md, paddingBottom: 40, gap: Space.xl },
+  historyBlock: { paddingHorizontal: Space.lg, paddingBottom: 6, gap: Space.md },
   historyHeader: {
     flexDirection: 'row',
     alignItems: 'center',

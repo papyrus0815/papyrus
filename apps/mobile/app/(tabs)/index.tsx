@@ -40,6 +40,7 @@ import {
 } from '@/src/shared/ui/primitives'
 import { HomeStats } from '@/src/widgets/home/home-stats'
 import { NotificationSheet } from '@/src/widgets/home/notification-sheet'
+import { RecentStrip } from '@/src/widgets/home/recent-strip'
 import { TodayCard } from '@/src/widgets/home/today-card'
 import { WebRailDrawer } from '@/src/widgets/nav-drawer/web-rail-drawer'
 import {
@@ -366,6 +367,8 @@ export default function HomeScreen() {
             누구를, 무엇을 찾으세요?
           </Text>
         </Pressable>
+
+        <RecentStrip />
 
         {moreToday.length > 0 ? (
           <View style={styles.section}>

@@ -4,13 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
+import { useRecordVisit } from '@/src/entities/recent/recent-store'
 import {
   eventsApi,
   historicalCountriesApi,
   personsApi,
   qk,
 } from '@/src/shared/api/endpoints'
-import { formatStructuredDate } from '@/src/shared/lib/date'
+import { formatEraSpan, formatStructuredDate } from '@/src/shared/lib/date'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
@@ -35,6 +36,9 @@ import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connect
 import { StorySheet } from '@/src/widgets/event-detail/story-part'
 
 type HistCountryTab = 'overview' | 'events' | 'persons'
+
+/** 국적만으로 이어진 사람은 인물 탭에 모두 있다 */
+const SHOWN_IN_TABS: ReadonlySet<string> = new Set(['person.nationality'])
 
 export default function HistoricalCountryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -78,6 +82,19 @@ export default function HistoricalCountryDetailScreen() {
     state.isBookmarked('historicalCountry', id ?? ''),
   )
   const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
+
+  const visited = hcQuery.data
+  useRecordVisit(
+    visited
+      ? {
+          kind: 'historicalCountry',
+          id: visited.id,
+          title: visited.name,
+          subtitle: formatEraSpan(visited) ?? '옛 나라',
+          imageUrl: visited.thumbnailUrl,
+        }
+      : null,
+  )
 
   if (hcQuery.isLoading || hcQuery.isError || !hcQuery.data) {
     return (
@@ -132,7 +149,7 @@ export default function HistoricalCountryDetailScreen() {
           id: hc.id,
           title: hc.name,
           subtitle: span,
-          badge: '역사국가',
+          badge: '옛 나라',
           imageUrl: hc.thumbnailUrl,
         })
       }
@@ -202,7 +219,11 @@ export default function HistoricalCountryDetailScreen() {
             founded={statehoodQuery.data?.founded ?? []}
             dissolved={statehoodQuery.data?.dissolved ?? []}
           />
-          <EntityConnectionsCard kind="historicalCountry" entityId={hc.id} />
+          <EntityConnectionsCard
+            kind="historicalCountry"
+            entityId={hc.id}
+            skipRelations={SHOWN_IN_TABS}
+          />
         </>
       ) : null}
 

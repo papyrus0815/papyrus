@@ -26,7 +26,9 @@ export function formatStructuredDate(params: {
   const eraPrefix = era === 'BC' ? '기원전 ' : ''
   const y = `${eraPrefix}${Math.abs(year)}년`
 
-  if (precision === 'year') return `${prefix}${y}`
+  // 어림한 날이 1월 1일이면 해만 아는 것을 채워 둔 것이다
+  const yearOnly = precision === 'year' || (approximate && month === 1 && day === 1)
+  if (yearOnly) return `${prefix}${y}`
   if (precision === 'month') {
     return month ? `${prefix}${y} ${month}월` : `${prefix}${y}`
   }

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
+import { useRecordVisit } from '@/src/entities/recent/recent-store'
 import {
   countriesApi,
   eventsApi,
@@ -39,14 +40,17 @@ import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connect
 type CountryTab = 'overview' | 'events' | 'persons'
 type LinkedCountry = NonNullable<Country['historicalCountries']>[number]
 
-/** 웹 나라 상세와 같은 세 갈래 */
+/** 웹 나라 상세와 같은 세 갈래(직계 전신·역사 유산·구성 정치체)를 쉬운 말로 */
 const LINK_GROUPS = [
-  { kind: 'PREDECESSOR', title: '직계 전신', icon: 'git-commit-outline' },
-  { kind: 'HERITAGE', title: '역사 유산', icon: 'hourglass-outline' },
-  { kind: 'CONSTITUENT', title: '구성 정치체', icon: 'grid-outline' },
+  { kind: 'PREDECESSOR', title: '바로 앞 나라', icon: 'git-commit-outline' },
+  { kind: 'HERITAGE', title: '지나온 나라', icon: 'hourglass-outline' },
+  { kind: 'CONSTITUENT', title: '이 땅에 있던 나라', icon: 'grid-outline' },
 ] as const
 
 const LINKED_FIRST_VISIBLE = 12
+
+/** 국적만으로 이어진 사람은 인물 탭에 모두 있다 */
+const SHOWN_IN_TABS: ReadonlySet<string> = new Set(['person.nationality'])
 
 function groupLinkedCountries(linked: LinkedCountry[]) {
   const known = LINK_GROUPS.map((group) => ({
@@ -111,6 +115,20 @@ export default function CountryDetailScreen() {
   )
   const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
 
+  const visited = countryQuery.data
+  useRecordVisit(
+    visited
+      ? {
+          kind: 'country',
+          id: visited.id,
+          title: visited.name,
+          subtitle: '오늘날 나라',
+          imageUrl: visited.thumbnailUrl,
+          emoji: visited.flagEmoji,
+        }
+      : null,
+  )
+
   if (countryQuery.isLoading || countryQuery.isError || !countryQuery.data) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg.canvas }}>
@@ -139,9 +157,10 @@ export default function CountryDetailScreen() {
         toggleBookmark({
           kind: 'country',
           id: country.id,
-          title: nameWithFlag,
+          title: country.name,
+          emoji: country.flagEmoji,
           subtitle: country.capital ? `수도 ${country.capital}` : country.fullName,
-          badge: '현대국가',
+          badge: '오늘날 나라',
           imageUrl: country.thumbnailUrl,
         })
       }
@@ -268,7 +287,11 @@ export default function CountryDetailScreen() {
               title="아직 이어진 옛 나라가 없어요"
             />
           ) : null}
-          <EntityConnectionsCard kind="country" entityId={country.id} />
+          <EntityConnectionsCard
+            kind="country"
+            entityId={country.id}
+            skipRelations={SHOWN_IN_TABS}
+          />
         </>
       ) : null}
 

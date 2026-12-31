@@ -101,6 +101,8 @@ export function htmlToPlainText(html: string): string {
 /** 평문 → 문단 HTML(빈 줄로 문단, 줄바꿈은 br) */
 export function toParagraphHtml(text: string): string {
   return text
+    // 모델이 줄바꿈을 글자 '\\n'으로 적어 보내기도 한다
+    .replace(/\\r\\n|\\n/g, '\n')
     .split(/\n{2,}/)
     .map((chunk) => chunk.trim())
     .filter((chunk) => chunk.length > 0)
