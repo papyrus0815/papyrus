@@ -1,7 +1,6 @@
 import type {
   EventObservation,
   MetricDefinition,
-  SideWeapon,
   TerritoryMethod,
   TerritoryParty,
   TerritoryTransfer,
@@ -239,17 +238,4 @@ export function toTerritoryInput(row: TerritoryTransfer): TerritoryTransferInput
     geometry: row.geometry ?? null,
     note: row.note,
   }
-}
-
-export function describeWeapon(weapon: SideWeapon): string {
-  return [
-    weapon.quantity !== null
-      ? `${weapon.quantity.toLocaleString('ko-KR')}${weapon.kind === 'NAVAL_VESSEL' ? '척' : weapon.kind === 'WEAPON' ? '' : '대'}`
-      : null,
-    weapon.lost ? `손실 ${weapon.lost.toLocaleString('ko-KR')}` : null,
-    weapon.role,
-    weapon.deployedUnitName,
-  ]
-    .filter(Boolean)
-    .join(' · ')
 }

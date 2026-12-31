@@ -8,19 +8,14 @@ import type {
 import { eventsApi, qk } from '@/src/shared/api/endpoints'
 import { formatErrorMessage } from '@/src/shared/api/http'
 import type { EventItem } from '@/src/shared/api/types'
-import { toSignedYear } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
 import { DateLine, type HistoricalDateFieldValue } from '@/src/shared/ui/date-line'
 import { showDialog } from '@/src/shared/ui/dialog'
 import { LineField, SheetButton } from '@/src/shared/ui/form-fields'
+import { insertPhase, sortPhases, toPhaseInput } from './phase.lib'
 
 const toWhole = (text: string) => (Number(text) > 0 ? Number(text) : null)
-
-const toInput = (phase: EventPhaseItem): EventPhaseInput => {
-  const { order: _order, ...rest } = phase
-  return rest
-}
 
 /** 긴 사건을 나눈 한 장(章)을 적거나 고치는 아래 창 */
 export function PhaseSheet({
@@ -52,9 +47,7 @@ export function PhaseSheet({
     mutationFn: async (removing: boolean) => {
       // 목록째 보내므로 그사이 바뀐 국면을 지우지 않게 새로 읽는다
       const latest = await eventsApi.getById(event.id)
-      const phases = [...(latest.phases ?? [])]
-        .sort((left, right) => left.order - right.order)
-        .map(toInput)
+      const phases = sortPhases(latest.phases ?? []).map(toPhaseInput)
       if (removing)
         return eventsApi.syncPhases(
           event.id,
@@ -80,18 +73,7 @@ export function PhaseSheet({
           event.id,
           phases.map((phase) => (phase.id === editing.id ? input : phase)),
         )
-      // 새 국면은 시작한 때를 보고 제자리에 끼운다
-      const stamp = (phase: EventPhaseInput) =>
-        (toSignedYear(phase.startEra, phase.startYear) ?? Infinity) * 10000 +
-        (phase.startMonth ?? 0) * 100 +
-        (phase.startDay ?? 0)
-      const index = phases.findIndex((phase) => stamp(phase) > stamp(input))
-      return eventsApi.syncPhases(
-        event.id,
-        index < 0
-          ? [...phases, input]
-          : [...phases.slice(0, index), input, ...phases.slice(index)],
-      )
+      return eventsApi.syncPhases(event.id, insertPhase(phases, input))
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: qk.events.detail(event.id) })

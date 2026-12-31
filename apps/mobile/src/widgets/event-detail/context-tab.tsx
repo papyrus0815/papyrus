@@ -1,9 +1,7 @@
 import React, { useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { useQuery } from '@tanstack/react-query'
 import type { EventContextLink } from '@/src/shared/api/event-extras.types'
-import { eventsApi, qk } from '@/src/shared/api/endpoints'
 import type { EventItem, EventRelationItem } from '@/src/shared/api/types'
 import { formatEventPeriod, formatStructuredDate } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
@@ -167,13 +165,19 @@ export function ContextTab({
             ))}
           </View>
         ) : null}
-        <DashedSlot
-          icon="sparkles"
-          label="AI로 원인과 결과 찾기"
-          hint="무엇이 이 일을 불렀고 무엇으로 이어졌는지 찾아요"
-          onPress={onFindCauses}
-        />
+        {!relationsLoading && sortedRelations.length === 0 ? (
+          <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
+            {keepWords('아직 앞뒤가 비어 있어요. 무엇이 이 일을 불렀을까요?')}
+          </Text>
+        ) : null}
       </DetailSection>
+      <DashedSlot
+        card
+        icon="sparkles"
+        label="AI로 원인과 결과 찾기"
+        hint="무엇이 이 일을 불렀고 무엇으로 이어졌는지 찾아요"
+        onPress={onFindCauses}
+      />
 
       {event.treaties && event.treaties.length > 0 ? (
         <DetailSection
@@ -348,80 +352,6 @@ export function ContextTab({
         />
       ) : null}
     </View>
-  )
-}
-
-const DEPARTMENT_ROLE_LABELS: Record<string, string> = {
-  ISSUER: '발령·작성',
-  RECIPIENT: '수령·집행',
-  PRINCIPAL: '주체',
-  PARTICIPANT: '관여',
-}
-
-const CABINET_ROLE_LABELS: Record<string, string> = {
-  ORIGIN: '발단',
-  PARTY: '당사자',
-  MEDIATOR: '중재자',
-  AFFECTED: '영향받음',
-}
-
-/** 참여 탭의 기관과 내각 */
-export function AgenciesSection({ event }: { event: EventItem }) {
-  const { colors } = useTheme()
-  const departmentsQuery = useQuery({
-    queryKey: qk.events.departments(event.id),
-    queryFn: () => eventsApi.getDepartments(event.id),
-  })
-  const rows = [
-    ...(departmentsQuery.data ?? []).map((link) => ({
-      id: link.id,
-      name: link.department?.name ?? link.militaryUnit?.name ?? '이름 없는 기관',
-      facts: [
-        DEPARTMENT_ROLE_LABELS[link.role],
-        link.militaryUnit?.historicalCountry?.name ??
-          link.militaryUnit?.country?.name,
-      ],
-      note: link.roleDescription,
-    })),
-    ...(event.cabinetEvents ?? []).map((link) => ({
-      id: link.id,
-      name: link.cabinet?.name ?? '이름 없는 내각',
-      facts: ['내각', link.role ? CABINET_ROLE_LABELS[link.role] : null],
-      note: link.note,
-    })),
-  ]
-  if (rows.length === 0) return null
-  return (
-    <DetailSection icon="podium-outline" title="기관과 내각" count={rows.length}>
-      <View>
-        {rows.map((row, rowIndex) => (
-          <View
-            key={row.id}
-            style={[
-              styles.block,
-              rowIndex > 0 && [
-                styles.rowDivider,
-                { borderTopColor: colors.border.hairline },
-              ],
-            ]}
-          >
-            <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
-              {keepWords(row.name)}
-            </Text>
-            {row.facts.some(Boolean) ? (
-              <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                {row.facts.filter(Boolean).join(' · ')}
-              </Text>
-            ) : null}
-            {row.note ? (
-              <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
-                {keepWords(row.note)}
-              </Text>
-            ) : null}
-          </View>
-        ))}
-      </View>
-    </DetailSection>
   )
 }
 

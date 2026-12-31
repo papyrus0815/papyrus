@@ -13,13 +13,13 @@ import { nav } from '@/src/shared/lib/nav'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
+import { type AddTile, AddTiles } from '@/src/shared/ui/add-tiles'
 import { DetailSection } from '@/src/shared/ui/detail-section'
-import { DashedSlot } from '@/src/shared/ui/form-fields'
+import { showDialog } from '@/src/shared/ui/dialog'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 import { NumberSheet } from './number-sheet'
 import {
   buildSideMetricRows,
-  describeWeapon,
   formatBigNumber,
   getTerritoryMethodLabel,
   listMetricSubjects,
@@ -28,8 +28,8 @@ import { collectCountries, type SideMembers } from './participants.lib'
 import { CountryRow } from './participant-rows'
 import { describeNumberSources, NumberRow, SideNumbers } from './side-numbers'
 import { TerritorySheet } from './territory-sheet'
-
-const NO_WEAPONS: SideWeapon[] = []
+import { WeaponPicker, WeaponSheet, type WeaponTarget } from './weapon-sheet'
+import { WeaponsSection } from './weapons-section'
 
 /** 결과 — 얼마나 잃었고, 어느 땅이 넘어갔고, 무엇이 새로 생겼나 */
 export function OutcomeTab({
@@ -55,6 +55,8 @@ export function OutcomeTab({
   const [territorySheet, setTerritorySheet] = useState<{
     editing: TerritoryTransfer | null
   } | null>(null)
+  const [weaponPickerOpen, setWeaponPickerOpen] = useState(false)
+  const [weaponTarget, setWeaponTarget] = useState<WeaponTarget | null>(null)
 
   const subjects = listMetricSubjects(event, sideMembers)
   const sideRows = buildSideMetricRows(observations, sideMembers)
@@ -72,14 +74,67 @@ export function OutcomeTab({
   const statehood = countries.filter(
     (country) => country.role === 'FOUNDED' || country.role === 'DISSOLVED',
   )
-  const armedSides = sideMembers.filter(
-    (members) => (weapons[members.side.id] ?? NO_WEAPONS).length > 0,
+  const hasWeapons = sideMembers.some(
+    (members) => (weapons[members.side.id]?.length ?? 0) > 0,
   )
+  const hasNumbers = observations.length > 0 || Boolean(event.warCost)
+  const openWeaponPicker = () => {
+    if (sideMembers.length > 0) {
+      setWeaponPickerOpen(true)
+      return
+    }
+    showDialog(
+      '진영부터 나눠 볼까요?',
+      '병기는 어느 편이 썼는지와 함께 적어요. 아직 이 사건에는 나뉜 진영이 없어요.',
+      [
+        { text: '다음에요', style: 'cancel' },
+        {
+          text: '진영 나누기',
+          onPress: () => nav.toEventEdit(event.id, 'participants'),
+        },
+      ],
+    )
+  }
+  const emptyTiles: AddTile[] = [
+    ...(hasNumbers
+      ? []
+      : [
+          {
+            key: 'numbers',
+            icon: 'stats-chart-outline' as const,
+            label: '병력과 피해',
+            hint: '얼마나 모였고 얼마나 다쳤는지 숫자로 남겨요',
+            onPress: () => setNumberSheet({ editing: null }),
+          },
+        ]),
+    ...(territories.length > 0
+      ? []
+      : [
+          {
+            key: 'territory',
+            icon: 'map-outline' as const,
+            label: '넘어간 땅',
+            hint: '할양·병합·반환으로 주인이 바뀐 곳을 남겨요',
+            onPress: () => setTerritorySheet({ editing: null }),
+          },
+        ]),
+    ...(!hasWeapons && (sideMembers.length > 0 || event.domain === 'MILITARY')
+      ? [
+          {
+            key: 'weapons',
+            icon: 'construct-outline' as const,
+            label: '쓰인 병기',
+            hint: '누가 무엇을 얼마나 끌고 왔는지 남겨요',
+            onPress: openWeaponPicker,
+          },
+        ]
+      : []),
+  ]
   const divider = { borderTopColor: colors.border.hairline }
 
   return (
     <View style={styles.stack}>
-      {observations.length > 0 || event.warCost ? (
+      {hasNumbers ? (
         <DetailSection
           icon="stats-chart-outline"
           title="병력과 피해"
@@ -124,15 +179,7 @@ export function OutcomeTab({
             </Text>
           ) : null}
         </DetailSection>
-      ) : (
-        <DashedSlot
-          card
-          icon="stats-chart-outline"
-          label="병력과 피해 적기"
-          hint="얼마나 모였고 얼마나 다쳤는지 숫자로 남겨요"
-          onPress={() => setNumberSheet({ editing: null })}
-        />
-      )}
+      ) : null}
 
       {territories.length > 0 ? (
         <DetailSection
@@ -157,15 +204,7 @@ export function OutcomeTab({
             ))}
           </View>
         </DetailSection>
-      ) : (
-        <DashedSlot
-          card
-          icon="map-outline"
-          label="넘어간 땅 적기"
-          hint="할양·병합·반환으로 주인이 바뀐 곳을 남겨요"
-          onPress={() => setTerritorySheet({ editing: null })}
-        />
-      )}
+      ) : null}
 
       {statehood.length > 0 ? (
         <DetailSection icon="flag-outline" title="생기거나 사라진 나라">
@@ -289,42 +328,34 @@ export function OutcomeTab({
         </DetailSection>
       ) : null}
 
-      {armedSides.length > 0 ? (
-        <DetailSection icon="construct-outline" title="쓰인 병기">
-          {armedSides.map((members, sideIndex) => (
-            <View
-              key={members.side.id}
-              style={sideIndex > 0 ? [styles.divided, divider] : null}
-            >
-              <View style={styles.sideHead}>
-                <View style={[styles.dot, { backgroundColor: members.color }]} />
-                <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
-                  {members.side.name}
-                </Text>
-              </View>
-              {(weapons[members.side.id] ?? NO_WEAPONS).map((weapon) => (
-                <View key={weapon.id} style={styles.weapon}>
-                  <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
-                    {weapon.name}
-                    {describeWeapon(weapon) ? (
-                      <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                        {'  '}
-                        {keepWords(describeWeapon(weapon))}
-                      </Text>
-                    ) : null}
-                  </Text>
-                  {weapon.note ? (
-                    <Text style={[Typography.bodySm, { color: colors.text.secondary }]}>
-                      {keepWords(weapon.note)}
-                    </Text>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          ))}
-        </DetailSection>
+      {hasWeapons ? (
+        <WeaponsSection
+          sideMembers={sideMembers}
+          weapons={weapons}
+          onAdd={() => setWeaponPickerOpen(true)}
+          onEdit={(weapon) => setWeaponTarget({ kind: 'saved', weapon })}
+        />
       ) : null}
 
+      <AddTiles tiles={emptyTiles} />
+
+      {weaponPickerOpen ? (
+        <WeaponPicker
+          event={event}
+          sideMembers={sideMembers}
+          onPick={setWeaponTarget}
+          onClose={() => setWeaponPickerOpen(false)}
+        />
+      ) : null}
+      {weaponTarget ? (
+        <WeaponSheet
+          eventId={event.id}
+          countries={countries}
+          sideMembers={sideMembers}
+          target={weaponTarget}
+          onClose={() => setWeaponTarget(null)}
+        />
+      ) : null}
       {numberSheet ? (
         <NumberSheet
           eventId={event.id}
@@ -423,7 +454,4 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cost: { gap: 3 },
-  sideHead: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingBottom: 3 },
-  dot: { width: 9, height: 9, borderRadius: 5 },
-  weapon: { gap: 1, paddingVertical: 6 },
 })

@@ -43,10 +43,14 @@ import {
   type ActionItem,
   ActionSheet,
 } from '@/src/shared/ui/action-sheet'
+import { AddTiles } from '@/src/shared/ui/add-tiles'
+import { AgenciesSection } from '@/src/widgets/event-detail/agencies-section'
 import {
-  AgenciesSection,
-  ContextTab,
-} from '@/src/widgets/event-detail/context-tab'
+  AgencyPicker,
+  AgencySheet,
+  type AgencyTarget,
+} from '@/src/widgets/event-detail/agency-sheet'
+import { ContextTab } from '@/src/widgets/event-detail/context-tab'
 import { EventLinkPicker } from '@/src/widgets/event-detail/event-link-picker'
 import { GapFiller } from '@/src/widgets/event-detail/gap-filler'
 import { NarrativeAiSheet } from '@/src/widgets/event-detail/narrative-ai-sheet'
@@ -55,6 +59,7 @@ import {
   type ParentLink,
   ParentLinkSheet,
 } from '@/src/widgets/event-detail/parent-link-sheet'
+import { PhaseFinder } from '@/src/widgets/event-detail/phase-finder'
 import { SiblingNav } from '@/src/widgets/event-detail/sibling-nav'
 import { StoryTab } from '@/src/widgets/event-detail/story-tab'
 import { TimelineTab } from '@/src/widgets/event-detail/timeline-tab'
@@ -67,7 +72,6 @@ import {
 } from '@/src/widgets/event-detail/participants.lib'
 import { SideCard } from '@/src/widgets/event-detail/side-card'
 import { SideMatchup } from '@/src/widgets/event-detail/side-matchup'
-import { DashedSlot } from '@/src/shared/ui/form-fields'
 import {
   getDomainVisual,
   Radii,
@@ -79,7 +83,7 @@ type DetailTab = 'story' | 'actors' | 'timeline' | 'outcome' | 'context'
 
 const TABS: readonly DetailTab[] = ['story', 'actors', 'timeline', 'outcome', 'context']
 
-type AiTool = 'narrative' | 'gaps' | 'causes'
+type AiTool = 'narrative' | 'gaps' | 'causes' | 'phases'
 
 export default function EventDetailScreen() {
   const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>()
@@ -105,6 +109,9 @@ export default function EventDetailScreen() {
   const [aiTool, setAiTool] = useState<AiTool | null>(null)
   const [parentPickerOpen, setParentPickerOpen] = useState(false)
   const [parentLink, setParentLink] = useState<ParentLink | null>(null)
+
+  const [agencyPickerOpen, setAgencyPickerOpen] = useState(false)
+  const [agencyTarget, setAgencyTarget] = useState<AgencyTarget | null>(null)
 
   const eventQuery = useQuery({
     queryKey: qk.events.detail(id),
@@ -142,6 +149,11 @@ export default function EventDetailScreen() {
   const observationsQuery = useQuery({
     queryKey: qk.events.observations(id),
     queryFn: () => eventsApi.getObservations(id),
+    enabled: Boolean(id),
+  })
+  const departmentsQuery = useQuery({
+    queryKey: qk.events.departments(id),
+    queryFn: () => eventsApi.getDepartments(id),
     enabled: Boolean(id),
   })
   const territoriesQuery = useQuery({
@@ -362,13 +374,16 @@ export default function EventDetailScreen() {
   const territories = territoriesQuery.data ?? []
   const contextLinks = contextLinksQuery.data ?? []
   const weapons = sideWeaponsQuery.data ?? {}
+  const agencyLinks = departmentsQuery.data ?? []
 
   const actorsTotalCount =
     allCountries.length +
     (event.relatedPersons?.length ?? 0) +
     sides.length +
     (event.politicalParties?.length ?? 0) +
-    (event.organizations?.length ?? 0)
+    (event.organizations?.length ?? 0) +
+    (event.cabinetEvents?.length ?? 0) +
+    agencyLinks.length
 
   const timelineTotalCount =
     childCount + (event.extraChildren?.length ?? 0) + (event.phases?.length ?? 0)
@@ -511,6 +526,12 @@ export default function EventDetailScreen() {
             label: '하위 사건 찾기',
             icon: 'git-branch-outline' as const,
             onPress: () => setChildFinderOpen(true),
+          },
+          {
+            key: 'phases',
+            label: '국면 나누기',
+            icon: 'list-outline' as const,
+            onPress: () => setAiTool('phases'),
           },
         ]
       : []),
@@ -1134,15 +1155,52 @@ export default function EventDetailScreen() {
                 </DetailSection>
               ) : null}
 
-              <AgenciesSection event={event} />
+              <AgenciesSection
+                event={event}
+                links={agencyLinks}
+                onAdd={() => setAgencyPickerOpen(true)}
+                onEdit={(link) => setAgencyTarget({ kind: 'saved', link })}
+              />
 
-              {actorsTotalCount > 0 ? (
-                <DashedSlot
-                  card
-                  icon="person-add-outline"
-                  label="나라와 인물 더하기"
-                  hint="진영을 나누고 누가 함께했는지 고쳐요"
-                  onPress={() => nav.toEventEdit(event.id, 'participants')}
+              <AddTiles
+                tiles={[
+                  ...(actorsTotalCount > 0
+                    ? [
+                        {
+                          key: 'people',
+                          icon: 'person-add-outline' as const,
+                          label: '나라와 인물',
+                          hint: '진영을 나누고 누가 함께했는지 고쳐요',
+                          onPress: () => nav.toEventEdit(event.id, 'participants'),
+                        },
+                      ]
+                    : []),
+                  ...(agencyLinks.length + (event.cabinetEvents?.length ?? 0) > 0
+                    ? []
+                    : [
+                        {
+                          key: 'agency',
+                          icon: 'podium-outline' as const,
+                          label: '기관',
+                          hint: '명령을 내리고 받은 부처나 사령부를 적어요',
+                          onPress: () => setAgencyPickerOpen(true),
+                        },
+                      ]),
+                ]}
+              />
+              {agencyPickerOpen ? (
+                <AgencyPicker
+                  countries={allCountries}
+                  onPick={setAgencyTarget}
+                  onClose={() => setAgencyPickerOpen(false)}
+                />
+              ) : null}
+              {agencyTarget ? (
+                <AgencySheet
+                  eventId={event.id}
+                  countries={allCountries}
+                  target={agencyTarget}
+                  onClose={() => setAgencyTarget(null)}
                 />
               ) : null}
             </View>
@@ -1155,6 +1213,7 @@ export default function EventDetailScreen() {
               promoting={promoteMutation.isPending}
               onPromote={askPromote}
               onFindChildren={() => setChildFinderOpen(true)}
+              onSplitPhases={() => setAiTool('phases')}
             />
           ) : null}
 
@@ -1250,6 +1309,9 @@ export default function EventDetailScreen() {
       ) : null}
       {aiTool === 'gaps' ? (
         <GapFiller event={event} onClose={() => setAiTool(null)} />
+      ) : null}
+      {aiTool === 'phases' ? (
+        <PhaseFinder event={event} onClose={() => setAiTool(null)} />
       ) : null}
       {aiTool === 'causes' ? (
         <CausalFinder event={event} onClose={() => setAiTool(null)} />

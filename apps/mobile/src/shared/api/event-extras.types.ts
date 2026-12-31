@@ -113,18 +113,47 @@ export interface TerritoryTransferInput {
   note: string | null
 }
 
+export type WeaponKind = 'WEAPON' | 'GROUND_VEHICLE' | 'AIRCRAFT' | 'NAVAL_VESSEL'
+
 export interface SideWeapon {
   id: string
   sideId: string
+  deployedUnitId: string | null
   deployedUnitName: string | null
-  kind: 'WEAPON' | 'GROUND_VEHICLE' | 'AIRCRAFT' | 'NAVAL_VESSEL'
+  kind: WeaponKind
+  itemId: string
   name: string
+  categoryLabel: string | null
   countryName: string | null
   manufacturerName: string | null
   quantity: number | null
   lost: number | null
   role: string | null
   note: string | null
+}
+
+export interface SideWeaponInput {
+  kind: WeaponKind
+  itemId: string
+  deployedUnitId: string | null
+  quantity: number | null
+  lost: number | null
+  role: string | null
+  note: string | null
+}
+
+/** 병기 목록의 한 줄 — GET /weapons */
+export interface WeaponCatalogItem {
+  id: string
+  kind: WeaponKind
+  name: string
+  category: string | null
+  countryId: string | null
+  historicalCountryId: string | null
+  countryName: string | null
+  introducedYear: number | null
+  retiredYear: number | null
+  imageUrl: string | null
 }
 
 export interface EventContextLink {
@@ -138,17 +167,29 @@ export interface EventContextLink {
   note: string | null
 }
 
+export type AgencyRole =
+  | 'ISSUER'
+  | 'RECIPIENT'
+  | 'PRINCIPAL'
+  | 'PARTICIPANT'
+  | 'OTHER'
+
+/** 부처나 사령부 하나 — 나라가 함께 온다 */
+export interface AgencyItem {
+  id: string
+  name: string
+  nameLocal?: string | null
+  abbreviation?: string | null
+  country?: { id: string; name: string } | null
+  historicalCountry?: { id: string; name: string } | null
+}
+
 export interface EventDepartmentLink {
   id: string
-  role: string
+  role: AgencyRole
   roleDescription: string | null
-  department: { id: string; name: string } | null
-  militaryUnit: {
-    id: string
-    name: string
-    country: { id: string; name: string } | null
-    historicalCountry: { id: string; name: string } | null
-  } | null
+  department: AgencyItem | null
+  militaryUnit: AgencyItem | null
 }
 
 export interface CommentItem {
@@ -178,6 +219,9 @@ export interface EventPhaseItem {
 export type EventPhaseInput = Omit<EventPhaseItem, 'id' | 'order'> & {
   id?: string
 }
+
+/** AI가 나눠 본 국면 */
+export type SuggestedEventPhase = Omit<EventPhaseItem, 'id' | 'order'>
 
 export interface EventLinkCandidate {
   id: string

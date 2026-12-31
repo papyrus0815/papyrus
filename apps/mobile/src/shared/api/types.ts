@@ -1,4 +1,4 @@
-import type { EventPhaseItem } from './event-extras.types'
+import type { EventPhaseItem, SuggestedEventPhase } from './event-extras.types'
 import type { Era } from '../lib/date'
 import type { EventDomainKey } from '../theme/tokens'
 
@@ -972,6 +972,7 @@ export interface SuggestedChildEvent {
 }
 
 export interface EventCollectionPlanResponse {
+  suggestedPhases: SuggestedEventPhase[]
   suggestedChildEvents: SuggestedChildEvent[]
   /** 개요를 쓸 때 참고한 웹 자료 — 비어 있으면 검색으로 확인하지 못한 것 */
   sources: { title: string; uri: string }[]

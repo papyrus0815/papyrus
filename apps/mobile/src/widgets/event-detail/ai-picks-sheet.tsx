@@ -15,6 +15,8 @@ export interface AiPick {
   group: string
   title: string
   detail?: string | null
+  /** 처음에 골라 두지 않을 것 — 이미 있는 것과 겹칠 때 */
+  unpicked?: boolean
   /** 바로 담을 수 없는 것 — 고르는 대신 다른 일을 한다 */
   action?: { label: string; onPress: () => void }
 }
@@ -58,7 +60,9 @@ export function AiPicksSheet<Pick extends AiPick>({
       setNotice(found.notice)
       setChosen(
         new Set(
-          found.picks.filter((pick) => !pick.action).map((pick) => pick.key),
+          found.picks
+            .filter((pick) => !pick.action && !pick.unpicked)
+            .map((pick) => pick.key),
         ),
       )
     } catch (err) {

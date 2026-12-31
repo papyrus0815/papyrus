@@ -2,17 +2,12 @@ import React, { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  EventTimelineItem,
-  isSameEventYear,
-} from '@/src/entities/event/event-card'
 import type { EventPhaseItem } from '@/src/shared/api/event-extras.types'
 import { eventsApi, qk } from '@/src/shared/api/endpoints'
 import { formatErrorMessage } from '@/src/shared/api/http'
 import type { EventItem } from '@/src/shared/api/types'
 import {
   formatEventPeriodShort,
-  formatStructuredDate,
   sortByStart,
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
@@ -20,34 +15,17 @@ import { nav } from '@/src/shared/lib/nav'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
-import { ActionSheet } from '@/src/shared/ui/action-sheet'
+import { type ActionItem, ActionSheet } from '@/src/shared/ui/action-sheet'
+import { AddTiles } from '@/src/shared/ui/add-tiles'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { showDialog } from '@/src/shared/ui/dialog'
 import { EntityPickerModal } from '@/src/shared/ui/entity-picker-modal'
-import { DashedSlot } from '@/src/shared/ui/form-fields'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
+import { ChapterList, ChildTimeline } from './chapter-list'
 import { EventLinkPicker } from './event-link-picker'
 import { type ParentLink, ParentLinkSheet } from './parent-link-sheet'
+import { sortPhases } from './phase.lib'
 import { PhaseSheet } from './phase-sheet'
-
-function formatPhasePeriod(phase: EventPhaseItem): string | null {
-  const start = formatStructuredDate({
-    era: phase.startEra,
-    year: phase.startYear,
-    month: phase.startMonth,
-    day: phase.startDay,
-  })
-  const end = formatStructuredDate({
-    era: phase.endEra,
-    year: phase.endYear,
-    month: phase.endMonth,
-    day: phase.endDay,
-  })
-  if (!start && !end) return null
-  if (!end) return `${start}부터`
-  if (!start) return `${end}까지`
-  return start === end ? start : `${start} — ${end}`
-}
 
 /** 전개 — 국면으로 나누어 보고, 하위 사건을 차례로 따라간다 */
 export function TimelineTab({
@@ -56,18 +34,21 @@ export function TimelineTab({
   promoting,
   onPromote,
   onFindChildren,
+  onSplitPhases,
 }: {
   event: EventItem
   scaleLine: string | null
   promoting: boolean
   onPromote: () => void
   onFindChildren: () => void
+  onSplitPhases: () => void
 }) {
   const { colors } = useTheme()
   const queryClient = useQueryClient()
   const [phaseSheet, setPhaseSheet] = useState<{
     editing: EventPhaseItem | null
   } | null>(null)
+  const [phaseMenuOpen, setPhaseMenuOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [linkPickerOpen, setLinkPickerOpen] = useState(false)
   const [childPickerOpen, setChildPickerOpen] = useState(false)
@@ -95,76 +76,33 @@ export function TimelineTab({
   const isCollection = event.kind === 'COLLECTION'
   const childEvents = sortByStart(event.childEvents ?? [])
   const extraChildren = event.extraChildren ?? []
-  const phases = [...(event.phases ?? [])].sort(
-    (left, right) => left.order - right.order,
-  )
+  const phases = sortPhases(event.phases ?? [])
+  const phaseActions: ActionItem[] = [
+    {
+      key: 'phase-ai',
+      label: 'AI에게 국면 나눠 달라기',
+      icon: 'sparkles-outline',
+      onPress: onSplitPhases,
+    },
+    {
+      key: 'phase',
+      label: '국면 직접 적기',
+      icon: 'list-outline',
+      onPress: () => setPhaseSheet({ editing: null }),
+    },
+  ]
   const divider = { borderTopColor: colors.border.hairline }
 
   return (
     <View style={styles.stack}>
-      {phases.length > 0 ? (
-        <DetailSection
-          icon="list-outline"
-          title="국면"
-          count={phases.length}
-          rightAction={
-            <SectionAddButton
-              label="국면 추가"
-              onPress={() => setPhaseSheet({ editing: null })}
-            />
-          }
-        >
-          <View>
-            {phases.map((phase, phaseIndex) => {
-              const period = formatPhasePeriod(phase)
-              return (
-                <Pressable
-                  key={phase.id}
-                  accessibilityRole="button"
-                  accessibilityHint="눌러서 고칩니다"
-                  onPress={() => {
-                    haptics.selection()
-                    setPhaseSheet({ editing: phase })
-                  }}
-                  style={({ pressed }) => [
-                    styles.phase,
-                    phaseIndex > 0 && [styles.rowDivider, divider],
-                    { opacity: pressed ? 0.6 : 1 },
-                  ]}
-                >
-                  <Text style={[styles.phaseNumber, { color: colors.text.muted }]}>
-                    {phaseIndex + 1}
-                  </Text>
-                  <View style={styles.flex}>
-                    <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
-                      {keepWords(phase.title)}
-                    </Text>
-                    {period ? (
-                      <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                        {period}
-                      </Text>
-                    ) : null}
-                    {phase.description ? (
-                      <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
-                        {keepWords(phase.description)}
-                      </Text>
-                    ) : null}
-                  </View>
-                </Pressable>
-              )
-            })}
-          </View>
-        </DetailSection>
-      ) : null}
-
-      {isCollection || childEvents.length > 0 ? (
+      {isCollection || childEvents.length > 0 || phases.length > 0 ? (
         <DetailSection
           icon="git-branch-outline"
-          title="하위 사건"
+          title={phases.length > 0 ? '국면과 하위 사건' : '하위 사건'}
           count={childEvents.length}
           rightAction={
             <SectionAddButton
-              label="하위 사건 추가"
+              label="하위 사건이나 국면 추가"
               onPress={() =>
                 isCollection
                   ? setAddOpen(true)
@@ -178,52 +116,59 @@ export function TimelineTab({
               {scaleLine}
             </Text>
           ) : null}
-          {childEvents.length > 0 ? (
-            <View style={styles.childTimeline}>
-              {childEvents.map((child, childIndex) => (
-                <EventTimelineItem
-                  key={child.id}
-                  event={child}
-                  isFirst={childIndex === 0}
-                  isLast={childIndex === childEvents.length - 1}
-                  showYear={!isSameEventYear(childEvents[childIndex - 1], child)}
-                />
-              ))}
-            </View>
-          ) : null}
-          {isCollection ? (
-            <DashedSlot
-              icon="sparkles"
-              label={
-                childEvents.length > 0
-                  ? 'AI로 빠진 하위 사건 찾기'
-                  : 'AI로 하위 사건 찾기'
-              }
-              hint="전투·회담·조약을 찾아 골라서 한 번에 등록해요"
-              onPress={onFindChildren}
+          {phases.length > 0 ? (
+            <ChapterList
+              phases={phases}
+              events={childEvents}
+              onEditPhase={(phase) => setPhaseSheet({ editing: phase })}
             />
-          ) : null}
+          ) : childEvents.length > 0 ? (
+            <ChildTimeline events={childEvents} />
+          ) : (
+            <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
+              {keepWords('아직 비어 있어요. 이 안에서 벌어진 일을 하나씩 담아 보세요.')}
+            </Text>
+          )}
         </DetailSection>
-      ) : (
-        <DashedSlot
-          card
-          icon="git-branch-outline"
-          label="묶음 사건으로 바꾸기"
-          hint="전쟁처럼 여러 사건을 아래에 담을 수 있게 돼요"
-          loading={promoting}
-          onPress={onPromote}
-        />
-      )}
-
-      {phases.length === 0 && isCollection ? (
-        <DashedSlot
-          card
-          icon="list-outline"
-          label="국면 나누기"
-          hint="긴 흐름을 ‘개전’, ‘포위’처럼 몇 장으로 나눠 봐요"
-          onPress={() => setPhaseSheet({ editing: null })}
-        />
       ) : null}
+
+      <AddTiles
+        tiles={
+          isCollection
+            ? [
+                {
+                  key: 'children',
+                  icon: 'sparkles',
+                  label: childEvents.length > 0 ? '빠진 사건 찾기' : '하위 사건 찾기',
+                  hint: 'AI가 전투·회담·조약을 찾아 주면 골라서 등록해요',
+                  onPress: onFindChildren,
+                },
+                ...(phases.length > 0
+                  ? []
+                  : [
+                      {
+                        key: 'phases',
+                        icon: 'list-outline' as const,
+                        label: '국면 나누기',
+                        hint: '긴 흐름을 ‘개전’, ‘포위’처럼 몇 장으로 나눠 봐요',
+                        onPress: () => setPhaseMenuOpen(true),
+                      },
+                    ]),
+              ]
+            : childEvents.length > 0
+              ? []
+              : [
+                  {
+                    key: 'promote',
+                    icon: 'git-branch-outline',
+                    label: '묶음 사건으로 바꾸기',
+                    hint: '전쟁처럼 여러 사건을 아래에 담을 수 있게 돼요',
+                    loading: promoting,
+                    onPress: onPromote,
+                  },
+                ]
+        }
+      />
 
       {extraChildren.length > 0 ? (
         <DetailSection
@@ -269,11 +214,11 @@ export function TimelineTab({
 
       <ActionSheet
         visible={addOpen}
-        title="하위 사건"
+        title="무엇을 더할까요"
         actions={[
           {
             key: 'create',
-            label: '새로 적기',
+            label: '하위 사건 새로 적기',
             icon: 'create-outline',
             onPress: () => nav.toEventCreate(undefined, event.id),
           },
@@ -285,10 +230,11 @@ export function TimelineTab({
           },
           {
             key: 'ai',
-            label: 'AI로 찾기',
+            label: 'AI로 하위 사건 찾기',
             icon: 'sparkles-outline',
             onPress: onFindChildren,
           },
+          ...(phases.length > 0 ? phaseActions : []),
           ...(childEvents.length > 0
             ? [
                 {
@@ -301,6 +247,12 @@ export function TimelineTab({
             : []),
         ]}
         onClose={() => setAddOpen(false)}
+      />
+      <ActionSheet
+        visible={phaseMenuOpen}
+        title="국면 나누기"
+        actions={phaseActions}
+        onClose={() => setPhaseMenuOpen(false)}
       />
 
       {linkPickerOpen ? (
@@ -362,15 +314,6 @@ export function TimelineTab({
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   stack: { gap: 12 },
-  childTimeline: { marginLeft: -10 },
   rowDivider: { borderTopWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  phase: { flexDirection: 'row', gap: 12, paddingVertical: 11 },
-  phaseNumber: {
-    width: 18,
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
 })

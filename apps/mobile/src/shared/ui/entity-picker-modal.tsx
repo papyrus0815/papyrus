@@ -13,6 +13,7 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { DashedSlot } from './form-fields'
 import { AvatarThumb, EmptyState, SearchBar } from './primitives'
 
 export interface PickerOption {
@@ -22,6 +23,8 @@ export interface PickerOption {
   emoji?: string | null
   imageUrl?: string | null
   badge?: string | null
+  /** 사진 대신 앞에 세울 그림 */
+  leading?: React.ReactNode
 }
 
 export function EntityPickerModal({
@@ -35,6 +38,7 @@ export function EntityPickerModal({
   searchQuery: externalQuery,
   onSearchQueryChange,
   placeholder = '이름으로 검색...',
+  onCreate,
 }: {
   visible: boolean
   title: string
@@ -46,6 +50,8 @@ export function EntityPickerModal({
   searchQuery?: string
   onSearchQueryChange?: (q: string) => void
   placeholder?: string
+  /** 찾는 이름이 목록에 없을 때 그 이름으로 새로 올린다 */
+  onCreate?: (name: string) => void
 }) {
   const { colors } = useTheme()
   const [internalQuery, setInternalQuery] = useState('')
@@ -63,6 +69,11 @@ export function EntityPickerModal({
         (o.subtitle && o.subtitle.toLowerCase().includes(q)),
     )
   }, [options, query, onSearchQueryChange])
+
+  const typedName = query.trim()
+  const canCreate =
+    Boolean(onCreate && typedName) &&
+    !options.some((option) => option.label.trim() === typedName)
 
   return (
     <Modal
@@ -124,10 +135,25 @@ export function EntityPickerModal({
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
-              <EmptyState
-                title="검색 결과가 없어요"
-                description="다른 검색어를 입력해 보세요."
-              />
+              canCreate ? null : (
+                <EmptyState
+                  title="검색 결과가 없어요"
+                  description="다른 검색어를 입력해 보세요."
+                />
+              )
+            }
+            ListFooterComponent={
+              canCreate ? (
+                <DashedSlot
+                  icon="add"
+                  label={`‘${typedName}’ 새로 올리기`}
+                  hint="목록에 없으면 이 이름으로 만들어요"
+                  onPress={() => {
+                    onCreate?.(typedName)
+                    onClose()
+                  }}
+                />
+              ) : null
             }
             renderItem={({ item }) => {
               const isSelected = item.id === selectedId
@@ -151,12 +177,14 @@ export function EntityPickerModal({
                     },
                   ]}
                 >
-                  <AvatarThumb
-                    uri={item.imageUrl}
-                    emoji={item.emoji}
-                    name={item.label}
-                    size={38}
-                  />
+                  {item.leading ?? (
+                    <AvatarThumb
+                      uri={item.imageUrl}
+                      emoji={item.emoji}
+                      name={item.label}
+                      size={38}
+                    />
+                  )}
                   <View style={styles.optionTextWrap}>
                     <Text
                       numberOfLines={1}

@@ -1,5 +1,31 @@
 [
   {
+    "id": "wl-20261231-045",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 사건에 병기·기관 적기, AI로 국면 나누기",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "앱 사건 상세에서 병기와 기관을 적고 고치고 뺄 수 있게 하고, AI가 나눈 국면을 골라 담게 했다. 전개 탭은 국면 아래에 그때의 하위 사건을 모아 보인다.",
+    "details": [
+      "병기 — 참여한 나라가 그때 쓰던 것부터 보이는 목록에서 골라 진영·수량·손실·맡은 일을 적기. 목록에 없으면 이름으로 새로 올리기",
+      "기관 — 부처와 사령부를 한 목록에서 찾아 역할과 한 일을 적기. 같은 역할끼리 모으고, 모두 같은 나라면 한 번만 표시",
+      "국면 AI — event-collection-plan(mode: phases) 재사용. 기존 국면과 때가 겹치는 제안은 골라 두지 않고, 확인 뒤에만 저장",
+      "전개 탭 — 국면을 장(章)으로 세우고 하위 사건을 날짜(또는 손으로 정한 국면)로 모음, 장마다 접기",
+      "비어 있는 항목은 화면 맨 아래 나란한 칸(AddTiles)으로 모아 실제 기록이 먼저 보이게"
+    ],
+    "files": [
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/src/widgets/event-detail/weapon-sheet.tsx",
+      "apps/mobile/src/widgets/event-detail/agency-sheet.tsx",
+      "apps/mobile/src/widgets/event-detail/phase-finder.tsx",
+      "apps/mobile/src/widgets/event-detail/phase.lib.ts",
+      "apps/mobile/src/widgets/event-detail/chapter-list.tsx",
+      "apps/mobile/src/shared/ui/add-tiles.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-044",
     "date": "2026-12-31",
     "title": "모바일 앱 — 사건 상세에 웹의 기능을 채워 넣음",

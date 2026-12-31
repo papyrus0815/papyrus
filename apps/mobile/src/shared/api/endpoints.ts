@@ -1,5 +1,7 @@
 import { httpRequest, uploadImageAsset, type UploadCategory } from './http'
 import type {
+  AgencyItem,
+  AgencyRole,
   CommentItem,
   EventCausalLinksResponse,
   EventContextLink,
@@ -13,8 +15,11 @@ import type {
   ObservationSubjectType,
   ObservationValueInput,
   SideWeapon,
+  SideWeaponInput,
   TerritoryTransfer,
   TerritoryTransferInput,
+  WeaponCatalogItem,
+  WeaponKind,
 } from './event-extras.types'
 import type {
   AccountMe,
@@ -117,6 +122,9 @@ export const qk = {
   },
   comments: (recordId: string) => ['comments', 'EVENT', recordId] as const,
   metricDefinitions: ['metric-definitions'] as const,
+  weapons: ['weapons'] as const,
+  departments: ['administration-departments'] as const,
+  militaryUnits: ['military-units'] as const,
   countries: {
     all: ['countries'] as const,
     list: () => ['countries', 'list'] as const,
@@ -359,6 +367,12 @@ export const eventsApi = {
     httpRequest<Record<string, SideWeapon[]>>(
       `/events/${encodeURIComponent(id)}/side-weapons`,
     ),
+  /** 진영 하나의 병기 목록을 통째로 바꾼다 */
+  syncSideWeapons: (id: string, sideId: string, weapons: SideWeaponInput[]) =>
+    httpRequest<SideWeapon[]>(
+      `/events/${encodeURIComponent(id)}/sides/${encodeURIComponent(sideId)}/weapons`,
+      { method: 'PUT', body: { weapons } },
+    ),
   getContextLinks: (id: string) =>
     httpRequest<EventContextLink[]>(
       `/events/${encodeURIComponent(id)}/context-links`,
@@ -366,6 +380,33 @@ export const eventsApi = {
   getDepartments: (id: string) =>
     httpRequest<EventDepartmentLink[]>(
       `/events/${encodeURIComponent(id)}/departments`,
+    ),
+  addDepartment: (
+    id: string,
+    dto: {
+      departmentId?: string
+      militaryUnitId?: string
+      role: AgencyRole
+      roleDescription: string | null
+    },
+  ) =>
+    httpRequest<EventDepartmentLink>(
+      `/events/${encodeURIComponent(id)}/departments`,
+      { method: 'POST', body: dto },
+    ),
+  updateDepartment: (
+    id: string,
+    linkId: string,
+    dto: { role: AgencyRole; roleDescription: string | null },
+  ) =>
+    httpRequest<EventDepartmentLink>(
+      `/events/${encodeURIComponent(id)}/departments/${encodeURIComponent(linkId)}`,
+      { method: 'PATCH', body: dto },
+    ),
+  removeDepartment: (id: string, linkId: string) =>
+    httpRequest<void>(
+      `/events/${encodeURIComponent(id)}/departments/${encodeURIComponent(linkId)}`,
+      { method: 'DELETE' },
     ),
   addOrganization: (
     id: string,
@@ -525,7 +566,36 @@ export const historicalCountriesApi = {
     }),
 }
 
+export const weaponsApi = {
+  list: () => httpRequest<WeaponCatalogItem[]>('/weapons'),
+  create: (dto: {
+    kind: WeaponKind
+    name: string
+    countryId?: string
+    historicalCountryId?: string
+  }) =>
+    httpRequest<WeaponCatalogItem>('/weapons', { method: 'POST', body: dto }),
+}
+
+export const departmentsApi = {
+  list: () =>
+    httpRequest<AgencyItem[]>('/administration-departments', {
+      query: { take: 500 },
+    }),
+  /** 어느 나라 기관인지 반드시 함께 보낸다 */
+  create: (dto: {
+    name: string
+    countryId?: string
+    historicalCountryId?: string
+  }) =>
+    httpRequest<AgencyItem>('/administration-departments', {
+      method: 'POST',
+      body: dto,
+    }),
+}
+
 export const militaryUnitsApi = {
+  list: () => httpRequest<AgencyItem[]>('/military-units'),
   create: (dto: CreateMilitaryUnitPayload) =>
     httpRequest<{
       id: string
@@ -722,6 +792,16 @@ export const aiApi = {
       body: input,
       timeoutMs: 150000,
     }),
+
+  suggestPhases: (input: { eventId: string; preferredModel?: string }) =>
+    httpRequest<EventCollectionPlanResponse>(
+      '/ai/assist/event-collection-plan',
+      {
+        method: 'POST',
+        body: { ...input, mode: 'phases' },
+        timeoutMs: 100000,
+      },
+    ),
 
   suggestChildEvents: (input: {
     eventId: string
