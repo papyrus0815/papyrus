@@ -47,6 +47,7 @@ import { SmartErrorBoundary } from '@/shared/ui/error-handler/smart-error-bounda
 import { EventInlineModal } from '@/widgets/event/event-inline-modal/event-inline-modal'
 
 import { CollectionDevelopment } from './components/collection-development'
+import { hasVersusBoard, isEveryoneOnBoard, WarLedgerStrip } from './components/war-ledger-strip'
 import { CollectionWholeTextNotice } from './components/collection-whole-text-notice'
 import { CountryInfoModal } from './components/country-info-modal'
 import { DetailActors } from './components/detail-actors'
@@ -491,6 +492,14 @@ function EventDetailContent({
     (event.warDeclarations?.length ?? 0) > 0 ||
     (event.warDeclarationsInWar?.length ?? 0) > 0 ||
     (event.warDeclarationsFromUltimatum?.length ?? 0) > 0
+  /*
+   * 전쟁의 개전·참전 목록은 '왜(배경) → 누가 언제 들어왔나(개전) → 어떻게(전개)' 순으로 읽히게 배경 뒤에 선다.
+   * 선전포고 자체가 사건이면 그것이 본론이라 지금처럼 맨 앞.
+   */
+  const warDeclarationAfterBackground =
+    showWarDeclaration &&
+    (event.warDeclarations?.length ?? 0) === 0 &&
+    (event.warDeclarationsInWar?.length ?? 0) > 0
   /* 국가 성립·소멸 — 역할(건국·멸망)이 있으면 늘, 건국/멸망 사건이거나 사용자가 펼쳤으면 비어 있어도 보인다 */
   const showStatehood = features.expectStatehood || statehoodOpened || statehoodEntries(event).length > 0
   /* 영토 이전 — 줄이 있으면 늘, 영토 변경 사건이거나 사용자가 '+ 영토 이전'을 열었으면 비어 있어도 보인다 */
@@ -978,15 +987,18 @@ function EventDetailContent({
       return children.length >= 2 ? children : undefined
     }
 
-    /* 개요에서 요약 바로 뒤, 배경 앞에 선다 — 목차도 같은 차례 */
+    /* 목차 차례는 본문과 같다 — 선전포고 사건은 배경 앞, 전쟁의 개전 목록은 배경 뒤 */
     if (!isOverviewTabEmpty) {
-      if (showWarDeclaration) items.push({ id: 'war-declaration', label: '선전포고 당사국' })
+      if (showWarDeclaration && !warDeclarationAfterBackground)
+        items.push({ id: 'war-declaration', label: '선전포고' })
       if (shown('background'))
         items.push({
           id: 'background',
           label: '배경',
           children: withParagraphs('background'),
         })
+      if (warDeclarationAfterBackground)
+        items.push({ id: 'war-declaration', label: '개전과 참전' })
       if (shown('narrative'))
         items.push({
           id: 'narrative',
@@ -1062,6 +1074,7 @@ function EventDetailContent({
     isMilitaryTabContext,
     promoteTreaties,
     showWarDeclaration,
+    warDeclarationAfterBackground,
     showStatehood,
     showTerritory,
     showPower,
@@ -1215,6 +1228,16 @@ function EventDetailContent({
           queryKey: eventKeys.detail(event.id),
         })
       }
+    />
+  ) : null
+
+  const warDeclarationSection = showWarDeclaration ? (
+    <DetailWarDeclaration
+      event={event}
+      expectWarDeclaration={features.expectWarDeclaration}
+      onCountryClick={onCountryClick}
+      onPatch={viewOnly ? undefined : onPatch}
+      onJumpToActors={() => jumpToSection('actors')}
     />
   ) : null
 
@@ -1678,43 +1701,53 @@ function EventDetailContent({
                       onClose={() => setBulkNarrativeOpen(false)}
                     />
                   ) : isOverviewTabEmpty ? (
-                    <CollectionWholeTextNotice
-                      event={event}
-                      readOnly={viewOnly}
-                      onWriteAllWithAi={
-                        isNarrativeAllEmpty
-                          ? { label: bulkNarrativeLabel, onClick: openBulkNarrative }
-                          : undefined
-                      }
-                      onWriteSummary={() => setSummaryOpen(true)}
-                      onWriteBackground={() => revealSection('background')}
-                      onWriteBackgroundWithAi={() =>
-                        revealSection('background', { openAi: true })
-                      }
-                      onWriteNarrative={!isCollection ? () => revealSection('narrative') : undefined}
-                      onWriteAftermath={() => revealSection('aftermath')}
-                      onGatherExisting={isCollection ? () => setActiveTab('links') : undefined}
-                      onAddTreaty={
-                        promoteTreaties
-                          ? () => {
-                              setOverviewTreatyOpened(true)
-                              setTreatyOpenLinkSeq((seq) => seq + 1)
-                              revealSection('treaties')
-                            }
-                          : undefined
-                      }
-                    />
-                  ) : (
                     <>
-                      {showWarDeclaration && (
-                        <DetailWarDeclaration
+                      {isMilitaryTabContext && (
+                        <WarLedgerStrip
                           event={event}
-                          expectWarDeclaration={features.expectWarDeclaration}
+                          onPersonClick={onPersonClick}
                           onCountryClick={onCountryClick}
-                          onPatch={viewOnly ? undefined : onPatch}
-                          onJumpToActors={() => jumpToSection('actors')}
+                          onJumpToSection={jumpToSection}
                         />
                       )}
+                      <CollectionWholeTextNotice
+                        event={event}
+                        readOnly={viewOnly}
+                        onWriteAllWithAi={
+                          isNarrativeAllEmpty
+                            ? { label: bulkNarrativeLabel, onClick: openBulkNarrative }
+                            : undefined
+                        }
+                        onWriteSummary={() => setSummaryOpen(true)}
+                        onWriteBackground={() => revealSection('background')}
+                        onWriteBackgroundWithAi={() =>
+                          revealSection('background', { openAi: true })
+                        }
+                        onWriteNarrative={!isCollection ? () => revealSection('narrative') : undefined}
+                        onWriteAftermath={() => revealSection('aftermath')}
+                        onGatherExisting={isCollection ? () => setActiveTab('links') : undefined}
+                        onAddTreaty={
+                          promoteTreaties
+                            ? () => {
+                                setOverviewTreatyOpened(true)
+                                setTreatyOpenLinkSeq((seq) => seq + 1)
+                                revealSection('treaties')
+                              }
+                            : undefined
+                        }
+                      />
+                    </>
+                  ) : (
+                    <>
+                      {isMilitaryTabContext && (
+                        <WarLedgerStrip
+                          event={event}
+                          onPersonClick={onPersonClick}
+                          onCountryClick={onCountryClick}
+                          onJumpToSection={jumpToSection}
+                        />
+                      )}
+                      {!warDeclarationAfterBackground && warDeclarationSection}
                       {bulkNarrativeOpen && !viewOnly && (
                         <EventNarrativeBulkComposer
                           key={bulkNarrativeSeq}
@@ -1736,6 +1769,7 @@ function EventDetailContent({
                           narrative: isVisible('narrative'),
                           aftermath: isVisible('aftermath'),
                         }}
+                        campaignAtlasSlot={warDeclarationAfterBackground ? warDeclarationSection : undefined}
                         developmentSlot={
                           isCollection ? (
                             <CollectionDevelopment
@@ -2017,6 +2051,9 @@ function EventDetailContent({
                 <DetailFacts
                   event={event}
                   hideParticipants={activeTab === 'actors'}
+                  /* 개요의 대진표가 진영·병력·인명 피해를 이미 크게 보여 준다 — 같은 화면에서 두 번 말하지 않는다 */
+                  hideSideFacts={activeTab === 'overview' && isMilitaryTabContext && hasVersusBoard(event)}
+                  hidePeople={activeTab === 'overview' && isMilitaryTabContext && isEveryoneOnBoard(event)}
                   onPatch={onPatch}
                   contemporaryLink={<ContemporaryHeadsLink event={event} />}
                   onCountryClick={onCountryClick}

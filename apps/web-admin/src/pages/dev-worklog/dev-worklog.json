@@ -1,5 +1,30 @@
 [
   {
+    "id": "wl-20261231-015",
+    "date": "2026-12-31",
+    "title": "사건 상세 개요 — 전쟁은 대진표로 시작하고, 개전 기록은 한 줄 목록으로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "전쟁 개요의 첫 화면을 두 진영이 마주 보는 카드로 바꾸고, 흩어져 있던 개전 기록과 오른쪽 사실 칸을 정리했습니다.",
+    "details": [
+      "대진표: 얼굴·나라·병력·인명 피해를 진영 카드에 모음. 진영을 안 정한 인물은 소속 나라의 진영에 세움",
+      "총사망을 '전사'로 적던 표기를 원래 지표 이름으로 바로잡음",
+      "개전 기록: 날짜·나라·까닭 순 한 줄 목록, 끝이 모두 같으면 한 번만 표시, 전쟁에서는 배경 뒤로 이동",
+      "'국가 정본·귀속·원장' 같은 표현을 쉬운 말로 바꿈",
+      "오른쪽 칸: 긴 장소 접기, 대진표와 겹치는 줄 빼기, 조약 이름 줄 맞춤"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/war-ledger-strip.tsx",
+      "apps/web-admin/src/pages/events/detail/components/war-declaration-row.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-war-declaration.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-facts.tsx",
+      "apps/web-admin/src/pages/events/detail/components/event-facts.lib.ts",
+      "apps/web-admin/src/pages/events/detail/event-detail.page.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-012",
     "date": "2026-12-31",
     "title": "중복 등록된 인물 9쌍을 한 사람으로 합침",

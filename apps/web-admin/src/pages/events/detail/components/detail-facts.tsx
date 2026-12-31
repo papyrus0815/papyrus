@@ -51,9 +51,11 @@ import { shouldInterceptEntityClick } from '@/widgets/country/country-inline-mod
 import { type EventDetail, eventObservationsQueryOptions } from '../use-event-detail'
 import { type EventPersonEntry, personNameOf } from './actors/actors.lib'
 import {
+  CASUALTY_CATEGORY_BUCKETS,
   durationLabel,
   groupCountriesByRole,
   type RoleCountry,
+  TOTAL_CASUALTY_KEYS,
 } from './event-facts.lib'
 import { InlineDateRange, InlineText } from './inline'
 import { type LatLng } from './location-picker-map'
@@ -75,6 +77,10 @@ interface DetailFactsProps {
    * 접는다. 날짜·위치·결과·사상자는 그대로.
    */
   hideParticipants?: boolean
+  /** 본문에 대진표가 서 있을 때 — 진영 이름과 진영별 인명 피해 줄을 뺀다(전체 합계 줄은 남는다) */
+  hideSideFacts?: boolean
+  /** 대진표에 참여 인물이 모두 얼굴로 서 있을 때 — 같은 얼굴을 옆에서 되풀이하지 않는다 */
+  hidePeople?: boolean
   onPatch: (patch: UpdateEventDto) => void
   /** 히어로에서 옮겨온 '동시대 수장 비교' 진입점(연도가 있을 때만 렌더). */
   contemporaryLink?: React.ReactNode
@@ -101,39 +107,8 @@ const PERSONS_PREVIEW_LIMIT = 4
 /** 참전 부대 한 줄에 세우는 부대 수 — 넘치면 '외 N'(전투서열 섹션으로). */
 const UNITS_PREVIEW_LIMIT = 4
 
-/**
- * 장부 '사상자' 줄이 묶어 보여 주는 인명 피해 범주.
- * 예전엔 우선순위 첫 지표 하나만 찍고 끝내서 사망과 부상을 둘 다 적어도 부상자가 사라졌다.
- * 범주(사망 · 부상 · 실종 · 포로/체포)마다 대표 지표 하나씩만 골라 '사망자 약 3~4명 · 부상자 약 50명'처럼 나란히 잇고,
- * 세부 범주가 없을 때만 사상자 합계(military.casualties_total · human.casualties)를 단독으로 쓴다.
- */
-const CASUALTY_CATEGORY_BUCKETS: ReadonlyArray<{
-  keys: ReadonlyArray<string>
-}> = [
-  {
-    keys: [
-      'military.deaths_total',
-      'military.combat_deaths',
-      'military.killed_in_action',
-      'military.deaths_unspecified',
-      'human.deaths',
-      'human.deaths_total',
-      'human.executed',
-      'civilian.killed',
-    ],
-  },
-  {
-    keys: ['military.wounded', 'human.wounded', 'civilian.wounded'],
-  },
-  {
-    keys: ['military.missing', 'human.missing'],
-  },
-  {
-    keys: ['military.captured', 'society.arrested'],
-  },
-]
-
-const TOTAL_CASUALTY_KEYS = ['military.casualties_total', 'human.casualties'] as const
+/** 오른쪽 칸 두 줄 안팎(한 줄 약 22자) */
+const LONG_LOCATION_LENGTH = 60
 
 function summarizeCasualtyObservations(
   own: ReadonlyArray<{
@@ -168,6 +143,8 @@ function summarizeCasualtyObservations(
 export function DetailFacts({
   event,
   hideParticipants = false,
+  hideSideFacts = false,
+  hidePeople = false,
   onPatch,
   contemporaryLink,
   onCountryClick,
@@ -205,6 +182,9 @@ export function DetailFacts({
     }
   }, [openSeriesSeq])
   const locationText = event.location?.trim() ?? ''
+  /** 두 줄을 훌쩍 넘는 장소 글(정박지·회담장 설명까지 든 것) — 두 줄만 보이고 눌러서 편다 */
+  const isLongLocation = locationText.length > LONG_LOCATION_LENGTH
+  const [locationOpen, setLocationOpen] = useState(false)
   const locationPoint: LatLng | null =
     event.locationLatitude != null && event.locationLongitude != null
       ? { lat: Number(event.locationLatitude), lng: Number(event.locationLongitude) }
@@ -284,7 +264,7 @@ export function DetailFacts({
     ...(eventCasualtyLine
       ? [sideCasualties.length > 0 ? `전체 — ${eventCasualtyLine}` : eventCasualtyLine]
       : []),
-    ...sideCasualties,
+    ...(hideSideFacts ? [] : sideCasualties),
   ]
 
   const roleGroups = groupCountriesByRole(
@@ -405,18 +385,24 @@ export function DetailFacts({
       )}
 
       {locationText || locationPoint ? (
-        <LocationLine title={locationText} data-filled="true">
+        <LocationLine
+          title={locationText}
+          data-filled="true"
+          data-clamped={isLongLocation && !locationOpen ? 'true' : undefined}
+        >
           <PinIcon aria-hidden data-pinned={locationPoint ? 'true' : undefined}>
             <FiMapPin />
           </PinIcon>
           <LocationText>
             {locationText ? (
-              <InlineText
-                value={event.location ?? ''}
-                onSave={(next) => onPatch({ location: next.trim() })}
-                placeholder="위치 이름"
-                label="위치"
-              />
+              <LocationName>
+                <InlineText
+                  value={event.location ?? ''}
+                  onSave={(next) => onPatch({ location: next.trim() })}
+                  placeholder="위치 이름"
+                  label="위치"
+                />
+              </LocationName>
             ) : (
               <span>{formatCoordinate(locationPoint as LatLng)}</span>
             )}
@@ -429,6 +415,15 @@ export function DetailFacts({
               <LocationNote title={event.locationNote}>{event.locationNote}</LocationNote>
             )}
             <LocationActions>
+              {isLongLocation && (
+                <LocationMapButton
+                  type="button"
+                  aria-expanded={locationOpen}
+                  onClick={() => setLocationOpen((open) => !open)}
+                >
+                  {locationOpen ? '접기' : '장소 자세히'}
+                </LocationMapButton>
+              )}
               {/* 읽기 모드엔 핀이 있을 때만 '지도'(보기) — 빈 '지도에 찍기'는 편집 때만 */}
               {(canEditLocation || locationPoint) && (
                 <LocationMapButton
@@ -535,6 +530,7 @@ export function DetailFacts({
             </JumpButton>
           </FactRow>
         ) : (
+          !hideSideFacts &&
           sideNames.length >= 2 && (
             <FactRow label="진영" wide>
               {sideNames.join(' 대 ')}
@@ -592,7 +588,7 @@ export function DetailFacts({
           )
         })}
 
-        {!hideParticipants && relatedPersons.length > 0 && (() => {
+        {!hideParticipants && !hidePeople && relatedPersons.length > 0 && (() => {
           const shownPersons = relatedPersons.slice(0, PERSONS_PREVIEW_LIMIT)
           const personOverflow = relatedPersons.length - shownPersons.length
           return (
@@ -1170,6 +1166,17 @@ const MiniMapLoading = styled.div`
   background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 0, 0, 0.04)')};
 `
 
+const LocationName = styled.div`
+  min-width: 0;
+
+  [data-clamped] & {
+    /* 안쪽이 인라인 편집 칸이라 line-clamp가 듣지 않는다 — 두 줄 높이로 자른다 */
+    max-height: 3em;
+    line-height: 1.5;
+    overflow: hidden;
+  }
+`
+
 const LocationText = styled.div`
   display: flex;
   flex-direction: column;
@@ -1307,6 +1314,11 @@ const EntityChipGroup = styled.span`
   flex-wrap: wrap;
   align-items: center;
   gap: 3px 10px;
+
+  /* 줄 끝의 '+2'·'전투서열'이 다음 줄로 넘어가면 6px 들여 어긋났다 — 간격은 gap이 맡는다 */
+  > button {
+    margin-left: 0;
+  }
 `
 
 const focusRing = `
@@ -1628,6 +1640,9 @@ const JumpButton = styled.button`
   font: inherit;
   font-weight: 600;
   color: inherit;
+  /* 이름이 두 줄이 되면 단추 글이 가운데로 몰리고 왼쪽 라벨이 둘째 줄에 붙었다 */
+  text-align: left;
+  vertical-align: top;
   cursor: pointer;
 
   &:first-child {

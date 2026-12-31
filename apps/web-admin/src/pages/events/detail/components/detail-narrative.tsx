@@ -70,6 +70,8 @@ interface DetailNarrativeProps {
    * (묶음 사건의 전개는 하위 사건이다).
    */
   developmentSlot?: ReactNode
+  /** 배경과 전개 사이에 꽂는 자리 — '왜'를 읽은 뒤 '누가 언제 들어왔나'·지도가 전개로 이어진다 */
+  campaignAtlasSlot?: ReactNode
   /** 단일 사건의 '하위 사건으로 나누기' — 전개 머리에 진입점을 단다 */
   onRequestSplit?: () => void
   /** 개요 시작 안내·하단 항목 열기에서 눌렀을 때 바로 입력기를 연다(2번 클릭 방지) */
@@ -106,6 +108,7 @@ export function DetailNarrative({
   onPersonEntityLink,
   visible = ALL_VISIBLE,
   developmentSlot,
+  campaignAtlasSlot,
   onRequestSplit,
   autoStartTarget = null,
   inquiryRequest = null,
@@ -834,6 +837,8 @@ export function DetailNarrative({
           </HeaderControlBtn>
         </StrayNotice>
       )}
+      {campaignAtlasSlot}
+
       {/* 묶음 사건 — 전개는 하위 사건(배경과 여파 사이의 같은 자리) */}
       {developmentSlot}
 

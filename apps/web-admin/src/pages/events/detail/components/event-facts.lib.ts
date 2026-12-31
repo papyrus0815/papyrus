@@ -126,3 +126,37 @@ export function groupCountriesByRole(
   if (unassigned.length > 0) groups.push({ label: '관련국', countries: unassigned })
   return groups
 }
+
+/**
+ * 장부 '사상자' 줄이 묶어 보여 주는 인명 피해 범주.
+ * 예전엔 우선순위 첫 지표 하나만 찍고 끝내서 사망과 부상을 둘 다 적어도 부상자가 사라졌다.
+ * 범주(사망 · 부상 · 실종 · 포로/체포)마다 대표 지표 하나씩만 골라 '사망자 약 3~4명 · 부상자 약 50명'처럼 나란히 잇고,
+ * 세부 범주가 없을 때만 사상자 합계(military.casualties_total · human.casualties)를 단독으로 쓴다.
+ */
+export const CASUALTY_CATEGORY_BUCKETS: ReadonlyArray<{
+  keys: ReadonlyArray<string>
+}> = [
+  {
+    keys: [
+      'military.deaths_total',
+      'military.combat_deaths',
+      'military.killed_in_action',
+      'military.deaths_unspecified',
+      'human.deaths',
+      'human.deaths_total',
+      'human.executed',
+      'civilian.killed',
+    ],
+  },
+  {
+    keys: ['military.wounded', 'human.wounded', 'civilian.wounded'],
+  },
+  {
+    keys: ['military.missing', 'human.missing'],
+  },
+  {
+    keys: ['military.captured', 'society.arrested'],
+  },
+]
+
+export const TOTAL_CASUALTY_KEYS = ['military.casualties_total', 'human.casualties'] as const
