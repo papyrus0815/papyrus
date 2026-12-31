@@ -1,5 +1,33 @@
 [
   {
+    "id": "wl-20261231-024",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 사건 등록 화면을 네 단계로 다시 짜고, 묶음 사건의 하위 사건을 AI로 찾아 등록",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "앱의 사건 등록·수정을 분야→기본→참여→이야기 단계로 바꾸고, 묶음 사건의 전개 탭에서 빠진 하위 사건을 AI로 찾아 골라 한 번에 등록하게 했습니다. 앱에서 고쳐 저장할 때 진영이 지워졌다 새로 만들어지던 문제도 고쳤습니다.",
+    "details": [
+      "하위 사건 AI: 웹과 같은 /ai/assist/event-collection-plan을 쓰고 참여국·진영 승패·국면을 물려받음. 한 건이 이름 중복으로 막혀도 나머지는 계속 등록하고 이유를 그 줄에 표시",
+      "새 묶음 사건을 등록하면 하위 사건 자리(전개 탭)부터 열림",
+      "등록 화면: 단계는 머리 가운데 고정, 나라는 카드·인물은 얼굴을 보고 여럿을 한 번에 고름, 사건 해에 있던 나라와 그때 지도자부터 보여 줌",
+      "AI 도우미는 아래 창에서 묻고, 채운 칸을 목록과 표시로 알려 주며 되돌릴 수 있음. 아직 없는 기록은 점선 칸",
+      "수정 저장: 진영 번호(id)를 함께 보내 딸린 부대·목표·전략과 진영 색이 유지됨. 문단 종류(sectionType)를 보내 문단 있는 묶음 사건의 저장이 거절되지 않음",
+      "수정 저장: 비운 개요·배경·여파·장소, 뺀 대표 사진이 반영되고, 일부만 저장된 경우 무엇이 빠졌는지 알림",
+      "상위 사건 후보를 묶음 사건으로 한정(서버 규칙과 일치), 상세의 '무승부' 진영 결과 표기 추가"
+    ],
+    "files": [
+      "apps/mobile/app/event/form.tsx",
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/src/widgets/event-form",
+      "apps/mobile/src/widgets/event-detail/child-suggestions-sheet.tsx",
+      "apps/mobile/src/widgets/event-detail/child-suggestions.lib.ts",
+      "apps/mobile/src/shared/api/endpoints.ts",
+      "apps/mobile/src/shared/api/types.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-023",
     "date": "2026-12-31",
     "title": "모바일 앱 사건 목록·상세 디자인 개선",

@@ -1,0 +1,302 @@
+import React, { useState } from 'react'
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextInputProps,
+  View,
+} from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { haptics } from '@/src/shared/lib/haptics'
+import { useTheme } from '@/src/shared/theme/theme-provider'
+import { Radii, Typography } from '@/src/shared/theme/tokens'
+
+/** 글이 늘어나면 칸도 같이 늘어나는 입력칸 — 상자 없이 종이에 쓰듯 */
+export function GrowingInput({
+  minHeight = 24,
+  style,
+  ...inputProps
+}: TextInputProps & { minHeight?: number }) {
+  const { colors } = useTheme()
+  const [contentHeight, setContentHeight] = useState(minHeight)
+  return (
+    <TextInput
+      {...inputProps}
+      multiline
+      // 웹은 기본이 두 줄이라 빈 줄이 남는다
+      {...(Platform.OS === 'web' ? { rows: 1 } : {})}
+      scrollEnabled={false}
+      textAlignVertical="top"
+      placeholderTextColor={colors.text.muted}
+      onContentSizeChange={(sizeEvent) =>
+        setContentHeight(sizeEvent.nativeEvent.contentSize.height)
+      }
+      style={[
+        styles.growing,
+        { color: colors.text.primary },
+        style,
+        { height: Math.max(minHeight, Math.ceil(contentHeight)) },
+      ]}
+    />
+  )
+}
+
+/** 앞에 이름이 붙은 한 줄 입력 — 줄끼리는 가는 선으로만 나눈다 */
+export function LineField({
+  label,
+  aiFilled = false,
+  first = false,
+  ...inputProps
+}: Omit<TextInputProps, 'style'> & {
+  label: string
+  aiFilled?: boolean
+  first?: boolean
+}) {
+  const { colors } = useTheme()
+  return (
+    <View
+      style={[
+        styles.line,
+        first
+          ? styles.lineFirst
+          : { borderTopWidth: 1, borderTopColor: colors.border.hairline },
+      ]}
+    >
+      <FieldLabel label={label} aiFilled={aiFilled} />
+      <GrowingInput
+        accessibilityLabel={label}
+        {...inputProps}
+        minHeight={22}
+        style={styles.lineInput}
+      />
+    </View>
+  )
+}
+
+export function FieldLabel({
+  label,
+  aiFilled = false,
+}: {
+  label: string
+  aiFilled?: boolean
+}) {
+  const { colors } = useTheme()
+  return (
+    <View style={styles.labelRow}>
+      <Text style={[Typography.caption, { color: colors.text.muted }]}>
+        {label}
+      </Text>
+      {aiFilled ? (
+        <Ionicons
+          name="sparkles"
+          size={11}
+          color={colors.brand.primary}
+          accessibilityLabel="AI가 채움"
+        />
+      ) : null}
+    </View>
+  )
+}
+
+/** 고르는 알약 — 평소엔 무채색, 고르면 진하게. 테두리 두께가 그대로라 줄이 밀리지 않는다 */
+export function ChoiceChip({
+  label,
+  selected,
+  color,
+  onPress,
+}: {
+  label: string
+  selected: boolean
+  /** 진영처럼 색이 곧 뜻인 경우에만 */
+  color?: string
+  onPress: () => void
+}) {
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={() => {
+        haptics.selection()
+        onPress()
+      }}
+      style={[
+        styles.chip,
+        {
+          backgroundColor: selected ? colors.text.primary : colors.bg.elevated,
+          borderColor: selected ? colors.text.primary : colors.border.default,
+        },
+      ]}
+    >
+      {color ? (
+        <View style={[styles.chipDot, { backgroundColor: color }]} />
+      ) : null}
+      <Text
+        style={[
+          styles.chipText,
+          { color: selected ? colors.bg.elevated : colors.text.secondary },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+/** 비어 있는 자리 — 점선 칸을 눌러 채운다 */
+export function DashedSlot({
+  icon,
+  label,
+  hint,
+  loading = false,
+  disabled = false,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap
+  label: string
+  hint?: string
+  loading?: boolean
+  disabled?: boolean
+  onPress: () => void
+}) {
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled || loading}
+      onPress={() => {
+        haptics.light()
+        onPress()
+      }}
+      style={({ pressed }) => [
+        styles.dashed,
+        {
+          borderColor: colors.border.strong,
+          opacity: disabled ? 0.5 : 1,
+          backgroundColor: pressed ? colors.bg.subtle : 'transparent',
+        },
+      ]}
+    >
+      <View style={[styles.dashedIcon, { backgroundColor: colors.bg.subtle }]}>
+        {loading ? (
+          <ActivityIndicator size="small" color={colors.brand.primary} />
+        ) : (
+          <Ionicons name={icon} size={18} color={colors.text.secondary} />
+        )}
+      </View>
+      <View style={styles.dashedBody}>
+        <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
+          {label}
+        </Text>
+        {hint ? (
+          <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+            {hint}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  )
+}
+
+export function SheetButton({
+  label,
+  tone = 'primary',
+  loading = false,
+  disabled = false,
+  onPress,
+}: {
+  label: string
+  tone?: 'primary' | 'quiet'
+  loading?: boolean
+  disabled?: boolean
+  onPress: () => void
+}) {
+  const { colors } = useTheme()
+  const isPrimary = tone === 'primary'
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled || loading}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.sheetButton,
+        {
+          backgroundColor: isPrimary ? colors.brand.primary : colors.bg.subtle,
+          opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+        },
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator
+          size="small"
+          color={isPrimary ? colors.brand.onPrimary : colors.text.secondary}
+        />
+      ) : null}
+      <Text
+        style={[
+          styles.sheetButtonText,
+          {
+            color: isPrimary ? colors.brand.onPrimary : colors.text.secondary,
+          },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  growing: {
+    fontSize: 15,
+    lineHeight: 22,
+    padding: 0,
+    borderWidth: 0,
+    // 웹 미리보기의 파란 초점 테두리를 없앤다
+    outlineWidth: 0,
+  },
+  line: { paddingVertical: 11, gap: 3 },
+  lineFirst: { paddingTop: 0 },
+  lineInput: { fontSize: 15, lineHeight: 22 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 34,
+    paddingHorizontal: 13,
+    borderRadius: Radii.pill,
+    borderWidth: 1,
+  },
+  chipDot: { width: 8, height: 8, borderRadius: 4 },
+  chipText: { fontSize: 13, fontWeight: '600' },
+  dashed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  dashedIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dashedBody: { flex: 1, gap: 1 },
+  sheetButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 48,
+    borderRadius: Radii.md,
+  },
+  sheetButtonText: { fontSize: 15, fontWeight: '700' },
+})

@@ -15,6 +15,7 @@ import type {
   EntitySearchItem,
   EventFormAssistResponse,
   EventItem,
+  EventCollectionPlanResponse,
   EventNarrativeAssistResponse,
   EventOverviewResponse,
   EventRelationDirection,
@@ -561,6 +562,16 @@ export const aiApi = {
       body: input,
       timeoutMs: 60000,
     }),
+
+  suggestChildEvents: (input: { eventId: string; preferredModel?: string }) =>
+    httpRequest<EventCollectionPlanResponse>(
+      '/ai/assist/event-collection-plan',
+      {
+        method: 'POST',
+        body: { ...input, mode: 'children' },
+        timeoutMs: 100000,
+      },
+    ),
 
   queryRag: (input: {
     question: string

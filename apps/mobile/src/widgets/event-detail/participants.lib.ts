@@ -18,6 +18,7 @@ export const COUNTRY_ROLE_LABELS: Record<string, string> = {
 export const SIDE_OUTCOME_LABELS: Record<string, string> = {
   VICTORY: '승리',
   DEFEAT: '패배',
+  DRAW: '무승부·교착',
   STALEMATE: '무승부·교착',
   WITHDRAWAL: '철수',
   INCONCLUSIVE: '결론 없음',

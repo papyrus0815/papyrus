@@ -56,6 +56,7 @@ import {
 import { RichContent } from '@/src/shared/ui/rich-content'
 import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
+import { ChildSuggestionsSheet } from '@/src/widgets/event-detail/child-suggestions-sheet'
 import {
   type EventAction,
   EventActionSheet,
@@ -68,6 +69,7 @@ import {
 } from '@/src/widgets/event-detail/participants.lib'
 import { SideCard } from '@/src/widgets/event-detail/side-card'
 import { SideMatchup } from '@/src/widgets/event-detail/side-matchup'
+import { DashedSlot } from '@/src/widgets/event-form/form-fields'
 import {
   getDomainVisual,
   Radii,
@@ -144,14 +146,17 @@ function formatRelationDate(rel: EventRelationItem['event']): string {
 }
 
 export default function EventDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>()
   const { colors } = useTheme()
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const queryClient = useQueryClient()
 
   const heroSlideWidth = Math.max(280, windowWidth - Space.lg * 2 - 2)
 
-  const [activeTab, setActiveTab] = useState<DetailTab>('story')
+  const [activeTab, setActiveTab] = useState<DetailTab>(
+    tab === 'timeline' ? 'timeline' : 'story',
+  )
+  const [childFinderOpen, setChildFinderOpen] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
   const [titleInHeader, setTitleInHeader] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
@@ -1501,11 +1506,19 @@ export default function EventDetailScreen() {
                         />
                       ))}
                     </View>
-                  ) : (
-                    <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                      연결된 하위 사건이 없습니다. 우측 상단 ‘하위 추가’로 하위 국면이나 전투를 등록해 보세요.
-                    </Text>
-                  )}
+                  ) : null}
+                  {event.kind === 'COLLECTION' ? (
+                    <DashedSlot
+                      icon="sparkles"
+                      label={
+                        childEvents.length > 0
+                          ? 'AI로 빠진 하위 사건 찾기'
+                          : 'AI로 하위 사건 찾기'
+                      }
+                      hint="전투·회담·조약을 찾아 골라서 한 번에 등록해요"
+                      onPress={() => setChildFinderOpen(true)}
+                    />
+                  ) : null}
                 </EventSection>
               ) : (
                 <EventSection icon="git-branch-outline" title="묶음 사건으로 전환">
@@ -2051,6 +2064,15 @@ export default function EventDetailScreen() {
           ) : null}
         </View>
       </ScrollView>
+
+      <ChildSuggestionsSheet
+        visible={childFinderOpen}
+        event={event}
+        onClose={() => setChildFinderOpen(false)}
+        onRegistered={() =>
+          queryClient.invalidateQueries({ queryKey: qk.events.all })
+        }
+      />
 
       <EventActionSheet
         visible={actionsOpen}

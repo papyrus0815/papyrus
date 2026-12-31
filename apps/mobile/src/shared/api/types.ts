@@ -203,6 +203,7 @@ export interface PersonDetail extends Person {
 export interface PersonSearchItem {
   id: string
   name: string
+  originalName?: string | null
   surname?: string | null
   middleName?: string | null
   nameDisplayOrder?: string | null
@@ -922,6 +923,7 @@ export interface CreateEventPayload {
     title: string
     content: string
     order?: number
+    sectionType?: string
   }[]
   relatedCountries?: EventParticipantInput[]
   relatedPersons?: {
@@ -934,11 +936,44 @@ export interface CreateEventPayload {
   }[]
 }
 
-export type UpdateEventPayload = Partial<CreateEventPayload>
+export type UpdateEventPayload = Partial<CreateEventPayload> & {
+  phaseId?: string | null
+}
+
+/** AI가 찾은 빠진 하위 사건 — POST /ai/assist/event-collection-plan */
+export interface SuggestedChildEvent {
+  title: string
+  eventType: string | null
+  startEra: Era
+  startYear: number | null
+  startMonth: number | null
+  startDay: number | null
+  endEra: Era
+  endYear: number | null
+  endMonth: number | null
+  endDay: number | null
+  summary: string | null
+  location: string | null
+  locationLatitude: number | null
+  locationLongitude: number | null
+  winnerSideId: string | null
+  winnerSideName: string | null
+  battleOutcomeKind: 'SIDE_VICTORY' | 'DRAW' | null
+  matchedPhaseId: string | null
+}
+
+export interface EventCollectionPlanResponse {
+  suggestedChildEvents: SuggestedChildEvent[]
+  modelName: string
+  fallbackNotice: string | null
+  errorDetail: string | null
+  latencyMs: number
+}
 
 export interface EventSideSyncInput {
   id?: string
   name: string
+  parentSideId?: string | null
   level?: 'COALITION' | 'COUNTRY' | 'FORCE' | null
   color?: string | null
   description?: string | null

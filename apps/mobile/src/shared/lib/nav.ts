@@ -26,7 +26,8 @@ export const nav = {
     ),
   toBookmarks: () => pushHref('/bookmarks'),
   toAiCopilot: () => pushHref('/ai-copilot'),
-  toEventDetail: (id: string) => pushHref(`/event/${encodeURIComponent(id)}`),
+  toEventDetail: (id: string, tab?: 'timeline') =>
+    pushHref(`/event/${encodeURIComponent(id)}${tab ? `?tab=${tab}` : ''}`),
   toEventCreate: (presetCountryId?: string, presetParentId?: string) => {
     const params = new URLSearchParams()
     if (presetCountryId) params.set('countryId', presetCountryId)
