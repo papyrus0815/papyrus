@@ -25,8 +25,6 @@ import {
 import { accountApi, personsApi, qk } from '@/src/shared/api/endpoints'
 import {
   formatErrorMessage,
-  pingApiServer,
-  type ServerPingResult,
 } from '@/src/shared/api/http'
 import { formatPersonLifespan } from '@/src/shared/lib/date'
 import { gradeLabel } from '@/src/shared/lib/grade'
@@ -46,6 +44,7 @@ import { showDialog } from '@/src/shared/ui/dialog'
 import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { LineField, SheetButton } from '@/src/shared/ui/form-fields'
+import { ServerSheet } from '@/src/widgets/server-sheet/server-sheet'
 import { WebRailDrawer } from '@/src/widgets/nav-drawer/web-rail-drawer'
 import {
   Radii,
@@ -95,8 +94,6 @@ export default function ProfileTabScreen() {
   const user = useAuthStore((state) => state.user)
   const refreshMe = useAuthStore((state) => state.refreshMe)
   const resolvedApiUrl = useAuthStore((state) => state.resolvedApiUrl)
-  const apiHostOverride = useAuthStore((state) => state.apiHostOverride)
-  const updateApiHost = useAuthStore((state) => state.updateApiHost)
   const signOut = useAuthStore((state) => state.signOut)
 
   const bookmarks = useBookmarkStore((state) => state.items)
@@ -120,10 +117,7 @@ export default function ProfileTabScreen() {
   const [savingPassword, setSavingPassword] = useState(false)
 
   // 서버 설정 상태
-  const [hostDraft, setHostDraft] = useState(apiHostOverride ?? '')
   const [refreshing, setRefreshing] = useState(false)
-  const [pinging, setPinging] = useState(false)
-  const [pingResult, setPingResult] = useState<ServerPingResult | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   const heroSearchQuery = useQuery({
@@ -215,31 +209,6 @@ export default function ProfileTabScreen() {
       showDialog('비밀번호를 바꾸지 못했어요', formatErrorMessage(err))
     } finally {
       setSavingPassword(false)
-    }
-  }
-
-  const handleSaveHost = async () => {
-    await updateApiHost(hostDraft.trim() || null)
-    setPingResult(null)
-    await queryClient.invalidateQueries()
-    haptics.success()
-    setEditSheet(null)
-  }
-
-  const handlePingHost = async () => {
-    setPinging(true)
-    setPingResult(null)
-    try {
-      const candidate = editSheet === 'server' ? hostDraft.trim() || null : null
-      const result = await pingApiServer(candidate)
-      setPingResult(result)
-      if (result.ok) {
-        haptics.success()
-      } else {
-        haptics.warning()
-      }
-    } finally {
-      setPinging(false)
     }
   }
 
@@ -458,11 +427,7 @@ export default function ProfileTabScreen() {
               icon="wifi-outline"
               label="서버 연결"
               note={resolvedApiUrl}
-              onPress={() => {
-                setHostDraft(apiHostOverride ?? '')
-                setPingResult(null)
-                setEditSheet('server')
-              }}
+              onPress={() => setEditSheet('server')}
             />
           </View>
         </DetailSection>
@@ -545,66 +510,9 @@ export default function ProfileTabScreen() {
         </View>
       </BottomSheet>
 
-      <BottomSheet
-        visible={editSheet === 'server'}
-        title="서버 연결"
-        onClose={() => setEditSheet(null)}
-        footer={
-          <View style={styles.actions}>
-            <View style={styles.flex}>
-              <SheetButton
-                tone="quiet"
-                label={pinging ? '확인하는 중' : '연결해 보기'}
-                loading={pinging}
-                onPress={() => void handlePingHost()}
-              />
-            </View>
-            <View style={styles.flex}>
-              <SheetButton
-                label="이 주소 쓰기"
-                disabled={hostDraft.trim() === (apiHostOverride ?? '')}
-                onPress={() => void handleSaveHost()}
-              />
-            </View>
-          </View>
-        }
-      >
-        <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
-          {keepWords('기록은 컴퓨터의 파피루스 서버에서 가져와요. 비워 두면 앱이 알아서 찾습니다.')}
-        </Text>
-        <LineField
-          first
-          label="서버 주소"
-          value={hostDraft}
-          onChangeText={(nextText) => {
-            setHostDraft(nextText)
-            setPingResult(null)
-          }}
-          placeholder={resolvedApiUrl}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          multiline={false}
-        />
-        {pingResult ? (
-          <View style={styles.ping}>
-            <Ionicons
-              name={pingResult.ok ? 'checkmark-circle' : 'alert-circle'}
-              size={18}
-              color={pingResult.ok ? colors.status.success : colors.status.warning}
-            />
-            <Text
-              style={[Typography.bodyMd, styles.flex, { color: colors.text.primary }]}
-            >
-              {keepWords(
-                pingResult.ok
-                  ? `잘 연결됐어요 (${(pingResult.latencyMs / 1000).toFixed(2)}초)`
-                  : '연결되지 않았어요. 컴퓨터의 서버가 켜져 있는지, 같은 와이파이인지 확인해 주세요.',
-              )}
-            </Text>
-          </View>
-        ) : null}
-      </BottomSheet>
+      {editSheet === 'server' ? (
+        <ServerSheet onClose={() => setEditSheet(null)} />
+      ) : null}
 
       <EntityPickerModal
         visible={heroPickerOpen}
@@ -746,8 +654,6 @@ const styles = StyleSheet.create({
   },
   rowText: { flex: 1, gap: 1 },
   rowValue: { maxWidth: 130 },
-  actions: { flexDirection: 'row', gap: 10 },
-  ping: { flexDirection: 'row', gap: 8 },
   logout: { alignSelf: 'center', paddingVertical: 8, marginTop: 4 },
   version: { textAlign: 'center' },
 })

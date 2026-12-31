@@ -1,5 +1,26 @@
 [
   {
+    "id": "wl-20261231-039",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 로그인 화면을 상자 없이 깔끔하게",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "카드·입력 상자·서버 패널을 걷어내고 로고와 인사, 밑줄 입력 두 줄, 단추만 남겼다.",
+    "details": [
+      "비밀번호를 치는 동안 로고가 눈을 감고, 틀리면 시무룩해진다",
+      "서버 주소는 아래 창(ServerSheet)으로 옮겨 내 서재와 같은 창을 쓴다",
+      "오류 문구에서 주소·상태 설명을 덜고, 안내가 떠도 단추가 밀리지 않게 자리 확보",
+      "아이디에서 다음을 누르면 비밀번호로 이동, 저장된 로그인 자동 채우기"
+    ],
+    "files": [
+      "apps/mobile/app/login.tsx",
+      "apps/mobile/src/widgets/server-sheet/server-sheet.tsx",
+      "apps/mobile/app/(tabs)/profile.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-038",
     "date": "2026-12-31",
     "title": "모바일 앱 — 휴대폰 기본 알림창을 표정 있는 두루마리 창으로 모두 교체",
