@@ -1,3 +1,4 @@
+import type { PersonAward, PersonEducation } from './person-learning.types'
 import type {
   EventPhaseItem,
   SideMembershipPoint,
@@ -265,6 +266,8 @@ export interface PersonDetail extends Person {
     startYear?: number | null
     endYear?: number | null
   }[]
+  educations?: PersonEducation[]
+  awards?: PersonAward[]
   countryAffiliations: {
     id?: string
     affiliationType: string

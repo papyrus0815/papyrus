@@ -19,6 +19,7 @@ export function DateLine({
   label,
   hideLabel = false,
   disabled = false,
+  adOnly = false,
   value,
   onChange,
 }: {
@@ -26,6 +27,8 @@ export function DateLine({
   /** 묶음 제목이 이미 무엇인지 말해 줄 때 */
   hideLabel?: boolean
   disabled?: boolean
+  /** 기원전을 담지 못하는 칸이면 고르는 단추를 두지 않는다 */
+  adOnly?: boolean
   value: HistoricalDateFieldValue
   onChange: (next: HistoricalDateFieldValue) => void
 }) {
@@ -43,25 +46,27 @@ export function DateLine({
           {label}
         </Text>
       )}
-      <Pressable
-        accessibilityRole="button"
-        disabled={disabled}
-        accessibilityLabel={`${label} ${isBc ? '기원전' : '서기'}, 눌러서 바꾸기`}
-        onPress={() => {
-          haptics.selection()
-          onChange({ ...value, era: isBc ? 'AD' : 'BC' })
-        }}
-        style={[styles.era, { borderColor: colors.border.default }]}
-      >
-        <Text
-          style={[
-            Typography.titleSm,
-            { color: isBc ? colors.text.primary : colors.text.muted },
-          ]}
+      {adOnly ? null : (
+        <Pressable
+          accessibilityRole="button"
+          disabled={disabled}
+          accessibilityLabel={`${label} ${isBc ? '기원전' : '서기'}, 눌러서 바꾸기`}
+          onPress={() => {
+            haptics.selection()
+            onChange({ ...value, era: isBc ? 'AD' : 'BC' })
+          }}
+          style={[styles.era, { borderColor: colors.border.default }]}
         >
-          {isBc ? '기원전' : '서기'}
-        </Text>
-      </Pressable>
+          <Text
+            style={[
+              Typography.titleSm,
+              { color: isBc ? colors.text.primary : colors.text.muted },
+            ]}
+          >
+            {isBc ? '기원전' : '서기'}
+          </Text>
+        </Pressable>
+      )}
       {parts.map((part) => (
         <View key={part.key} style={styles.part}>
           <TextInput
@@ -97,7 +102,7 @@ export function DateLine({
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  label: { width: 28 },
+  label: { minWidth: 28 },
   era: {
     width: 52,
     height: 38,

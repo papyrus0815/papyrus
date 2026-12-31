@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Text } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { personsApi, qk } from '@/src/shared/api/endpoints'
+import type { PersonAward, PersonEducation } from '@/src/shared/api/person-learning.types'
 import type { PersonDetail, PersonTenure } from '@/src/shared/api/types'
 import { formatEraSpan } from '@/src/shared/lib/date'
 import { nav } from '@/src/shared/lib/nav'
@@ -9,10 +10,20 @@ import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
 import { ActionSheet } from '@/src/shared/ui/action-sheet'
+import { type AddTile, AddTiles } from '@/src/shared/ui/add-tiles'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { ListRow, RowGroup, RowIcon } from '@/src/shared/ui/list-row'
 import { AvatarThumb, EmptyState, LoadingState } from '@/src/shared/ui/primitives'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
+import { AwardSheet } from './award-sheet'
+import { EducationSheet } from './education-sheet'
+import {
+  awardsOf,
+  describeAward,
+  describeEducation,
+  educationsOf,
+  schoolNameOf,
+} from './learning.lib'
 import { endReasonLabel, joinRealmTitle, tenuresOf, tenureTitle } from './tenure.lib'
 import { TenureFinder } from './tenure-finder'
 import { type TenureDraft, TenureSheet } from './tenure-sheet'
@@ -37,6 +48,11 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
   const [draft, setDraft] = useState<TenureDraft | undefined>()
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [finderOpen, setFinderOpen] = useState(false)
+  const [school, setSchool] = useState<PersonEducation | 'new' | null>(null)
+  const [award, setAward] = useState<PersonAward | 'new' | null>(null)
+
+  const educations = educationsOf(person)
+  const awards = awardsOf(person)
 
   const tenures = tenuresOf(person)
   // 나라를 이끈 적이 있어야 같은 때의 통치자를 견줄 수 있다
@@ -98,7 +114,43 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
   )
   const rulers = wasRuler ? (contemporariesQuery.data?.rulers ?? []) : []
   const rulerWindow = contemporariesQuery.data?.meta.window
-
+  // 아무것도 없을 때만 크게 비었다고 말하고, 하나라도 있으면 더 채울 칸으로 물러난다
+  const isBlank = officeRows.length + educations.length + awards.length === 0
+  const emptyTiles: AddTile[] = [
+    ...(officeRows.length === 0 && !isBlank
+      ? [
+          {
+            key: 'office',
+            icon: 'ribbon-outline' as const,
+            label: '지낸 자리 적기',
+            hint: '왕위나 벼슬, 군대와 외교에서 맡은 자리',
+            onPress: () => setAddMenuOpen(true),
+          },
+        ]
+      : []),
+    ...(educations.length === 0
+      ? [
+          {
+            key: 'education',
+            icon: 'school-outline' as const,
+            label: '배운 곳 적기',
+            hint: '학교에서 무엇을 배우고 언제 마쳤는지',
+            onPress: () => setSchool('new'),
+          },
+        ]
+      : []),
+    ...(awards.length === 0
+      ? [
+          {
+            key: 'award',
+            icon: 'medal-outline' as const,
+            label: '상·훈장 적기',
+            hint: '언제 누구에게서 무슨 상을 받았는지',
+            onPress: () => setAward('new'),
+          },
+        ]
+      : []),
+  ]
 
   return (
     <>
@@ -131,14 +183,70 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
             }}
           />
         </DetailSection>
-      ) : (
+      ) : isBlank ? (
         <EmptyState
           title="아직 적힌 자리가 없어요"
           description="왕위나 벼슬, 군대와 외교에서 맡은 자리를 적으면 앞사람과 뒷사람도 이어져요."
           actionLabel="지낸 자리 적기"
           onAction={() => setAddMenuOpen(true)}
         />
-      )}
+      ) : null}
+
+      {educations.length > 0 ? (
+        <DetailSection
+          icon="school-outline"
+          title="배운 곳"
+          count={educations.length}
+          rightAction={
+            <SectionAddButton label="배운 곳 추가" onPress={() => setSchool('new')} />
+          }
+        >
+          <RowGroup
+            items={educations}
+            keyOf={(education) => education.id}
+            renderRow={(education) => (
+              <ListRow
+                leading={<RowIcon name="school-outline" />}
+                title={schoolNameOf(education)}
+                titleLines={2}
+                meta={describeEducation(education)}
+                detail={education.notes}
+                detailLines={2}
+                accessibilityHint="눌러서 고칩니다"
+                onPress={() => setSchool(education)}
+              />
+            )}
+          />
+        </DetailSection>
+      ) : null}
+
+      {awards.length > 0 ? (
+        <DetailSection
+          icon="medal-outline"
+          title="받은 상과 훈장"
+          count={awards.length}
+          rightAction={
+            <SectionAddButton label="상·훈장 추가" onPress={() => setAward('new')} />
+          }
+        >
+          <RowGroup
+            items={awards}
+            keyOf={(item) => item.id}
+            renderRow={(item) => (
+              <ListRow
+                leading={<RowIcon name="medal-outline" />}
+                title={item.awardName}
+                titleLines={2}
+                meta={describeAward(item)}
+                detail={item.description}
+                detailLines={2}
+                accessibilityHint="눌러서 고칩니다"
+                onPress={() => setAward(item)}
+              />
+            )}
+          />
+        </DetailSection>
+      ) : null}
 
       {successionRows.length > 0 ? (
         <DetailSection
@@ -285,6 +393,22 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
         </DetailSection>
       ) : null}
 
+      <AddTiles tiles={emptyTiles} />
+
+      {school ? (
+        <EducationSheet
+          personId={person.id}
+          saved={school === 'new' ? null : school}
+          onClose={() => setSchool(null)}
+        />
+      ) : null}
+      {award ? (
+        <AwardSheet
+          personId={person.id}
+          saved={award === 'new' ? null : award}
+          onClose={() => setAward(null)}
+        />
+      ) : null}
       <ActionSheet
         visible={addMenuOpen}
         title="어떻게 적을까요?"

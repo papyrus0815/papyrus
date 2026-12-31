@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { StyleSheet, Text, View } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   countriesApi,
@@ -36,6 +35,7 @@ import {
   SheetButton,
 } from '@/src/shared/ui/form-fields'
 import { RowIcon } from '@/src/shared/ui/list-row'
+import { PickRow } from '@/src/shared/ui/pick-row'
 import { SheetGroup } from '@/src/shared/ui/sheet-group'
 import { CountryMark } from '@/src/widgets/event-detail/participant-rows'
 import { NationPicker, type PickedNation } from '@/src/widgets/event-form/nation-picker'
@@ -480,46 +480,9 @@ export function TenureSheet({
   )
 }
 
-/** 고른 것을 보여 주고 누르면 다시 고르는 줄 */
-function PickRow({
-  mark,
-  label,
-  value,
-  onPress,
-}: {
-  mark: React.ReactNode
-  label: string
-  value: string
-  onPress: () => void
-}) {
-  const { colors } = useTheme()
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${label} ${value}, 눌러서 바꾸기`}
-      onPress={() => {
-        haptics.selection()
-        onPress()
-      }}
-      style={({ pressed }) => [styles.pick, { opacity: pressed ? 0.6 : 1 }]}
-    >
-      {mark}
-      <View style={styles.flex}>
-        <Text style={[Typography.caption, { color: colors.text.muted }]}>{label}</Text>
-        <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
-          {keepWords(value)}
-        </Text>
-      </View>
-      <Text style={[Typography.titleSm, { color: colors.text.muted }]}>바꾸기</Text>
-      <Ionicons name="chevron-forward" size={15} color={colors.text.muted} />
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   footer: { gap: 10 },
   buttons: { flexDirection: 'row', gap: 10 },
   dates: { gap: 10 },
-  pick: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 })

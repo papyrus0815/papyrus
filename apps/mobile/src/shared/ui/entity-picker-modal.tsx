@@ -38,6 +38,8 @@ export function EntityPickerModal({
   searchQuery: externalQuery,
   onSearchQueryChange,
   placeholder = '이름으로 검색...',
+  emptyTitle = '검색 결과가 없어요',
+  emptyDescription = '다른 검색어를 입력해 보세요.',
   onCreate,
 }: {
   visible: boolean
@@ -50,6 +52,8 @@ export function EntityPickerModal({
   searchQuery?: string
   onSearchQueryChange?: (q: string) => void
   placeholder?: string
+  emptyTitle?: string
+  emptyDescription?: string
   /** 찾는 이름이 목록에 없을 때 그 이름으로 새로 올린다 */
   onCreate?: (name: string) => void
 }) {
@@ -144,10 +148,7 @@ export function EntityPickerModal({
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
               canCreate ? null : (
-                <EmptyState
-                  title="검색 결과가 없어요"
-                  description="다른 검색어를 입력해 보세요."
-                />
+                <EmptyState title={emptyTitle} description={emptyDescription} />
               )
             }
             ListFooterComponent={

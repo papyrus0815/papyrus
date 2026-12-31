@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20270101-003",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 인물의 배운 곳과 받은 상을 보고 적기",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "인물 상세의 경력 탭에서 학력과 수상·훈장을 보고, 그 자리에서 적고 고치고 지운다.",
+    "details": [
+      "배운 곳: 학교·입학과 졸업·전공·기수·마친 방법·학위·이야기. 다닌 순서로 보인다",
+      "목록에 없는 학교는 이름만 적으면 함께 올리고, 학력을 적지 못하면 올린 학교도 거둔다",
+      "받은 상과 훈장: 이름·받은 날·준 곳·부문이나 등급·까닭",
+      "날짜는 해만, 달까지만 적을 수 있고 손대지 않은 날짜는 저장된 그대로 둔다. 1000년보다 앞선 날짜와 없는 날짜는 까닭을 알려 준다",
+      "아무 경력도 없을 때만 빈 화면을 크게 보이고, 하나라도 있으면 더 채울 칸으로 줄인다"
+    ],
+    "files": [
+      "apps/mobile/src/widgets/person-detail/education-sheet.tsx",
+      "apps/mobile/src/widgets/person-detail/award-sheet.tsx",
+      "apps/mobile/src/widgets/person-detail/record-sheet.tsx",
+      "apps/mobile/src/widgets/person-detail/learning.lib.ts",
+      "apps/mobile/src/widgets/person-detail/person-career-tab.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-002",
     "date": "2027-01-01",
     "title": "모바일 앱 — 인물의 가족과 지낸 자리를 AI로 찾기",

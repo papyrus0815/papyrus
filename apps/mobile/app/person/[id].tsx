@@ -290,7 +290,15 @@ export default function PersonDetailScreen() {
       tabs={[
         { key: 'bio', label: '생애' },
         { key: 'family', label: '가족', count: familyRowsOf(person).length },
-        { key: 'tenure', label: '경력', count: tenuresOf(person).length + (person.careers ?? []).length },
+        {
+          key: 'tenure',
+          label: '경력',
+          count:
+            tenuresOf(person).length +
+            (person.careers ?? []).length +
+            (person.educations ?? []).length +
+            (person.awards ?? []).length,
+        },
         { key: 'events', label: '사건', count: eventRows.length },
       ]}
       activeTab={activeTab}

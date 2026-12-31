@@ -4,6 +4,14 @@ import type {
   PersonTenuresAssistResponse,
 } from './person-assist.types'
 import type {
+  OrganizationItem,
+  PersonAward,
+  PersonAwardInput,
+  PersonEducation,
+  PersonEducationInput,
+  SchoolType,
+} from './person-learning.types'
+import type {
   AgencyItem,
   AgencyRole,
   CommentItem,
@@ -140,6 +148,7 @@ export const qk = {
   comments: (recordId: string) => ['comments', 'EVENT', recordId] as const,
   metricDefinitions: ['metric-definitions'] as const,
   weapons: ['weapons'] as const,
+  organizations: ['organizations'] as const,
   departments: ['administration-departments'] as const,
   militaryUnits: ['military-units'] as const,
   countries: {
@@ -287,6 +296,52 @@ export const personsApi = {
       `/persons/${encodeURIComponent(id)}/family/spouses/${encodeURIComponent(spouseId)}`,
       { method: 'PUT', body: dto },
     ),
+}
+
+export const educationsApi = {
+  create: (personId: string, dto: PersonEducationInput) =>
+    httpRequest<PersonEducation>('/persons/educations', {
+      method: 'POST',
+      body: { personId, ...dto },
+    }),
+  /** 보낸 칸만 바뀐다 */
+  update: (id: string, dto: PersonEducationInput) =>
+    httpRequest<PersonEducation>(`/persons/educations/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: dto,
+    }),
+  remove: (id: string) =>
+    httpRequest<void>(`/persons/educations/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+}
+
+export const awardsApi = {
+  create: (personId: string, dto: PersonAwardInput) =>
+    httpRequest<PersonAward>('/persons/awards', {
+      method: 'POST',
+      body: { personId, ...dto },
+    }),
+  /** 보낸 칸만 바뀐다 */
+  update: (id: string, dto: PersonAwardInput) =>
+    httpRequest<PersonAward>(`/persons/awards/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: dto,
+    }),
+  remove: (id: string) =>
+    httpRequest<void>(`/persons/awards/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+}
+
+export const organizationsApi = {
+  list: () => httpRequest<OrganizationItem[]>('/organizations'),
+  create: (dto: { name: string; type: SchoolType }) =>
+    httpRequest<OrganizationItem>('/organizations', { method: 'POST', body: dto }),
+  remove: (id: string) =>
+    httpRequest<void>(`/organizations/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
 }
 
 export const tenuresApi = {
